@@ -1,4 +1,4 @@
-const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [], quickFilter: "all" };
+const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [], quickFilter: "all", sourceImage: "", engineStatuses: {}, running: false, taskId: "" };
 const $ = (selector) => document.querySelector(selector);
 init();
 
@@ -6,6 +6,10 @@ async function init() {
   const { extractedImages, lazyPreview, carouselSeconds } = await chrome.storage.local.get(["extractedImages", "lazyPreview", "carouselSeconds"]);
   if (!extractedImages) return $("#summary").textContent = "没有可显示的图片，请从插件重新提取。";
   state.images = extractedImages.images || [];
+  state.sourceImage = extractedImages.sourceImage || "";
+  state.engineStatuses = extractedImages.engineStatuses || {};
+  state.running = extractedImages.running === true;
+  state.taskId = extractedImages.taskId || "";
   state.lazyPreview = lazyPreview !== false;
   state.carouselSeconds = Math.max(1, Number(carouselSeconds) || 3);
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
@@ -27,12 +31,28 @@ async function init() {
   $("#closeViewer").addEventListener("click", stopSlideshow);
   $("#newSearch").addEventListener("click", async () => { try { await chrome.action.openPopup(); } catch { alert("请点击浏览器工具栏中的镜搜图标，选择新的图片。"); } });
   bindBoxSelection();
+  chrome.storage.onChanged.addListener(handleStorageUpdate);
+  render();
+}
+
+function handleStorageUpdate(changes, areaName) {
+  if (areaName !== "local" || !changes.extractedImages?.newValue) return;
+  const next = changes.extractedImages.newValue;
+  const requestedTask = new URLSearchParams(location.search).get("task");
+  if (requestedTask && next.taskId && next.taskId !== requestedTask) return;
+  state.images = next.images || [];
+  state.sourceImage = next.sourceImage || state.sourceImage;
+  state.engineStatuses = next.engineStatuses || {};
+  state.running = next.running === true;
+  state.taskId = next.taskId || state.taskId;
+  $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
+  applyEngineStatuses();
   render();
 }
 
 async function renderSourceConsole() {
-  const source = state.images[0];
-  if (source) $("#sourcePreview").src = source.originalUrl || source.url;
+  const source = state.sourceImage || state.images[0]?.originalUrl || state.images[0]?.url;
+  if (source) $("#sourcePreview").src = source;
   const settings = await chrome.storage.local.get("enabled");
   const enabled = settings.enabled?.reverse || DEFAULT_ENABLED.reverse;
   $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === "reverse").map((engine) => {
@@ -40,12 +60,30 @@ async function renderSourceConsole() {
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
+    button.dataset.engineId = engine.id;
     button.addEventListener("click", () => openEngine(engine)); return button;
   }));
+  applyEngineStatuses();
+}
+
+function applyEngineStatuses() {
+  document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
+    const status = state.engineStatuses[button.dataset.engineId];
+    button.dataset.status = status?.status || "idle";
+    if (status) button.title = `${status.name}：${statusLabel(status)}`;
+  });
+}
+
+function statusLabel(status) {
+  if (status.status === "pending") return "等待搜索";
+  if (status.status === "searching") return "正在搜索…";
+  if (status.status === "done") return `完成，发现 ${status.count || 0} 张`;
+  if (status.status === "failed") return `失败：${status.error || "无法采集"}`;
+  return "点击按需搜索";
 }
 
 async function openEngine(engine) {
-  const source = state.images.find((image) => state.selected.has(image.url)) || state.images[0];
+  const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   if (!source) return alert("没有可用于搜索的图片");
   const value = $("#preferOriginal").checked ? source.originalUrl || source.url : source.url;
   const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [engine], value, groupTitle: engine.name, background: false });
@@ -81,9 +119,15 @@ function render() {
     const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && image.width * image.height >= 4000000) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
     return orientationPass && quickPass;
   });
-  $("#summary").textContent = `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
+  const progress = Object.values(state.engineStatuses);
+  const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
+  $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
   $("#grid").replaceChildren(...state.visible.map(makeCard));
   $("#emptyState").hidden = state.visible.length !== 0;
+  if (!state.visible.length) {
+    $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";
+    $("#emptyState span").textContent = state.running ? "结果会在采集完成后自动出现在这里" : "请放宽筛选条件后重试";
+  }
   updateSelectionBar();
 }
 
@@ -194,7 +238,9 @@ async function searchSelected() {
 }
 
 function updateSummary() {
-  $("#summary").textContent = `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
+  const progress = Object.values(state.engineStatuses);
+  const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
+  $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
   updateSelectionBar();
 }
 

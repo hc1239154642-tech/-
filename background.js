@@ -63,6 +63,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
+  if (message.type === "liveCollectSearches") {
+    validateSearchRequest(message.engines)
+      .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
   if (message.type === "captureVisible") {
     chrome.tabs.captureVisibleTab({ format: "png" })
       .then((dataUrl) => sendResponse({ ok: true, dataUrl }))
@@ -166,6 +173,51 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
   await chrome.storage.local.set({ extractedImages: { pageTitle: `${groupTitle} · 多引擎结果`, pageUrl: "", images: [...collected.values()], createdAt: Date.now(), searchTabs: completed } });
   await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html"), active: true });
   return { count: collected.size, engines: completed };
+}
+
+async function liveCollectSearches(engines, value, groupTitle, sourceImage = "") {
+  if (!engines?.length) throw new Error("没有选择搜索网站");
+  const taskId = crypto.randomUUID();
+  const collected = new Map();
+  const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
+  const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
+  await chrome.storage.local.set({ extractedImages: resultData });
+  await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+
+  let workerTab;
+  let completed = 0;
+  try {
+    workerTab = await chrome.tabs.create({ url: "about:blank", active: false });
+    for (const engine of engines) {
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
+      await publishLiveResults(resultData, collected, engineStatuses, true);
+      try {
+        await chrome.tabs.update(workerTab.id, { url: buildEngineUrl(engine, value), active: false });
+        await waitForTabReady(workerTab.id, 20000);
+        await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 4500 : 2200));
+        const images = await collectImagesFromTab(workerTab.id, engine);
+        let added = 0;
+        for (const image of images) {
+          const key = image.originalUrl || image.url;
+          if (key && !collected.has(key)) { collected.set(key, image); added++; }
+        }
+        engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done", count: images.length, added };
+        completed++;
+      } catch (error) {
+        engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed", error: error.message || "采集失败" };
+        console.warn(`无法采集 ${engine.name}`, error);
+      }
+      await publishLiveResults(resultData, collected, engineStatuses, true);
+    }
+  } finally {
+    if (workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {}
+  }
+  await publishLiveResults(resultData, collected, engineStatuses, false);
+  return { taskId, count: collected.size, engines: completed };
+}
+
+async function publishLiveResults(base, collected, engineStatuses, running) {
+  await chrome.storage.local.set({ extractedImages: { ...base, images: [...collected.values()], engineStatuses: structuredClone(engineStatuses), running, updatedAt: Date.now() } });
 }
 
 function waitForTabReady(tabId, timeoutMs) {

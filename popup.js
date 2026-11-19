@@ -231,7 +231,7 @@ async function runSearch() {
     else {
       await copyImageToClipboard(state.dataUrl);
       value = state.dataUrl;
-      const adapterIds = engines.filter((engine) => ["lenso", "lianty", "3d66-image"].includes(engine.id)).map((engine) => engine.id);
+      const adapterIds = engines.map((engine) => engine.id);
       if (adapterIds.length) {
         const uploads = {};
         for (const id of adapterIds) uploads[`pendingUpload_${id}`] = { dataUrl: state.dataUrl, fileName: state.fileName, createdAt: Date.now() };
@@ -244,13 +244,10 @@ async function runSearch() {
     if (!value) return setStatus("请输入关键词");
   }
 
-  const settings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
-  const enginesToOpen = settings.openAllEngines === true ? engines : engines.slice(0, 1);
   const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材";
-  const sequential = settings.openAllEngines !== true && engines.length > 1;
-  setStatus(sequential ? `正在用单个后台标签依次采集 ${engines.length} 个网站…` : "正在打开搜索结果…");
-  const response = await chrome.runtime.sendMessage(sequential ? { type: "sequentialCollectSearches", engines, value, groupTitle } : { type: "openSearches", engines: enginesToOpen, value, groupTitle, background: settings.openInBackground !== false });
-  setStatus(response.ok ? (sequential ? `已汇总 ${response.engines} 个网站的 ${response.count} 张图片` : settings.openAllEngines === true ? `已打开 ${response.count} 个搜索结果` : `已打开 ${enginesToOpen[0].name}，其他网站可在结果页按需点击`) : response.error || "搜索失败");
+  setStatus(`正在创建结果页，并依次采集 ${engines.length} 个网站…`);
+  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, value, groupTitle, sourceImage: state.tab === "reverse" ? value : "" });
+  setStatus(response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败");
   if (response.ok) await addHistoryRecord(engines, value);
 }
 

@@ -1,5 +1,5 @@
 (() => {
-  const targetByHost = { "lenso.ai": "lenso", "m.lianty.com": "lianty", "www.3d66.com": "3d66-image" };
+  const targetByHost = { "lens.google.com": "google-lens", "www.bing.com": "bing-visual", "yandex.com": "yandex", "ya.ru": "yandex-ru", "yandex.com.tr": "yandex-tr", "yandex.kz": "yandex-kz", "tineye.com": "tineye", "graph.baidu.com": "baidu", "lenso.ai": "lenso", "m.lianty.com": "lianty", "saucenao.com": "saucenao", "ascii2d.net": "ascii2d", "iqdb.org": "iqdb", "www.3d66.com": "3d66-image" };
   const target = targetByHost[location.hostname];
   if (!target) return;
   run();
