@@ -12,6 +12,7 @@ async function init() {
   state.taskId = extractedImages.taskId || "";
   state.lazyPreview = lazyPreview !== false;
   state.carouselSeconds = Math.max(1, Number(carouselSeconds) || 3);
+  $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
   renderSourceConsole();
   $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (!button) return; state.quickFilter = button.dataset.filter; document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("active", item === button)); render(); });
@@ -46,6 +47,7 @@ function handleStorageUpdate(changes, areaName) {
   state.running = next.running === true;
   state.taskId = next.taskId || state.taskId;
   $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
+  $("#refreshState").textContent = `已更新 ${new Date(next.updatedAt || Date.now()).toLocaleTimeString()}`;
   applyEngineStatuses();
   render();
 }
@@ -130,6 +132,7 @@ function render() {
   const progress = Object.values(state.engineStatuses);
   const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
   $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
+  if (!state.running && state.images.length) $("#refreshState").textContent = `结果已同步 · ${state.images.length} 张`;
   $("#grid").replaceChildren(...state.visible.map(makeCard));
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
