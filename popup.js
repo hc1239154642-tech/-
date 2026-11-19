@@ -53,6 +53,7 @@ function bindEvents() {
   $("#openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
   $("#clearHistory").addEventListener("click", clearHistory);
   $("#openTasks").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("tasks.html") }));
+  $("#openDiagnostics").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("diagnostics.html") }));
   [["quickSearchByImage","searchByImageEnabled"],["quickHistory","historyEnabled"],["quickLazy","lazyPreview"],["quickBackground","openInBackground"],["quickOpenAll","openAllEngines"],["quickExtract","extractEnabled"]].forEach(([id,key]) => $("#"+id).addEventListener("change", async (event) => { await chrome.storage.local.set({ [key]: event.target.checked }); applyFeatureSettings(); }));
   $("#quickF4").addEventListener("change", configureQuickF4);
   $$(".group-toggle").forEach((button) => button.addEventListener("click", () => toggleSettingGroup(button)));

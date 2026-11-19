@@ -27,7 +27,7 @@
     </main>
   </section>
 
-  <section id="historyView" class="view"><div class="view-title"><h2>搜索历程</h2><div><button id="openTasks" title="批量任务管理">任务</button><button id="clearHistory" title="清空历史">▰</button></div></div><div id="historyList" class="history-list"></div></section>
+  <section id="historyView" class="view"><div class="view-title"><h2>搜索历程</h2><div><button id="openDiagnostics" title="搜索诊断与引擎健康">诊断</button><button id="openTasks" title="批量任务管理">任务</button><button id="clearHistory" title="清空历史">▰</button></div></div><div id="historyList" class="history-list"></div></section>
 
   <section id="settingsView" class="view settings-tree">
     <div class="setting-group" data-group="reverse">
@@ -45,7 +45,7 @@
     <button id="openOptions" class="full-settings"><span>⚙</span> 打开完整设置与站点规则</button>
   </section>
 
-  <section id="helpView" class="view help-view"><div class="help-logo">镜</div><h2>镜搜 1.6.1</h2><p>以图搜图、任务管理、图片去重、本地识别与离线报告。</p><ol><li>修复任务存储和删除竞态问题。</li><li>搜索标签后台及全部打开设置已生效。</li><li>新增可重复执行的软件审核脚本。</li></ol><p class="notice">当前仍为真实网站兼容测试版，并保留 NooBox MIT 来源声明。</p></section>
+  <section id="helpView" class="view help-view"><div class="help-logo">镜</div><h2>镜搜 1.7.0</h2><p>以图搜图、任务管理、图片去重、本地识别与离线报告。</p><ol><li>新增本地搜索诊断日志和引擎健康统计。</li><li>记录搜索耗时、结果数量及失败阶段。</li><li>支持复制摘要、导出脱敏 JSON 和一键清空。</li></ol><p class="notice">诊断数据仅保存在本机，Base64 内容和网址查询参数不会写入日志。当前仍为真实网站兼容测试版。</p></section>
 
   <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="engines.js"></script><script src="popup.js"></script>
 </body></html>

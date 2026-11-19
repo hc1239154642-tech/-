@@ -2,7 +2,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const failures = [];
-const pages = { "popup.html":["popup.js"], "gallery.html":["gallery.js"], "options.html":["options.js"], "batch.html":["batch.js"], "tasks.html":["tasks.js"], "capture.html":["capture.js"], "offscreen.html":["offscreen.js"] };
+const pages = { "popup.html":["popup.js"], "gallery.html":["gallery.js"], "options.html":["options.js"], "batch.html":["batch.js"], "tasks.html":["tasks.js"], "capture.html":["capture.js"], "offscreen.html":["offscreen.js"], "diagnostics.html":["diagnostics.js"] };
 for (const [html, scripts] of Object.entries(pages)) {
   const markup = fs.readFileSync(html, "utf8");
   const ids = [...markup.matchAll(/id="([^"]+)"/g)].map((match) => match[1]);

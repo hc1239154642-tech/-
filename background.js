@@ -1,6 +1,23 @@
 importScripts("engines.js", "task-db.js");
 
 const activeBatchTasks = new Set();
+let diagnosticQueue = Promise.resolve();
+
+function recordEngineDiagnostic(entry) {
+  diagnosticQueue = diagnosticQueue.then(async () => {
+    const stored = await chrome.storage.local.get(["diagnosticLogs", "engineHealth"]);
+    const logs = stored.diagnosticLogs || [];
+    const safe = { id: crypto.randomUUID(), createdAt: Date.now(), taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status: entry.status === "success" ? "success" : "failed", durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/g, "[base64 removed]").replace(/https?:\/\/[^\s?#]+[^\s]*/g, (url) => { try { const parsed = new URL(url); return `${parsed.origin}${parsed.pathname}`; } catch { return "[url removed]"; } }).slice(0, 500) };
+    logs.unshift(safe);
+    const health = stored.engineHealth || {};
+    const old = health[safe.engineId] || { engineName: safe.engineName, attempts: 0, successes: 0, totalDurationMs: 0, totalResults: 0 };
+    old.engineName = safe.engineName; old.attempts++; old.totalDurationMs += safe.durationMs; old.totalResults += safe.count; old.lastStatus = safe.status; old.lastError = safe.error; old.lastAttemptAt = safe.createdAt;
+    if (safe.status === "success") { old.successes++; old.lastSuccessAt = safe.createdAt; }
+    health[safe.engineId] = old;
+    await chrome.storage.local.set({ diagnosticLogs: logs.slice(0, 500), engineHealth: health });
+  }).catch(console.error);
+  return diagnosticQueue;
+}
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "batch-task") port.onMessage.addListener(() => {});
@@ -216,6 +233,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   };
   const searchEngine = async (engine) => {
     let workerTab;
+    const startedAt = Date.now();
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
@@ -229,9 +247,11 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       }
       engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done", count: images.length, added };
       completed++;
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "live-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
     } catch (error) {
       engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed", error: error.message || "采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "live-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       if (!keepTabs && workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {}
       await publish(true);
@@ -271,6 +291,7 @@ async function retryLiveEngine(engine, taskId, value) {
   await chrome.storage.local.set({ extractedImages: { ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() } });
   if (String(value).startsWith("data:image/")) await chrome.storage.local.set({ [`pendingUpload_${engine.id}`]: { dataUrl: value, fileName: "retry-image.png", createdAt: Date.now() } });
   let tab;
+  const startedAt = Date.now();
   try {
     tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
     await waitForTabReady(tab.id, 25000);
@@ -281,10 +302,12 @@ async function retryLiveEngine(engine, taskId, value) {
     for (const image of images) mergeImageIntoMap(merged, image);
     statuses[engine.id] = { name: engine.name, status: "done", count: images.length };
     await chrome.storage.local.set({ extractedImages: { ...data, images: [...merged.values()], running: false, engineStatuses: statuses, updatedAt: Date.now() } });
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: images.length });
     return { count: images.length };
   } catch (error) {
     statuses[engine.id] = { name: engine.name, status: "failed", count: 0, error: error.message || "重试失败" };
     await chrome.storage.local.set({ extractedImages: { ...data, running: false, engineStatuses: statuses, updatedAt: Date.now() } });
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     throw error;
   } finally { if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {} }
 }
@@ -329,7 +352,7 @@ async function processBatchTask(taskId) {
       task.results[index].images = [...images];
       task.updatedAt = Date.now();
         await saveBatchTask(task);
-    });
+    }, taskId);
     const latest = await JingsouTaskDB.get(taskId);
     if (latest?.status === "paused" || latest?.status === "cancelled") task.status = latest.status;
     task.results[index] = { ...task.results[index], status: "done", images: result.images, engineStatuses: result.engineStatuses, completedAt: Date.now() };
@@ -370,11 +393,12 @@ async function cleanupExpiredBatchTasks(days = 30) {
   for (const task of tasks) if (["done", "cancelled"].includes(task.status) && (task.updatedAt || task.createdAt || 0) < cutoff) await JingsouTaskDB.delete(task.taskId);
 }
 
-async function collectBatchImage(engines, value, onProgress) {
+async function collectBatchImage(engines, value, onProgress, taskId = "") {
   const collected = new Map();
   const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const worker = async (engine) => {
     let tab;
+    const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await onProgress(statuses, collected.values());
     try {
@@ -384,8 +408,10 @@ async function collectBatchImage(engines, value, onProgress) {
       const images = await collectImagesFromTab(tab.id, engine);
       for (const image of images) mergeImageIntoMap(collected, image);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
     } catch (error) {
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
       await onProgress(statuses, collected.values());
