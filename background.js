@@ -188,8 +188,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       try {
         const images = await collectImagesFromTab(workerTab.id, engine);
         for (const image of images) {
-          const key = image.originalUrl || image.url;
-          if (key && !collected.has(key)) collected.set(key, image);
+          mergeImageIntoMap(collected, image);
         }
         completed++;
       } catch (error) { console.warn(`无法采集 ${engine.name}`, error); }
@@ -226,8 +225,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "")
       const images = await collectImagesFromTab(workerTab.id, engine);
       let added = 0;
       for (const image of images) {
-        const key = image.originalUrl || image.url;
-        if (key && !collected.has(key)) { collected.set(key, image); added++; }
+        if (mergeImageIntoMap(collected, image)) added++;
       }
       engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done", count: images.length, added };
       completed++;
@@ -277,8 +275,9 @@ async function retryLiveEngine(engine, taskId, value) {
     await waitForTabReady(tab.id, 25000);
     await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 4000 : 1400));
     const images = await collectImagesFromTab(tab.id, engine);
-    const merged = new Map((data.images || []).map((image) => [image.originalUrl || image.url, image]));
-    for (const image of images) { const key = image.originalUrl || image.url; if (key && !merged.has(key)) merged.set(key, image); }
+    const merged = new Map();
+    for (const image of data.images || []) mergeImageIntoMap(merged, image);
+    for (const image of images) mergeImageIntoMap(merged, image);
     statuses[engine.id] = { name: engine.name, status: "done", count: images.length };
     await chrome.storage.local.set({ extractedImages: { ...data, images: [...merged.values()], running: false, engineStatuses: statuses, updatedAt: Date.now() } });
     return { count: images.length };
@@ -376,7 +375,7 @@ async function collectBatchImage(engines, value, onProgress) {
       await waitForTabReady(tab.id, 25000);
       await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
       const images = await collectImagesFromTab(tab.id, engine);
-      for (const image of images) { const key = image.originalUrl || image.url; if (key && !collected.has(key)) collected.set(key, image); }
+      for (const image of images) mergeImageIntoMap(collected, image);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
     } catch (error) {
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
@@ -516,14 +515,60 @@ async function extractPageImages() {
   return { count: result?.length || 0 };
 }
 
+function normalizedImageUrl(value) {
+  if (!value) return "";
+  if (value.startsWith("data:")) return value.slice(0, 96);
+  try {
+    const url = new URL(value);
+    if (url.pathname === "/_next/image" && url.searchParams.get("url")) return normalizedImageUrl(decodeURIComponent(url.searchParams.get("url")));
+    url.hash = "";
+    ["w","h","width","height","size","quality","q","format","fm","fit","crop","auto","dpr","utm_source","utm_medium","utm_campaign","ref"].forEach((key) => url.searchParams.delete(key));
+    url.pathname = url.pathname.replace(/(?:-|_)\d{2,5}x\d{2,5}(?=\.[a-z0-9]{2,5}$)/i, "").replace(/^\/(?:75x75_RS|136x136|236x|474x|564x|736x)\//, "/originals/");
+    return url.href;
+  } catch { return value; }
+}
+
+function imageFeatureKey(image) {
+  const source = normalizedImageUrl(image.originalUrl || image.url);
+  let basename = "";
+  try { basename = decodeURIComponent(new URL(source).pathname.split("/").pop() || "").toLowerCase().replace(/(?:-|_)\d{2,5}x\d{2,5}/g, ""); } catch {}
+  const ratio = image.width && image.height ? Math.round((image.width / image.height) * 100) : 0;
+  return basename.length >= 10 ? `${basename}|${ratio}` : "";
+}
+
+function imageQualityScore(image) {
+  let score = (Number(image.width) || 0) * (Number(image.height) || 0);
+  const original = image.originalUrl || "";
+  if (original && original !== image.url) score += 1000000;
+  if (/original|full|large|master|raw/i.test(original)) score += 500000;
+  if (/thumb|small|resize|thumbnail/i.test(original)) score -= 300000;
+  return score;
+}
+
+function mergeImageIntoMap(map, image) {
+  if (!image?.url && !image?.originalUrl) return false;
+  const normalized = normalizedImageUrl(image.originalUrl || image.url);
+  const feature = imageFeatureKey(image);
+  let existingKey = map.has(normalized) ? normalized : "";
+  if (!existingKey && feature) for (const [key, item] of map) { if (imageFeatureKey(item) === feature) { existingKey = key; break; } }
+  const sources = new Set([...(image.sourceEngines || []), image.sourceEngine].filter(Boolean));
+  if (!existingKey) { map.set(normalized, { ...image, sourceEngines: [...sources] }); return true; }
+  const existing = map.get(existingKey);
+  for (const source of existing.sourceEngines || [existing.sourceEngine]) if (source) sources.add(source);
+  const better = imageQualityScore(image) > imageQualityScore(existing) ? image : existing;
+  map.set(existingKey, { ...better, sourceEngines: [...sources], sourceEngine: [...sources].join("、") });
+  return false;
+}
+
 async function downloadImages(urls) {
-  const { downloadFormat } = await chrome.storage.local.get("downloadFormat");
+  const { downloadFormat, downloadConcurrency } = await chrome.storage.local.get(["downloadFormat", "downloadConcurrency"]);
   const format = downloadFormat || "original";
   if (format !== "original") await ensureOffscreenDocument();
   let count = 0;
   let failed = 0;
-  for (const [index, url] of urls.entries()) {
-    try {
+  let nextIndex = 0;
+  const downloadOne = async (url, index) => {
+    for (let attempt = 0; attempt < 3; attempt++) try {
       let downloadUrl = url;
       let converted = false;
       if (format !== "original") {
@@ -537,8 +582,11 @@ async function downloadImages(urls) {
       const extension = converted ? (format === "jpeg" ? "jpg" : format) : originalExt;
       await chrome.downloads.download({ url: downloadUrl, filename: `镜搜图片/${String(index + 1).padStart(3, "0")}-${baseName}.${extension}`, conflictAction: "uniquify", saveAs: false });
       count++;
-    } catch (error) { failed++; console.warn("图片下载失败", url, error); }
-  }
+      return;
+    } catch (error) { if (attempt === 2) { failed++; console.warn("图片下载失败", url, error); } else await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1))); }
+  };
+  const concurrency = Math.min(Math.max(1, Number(downloadConcurrency) || 4), 8, Math.max(1, urls.length));
+  await Promise.all(Array.from({ length: concurrency }, async () => { while (nextIndex < urls.length) { const index = nextIndex++; await downloadOne(urls[index], index); } }));
   return { count, failed };
 }
 
@@ -647,8 +695,7 @@ async function collectSearchResults() {
       });
       scannedTabs++;
       for (const image of result || []) {
-        const key = image.originalUrl || image.url;
-        if (!collected.has(key)) collected.set(key, image);
+        mergeImageIntoMap(collected, image);
       }
     } catch (error) { console.warn(`无法读取搜索标签页 ${entry.tabId}`, error); }
   }

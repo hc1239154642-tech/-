@@ -4,7 +4,7 @@ let localRules = [];
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "carouselSeconds", "downloadFormat", "localRules", "cloudRulesUrl"]);
+  const data = await chrome.storage.local.get(["openInBackground", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "carouselSeconds", "downloadFormat", "downloadConcurrency", "localRules", "cloudRulesUrl"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   $("#shortcutEnabled").checked = data.shortcutEnabled === true;
   $("#lazyPreview").checked = data.lazyPreview !== false;
@@ -12,6 +12,7 @@ async function init() {
   $("#maxGatherPages").value = data.maxGatherPages ?? 30;
   $("#carouselSeconds").value = data.carouselSeconds ?? 3;
   $("#downloadFormat").value = data.downloadFormat || "original";
+  $("#downloadConcurrency").value = Math.min(8, Math.max(1, Number(data.downloadConcurrency) || 4));
   $("#cloudRulesUrl").value = data.cloudRulesUrl || "";
   customEngines = data.customEngines || [];
   localRules = data.localRules || [];
@@ -23,6 +24,7 @@ function bindSettings() {
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   ["gatherDelay", "maxGatherPages", "carouselSeconds"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
   $("#downloadFormat").addEventListener("change", (event) => saveSetting("downloadFormat", event.target.value));
+  $("#downloadConcurrency").addEventListener("change", (event) => saveSetting("downloadConcurrency", Math.min(8, Math.max(1, Number(event.target.value) || 4))));
 }
 
 async function configureF4Shortcut(event) {
