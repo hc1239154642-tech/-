@@ -73,7 +73,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message.type === "liveCollectSearches") {
     validateSearchRequest(message.engines)
-      .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage))
+      .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage, message.keepTabs === true, message.background !== false))
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -199,14 +199,14 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
   return { count: collected.size, engines: completed };
 }
 
-async function liveCollectSearches(engines, value, groupTitle, sourceImage = "") {
+async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const taskId = crypto.randomUUID();
   const collected = new Map();
   const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
   await chrome.storage.local.set({ extractedImages: resultData });
-  await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+  const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
 
   let completed = 0;
   let publishQueue = Promise.resolve();
@@ -219,7 +219,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "")
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
-      workerTab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
+      workerTab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: !background });
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
       await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
       const images = await collectImagesFromTab(workerTab.id, engine);
@@ -233,7 +233,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "")
       engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed", error: error.message || "采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
     } finally {
-      if (workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {}
+      if (!keepTabs && workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {}
       await publish(true);
     }
   };
@@ -242,6 +242,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "")
   await Promise.all([runConcurrent(directEngines, 4, searchEngine), runConcurrent(uploadEngines, 3, searchEngine)]);
   await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
+  if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
   return { taskId, count: collected.size, engines: completed };
 }
 
@@ -348,7 +349,7 @@ async function saveBatchTask(task) {
 async function controlBatchTask(message) {
   const task = await JingsouTaskDB.get(message.taskId);
   if (!task && message.type !== "clearBatch") throw new Error("任务不存在");
-  if (message.type === "clearBatch") { await JingsouTaskDB.delete(message.taskId); return {}; }
+  if (message.type === "clearBatch") { if (task && ["running", "paused"].includes(task.status)) throw new Error("运行中或暂停的任务必须先取消"); await JingsouTaskDB.delete(message.taskId); return {}; }
   if (message.type === "pauseBatch") task.status = "paused";
   if (message.type === "cancelBatch") task.status = "cancelled";
   if (message.type === "resumeBatch") task.status = "running";

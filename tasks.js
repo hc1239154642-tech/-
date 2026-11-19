@@ -28,7 +28,7 @@ function renderTask(task) {
   for (const item of (task.results || []).slice(0, 4)) { const img = document.createElement("img"); img.src = item.sourceImage; img.loading = "lazy"; previews.append(img); }
   const actions = document.createElement("div"); actions.className = "actions";
   const open = document.createElement("button"); open.className = "primary"; open.textContent = "打开任务"; open.addEventListener("click", () => chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(task.taskId)}` }));
-  const remove = document.createElement("button"); remove.textContent = "删除"; remove.addEventListener("click", async () => { if (!confirm("删除该任务及本地图片缓存？")) return; await chrome.runtime.sendMessage({ type: "clearBatch", taskId: task.taskId }); await refresh(); });
+  const remove = document.createElement("button"); remove.textContent = "删除"; remove.disabled = ["running", "paused"].includes(task.status); remove.title = remove.disabled ? "请先取消任务再删除" : "删除任务及本地缓存"; remove.addEventListener("click", async () => { if (!confirm("删除该任务及本地图片缓存？")) return; await chrome.runtime.sendMessage({ type: "clearBatch", taskId: task.taskId }); await refresh(); });
   actions.append(open, remove); card.append(title, meta, previews, actions); return card;
 }
 
