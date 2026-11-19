@@ -1,11 +1,12 @@
 importScripts("engines.js");
 
 async function getSettings() {
-  const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground"]);
+  const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
   return {
     enabled: result.enabled || DEFAULT_ENABLED,
     customEngines: result.customEngines || [],
-    openInBackground: result.openInBackground !== false
+    openInBackground: result.openInBackground !== false,
+    openAllEngines: result.openAllEngines === true
   };
 }
 
@@ -16,7 +17,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   });
   const current = await chrome.storage.local.get(["enabled", "settingsSchemaVersion"]);
   if (!current.enabled) {
-    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, settingsSchemaVersion: 2 });
+    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, openAllEngines: false, settingsSchemaVersion: 2 });
   } else if ((current.settingsSchemaVersion || 0) < 2 && details.reason === "update") {
     const enabled = structuredClone(current.enabled);
     const additions = {
@@ -39,11 +40,11 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
     const { searchByImageEnabled } = await chrome.storage.local.get("searchByImageEnabled");
     if (searchByImageEnabled === false) return;
     const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.reverse.includes(engine.id));
-    await openSearches(engines, info.srcUrl, "图片搜索", settings.openInBackground);
+    await openSearches(settings.openAllEngines ? engines : engines.slice(0, 1), info.srcUrl, "图片搜索", settings.openInBackground);
   }
   if (info.menuItemId === "jingsou-selection" && info.selectionText) {
     const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.keyword.includes(engine.id));
-    await openSearches(engines, info.selectionText.trim(), "关键词找图", settings.openInBackground);
+    await openSearches(settings.openAllEngines ? engines : engines.slice(0, 1), info.selectionText.trim(), "关键词找图", settings.openInBackground);
   }
 });
 

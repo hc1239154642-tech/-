@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "嗅探、分析网页图片，识别分页并批量保存为 PNG、JPG、WebP，同时支持多引擎以图搜图",
   "permissions": [
     "activeTab",

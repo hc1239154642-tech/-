@@ -1,4 +1,4 @@
-const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [] };
+const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [], sortBasis: "similarity", brokenMode: "hide" };
 const $ = (selector) => document.querySelector(selector);
 init();
 
@@ -9,6 +9,7 @@ async function init() {
   state.lazyPreview = lazyPreview !== false;
   state.carouselSeconds = Math.max(1, Number(carouselSeconds) || 3);
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
+  renderSourceConsole();
   ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "orientation"].forEach((id) => $("#" + id).addEventListener("input", render));
   $("#selectVisible").addEventListener("click", selectVisible);
   $("#invertVisible").addEventListener("click", invertVisible);
@@ -19,9 +20,41 @@ async function init() {
   $("#download").addEventListener("click", downloadSelected);
   $("#slideshow").addEventListener("click", startSlideshow);
   $("#closeViewer").addEventListener("click", stopSlideshow);
+  document.querySelectorAll('input[name="sortBasis"]').forEach((input) => input.addEventListener("change", () => { state.sortBasis = input.value; markSegment(input); render(); }));
+  document.querySelectorAll('input[name="displayMode"]').forEach((input) => input.addEventListener("change", () => { $("#layout").value = input.value; markSegment(input); applyLayout(); }));
+  document.querySelectorAll('input[name="brokenMode"]').forEach((input) => input.addEventListener("change", () => { state.brokenMode = input.value; markSegment(input); $("#grid").classList.toggle("show-broken", input.value === "show"); }));
   bindBoxSelection();
   render();
 }
+
+async function renderSourceConsole() {
+  const source = state.images[0];
+  if (source) $("#sourcePreview").src = source.originalUrl || source.url;
+  const settings = await chrome.storage.local.get("enabled");
+  const enabled = settings.enabled?.reverse || DEFAULT_ENABLED.reverse;
+  $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === "reverse").map((engine) => {
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `使用 ${engine.name} 搜索`; button.type = "button";
+    const icon = galleryEngineIcon(engine.id);
+    if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
+    else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
+    button.addEventListener("click", () => openEngine(engine)); return button;
+  }));
+}
+
+async function openEngine(engine) {
+  const source = state.images.find((image) => state.selected.has(image.url)) || state.images[0];
+  if (!source) return alert("没有可用于搜索的图片");
+  const value = $("#preferOriginal").checked ? source.originalUrl || source.url : source.url;
+  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [engine], value, groupTitle: engine.name, background: false });
+  $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+}
+
+function galleryEngineIcon(id) {
+  const icons = { "google-lens":"google.png", "bing-visual":"bing.png", baidu:"baidu.png", yandex:"yandex.png", "yandex-ru":"yandex.png", "yandex-tr":"yandex.png", "yandex-kz":"yandex.png", tineye:"tineye.png", saucenao:"saucenao.png", ascii2d:"ascii2d.png", iqdb:"iqdb.png" };
+  return icons[id] ? `icons/engines/${icons[id]}` : "";
+}
+
+function markSegment(input) { input.closest(".segments").querySelectorAll("label").forEach((label) => label.classList.toggle("active", label.contains(input))); }
 
 function render() {
   const minWidth = Number($("#minWidth").value) || 0;
@@ -36,9 +69,12 @@ function render() {
     const ratio = image.width / image.height;
     return orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
   });
+  if (state.sortBasis !== "similarity") state.visible.sort((a, b) => state.sortBasis === "height" ? (b.height || 0) - (a.height || 0) : state.sortBasis === "width" ? (b.width || 0) - (a.width || 0) : ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0)));
   const selected = state.selected.size;
   $("#summary").textContent = `共提取 ${state.images.length} 张，符合分辨率范围 ${state.visible.length} 张${selected ? `，已选择 ${selected} 张` : ""}`;
   $("#grid").replaceChildren(...state.visible.map(makeCard));
+  $("#grid").classList.toggle("show-broken", state.brokenMode === "show");
+  $("#loadingMark").hidden = true;
 }
 
 function makeCard(image, index) {
@@ -50,6 +86,7 @@ function makeCard(image, index) {
   check.addEventListener("change", () => { if (check.checked) state.selected.add(image.url); else state.selected.delete(image.url); card.classList.toggle("selected", check.checked); updateSummary(); });
   const img = document.createElement("img");
   img.src = image.url; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
+  img.addEventListener("error", () => card.classList.add("broken"));
   img.addEventListener("click", () => { check.checked = !check.checked; check.dispatchEvent(new Event("change")); });
   const info = document.createElement("div"); info.className = "item-info";
   const name = document.createElement("b"); name.textContent = image.alt || `图片 ${index + 1}`;
@@ -135,11 +172,11 @@ async function downloadSelected() {
 async function searchSelected() {
   const first = state.images.find((image) => state.selected.has(image.url));
   if (!first) return alert("请先选择一张图片");
-  const settings = await chrome.storage.local.get(["enabled", "openInBackground"]);
+  const settings = await chrome.storage.local.get(["enabled", "openInBackground", "openAllEngines"]);
   const ids = settings.enabled?.reverse || DEFAULT_ENABLED.reverse;
   const engines = ENGINE_CATALOG.filter((engine) => ids.includes(engine.id));
   const value = $("#preferOriginal").checked ? first.originalUrl || first.url : first.url;
-  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines, value, groupTitle: "网页图片", background: settings.openInBackground !== false });
+  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: settings.openAllEngines === true ? engines : engines.slice(0, 1), value, groupTitle: "网页图片", background: settings.openInBackground !== false });
   $("#summary").textContent = response.ok ? `已打开 ${response.count} 个搜索结果` : response.error || "搜索失败";
 }
 

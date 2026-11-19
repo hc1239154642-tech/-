@@ -1,0 +1,5 @@
+.engine-strip{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.engine-tile{padding:0;border:0;border-right:1px solid var(--line);cursor:pointer;font:inherit}
+.engine-tile:hover,.engine-tile:focus-visible{opacity:1;background:#f5faff;outline:2px solid var(--brand);outline-offset:-2px}
+.engine-tile:active{background:#e7f4ff}
+.filter-toolbar button:hover{border-color:var(--brand);color:#087dec}

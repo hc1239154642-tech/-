@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜</title><link rel="stylesheet" href="popup.css"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="popup-classic.css"></head>
 <body>
   <nav class="top-nav" aria-label="主功能">
-    <button class="top-tab active" data-view="work" title="搜图工具"><span>▣</span></button>
-    <button class="top-tab" data-view="history" title="搜索历史"><span>↶</span></button>
-    <button class="top-tab" data-view="settings" title="设置"><span>⚙</span></button>
-    <button class="top-tab" data-view="help" title="帮助"><span>?</span></button>
+    <button class="top-tab active" data-view="work" title="搜图工具" aria-label="搜图工具"><svg viewBox="0 0 24 24"><path d="M5 7h14v11H5zM8 7V4h8v3M3 10h18M9 13h2m2 0h2"/></svg></button>
+    <button class="top-tab" data-view="history" title="搜索历史" aria-label="搜索历史"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 4v4.6h4.6M12 7v5l3 2"/></svg></button>
+    <button class="top-tab" data-view="settings" title="设置" aria-label="设置"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M19 12l2-1-2-3-2 .4-1.5-1L15 5h-6L8 7.4l-1.5 1L4 8l-2 3 2 1v2l-2 1 2 3 2.5-.4 1.5 1L9 21h6l1-2.4 1.5-1L20 18l2-3-3-1z"/></svg></button>
+    <button class="top-tab" data-view="help" title="帮助" aria-label="帮助"><svg viewBox="0 0 24 24"><path d="M9.5 9a2.7 2.7 0 1 1 4.4 2.1c-1.3 1-1.9 1.5-1.9 3M12 18h.01"/></svg></button>
   </nav>
 
   <section id="workView" class="view active">
@@ -30,13 +30,22 @@
   <section id="historyView" class="view"><div class="view-title"><h2>搜索历程</h2><button id="clearHistory" title="清空历史">▰</button></div><div id="historyList" class="history-list"></div></section>
 
   <section id="settingsView" class="view settings-tree">
-    <div class="setting-group"><h3>⌄　以图搜图设置</h3><label><input id="quickSearchByImage" type="checkbox" checked> 开启以图搜图</label><label><input id="quickHistory" type="checkbox" checked> 记录搜索历史</label><label><input id="quickLazy" type="checkbox" checked> 开启图片懒加载</label></div>
-    <div class="setting-group"><h3>⌄　网页采集设置</h3><label><input id="quickF4" type="checkbox"> 开启 F4 快捷键</label><label><input id="quickBackground" type="checkbox" checked> 搜索结果后台打开</label></div>
-    <div class="setting-group"><h3>⌄　其他设置</h3><label><input id="quickExtract" type="checkbox" checked> 提取网页图片</label></div>
-    <button id="openOptions" class="full-settings">打开完整设置与站点规则</button>
+    <div class="setting-group" data-group="reverse">
+      <div class="setting-heading"><button class="group-toggle" type="button" aria-expanded="true">▾</button><input class="group-master" type="checkbox" checked aria-label="切换以图搜图设置"><span>以图搜图设置</span></div>
+      <div class="setting-items"><label><input id="quickSearchByImage" type="checkbox" checked> 开启以图搜图</label><label><input id="quickHistory" type="checkbox" checked> 记录搜索历史图片</label><label><input id="quickLazy" type="checkbox" checked> 开启图片懒加载</label></div>
+    </div>
+    <div class="setting-group" data-group="collect">
+      <div class="setting-heading"><button class="group-toggle" type="button" aria-expanded="true">▾</button><input class="group-master" type="checkbox" checked aria-label="切换网页采集设置"><span>网页采集设置</span></div>
+      <div class="setting-items"><label><input id="quickF4" type="checkbox"> 开启 F4 快捷键</label><label><input id="quickExtract" type="checkbox" checked> 提取与汇总网页图片</label></div>
+    </div>
+    <div class="setting-group" data-group="other">
+      <div class="setting-heading"><button class="group-toggle" type="button" aria-expanded="true">▾</button><input class="group-master" type="checkbox" checked aria-label="切换其他设置"><span>其他设置</span></div>
+      <div class="setting-items"><label><input id="quickBackground" type="checkbox" checked> 搜索结果后台打开</label><label><input id="quickOpenAll" type="checkbox"> 同时打开全部搜索网站</label></div>
+    </div>
+    <button id="openOptions" class="full-settings"><span>⚙</span> 打开完整设置与站点规则</button>
   </section>
 
-  <section id="helpView" class="view help-view"><div class="help-logo">镜</div><h2>镜搜 0.6</h2><p>以图搜图、分页采集、原图下载与本地 AI 关键词。</p><ol><li>上传、粘贴或输入图片网址。</li><li>选择一个或多个搜索网站。</li><li>搜索后汇总结果，可打开原图并批量下载。</li></ol><p class="notice">新版独立重构，并保留 NooBox MIT 来源声明。</p></section>
+  <section id="helpView" class="view help-view"><div class="help-logo">镜</div><h2>镜搜 0.7</h2><p>以图搜图、分页采集、原图下载与本地 AI 关键词。</p><ol><li>上传、粘贴或输入图片网址。</li><li>选择一个或多个搜索网站。</li><li>搜索后汇总结果，可打开原图并批量下载。</li></ol><p class="notice">新版独立重构，并保留 NooBox MIT 来源声明。</p></section>
 
   <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="engines.js"></script><script src="popup.js"></script>
 </body></html>

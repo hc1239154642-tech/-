@@ -1,0 +1,12 @@
+.top-tab{display:grid;place-items:center;font-size:0}
+.top-tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.settings-tree{padding:15px 18px 22px;font-family:"KaiTi","STKaiti","Microsoft YaHei",sans-serif;font-size:15px}
+.setting-group{margin:4px 0 15px}
+.setting-heading{display:flex;align-items:center;min-height:24px;font-weight:700}
+.group-toggle{width:18px;padding:0;border:0;background:none;color:#555;font:13px sans-serif;cursor:pointer}
+.setting-heading input,.setting-items input{width:16px;height:16px;margin:0 7px 0 0;vertical-align:-3px;accent-color:var(--blue)}
+.setting-items{overflow:hidden}
+.setting-items label{display:block;margin:13px 0 13px 36px;cursor:pointer}
+.setting-group.collapsed .setting-items{display:none}
+.full-settings{width:calc(100% - 36px);margin:5px 0 0 36px;padding:8px;border:1px solid #cfe4f5;border-radius:3px;background:#fff;color:#2586d5;text-align:left;cursor:pointer}
+.full-settings span{display:inline-block;width:20px;text-align:center}

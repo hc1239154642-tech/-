@@ -2,7 +2,7 @@
 
 ## 推荐安装
 
-1. 下载 `dist/jingsou-0.6.2-source.zip`。
+1. 下载 `dist/` 中最新的源码 ZIP。
 2. 校验 SHA-256，解压到固定目录。
 3. Chrome 打开 `chrome://extensions`；Edge 打开 `edge://extensions`。
 4. 开启“开发者模式”，点击“加载已解压的扩展程序”。

@@ -5,7 +5,7 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 init();
 
 async function init() {
-  const saved = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
+  const saved = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
   state.history = saved.searchHistory || [];
@@ -17,8 +17,10 @@ async function init() {
   $("#quickLazy").checked = saved.lazyPreview !== false;
   $("#quickF4").checked = saved.shortcutEnabled === true;
   $("#quickBackground").checked = saved.openInBackground !== false;
+  $("#quickOpenAll").checked = saved.openAllEngines === true;
   $("#quickExtract").checked = saved.extractEnabled !== false;
   applyFeatureSettings();
+  syncGroupMasters();
   const capture = await chrome.storage.local.get("pendingCapture");
   if (capture.pendingCapture?.dataUrl && Date.now() - capture.pendingCapture.createdAt < 10 * 60 * 1000) {
     setPreview(capture.pendingCapture.dataUrl, "area-screenshot.png");
@@ -50,9 +52,37 @@ function bindEvents() {
   $("#toggleAll").addEventListener("click", toggleAll);
   $("#openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
   $("#clearHistory").addEventListener("click", clearHistory);
-  [["quickSearchByImage","searchByImageEnabled"],["quickHistory","historyEnabled"],["quickLazy","lazyPreview"],["quickBackground","openInBackground"],["quickExtract","extractEnabled"]].forEach(([id,key]) => $("#"+id).addEventListener("change", async (event) => { await chrome.storage.local.set({ [key]: event.target.checked }); applyFeatureSettings(); }));
+  [["quickSearchByImage","searchByImageEnabled"],["quickHistory","historyEnabled"],["quickLazy","lazyPreview"],["quickBackground","openInBackground"],["quickOpenAll","openAllEngines"],["quickExtract","extractEnabled"]].forEach(([id,key]) => $("#"+id).addEventListener("change", async (event) => { await chrome.storage.local.set({ [key]: event.target.checked }); applyFeatureSettings(); }));
   $("#quickF4").addEventListener("change", configureQuickF4);
+  $$(".group-toggle").forEach((button) => button.addEventListener("click", () => toggleSettingGroup(button)));
+  $$(".group-master").forEach((master) => master.addEventListener("change", () => toggleSettingChildren(master)));
+  $$(".setting-items input").forEach((input) => input.addEventListener("change", syncGroupMasters));
   $$("[data-keyword]").forEach((button) => button.addEventListener("click", () => { $("#keyword").value = button.dataset.keyword; }));
+}
+
+function toggleSettingGroup(button) {
+  const group = button.closest(".setting-group");
+  const collapsed = group.classList.toggle("collapsed");
+  button.textContent = collapsed ? "▸" : "▾";
+  button.setAttribute("aria-expanded", String(!collapsed));
+}
+
+function toggleSettingChildren(master) {
+  master.closest(".setting-group").querySelectorAll(".setting-items input").forEach((input) => {
+    if (input.checked === master.checked) return;
+    input.checked = master.checked;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+function syncGroupMasters() {
+  $$(".setting-group").forEach((group) => {
+    const master = group.querySelector(".group-master");
+    const children = [...group.querySelectorAll(".setting-items input")];
+    const checked = children.filter((input) => input.checked).length;
+    master.checked = checked === children.length;
+    master.indeterminate = checked > 0 && checked < children.length;
+  });
 }
 
 function applyFeatureSettings() {
@@ -214,10 +244,11 @@ async function runSearch() {
     if (!value) return setStatus("请输入关键词");
   }
 
-  const settings = await chrome.storage.local.get("openInBackground");
+  const settings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
+  const enginesToOpen = settings.openAllEngines === true ? engines : engines.slice(0, 1);
   setStatus("正在打开搜索结果…");
-  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines, value, groupTitle: state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材", background: settings.openInBackground !== false });
-  setStatus(response.ok ? `已打开 ${response.count} 个搜索结果` : response.error || "打开失败");
+  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: enginesToOpen, value, groupTitle: state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材", background: settings.openInBackground !== false });
+  setStatus(response.ok ? (settings.openAllEngines === true ? `已打开 ${response.count} 个搜索结果` : `已打开 ${enginesToOpen[0].name}，其他网站可在结果页按需点击`) : response.error || "打开失败");
   if (response.ok) await addHistoryRecord(engines, value);
 }
 
