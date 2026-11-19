@@ -6,7 +6,7 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "batch-task") port.onMessage.addListener(() => {});
 });
 
-chrome.runtime.onStartup.addListener(() => resumePendingBatchTasks());
+chrome.runtime.onStartup.addListener(async () => { await cleanupExpiredBatchTasks(30); await resumePendingBatchTasks(); });
 
 async function getSettings() {
   const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
@@ -361,6 +361,12 @@ async function controlBatchTask(message) {
 async function resumePendingBatchTasks() {
   const tasks = await JingsouTaskDB.list();
   for (const task of tasks.filter((item) => item.status === "running")) processBatchTask(task.taskId).catch(console.error);
+}
+
+async function cleanupExpiredBatchTasks(days = 30) {
+  const cutoff = Date.now() - Math.max(1, days) * 86400000;
+  const tasks = await JingsouTaskDB.list();
+  for (const task of tasks) if (["done", "cancelled"].includes(task.status) && (task.updatedAt || task.createdAt || 0) < cutoff) await JingsouTaskDB.delete(task.taskId);
 }
 
 async function collectBatchImage(engines, value, onProgress) {
