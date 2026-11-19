@@ -1,4 +1,4 @@
-const state = { tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", enabled: {}, customEngines: [], history: [] };
+const state = { tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], history: [] };
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -33,10 +33,10 @@ function bindEvents() {
   $$(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
   $("#dropZone").addEventListener("click", () => $("#fileInput").click());
   $("#chooseFile").addEventListener("click", (event) => { event.stopPropagation(); $("#fileInput").click(); });
-  $("#fileInput").addEventListener("change", (event) => loadFile(event.target.files[0]));
+  $("#fileInput").addEventListener("change", (event) => loadFiles(event.target.files));
   $("#dropZone").addEventListener("dragover", (event) => { event.preventDefault(); event.currentTarget.classList.add("drag"); });
   $("#dropZone").addEventListener("dragleave", (event) => event.currentTarget.classList.remove("drag"));
-  $("#dropZone").addEventListener("drop", (event) => { event.preventDefault(); event.currentTarget.classList.remove("drag"); loadFile(event.dataTransfer.files[0]); });
+  $("#dropZone").addEventListener("drop", (event) => { event.preventDefault(); event.currentTarget.classList.remove("drag"); loadFiles(event.dataTransfer.files); });
   document.addEventListener("paste", handlePaste);
   $("#pasteImage").addEventListener("click", pasteFromClipboard);
   $("#captureVisible").addEventListener("click", captureVisible);
@@ -145,9 +145,24 @@ async function toggleAll() {
 function loadFile(file) {
   if (!file || !file.type.startsWith("image/")) return setStatus("请选择图片文件");
   if (file.size > 15 * 1024 * 1024) return setStatus("图片不能超过 15 MB");
+  state.batchFiles = [];
   const reader = new FileReader();
   reader.onload = () => setPreview(reader.result, file.name);
   reader.readAsDataURL(file);
+}
+
+async function loadFiles(fileList) {
+  const files = [...(fileList || [])].filter((file) => file.type.startsWith("image/") && file.size <= 15 * 1024 * 1024);
+  if (!files.length) return setStatus("请选择不超过 15 MB 的图片文件");
+  const items = await Promise.all(files.map((file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ dataUrl: reader.result, fileName: file.name });
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  })));
+  state.batchFiles = items;
+  setPreview(items[0].dataUrl, items[0].fileName);
+  setStatus(items.length > 1 ? `已选择 ${items.length} 张图片，将按顺序搜索` : "图片已准备好");
 }
 
 function setPreview(dataUrl, fileName = "image.png") {
@@ -229,6 +244,13 @@ async function runSearch() {
     if (!url && !state.dataUrl) return setStatus("请提供图片或图片网址");
     if (url) value = url;
     else {
+      if (state.batchFiles.length > 1) {
+        engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id === "google-lens" ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine);
+        setStatus(`正在创建 ${state.batchFiles.length} 张图片的批量任务…`);
+        const response = await chrome.runtime.sendMessage({ type: "batchSearch", engines, items: state.batchFiles, groupTitle: "批量以图搜图" });
+        setStatus(response.ok ? "批量任务已启动，可在任务页查看进度" : response.error || "批量任务启动失败");
+        return;
+      }
       await copyImageToClipboard(state.dataUrl);
       value = state.dataUrl;
       const adapterIds = engines.map((engine) => engine.id);

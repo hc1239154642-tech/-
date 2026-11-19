@@ -4,7 +4,7 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v0.9.1-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.0.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
 镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。当前版本已完成静态检查与审核整改，但尚未完成全部真实网站兼容验收，因此标记为 **TEST-ONLY**。
 
@@ -126,6 +126,7 @@ for file in *.js; do node --check "$file"; done
 
 ## 📌 版本变化
 
+- `1.0.0`：支持最多 30 张图片的批量顺序搜索、任务进度页和本地 HTML 报告；增加搜狗、360、DuckDuckGo、Flickr 图片搜索。
 - `0.9.1`：搜索改为后台分组并发；网址型最多 4 个、上传型最多 3 个同时搜索，先返回先显示。
 - `0.9.0`：上传后立即打开统一结果页；后台逐引擎自动上传、采集，结果与引擎状态实时刷新。
 - `0.8.1`：移除本地 AI 依赖中的动态代码执行，兼容 Manifest V3 Content Security Policy。

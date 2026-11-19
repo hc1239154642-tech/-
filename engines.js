@@ -17,6 +17,10 @@ const ENGINE_CATALOG = [
   { id: "google-images", name: "Google 图片", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com/search?tbm=isch&q={query}" },
   { id: "bing-images", name: "Bing 图片", category: "keyword", mode: "keyword", color: "#008373", template: "https://www.bing.com/images/search?q={query}" },
   { id: "baidu-images", name: "百度图片", category: "keyword", mode: "keyword", color: "#2932e1", template: "https://image.baidu.com/search/index?tn=baiduimage&word={query}" },
+  { id: "sogou-images", name: "搜狗图片", category: "keyword", mode: "keyword", color: "#ff6a00", template: "https://pic.sogou.com/pics?query={query}" },
+  { id: "so-images", name: "360 图片", category: "keyword", mode: "keyword", color: "#19b955", template: "https://image.so.com/i?q={query}" },
+  { id: "duckduckgo-images", name: "DuckDuckGo 图片", category: "keyword", mode: "keyword", color: "#de5833", template: "https://duckduckgo.com/?q={query}&iax=images&ia=images" },
+  { id: "flickr", name: "Flickr", category: "keyword", mode: "keyword", color: "#ff0084", template: "https://www.flickr.com/search/?text={query}" },
   { id: "pinterest", name: "Pinterest", category: "keyword", mode: "keyword", color: "#e60023", template: "https://in.pinterest.com/search/pins/?q={query}" },
   { id: "mungfali", name: "Mungfali", category: "keyword", mode: "keyword", color: "#d95c39", template: "https://mungfali.com/explore.php?q={query}" },
   { id: "xiaohongshu", name: "小红书", category: "keyword", mode: "keyword", color: "#ff2442", template: "https://www.xiaohongshu.com/search_result?keyword={query}&source=web_search_result_notes" },
@@ -32,7 +36,7 @@ const ENGINE_CATALOG = [
 
 const DEFAULT_ENABLED = {
   reverse: ["google-lens", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "tineye", "baidu", "lenso", "lianty", "3d66-image"],
-  keyword: ["google-images", "bing-images", "baidu-images", "pinterest", "mungfali", "xiaohongshu", "huaban"],
+  keyword: ["google-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban"],
   design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };
 

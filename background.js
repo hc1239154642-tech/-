@@ -1,5 +1,9 @@
 importScripts("engines.js");
 
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === "batch-task") port.onMessage.addListener(() => {});
+});
+
 async function getSettings() {
   const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
   return {
@@ -17,20 +21,20 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   });
   const current = await chrome.storage.local.get(["enabled", "settingsSchemaVersion"]);
   if (!current.enabled) {
-    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, openAllEngines: false, settingsSchemaVersion: 2 });
-  } else if ((current.settingsSchemaVersion || 0) < 2 && details.reason === "update") {
+    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, openAllEngines: false, settingsSchemaVersion: 3 });
+  } else if ((current.settingsSchemaVersion || 0) < 3 && details.reason === "update") {
     const enabled = structuredClone(current.enabled);
     const additions = {
       reverse: ["yandex-ru", "yandex-tr", "yandex-kz"],
-      keyword: ["xiaohongshu", "huaban"]
+      keyword: ["xiaohongshu", "huaban", "sogou-images", "so-images", "duckduckgo-images", "flickr"]
     };
     for (const [category, ids] of Object.entries(additions)) {
       enabled[category] ||= [];
       for (const id of ids) if (!enabled[category].includes(id)) enabled[category].push(id);
     }
-    await chrome.storage.local.set({ enabled, settingsSchemaVersion: 2 });
+    await chrome.storage.local.set({ enabled, settingsSchemaVersion: 3 });
   } else if (!current.settingsSchemaVersion) {
-    await chrome.storage.local.set({ settingsSchemaVersion: 2 });
+    await chrome.storage.local.set({ settingsSchemaVersion: 3 });
   }
 });
 
@@ -66,6 +70,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "liveCollectSearches") {
     validateSearchRequest(message.engines)
       .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "batchSearch") {
+    validateSearchRequest(message.engines)
+      .then(() => batchSearch(message.engines, message.items, message.groupTitle))
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -235,6 +246,64 @@ async function runConcurrent(items, limit, worker) {
 
 async function publishLiveResults(base, collected, engineStatuses, running) {
   await chrome.storage.local.set({ extractedImages: { ...base, images: [...collected.values()], engineStatuses: structuredClone(engineStatuses), running, updatedAt: Date.now() } });
+}
+
+async function batchSearch(engines, items, groupTitle = "批量搜图") {
+  if (!engines?.length) throw new Error("没有选择搜索网站");
+  const queue = (items || []).slice(0, 30);
+  if (!queue.length) throw new Error("没有可搜索的图片");
+  const taskId = crypto.randomUUID();
+  const task = { taskId, title: groupTitle, status: "running", current: 0, total: queue.length, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, status: "pending", images: [], engineStatuses: {} })) };
+  await chrome.storage.local.set({ batchTask: task });
+  await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+  for (let index = 0; index < queue.length; index++) {
+    const item = queue[index];
+    task.current = index + 1;
+    task.results[index].status = "searching";
+    task.updatedAt = Date.now();
+    await chrome.storage.local.set({ batchTask: task });
+    const uploads = {};
+    for (const engine of engines) uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.dataUrl, fileName: item.fileName, createdAt: Date.now() };
+    await chrome.storage.local.set(uploads);
+    const result = await collectBatchImage(engines, item.dataUrl, async (engineStatuses, images) => {
+      task.results[index].engineStatuses = structuredClone(engineStatuses);
+      task.results[index].images = [...images];
+      task.updatedAt = Date.now();
+      await chrome.storage.local.set({ batchTask: task });
+    });
+    task.results[index] = { ...task.results[index], status: "done", images: result.images, engineStatuses: result.engineStatuses, completedAt: Date.now() };
+    task.updatedAt = Date.now();
+    await chrome.storage.local.set({ batchTask: task });
+  }
+  task.status = "done";
+  task.updatedAt = Date.now();
+  await chrome.storage.local.set({ batchTask: task });
+  return { taskId, count: task.results.reduce((sum, item) => sum + item.images.length, 0), images: queue.length };
+}
+
+async function collectBatchImage(engines, value, onProgress) {
+  const collected = new Map();
+  const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
+  const worker = async (engine) => {
+    let tab;
+    statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
+    await onProgress(statuses, collected.values());
+    try {
+      tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
+      await waitForTabReady(tab.id, 25000);
+      await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
+      const images = await collectImagesFromTab(tab.id, engine);
+      for (const image of images) { const key = image.originalUrl || image.url; if (key && !collected.has(key)) collected.set(key, image); }
+      statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
+    } catch (error) {
+      statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
+    } finally {
+      if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
+      await onProgress(statuses, collected.values());
+    }
+  };
+  await runConcurrent(engines, 3, worker);
+  return { images: [...collected.values()], engineStatuses: statuses };
 }
 
 function waitForTabReady(tabId, timeoutMs) {
