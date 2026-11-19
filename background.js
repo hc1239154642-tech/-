@@ -120,7 +120,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "downloadImages") {
-    downloadImages(message.urls || [])
+    downloadImages(message.images || message.urls || [])
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -560,14 +560,16 @@ function mergeImageIntoMap(map, image) {
   return false;
 }
 
-async function downloadImages(urls) {
-  const { downloadFormat, downloadConcurrency } = await chrome.storage.local.get(["downloadFormat", "downloadConcurrency"]);
+async function downloadImages(entries) {
+  const { downloadFormat, downloadConcurrency, downloadFolder, downloadNameTemplate } = await chrome.storage.local.get(["downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate"]);
+  const items = entries.map((entry) => typeof entry === "string" ? { downloadUrl: entry, url: entry } : entry);
   const format = downloadFormat || "original";
   if (format !== "original") await ensureOffscreenDocument();
   let count = 0;
   let failed = 0;
   let nextIndex = 0;
-  const downloadOne = async (url, index) => {
+  const downloadOne = async (item, index) => {
+    const url = item.downloadUrl || item.originalUrl || item.url;
     for (let attempt = 0; attempt < 3; attempt++) try {
       let downloadUrl = url;
       let converted = false;
@@ -580,13 +582,17 @@ async function downloadImages(urls) {
       const baseName = rawName.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[\\/:*?"<>|]/g, "_").slice(-110) || `image-${index + 1}`;
       const originalExt = rawName.match(/\.([a-z0-9]{2,5})$/i)?.[1] || "jpg";
       const extension = converted ? (format === "jpeg" ? "jpg" : format) : originalExt;
-      await chrome.downloads.download({ url: downloadUrl, filename: `镜搜图片/${String(index + 1).padStart(3, "0")}-${baseName}.${extension}`, conflictAction: "uniquify", saveAs: false });
+      const clean = (value) => String(value || "").replace(/[\\/:*?"<>|]/g, "_").trim();
+      const template = downloadNameTemplate || "{index}-{name}";
+      const fileName = template.replaceAll("{index}", String(index + 1).padStart(3, "0")).replaceAll("{name}", baseName).replaceAll("{engine}", clean(item.sourceEngine || "未知引擎")).replaceAll("{width}", String(item.width || 0)).replaceAll("{height}", String(item.height || 0));
+      const folder = clean(downloadFolder || "镜搜图片") || "镜搜图片";
+      await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
       count++;
       return;
     } catch (error) { if (attempt === 2) { failed++; console.warn("图片下载失败", url, error); } else await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1))); }
   };
-  const concurrency = Math.min(Math.max(1, Number(downloadConcurrency) || 4), 8, Math.max(1, urls.length));
-  await Promise.all(Array.from({ length: concurrency }, async () => { while (nextIndex < urls.length) { const index = nextIndex++; await downloadOne(urls[index], index); } }));
+  const concurrency = Math.min(Math.max(1, Number(downloadConcurrency) || 4), 8, Math.max(1, items.length));
+  await Promise.all(Array.from({ length: concurrency }, async () => { while (nextIndex < items.length) { const index = nextIndex++; await downloadOne(items[index], index); } }));
   return { count, failed };
 }
 

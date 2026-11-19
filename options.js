@@ -4,7 +4,7 @@ let localRules = [];
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "carouselSeconds", "downloadFormat", "downloadConcurrency", "localRules", "cloudRulesUrl"]);
+  const data = await chrome.storage.local.get(["openInBackground", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "carouselSeconds", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   $("#shortcutEnabled").checked = data.shortcutEnabled === true;
   $("#lazyPreview").checked = data.lazyPreview !== false;
@@ -13,6 +13,8 @@ async function init() {
   $("#carouselSeconds").value = data.carouselSeconds ?? 3;
   $("#downloadFormat").value = data.downloadFormat || "original";
   $("#downloadConcurrency").value = Math.min(8, Math.max(1, Number(data.downloadConcurrency) || 4));
+  $("#downloadFolder").value = data.downloadFolder || "镜搜图片";
+  $("#downloadNameTemplate").value = data.downloadNameTemplate || "{index}-{engine}-{name}";
   $("#cloudRulesUrl").value = data.cloudRulesUrl || "";
   customEngines = data.customEngines || [];
   localRules = data.localRules || [];
@@ -25,6 +27,8 @@ function bindSettings() {
   ["gatherDelay", "maxGatherPages", "carouselSeconds"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
   $("#downloadFormat").addEventListener("change", (event) => saveSetting("downloadFormat", event.target.value));
   $("#downloadConcurrency").addEventListener("change", (event) => saveSetting("downloadConcurrency", Math.min(8, Math.max(1, Number(event.target.value) || 4))));
+  $("#downloadFolder").addEventListener("change", (event) => saveSetting("downloadFolder", event.target.value.trim() || "镜搜图片"));
+  $("#downloadNameTemplate").addEventListener("change", (event) => saveSetting("downloadNameTemplate", event.target.value.trim() || "{index}-{engine}-{name}"));
 }
 
 async function configureF4Shortcut(event) {

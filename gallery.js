@@ -230,7 +230,7 @@ async function downloadSelected() {
   const urls = selectedImages.map((image) => preferOriginal ? image.originalUrl || image.url : image.url);
   if (!urls.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
   if (urls.length > 300 && !confirm(`即将下载 ${urls.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
-  const response = await chrome.runtime.sendMessage({ type: "downloadImages", urls });
+  const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: selectedImages.map((image) => ({ ...image, downloadUrl: preferOriginal ? image.originalUrl || image.url : image.url })) });
   $("#summary").textContent = response.ok ? `已开始下载 ${response.count} 张图片${response.failed ? `，${response.failed} 张失败` : ""}` : response.error || "下载失败";
 }
 

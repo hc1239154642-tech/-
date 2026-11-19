@@ -51,11 +51,29 @@ function renderItem(item) {
 
 function label(value) { return value.status === "done" ? `${value.count || 0} 张` : value.status === "failed" ? "失败" : value.status === "searching" ? "搜索中" : "等待"; }
 
-function exportHtml() {
+async function exportHtml() {
   if (!task) return;
+  const button = $("#exportHtml");
+  button.disabled = true; button.textContent = "正在准备离线图片…";
+  let canEmbed = false;
+  try { canEmbed = await chrome.permissions.request({ origins: ["http://*/*", "https://*/*"] }); } catch {}
+  const allImages = task.results.flatMap((item) => item.images || []).slice(0, 500);
+  const embedded = new Map();
+  if (canEmbed) {
+    let next = 0, finished = 0;
+    await Promise.all(Array.from({ length: 4 }, async () => { while (next < allImages.length) { const image = allImages[next++]; const source = image.url || image.originalUrl; if (!embedded.has(source)) embedded.set(source, await fetchAsDataUrl(source)); finished++; button.textContent = `正在嵌入 ${finished}/${allImages.length}`; } }));
+  }
   const esc = (value) => String(value || "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
-  const sections = task.results.map((item) => `<section><h2>${esc(item.fileName)} · ${item.images.length} 张</h2><img class="source" src="${esc(item.sourceImage)}"><div class="grid">${item.images.map((image) => `<a href="${esc(image.originalUrl || image.url)}" target="_blank"><img src="${esc(image.url)}" loading="lazy"><span>${esc(image.sourceEngine || "搜索结果")}</span></a>`).join("")}</div></section>`).join("");
-  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${esc(task.title)}</title><style>body{margin:24px;background:#f5f6fa;font:14px system-ui;color:#20213b}section{margin-bottom:28px;padding:18px;background:#fff;border-radius:12px}.source{width:180px;max-height:150px;object-fit:contain}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}.grid a{color:#333;text-decoration:none}.grid img{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px}.grid span{display:block;padding:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}</style><body><h1>${esc(task.title)}</h1><p>导出时间：${new Date().toLocaleString()}</p>${sections}</body></html>`;
+  const sections = task.results.map((item) => `<section><h2>${esc(item.fileName)} · ${item.images.length} 张</h2><img class="source" src="${esc(item.sourceImage)}"><div class="grid">${item.images.map((image) => { const preview = embedded.get(image.url || image.originalUrl) || image.url; return `<a href="${esc(image.originalUrl || image.url)}" target="_blank"><img src="${esc(preview)}" loading="lazy"><span>${esc(image.sourceEngine || "搜索结果")} · ${image.width || "?"}×${image.height || "?"}</span></a>`; }).join("")}</div></section>`).join("");
+  const embeddedCount = [...embedded.values()].filter((value) => value?.startsWith("data:")).length;
+  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${esc(task.title)}</title><style>body{margin:24px;background:#f5f6fa;font:14px system-ui;color:#20213b}section{margin-bottom:28px;padding:18px;background:#fff;border-radius:12px}.source{width:180px;max-height:150px;object-fit:contain}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}.grid a{color:#333;text-decoration:none}.grid img{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px}.grid span{display:block;padding:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}</style><body><h1>${esc(task.title)}</h1><p>导出时间：${new Date().toLocaleString()} · ${canEmbed ? `已内嵌 ${embeddedCount} 张缩略图` : "联网缩略图模式"}</p>${sections}</body></html>`;
   const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-  chrome.downloads.download({ url, filename: `镜搜批量报告-${new Date().toISOString().slice(0, 10)}.html`, saveAs: true }).finally(() => setTimeout(() => URL.revokeObjectURL(url), 30000));
+  await chrome.downloads.download({ url, filename: `镜搜批量报告-${new Date().toISOString().slice(0, 10)}.html`, saveAs: true });
+  setTimeout(() => URL.revokeObjectURL(url), 30000); button.disabled = false; button.textContent = "下载离线 HTML 报告";
+}
+
+async function fetchAsDataUrl(url) {
+  if (!url || url.startsWith("data:")) return url || "";
+  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 10000);
+  try { const response = await fetch(url, { credentials: "omit", signal: controller.signal }); if (!response.ok) return url; const blob = await response.blob(); if (!blob.type.startsWith("image/") || blob.size > 5 * 1024 * 1024) return url; return await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => resolve(url); reader.readAsDataURL(blob); }); } catch { return url; } finally { clearTimeout(timer); }
 }
