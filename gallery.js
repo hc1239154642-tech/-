@@ -86,6 +86,14 @@ async function openEngine(engine) {
   const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   if (!source) return alert("没有可用于搜索的图片");
   const value = $("#preferOriginal").checked ? source.originalUrl || source.url : source.url;
+  const status = state.engineStatuses[engine.id];
+  if (status?.status === "failed") {
+    const retryEngine = String(value).startsWith("data:image/") && engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id === "google-lens" ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine;
+    $("#summary").textContent = `正在重试 ${engine.name}…`;
+    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: retryEngine, taskId: state.taskId, value });
+    $("#summary").textContent = retry.ok ? `${engine.name} 重试完成，新增采集 ${retry.count} 张` : retry.error || "重试失败";
+    return;
+  }
   const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [engine], value, groupTitle: engine.name, background: false });
   $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
 }

@@ -78,6 +78,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
+  if (message.type === "retryLiveEngine") {
+    retryLiveEngine(message.engine, message.taskId, message.value)
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
   if (message.type === "batchSearch") {
     validateSearchRequest(message.engines)
       .then(() => batchSearch(message.engines, message.items, message.groupTitle))
@@ -256,6 +262,33 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
   await chrome.storage.local.set({ extractedImages: { ...base, images: [...collected.values()], engineStatuses: structuredClone(engineStatuses), running, updatedAt: Date.now() } });
 }
 
+async function retryLiveEngine(engine, taskId, value) {
+  if (!engine?.id || !value) throw new Error("缺少重试参数");
+  const stored = await chrome.storage.local.get("extractedImages");
+  const data = stored.extractedImages;
+  if (!data || (taskId && data.taskId !== taskId)) throw new Error("搜索任务已过期");
+  const statuses = data.engineStatuses || {};
+  statuses[engine.id] = { name: engine.name, status: "searching", count: 0 };
+  await chrome.storage.local.set({ extractedImages: { ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() } });
+  if (String(value).startsWith("data:image/")) await chrome.storage.local.set({ [`pendingUpload_${engine.id}`]: { dataUrl: value, fileName: "retry-image.png", createdAt: Date.now() } });
+  let tab;
+  try {
+    tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
+    await waitForTabReady(tab.id, 25000);
+    await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 4000 : 1400));
+    const images = await collectImagesFromTab(tab.id, engine);
+    const merged = new Map((data.images || []).map((image) => [image.originalUrl || image.url, image]));
+    for (const image of images) { const key = image.originalUrl || image.url; if (key && !merged.has(key)) merged.set(key, image); }
+    statuses[engine.id] = { name: engine.name, status: "done", count: images.length };
+    await chrome.storage.local.set({ extractedImages: { ...data, images: [...merged.values()], running: false, engineStatuses: statuses, updatedAt: Date.now() } });
+    return { count: images.length };
+  } catch (error) {
+    statuses[engine.id] = { name: engine.name, status: "failed", count: 0, error: error.message || "重试失败" };
+    await chrome.storage.local.set({ extractedImages: { ...data, running: false, engineStatuses: statuses, updatedAt: Date.now() } });
+    throw error;
+  } finally { if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {} }
+}
+
 async function batchSearch(engines, items, groupTitle = "批量搜图") {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const queue = (items || []).slice(0, 30);
@@ -373,10 +406,15 @@ async function collectImagesFromTab(tabId, engine) {
     const found = new Map();
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
     const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
-    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && !valid(original)) return; const key = original || preview; if (!found.has(key)) found.set(key, { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }); };
+    const canonical = (value) => { try { const url = new URL(value); ["utm_source","utm_medium","utm_campaign","ref","source"].forEach((key) => url.searchParams.delete(key)); url.hash = ""; return url.href; } catch { return value || ""; } };
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing || candidate.width * candidate.height > existing.width * existing.height) found.set(key, candidate); };
     if (location.hostname.includes("bing.com")) document.querySelectorAll("a.iusc").forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
     if (location.hostname.includes("yandex.") || location.hostname === "ya.ru") document.querySelectorAll(".serp-item,[data-bem]").forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
-    document.querySelectorAll("img").forEach((img) => { if ((img.naturalWidth || img.width) < 80 || (img.naturalHeight || img.height) < 60) return; const link = img.closest("a[href]"); const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || img.currentSrc || img.src; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, img.naturalWidth, img.naturalHeight); });
+    if (location.hostname === "lens.google.com") document.querySelectorAll("a[href],img").forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
+    if (location.hostname.includes("baidu.com")) document.querySelectorAll("[data-objurl],[data-imgurl],.graph-image-card,.imgitem").forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-original"), item.closest("a[href]")?.href || item.querySelector("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+    if (location.hostname.includes("tineye.com")) document.querySelectorAll(".match,.match-row,[class*='result']").forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+    if (location.hostname.includes("lenso.ai")) document.querySelectorAll("[class*='result'],[class*='image'],article").forEach((item) => { const img = item.querySelector("img"); const link = item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-src") || img?.src, link?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+    document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];
