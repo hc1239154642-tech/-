@@ -2,6 +2,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const failures = [];
+const listJs = (directory = ".") => fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? listJs(`${directory}/${entry.name}`) : entry.name.endsWith(".js") ? [`${directory}/${entry.name}`.replace(/^\.\//, "")] : []);
 const pages = { "popup.html":["popup.js"], "gallery.html":["gallery.js"], "options.html":["options.js"], "batch.html":["batch.js"], "tasks.html":["tasks.js"], "capture.html":["capture.js"], "offscreen.html":["offscreen.js"], "diagnostics.html":["diagnostics.js"] };
 for (const [html, scripts] of Object.entries(pages)) {
   const markup = fs.readFileSync(html, "utf8");
@@ -15,12 +16,15 @@ for (const [html, scripts] of Object.entries(pages)) {
 
 const background = fs.readFileSync("background.js", "utf8");
 const handlers = new Set([...background.matchAll(/message\.type === "([^"]+)"/g)].map((match) => match[1]));
-for (const file of fs.readdirSync(".").filter((name) => name.endsWith(".js") && name !== "background.js")) {
+for (const file of listJs().filter((name) => name !== "background.js")) {
   const source = fs.readFileSync(file, "utf8");
+  try { new vm.Script(source, { filename: file }); } catch (error) { failures.push(`${file}: syntax error ${error.message}`); }
   for (const match of source.matchAll(/sendMessage\(\{[\s\S]{0,220}?type:\s*"([^"]+)"/g)) if (!["convertImage", "parsePage"].includes(match[1]) && !handlers.has(match[1])) failures.push(`${file}: unhandled message ${match[1]}`);
 }
 
 const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+for (const script of manifest.content_scripts?.flatMap((entry) => entry.js || []) || []) if (!fs.existsSync(script)) failures.push(`manifest: missing content script ${script}`);
+if (!fs.existsSync(manifest.background?.service_worker || "")) failures.push(`manifest: missing service worker ${manifest.background?.service_worker || "(empty)"}`);
 const context = { globalThis: {} }; vm.createContext(context); vm.runInContext(fs.readFileSync("engines.js", "utf8"), context);
 const permissions = [...(manifest.host_permissions || []), ...(manifest.optional_host_permissions || [])];
 for (const engine of context.globalThis.ENGINE_CATALOG) {

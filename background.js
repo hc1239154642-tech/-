@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js");
+importScripts("engines.js", "task-db.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 let diagnosticQueue = Promise.resolve();
@@ -203,7 +203,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       await waitForTabReady(workerTab.id, 16000);
       await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3200 : 1700));
       try {
-        const images = await collectImagesFromTab(workerTab.id, engine);
+        const images = await collectImagesWithStability(workerTab.id, engine);
         for (const image of images) {
           mergeImageIntoMap(collected, image);
         }
@@ -240,7 +240,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: !background });
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
       await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
-      const images = await collectImagesFromTab(workerTab.id, engine);
+      const images = await collectImagesWithStability(workerTab.id, engine);
       let added = 0;
       for (const image of images) {
         if (mergeImageIntoMap(collected, image)) added++;
@@ -296,7 +296,7 @@ async function retryLiveEngine(engine, taskId, value) {
     tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
     await waitForTabReady(tab.id, 25000);
     await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 4000 : 1400));
-    const images = await collectImagesFromTab(tab.id, engine);
+    const images = await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
     for (const image of data.images || []) mergeImageIntoMap(merged, image);
     for (const image of images) mergeImageIntoMap(merged, image);
@@ -405,7 +405,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
       await waitForTabReady(tab.id, 25000);
       await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
-      const images = await collectImagesFromTab(tab.id, engine);
+      const images = await collectImagesWithStability(tab.id, engine);
       for (const image of images) mergeImageIntoMap(collected, image);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
@@ -433,23 +433,44 @@ function waitForTabReady(tabId, timeoutMs) {
 }
 
 async function collectImagesFromTab(tabId, engine) {
-  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, args: [engine.id, engine.name], func: async (engineId, engineName) => {
+  const rule = globalThis.JingSouResultRules?.[engine.id] || {};
+  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, args: [engine.id, engine.name, rule], func: async (engineId, engineName, rule) => {
     for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
     const found = new Map();
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
     const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
     const canonical = (value) => { try { const url = new URL(value); ["utm_source","utm_medium","utm_campaign","ref","source"].forEach((key) => url.searchParams.delete(key)); url.hash = ""; return url.href; } catch { return value || ""; } };
     const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing || candidate.width * candidate.height > existing.width * existing.height) found.set(key, candidate); };
-    if (location.hostname.includes("bing.com")) document.querySelectorAll("a.iusc").forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
-    if (location.hostname.includes("yandex.") || location.hostname === "ya.ru") document.querySelectorAll(".serp-item,[data-bem]").forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
-    if (location.hostname === "lens.google.com") document.querySelectorAll("a[href],img").forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
-    if (location.hostname.includes("baidu.com")) document.querySelectorAll("[data-objurl],[data-imgurl],.graph-image-card,.imgitem").forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-original"), item.closest("a[href]")?.href || item.querySelector("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
-    if (location.hostname.includes("tineye.com")) document.querySelectorAll(".match,.match-row,[class*='result']").forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
-    if (location.hostname.includes("lenso.ai")) document.querySelectorAll("[class*='result'],[class*='image'],article").forEach((item) => { const img = item.querySelector("img"); const link = item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-src") || img?.src, link?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+    if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
+    if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
+    if (rule.parser === "lens") document.querySelectorAll(rule.itemSelector).forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
+    if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-original"), item.closest("a[href]")?.href || item.querySelector("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+    if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+    if (rule.parser === "lenso") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const link = item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-src") || img?.src, link?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];
+}
+
+async function collectImagesWithStability(tabId, engine) {
+  let best = [];
+  let unchanged = 0;
+  const delays = [0, 1200, 2600];
+  for (let round = 0; round < delays.length; round++) {
+    if (delays[round]) await new Promise((resolve) => setTimeout(resolve, delays[round]));
+    const images = await collectImagesFromTab(tabId, engine);
+    if (images.length > best.length) {
+      best = images;
+      unchanged = 0;
+    } else {
+      unchanged++;
+    }
+    // A second identical pass means the page has stopped adding lazy-loaded cards.
+    if (best.length && unchanged >= 1) break;
+  }
+  if (!best.length) throw new Error("页面已加载，但暂未采集到可下载的搜索结果");
+  return best;
 }
 
 async function getActiveTab() {

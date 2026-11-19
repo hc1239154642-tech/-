@@ -1,0 +1,7 @@
+// Site-specific upload rules. Add a site here without changing the uploader runtime.
+globalThis.JingSouUploadRules = {
+  hosts: { "lens.google.com": "google-lens", "www.bing.com": "bing-visual", "yandex.com": "yandex", "ya.ru": "yandex-ru", "yandex.com.tr": "yandex-tr", "yandex.kz": "yandex-kz", "tineye.com": "tineye", "graph.baidu.com": "baidu", "lenso.ai": "lenso", "m.lianty.com": "lianty", "saucenao.com": "saucenao", "ascii2d.net": "ascii2d", "iqdb.org": "iqdb", "www.3d66.com": "3d66-image" },
+  engines: {
+    "google-lens": { selectors: ["input[type='file']"], timeoutMs: 30000 }, "bing-visual": { selectors: ["#newNavUploaderInput", "input[type='file']"], timeoutMs: 30000 }, baidu: { selectors: ["input[type='file']"], timeoutMs: 30000 }, lenso: { selectors: ["input[type='file']"], timeoutMs: 35000 }, lianty: { selectors: ["input[type='file']"], timeoutMs: 35000 }, saucenao: { selectors: ["input[type='file']"], timeoutMs: 30000 }, ascii2d: { selectors: ["input[type='file']"], timeoutMs: 30000 }, iqdb: { selectors: ["input[type='file']"], timeoutMs: 30000 }, "3d66-image": { selectors: ["input[type='file']"], timeoutMs: 35000 }, yandex: { selectors: ["input[type='file']"], timeoutMs: 30000 }, "yandex-ru": { selectors: ["input[type='file']"], timeoutMs: 30000 }, "yandex-tr": { selectors: ["input[type='file']"], timeoutMs: 30000 }, "yandex-kz": { selectors: ["input[type='file']"], timeoutMs: 30000 }, tineye: { selectors: ["input[type='file']"], timeoutMs: 30000 }
+  }
+};
