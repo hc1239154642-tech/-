@@ -4,9 +4,9 @@
 
 > A Manifest V3 image-search and web-image collection extension for Chrome and Edge.
 
-![Version](https://img.shields.io/badge/version-v0.7.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v0.7.1-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
-JingSou has no first-party server or telemetry. Images and keywords are processed locally or sent to services explicitly selected by the user. Version 0.7.0 has passed local static checks, but full live-site validation is still outstanding.
+JingSou has no first-party server or telemetry. Images and keywords are processed locally or sent to services explicitly selected by the user. Version 0.7.1 has passed local static checks, but full live-site validation is still outstanding.
 
 ## Features
 

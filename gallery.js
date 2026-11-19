@@ -87,6 +87,9 @@ function makeCard(image, index) {
   const img = document.createElement("img");
   img.src = image.url; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
   img.addEventListener("error", () => card.classList.add("broken"));
+  img.addEventListener("load", () => {
+    if (!image.width || !image.height) { image.width = img.naturalWidth; image.height = img.naturalHeight; size.textContent = `${image.width} × ${image.height}`; badge.textContent = resolutionLevel(image); }
+  });
   img.addEventListener("click", () => { check.checked = !check.checked; check.dispatchEvent(new Event("change")); });
   const info = document.createElement("div"); info.className = "item-info";
   const name = document.createElement("b"); name.textContent = image.alt || `图片 ${index + 1}`;
@@ -163,10 +166,10 @@ async function downloadSelected() {
   const preferOriginal = $("#preferOriginal").checked;
   const selectedImages = state.images.filter((image) => state.selected.has(image.url));
   const urls = selectedImages.map((image) => preferOriginal ? image.originalUrl || image.url : image.url);
-  if (!urls.length) return alert("请先选择图片");
+  if (!urls.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
   if (urls.length > 300 && !confirm(`即将下载 ${urls.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
   const response = await chrome.runtime.sendMessage({ type: "downloadImages", urls });
-  $("#summary").textContent = response.ok ? `已开始下载 ${response.count} 张图片` : response.error || "下载失败";
+  $("#summary").textContent = response.ok ? `已开始下载 ${response.count} 张图片${response.failed ? `，${response.failed} 张失败` : ""}` : response.error || "下载失败";
 }
 
 async function searchSelected() {

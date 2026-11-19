@@ -56,6 +56,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
+  if (message.type === "sequentialCollectSearches") {
+    validateSearchRequest(message.engines)
+      .then(() => sequentialCollectSearches(message.engines, message.value, message.groupTitle))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
   if (message.type === "captureVisible") {
     chrome.tabs.captureVisibleTab({ format: "png" })
       .then((dataUrl) => sendResponse({ ok: true, dataUrl }))
@@ -82,7 +89,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message.type === "downloadImages") {
     downloadImages(message.urls || [])
-      .then((count) => sendResponse({ ok: true, count }))
+      .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
@@ -132,6 +139,59 @@ async function openSearches(engines, value, groupTitle, background = true) {
   }
   if (searchTabs.length) await chrome.storage.local.set({ lastSearchTabs: searchTabs });
   return { count: created.length };
+}
+
+async function sequentialCollectSearches(engines, value, groupTitle) {
+  if (!engines?.length) throw new Error("没有选择搜索网站");
+  const collected = new Map();
+  let workerTab;
+  let completed = 0;
+  try {
+    workerTab = await chrome.tabs.create({ url: buildEngineUrl(engines[0], value), active: false });
+    for (let index = 0; index < engines.length; index++) {
+      const engine = engines[index];
+      if (index) await chrome.tabs.update(workerTab.id, { url: buildEngineUrl(engine, value), active: false });
+      await waitForTabReady(workerTab.id, 16000);
+      await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3200 : 1700));
+      try {
+        const images = await collectImagesFromTab(workerTab.id, engine);
+        for (const image of images) {
+          const key = image.originalUrl || image.url;
+          if (key && !collected.has(key)) collected.set(key, image);
+        }
+        completed++;
+      } catch (error) { console.warn(`无法采集 ${engine.name}`, error); }
+    }
+  } finally { if (workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {} }
+  await chrome.storage.local.set({ extractedImages: { pageTitle: `${groupTitle} · 多引擎结果`, pageUrl: "", images: [...collected.values()], createdAt: Date.now(), searchTabs: completed } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html"), active: true });
+  return { count: collected.size, engines: completed };
+}
+
+function waitForTabReady(tabId, timeoutMs) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => { if (settled) return; settled = true; chrome.tabs.onUpdated.removeListener(listener); clearTimeout(timer); resolve(); };
+    const listener = (id, info) => { if (id === tabId && info.status === "complete") finish(); };
+    const timer = setTimeout(finish, timeoutMs);
+    chrome.tabs.onUpdated.addListener(listener);
+    chrome.tabs.get(tabId).then((tab) => { if (tab.status === "complete") finish(); }).catch(finish);
+  });
+}
+
+async function collectImagesFromTab(tabId, engine) {
+  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, args: [engine.id, engine.name], func: async (engineId, engineName) => {
+    for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
+    const found = new Map();
+    const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
+    const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && !valid(original)) return; const key = original || preview; if (!found.has(key)) found.set(key, { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }); };
+    if (location.hostname.includes("bing.com")) document.querySelectorAll("a.iusc").forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
+    if (location.hostname.includes("yandex.") || location.hostname === "ya.ru") document.querySelectorAll(".serp-item,[data-bem]").forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
+    document.querySelectorAll("img").forEach((img) => { if ((img.naturalWidth || img.width) < 80 || (img.naturalHeight || img.height) < 60) return; const link = img.closest("a[href]"); const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || img.currentSrc || img.src; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, img.naturalWidth, img.naturalHeight); });
+    window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
+  }});
+  return result || [];
 }
 
 async function getActiveTab() {
@@ -235,6 +295,7 @@ async function downloadImages(urls) {
   const format = downloadFormat || "original";
   if (format !== "original") await ensureOffscreenDocument();
   let count = 0;
+  let failed = 0;
   for (const [index, url] of urls.entries()) {
     try {
       let downloadUrl = url;
@@ -250,9 +311,9 @@ async function downloadImages(urls) {
       const extension = converted ? (format === "jpeg" ? "jpg" : format) : originalExt;
       await chrome.downloads.download({ url: downloadUrl, filename: `镜搜图片/${String(index + 1).padStart(3, "0")}-${baseName}.${extension}`, conflictAction: "uniquify", saveAs: false });
       count++;
-    } catch {}
+    } catch (error) { failed++; console.warn("图片下载失败", url, error); }
   }
-  return count;
+  return { count, failed };
 }
 
 async function ensureOffscreenDocument() {
