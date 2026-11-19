@@ -1,0 +1,112 @@
+const $ = (selector) => document.querySelector(selector);
+let customEngines = [];
+let localRules = [];
+
+init();
+async function init() {
+  const data = await chrome.storage.local.get(["openInBackground", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "carouselSeconds", "downloadFormat", "localRules", "cloudRulesUrl"]);
+  $("#openInBackground").checked = data.openInBackground !== false;
+  $("#shortcutEnabled").checked = data.shortcutEnabled === true;
+  $("#lazyPreview").checked = data.lazyPreview !== false;
+  $("#gatherDelay").value = data.gatherDelay ?? 500;
+  $("#maxGatherPages").value = data.maxGatherPages ?? 30;
+  $("#carouselSeconds").value = data.carouselSeconds ?? 3;
+  $("#downloadFormat").value = data.downloadFormat || "original";
+  $("#cloudRulesUrl").value = data.cloudRulesUrl || "";
+  customEngines = data.customEngines || [];
+  localRules = data.localRules || [];
+  render(); renderRules(); bindSettings();
+}
+
+function bindSettings() {
+  ["openInBackground", "lazyPreview"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
+  $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
+  ["gatherDelay", "maxGatherPages", "carouselSeconds"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
+  $("#downloadFormat").addEventListener("change", (event) => saveSetting("downloadFormat", event.target.value));
+}
+
+async function configureF4Shortcut(event) {
+  const enabled = event.target.checked;
+  try {
+    if (enabled) {
+      const granted = await chrome.permissions.request({ origins: ["http://*/*", "https://*/*"] });
+      if (!granted) { event.target.checked = false; return showStatus("未授予网页权限，F4 快捷键未开启"); }
+      const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ["jingsou-f4"] });
+      if (!existing.length) await chrome.scripting.registerContentScripts([{ id: "jingsou-f4", js: ["shortcut-listener.js"], matches: ["http://*/*", "https://*/*"], runAt: "document_start", persistAcrossSessions: true }]);
+    } else {
+      const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ["jingsou-f4"] });
+      if (existing.length) await chrome.scripting.unregisterContentScripts({ ids: ["jingsou-f4"] });
+      await chrome.permissions.remove({ origins: ["http://*/*", "https://*/*"] });
+    }
+    await saveSetting("shortcutEnabled", enabled);
+  } catch (error) { event.target.checked = false; showStatus(`快捷键设置失败：${error.message}`); }
+}
+
+async function saveSetting(key, value) { await chrome.storage.local.set({ [key]: value }); showStatus("设置已保存"); }
+
+$("#customForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const name = $("#customName").value.trim(), template = $("#customTemplate").value.trim(), category = $("#customCategory").value;
+  if (!template.includes("{query}")) return showStatus("网址模板必须包含 {query}");
+  try {
+    const parsed = new URL(template.replace("{query}", "test"));
+    if (parsed.protocol !== "https:") throw new Error();
+  } catch { return showStatus("网址模板必须是有效的 HTTPS 地址"); }
+  customEngines.push({ id: `custom-${crypto.randomUUID()}`, name, category, mode: "keyword", color: "#64748b", template });
+  await chrome.storage.local.set({ customEngines }); event.target.reset(); render(); showStatus("网站已添加");
+});
+
+$("#ruleForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  localRules.push(normalizeRule({ name: $("#ruleName").value.trim(), match: $("#ruleMatch").value.trim(), imageSelector: $("#ruleImageSelector").value.trim(), imageAttribute: $("#ruleImageAttribute").value.trim() || "src", nextSelector: $("#ruleNextSelector").value.trim() }));
+  await saveRules(); event.target.reset(); showStatus("本地规则已保存");
+});
+
+$("#makeRuleTemplate").addEventListener("click", async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.url?.startsWith("http")) return showStatus("请先打开需要适配的网站");
+  const url = new URL(tab.url); $("#ruleName").value = tab.title || url.hostname; $("#ruleMatch").value = url.hostname; $("#ruleImageSelector").value = ".gallery img"; $("#ruleImageAttribute").value = "data-original"; $("#ruleNextSelector").value = "a.next"; showStatus("模板已生成，请按网站 DOM 修改选择器后保存");
+});
+
+$("#importRules").addEventListener("click", () => $("#ruleFile").click());
+$("#ruleFile").addEventListener("change", async (event) => {
+  try {
+    const raw = JSON.parse(await event.target.files[0].text());
+    const items = Array.isArray(raw) ? raw : raw.rules || raw.data || [raw];
+    const imported = items.map(normalizeRule).filter((rule) => rule.match && rule.imageSelector);
+    localRules.push(...imported); await saveRules(); showStatus(`已导入 ${imported.length} 条规则`);
+  } catch (error) { showStatus(`导入失败：${error.message}`); }
+  event.target.value = "";
+});
+
+$("#exportRules").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ format: "jingsou-rules-v1", rules: localRules }, null, 2)], { type: "application/json" });
+  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "jingsou-rules.json"; link.click(); URL.revokeObjectURL(link.href);
+});
+
+$("#syncCloudRules").addEventListener("click", async () => {
+  try {
+    const url = $("#cloudRulesUrl").value.trim();
+    if (!url.startsWith("https://")) throw new Error("规则订阅必须使用 HTTPS");
+    const origin = `${new URL(url).origin}/*`;
+    if (!await chrome.permissions.request({ origins: [origin] })) throw new Error("未授予订阅地址权限");
+    const raw = await (await fetch(url, { cache: "no-store" })).json();
+    const items = Array.isArray(raw) ? raw : raw.rules || raw.data || [];
+    const cloudRules = items.map(normalizeRule).filter((rule) => rule.match && rule.imageSelector);
+    await chrome.storage.local.set({ cloudRulesUrl: url, cloudRules, cloudRulesUpdatedAt: Date.now() }); showStatus(`云端规则已同步：${cloudRules.length} 条`);
+  } catch (error) { showStatus(`同步失败：${error.message}`); }
+});
+
+function normalizeRule(rule) {
+  return { id: rule.id || `rule-${crypto.randomUUID()}`, name: rule.name || rule.title || rule.site || "未命名规则", match: rule.match || rule.domain || rule.host || rule.url || "", imageSelector: rule.imageSelector || rule.imgSelector || rule.selector || rule.image || "", imageAttribute: rule.imageAttribute || rule.attribute || rule.attr || rule.srcAttr || "src", nextSelector: rule.nextSelector || rule.next || rule.paginationSelector || rule.pageSelector || "", pageLimit: Number(rule.pageLimit || rule.maxPage || 0) || undefined };
+}
+async function saveRules() { await chrome.storage.local.set({ localRules }); renderRules(); }
+
+function render() {
+  $("#customList").replaceChildren(...customEngines.map((engine) => makeItem(engine.name, engine.template, async () => { customEngines = customEngines.filter((value) => value.id !== engine.id); await chrome.storage.local.set({ customEngines }); render(); })));
+}
+function renderRules() {
+  $("#ruleList").replaceChildren(...localRules.map((rule) => { const item = makeItem(rule.name, `${rule.match} · ${rule.imageSelector} · ${rule.nextSelector || "自动分页"}`, async () => { localRules = localRules.filter((value) => value.id !== rule.id); await saveRules(); }); item.className = "rule-item"; return item; }));
+}
+function makeItem(name, description, onRemove) { const item = document.createElement("div"); item.className = "custom-item"; const text = document.createElement("span"); const title = document.createElement("b"); title.textContent = name; const detail = document.createElement("small"); detail.textContent = description; text.append(title, detail); const remove = document.createElement("button"); remove.textContent = "删除"; remove.addEventListener("click", onRemove); item.append(text, remove); return item; }
+function showStatus(message) { $("#status").textContent = message; setTimeout(() => $("#status").textContent = "", 3500); }

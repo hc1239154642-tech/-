@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <nav class="top-nav" aria-label="主功能">
+    <button class="top-tab active" data-view="work" title="搜图工具"><span>▣</span></button>
+    <button class="top-tab" data-view="history" title="搜索历史"><span>↶</span></button>
+    <button class="top-tab" data-view="settings" title="设置"><span>⚙</span></button>
+    <button class="top-tab" data-view="help" title="帮助"><span>?</span></button>
+  </nav>
+
+  <section id="workView" class="view active">
+    <nav class="tabs" aria-label="搜索类型"><button class="tab active" data-tab="reverse">以图搜图</button><button class="tab" data-tab="keyword">关键词找图</button><button class="tab" data-tab="design">设计素材</button></nav>
+    <main>
+      <section id="reversePanel" class="panel active">
+        <div class="url-strip"><input id="imageUrl" type="url" placeholder="粘贴图片网址"><button id="urlSearchHint" title="使用网址搜索">⌕</button></div>
+        <div id="dropZone" class="drop-zone" tabindex="0"><input id="fileInput" type="file" accept="image/*" hidden><img id="preview" alt="图片预览" hidden><div id="dropHint"><span class="folder">▰</span><b>拖入或选择图片</b><span>支持粘贴图片与网页截图</span></div></div>
+        <div class="actions compact"><button id="chooseFile" class="secondary">选择</button><button id="pasteImage" class="secondary">粘贴</button><button id="captureVisible" class="secondary">截图</button></div>
+        <div class="actions compact second-row"><button id="captureArea" class="secondary">框选</button><button id="extractImages" class="secondary">提取图片</button></div>
+        <div class="tool-links"><button id="gatherAllPages">抓取全部分页</button><button id="collectSearchResults">汇总搜索结果</button><button id="recognizeImage">AI 生成关键词</button></div>
+        <div id="recognitionResult" class="recognition" hidden><label class="field"><span>中文关键词</span><textarea id="recognizedZh" rows="2"></textarea></label><label class="field"><span>English keywords</span><textarea id="recognizedEn" rows="2"></textarea></label><div class="actions"><button id="useForKeyword" class="secondary">关键词找图</button><button id="useForDesign" class="secondary">设计素材</button></div></div>
+        <p id="localNotice" class="notice" hidden>本地图片会自动填入支持的网站，或复制到剪贴板供粘贴。</p>
+      </section>
+      <section id="keywordPanel" class="panel"><label class="field"><span>关键词</span><textarea id="keyword" rows="3" placeholder="现代客厅 木质家具 暖色灯光"></textarea></label><div class="chips"><button data-keyword="现代客厅">现代客厅</button><button data-keyword="奶油风">奶油风</button><button data-keyword="minimal interior">minimal interior</button></div></section>
+      <section id="designPanel" class="panel"><label class="field"><span>设计素材关键词</span><textarea id="designKeyword" rows="3" placeholder="现代沙发、侘寂风卧室、商业空间"></textarea></label><p class="notice">搜索 3D、SU、CAD、图片素材与设计案例。</p></section>
+      <section class="engine-section"><div class="section-title"><strong>搜索网站</strong><button id="toggleAll" class="text-button">全选</button></div><div id="engineList" class="engine-list"></div></section>
+      <button id="searchButton" class="primary">开始搜索</button><p id="status" role="status"></p>
+    </main>
+  </section>
+
+  <section id="historyView" class="view"><div class="view-title"><h2>搜索历程</h2><button id="clearHistory" title="清空历史">▰</button></div><div id="historyList" class="history-list"></div></section>
+
+  <section id="settingsView" class="view settings-tree">
+    <div class="setting-group"><h3>⌄　以图搜图设置</h3><label><input id="quickSearchByImage" type="checkbox" checked> 开启以图搜图</label><label><input id="quickHistory" type="checkbox" checked> 记录搜索历史</label><label><input id="quickLazy" type="checkbox" checked> 开启图片懒加载</label></div>
+    <div class="setting-group"><h3>⌄　网页采集设置</h3><label><input id="quickF4" type="checkbox"> 开启 F4 快捷键</label><label><input id="quickBackground" type="checkbox" checked> 搜索结果后台打开</label></div>
+    <div class="setting-group"><h3>⌄　其他设置</h3><label><input id="quickExtract" type="checkbox" checked> 提取网页图片</label></div>
+    <button id="openOptions" class="full-settings">打开完整设置与站点规则</button>
+  </section>
+
+  <section id="helpView" class="view help-view"><div class="help-logo">镜</div><h2>镜搜 0.6</h2><p>以图搜图、分页采集、原图下载与本地 AI 关键词。</p><ol><li>上传、粘贴或输入图片网址。</li><li>选择一个或多个搜索网站。</li><li>搜索后汇总结果，可打开原图并批量下载。</li></ol><p class="notice">新版独立重构，并保留 NooBox MIT 来源声明。</p></section>
+
+  <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="engines.js"></script><script src="popup.js"></script>
+</body></html>

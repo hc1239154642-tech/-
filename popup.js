@@ -1,0 +1,340 @@
+const state = { tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", enabled: {}, customEngines: [], history: [] };
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+
+init();
+
+async function init() {
+  const saved = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
+  state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
+  state.customEngines = saved.customEngines || [];
+  state.history = saved.searchHistory || [];
+  bindEvents();
+  renderEngines();
+  renderHistory();
+  $("#quickSearchByImage").checked = saved.searchByImageEnabled !== false;
+  $("#quickHistory").checked = saved.historyEnabled !== false;
+  $("#quickLazy").checked = saved.lazyPreview !== false;
+  $("#quickF4").checked = saved.shortcutEnabled === true;
+  $("#quickBackground").checked = saved.openInBackground !== false;
+  $("#quickExtract").checked = saved.extractEnabled !== false;
+  applyFeatureSettings();
+  const capture = await chrome.storage.local.get("pendingCapture");
+  if (capture.pendingCapture?.dataUrl && Date.now() - capture.pendingCapture.createdAt < 10 * 60 * 1000) {
+    setPreview(capture.pendingCapture.dataUrl, "area-screenshot.png");
+    await chrome.storage.local.remove("pendingCapture");
+  }
+}
+
+function bindEvents() {
+  $$(".top-tab").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
+  $$(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+  $("#dropZone").addEventListener("click", () => $("#fileInput").click());
+  $("#chooseFile").addEventListener("click", (event) => { event.stopPropagation(); $("#fileInput").click(); });
+  $("#fileInput").addEventListener("change", (event) => loadFile(event.target.files[0]));
+  $("#dropZone").addEventListener("dragover", (event) => { event.preventDefault(); event.currentTarget.classList.add("drag"); });
+  $("#dropZone").addEventListener("dragleave", (event) => event.currentTarget.classList.remove("drag"));
+  $("#dropZone").addEventListener("drop", (event) => { event.preventDefault(); event.currentTarget.classList.remove("drag"); loadFile(event.dataTransfer.files[0]); });
+  document.addEventListener("paste", handlePaste);
+  $("#pasteImage").addEventListener("click", pasteFromClipboard);
+  $("#captureVisible").addEventListener("click", captureVisible);
+  $("#captureArea").addEventListener("click", startAreaCapture);
+  $("#extractImages").addEventListener("click", extractImages);
+  $("#gatherAllPages").addEventListener("click", gatherAllPages);
+  $("#collectSearchResults").addEventListener("click", collectSearchResults);
+  $("#recognizeImage").addEventListener("click", recognizeImage);
+  $("#useForKeyword").addEventListener("click", () => useRecognized("keyword"));
+  $("#useForDesign").addEventListener("click", () => useRecognized("design"));
+  $("#searchButton").addEventListener("click", runSearch);
+  $("#urlSearchHint").addEventListener("click", runSearch);
+  $("#toggleAll").addEventListener("click", toggleAll);
+  $("#openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
+  $("#clearHistory").addEventListener("click", clearHistory);
+  [["quickSearchByImage","searchByImageEnabled"],["quickHistory","historyEnabled"],["quickLazy","lazyPreview"],["quickBackground","openInBackground"],["quickExtract","extractEnabled"]].forEach(([id,key]) => $("#"+id).addEventListener("change", async (event) => { await chrome.storage.local.set({ [key]: event.target.checked }); applyFeatureSettings(); }));
+  $("#quickF4").addEventListener("change", configureQuickF4);
+  $$("[data-keyword]").forEach((button) => button.addEventListener("click", () => { $("#keyword").value = button.dataset.keyword; }));
+}
+
+function applyFeatureSettings() {
+  const reverseEnabled = $("#quickSearchByImage").checked;
+  const extractEnabled = $("#quickExtract").checked;
+  const reverseTab = $('.tab[data-tab="reverse"]');
+  reverseTab.disabled = !reverseEnabled;
+  ["extractImages", "gatherAllPages", "collectSearchResults"].forEach((id) => { $("#" + id).disabled = !extractEnabled; });
+  if (!reverseEnabled && state.tab === "reverse") switchTab("keyword");
+}
+
+function switchView(view) {
+  state.view = view;
+  $$(".top-tab").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
+  $$(".view").forEach((panel) => panel.classList.remove("active"));
+  $(`#${view}View`).classList.add("active");
+  if (view === "history") renderHistory();
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  $$(".tab").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab));
+  $$(".panel").forEach((panel) => panel.classList.remove("active"));
+  $(`#${tab}Panel`).classList.add("active");
+  renderEngines();
+}
+
+function renderEngines() {
+  const custom = state.customEngines.filter((engine) => engine.category === state.tab);
+  const engines = ENGINE_CATALOG.filter((engine) => engine.category === state.tab).concat(custom);
+  const enabled = state.enabled[state.tab] || [];
+  $("#engineList").replaceChildren(...engines.map((engine) => {
+    const label = document.createElement("label");
+    label.className = "engine";
+    label.title = engine.name;
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.value = engine.id; input.checked = enabled.includes(engine.id);
+    const icon = engineIcon(engine.id);
+    let visual;
+    if (icon) { visual = document.createElement("img"); visual.src = icon; visual.alt = engine.name; }
+    else { visual = document.createElement("span"); visual.className = "engine-fallback"; visual.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; visual.textContent = engine.name.slice(0, 1); }
+    label.append(input, visual);
+    input.addEventListener("change", saveSelection);
+    return label;
+  }));
+}
+
+async function saveSelection() {
+  state.enabled[state.tab] = $$("#engineList input:checked").map((input) => input.value);
+  await chrome.storage.local.set({ enabled: state.enabled });
+}
+
+async function toggleAll() {
+  const boxes = $$("#engineList input");
+  const check = boxes.some((box) => !box.checked);
+  boxes.forEach((box) => { box.checked = check; });
+  await saveSelection();
+}
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith("image/")) return setStatus("请选择图片文件");
+  if (file.size > 15 * 1024 * 1024) return setStatus("图片不能超过 15 MB");
+  const reader = new FileReader();
+  reader.onload = () => setPreview(reader.result, file.name);
+  reader.readAsDataURL(file);
+}
+
+function setPreview(dataUrl, fileName = "image.png") {
+  state.dataUrl = dataUrl;
+  state.fileName = fileName;
+  $("#preview").src = dataUrl;
+  $("#preview").hidden = false;
+  $("#dropHint").hidden = true;
+  $("#localNotice").hidden = false;
+  setStatus("图片已准备好");
+}
+
+function handlePaste(event) {
+  const item = [...(event.clipboardData?.items || [])].find((entry) => entry.type.startsWith("image/"));
+  if (item) loadFile(item.getAsFile());
+}
+
+async function pasteFromClipboard() {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const type = item.types.find((value) => value.startsWith("image/"));
+      if (type) return loadFile(new File([await item.getType(type)], "clipboard.png", { type }));
+    }
+    setStatus("剪贴板中没有图片");
+  } catch {
+    setStatus("请在插件窗口内按 Ctrl+V 粘贴图片");
+  }
+}
+
+async function captureVisible() {
+  setStatus("正在截取当前页面…");
+  const response = await chrome.runtime.sendMessage({ type: "captureVisible" });
+  if (response.ok) setPreview(response.dataUrl, "screenshot.png");
+  else setStatus(response.error || "截图失败");
+}
+
+async function startAreaCapture() {
+  setStatus("请在网页中拖动选择截图区域，按 Esc 取消");
+  const response = await chrome.runtime.sendMessage({ type: "startAreaCapture" });
+  if (!response.ok) setStatus(response.error || "无法启动框选截图");
+  else window.close();
+}
+
+async function extractImages() {
+  setStatus("正在分析当前网页图片…");
+  const response = await chrome.runtime.sendMessage({ type: "extractPageImages" });
+  if (!response.ok) setStatus(response.error || "提取失败");
+  else setStatus(`已提取 ${response.count} 张图片`);
+}
+
+async function gatherAllPages() {
+  setStatus("正在申请当前网站的分页访问权限…");
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.url?.startsWith("http")) return setStatus("当前页面不支持分页抓取");
+  const origin = `${new URL(tab.url).origin}/*`;
+  const granted = await chrome.permissions.request({ origins: [origin] });
+  if (!granted) return setStatus("未获得当前网站权限，已取消抓取");
+  setStatus("正在识别分页并抓取图片，可关闭此窗口…");
+  const response = await chrome.runtime.sendMessage({ type: "gatherAllPages", startUrl: tab.url, pageTitle: tab.title });
+  setStatus(response.ok ? `已扫描 ${response.pages} 页，找到 ${response.count} 张图片` : response.error || "分页抓取失败");
+}
+
+async function collectSearchResults() {
+  setStatus("正在滚动并分析各搜索结果页，请稍候…");
+  const response = await chrome.runtime.sendMessage({ type: "collectSearchResults" });
+  setStatus(response.ok ? `已从 ${response.tabs} 个结果页汇总 ${response.count} 张图片` : response.error || "没有可汇总的搜索结果");
+}
+
+async function runSearch() {
+  const selectedIds = $$("#engineList input:checked").map((input) => input.value);
+  if (!selectedIds.length) return setStatus("请至少选择一个搜索网站");
+  const allEngines = ENGINE_CATALOG.concat(state.customEngines);
+  let engines = allEngines.filter((engine) => selectedIds.includes(engine.id));
+  let value = "";
+
+  if (state.tab === "reverse") {
+    const url = $("#imageUrl").value.trim();
+    if (!url && !state.dataUrl) return setStatus("请提供图片或图片网址");
+    if (url) value = url;
+    else {
+      await copyImageToClipboard(state.dataUrl);
+      value = state.dataUrl;
+      const adapterIds = engines.filter((engine) => ["lenso", "lianty", "3d66-image"].includes(engine.id)).map((engine) => engine.id);
+      if (adapterIds.length) {
+        const uploads = {};
+        for (const id of adapterIds) uploads[`pendingUpload_${id}`] = { dataUrl: state.dataUrl, fileName: state.fileName, createdAt: Date.now() };
+        await chrome.storage.local.set(uploads);
+      }
+      engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id === "google-lens" ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine);
+    }
+  } else {
+    value = $(state.tab === "keyword" ? "#keyword" : "#designKeyword").value.trim();
+    if (!value) return setStatus("请输入关键词");
+  }
+
+  const settings = await chrome.storage.local.get("openInBackground");
+  setStatus("正在打开搜索结果…");
+  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines, value, groupTitle: state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材", background: settings.openInBackground !== false });
+  setStatus(response.ok ? `已打开 ${response.count} 个搜索结果` : response.error || "打开失败");
+  if (response.ok) await addHistoryRecord(engines, value);
+}
+
+function engineIcon(id) {
+  const names = { "google-lens":"google.png", "google-images":"google.png", "baidu":"baidu.png", "baidu-images":"baidu.png", "bing-visual":"bing.png", "bing-images":"bing.png", yandex:"yandex.png", "yandex-ru":"yandex.png", "yandex-tr":"yandex.png", "yandex-kz":"yandex.png", tineye:"tineye.png", saucenao:"saucenao.png", ascii2d:"ascii2d.png", iqdb:"iqdb.png" };
+  return names[id] ? `icons/engines/${names[id]}` : "";
+}
+
+async function addHistoryRecord(engines, value) {
+  const { historyEnabled } = await chrome.storage.local.get("historyEnabled");
+  if (historyEnabled === false) return;
+  const thumbnail = state.dataUrl ? await makeThumbnail(state.dataUrl) : "";
+  state.history.unshift({ id: crypto.randomUUID(), createdAt: Date.now(), type: state.tab, thumbnail, value: String(value).startsWith("data:") ? "本地图片" : String(value).slice(0, 240), engines: engines.map((engine) => engine.id) });
+  state.history = state.history.slice(0, 30);
+  await chrome.storage.local.set({ searchHistory: state.history });
+}
+
+async function makeThumbnail(dataUrl) {
+  try { const image = new Image(); image.src = dataUrl; await image.decode(); const canvas = document.createElement("canvas"); canvas.width = 160; canvas.height = 120; const ctx = canvas.getContext("2d"); const scale = Math.min(160/image.naturalWidth,120/image.naturalHeight); const width=image.naturalWidth*scale,height=image.naturalHeight*scale; ctx.fillStyle="#f4f4f4";ctx.fillRect(0,0,160,120);ctx.drawImage(image,(160-width)/2,(120-height)/2,width,height); return canvas.toDataURL("image/jpeg",.72); } catch { return ""; }
+}
+
+function renderHistory() {
+  const container = $("#historyList");
+  if (!state.history.length) { container.innerHTML = `<p class="history-empty">暂无搜索历史</p>`; return; }
+  container.replaceChildren(...state.history.map((record) => {
+    const card = document.createElement("div"); card.className = "history-card";
+    const image = document.createElement("img"); image.src = record.thumbnail || "icons/icon128.png";
+    const info = document.createElement("div"); info.className = "history-info"; info.textContent = new Date(record.createdAt).toLocaleString();
+    const icons = document.createElement("div"); icons.className = "history-engines";
+    record.engines.slice(0,10).forEach((id) => { const path=engineIcon(id); if(path){const img=document.createElement("img");img.src=path;img.title=id;icons.append(img);} });
+    const remove = document.createElement("button"); remove.className = "history-delete"; remove.textContent = "▰"; remove.title = "删除"; remove.addEventListener("click", async () => { state.history=state.history.filter((item)=>item.id!==record.id); await chrome.storage.local.set({searchHistory:state.history}); renderHistory(); });
+    info.append(icons); card.append(image,info,remove); return card;
+  }));
+}
+
+async function clearHistory() { state.history=[]; await chrome.storage.local.set({searchHistory:[]}); renderHistory(); }
+
+async function configureQuickF4(event) {
+  const enabled = event.target.checked;
+  try {
+    if (enabled) {
+      if (!await chrome.permissions.request({ origins:["http://*/*","https://*/*"] })) throw new Error("未授予网页权限");
+      const existing=await chrome.scripting.getRegisteredContentScripts({ids:["jingsou-f4"]});
+      if(!existing.length) await chrome.scripting.registerContentScripts([{id:"jingsou-f4",js:["shortcut-listener.js"],matches:["http://*/*","https://*/*"],runAt:"document_start",persistAcrossSessions:true}]);
+    } else { const existing=await chrome.scripting.getRegisteredContentScripts({ids:["jingsou-f4"]}); if(existing.length) await chrome.scripting.unregisterContentScripts({ids:["jingsou-f4"]}); await chrome.permissions.remove({origins:["http://*/*","https://*/*"]}); }
+    await chrome.storage.local.set({shortcutEnabled:enabled});
+  } catch(error) { event.target.checked=false; setStatus(error.message); switchView("work"); }
+}
+
+let localModel;
+async function recognizeImage() {
+  if (!state.dataUrl) return setStatus("请先上传、粘贴或截取一张图片");
+  const button = $("#recognizeImage");
+  button.disabled = true;
+  button.textContent = localModel ? "正在本地识别…" : "首次加载本地模型…";
+  setStatus("图片只在本机分析，不会上传到识别服务器");
+  try {
+    if (!localModel) localModel = await mobilenet.load({ version: 2, alpha: 0.5, modelUrl: chrome.runtime.getURL("models/mobilenet/model.json"), inputRange: [0, 1] });
+    const image = new Image();
+    image.src = state.dataUrl;
+    await image.decode();
+    const predictions = await localModel.classify(image, 5);
+    const keywords = buildBilingualKeywords(predictions, analyzeVisual(image));
+    $("#recognizedZh").value = keywords.zh.join("、");
+    $("#recognizedEn").value = keywords.en.join(", ");
+    $("#recognitionResult").hidden = false;
+    setStatus("本地识别完成，可编辑后用于搜索");
+  } catch (error) {
+    console.error(error);
+    setStatus("本地识别失败，请重新加载扩展后再试");
+  } finally {
+    button.disabled = false;
+    button.textContent = "本地识别并生成中英文关键词";
+  }
+}
+
+function analyzeVisual(image) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 32; canvas.height = 32;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(image, 0, 0, 32, 32);
+  const pixels = context.getImageData(0, 0, 32, 32).data;
+  let red = 0, green = 0, blue = 0, count = 0;
+  for (let index = 0; index < pixels.length; index += 16) { if (pixels[index + 3] < 128) continue; red += pixels[index]; green += pixels[index + 1]; blue += pixels[index + 2]; count++; }
+  red /= count || 1; green /= count || 1; blue /= count || 1;
+  const max = Math.max(red, green, blue), min = Math.min(red, green, blue);
+  let color = "neutral";
+  if (max - min < 22) color = max > 205 ? "white" : max < 55 ? "black" : "gray";
+  else if (red > green * 1.2 && red > blue * 1.2) color = green > blue * 1.25 ? "orange" : "red";
+  else if (blue > red * 1.18 && blue > green * 1.08) color = "blue";
+  else if (green > red * 1.12 && green > blue * 1.05) color = "green";
+  else if (red > blue * 1.15 && green > blue * 1.1) color = "yellow";
+  const ratio = image.naturalWidth / image.naturalHeight;
+  return { color, aspect: ratio > 1.25 ? "landscape" : ratio < 0.8 ? "portrait" : "square" };
+}
+
+function useRecognized(target) {
+  const value = [$("#recognizedZh").value.trim(), $("#recognizedEn").value.trim()].filter(Boolean).join(" ");
+  if (target === "keyword") $("#keyword").value = value;
+  else $("#designKeyword").value = value;
+  switchTab(target);
+}
+
+async function copyImageToClipboard(dataUrl) {
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob.type === "image/png" ? blob : await toPng(blob) })]);
+    setStatus("图片已复制，可在上传页直接粘贴");
+  } catch { setStatus("已打开上传页，请手动选择原图片"); }
+}
+
+async function toPng(blob) {
+  const bitmap = await createImageBitmap(blob);
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0);
+  return canvas.convertToBlob({ type: "image/png" });
+}
+
+function setStatus(message) { $("#status").textContent = message; }
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" })[char]); }

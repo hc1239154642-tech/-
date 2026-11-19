@@ -1,0 +1,73 @@
+{
+  "manifest_version": 3,
+  "name": "镜搜",
+  "version": "0.6.2",
+  "description": "嗅探、分析网页图片，识别分页并批量保存为 PNG、JPG、WebP，同时支持多引擎以图搜图",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "storage",
+    "tabs",
+    "tabGroups",
+    "clipboardWrite",
+    "scripting",
+    "downloads",
+    "unlimitedStorage",
+    "offscreen"
+  ],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "host_permissions": [
+    "https://lens.google.com/*",
+    "https://www.google.com/*",
+    "https://www.bing.com/*",
+    "https://graph.baidu.com/*",
+    "https://image.baidu.com/*",
+    "https://yandex.com/*",
+    "https://ya.ru/*",
+    "https://yandex.com.tr/*",
+    "https://yandex.kz/*",
+    "https://tineye.com/*",
+    "https://saucenao.com/*",
+    "https://ascii2d.net/*",
+    "https://iqdb.org/*",
+    "https://lenso.ai/*",
+    "https://m.lianty.com/*",
+    "https://www.pinterest.com/*",
+    "https://in.pinterest.com/*",
+    "https://mungfali.com/*",
+    "https://www.xiaohongshu.com/*",
+    "https://huaban.com/*",
+    "https://www.3d66.com/*",
+    "https://www.jjkjnet.com/*",
+    "https://www.znzmo.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://lenso.ai/*",
+        "https://m.lianty.com/*",
+        "https://www.3d66.com/*"
+      ],
+      "js": ["upload-adapter.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "镜搜",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "128": "icons/icon128.png"
+  },
+  "options_page": "options.html"
+}

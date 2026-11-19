@@ -1,0 +1,372 @@
+importScripts("engines.js");
+
+async function getSettings() {
+  const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground"]);
+  return {
+    enabled: result.enabled || DEFAULT_ENABLED,
+    customEngines: result.customEngines || [],
+    openInBackground: result.openInBackground !== false
+  };
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: "jingsou-image", title: "用镜搜搜索此图片", contexts: ["image"] });
+    chrome.contextMenus.create({ id: "jingsou-selection", title: "用镜搜搜索“%s”", contexts: ["selection"] });
+  });
+  const current = await chrome.storage.local.get(["enabled", "settingsSchemaVersion"]);
+  if (!current.enabled) {
+    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, settingsSchemaVersion: 2 });
+  } else if ((current.settingsSchemaVersion || 0) < 2 && details.reason === "update") {
+    const enabled = structuredClone(current.enabled);
+    const additions = {
+      reverse: ["yandex-ru", "yandex-tr", "yandex-kz"],
+      keyword: ["xiaohongshu", "huaban"]
+    };
+    for (const [category, ids] of Object.entries(additions)) {
+      enabled[category] ||= [];
+      for (const id of ids) if (!enabled[category].includes(id)) enabled[category].push(id);
+    }
+    await chrome.storage.local.set({ enabled, settingsSchemaVersion: 2 });
+  } else if (!current.settingsSchemaVersion) {
+    await chrome.storage.local.set({ settingsSchemaVersion: 2 });
+  }
+});
+
+chrome.contextMenus.onClicked.addListener(async (info) => {
+  const settings = await getSettings();
+  if (info.menuItemId === "jingsou-image" && info.srcUrl) {
+    const { searchByImageEnabled } = await chrome.storage.local.get("searchByImageEnabled");
+    if (searchByImageEnabled === false) return;
+    const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.reverse.includes(engine.id));
+    await openSearches(engines, info.srcUrl, "图片搜索", settings.openInBackground);
+  }
+  if (info.menuItemId === "jingsou-selection" && info.selectionText) {
+    const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.keyword.includes(engine.id));
+    await openSearches(engines, info.selectionText.trim(), "关键词找图", settings.openInBackground);
+  }
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === "openSearches") {
+    validateSearchRequest(message.engines)
+      .then(() => openSearches(message.engines, message.value, message.groupTitle, message.background))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "captureVisible") {
+    chrome.tabs.captureVisibleTab({ format: "png" })
+      .then((dataUrl) => sendResponse({ ok: true, dataUrl }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "startAreaCapture") {
+    startAreaCapture()
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "areaSelected") {
+    finishAreaCapture(message.rect, _sender.tab)
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "extractPageImages") {
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => extractPageImages())
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "downloadImages") {
+    downloadImages(message.urls || [])
+      .then((count) => sendResponse({ ok: true, count }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "gatherAllPages") {
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => gatherAllPages(message.startUrl, message.pageTitle))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "f4GatherCurrent") {
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => extractPageImages())
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "collectSearchResults") {
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => collectSearchResults())
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+});
+
+async function requireFeature(key, message) {
+  const settings = await chrome.storage.local.get(key);
+  if (settings[key] === false) throw new Error(message);
+}
+
+async function validateSearchRequest(engines = []) {
+  if (engines.some((engine) => engine.category === "reverse")) {
+    await requireFeature("searchByImageEnabled", "以图搜图已关闭");
+  }
+}
+
+
+async function openSearches(engines, value, groupTitle, background = true) {
+  const created = [];
+  const searchTabs = [];
+  for (const engine of engines) {
+    const url = buildEngineUrl(engine, value);
+    const tab = await chrome.tabs.create({ url, active: !background && created.length === 0 });
+    if (tab.id) { created.push(tab.id); searchTabs.push({ tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now() }); }
+  }
+  if (created.length > 1 && chrome.tabs.group) {
+    const groupId = await chrome.tabs.group({ tabIds: created });
+    await chrome.tabGroups.update(groupId, { title: `镜搜 · ${groupTitle}`, color: "blue", collapsed: background });
+  }
+  if (searchTabs.length) await chrome.storage.local.set({ lastSearchTabs: searchTabs });
+  return { count: created.length };
+}
+
+async function getActiveTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !tab.url?.startsWith("http")) throw new Error("当前页面不支持此操作");
+  return tab;
+}
+
+async function startAreaCapture() {
+  const tab = await getActiveTab();
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["selection.js"] });
+}
+
+async function finishAreaCapture(rect, tab) {
+  if (!tab?.windowId || !rect?.width || !rect?.height) throw new Error("截图区域无效");
+  const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
+  const blob = await (await fetch(dataUrl)).blob();
+  const bitmap = await createImageBitmap(blob);
+  const scaleX = bitmap.width / rect.viewportWidth;
+  const scaleY = bitmap.height / rect.viewportHeight;
+  const width = Math.max(1, Math.round(rect.width * scaleX));
+  const height = Math.max(1, Math.round(rect.height * scaleY));
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext("2d").drawImage(bitmap, Math.round(rect.x * scaleX), Math.round(rect.y * scaleY), width, height, 0, 0, width, height);
+  const cropped = await canvas.convertToBlob({ type: "image/png" });
+  const captureDataUrl = await blobToDataUrl(cropped);
+  await chrome.storage.local.set({ pendingCapture: { dataUrl: captureDataUrl, createdAt: Date.now() } });
+  try { await chrome.action.openPopup(); } catch { await chrome.tabs.create({ url: chrome.runtime.getURL("capture.html") }); }
+}
+
+async function blobToDataUrl(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+  return `data:${blob.type};base64,${btoa(binary)}`;
+}
+
+async function extractPageImages() {
+  const tab = await getActiveTab();
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id, allFrames: false },
+    func: () => {
+      const found = new Map();
+      const absoluteUrl = (value) => {
+        if (!value) return "";
+        try { return new URL(value, location.href).href; } catch { return ""; }
+      };
+      const upgradeKnownThumbnail = (value) => {
+        const absolute = absoluteUrl(value);
+        if (!absolute) return "";
+        try {
+          const parsed = new URL(absolute);
+          if (parsed.pathname === "/_next/image" && parsed.searchParams.get("url")) return absoluteUrl(decodeURIComponent(parsed.searchParams.get("url")));
+          if (parsed.hostname === "i.pinimg.com") parsed.pathname = parsed.pathname.replace(/^\/(?:75x75_RS|136x136|236x|474x|564x|736x)\//, "/originals/");
+          parsed.pathname = parsed.pathname.replace(/-\d+x\d+(?=\.(?:avif|webp|jpe?g|png|gif)$)/i, "");
+          return parsed.href;
+        } catch { return absolute; }
+      };
+      const add = (url, width = 0, height = 0, alt = "", originalUrl = "", originalSource = "页面地址") => {
+        try {
+          const absolute = new URL(url, location.href).href;
+          if (!(absolute.startsWith("http") || absolute.startsWith("data:image/"))) return;
+          const existing = found.get(absolute);
+          const original = upgradeKnownThumbnail(originalUrl || absolute) || absolute;
+          if (!existing || width * height > existing.width * existing.height) found.set(absolute, { url: absolute, originalUrl: original, originalSource, width, height, alt });
+        } catch {}
+      };
+      document.querySelectorAll("img").forEach((img) => {
+        const candidates = [];
+        const push = (url, score, source) => { if (url) candidates.push({ url: absoluteUrl(url), score, source }); };
+        push(img.src, 10, "图片地址");
+        push(img.currentSrc, 20, "当前最佳图片");
+        ["data-src", "data-lazy-src", "data-original", "data-full", "data-full-src", "data-large-file", "data-zoom-image"].forEach((name, index) => push(img.getAttribute(name), 50 + index, name));
+        (img.srcset || img.getAttribute("data-srcset") || "").split(",").forEach((item) => {
+          const parts = item.trim().split(/\s+/);
+          const descriptor = parts[1] || "";
+          const score = descriptor.endsWith("w") ? Number.parseInt(descriptor, 10) || 100 : descriptor.endsWith("x") ? (Number.parseFloat(descriptor) || 1) * 1000 : 100;
+          push(parts[0], score, "srcset 高清源");
+        });
+        const link = img.closest("a[href]")?.href;
+        if (link && /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?)(?:$|[?#])/i.test(link)) push(link, 100000, "图片外层原图链接");
+        candidates.sort((a, b) => b.score - a.score);
+        const best = candidates.find((item) => item.url) || { url: img.currentSrc || img.src, source: "图片地址" };
+        const preview = absoluteUrl(img.currentSrc || img.src || best.url);
+        add(preview || best.url, img.naturalWidth || img.width, img.naturalHeight || img.height, img.alt || "", best.url, best.source);
+      });
+      document.querySelectorAll("body *").forEach((element) => {
+        const bg = getComputedStyle(element).backgroundImage;
+        for (const match of bg.matchAll(/url\(["']?(.+?)["']?\)/g)) add(match[1], element.clientWidth, element.clientHeight, "背景图片", match[1], "CSS 背景原图");
+      });
+      return [...found.values()];
+    }
+  });
+  await chrome.storage.local.set({ extractedImages: { pageTitle: tab.title || "网页图片", pageUrl: tab.url, images: result || [], createdAt: Date.now() } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
+  return { count: result?.length || 0 };
+}
+
+async function downloadImages(urls) {
+  const { downloadFormat } = await chrome.storage.local.get("downloadFormat");
+  const format = downloadFormat || "original";
+  if (format !== "original") await ensureOffscreenDocument();
+  let count = 0;
+  for (const [index, url] of urls.entries()) {
+    try {
+      let downloadUrl = url;
+      let converted = false;
+      if (format !== "original") {
+        const result = await chrome.runtime.sendMessage({ target: "offscreen", type: "convertImage", url, format });
+        if (result?.ok && result.dataUrl) { downloadUrl = result.dataUrl; converted = true; }
+      }
+      const path = url.startsWith("data:") ? "base64-image.png" : new URL(url).pathname;
+      const rawName = decodeURIComponent(path.split("/").pop() || `image-${index + 1}.jpg`).split("?")[0];
+      const baseName = rawName.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[\\/:*?"<>|]/g, "_").slice(-110) || `image-${index + 1}`;
+      const originalExt = rawName.match(/\.([a-z0-9]{2,5})$/i)?.[1] || "jpg";
+      const extension = converted ? (format === "jpeg" ? "jpg" : format) : originalExt;
+      await chrome.downloads.download({ url: downloadUrl, filename: `镜搜图片/${String(index + 1).padStart(3, "0")}-${baseName}.${extension}`, conflictAction: "uniquify", saveAs: false });
+      count++;
+    } catch {}
+  }
+  return count;
+}
+
+async function ensureOffscreenDocument() {
+  if (await chrome.offscreen.hasDocument()) return;
+  await chrome.offscreen.createDocument({ url: "offscreen.html", reasons: ["DOM_SCRAPING", "BLOBS"], justification: "解析分页网页、提取图片并转换下载格式" });
+}
+
+async function gatherAllPages(startUrl, pageTitle = "全站图片") {
+  let start;
+  try { start = new URL(startUrl); } catch { throw new Error("起始网址无效"); }
+  if (!["http:", "https:"].includes(start.protocol)) throw new Error("起始网址无效");
+  const startOrigin = start.origin;
+  await ensureOffscreenDocument();
+  const settings = await chrome.storage.local.get(["gatherDelay", "maxGatherPages", "localRules", "cloudRules"]);
+  const delay = Math.max(0, Number(settings.gatherDelay) || 500);
+  const maxPages = Math.min(200, Math.max(1, Number(settings.maxGatherPages) || 30));
+  const rules = [...(settings.localRules || []), ...(settings.cloudRules || [])];
+  const rule = rules.find((item) => hostMatches(new URL(startUrl).hostname, item.match));
+  const queue = [startUrl];
+  const visited = new Set();
+  const images = new Map();
+
+  while (queue.length && visited.size < (rule?.pageLimit || maxPages)) {
+    const url = queue.shift();
+    if (visited.has(url)) continue;
+    visited.add(url);
+    const response = await fetch(url, { credentials: "include", redirect: "follow" });
+    if (new URL(response.url).origin !== startOrigin) throw new Error("分页请求被重定向到其他网站，已停止抓取");
+    if (!response.ok) continue;
+    const html = await response.text();
+    const parsed = await chrome.runtime.sendMessage({ target: "offscreen", type: "parseGatherPage", html, url, rule });
+    if (parsed?.ok) {
+      for (const image of parsed.images || []) if (!images.has(image.originalUrl || image.url)) images.set(image.originalUrl || image.url, image);
+      for (const next of parsed.nextUrls || []) if (!visited.has(next) && new URL(next).origin === startOrigin) queue.push(next);
+    }
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+
+  await chrome.storage.local.set({ extractedImages: { pageTitle: `${pageTitle} · 全部分页`, pageUrl: startUrl, images: [...images.values()], createdAt: Date.now(), pages: visited.size } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
+  return { count: images.size, pages: visited.size, rule: rule?.name || "通用分页识别" };
+}
+
+function hostMatches(host, pattern = "") {
+  const normalized = pattern.replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase();
+  if (!normalized) return false;
+  if (normalized.startsWith("*.")) return host === normalized.slice(2) || host.endsWith(`.${normalized.slice(2)}`);
+  return host === normalized;
+}
+
+async function collectSearchResults() {
+  const { lastSearchTabs } = await chrome.storage.local.get("lastSearchTabs");
+  if (!lastSearchTabs?.length) throw new Error("还没有可汇总的多引擎搜索，请先执行一次以图搜图");
+  const collected = new Map();
+  let scannedTabs = 0;
+
+  for (const entry of lastSearchTabs) {
+    try {
+      const tab = await chrome.tabs.get(entry.tabId);
+      if (!tab?.url?.startsWith("http")) continue;
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: entry.tabId },
+        args: [entry.engineId, entry.engineName],
+        func: async (engineId, engineName) => {
+          for (let round = 0; round < 5; round++) {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+            await new Promise((resolve) => setTimeout(resolve, 650));
+          }
+          const results = new Map();
+          const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
+          const validImage = (url) => url && /^(https?:|data:image\/)/.test(url) && !/\.(?:svg)(?:$|[?#])/i.test(url);
+          const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => {
+            preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage);
+            if (!validImage(preview) && !validImage(original)) return;
+            const key = original || preview;
+            if (!results.has(key)) results.set(key, { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 });
+          };
+
+          if (engineId === "bing-visual" || location.hostname.includes("bing.com")) {
+            document.querySelectorAll("a.iusc").forEach((link) => {
+              try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t || link.querySelector("img")?.alt); } catch {}
+            });
+          }
+          if (engineId === "yandex" || location.hostname.includes("yandex.")) {
+            document.querySelectorAll(".serp-item,[data-bem]").forEach((item) => {
+              try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt, meta.preview?.[0]?.w, meta.preview?.[0]?.h); } catch {}
+            });
+          }
+          if (engineId === "baidu" || location.hostname.includes("baidu.com")) {
+            document.querySelectorAll("[data-objurl],[data-imgurl],img").forEach((item) => { const img = item.tagName === "IMG" ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-imgurl"), item.closest("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+          }
+
+          document.querySelectorAll("img").forEach((img) => {
+            if ((img.naturalWidth || img.width) < 90 || (img.naturalHeight || img.height) < 70) return;
+            const container = img.closest("a[href],article,[class*='result'],[class*='card'],[class*='item']");
+            const link = container?.closest?.("a[href]") || container?.querySelector?.("a[href]") || img.closest("a[href]");
+            const candidate = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || img.currentSrc || img.src;
+            let sourcePage = link?.href || "";
+            if (sourcePage && new URL(sourcePage, location.href).hostname === location.hostname && /google|bing|baidu|yandex|lenso|lianty|3d66/.test(location.hostname)) sourcePage = link?.getAttribute("data-url") || sourcePage;
+            add(img.currentSrc || img.src, candidate, sourcePage, img.alt || img.title, img.naturalWidth, img.naturalHeight);
+          });
+          window.scrollTo({ top: 0, behavior: "instant" });
+          return [...results.values()];
+        }
+      });
+      scannedTabs++;
+      for (const image of result || []) {
+        const key = image.originalUrl || image.url;
+        if (!collected.has(key)) collected.set(key, image);
+      }
+    } catch (error) { console.warn(`无法读取搜索标签页 ${entry.tabId}`, error); }
+  }
+
+  if (!collected.size) throw new Error("结果页尚未加载、已关闭，或网站结构暂不支持；请打开结果页后重试");
+  await chrome.storage.local.set({ extractedImages: { pageTitle: "多引擎以图搜图结果", pageUrl: "", images: [...collected.values()], createdAt: Date.now(), searchTabs: scannedTabs } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
+  return { count: collected.size, tabs: scannedTabs };
+}
