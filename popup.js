@@ -59,6 +59,7 @@ function bindEvents() {
   $$(".group-master").forEach((master) => master.addEventListener("change", () => toggleSettingChildren(master)));
   $$(".setting-items input").forEach((input) => input.addEventListener("change", syncGroupMasters));
   $$("[data-keyword]").forEach((button) => button.addEventListener("click", () => { $("#keyword").value = button.dataset.keyword; }));
+  $$("[data-strategy]").forEach((button) => button.addEventListener("click", () => applyRecognitionStrategy(button.dataset.strategy)));
 }
 
 function toggleSettingGroup(button) {
@@ -321,6 +322,7 @@ async function configureQuickF4(event) {
 }
 
 let localModel;
+let recognitionStrategies = {};
 async function recognizeImage() {
   if (!state.dataUrl) return setStatus("请先上传、粘贴或截取一张图片");
   const button = $("#recognizeImage");
@@ -333,11 +335,16 @@ async function recognizeImage() {
     image.src = state.dataUrl;
     await image.decode();
     const predictions = await localModel.classify(image, 5);
-    const keywords = buildBilingualKeywords(predictions, analyzeVisual(image));
+    const visual = analyzeVisual(image);
+    const keywords = buildBilingualKeywords(predictions, visual);
+    const ocr = await recognizeTextLocally(image);
+    const ocrWords = ocr.split(/\s+/).filter((word) => word.length > 1).slice(0, 8);
+    recognitionStrategies = buildRecognitionStrategies(keywords, visual, ocrWords);
     $("#recognizedZh").value = keywords.zh.join("、");
     $("#recognizedEn").value = keywords.en.join(", ");
+    $("#recognizedOcr").value = ocr;
     $("#recognitionResult").hidden = false;
-    setStatus("本地识别完成，可编辑后用于搜索");
+    setStatus(ocr ? "主体、视觉特征与 OCR 识别完成" : "主体与视觉特征识别完成；当前浏览器未返回 OCR 文字");
   } catch (error) {
     console.error(error);
     setStatus("本地识别失败，请重新加载扩展后再试");
@@ -364,7 +371,30 @@ function analyzeVisual(image) {
   else if (green > red * 1.12 && green > blue * 1.05) color = "green";
   else if (red > blue * 1.15 && green > blue * 1.1) color = "yellow";
   const ratio = image.naturalWidth / image.naturalHeight;
-  return { color, aspect: ratio > 1.25 ? "landscape" : ratio < 0.8 ? "portrait" : "square" };
+  const brightness = (red + green + blue) / 3;
+  return { color, aspect: ratio > 1.25 ? "landscape" : ratio < 0.8 ? "portrait" : "square", lighting: brightness > 190 ? "bright" : brightness < 75 ? "dark" : "balanced" };
+}
+
+async function recognizeTextLocally(image) {
+  if (!("TextDetector" in globalThis)) return "";
+  try { const detector = new TextDetector(); const bitmap = await createImageBitmap(image); const results = await detector.detect(bitmap); bitmap.close(); return results.map((item) => item.rawValue || "").filter(Boolean).join(" ").slice(0, 500); } catch { return ""; }
+}
+
+function buildRecognitionStrategies(keywords, visual, ocrWords) {
+  const subjectEn = keywords.en.slice(0, 3), subjectZh = keywords.zh.slice(0, 3);
+  const lighting = visual.lighting === "bright" ? ["明亮", "bright lighting"] : visual.lighting === "dark" ? ["暗色", "dark mood"] : ["自然光", "natural lighting"];
+  return {
+    exact: { zh: [...subjectZh, ...ocrWords], en: [...subjectEn, ...ocrWords] },
+    style: { zh: [...subjectZh, COLOR_ZH[visual.color], lighting[0], "相似风格"], en: [...subjectEn, visual.color, lighting[1], "similar style"] },
+    design: { zh: [...subjectZh, "设计参考", "高清素材", ASPECT_ZH[visual.aspect]], en: [...subjectEn, "design reference", "high resolution", `${visual.aspect} composition`] }
+  };
+}
+
+function applyRecognitionStrategy(name) {
+  const strategy = recognitionStrategies[name];
+  if (!strategy) return;
+  $("#recognizedZh").value = [...new Set(strategy.zh.filter(Boolean))].join("、");
+  $("#recognizedEn").value = [...new Set(strategy.en.filter(Boolean))].join(", ");
 }
 
 function useRecognized(target) {

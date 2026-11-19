@@ -17,7 +17,7 @@
         <div class="actions compact"><button id="chooseFile" class="secondary">选择</button><button id="pasteImage" class="secondary">粘贴</button><button id="captureVisible" class="secondary">截图</button></div>
         <div class="actions compact second-row"><button id="captureArea" class="secondary">框选</button><button id="extractImages" class="secondary">提取图片</button></div>
         <div class="tool-links"><button id="gatherAllPages">抓取全部分页</button><button id="collectSearchResults">汇总搜索结果</button><button id="recognizeImage">AI 生成关键词</button></div>
-        <div id="recognitionResult" class="recognition" hidden><label class="field"><span>中文关键词</span><textarea id="recognizedZh" rows="2"></textarea></label><label class="field"><span>English keywords</span><textarea id="recognizedEn" rows="2"></textarea></label><div class="actions"><button id="useForKeyword" class="secondary">关键词找图</button><button id="useForDesign" class="secondary">设计素材</button></div></div>
+        <div id="recognitionResult" class="recognition" hidden><label class="field"><span>中文关键词</span><textarea id="recognizedZh" rows="2"></textarea></label><label class="field"><span>English keywords</span><textarea id="recognizedEn" rows="2"></textarea></label><label class="field"><span>图片文字 OCR</span><textarea id="recognizedOcr" rows="2" placeholder="当前浏览器不支持时会留空"></textarea></label><div id="strategyList" class="chips"><button data-strategy="exact">精确主体</button><button data-strategy="style">风格扩展</button><button data-strategy="design">设计素材</button></div><div class="actions"><button id="useForKeyword" class="secondary">关键词找图</button><button id="useForDesign" class="secondary">设计素材</button></div></div>
         <p id="localNotice" class="notice" hidden>本地图片会自动填入支持的网站，或复制到剪贴板供粘贴。</p>
       </section>
       <section id="keywordPanel" class="panel"><label class="field"><span>关键词</span><textarea id="keyword" rows="3" placeholder="现代客厅 木质家具 暖色灯光"></textarea></label><div class="chips"><button data-keyword="现代客厅">现代客厅</button><button data-keyword="奶油风">奶油风</button><button data-keyword="minimal interior">minimal interior</button></div></section>
@@ -45,7 +45,7 @@
     <button id="openOptions" class="full-settings"><span>⚙</span> 打开完整设置与站点规则</button>
   </section>
 
-  <section id="helpView" class="view help-view"><div class="help-logo">镜</div><h2>镜搜 1.5.0</h2><p>以图搜图、任务管理、图片去重、离线报告与原图下载。</p><ol><li>在搜索历史页进入批量任务管理中心。</li><li>查看任务状态、结果数量和本地空间占用。</li><li>支持删除任务、清理旧任务和自动清理。</li></ol><p class="notice">新版独立重构，并保留 NooBox MIT 来源声明。</p></section>
+  <section id="helpView" class="view help-view"><div class="help-logo">镜</div><h2>镜搜 1.6.0</h2><p>以图搜图、任务管理、图片去重、本地识别与离线报告。</p><ol><li>本地识别主体、主色、亮度和构图。</li><li>浏览器支持时在本机提取图片文字。</li><li>一键切换精确、风格和设计素材搜索策略。</li></ol><p class="notice">图片识别默认在本机执行，并保留 NooBox MIT 来源声明。</p></section>
 
   <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="engines.js"></script><script src="popup.js"></script>
 </body></html>
