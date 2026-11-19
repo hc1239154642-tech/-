@@ -184,36 +184,53 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "")
   await chrome.storage.local.set({ extractedImages: resultData });
   await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
 
-  let workerTab;
   let completed = 0;
-  try {
-    workerTab = await chrome.tabs.create({ url: "about:blank", active: false });
-    for (const engine of engines) {
-      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
-      await publishLiveResults(resultData, collected, engineStatuses, true);
-      try {
-        await chrome.tabs.update(workerTab.id, { url: buildEngineUrl(engine, value), active: false });
-        await waitForTabReady(workerTab.id, 20000);
-        await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 4500 : 2200));
-        const images = await collectImagesFromTab(workerTab.id, engine);
-        let added = 0;
-        for (const image of images) {
-          const key = image.originalUrl || image.url;
-          if (key && !collected.has(key)) { collected.set(key, image); added++; }
-        }
-        engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done", count: images.length, added };
-        completed++;
-      } catch (error) {
-        engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed", error: error.message || "采集失败" };
-        console.warn(`无法采集 ${engine.name}`, error);
+  let publishQueue = Promise.resolve();
+  const publish = (running) => {
+    publishQueue = publishQueue.then(() => publishLiveResults(resultData, collected, engineStatuses, running));
+    return publishQueue;
+  };
+  const searchEngine = async (engine) => {
+    let workerTab;
+    engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
+    await publish(true);
+    try {
+      workerTab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
+      await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
+      await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
+      const images = await collectImagesFromTab(workerTab.id, engine);
+      let added = 0;
+      for (const image of images) {
+        const key = image.originalUrl || image.url;
+        if (key && !collected.has(key)) { collected.set(key, image); added++; }
       }
-      await publishLiveResults(resultData, collected, engineStatuses, true);
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done", count: images.length, added };
+      completed++;
+    } catch (error) {
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed", error: error.message || "采集失败" };
+      console.warn(`无法采集 ${engine.name}`, error);
+    } finally {
+      if (workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {}
+      await publish(true);
     }
-  } finally {
-    if (workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {}
-  }
+  };
+  const directEngines = engines.filter((engine) => engine.mode !== "assist");
+  const uploadEngines = engines.filter((engine) => engine.mode === "assist");
+  await Promise.all([runConcurrent(directEngines, 4, searchEngine), runConcurrent(uploadEngines, 3, searchEngine)]);
+  await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
   return { taskId, count: collected.size, engines: completed };
+}
+
+async function runConcurrent(items, limit, worker) {
+  let nextIndex = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const item = items[nextIndex++];
+      await worker(item);
+    }
+  });
+  await Promise.all(runners);
 }
 
 async function publishLiveResults(base, collected, engineStatuses, running) {

@@ -245,7 +245,7 @@ async function runSearch() {
   }
 
   const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材";
-  setStatus(`正在创建结果页，并依次采集 ${engines.length} 个网站…`);
+  setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
   const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, value, groupTitle, sourceImage: state.tab === "reverse" ? value : "" });
   setStatus(response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败");
   if (response.ok) await addHistoryRecord(engines, value);
