@@ -5,11 +5,16 @@ setInterval(() => keepAlivePort.postMessage({ type: "ping" }), 20000);
 init();
 
 async function init() {
-  const stored = await chrome.storage.local.get("batchTask");
-  updateTask(stored.batchTask);
-  chrome.storage.onChanged.addListener((changes, area) => { if (area === "local" && changes.batchTask?.newValue) updateTask(changes.batchTask.newValue); });
+  await refreshTask();
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === "local" && changes.batchTaskSignal?.newValue) refreshTask(); });
   $("#exportHtml").addEventListener("click", exportHtml);
+  $("#pauseTask").addEventListener("click", () => control("pauseBatch"));
+  $("#resumeTask").addEventListener("click", () => control("resumeBatch"));
+  $("#cancelTask").addEventListener("click", () => control("cancelBatch"));
 }
+
+async function refreshTask() { const taskId = new URLSearchParams(location.search).get("task"); if (taskId) updateTask(await JingsouTaskDB.get(taskId)); }
+async function control(type, extra = {}) { if (!task) return; await chrome.runtime.sendMessage({ type, taskId: task.taskId, ...extra }); await refreshTask(); }
 
 function updateTask(next) {
   if (!next) return;
@@ -18,7 +23,11 @@ function updateTask(next) {
   task = next;
   const completed = task.results.filter((item) => item.status === "done").length;
   const count = task.results.reduce((sum, item) => sum + (item.images?.length || 0), 0);
-  $("#summary").textContent = task.status === "done" ? `已完成 ${completed}/${task.total} 张原图，共找到 ${count} 张结果` : `正在处理第 ${task.current || 1}/${task.total} 张 · 已找到 ${count} 张结果`;
+  const stateText = { done: "已完成", paused: "已暂停", cancelled: "已取消", running: "正在运行" }[task.status] || task.status;
+  $("#summary").textContent = `${stateText} · ${completed}/${task.total} 张原图 · 共找到 ${count} 张结果`;
+  $("#pauseTask").disabled = task.status !== "running";
+  $("#resumeTask").disabled = task.status !== "paused";
+  $("#cancelTask").disabled = task.status === "done" || task.status === "cancelled";
   $("#exportHtml").disabled = !task.results.some((item) => item.images?.length);
   $("#taskList").replaceChildren(...task.results.map(renderItem));
 }
@@ -29,7 +38,8 @@ function renderItem(item) {
   const image = document.createElement("img"); image.src = item.sourceImage;
   const name = document.createElement("b"); name.textContent = item.fileName;
   const status = document.createElement("span"); status.textContent = item.status === "done" ? `完成 · ${item.images.length} 张结果` : item.status === "searching" ? "后台搜索中…" : "等待处理";
-  source.append(image, name, status);
+  const retry = document.createElement("button"); retry.textContent = "重新搜索此图"; retry.disabled = item.status === "searching"; retry.addEventListener("click", () => control("retryBatchItem", { index: item.index }));
+  source.append(image, name, status, retry);
   const content = document.createElement("div");
   const engines = document.createElement("div"); engines.className = "engines";
   for (const value of Object.values(item.engineStatuses || {})) { const tag = document.createElement("span"); tag.className = `engine ${value.status}`; tag.textContent = `${value.name} · ${label(value)}`; engines.append(tag); }

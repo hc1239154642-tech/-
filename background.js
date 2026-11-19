@@ -1,8 +1,12 @@
-importScripts("engines.js");
+importScripts("engines.js", "task-db.js");
+
+const activeBatchTasks = new Set();
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "batch-task") port.onMessage.addListener(() => {});
 });
+
+chrome.runtime.onStartup.addListener(() => resumePendingBatchTasks());
 
 async function getSettings() {
   const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
@@ -79,6 +83,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .then(() => batchSearch(message.engines, message.items, message.groupTitle))
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (["pauseBatch", "resumeBatch", "cancelBatch", "retryBatchItem", "clearBatch"].includes(message.type)) {
+    controlBatchTask(message).then((result) => sendResponse({ ok: true, ...result })).catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
   if (message.type === "captureVisible") {
@@ -253,32 +261,74 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   const queue = (items || []).slice(0, 30);
   if (!queue.length) throw new Error("没有可搜索的图片");
   const taskId = crypto.randomUUID();
-  const task = { taskId, title: groupTitle, status: "running", current: 0, total: queue.length, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, status: "pending", images: [], engineStatuses: {} })) };
-  await chrome.storage.local.set({ batchTask: task });
+  const task = { taskId, title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, status: "pending", images: [], engineStatuses: {} })) };
+  await saveBatchTask(task);
   await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
-  for (let index = 0; index < queue.length; index++) {
-    const item = queue[index];
+  await processBatchTask(taskId);
+  const finished = await JingsouTaskDB.get(taskId);
+  return { taskId, count: finished.results.reduce((sum, item) => sum + item.images.length, 0), images: queue.length };
+}
+
+async function processBatchTask(taskId) {
+  if (activeBatchTasks.has(taskId)) return;
+  activeBatchTasks.add(taskId);
+  try {
+    let task = await JingsouTaskDB.get(taskId);
+    if (!task) return;
+    for (let index = 0; index < task.results.length; index++) {
+      task = await JingsouTaskDB.get(taskId);
+      if (!task || task.status === "cancelled") return;
+      while (task.status === "paused") { await new Promise((resolve) => setTimeout(resolve, 1000)); task = await JingsouTaskDB.get(taskId); if (!task || task.status === "cancelled") return; }
+      if (task.results[index].status === "done") continue;
+      const item = task.results[index];
+      const engines = task.engines || [];
     task.current = index + 1;
     task.results[index].status = "searching";
     task.updatedAt = Date.now();
-    await chrome.storage.local.set({ batchTask: task });
+      await saveBatchTask(task);
     const uploads = {};
-    for (const engine of engines) uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.dataUrl, fileName: item.fileName, createdAt: Date.now() };
+    for (const engine of engines) uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() };
     await chrome.storage.local.set(uploads);
-    const result = await collectBatchImage(engines, item.dataUrl, async (engineStatuses, images) => {
+      const result = await collectBatchImage(engines, item.sourceImage, async (engineStatuses, images) => {
+      const latest = await JingsouTaskDB.get(taskId);
+      if (latest?.status === "paused" || latest?.status === "cancelled") task.status = latest.status;
       task.results[index].engineStatuses = structuredClone(engineStatuses);
       task.results[index].images = [...images];
       task.updatedAt = Date.now();
-      await chrome.storage.local.set({ batchTask: task });
+        await saveBatchTask(task);
     });
+    const latest = await JingsouTaskDB.get(taskId);
+    if (latest?.status === "paused" || latest?.status === "cancelled") task.status = latest.status;
     task.results[index] = { ...task.results[index], status: "done", images: result.images, engineStatuses: result.engineStatuses, completedAt: Date.now() };
     task.updatedAt = Date.now();
-    await chrome.storage.local.set({ batchTask: task });
-  }
-  task.status = "done";
-  task.updatedAt = Date.now();
-  await chrome.storage.local.set({ batchTask: task });
-  return { taskId, count: task.results.reduce((sum, item) => sum + item.images.length, 0), images: queue.length };
+      await saveBatchTask(task);
+    }
+    task = await JingsouTaskDB.get(taskId);
+    if (task && task.status !== "cancelled") { task.status = "done"; task.updatedAt = Date.now(); await saveBatchTask(task); }
+  } finally { activeBatchTasks.delete(taskId); }
+}
+
+async function saveBatchTask(task) {
+  await JingsouTaskDB.put(task);
+  await chrome.storage.local.set({ batchTaskSignal: { taskId: task.taskId, status: task.status, updatedAt: task.updatedAt } });
+}
+
+async function controlBatchTask(message) {
+  const task = await JingsouTaskDB.get(message.taskId);
+  if (!task && message.type !== "clearBatch") throw new Error("任务不存在");
+  if (message.type === "clearBatch") { await JingsouTaskDB.delete(message.taskId); return {}; }
+  if (message.type === "pauseBatch") task.status = "paused";
+  if (message.type === "cancelBatch") task.status = "cancelled";
+  if (message.type === "resumeBatch") task.status = "running";
+  if (message.type === "retryBatchItem") { const item = task.results[message.index]; if (!item) throw new Error("图片任务不存在"); item.status = "pending"; item.images = []; item.engineStatuses = {}; task.status = "running"; }
+  task.updatedAt = Date.now(); await saveBatchTask(task);
+  if (task.status === "running") processBatchTask(task.taskId).catch(console.error);
+  return { status: task.status };
+}
+
+async function resumePendingBatchTasks() {
+  const tasks = await JingsouTaskDB.list();
+  for (const task of tasks.filter((item) => item.status === "running")) processBatchTask(task.taskId).catch(console.error);
 }
 
 async function collectBatchImage(engines, value, onProgress) {
