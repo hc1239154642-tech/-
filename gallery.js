@@ -1,4 +1,4 @@
-const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [], sortBasis: "similarity", brokenMode: "hide" };
+const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [], quickFilter: "all" };
 const $ = (selector) => document.querySelector(selector);
 init();
 
@@ -10,7 +10,12 @@ async function init() {
   state.carouselSeconds = Math.max(1, Number(carouselSeconds) || 3);
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
   renderSourceConsole();
-  ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "orientation"].forEach((id) => $("#" + id).addEventListener("input", render));
+  $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (!button) return; state.quickFilter = button.dataset.filter; document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("active", item === button)); render(); });
+  $("#openFilter").addEventListener("click", () => toggleFilter(true));
+  $("#closeFilter").addEventListener("click", () => toggleFilter(false));
+  $("#filterBackdrop").addEventListener("click", () => toggleFilter(false));
+  $("#applyFilter").addEventListener("click", () => { render(); toggleFilter(false); });
+  $("#resetFilter").addEventListener("click", resetFilters);
   $("#selectVisible").addEventListener("click", selectVisible);
   $("#invertVisible").addEventListener("click", invertVisible);
   $("#clearSelection").addEventListener("click", () => { state.selected.clear(); render(); });
@@ -20,9 +25,7 @@ async function init() {
   $("#download").addEventListener("click", downloadSelected);
   $("#slideshow").addEventListener("click", startSlideshow);
   $("#closeViewer").addEventListener("click", stopSlideshow);
-  document.querySelectorAll('input[name="sortBasis"]').forEach((input) => input.addEventListener("change", () => { state.sortBasis = input.value; markSegment(input); render(); }));
-  document.querySelectorAll('input[name="displayMode"]').forEach((input) => input.addEventListener("change", () => { $("#layout").value = input.value; markSegment(input); applyLayout(); }));
-  document.querySelectorAll('input[name="brokenMode"]').forEach((input) => input.addEventListener("change", () => { state.brokenMode = input.value; markSegment(input); $("#grid").classList.toggle("show-broken", input.value === "show"); }));
+  $("#newSearch").addEventListener("click", async () => { try { await chrome.action.openPopup(); } catch { alert("请点击浏览器工具栏中的镜搜图标，选择新的图片。"); } });
   bindBoxSelection();
   render();
 }
@@ -54,7 +57,8 @@ function galleryEngineIcon(id) {
   return icons[id] ? `icons/engines/${icons[id]}` : "";
 }
 
-function markSegment(input) { input.closest(".segments").querySelectorAll("label").forEach((label) => label.classList.toggle("active", label.contains(input))); }
+function toggleFilter(open) { $("#filterDrawer").classList.toggle("open", open); $("#filterDrawer").setAttribute("aria-hidden", String(!open)); $("#filterBackdrop").hidden = !open; }
+function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#orientation").value = "all"; render(); }
 
 function render() {
   const minWidth = Number($("#minWidth").value) || 0;
@@ -63,18 +67,24 @@ function render() {
   const maxHeight = Number($("#maxHeight").value) || Infinity;
   const minPixels = (Number($("#minMegapixels").value) || 0) * 1000000;
   const orientation = $("#orientation").value;
+  const urlFilter = $("#urlFilter").value.trim().toLowerCase();
+  const keyword = $("#keywordFilter").value.trim().toLowerCase();
   state.visible = state.images.filter((image) => {
-    if (!image.width || !image.height) return minWidth === 0 && minHeight === 0 && minPixels === 0 && orientation === "all";
+    const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
+    const words = `${image.alt || ""} ${image.title || ""} ${image.sourceEngine || ""}`.toLowerCase();
+    if (urlFilter && !urls.includes(urlFilter)) return false;
+    if (keyword && !words.includes(keyword)) return false;
+    if (!image.width || !image.height) return minWidth === 0 && minHeight === 0 && minPixels === 0 && orientation === "all" && state.quickFilter === "all";
     if (image.width < minWidth || image.width > maxWidth || image.height < minHeight || image.height > maxHeight || image.width * image.height < minPixels) return false;
     const ratio = image.width / image.height;
-    return orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
+    const orientationPass = orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
+    const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && image.width * image.height >= 4000000) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
+    return orientationPass && quickPass;
   });
-  if (state.sortBasis !== "similarity") state.visible.sort((a, b) => state.sortBasis === "height" ? (b.height || 0) - (a.height || 0) : state.sortBasis === "width" ? (b.width || 0) - (a.width || 0) : ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0)));
-  const selected = state.selected.size;
-  $("#summary").textContent = `共提取 ${state.images.length} 张，符合分辨率范围 ${state.visible.length} 张${selected ? `，已选择 ${selected} 张` : ""}`;
+  $("#summary").textContent = `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
   $("#grid").replaceChildren(...state.visible.map(makeCard));
-  $("#grid").classList.toggle("show-broken", state.brokenMode === "show");
-  $("#loadingMark").hidden = true;
+  $("#emptyState").hidden = state.visible.length !== 0;
+  updateSelectionBar();
 }
 
 function makeCard(image, index) {
@@ -92,12 +102,10 @@ function makeCard(image, index) {
   });
   img.addEventListener("click", () => { check.checked = !check.checked; check.dispatchEvent(new Event("change")); });
   const info = document.createElement("div"); info.className = "item-info";
-  const name = document.createElement("b"); name.textContent = image.alt || `图片 ${index + 1}`;
+  const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`;
   const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
-  const source = document.createElement("span"); source.textContent = image.originalUrl && image.originalUrl !== image.url ? `原图：${image.originalSource || "已发现"}` : "当前地址即最佳源";
   const badge = document.createElement("span"); badge.className = "size-badge"; badge.textContent = resolutionLevel(image);
-  if (image.sourceEngine) { const engine = document.createElement("span"); engine.className = "source-engine"; engine.textContent = image.sourceEngine; info.append(engine); }
-  info.append(name, size, source, badge);
+  info.append(name, size, badge);
   const actions = document.createElement("div"); actions.className = "item-actions";
   actions.append(makeLink(image.originalUrl || image.url, "打开原图"));
   if (image.sourcePage) actions.append(makeLink(image.sourcePage, "来源网页"));
@@ -121,6 +129,8 @@ function applyLayout() {
   const grid = $("#grid");
   grid.className = `layout-${$("#layout").value} thumb-${$("#thumbSize").value}`;
 }
+
+function updateSelectionBar() { $("#selectedCount").textContent = `已选 ${state.selected.size} 张`; $("#selectionHint").textContent = state.selected.size ? "将优先下载可识别到的原始大图" : "选择图片后可批量下载"; }
 
 function resolutionLevel(image) {
   const pixels = (image.width || 0) * (image.height || 0);
@@ -184,7 +194,8 @@ async function searchSelected() {
 }
 
 function updateSummary() {
-  $("#summary").textContent = `共提取 ${state.images.length} 张，符合分辨率范围 ${state.visible.length} 张${state.selected.size ? `，已选择 ${state.selected.size} 张` : ""}`;
+  $("#summary").textContent = `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
+  updateSelectionBar();
 }
 
 function startSlideshow() {
