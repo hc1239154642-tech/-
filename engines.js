@@ -77,10 +77,13 @@ const ENGINE_CATALOG = [
   { id: "znzmo-picture", name: "知末 图片", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/picture.html?keyword={query}" }
 ];
 
+// On a fresh installation every built-in search engine is checked.
+// The selection only controls WHICH engines search; it does NOT enable
+// openAllEngines (which controls retaining external search-site tabs).
 const DEFAULT_ENABLED = {
-  reverse: ["google-lens", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "tineye", "baidu", "lenso", "lianty", "3d66-image", "znzmo-image", "sogou-visual"],
-  keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
-  design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
+  reverse: ENGINE_CATALOG.filter((engine) => engine.category === "reverse").map((engine) => engine.id),
+  keyword: ENGINE_CATALOG.filter((engine) => engine.category === "keyword").map((engine) => engine.id),
+  design: ENGINE_CATALOG.filter((engine) => engine.category === "design").map((engine) => engine.id)
 };
 
 function buildEngineUrl(engine, value) {
