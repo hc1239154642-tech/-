@@ -8,7 +8,7 @@ async function init() {
   const saved = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
-  state.history = saved.searchHistory || [];
+  state.history = Array.isArray(saved.searchHistory) ? saved.searchHistory : [];
   $("#helpVersion").textContent = chrome.runtime.getManifest().version;
   bindEvents();
   renderEngines();
@@ -18,6 +18,10 @@ async function init() {
   $("#quickLazy").checked = saved.lazyPreview !== false;
   $("#quickF4").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.searchHistory) {
+      state.history = Array.isArray(changes.searchHistory.newValue) ? changes.searchHistory.newValue : [];
+      if (state.view === "history") renderHistory();
+    }
     if (area === "local" && changes.shortcutEnabled) {
       JingSouF4.enabled().then((value) => { $("#quickF4").checked = value; }).catch(() => { $("#quickF4").checked = false; });
     }
@@ -152,7 +156,7 @@ function switchView(view) {
   $$(".top-tab").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
   $$(".view").forEach((panel) => panel.classList.remove("active"));
   $(`#${view}View`).classList.add("active");
-  if (view === "history") renderHistory();
+  if (view === "history") refreshHistory();
 }
 
 function switchTab(tab) {
@@ -333,7 +337,7 @@ async function runSearch() {
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
   const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, value, groupTitle, sourceImage: state.tab === "reverse" ? value : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
   setStatus(response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败");
-  if (response.ok) await addHistoryRecord(engines, value);
+  // Search history is saved immediately by the background worker, even if this popup closes.
 }
 
 function localUploadEngine(engine) {
@@ -355,17 +359,11 @@ function engineIcon(id) {
   return "";
 }
 
-async function addHistoryRecord(engines, value) {
-  const { historyEnabled } = await chrome.storage.local.get("historyEnabled");
-  if (historyEnabled === false) return;
-  const thumbnail = state.dataUrl ? await makeThumbnail(state.dataUrl) : "";
-  state.history.unshift({ id: crypto.randomUUID(), createdAt: Date.now(), type: state.tab, thumbnail, value: String(value).startsWith("data:") ? "本地图片" : String(value).slice(0, 240), engines: engines.map((engine) => engine.id) });
-  state.history = state.history.slice(0, 30);
-  await chrome.storage.local.set({ searchHistory: state.history });
-}
 
-async function makeThumbnail(dataUrl) {
-  try { const image = new Image(); image.src = dataUrl; await image.decode(); const canvas = document.createElement("canvas"); canvas.width = 160; canvas.height = 120; const ctx = canvas.getContext("2d"); const scale = Math.min(160/image.naturalWidth,120/image.naturalHeight); const width=image.naturalWidth*scale,height=image.naturalHeight*scale; ctx.fillStyle="#f4f4f4";ctx.fillRect(0,0,160,120);ctx.drawImage(image,(160-width)/2,(120-height)/2,width,height); return canvas.toDataURL("image/jpeg",.72); } catch { return ""; }
+async function refreshHistory() {
+  const {searchHistory}=await chrome.storage.local.get("searchHistory");
+  state.history=Array.isArray(searchHistory)?searchHistory:[];
+  renderHistory();
 }
 
 function renderHistory() {
@@ -374,9 +372,14 @@ function renderHistory() {
   container.replaceChildren(...state.history.map((record) => {
     const card = document.createElement("div"); card.className = "history-card";
     const image = document.createElement("img"); image.src = record.thumbnail || "icons/icon128.png";
-    const info = document.createElement("div"); info.className = "history-info"; info.textContent = new Date(record.createdAt).toLocaleString();
+    image.alt = record.type === "reverse" ? "以图搜图历史预览" : "关键词搜索历史";
+    const info = document.createElement("div"); info.className = "history-info";
+    const stamp = document.createElement("div"); stamp.textContent = new Date(record.createdAt).toLocaleString();
+    const query = document.createElement("div"); query.className = "history-query";
+    query.textContent = (record.batch ? `批量 ${record.itemCount || ""} 项 · ` : "") + (record.value || (record.type === "reverse" ? "图片搜索" : "关键词搜索"));
+    info.append(stamp,query);
     const icons = document.createElement("div"); icons.className = "history-engines";
-    record.engines.slice(0,10).forEach((id) => { const path=engineIcon(id); if(path){const img=document.createElement("img");img.src=path;img.title=id;icons.append(img);} });
+    (Array.isArray(record.engines) ? record.engines : []).slice(0,10).forEach((id) => { const path=engineIcon(id); if(path){const img=document.createElement("img");img.src=path;img.title=id;icons.append(img);} });
     const remove = document.createElement("button"); remove.className = "history-delete"; remove.textContent = "▰"; remove.title = "删除"; remove.addEventListener("click", async () => { state.history=state.history.filter((item)=>item.id!==record.id); await chrome.storage.local.set({searchHistory:state.history}); renderHistory(); });
     info.append(icons); card.append(image,info,remove); return card;
   }));
