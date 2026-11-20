@@ -98,6 +98,15 @@ function recordEngineDiagnostic(entry) {
     const stored = await chrome.storage.local.get(["diagnosticLogs", "engineHealth"]);
     const logs = stored.diagnosticLogs || [];
     const safe = { id: crypto.randomUUID(), createdAt: Date.now(), taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status: entry.status === "success" ? "success" : "failed", durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/g, "[base64 removed]").replace(/https?:\/\/[^\s?#]+[^\s]*/g, (url) => { try { const parsed = new URL(url); return `${parsed.origin}${parsed.pathname}`; } catch { return "[url removed]"; } }).slice(0, 500) };
+    safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
+    if (entry.metrics && typeof entry.metrics === "object") {
+      safe.metrics = {};
+      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged"]) {
+        const n = Number(entry.metrics[key]);
+        if (Number.isFinite(n) && n >= 0) safe.metrics[key] = Math.min(100000,n);
+      }
+      // No image URL, page URL, query, filename, or upload bytes are logged.
+    }
     logs.unshift(safe);
     const health = stored.engineHealth || {};
     const old = health[safe.engineId] || { engineName: safe.engineName, attempts: 0, successes: 0, totalDurationMs: 0, totalResults: 0 };
@@ -977,7 +986,7 @@ async function inspectCollectorSnapshot(tabId, engine) {
 function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCount) {
   if(!snapshot)return "SNAPSHOT_UNAVAILABLE";
   if(snapshot.inspectionError)return "PAGE_INSPECTION_FAILED";
-  if(snapshot.visibleImages+snapshot.mediaCards+snapshot.cssMedia+snapshot.embeddedYandex===0)return "RESULT_PAGE_NO_MEDIA";
+  if((snapshot.visibleImages||0)+(snapshot.mediaCards||0)+(snapshot.cssMedia||0)+(snapshot.embeddedYandex||0)===0)return "RESULT_PAGE_NO_MEDIA";
   if(parsedCount===0)return "RESULT_PARSE_EMPTY";
   if(mergedCount===0)return "DEDUP_ALL";
   if(visibleCount===0)return "FILTERED_ALL";
