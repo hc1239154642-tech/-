@@ -1452,6 +1452,8 @@ async function downloadImages(entries) {
             status:download.state==="complete"?"completed":"interrupted",
             bytesReceived:Math.max(0,Number(download.bytesReceived)||0),
             totalBytes:Math.max(0,Number(download.totalBytes)||0),
+            // Browser MIME is a claim from download metadata, not file byte inspection.
+            reportedMime:typeof download.mime==="string"?download.mime.slice(0,100):"",
             ...(download.error?{errorCode:String(download.error).slice(0,80)}:{})
           });
         }
