@@ -31,7 +31,7 @@ const requests=[],notices=[],opened=[];
 let clip="";
 let shouldFail=false;
 const ctx=vm.createContext({
-  URL,Number,Map,
+  URL,Number,Map,state:{taskId:"test-task"},
   navigator:{clipboard:{async writeText(v){clip=v;}}},
   chrome:{runtime:{async sendMessage(request){requests.push(request);return shouldFail?{ok:false,error:"download rejected"}:{ok:true,count:1,queued:1,failed:0};}},
     tabs:{async create(tab){opened.push(tab);}}},
