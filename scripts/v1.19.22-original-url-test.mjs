@@ -7,7 +7,7 @@ const gallery=fs.readFileSync("gallery.js","utf8");
 const start=background.indexOf("async function collectImagesFromTab(");
 const end=background.indexOf("\nasync function inspectCollectorSnapshot(",start);
 assert.ok(start>=0 && end>start,"collector missing");
-assert.equal(JSON.parse(fs.readFileSync("manifest.json","utf8")).version,"1.19.22");
+assert.match(JSON.parse(fs.readFileSync("manifest.json","utf8")).version,/^1\.19\.(?:22|2[3-9]|[3-9][0-9]+)$/);
 
 async function collect(id,url,metadata,attr="m") {
   const parsed=new URL(url);
