@@ -392,6 +392,13 @@ async function recognizeImage() {
     recognitionStrategies = buildRecognitionStrategies(keywords, visual, ocrWords);
     $("#recognizedZh").value = keywords.zh.join("、");
     $("#recognizedEn").value = keywords.en.join(", ");
+    const ranked = predictions
+      .filter((item) => Number.isFinite(item.probability))
+      .slice(0, 3)
+      .map((item) => `${item.className.split(",")[0]} (${(item.probability * 100).toFixed(1)}%)`);
+    $("#recognitionConfidence").textContent =
+      "通用模型原始候选：" + (ranked.join(" / ") || "无") +
+      "。此处不是专业景观/建筑场景识别；请先核对中文关键词。";
     $("#recognizedOcr").value = ocr;
     $("#recognitionResult").hidden = false;
     setStatus(keywords.warning + (ocr ? " 已检测到图片文字，可辅助人工判断。" : ""));
