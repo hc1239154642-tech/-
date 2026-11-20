@@ -102,7 +102,7 @@ function statusLabel(status) {
   if (status.status === "pending") return "等待搜索";
   if (status.status === "searching") return "正在搜索…";
   if (status.status === "done") return `完成，发现 ${status.count || 0} 张`;
-  if (status.status === "failed") return `失败：${status.error || "无法采集"}`;
+  if (status.status === "failed") return `失败 (${status.diagnosis || status.stage || "未知"})：${status.error || "无法采集"}`;
   return "点击按需搜索";
 }
 
@@ -224,6 +224,9 @@ function render() {
         return (av - bv) * factor || a.index - b.index;
       }).map((entry) => entry.image);
   }
+  const diagnosis = Object.entries(state.engineStatuses)
+    .filter(([,value]) => value?.diagnosis && value.diagnosis !== "OK")
+    .map(([id,value]) => (value.name || id) + ": " + value.diagnosis);
   const progress = Object.values(state.engineStatuses);
   const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
   $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
@@ -232,7 +235,10 @@ function render() {
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
     $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";
-    $("#emptyState span").textContent = state.running ? "结果会在采集完成后自动出现在这里" : "请放宽筛选条件后重试";
+    $("#emptyState span").textContent = state.running ? "结果会在采集完成后自动出现在这里"
+      : state.images.length && !state.visible.length ? "已采集 " + state.images.length + " 张，当前全部被图库筛选条件排除；可重置筛选器"
+      : diagnosis.length ? "采集诊断：" + diagnosis.slice(0,3).join("；") + "。可在插件诊断中心查看详细计数"
+      : "没有图片结果，请在诊断中心检查引擎识别与采集阶段";
   }
   updateSelectionBar();
 }
