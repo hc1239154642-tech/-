@@ -283,7 +283,7 @@ async function runSearch() {
     if (url) value = url;
     else {
       if (state.batchFiles.length > 1) {
-        engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine);
+        engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://www.google.com/imghp" : engine.id.startsWith("yandex") ? engine.template.split("/images/")[0] + "/images/" : engine.template.split("?")[0] } : engine);
         setStatus(`正在创建 ${state.batchFiles.length} 张图片的批量任务…`);
         const response = await chrome.runtime.sendMessage({ type: "batchSearch", engines, items: state.batchFiles, groupTitle: "批量以图搜图" });
         setStatus(response.ok ? "批量任务已启动，可在任务页查看进度" : response.error || "批量任务启动失败");
@@ -297,7 +297,7 @@ async function runSearch() {
         for (const id of adapterIds) { const pending = { dataUrl: state.dataUrl, fileName: state.fileName, createdAt: Date.now(), preferTrusted: /^(google-lens|yandex)/.test(id) }; uploads[`pendingUpload_${id}`] = pending; if (id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; }
         await chrome.storage.local.set(uploads);
       }
-      engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine);
+      engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://www.google.com/imghp" : engine.id.startsWith("yandex") ? engine.template.split("/images/")[0] + "/images/" : engine.template.split("?")[0] } : engine);
     }
   } else {
     value = $(state.tab === "keyword" ? "#keyword" : "#designKeyword").value.trim();
