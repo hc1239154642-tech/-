@@ -339,7 +339,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       stage = "COLLECTING";
       const images = await collectImagesWithStability(workerTab.id, engine);
         for (const image of images) {
-          mergeImageIntoMap(collected, image);
+          appendUnmergedResult(collected,image,engine.id,collected.size);
         }
         completed++;
       } catch (error) { console.warn(`无法采集 ${engine.name}`, error); }
@@ -398,7 +398,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       const images = await collectImagesWithStability(workerTab.id, engine);
       let added = 0;
       for (const image of images) {
-        if (mergeImageIntoMap(collected, image)) added++;
+        if (appendUnmergedResult(collected,image,engine.id,collected.size)) added++;
       }
       stage = "MERGED";
       engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done",
@@ -658,8 +658,11 @@ async function retryLiveEngine(engine, taskId, value) {
     }
     const images = await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
-    for (const image of data.images || []) mergeImageIntoMap(merged, image);
-    for (const image of images) mergeImageIntoMap(merged, image);
+    for (const image of data.images || []) {
+      if (image.engineId === engine.id) continue; // Refresh this engine, preserve others.
+      appendUnmergedResult(merged,image,image.engineId||"legacy",merged.size);
+    }
+    for (const image of images) appendUnmergedResult(merged,image,engine.id,merged.size);
     statuses[engine.id] = { name: engine.name, status: "done", count: images.length };
     await chrome.storage.local.set({ extractedImages: { ...data, images: [...merged.values()], running: false, engineStatuses: statuses, updatedAt: Date.now() } });
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: images.length });
@@ -804,7 +807,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       }
       const images = await collectImagesWithStability(tab.id, engine);
-      for (const image of images) mergeImageIntoMap(collected, image);
+      for (const image of images) appendUnmergedResult(collected,image,engine.id,collected.size);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
     } catch (error) {
@@ -1239,6 +1242,18 @@ function imageSourcePages(image) {
   return [...pages];
 }
 
+// P1: preserve per-engine result cards. A same URL on two engines remains two
+// independent cards with distinct IDs; preview and original URLs are untouched.
+function appendUnmergedResult(map,image,engineId,index) {
+  if (!image?.url && !image?.originalUrl) return false;
+  const id=String(engineId||image.engineId||"unknown")+":"+String(index);
+  const key=map.has(id)?id+":"+crypto.randomUUID():id;
+  const validPages=imageSourcePages(image);
+  map.set(key,{...image,resultId:key,engineId:engineId||image.engineId||"",
+    sourcePage:validPages[0]||"",sourcePages:validPages,variants:imageVariants(image)});
+  return true;
+}
+
 function mergeImageIntoMap(map, image) {
   if (!image?.url && !image?.originalUrl) return false;
   const normalized = normalizedImageUrl(image.originalUrl || image.url);
@@ -1420,7 +1435,7 @@ async function collectSearchResults() {
       });
       scannedTabs++;
       for (const image of result || []) {
-        mergeImageIntoMap(collected, image);
+        appendUnmergedResult(collected,image,entry.engineId||image.engineId,collected.size);
       }
     } catch (error) { console.warn(`无法读取搜索标签页 ${entry.tabId}`, error); }
   }
