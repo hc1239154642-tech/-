@@ -33,6 +33,7 @@ async function init() {
   $("#downloadFormat").value = downloadFormat || "original";
   $("#downloadFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   $("#searchSelected").addEventListener("click", searchSelected);
+  $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
   $("#download").addEventListener("click", downloadSelected);
   $("#slideshow").addEventListener("click", startSlideshow);
   $("#closeViewer").addEventListener("click", stopSlideshow);
@@ -286,6 +287,21 @@ async function searchSelected() {
   const value = $("#preferOriginal").checked ? first.originalUrl || first.url : first.url;
   const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: settings.openAllEngines === true ? engines : engines.slice(0, 1), value, groupTitle: "网页图片", background: settings.openInBackground !== false });
   $("#summary").textContent = response.ok ? `已打开 ${response.count} 个搜索结果` : response.error || "搜索失败";
+}
+
+async function sendToKeywordSearch() {
+  const image = state.images.find((item) => state.selected.has(item.url)) || state.visible[0] || state.images[0];
+  if (!image) { $("#summary").textContent = "当前没有可发送到关键词搜索的图片"; return; }
+  const previewUrl = image.originalUrl || image.url;
+  await chrome.storage.local.set({ keywordSearchSeed: {
+    previewUrl,
+    sourcePage: image.sourcePage || "",
+    sourceEngine: image.sourceEngine || "搜索结果",
+    suggestedKeyword: String(image.alt || image.title || "").slice(0, 180),
+    createdAt: Date.now()
+  } });
+  await chrome.tabs.create({ url: `${chrome.runtime.getURL("popup.html")}?tab=keyword`, active: true });
+  $("#summary").textContent = "已发送图片到关键词搜索页，可填写或生成关键词后二次搜索";
 }
 
 function updateSummary() {

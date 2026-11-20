@@ -22,6 +22,8 @@ async function init() {
   $("#quickExtract").checked = saved.extractEnabled !== false;
   applyFeatureSettings();
   syncGroupMasters();
+  await loadKeywordReference();
+  if (new URLSearchParams(location.search).get("tab") === "keyword") switchTab("keyword");
   const capture = await chrome.storage.local.get("pendingCapture");
   if (capture.pendingCapture?.dataUrl && Date.now() - capture.pendingCapture.createdAt < 10 * 60 * 1000) {
     setPreview(capture.pendingCapture.dataUrl, "area-screenshot.png");
@@ -43,6 +45,7 @@ function bindEvents() {
   $("#captureVisible").addEventListener("click", captureVisible);
   $("#captureArea").addEventListener("click", startAreaCapture);
   $("#extractImages").addEventListener("click", extractImages);
+  $("#clearKeywordReference").addEventListener("click", clearKeywordReference);
   $("#gatherAllPages").addEventListener("click", gatherAllPages);
   $("#collectSearchResults").addEventListener("click", collectSearchResults);
   $("#recognizeImage").addEventListener("click", recognizeImage);
@@ -62,6 +65,23 @@ function bindEvents() {
   $$(".setting-items input").forEach((input) => input.addEventListener("change", syncGroupMasters));
   $$("[data-keyword]").forEach((button) => button.addEventListener("click", () => { $("#keyword").value = button.dataset.keyword; }));
   $$("[data-strategy]").forEach((button) => button.addEventListener("click", () => applyRecognitionStrategy(button.dataset.strategy)));
+}
+
+async function loadKeywordReference() {
+  const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
+  if (!keywordSearchSeed?.previewUrl || Date.now() - Number(keywordSearchSeed.createdAt || 0) > 24 * 60 * 60 * 1000) return;
+  $("#keywordReferenceImage").src = keywordSearchSeed.previewUrl;
+  $("#keywordReferenceImage").onerror = () => { $("#keywordReferenceMeta").textContent = "参考图地址无法预览，仍可手动输入关键词"; };
+  $("#keywordReferenceMeta").textContent = `${keywordSearchSeed.sourceEngine || "搜索结果"} · 已从结果页发送`;
+  $("#keywordReference").hidden = false;
+  const suggestion = String(keywordSearchSeed.suggestedKeyword || "").trim();
+  if (suggestion && !$("#keyword").value.trim()) $("#keyword").value = suggestion;
+}
+
+async function clearKeywordReference() {
+  await chrome.storage.local.remove("keywordSearchSeed");
+  $("#keywordReference").hidden = true;
+  $("#keywordReferenceImage").removeAttribute("src");
 }
 
 function toggleSettingGroup(button) {
