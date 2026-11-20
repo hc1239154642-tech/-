@@ -23,7 +23,7 @@ const ENGINE_CATALOG = [
   { id: "saucenao", name: "SauceNAO", category: "reverse", mode: "assist", color: "#a41919", home: "https://saucenao.com/" },
   { id: "ascii2d", name: "Ascii2D", category: "reverse", mode: "assist", color: "#555555", home: "https://ascii2d.net/" },
   { id: "iqdb", name: "IQDB", category: "reverse", mode: "assist", color: "#1f5984", home: "https://iqdb.org/" },
-  { id: "3d66-image", name: "3D溜溜 AI搜图", category: "reverse", mode: "assist", color: "#ff7200", home: "https://www.3d66.com/" },
+  { id: "3d66-image", name: "3D溜溜 AI搜图", category: "reverse", mode: "assist", color: "#ff7200", home: "https://www.3d66.com/sotu" },
   { id: "sogou-visual", name: "搜狗识图", category: "reverse", mode: "assist", color: "#ff6a00", home: "https://pic.sogou.com/" },
 
   { id: "google-images", name: "Google 图片", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com/search?tbm=isch&q={query}" },
