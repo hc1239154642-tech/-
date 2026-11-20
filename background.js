@@ -1177,6 +1177,8 @@ function imageFeatureKey(image) {
   const source = normalizedImageUrl(image.originalUrl || image.url);
   try {
     const parsed = new URL(source);
+    // Signed links cannot be safely coalesced by weak filename heuristics.
+    if ([...parsed.searchParams.keys()].some(key=>/(?:signature|sig|token|expires|expire|policy|key-pair-id|x-amz-|x-goog-|auth)/i.test(key))) return "";
     const filename = decodeURIComponent(parsed.pathname.split("/").pop() || "").toLowerCase();
     const base = filename.replace(/(?:-|_)\d{2,5}x\d{2,5}(?=\.)/g, "");
     if (base.length < 10) return "";
