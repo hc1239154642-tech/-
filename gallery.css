@@ -16,3 +16,6 @@
 @media(hover:none){.image-surface .item-actions{opacity:1;visibility:visible;pointer-events:auto;transform:none}.item>input{opacity:1}}
 @media(max-width:500px){.item-actions{gap:3px}.item-actions a,.item-actions .image-action-button{padding:5px 6px;min-height:30px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.item-actions{transition:none}}
+
+/* Source-address status is explicit: never disguise a search result URL as a source page. */
+.item-actions .image-action-unavailable{display:inline-flex;align-items:center;min-height:28px;padding:5px 8px;border-radius:6px;background:#20213ba8;color:#f3f4f6;font-size:11px;line-height:1.2;cursor:not-allowed;white-space:nowrap}
