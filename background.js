@@ -372,7 +372,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   }
 }
 
-function isTrustedUploadEngine(engine) { return /^(google-lens|yandex|bing-visual)/.test(engine?.id || ""); }
+function isTrustedUploadEngine(engine) { return /^(google-lens|yandex|bing-visual|sogou-visual)/.test(engine?.id || ""); }
 
 async function waitForDownload(downloadId) {
   return new Promise((resolve, reject) => {
@@ -521,7 +521,10 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
     (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface) ||
     (path === "/search" && query.has("bcid") && /SBIIRP|SBIRDI/i.test(query.get("FORM") || ""))
   );
-  const imageSearchRoute = google || yandex || bing;
+  const sogou = engineId === "sogou-visual" && (host === "pic.sogou.com" || host === "image.sogou.com") &&
+    (path === "/ris" || path.startsWith("/ris/")) &&
+    (query.has("query") || query.has("image") || query.has("url") || query.has("src"));
+  const imageSearchRoute = google || yandex || bing || sogou;
   return { ready: imageSearchRoute && location.href !== uploadStartUrl && imageCount >= 2, url: location.href.slice(0, 220), imageCount, imageSearchRoute };
 }
 
@@ -820,7 +823,7 @@ async function collectImagesFromTab(tabId, engine) {
     // unsafe on a reverse-search upload landing page: logos, examples and the
     // uploaded image itself were previously reported as “results”.  Google,
     // Yandex and Bing must first produce parser-specific cards.
-    const requiresStructuredResults = /^(google-lens|yandex|bing-visual)/.test(engineId);
+    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|sogou-visual)/.test(engineId);
     // Site markup changes often before an adapter selector is updated. Once
     // the URL itself proves that an upload has reached a result view, retain a
     // conservative generic fallback instead of presenting a blank gallery.
@@ -828,7 +831,8 @@ async function collectImagesFromTab(tabId, engine) {
     const pathAndQuery = `${location.pathname}${location.search}`;
     const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
       (engineId.startsWith("yandex") && /\/images\/search|rpt=imageview/i.test(pathAndQuery)) ||
-      (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))));
+      (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
+      (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)));
     if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
