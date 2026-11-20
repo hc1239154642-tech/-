@@ -16,7 +16,7 @@
 |---|---|---|---|
 | P0-004 | 高 | 已移除全站必需主机权限，仍需验证 F4 开关、用户拒绝权限、分页按需授权及升级保留授权状态 | 梳理每个 API 调用链；按实际需求最小授权；拒绝授权和关闭 F4 后回归 |
 | P0-005 | 高 | 已定位 `setTrustedFileInput` 使用 `chrome.debugger.attach` + CDP `DOM.setFileInputFiles`；为 Lens/Yandex 真实文件上传服务，权限仍为高敏且可能失败 | 证明调用路径及用户触发必要性，或安全移除并回归 |
-| P0-006 | 高 | NooBox 来源及许可证版本需逐文件核对；仓库声明部分 logo 由上游衍生 | 确认具体源 commit、对应 LICENSE、资产名单及 SPDX，不将不同 fork 许可证混用 |
+| P0-006 | 高 | 已核对两 NooBox 上游 GPL-3.0 LICENSE，9 个引擎 PNG 与上游 Git blob SHA 完全一致；原 MIT 声明错误已纠正，但最终授权决策未完成 | 确认具体源 commit、对应 LICENSE、资产名单及 SPDX，不将不同 fork 许可证混用 |
 | P0-007 | 高 | 目前只有历史静态审核报告，不等于 V1.19.0 真实站点通过 | Chrome/Edge 实机逐引擎验证上传、搜索结果、原图、分页、下载及拒绝授权 |
 | P0-008 | 中 | 当前回滚步骤尚未进行浏览器真实数据迁移演练 | 备份与恢复设置、规则、IndexedDB 任务和下载结果均可验证 |
 
@@ -56,3 +56,12 @@
 | SEARCH-KNOWN | Lens、Bing 等已有固定权限引擎 | 搜索和解析不退化 |
 | DEBUGGER-BUSY | DevTools/其它调试器已占用 | 失败可诊断，不遗留临时文件或调试会话 |
 | UPGRADE | 旧版用户配置升级到新权限清单 | 检查脚本、权限、任务与设置是否一致 |
+
+
+## 第三轮 P0-006 许可证与资产来源审计（2026-11-20）
+
+- 两份上游 LICENSE：`AInoob/NooBox` default `bello` 为 GPL-3.0（Git blob `e5cf467a74f1aa7f2c5ec0edabe37c7268b05d36`）；`RageCoke1466/NooBox` default `master` 为 GPL-3.0（Git blob `18c6e1b70256f5bbf60730c8f325df74a819ddf1`）。
+- 树级 SHA 一致的 9 项图标：`ascii2d`、`baidu`、`bing`、`google`、`iqdb`、`saucenao`、`sogou`、`tineye`、`yandex`。逐文件映射见 `docs/THIRD-PARTY-PROVENANCE-1.19.0.md`。
+- 已修正 `THIRD_PARTY_NOTICES.md` 和 README 中错误 MIT 措辞；添加上游 GPL-3.0 原版许可文本至 `LICENSES/GPL-3.0.txt`；保留镜搜第一方代码许可证未决定的状态。
+- **仍阻断发布**：不能仅靠更新声明认定 GPL 资产重用合规，需针对资产授权、可能的源码派生性、商标及既有安装包做进一步复核。未替换图标、未改运行代码、未重新制作 CRX/ZIP。
+- 检查范围与限制：此次使用 GitHub 目录树的 Git blob ID 和许可证文本完成静态审查；没有审查所有历史提交、全部一方源码相似度，也没有独立核验 TF 模型权重的授权。
