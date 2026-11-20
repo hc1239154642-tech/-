@@ -120,7 +120,7 @@ function handleViewerWheel(event) {
 }
 
 async function openEnginePage(engine) {
-  const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
+  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
   if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
   const uploadEngine = asGalleryUploadEngine(engine, value);
@@ -138,7 +138,7 @@ function asGalleryUploadEngine(engine, value) {
 }
 
 async function retryEngine(engine) {
-  const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
+  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
   if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
   $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
@@ -243,15 +243,18 @@ function render() {
   updateSelectionBar();
 }
 
+function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
+
 function makeCard(image, index) {
   const card = document.createElement("div");
   card.className = "item";
   const check = document.createElement("input");
-  check.type = "checkbox"; check.dataset.url = image.url; check.dataset.originalUrl = image.originalUrl || image.url; check.checked = state.selected.has(image.url);
+  check.type = "checkbox"; check.dataset.url = resultSelectionId(image); check.dataset.originalUrl = image.originalUrl || image.url; check.checked = state.selected.has(resultSelectionId(image));
   card.classList.toggle("selected", check.checked);
-  check.addEventListener("change", () => { if (check.checked) state.selected.add(image.url); else state.selected.delete(image.url); card.classList.toggle("selected", check.checked); updateSummary(); });
+  check.addEventListener("change", () => { if (check.checked) state.selected.add(resultSelectionId(image)); else state.selected.delete(resultSelectionId(image)); card.classList.toggle("selected", check.checked); updateSummary(); });
   const img = document.createElement("img");
-  img.src = image.url; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
+  // Preview is never re-encoded or resized into a new image file here.
+  img.src = image.url || image.originalUrl; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
   img.addEventListener("error", () => card.classList.add("broken"));
   img.addEventListener("load", () => {
     if (!image.width || !image.height) {
@@ -406,13 +409,13 @@ async function downloadSingleImage(image) {
 function makeLink(url, text) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = text; link.addEventListener("click", (event) => event.stopPropagation()); return link; }
 
 function selectVisible() {
-  const shouldCheck = state.visible.some((image) => !state.selected.has(image.url));
-  state.visible.forEach((image) => shouldCheck ? state.selected.add(image.url) : state.selected.delete(image.url));
+  const shouldCheck = state.visible.some((image) => !state.selected.has(resultSelectionId(image)));
+  state.visible.forEach((image) => shouldCheck ? state.selected.add(resultSelectionId(image)) : state.selected.delete(resultSelectionId(image)));
   render();
 }
 
 function invertVisible() {
-  state.visible.forEach((image) => state.selected.has(image.url) ? state.selected.delete(image.url) : state.selected.add(image.url));
+  state.visible.forEach((image) => state.selected.has(resultSelectionId(image)) ? state.selected.delete(resultSelectionId(image)) : state.selected.add(resultSelectionId(image)));
   render();
 }
 
@@ -465,7 +468,7 @@ function bindBoxSelection() {
 
 async function downloadSelected() {
   const preferOriginal = $("#preferOriginal").checked;
-  const selectedImages = state.images.filter((image) => state.selected.has(image.url));
+  const selectedImages = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
   const urls = selectedImages.map((image) => preferOriginal ? image.originalUrl || image.url : image.url);
   if (!urls.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
   if (urls.length > 300 && !confirm(`即将下载 ${urls.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
@@ -481,7 +484,7 @@ async function downloadSelected() {
 }
 
 async function searchSelected() {
-  const selected = state.images.filter((image) => state.selected.has(image.url));
+  const selected = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
   if (!selected.length) return alert("请先勾选需要搜索的图片");
   if (selected.length !== 1) return alert("请只勾选一张图片进行所选搜索，避免误搜其他图片");
   const image = selected[0];
@@ -533,12 +536,12 @@ function getMaxUrlCandidates(image) {
 }
 
 function getChosenMaxUrlImage() {
-  const selected = state.images.filter((image) => state.selected.has(image.url));
+  const selected = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
   if (selected.length === 1) return selected[0];
   if (!selected.length && state.selected.size === 1) {
     const [oldUrl] = state.selected;
     const possible = state.images.filter((image) =>
-      [image.url, image.originalUrl, ...(image.variants || []).map((v) => v.url)].includes(oldUrl));
+      [image.resultId,image.url, image.originalUrl, ...(image.variants || []).map((v) => v.url)].includes(oldUrl));
     if (possible.length === 1) return possible[0];
   }
   return null;
@@ -574,7 +577,7 @@ async function searchImageMaxUrlFor(image) {
 }
 
 async function sendToKeywordSearch() {
-  const image = state.images.find((item) => state.selected.has(item.url)) || state.visible[0] || state.images[0] || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage, sourceEngine: "当前上传图片" } : null);
+  const image = state.images.find((item) => state.selected.has(resultSelectionId(item))) || state.visible[0] || state.images[0] || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage, sourceEngine: "当前上传图片" } : null);
   if (!image) { $("#summary").textContent = "当前没有可发送到关键词搜索的图片"; return; }
   const previewUrl = image.originalUrl || image.url;
   await chrome.storage.local.set({ keywordSearchSeed: {
@@ -596,7 +599,7 @@ function updateSummary() {
 }
 
 function startSlideshow() {
-  state.viewerItems = state.images.filter((image) => state.selected.has(image.url));
+  state.viewerItems = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
   if (!state.viewerItems.length) state.viewerItems = state.visible;
   if (!state.viewerItems.length) return alert("没有可轮播的图片");
   state.viewerIndex = 0; $("#viewer").hidden = false; showViewerImage();
