@@ -156,12 +156,12 @@ for file in *.js; do node --check "$file"; done
 
 ## 📄 许可与来源
 
-新版代码为独立重构，产品思路和部分资源参考 MIT 许可的 NooBox：
+当前代码被描述为独立重构，产品思路和部分资源参考 NooBox。**经复核，以下两个上游仓库当前检视分支的 LICENSE 均为 GPL-3.0，并非此前声明的 MIT；镜搜已有 9 个引擎图标与上游对应文件具有相同 Git blob SHA。相关授权及发布风险仍待关闭：**
 
 - https://github.com/RageCoke1466/NooBox
 - https://github.com/AInoob
 
-第三方来源及许可证见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/`。当前仓库未声明镜搜自有代码的开源许可证；仓库所有者选择许可证前，不得推定采用 MIT 或其他许可证。
+第三方来源、文件级证据及许可证见 `THIRD_PARTY_NOTICES.md`、`docs/THIRD-PARTY-PROVENANCE-1.19.0.md` 与 `LICENSES/`。当前仓库未声明镜搜自有代码的开源许可证；仓库所有者选择许可证前，不得推定采用 MIT 或其他许可证。
 
 ---
 
