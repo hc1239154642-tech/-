@@ -197,7 +197,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "f4GatherCurrent") {
-    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => extractPageImages())
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(async () => {
+      const { shortcutEnabled } = await chrome.storage.local.get("shortcutEnabled");
+      if (shortcutEnabled !== true) throw new Error("F4 快捷键未启用");
+      return extractPageImages();
+    })
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
