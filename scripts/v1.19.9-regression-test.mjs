@@ -36,7 +36,7 @@ function inspect(url,engineId,domImages=3,embedded=null){
     body:{innerText:"Visual matches"},
     querySelector:()=>null,
     querySelectorAll(selector){
-      if(selector==="[data-state]"&&embedded)return [{getAttribute:()=>JSON.stringify({initialState:embedded})}];
+      if(selector==="[data-state]"&&embedded)return [{getAttribute:()=>JSON.stringify({initialState:embedded,padding:"x".repeat(150)})}];
       return [];
     }
   };
