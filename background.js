@@ -524,8 +524,11 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
   const sogou = engineId === "sogou-visual" && (host === "pic.sogou.com" || host === "image.sogou.com") &&
     (path === "/ris" || path.startsWith("/ris/")) &&
     (query.has("query") || query.has("image") || query.has("url") || query.has("src"));
+  const resultCards = document.querySelectorAll(
+    "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[class*='visual'][class*='result']"
+  ).length;
   const imageSearchRoute = google || yandex || bing || sogou;
-  return { ready: imageSearchRoute && location.href !== uploadStartUrl && imageCount >= 2, url: location.href.slice(0, 220), imageCount, imageSearchRoute };
+  return { ready: imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1), url: location.href.slice(0, 220), imageCount, resultCards, imageSearchRoute };
 }
 
 async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
@@ -779,7 +782,7 @@ async function collectImagesFromTab(tabId, engine) {
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
     const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
     const canonical = (value) => { try { const url = new URL(value); ["utm_source","utm_medium","utm_campaign","ref","source"].forEach((key) => url.searchParams.delete(key)); url.hash = ""; return url.href; } catch { return value || ""; } };
-    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing || candidate.width * candidate.height > existing.width * existing.height) found.set(key, candidate); };
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && valid(original)) preview = original; if (!valid(original) && valid(preview)) original = preview; if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing || candidate.width * candidate.height > existing.width * existing.height) found.set(key, candidate); };
     if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
     if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
     if (rule.parser === "yandex" && /\/images\/search/i.test(location.pathname)) {
@@ -812,6 +815,44 @@ async function collectImagesFromTab(tabId, engine) {
               site?.originalImage?.width || 0, site?.originalImage?.height || 0);
           }
         }
+      }
+    }
+    // Bing SBIIRP result pages and newer Yandex CBIR grids do not always use
+    // the legacy a.iusc / .serp-item selectors. Read result card metadata
+    // and visible media surfaces before allowing the generic page fallback.
+    if (rule.parser === "bing" || rule.parser === "yandex") {
+      const bing = rule.parser === "bing";
+      const cards = bing
+        ? document.querySelectorAll('a.iusc,[m],[data-m],[data-itemid],[class*="imgpt"],[class*="visual"][class*="result"]')
+        : document.querySelectorAll('.serp-item,[data-bem],[class*="Cbir"],[class*="cbir"],[class*="serp"][class*="item"],[class*="Image"][class*="item"]');
+      const backgroundUrl = (node) => {
+        try { const css = getComputedStyle(node).backgroundImage || "";
+          return css.match(/url\(["']?([^"')]+)["']?\)/i)?.[1] || "";
+        } catch { return ""; }
+      };
+      const pick = (obj, names) => {
+        if (!obj || typeof obj !== "object") return "";
+        for (const name of names) if (typeof obj[name] === "string" && obj[name]) return obj[name];
+        return "";
+      };
+      for (const card of [...cards].slice(0, 240)) {
+        let meta = {};
+        try {
+          const raw = card.getAttribute("m") || card.getAttribute("data-m") || card.getAttribute("data-bem") || "{}";
+          const parsed = JSON.parse(raw);
+          meta = parsed["serp-item"] || parsed || {};
+        } catch {}
+        const img = card.matches("img") ? card : card.querySelector("img");
+        const picture = img?.getAttribute("data-src") || img?.getAttribute("data-original") ||
+          img?.getAttribute("data-lazy-src") || img?.currentSrc || img?.src;
+        const preview = pick(meta, ["turl","thumb","previewUrl","preview","image","src"]) ||
+          picture || backgroundUrl(card) || backgroundUrl(card.querySelector("[style]") || card);
+        const original = pick(meta, ["murl","img_href","origUrl","du","originalUrl","url"]) ||
+          img?.getAttribute("data-full") || img?.getAttribute("data-original") || preview;
+        const page = pick(meta, ["purl","detail_url","sourceUrl","source"]) ||
+          card.closest("a[href]")?.href || card.querySelector("a[href]")?.href || "";
+        add(preview, original, page, meta.t || meta.title || img?.alt || "",
+          img?.naturalWidth || img?.width || 0, img?.naturalHeight || img?.height || 0);
       }
     }
     if (rule.parser === "lens") document.querySelectorAll(rule.itemSelector).forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
