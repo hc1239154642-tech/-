@@ -19,3 +19,9 @@
 
 /* Source-address status is explicit: never disguise a search result URL as a source page. */
 .item-actions .image-action-unavailable{display:inline-flex;align-items:center;min-height:28px;padding:5px 8px;border-radius:6px;background:#20213ba8;color:#f3f4f6;font-size:11px;line-height:1.2;cursor:not-allowed;white-space:nowrap}
+
+/* P1 original-image verification is explicit, never inferred from thumbnail width. */
+.item-info .original-size-status{display:block;color:#526173;font-size:11px;line-height:1.35}
+.item-info .verify-original-button{align-self:flex-start;margin-top:4px;padding:4px 7px;border:1px solid #cbd5e1;background:#fff;border-radius:5px;color:#334155;font-size:11px;cursor:pointer}
+.item-info .verify-original-button:disabled{opacity:.55;cursor:wait}
+.item-info .verify-original-button:focus-visible{outline:2px solid #3769c8;outline-offset:2px}
