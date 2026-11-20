@@ -307,7 +307,11 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       if (trustedUploadFile && /^(google-lens|yandex)/.test(engine.id)) await setTrustedFileInput(workerTab.id, trustedUploadFile.path);
       // Upload-based engines navigate only after the synthetic file input has been accepted.
       // Lens/Yandex commonly need an additional server-side processing interval.
-      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
+      if (trustedUploadFile && isTrustedUploadEngine(engine)) {
+        await waitForVisualSearchResults(workerTab.id, engine);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
+      }
       const images = await collectImagesWithStability(workerTab.id, engine);
       let added = 0;
       for (const image of images) {
@@ -403,6 +407,24 @@ async function setTrustedFileInput(tabId, filePath) {
     }
     if (!nodeId) throw new Error("未找到搜索网站的文件上传控件");
     await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], nodeId });
+    // Confirm the browser accepted the local file. A successful CDP command by
+    // itself does not prove the website has started processing the upload.
+    const status = await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
+      expression: `(() => {
+        const input = document.querySelector('input[type="file"]');
+        if (!input) return { found: false, count: 0 };
+        const count = input.files?.length || 0;
+        if (count) {
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        return { found: true, count };
+      })()`,
+      returnByValue: true
+    });
+    if (!status?.result?.value?.count) {
+      throw new Error("CDP 已提交文件，但页面文件输入框未确认接收，请检查 Google Lens/Yandex 上传控件");
+    }
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
@@ -445,8 +467,12 @@ async function retryLiveEngine(engine, taskId, value) {
     if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
     tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
     await waitForTabReady(tab.id, 25000);
-    if (trustedUploadFile) await setTrustedFileInput(tab.id, trustedUploadFile.path);
-    await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
+    if (trustedUploadFile) {
+      await setTrustedFileInput(tab.id, trustedUploadFile.path);
+      await waitForVisualSearchResults(tab.id, engine);
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
+    }
     const images = await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
     for (const image of data.images || []) mergeImageIntoMap(merged, image);
@@ -630,6 +656,41 @@ async function collectImagesFromTab(tabId, engine) {
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];
+}
+
+async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000) {
+  const deadline = Date.now() + timeoutMs;
+  let last = "等待搜索页面响应";
+  while (Date.now() < deadline) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        func: () => {
+          const url = location.href;
+          const host = location.hostname;
+          const images = [...document.images].filter((img) => {
+            const width = img.naturalWidth || img.width || 0;
+            const height = img.naturalHeight || img.height || 0;
+            return width >= 110 && height >= 85 && width * height >= 20000;
+          });
+          const lens = host.includes("google.") || host.includes("lens.google.");
+          const yandex = host.includes("yandex.") || host === "ya.ru";
+          const pathname = location.pathname;
+          const hasLensResults = lens && (/\/search\b/.test(pathname) || /[?&]p=/.test(location.search))
+            && images.length >= 2;
+          const hasYandexResults = yandex && (document.querySelectorAll(".serp-item,[data-bem],.CbirSites-Item,.Justifier-Item").length >= 2
+            || (images.length >= 3 && /\/images\/search/.test(pathname) && !!location.search));
+          return { ready: hasLensResults || hasYandexResults, url: url.slice(0, 200), imageCount: images.length };
+        }
+      });
+      if (result?.ready) return result;
+      last = `当前页面 ${result?.url || "未知"}；图片元素 ${result?.imageCount || 0}，尚未确认进入结果页`;
+    } catch (error) {
+      last = `页面正在跳转或无法检查：${error.message}`;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  throw new Error(`上传后未检测到真正的搜索结果页（${timeoutMs / 1000} 秒）。${last}`);
 }
 
 async function collectImagesWithStability(tabId, engine) {
