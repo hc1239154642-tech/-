@@ -25,7 +25,7 @@ const chrome={storage:{local:{
   async get(keys){if(keys==="historyEnabled")return {historyEnabled};if(keys==="searchHistory")return {searchHistory:store.searchHistory};return {};},
   async set(values){Object.assign(store,values);}
 }}};
-const ctx=vm.createContext({chrome,Promise,Date,Number,String,Array,Set,console,fetch,createImageBitmap,OffscreenCanvas:class{},blobToDataUrl:async()=>"",crypto:{randomUUID:()=>"test-uuid"}});
+const ctx=vm.createContext({chrome,Promise,Date,Number,String,Array,Set,console,fetch:async()=>({blob:async()=>new Blob()}),createImageBitmap:async()=>({width:160,height:120,close(){}}),OffscreenCanvas:class{},blobToDataUrl:async()=>"",crypto:{randomUUID:()=>"test-uuid"}});
 vm.runInContext(writer,ctx);
 await ctx.saveSearchHistory("task-one",[{id:"bing-visual"}],"https://img.example/1.jpg","reverse");
 await ctx.saveSearchHistory("task-one",[{id:"bing-visual"}],"https://img.example/1.jpg","reverse");
