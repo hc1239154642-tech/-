@@ -121,3 +121,18 @@
 2. Chrome/Edge 独立浏览器配置执行 F4 允许/拒绝、两窗口同步、禁用后残余键盘消息阻断。
 3. Lens/Yandex 本地上传成功/失败与临时文件清理、500/超时/调试器占用测试。
 4. 完成第三方图标来源合规处理和重打包后方可考虑发布。
+
+## 第六轮：本地图片单引擎重试与下载竞态修复（2026-11-20）
+
+### 实际代码修改
+- `background.js / retryLiveEngine`：若目标为 Google Lens / Yandex 且输入为 `data:image/`，改用 `createTrustedUploadFile` → `setTrustedFileInput` 路径；在 `finally` 中关闭重试标签页并清理临时文件。非 CDP 引擎继续保留已有内容脚本模拟上传回退，并在任务结束时清理待上传标记。
+- `background.js / waitForDownload`：先注册 `downloads.onChanged` 监听器再查询当前下载状态，封闭“查询正在下载 → 恰好完成 → 监听器尚未注册”的完成事件丢失窗口；通过 settled 门闩统一定时器与监听器清理，区分 complete / interrupted / missing / timeout。
+- `scripts/p0-permissions-test.mjs`：增加静态合同，覆盖 CDP 重试调用链、重试 finally 清理，以及下载监听器注册时序。
+- 已在远程 V8 解释器进行 `background.js`、`f4-control.js`、`popup.js`、`options.js` 的 JS 语法编译检查，均通过。
+
+### 尚未关闭的风险及后续整改
+- 浏览器崩溃或浏览器 Service Worker 被终止时不会保证执行 `finally`。必须增加严格限定在镜搜临时目录、带时间阈值的孤儿文件巡检，并防止清理用户自有文件。
+- Lens/Yandex 页面可能更新文件输入控件，CDP attach、DOM.setFileInputFiles、结果采集仍需要 Chrome/Edge 实机验收。
+- `waitForDownload` 竞态修复已作源码结构核对，尚未在 Chrome 下载事件的真实时序下注入故障测试。
+- 第三方资产 GPL/商标问题和历史 `dist/` 安装包一致性仍是发布阻断项；任何现有安装包均不包括第六轮改动。
+- 本轮属分支修复，**未运行真实用户浏览器、未重新打包、未合并 main**。
