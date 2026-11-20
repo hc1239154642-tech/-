@@ -14,13 +14,14 @@
     "scripting",
     "downloads",
     "unlimitedStorage",
-    "offscreen"
-    ,"debugger"
+    "offscreen",
+    "debugger"
   ],
-  "optional_host_permissions": ["http://*/*", "https://*/*"],
-  "host_permissions": [
+  "optional_host_permissions": [
     "http://*/*",
-    "https://*/*",
+    "https://*/*"
+  ],
+  "host_permissions": [
     "https://lens.google.com/*",
     "https://www.google.com/*",
     "https://www.google.com.hk/*",
@@ -103,7 +104,11 @@
         "https://www.3d66.com/*",
         "https://pic.sogou.com/*"
       ],
-      "js": ["adapters/upload-rules.js", "adapters/upload-runtime.js", "upload-adapter.js"],
+      "js": [
+        "adapters/upload-rules.js",
+        "adapters/upload-runtime.js",
+        "upload-adapter.js"
+      ],
       "run_at": "document_idle"
     }
   ],
