@@ -312,7 +312,9 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
       }
-      const images = await collectImagesWithStability(workerTab.id, engine);
+      const images = needsVerifiedImageUpload(engine, value)
+        ? await collectVerifiedAssistImages(workerTab.id, engine, startedAt)
+        : await collectImagesWithStability(workerTab.id, engine);
       let added = 0;
       for (const image of images) {
         if (mergeImageIntoMap(collected, image)) added++;
@@ -519,7 +521,9 @@ async function retryLiveEngine(engine, taskId, value) {
     } else {
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     }
-    const images = await collectImagesWithStability(tab.id, engine);
+    const images = needsVerifiedImageUpload(engine, value)
+      ? await collectVerifiedAssistImages(tab.id, engine, startedAt)
+      : await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
     for (const image of data.images || []) mergeImageIntoMap(merged, image);
     for (const image of images) mergeImageIntoMap(merged, image);
@@ -657,7 +661,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       }
-      const images = await collectImagesWithStability(tab.id, engine);
+      const images = needsVerifiedImageUpload(engine, value)
+        ? await collectVerifiedAssistImages(tab.id, engine, startedAt)
+        : await collectImagesWithStability(tab.id, engine);
       for (const image of images) mergeImageIntoMap(collected, image);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
@@ -715,6 +721,60 @@ async function collectImagesFromTab(tabId, engine) {
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];
+}
+
+// Local-image assisted searches must produce an upload receipt before results
+// are accepted; otherwise homepage/editorial thumbnails look like matches.
+function needsVerifiedImageUpload(engine, value) {
+  return engine?.mode === "assist" && String(value).startsWith("data:image/") && !isTrustedUploadEngine(engine);
+}
+
+async function collectVerifiedAssistImages(tabId, engine, startedAt, timeoutMs = 45000) {
+  const key = "uploadResult_" + engine.id;
+  const deadline = Date.now() + timeoutMs;
+  let receipt;
+  let last = "尚未检测到本次本地图片上传";
+  while (Date.now() < deadline) {
+    const stored = await chrome.storage.local.get(key);
+    const candidate = stored[key];
+    if (candidate?.status === "submitted" && candidate.submittedAt >= startedAt) {
+      receipt = candidate;
+      break;
+    }
+    last = candidate?.status === "attempting"
+      ? "检测到上传尝试，但文件未被网站确认接收"
+      : "没有与本次任务对应的上传凭证";
+    await new Promise((resolve) => setTimeout(resolve, 650));
+  }
+  if (!receipt) throw new Error(`${engine.name}：${last}；不允许用首页推荐图片冒充识图结果`);
+
+  const baseline = new Set(receipt.baseline || []);
+  while (Date.now() < deadline + 15000) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        args: [receipt.pageUrl],
+        func: (uploadUrl) => ({
+          changedPage: location.href !== uploadUrl,
+          resultContainer: !!document.querySelector('.serp-item,.search-result,.search-results,.result-list,[class*="searchResult"],[class*="resultCard"],[data-result-id]'),
+        })
+      });
+      if (result?.changedPage || result?.resultContainer) {
+        const images = await collectImagesWithStability(tabId, engine).catch(() => []);
+        const fresh = images.filter((image) => !baseline.has(image.url) && !baseline.has(image.originalUrl));
+        if (fresh.length && result.resultContainer) return fresh;
+        last = fresh.length
+          ? "页面发生变化，但尚未找到可信的搜索结果容器"
+          : "网页素材与上传前相同，或未产生新的识图结果";
+      } else {
+        last = "图片已交给网站，但页面尚未进入结果状态";
+      }
+    } catch (error) {
+      last = "结果页面无法读取：" + error.message;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  throw new Error(`${engine.name}：${last}；未能确认本地图像搜索结果`);
 }
 
 async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000) {
