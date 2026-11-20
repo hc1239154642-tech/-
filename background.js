@@ -921,6 +921,45 @@ async function collectImagesFromTab(tabId, engine) {
           img?.naturalWidth || img?.width || 0, img?.naturalHeight || img?.height || 0);
       }
     }
+    // Adapter V2: recognize structured image records nested inside modern
+    // Bing/Yandex result card metadata, not only their legacy flat fields.
+    const bingCbir = rule.parser === "bing" && /(^|\.)bing\.com$/i.test(location.hostname) &&
+      ((location.pathname === "/search" && /(?:[?&]bcid=|[?&]FORM=SBIIRP)/i.test(location.search)) ||
+        /\/images\/search(?:byimage)?/i.test(location.pathname));
+    const yandexCbir = rule.parser === "yandex" &&
+      (/(^|\.)yandex\./i.test(location.hostname) || location.hostname === "ya.ru") &&
+      /\/images\/search/i.test(location.pathname) &&
+      /[?&](?:cbir_id|cbir_page|cbir_url|rpt|img_url|url)=/i.test(location.search);
+    if (bingCbir || yandexCbir) {
+      const cards = document.querySelectorAll(bingCbir
+        ? "a.iusc,[m],[data-m],[data-itemid],[class*='imgpt']"
+        : ".serp-item,[data-bem],[data-state],[class*='Cbir'],[class*='cbir']");
+      const pick = (item, keys) => {
+        if (!item || typeof item !== "object") return "";
+        for (const key of keys) {
+          const value = item[key];
+          if (typeof value === "string" && /^(https?:\/\/|\/\/)/i.test(value)) return value;
+          if (typeof value?.url === "string") return value.url;
+        }
+        return "";
+      };
+      const walk = (item, depth = 0) => {
+        if (!item || typeof item !== "object" || depth > 6) return;
+        if (Array.isArray(item)) return item.slice(0, 120).forEach(child => walk(child, depth + 1));
+        const original = pick(item, ["murl","origUrl","originalUrl","img_href","du","originalImage"]);
+        const preview = pick(item, ["turl","thumb","thumbnail","previewUrl","preview","image"]);
+        const source = pick(item, ["purl","detail_url","sourceUrl","sourcePage","pageUrl"]);
+        if (original || preview) add(preview || original, original || preview, source,
+          String(item.title || item.t || "").slice(0, 200),
+          Number(item.width || item.w) || 0, Number(item.height || item.h) || 0);
+        for (const value of Object.values(item).slice(0, 50)) if (value && typeof value === "object") walk(value, depth + 1);
+      };
+      for (const card of [...cards].slice(0, 200)) for (const attr of ["m","data-m","data-bem","data-state"]) {
+        const raw = card.getAttribute(attr);
+        if (!raw || raw.length > 600000) continue;
+        try { walk(JSON.parse(raw)); } catch {}
+      }
+    }
     if (rule.parser === "lens") document.querySelectorAll(rule.itemSelector).forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
     if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-original"), item.closest("a[href]")?.href || item.querySelector("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
