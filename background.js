@@ -65,7 +65,10 @@ async function getSettings() {
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "jingsou-image", title: "用镜搜搜索此图片", contexts: ["image"] });
+    chrome.contextMenus.create({ id: "jingsou-root", title: "镜搜", contexts: ["all"] });
+    chrome.contextMenus.create({ id: "jingsou-image-search", parentId: "jingsou-root", title: "搜索此张图片", contexts: ["image"] });
+    chrome.contextMenus.create({ id: "jingsou-page-images", parentId: "jingsou-root", title: "图片搜索（获取该网页全部图片）", contexts: ["page", "image"] });
+    chrome.contextMenus.create({ id: "jingsou-area-search", parentId: "jingsou-root", title: "截图搜索（框选区域）", contexts: ["page", "image"] });
     chrome.contextMenus.create({ id: "jingsou-selection", title: "用镜搜搜索“%s”", contexts: ["selection"] });
   });
   const current = await chrome.storage.local.get(["enabled", "settingsSchemaVersion"]);
@@ -87,13 +90,23 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   }
 });
 
-chrome.contextMenus.onClicked.addListener(async (info) => {
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const settings = await getSettings();
-  if (info.menuItemId === "jingsou-image" && info.srcUrl) {
+  if (info.menuItemId === "jingsou-image-search" && info.srcUrl) {
     const { searchByImageEnabled } = await chrome.storage.local.get("searchByImageEnabled");
     if (searchByImageEnabled === false) return;
     const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.reverse.includes(engine.id));
-    await openSearches(settings.openAllEngines ? engines : engines.slice(0, 1), info.srcUrl, "图片搜索", settings.openInBackground);
+    await liveCollectSearches(engines, info.srcUrl, "图片搜索", info.srcUrl, settings.openAllEngines === true, settings.openInBackground);
+  }
+  if (info.menuItemId === "jingsou-page-images") {
+    const { extractEnabled } = await chrome.storage.local.get("extractEnabled");
+    if (extractEnabled === false) return;
+    if (!tab?.id || !tab.url?.startsWith("http")) return;
+    await extractPageImages(tab);
+  }
+  if (info.menuItemId === "jingsou-area-search") {
+    if (!tab?.id || !tab.url?.startsWith("http")) return;
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["selection.js"] });
   }
   if (info.menuItemId === "jingsou-selection" && info.selectionText) {
     const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.keyword.includes(engine.id));
@@ -569,8 +582,8 @@ async function blobToDataUrl(blob) {
   return `data:${blob.type};base64,${btoa(binary)}`;
 }
 
-async function extractPageImages() {
-  const tab = await getActiveTab();
+async function extractPageImages(targetTab = null) {
+  const tab = targetTab || await getActiveTab();
   const [{ result }] = await chrome.scripting.executeScript({
     target: { tabId: tab.id, allFrames: false },
     func: () => {
