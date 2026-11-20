@@ -396,35 +396,46 @@ async function setTrustedFileInput(tabId, filePath) {
   await chrome.debugger.attach(target, "1.3");
   try {
     const deadline = Date.now() + 30000;
-    let nodeId = 0;
-    while (Date.now() < deadline && !nodeId) {
-      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", { expression: `(() => { const walk = (root) => { const direct = root.querySelector?.('input[type=file]'); if (direct) return direct; for (const node of root.querySelectorAll?.('*') || []) { if (node.shadowRoot) { const found = walk(node.shadowRoot); if (found) return found; } } return null; }; return walk(document); })()`, returnByValue: false });
-      if (evaluated?.result?.objectId) {
-        const node = await chrome.debugger.sendCommand(target, "DOM.requestNode", { objectId: evaluated.result.objectId });
-        nodeId = node?.nodeId || 0;
-      }
-      if (!nodeId) await new Promise((resolve) => setTimeout(resolve, 500));
+    let objectId = "";
+    while (Date.now() < deadline && !objectId) {
+      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
+        expression: `(() => {
+          const walk = (root) => {
+            const input = root.querySelector?.('input[type=file]');
+            if (input) return input;
+            for (const node of root.querySelectorAll?.('*') || []) {
+              if (node.shadowRoot) {
+                const nested = walk(node.shadowRoot);
+                if (nested) return nested;
+              }
+            }
+            return null;
+          };
+          return walk(document);
+        })()`,
+        returnByValue: false
+      });
+      objectId = evaluated?.result?.objectId || "";
+      if (!objectId) await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    if (!nodeId) throw new Error("未找到搜索网站的文件上传控件");
-    await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], nodeId });
-    // Confirm the browser accepted the local file. A successful CDP command by
-    // itself does not prove the website has started processing the upload.
-    const status = await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
-      expression: `(() => {
-        const input = document.querySelector('input[type="file"]');
-        if (!input) return { found: false, count: 0 };
-        const count = input.files?.length || 0;
+    if (!objectId) throw new Error("未找到搜索网站的文件上传控件；页面可能尚未打开上传对话框");
+    // CDP accepts the remote JavaScript object identifier directly, including
+    // inputs inside open shadow roots. DOM.requestNode may yield nodeId 0 if
+    // DOM.getDocument has not been called, so do not depend on it.
+    await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], objectId });
+    const confirmation = await chrome.debugger.sendCommand(target, "Runtime.callFunctionOn", {
+      objectId,
+      functionDeclaration: `function() {
+        const count = this.files?.length || 0;
         if (count) {
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.dispatchEvent(new Event("change", { bubbles: true }));
+          this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+          this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
         }
-        return { found: true, count };
-      })()`,
+        return count;
+      }`,
       returnByValue: true
     });
-    if (!status?.result?.value?.count) {
-      throw new Error("CDP 已提交文件，但页面文件输入框未确认接收，请检查 Google Lens/Yandex 上传控件");
-    }
+    if (!confirmation?.result?.value) throw new Error("浏览器已尝试上传，但网站文件控件未接受图片");
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
