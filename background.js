@@ -782,7 +782,7 @@ async function collectImagesFromTab(tabId, engine) {
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
     const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
     const canonical = (value) => { try { const url = new URL(value); ["utm_source","utm_medium","utm_campaign","ref","source"].forEach((key) => url.searchParams.delete(key)); url.hash = ""; return url.href; } catch { return value || ""; } };
-    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && valid(original)) preview = original; if (!valid(original) && valid(preview)) original = preview; if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing || candidate.width * candidate.height > existing.width * existing.height) found.set(key, candidate); };
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && valid(original)) preview = original; if (!valid(original) && valid(preview)) original = preview; if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing) found.set(key, candidate); else { const chosen = candidate.width * candidate.height > existing.width * existing.height ? candidate : existing; if (!chosen.sourcePage && (existing.sourcePage || candidate.sourcePage)) chosen.sourcePage = existing.sourcePage || candidate.sourcePage; found.set(key, chosen); } };
     if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
     if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
     if (rule.parser === "yandex" && /\/images\/search/i.test(location.pathname)) {
@@ -1052,6 +1052,18 @@ function imageVariants(image) {
   return [...variants.values()];
 }
 
+function imageSourcePages(image) {
+  const pages = new Set();
+  for (const value of [image?.sourcePage, ...(image?.sourcePages || [])]) {
+    if (typeof value !== "string") continue;
+    try {
+      const u = new URL(value);
+      if (u.protocol === "https:" || u.protocol === "http:") pages.add(u.href);
+    } catch {}
+  }
+  return [...pages];
+}
+
 function mergeImageIntoMap(map, image) {
   if (!image?.url && !image?.originalUrl) return false;
   const normalized = normalizedImageUrl(image.originalUrl || image.url);
@@ -1063,7 +1075,7 @@ function mergeImageIntoMap(map, image) {
   }
   const sources = new Set([...(image.sourceEngines || []), image.sourceEngine].filter(Boolean));
   if (!existingKey) {
-    map.set(normalized, {...image, sourceEngines:[...sources], variants:imageVariants(image)});
+    map.set(normalized, {...image, sourcePages:imageSourcePages(image), sourceEngines:[...sources], variants:imageVariants(image)});
     return true;
   }
   const existing = map.get(existingKey);
@@ -1073,8 +1085,12 @@ function mergeImageIntoMap(map, image) {
   const primaryOriginal = [image,existing]
     .filter(item=>item?.originalUrl)
     .sort((a,b)=>imageQualityScore(b)-imageQualityScore(a))[0]?.originalUrl;
+  const sourcePages = [...new Set([...imageSourcePages(existing),...imageSourcePages(image)])];
+  const sourcePage = sourcePages.includes(better.sourcePage)
+    ? better.sourcePage : sourcePages[0] || "";
   map.set(existingKey, {
     ...better,originalUrl:primaryOriginal || better.originalUrl || better.url,
+    sourcePage,sourcePages,
     sourceEngines:[...sources],sourceEngine:[...sources].join("、"),variants:all
   });
   return false;
