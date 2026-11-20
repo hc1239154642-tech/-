@@ -851,7 +851,60 @@ async function collectImagesFromTab(tabId, engine) {
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
     const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
     const canonical = (value) => { try { const url = new URL(value); ["utm_source","utm_medium","utm_campaign","ref","source"].forEach((key) => url.searchParams.delete(key)); url.hash = ""; return url.href; } catch { return value || ""; } };
-    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && valid(original)) preview = original; if (!valid(original) && valid(preview)) original = preview; if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing) found.set(key, candidate); else { const chosen = candidate.width * candidate.height > existing.width * existing.height ? candidate : existing; if (!chosen.sourcePage && (existing.sourcePage || candidate.sourcePage)) chosen.sourcePage = existing.sourcePage || candidate.sourcePage; found.set(key, chosen); } };
+    const validImageUrl = (url) => {
+      if (typeof url !== "string" || !url.trim()) return "";
+      const candidate = url.trim();
+      if (!/^(?:https?:\/\/|\/\/|data:image\/|\/)/i.test(candidate)) return "";
+      const resolved = absolute(candidate);
+      return valid(resolved) ? resolved : "";
+    };
+    const normalizeSourceUrl = (url) => {
+      if (typeof url !== "string" || !url.trim() ||
+          !/^(?:https?:\/\/|\/\/)/i.test(url.trim())) return "";
+      const resolved=absolute(url);
+      return /^https?:\/\//i.test(resolved)?resolved:"";
+    };
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0, extra = {}) => {
+      // A missing original must never be converted into an arbitrary relative
+      // URL. Keep the preview and original candidate as distinct fields.
+      const previewUrl=validImageUrl(preview);
+      const originalCandidate=validImageUrl(original);
+      const displayUrl=previewUrl||originalCandidate;
+      if (!displayUrl) return;
+      const originalUrl=originalCandidate||previewUrl;
+      const source=normalizeSourceUrl(sourcePage);
+      const sourceType=originalCandidate && originalCandidate!==displayUrl
+        ? "metadata-original-candidate" : "preview-only";
+      const variants=[];
+      const appendVariant=(url,w=0,h=0,role="candidate")=>{
+        const value=validImageUrl(url);
+        if(!value||variants.some(v=>v.url===value))return;
+        variants.push({url:value,width:Number(w)||0,height:Number(h)||0,role});
+      };
+      appendVariant(displayUrl,width,height,"preview");
+      appendVariant(originalCandidate,0,0,"original-candidate");
+      for(const item of (Array.isArray(extra.variants)?extra.variants:[]).slice(0,20))
+        appendVariant(item?.url,item?.width,item?.height,item?.role);
+      const candidate={url:displayUrl,originalUrl,originalCandidateStatus:sourceType,
+        originalSource:engineName+" 搜索结果",sourcePage:source,sourceEngine:engineName,
+        engineId,alt:String(title||"").slice(0,300),width:Number(width)||0,height:Number(height)||0,
+        variants,originalWidth:0,originalHeight:0,originalVerified:false};
+      const key=canonical(originalUrl);
+      const existing=found.get(key);
+      if(!existing){found.set(key,candidate);return;}
+      const keep=(candidate.width*candidate.height > existing.width*existing.height)?candidate:existing;
+      const mergedVariants=new Map();
+      for(const v of [...(existing.variants||[]),...variants])if(v.url&&!mergedVariants.has(v.url))mergedVariants.set(v.url,v);
+      keep.variants=[...mergedVariants.values()];
+      if(!keep.sourcePage)keep.sourcePage=existing.sourcePage||source;
+      if(existing.originalCandidateStatus==="metadata-original-candidate" &&
+         keep.originalCandidateStatus!=="metadata-original-candidate"){
+        keep.originalUrl=existing.originalUrl;
+        keep.originalCandidateStatus=existing.originalCandidateStatus;
+      }
+      found.set(key,keep);
+    };
+
     if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
     if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
     if (rule.parser === "yandex" && /\/images\/search/i.test(location.pathname)) {
