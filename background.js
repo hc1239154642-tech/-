@@ -450,19 +450,26 @@ async function setTrustedFileInput(tabId, filePath) {
     // inputs inside open shadow roots. DOM.requestNode may yield nodeId 0 if
     // DOM.getDocument has not been called, so do not depend on it.
     await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], objectId });
-    const confirmation = await chrome.debugger.sendCommand(target, "Runtime.callFunctionOn", {
-      objectId,
-      functionDeclaration: `function() {
-        const count = this.files?.length || 0;
-        if (count) {
-          this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-          this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
-        }
-        return count;
-      }`,
-      returnByValue: true
-    });
-    if (!confirmation?.result?.value) throw new Error("浏览器已尝试上传，但网站文件控件未接受图片");
+    try {
+      const confirmation = await chrome.debugger.sendCommand(target, "Runtime.callFunctionOn", {
+        objectId,
+        functionDeclaration: `function() {
+          const count = this.files?.length || 0;
+          if (count) {
+            this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+            this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+          }
+          return count;
+        }`,
+        returnByValue: true
+      });
+      if (!confirmation?.result?.value) throw new Error("浏览器已尝试上传，但网站文件控件未接受图片");
+    } catch (error) {
+      // The site may navigate immediately when setFileInputFiles fires its
+      // own change event. In that case CDP's old objectId disappears; the
+      // caller must still wait for an actual result page before success.
+      if (!/Cannot find context|Execution context was destroyed|Could not find object|Cannot find object with given id/i.test(String(error.message || ""))) throw error;
+    }
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
