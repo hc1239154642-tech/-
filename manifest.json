@@ -74,7 +74,8 @@
     "https://huaban.com/*",
     "https://www.3d66.com/*",
     "https://www.jjkjnet.com/*",
-    "https://www.znzmo.com/*"
+    "https://www.znzmo.com/*",
+    "https://znzmo.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -102,7 +103,9 @@
         "https://ascii2d.net/*",
         "https://iqdb.org/*",
         "https://www.3d66.com/*",
-        "https://pic.sogou.com/*"
+        "https://pic.sogou.com/*",
+        "https://www.znzmo.com/*",
+        "https://znzmo.com/*"
       ],
       "js": [
         "adapters/upload-rules.js",
