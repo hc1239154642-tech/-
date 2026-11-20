@@ -335,7 +335,7 @@ async function retryLiveEngine(engine, taskId, value) {
   const statuses = data.engineStatuses || {};
   statuses[engine.id] = { name: engine.name, status: "searching", count: 0 };
   await chrome.storage.local.set({ extractedImages: { ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() } });
-  if (String(value).startsWith("data:image/")) await chrome.storage.local.set({ [`pendingUpload_${engine.id}`]: { dataUrl: value, fileName: "retry-image.png", createdAt: Date.now() } });
+  if (String(value).startsWith("data:image/")) { const pending = { dataUrl: value, fileName: "retry-image.png", createdAt: Date.now() }; const uploads = { [`pendingUpload_${engine.id}`]: pending }; if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; await chrome.storage.local.set(uploads); }
   let tab;
   const startedAt = Date.now();
   try {
@@ -402,7 +402,7 @@ async function processBatchTask(taskId) {
       await saveBatchTask(task);
     if (task.kind !== "keyword") {
       const uploads = {};
-      for (const engine of engines) uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() };
+      for (const engine of engines) { uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() }; if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() }; }
       await chrome.storage.local.set(uploads);
     }
       const result = await collectBatchImage(engines, item.sourceImage, async (engineStatuses, images) => {
