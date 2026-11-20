@@ -42,6 +42,11 @@ assert.equal(local.downloadAudit["37"].status,"completed");
 await ctx.updateDownloadAudit(37,{status:"queued"});
 assert.equal(local.downloadAudit["37"].status,"completed","late queue must not override completion");
 
+// An unrelated browser download must never enter JingSou's private audit.
+eventHandler({id:38,state:{current:"interrupted"},error:{current:"NETWORK_FAILED"}});
+await ctx.updateDownloadAudit(38,{bytesReceived:120});
+assert.equal(local.downloadAudit["38"],undefined);
+await ctx.updateDownloadAudit(38,{status:"queued",resultId:"yandex-az:1"});
 eventHandler({id:38,state:{current:"interrupted"},error:{current:"NETWORK_FAILED"}});
 await ctx.updateDownloadAudit(38,{bytesReceived:120});
 assert.equal(local.downloadAudit["38"].status,"interrupted");
