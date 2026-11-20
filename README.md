@@ -82,6 +82,7 @@ python -m json.tool manifest.json >/dev/null
 for file in *.js; do node --check "$file"; done
 node scripts/audit.mjs
 node scripts/p0-permissions-test.mjs
+node scripts/f4-runtime-test.mjs
 ```
 
 修改后在扩展管理页点击“重新加载”，并刷新目标网页。发布前至少验证：全新安装、版本升级、权限拒绝、截图、搜索、分页、格式转换、1/50/300 张下载和回滚。
