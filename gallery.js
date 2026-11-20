@@ -24,6 +24,8 @@ async function init() {
   $("#filterBackdrop").addEventListener("click", () => toggleFilter(false));
   $("#applyFilter").addEventListener("click", () => { render(); toggleFilter(false); });
   $("#resetFilter").addEventListener("click", resetFilters);
+  $("#resultSort").addEventListener("change", render);
+  $("#resolutionPreset").addEventListener("change", (event) => { $("#minMegapixels").value = event.target.value; render(); });
   $("#selectVisible").addEventListener("click", selectVisible);
   $("#invertVisible").addEventListener("click", invertVisible);
   $("#clearSelection").addEventListener("click", () => { state.selected.clear(); render(); });
@@ -152,7 +154,7 @@ function galleryEngineIcon(id) {
 }
 
 function toggleFilter(open) { $("#filterDrawer").classList.toggle("open", open); $("#filterDrawer").setAttribute("aria-hidden", String(!open)); $("#filterBackdrop").hidden = !open; }
-function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#orientation").value = "all"; render(); }
+function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
 
 function render() {
   const minWidth = Number($("#minWidth").value) || 0;
@@ -160,6 +162,8 @@ function render() {
   const minHeight = Number($("#minHeight").value) || 0;
   const maxHeight = Number($("#maxHeight").value) || Infinity;
   const minPixels = (Number($("#minMegapixels").value) || 0) * 1000000;
+  const minBytes = Math.max(0, Number($("#minFileMB").value) || 0) * 1048576;
+  const maxBytes = Number($("#maxFileMB").value) > 0 ? Number($("#maxFileMB").value) * 1048576 : Infinity;
   const orientation = $("#orientation").value;
   const urlFilter = $("#urlFilter").value.trim().toLowerCase();
   const keyword = $("#keywordFilter").value.trim().toLowerCase();
@@ -170,6 +174,8 @@ function render() {
     const words = `${image.alt || ""} ${image.title || ""} ${image.sourceEngine || ""}`.toLowerCase();
     if (urlFilter && !urls.includes(urlFilter)) return false;
     if (keyword && !words.includes(keyword)) return false;
+    const bytes = Number(image.originalBytes || image.bytes) || 0;
+    if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
     if (!image.width || !image.height) return minWidth === 0 && minHeight === 0 && minPixels === 0 && orientation === "all" && state.quickFilter === "all";
     if (image.width < minWidth || image.width > maxWidth || image.height < minHeight || image.height > maxHeight || image.width * image.height < minPixels) return false;
     const ratio = image.width / image.height;
@@ -177,6 +183,21 @@ function render() {
     const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && image.width * image.height >= 4000000) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
     return orientationPass && quickPass;
   });
+  const sort = $("#resultSort").value;
+  if (sort !== "default") {
+    const factor = sort.endsWith("desc") ? -1 : 1;
+    const metric = sort.startsWith("bytes")
+      ? (image) => Number(image.originalBytes || image.bytes) || 0
+      : (image) => (Number(image.width) || 0) * (Number(image.height) || 0);
+    state.visible = state.visible.map((image,index) => ({image,index}))
+      .sort((a,b) => {
+        const av = metric(a.image), bv = metric(b.image);
+        // Unavailable size/dimensions always sort last, regardless of direction.
+        if (!av && bv) return 1;
+        if (av && !bv) return -1;
+        return (av - bv) * factor || a.index - b.index;
+      }).map((entry) => entry.image);
+  }
   const progress = Object.values(state.engineStatuses);
   const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
   $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
@@ -208,7 +229,12 @@ function makeCard(image, index) {
   const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`;
   const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
   const badge = document.createElement("span"); badge.className = "size-badge"; badge.textContent = resolutionLevel(image);
-  info.append(name, size, badge);
+  const fileInfo = document.createElement("span");
+  const knownBytes = Number(image.originalBytes || image.bytes);
+  fileInfo.textContent = knownBytes > 0 ? `文件大小：${(knownBytes / 1048576).toFixed(2)} MB` : "文件大小：未知";
+  const variantCount = new Set((image.variants || []).map((variant) => variant.url).filter(Boolean)).size;
+  if (variantCount > 1) fileInfo.textContent += ` · 已关联 ${variantCount} 个尺寸/来源链接`;
+  info.append(name, size, badge, fileInfo);
   const actions = document.createElement("div"); actions.className = "item-actions";
   actions.append(makeLink(image.originalUrl || image.url, "打开原图"));
   if (image.sourcePage) actions.append(makeLink(image.sourcePage, "来源网页"));
