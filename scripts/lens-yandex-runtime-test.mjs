@@ -10,7 +10,7 @@ function extract(start, end) {
   return source.slice(i, j);
 }
 const uploader = extract("async function setTrustedFileInput(", "\nasync function runConcurrent(");
-const readiness = extract("async function waitForVisualSearchResults(", "\nasync function collectImagesWithStability(");
+const readiness = extract("function inspectVisualSearchResults(", "\nasync function collectImagesWithStability(");
 
 async function uploadScenario(name, mode) {
   const calls = [];
