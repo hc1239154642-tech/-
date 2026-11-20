@@ -71,14 +71,29 @@ async function renderSourceConsole() {
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
   $("#showAllEngines").hidden = !state.activeEngineId;
   $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `使用 ${engine.name} 搜索`; button.type = "button";
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `${engine.name} · 单击筛选 / 双击打开 / 三击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
     button.dataset.engineId = engine.id;
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
-    button.addEventListener("click", () => { clearTimeout(engineClickTimer); engineClickTimer = setTimeout(() => filterEngine(engine), 240); });
-    button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); }); return button;
+    // Delay all click actions so a triple click does not first open a website
+    // on the second click. A single click filters, double opens, triple retries.
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      clearTimeout(engineClickTimer);
+      const clicks = event.detail;
+      if (clicks >= 3) {
+        engineClickTimer = null;
+        retryEngineSearch(engine);
+      } else {
+        engineClickTimer = setTimeout(() => {
+          if (clicks === 2) openEnginePage(engine);
+          else filterEngine(engine);
+          engineClickTimer = null;
+        }, 360);
+      }
+    }); return button;
   }));
   applyEngineStatuses();
 }
@@ -114,20 +129,53 @@ function handleViewerWheel(event) {
   moveViewer(event.deltaY > 0 ? 1 : -1);
 }
 
+function currentEngineSearchValue() {
+  const selected = state.images.find((image) => state.selected.has(image.url));
+  const source = selected || (state.sourceImage
+    ? { url: state.sourceImage, originalUrl: state.sourceImage }
+    : state.images[0]);
+  return state.engineCategory === "reverse"
+    ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url)
+    : state.searchValue;
+}
+
+function localUploadEngine(engine, value) {
+  if (!String(value).startsWith("data:image/") || engine.mode !== "url") return engine;
+  const home = engine.id.startsWith("google-lens") ? "https://www.google.com/"
+    : engine.id === "bing-visual" ? "https://www.bing.com/images"
+    : engine.id.startsWith("yandex") ? engine.template.split("/images/")[0] + "/images/"
+    : engine.template.split("?")[0];
+  return { ...engine, mode: "assist", home };
+}
+
 async function openEnginePage(engine) {
-  const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
-  const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
-  if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
-  const uploadEngine = String(value).startsWith("data:image/") && engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine;
-  const status = state.engineStatuses[engine.id];
-  if (status?.status === "failed") {
-    $("#summary").textContent = `正在重试 ${engine.name}…`;
-    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: uploadEngine, taskId: state.taskId, value });
-    $("#summary").textContent = retry.ok ? `${engine.name} 重试完成，新增采集 ${retry.count} 张` : retry.error || "重试失败";
-    return;
-  }
-  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, groupTitle: engine.name, background: false });
+  const value = currentEngineSearchValue();
+  if (!value) return alert("当前没有可用的图片或关键词");
+  const selectedEngine = localUploadEngine(engine, value);
+  // Opening a website should not silently start a retry.
+  const response = await chrome.runtime.sendMessage({
+    type: "openSearches", engines: [selectedEngine], value,
+    groupTitle: engine.name, background: false
+  });
   $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+}
+
+async function retryEngineSearch(engine) {
+  const value = currentEngineSearchValue();
+  if (!value) return alert("当前没有可重新搜索的图片或关键词");
+  const selectedEngine = localUploadEngine(engine, value);
+  $("#summary").textContent = `正在重新搜索 ${engine.name}…`;
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: "retryLiveEngine", engine: selectedEngine,
+      taskId: state.taskId, value
+    });
+    $("#summary").textContent = response.ok
+      ? `${engine.name} 重新搜索完成，采集 ${response.count} 张图片`
+      : `${engine.name} 重新搜索失败：${response.error || "未知错误"}`;
+  } catch (error) {
+    $("#summary").textContent = `${engine.name} 重新搜索失败：${error.message}`;
+  }
 }
 
 function galleryEngineIcon(id) {
