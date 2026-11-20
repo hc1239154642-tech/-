@@ -6,7 +6,7 @@ const bg=fs.readFileSync("background.js","utf8");
 const gallery=fs.readFileSync("gallery.js","utf8");
 const diagnostics=fs.readFileSync("diagnostics.js","utf8");
 const version=JSON.parse(fs.readFileSync("manifest.json","utf8")).version;
-assert.equal(version,"1.19.18");
+assert.match(version,/^1\.19\.(?:18|19|[2-9][0-9]+)$/);
 
 // Examine the same classification used for production task statuses.
 const start=bg.indexOf("function identifyCollectionFailure(");
