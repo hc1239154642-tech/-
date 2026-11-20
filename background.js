@@ -276,6 +276,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   const taskId = crypto.randomUUID();
   const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => /^(google-lens|yandex)/.test(engine.id));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
+  try {
   const collected = new Map();
   const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
@@ -326,9 +327,11 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   await Promise.all([runConcurrent(directEngines, 4, searchEngine), runConcurrent(uploadEngines, 3, searchEngine)]);
   await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
-  if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
   if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
   return { taskId, count: collected.size, engines: completed };
+  } finally {
+    if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
+  }
 }
 
 function isTrustedUploadEngine(engine) { return /^(google-lens|yandex)/.test(engine?.id || ""); }
@@ -351,10 +354,16 @@ async function createTrustedUploadFile(dataUrl) {
   const mime = String(dataUrl).match(/^data:image\/([^;,]+)/i)?.[1] || "png";
   const extension = mime === "jpeg" ? "jpg" : mime.replace(/[^a-z0-9]/gi, "") || "png";
   const id = await chrome.downloads.download({ url: dataUrl, filename: `镜搜临时上传/jingsou-${crypto.randomUUID()}.${extension}`, conflictAction: "uniquify", saveAs: false });
-  await waitForDownload(id);
-  const [item] = await chrome.downloads.search({ id });
-  if (!item?.filename) throw new Error("无法创建浏览器上传临时文件");
-  return { id, path: item.filename };
+  try {
+    await waitForDownload(id);
+    const [item] = await chrome.downloads.search({ id });
+    if (!item?.filename) throw new Error("无法创建浏览器上传临时文件");
+    return { id, path: item.filename };
+  } catch (error) {
+    try { await chrome.downloads.cancel(id); } catch {}
+    await removeTrustedUploadFile(id);
+    throw error;
+  }
 }
 
 async function removeTrustedUploadFile(downloadId) {
