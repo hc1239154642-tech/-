@@ -5,7 +5,7 @@ import vm from "node:vm";
 const html = fs.readFileSync("gallery.html","utf8");
 const js = fs.readFileSync("gallery.js","utf8");
 const m = JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(m.version,"1.19.11");
+assert.match(m.version,/^1\.19\.(?:11|1[2-9]|[2-9][0-9]+)$/);
 assert.match(html,/id="minWidth"[^>]*value="100"/);
 assert.match(html,/id="minHeight"[^>]*value="100"/);
 const reset = js.slice(js.indexOf("function resetFilters()"),js.indexOf("function render()"));
