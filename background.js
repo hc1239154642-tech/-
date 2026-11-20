@@ -550,7 +550,7 @@ async function processBatchTask(taskId) {
       await saveBatchTask(task);
     if (task.kind !== "keyword") {
       const uploads = {};
-      for (const engine of engines) { uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() }; if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() }; }
+      for (const engine of engines) { const pending = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now(), preferTrusted: isTrustedUploadEngine(engine) }; uploads[`pendingUpload_${engine.id}`] = pending; if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; }
       await chrome.storage.local.set(uploads);
     }
       const result = await collectBatchImage(engines, item.sourceImage, async (engineStatuses, images) => {
@@ -606,13 +606,21 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
   const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const worker = async (engine) => {
     let tab;
+    let trustedUploadFile = null;
+    const trusted = String(value).startsWith("data:image/") && isTrustedUploadEngine(engine);
     const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await onProgress(statuses, collected.values());
     try {
+      if (trusted) trustedUploadFile = await createTrustedUploadFile(value);
       tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
       await waitForTabReady(tab.id, 25000);
-      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
+      if (trustedUploadFile) {
+        await setTrustedFileInput(tab.id, trustedUploadFile.path);
+        await waitForVisualSearchResults(tab.id, engine);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
+      }
       const images = await collectImagesWithStability(tab.id, engine);
       for (const image of images) mergeImageIntoMap(collected, image);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
@@ -622,6 +630,10 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
+      if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
+      if (trusted) {
+        try { await chrome.storage.local.remove("pendingUpload_" + engine.id); } catch {}
+      }
       await onProgress(statuses, collected.values());
     }
   };
