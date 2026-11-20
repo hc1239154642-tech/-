@@ -7,7 +7,7 @@ const popup=fs.readFileSync("popup.js","utf8");
 const html=fs.readFileSync("popup.html","utf8");
 const css=fs.readFileSync("popup.css","utf8");
 const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(manifest.version,"1.19.17");
+assert.match(manifest.version,/^1\.19\.(?:17|1[8-9]|[2-9][0-9]+)$/);
 
 // Actual history writer is in the background worker, not a popup that closes
 // when the gallery opens. Batch image + batch keyword must also write.
