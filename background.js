@@ -3,16 +3,17 @@ importScripts("engines.js", "task-db.js", "adapters/result-rules.js");
 const activeBatchTasks = new Set();
 let diagnosticQueue = Promise.resolve();
 let collectorWindowId = null;
-let collectorAnchorTabId = null;
 let collectorUsers = 0;
 
 async function createCollectorTab(url, isolate = false) {
   if (!isolate) return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
   try {
     if (!collectorWindowId || !(await chrome.windows.get(collectorWindowId).catch(() => null))) {
-      const window = await chrome.windows.create({ url: "about:blank", focused: false, type: "popup", state: "minimized" });
+      // Creating the worker with its real URL avoids exposing an about:blank tab to the user.
+      const window = await chrome.windows.create({ url, focused: false, type: "popup", state: "minimized" });
       collectorWindowId = window.id;
-      collectorAnchorTabId = window.tabs?.[0]?.id || null;
+      collectorUsers++;
+      return { tab: window.tabs?.[0], isolated: true };
     }
     collectorUsers++;
     return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
@@ -28,7 +29,6 @@ async function releaseCollectorTab(isolated) {
   if (collectorUsers || !collectorWindowId) return;
   try { await chrome.windows.remove(collectorWindowId); } catch {}
   collectorWindowId = null;
-  collectorAnchorTabId = null;
 }
 
 function recordEngineDiagnostic(entry) {
@@ -213,6 +213,13 @@ async function openSearches(engines, value, groupTitle, background = true) {
   const created = [];
   const searchTabs = [];
   for (const engine of engines) {
+    if (String(value).startsWith("data:image/") && engine.category === "reverse") {
+      const pending = { dataUrl: value, fileName: "jingsou-image.png", createdAt: Date.now() };
+      const uploads = { [`pendingUpload_${engine.id}`]: pending };
+      // Locale Lens entries share Lens' upload adapter.
+      if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending;
+      await chrome.storage.local.set(uploads);
+    }
     const url = buildEngineUrl(engine, value);
     const tab = await chrome.tabs.create({ url, active: !background && created.length === 0 });
     if (tab.id) { created.push(tab.id); searchTabs.push({ tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now() }); }
@@ -256,7 +263,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   const taskId = crypto.randomUUID();
   const collected = new Map();
   const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
-  const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
+  const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
   await chrome.storage.local.set({ extractedImages: resultData });
   const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
 
@@ -501,7 +508,7 @@ async function collectImagesFromTab(tabId, engine) {
     if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     if (rule.parser === "lenso") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const link = item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-src") || img?.src, link?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     if (rule.parser === "sogou") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const link = item.closest("a[href]") || item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-original") || img?.getAttribute("data-src") || img?.src, link?.href, img?.alt || img?.title, img?.naturalWidth, img?.naturalHeight); });
-    document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
+    document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];

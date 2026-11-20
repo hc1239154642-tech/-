@@ -1,5 +1,10 @@
 const ENGINE_CATALOG = [
   { id: "google-lens", name: "Google Lens", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?url={imageUrl}" },
+  // Google Lens uses one service globally; these entries retain the selected locale when opening Lens.
+  { id: "google-lens-hk", name: "Google Lens · 香港", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=zh-HK&gl=HK&url={imageUrl}" },
+  { id: "google-lens-jp", name: "Google Lens · 日本", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=ja&gl=JP&url={imageUrl}" },
+  { id: "google-lens-uk", name: "Google Lens · 英国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-GB&gl=GB&url={imageUrl}" },
+  { id: "google-lens-de", name: "Google Lens · 德国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=de&gl=DE&url={imageUrl}" },
   { id: "bing-visual", name: "Bing 视觉搜索", category: "reverse", mode: "url", color: "#008373", template: "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}" },
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&url={imageUrl}" },
@@ -29,6 +34,16 @@ const ENGINE_CATALOG = [
   { id: "google-fr-images", name: "Google 图片 · 法国", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.fr/search?tbm=isch&q={query}" },
   { id: "google-ca-images", name: "Google 图片 · 加拿大", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.ca/search?tbm=isch&q={query}" },
   { id: "google-au-images", name: "Google 图片 · 澳大利亚", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com.au/search?tbm=isch&q={query}" },
+  { id: "yandex-images", name: "Yandex 图片 · 国际", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.com/images/search?text={query}" },
+  { id: "yandex-ru-images", name: "Yandex 图片 · 俄罗斯", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://ya.ru/images/search?text={query}" },
+  { id: "yandex-tr-images", name: "Yandex 图片 · 土耳其", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.com.tr/images/search?text={query}" },
+  { id: "yandex-kz-images", name: "Yandex 图片 · 哈萨克斯坦", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.kz/images/search?text={query}" },
+  { id: "yandex-by-images", name: "Yandex 图片 · 白俄罗斯", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.by/images/search?text={query}" },
+  { id: "yandex-uz-images", name: "Yandex 图片 · 乌兹别克斯坦", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.uz/images/search?text={query}" },
+  { id: "yandex-az-images", name: "Yandex 图片 · 阿塞拜疆", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.az/images/search?text={query}" },
+  { id: "yandex-ge-images", name: "Yandex 图片 · 格鲁吉亚", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.ge/images/search?text={query}" },
+  { id: "yandex-md-images", name: "Yandex 图片 · 摩尔多瓦", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.md/images/search?text={query}" },
+  { id: "yandex-am-images", name: "Yandex 图片 · 亚美尼亚", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.com.am/images/search?text={query}" },
   { id: "bing-images", name: "Bing 图片", category: "keyword", mode: "keyword", color: "#008373", template: "https://www.bing.com/images/search?q={query}" },
   { id: "baidu-images", name: "百度图片", category: "keyword", mode: "keyword", color: "#2932e1", template: "https://image.baidu.com/search/index?tn=baiduimage&word={query}" },
   { id: "sogou-images", name: "搜狗图片", category: "keyword", mode: "keyword", color: "#ff6a00", template: "https://pic.sogou.com/pics?query={query}" },
@@ -63,7 +78,7 @@ const ENGINE_CATALOG = [
 
 const DEFAULT_ENABLED = {
   reverse: ["google-lens", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "tineye", "baidu", "lenso", "lianty", "3d66-image", "sogou-visual"],
-  keyword: ["google-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
+  keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
   design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };
 
