@@ -6,7 +6,7 @@ const gallery = fs.readFileSync("gallery.js","utf8");
 const html = fs.readFileSync("gallery.html","utf8");
 const bg = fs.readFileSync("background.js","utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(manifest.version,"1.19.9");
+assert.match(manifest.version,/^1\.19\.(?:9|1[0-9]|[2-9][0-9]+)$/);
 
 // The v1.19.8 click/double-click/right-click behavior is an immutable
 // user-approved interaction baseline in this iteration.
