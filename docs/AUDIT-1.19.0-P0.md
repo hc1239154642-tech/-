@@ -5,16 +5,17 @@
 - 只读检查：`README.md`、`dist/LATEST.md`、`ROLLBACK.md`、`engines.js`、`adapters/upload-runtime.js`、`THIRD_PARTY_NOTICES.md`、历史审核记录。
 - 构建别名：`dist/jingsou-latest.crx` Git blob SHA 与 `dist/jingsou-1.19.0.crx` 同为 `9af5eb3a9a187c396285512a187da82ccf78e0f5`；源码 ZIP 别名与 V1.19.0 ZIP 均为 `4f42494283035c87755e11fa8f3a91d5f702d302`。**仅核对 Git 对象标识，尚未核验 ZIP 内部及实际运行。**
 
-## 已处理（文档层，不改变运行代码）
+## 已处理（第一轮文档 + 第二轮权限配置）
 - P0-001：README 中版本徽章从 1.14.0 修正为 1.19.0；保留 TEST-ONLY。
 - P0-002：`dist/LATEST.md` 修正为 1.19.0 并明确固定包、别名关系及验证局限。
 - P0-003：`ROLLBACK.md` 从旧版卸载回滚流程改为数据保护优先的演练规程。
+- P0-004（代码整改待实测）：`manifest.json` 必需主机权限从 55 项降至 53 项，移除 `http://*/*` 和 `https://*/*` 两项全站**必需**权限；继续保留同名可选主机权限和既有 53 项特定站点权限。未修改 F4、分页、上传的运行代码。
 
 ## 未关闭的阻断项
 | ID | 级别 | 现象/风险 | 完成判据 |
 |---|---|---|---|
-| P0-004 | 高 | `manifest.json` 同时声明全站 `host_permissions` 和全站 `optional_host_permissions`；README 称 F4 可选授予，与配置矛盾 | 梳理每个 API 调用链；按实际需求最小授权；拒绝授权和关闭 F4 后回归 |
-| P0-005 | 高 | `debugger` 为高敏权限，尚未完成调用和必要性核对 | 证明调用路径及用户触发必要性，或安全移除并回归 |
+| P0-004 | 高 | 已移除全站必需主机权限，仍需验证 F4 开关、用户拒绝权限、分页按需授权及升级保留授权状态 | 梳理每个 API 调用链；按实际需求最小授权；拒绝授权和关闭 F4 后回归 |
+| P0-005 | 高 | 已定位 `setTrustedFileInput` 使用 `chrome.debugger.attach` + CDP `DOM.setFileInputFiles`；为 Lens/Yandex 真实文件上传服务，权限仍为高敏且可能失败 | 证明调用路径及用户触发必要性，或安全移除并回归 |
 | P0-006 | 高 | NooBox 来源及许可证版本需逐文件核对；仓库声明部分 logo 由上游衍生 | 确认具体源 commit、对应 LICENSE、资产名单及 SPDX，不将不同 fork 许可证混用 |
 | P0-007 | 高 | 目前只有历史静态审核报告，不等于 V1.19.0 真实站点通过 | Chrome/Edge 实机逐引擎验证上传、搜索结果、原图、分页、下载及拒绝授权 |
 | P0-008 | 中 | 当前回滚步骤尚未进行浏览器真实数据迁移演练 | 备份与恢复设置、规则、IndexedDB 任务和下载结果均可验证 |
@@ -31,4 +32,27 @@
 3. 输出引擎矩阵：配置存在 → 可打开 → 可上传 → 有结果 → 能抓原图 → 能下载，逐级独立验证。
 
 ## 状态声明
-本 PR 是**文档一致性与风险记录修复**。没有执行静态测试、浏览器实机测试或第三方站点的完整回归；不得写为“P0 全部通过”或生产稳定版。
+本 PR 包含**文档修复与 manifest 权限配置整改**。第二轮执行了配置 JSON 解析与必要条件断言（MV3、版本、53 个特定站点权限保留、全站可选权限保留、debugger 保留、内容脚本保留）；尚未执行 Chrome/Edge 实机测试或第三方站点完整回归。权限变更仍是**待验证改动**，不得写为“P0 全部通过”或生产稳定版。
+
+
+## 第二轮详细证据（P0-004 / P0-005）
+
+- `popup.js` 的 `configureQuickF4` 与 `options.js` 的 `configureF4Shortcut`：开启 F4 时请求 `http://*/*`、`https://*/*`，注册 `jingsou-f4` content script；关闭时注销脚本并尝试撤销对应权限。原本双重声明全站权限可能使“撤销”不符合产品预期。
+- `popup.js` 的分页抓取：动态请求当前网址的 origin；`options.js` 订阅规则：动态请求 HTTPS 订阅网址对应 origin，符合按需授权思路；这两项必须在拒绝权限时安全失败。
+- `background.js` 的 `setTrustedFileInput(tabId, filePath)`：调用 `chrome.debugger.attach`、`Runtime.evaluate`、`DOM.requestNode`、`DOM.setFileInputFiles`、`detach`；上层只在 `trustedUploadFile` 存在且引擎 ID 匹配 Google Lens/Yandex 时调用。目前**保留** `debugger`，不得未经实测移除。
+- 静态验证通过：JSON 可解析、Manifest V3、版本 1.19.0、特定站点权限数量 53、全站可选权限仍存在、debugger 及 content_scripts 未删除。
+- 风险：已授权旧版本在升级后会如何处理剩余站点授权、F4 关闭后的权限状态、CDP 调试器占用与真实上传失败场景，均需 Chrome/Edge 用户配置隔离实测。
+- 改动不更新 `dist/` CRX/ZIP。**这些旧包仍是原 V1.19.0，而非本分支新权限配置的安装包**，不得以它们冒充本轮测试结果。
+
+### 最小回归矩阵（尚未实测）
+| 用例 | 操作 | 期望 |
+|---|---|---|
+| F4-OFF | 全新安装，保持 F4 关闭 | 不取得全站授权，普通搜索可用 |
+| F4-ON | 用户点击开启 F4 并同意权限 | 注册脚本，F4 采集当前网页 |
+| F4-DENY | 用户拒绝授权 | F4 不开启，不注入脚本 |
+| F4-REVOKE | 开启后关闭 F4 | 脚本注销，移除仅为 F4 授予的权限；防止破坏其他功能依赖授权 |
+| PAGE-DENY | 普通网址拒绝分页授权 | 明确报错，不采集其它网站 |
+| SUBSCRIPTION-DENY | 拒绝规则订阅地址权限 | 无规则导入或意外请求 |
+| SEARCH-KNOWN | Lens、Bing 等已有固定权限引擎 | 搜索和解析不退化 |
+| DEBUGGER-BUSY | DevTools/其它调试器已占用 | 失败可诊断，不遗留临时文件或调试会话 |
+| UPGRADE | 旧版用户配置升级到新权限清单 | 检查脚本、权限、任务与设置是否一致 |
