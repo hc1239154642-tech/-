@@ -8,7 +8,7 @@ const gallery=fs.readFileSync("gallery.js","utf8");
 const runtime=fs.readFileSync("adapters/upload-runtime.js","utf8");
 const rules=fs.readFileSync("adapters/upload-rules.js","utf8");
 const catalog=fs.readFileSync("engines.js","utf8");
-assert.equal(manifest.version,"1.19.12");
+assert.match(manifest.version,/^1\.19\.(?:12|1[3-9]|[2-9][0-9]+)$/);
 assert.ok(manifest.host_permissions.includes("https://pic.sogou.com/*"));
 assert.ok(manifest.content_scripts.some(x=>x.matches.includes("https://pic.sogou.com/*") && x.js.includes("adapters/upload-runtime.js")));
 assert.ok(manifest.content_scripts.some(x=>x.matches.includes("https://image.sogou.com/*")));
