@@ -157,6 +157,21 @@ node scripts/f4-runtime-test.mjs
 - `0.6.1`：Yandex 多地区、小红书、花瓣。
 - `0.6.0`：经典四页签界面、搜索历史和快捷设置。
 
+## 📦 V1.19.0 P0 测试安装包构建
+
+此处是**审查分支的测试版**构建流程，不是正式发布。测试源码 ZIP 包含插件运行文件和本地模型文件；历史 `dist/` 不会被替换。
+
+```bash
+node scripts/audit.mjs
+node scripts/p0-permissions-test.mjs
+node scripts/f4-runtime-test.mjs
+python3 scripts/build-test-package.py --output build
+```
+
+输出文件：`build/jingsou-1.19.0-p0-test-source.zip` 和 `build/BUILD-REPORT.json`。仓库还配置了 `.github/workflows/p0-test-package.yml`，在 `audit/p0-baseline-1.19.0` 分支推送时尝试生成同版 **CRX** 并作为 GitHub Actions Artifact 保存。CRX 使用临时签名密钥，**不保证扩展 ID 与既有安装一致，严禁用它直接覆盖正在使用的扩展**。在 Chrome / Edge 上建议优先通过“加载已解压的扩展程序”测试源码 ZIP。
+
+若 GitHub Actions 未执行、运行失败或无构建产物，不能宣称新版 CRX/ZIP 已打包成功。即使构建成功，NooBox 来源图标的授权审核和真实浏览器兼容测试仍是正式发布阻断项。
+
 ## 📄 许可与来源
 
 当前代码被描述为独立重构，产品思路和部分资源参考 NooBox。**经复核，以下两个上游仓库当前检视分支的 LICENSE 均为 GPL-3.0，并非此前声明的 MIT；镜搜已有 9 个引擎图标与上游对应文件具有相同 Git blob SHA。相关授权及发布风险仍待关闭：**
