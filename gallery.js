@@ -71,15 +71,29 @@ async function renderSourceConsole() {
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
   $("#showAllEngines").hidden = !state.activeEngineId;
   $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `单击筛选 ${engine.name} 结果；双击打开网站；右击重新搜索`; button.type = "button";
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `单击筛选 ${engine.name} 结果；双击打开网站；三击或右击重新搜索当前图片`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
     button.dataset.engineId = engine.id;
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
-    button.addEventListener("click", () => { clearTimeout(engineClickTimer); engineClickTimer = setTimeout(() => filterEngine(engine), 240); });
-    button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); });
-    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); retryEngine(engine); });
+    button.addEventListener("click", (event) => {
+      clearTimeout(engineClickTimer);
+      const count = event.detail;
+      if (count >= 3) {
+        retryEngine(engine);
+        return;
+      }
+      engineClickTimer = setTimeout(() => {
+        if (count === 2) openEnginePage(engine);
+        else filterEngine(engine);
+      }, 380);
+    });
+    button.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      clearTimeout(engineClickTimer);
+      retryEngine(engine);
+    });
     return button;
   }));
   applyEngineStatuses();
