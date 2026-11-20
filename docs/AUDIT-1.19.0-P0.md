@@ -97,3 +97,27 @@
 ### 验收判断
 
 `P0-007` **未通过实机验收**；本轮成果是可重复的静态检查脚本与风险定位，当前状态依旧 `TEST-ONLY`。
+
+## 第五轮：直接修复 V1.19.0 运行时（2026-11-20）
+
+### 代码变更
+- `background.js`: `liveCollectSearches` 将临时文件清理移至外层 `finally`，覆盖搜索、结果写入及界面操作的异常路径；`createTrustedUploadFile` 对下载完成前的失败增加 cancel、removeFile/erase 尝试。**浏览器进程被强制终止时 finally 不保证执行**，此类孤儿文件仍需额外恢复策略。
+- `background.js`: F4 消息处理在执行网页提取前再次读取 `shortcutEnabled`，关闭后的残留脚本消息被拒绝。
+- 新增 `f4-control.js`：F4 申请权限、脚本注册/注销、配置持久化统一管理；`popup.js`、`options.js` 改为调用共享控制器并在本地设置变化时同步显示。
+- `popup.html` / `options.html` 加载共享控制器；`options.html` 修正残留的“MIT NooBox”声明。
+- `scripts/p0-permissions-test.mjs` 更新静态合同，检查共享控制器、后台 F4 状态门禁、异常清理结构。
+- 新增 `scripts/f4-runtime-test.mjs`，覆盖启停、拒绝授权、预授权、脚本注册失败四种 mock 场景。
+
+### 执行证据与未测范围
+- 远程源码进行语法编译验证：`background.js`、`popup.js`、`options.js`、`f4-control.js`、`shortcut-listener.js` 均通过 V8 函数语法检查。
+- 以独立模拟 Chrome API 执行 F4 控制器四个场景，均达到预期状态（正常授权→注册→注销→撤权；拒权安全失败；预授权关闭保留权限；注册失败回滚）。
+- 仓库内的 Node 脚本已提交，但**尚未在 Node CLI 或 Chrome/Edge 真机执行**，不得将模拟结果视为浏览器实测。
+- `dist/` CRX/ZIP 未重新构建；目前这些安装包仍是旧 V1.19.0 内容。分支中的修改不能直接靠旧 ZIP 验收。
+- 新增风险待验证：Chrome 真实用户手势下 `permissions.request` 的时序、F4 两处页面切换、浏览器升级迁移及异常下载清理、Google Lens/Yandex CDP 上传。
+- 许可证 P0-006 仍存在 9 个 GPL 上游资源的发布风险；不得视为发布阻断已关闭。
+
+### 下一验收节点
+1. 本机 `node scripts/audit.mjs`、`node scripts/p0-permissions-test.mjs`、`node scripts/f4-runtime-test.mjs` 运行记录。
+2. Chrome/Edge 独立浏览器配置执行 F4 允许/拒绝、两窗口同步、禁用后残余键盘消息阻断。
+3. Lens/Yandex 本地上传成功/失败与临时文件清理、500/超时/调试器占用测试。
+4. 完成第三方图标来源合规处理和重打包后方可考虑发布。
