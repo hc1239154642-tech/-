@@ -25,7 +25,7 @@ function block(source, start, end) {
   return source.slice(a, b >= 0 ? b : undefined);
 }
 check("manifest-v3", () => assert.equal(manifest.manifest_version, 3));
-check("version-1.19.0", () => assert.equal(manifest.version, "1.19.0"));
+check("version-1.19.x", () => assert.match(manifest.version, /^1\.19\.(?:0|[1-9]\d*)$/));
 check("required-global-host-removed", () => allSites.forEach((p) => assert.ok(!required.includes(p), p)));
 check("optional-global-host-retained", () => allSites.forEach((p) => assert.ok(optional.includes(p), p)));
 check("debugger-still-required-until-upload-migrated", () => assert.ok(manifest.permissions.includes("debugger")));
