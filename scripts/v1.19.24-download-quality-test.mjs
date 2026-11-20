@@ -38,21 +38,22 @@ console.log("PASS download quality decision: verified, unverified, preview, smal
 
 // Confirm Chrome acceptance is counted as queueing, never as file completion.
 // No URL should appear in failure logs, where signed auth tokens may be present.
+const auditStart=bg.indexOf("let downloadAuditQueue=");
 const from=bg.indexOf("async function downloadImages(");
 const to=bg.indexOf("\nasync function ensureOffscreenDocument(",from);
-assert.ok(from>=0&&to>from);
+assert.ok(auditStart>=0&&from>=0&&to>from);
 let requested=[],warnings=[],success=true,downloadId=42;
 const host=vm.createContext({
   URL,Number,String,Math,Array,Promise,
   chrome:{
     storage:{local:{async get(){return {downloadFormat:"original",downloadConcurrency:1,
-      downloadFolder:"镜搜图片",downloadNameTemplate:"{index}-{name}"}}}},
-    downloads:{async download(request){requested.push(request);if(!success)throw new Error("HTTP 403");return downloadId;}}
+      downloadFolder:"镜搜图片",downloadNameTemplate:"{index}-{name}"}}},async set(){}},
+    downloads:{onChanged:{addListener(){}},async search(){return [{state:"in_progress"}]},async download(request){requested.push(request);if(!success)throw new Error("HTTP 403");return downloadId;}}
   },
   console:{warn(...args){warnings.push(args.map(String).join(" "))}},
   setTimeout(fn){fn();}
 });
-vm.runInContext(bg.slice(from,to),host);
+vm.runInContext(bg.slice(auditStart,to),host);
 const valid=await host.downloadImages([{url:preview,originalUrl:original,downloadUrl:original,
   originalVerified:false,sourceEngine:"Bing"}]);
 assert.equal(valid.queued,1);assert.equal(valid.count,1);assert.equal(valid.failed,0);
