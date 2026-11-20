@@ -269,7 +269,10 @@ function makeCard(image, index) {
   const actions = document.createElement("div"); actions.className = "item-actions";
   actions.append(makeLink(image.originalUrl || image.url, "打开原图"));
   if (image.sourcePage) actions.append(makeLink(image.sourcePage, "来源网页"));
-  card.append(check, img, info, actions); return card;
+  const surface = document.createElement("div");
+  surface.className = "image-surface";
+  surface.append(img, actions);
+  card.append(check, surface, info); return card;
 }
 
 function makeLink(url, text) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = text; link.addEventListener("click", (event) => event.stopPropagation()); return link; }
