@@ -274,6 +274,8 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const taskId = crypto.randomUUID();
+  const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => /^(google-lens|yandex)/.test(engine.id));
+  const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
   const collected = new Map();
   const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
@@ -297,6 +299,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
+      if (trustedUploadFile && /^(google-lens|yandex)/.test(engine.id)) await setTrustedFileInput(workerTab.id, trustedUploadFile.path);
       // Upload-based engines navigate only after the synthetic file input has been accepted.
       // Lens/Yandex commonly need an additional server-side processing interval.
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
@@ -323,8 +326,61 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   await Promise.all([runConcurrent(directEngines, 4, searchEngine), runConcurrent(uploadEngines, 3, searchEngine)]);
   await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
+  if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
   if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
   return { taskId, count: collected.size, engines: completed };
+}
+
+function isTrustedUploadEngine(engine) { return /^(google-lens|yandex)/.test(engine?.id || ""); }
+
+async function waitForDownload(downloadId) {
+  const [existing] = await chrome.downloads.search({ id: downloadId });
+  if (existing?.state === "complete") return;
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => { chrome.downloads.onChanged.removeListener(listener); reject(new Error("临时图片写入超时")); }, 30000);
+    const listener = (delta) => {
+      if (delta.id !== downloadId || !delta.state) return;
+      if (delta.state.current === "complete") { clearTimeout(timeout); chrome.downloads.onChanged.removeListener(listener); resolve(); }
+      if (delta.state.current === "interrupted") { clearTimeout(timeout); chrome.downloads.onChanged.removeListener(listener); reject(new Error("临时图片写入失败")); }
+    };
+    chrome.downloads.onChanged.addListener(listener);
+  });
+}
+
+async function createTrustedUploadFile(dataUrl) {
+  const mime = String(dataUrl).match(/^data:image\/([^;,]+)/i)?.[1] || "png";
+  const extension = mime === "jpeg" ? "jpg" : mime.replace(/[^a-z0-9]/gi, "") || "png";
+  const id = await chrome.downloads.download({ url: dataUrl, filename: `镜搜临时上传/jingsou-${crypto.randomUUID()}.${extension}`, conflictAction: "uniquify", saveAs: false });
+  await waitForDownload(id);
+  const [item] = await chrome.downloads.search({ id });
+  if (!item?.filename) throw new Error("无法创建浏览器上传临时文件");
+  return { id, path: item.filename };
+}
+
+async function removeTrustedUploadFile(downloadId) {
+  try { await chrome.downloads.removeFile(downloadId); } catch (error) { console.warn("无法清理临时上传文件", error); }
+  try { await chrome.downloads.erase({ id: downloadId }); } catch {}
+}
+
+async function setTrustedFileInput(tabId, filePath) {
+  const target = { tabId };
+  await chrome.debugger.attach(target, "1.3");
+  try {
+    const deadline = Date.now() + 30000;
+    let nodeId = 0;
+    while (Date.now() < deadline && !nodeId) {
+      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", { expression: `(() => { const walk = (root) => { const direct = root.querySelector?.('input[type=file]'); if (direct) return direct; for (const node of root.querySelectorAll?.('*') || []) { if (node.shadowRoot) { const found = walk(node.shadowRoot); if (found) return found; } } return null; }; return walk(document); })()`, returnByValue: false });
+      if (evaluated?.result?.objectId) {
+        const node = await chrome.debugger.sendCommand(target, "DOM.requestNode", { objectId: evaluated.result.objectId });
+        nodeId = node?.nodeId || 0;
+      }
+      if (!nodeId) await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    if (!nodeId) throw new Error("未找到搜索网站的文件上传控件");
+    await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], nodeId });
+  } finally {
+    try { await chrome.debugger.detach(target); } catch {}
+  }
 }
 
 async function runConcurrent(items, limit, worker) {
