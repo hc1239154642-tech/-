@@ -49,7 +49,7 @@ console.log("PASS duplicate URLs select independently by per-result ID");
 
 assert.match(gallery,/chooseQualityDownload\(image,preferOriginal\)/);
 assert.match(gallery,/downloadUrl:url/);
-assert.match(gallery,/decisions\.map\(\(\{image,url\}\)/);
+assert.match(gallery,/decisions\.map\(\(\{image,url,quality\}\)/);
 assert.match(gallery,/function chooseQualityDownload\(image, preferOriginal\)/);
 assert.match(gallery,/img\.src = image\.url \|\| image\.originalUrl/);
 assert.match(css,/object-fit:contain;cursor:pointer/);
