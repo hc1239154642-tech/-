@@ -30,24 +30,29 @@ check("required-global-host-removed", () => allSites.forEach((p) => assert.ok(!r
 check("optional-global-host-retained", () => allSites.forEach((p) => assert.ok(optional.includes(p), p)));
 check("debugger-still-required-until-upload-migrated", () => assert.ok(manifest.permissions.includes("debugger")));
 check("F4-content-script-present", () => assert.match(shortcut, /f4GatherCurrent/));
-check("F4-popup-requests-optional-permission", () => {
-  const s = block(popup, "async function configureQuickF4(", "\nlet localModel");
-  assert.match(s, /chrome\.permissions\.request/);
-  assert.match(s, /registerContentScripts/);
-  assert.match(s, /unregisterContentScripts/);
-  assert.match(s, /chrome\.permissions\.remove/);
-  assert.match(s, /shortcutEnabled/);
+check("shared-F4-control-loaded-in-both-views", () => {
+  for (const page of ["popup.html", "options.html"]) {
+    const html = read(page);
+    assert.match(html, /src="f4-control\.js"/);
+  }
 });
-check("F4-options-requests-optional-permission", () => {
-  const s = block(options, "async function configureF4Shortcut(", "\nasync function saveSetting");
-  assert.match(s, /chrome\.permissions\.request/);
-  assert.match(s, /registerContentScripts/);
-  assert.match(s, /unregisterContentScripts/);
-  assert.match(s, /chrome\.permissions\.remove/);
+check("F4-UIs-call-shared-controller", () => {
+  assert.match(block(popup, "async function configureQuickF4(", "\nlet localModel"), /JingSouF4\.setEnabled/);
+  assert.match(block(options, "async function configureF4Shortcut(", "\nasync function saveSetting"), /JingSouF4\.setEnabled/);
+});
+check("F4-shared-permission-contract", () => {
+  const source = read("f4-control.js");
+  assert.match(source, /chrome\.permissions\.request/);
+  assert.match(source, /chrome\.permissions\.contains/);
+  assert.match(source, /registerContentScripts/);
+  assert.match(source, /unregisterContentScripts/);
+  assert.match(source, /chrome\.permissions\.remove/);
+  assert.match(source, /f4OwnsGlobalPermission/);
 });
 check("F4-listener-is-gated-in-background", () => {
   assert.match(background, /message\.type === "f4GatherCurrent"/);
   assert.match(background, /requireFeature\("extractEnabled"/);
+  assert.match(background, /shortcutEnabled !== true/);
 });
 check("CDP-upload-has-detach-finally", () => {
   const s = block(background, "async function setTrustedFileInput(", "\nasync function runConcurrent(");
@@ -55,6 +60,13 @@ check("CDP-upload-has-detach-finally", () => {
   assert.match(s, /DOM\.setFileInputFiles/);
   assert.match(s, /finally\s*\{/);
   assert.match(s, /chrome\.debugger\.detach/);
+});
+check("trusted-upload-temp-file-cleanup", () => {
+  const live = block(background, "async function liveCollectSearches(", "\nfunction isTrustedUploadEngine(");
+  const create = block(background, "async function createTrustedUploadFile(", "\nasync function removeTrustedUploadFile(");
+  assert.match(live, /finally\s*\{\s*if \(trustedUploadFile\) await removeTrustedUploadFile/);
+  assert.match(create, /catch \(error\)[\s\S]*?chrome\.downloads\.cancel\(id\)/);
+  assert.match(create, /removeTrustedUploadFile\(id\)/);
 });
 check("built-in-engine-hosts-covered-by-explicit-required-permission", () => {
   const context = { globalThis: {} };
