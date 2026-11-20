@@ -1436,7 +1436,7 @@ async function downloadImages(entries) {
         verifiedOriginalHeight:item.originalVerified===true ? Math.max(0,Number(item.originalHeight)||0) : 0,
         quality:item.originalVerified===true?"verified-original":item.originalLinkStatus==="candidate"?"unverified-candidate":"preview-only",
         bytesReceived:0
-      });
+      }).catch(error=>console.warn("下载审计保存失败",String(error?.message||error)));
       // A fast browser completion may precede the async record creation;
       // query Chrome once and reconcile the actual state immediately.
       try {
