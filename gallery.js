@@ -33,6 +33,7 @@ async function init() {
   $("#downloadFormat").value = downloadFormat || "original";
   $("#downloadFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   $("#searchSelected").addEventListener("click", searchSelected);
+  $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
   $("#download").addEventListener("click", downloadSelected);
   $("#slideshow").addEventListener("click", startSlideshow);
@@ -316,6 +317,21 @@ async function searchSelected() {
   } catch (error) {
     $("#summary").textContent = "所选搜索失败：" + error.message;
   }
+}
+
+async function searchImageMaxUrl() {
+  const selected = state.images.filter((image) => state.selected.has(image.url));
+  const image = selected.length === 1 ? selected[0] : null;
+  if (!image) return alert("请只选中一张图片，再使用“链接找大图”");
+  const url = image.originalUrl || image.url;
+  if (!/^https?:\/\//i.test(url)) return alert("Image Max URL 需要图片的公开 HTTP(S) 链接，本地 data 图片不支持");
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    return alert("无法复制图片链接，请检查剪贴板权限");
+  }
+  await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html", active: true });
+  $("#summary").textContent = "已复制所选图片链接；在 Image Max URL 输入框粘贴并查找原始大图";
 }
 
 async function sendToKeywordSearch() {
