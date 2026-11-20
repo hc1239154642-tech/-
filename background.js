@@ -896,7 +896,7 @@ async function collectImagesFromTab(tabId, engine) {
       const key=canonical(effectiveOriginal||shown);
       const candidate={
         url:shown, originalUrl:effectiveOriginal,
-        originalCandidateUrl:explicitOriginal||"",
+        originalCandidateUrl:confirmedDistinct?explicitOriginal:"",
         originalLinkStatus:confirmedDistinct?"candidate":"preview-only",
         originalSource:engineName+" 搜索结果",
         sourcePage:source,sourceEngine:engineName,engineId,
