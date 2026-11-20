@@ -32,6 +32,7 @@ jobs:
           node scripts/assisted-upload-gate-test.mjs
           node scripts/keyword-translation-test.mjs
           node scripts/google-homepage-upload-test.mjs
+          node scripts/search-decoration-filter-test.mjs
       - name: Build source ZIP
         run: python3 scripts/build-test-package.py --output build
       - name: Validate ZIP contents and hash
