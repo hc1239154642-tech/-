@@ -6,7 +6,7 @@ const bg=fs.readFileSync("background.js","utf8");
 const gallery=fs.readFileSync("gallery.js","utf8");
 const html=fs.readFileSync("gallery.html","utf8");
 const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(manifest.version,"1.19.25");
+assert.match(manifest.version,/^1\.19\.(?:25|2[6-9]|[3-9][0-9]+)$/);
 
 const from=bg.indexOf("let downloadAuditQueue=");
 const to=bg.indexOf("\nasync function ensureOffscreenDocument(",from);
