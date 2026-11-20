@@ -720,7 +720,7 @@ async function collectImagesFromTab(tabId, engine) {
     document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
-  return result || [];
+  return (result || []).filter((image) => !isSearchDecoration(image));
 }
 
 // Local-image assisted searches must produce an upload receipt before results
@@ -970,8 +970,34 @@ function imageQualityScore(image) {
   return score;
 }
 
+// Ignore site UI assets when collecting search matches. Only filename/path
+// evidence and small dimensions are considered: a large genuine photo is not
+// discarded merely because its description mentions an icon or logo.
+function isSearchDecoration(image) {
+  if (!image) return true;
+  const values = [image.originalUrl, image.url].filter(Boolean);
+  const width = Math.max(0, Number(image.width) || 0);
+  const height = Math.max(0, Number(image.height) || 0);
+  const knownSize = width > 0 && height > 0;
+  if (knownSize && (width <= 64 || height <= 64)) return true;
+  for (const value of values) {
+    if (String(value).startsWith("data:image/svg")) return true;
+    let path = "";
+    try { path = decodeURIComponent(new URL(value).pathname).toLowerCase(); }
+    catch { continue; }
+    if (/\.(?:ico|svg)$/.test(path)) return true;
+    if (/(?:^|[\/._-])(?:favicon|apple-touch-icon|sprite|site-logo|brand-logo|profile-avatar|user-avatar|emoji)(?:[\/._-]|$)/i.test(path)) return true;
+    if (/(?:^|[\/._-])(?:logo|icon|avatar)(?:[\/._-]|$)/i.test(path) &&
+      (!knownSize || (width <= 320 && height <= 320))) return true;
+  }
+  const label = String(image.alt || "").trim().toLowerCase();
+  if (/^(?:logo|website logo|site logo|favicon|icon|avatar|头像|网站标志|网站logo)$/i.test(label) &&
+    (!knownSize || (width <= 320 && height <= 320))) return true;
+  return false;
+}
+
 function mergeImageIntoMap(map, image) {
-  if (!image?.url && !image?.originalUrl) return false;
+  if (!image?.url && !image?.originalUrl || isSearchDecoration(image)) return false;
   const normalized = normalizedImageUrl(image.originalUrl || image.url);
   const feature = imageFeatureKey(image);
   let existingKey = map.has(normalized) ? normalized : "";
