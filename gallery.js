@@ -300,7 +300,10 @@ function makeCard(image, index) {
   fileInfo.textContent = knownBytes > 0 ? `文件大小：${(knownBytes / 1048576).toFixed(2)} MB` : "文件大小：未知";
   const variantCount = new Set((image.variants || []).map((variant) => variant.url).filter(Boolean)).size;
   if (variantCount > 1) fileInfo.textContent += ` · 已关联 ${variantCount} 个尺寸/来源链接`;
-  info.append(name, size, badge, fileInfo, originalSize, verifyButton);
+  const previewNote=document.createElement("span");
+  previewNote.className="preview-note";
+  previewNote.textContent="图库仅按比例显示预览；原图链接与下载地址单独保留，原图清晰度需核验";
+  info.append(name, size, badge, fileInfo, originalSize, verifyButton, previewNote);
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
