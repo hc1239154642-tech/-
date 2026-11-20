@@ -1365,7 +1365,10 @@ function updateDownloadAudit(id, patch) {
     const audit=downloadAudit && typeof downloadAudit==="object" ? downloadAudit : {};
     const key=String(id);
     const existing=audit[key]||{};
-    const next={...existing,...patch,id,updatedAt:Date.now()};
+    const terminal=["completed","interrupted"].includes(existing.status);
+    const safePatch=terminal && ["queued","downloading"].includes(patch.status)
+      ? {...patch,status:existing.status,errorCode:existing.errorCode} : patch;
+    const next={...existing,...safePatch,id,updatedAt:Date.now()};
     // Only ID, state, expected dimensions, and byte counts; no URLs or paths.
     audit[key]=next;
     const keys=Object.keys(audit).sort((a,b)=>(audit[b]?.updatedAt||0)-(audit[a]?.updatedAt||0));
