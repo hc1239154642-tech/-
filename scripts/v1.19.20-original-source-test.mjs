@@ -5,7 +5,7 @@ import vm from "node:vm";
 const background=fs.readFileSync("background.js","utf8");
 const gallery=fs.readFileSync("gallery.js","utf8");
 const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(manifest.version,"1.19.20");
+assert.match(manifest.version,/^1\.19\.(?:20|2[1-9]|[3-9][0-9]+)$/);
 
 const start=background.indexOf("function normalizedImageUrl(");
 const end=background.indexOf("async function downloadImages(",start);
