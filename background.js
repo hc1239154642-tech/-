@@ -500,7 +500,8 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
   const yandex = engineId.startsWith("yandex") && (/yandex\./.test(host) || host === "ya.ru") && path.includes("/images/search") && (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") || query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
   const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (
     ((path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"))) ||
-    (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface)
+    (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface) ||
+    (path === "/search" && query.has("bcid") && /SBIIRP|SBIRDI/i.test(query.get("FORM") || ""))
   );
   const imageSearchRoute = google || yandex || bing;
   return { ready: imageSearchRoute && location.href !== uploadStartUrl && imageCount >= 2, url: location.href.slice(0, 220), imageCount, imageSearchRoute };
@@ -777,7 +778,7 @@ async function collectImagesFromTab(tabId, engine) {
     const pathAndQuery = `${location.pathname}${location.search}`;
     const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
       (engineId.startsWith("yandex") && /\/images\/search|rpt=imageview/i.test(pathAndQuery)) ||
-      (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))));
+      (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))));
     if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
