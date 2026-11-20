@@ -15,16 +15,18 @@
     return saved.shortcutEnabled === true && granted && installed;
   }
   async function setEnabled(enable) {
+    // Start the browser permission prompt synchronously in the originating click
+    // handler; awaiting storage first can lose transient user activation.
+    const previousGrantCheck = enable ? chrome.permissions.contains({ origins }) : null;
+    const permissionRequest = enable ? chrome.permissions.request({ origins }) : null;
     const old = await chrome.storage.local.get(["shortcutEnabled", "f4OwnsGlobalPermission"]);
-    const previouslyGranted = await chrome.permissions.contains({ origins });
+    const previouslyGranted = enable ? await previousGrantCheck : await chrome.permissions.contains({ origins });
     const previouslyRegistered = await registered();
     if (enable) {
       let newlyGranted = false;
       try {
-        if (!previouslyGranted) {
-          if (!await chrome.permissions.request({ origins })) throw new Error("未授予网页权限，F4 未开启");
-          newlyGranted = true;
-        }
+        if (!await permissionRequest) throw new Error("未授予网页权限，F4 未开启");
+        newlyGranted = !previouslyGranted;
         if (!previouslyRegistered) {
           await chrome.scripting.registerContentScripts([{
             id, js: ["shortcut-listener.js"], matches: origins,
