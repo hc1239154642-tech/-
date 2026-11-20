@@ -292,11 +292,12 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
+      const uploadStartUrl = workerTab.url || "";
       if (trustedUploadFile && isTrustedUploadEngine(engine)) { await openVisualUploadPicker(workerTab.id); await setTrustedFileInput(workerTab.id, trustedUploadFile.path); }
       // Upload-based engines navigate only after the synthetic file input has been accepted.
       // Lens/Yandex commonly need an additional server-side processing interval.
       if (trustedUploadFile && isTrustedUploadEngine(engine)) {
-        await waitForVisualSearchResults(workerTab.id, engine);
+        await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
       }
@@ -502,10 +503,11 @@ async function retryLiveEngine(engine, taskId, value) {
     if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
     tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
     await waitForTabReady(tab.id, 25000);
+    const uploadStartUrl = tab.url || "";
     if (trustedUploadFile) {
       await openVisualUploadPicker(tab.id);
       await setTrustedFileInput(tab.id, trustedUploadFile.path);
-      await waitForVisualSearchResults(tab.id, engine);
+      await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
     } else {
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     }
@@ -642,10 +644,11 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       if (trusted) trustedUploadFile = await createTrustedUploadFile(value);
       tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
       await waitForTabReady(tab.id, 25000);
+      const uploadStartUrl = tab.url || "";
       if (trustedUploadFile) {
         await openVisualUploadPicker(tab.id);
         await setTrustedFileInput(tab.id, trustedUploadFile.path);
-        await waitForVisualSearchResults(tab.id, engine);
+        await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       }
@@ -765,51 +768,65 @@ async function collectVerifiedAssistImages(tabId, engine, startedAt, timeoutMs =
   throw new Error(`${engine.name}：${last}；未能确认本地图像搜索结果`);
 }
 
-async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000) {
+// The result gate verifies the URL moved to an image-query endpoint AND
+// some result-sized images exist. Specific CSS card classes are diagnostics,
+// not a mandatory condition: Google/Yandex/Bing frequently rename them.
+function inspectVisualSearchResults(engineId, uploadStartUrl) {
+  const host = location.hostname.toLowerCase();
+  const path = location.pathname.toLowerCase();
+  const query = new URLSearchParams(location.search);
+  const imageCount = [...document.images].filter((img) => {
+    const width = img.naturalWidth || img.width || 0;
+    const height = img.naturalHeight || img.height || 0;
+    return width >= 110 && height >= 85 && width * height >= 20000;
+  }).length;
+  const resultCards = document.querySelectorAll(
+    ".serp-item,[data-bem],.CbirSites-Item,.Justifier-Item,a.iusc,[class*='result-card'],[data-result-id]"
+  ).length;
+  const google = engineId.startsWith("google-lens") &&
+    /(^|\.)google\./.test(host) &&
+    (path.startsWith("/search") || path.startsWith("/v3/search") ||
+      (host === "lens.google.com" && path.includes("/search")));
+  const yandex = engineId.startsWith("yandex") &&
+    (/yandex\./.test(host) || host === "ya.ru") &&
+    path.includes("/images/search") &&
+    (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") ||
+      query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
+  const bing = engineId === "bing-visual" &&
+    /(^|\.)bing\.com$/.test(host) &&
+    (path.includes("/images/searchbyimage") || path.includes("/images/search")) &&
+    (query.has("insightsToken") || query.get("iss") === "sbi" ||
+      query.get("cbir") === "sbi" || query.has("imgurl") ||
+      path.includes("/searchbyimage"));
+  const imageSearchRoute = google || yandex || bing;
+  const changed = location.href !== uploadStartUrl;
+  return { ready: imageSearchRoute && changed && imageCount >= 2,
+    url: location.href.slice(0, 220), imageCount, resultCards,
+    imageSearchRoute, changed };
+}
+
+async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
+  if (!uploadStartUrl) {
+    try { uploadStartUrl = (await chrome.tabs.get(tabId)).url || ""; } catch {}
+  }
   const deadline = Date.now() + timeoutMs;
   let last = "等待搜索页面响应";
   while (Date.now() < deadline) {
     try {
       const [{ result }] = await chrome.scripting.executeScript({
-        target: { tabId },
-        func: () => {
-          const url = location.href;
-          const host = location.hostname;
-          const images = [...document.images].filter((img) => {
-            const width = img.naturalWidth || img.width || 0;
-            const height = img.naturalHeight || img.height || 0;
-            return width >= 110 && height >= 85 && width * height >= 20000;
-          });
-          const params = new URLSearchParams(location.search);
-          const path = location.pathname.toLowerCase();
-          const googleResult = /(^|\.)google\./.test(host) &&
-            (host === "lens.google.com" || path.startsWith("/search")) &&
-            (params.has("p") || params.has("vsrid") || params.has("ep") || params.has("st") || params.has("re") || host === "lens.google.com");
-          const yandexResult = (/yandex\./.test(host) || host === "ya.ru") &&
-            path.includes("/images/search") &&
-            (params.get("rpt") === "imageview" || params.has("cbir_id") || params.has("cbir_page") ||
-             params.has("cbir_url") || params.has("img_url"));
-          const bingResult = /(^|\.)bing\.com$/.test(host) &&
-            (path.includes("/images/searchbyimage") ||
-              (path.includes("/images/search") &&
-                (params.get("iss") === "sbi" || params.get("cbir") === "sbi" ||
-                 params.has("insightsToken") || params.has("imgurl"))));
-          const resultCards = document.querySelectorAll(
-            ".serp-item,[data-bem],.CbirSites-Item,.Justifier-Item,a.iusc,[class*='result-card'],[data-result-id]"
-          ).length;
-          const ready = images.length >= 2 && resultCards >= 1 &&
-            (googleResult || yandexResult || bingResult);
-          return { ready, url: url.slice(0, 200), imageCount: images.length, resultCards };
-        }
+        target: { tabId }, func: inspectVisualSearchResults,
+        args: [engine.id, uploadStartUrl]
       });
       if (result?.ready) return result;
-      last = `当前页面 ${result?.url || "未知"}；图片元素 ${result?.imageCount || 0}，尚未确认进入结果页`;
+      last = `页面 ${result?.url || "未知"}；结果图 ${result?.imageCount || 0}，
+已识别搜索地址 ${result?.imageSearchRoute ? "是" : "否"}，
+页面已跳转 ${result?.changed ? "是" : "否"}`;
     } catch (error) {
-      last = `页面正在跳转或无法检查：${error.message}`;
+      last = "页面正在跳转或尚不可读取：" + error.message;
     }
     await new Promise((resolve) => setTimeout(resolve, 1200));
   }
-  throw new Error(`上传后未检测到真正的搜索结果页（${timeoutMs / 1000} 秒）。${last}`);
+  throw new Error(`${engine.name} 上传后没有检测到真实识图结果（${timeoutMs / 1000} 秒）：${last}`);
 }
 
 async function collectImagesWithStability(tabId, engine) {
