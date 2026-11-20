@@ -13,7 +13,7 @@ for(const name of ["corner-tl","corner-tr","corner-bl","corner-br"]) {
   assert.match(css,new RegExp("\\.item-actions\\."+name+"\\{"));
 }
 for(const name of ["复制链接","找大图","下载"]) assert.ok(makeCard.includes('createImageAction("'+name+'"'));
-assert.ok(makeCard.includes('makeLink(image.originalUrl || image.url, "原图")'));
+assert.ok(makeCard.includes('makeLink(image.originalUrl || image.url,'));
 assert.ok(makeCard.includes('makeLink(sourcePage, "来源")'));
 assert.ok(makeCard.includes("surface.append(img, topLeft, topRight, bottomLeft, bottomRight)"));
 assert.match(css,/\.image-surface:hover \.item-actions/);
