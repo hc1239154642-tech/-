@@ -6,6 +6,20 @@ let collectorWindowId = null;
 let collectorUsers = 0;
 let collectorWindowOpening = null;
 
+async function createHiddenCollectorWindow(url) {
+  // A minimized window is aggressively throttled by some Chromium builds,
+  // leaving every engine at “no result”.  Use one unfocused, tiny popup
+  // outside the visible work area instead. It remains a separate worker
+  // surface, so it never adds search tabs to the user's normal tab strip.
+  try {
+    return await chrome.windows.create({ url, focused: false, type: "popup", left: -32000, top: -32000, width: 120, height: 90 });
+  } catch (offscreenError) {
+    // Some window managers reject negative bounds. Keep the fallback in a
+    // single minimized popup; never fall back to normal browser tabs.
+    return chrome.windows.create({ url, focused: false, type: "popup", state: "minimized" });
+  }
+}
+
 async function createCollectorTab(url, isolate = false) {
   if (!isolate) return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
   // Several engines start at once.  Without this lock every concurrent call
@@ -17,7 +31,7 @@ async function createCollectorTab(url, isolate = false) {
     if (!collectorWindowId) {
       if (!collectorWindowOpening) {
         useInitialTab = true;
-        collectorWindowOpening = chrome.windows.create({ url, focused: false, type: "popup", state: "minimized" })
+        collectorWindowOpening = createHiddenCollectorWindow(url)
           .then((window) => {
             collectorWindowId = window.id;
             return window.tabs?.[0];
@@ -699,7 +713,15 @@ async function collectImagesFromTab(tabId, engine) {
     // uploaded image itself were previously reported as “results”.  Google,
     // Yandex and Bing must first produce parser-specific cards.
     const requiresStructuredResults = /^(google-lens|yandex|bing-visual)/.test(engineId);
-    if (!requiresStructuredResults || found.size) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
+    // Site markup changes often before an adapter selector is updated. Once
+    // the URL itself proves that an upload has reached a result view, retain a
+    // conservative generic fallback instead of presenting a blank gallery.
+    // On the upload landing page we still reject generic images completely.
+    const pathAndQuery = `${location.pathname}${location.search}`;
+    const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
+      (engineId.startsWith("yandex") && /\/images\/search|rpt=imageview/i.test(pathAndQuery)) ||
+      (engineId === "bing-visual" && /[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search));
+    if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];

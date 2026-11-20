@@ -4,9 +4,9 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v1.19.4-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.19.5-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
-镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。历史版本已有静态检查和审核记录；当前 V1.19.4 尚未完成全面的真实网站兼容验收，因此标记为 **TEST-ONLY**。
+镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。历史版本已有静态检查和审核记录；当前 V1.19.5 尚未完成全面的真实网站兼容验收，因此标记为 **TEST-ONLY**。
 
 ## ✨ 主要能力
 
@@ -128,6 +128,8 @@ node scripts/f4-runtime-test.mjs
 **本地 AI 会上传图片吗？** 不会。MobileNet 模型随扩展提供，在浏览器本地运行；它是分类模型，不等同于通用视觉描述模型。
 
 ## 📌 版本变化
+
+- `1.19.5`：后台采集从最小化窗口改为独立隐藏工作窗口，避免 Chromium 节流导致整批无结果；Google/Yandex/Bing 已进入结果页但规则选择器改版时允许受限兜底解析；移除扩展页不允许加载的 `chrome://favicon2` 图标请求，改用内置图标与文字徽标。
 
 - `1.19.4`：Google 以图搜图统一显示为“Google 图片搜索”；本地图片的 Google、Yandex、Bing 使用浏览器真实文件控件上传；关闭“同时打开全部搜索网站”时，隐藏采集窗口创建失败会明确失败而不会退回为可见标签页；核心引擎只接受结构化结果卡，禁止将上传首页图片误报为结果。真实网站兼容性仍待逐站验收。
 
