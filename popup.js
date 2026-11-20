@@ -38,6 +38,12 @@ async function init() {
   if (capture.pendingCapture?.dataUrl && Date.now() - capture.pendingCapture.createdAt < 10 * 60 * 1000) {
     setPreview(capture.pendingCapture.dataUrl, "area-screenshot.png");
     await chrome.storage.local.remove("pendingCapture");
+  } else if (!state.dataUrl) {
+    const {lastUploadedImage} = await chrome.storage.local.get("lastUploadedImage");
+    if (lastUploadedImage?.dataUrl && /^data:image\//.test(lastUploadedImage.dataUrl)) {
+      setPreview(lastUploadedImage.dataUrl, lastUploadedImage.fileName || "restored-image.png");
+      setStatus("已恢复上次上传的搜索原图，可继续搜索");
+    }
   }
 }
 
@@ -230,6 +236,8 @@ async function loadFiles(fileList) {
 function setPreview(dataUrl, fileName = "image.png") {
   state.dataUrl = dataUrl;
   state.fileName = fileName;
+  state.previewPersist = chrome.storage.local.set({ lastUploadedImage: { dataUrl, fileName, createdAt: Date.now() } })
+    .catch((error) => { console.warn("无法持久保存当前搜索图片", error); setStatus("图片当前可用，但恢复记录保存失败"); });
   $("#preview").src = dataUrl;
   $("#preview").hidden = false;
   $("#dropHint").hidden = true;
@@ -337,6 +345,7 @@ async function runSearch() {
     }
   }
 
+  if (state.tab === "reverse" && state.previewPersist) await state.previewPersist;
   const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材";
   const searchSettings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
