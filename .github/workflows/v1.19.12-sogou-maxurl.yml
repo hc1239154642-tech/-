@@ -1,0 +1,101 @@
+name: JingSou v1.19.12 regression and TEST-ONLY release
+
+on:
+  push:
+    branches:
+      - fix/v1.19.12-maxurl-source-recovery
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout verified 1.19.8 derived source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript and regression contracts
+        run: |
+          set -euo pipefail
+          python3 -m json.tool manifest.json >/dev/null
+          find . -type f -name '*.js' -not -path './dist/*' -not -path './vendor/*' -print0 | xargs -0 -n1 node --check
+          node scripts/audit.mjs
+          node scripts/p0-permissions-test.mjs
+          node scripts/f4-runtime-test.mjs
+          node scripts/v1.19.9-regression-test.mjs
+          node scripts/v1.19.10-hd-test.mjs
+          node scripts/v1.19.11-filter-test.mjs
+          node scripts/v1.19.12-sogou-maxurl-test.mjs
+      - name: Package versioned test ZIP
+        run: |
+          python3 scripts/build-test-package.py --output build
+          python3 - <<'PY'
+          import json, hashlib, glob, zipfile
+          report=json.load(open("build/BUILD-REPORT.json"))
+          zips=glob.glob("build/*-source.zip")
+          assert len(zips)==1
+          assert report["version"]=="1.19.12"
+          assert report["sha256"]==hashlib.sha256(open(zips[0],"rb").read()).hexdigest()
+          with zipfile.ZipFile(zips[0]) as z:
+              assert z.testzip() is None
+              assert json.loads(z.read("manifest.json"))["version"]=="1.19.12"
+          print("PACKAGE_CHECK_OK")
+          PY
+      - name: Build CRX with temporary test key
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [[ -z "$CHROME" ]]; then echo "Chrome/Chromium not installed" >&2; exit 1; fi
+          mkdir -p build/unpacked build/crx-out
+          python3 - <<'PY'
+          import glob,zipfile
+          with zipfile.ZipFile(glob.glob("build/*-source.zip")[0]) as z:
+              z.extractall("build/unpacked")
+          PY
+          openssl genrsa -out build/temp-signing.pem 2048
+          "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --pack-extension="$GITHUB_WORKSPACE/build/unpacked" \
+            --pack-extension-key="$GITHUB_WORKSPACE/build/temp-signing.pem"
+          test -s build/unpacked.crx
+          mv build/unpacked.crx build/crx-out/jingsou-1.19.12-test.crx
+          sha256sum build/crx-out/*.crx > build/CRX-SHA256SUMS.txt
+          rm -f build/temp-signing.pem build/unpacked.pem
+      - name: Upload action artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v1.19.12-test
+          path: |
+            build/*-source.zip
+            build/BUILD-REPORT.json
+            build/CRX-SHA256SUMS.txt
+            build/crx-out/*.crx
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish TEST-ONLY prerelease
+        if: github.ref == 'refs/heads/fix/v1.19.12-maxurl-source-recovery'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v1.19.12"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, will not overwrite" >&2
+            exit 1
+          fi
+          gh release create "$TAG" \
+            build/*-source.zip \
+            build/crx-out/*.crx \
+            build/BUILD-REPORT.json \
+            build/CRX-SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "镜搜 v1.19.12 · 搜狗识图上传与MaxURL图片链接恢复候选 (TEST-ONLY)" \
+            --prerelease \
+            --notes "从 v1.19.9 的代码迭代：保留同一图的预览及原图 URL 版本、降低跨站同名图误合并，并增加 1/4/8/12MP 和已有 MB 元数据筛选与排序；未标注真实文件大小时显示未知。v1.19.8 的点击交互保持不变。GitHub 自动检查通过不等于 Google/Yandex/Bing 等真实网站搜图成功。Chrome/Edge 实机验收及第三方图标许可仍未关闭。CRX 使用临时签名密钥，扩展 ID 可能改变。"
