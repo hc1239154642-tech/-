@@ -300,14 +300,22 @@ function makeCard(image, index) {
   fileInfo.textContent = knownBytes > 0 ? `文件大小：${(knownBytes / 1048576).toFixed(2)} MB` : "文件大小：未知";
   const variantCount = new Set((image.variants || []).map((variant) => variant.url).filter(Boolean)).size;
   if (variantCount > 1) fileInfo.textContent += ` · 已关联 ${variantCount} 个尺寸/来源链接`;
+  const originalLinkStatus=document.createElement("span");
+  originalLinkStatus.className="original-size-status";
+  originalLinkStatus.textContent=image.originalCandidateStatus==="metadata-original-candidate"
+    ? "已提取原图候选链接（尚未核验像素/可访问性）"
+    : "仅发现预览地址，尚未提取独立的原图链接";
   const previewNote=document.createElement("span");
   previewNote.className="preview-note";
   previewNote.textContent="图库仅按比例显示预览；原图链接与下载地址单独保留，原图清晰度需核验";
-  info.append(name, size, badge, fileInfo, originalSize, verifyButton, previewNote);
+  info.append(name, size, badge, fileInfo, originalLinkStatus, originalSize, verifyButton, previewNote);
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
-  topRight.append(makeLink(image.originalUrl || image.url, "原图"));
+  const originalLink=makeLink(image.originalUrl || image.url,
+    image.originalCandidateStatus==="preview-only"?"预览链接":"原图候选");
+  originalLink.title=image.originalVerified===true?"原图尺寸已核验":"原图地址未核验，可能实际仍为缩略图";
+  topRight.append(originalLink);
   const sourcePage = getImageSourcePage(image);
   if (sourcePage) topRight.append(makeLink(sourcePage, "来源"));
   else topRight.append(createUnavailableSourceBadge());
