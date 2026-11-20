@@ -56,15 +56,14 @@ check("CDP-upload-has-detach-finally", () => {
   assert.match(s, /finally\s*\{/);
   assert.match(s, /chrome\.debugger\.detach/);
 });
-check("all-engine-hosts-covered-by-required-or-optional", () => {
+check("built-in-engine-hosts-covered-by-explicit-required-permission", () => {
   const context = { globalThis: {} };
   vm.runInNewContext(read("engines.js"), context, { timeout: 2000 });
   for (const engine of context.globalThis.ENGINE_CATALOG) {
     const url = engine.home || engine.template;
     if (!url) continue;
     const host = new URL(url).hostname;
-    const patterns = required.concat(optional);
-    assert.ok(patterns.some((p) => p.includes("://*/*") || p.includes("://" + host + "/")), engine.id + " " + host);
+    assert.ok(required.some((p) => p.includes("://" + host + "/")), engine.id + " " + host);
   }
 });
 check("audit-runner-exists", () => assert.match(audit, /AUDIT_OK/));
