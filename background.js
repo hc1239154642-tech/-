@@ -1,6 +1,43 @@
 importScripts("engines.js", "task-db.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
+// Service-worker-owned history survives popup closure after the gallery opens.
+let searchHistoryQueue = Promise.resolve();
+async function createHistoryThumbnail(value) {
+  if (!/^data:image\//i.test(String(value || ""))) return "";
+  let bitmap;
+  try {
+    const blob = await (await fetch(value)).blob();
+    bitmap = await createImageBitmap(blob);
+    const canvas = new OffscreenCanvas(160, 120), ctx = canvas.getContext("2d");
+    const scale = Math.min(160 / bitmap.width,120 / bitmap.height);
+    ctx.fillStyle="#f4f4f4"; ctx.fillRect(0,0,160,120);
+    ctx.drawImage(bitmap,(160-bitmap.width*scale)/2,(120-bitmap.height*scale)/2,bitmap.width*scale,bitmap.height*scale);
+    return await blobToDataUrl(await canvas.convertToBlob({type:"image/jpeg",quality:0.7}));
+  } catch(error) { console.warn("搜索历史缩略图生成失败",error); return ""; }
+  finally { try { bitmap?.close(); } catch{} }
+}
+async function saveSearchHistory(taskId,engines,value,type,options={}) {
+  if (!taskId) return;
+  const {historyEnabled}=await chrome.storage.local.get("historyEnabled");
+  if (historyEnabled===false) return;
+  const imageSearch=type==="reverse"||type==="image";
+  const thumbnail=imageSearch?await createHistoryThumbnail(value):"";
+  const record={id:taskId,taskId,createdAt:Date.now(),
+    type:imageSearch?"reverse":type==="design"?"design":"keyword",
+    thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,240),
+    engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
+    status:"started",count:0,batch:Boolean(options.batch),itemCount:Number(options.itemCount)||1};
+  searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(async()=>{
+    const {searchHistory}=await chrome.storage.local.get("searchHistory");
+    const current=Array.isArray(searchHistory)?searchHistory:[];
+    if(current.some(item=>item.id===taskId||item.taskId===taskId))return;
+    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});
+  });
+  return searchHistoryQueue;
+}
+
+
 let diagnosticQueue = Promise.resolve();
 const collectorGroups = new Map();
 
@@ -307,6 +344,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   engines = engines.map((engine) => asLocalUploadEngine(engine, value));
   await Promise.all(engines.map((engine) => preparePendingUpload(engine, value)));
   const taskId = crypto.randomUUID();
+  await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse");
   const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => isTrustedUploadEngine(engine));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
   try {
@@ -622,6 +660,7 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   const taskId = crypto.randomUUID();
   const task = { taskId, kind: "image", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
+  await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length});
   await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   await processBatchTask(taskId);
   const finished = await JingsouTaskDB.get(taskId);
@@ -635,6 +674,7 @@ async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键�
   const taskId = crypto.randomUUID();
   const task = { taskId, kind: "keyword", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((keyword, index) => ({ index, fileName: keyword, sourceImage: keyword, status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
+  await saveSearchHistory(taskId,engines,queue.join("；"),"keyword",{batch:true,itemCount:queue.length});
   await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   processBatchTask(taskId).catch(console.error);
   return { taskId, keywords: queue.length };
