@@ -394,7 +394,7 @@ async function recognizeImage() {
     $("#recognizedEn").value = keywords.en.join(", ");
     $("#recognizedOcr").value = ocr;
     $("#recognitionResult").hidden = false;
-    setStatus(ocr ? "主体、视觉特征与 OCR 识别完成" : "主体与视觉特征识别完成；当前浏览器未返回 OCR 文字");
+    setStatus(keywords.warning + (ocr ? " 已检测到图片文字，可辅助人工判断。" : ""));
   } catch (error) {
     console.error(error);
     setStatus("本地识别失败，请重新加载扩展后再试");
@@ -432,23 +432,37 @@ async function recognizeTextLocally(image) {
 
 function buildRecognitionStrategies(keywords, visual, ocrWords) {
   const subjectEn = keywords.en.slice(0, 3), subjectZh = keywords.zh.slice(0, 3);
-  const lighting = visual.lighting === "bright" ? ["明亮", "bright lighting"] : visual.lighting === "dark" ? ["暗色", "dark mood"] : ["自然光", "natural lighting"];
+  // ImageNet cannot reliably identify architectural scene types. Do not
+  // expand an unrecognized subject into invented style/design search terms.
+  const hasSubject = subjectZh.length > 0;
+  const lighting = visual.lighting === "bright" ? ["明亮光照", "bright lighting"] : visual.lighting === "dark" ? ["暗光环境", "low lighting"] : ["自然光", "natural lighting"];
   return {
     exact: { zh: [...subjectZh, ...ocrWords], en: [...subjectEn, ...ocrWords] },
-    style: { zh: [...subjectZh, COLOR_ZH[visual.color], lighting[0], "相似风格"], en: [...subjectEn, visual.color, lighting[1], "similar style"] },
-    design: { zh: [...subjectZh, "设计参考", "高清素材", ASPECT_ZH[visual.aspect]], en: [...subjectEn, "design reference", "high resolution", `${visual.aspect} composition`] }
+    style: {
+      zh: hasSubject ? [...subjectZh, ...keywords.featuresZh.slice(0, 1), lighting[0], "相似风格"] : [],
+      en: hasSubject ? [...subjectEn, ...keywords.featuresEn.slice(0, 1), lighting[1], "similar style"] : []
+    },
+    design: {
+      zh: hasSubject ? [...subjectZh, "设计参考", ...keywords.featuresZh.slice(0, 1)] : [],
+      en: hasSubject ? [...subjectEn, "design reference", ...keywords.featuresEn.slice(0, 1)] : []
+    }
   };
 }
 
 function applyRecognitionStrategy(name) {
   const strategy = recognitionStrategies[name];
   if (!strategy) return;
+  if (!strategy.zh.length && !strategy.en.length) {
+    setStatus("当前图片主体尚未可靠识别，请先手动补充主体名称，避免生成不相关的搜索词");
+    return;
+  }
   $("#recognizedZh").value = [...new Set(strategy.zh.filter(Boolean))].join("、");
   $("#recognizedEn").value = [...new Set(strategy.en.filter(Boolean))].join(", ");
 }
 
 function useRecognized(target) {
   const value = [$("#recognizedZh").value.trim(), $("#recognizedEn").value.trim()].filter(Boolean).join(" ");
+  if (!value.trim()) return setStatus("没有可靠关键词，请先手工输入图片主体名称");
   if (target === "keyword") $("#keyword").value = value;
   else $("#designKeyword").value = value;
   switchTab(target);
