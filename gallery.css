@@ -30,3 +30,8 @@
 .item-info .preview-note{font-size:11px;color:#64748b;line-height:1.35}
 
 .download-audit{padding:9px 13px;margin:8px 0;border:1px solid #dce2ed;border-radius:7px;background:#f8fafc;color:#4b5563;font-size:12px;line-height:1.5}
+
+.download-verify{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 13px;margin:6px 0;border:1px solid #dce2ed;border-radius:7px;background:#fff;color:#475569;font-size:12px;line-height:1.5}
+.download-verify .verify-file-label{font-weight:600}
+.download-verify input{max-width:220px;font-size:12px}
+.download-verify #verifiedFileResult{flex:1;min-width:170px}
