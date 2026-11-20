@@ -66,8 +66,8 @@ const ga=gallery.indexOf("function summarizeDownloadAudit(");
 const gb=gallery.indexOf("function handleStorageUpdate(",ga);
 assert.ok(ga>=0&&gb>ga);
 const target={textContent:""};
-const galleryCtx=vm.createContext({Object,chrome:{storage:{local:{async get(){return {downloadAudit:local.downloadAudit};}}}},
-  $:()=>target});
+const galleryCtx=vm.createContext({Object,state:{taskId:"",images:[]},chrome:{storage:{local:{async get(){return {downloadAudit:local.downloadAudit};}}}},
+  $:()=>target,renderRecoveryActions() {}});
 vm.runInContext(gallery.slice(ga,gb),galleryCtx);
 const stats=galleryCtx.summarizeDownloadAudit(local.downloadAudit);
 assert.equal(stats.completed,1);
