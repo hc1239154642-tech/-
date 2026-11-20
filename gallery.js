@@ -71,14 +71,16 @@ async function renderSourceConsole() {
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
   $("#showAllEngines").hidden = !state.activeEngineId;
   $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `使用 ${engine.name} 搜索`; button.type = "button";
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `单击筛选 ${engine.name} 结果；双击打开网站；右击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
     button.dataset.engineId = engine.id;
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
     button.addEventListener("click", () => { clearTimeout(engineClickTimer); engineClickTimer = setTimeout(() => filterEngine(engine), 240); });
-    button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); }); return button;
+    button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); });
+    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); retryEngine(engine); });
+    return button;
   }));
   applyEngineStatuses();
 }
@@ -118,16 +120,27 @@ async function openEnginePage(engine) {
   const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
   if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
-  const uploadEngine = String(value).startsWith("data:image/") && engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine;
-  const status = state.engineStatuses[engine.id];
-  if (status?.status === "failed") {
-    $("#summary").textContent = `正在重试 ${engine.name}…`;
-    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: uploadEngine, taskId: state.taskId, value });
-    $("#summary").textContent = retry.ok ? `${engine.name} 重试完成，新增采集 ${retry.count} 张` : retry.error || "重试失败";
-    return;
-  }
+  const uploadEngine = asGalleryUploadEngine(engine, value);
   const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, groupTitle: engine.name, background: false });
   $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+}
+
+function asGalleryUploadEngine(engine, value) {
+  if (!String(value).startsWith("data:image/") || engine.mode !== "url") return engine;
+  let home = engine.home || String(engine.template || "").split("?")[0];
+  if (engine.id.startsWith("google-lens")) home = "https://lens.google.com/";
+  else if (engine.id.startsWith("yandex")) home = new URL(engine.template).origin + "/images/";
+  else if (engine.id === "bing-visual") home = "https://www.bing.com/images/search?view=detailv2&iss=sbiupload";
+  return { ...engine, mode: "assist", home };
+}
+
+async function retryEngine(engine) {
+  const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
+  const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
+  if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
+  $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
+  const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId: state.taskId, value });
+  $("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
 }
 
 function galleryEngineIcon(id) {

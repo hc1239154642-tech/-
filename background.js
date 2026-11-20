@@ -4,16 +4,30 @@ const activeBatchTasks = new Set();
 let diagnosticQueue = Promise.resolve();
 let collectorWindowId = null;
 let collectorUsers = 0;
+let collectorWindowOpening = null;
 
 async function createCollectorTab(url, isolate = false) {
   if (!isolate) return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
+  // Several engines start at once.  Without this lock every concurrent call
+  // observes an empty id and creates its own "hidden" window, which is why a
+  // single image search could flash a row of search pages.
+  let useInitialTab = false;
   try {
-    if (!collectorWindowId || !(await chrome.windows.get(collectorWindowId).catch(() => null))) {
-      // Creating the worker with its real URL avoids exposing an about:blank tab to the user.
-      const window = await chrome.windows.create({ url, focused: false, type: "popup", state: "minimized" });
-      collectorWindowId = window.id;
+    if (collectorWindowId && !(await chrome.windows.get(collectorWindowId).catch(() => null))) collectorWindowId = null;
+    if (!collectorWindowId) {
+      if (!collectorWindowOpening) {
+        useInitialTab = true;
+        collectorWindowOpening = chrome.windows.create({ url, focused: false, type: "popup", state: "minimized" })
+          .then((window) => {
+            collectorWindowId = window.id;
+            return window.tabs?.[0];
+          })
+          .finally(() => { collectorWindowOpening = null; });
+      }
+      const initialTab = await collectorWindowOpening;
       collectorUsers++;
-      return { tab: window.tabs?.[0], isolated: true };
+      if (useInitialTab && initialTab?.id) return { tab: initialTab, isolated: true };
+      return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
     }
     collectorUsers++;
     return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
@@ -29,6 +43,27 @@ async function releaseCollectorTab(isolated) {
   if (collectorUsers || !collectorWindowId) return;
   try { await chrome.windows.remove(collectorWindowId); } catch {}
   collectorWindowId = null;
+}
+
+function uploadHome(engine) {
+  if (engine.id.startsWith("google-lens")) return "https://lens.google.com/";
+  if (engine.id.startsWith("yandex")) return new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
+  if (engine.id === "bing-visual") return "https://www.bing.com/images/search?view=detailv2&iss=sbiupload";
+  return engine.home || String(engine.template || "").split("?")[0];
+}
+
+function asLocalUploadEngine(engine, value) {
+  return String(value).startsWith("data:image/") && engine.category === "reverse" && engine.mode === "url"
+    ? { ...engine, mode: "assist", home: uploadHome(engine) }
+    : engine;
+}
+
+async function preparePendingUpload(engine, value, fileName = "jingsou-image.png") {
+  if (!String(value).startsWith("data:image/") || engine.category !== "reverse") return;
+  const pending = { dataUrl: value, fileName, createdAt: Date.now(), preferTrusted: isTrustedUploadEngine(engine) };
+  const uploads = { [`pendingUpload_${engine.id}`]: pending };
+  if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending;
+  await chrome.storage.local.set(uploads);
 }
 
 function recordEngineDiagnostic(entry) {
@@ -110,7 +145,10 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
   if (info.menuItemId === "jingsou-selection" && info.selectionText) {
     const engines = ENGINE_CATALOG.filter((engine) => settings.enabled.keyword.includes(engine.id));
-    await openSearches(settings.openAllEngines ? engines : engines.slice(0, 1), info.selectionText.trim(), "关键词找图", settings.openInBackground);
+    // Keyword searches share the live gallery pipeline with reverse search.
+    // The old branch opened one (or all) native search tabs and never fed their
+    // image cards back to the gallery when the user searched selected text.
+    await liveCollectSearches(engines, info.selectionText.trim(), "关键词找图", "", settings.openAllEngines === true, settings.openInBackground);
   }
 });
 
@@ -231,11 +269,7 @@ async function openSearches(engines, value, groupTitle, background = true) {
   const searchTabs = [];
   for (const engine of engines) {
     if (String(value).startsWith("data:image/") && engine.category === "reverse") {
-      const pending = { dataUrl: value, fileName: "jingsou-image.png", createdAt: Date.now() };
-      const uploads = { [`pendingUpload_${engine.id}`]: pending };
-      // Locale Lens entries share Lens' upload adapter.
-      if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending;
-      await chrome.storage.local.set(uploads);
+      await preparePendingUpload(engine, value);
     }
     const url = buildEngineUrl(engine, value);
     const tab = await chrome.tabs.create({ url, active: !background && created.length === 0 });
@@ -277,6 +311,8 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
 
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
+  engines = engines.map((engine) => asLocalUploadEngine(engine, value));
+  await Promise.all(engines.map((engine) => preparePendingUpload(engine, value)));
   const taskId = crypto.randomUUID();
   const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => /^(google-lens|yandex)/.test(engine.id));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
@@ -431,19 +467,20 @@ async function retryLiveEngine(engine, taskId, value) {
   const statuses = data.engineStatuses || {};
   statuses[engine.id] = { name: engine.name, status: "searching", count: 0 };
   await chrome.storage.local.set({ extractedImages: { ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() } });
+  engine = asLocalUploadEngine(engine, value);
   const localImage = String(value).startsWith("data:image/");
   const trustedRetry = localImage && isTrustedUploadEngine(engine);
-  let trustedUploadFile = null;
-  // Non-CDP engines retain the existing content-script upload fallback.
-  if (localImage && !trustedRetry) {
-    const pending = { dataUrl: value, fileName: "retry-image.png", createdAt: Date.now() };
-    await chrome.storage.local.set({ [`pendingUpload_${engine.id}`]: pending });
-  }
+  await preparePendingUpload(engine, value, "retry-image.png");
   let tab;
+  let isolated = false;
+  let trustedUploadFile = null;
   const startedAt = Date.now();
   try {
     if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
-    tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
+    const created = await createCollectorTab(buildEngineUrl(engine, value), true);
+    tab = created.tab;
+    isolated = created.isolated;
+    if (!tab?.id) throw new Error("无法创建后台搜索页面");
     await waitForTabReady(tab.id, 25000);
     if (trustedUploadFile) await setTrustedFileInput(tab.id, trustedUploadFile.path);
     await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
@@ -462,6 +499,7 @@ async function retryLiveEngine(engine, taskId, value) {
     throw error;
   } finally {
     if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
+    await releaseCollectorTab(isolated);
     if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
     if (localImage && !trustedRetry) {
       try { await chrome.storage.local.remove(`pendingUpload_${engine.id}`); } catch {}
@@ -569,11 +607,15 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
   const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const worker = async (engine) => {
     let tab;
+    let isolated = false;
     const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await onProgress(statuses, collected.values());
     try {
-      tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
+      const created = await createCollectorTab(buildEngineUrl(engine, value), true);
+      tab = created.tab;
+      isolated = created.isolated;
+      if (!tab?.id) throw new Error("无法创建后台搜索页面");
       await waitForTabReady(tab.id, 25000);
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       const images = await collectImagesWithStability(tab.id, engine);
@@ -585,6 +627,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
+      await releaseCollectorTab(isolated);
       await onProgress(statuses, collected.values());
     }
   };
