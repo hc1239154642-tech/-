@@ -266,12 +266,38 @@ function makeCard(image, index) {
   const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`;
   const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
   const badge = document.createElement("span"); badge.className = "size-badge"; badge.textContent = resolutionLevel(image);
+  const originalSize = document.createElement("span");
+  originalSize.className = "original-size-status";
+  originalSize.textContent = image.originalVerified && image.originalWidth && image.originalHeight
+    ? "原图已核验：" + image.originalWidth + " × " + image.originalHeight
+    : "原图像素未核验（当前为预览尺寸）";
+  const verifyButton = document.createElement("button");
+  verifyButton.type = "button";
+  verifyButton.className = "verify-original-button";
+  verifyButton.textContent = "核验原图像素";
+  verifyButton.addEventListener("click", async (event)=>{
+    event.preventDefault(); event.stopPropagation();
+    if (verifyButton.disabled) return;
+    verifyButton.disabled=true;
+    originalSize.textContent="正在核验原图…";
+    try {
+      const size=await measureOriginalImage(image.originalUrl||image.url);
+      image.originalWidth=size.width;
+      image.originalHeight=size.height;
+      image.originalVerified=true;
+      originalSize.textContent="原图已核验：" + size.width + " × " + size.height;
+      verifyButton.textContent="重新核验";
+    }catch(error){
+      originalSize.textContent="原图无法核验：可能有防盗链或需要登录";
+    }finally{verifyButton.disabled=false;}
+  });
+
   const fileInfo = document.createElement("span");
   const knownBytes = Number(image.originalBytes || image.bytes);
   fileInfo.textContent = knownBytes > 0 ? `文件大小：${(knownBytes / 1048576).toFixed(2)} MB` : "文件大小：未知";
   const variantCount = new Set((image.variants || []).map((variant) => variant.url).filter(Boolean)).size;
   if (variantCount > 1) fileInfo.textContent += ` · 已关联 ${variantCount} 个尺寸/来源链接`;
-  info.append(name, size, badge, fileInfo);
+  info.append(name, size, badge, fileInfo, originalSize, verifyButton);
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
@@ -289,9 +315,32 @@ function makeCard(image, index) {
   card.append(check, surface, info); return card;
 }
 
+function measureOriginalImage(url) {
+  return new Promise((resolve,reject)=>{
+    if (typeof url!=="string" || !/^(https?:\/\/|data:image\/)/i.test(url)) {
+      reject(new Error("无可核验的图片地址"));return;
+    }
+    const sample=new Image();
+    sample.referrerPolicy="no-referrer";
+    sample.onload=()=>{
+      const width=sample.naturalWidth,height=sample.naturalHeight;
+      if(width>0&&height>0)resolve({width,height});
+      else reject(new Error("图片未返回有效像素"));
+    };
+    sample.onerror=()=>reject(new Error("图片加载失败"));
+    sample.src=url;
+  });
+}
+
 function getImageSourcePage(image) {
-  const choices = [image?.sourcePage, ...(image?.sourcePages || [])];
-  return choices.find((url) => isImageHttpUrl(url)) || "";
+  const choices=[image?.sourcePage,...(image?.sourcePages||[])];
+  return choices.find((value)=>{
+    if (!isImageHttpUrl(value)) return false;
+    try {
+      const host=new URL(value).hostname.toLowerCase();
+      return !/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host);
+    }catch{return false;}
+  })||"";
 }
 
 function createUnavailableSourceBadge() {
