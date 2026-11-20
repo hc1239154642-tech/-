@@ -1360,11 +1360,15 @@ async function downloadImages(entries) {
   const items = entries.map((entry) => typeof entry === "string" ? { downloadUrl: entry, url: entry } : entry);
   const format = downloadFormat || "original";
   if (format !== "original") await ensureOffscreenDocument();
-  let count = 0;
+  let queued = 0;
   let failed = 0;
   let nextIndex = 0;
   const downloadOne = async (item, index) => {
     const url = item.downloadUrl || item.originalUrl || item.url;
+    if (typeof url!=="string" || !/^(?:https?:\/\/|data:image\/)/i.test(url)) {
+      failed++;
+      return;
+    }
     for (let attempt = 0; attempt < 3; attempt++) try {
       let downloadUrl = url;
       let converted = false;
@@ -1382,14 +1386,16 @@ async function downloadImages(entries) {
       const template = downloadNameTemplate || "{index}-{name}";
       const fileName = template.replaceAll("{index}", String(index + 1).padStart(3, "0")).replaceAll("{name}", baseName).replaceAll("{engine}", clean(item.sourceEngine || "未知引擎")).replaceAll("{width}", String(item.width || 0)).replaceAll("{height}", String(item.height || 0));
       const folder = clean(downloadFolder || "镜搜图片") || "镜搜图片";
-      await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
-      count++;
+      const downloadId=await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
+      if (!Number.isInteger(downloadId) || downloadId<0) throw new Error("浏览器未返回下载任务 ID");
+      queued++;
       return;
-    } catch (error) { if (attempt === 2) { failed++; console.warn("图片下载失败", url, error); } else await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1))); }
+    } catch (error) { if (attempt === 2) { failed++; console.warn("图片下载提交失败", String(error?.message||"未知错误")); } else await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1))); }
   };
   const concurrency = Math.min(Math.max(1, Number(downloadConcurrency) || 4), 8, Math.max(1, items.length));
   await Promise.all(Array.from({ length: concurrency }, async () => { while (nextIndex < items.length) { const index = nextIndex++; await downloadOne(items[index], index); } }));
-  return { count, failed };
+  // queued means Chrome accepted a download request, not that bytes were saved.
+  return { count:queued, queued, failed };
 }
 
 async function ensureOffscreenDocument() {
