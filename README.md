@@ -4,9 +4,9 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v1.19.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.19.1-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
-镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。历史版本已有静态检查和审核记录；当前 V1.19.0 尚未完成全面的真实网站兼容验收，因此标记为 **TEST-ONLY**。
+镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。历史版本已有静态检查和审核记录；当前 V1.19.1 测试候选尚未完成全面的真实网站兼容验收，因此标记为 **TEST-ONLY**。
 
 ## ✨ 主要能力
 
@@ -127,9 +127,18 @@ node scripts/f4-runtime-test.mjs
 
 **本地 AI 会上传图片吗？** 不会。MobileNet 模型随扩展提供，在浏览器本地运行；它是分类模型，不等同于通用视觉描述模型。
 
+## 🔢 版本编号规则
+
+- 原始稳定基线：`v1.19.0`；第一轮整合迭代：`v1.19.1`；后续依次 `v1.19.2`、`v1.19.3`……
+- `x` 代表经提交的迭代序号；一个编号对应一个明确的源码提交和一个 GitHub Releases 条目，不再用提交 SHA 代替版本号。
+- `manifest.json`、安装包文件名、构建报告和 GitHub Release 标签必须保持同一版本。
+- 验证不足的迭代使用相同版本号的 **Pre-release / TEST-ONLY** 状态，不能将预发行误标为正式稳定发布；CI 失败不可发布。
+- 已有的 `v1.19.0-p0-<hash>` 视为历史测试快照，保留溯源，后续不再生成这种标签。
+
 ## 📌 版本变化
 
-- `1.19.0`：当前 `manifest.json` 版本；完成 P0 基线文档核对，真实浏览器验收仍待完成。该条不表示搜索功能已通过验证。
+- `1.19.1`：基于 `1.19.0` 的首轮统一编号迭代，集中整合以图搜图上传与结果校验、网站 Logo 过滤、后台标签页行为和 AI 关键词转译整改；保持 **TEST-ONLY**，尚未完成逐站 Chrome/Edge 实机验收。
+- `1.19.0`：不可变基线版本；此后每轮以 `v1.19.x` 顺序递增，**x 为迭代序号**，不再用 `v1.19.0-p0-<commit>` 作为后续正式版本号。
 
 - `1.14.0`：新增 Yahoo、Startpage、Dogpile、Qwant、Oscobo、Gibiru、Swisscows、Leptons SearXNG、PaulGo、Naver、微信搜一搜及 Yahoo 地区站点关键词引擎；新增搜狗识图；新增 Yandex 6 个地区和 Google 图片 7 个地区入口，并去除重复的 Bing、Yandex、DuckDuckGo 网页引擎。
 - `1.13.0`：修正 Bing 图片 URL 搜索的失效 `/upload` 路径；新增搜狗识图上传适配器及结果解析规则；新增微信搜一搜关键词搜索。
