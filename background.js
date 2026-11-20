@@ -1364,11 +1364,15 @@ function updateDownloadAudit(id, patch) {
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
     const audit=downloadAudit && typeof downloadAudit==="object" ? downloadAudit : {};
     const key=String(id);
-    const existing=audit[key]||{};
-    const terminal=["completed","interrupted"].includes(existing.status);
+    const existing=audit[key];
+    // Only a Chrome ID registered by JingSou itself can be updated by
+    // browser-wide onChanged events. Never invent a row for foreign IDs.
+    if (!existing && patch.status!=="queued") return;
+    const known=existing||{};
+    const terminal=["completed","interrupted"].includes(known.status);
     const safePatch=terminal && ["queued","downloading"].includes(patch.status)
-      ? {...patch,status:existing.status,errorCode:existing.errorCode} : patch;
-    const next={...existing,...safePatch,id,updatedAt:Date.now()};
+      ? {...patch,status:known.status,errorCode:known.errorCode} : patch;
+    const next={...known,...safePatch,id,updatedAt:Date.now()};
     // Only ID, state, expected dimensions, and byte counts; no URLs or paths.
     audit[key]=next;
     const keys=Object.keys(audit).sort((a,b)=>(audit[b]?.updatedAt||0)-(audit[a]?.updatedAt||0));
@@ -1391,6 +1395,8 @@ if (typeof chrome!=="undefined" && chrome.downloads?.onChanged?.addListener)
 chrome.downloads.onChanged.addListener(delta=>{
   const patch=extractDownloadDelta(delta);
   if (!patch) return;
+  // Chrome fires this event for ALL browser downloads; updateDownloadAudit
+  // verifies that this ID belongs to an existing JingSou record.
   void updateDownloadAudit(delta.id,patch).catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
 });
 
