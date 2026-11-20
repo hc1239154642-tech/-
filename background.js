@@ -1355,6 +1355,41 @@ function mergeImageIntoMap(map, image) {
   return false;
 }
 
+// Persistent, privacy-minimized download state. Chrome's download event is the
+// authority for completed/interrupted; download() returning an ID is only queued.
+let downloadAuditQueue=Promise.resolve();
+function updateDownloadAudit(id, patch) {
+  if (!Number.isInteger(id) || id < 0) return Promise.resolve();
+  downloadAuditQueue=downloadAuditQueue.catch(()=>{}).then(async()=>{
+    const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
+    const audit=downloadAudit && typeof downloadAudit==="object" ? downloadAudit : {};
+    const key=String(id);
+    const existing=audit[key]||{};
+    const next={...existing,...patch,id,updatedAt:Date.now()};
+    // Only ID, state, expected dimensions, and byte counts; no URLs or paths.
+    audit[key]=next;
+    const keys=Object.keys(audit).sort((a,b)=>(audit[b]?.updatedAt||0)-(audit[a]?.updatedAt||0));
+    for(const stale of keys.slice(100)) delete audit[stale];
+    await chrome.storage.local.set({downloadAudit:audit});
+  });
+  return downloadAuditQueue;
+}
+function extractDownloadDelta(delta) {
+  if (!delta || !Number.isInteger(delta.id)) return null;
+  const state=delta.state?.current;
+  if (!["complete","interrupted","in_progress"].includes(state))return null;
+  return {
+    status:state==="complete"?"completed":state==="interrupted"?"interrupted":"downloading",
+    ...(state==="interrupted" && delta.error?.current
+      ? {errorCode:String(delta.error.current).slice(0,80).replace(/[^A-Z0-9_]/gi,"")} : {})
+  };
+}
+chrome.downloads.onChanged.addListener(delta=>{
+  const patch=extractDownloadDelta(delta);
+  if (!patch) return;
+  void updateDownloadAudit(delta.id,patch).catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
+});
+
 async function downloadImages(entries) {
   const { downloadFormat, downloadConcurrency, downloadFolder, downloadNameTemplate } = await chrome.storage.local.get(["downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate"]);
   const items = entries.map((entry) => typeof entry === "string" ? { downloadUrl: entry, url: entry } : entry);
@@ -1389,6 +1424,28 @@ async function downloadImages(entries) {
       const downloadId=await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
       if (!Number.isInteger(downloadId) || downloadId<0) throw new Error("浏览器未返回下载任务 ID");
       queued++;
+      await updateDownloadAudit(downloadId,{
+        status:"queued",resultId:String(item.resultId||"").slice(0,140),
+        previewWidth:Math.max(0,Number(item.width)||0),
+        previewHeight:Math.max(0,Number(item.height)||0),
+        verifiedOriginalWidth:item.originalVerified===true ? Math.max(0,Number(item.originalWidth)||0) : 0,
+        verifiedOriginalHeight:item.originalVerified===true ? Math.max(0,Number(item.originalHeight)||0) : 0,
+        quality:item.originalVerified===true?"verified-original":item.originalLinkStatus==="candidate"?"unverified-candidate":"preview-only",
+        bytesReceived:0
+      });
+      // A fast browser completion may precede the async record creation;
+      // query Chrome once and reconcile the actual state immediately.
+      try {
+        const [download]=await chrome.downloads.search({id:downloadId});
+        if(download?.state==="complete"||download?.state==="interrupted") {
+          await updateDownloadAudit(downloadId,{
+            status:download.state==="complete"?"completed":"interrupted",
+            bytesReceived:Math.max(0,Number(download.bytesReceived)||0),
+            totalBytes:Math.max(0,Number(download.totalBytes)||0),
+            ...(download.error?{errorCode:String(download.error).slice(0,80)}:{})
+          });
+        }
+      }catch{}
       return;
     } catch (error) { if (attempt === 2) { failed++; console.warn("图片下载提交失败", String(error?.message||"未知错误")); } else await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1))); }
   };
