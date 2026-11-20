@@ -2,65 +2,36 @@ importScripts("engines.js", "task-db.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 let diagnosticQueue = Promise.resolve();
-let collectorWindowId = null;
-let collectorUsers = 0;
-let collectorWindowOpening = null;
+const collectorGroups = new Map();
 
-async function createHiddenCollectorWindow(url) {
-  // A minimized window is aggressively throttled by some Chromium builds,
-  // leaving every engine at “no result”.  Use one unfocused, tiny popup
-  // outside the visible work area instead. It remains a separate worker
-  // surface, so it never adds search tabs to the user's normal tab strip.
-  try {
-    return await chrome.windows.create({ url, focused: false, type: "popup", left: -32000, top: -32000, width: 120, height: 90 });
-  } catch (offscreenError) {
-    // Some window managers reject negative bounds. Keep the fallback in a
-    // single minimized popup; never fall back to normal browser tabs.
-    return chrome.windows.create({ url, focused: false, type: "popup", state: "minimized" });
+async function addToCollectorGroup(tabId, groupKey, title) {
+  if (!groupKey) return;
+  let groupId = collectorGroups.get(groupKey);
+  if (groupId !== undefined && !(await chrome.tabGroups.get(groupId).catch(() => null))) {
+    collectorGroups.delete(groupKey);
+    groupId = undefined;
   }
-}
-
-async function createCollectorTab(url, isolate = false) {
-  if (!isolate) return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
-  // Several engines start at once.  Without this lock every concurrent call
-  // observes an empty id and creates its own "hidden" window, which is why a
-  // single image search could flash a row of search pages.
-  let useInitialTab = false;
-  try {
-    if (collectorWindowId && !(await chrome.windows.get(collectorWindowId).catch(() => null))) collectorWindowId = null;
-    if (!collectorWindowId) {
-      if (!collectorWindowOpening) {
-        useInitialTab = true;
-        collectorWindowOpening = createHiddenCollectorWindow(url)
-          .then((window) => {
-            collectorWindowId = window.id;
-            return window.tabs?.[0];
-          })
-          .finally(() => { collectorWindowOpening = null; });
-      }
-      const initialTab = await collectorWindowOpening;
-      collectorUsers++;
-      if (useInitialTab && initialTab?.id) return { tab: initialTab, isolated: true };
-      return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
-    }
-    collectorUsers++;
-    return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
-  } catch (error) {
-    // Never silently fall back to a normal browser tab here.  That behaviour
-    // made a disabled “open all sites” switch look broken by filling the tab
-    // strip with worker pages.  A visible tab is allowed only when the user
-    // explicitly chose keepTabs above.
-    throw new Error("无法创建隐藏采集窗口，已取消该引擎以避免打开额外搜索标签页");
+  if (groupId === undefined) {
+    groupId = await chrome.tabs.group({ tabIds: tabId });
+    collectorGroups.set(groupKey, groupId);
+    await chrome.tabGroups.update(groupId, { title, color: "blue", collapsed: true });
+    return;
   }
+  await chrome.tabs.group({ tabIds: tabId, groupId });
+  await chrome.tabGroups.update(groupId, { collapsed: true }).catch(() => {});
 }
 
-async function releaseCollectorTab(isolated) {
-  if (!isolated) return;
-  collectorUsers = Math.max(0, collectorUsers - 1);
-  if (collectorUsers || !collectorWindowId) return;
-  try { await chrome.windows.remove(collectorWindowId); } catch {}
-  collectorWindowId = null;
+async function createCollectorTab(url, groupKey = "", groupTitle = "镜搜搜索") {
+  // Proven v1.19.2 path: active:false tabs keep Chrome's normal page
+  // lifecycle and are removed after parsing. Popup/minimized windows caused
+  // the upload pages to be throttled and produced an empty gallery.
+  const tab = await chrome.tabs.create({ url, active: false });
+  if (!tab?.id) throw new Error("未能创建后台搜索任务标签页");
+  await addToCollectorGroup(tab.id, groupKey, groupTitle).catch((error) => console.warn("无法加入镜搜标签群组", error));
+  return { tab, isolated: false, grouped: Boolean(groupKey) };
 }
+
+async function releaseCollectorTab(_isolated) {}
 
 function uploadHome(engine) {
   if (engine.id.startsWith("google-lens")) return "https://lens.google.com/";
@@ -356,14 +327,18 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
-      const created = await createCollectorTab(buildEngineUrl(engine, value), !keepTabs);
+      const created = await createCollectorTab(buildEngineUrl(engine, value), taskId, `${groupTitle} · 搜索`);
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
-      if (trustedUploadFile && isTrustedUploadEngine(engine)) await setTrustedFileInput(workerTab.id, trustedUploadFile.path, engine.id);
-      // Upload-based engines navigate only after the synthetic file input has been accepted.
-      // Lens/Yandex commonly need an additional server-side processing interval.
-      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
+      const uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
+      if (trustedUploadFile && isTrustedUploadEngine(engine)) {
+        await openVisualUploadPicker(workerTab.id);
+        await setTrustedFileInput(workerTab.id, trustedUploadFile.path, engine.id);
+        await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
+      }
       const images = await collectImagesWithStability(workerTab.id, engine);
       let added = 0;
       for (const image of images) {
@@ -377,7 +352,8 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "live-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
-      if (!keepTabs && workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {}
+      // Keep collected pages in their collapsed task group. The user can close
+      // the group once to remove every search page, without tab-strip clutter.
       await releaseCollectorTab(isolated);
       await publish(true);
     }
@@ -443,12 +419,26 @@ async function removeTrustedUploadFile(downloadId) {
   try { await chrome.downloads.erase({ id: downloadId }); } catch {}
 }
 
+async function openVisualUploadPicker(tabId) {
+  // Restored from the working v1.19.2 upload path. Google/Yandex/Bing often
+  // create the file input only after their visual-search control is clicked.
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, func: async () => {
+      if (document.querySelector("input[type=file]")) return;
+      const labels = /search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению/i;
+      const findButton = () => [...document.querySelectorAll("button,[role=button],[aria-label],[title]")].find((node) => labels.test([node.getAttribute("aria-label"), node.getAttribute("title"), node.textContent?.trim().slice(0, 100)].filter(Boolean).join(" ")));
+      for (let i = 0; i < 3; i++) { if (document.querySelector("input[type=file]")) return; findButton()?.click(); await new Promise((resolve) => setTimeout(resolve, 350)); }
+    }});
+  } catch (error) { console.warn("未能展开搜索网站的图片上传入口", error); }
+}
+
 async function setTrustedFileInput(tabId, filePath, engineId = "") {
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
   try {
     const deadline = Date.now() + 30000;
     let nodeId = 0;
+    let objectId = "";
     while (Date.now() < deadline && !nodeId) {
       const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", { expression: `(() => {
         const keywords = /upload|image|photo|picture|图片|图像|изображ/i;
@@ -470,16 +460,51 @@ async function setTrustedFileInput(tabId, filePath, engineId = "") {
         return walk(document);
       })()`, returnByValue: false });
       if (evaluated?.result?.objectId) {
-        const node = await chrome.debugger.sendCommand(target, "DOM.requestNode", { objectId: evaluated.result.objectId });
+        objectId = evaluated.result.objectId;
+        const node = await chrome.debugger.sendCommand(target, "DOM.requestNode", { objectId });
         nodeId = node?.nodeId || 0;
       }
       if (!nodeId) await new Promise((resolve) => setTimeout(resolve, 500));
     }
     if (!nodeId) throw new Error(`${engineId || "该网站"} 未出现图片上传控件；未将其他图片当作搜索结果`);
     await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], nodeId });
+    // CDP fills the control but does not reliably dispatch events on all
+    // Chromium versions. The v1.19.2 working path explicitly notified sites.
+    if (objectId) await chrome.debugger.sendCommand(target, "Runtime.callFunctionOn", { objectId, functionDeclaration: `function() { this.dispatchEvent(new Event("input", { bubbles: true, composed: true })); this.dispatchEvent(new Event("change", { bubbles: true, composed: true })); return this.files?.length || 0; }`, returnByValue: true }).catch(() => {});
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
+}
+
+function inspectVisualSearchResults(engineId, uploadStartUrl) {
+  const host = location.hostname.toLowerCase();
+  const path = location.pathname.toLowerCase();
+  const query = new URLSearchParams(location.search);
+  const imageCount = [...document.images].filter((img) => {
+    const width = img.naturalWidth || img.width || 0;
+    const height = img.naturalHeight || img.height || 0;
+    return width >= 110 && height >= 85 && width * height >= 20000;
+  }).length;
+  const google = engineId.startsWith("google-lens") && /(^|\.)google\./.test(host) && (path.startsWith("/search") || path.startsWith("/v3/search") || (host === "lens.google.com" && path.includes("/search")));
+  const yandex = engineId.startsWith("yandex") && (/yandex\./.test(host) || host === "ya.ru") && path.includes("/images/search") && (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") || query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
+  const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"));
+  const imageSearchRoute = google || yandex || bing;
+  return { ready: imageSearchRoute && location.href !== uploadStartUrl && imageCount >= 2, url: location.href.slice(0, 220), imageCount, imageSearchRoute };
+}
+
+async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
+  if (!uploadStartUrl) uploadStartUrl = (await chrome.tabs.get(tabId).catch(() => ({ url: "" }))).url || "";
+  const deadline = Date.now() + timeoutMs;
+  let last = "等待搜索页面响应";
+  while (Date.now() < deadline) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl] });
+      if (result?.ready) return result;
+      last = `页面 ${result?.url || "未知"}；结果图 ${result?.imageCount || 0}；已识别搜索地址 ${result?.imageSearchRoute ? "是" : "否"}`;
+    } catch (error) { last = "页面正在跳转或尚不可读取：" + error.message; }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  throw new Error(`${engine.name} 上传后没有检测到真实识图结果（${timeoutMs / 1000} 秒）：${last}`);
 }
 
 async function runConcurrent(items, limit, worker) {
@@ -515,13 +540,19 @@ async function retryLiveEngine(engine, taskId, value) {
   const startedAt = Date.now();
   try {
     if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
-    const created = await createCollectorTab(buildEngineUrl(engine, value), true);
+    const created = await createCollectorTab(buildEngineUrl(engine, value), taskId || crypto.randomUUID(), `${data.pageTitle || "镜搜"} · 重试`);
     tab = created.tab;
     isolated = created.isolated;
     if (!tab?.id) throw new Error("无法创建后台搜索页面");
     await waitForTabReady(tab.id, 25000);
-    if (trustedUploadFile) await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
-    await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
+    const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
+    if (trustedUploadFile) {
+      await openVisualUploadPicker(tab.id);
+      await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
+      await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
+    }
     const images = await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
     for (const image of data.images || []) mergeImageIntoMap(merged, image);
@@ -536,7 +567,7 @@ async function retryLiveEngine(engine, taskId, value) {
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     throw error;
   } finally {
-    if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
+    // Retry page stays in the same collapsed task group for inspection.
     await releaseCollectorTab(isolated);
     if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
     if (localImage && !trustedRetry) {
@@ -646,16 +677,27 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
   const worker = async (engine) => {
     let tab;
     let isolated = false;
+    engine = asLocalUploadEngine(engine, value);
+    const trusted = String(value).startsWith("data:image/") && isTrustedUploadEngine(engine);
+    let trustedUploadFile = null;
     const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await onProgress(statuses, collected.values());
     try {
-      const created = await createCollectorTab(buildEngineUrl(engine, value), true);
+      if (trusted) trustedUploadFile = await createTrustedUploadFile(value);
+      const created = await createCollectorTab(buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
       tab = created.tab;
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
       await waitForTabReady(tab.id, 25000);
-      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
+      const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
+      if (trustedUploadFile) {
+        await openVisualUploadPicker(tab.id);
+        await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
+        await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
+      }
       const images = await collectImagesWithStability(tab.id, engine);
       for (const image of images) mergeImageIntoMap(collected, image);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
@@ -664,8 +706,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
-      if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
+      // Batch pages stay in the collapsed task group; close the group to clear.
       await releaseCollectorTab(isolated);
+      if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
       await onProgress(statuses, collected.values());
     }
   };
