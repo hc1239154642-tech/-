@@ -6,7 +6,12 @@ init();
 async function init() {
   const data = await chrome.storage.local.get(["openInBackground", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "carouselSeconds", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl"]);
   $("#openInBackground").checked = data.openInBackground !== false;
-  $("#shortcutEnabled").checked = data.shortcutEnabled === true;
+  $("#shortcutEnabled").checked = await JingSouF4.enabled().catch(() => false);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.shortcutEnabled) {
+      JingSouF4.enabled().then((value) => { $("#shortcutEnabled").checked = value; }).catch(() => { $("#shortcutEnabled").checked = false; });
+    }
+  });
   $("#lazyPreview").checked = data.lazyPreview !== false;
   $("#gatherDelay").value = data.gatherDelay ?? 500;
   $("#maxGatherPages").value = data.maxGatherPages ?? 30;
@@ -32,20 +37,16 @@ function bindSettings() {
 }
 
 async function configureF4Shortcut(event) {
-  const enabled = event.target.checked;
+  const field = event.target;
+  field.disabled = true;
   try {
-    if (enabled) {
-      const granted = await chrome.permissions.request({ origins: ["http://*/*", "https://*/*"] });
-      if (!granted) { event.target.checked = false; return showStatus("未授予网页权限，F4 快捷键未开启"); }
-      const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ["jingsou-f4"] });
-      if (!existing.length) await chrome.scripting.registerContentScripts([{ id: "jingsou-f4", js: ["shortcut-listener.js"], matches: ["http://*/*", "https://*/*"], runAt: "document_start", persistAcrossSessions: true }]);
-    } else {
-      const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ["jingsou-f4"] });
-      if (existing.length) await chrome.scripting.unregisterContentScripts({ ids: ["jingsou-f4"] });
-      await chrome.permissions.remove({ origins: ["http://*/*", "https://*/*"] });
-    }
-    await saveSetting("shortcutEnabled", enabled);
-  } catch (error) { event.target.checked = false; showStatus(`快捷键设置失败：${error.message}`); }
+    await JingSouF4.setEnabled(field.checked);
+  } catch (error) {
+    showStatus(`快捷键设置失败：${error.message}`);
+  } finally {
+    field.checked = await JingSouF4.enabled().catch(() => false);
+    field.disabled = false;
+  }
 }
 
 async function saveSetting(key, value) { await chrome.storage.local.set({ [key]: value }); showStatus("设置已保存"); }
