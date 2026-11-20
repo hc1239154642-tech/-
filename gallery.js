@@ -140,6 +140,30 @@ function galleryEngineIcon(id) {
 function toggleFilter(open) { $("#filterDrawer").classList.toggle("open", open); $("#filterDrawer").setAttribute("aria-hidden", String(!open)); $("#filterBackdrop").hidden = !open; }
 function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#orientation").value = "all"; render(); }
 
+function isSearchDecoration(image) {
+  if (!image) return true;
+  const values = [image.originalUrl, image.url].filter(Boolean);
+  const width = Math.max(0, Number(image.width) || 0);
+  const height = Math.max(0, Number(image.height) || 0);
+  const knownSize = width > 0 && height > 0;
+  if (knownSize && (width <= 64 || height <= 64)) return true;
+  for (const value of values) {
+    if (String(value).startsWith("data:image/svg")) return true;
+    let path = "";
+    try { path = decodeURIComponent(new URL(value).pathname).toLowerCase(); }
+    catch { continue; }
+    if (/\.(?:ico|svg)$/.test(path)) return true;
+    if (/(?:^|[\/._-])(?:favicon|apple-touch-icon|sprite|site-logo|brand-logo|profile-avatar|user-avatar|emoji)(?:[\/._-]|$)/i.test(path)) return true;
+    if (/(?:^|[\/._-])(?:logo|icon|avatar)(?:[\/._-]|$)/i.test(path) &&
+      (!knownSize || (width <= 320 && height <= 320))) return true;
+  }
+  const label = String(image.alt || "").trim().toLowerCase();
+  if (/^(?:logo|website logo|site logo|favicon|icon|avatar|头像|网站标志|网站logo)$/i.test(label) &&
+    (!knownSize || (width <= 320 && height <= 320))) return true;
+  return false;
+}
+
+
 function render() {
   const minWidth = Number($("#minWidth").value) || 0;
   const maxWidth = Number($("#maxWidth").value) || Infinity;
@@ -150,6 +174,7 @@ function render() {
   const urlFilter = $("#urlFilter").value.trim().toLowerCase();
   const keyword = $("#keywordFilter").value.trim().toLowerCase();
   state.visible = state.images.filter((image) => {
+    if (isSearchDecoration(image)) return false;
     const active = state.activeEngineId ? ENGINE_CATALOG.find((engine) => engine.id === state.activeEngineId) : null;
     if (active && image.engineId !== active.id && !(image.sourceEngines || []).includes(active.name) && !String(image.sourceEngine || "").includes(active.name)) return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
