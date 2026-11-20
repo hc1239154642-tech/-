@@ -401,18 +401,42 @@ async function copyImageLink(image) {
   return true;
 }
 
+// Do not treat a link merely named "original" as proof of high resolution.
+// The decision also prevents a verified smaller original from replacing a larger preview.
+function chooseQualityDownload(image, preferOriginal) {
+  const preview=image?.url || image?.originalUrl || "";
+  const original=image?.originalCandidateUrl || image?.originalUrl || "";
+  const hasDistinct=Boolean(original && preview && original!==preview);
+  const previewPixels=(Number(image?.width)||0)*(Number(image?.height)||0);
+  const originalPixels=(Number(image?.originalWidth)||0)*(Number(image?.originalHeight)||0);
+  const verified=image?.originalVerified===true && originalPixels>0;
+  if (!preferOriginal || !hasDistinct) return {
+    url:preview || original, quality:"preview-only", confirmed:false
+  };
+  if (verified && previewPixels>0 && originalPixels<previewPixels) return {
+    url:preview,quality:"original-smaller-than-preview",confirmed:false
+  };
+  return {
+    url:original,quality:verified?"verified-original":"original-candidate-unverified",
+    confirmed:verified
+  };
+}
+
 async function downloadSingleImage(image) {
   const preferOriginal = $("#preferOriginal").checked;
-  const url = preferOriginal ? image.originalUrl || image.url : image.url;
-  if (!url) throw new Error("当前图片缺少下载地址");
-  const response = await chrome.runtime.sendMessage({
-    type: "downloadImages", images: [{...image, downloadUrl:url}]
+  const selected=chooseQualityDownload(image,preferOriginal);
+  if(!selected.url)throw new Error("当前图片缺少下载地址");
+  const response=await chrome.runtime.sendMessage({
+    type:"downloadImages",images:[{...image,downloadUrl:selected.url}]
   });
-  if (!response?.ok || response.failed) {
-    $("#summary").textContent = response?.error || "当前图片下载失败";
-    return false;
+  if(!response?.ok || response.failed || !response.queued){
+    $("#summary").textContent=response?.error||"当前图片提交下载失败";return false;
   }
-  $("#summary").textContent = "已开始下载当前图片";
+  const qualityText=selected.quality==="verified-original" ? "已核验原图"
+    : selected.quality==="original-candidate-unverified" ? "原图候选（像素未核验）"
+    : selected.quality==="original-smaller-than-preview" ? "已发现候选原图像素小于预览，改用预览图"
+    : "仅预览图";
+  $("#summary").textContent="已提交 1 项下载 · "+qualityText+"；完成情况请查看浏览器下载记录";
   return true;
 }
 
@@ -479,16 +503,22 @@ function bindBoxSelection() {
 async function downloadSelected() {
   const preferOriginal = $("#preferOriginal").checked;
   const selectedImages = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
-  const urls = selectedImages.map((image) => preferOriginal ? image.originalUrl || image.url : image.url);
-  if (!urls.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
-  if (urls.length > 300 && !confirm(`即将下载 ${urls.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
+  const decisions=selectedImages.map(image=>({image,...chooseQualityDownload(image,preferOriginal)})).filter(item=>item.url);
+  if (!decisions.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
+  if (decisions.length > 300 && !confirm(`即将下载 ${decisions.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
   const button = $("#download");
   const format = $("#downloadFormat").value || "original";
   button.disabled = true; button.textContent = "正在下载…";
   try {
     await chrome.storage.local.set({ downloadFormat: format });
-    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: selectedImages.map((image) => ({ ...image, downloadUrl: preferOriginal ? image.originalUrl || image.url : image.url })) });
-    $("#summary").textContent = response.ok ? `已开始下载 ${response.count} 张${format === "original" ? "原始格式" : format.toUpperCase()}图片${response.failed ? `，${response.failed} 张失败` : ""}` : response.error || "下载失败";
+    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: decisions.map(({image,url}) => ({ ...image, downloadUrl:url })) });
+    const previewCount=decisions.filter(item=>item.quality==="preview-only"||item.quality==="original-smaller-than-preview").length;
+    const unverifiedCount=decisions.filter(item=>item.quality==="original-candidate-unverified").length;
+    $("#summary").textContent=response.ok
+      ? "已提交 "+(response.queued??response.count??0)+" 项下载；仅预览 "+previewCount+
+        " 项、未核验原图候选 "+unverifiedCount+" 项"+
+        (response.failed?"，提交失败 "+response.failed+" 项":"")+"。下载完成情况以浏览器记录为准"
+      : response.error||"下载请求失败";
   } catch (error) { $("#summary").textContent = error.message || "下载请求失败"; }
   finally { button.disabled = false; button.textContent = "下载所选"; }
 }
