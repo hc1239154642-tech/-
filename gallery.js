@@ -102,12 +102,85 @@ function summarizeDownloadAudit(data) {
 function showDownloadAudit(data) {
   const target=$("#downloadAudit");
   if(!target)return;
-  const stats=summarizeDownloadAudit(data);
+  const all=Object.values(data && typeof data==="object"?data:{});
+  const records=state.taskId ? all.filter(item=>!item.taskId||item.taskId===state.taskId) : all;
+  const stats=summarizeDownloadAudit(Object.fromEntries(records.map((item,index)=>[index,item])));
   const count=Object.values(stats).reduce((a,b)=>a+b,0);
   target.textContent=count ? "下载记录（最近 "+count+" 项） · 已完成 "+stats.completed+
     " · 下载中 "+(stats.queued+stats.downloading)+" · 中断 "+stats.interrupted+
     "。尺寸为下载前已核验像素，已下载文件的实际像素暂无法直接回读。"
     : "尚无镜搜下载任务";
+  renderRecoveryActions(all);
+}
+function recoveryOptionsFor(record, currentTaskId, images) {
+  if(record?.status!=="interrupted" || !record.resultId || !record.taskId ||
+     record.taskId!==currentTaskId) return null;
+  const image=images.find(item=>resultSelectionId(item)===record.resultId);
+  if(!image)return null;
+  const original=image.originalCandidateUrl||image.originalUrl||"";
+  const preview=image.url||"";
+  const usable=value=>isImageHttpUrl(value)||/^data:image\//i.test(value);
+  return {image,
+    original:usable(original)?original:"",
+    preview:usable(preview)?preview:"",
+    failureCategory:record.failureCategory||"DOWNLOAD_INTERRUPTED"};
+}
+function describeRecoveryFailure(category) {
+  return ({
+    ACCESS_DENIED:"访问被拒绝，可能是 401/403 或防盗链",
+    REMOTE_UNAVAILABLE:"远程原图地址不可用或资源已下线",
+    NETWORK_ERROR:"网络连接中断或请求超时",
+    LOCAL_FILE_ERROR:"本地保存文件失败",
+    CANCELED:"下载已取消",
+    DOWNLOAD_INTERRUPTED:"下载中断，原因未明确"
+  })[category]||"下载中断";
+}
+function renderRecoveryActions(records) {
+  const panel=$("#downloadRecovery");
+  if(!panel)return;
+  panel.replaceChildren();
+  const relevant=records.filter(item=>recoveryOptionsFor(item,state.taskId,state.images)).slice(-12).reverse();
+  if(!relevant.length){panel.hidden=true;return;}
+  panel.hidden=false;
+  const header=document.createElement("strong");
+  header.textContent="下载失败处理 · 请选择是否重试或使用预览图";
+  panel.append(header);
+  for(const record of relevant) {
+    const options=recoveryOptionsFor(record,state.taskId,state.images);
+    const line=document.createElement("div");line.className="recovery-item";
+    const info=document.createElement("span");
+    info.textContent="图片 "+record.resultId+" · "+describeRecoveryFailure(options.failureCategory);
+    line.append(info);
+    if(options.original) {
+      const retry=document.createElement("button");retry.type="button";
+      retry.textContent="重试原图";
+      retry.addEventListener("click",()=>retryFailedImage(options.image,options.original,"original",retry));
+      line.append(retry);
+    }
+    if(options.preview && options.preview!==options.original) {
+      const fallback=document.createElement("button");fallback.type="button";
+      fallback.textContent="改用预览图（可能降低画质）";
+      fallback.addEventListener("click",()=>retryFailedImage(options.image,options.preview,"preview",fallback));
+      line.append(fallback);
+    }
+    panel.append(line);
+  }
+}
+async function retryFailedImage(image,url,mode,button) {
+  if(mode==="preview" && !confirm("预览图可能低于原图清晰度，确定单独下载预览图吗？"))return;
+  button.disabled=true;
+  try {
+    const response=await chrome.runtime.sendMessage({type:"downloadImages",images:[{
+      ...image,downloadUrl:url,taskId:state.taskId,
+      requestedQuality:mode==="preview"?"explicit-preview-fallback":"original-retry",
+      retryMode:mode
+    }]});
+    $("#summary").textContent=response?.ok && response.queued
+      ? "已提交"+(mode==="preview"?"预览图":"原图")+"重试；旧失败记录保留供对照"
+      : response?.error||"重新下载失败";
+  }catch(error) {
+    $("#summary").textContent=String(error?.message||"重试失败");
+  }finally{button.disabled=false;}
 }
 
 function handleStorageUpdate(changes, areaName) {
@@ -492,7 +565,7 @@ async function downloadSingleImage(image) {
   const selected=chooseQualityDownload(image,preferOriginal);
   if(!selected.url)throw new Error("当前图片缺少下载地址");
   const response=await chrome.runtime.sendMessage({
-    type:"downloadImages",images:[{...image,downloadUrl:selected.url}]
+    type:"downloadImages",images:[{...image,downloadUrl:selected.url,taskId:state.taskId,requestedQuality:selected.quality}]
   });
   if(!response?.ok || response.failed || !response.queued){
     $("#summary").textContent=response?.error||"当前图片提交下载失败";return false;
@@ -576,7 +649,7 @@ async function downloadSelected() {
   button.disabled = true; button.textContent = "正在下载…";
   try {
     await chrome.storage.local.set({ downloadFormat: format });
-    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: decisions.map(({image,url}) => ({ ...image, downloadUrl:url })) });
+    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: decisions.map(({image,url,quality}) => ({ ...image, downloadUrl:url, taskId:state.taskId, requestedQuality:quality })) });
     const previewCount=decisions.filter(item=>item.quality==="preview-only"||item.quality==="original-smaller-than-preview").length;
     const unverifiedCount=decisions.filter(item=>item.quality==="original-candidate-unverified").length;
     $("#summary").textContent=response.ok
