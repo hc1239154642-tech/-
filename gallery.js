@@ -376,19 +376,65 @@ async function searchSelected() {
   }
 }
 
-async function searchImageMaxUrl() {
+function isImageHttpUrl(value) {
+  if (typeof value !== "string") return false;
+  try { const parsed = new URL(value); return parsed.protocol === "https:" || parsed.protocol === "http:"; }
+  catch { return false; }
+}
+
+function getMaxUrlCandidates(image) {
+  if (!image) return [];
+  const links = new Map();
+  const add = (url, kind, width = 0, height = 0) => {
+    if (!isImageHttpUrl(url)) return;
+    const pixels = (Number(width) || 0) * (Number(height) || 0);
+    const priority = kind === "original" ? 3 : kind === "variant" ? 2 : 1;
+    const previous = links.get(url);
+    if (!previous || priority > previous.priority || pixels > previous.pixels) {
+      links.set(url, { url, kind, priority, pixels });
+    }
+  };
+  add(image.originalUrl, "original", image.originalWidth, image.originalHeight);
+  for (const item of image.variants || []) add(item.url, "variant", item.width, item.height);
+  add(image.downloadUrl, "original", image.originalWidth, image.originalHeight);
+  add(image.url, "preview", image.width, image.height);
+  return [...links.values()].sort((a, b) => b.priority - a.priority || b.pixels - a.pixels);
+}
+
+function getChosenMaxUrlImage() {
   const selected = state.images.filter((image) => state.selected.has(image.url));
-  const image = selected.length === 1 ? selected[0] : null;
-  if (!image) return alert("请只选中一张图片，再使用“链接找大图”");
-  const url = image.originalUrl || image.url;
-  if (!/^https?:\/\//i.test(url)) return alert("Image Max URL 需要图片的公开 HTTP(S) 链接，本地 data 图片不支持");
+  if (selected.length === 1) return selected[0];
+  if (!selected.length && state.selected.size === 1) {
+    const [oldUrl] = state.selected;
+    const possible = state.images.filter((image) =>
+      [image.url, image.originalUrl, ...(image.variants || []).map((v) => v.url)].includes(oldUrl));
+    if (possible.length === 1) return possible[0];
+  }
+  return null;
+}
+
+async function searchImageMaxUrl() {
+  const image = getChosenMaxUrlImage();
+  if (!image) return alert("请只选中一张结果图片，再使用“链接找大图”");
+  const links = getMaxUrlCandidates(image);
+  if (!links.length) {
+    if (isImageHttpUrl(image.sourcePage)) {
+      $("#summary").textContent = "仅有本地预览数据，但保留了来源网页；正在打开来源页面寻找原图链接。";
+      await chrome.tabs.create({ url: image.sourcePage, active: true });
+      return;
+    }
+    $("#summary").textContent = "结果仅包含本地 data:/blob: 数据，且无原图 URL 或来源网页。地址未被采集，无法凭空恢复；请重新从来源网站抓取。";
+    return;
+  }
   try {
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(links[0].url);
   } catch {
-    return alert("无法复制图片链接，请检查剪贴板权限");
+    $("#summary").textContent = "已识别图片直链，但剪贴板写入失败。可通过图片卡片复制原图链接。";
+    return;
   }
   await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html", active: true });
-  $("#summary").textContent = "已复制所选图片链接；在 Image Max URL 输入框粘贴并查找原始大图";
+  $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图" : "候选图") +
+    "链接；可粘贴到 Image Max URL 查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
 }
 
 async function sendToKeywordSearch() {
