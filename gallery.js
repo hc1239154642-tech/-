@@ -303,7 +303,14 @@ function makeCard(image, index) {
   const previewNote=document.createElement("span");
   previewNote.className="preview-note";
   previewNote.textContent="图库仅按比例显示预览；原图链接与下载地址单独保留，原图清晰度需核验";
-  info.append(name, size, badge, fileInfo, originalSize, verifyButton, previewNote);
+  const linkInfo=document.createElement("span");
+  linkInfo.className="preview-note";
+  linkInfo.textContent=image.originalLinkStatus==="candidate"
+    ? "已取得原图候选 URL（清晰度待核验）"
+    : image.originalLinkStatus==="preview-only"
+      ? "当前仅取得预览 URL；没有证据证明它是原图"
+      : "原图链接来源未标记，建议按需核验";
+  info.append(name, size, badge, fileInfo, originalSize, verifyButton, previewNote, linkInfo);
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
@@ -531,7 +538,7 @@ function getMaxUrlCandidates(image) {
       links.set(url, { url, kind, priority, pixels });
     }
   };
-  add(image.originalUrl, "original", image.originalWidth, image.originalHeight);
+  add(image.originalCandidateUrl || image.originalUrl, image.originalLinkStatus === "preview-only" ? "preview" : "original", image.originalWidth, image.originalHeight);
   for (const item of image.variants || []) add(item.url, "variant", item.width, item.height);
   add(image.downloadUrl, "original", image.originalWidth, image.originalHeight);
   add(image.url, "preview", image.width, image.height);
@@ -575,7 +582,7 @@ async function searchImageMaxUrlFor(image) {
     return;
   }
   await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html", active: true });
-  $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图" : "候选图") +
+  $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图候选" : "图片候选") +
     "链接；可粘贴到 Image Max URL 查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
 }
 
