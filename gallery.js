@@ -270,7 +270,9 @@ function makeCard(image, index) {
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
   topRight.append(makeLink(image.originalUrl || image.url, "原图"));
-  if (isImageHttpUrl(image.sourcePage)) topRight.append(makeLink(image.sourcePage, "来源"));
+  const sourcePage = getImageSourcePage(image);
+  if (sourcePage) topRight.append(makeLink(sourcePage, "来源"));
+  else topRight.append(createUnavailableSourceBadge());
   const bottomLeft = createCornerActions("corner-bl");
   bottomLeft.append(createImageAction("找大图", "使用当前图片链接查找原始大图", () => searchImageMaxUrlFor(image)));
   const bottomRight = createCornerActions("corner-br");
@@ -279,6 +281,20 @@ function makeCard(image, index) {
   surface.className = "image-surface";
   surface.append(img, topLeft, topRight, bottomLeft, bottomRight);
   card.append(check, surface, info); return card;
+}
+
+function getImageSourcePage(image) {
+  const choices = [image?.sourcePage, ...(image?.sourcePages || [])];
+  return choices.find((url) => isImageHttpUrl(url)) || "";
+}
+
+function createUnavailableSourceBadge() {
+  const element = document.createElement("span");
+  element.className = "image-action-unavailable";
+  element.textContent = "来源待获取";
+  element.title = "该结果尚未提供可验证的来源网页地址，不能用搜索页伪装来源";
+  element.setAttribute("aria-label", element.title);
+  return element;
 }
 
 function createCornerActions(position) {
@@ -482,9 +498,10 @@ async function searchImageMaxUrl() {
 async function searchImageMaxUrlFor(image) {
   const links = getMaxUrlCandidates(image);
   if (!links.length) {
-    if (isImageHttpUrl(image.sourcePage)) {
+    const sourcePage = getImageSourcePage(image);
+    if (sourcePage) {
       $("#summary").textContent = "仅有本地预览数据，但保留了来源网页；正在打开来源页面寻找原图链接。";
-      await chrome.tabs.create({ url: image.sourcePage, active: true });
+      await chrome.tabs.create({ url: sourcePage, active: true });
       return;
     }
     $("#summary").textContent = "结果仅包含本地 data:/blob: 数据，且无原图 URL 或来源网页。地址未被采集，无法凭空恢复；请重新从来源网站抓取。";
