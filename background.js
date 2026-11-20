@@ -120,8 +120,11 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       for (const id of ids) if (!enabled[category].includes(id)) enabled[category].push(id);
     }
     await chrome.storage.local.set({ enabled, settingsSchemaVersion: 3 });
-  } else if (!current.settingsSchemaVersion) {
-    await chrome.storage.local.set({ settingsSchemaVersion: 3 });
+  } else if ((current.settingsSchemaVersion || 0) < 4) {
+    // v1.19.4: previous builds could retain an old true value and expose every
+    // worker page despite the switch appearing off. Reset once on upgrade;
+    // users can explicitly re-enable it afterwards.
+    await chrome.storage.local.set({ openAllEngines: false, settingsSchemaVersion: 4 });
   }
 });
 
@@ -314,7 +317,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   engines = engines.map((engine) => asLocalUploadEngine(engine, value));
   await Promise.all(engines.map((engine) => preparePendingUpload(engine, value)));
   const taskId = crypto.randomUUID();
-  const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => /^(google-lens|yandex)/.test(engine.id));
+  const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => isTrustedUploadEngine(engine));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
   try {
   const collected = new Map();
@@ -340,7 +343,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
-      if (trustedUploadFile && /^(google-lens|yandex)/.test(engine.id)) await setTrustedFileInput(workerTab.id, trustedUploadFile.path);
+      if (trustedUploadFile && isTrustedUploadEngine(engine)) await setTrustedFileInput(workerTab.id, trustedUploadFile.path, engine.id);
       // Upload-based engines navigate only after the synthetic file input has been accepted.
       // Lens/Yandex commonly need an additional server-side processing interval.
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
@@ -374,7 +377,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   }
 }
 
-function isTrustedUploadEngine(engine) { return /^(google-lens|yandex)/.test(engine?.id || ""); }
+function isTrustedUploadEngine(engine) { return /^(google-lens|yandex|bing-visual)/.test(engine?.id || ""); }
 
 async function waitForDownload(downloadId) {
   return new Promise((resolve, reject) => {
@@ -423,21 +426,39 @@ async function removeTrustedUploadFile(downloadId) {
   try { await chrome.downloads.erase({ id: downloadId }); } catch {}
 }
 
-async function setTrustedFileInput(tabId, filePath) {
+async function setTrustedFileInput(tabId, filePath, engineId = "") {
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
   try {
     const deadline = Date.now() + 30000;
     let nodeId = 0;
     while (Date.now() < deadline && !nodeId) {
-      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", { expression: `(() => { const walk = (root) => { const direct = root.querySelector?.('input[type=file]'); if (direct) return direct; for (const node of root.querySelectorAll?.('*') || []) { if (node.shadowRoot) { const found = walk(node.shadowRoot); if (found) return found; } } return null; }; return walk(document); })()`, returnByValue: false });
+      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", { expression: `(() => {
+        const keywords = /upload|image|photo|picture|图片|图像|изображ/i;
+        const walk = (root) => {
+          const inputs = [...(root.querySelectorAll?.("input[type=file]") || [])];
+          const imageInput = inputs.find((input) => /image|jpg|png|webp/i.test(input.accept || ""));
+          if (imageInput) return imageInput;
+          if (inputs[0]) return inputs[0];
+          for (const node of root.querySelectorAll?.("*") || []) { if (node.shadowRoot) { const found = walk(node.shadowRoot); if (found) return found; } }
+          return null;
+        };
+        let input = walk(document);
+        if (input) return input;
+        // Bing and regional Yandex can defer creation of the file input until
+        // their picture-upload control is opened. Click only labelled controls.
+        const controls = [...document.querySelectorAll("button,[role=button],label,[aria-label],[title]")];
+        const control = controls.find((node) => keywords.test([node.getAttribute("aria-label"), node.getAttribute("title"), node.textContent].filter(Boolean).join(" ")));
+        control?.click();
+        return walk(document);
+      })()`, returnByValue: false });
       if (evaluated?.result?.objectId) {
         const node = await chrome.debugger.sendCommand(target, "DOM.requestNode", { objectId: evaluated.result.objectId });
         nodeId = node?.nodeId || 0;
       }
       if (!nodeId) await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    if (!nodeId) throw new Error("未找到搜索网站的文件上传控件");
+    if (!nodeId) throw new Error(`${engineId || "该网站"} 未出现图片上传控件；未将其他图片当作搜索结果`);
     await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], nodeId });
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
@@ -482,7 +503,7 @@ async function retryLiveEngine(engine, taskId, value) {
     isolated = created.isolated;
     if (!tab?.id) throw new Error("无法创建后台搜索页面");
     await waitForTabReady(tab.id, 25000);
-    if (trustedUploadFile) await setTrustedFileInput(tab.id, trustedUploadFile.path);
+    if (trustedUploadFile) await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
     await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     const images = await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
@@ -648,8 +669,9 @@ function waitForTabReady(tabId, timeoutMs) {
 
 function collectorDelay(engine, directDelay) {
   if (engine.mode !== "assist") return directDelay;
-  // These two services upload first, then redirect to an asynchronously rendered result page.
-  if (/^(google-lens|yandex)/.test(engine.id)) return 11000;
+  // These services upload first, then redirect to an asynchronously rendered
+  // result page. Do not parse the landing screen as if it were a result set.
+  if (isTrustedUploadEngine(engine)) return 14000;
   return 6500;
 }
 

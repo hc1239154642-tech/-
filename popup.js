@@ -51,6 +51,7 @@ function bindEvents() {
   $("#captureArea").addEventListener("click", startAreaCapture);
   $("#extractImages").addEventListener("click", extractImages);
   $("#clearKeywordReference").addEventListener("click", clearKeywordReference);
+  $("#recognizeKeywordReference").addEventListener("click", recognizeKeywordReference);
   $("#gatherAllPages").addEventListener("click", gatherAllPages);
   $("#collectSearchResults").addEventListener("click", collectSearchResults);
   $("#sendUploadToKeyword").addEventListener("click", sendUploadToKeywordSearch);
@@ -88,6 +89,20 @@ async function clearKeywordReference() {
   await chrome.storage.local.remove("keywordSearchSeed");
   $("#keywordReference").hidden = true;
   $("#keywordReferenceImage").removeAttribute("src");
+}
+
+async function recognizeKeywordReference() {
+  const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
+  const source = keywordSearchSeed?.previewUrl || "";
+  if (!source.startsWith("data:image/")) {
+    return setStatus("参考图不是本地图片副本，无法安全进行本地识别；请从“发送当前图到关键词二搜”进入后再试");
+  }
+  await recognizeImage(source, $("#recognizeKeywordReference"));
+  const value = [$("#recognizedZh").value.trim(), $("#recognizedEn").value.trim()].filter(Boolean).join(" ");
+  if (value) {
+    $("#keyword").value = value;
+    setStatus("已读取参考图并生成中英文关键词，可直接开始关键词搜索");
+  }
 }
 
 async function sendUploadToKeywordSearch() {
@@ -382,16 +397,16 @@ async function configureQuickF4(event) {
 
 let localModel;
 let recognitionStrategies = {};
-async function recognizeImage() {
-  if (!state.dataUrl) return setStatus("请先上传、粘贴或截取一张图片");
-  const button = $("#recognizeImage");
+async function recognizeImage(sourceDataUrl = state.dataUrl, triggerButton = $("#recognizeImage")) {
+  if (!sourceDataUrl) return setStatus("请先上传、粘贴或截取一张图片");
+  const button = triggerButton;
   button.disabled = true;
   button.textContent = localModel ? "正在本地识别…" : "首次加载本地模型…";
   setStatus("图片只在本机分析，不会上传到识别服务器");
   try {
     if (!localModel) localModel = await mobilenet.load({ version: 2, alpha: 0.5, modelUrl: chrome.runtime.getURL("models/mobilenet/model.json"), inputRange: [0, 1] });
     const image = new Image();
-    image.src = state.dataUrl;
+    image.src = sourceDataUrl;
     await image.decode();
     const predictions = await localModel.classify(image, 5);
     const visual = analyzeVisual(image);
@@ -409,7 +424,7 @@ async function recognizeImage() {
     setStatus("本地识别失败，请重新加载扩展后再试");
   } finally {
     button.disabled = false;
-    button.textContent = "本地识别并生成中英文关键词";
+    button.textContent = button.id === "recognizeKeywordReference" ? "AI 生成关键词" : "本地识别并生成中英文关键词";
   }
 }
 

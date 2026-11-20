@@ -27,7 +27,7 @@ const ENGINE_CATALOG = [
   { id: "sogou-visual", name: "搜狗识图", category: "reverse", mode: "assist", color: "#ff6a00", home: "https://pic.sogou.com/" },
 
   { id: "google-images", name: "Google 图片", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com/search?tbm=isch&q={query}" },
-  { id: "google-hk-images", name: "Google 图片 · 香港", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com.hk/search?tbm=isch&q={query}" },
+  { id: "google-hk-images", name: "Google 图片 · 香港", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com.hk/search?tbm=isch&hl=zh-HK&gl=HK&source=lnms&q={query}" },
   { id: "google-jp-images", name: "Google 图片 · 日本", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.co.jp/search?tbm=isch&q={query}" },
   { id: "google-uk-images", name: "Google 图片 · 英国", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.co.uk/search?tbm=isch&q={query}" },
   { id: "google-de-images", name: "Google 图片 · 德国", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.de/search?tbm=isch&q={query}" },
