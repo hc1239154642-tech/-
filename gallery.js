@@ -154,7 +154,30 @@ function galleryEngineIcon(id) {
 }
 
 function toggleFilter(open) { $("#filterDrawer").classList.toggle("open", open); $("#filterDrawer").setAttribute("aria-hidden", String(!open)); $("#filterBackdrop").hidden = !open; }
-function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
+function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#minWidth").value = "100"; $("#minHeight").value = "100"; $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
+
+let dimensionsRenderTimer = null;
+function isResultDecoration(image) {
+  if (!image || (!image.url && !image.originalUrl)) return true;
+  const width = Number(image.width) || 0, height = Number(image.height) || 0;
+  const known = width > 0 && height > 0;
+  if (known && (width < 100 || height < 100)) return true;
+  for (const url of [image.url,image.originalUrl]) {
+    if (!url) continue;
+    if (/^data:image\/svg/i.test(url)) return true;
+    let pathname = "";
+    try { pathname = decodeURIComponent(new URL(url).pathname).toLowerCase(); }
+    catch { continue; }
+    if (/\.(?:ico|svg)$/i.test(pathname)) return true;
+    if (/(?:^|[\/_.-])(?:favicon|apple-touch-icon|site-logo|brand-logo|profile-avatar|user-avatar|sprite)(?:[\/_.-]|$)/i.test(pathname)) return true;
+    if (/(?:^|[\/_.-])(?:logo|icon|avatar)(?:[\/_.-]|$)/i.test(pathname) &&
+      (!known || (width <= 320 && height <= 320))) return true;
+  }
+  const description = String(image.alt || image.title || "").trim();
+  if (/^(?:website logo|site logo|favicon|avatar|icon|网站logo|网站图标|用户头像)$/i.test(description) &&
+      (!known || (width <= 320 && height <= 320))) return true;
+  return false;
+}
 
 function render() {
   const minWidth = Number($("#minWidth").value) || 0;
@@ -168,6 +191,7 @@ function render() {
   const urlFilter = $("#urlFilter").value.trim().toLowerCase();
   const keyword = $("#keywordFilter").value.trim().toLowerCase();
   state.visible = state.images.filter((image) => {
+    if (isResultDecoration(image)) return false;
     const active = state.activeEngineId ? ENGINE_CATALOG.find((engine) => engine.id === state.activeEngineId) : null;
     if (active && image.engineId !== active.id && !(image.sourceEngines || []).includes(active.name) && !String(image.sourceEngine || "").includes(active.name)) return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
@@ -176,7 +200,9 @@ function render() {
     if (keyword && !words.includes(keyword)) return false;
     const bytes = Number(image.originalBytes || image.bytes) || 0;
     if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
-    if (!image.width || !image.height) return minWidth === 0 && minHeight === 0 && minPixels === 0 && orientation === "all" && state.quickFilter === "all";
+    // Unknown dimensions are checked after image load; do not hide an actual
+    // photo just because its pixel metadata has not arrived yet.
+    if (!image.width || !image.height) return minPixels === 0 && maxWidth === Infinity && maxHeight === Infinity && orientation === "all" && state.quickFilter === "all";
     if (image.width < minWidth || image.width > maxWidth || image.height < minHeight || image.height > maxHeight || image.width * image.height < minPixels) return false;
     const ratio = image.width / image.height;
     const orientationPass = orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
@@ -222,7 +248,12 @@ function makeCard(image, index) {
   img.src = image.url; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
   img.addEventListener("error", () => card.classList.add("broken"));
   img.addEventListener("load", () => {
-    if (!image.width || !image.height) { image.width = img.naturalWidth; image.height = img.naturalHeight; size.textContent = `${image.width} × ${image.height}`; badge.textContent = resolutionLevel(image); }
+    if (!image.width || !image.height) {
+      image.width = img.naturalWidth; image.height = img.naturalHeight;
+      size.textContent = `${image.width} × ${image.height}`; badge.textContent = resolutionLevel(image);
+      clearTimeout(dimensionsRenderTimer);
+      dimensionsRenderTimer = setTimeout(render, 120);
+    }
   });
   img.addEventListener("click", () => { check.checked = !check.checked; check.dispatchEvent(new Event("change")); });
   const info = document.createElement("div"); info.className = "item-info";
