@@ -1,0 +1,114 @@
+name: JingSou v1.19.27 regression and TEST-ONLY release
+
+on:
+  push:
+    branches:
+      - fix/v1.19.27-explicit-download-recovery
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout verified 1.19.8 derived source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript and regression contracts
+        run: |
+          set -euo pipefail
+          python3 -m json.tool manifest.json >/dev/null
+          find . -type f -name '*.js' -not -path './dist/*' -not -path './vendor/*' -print0 | xargs -0 -n1 node --check
+          node scripts/audit.mjs
+          node scripts/p0-permissions-test.mjs
+          node scripts/f4-runtime-test.mjs
+          node scripts/v1.19.9-regression-test.mjs
+          node scripts/v1.19.10-hd-test.mjs
+          node scripts/v1.19.11-filter-test.mjs
+          node scripts/v1.19.12-sogou-maxurl-test.mjs
+          node scripts/v1.19.12-bing-yandex-collector-test.mjs
+          node scripts/v1.19.15-four-corner-test.mjs
+          node scripts/v1.19.16-source-pages-test.mjs
+          node scripts/v1.19.17-history-upload-test.mjs
+          node scripts/v1.19.18-observability-test.mjs
+          node scripts/v1.19.19-adapter-v2-test.mjs
+          node scripts/v1.19.20-original-source-test.mjs
+          node scripts/v1.19.21-no-dedup-test.mjs
+          node scripts/v1.19.22-original-url-test.mjs
+          node scripts/v1.19.24-download-quality-test.mjs
+          node scripts/v1.19.25-download-lifecycle-test.mjs
+          node scripts/v1.19.26-scoped-audit-test.mjs
+          node scripts/v1.19.27-recovery-test.mjs
+      - name: Package versioned test ZIP
+        run: |
+          python3 scripts/build-test-package.py --output build
+          python3 - <<'PY'
+          import json, hashlib, glob, zipfile
+          report=json.load(open("build/BUILD-REPORT.json"))
+          zips=glob.glob("build/*-source.zip")
+          assert len(zips)==1
+          assert report["version"]=="1.19.27"
+          assert report["sha256"]==hashlib.sha256(open(zips[0],"rb").read()).hexdigest()
+          with zipfile.ZipFile(zips[0]) as z:
+              assert z.testzip() is None
+              assert json.loads(z.read("manifest.json"))["version"]=="1.19.27"
+          print("PACKAGE_CHECK_OK")
+          PY
+      - name: Build CRX with temporary test key
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [[ -z "$CHROME" ]]; then echo "Chrome/Chromium not installed" >&2; exit 1; fi
+          mkdir -p build/unpacked build/crx-out
+          python3 - <<'PY'
+          import glob,zipfile
+          with zipfile.ZipFile(glob.glob("build/*-source.zip")[0]) as z:
+              z.extractall("build/unpacked")
+          PY
+          openssl genrsa -out build/temp-signing.pem 2048
+          "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --pack-extension="$GITHUB_WORKSPACE/build/unpacked" \
+            --pack-extension-key="$GITHUB_WORKSPACE/build/temp-signing.pem"
+          test -s build/unpacked.crx
+          mv build/unpacked.crx build/crx-out/jingsou-1.19.27-test.crx
+          sha256sum build/crx-out/*.crx > build/CRX-SHA256SUMS.txt
+          rm -f build/temp-signing.pem build/unpacked.pem
+      - name: Upload action artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v1.19.27-test
+          path: |
+            build/*-source.zip
+            build/BUILD-REPORT.json
+            build/CRX-SHA256SUMS.txt
+            build/crx-out/*.crx
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish TEST-ONLY prerelease
+        if: github.ref == 'refs/heads/fix/v1.19.27-explicit-download-recovery'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v1.19.27"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, will not overwrite" >&2
+            exit 1
+          fi
+          gh release create "$TAG" \
+            build/*-source.zip \
+            build/crx-out/*.crx \
+            build/BUILD-REPORT.json \
+            build/CRX-SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "镜搜 v1.19.27 · 下载失败恢复与画质降级确认候选 (TEST-ONLY)" \
+            --prerelease \
+            --notes "v1.19.27：镜搜自有下载发生中断时归类拒绝访问/远程无效/网络错误/本地文件错误/用户取消；图库仅对当前搜索任务和匹配结果提供重试原图或显式确认后改用预览图，不允许静默降级画质。保留 v1.19.26 本地像素核验、跨引擎不去重、v1.19.8 引擎点击行为。TEST-ONLY，浏览器真实站点 E2E 未完成。"
