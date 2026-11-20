@@ -6,29 +6,17 @@ let collectorWindowId = null;
 let collectorUsers = 0;
 
 async function createCollectorTab(url, isolate = false) {
-  if (!isolate) return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
-  try {
-    if (!collectorWindowId || !(await chrome.windows.get(collectorWindowId).catch(() => null))) {
-      // Creating the worker with its real URL avoids exposing an about:blank tab to the user.
-      const window = await chrome.windows.create({ url, focused: false, type: "popup", state: "minimized" });
-      collectorWindowId = window.id;
-      collectorUsers++;
-      return { tab: window.tabs?.[0], isolated: true };
-    }
-    collectorUsers++;
-    return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
-  } catch (error) {
-    console.warn("无法创建后台采集窗口，回退到后台标签", error);
-    return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
-  }
+  // Never spawn a minimized popup window for search workers. Even an
+  // unfocused/minimized Chrome window can appear in the taskbar or briefly
+  // steal focus. A background tab in the current browser window stays hidden
+  // behind the gallery and is removed as soon as collection finishes.
+  const tab = await chrome.tabs.create({ url, active: false });
+  if (!tab?.id) throw new Error("未能创建后台搜索任务标签页");
+  return { tab, isolated: false };
 }
 
-async function releaseCollectorTab(isolated) {
-  if (!isolated) return;
-  collectorUsers = Math.max(0, collectorUsers - 1);
-  if (collectorUsers || !collectorWindowId) return;
-  try { await chrome.windows.remove(collectorWindowId); } catch {}
-  collectorWindowId = null;
+async function releaseCollectorTab(_isolated) {
+  // Legacy no-op: workers no longer create independent popup windows.
 }
 
 function recordEngineDiagnostic(entry) {
