@@ -1,0 +1,74 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+
+// Static contracts: these verify source structure, NOT Chrome/Edge runtime behavior.
+const read = (path) => fs.readFileSync(path, "utf8");
+const manifest = JSON.parse(read("manifest.json"));
+const required = manifest.host_permissions || [];
+const optional = manifest.optional_host_permissions || [];
+const allSites = ["http://*/*", "https://*/*"];
+const popup = read("popup.js");
+const options = read("options.js");
+const background = read("background.js");
+const shortcut = read("shortcut-listener.js");
+const audit = read("scripts/audit.mjs");
+const checks = [];
+function check(name, action) {
+  try { action(); checks.push({ name, pass: true }); console.log("PASS", name); }
+  catch (err) { checks.push({ name, pass: false }); console.error("FAIL", name, err.message); }
+}
+function block(source, start, end) {
+  const a = source.indexOf(start);
+  assert.ok(a >= 0, "missing entrypoint " + start);
+  const b = end ? source.indexOf(end, a + start.length) : -1;
+  return source.slice(a, b >= 0 ? b : undefined);
+}
+check("manifest-v3", () => assert.equal(manifest.manifest_version, 3));
+check("version-1.19.0", () => assert.equal(manifest.version, "1.19.0"));
+check("required-global-host-removed", () => allSites.forEach((p) => assert.ok(!required.includes(p), p)));
+check("optional-global-host-retained", () => allSites.forEach((p) => assert.ok(optional.includes(p), p)));
+check("debugger-still-required-until-upload-migrated", () => assert.ok(manifest.permissions.includes("debugger")));
+check("F4-content-script-present", () => assert.match(shortcut, /f4GatherCurrent/));
+check("F4-popup-requests-optional-permission", () => {
+  const s = block(popup, "async function configureQuickF4(", "\nlet localModel");
+  assert.match(s, /chrome\.permissions\.request/);
+  assert.match(s, /registerContentScripts/);
+  assert.match(s, /unregisterContentScripts/);
+  assert.match(s, /chrome\.permissions\.remove/);
+  assert.match(s, /shortcutEnabled/);
+});
+check("F4-options-requests-optional-permission", () => {
+  const s = block(options, "async function configureF4Shortcut(", "\nasync function saveSetting");
+  assert.match(s, /chrome\.permissions\.request/);
+  assert.match(s, /registerContentScripts/);
+  assert.match(s, /unregisterContentScripts/);
+  assert.match(s, /chrome\.permissions\.remove/);
+});
+check("F4-listener-is-gated-in-background", () => {
+  assert.match(background, /message\.type === "f4GatherCurrent"/);
+  assert.match(background, /requireFeature\("extractEnabled"/);
+});
+check("CDP-upload-has-detach-finally", () => {
+  const s = block(background, "async function setTrustedFileInput(", "\nasync function runConcurrent(");
+  assert.match(s, /chrome\.debugger\.attach/);
+  assert.match(s, /DOM\.setFileInputFiles/);
+  assert.match(s, /finally\s*\{/);
+  assert.match(s, /chrome\.debugger\.detach/);
+});
+check("all-engine-hosts-covered-by-required-or-optional", () => {
+  const context = { globalThis: {} };
+  vm.runInNewContext(read("engines.js"), context, { timeout: 2000 });
+  for (const engine of context.globalThis.ENGINE_CATALOG) {
+    const url = engine.home || engine.template;
+    if (!url) continue;
+    const host = new URL(url).hostname;
+    const patterns = required.concat(optional);
+    assert.ok(patterns.some((p) => p.includes("://*/*") || p.includes("://" + host + "/")), engine.id + " " + host);
+  }
+});
+check("audit-runner-exists", () => assert.match(audit, /AUDIT_OK/));
+
+const failed = checks.filter((c) => !c.pass);
+console.log("P0_STATIC_RESULTS", JSON.stringify({ passed: checks.length - failed.length, failed: failed.length, total: checks.length }));
+if (failed.length) process.exitCode = 1;
