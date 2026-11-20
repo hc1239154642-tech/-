@@ -965,34 +965,73 @@ function normalizedImageUrl(value) {
 }
 
 function imageFeatureKey(image) {
+  // Do not merge equal filenames from unrelated hosts.
   const source = normalizedImageUrl(image.originalUrl || image.url);
-  let basename = "";
-  try { basename = decodeURIComponent(new URL(source).pathname.split("/").pop() || "").toLowerCase().replace(/(?:-|_)\d{2,5}x\d{2,5}/g, ""); } catch {}
-  const ratio = image.width && image.height ? Math.round((image.width / image.height) * 100) : 0;
-  return basename.length >= 10 ? `${basename}|${ratio}` : "";
+  try {
+    const parsed = new URL(source);
+    const filename = decodeURIComponent(parsed.pathname.split("/").pop() || "").toLowerCase();
+    const base = filename.replace(/(?:-|_)\d{2,5}x\d{2,5}(?=\.)/g, "");
+    if (base.length < 10) return "";
+    const ratio = image.width && image.height ? Math.round(image.width / image.height * 100) : 0;
+    let page = "";
+    try { page = image.sourcePage ? new URL(image.sourcePage).hostname : ""; } catch {}
+    return [parsed.hostname, base, ratio, page].join("|");
+  } catch { return ""; }
 }
 
 function imageQualityScore(image) {
-  let score = (Number(image.width) || 0) * (Number(image.height) || 0);
-  const original = image.originalUrl || "";
+  const width = Number(image.width) || 0, height = Number(image.height) || 0;
+  const original = String(image.originalUrl || "");
+  let score = width * height;
   if (original && original !== image.url) score += 1000000;
   if (/original|full|large|master|raw/i.test(original)) score += 500000;
   if (/thumb|small|resize|thumbnail/i.test(original)) score -= 300000;
   return score;
 }
 
+function imageVariants(image) {
+  const variants = new Map();
+  const add = (item) => {
+    const url = item?.url;
+    if (typeof url !== "string" || !/^(https?:\/\/|data:image\/)/i.test(url)) return;
+    const width = Number(item.width) || 0, height = Number(item.height) || 0;
+    const bytes = Number(item.bytes) > 0 ? Number(item.bytes) : null;
+    const previous = variants.get(url);
+    if (!previous || width * height > previous.width * previous.height || (!previous.bytes && bytes)) {
+      variants.set(url, {url,width,height,bytes});
+    }
+  };
+  for (const item of image.variants || []) add(item);
+  add({url:image.url,width:image.width,height:image.height,bytes:image.bytes});
+  add({url:image.originalUrl,width:image.originalWidth || 0,height:image.originalHeight || 0,bytes:image.originalBytes});
+  return [...variants.values()];
+}
+
 function mergeImageIntoMap(map, image) {
   if (!image?.url && !image?.originalUrl) return false;
   const normalized = normalizedImageUrl(image.originalUrl || image.url);
+  if (!normalized) return false;
   const feature = imageFeatureKey(image);
   let existingKey = map.has(normalized) ? normalized : "";
-  if (!existingKey && feature) for (const [key, item] of map) { if (imageFeatureKey(item) === feature) { existingKey = key; break; } }
+  if (!existingKey && feature) for (const [key, item] of map) {
+    if (imageFeatureKey(item) === feature) { existingKey = key; break; }
+  }
   const sources = new Set([...(image.sourceEngines || []), image.sourceEngine].filter(Boolean));
-  if (!existingKey) { map.set(normalized, { ...image, sourceEngines: [...sources] }); return true; }
+  if (!existingKey) {
+    map.set(normalized, {...image, sourceEngines:[...sources], variants:imageVariants(image)});
+    return true;
+  }
   const existing = map.get(existingKey);
   for (const source of existing.sourceEngines || [existing.sourceEngine]) if (source) sources.add(source);
   const better = imageQualityScore(image) > imageQualityScore(existing) ? image : existing;
-  map.set(existingKey, { ...better, sourceEngines: [...sources], sourceEngine: [...sources].join("、") });
+  const all = imageVariants({...existing,variants:[...imageVariants(existing),...imageVariants(image)]});
+  const primaryOriginal = [image,existing]
+    .filter(item=>item?.originalUrl)
+    .sort((a,b)=>imageQualityScore(b)-imageQualityScore(a))[0]?.originalUrl;
+  map.set(existingKey, {
+    ...better,originalUrl:primaryOriginal || better.originalUrl || better.url,
+    sourceEngines:[...sources],sourceEngine:[...sources].join("、"),variants:all
+  });
   return false;
 }
 
