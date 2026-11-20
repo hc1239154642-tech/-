@@ -35,3 +35,11 @@
 .download-verify .verify-file-label{font-weight:600}
 .download-verify input{max-width:220px;font-size:12px}
 .download-verify #verifiedFileResult{flex:1;min-width:170px}
+
+.download-recovery{display:grid;gap:8px;margin:8px 0;padding:10px 13px;border:1px solid #f4d6aa;border-radius:8px;background:#fffbf4;color:#6b4b20;font-size:12px}
+.download-recovery[hidden]{display:none}
+.download-recovery .recovery-item{display:flex;align-items:center;flex-wrap:wrap;gap:7px;border-top:1px solid #efd9b6;padding-top:7px}
+.download-recovery .recovery-item>span{flex:1;min-width:160px;overflow-wrap:anywhere}
+.download-recovery button{padding:6px 8px;border:1px solid #b69a79;border-radius:5px;background:#fff;color:#593c1b;font-size:12px;cursor:pointer}
+.download-recovery button:disabled{opacity:.5;cursor:wait}
+.download-recovery button:focus-visible{outline:2px solid #b77928;outline-offset:2px}
