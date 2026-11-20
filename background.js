@@ -2,6 +2,34 @@ importScripts("engines.js", "task-db.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 let diagnosticQueue = Promise.resolve();
+let collectorWindowId = null;
+let collectorAnchorTabId = null;
+let collectorUsers = 0;
+
+async function createCollectorTab(url, isolate = false) {
+  if (!isolate) return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
+  try {
+    if (!collectorWindowId || !(await chrome.windows.get(collectorWindowId).catch(() => null))) {
+      const window = await chrome.windows.create({ url: "about:blank", focused: false, type: "popup", state: "minimized" });
+      collectorWindowId = window.id;
+      collectorAnchorTabId = window.tabs?.[0]?.id || null;
+    }
+    collectorUsers++;
+    return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
+  } catch (error) {
+    console.warn("无法创建后台采集窗口，回退到后台标签", error);
+    return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
+  }
+}
+
+async function releaseCollectorTab(isolated) {
+  if (!isolated) return;
+  collectorUsers = Math.max(0, collectorUsers - 1);
+  if (collectorUsers || !collectorWindowId) return;
+  try { await chrome.windows.remove(collectorWindowId); } catch {}
+  collectorWindowId = null;
+  collectorAnchorTabId = null;
+}
 
 function recordEngineDiagnostic(entry) {
   diagnosticQueue = diagnosticQueue.then(async () => {
@@ -104,6 +132,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "batchSearch") {
     validateSearchRequest(message.engines)
       .then(() => batchSearch(message.engines, message.items, message.groupTitle))
+      .then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "batchKeywordSearch") {
+    validateSearchRequest(message.engines)
+      .then(() => batchKeywordSearch(message.engines, message.keywords, message.groupTitle))
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -221,7 +256,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   const taskId = crypto.randomUUID();
   const collected = new Map();
   const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
-  const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
+  const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
   await chrome.storage.local.set({ extractedImages: resultData });
   const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
 
@@ -233,11 +268,14 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   };
   const searchEngine = async (engine) => {
     let workerTab;
+    let isolated = false;
     const startedAt = Date.now();
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
-      workerTab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: !background });
+      const created = await createCollectorTab(buildEngineUrl(engine, value), !keepTabs);
+      workerTab = created.tab;
+      isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
       await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
       const images = await collectImagesWithStability(workerTab.id, engine);
@@ -254,6 +292,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "live-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       if (!keepTabs && workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {}
+      await releaseCollectorTab(isolated);
       await publish(true);
     }
   };
@@ -317,12 +356,24 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   const queue = (items || []).slice(0, 30);
   if (!queue.length) throw new Error("没有可搜索的图片");
   const taskId = crypto.randomUUID();
-  const task = { taskId, title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, status: "pending", images: [], engineStatuses: {} })) };
+  const task = { taskId, kind: "image", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
   await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   await processBatchTask(taskId);
   const finished = await JingsouTaskDB.get(taskId);
   return { taskId, count: finished.results.reduce((sum, item) => sum + item.images.length, 0), images: queue.length };
+}
+
+async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键词找图") {
+  if (!engines?.length) throw new Error("没有选择搜索网站");
+  const queue = (keywords || []).map((item) => String(item).trim()).filter(Boolean).slice(0, 50);
+  if (!queue.length) throw new Error("没有有效关键词");
+  const taskId = crypto.randomUUID();
+  const task = { taskId, kind: "keyword", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((keyword, index) => ({ index, fileName: keyword, sourceImage: keyword, status: "pending", images: [], engineStatuses: {} })) };
+  await saveBatchTask(task);
+  await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+  processBatchTask(taskId).catch(console.error);
+  return { taskId, keywords: queue.length };
 }
 
 async function processBatchTask(taskId) {
@@ -342,9 +393,11 @@ async function processBatchTask(taskId) {
     task.results[index].status = "searching";
     task.updatedAt = Date.now();
       await saveBatchTask(task);
-    const uploads = {};
-    for (const engine of engines) uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() };
-    await chrome.storage.local.set(uploads);
+    if (task.kind !== "keyword") {
+      const uploads = {};
+      for (const engine of engines) uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() };
+      await chrome.storage.local.set(uploads);
+    }
       const result = await collectBatchImage(engines, item.sourceImage, async (engineStatuses, images) => {
       const latest = await JingsouTaskDB.get(taskId);
       if (latest?.status === "paused" || latest?.status === "cancelled") task.status = latest.status;

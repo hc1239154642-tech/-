@@ -1,4 +1,5 @@
 let task = null;
+const selected = new Set();
 const $ = (selector) => document.querySelector(selector);
 const keepAlivePort = chrome.runtime.connect({ name: "batch-task" });
 setInterval(() => keepAlivePort.postMessage({ type: "ping" }), 20000);
@@ -11,6 +12,13 @@ async function init() {
   $("#pauseTask").addEventListener("click", () => control("pauseBatch"));
   $("#resumeTask").addEventListener("click", () => control("resumeBatch"));
   $("#cancelTask").addEventListener("click", () => control("cancelBatch"));
+  $("#selectAll").addEventListener("click", () => { allResults().forEach(({ key }) => selected.add(key)); updateSelection(); });
+  $("#invertSelection").addEventListener("click", () => { allResults().forEach(({ key }) => selected.has(key) ? selected.delete(key) : selected.add(key)); updateSelection(); });
+  $("#clearSelection").addEventListener("click", () => { selected.clear(); updateSelection(); });
+  $("#downloadSelected").addEventListener("click", downloadSelected);
+  $("#batchFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
+  chrome.storage.local.get("downloadFormat").then(({ downloadFormat }) => { $("#batchFormat").value = downloadFormat || "original"; });
+  bindBoxSelection();
 }
 
 async function refreshTask() { const taskId = new URLSearchParams(location.search).get("task"); if (taskId) updateTask(await JingsouTaskDB.get(taskId)); }
@@ -30,26 +38,34 @@ function updateTask(next) {
   $("#cancelTask").disabled = task.status === "done" || task.status === "cancelled";
   $("#exportHtml").disabled = !task.results.some((item) => item.images?.length);
   $("#taskList").replaceChildren(...task.results.map(renderItem));
+  updateSelection();
 }
 
 function renderItem(item) {
   const section = document.createElement("section"); section.className = "task";
   const source = document.createElement("div"); source.className = "source";
-  const image = document.createElement("img"); image.src = item.sourceImage;
+  const image = document.createElement("img");
+  if (task.kind === "keyword") { image.hidden = true; source.classList.add("keyword-source"); }
+  else image.src = item.sourceImage;
   const name = document.createElement("b"); name.textContent = item.fileName;
   const status = document.createElement("span"); status.textContent = item.status === "done" ? `完成 · ${item.images.length} 张结果` : item.status === "searching" ? "后台搜索中…" : "等待处理";
-  const retry = document.createElement("button"); retry.textContent = "重新搜索此图"; retry.disabled = item.status === "searching"; retry.addEventListener("click", () => control("retryBatchItem", { index: item.index }));
+  const retry = document.createElement("button"); retry.textContent = task.kind === "keyword" ? "重新搜索此词" : "重新搜索此图"; retry.disabled = item.status === "searching"; retry.addEventListener("click", () => control("retryBatchItem", { index: item.index }));
   source.append(image, name, status, retry);
   const content = document.createElement("div");
   const engines = document.createElement("div"); engines.className = "engines";
   for (const value of Object.values(item.engineStatuses || {})) { const tag = document.createElement("span"); tag.className = `engine ${value.status}`; tag.textContent = `${value.name} · ${label(value)}`; engines.append(tag); }
   const results = document.createElement("div"); results.className = "results";
-  if (item.images?.length) results.append(...item.images.slice(0, 120).map((result) => { const link = document.createElement("a"); link.className = "result"; link.href = result.originalUrl || result.url; link.target = "_blank"; const img = document.createElement("img"); img.src = result.url; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; link.append(img); return link; }));
+  if (item.images?.length) results.append(...item.images.slice(0, 120).map((result, imageIndex) => { const key = `${item.index}:${imageIndex}`; const link = document.createElement("a"); link.className = "result"; link.dataset.key = key; link.href = result.originalUrl || result.url; link.target = "_blank"; link.classList.toggle("selected", selected.has(key)); link.addEventListener("click", (event) => { event.preventDefault(); selected.has(key) ? selected.delete(key) : selected.add(key); updateSelection(); }); const img = document.createElement("img"); img.src = result.url; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; link.append(img); return link; }));
   else { const empty = document.createElement("div"); empty.className = "empty"; empty.textContent = item.status === "searching" ? "结果将实时显示在这里" : "暂无结果"; results.append(empty); }
   content.append(engines, results); section.append(source, content); return section;
 }
 
 function label(value) { return value.status === "done" ? `${value.count || 0} 张` : value.status === "failed" ? "失败" : value.status === "searching" ? "搜索中" : "等待"; }
+
+function allResults() { return task?.results.flatMap((item) => (item.images || []).map((image, imageIndex) => ({ key: `${item.index}:${imageIndex}`, image }))) || []; }
+function updateSelection() { $("#selectedCount").textContent = `已选 ${selected.size} 张`; document.querySelectorAll(".result[data-key]").forEach((node) => node.classList.toggle("selected", selected.has(node.dataset.key))); }
+async function downloadSelected() { const images = allResults().filter(({ key }) => selected.has(key)).map(({ image }) => image); if (!images.length) return; const response = await chrome.runtime.sendMessage({ type: "downloadImages", images }); $("#selectedCount").textContent = response.ok ? `已开始下载 ${response.count} 张${response.failed ? `，失败 ${response.failed} 张` : ""}` : response.error || "下载失败"; }
+function bindBoxSelection() { const list = $("#taskList"), box = $("#selectionBox"); let start = null; list.addEventListener("pointerdown", (event) => { if (event.target.closest(".result") || event.button !== 0) return; start = { x: event.clientX, y: event.clientY }; box.style.display = "block"; }); document.addEventListener("pointermove", (event) => { if (!start) return; const left = Math.min(start.x, event.clientX), top = Math.min(start.y, event.clientY), right = Math.max(start.x, event.clientX), bottom = Math.max(start.y, event.clientY); Object.assign(box.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` }); document.querySelectorAll(".result[data-key]").forEach((node) => { const rect = node.getBoundingClientRect(); node.classList.toggle("box-hit", rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top); }); }); document.addEventListener("pointerup", () => { if (!start) return; document.querySelectorAll(".result.box-hit").forEach((node) => { selected.add(node.dataset.key); node.classList.remove("box-hit"); }); start = null; box.style.display = "none"; updateSelection(); }); }
 
 async function exportHtml() {
   if (!task) return;

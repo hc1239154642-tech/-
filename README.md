@@ -4,7 +4,7 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v1.10.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.12.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
 镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。当前版本已完成静态检查与审核整改，但尚未完成全部真实网站兼容验收，因此标记为 **TEST-ONLY**。
 
@@ -126,6 +126,8 @@ for file in *.js; do node --check "$file"; done
 
 ## 📌 版本变化
 
+- `1.12.0`：批量任务结果增加多选、全选、反选、框选和下载所选；普通结果页与批量任务共用原始、PNG、JPG、WebP 下载格式设置。
+- `1.11.0`：引擎图标单击筛选、双击打开对应站点；关闭“同时打开全部搜索网站”时，临时采集页转入最小化后台窗口；轮播支持鼠标滚轮；关键词支持换行、分号和竖线分隔批量任务。
 - `1.10.0`：搜索结果预览页加入可见版本标识、实时同步状态与刷新时间，用于明确区分旧标签页和新版安装包。
 - `1.9.0`：拆分站点适配器层；上传规则、上传运行时和结果解析规则独立管理，并将递归子目录 JavaScript 纳入审核。
 - `1.8.0`：搜索结果改为有上限的多轮稳定采集，改善动态瀑布流和懒加载页面的结果到达率；无图结果明确标记为可重试失败，并统一实时、重试、批量搜索的采集策略。

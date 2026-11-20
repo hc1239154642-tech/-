@@ -1,13 +1,14 @@
-const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [], quickFilter: "all", sourceImage: "", engineStatuses: {}, running: false, taskId: "" };
+const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", engineStatuses: {}, running: false, taskId: "" };
 const $ = (selector) => document.querySelector(selector);
 init();
 
 async function init() {
-  const { extractedImages, lazyPreview, carouselSeconds } = await chrome.storage.local.get(["extractedImages", "lazyPreview", "carouselSeconds"]);
+  const { extractedImages, lazyPreview, carouselSeconds, downloadFormat } = await chrome.storage.local.get(["extractedImages", "lazyPreview", "carouselSeconds", "downloadFormat"]);
   if (!extractedImages) return $("#summary").textContent = "没有可显示的图片，请从插件重新提取。";
   state.images = extractedImages.images || [];
   state.sourceImage = extractedImages.sourceImage || "";
   state.engineStatuses = extractedImages.engineStatuses || {};
+  state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
   state.lazyPreview = lazyPreview !== false;
@@ -26,10 +27,13 @@ async function init() {
   $("#clearSelection").addEventListener("click", () => { state.selected.clear(); render(); });
   $("#layout").addEventListener("change", applyLayout);
   $("#thumbSize").addEventListener("change", applyLayout);
+  $("#downloadFormat").value = downloadFormat || "original";
+  $("#downloadFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   $("#searchSelected").addEventListener("click", searchSelected);
   $("#download").addEventListener("click", downloadSelected);
   $("#slideshow").addEventListener("click", startSlideshow);
   $("#closeViewer").addEventListener("click", stopSlideshow);
+  $("#viewer").addEventListener("wheel", (event) => { if ($("#viewer").hidden) return; event.preventDefault(); moveViewer(event.deltaY > 0 ? 1 : -1); }, { passive: false });
   $("#newSearch").addEventListener("click", async () => { try { await chrome.action.openPopup(); } catch { alert("请点击浏览器工具栏中的镜搜图标，选择新的图片。"); } });
   bindBoxSelection();
   chrome.storage.onChanged.addListener(handleStorageUpdate);
@@ -44,6 +48,7 @@ function handleStorageUpdate(changes, areaName) {
   state.images = next.images || [];
   state.sourceImage = next.sourceImage || state.sourceImage;
   state.engineStatuses = next.engineStatuses || {};
+  state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
   state.taskId = next.taskId || state.taskId;
   $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
@@ -56,17 +61,21 @@ async function renderSourceConsole() {
   const source = state.sourceImage || state.images[0]?.originalUrl || state.images[0]?.url;
   if (source) $("#sourcePreview").src = source;
   const settings = await chrome.storage.local.get("enabled");
-  const enabled = settings.enabled?.reverse || DEFAULT_ENABLED.reverse;
-  $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === "reverse").map((engine) => {
+  const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
+  $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `使用 ${engine.name} 搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
     button.dataset.engineId = engine.id;
-    button.addEventListener("click", () => openEngine(engine)); return button;
+    button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
+    button.addEventListener("click", () => filterEngine(engine));
+    button.addEventListener("dblclick", (event) => { event.preventDefault(); openEnginePage(engine); }); return button;
   }));
   applyEngineStatuses();
 }
+
+function inferEngineCategory(statuses) { const id = Object.keys(statuses || {}).find((value) => ENGINE_CATALOG.some((engine) => engine.id === value)); return ENGINE_CATALOG.find((engine) => engine.id === id)?.category || "reverse"; }
 
 function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
@@ -84,7 +93,13 @@ function statusLabel(status) {
   return "点击按需搜索";
 }
 
-async function openEngine(engine) {
+function filterEngine(engine) {
+  state.activeEngineId = state.activeEngineId === engine.id ? "" : engine.id;
+  renderSourceConsole();
+  render();
+}
+
+async function openEnginePage(engine) {
   const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   if (!source) return alert("没有可用于搜索的图片");
   const value = $("#preferOriginal").checked ? source.originalUrl || source.url : source.url;
@@ -118,6 +133,8 @@ function render() {
   const urlFilter = $("#urlFilter").value.trim().toLowerCase();
   const keyword = $("#keywordFilter").value.trim().toLowerCase();
   state.visible = state.images.filter((image) => {
+    const active = state.activeEngineId ? ENGINE_CATALOG.find((engine) => engine.id === state.activeEngineId) : null;
+    if (active && image.engineId !== active.id && !(image.sourceEngines || []).includes(active.name) && !String(image.sourceEngine || "").includes(active.name)) return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
     const words = `${image.alt || ""} ${image.title || ""} ${image.sourceEngine || ""}`.toLowerCase();
     if (urlFilter && !urls.includes(urlFilter)) return false;
@@ -262,5 +279,6 @@ function startSlideshow() {
   state.viewerIndex = 0; $("#viewer").hidden = false; showViewerImage();
   clearInterval(state.viewerTimer); state.viewerTimer = setInterval(() => { state.viewerIndex = (state.viewerIndex + 1) % state.viewerItems.length; showViewerImage(); }, state.carouselSeconds * 1000);
 }
-function showViewerImage() { const image = state.viewerItems[state.viewerIndex]; $("#viewerImage").src = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url; $("#viewerText").textContent = `${state.viewerIndex + 1} / ${state.viewerItems.length} · ${image.width || "?"} × ${image.height || "?"}`; }
+function moveViewer(step) { if (!state.viewerItems.length) return; state.viewerIndex = (state.viewerIndex + step + state.viewerItems.length) % state.viewerItems.length; showViewerImage(); }
+function showViewerImage() { const image = state.viewerItems[state.viewerIndex]; $("#viewerImage").src = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url; $("#viewerText").textContent = `${state.viewerIndex + 1} / ${state.viewerItems.length} · ${image.width || "?"} × ${image.height || "?"} · 鼠标滚轮切换`; }
 function stopSlideshow() { clearInterval(state.viewerTimer); state.viewerTimer = null; $("#viewer").hidden = true; }

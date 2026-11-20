@@ -9,6 +9,7 @@ async function init() {
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
   state.history = saved.searchHistory || [];
+  $("#helpVersion").textContent = chrome.runtime.getManifest().version;
   bindEvents();
   renderEngines();
   renderHistory();
@@ -267,6 +268,15 @@ async function runSearch() {
   } else {
     value = $(state.tab === "keyword" ? "#keyword" : "#designKeyword").value.trim();
     if (!value) return setStatus("请输入关键词");
+    if (state.tab === "keyword") {
+      const keywords = value.split(/[\n；;|]+/).map((item) => item.trim()).filter(Boolean);
+      if (keywords.length > 1) {
+        setStatus(`正在创建 ${keywords.length} 个关键词的批量任务…`);
+        const response = await chrome.runtime.sendMessage({ type: "batchKeywordSearch", engines, keywords, groupTitle: "批量关键词找图" });
+        setStatus(response.ok ? "关键词批量任务已启动，可在任务页查看进度" : response.error || "批量任务启动失败");
+        return;
+      }
+    }
   }
 
   const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材";
