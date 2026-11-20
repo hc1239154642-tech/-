@@ -489,11 +489,29 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
   const host = location.hostname.toLowerCase();
   const path = location.pathname.toLowerCase();
   const query = new URLSearchParams(location.search);
-  const imageCount = [...document.images].filter((img) => {
+  const domImageCount = [...document.images].filter((img) => {
     const width = img.naturalWidth || img.width || 0;
     const height = img.naturalHeight || img.height || 0;
     return width >= 110 && height >= 85 && width * height >= 20000;
   }).length;
+  // New Yandex Images pages may keep their cards in embedded initialState,
+  // with no rendered <img> elements in the initial DOM.
+  let embeddedImageCount = 0;
+  if (engineId.startsWith("yandex")) {
+    for (const el of document.querySelectorAll('[data-state]')) {
+      const raw = el.getAttribute("data-state");
+      if (!raw || raw.length < 100) continue;
+      try {
+        const initial = JSON.parse(raw)?.initialState;
+        const cards = initial?.serpList?.items;
+        embeddedImageCount += Array.isArray(cards?.keys) ? cards.keys.length : 0;
+        const sites = initial?.cbirSites?.sites;
+        embeddedImageCount += Array.isArray(sites) ? sites.length : 0;
+      } catch {}
+      if (embeddedImageCount >= 2) break;
+    }
+  }
+  const imageCount = Math.max(domImageCount, embeddedImageCount);
   const pageText = document.body?.innerText || "";
   const bingVisualSurface = /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(pageText) || Boolean(document.querySelector("a.iusc,[data-itemid],[data-result-id],[class*='visual'][class*='match']"));
   const google = engineId.startsWith("google-lens") && /(^|\.)google\./.test(host) && (path.startsWith("/search") || path.startsWith("/v3/search") || (host === "lens.google.com" && path.includes("/search")));
@@ -761,6 +779,38 @@ async function collectImagesFromTab(tabId, engine) {
     const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing || candidate.width * candidate.height > existing.width * existing.height) found.set(key, candidate); };
     if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
     if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
+    if (rule.parser === "yandex" && /\/images\/search/i.test(location.pathname)) {
+      // Modern Yandex results can be serialized in HTML data-state while
+      // the result grid remains empty or lazy-rendered.
+      for (const node of document.querySelectorAll('[data-state]')) {
+        const raw = node.getAttribute("data-state");
+        if (!raw || raw.length < 100) continue;
+        let state;
+        try { state = JSON.parse(raw)?.initialState; } catch { continue; }
+        if (!state) continue;
+        const items = state.serpList?.items;
+        if (Array.isArray(items?.keys) && items?.entities) {
+          for (const key of items.keys.slice(0, 150)) {
+            const item = items.entities[key];
+            if (!item || typeof item !== "object") continue;
+            const original = item.origUrl || item.viewerData?.img_href;
+            const preview = typeof item.image === "string" ? item.image : item.image?.url;
+            const source = item.viewerData?.url || item.url || "";
+            add(preview || original, original || preview, source, item.alt || item.title || "",
+              item.width || item.viewerData?.width || 0, item.height || item.viewerData?.height || 0);
+          }
+        }
+        const sites = state.cbirSites?.sites;
+        if (Array.isArray(sites)) {
+          for (const site of sites.slice(0, 150)) {
+            const original = site?.originalImage?.url || "";
+            const preview = site?.thumb?.url || original;
+            add(preview, original, site?.url || "", site?.title || "",
+              site?.originalImage?.width || 0, site?.originalImage?.height || 0);
+          }
+        }
+      }
+    }
     if (rule.parser === "lens") document.querySelectorAll(rule.itemSelector).forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
     if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-original"), item.closest("a[href]")?.href || item.querySelector("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
