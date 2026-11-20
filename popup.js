@@ -309,7 +309,7 @@ async function runSearch() {
       const adapterIds = engines.map((engine) => engine.id);
       if (adapterIds.length) {
         const uploads = {};
-        for (const id of adapterIds) { const pending = { dataUrl: state.dataUrl, fileName: state.fileName, createdAt: Date.now(), preferTrusted: /^(google-lens|yandex)/.test(id) }; uploads[`pendingUpload_${id}`] = pending; if (id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; }
+        for (const id of adapterIds) { const pending = { dataUrl: state.dataUrl, fileName: state.fileName, createdAt: Date.now(), preferTrusted: /^(google-lens|yandex|bing-visual)/.test(id) }; uploads[`pendingUpload_${id}`] = pending; if (id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; }
         await chrome.storage.local.set(uploads);
       }
       engines = engines.map((engine) => localUploadEngine(engine));

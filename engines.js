@@ -1,10 +1,11 @@
 const ENGINE_CATALOG = [
-  { id: "google-lens", name: "Google Lens", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?url={imageUrl}" },
-  // Google Lens uses one service globally; these entries retain the selected locale when opening Lens.
-  { id: "google-lens-hk", name: "Google Lens · 香港", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=zh-HK&gl=HK&url={imageUrl}" },
-  { id: "google-lens-jp", name: "Google Lens · 日本", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=ja&gl=JP&url={imageUrl}" },
-  { id: "google-lens-uk", name: "Google Lens · 英国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-GB&gl=GB&url={imageUrl}" },
-  { id: "google-lens-de", name: "Google Lens · 德国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=de&gl=DE&url={imageUrl}" },
+  { id: "google-lens", name: "Google 图片搜索", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?url={imageUrl}" },
+  // Google currently serves reverse-image requests through this endpoint;
+  // names stay user-facing as “Google 图片搜索”.
+  { id: "google-lens-hk", name: "Google 图片搜索 · 香港", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=zh-HK&gl=HK&url={imageUrl}" },
+  { id: "google-lens-jp", name: "Google 图片搜索 · 日本", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=ja&gl=JP&url={imageUrl}" },
+  { id: "google-lens-uk", name: "Google 图片搜索 · 英国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-GB&gl=GB&url={imageUrl}" },
+  { id: "google-lens-de", name: "Google 图片搜索 · 德国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=de&gl=DE&url={imageUrl}" },
   { id: "bing-visual", name: "Bing 视觉搜索", category: "reverse", mode: "url", color: "#008373", template: "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}" },
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&img_url={imageUrl}" },

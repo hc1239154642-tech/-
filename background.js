@@ -32,8 +32,11 @@ async function createCollectorTab(url, isolate = false) {
     collectorUsers++;
     return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
   } catch (error) {
-    console.warn("无法创建后台采集窗口，回退到后台标签", error);
-    return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
+    // Never silently fall back to a normal browser tab here.  That behaviour
+    // made a disabled “open all sites” switch look broken by filling the tab
+    // strip with worker pages.  A visible tab is allowed only when the user
+    // explicitly chose keepTabs above.
+    throw new Error("无法创建隐藏采集窗口，已取消该引擎以避免打开额外搜索标签页");
   }
 }
 
@@ -108,7 +111,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   });
   const current = await chrome.storage.local.get(["enabled", "settingsSchemaVersion"]);
   if (!current.enabled) {
-    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, openAllEngines: false, settingsSchemaVersion: 3 });
+    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, openAllEngines: false, settingsSchemaVersion: 4 });
   } else if ((current.settingsSchemaVersion || 0) < 3 && details.reason === "update") {
     const enabled = structuredClone(current.enabled);
     const additions = {
@@ -119,7 +122,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       enabled[category] ||= [];
       for (const id of ids) if (!enabled[category].includes(id)) enabled[category].push(id);
     }
-    await chrome.storage.local.set({ enabled, settingsSchemaVersion: 3 });
+    await chrome.storage.local.set({ enabled, openAllEngines: false, settingsSchemaVersion: 4 });
   } else if ((current.settingsSchemaVersion || 0) < 4) {
     // v1.19.4: previous builds could retain an old true value and expose every
     // worker page despite the switch appearing off. Reset once on upgrade;
@@ -691,7 +694,12 @@ async function collectImagesFromTab(tabId, engine) {
     if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     if (rule.parser === "lenso") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const link = item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-src") || img?.src, link?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     if (rule.parser === "sogou") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const link = item.closest("a[href]") || item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-original") || img?.getAttribute("data-src") || img?.src, link?.href, img?.alt || img?.title, img?.naturalWidth, img?.naturalHeight); });
-    document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
+    // The generic image pass is useful for ordinary keyword sites, but it is
+    // unsafe on a reverse-search upload landing page: logos, examples and the
+    // uploaded image itself were previously reported as “results”.  Google,
+    // Yandex and Bing must first produce parser-specific cards.
+    const requiresStructuredResults = /^(google-lens|yandex|bing-visual)/.test(engineId);
+    if (!requiresStructuredResults || found.size) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];
