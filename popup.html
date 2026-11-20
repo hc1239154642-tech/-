@@ -27,7 +27,24 @@
     </main>
   </section>
 
-  <section id="historyView" class="view"><div class="view-title"><h2>搜索历程</h2><div><button id="openDiagnostics" title="搜索诊断与引擎健康">诊断</button><button id="openTasks" title="批量任务管理">任务</button><button id="clearHistory" title="清空历史">▰</button></div></div><div id="historyList" class="history-list"></div></section>
+  <section id="historyView" class="view">
+    <div class="view-title"><h2>搜索历程</h2><div><button id="openDiagnostics" title="搜索诊断与引擎健康">诊断</button><button id="openTasks" title="批量任务管理">任务</button></div></div>
+    <div class="history-toolbar" role="group" aria-label="历史记录管理">
+      <label class="history-select-all"><input id="historySelectAll" type="checkbox"> 全选</label>
+      <span id="historySelectedCount" aria-live="polite">已选 0 条</span>
+      <button id="deleteSelectedHistory" type="button" disabled>删除所选</button>
+      <select id="historyDateRange" aria-label="按日期选择要删除的搜索历史">
+        <option value="">按日期删除…</option>
+        <option value="7">最近 7 天</option>
+        <option value="15">最近 15 天</option>
+        <option value="30">最近 30 天</option>
+      </select>
+      <button id="deleteHistoryRange" type="button" disabled>删除所选日期</button>
+      <button id="clearHistory" type="button" title="删除全部搜索历史">全部删除</button>
+    </div>
+    <p class="history-delete-note">删除仅影响搜索历史，不会删除已保存的图片或正在进行的搜索任务。</p>
+    <div id="historyList" class="history-list"></div>
+  </section>
 
   <section id="settingsView" class="view settings-tree">
     <div class="setting-group" data-group="reverse">
