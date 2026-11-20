@@ -292,14 +292,30 @@ async function downloadSelected() {
 }
 
 async function searchSelected() {
-  const first = state.images.find((image) => state.selected.has(image.url));
-  if (!first) return alert("请先选择一张图片");
-  const settings = await chrome.storage.local.get(["enabled", "openInBackground", "openAllEngines"]);
+  const selected = state.images.filter((image) => state.selected.has(image.url));
+  if (!selected.length) return alert("请先勾选需要搜索的图片");
+  if (selected.length !== 1) return alert("请只勾选一张图片进行所选搜索，避免误搜其他图片");
+  const image = selected[0];
+  const value = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url;
+  if (!value) return alert("所选图片缺少可搜索地址");
+  const settings = await chrome.storage.local.get(["enabled", "openAllEngines"]);
   const ids = settings.enabled?.reverse || DEFAULT_ENABLED.reverse;
-  const engines = ENGINE_CATALOG.filter((engine) => ids.includes(engine.id));
-  const value = $("#preferOriginal").checked ? first.originalUrl || first.url : first.url;
-  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: settings.openAllEngines === true ? engines : engines.slice(0, 1), value, groupTitle: "网页图片", background: settings.openInBackground !== false });
-  $("#summary").textContent = response.ok ? `已打开 ${response.count} 个搜索结果` : response.error || "搜索失败";
+  const engines = ENGINE_CATALOG.filter((engine) => engine.category === "reverse" && ids.includes(engine.id))
+    .map((engine) => asGalleryUploadEngine(engine, value));
+  if (!engines.length) return alert("未选择以图搜图网站");
+  $("#summary").textContent = "正在使用所选图片重新搜索，并汇总到镜搜图库…";
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: "liveCollectSearches", engines, value,
+      groupTitle: "所选图片重新搜索", sourceImage: value,
+      keepTabs: settings.openAllEngines === true, background: true
+    });
+    $("#summary").textContent = response.ok
+      ? `已使用所选图片搜索，采集 ${response.count} 张图片`
+      : response.error || "所选搜索失败";
+  } catch (error) {
+    $("#summary").textContent = "所选搜索失败：" + error.message;
+  }
 }
 
 async function sendToKeywordSearch() {
