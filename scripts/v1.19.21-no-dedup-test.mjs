@@ -6,7 +6,7 @@ const bg=fs.readFileSync("background.js","utf8");
 const gallery=fs.readFileSync("gallery.js","utf8");
 const css=fs.readFileSync("gallery.css","utf8");
 const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(manifest.version,"1.19.21");
+assert.match(manifest.version,/^1\.19\.(?:21|2[2-9]|[3-9][0-9]+)$/);
 
 const start=bg.indexOf("function normalizedImageUrl(");
 const end=bg.indexOf("async function downloadImages(",start);
