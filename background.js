@@ -326,7 +326,9 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       await waitForTabReady(workerTab.id, 16000);
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1700)));
       try {
-        const images = await collectImagesWithStability(workerTab.id, engine);
+        snapshot = await inspectCollectorSnapshot(workerTab.id, engine);
+      stage = "COLLECTING";
+      const images = await collectImagesWithStability(workerTab.id, engine);
         for (const image of images) {
           mergeImageIntoMap(collected, image);
         }
@@ -361,6 +363,8 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
     return publishQueue;
   };
   const searchEngine = async (engine) => {
+    let stage = "INIT";
+    let snapshot = null;
     let workerTab;
     let isolated = false;
     const startedAt = Date.now();
@@ -371,11 +375,14 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
+      stage = "PAGE_LOADED";
       const uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
       if (trustedUploadFile && isTrustedUploadEngine(engine)) {
         await openVisualUploadPicker(workerTab.id);
         await setTrustedFileInput(workerTab.id, trustedUploadFile.path, engine.id);
+        stage = "UPLOAD_ACCEPTED";
         await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
+        stage = "RESULT_READY";
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
       }
@@ -384,13 +391,23 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       for (const image of images) {
         if (mergeImageIntoMap(collected, image)) added++;
       }
-      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done", count: images.length, added };
+      stage = "MERGED";
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done",
+        count: images.length, added, diagnosis:added?"OK":"DEDUP_ALL",
+        metrics:{...snapshot,parsed:images.length,merged:added} };
       completed++;
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "live-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: images.length, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
     } catch (error) {
-      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed", error: error.message || "采集失败" };
+      const diagnosis = stage === "COLLECTING"
+        ? identifyCollectionFailure(snapshot,0,0,0)
+        : stage === "UPLOAD_ACCEPTED" ? "RESULT_NOT_READY"
+        : stage === "RESULT_READY" ? "RESULT_PARSE_EMPTY"
+        : stage === "PAGE_LOADED" ? "UPLOAD_FAILED"
+        : "TASK_FAILED";
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed",
+        stage,diagnosis,metrics:snapshot,error:error.message||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "live-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed", durationMs: Date.now() - startedAt, diagnosis, metrics:snapshot, error: error.message });
     } finally {
       // Keep collected pages in their collapsed task group. The user can close
       // the group once to remove every search page, without tab-strip clutter.
@@ -918,6 +935,53 @@ async function collectImagesFromTab(tabId, engine) {
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];
+}
+
+// P1/P0 diagnostic snapshot: counts only. Never export page image URLs,
+// uploaded image bytes, keywords, or authentication-related query strings.
+async function inspectCollectorSnapshot(tabId, engine) {
+  try {
+    const [{result}] = await chrome.scripting.executeScript({
+      target:{tabId},args:[engine.id],func:(engineId)=>{
+        const positive=(img)=>{
+          const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
+          return w>=100&&h>=80&&w*h>=16000;
+        };
+        const domImages=document.querySelectorAll("img");
+        const mediaCards=document.querySelectorAll(
+          "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[data-itemid]"
+        );
+        let cssMedia=0,embeddedYandex=0;
+        for(const node of document.querySelectorAll("[style*='background']")) {
+          if(cssMedia>=1000) break;
+          if(/url\(/.test(node.style.backgroundImage||""))cssMedia++;
+        }
+        if(engineId.startsWith("yandex"))for(const node of document.querySelectorAll("[data-state]")){
+          const raw=node.getAttribute("data-state")||"";
+          if(raw.length<100)continue;
+          try{
+            const data=JSON.parse(raw)?.initialState;
+            embeddedYandex+=(data?.serpList?.items?.keys?.length||0)+(data?.cbirSites?.sites?.length||0);
+          }catch{}
+          if(embeddedYandex>=1000)break;
+        }
+        return {pageHost:location.hostname,route:location.pathname,
+          visibleImages:[...domImages].filter(positive).length,
+          rawImages:domImages.length,mediaCards:mediaCards.length,
+          cssMedia,embeddedYandex};
+      }});
+    return result||null;
+  }catch(error){return {inspectionError:String(error?.message||error).slice(0,120)};}
+}
+
+function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCount) {
+  if(!snapshot)return "SNAPSHOT_UNAVAILABLE";
+  if(snapshot.inspectionError)return "PAGE_INSPECTION_FAILED";
+  if(snapshot.visibleImages+snapshot.mediaCards+snapshot.cssMedia+snapshot.embeddedYandex===0)return "RESULT_PAGE_NO_MEDIA";
+  if(parsedCount===0)return "RESULT_PARSE_EMPTY";
+  if(mergedCount===0)return "DEDUP_ALL";
+  if(visibleCount===0)return "FILTERED_ALL";
+  return "OK";
 }
 
 async function collectImagesWithStability(tabId, engine) {
