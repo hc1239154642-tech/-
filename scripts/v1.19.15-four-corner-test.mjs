@@ -5,7 +5,7 @@ import vm from "node:vm";
 const js=fs.readFileSync("gallery.js","utf8");
 const css=fs.readFileSync("gallery.css","utf8");
 const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(manifest.version,"1.19.15");
+assert.match(manifest.version,/^1\.19\.(?:15|1[6-9]|[2-9][0-9]+)$/);
 
 const makeCard=js.slice(js.indexOf("function makeCard("),js.indexOf("function createCornerActions("));
 for(const name of ["corner-tl","corner-tr","corner-bl","corner-br"]) {
@@ -14,7 +14,7 @@ for(const name of ["corner-tl","corner-tr","corner-bl","corner-br"]) {
 }
 for(const name of ["复制链接","找大图","下载"]) assert.ok(makeCard.includes('createImageAction("'+name+'"'));
 assert.ok(makeCard.includes('makeLink(image.originalUrl || image.url, "原图")'));
-assert.ok(makeCard.includes('makeLink(image.sourcePage, "来源")'));
+assert.ok(makeCard.includes('makeLink(sourcePage, "来源")'));
 assert.ok(makeCard.includes("surface.append(img, topLeft, topRight, bottomLeft, bottomRight)"));
 assert.match(css,/\.image-surface:hover \.item-actions/);
 assert.match(css,/\.image-surface:focus-within \.item-actions/);
