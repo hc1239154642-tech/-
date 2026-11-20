@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const background=fs.readFileSync("background.js","utf8");
 const gallery=fs.readFileSync("gallery.js","utf8");
 const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(manifest.version,"1.19.16");
+assert.match(manifest.version,/^1\.19\.(?:16|1[7-9]|[2-9][0-9]+)$/);
 
 const begin=background.indexOf("function normalizedImageUrl(");
 const end=background.indexOf("async function downloadImages(",begin);
