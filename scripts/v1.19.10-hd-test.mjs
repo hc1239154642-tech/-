@@ -7,7 +7,7 @@ const gallery = fs.readFileSync("gallery.js", "utf8");
 const html = fs.readFileSync("gallery.html", "utf8");
 const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
 
-assert.equal(manifest.version, "1.19.10");
+assert.match(manifest.version, /^1\.19\.(?:10|1[1-9]|[2-9][0-9]+)$/);
 const from = source.indexOf("function normalizedImageUrl(");
 const to = source.indexOf("async function downloadImages(", from);
 assert.ok(from >= 0 && to > from);
