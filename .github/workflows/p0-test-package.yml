@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   package:
@@ -29,6 +29,7 @@ jobs:
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
           node scripts/lens-yandex-runtime-test.mjs
+          node scripts/assisted-upload-gate-test.mjs
       - name: Build source ZIP
         run: python3 scripts/build-test-package.py --output build
       - name: Validate ZIP contents and hash
@@ -78,3 +79,21 @@ jobs:
             build/crx-out/*.crx
           if-no-files-found: error
           retention-days: 14
+      - name: Create private TEST-ONLY prerelease
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/lens-yandex-result-flow-1.19.1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v1.19.0-p0-${GITHUB_SHA:0:8}"
+          gh release create "$TAG" \
+            build/*-source.zip \
+            build/crx-out/*.crx \
+            build/BUILD-REPORT.json \
+            build/CRX-SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "镜搜 1.19.0 P0 修复候选 ${GITHUB_SHA:0:8} (TEST-ONLY)" \
+            --prerelease \
+            --notes "测试预发行版，不是正式稳定版。包括 Google Lens / Yandex 上传链路及 3D溜溜、知末网等本地上传引擎的凭证校验。仅已通过自动化语法检查、模拟测试与打包检查；尚未完成真实 Chrome/Edge 网站端到端验收。CRX 为临时密钥签名，扩展 ID 不保证与已安装版一致。第三方图标许可证审核未关闭；请勿用于公开正式分发。"
+          echo "PRERELEASE_CREATED=$TAG"
