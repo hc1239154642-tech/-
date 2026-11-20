@@ -1,10 +1,16 @@
 const ENGINE_CATALOG = [
   { id: "google-lens", name: "Google Lens", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?url={imageUrl}" },
-  { id: "bing-visual", name: "Bing 视觉搜索", category: "reverse", mode: "url", color: "#008373", template: "https://www.bing.com/images/searchbyimage/upload?cbir=sbi&imgurl={imageUrl}" },
+  { id: "bing-visual", name: "Bing 视觉搜索", category: "reverse", mode: "url", color: "#008373", template: "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}" },
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&url={imageUrl}" },
   { id: "yandex-tr", name: "Yandex 土耳其", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com.tr/images/search?rpt=imageview&url={imageUrl}" },
   { id: "yandex-kz", name: "Yandex 哈萨克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.kz/images/search?rpt=imageview&url={imageUrl}" },
+  { id: "yandex-by", name: "Yandex 白俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.by/images/search?rpt=imageview&url={imageUrl}" },
+  { id: "yandex-uz", name: "Yandex 乌兹别克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.uz/images/search?rpt=imageview&url={imageUrl}" },
+  { id: "yandex-az", name: "Yandex 阿塞拜疆", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.az/images/search?rpt=imageview&url={imageUrl}" },
+  { id: "yandex-ge", name: "Yandex 格鲁吉亚", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.ge/images/search?rpt=imageview&url={imageUrl}" },
+  { id: "yandex-md", name: "Yandex 摩尔多瓦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.md/images/search?rpt=imageview&url={imageUrl}" },
+  { id: "yandex-am", name: "Yandex 亚美尼亚", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com.am/images/search?rpt=imageview&url={imageUrl}" },
   { id: "tineye", name: "TinEye", category: "reverse", mode: "url", color: "#235a9f", template: "https://tineye.com/search?url={imageUrl}" },
   { id: "baidu", name: "百度识图", category: "reverse", mode: "assist", color: "#2932e1", home: "https://graph.baidu.com/pcpage/index?tpl_from=pc" },
   { id: "lenso", name: "Lenso.ai", category: "reverse", mode: "assist", color: "#6c4cff", home: "https://lenso.ai/zh" },
@@ -13,8 +19,16 @@ const ENGINE_CATALOG = [
   { id: "ascii2d", name: "Ascii2D", category: "reverse", mode: "assist", color: "#555555", home: "https://ascii2d.net/" },
   { id: "iqdb", name: "IQDB", category: "reverse", mode: "assist", color: "#1f5984", home: "https://iqdb.org/" },
   { id: "3d66-image", name: "3D溜溜 AI搜图", category: "reverse", mode: "assist", color: "#ff7200", home: "https://www.3d66.com/" },
+  { id: "sogou-visual", name: "搜狗识图", category: "reverse", mode: "assist", color: "#ff6a00", home: "https://pic.sogou.com/" },
 
   { id: "google-images", name: "Google 图片", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com/search?tbm=isch&q={query}" },
+  { id: "google-hk-images", name: "Google 图片 · 香港", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com.hk/search?tbm=isch&q={query}" },
+  { id: "google-jp-images", name: "Google 图片 · 日本", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.co.jp/search?tbm=isch&q={query}" },
+  { id: "google-uk-images", name: "Google 图片 · 英国", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.co.uk/search?tbm=isch&q={query}" },
+  { id: "google-de-images", name: "Google 图片 · 德国", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.de/search?tbm=isch&q={query}" },
+  { id: "google-fr-images", name: "Google 图片 · 法国", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.fr/search?tbm=isch&q={query}" },
+  { id: "google-ca-images", name: "Google 图片 · 加拿大", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.ca/search?tbm=isch&q={query}" },
+  { id: "google-au-images", name: "Google 图片 · 澳大利亚", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com.au/search?tbm=isch&q={query}" },
   { id: "bing-images", name: "Bing 图片", category: "keyword", mode: "keyword", color: "#008373", template: "https://www.bing.com/images/search?q={query}" },
   { id: "baidu-images", name: "百度图片", category: "keyword", mode: "keyword", color: "#2932e1", template: "https://image.baidu.com/search/index?tn=baiduimage&word={query}" },
   { id: "sogou-images", name: "搜狗图片", category: "keyword", mode: "keyword", color: "#ff6a00", template: "https://pic.sogou.com/pics?query={query}" },
@@ -25,6 +39,19 @@ const ENGINE_CATALOG = [
   { id: "mungfali", name: "Mungfali", category: "keyword", mode: "keyword", color: "#d95c39", template: "https://mungfali.com/explore.php?q={query}" },
   { id: "xiaohongshu", name: "小红书", category: "keyword", mode: "keyword", color: "#ff2442", template: "https://www.xiaohongshu.com/search_result?keyword={query}&source=web_search_result_notes" },
   { id: "huaban", name: "花瓣", category: "keyword", mode: "keyword", color: "#ea4c3b", template: "https://huaban.com/search?q={query}" },
+  { id: "wechat-search", name: "微信搜一搜", category: "keyword", mode: "keyword", color: "#07c160", template: "https://weixin.sogou.com/weixin?type=2&query={query}" },
+  { id: "yahoo-web", name: "Yahoo 网页", category: "keyword", mode: "keyword", color: "#6001d2", template: "https://search.yahoo.com/search?p={query}" },
+  { id: "startpage", name: "Startpage", category: "keyword", mode: "keyword", color: "#65727a", template: "https://www.startpage.com/do/dsearch?query={query}" },
+  { id: "dogpile", name: "Dogpile", category: "keyword", mode: "keyword", color: "#ed8c00", template: "https://www.dogpile.com/serp?qc=web&q={query}" },
+  { id: "qwant", name: "Qwant", category: "keyword", mode: "keyword", color: "#5a31f4", template: "https://www.qwant.com/?q={query}&t=web" },
+  { id: "oscobo", name: "Oscobo", category: "keyword", mode: "keyword", color: "#31a56e", template: "https://www.oscobo.com/search?q={query}" },
+  { id: "gibiru", name: "Gibiru", category: "keyword", mode: "keyword", color: "#1c7d3d", template: "https://gibiru.com/results.html?q={query}" },
+  { id: "swisscows", name: "Swisscows", category: "keyword", mode: "keyword", color: "#d51b54", template: "https://swisscows.com/en/web?query={query}" },
+  { id: "yahoo-tw", name: "Yahoo 台湾", category: "keyword", mode: "keyword", color: "#6001d2", template: "https://tw.search.yahoo.com/search?p={query}" },
+  { id: "searxng-leptons", name: "Leptons SearXNG", category: "keyword", mode: "keyword", color: "#3050a0", template: "https://search.leptons.xyz/searxng/search?q={query}" },
+  { id: "paulgo", name: "PaulGo", category: "keyword", mode: "keyword", color: "#4d6f92", template: "https://paulgo.io/search?q={query}" },
+  { id: "naver", name: "Naver", category: "keyword", mode: "keyword", color: "#03c75a", template: "https://search.naver.com/search.naver?where=nexearch&query={query}" },
+  { id: "yahoo-hk", name: "Yahoo 香港", category: "keyword", mode: "keyword", color: "#6001d2", template: "https://hk.search.yahoo.com/search?p={query}" },
 
   { id: "3d66", name: "3D溜溜", category: "design", mode: "keyword", color: "#ff7200", template: "https://www.3d66.com/search.html?keyword={query}" },
   { id: "jjkjnet", name: "集简设计", category: "design", mode: "keyword", color: "#1d72e8", template: "https://www.jjkjnet.com/search/index/keyword/{query}.html" },
@@ -35,8 +62,8 @@ const ENGINE_CATALOG = [
 ];
 
 const DEFAULT_ENABLED = {
-  reverse: ["google-lens", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "tineye", "baidu", "lenso", "lianty", "3d66-image"],
-  keyword: ["google-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban"],
+  reverse: ["google-lens", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "tineye", "baidu", "lenso", "lianty", "3d66-image", "sogou-visual"],
+  keyword: ["google-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
   design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };
 

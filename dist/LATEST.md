@@ -1,6 +1,6 @@
 # 镜搜最新测试包
 
-当前版本：**1.12.0**
+当前版本：**1.14.0**
 
 - `jingsou-latest.crx`：Chrome/Edge 测试安装包。
 - `jingsou-latest-source.zip`：可通过开发者模式加载的源码包。

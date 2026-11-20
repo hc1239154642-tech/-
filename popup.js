@@ -126,7 +126,7 @@ function renderEngines() {
     input.type = "checkbox"; input.value = engine.id; input.checked = enabled.includes(engine.id);
     const icon = engineIcon(engine.id);
     let visual;
-    if (icon) { visual = document.createElement("img"); visual.src = icon; visual.alt = engine.name; }
+    if (icon) { visual = document.createElement("img"); visual.src = icon; visual.alt = engine.name; visual.addEventListener("error", () => { const fallback = document.createElement("span"); fallback.className = "engine-fallback"; fallback.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; fallback.textContent = engine.name.slice(0, 1); visual.replaceWith(fallback); }); }
     else { visual = document.createElement("span"); visual.className = "engine-fallback"; visual.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; visual.textContent = engine.name.slice(0, 1); }
     label.append(input, visual);
     input.addEventListener("change", saveSelection);
@@ -288,8 +288,11 @@ async function runSearch() {
 }
 
 function engineIcon(id) {
-  const names = { "google-lens":"google.png", "google-images":"google.png", "baidu":"baidu.png", "baidu-images":"baidu.png", "bing-visual":"bing.png", "bing-images":"bing.png", yandex:"yandex.png", "yandex-ru":"yandex.png", "yandex-tr":"yandex.png", "yandex-kz":"yandex.png", tineye:"tineye.png", saucenao:"saucenao.png", ascii2d:"ascii2d.png", iqdb:"iqdb.png" };
-  return names[id] ? `icons/engines/${names[id]}` : "";
+  const names = { "google-lens":"google.png", "google-images":"google.png", "google-hk-images":"google.png", "google-jp-images":"google.png", "google-uk-images":"google.png", "google-de-images":"google.png", "google-fr-images":"google.png", "google-ca-images":"google.png", "google-au-images":"google.png", "baidu":"baidu.png", "baidu-images":"baidu.png", "bing-visual":"bing.png", "bing-images":"bing.png", "sogou-visual":"sogou.png", "sogou-images":"sogou.png", yandex:"yandex.png", "yandex-ru":"yandex.png", "yandex-tr":"yandex.png", "yandex-kz":"yandex.png", "yandex-by":"yandex.png", "yandex-uz":"yandex.png", "yandex-az":"yandex.png", "yandex-ge":"yandex.png", "yandex-md":"yandex.png", "yandex-am":"yandex.png", tineye:"tineye.png", saucenao:"saucenao.png", ascii2d:"ascii2d.png", iqdb:"iqdb.png" };
+  if (names[id]) return `icons/engines/${names[id]}`;
+  const engine = ENGINE_CATALOG.concat(state.customEngines || []).find((item) => item.id === id);
+  const page = engine?.home || engine?.template?.replace(/\{(?:query|imageUrl)\}/, "");
+  return page ? `chrome://favicon2/?size=32&scale_factor=1x&page_url=${encodeURIComponent(page)}` : "";
 }
 
 async function addHistoryRecord(engines, value) {

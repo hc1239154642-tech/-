@@ -116,7 +116,7 @@ async function openEnginePage(engine) {
 }
 
 function galleryEngineIcon(id) {
-  const icons = { "google-lens":"google.png", "bing-visual":"bing.png", baidu:"baidu.png", yandex:"yandex.png", "yandex-ru":"yandex.png", "yandex-tr":"yandex.png", "yandex-kz":"yandex.png", tineye:"tineye.png", saucenao:"saucenao.png", ascii2d:"ascii2d.png", iqdb:"iqdb.png" };
+  const icons = { "google-lens":"google.png", "bing-visual":"bing.png", "sogou-visual":"sogou.png", baidu:"baidu.png", yandex:"yandex.png", "yandex-ru":"yandex.png", "yandex-tr":"yandex.png", "yandex-kz":"yandex.png", "yandex-by":"yandex.png", "yandex-uz":"yandex.png", "yandex-az":"yandex.png", "yandex-ge":"yandex.png", "yandex-md":"yandex.png", "yandex-am":"yandex.png", tineye:"tineye.png", saucenao:"saucenao.png", ascii2d:"ascii2d.png", iqdb:"iqdb.png" };
   return icons[id] ? `icons/engines/${icons[id]}` : "";
 }
 

@@ -4,7 +4,7 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v1.12.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.14.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
 镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。当前版本已完成静态检查与审核整改，但尚未完成全部真实网站兼容验收，因此标记为 **TEST-ONLY**。
 
@@ -126,6 +126,8 @@ for file in *.js; do node --check "$file"; done
 
 ## 📌 版本变化
 
+- `1.14.0`：新增 Yahoo、Startpage、Dogpile、Qwant、Oscobo、Gibiru、Swisscows、Leptons SearXNG、PaulGo、Naver、微信搜一搜及 Yahoo 地区站点关键词引擎；新增搜狗识图；新增 Yandex 6 个地区和 Google 图片 7 个地区入口，并去除重复的 Bing、Yandex、DuckDuckGo 网页引擎。
+- `1.13.0`：修正 Bing 图片 URL 搜索的失效 `/upload` 路径；新增搜狗识图上传适配器及结果解析规则；新增微信搜一搜关键词搜索。
 - `1.12.0`：批量任务结果增加多选、全选、反选、框选和下载所选；普通结果页与批量任务共用原始、PNG、JPG、WebP 下载格式设置。
 - `1.11.0`：引擎图标单击筛选、双击打开对应站点；关闭“同时打开全部搜索网站”时，临时采集页转入最小化后台窗口；轮播支持鼠标滚轮；关键词支持换行、分号和竖线分隔批量任务。
 - `1.10.0`：搜索结果预览页加入可见版本标识、实时同步状态与刷新时间，用于明确区分旧标签页和新版安装包。
