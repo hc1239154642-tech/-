@@ -278,7 +278,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const taskId = crypto.randomUUID();
-  const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => /^(google-lens|yandex)/.test(engine.id));
+  const trustedUpload = String(value).startsWith("data:image/") && engines.some(isTrustedUploadEngine);
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
   try {
   const collected = new Map();
@@ -344,7 +344,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   }
 }
 
-function isTrustedUploadEngine(engine) { return /^(google-lens|yandex)/.test(engine?.id || ""); }
+function isTrustedUploadEngine(engine) { return /^(google-lens|yandex|bing-visual)/.test(engine?.id || ""); }
 
 async function waitForDownload(downloadId) {
   return new Promise((resolve, reject) => {
@@ -402,7 +402,7 @@ async function openVisualUploadPicker(tabId) {
       target: { tabId },
       func: async () => {
         if (document.querySelector('input[type=file]')) return;
-        const labels = /search by image|search using an image|upload (an? )?image|upload (a )?file|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение/i;
+        const labels = /search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению/i;
         const findButton = () => [...document.querySelectorAll('button,[role=button],[aria-label],[title]')].find((node) => {
           const label = [node.getAttribute('aria-label'), node.getAttribute('title'), node.textContent?.trim().slice(0, 100)].filter(Boolean).join(' ');
           return labels.test(label);
@@ -792,14 +792,26 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000) {
             const height = img.naturalHeight || img.height || 0;
             return width >= 110 && height >= 85 && width * height >= 20000;
           });
-          const lens = host.includes("google.") || host.includes("lens.google.");
-          const yandex = host.includes("yandex.") || host === "ya.ru";
-          const pathname = location.pathname;
-          const hasLensResults = lens && (/\/search\b/.test(pathname) || /[?&]p=/.test(location.search))
-            && images.length >= 2;
-          const hasYandexResults = yandex && (document.querySelectorAll(".serp-item,[data-bem],.CbirSites-Item,.Justifier-Item").length >= 2
-            || (images.length >= 3 && /\/images\/search/.test(pathname) && !!location.search));
-          return { ready: hasLensResults || hasYandexResults, url: url.slice(0, 200), imageCount: images.length };
+          const params = new URLSearchParams(location.search);
+          const path = location.pathname.toLowerCase();
+          const googleResult = /(^|\.)google\./.test(host) &&
+            (host === "lens.google.com" || path.startsWith("/search")) &&
+            (params.has("p") || params.has("vsrid") || params.has("ep") || params.has("st") || params.has("re") || host === "lens.google.com");
+          const yandexResult = (/yandex\./.test(host) || host === "ya.ru") &&
+            path.includes("/images/search") &&
+            (params.get("rpt") === "imageview" || params.has("cbir_id") || params.has("cbir_page") ||
+             params.has("cbir_url") || params.has("img_url"));
+          const bingResult = /(^|\.)bing\.com$/.test(host) &&
+            (path.includes("/images/searchbyimage") ||
+              (path.includes("/images/search") &&
+                (params.get("iss") === "sbi" || params.get("cbir") === "sbi" ||
+                 params.has("insightsToken") || params.has("imgurl"))));
+          const resultCards = document.querySelectorAll(
+            ".serp-item,[data-bem],.CbirSites-Item,.Justifier-Item,a.iusc,[class*='result-card'],[data-result-id]"
+          ).length;
+          const ready = images.length >= 2 && resultCards >= 1 &&
+            (googleResult || yandexResult || bingResult);
+          return { ready, url: url.slice(0, 200), imageCount: images.length, resultCards };
         }
       });
       if (result?.ready) return result;
