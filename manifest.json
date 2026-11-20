@@ -83,6 +83,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://www.google.com/*",
         "https://lens.google.com/*",
         "https://www.bing.com/*",
         "https://yandex.com/*",
