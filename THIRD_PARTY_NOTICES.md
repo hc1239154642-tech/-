@@ -1,28 +1,15 @@
-# Third-party notices
+# Third-party notices (license audit in progress)
 
-This project is an independent rewrite inspired by NooBox.
+## NooBox provenance — corrected 2026-11-20
 
-NooBox is distributed under the MIT License:
+This extension reports an independent implementation inspired by NooBox. However, two directly inspected upstream repositories contain a **GNU GPL version 3** license file, *not* the MIT license previously quoted here:
 
-Copyright (c) the NooBox contributors, including RageCoke1466 and AInoob.
+- https://github.com/AInoob/NooBox — current default branch `bello`, `LICENSE` is GNU GPL v3.
+- https://github.com/RageCoke1466/NooBox — current default branch `master`, `LICENSE` is GNU GPL v3.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+A copy of the license from AInoob/NooBox is retained in `LICENSES/GPL-3.0.txt` as source-license evidence. Nine icon assets in `icons/engines/` have Git blob object identifiers identical to NooBox equivalents. For an exact mapping, refer to `docs/THIRD-PARTY-PROVENANCE-1.19.0.md`.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+**This notice is not a determination of the licensing status of all JingSou code.** The provenance of every borrowed asset, relevant authorship, exact upstream revisions, and any applicable trademark rights should be validated before any public or commercial distribution. Describing the application as an independent rewrite does not negate obligations for copied assets. No GPL-to-MIT relicensing authorization has been established.
 
 ## TensorFlow.js and MobileNet
 
@@ -42,4 +29,4 @@ The complete license is included at `LICENSES/Apache-2.0.txt`.
   - `models/mobilenet/model.json`: `974a75b75c30ac499229435353c65c64db98781d20c87303e745c69dd99ae4aa`
   - `models/mobilenet/group1-shard1of2.bin`: `4d32be7f3ba4c7ff3b7ee7d805715f4d4e48b94712b93b16982b220b4c686dcc`
   - `models/mobilenet/group1-shard2of2.bin`: `47fcd534652e923fef5ba671f71bd5453157d7c650ee23f2158937d10210049e`
-- Search-engine logo assets were derived from the MIT-licensed NooBox distribution identified above. Their file-level SHA-256 values are recorded in `SHA256SUMS` in each release package.
+- Nine search-engine logo files are byte-for-byte identical at the Git blob object level to corresponding resources in the GPL-3.0-licensed NooBox upstream trees; see `docs/THIRD-PARTY-PROVENANCE-1.19.0.md`. Their origin and license obligations require review before release; do not assume MIT authorization. Existing SHA-256 checksums remain tracked in `SHA256SUMS`.

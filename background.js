@@ -197,7 +197,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "f4GatherCurrent") {
-    requireFeature("extractEnabled", "网页图片提取已关闭").then(() => extractPageImages())
+    requireFeature("extractEnabled", "网页图片提取已关闭").then(async () => {
+      const { shortcutEnabled } = await chrome.storage.local.get("shortcutEnabled");
+      if (shortcutEnabled !== true) throw new Error("F4 快捷键未启用");
+      return extractPageImages();
+    })
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -276,6 +280,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   const taskId = crypto.randomUUID();
   const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => /^(google-lens|yandex)/.test(engine.id));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
+  try {
   const collected = new Map();
   const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
@@ -326,24 +331,38 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   await Promise.all([runConcurrent(directEngines, 4, searchEngine), runConcurrent(uploadEngines, 3, searchEngine)]);
   await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
-  if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
   if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
   return { taskId, count: collected.size, engines: completed };
+  } finally {
+    if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
+  }
 }
 
 function isTrustedUploadEngine(engine) { return /^(google-lens|yandex)/.test(engine?.id || ""); }
 
 async function waitForDownload(downloadId) {
-  const [existing] = await chrome.downloads.search({ id: downloadId });
-  if (existing?.state === "complete") return;
   return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => { chrome.downloads.onChanged.removeListener(listener); reject(new Error("临时图片写入超时")); }, 30000);
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      chrome.downloads.onChanged.removeListener(listener);
+      if (error) reject(error); else resolve();
+    };
     const listener = (delta) => {
       if (delta.id !== downloadId || !delta.state) return;
-      if (delta.state.current === "complete") { clearTimeout(timeout); chrome.downloads.onChanged.removeListener(listener); resolve(); }
-      if (delta.state.current === "interrupted") { clearTimeout(timeout); chrome.downloads.onChanged.removeListener(listener); reject(new Error("临时图片写入失败")); }
+      if (delta.state.current === "complete") finish();
+      if (delta.state.current === "interrupted") finish(new Error("临时图片写入失败"));
     };
+    const timeout = setTimeout(() => finish(new Error("临时图片写入超时")), 30000);
     chrome.downloads.onChanged.addListener(listener);
+    // Register before querying: prevents missing completion between search and listener registration.
+    chrome.downloads.search({ id: downloadId }).then(([item]) => {
+      if (!item) finish(new Error("无法找到临时下载任务"));
+      else if (item.state === "complete") finish();
+      else if (item.state === "interrupted") finish(new Error("临时图片写入失败"));
+    }).catch(finish);
   });
 }
 
@@ -351,10 +370,16 @@ async function createTrustedUploadFile(dataUrl) {
   const mime = String(dataUrl).match(/^data:image\/([^;,]+)/i)?.[1] || "png";
   const extension = mime === "jpeg" ? "jpg" : mime.replace(/[^a-z0-9]/gi, "") || "png";
   const id = await chrome.downloads.download({ url: dataUrl, filename: `镜搜临时上传/jingsou-${crypto.randomUUID()}.${extension}`, conflictAction: "uniquify", saveAs: false });
-  await waitForDownload(id);
-  const [item] = await chrome.downloads.search({ id });
-  if (!item?.filename) throw new Error("无法创建浏览器上传临时文件");
-  return { id, path: item.filename };
+  try {
+    await waitForDownload(id);
+    const [item] = await chrome.downloads.search({ id });
+    if (!item?.filename) throw new Error("无法创建浏览器上传临时文件");
+    return { id, path: item.filename };
+  } catch (error) {
+    try { await chrome.downloads.cancel(id); } catch {}
+    await removeTrustedUploadFile(id);
+    throw error;
+  }
 }
 
 async function removeTrustedUploadFile(downloadId) {
@@ -406,12 +431,21 @@ async function retryLiveEngine(engine, taskId, value) {
   const statuses = data.engineStatuses || {};
   statuses[engine.id] = { name: engine.name, status: "searching", count: 0 };
   await chrome.storage.local.set({ extractedImages: { ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() } });
-  if (String(value).startsWith("data:image/")) { const pending = { dataUrl: value, fileName: "retry-image.png", createdAt: Date.now() }; const uploads = { [`pendingUpload_${engine.id}`]: pending }; if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; await chrome.storage.local.set(uploads); }
+  const localImage = String(value).startsWith("data:image/");
+  const trustedRetry = localImage && isTrustedUploadEngine(engine);
+  let trustedUploadFile = null;
+  // Non-CDP engines retain the existing content-script upload fallback.
+  if (localImage && !trustedRetry) {
+    const pending = { dataUrl: value, fileName: "retry-image.png", createdAt: Date.now() };
+    await chrome.storage.local.set({ [`pendingUpload_${engine.id}`]: pending });
+  }
   let tab;
   const startedAt = Date.now();
   try {
+    if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
     tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
     await waitForTabReady(tab.id, 25000);
+    if (trustedUploadFile) await setTrustedFileInput(tab.id, trustedUploadFile.path);
     await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     const images = await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
@@ -426,7 +460,13 @@ async function retryLiveEngine(engine, taskId, value) {
     await chrome.storage.local.set({ extractedImages: { ...data, running: false, engineStatuses: statuses, updatedAt: Date.now() } });
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     throw error;
-  } finally { if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {} }
+  } finally {
+    if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
+    if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
+    if (localImage && !trustedRetry) {
+      try { await chrome.storage.local.remove(`pendingUpload_${engine.id}`); } catch {}
+    }
+  }
 }
 
 async function batchSearch(engines, items, groupTitle = "批量搜图") {

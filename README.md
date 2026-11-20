@@ -4,9 +4,9 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v1.14.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.19.0-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
-镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。当前版本已完成静态检查与审核整改，但尚未完成全部真实网站兼容验收，因此标记为 **TEST-ONLY**。
+镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。历史版本已有静态检查和审核记录；当前 V1.19.0 尚未完成全面的真实网站兼容验收，因此标记为 **TEST-ONLY**。
 
 ## ✨ 主要能力
 
@@ -80,6 +80,9 @@
 ```bash
 python -m json.tool manifest.json >/dev/null
 for file in *.js; do node --check "$file"; done
+node scripts/audit.mjs
+node scripts/p0-permissions-test.mjs
+node scripts/f4-runtime-test.mjs
 ```
 
 修改后在扩展管理页点击“重新加载”，并刷新目标网页。发布前至少验证：全新安装、版本升级、权限拒绝、截图、搜索、分页、格式转换、1/50/300 张下载和回滚。
@@ -110,7 +113,7 @@ for file in *.js; do node --check "$file"; done
 | `NOT_TESTED` | 全部真实网站、所有 Chrome/Edge 版本、300 张真实下载压力测试 |
 | `TEST-ONLY` | 当前可用于测试，不宣称 Chrome 商店或生产验收完成 |
 
-审核记录位于 `dist/jingsou-0.6.2-audit-report.md`。哈希见 `SHA256SUMS`，回滚见 `ROLLBACK.md`。
+历史审核记录包括 `dist/jingsou-0.6.2-audit-report.md` 和 `docs/AUDIT-1.14.0.md`；V1.19.0 基线风险详见 `docs/AUDIT-1.19.0-P0.md`。哈希见 `SHA256SUMS`，回滚见 `ROLLBACK.md`。
 
 ## 🚨 常见问题
 
@@ -125,6 +128,8 @@ for file in *.js; do node --check "$file"; done
 **本地 AI 会上传图片吗？** 不会。MobileNet 模型随扩展提供，在浏览器本地运行；它是分类模型，不等同于通用视觉描述模型。
 
 ## 📌 版本变化
+
+- `1.19.0`：当前 `manifest.json` 版本；完成 P0 基线文档核对，真实浏览器验收仍待完成。该条不表示搜索功能已通过验证。
 
 - `1.14.0`：新增 Yahoo、Startpage、Dogpile、Qwant、Oscobo、Gibiru、Swisscows、Leptons SearXNG、PaulGo、Naver、微信搜一搜及 Yahoo 地区站点关键词引擎；新增搜狗识图；新增 Yandex 6 个地区和 Google 图片 7 个地区入口，并去除重复的 Bing、Yandex、DuckDuckGo 网页引擎。
 - `1.13.0`：修正 Bing 图片 URL 搜索的失效 `/upload` 路径；新增搜狗识图上传适配器及结果解析规则；新增微信搜一搜关键词搜索。
@@ -152,14 +157,29 @@ for file in *.js; do node --check "$file"; done
 - `0.6.1`：Yandex 多地区、小红书、花瓣。
 - `0.6.0`：经典四页签界面、搜索历史和快捷设置。
 
+## 📦 V1.19.0 P0 测试安装包构建
+
+此处是**审查分支的测试版**构建流程，不是正式发布。测试源码 ZIP 包含插件运行文件和本地模型文件；历史 `dist/` 不会被替换。
+
+```bash
+node scripts/audit.mjs
+node scripts/p0-permissions-test.mjs
+node scripts/f4-runtime-test.mjs
+python3 scripts/build-test-package.py --output build
+```
+
+输出文件：`build/jingsou-1.19.0-p0-test-source.zip` 和 `build/BUILD-REPORT.json`。仓库还配置了 `.github/workflows/p0-test-package.yml`，在 `audit/p0-baseline-1.19.0` 分支推送时尝试生成同版 **CRX** 并作为 GitHub Actions Artifact 保存。CRX 使用临时签名密钥，**不保证扩展 ID 与既有安装一致，严禁用它直接覆盖正在使用的扩展**。在 Chrome / Edge 上建议优先通过“加载已解压的扩展程序”测试源码 ZIP。
+
+若 GitHub Actions 未执行、运行失败或无构建产物，不能宣称新版 CRX/ZIP 已打包成功。即使构建成功，NooBox 来源图标的授权审核和真实浏览器兼容测试仍是正式发布阻断项。
+
 ## 📄 许可与来源
 
-新版代码为独立重构，产品思路和部分资源参考 MIT 许可的 NooBox：
+当前代码被描述为独立重构，产品思路和部分资源参考 NooBox。**经复核，以下两个上游仓库当前检视分支的 LICENSE 均为 GPL-3.0，并非此前声明的 MIT；镜搜已有 9 个引擎图标与上游对应文件具有相同 Git blob SHA。相关授权及发布风险仍待关闭：**
 
 - https://github.com/RageCoke1466/NooBox
 - https://github.com/AInoob
 
-第三方来源及许可证见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/`。当前仓库未声明镜搜自有代码的开源许可证；仓库所有者选择许可证前，不得推定采用 MIT 或其他许可证。
+第三方来源、文件级证据及许可证见 `THIRD_PARTY_NOTICES.md`、`docs/THIRD-PARTY-PROVENANCE-1.19.0.md` 与 `LICENSES/`。当前仓库未声明镜搜自有代码的开源许可证；仓库所有者选择许可证前，不得推定采用 MIT 或其他许可证。
 
 ---
 
