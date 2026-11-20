@@ -48,7 +48,8 @@ assert.equal(selection.has(gc.resultSelectionId(values[1])),false);
 console.log("PASS duplicate URLs select independently by per-result ID");
 
 assert.match(gallery,/chooseQualityDownload\(image,preferOriginal\)/);
-assert.match(gallery,/downloadUrl: selected\.url/);
+assert.match(gallery,/downloadUrl:url/);
+assert.match(gallery,/decisions\.map\(\(\{image,url\}\)/);
 assert.match(gallery,/function chooseQualityDownload\(image, preferOriginal\)/);
 assert.match(gallery,/img\.src = image\.url \|\| image\.originalUrl/);
 assert.match(css,/object-fit:contain;cursor:pointer/);
