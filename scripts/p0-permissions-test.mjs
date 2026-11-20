@@ -68,6 +68,21 @@ check("trusted-upload-temp-file-cleanup", () => {
   assert.match(create, /catch \(error\)[\s\S]*?chrome\.downloads\.cancel\(id\)/);
   assert.match(create, /removeTrustedUploadFile\(id\)/);
 });
+check("retry-CDP-uses-trusted-upload-with-finally-cleanup", () => {
+  const retry = block(background, "async function retryLiveEngine(", "\nasync function batchSearch(");
+  assert.match(retry, /trustedRetry\s*=\s*localImage\s*&&\s*isTrustedUploadEngine/);
+  assert.match(retry, /trustedUploadFile\s*=\s*await createTrustedUploadFile\(value\)/);
+  assert.match(retry, /setTrustedFileInput\(tab\.id, trustedUploadFile\.path\)/);
+  assert.match(retry, /finally\s*\{[\s\S]*?removeTrustedUploadFile\(trustedUploadFile\.id\)/);
+});
+check("download-wait-registers-listener-before-checking-state", () => {
+  const wait = block(background, "async function waitForDownload(", "\nasync function createTrustedUploadFile(");
+  const listener = wait.indexOf("chrome.downloads.onChanged.addListener(listener)");
+  const search = wait.indexOf("chrome.downloads.search({ id: downloadId })");
+  assert.ok(listener >= 0 && search > listener, "listener must be registered before state query");
+  assert.match(wait, /settled\s*=\s*true/);
+  assert.match(wait, /onChanged\.removeListener\(listener\)/);
+});
 check("built-in-engine-hosts-covered-by-explicit-required-permission", () => {
   const context = { globalThis: {} };
   vm.runInNewContext(read("engines.js"), context, { timeout: 2000 });
