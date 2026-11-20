@@ -266,13 +266,70 @@ function makeCard(image, index) {
   const variantCount = new Set((image.variants || []).map((variant) => variant.url).filter(Boolean)).size;
   if (variantCount > 1) fileInfo.textContent += ` · 已关联 ${variantCount} 个尺寸/来源链接`;
   info.append(name, size, badge, fileInfo);
-  const actions = document.createElement("div"); actions.className = "item-actions";
-  actions.append(makeLink(image.originalUrl || image.url, "打开原图"));
-  if (image.sourcePage) actions.append(makeLink(image.sourcePage, "来源网页"));
+  const topLeft = createCornerActions("corner-tl");
+  topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
+  const topRight = createCornerActions("corner-tr");
+  topRight.append(makeLink(image.originalUrl || image.url, "原图"));
+  if (isImageHttpUrl(image.sourcePage)) topRight.append(makeLink(image.sourcePage, "来源"));
+  const bottomLeft = createCornerActions("corner-bl");
+  bottomLeft.append(createImageAction("找大图", "使用当前图片链接查找原始大图", () => searchImageMaxUrlFor(image)));
+  const bottomRight = createCornerActions("corner-br");
+  bottomRight.append(createImageAction("下载", "直接下载当前图片", () => downloadSingleImage(image)));
   const surface = document.createElement("div");
   surface.className = "image-surface";
-  surface.append(img, actions);
+  surface.append(img, topLeft, topRight, bottomLeft, bottomRight);
   card.append(check, surface, info); return card;
+}
+
+function createCornerActions(position) {
+  const container = document.createElement("div");
+  container.className = "item-actions " + position;
+  return container;
+}
+
+function createImageAction(label, title, handler) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "image-action-button";
+  button.textContent = label;
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  button.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    try { await handler(); }
+    catch (error) { $("#summary").textContent = error.message || title + "失败"; }
+    finally { button.disabled = false; }
+  });
+  return button;
+}
+
+async function copyImageLink(image) {
+  const link = getMaxUrlCandidates(image)[0]?.url;
+  if (!link) {
+    $("#summary").textContent = "此图片仅有本地 data:/blob: 数据，没有可复制的公开 HTTP(S) 图片地址。";
+    return false;
+  }
+  await navigator.clipboard.writeText(link);
+  $("#summary").textContent = "已复制当前图片的 " + (link === image.originalUrl ? "原图" : "候选") + " HTTP(S) 链接";
+  return true;
+}
+
+async function downloadSingleImage(image) {
+  const preferOriginal = $("#preferOriginal").checked;
+  const url = preferOriginal ? image.originalUrl || image.url : image.url;
+  if (!url) throw new Error("当前图片缺少下载地址");
+  const response = await chrome.runtime.sendMessage({
+    type: "downloadImages", images: [{...image, downloadUrl:url}]
+  });
+  if (!response?.ok || response.failed) {
+    $("#summary").textContent = response?.error || "当前图片下载失败";
+    return false;
+  }
+  $("#summary").textContent = "已开始下载当前图片";
+  return true;
 }
 
 function makeLink(url, text) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = text; link.addEventListener("click", (event) => event.stopPropagation()); return link; }
@@ -419,6 +476,10 @@ function getChosenMaxUrlImage() {
 async function searchImageMaxUrl() {
   const image = getChosenMaxUrlImage();
   if (!image) return alert("请只选中一张结果图片，再使用“链接找大图”");
+  return searchImageMaxUrlFor(image);
+}
+
+async function searchImageMaxUrlFor(image) {
   const links = getMaxUrlCandidates(image);
   if (!links.length) {
     if (isImageHttpUrl(image.sourcePage)) {
