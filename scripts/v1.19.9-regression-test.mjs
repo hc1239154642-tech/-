@@ -24,7 +24,7 @@ assert.match(selected,/type: "liveCollectSearches"/);
 assert.doesNotMatch(selected,/type: "openSearches"/);
 console.log("PASS selected image search populates gallery, does not open search pages");
 
-assert.match(gallery,/navigator\.clipboard\.writeText\(url\)/);
+assert.match(gallery,/navigator\.clipboard\.writeText\(links\[0\]\.url\)/);
 assert.match(gallery,/https:\/\/qsniyg\.github\.io\/maxurl\/index\.html/);
 console.log("PASS Image Max URL handoff");
 
