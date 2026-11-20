@@ -18,6 +18,7 @@ async function init() {
   $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
   await refreshDownloadAudit();
+  $("#verifySavedFile").addEventListener("change", verifySelectedSavedImage);
   renderSourceConsole();
   $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (!button) return; state.quickFilter = button.dataset.filter; document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("active", item === button)); render(); });
   $("#openFilter").addEventListener("click", () => toggleFilter(true));
@@ -54,6 +55,42 @@ async function refreshDownloadAudit() {
   const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
   showDownloadAudit(downloadAudit);
 }
+function sniffImageFormat(bytes) {
+  const a=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+  if(a.length>=8 && a[0]===137 && a[1]===80 && a[2]===78 && a[3]===71 &&
+    a[4]===13 && a[5]===10 && a[6]===26 && a[7]===10)return "PNG";
+  if(a.length>=3 && a[0]===255 && a[1]===216 && a[2]===255)return "JPEG";
+  const ascii=(start,len)=>Array.from(a.slice(start,start+len),n=>String.fromCharCode(n)).join("");
+  if(a.length>=6 && ["GIF87a","GIF89a"].includes(ascii(0,6)))return "GIF";
+  if(a.length>=12 && ascii(0,4)==="RIFF"&&ascii(8,4)==="WEBP")return "WebP";
+  if(a.length>=12 && ascii(4,4)==="ftyp" && /^(avif|avis)$/.test(ascii(8,4)))return "AVIF";
+  if(a.length>=2 && a[0]===66 && a[1]===77)return "BMP";
+  return "";
+}
+async function verifySelectedSavedImage(event) {
+  const file=event.target.files?.[0];
+  if(!file)return;
+  const output=$("#verifiedFileResult");
+  output.textContent="正在从本地文件读取图像信息…";
+  let bitmap;
+  try {
+    const bytes=new Uint8Array(await file.slice(0,32).arrayBuffer());
+    const format=sniffImageFormat(bytes);
+    if(!format)throw new Error("文件头不属于受支持的图片格式");
+    bitmap=await createImageBitmap(file);
+    if(!bitmap.width||!bitmap.height)throw new Error("本地图片无法解码");
+    const mb=(file.size/1048576).toFixed(2);
+    output.textContent="本地文件已核验：" + format + " · " +
+      bitmap.width + " × " + bitmap.height + " px · " + mb +
+      " MB。此为所选磁盘文件的实际解码尺寸，不等于搜索页面标称尺寸。";
+  }catch(error){
+    output.textContent="本地文件核验失败："+String(error?.message||"图片无法解码");
+  }finally{
+    bitmap?.close?.();
+    event.target.value="";
+  }
+}
+
 function summarizeDownloadAudit(data) {
   const values=Object.values(data && typeof data==="object"?data:{});
   const counts={queued:0,downloading:0,completed:0,interrupted:0};
