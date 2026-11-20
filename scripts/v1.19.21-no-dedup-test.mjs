@@ -48,7 +48,8 @@ assert.equal(selection.has(gc.resultSelectionId(values[1])),false);
 console.log("PASS duplicate URLs select independently by per-result ID");
 
 assert.match(gallery,/preferOriginal \? image\.originalUrl \|\| image\.url : image\.url/);
-assert.match(gallery,/downloadUrl: preferOriginal \? image\.originalUrl \|\| image\.url : image\.url/);
+assert.match(gallery,/downloadUrl: selected\.url/);
+assert.match(gallery,/function chooseQualityDownload\(image, preferOriginal\)/);
 assert.match(gallery,/img\.src = image\.url \|\| image\.originalUrl/);
 assert.match(css,/object-fit:contain;cursor:pointer/);
 assert.match(gallery,/图库仅按比例显示预览/);
