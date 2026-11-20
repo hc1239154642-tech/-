@@ -304,7 +304,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
-      if (trustedUploadFile && /^(google-lens|yandex)/.test(engine.id)) await setTrustedFileInput(workerTab.id, trustedUploadFile.path);
+      if (trustedUploadFile && isTrustedUploadEngine(engine)) { await openVisualUploadPicker(workerTab.id); await setTrustedFileInput(workerTab.id, trustedUploadFile.path); }
       // Upload-based engines navigate only after the synthetic file input has been accepted.
       // Lens/Yandex commonly need an additional server-side processing interval.
       if (trustedUploadFile && isTrustedUploadEngine(engine)) {
@@ -389,6 +389,33 @@ async function createTrustedUploadFile(dataUrl) {
 async function removeTrustedUploadFile(downloadId) {
   try { await chrome.downloads.removeFile(downloadId); } catch (error) { console.warn("无法清理临时上传文件", error); }
   try { await chrome.downloads.erase({ id: downloadId }); } catch {}
+}
+
+async function openVisualUploadPicker(tabId) {
+  // Some official sites expose the file input only after their camera/upload
+  // control is opened. The extension must not assume that loading a homepage
+  // already exposes input[type=file].
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: async () => {
+        if (document.querySelector('input[type=file]')) return;
+        const labels = /search by image|search using an image|upload (an? )?image|upload (a )?file|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение/i;
+        const findButton = () => [...document.querySelectorAll('button,[role=button],[aria-label],[title]')].find((node) => {
+          const label = [node.getAttribute('aria-label'), node.getAttribute('title'), node.textContent?.trim().slice(0, 100)].filter(Boolean).join(' ');
+          return labels.test(label);
+        });
+        for (let i = 0; i < 3; i++) {
+          if (document.querySelector('input[type=file]')) return;
+          const button = findButton();
+          if (button) button.click();
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+      }
+    });
+  } catch (error) {
+    console.warn("未能展开搜索网站的图片上传入口", error);
+  }
 }
 
 async function setTrustedFileInput(tabId, filePath) {
@@ -479,6 +506,7 @@ async function retryLiveEngine(engine, taskId, value) {
     tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
     await waitForTabReady(tab.id, 25000);
     if (trustedUploadFile) {
+      await openVisualUploadPicker(tab.id);
       await setTrustedFileInput(tab.id, trustedUploadFile.path);
       await waitForVisualSearchResults(tab.id, engine);
     } else {
@@ -616,6 +644,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
       await waitForTabReady(tab.id, 25000);
       if (trustedUploadFile) {
+        await openVisualUploadPicker(tab.id);
         await setTrustedFileInput(tab.id, trustedUploadFile.path);
         await waitForVisualSearchResults(tab.id, engine);
       } else {
