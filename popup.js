@@ -16,7 +16,12 @@ async function init() {
   $("#quickSearchByImage").checked = saved.searchByImageEnabled !== false;
   $("#quickHistory").checked = saved.historyEnabled !== false;
   $("#quickLazy").checked = saved.lazyPreview !== false;
-  $("#quickF4").checked = saved.shortcutEnabled === true;
+  $("#quickF4").checked = await JingSouF4.enabled().catch(() => false);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.shortcutEnabled) {
+      JingSouF4.enabled().then((value) => { $("#quickF4").checked = value; }).catch(() => { $("#quickF4").checked = false; });
+    }
+  });
   $("#quickBackground").checked = saved.openInBackground !== false;
   $("#quickOpenAll").checked = saved.openAllEngines === true;
   $("#quickExtract").checked = saved.extractEnabled !== false;
@@ -354,15 +359,16 @@ function renderHistory() {
 async function clearHistory() { state.history=[]; await chrome.storage.local.set({searchHistory:[]}); renderHistory(); }
 
 async function configureQuickF4(event) {
-  const enabled = event.target.checked;
+  const field = event.target;
+  field.disabled = true;
   try {
-    if (enabled) {
-      if (!await chrome.permissions.request({ origins:["http://*/*","https://*/*"] })) throw new Error("未授予网页权限");
-      const existing=await chrome.scripting.getRegisteredContentScripts({ids:["jingsou-f4"]});
-      if(!existing.length) await chrome.scripting.registerContentScripts([{id:"jingsou-f4",js:["shortcut-listener.js"],matches:["http://*/*","https://*/*"],runAt:"document_start",persistAcrossSessions:true}]);
-    } else { const existing=await chrome.scripting.getRegisteredContentScripts({ids:["jingsou-f4"]}); if(existing.length) await chrome.scripting.unregisterContentScripts({ids:["jingsou-f4"]}); await chrome.permissions.remove({origins:["http://*/*","https://*/*"]}); }
-    await chrome.storage.local.set({shortcutEnabled:enabled});
-  } catch(error) { event.target.checked=false; setStatus(error.message); switchView("work"); }
+    await JingSouF4.setEnabled(field.checked);
+  } catch (error) {
+    setStatus(error.message);
+  } finally {
+    field.checked = await JingSouF4.enabled().catch(() => false);
+    field.disabled = false;
+  }
 }
 
 let localModel;
