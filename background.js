@@ -1387,6 +1387,7 @@ function extractDownloadDelta(delta) {
       ? {errorCode:String(delta.error.current).slice(0,80).replace(/[^A-Z0-9_]/gi,"")} : {})
   };
 }
+if (typeof chrome!=="undefined" && chrome.downloads?.onChanged?.addListener)
 chrome.downloads.onChanged.addListener(delta=>{
   const patch=extractDownloadDelta(delta);
   if (!patch) return;
