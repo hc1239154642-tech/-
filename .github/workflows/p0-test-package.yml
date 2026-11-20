@@ -30,6 +30,7 @@ jobs:
           node scripts/f4-runtime-test.mjs
           node scripts/lens-yandex-runtime-test.mjs
           node scripts/assisted-upload-gate-test.mjs
+          node scripts/keyword-translation-test.mjs
       - name: Build source ZIP
         run: python3 scripts/build-test-package.py --output build
       - name: Validate ZIP contents and hash
