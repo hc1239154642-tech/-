@@ -48,6 +48,7 @@ function bindEvents() {
   $("#clearKeywordReference").addEventListener("click", clearKeywordReference);
   $("#gatherAllPages").addEventListener("click", gatherAllPages);
   $("#collectSearchResults").addEventListener("click", collectSearchResults);
+  $("#sendUploadToKeyword").addEventListener("click", sendUploadToKeywordSearch);
   $("#recognizeImage").addEventListener("click", recognizeImage);
   $("#useForKeyword").addEventListener("click", () => useRecognized("keyword"));
   $("#useForDesign").addEventListener("click", () => useRecognized("design"));
@@ -82,6 +83,14 @@ async function clearKeywordReference() {
   await chrome.storage.local.remove("keywordSearchSeed");
   $("#keywordReference").hidden = true;
   $("#keywordReferenceImage").removeAttribute("src");
+}
+
+async function sendUploadToKeywordSearch() {
+  if (!state.dataUrl) return setStatus("请先上传、粘贴或截图一张图片");
+  await chrome.storage.local.set({ keywordSearchSeed: { previewUrl: state.dataUrl, sourceEngine: "当前上传图片", suggestedKeyword: "", createdAt: Date.now() } });
+  await loadKeywordReference();
+  switchTab("keyword");
+  setStatus("当前上传图片已发送到关键词页，可填写关键词后开始二次搜索");
 }
 
 function toggleSettingGroup(button) {

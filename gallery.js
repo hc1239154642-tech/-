@@ -290,7 +290,7 @@ async function searchSelected() {
 }
 
 async function sendToKeywordSearch() {
-  const image = state.images.find((item) => state.selected.has(item.url)) || state.visible[0] || state.images[0];
+  const image = state.images.find((item) => state.selected.has(item.url)) || state.visible[0] || state.images[0] || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage, sourceEngine: "当前上传图片" } : null);
   if (!image) { $("#summary").textContent = "当前没有可发送到关键词搜索的图片"; return; }
   const previewUrl = image.originalUrl || image.url;
   await chrome.storage.local.set({ keywordSearchSeed: {

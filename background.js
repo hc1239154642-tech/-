@@ -256,7 +256,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       const engine = engines[index];
       if (index) await chrome.tabs.update(workerTab.id, { url: buildEngineUrl(engine, value), active: false });
       await waitForTabReady(workerTab.id, 16000);
-      await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3200 : 1700));
+      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1700)));
       try {
         const images = await collectImagesWithStability(workerTab.id, engine);
         for (const image of images) {
@@ -297,7 +297,9 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
-      await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
+      // Upload-based engines navigate only after the synthetic file input has been accepted.
+      // Lens/Yandex commonly need an additional server-side processing interval.
+      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
       const images = await collectImagesWithStability(workerTab.id, engine);
       let added = 0;
       for (const image of images) {
@@ -354,7 +356,7 @@ async function retryLiveEngine(engine, taskId, value) {
   try {
     tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
     await waitForTabReady(tab.id, 25000);
-    await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 4000 : 1400));
+    await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     const images = await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
     for (const image of data.images || []) mergeImageIntoMap(merged, image);
@@ -477,7 +479,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
     try {
       tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
       await waitForTabReady(tab.id, 25000);
-      await new Promise((resolve) => setTimeout(resolve, engine.mode === "assist" ? 3800 : 1300));
+      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       const images = await collectImagesWithStability(tab.id, engine);
       for (const image of images) mergeImageIntoMap(collected, image);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
@@ -503,6 +505,13 @@ function waitForTabReady(tabId, timeoutMs) {
     chrome.tabs.onUpdated.addListener(listener);
     chrome.tabs.get(tabId).then((tab) => { if (tab.status === "complete") finish(); }).catch(finish);
   });
+}
+
+function collectorDelay(engine, directDelay) {
+  if (engine.mode !== "assist") return directDelay;
+  // These two services upload first, then redirect to an asynchronously rendered result page.
+  if (/^(google-lens|yandex)/.test(engine.id)) return 11000;
+  return 6500;
 }
 
 async function collectImagesFromTab(tabId, engine) {
@@ -704,6 +713,7 @@ async function downloadImages(entries) {
       if (format !== "original") {
         const result = await chrome.runtime.sendMessage({ target: "offscreen", type: "convertImage", url, format });
         if (result?.ok && result.dataUrl) { downloadUrl = result.dataUrl; converted = true; }
+        else throw new Error(result?.error || `无法转换为 ${format.toUpperCase()} 格式`);
       }
       const path = url.startsWith("data:") ? "base64-image.png" : new URL(url).pathname;
       const rawName = decodeURIComponent(path.split("/").pop() || `image-${index + 1}.jpg`).split("?")[0];
