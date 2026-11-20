@@ -1381,14 +1381,24 @@ function updateDownloadAudit(id, patch) {
   });
   return downloadAuditQueue;
 }
+function downloadFailureCategory(errorCode) {
+  const value=String(errorCode||"").toUpperCase();
+  if (/SERVER_(?:FORBIDDEN|UNAUTHORIZED)|403|401/.test(value)) return "ACCESS_DENIED";
+  if (/SERVER_(?:BAD_CONTENT|NO_RANGE|UNREACHABLE|FAILED)|404|410/.test(value)) return "REMOTE_UNAVAILABLE";
+  if (/NETWORK_|SERVER_TIMEOUT/.test(value)) return "NETWORK_ERROR";
+  if (/FILE_(?:NO_SPACE|ACCESS_DENIED|NAME_TOO_LONG|TOO_LARGE)/.test(value)) return "LOCAL_FILE_ERROR";
+  if (/USER_CANCELED|USER_SHUTDOWN/.test(value)) return "CANCELED";
+  return "DOWNLOAD_INTERRUPTED";
+}
 function extractDownloadDelta(delta) {
   if (!delta || !Number.isInteger(delta.id)) return null;
   const state=delta.state?.current;
   if (!["complete","interrupted","in_progress"].includes(state))return null;
   return {
     status:state==="complete"?"completed":state==="interrupted"?"interrupted":"downloading",
-    ...(state==="interrupted" && delta.error?.current
-      ? {errorCode:String(delta.error.current).slice(0,80).replace(/[^A-Z0-9_]/gi,"")} : {})
+    ...(state==="interrupted"
+      ? {errorCode:String(delta.error?.current||"UNKNOWN").slice(0,80).replace(/[^A-Z0-9_]/gi,""),
+          failureCategory:downloadFailureCategory(delta.error?.current)} : {})
   };
 }
 if (typeof chrome!=="undefined" && chrome.downloads?.onChanged?.addListener)
@@ -1436,6 +1446,9 @@ async function downloadImages(entries) {
       queued++;
       await updateDownloadAudit(downloadId,{
         status:"queued",resultId:String(item.resultId||"").slice(0,140),
+        taskId:String(item.taskId||"").slice(0,140),
+        requestedQuality:String(item.requestedQuality||"").slice(0,35),
+        retryMode:String(item.retryMode||"").slice(0,20),
         previewWidth:Math.max(0,Number(item.width)||0),
         previewHeight:Math.max(0,Number(item.height)||0),
         verifiedOriginalWidth:item.originalVerified===true ? Math.max(0,Number(item.originalWidth)||0) : 0,
@@ -1454,7 +1467,9 @@ async function downloadImages(entries) {
             totalBytes:Math.max(0,Number(download.totalBytes)||0),
             // Browser MIME is a claim from download metadata, not file byte inspection.
             reportedMime:typeof download.mime==="string"?download.mime.slice(0,100):"",
-            ...(download.error?{errorCode:String(download.error).slice(0,80)}:{})
+            ...(download.state==="interrupted"
+              ? {errorCode:String(download.error||"UNKNOWN").replace(/[^A-Z0-9_]/gi,"").slice(0,80),
+                  failureCategory:downloadFailureCategory(download.error)}:{})
           });
         }
       }catch{}
