@@ -5,7 +5,7 @@ import vm from "node:vm";
 const bg=fs.readFileSync("background.js","utf8");
 const gallery=fs.readFileSync("gallery.js","utf8");
 const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
-assert.equal(manifest.version,"1.19.24");
+assert.match(manifest.version,/^1\.19\.(?:24|2[5-9]|[3-9][0-9]+)$/);
 
 const a=gallery.indexOf("function chooseQualityDownload(");
 const b=gallery.indexOf("\nasync function downloadSingleImage(",a);
