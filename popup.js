@@ -51,6 +51,7 @@ function bindEvents() {
   $("#captureArea").addEventListener("click", startAreaCapture);
   $("#extractImages").addEventListener("click", extractImages);
   $("#clearKeywordReference").addEventListener("click", clearKeywordReference);
+  $("#aiKeywordFromReference").addEventListener("click", recognizeReferenceAndSearch);
   $("#gatherAllPages").addEventListener("click", gatherAllPages);
   $("#collectSearchResults").addEventListener("click", collectSearchResults);
   $("#sendUploadToKeyword").addEventListener("click", sendUploadToKeywordSearch);
@@ -82,6 +83,52 @@ async function loadKeywordReference() {
   $("#keywordReference").hidden = false;
   const suggestion = String(keywordSearchSeed.suggestedKeyword || "").trim();
   if (suggestion && !$("#keyword").value.trim()) $("#keyword").value = suggestion;
+}
+
+async function recognizeReferenceAndSearch() {
+  const button = $("#aiKeywordFromReference");
+  button.disabled = true;
+  button.textContent = "正在识别参考图…";
+  try {
+    const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
+    const url = keywordSearchSeed?.previewUrl;
+    if (!url) throw new Error("没有二次搜索参考图，请重新选择图片");
+    if (!localModel) {
+      localModel = await mobilenet.load({
+        version: 2, alpha: 0.5,
+        modelUrl: chrome.runtime.getURL("models/mobilenet/model.json"),
+        inputRange: [0, 1]
+      });
+    }
+    // Fetch as an extension resource rather than drawing a foreign-origin
+    // image directly onto a canvas, which would taint pixel analysis.
+    const response = await fetch(url, { credentials: "omit", cache: "no-store",
+      signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error("参考图片无法读取（HTTP " + response.status + "）");
+    const blob = await response.blob();
+    if (!blob.type.startsWith("image/")) throw new Error("参考链接未返回图片");
+    const image = await createImageBitmap(blob);
+    let keywords;
+    try {
+      const predictions = await localModel.classify(image, 5);
+      keywords = buildBilingualKeywords(predictions, analyzeVisual(image));
+    } finally {
+      image.close();
+    }
+    const text = [...keywords.zh.slice(0, 3), ...keywords.en.slice(0, 2)].filter(Boolean).join(" ");
+    if (!text || keywords.quality === "unknown") {
+      throw new Error("当前 AI 模型无法可靠识别该图片，请手动填写关键词后搜索");
+    }
+    $("#keyword").value = text;
+    switchTab("keyword");
+    setStatus("AI 候选词：" + text + "。正在用关键词执行二次搜索；识别仅供参考");
+    await runSearch();
+  } catch (error) {
+    setStatus("参考图 AI 关键词搜索未完成：" + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "AI 生成关键词并搜索";
+  }
 }
 
 async function clearKeywordReference() {
@@ -427,7 +474,7 @@ function analyzeVisual(image) {
   else if (blue > red * 1.18 && blue > green * 1.08) color = "blue";
   else if (green > red * 1.12 && green > blue * 1.05) color = "green";
   else if (red > blue * 1.15 && green > blue * 1.1) color = "yellow";
-  const ratio = image.naturalWidth / image.naturalHeight;
+  const ratio = (image.naturalWidth || image.width) / (image.naturalHeight || image.height);
   const brightness = (red + green + blue) / 3;
   return { color, aspect: ratio > 1.25 ? "landscape" : ratio < 0.8 ? "portrait" : "square", lighting: brightness > 190 ? "bright" : brightness < 75 ? "dark" : "balanced" };
 }
