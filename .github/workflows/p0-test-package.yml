@@ -1,13 +1,14 @@
-name: JingSou P0 test packages
+name: JingSou numbered v1.19.x test packages
 
 on:
   push:
     branches:
       - audit/p0-baseline-1.19.0
+      - fix/lens-yandex-result-flow-1.19.1
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   package:
@@ -27,6 +28,12 @@ jobs:
           node scripts/audit.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
+          node scripts/lens-yandex-runtime-test.mjs
+          node scripts/assisted-upload-gate-test.mjs
+          node scripts/keyword-translation-test.mjs
+          node scripts/google-homepage-upload-test.mjs
+          node scripts/search-decoration-filter-test.mjs
+          node scripts/background-search-tabs-test.mjs
       - name: Build source ZIP
         run: python3 scripts/build-test-package.py --output build
       - name: Validate ZIP contents and hash
@@ -39,7 +46,7 @@ jobs:
           assert report["sha256"] == hashlib.sha256(open(p[0], "rb").read()).hexdigest()
           with zipfile.ZipFile(p[0]) as z:
               assert z.testzip() is None
-              assert json.loads(z.read("manifest.json"))["version"] == "1.19.0"
+              assert json.loads(z.read("manifest.json"))["version"] == report["version"]
               assert "f4-control.js" in z.namelist()
           print("ZIP_CONTENTS_OK", report["included_files"])
           PY
@@ -61,14 +68,15 @@ jobs:
           openssl genrsa -out build/test-ephemeral.pem 2048
           "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage             --pack-extension="$GITHUB_WORKSPACE/build/unpacked"             --pack-extension-key="$GITHUB_WORKSPACE/build/test-ephemeral.pem" || exit 1
           test -s build/unpacked.crx
-          mv build/unpacked.crx build/crx-out/jingsou-1.19.0-p0-test.crx
+          VERSION="$(node -p "require('./manifest.json').version")"
+          mv build/unpacked.crx "build/crx-out/jingsou-${VERSION}-test.crx"
           sha256sum build/crx-out/*.crx > build/CRX-SHA256SUMS.txt
           rm -f build/test-ephemeral.pem build/unpacked.pem
           echo "CRX_TEST_PACKAGE_OK"
       - name: Upload test artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: jingsou-1.19.0-p0-test
+          name: jingsou-v1.19.x-test
           path: |
             build/*-source.zip
             build/BUILD-REPORT.json
@@ -76,3 +84,27 @@ jobs:
             build/crx-out/*.crx
           if-no-files-found: error
           retention-days: 14
+      - name: Publish numbered TEST-ONLY prerelease
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/lens-yandex-result-flow-1.19.1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./manifest.json').version")"
+          [[ "$VERSION" =~ ^1\.19\.[1-9][0-9]*$ ]] || { echo "Expected an incremented 1.19.x version" >&2; exit 1; }
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; refusing to overwrite an immutable iteration"
+            exit 1
+          fi
+          gh release create "$TAG" \
+            build/*-source.zip \
+            build/crx-out/*.crx \
+            build/BUILD-REPORT.json \
+            build/CRX-SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "镜搜 $TAG · 第${VERSION##*.}轮迭代 (TEST-ONLY)" \
+            --prerelease \
+            --notes "本版本与 manifest.json 及安装包中的版本号一致；仅供测试，未完成真实 Chrome/Edge 搜图网站的端到端验收。当前迭代包含上传校验、识图结果过滤、后台标签行为与 AI 关键词等调整。CRX 使用临时密钥，扩展 ID 可能改变；第三方图标授权审核未关闭，禁止视为正式稳定版。"
+          echo "NUMBERED_PRERELEASE_CREATED=$TAG"

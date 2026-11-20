@@ -39,7 +39,7 @@ def main():
     for entry in required:
         if not (ROOT / entry).is_file():
             raise RuntimeError("missing manifest resource: " + entry)
-    release_name = f"{args.name}-{version}-p0-test"
+    release_name = f"{args.name}-{version}-test"
     zip_path = out / (release_name + "-source.zip")
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
         for path in included:

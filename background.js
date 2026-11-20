@@ -6,29 +6,17 @@ let collectorWindowId = null;
 let collectorUsers = 0;
 
 async function createCollectorTab(url, isolate = false) {
-  if (!isolate) return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
-  try {
-    if (!collectorWindowId || !(await chrome.windows.get(collectorWindowId).catch(() => null))) {
-      // Creating the worker with its real URL avoids exposing an about:blank tab to the user.
-      const window = await chrome.windows.create({ url, focused: false, type: "popup", state: "minimized" });
-      collectorWindowId = window.id;
-      collectorUsers++;
-      return { tab: window.tabs?.[0], isolated: true };
-    }
-    collectorUsers++;
-    return { tab: await chrome.tabs.create({ windowId: collectorWindowId, url, active: false }), isolated: true };
-  } catch (error) {
-    console.warn("无法创建后台采集窗口，回退到后台标签", error);
-    return { tab: await chrome.tabs.create({ url, active: false }), isolated: false };
-  }
+  // Never spawn a minimized popup window for search workers. Even an
+  // unfocused/minimized Chrome window can appear in the taskbar or briefly
+  // steal focus. A background tab in the current browser window stays hidden
+  // behind the gallery and is removed as soon as collection finishes.
+  const tab = await chrome.tabs.create({ url, active: false });
+  if (!tab?.id) throw new Error("未能创建后台搜索任务标签页");
+  return { tab, isolated: false };
 }
 
-async function releaseCollectorTab(isolated) {
-  if (!isolated) return;
-  collectorUsers = Math.max(0, collectorUsers - 1);
-  if (collectorUsers || !collectorWindowId) return;
-  try { await chrome.windows.remove(collectorWindowId); } catch {}
-  collectorWindowId = null;
+async function releaseCollectorTab(_isolated) {
+  // Legacy no-op: workers no longer create independent popup windows.
 }
 
 function recordEngineDiagnostic(entry) {
@@ -278,7 +266,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const taskId = crypto.randomUUID();
-  const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => /^(google-lens|yandex)/.test(engine.id));
+  const trustedUpload = String(value).startsWith("data:image/") && engines.some(isTrustedUploadEngine);
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
   try {
   const collected = new Map();
@@ -304,11 +292,17 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
-      if (trustedUploadFile && /^(google-lens|yandex)/.test(engine.id)) await setTrustedFileInput(workerTab.id, trustedUploadFile.path);
+      if (trustedUploadFile && isTrustedUploadEngine(engine)) { await openVisualUploadPicker(workerTab.id); await setTrustedFileInput(workerTab.id, trustedUploadFile.path); }
       // Upload-based engines navigate only after the synthetic file input has been accepted.
       // Lens/Yandex commonly need an additional server-side processing interval.
-      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
-      const images = await collectImagesWithStability(workerTab.id, engine);
+      if (trustedUploadFile && isTrustedUploadEngine(engine)) {
+        await waitForVisualSearchResults(workerTab.id, engine);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
+      }
+      const images = needsVerifiedImageUpload(engine, value)
+        ? await collectVerifiedAssistImages(workerTab.id, engine, startedAt)
+        : await collectImagesWithStability(workerTab.id, engine);
       let added = 0;
       for (const image of images) {
         if (mergeImageIntoMap(collected, image)) added++;
@@ -338,7 +332,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   }
 }
 
-function isTrustedUploadEngine(engine) { return /^(google-lens|yandex)/.test(engine?.id || ""); }
+function isTrustedUploadEngine(engine) { return /^(google-lens|yandex|bing-visual)/.test(engine?.id || ""); }
 
 async function waitForDownload(downloadId) {
   return new Promise((resolve, reject) => {
@@ -387,22 +381,85 @@ async function removeTrustedUploadFile(downloadId) {
   try { await chrome.downloads.erase({ id: downloadId }); } catch {}
 }
 
+async function openVisualUploadPicker(tabId) {
+  // Some official sites expose the file input only after their camera/upload
+  // control is opened. The extension must not assume that loading a homepage
+  // already exposes input[type=file].
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: async () => {
+        if (document.querySelector('input[type=file]')) return;
+        const labels = /search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению/i;
+        const findButton = () => [...document.querySelectorAll('button,[role=button],[aria-label],[title]')].find((node) => {
+          const label = [node.getAttribute('aria-label'), node.getAttribute('title'), node.textContent?.trim().slice(0, 100)].filter(Boolean).join(' ');
+          return labels.test(label);
+        });
+        for (let i = 0; i < 3; i++) {
+          if (document.querySelector('input[type=file]')) return;
+          const button = findButton();
+          if (button) button.click();
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+      }
+    });
+  } catch (error) {
+    console.warn("未能展开搜索网站的图片上传入口", error);
+  }
+}
+
 async function setTrustedFileInput(tabId, filePath) {
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
   try {
     const deadline = Date.now() + 30000;
-    let nodeId = 0;
-    while (Date.now() < deadline && !nodeId) {
-      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", { expression: `(() => { const walk = (root) => { const direct = root.querySelector?.('input[type=file]'); if (direct) return direct; for (const node of root.querySelectorAll?.('*') || []) { if (node.shadowRoot) { const found = walk(node.shadowRoot); if (found) return found; } } return null; }; return walk(document); })()`, returnByValue: false });
-      if (evaluated?.result?.objectId) {
-        const node = await chrome.debugger.sendCommand(target, "DOM.requestNode", { objectId: evaluated.result.objectId });
-        nodeId = node?.nodeId || 0;
-      }
-      if (!nodeId) await new Promise((resolve) => setTimeout(resolve, 500));
+    let objectId = "";
+    while (Date.now() < deadline && !objectId) {
+      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
+        expression: `(() => {
+          const walk = (root) => {
+            const input = root.querySelector?.('input[type=file]');
+            if (input) return input;
+            for (const node of root.querySelectorAll?.('*') || []) {
+              if (node.shadowRoot) {
+                const nested = walk(node.shadowRoot);
+                if (nested) return nested;
+              }
+            }
+            return null;
+          };
+          return walk(document);
+        })()`,
+        returnByValue: false
+      });
+      objectId = evaluated?.result?.objectId || "";
+      if (!objectId) await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    if (!nodeId) throw new Error("未找到搜索网站的文件上传控件");
-    await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], nodeId });
+    if (!objectId) throw new Error("未找到搜索网站的文件上传控件；页面可能尚未打开上传对话框");
+    // CDP accepts the remote JavaScript object identifier directly, including
+    // inputs inside open shadow roots. DOM.requestNode may yield nodeId 0 if
+    // DOM.getDocument has not been called, so do not depend on it.
+    await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], objectId });
+    try {
+      const confirmation = await chrome.debugger.sendCommand(target, "Runtime.callFunctionOn", {
+        objectId,
+        functionDeclaration: `function() {
+          const count = this.files?.length || 0;
+          if (count) {
+            this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+            this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+          }
+          return count;
+        }`,
+        returnByValue: true
+      });
+      if (!confirmation?.result?.value) throw new Error("浏览器已尝试上传，但网站文件控件未接受图片");
+    } catch (error) {
+      // The site may navigate immediately when setFileInputFiles fires its
+      // own change event. In that case CDP's old objectId disappears; the
+      // caller must still wait for an actual result page before success.
+      if (!/Cannot find context|Execution context was destroyed|Could not find object|Cannot find object with given id/i.test(String(error.message || ""))) throw error;
+    }
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
@@ -445,9 +502,16 @@ async function retryLiveEngine(engine, taskId, value) {
     if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
     tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
     await waitForTabReady(tab.id, 25000);
-    if (trustedUploadFile) await setTrustedFileInput(tab.id, trustedUploadFile.path);
-    await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
-    const images = await collectImagesWithStability(tab.id, engine);
+    if (trustedUploadFile) {
+      await openVisualUploadPicker(tab.id);
+      await setTrustedFileInput(tab.id, trustedUploadFile.path);
+      await waitForVisualSearchResults(tab.id, engine);
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
+    }
+    const images = needsVerifiedImageUpload(engine, value)
+      ? await collectVerifiedAssistImages(tab.id, engine, startedAt)
+      : await collectImagesWithStability(tab.id, engine);
     const merged = new Map();
     for (const image of data.images || []) mergeImageIntoMap(merged, image);
     for (const image of images) mergeImageIntoMap(merged, image);
@@ -513,7 +577,7 @@ async function processBatchTask(taskId) {
       await saveBatchTask(task);
     if (task.kind !== "keyword") {
       const uploads = {};
-      for (const engine of engines) { uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() }; if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() }; }
+      for (const engine of engines) { const pending = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now(), preferTrusted: isTrustedUploadEngine(engine) }; uploads[`pendingUpload_${engine.id}`] = pending; if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; }
       await chrome.storage.local.set(uploads);
     }
       const result = await collectBatchImage(engines, item.sourceImage, async (engineStatuses, images) => {
@@ -569,14 +633,25 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
   const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const worker = async (engine) => {
     let tab;
+    let trustedUploadFile = null;
+    const trusted = String(value).startsWith("data:image/") && isTrustedUploadEngine(engine);
     const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await onProgress(statuses, collected.values());
     try {
+      if (trusted) trustedUploadFile = await createTrustedUploadFile(value);
       tab = await chrome.tabs.create({ url: buildEngineUrl(engine, value), active: false });
       await waitForTabReady(tab.id, 25000);
-      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
-      const images = await collectImagesWithStability(tab.id, engine);
+      if (trustedUploadFile) {
+        await openVisualUploadPicker(tab.id);
+        await setTrustedFileInput(tab.id, trustedUploadFile.path);
+        await waitForVisualSearchResults(tab.id, engine);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
+      }
+      const images = needsVerifiedImageUpload(engine, value)
+        ? await collectVerifiedAssistImages(tab.id, engine, startedAt)
+        : await collectImagesWithStability(tab.id, engine);
       for (const image of images) mergeImageIntoMap(collected, image);
       statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
@@ -585,6 +660,10 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       if (tab?.id) try { await chrome.tabs.remove(tab.id); } catch {}
+      if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
+      if (trusted) {
+        try { await chrome.storage.local.remove("pendingUpload_" + engine.id); } catch {}
+      }
       await onProgress(statuses, collected.values());
     }
   };
@@ -629,7 +708,108 @@ async function collectImagesFromTab(tabId, engine) {
     document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
-  return result || [];
+  return (result || []).filter((image) => !isSearchDecoration(image));
+}
+
+// Local-image assisted searches must produce an upload receipt before results
+// are accepted; otherwise homepage/editorial thumbnails look like matches.
+function needsVerifiedImageUpload(engine, value) {
+  return engine?.mode === "assist" && String(value).startsWith("data:image/") && !isTrustedUploadEngine(engine);
+}
+
+async function collectVerifiedAssistImages(tabId, engine, startedAt, timeoutMs = 45000) {
+  const key = "uploadResult_" + engine.id;
+  const deadline = Date.now() + timeoutMs;
+  let receipt;
+  let last = "尚未检测到本次本地图片上传";
+  while (Date.now() < deadline) {
+    const stored = await chrome.storage.local.get(key);
+    const candidate = stored[key];
+    if (candidate?.status === "submitted" && candidate.submittedAt >= startedAt) {
+      receipt = candidate;
+      break;
+    }
+    last = candidate?.status === "attempting"
+      ? "检测到上传尝试，但文件未被网站确认接收"
+      : "没有与本次任务对应的上传凭证";
+    await new Promise((resolve) => setTimeout(resolve, 650));
+  }
+  if (!receipt) throw new Error(`${engine.name}：${last}；不允许用首页推荐图片冒充识图结果`);
+
+  const baseline = new Set(receipt.baseline || []);
+  while (Date.now() < deadline + 15000) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        args: [receipt.pageUrl],
+        func: (uploadUrl) => ({
+          changedPage: location.href !== uploadUrl,
+          resultContainer: !!document.querySelector('.serp-item,.search-result,.search-results,.result-list,[class*="searchResult"],[class*="resultCard"],[data-result-id]'),
+        })
+      });
+      if (result?.changedPage || result?.resultContainer) {
+        const images = await collectImagesWithStability(tabId, engine).catch(() => []);
+        const fresh = images.filter((image) => !baseline.has(image.url) && !baseline.has(image.originalUrl));
+        if (fresh.length && result.resultContainer) return fresh;
+        last = fresh.length
+          ? "页面发生变化，但尚未找到可信的搜索结果容器"
+          : "网页素材与上传前相同，或未产生新的识图结果";
+      } else {
+        last = "图片已交给网站，但页面尚未进入结果状态";
+      }
+    } catch (error) {
+      last = "结果页面无法读取：" + error.message;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  throw new Error(`${engine.name}：${last}；未能确认本地图像搜索结果`);
+}
+
+async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000) {
+  const deadline = Date.now() + timeoutMs;
+  let last = "等待搜索页面响应";
+  while (Date.now() < deadline) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        func: () => {
+          const url = location.href;
+          const host = location.hostname;
+          const images = [...document.images].filter((img) => {
+            const width = img.naturalWidth || img.width || 0;
+            const height = img.naturalHeight || img.height || 0;
+            return width >= 110 && height >= 85 && width * height >= 20000;
+          });
+          const params = new URLSearchParams(location.search);
+          const path = location.pathname.toLowerCase();
+          const googleResult = /(^|\.)google\./.test(host) &&
+            (host === "lens.google.com" || path.startsWith("/search")) &&
+            (params.has("p") || params.has("vsrid") || params.has("ep") || params.has("st") || params.has("re") || host === "lens.google.com");
+          const yandexResult = (/yandex\./.test(host) || host === "ya.ru") &&
+            path.includes("/images/search") &&
+            (params.get("rpt") === "imageview" || params.has("cbir_id") || params.has("cbir_page") ||
+             params.has("cbir_url") || params.has("img_url"));
+          const bingResult = /(^|\.)bing\.com$/.test(host) &&
+            (path.includes("/images/searchbyimage") ||
+              (path.includes("/images/search") &&
+                (params.get("iss") === "sbi" || params.get("cbir") === "sbi" ||
+                 params.has("insightsToken") || params.has("imgurl"))));
+          const resultCards = document.querySelectorAll(
+            ".serp-item,[data-bem],.CbirSites-Item,.Justifier-Item,a.iusc,[class*='result-card'],[data-result-id]"
+          ).length;
+          const ready = images.length >= 2 && resultCards >= 1 &&
+            (googleResult || yandexResult || bingResult);
+          return { ready, url: url.slice(0, 200), imageCount: images.length, resultCards };
+        }
+      });
+      if (result?.ready) return result;
+      last = `当前页面 ${result?.url || "未知"}；图片元素 ${result?.imageCount || 0}，尚未确认进入结果页`;
+    } catch (error) {
+      last = `页面正在跳转或无法检查：${error.message}`;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  throw new Error(`上传后未检测到真正的搜索结果页（${timeoutMs / 1000} 秒）。${last}`);
 }
 
 async function collectImagesWithStability(tabId, engine) {
@@ -778,8 +958,34 @@ function imageQualityScore(image) {
   return score;
 }
 
+// Ignore site UI assets when collecting search matches. Only filename/path
+// evidence and small dimensions are considered: a large genuine photo is not
+// discarded merely because its description mentions an icon or logo.
+function isSearchDecoration(image) {
+  if (!image) return true;
+  const values = [image.originalUrl, image.url].filter(Boolean);
+  const width = Math.max(0, Number(image.width) || 0);
+  const height = Math.max(0, Number(image.height) || 0);
+  const knownSize = width > 0 && height > 0;
+  if (knownSize && (width <= 64 || height <= 64)) return true;
+  for (const value of values) {
+    if (String(value).startsWith("data:image/svg")) return true;
+    let path = "";
+    try { path = decodeURIComponent(new URL(value).pathname).toLowerCase(); }
+    catch { continue; }
+    if (/\.(?:ico|svg)$/.test(path)) return true;
+    if (/(?:^|[\/._-])(?:favicon|apple-touch-icon|sprite|site-logo|brand-logo|profile-avatar|user-avatar|emoji)(?:[\/._-]|$)/i.test(path)) return true;
+    if (/(?:^|[\/._-])(?:logo|icon|avatar)(?:[\/._-]|$)/i.test(path) &&
+      (!knownSize || (width <= 320 && height <= 320))) return true;
+  }
+  const label = String(image.alt || "").trim().toLowerCase();
+  if (/^(?:logo|website logo|site logo|favicon|icon|avatar|头像|网站标志|网站logo)$/i.test(label) &&
+    (!knownSize || (width <= 320 && height <= 320))) return true;
+  return false;
+}
+
 function mergeImageIntoMap(map, image) {
-  if (!image?.url && !image?.originalUrl) return false;
+  if (!image?.url && !image?.originalUrl || isSearchDecoration(image)) return false;
   const normalized = normalizedImageUrl(image.originalUrl || image.url);
   const feature = imageFeatureKey(image);
   let existingKey = map.has(normalized) ? normalized : "";

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.19.0",
+  "version": "1.19.1",
   "description": "嗅探、分析网页图片，识别分页并批量保存为 PNG、JPG、WebP，同时支持多引擎以图搜图",
   "permissions": [
     "activeTab",
@@ -74,7 +74,8 @@
     "https://huaban.com/*",
     "https://www.3d66.com/*",
     "https://www.jjkjnet.com/*",
-    "https://www.znzmo.com/*"
+    "https://www.znzmo.com/*",
+    "https://znzmo.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -82,6 +83,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://www.google.com/*",
         "https://lens.google.com/*",
         "https://www.bing.com/*",
         "https://yandex.com/*",
@@ -102,7 +104,9 @@
         "https://ascii2d.net/*",
         "https://iqdb.org/*",
         "https://www.3d66.com/*",
-        "https://pic.sogou.com/*"
+        "https://pic.sogou.com/*",
+        "https://www.znzmo.com/*",
+        "https://znzmo.com/*"
       ],
       "js": [
         "adapters/upload-rules.js",

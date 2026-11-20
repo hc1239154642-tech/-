@@ -283,7 +283,7 @@ async function runSearch() {
     if (url) value = url;
     else {
       if (state.batchFiles.length > 1) {
-        engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine);
+        engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://www.google.com/" : engine.id.startsWith("bing-visual") ? "https://www.bing.com/images" : engine.id.startsWith("yandex") ? engine.template.split("/images/")[0] + "/images/" : engine.template.split("?")[0] } : engine);
         setStatus(`正在创建 ${state.batchFiles.length} 张图片的批量任务…`);
         const response = await chrome.runtime.sendMessage({ type: "batchSearch", engines, items: state.batchFiles, groupTitle: "批量以图搜图" });
         setStatus(response.ok ? "批量任务已启动，可在任务页查看进度" : response.error || "批量任务启动失败");
@@ -294,10 +294,10 @@ async function runSearch() {
       const adapterIds = engines.map((engine) => engine.id);
       if (adapterIds.length) {
         const uploads = {};
-        for (const id of adapterIds) { const pending = { dataUrl: state.dataUrl, fileName: state.fileName, createdAt: Date.now(), preferTrusted: /^(google-lens|yandex)/.test(id) }; uploads[`pendingUpload_${id}`] = pending; if (id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; }
+        for (const id of adapterIds) { const pending = { dataUrl: state.dataUrl, fileName: state.fileName, createdAt: Date.now(), preferTrusted: /^(google-lens|yandex|bing-visual)/.test(id) }; uploads[`pendingUpload_${id}`] = pending; if (id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; }
         await chrome.storage.local.set(uploads);
       }
-      engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://lens.google.com/" : engine.template.split("?")[0] } : engine);
+      engines = engines.map((engine) => engine.mode === "url" ? { ...engine, mode: "assist", home: engine.id.startsWith("google-lens") ? "https://www.google.com/" : engine.id.startsWith("bing-visual") ? "https://www.bing.com/images" : engine.id.startsWith("yandex") ? engine.template.split("/images/")[0] + "/images/" : engine.template.split("?")[0] } : engine);
     }
   } else {
     value = $(state.tab === "keyword" ? "#keyword" : "#designKeyword").value.trim();
@@ -392,9 +392,16 @@ async function recognizeImage() {
     recognitionStrategies = buildRecognitionStrategies(keywords, visual, ocrWords);
     $("#recognizedZh").value = keywords.zh.join("、");
     $("#recognizedEn").value = keywords.en.join(", ");
+    const ranked = predictions
+      .filter((item) => Number.isFinite(item.probability))
+      .slice(0, 3)
+      .map((item) => `${item.className.split(",")[0]} (${(item.probability * 100).toFixed(1)}%)`);
+    $("#recognitionConfidence").textContent =
+      "通用模型原始候选：" + (ranked.join(" / ") || "无") +
+      "。此处不是专业景观/建筑场景识别；请先核对中文关键词。";
     $("#recognizedOcr").value = ocr;
     $("#recognitionResult").hidden = false;
-    setStatus(ocr ? "主体、视觉特征与 OCR 识别完成" : "主体与视觉特征识别完成；当前浏览器未返回 OCR 文字");
+    setStatus(keywords.warning + (ocr ? " 已检测到图片文字，可辅助人工判断。" : ""));
   } catch (error) {
     console.error(error);
     setStatus("本地识别失败，请重新加载扩展后再试");
@@ -432,23 +439,37 @@ async function recognizeTextLocally(image) {
 
 function buildRecognitionStrategies(keywords, visual, ocrWords) {
   const subjectEn = keywords.en.slice(0, 3), subjectZh = keywords.zh.slice(0, 3);
-  const lighting = visual.lighting === "bright" ? ["明亮", "bright lighting"] : visual.lighting === "dark" ? ["暗色", "dark mood"] : ["自然光", "natural lighting"];
+  // ImageNet cannot reliably identify architectural scene types. Do not
+  // expand an unrecognized subject into invented style/design search terms.
+  const hasSubject = subjectZh.length > 0;
+  const lighting = visual.lighting === "bright" ? ["明亮光照", "bright lighting"] : visual.lighting === "dark" ? ["暗光环境", "low lighting"] : ["自然光", "natural lighting"];
   return {
     exact: { zh: [...subjectZh, ...ocrWords], en: [...subjectEn, ...ocrWords] },
-    style: { zh: [...subjectZh, COLOR_ZH[visual.color], lighting[0], "相似风格"], en: [...subjectEn, visual.color, lighting[1], "similar style"] },
-    design: { zh: [...subjectZh, "设计参考", "高清素材", ASPECT_ZH[visual.aspect]], en: [...subjectEn, "design reference", "high resolution", `${visual.aspect} composition`] }
+    style: {
+      zh: hasSubject ? [...subjectZh, ...keywords.featuresZh.slice(0, 1), lighting[0], "相似风格"] : [],
+      en: hasSubject ? [...subjectEn, ...keywords.featuresEn.slice(0, 1), lighting[1], "similar style"] : []
+    },
+    design: {
+      zh: hasSubject ? [...subjectZh, "设计参考", ...keywords.featuresZh.slice(0, 1)] : [],
+      en: hasSubject ? [...subjectEn, "design reference", ...keywords.featuresEn.slice(0, 1)] : []
+    }
   };
 }
 
 function applyRecognitionStrategy(name) {
   const strategy = recognitionStrategies[name];
   if (!strategy) return;
+  if (!strategy.zh.length && !strategy.en.length) {
+    setStatus("当前图片主体尚未可靠识别，请先手动补充主体名称，避免生成不相关的搜索词");
+    return;
+  }
   $("#recognizedZh").value = [...new Set(strategy.zh.filter(Boolean))].join("、");
   $("#recognizedEn").value = [...new Set(strategy.en.filter(Boolean))].join(", ");
 }
 
 function useRecognized(target) {
   const value = [$("#recognizedZh").value.trim(), $("#recognizedEn").value.trim()].filter(Boolean).join(" ");
+  if (!value.trim()) return setStatus("没有可靠关键词，请先手工输入图片主体名称");
   if (target === "keyword") $("#keyword").value = value;
   else $("#designKeyword").value = value;
   switchTab(target);

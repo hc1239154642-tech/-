@@ -4,7 +4,7 @@
 
 > A Manifest V3 image-search and web-image collection extension for Chrome and Edge.
 
-![Version](https://img.shields.io/badge/version-v0.7.1-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.19.1-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
 JingSou has no first-party server or telemetry. Images and keywords are processed locally or sent to services explicitly selected by the user. Version 0.7.1 has passed local static checks, but full live-site validation is still outstanding.
 
@@ -52,3 +52,7 @@ The audit report is in `dist/`. Checksums and rollback instructions are in `SHA2
 ## Licensing
 
 JingSou is an independent rewrite inspired by the MIT-licensed NooBox project. Third-party notices are in `THIRD_PARTY_NOTICES.md` and `LICENSES/`. No license for JingSou's original source has been declared yet.
+
+## Numbered iterations
+
+The historical baseline is `v1.19.0`. Each subsequent integrated iteration increments `x` in `v1.19.x`, starting at `v1.19.1`. The extension manifest, ZIP, CRX, build report, and GitHub Release tag must use the same number. Releases pending live-site acceptance remain **TEST-ONLY prereleases**; older commit-hash `v1.19.0-p0-*` tags are retained only as historical test snapshots.
