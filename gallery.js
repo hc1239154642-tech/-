@@ -17,6 +17,7 @@ async function init() {
   state.carouselSeconds = Math.max(1, Number(carouselSeconds) || 3);
   $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
+  await refreshDownloadAudit();
   renderSourceConsole();
   $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (!button) return; state.quickFilter = button.dataset.filter; document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("active", item === button)); render(); });
   $("#openFilter").addEventListener("click", () => toggleFilter(true));
@@ -49,8 +50,35 @@ async function init() {
   render();
 }
 
+async function refreshDownloadAudit() {
+  const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
+  showDownloadAudit(downloadAudit);
+}
+function summarizeDownloadAudit(data) {
+  const values=Object.values(data && typeof data==="object"?data:{});
+  const counts={queued:0,downloading:0,completed:0,interrupted:0};
+  for(const item of values) {
+    if(Object.hasOwn(counts,item?.status)) counts[item.status]++;
+  }
+  return counts;
+}
+function showDownloadAudit(data) {
+  const target=$("#downloadAudit");
+  if(!target)return;
+  const stats=summarizeDownloadAudit(data);
+  const count=Object.values(stats).reduce((a,b)=>a+b,0);
+  target.textContent=count ? "下载记录（最近 "+count+" 项） · 已完成 "+stats.completed+
+    " · 下载中 "+(stats.queued+stats.downloading)+" · 中断 "+stats.interrupted+
+    "。尺寸为下载前已核验像素，已下载文件的实际像素暂无法直接回读。"
+    : "尚无镜搜下载任务";
+}
+
 function handleStorageUpdate(changes, areaName) {
-  if (areaName !== "local" || !changes.extractedImages?.newValue) return;
+  if (areaName !== "local") return;
+  if (changes.downloadAudit) {
+    showDownloadAudit(changes.downloadAudit.newValue);
+  }
+  if (!changes.extractedImages?.newValue) return;
   const next = changes.extractedImages.newValue;
   const requestedTask = new URLSearchParams(location.search).get("task");
   if (requestedTask && next.taskId && next.taskId !== requestedTask) return;
