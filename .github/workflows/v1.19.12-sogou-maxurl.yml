@@ -32,6 +32,7 @@ jobs:
           node scripts/v1.19.10-hd-test.mjs
           node scripts/v1.19.11-filter-test.mjs
           node scripts/v1.19.12-sogou-maxurl-test.mjs
+          node scripts/v1.19.12-bing-yandex-collector-test.mjs
       - name: Package versioned test ZIP
         run: |
           python3 scripts/build-test-package.py --output build
