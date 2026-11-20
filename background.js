@@ -34,9 +34,11 @@ async function createCollectorTab(url, groupKey = "", groupTitle = "镜搜搜索
 async function releaseCollectorTab(_isolated) {}
 
 function uploadHome(engine) {
-  if (engine.id.startsWith("google-lens")) return "https://lens.google.com/";
+  // Match the user-verified v1.19.2 entry points. These home pages expose
+  // the visual-search controls that lead to the actual result routes.
+  if (engine.id.startsWith("google-lens")) return "https://www.google.com/";
   if (engine.id.startsWith("yandex")) return new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
-  if (engine.id === "bing-visual") return "https://www.bing.com/images/search?view=detailv2&iss=sbiupload";
+  if (engine.id === "bing-visual") return "https://www.bing.com/images";
   return engine.home || String(engine.template || "").split("?")[0];
 }
 
@@ -432,45 +434,52 @@ async function openVisualUploadPicker(tabId) {
   } catch (error) { console.warn("未能展开搜索网站的图片上传入口", error); }
 }
 
-async function setTrustedFileInput(tabId, filePath, engineId = "") {
+async function setTrustedFileInput(tabId, filePath) {
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
   try {
     const deadline = Date.now() + 30000;
-    let nodeId = 0;
     let objectId = "";
-    while (Date.now() < deadline && !nodeId) {
-      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", { expression: `(() => {
-        const keywords = /upload|image|photo|picture|图片|图像|изображ/i;
+    while (Date.now() < deadline && !objectId) {
+      const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
+        expression: `(() => {
         const walk = (root) => {
-          const inputs = [...(root.querySelectorAll?.("input[type=file]") || [])];
-          const imageInput = inputs.find((input) => /image|jpg|png|webp/i.test(input.accept || ""));
-          if (imageInput) return imageInput;
-          if (inputs[0]) return inputs[0];
-          for (const node of root.querySelectorAll?.("*") || []) { if (node.shadowRoot) { const found = walk(node.shadowRoot); if (found) return found; } }
+          const input = root.querySelector?.('input[type=file]');
+          if (input) return input;
+          for (const node of root.querySelectorAll?.('*') || []) {
+            if (node.shadowRoot) {
+              const nested = walk(node.shadowRoot);
+              if (nested) return nested;
+            }
+          }
           return null;
         };
-        let input = walk(document);
-        if (input) return input;
-        // Bing and regional Yandex can defer creation of the file input until
-        // their picture-upload control is opened. Click only labelled controls.
-        const controls = [...document.querySelectorAll("button,[role=button],label,[aria-label],[title]")];
-        const control = controls.find((node) => keywords.test([node.getAttribute("aria-label"), node.getAttribute("title"), node.textContent].filter(Boolean).join(" ")));
-        control?.click();
         return walk(document);
-      })()`, returnByValue: false });
-      if (evaluated?.result?.objectId) {
-        objectId = evaluated.result.objectId;
-        const node = await chrome.debugger.sendCommand(target, "DOM.requestNode", { objectId });
-        nodeId = node?.nodeId || 0;
-      }
-      if (!nodeId) await new Promise((resolve) => setTimeout(resolve, 500));
+        })()`,
+        returnByValue: false
+      });
+      objectId = evaluated?.result?.objectId || "";
+      if (!objectId) await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    if (!nodeId) throw new Error(`${engineId || "该网站"} 未出现图片上传控件；未将其他图片当作搜索结果`);
-    await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], nodeId });
-    // CDP fills the control but does not reliably dispatch events on all
-    // Chromium versions. The v1.19.2 working path explicitly notified sites.
-    if (objectId) await chrome.debugger.sendCommand(target, "Runtime.callFunctionOn", { objectId, functionDeclaration: `function() { this.dispatchEvent(new Event("input", { bubbles: true, composed: true })); this.dispatchEvent(new Event("change", { bubbles: true, composed: true })); return this.files?.length || 0; }`, returnByValue: true }).catch(() => {});
+    if (!objectId) throw new Error("未找到搜索网站的文件上传控件；页面可能尚未打开上传对话框");
+    await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], objectId });
+    try {
+      const confirmation = await chrome.debugger.sendCommand(target, "Runtime.callFunctionOn", {
+        objectId,
+        functionDeclaration: `function() {
+          const count = this.files?.length || 0;
+          if (count) {
+            this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+            this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+          }
+          return count;
+        }`,
+        returnByValue: true
+      });
+      if (!confirmation?.result?.value) throw new Error("浏览器已尝试上传，但网站文件控件未接受图片");
+    } catch (error) {
+      if (!/Cannot find context|Execution context was destroyed|Could not find object|Cannot find object with given id/i.test(String(error.message || ""))) throw error;
+    }
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
@@ -485,9 +494,14 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
     const height = img.naturalHeight || img.height || 0;
     return width >= 110 && height >= 85 && width * height >= 20000;
   }).length;
+  const pageText = document.body?.innerText || "";
+  const bingVisualSurface = /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(pageText) || Boolean(document.querySelector("a.iusc,[data-itemid],[data-result-id],[class*='visual'][class*='match']"));
   const google = engineId.startsWith("google-lens") && /(^|\.)google\./.test(host) && (path.startsWith("/search") || path.startsWith("/v3/search") || (host === "lens.google.com" && path.includes("/search")));
   const yandex = engineId.startsWith("yandex") && (/yandex\./.test(host) || host === "ya.ru") && path.includes("/images/search") && (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") || query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
-  const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"));
+  const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (
+    ((path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"))) ||
+    (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface)
+  );
   const imageSearchRoute = google || yandex || bing;
   return { ready: imageSearchRoute && location.href !== uploadStartUrl && imageCount >= 2, url: location.href.slice(0, 220), imageCount, imageSearchRoute };
 }
@@ -763,7 +777,7 @@ async function collectImagesFromTab(tabId, engine) {
     const pathAndQuery = `${location.pathname}${location.search}`;
     const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
       (engineId.startsWith("yandex") && /\/images\/search|rpt=imageview/i.test(pathAndQuery)) ||
-      (engineId === "bing-visual" && /[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search));
+      (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))));
     if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});

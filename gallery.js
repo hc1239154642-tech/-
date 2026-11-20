@@ -128,9 +128,9 @@ async function openEnginePage(engine) {
 function asGalleryUploadEngine(engine, value) {
   if (!String(value).startsWith("data:image/") || engine.mode !== "url") return engine;
   let home = engine.home || String(engine.template || "").split("?")[0];
-  if (engine.id.startsWith("google-lens")) home = "https://lens.google.com/";
+  if (engine.id.startsWith("google-lens")) home = "https://www.google.com/";
   else if (engine.id.startsWith("yandex")) home = new URL(engine.template).origin + "/images/";
-  else if (engine.id === "bing-visual") home = "https://www.bing.com/images/search?view=detailv2&iss=sbiupload";
+  else if (engine.id === "bing-visual") home = "https://www.bing.com/images";
   return { ...engine, mode: "assist", home };
 }
 
