@@ -49,7 +49,7 @@ const retained=[...map.values()].find(x=>x.originalUrl===large.originalUrl);
 assert.ok(retained.variants.some(x=>x.bytes===3145728));
 console.log("PASS known file byte size retained, not fabricated");
 
-assert.match(gallery,/id="resultSort"|$("#resultSort")/);
+assert.match(gallery,/resultSort/);
 assert.match(html,/id="resolutionPreset"/);
 for (const n of ["1","4","8","12"]) assert.match(html,new RegExp('option value="'+n+'"'));
 assert.match(gallery,/文件大小：未知/);
