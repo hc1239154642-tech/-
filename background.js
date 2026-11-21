@@ -852,11 +852,31 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
       const raw = el.getAttribute("data-state");
       if (!raw || raw.length < 100) continue;
       try {
-        const initial = JSON.parse(raw)?.initialState;
-        const cards = initial?.serpList?.items;
-        embeddedImageCount += Array.isArray(cards?.keys) ? cards.keys.length : 0;
-        const sites = initial?.cbirSites?.sites;
-        embeddedImageCount += Array.isArray(sites) ? sites.length : 0;
+        const data=JSON.parse(raw);
+        const initial=data?.initialState||data?.state||data;
+        const cards=initial?.serpList?.items;
+        embeddedImageCount+=Array.isArray(cards?.keys)?cards.keys.length:0;
+        const sites=initial?.cbirSites?.sites;
+        embeddedImageCount+=Array.isArray(sites)?sites.length:0;
+        // New CBIR states store cards in nested result arrays without keys.
+        // Detect image records rather than counting every object as a result.
+        const stack=[initial],seen=new Set();
+        let inspected=0;
+        while(stack.length&&inspected<1500&&embeddedImageCount<2){
+          const node=stack.pop();
+          if(!node||typeof node!=="object"||seen.has(node))continue;
+          seen.add(node);inspected++;
+          if(Array.isArray(node)){
+            for(const v of node.slice(0,240))if(v&&typeof v==="object")stack.push(v);
+          }else{
+            const candidate=node.originalImage?.url||node.origUrl||node.img_href||
+              node.du||node.thumb?.url||node.preview?.url||node.image?.url;
+            if(typeof candidate==="string"&&/^https?:\/\//i.test(candidate))
+              embeddedImageCount++;
+            for(const v of Object.values(node).slice(0,70))
+              if(v&&typeof v==="object")stack.push(v);
+          }
+        }
       } catch {}
       if (embeddedImageCount >= 2) break;
     }
