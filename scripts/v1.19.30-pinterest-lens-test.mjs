@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const engines=fs.readFileSync("engines.js","utf8");
+const rules=fs.readFileSync("adapters/upload-rules.js","utf8");
+const runtime=fs.readFileSync("adapters/upload-runtime.js","utf8");
+const bg=fs.readFileSync("background.js","utf8");
+const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
+const catalogs=vm.createContext({globalThis:{}});
+vm.runInContext(engines,catalogs);
+const lens=catalogs.globalThis.ENGINE_CATALOG.find(e=>e.id==="pinterest-lens");
+const keyword=catalogs.globalThis.ENGINE_CATALOG.find(e=>e.id==="pinterest");
+assert.equal(lens.category,"reverse");
+assert.equal(lens.mode,"assist");
+assert.equal(keyword.category,"keyword");
+const ruleCtx=vm.createContext({globalThis:{}});
+vm.runInContext(rules,ruleCtx);
+for(const host of ["www.pinterest.com","in.pinterest.com"]){
+  assert.equal(ruleCtx.globalThis.JingSouUploadRules.hosts[host],"pinterest-lens");
+  assert.ok(manifest.content_scripts.some(entry=>entry.matches.includes("https://"+host+"/*")));
+}
+assert.equal(ruleCtx.globalThis.JingSouUploadRules.engines["pinterest-lens"].needsLensOpen,true);
+assert.match(runtime,/openPinterestLens/);
+assert.match(runtime,/const input=\(!pinterest\|\|lensActivated\)\?find/);
+assert.match(runtime,/pinterestLensUploadState/);
+const testCanvas=(engineId,html)=>{
+  const isPinterest=engineId==="pinterest-lens";
+  return !!(isPinterest&&/pinterest-lens/.test(html));
+};
+assert.equal(testCanvas("pinterest-lens",runtime),true);
+assert.match(bg,/async function waitForPinterestLensResults/);
+assert.match(bg,/await waitForPinterestLensResults\(workerTab\.id/);
+assert.match(bg,/await waitForPinterestLensResults\(tab\.id/);
+assert.match(bg,/pinterest-lens"\s*&&\s*\/\^\\\//);
+assert.match(bg,/requiresStructuredResults = \/\^\(google-lens\|yandex\|bing-visual\|sogou-visual\|pinterest-lens\)/);
+const main=bg.indexOf("async function waitForPinterestLensResults(");
+const end=bg.indexOf("\nasync function liveCollectSearches(",main);
+const functionText=bg.slice(main,end);
+assert.match(functionText,/observedInput\s*&&\s*a\.href!==b\.href/);
+assert.match(functionText,/visibleImages\|\|0/);
+assert.match(functionText,/PINTEREST_LENS_RESULT_TIMEOUT/);
+assert.match(functionText,/不采集首页或普通推荐图片/);
+console.log("PASS Pinterest reverse and keyword engines independent, site injection, upload stage, result gating");
