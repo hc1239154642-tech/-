@@ -56,6 +56,10 @@ jobs:
           import glob,json,zipfile
           packages=glob.glob('build/*-source.zip')
           assert len(packages)==1
+          with open('build/BUILD-REPORT.json', encoding='utf-8') as fd: report=json.load(fd)
+          assert report['source_commit']==__import__('os').environ['GITHUB_SHA'], 'ZIP source commit does not match workflow head'
+          assert len(report['sha256'])==64
+          print('BUILD_ID',report['build_identity'],'SHA256',report['sha256'])
           with zipfile.ZipFile(packages[0]) as z:
               assert z.testzip() is None
               assert json.loads(z.read('manifest.json'))['version']=='1.19.30'
@@ -68,7 +72,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: jingsou-1.19.30-search-continuation-test-only
+          name: jingsou-1.19.30-run-${{ github.run_number }}-${{ github.sha }}-test-only
           path: |
             build/*-source.zip
             build/BUILD-REPORT.json
