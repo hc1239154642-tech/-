@@ -6,7 +6,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
   const TERMINAL=new Set(["completed","interrupted","canceled"]);
-  const clean=(v,max=140)=>String(v??"").replace(/[\r\n\t]/g," ").slice(0,max);
+  const clean=(v,max=140)=>String(v??"").replace(/https?:\/\/\S+/gi,"[URL_REDACTED]").replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]").replace(/[\r\n\t]/g," ").slice(0,max);
   const num=v=>Math.max(0,Number.isFinite(Number(v))?Number(v):0);
   function logicalKey(r){
     return JSON.stringify([clean(r.taskId),clean(r.resultId)]);
