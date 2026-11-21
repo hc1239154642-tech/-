@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "adapters/result-rules.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -472,6 +472,26 @@ function createSearchPageAPI(){
   };
 }
 
+// Lenso renders its /zh/results/<task> route asynchronously after uploading.
+// A fixed sleep may finish before that route exists, leaving the gallery empty.
+async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
+  const deadline=Date.now()+timeoutMs;
+  let lastRoute="";
+  while(Date.now()<deadline){
+    let current;
+    try{current=(await chrome.tabs.get(tabId)).url||"";}catch{}
+    if(current)lastRoute=current;
+    if(current&&JingSouResultReadiness.resultRoute(engine.id,current)){
+      const snap=await inspectCollectorSnapshot(tabId,engine);
+      if(snap&&!snap.inspectionError&&((snap.visibleImages||0)+(snap.mediaCards||0)+(snap.cssMedia||0)+(snap.embeddedYandex||0))>0)
+        return {route:true,media:true};
+      // A recognized route is necessary but not enough: wait for actual cards.
+    }
+    await new Promise(resolve=>setTimeout(resolve,1100));
+  }
+  throw Error("RESULT_ROUTE_OR_MEDIA_TIMEOUT:"+engine.id+
+    "；搜索结果尚未完成渲染或网站拒绝上传（不会采集上传入口页）");
+}
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   engines = engines.map((engine) => asLocalUploadEngine(engine, value));
@@ -514,6 +534,10 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
         stage = "UPLOAD_ACCEPTED";
         await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
         stage = "RESULT_READY";
+      } else if(engine.id==="lenso"&&String(value).startsWith("data:image/")){
+        stage="WAIT_RESULT_ROUTE";
+        await waitForRecognizedResultRoute(workerTab.id,engine,JingSouResultReadiness.waitMs(engine.id));
+        stage="RESULT_READY";
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
       }
@@ -797,6 +821,8 @@ async function retryLiveEngine(engine, taskId, value) {
       await openVisualUploadPicker(tab.id);
       await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
       await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
+    } else if(engine.id==="lenso"&&localImage){
+      await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id));
     } else {
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     }
