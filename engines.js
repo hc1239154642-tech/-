@@ -20,7 +20,7 @@ const ENGINE_CATALOG = [
   { id: "tineye", name: "TinEye", category: "reverse", mode: "url", color: "#235a9f", template: "https://tineye.com/search?url={imageUrl}" },
   { id: "baidu", name: "百度识图", category: "reverse", mode: "assist", color: "#2932e1", home: "https://graph.baidu.com/pcpage/index?tpl_from=pc" },
   { id: "lenso", name: "Lenso.ai", category: "reverse", mode: "assist", color: "#6c4cff", home: "https://lenso.ai/zh" },
-  { id: "pinterest-lens", name: "Pinterest Lens 以图搜图", category: "reverse", mode: "assist", color: "#e60023", home: "https://in.pinterest.com/" },
+  { id: "pinterest-lens", name: "Pinterest Lens 以图搜图", category: "reverse", mode: "assist", color: "#e60023", home: "https://in.pinterest.com/lens-search/" },
   { id: "lianty", name: "链图云（需官方客户端）", category: "reverse", mode: "assist", color: "#24a37c", home: "https://www.lianty.com/" },
   { id: "saucenao", name: "SauceNAO", category: "reverse", mode: "assist", color: "#a41919", home: "https://saucenao.com/" },
   { id: "ascii2d", name: "Ascii2D", category: "reverse", mode: "assist", color: "#555555", home: "https://ascii2d.net/" },
