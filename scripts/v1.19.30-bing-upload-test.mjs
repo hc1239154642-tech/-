@@ -7,13 +7,13 @@ const end=bg.indexOf("\nasync function waitForVisualSearchResults(",start);
 assert.ok(start>0&&end>start);
 const code=bg.slice(start,end);
 const example="https://www.bing.com/search?q=%E4%BF%9D%E5%88%A9%E7%86%99%E5%9B%AD&bcid=T8fk9TOFT54KAJS9B2OqatUKYqrwYjhrkzU&FORM=SBIIRP&hq=1";
-function inspect(url,{text="",visual=false,images=15,trustedUploadConfirmed=false}={}){
+function inspect(url,{text="",visual=false,images=15,cards=0,trustedUploadConfirmed=false}={}){
  const location=new URL(url);
  const document={
   images:Array.from({length:images},()=>({naturalWidth:400,naturalHeight:300})),
   body:{innerText:text},
   querySelector:selector=>visual?({}):null,
-  querySelectorAll:()=>[]
+  querySelectorAll:()=>Array.from({length:cards},()=>({}))
  };
  const ctx=vm.createContext({location,document,URLSearchParams,Boolean,Math,Array});
  vm.runInContext(code,ctx);
@@ -25,6 +25,11 @@ assert.equal(ordinary.ready,false,"30 generic images must not prove uploaded ima
 const afterConfirmedUpload=inspect(example,{text:"保利熙园 - 搜索结果",images:30,trustedUploadConfirmed:true});
 assert.equal(afterConfirmedUpload.imageSearchRoute,true,"Bing SBIIRP after a confirmed file-input upload must be recognized");
 assert.equal(afterConfirmedUpload.ready,true,"real uploaded image plus SBIIRP with result images must not stay empty");
+const onlyOne=inspect(example,{text:"图片结果",images:1,cards:1,trustedUploadConfirmed:true});
+assert.equal(onlyOne.ready,true,"one Bing result card after upload must pass without visual matches label");
+assert.equal(onlyOne.bingResultEvidence,true);
+const home=inspect("https://www.bing.com/images",{images:20,cards:5,trustedUploadConfirmed:true});
+assert.equal(home.ready,false,"Bing upload home must not be mistaken for results");
 const falseUploaded=inspect("https://www.bing.com/search?q=buildings",{images:30,trustedUploadConfirmed:true});
 assert.equal(falseUploaded.ready,false,"upload evidence alone cannot admit unrelated ordinary text search");
 const verified=inspect(example,{text:"Visual matches",images:30});
