@@ -32,7 +32,7 @@ const ctx=vm.createContext({
 vm.runInContext(body,ctx);
 const result=await ctx.collectGoogleLensSweep(9,{id:"google-lens"},{primeScroll:true});
 assert.equal(result.length,3,"must retain first, middle, last screens when old nodes disappear");
-assert.deepEqual(result.map(x=>x.originalUrl),[
+assert.deepEqual(Array.from(result,x=>x.originalUrl),[
  "https://publisher.test/first.jpg",
  "https://publisher.test/middle.jpg",
  "https://publisher.test/last.jpg"
