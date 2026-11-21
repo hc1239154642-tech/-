@@ -18,7 +18,7 @@
     let node=document.querySelector("#jingsou-upload-status");
     if(!node){
       node=document.createElement("div");node.id="jingsou-upload-status";
-      node.style.cssText="position:fixed;z-index:2147483647;right:18px;top:18px;max-width:330px;padding:12px 15px;border-radius:10px;background:#172a67;color:#fff;font:14px/1.45 system-ui;box-shadow:0 8px 30px #0005";
+      node.style.cssText="position:fixed;z-index:2147483647;left:8px;right:auto;top:16px;max-width:min(260px,35vw);padding:9px 11px;border-radius:8px;background:#172a67;color:#fff;font:12px/1.4 system-ui;box-shadow:0 5px 16px #0004;pointer-events:none;user-select:none";
       document.documentElement.append(node);
     }
     node.textContent=message;if(final)setTimeout(()=>node.remove(),7000);
