@@ -1279,7 +1279,19 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       });
     };
     if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
-    if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
+    if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => {
+      try {
+        const raw=JSON.parse(item.getAttribute("data-bem")||"{}");
+        const meta=raw["serp-item"]||Object.values(raw)[0]||{};
+        const img=item.matches("img")?item:item.querySelector("img");
+        const preview=img?.currentSrc||img?.getAttribute("data-src")||img?.src||
+          meta?.thumb?.url||meta?.preview?.url||meta?.image?.url||"";
+        const original=meta.img_href||meta.du||meta.origUrl||meta.originalImage?.url||
+          meta?.image?.url||preview;
+        add(preview||original,original,meta.detail_url||meta.url||item.querySelector("a[href]")?.href,
+          meta.snippet?.title||meta.title||img?.alt);
+      }catch{}
+    });
     if (rule.parser === "yandex" && /\/images\/search/i.test(location.pathname)) {
       // Modern Yandex results can be serialized in HTML data-state while
       // the result grid remains empty or lazy-rendered.
@@ -1287,8 +1299,11 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         const raw = node.getAttribute("data-state");
         if (!raw || raw.length < 100) continue;
         let state;
-        try { state = JSON.parse(raw)?.initialState; } catch { continue; }
-        if (!state) continue;
+        try {
+          const parsed=JSON.parse(raw);
+          state=parsed?.initialState||parsed?.state||parsed;
+        } catch { continue; }
+        if (!state||typeof state!=="object") continue;
         const items = state.serpList?.items;
         if (Array.isArray(items?.keys) && items?.entities) {
           for (const key of items.keys.slice(0, 150)) {
@@ -1387,6 +1402,35 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         const raw = card.getAttribute(attr);
         if (!raw || raw.length > 600000) continue;
         try { walk(JSON.parse(raw)); } catch {}
+      }
+    }
+    // CBIR data-state payloads may contain result records directly or under
+    // state/initialState; legacy serpList.keys is not always present.
+    if(yandexCbir){
+      const imageKeys=["origUrl","img_href","du","originalImage","murl"];
+      const previewKeys=["thumb","thumbnail","preview","previewUrl","image","src"];
+      const takeUrl=(obj,names)=>{
+        for(const name of names){
+          const value=obj?.[name];
+          if(typeof value==="string"&&/^https?:\/\//i.test(value))return value;
+          if(typeof value?.url==="string"&&/^https?:\/\//i.test(value.url))return value.url;
+        }
+        return "";
+      };
+      const walkState=(data,depth=0)=>{
+        if(!data||depth>8||typeof data!=="object")return;
+        if(Array.isArray(data)){for(const child of data.slice(0,250))walkState(child,depth+1);return;}
+        const original=takeUrl(data,imageKeys);
+        const preview=takeUrl(data,previewKeys);
+        if(original||preview) add(preview||original,original||preview,
+          takeUrl(data,["purl","detail_url","sourceUrl","sourcePage","url"]),
+          data.title||data.alt||"");
+        for(const value of Object.values(data).slice(0,90))walkState(value,depth+1);
+      };
+      for(const node of [...document.querySelectorAll("[data-state]")].slice(0,40)){
+        const raw=node.getAttribute("data-state");
+        if(!raw||raw.length>750000)continue;
+        try{walkState(JSON.parse(raw));}catch{}
       }
     }
     if (rule.parser === "lens") document.querySelectorAll(rule.itemSelector).forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
