@@ -714,11 +714,31 @@ async function removeTrustedUploadFile(downloadId) {
   try { await chrome.downloads.erase({ id: downloadId }); } catch {}
 }
 
+// Main frame is replaced during a real visual-search upload/redirect.
+// Reattach to the current document on the next read; never replay a file upload.
+function isTransientFrameRemoved(error){
+  return /Frame with ID \\d+ was removed|frame.*(?:removed|detached)|No frame with id|Execution context was destroyed|Cannot find context|Cannot find object with given id/i.test(String(error?.message||error||""));
+}
+async function executeReadAfterNavigation(tabId,operation,{attempts=5,delayMs=380}={}){
+  let lastError;
+  for(let attempt=0;attempt<attempts;attempt++){
+    try{return await operation();}
+    catch(error){
+      if(!isTransientFrameRemoved(error))throw error;
+      lastError=error;
+      const tab=await chrome.tabs.get(tabId).catch(()=>null);
+      if(!tab)throw new Error("SEARCH_TAB_CLOSED_DURING_NAVIGATION: 搜索页在重定向期间关闭");
+      if(attempt+1<attempts)await new Promise(resolve=>setTimeout(resolve,delayMs*(attempt+1)));
+    }
+  }
+  throw new Error("SEARCH_FRAME_TRANSITION_TIMEOUT: 搜索页主框架持续切换，无法读取新结果页；"+String(lastError?.message||""));
+}
 async function openVisualUploadPicker(tabId,engineId=""){
   try{
     let result;
     for(let attempt=0;attempt<8;attempt++){
-      const [response]=await chrome.scripting.executeScript({
+      let response;
+      try{ [response]=await chrome.scripting.executeScript({
       target:{tabId},args:[engineId],func:async(id)=>{
         const visible=node=>{
           if(!node)return false;
@@ -759,6 +779,11 @@ async function openVisualUploadPicker(tabId,engineId=""){
         return {opened:!!document.querySelector("input[type=file]")};
       }
     });
+      }catch(error){
+        if(!isTransientFrameRemoved(error))throw error;
+        await new Promise(resolve=>setTimeout(resolve,400));
+        continue;
+      }
     result=response?.result;
     if(result?.opened)break;
     if(engineId!=="bing-visual")break;
@@ -926,7 +951,7 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
   let last = "等待搜索页面响应";
   while (Date.now() < deadline) {
     try {
-      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl, true] });
+      const [{ result }] = await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl, true] }),{attempts:3,delayMs:350});
       if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络，请检查网站服务状态、图片格式与实际上传请求；不是结果采集失败");
       if (result?.ready) return result;
       // v1.17.0 directly parsed Bing's rendered search cards. The newer
@@ -1268,7 +1293,7 @@ function collectorDelay(engine, directDelay) {
 
 async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
   const rule = globalThis.JingSouResultRules?.[engine.id] || {};
-  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, args: [engine.id, engine.name, rule, primeScroll], func: async (engineId, engineName, rule, shouldPrimeScroll) => {
+  const [{ result }] = await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({ target: { tabId }, args: [engine.id, engine.name, rule, primeScroll], func: async (engineId, engineName, rule, shouldPrimeScroll) => {
     if(shouldPrimeScroll)for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
     const found = new Map();
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
@@ -1527,7 +1552,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     // on every sampling pass previously prevented scrolling past first-page items.
     if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
     return [...found.values()];
-  }});
+  }}));
   return result || [];
 }
 
