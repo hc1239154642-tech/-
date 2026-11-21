@@ -57,6 +57,7 @@ jobs:
       - name: Build isolated TEST-ONLY ZIP
         env:
           EXPECTED_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SOURCE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref_name }}
         run: |
           python3 scripts/build-test-package.py --output build
           python3 - <<'PY'
@@ -74,6 +75,11 @@ jobs:
               assert 'search-result-readiness.js' in z.namelist()
               assert 'search-engine-capabilities.js' in z.namelist()
               assert 'adapters/upload-runtime.js' in z.namelist()
+              manifest=json.loads(z.read('manifest.json'))
+              identity=json.loads(z.read('BUILD-IDENTITY.json'))
+              assert identity['source_commit']==report['source_commit']
+              assert manifest['version_name']==identity['version_name']
+              assert manifest['version_name'].endswith(report['source_commit'][:12])
               assert 'download-ledger.js' in z.namelist()
           print('PASS v1.19.30 TEST-ONLY ZIP')
           PY
