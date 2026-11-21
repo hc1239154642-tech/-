@@ -31,3 +31,16 @@
 - CI-01：Node 测试、静态审查、TEST-ONLY ZIP 完整性。
 
 **判定原则：PASS_CI 不代表 PASS_BROWSER。必须取得可复现的真实网站浏览器证据。**
+
+## 第二轮｜动态加载与无限滚动（测试代码）
+- `background.js` 增加 `advanceSearchResultContent`：限定 Bing、Yandex、搜狗、Google 的已识别结果路由；检测验证页面后停止；优先明确“加载更多”按钮，否则尝试一次受限滚动。
+- 只有观察到结果 DOM 数量或滚动高度增加，才认定动态加载前进；再次采集无新结果则停止，最多五次采集批次。
+- `search-continuation.js` 保留第一次采集数据；为每个结果记录 `searchPageNumber` 和 `searchBatchMode`（first / next-link / load-more / infinite-scroll）。**动态批次不一定等于网站的真实分页页码**。
+- `scripts/v1.19.30-dynamic-test.mjs` 用模拟页面数据检查“加载更多”、无限滚动、空结果停止及验证码停止。
+- 当前尚未跑真实 Chrome/Edge 多网站实测；动态滚动检测只是保守增量策略，可能漏掉虚拟列表、IntersectionObserver 以及 Shadow DOM 的加载流程。
+
+## 待完成的测试
+- 实测 Google Lens、Bing Visual Search、Yandex CBIR 和搜狗识图各自的真实结果路由和分页结构。
+- 采集前后同一上传图片与已选图库结果不丢失；每次进度保存不覆盖其他引擎结果。
+- UI 区分 `next-link` 的真实页码与 `load-more`/`infinite-scroll` 的加载批次。
+- 观察加载更多导致的页面广告、权限提示、反爬和异常 DOM；拒绝未知站点自动点击。
