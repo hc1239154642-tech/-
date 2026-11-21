@@ -13,6 +13,10 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          # PR events otherwise check out refs/pull/<id>/merge instead of
+          # the real extension branch, producing a different source build.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -51,6 +55,8 @@ jobs:
           node scripts/v1.19.28-retention-test.mjs
           node scripts/audit.mjs
       - name: Build isolated TEST-ONLY ZIP
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: |
           python3 scripts/build-test-package.py --output build
           python3 - <<'PY'
@@ -58,7 +64,7 @@ jobs:
           packages=glob.glob('build/*-source.zip')
           assert len(packages)==1
           with open('build/BUILD-REPORT.json', encoding='utf-8') as fd: report=json.load(fd)
-          assert report['source_commit']==__import__('os').environ['GITHUB_SHA'], 'ZIP source commit does not match workflow head'
+          assert report['source_commit']==__import__('os').environ['EXPECTED_SOURCE_SHA'], 'ZIP source commit does not match intended source branch HEAD'
           assert len(report['sha256'])==64
           print('BUILD_ID',report['build_identity'],'SHA256',report['sha256'])
           with zipfile.ZipFile(packages[0]) as z:
@@ -73,7 +79,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: jingsou-1.19.30-run-${{ github.run_number }}-${{ github.sha }}-test-only
+          name: jingsou-1.19.30-run-${{ github.run_number }}-${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}-test-only
           path: |
             build/*-source.zip
             build/BUILD-REPORT.json
