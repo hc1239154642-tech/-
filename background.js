@@ -740,7 +740,7 @@ async function openVisualUploadPicker(tabId,engineId=""){
         if(document.querySelector("input[type=file]"))return {opened:true,reason:"FILE_INPUT_PRESENT"};
         const labels=/search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению/i;
         const findButton=()=>[...document.querySelectorAll("button,[role=button],[aria-label],[title]")].find(node=>
-          labels.test([node.getAttribute("aria-label"),node.getAttribute("title"),node.textContent?.trim().slice(0,100)].filter(Boolean).join(" "));
+          labels.test([node.getAttribute("aria-label"),node.getAttribute("title"),node.textContent?.trim().slice(0,100)].filter(Boolean).join(" ")));
         for(let i=0;i<3;i++){
           if(document.querySelector("input[type=file]"))return {opened:true};
           findButton()?.click();
