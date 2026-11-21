@@ -46,9 +46,9 @@ c.mergePageResults(differentEngines,[{url:"https://src.test/a.jpg"}],1,"yandex")
 assert.equal(differentEngines.length,2,"Independent engine cards must remain independent");
 let count=0;
 const limitAdapter={
- currentUrl:async()=>\`https://site.test/search?p=\${count}\`,
- collect:async()=>[{url:\`https://img.test/\${count}.jpg\`}],
- pagination:async()=>[{href:\`https://site.test/search?p=\${count+1}\`,next:true}],
+ currentUrl:async()=>`https://site.test/search?p=${count}`,
+ collect:async()=>[{url:`https://img.test/${count}.jpg`}],
+ pagination:async()=>[{href:`https://site.test/search?p=${count+1}`,next:true}],
  navigate:async()=>{count++;},ready:async()=>{}
 };
 const limited=await c.collect(3,{id:"sample"},limitAdapter,{maxPages:5});
