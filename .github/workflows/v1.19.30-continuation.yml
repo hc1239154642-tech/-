@@ -25,6 +25,7 @@ jobs:
           node scripts/v1.19.30-continuation-test.mjs
           node scripts/v1.19.30-dynamic-test.mjs
           node scripts/v1.19.30-site-regression-test.mjs
+          node scripts/v1.19.30-virtual-grid-test.mjs
           node scripts/v1.19.28-quality-test.mjs
           node scripts/v1.19.28-ledger-test.mjs
           node scripts/v1.19.28-retention-test.mjs
