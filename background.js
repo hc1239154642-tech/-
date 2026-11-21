@@ -820,8 +820,14 @@ async function retryLiveEngine(engine, taskId, value) {
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: parsed });
     return { count: added, total:seen.size };
   } catch (error) {
-    statuses[engine.id] = { name: engine.name, status: "failed", count: 0, error: error.message || "重试失败" };
-    await chrome.storage.local.set({ extractedImages: { ...data, running: false, engineStatuses: statuses, updatedAt: Date.now() } });
+    const latest=await chrome.storage.local.get("extractedImages");
+    if(latest.extractedImages?.taskId===taskId){
+      statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",
+        error: error.message || "重试失败",partialResultsPreserved:true };
+      await chrome.storage.local.set({ extractedImages: {
+        ...latest.extractedImages,running:false,engineStatuses:structuredClone(statuses),
+        updatedAt:Date.now() } });
+    }
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     throw error;
   } finally {
