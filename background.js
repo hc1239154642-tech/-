@@ -426,7 +426,7 @@ async function advanceSearchResultContent(tabId,engine){
 function createSearchPageAPI(){
   return {
     currentUrl:async tabId=>(await chrome.tabs.get(tabId)).url||"",
-    collect:(tabId,engine)=>collectImagesWithStability(tabId,engine),
+    collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{primeScroll:context?.page===1}),
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
     navigate:(tabId,url)=>chrome.tabs.update(tabId,{url,active:false}),
@@ -938,10 +938,10 @@ function collectorDelay(engine, directDelay) {
   return 6500;
 }
 
-async function collectImagesFromTab(tabId, engine) {
+async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
   const rule = globalThis.JingSouResultRules?.[engine.id] || {};
-  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, args: [engine.id, engine.name, rule], func: async (engineId, engineName, rule) => {
-    for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
+  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, args: [engine.id, engine.name, rule, primeScroll], func: async (engineId, engineName, rule, shouldPrimeScroll) => {
+    if(shouldPrimeScroll)for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
     const found = new Map();
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
     const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
@@ -1140,7 +1140,10 @@ async function collectImagesFromTab(tabId, engine) {
       (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)));
     if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
-    window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
+    // Preserve the scroll position for incremental loads: returning to the top
+    // on every sampling pass previously prevented scrolling past first-page items.
+    if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
+    return [...found.values()];
   }});
   return result || [];
 }
@@ -1192,13 +1195,13 @@ function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCo
   return "OK";
 }
 
-async function collectImagesWithStability(tabId, engine) {
+async function collectImagesWithStability(tabId, engine, {primeScroll=true}={}) {
   let best = [];
   let unchanged = 0;
   const delays = [0, 1200, 2600];
   for (let round = 0; round < delays.length; round++) {
     if (delays[round]) await new Promise((resolve) => setTimeout(resolve, delays[round]));
-    const images = await collectImagesFromTab(tabId, engine);
+    const images = await collectImagesFromTab(tabId, engine, {primeScroll:primeScroll&&round===0});
     if (images.length > best.length) {
       best = images;
       unchanged = 0;
