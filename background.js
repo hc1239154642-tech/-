@@ -587,7 +587,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       stage = "PAGE_LOADED";
       const uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
       if (trustedUploadFile && isTrustedUploadEngine(engine)) {
-        await openVisualUploadPicker(workerTab.id);
+        await openVisualUploadPicker(workerTab.id,engine.id);
         await setTrustedFileInput(workerTab.id, trustedUploadFile.path, engine.id);
         stage = "UPLOAD_ACCEPTED";
         await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
@@ -704,17 +704,55 @@ async function removeTrustedUploadFile(downloadId) {
   try { await chrome.downloads.erase({ id: downloadId }); } catch {}
 }
 
-async function openVisualUploadPicker(tabId) {
-  // Restored from the working v1.19.2 upload path. Google/Yandex/Bing often
-  // create the file input only after their visual-search control is clicked.
-  try {
-    await chrome.scripting.executeScript({ target: { tabId }, func: async () => {
-      if (document.querySelector("input[type=file]")) return;
-      const labels = /search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению/i;
-      const findButton = () => [...document.querySelectorAll("button,[role=button],[aria-label],[title]")].find((node) => labels.test([node.getAttribute("aria-label"), node.getAttribute("title"), node.textContent?.trim().slice(0, 100)].filter(Boolean).join(" ")));
-      for (let i = 0; i < 3; i++) { if (document.querySelector("input[type=file]")) return; findButton()?.click(); await new Promise((resolve) => setTimeout(resolve, 350)); }
-    }});
-  } catch (error) { console.warn("未能展开搜索网站的图片上传入口", error); }
+async function openVisualUploadPicker(tabId,engineId=""){
+  try{
+    const [{result}]=await chrome.scripting.executeScript({
+      target:{tabId},args:[engineId],func:async(id)=>{
+        const visible=node=>{
+          if(!node)return false;
+          const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+          return rect.width>0&&rect.height>0&&style.visibility!=="hidden"&&style.display!=="none";
+        };
+        if(id==="bing-visual"){
+          // An unrelated input[type=file] on Bing must not suppress opening
+          // the camera / visual-search uploader.
+          const selectors=[
+            '[aria-label*="visual search" i]',
+            '[title*="visual search" i]',
+            '[aria-label*="search by image" i]',
+            '[title*="search by image" i]',
+            '#sb_sbiv', '#sbi_b', '[data-testid*="visualsearch" i]',
+            'button[aria-label*="camera" i]'
+          ];
+          for(const selector of selectors){
+            const node=[...document.querySelectorAll(selector)].find(visible);
+            if(!node)continue;
+            node.click();
+            await new Promise(resolve=>setTimeout(resolve,650));
+            return {opened:true,selector};
+          }
+          return {opened:false,reason:"BING_VISUAL_SEARCH_TRIGGER_NOT_FOUND"};
+        }
+        if(document.querySelector("input[type=file]"))return {opened:true,reason:"FILE_INPUT_PRESENT"};
+        const labels=/search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению/i;
+        const findButton=()=>[...document.querySelectorAll("button,[role=button],[aria-label],[title]")].find(node=>
+          labels.test([node.getAttribute("aria-label"),node.getAttribute("title"),node.textContent?.trim().slice(0,100)].filter(Boolean).join(" "));
+        for(let i=0;i<3;i++){
+          if(document.querySelector("input[type=file]"))return {opened:true};
+          findButton()?.click();
+          await new Promise(resolve=>setTimeout(resolve,350));
+        }
+        return {opened:!!document.querySelector("input[type=file]")};
+      }
+    });
+    if(engineId==="bing-visual"&&!result?.opened)
+      throw Error(result?.reason||"BING_VISUAL_SEARCH_TRIGGER_NOT_FOUND");
+    return result;
+  }catch(error){
+    if(engineId==="bing-visual")throw error;
+    console.warn("未能展开搜索网站的图片上传入口",error);
+    return {opened:false,error:String(error.message||error)};
+  }
 }
 
 async function setTrustedFileInput(tabId, filePath) {
@@ -880,7 +918,7 @@ async function retryLiveEngine(engine, taskId, value) {
     await waitForTabReady(tab.id, 25000);
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     if (trustedUploadFile) {
-      await openVisualUploadPicker(tab.id);
+      await openVisualUploadPicker(tab.id,engine.id);
       await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
       await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
     } else if(engine.id==="pinterest-lens"&&localImage){
@@ -1072,7 +1110,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       await waitForTabReady(tab.id, 25000);
       const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       if (trustedUploadFile) {
-        await openVisualUploadPicker(tab.id);
+        await openVisualUploadPicker(tab.id,engine.id);
         await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
         await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
       } else if(engine.id==="pinterest-lens"&&String(value).startsWith("data:image/")){
