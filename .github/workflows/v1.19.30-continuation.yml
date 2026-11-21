@@ -1,0 +1,50 @@
+name: JingSou v1.19.30 search continuation TEST-ONLY
+on:
+  push:
+    branches: [feat/v1.19.30-search-continuation]
+  pull_request:
+    branches: [feat/v1.19.28-download-quality]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate new and inherited code
+        run: |
+          python3 -m json.tool manifest.json >/dev/null
+          node --check background.js
+          node --check gallery.js
+          node --check search-continuation.js
+          node scripts/v1.19.30-continuation-test.mjs
+          node scripts/v1.19.28-quality-test.mjs
+          node scripts/v1.19.28-ledger-test.mjs
+          node scripts/v1.19.28-retention-test.mjs
+          node scripts/audit.mjs
+      - name: Build isolated TEST-ONLY ZIP
+        run: |
+          python3 scripts/build-test-package.py --output build
+          python3 - <<'PY'
+          import glob,json,zipfile
+          packages=glob.glob('build/*-source.zip')
+          assert len(packages)==1
+          with zipfile.ZipFile(packages[0]) as z:
+              assert z.testzip() is None
+              assert json.loads(z.read('manifest.json'))['version']=='1.19.30'
+              assert 'search-continuation.js' in z.namelist()
+              assert 'download-ledger.js' in z.namelist()
+          print('PASS v1.19.30 TEST-ONLY ZIP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-1.19.30-search-continuation-test-only
+          path: |
+            build/*-source.zip
+            build/BUILD-REPORT.json
+          retention-days: 14
