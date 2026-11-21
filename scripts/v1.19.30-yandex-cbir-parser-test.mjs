@@ -39,4 +39,21 @@ const route=vm.createContext({module:{exports:{}},URL});
 vm.runInContext(fs.readFileSync("search-result-readiness.js","utf8"),route);
 assert.equal(route.module.exports.resultRoute("yandex-ru",path),true);
 assert.match(bg,/const img=item\.matches\("img"\)\?item:item\.querySelector\("img"\)/);
+const readStart=bg.indexOf("function inspectVisualSearchResults(");
+const readEnd=bg.indexOf("\nasync function waitForVisualSearchResults(",readStart);
+assert.ok(readStart>0&&readEnd>readStart);
+const resultPage=new URL(path);
+const readyContext=vm.createContext({
+ location:resultPage,URLSearchParams,Math,Array,Boolean,Set,Map,Object,
+ document:{
+  images:[],body:{innerText:"Yandex images visual matches"},
+  querySelector:()=>null,
+  querySelectorAll:selector=>selector==="[data-state]"?[card]:[]
+ }
+});
+vm.runInContext(bg.slice(readStart,readEnd),readyContext);
+const recognized=readyContext.inspectVisualSearchResults("yandex-ru","https://ya.ru/images/");
+assert.equal(recognized.imageSearchRoute,true);
+assert.equal(recognized.ready,true,"nested result cards must unlock initial gallery collection even when DOM images are absent");
+assert.ok(recognized.imageCount>=2);
 console.log("PASS Yandex CBIR nested-state image URLs, publisher provenance, supplied real URL recognition");
