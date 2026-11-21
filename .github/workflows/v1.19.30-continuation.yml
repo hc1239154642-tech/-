@@ -44,6 +44,7 @@ jobs:
           node scripts/v1.19.30-bing-upload-test.mjs
           node scripts/v1.19.30-bing-117-compatibility-test.mjs
           node scripts/v1.19.30-bing-existing-results-test.mjs
+          node scripts/v1.19.30-existing-engine-hint-test.mjs
           node scripts/v1.19.30-frame-transition-test.mjs
           node scripts/v1.19.30-tab-id-and-build-provenance-test.mjs
           node scripts/v1.19.30-audit-consistency-test.mjs
