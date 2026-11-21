@@ -256,7 +256,7 @@ async function renderSourceConsole() {
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
   $("#showAllEngines").hidden = !state.activeEngineId;
   $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = engine.category==="reverse"||engine.category==="keyword" ? "单击筛选；双击打开网站；右击采集已打开的结果页（不重新上传）；Shift+右击重新搜索" : `单击筛选 ${engine.name} 结果；双击打开网站；右击重新搜索`; button.type = "button";
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+右击采集已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
@@ -264,7 +264,7 @@ async function renderSourceConsole() {
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
     button.addEventListener("click", () => { clearTimeout(engineClickTimer); engineClickTimer = setTimeout(() => filterEngine(engine), 240); });
     button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); });
-    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if(event.shiftKey||engine.category==="design")retryEngine(engine); else collectExistingEngineFromGallery(engine); });
+    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if(event.shiftKey&&engine.category!=="design")collectExistingEngineFromGallery(engine); else retryEngine(engine); });
     return button;
   }));
   applyEngineStatuses();
@@ -276,7 +276,7 @@ function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
     const status = state.engineStatuses[button.dataset.engineId];
     button.dataset.status = status?.status || "idle";
-    if (status) button.title = `${status.name}：${statusLabel(status)}${status.page ? ` · 已采第 ${status.page}/${status.maxPages||5} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}`;
+    if (status) button.title = button.title.split(" | 状态：")[0] + ` | 状态：${statusLabel(status)}${status.page ? ` · 已采第 ${status.page}/${status.maxPages||5} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}`;
   });
 }
 
