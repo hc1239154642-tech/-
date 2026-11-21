@@ -56,10 +56,15 @@ function mergePageResults(all,pageImages,page,engineId){
 async function collect(tabId,engine,api,{maxPages=5,onPage}={}){
   const limit=boundedPages(maxPages),visited=new Set(),seen=new Set();
   const items=[],pages=[];
-  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first";
+  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="";
   for(let page=1;page<=limit;page++){
     const url=await api.currentUrl(tabId);
     if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
+    let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
+    if(page===1){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
+    if(pageUrl.origin!==initialOrigin||pageUrl.pathname!==initialPath){
+      stoppedReason="RESULT_CONTEXT_CHANGED";break;
+    }
     if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
     visited.add(url);
     let images;
