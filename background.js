@@ -167,7 +167,7 @@ async function uploadSearchImage(tabId, engine, value) {
   }
   if (engine.id === "jjkjnet-visual" && /\/(?:home\/user\/)?login(?:[./]|$)/i.test(current.pathname))
     throw Error("集简搜图需要登录，请在已打开的集简标签页登录后重试");
-  if (isTrustedUploadEngine(engine) || ["3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)) await openVisualUploadPicker(tabId, engine.id).catch(() => {});
+  if (isTrustedUploadEngine(engine) || ["3d66-image","znzmo-visual"].includes(engine.id)) await openVisualUploadPicker(tabId, engine.id).catch(() => {});
   const after = new URL((await requireCollectorTab(tabId)).url);
   if (after.origin === expected.origin || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname))) current = after;
   await chrome.scripting.executeScript({

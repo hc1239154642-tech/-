@@ -58,6 +58,56 @@
     }
     return false;
   }
+  async function uploadToJjkjnet(file, deadline) {
+    const selector = 'input[type=file]:not([disabled],[capture])';
+    const fileInputs = () => {
+      const inputs = [...document.querySelectorAll(selector)];
+      for (const frame of document.querySelectorAll("iframe")) {
+        try {
+          if (frame.contentDocument?.location?.origin === location.origin)
+            inputs.push(...frame.contentDocument.querySelectorAll(selector));
+        } catch {}
+      }
+      return inputs;
+    };
+    let existing, entry, dropAt;
+    while (Date.now() < deadline) {
+      if (!entry) {
+        const button = document.querySelector("#upload_sotu_btn");
+        if (button?.getClientRects().length) {
+          existing = new Set(fileInputs());
+          entry = button;
+          dropAt = Date.now() + 3000;
+          button.click();
+        }
+      }
+
+      if (entry) {
+        const dropField = [...document.querySelectorAll("input[placeholder],textarea[placeholder]")].find(node =>
+          /拖拽图片|拖曳圖片|粘贴图片网址/.test(node.getAttribute("placeholder") || "") &&
+          !node.disabled && node.getClientRects().length
+        );
+        const scope = dropField?.parentElement;
+        const nearby = [...(scope?.querySelectorAll(selector) || [])];
+        const linked = entry.querySelector(selector);
+        const added = fileInputs().filter(input => !existing.has(input));
+        const candidates = linked ? [linked] : nearby.length ? nearby : added;
+        if (candidates.length === 1 && apply(candidates[0],file)) return "file";
+
+        if (dropField && Date.now() >= dropAt) {
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          for (const type of ["dragenter","dragover","drop"]) {
+            dropField.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,composed:true,dataTransfer:transfer}));
+          }
+          return "drop";
+        }
+      }
+      await wait(300);
+    }
+    throw Error("集简搜图页未找到「上传搜图」对应的文件控件或拖拽区域");
+  }
+
   globalThis.JingSouUploadRuntime={
     async start(pending){
       if (!pending?.dataUrl || location.origin !== pending.origin) return false;
@@ -74,6 +124,15 @@
       const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/bmp":"bmp","image/avif":"avif"}[blob.type] || "png";
       const file=new File([blob],pending.fileName||"jingsou-image."+extension,{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
+      if (target === "jjkjnet-visual") {
+        if (location.hostname !== "www.jjkjnet.com" || !/^\/home\/index\/sotu(?:[/.]|$)/i.test(location.pathname))
+          throw Error("请在集简登录后打开「上传搜图」页面");
+        const method = await uploadToJjkjnet(file, deadline);
+        banner(method === "drop" ? "镜搜已将图片拖入集简搜图框，正在等待结果…" :
+          "镜搜已将图片填入集简上传控件，正在等待结果…", true);
+        return true;
+      }
+
       let lastLensOpen=0,lensActivated=false,searchNewActivated=false;
       let sawLensControl=false,attemptedLensInput=false,kazakhPickerOpened=false;
       while(Date.now()<deadline){
@@ -99,7 +158,7 @@
              "input[type=file][name*='image' i]:not([disabled])", "input[type=file]:not([accept]):not([capture]):not([disabled])"]
           : target === "3d66-image"
             ? ["#newNavUploaderInput[type=file]:not([disabled])", ".related-search-upload input[type=file]:not([disabled])"]
-            : ["znzmo-visual","jjkjnet-visual"].includes(target)
+            : target === "znzmo-visual"
               ? ["[role=dialog] input[type=file]:not([disabled])","[class*=upload i] input[type=file]:not([disabled],[capture])","input[type=file][accept*=image i]:not([disabled],[capture])","input[type=file][accept*='.jpg' i]:not([disabled],[capture])"]
               : rule.selectors;
         const input=pinterest?directLensInput:find(document,scopedSelectors);
