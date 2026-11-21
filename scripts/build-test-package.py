@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Create a TEST-ONLY Chrome/Edge extension source ZIP from the checked-out tree."""
-import argparse, hashlib, json, pathlib, zipfile
+import argparse, hashlib, json, pathlib, zipfile, os, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".github", "dist", "scripts", "docs", "__pycache__", ".venv", "node_modules"}
@@ -61,7 +61,17 @@ def main():
         bad = bundle.testzip()
         if bad:
             raise RuntimeError("ZIP checksum error: " + bad)
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = os.getenv("GITHUB_SHA", "unknown")
+    if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit.lower())):
+        raise RuntimeError("build commit SHA missing; refuse ambiguous TEST-ONLY artifact")
     report = {
+        "source_commit": commit,
+        "source_ref": os.getenv("GITHUB_REF_NAME", "local"),
+        "github_run_id": os.getenv("GITHUB_RUN_ID", ""),
+        "build_identity": version + "+" + commit[:12],
         "status": "TEST-ONLY", "version": version, "archive": zip_path.name,
         "sha256": digest(zip_path), "included_files": len(included),
         "manifest_verified": True,
