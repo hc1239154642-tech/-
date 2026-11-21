@@ -512,7 +512,8 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
         }
       });
       stage = "MERGED";
-      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done",
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id],
+        status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","DYNAMIC_ADVANCE_FAILED"].includes(continuation.stoppedReason)?"partial":"done",
         page:continuation.visitedPages,maxPages:5,batchMode:continuation.pages.at(-1)?.mode||"first",
         paginationStop:continuation.stoppedReason,
         count:continuation.images.length, added, diagnosis:added?"OK":"DEDUP_ALL",
@@ -810,7 +811,9 @@ async function retryLiveEngine(engine, taskId, value) {
           running:true,updatedAt:Date.now()}});
       }
     });
-    statuses[engine.id] = { name: engine.name, status: "done", count: seen.size,
+    statuses[engine.id] = { name: engine.name,
+      status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","DYNAMIC_ADVANCE_FAILED"].includes(result.stoppedReason)?"partial":"done",
+      count: seen.size,
       page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added };
     const latest=await chrome.storage.local.get("extractedImages");
     if(latest.extractedImages?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
