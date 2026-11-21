@@ -21,7 +21,7 @@ const context=vm.createContext({
   }
 });
 vm.runInContext(source.slice(start,end),context);
-const records=await context.collectImagesWithStability(1,{id:"yandex"},{primeScroll:true});
+const records=await context.collectImagesWithStability(1,{id:"sogou-visual"},{primeScroll:true});
 assert.equal(records.length,2,"virtualized cards observed in earlier frames must remain in aggregate");
 assert.equal(framesRead,3);
 assert.deepEqual(primes,[true,false,false]);
@@ -34,6 +34,6 @@ const freshContext=vm.createContext({
   }
 });
 vm.runInContext(source.slice(start,end),freshContext);
-const dynamic=await freshContext.collectImagesWithStability(1,{id:"bing-visual"},{primeScroll:false});
+const dynamic=await freshContext.collectImagesWithStability(1,{id:"sogou-visual"},{primeScroll:false});
 assert.equal(dynamic.length,1);
 console.log("PASS v1.19.30 virtual-grid union and no repeated dynamic scroll reset");
