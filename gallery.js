@@ -291,6 +291,8 @@ function statusLabel(status) {
   }
   if (status.status === "partial") return `部分完成，保留 ${status.count || 0} 张（${status.paginationStop||"后续采集失败"}）`;
   if (status.status === "interrupted") return `已中断，已采结果保留；右击引擎重新采集（非断点续页）`;
+  if (status.status === "site-unreachable") return "站点不可达：该地区网站连接失败，已停止当前搜索；不属于图片解析失败。";
+  if (status.status === "verification-required") return "需要人工验证：请在 TinEye 网页完成验证后再采集，插件不绕过网站验证。";
   if (status.status === "failed") return `失败 (${status.diagnosis || status.stage || "未知"})：${status.error || "无法采集"}`;
   return "点击按需搜索";
 }
