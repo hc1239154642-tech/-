@@ -34,7 +34,7 @@ async function init() {
   $("#selectVisible").addEventListener("click", selectVisible);
   $("#invertVisible").addEventListener("click", invertVisible);
   $("#clearSelection").addEventListener("click", () => { state.selected.clear(); render(); });
-  $("#showAllEngines").addEventListener("click", () => { state.activeEngineId = ""; renderSourceConsole(); render(); });
+  $("#showAllEngines").addEventListener("click", () => { state.activeEngineId = ""; updateEngineFilter(); render(); });
   $("#layout").addEventListener("change", applyLayout);
   $("#thumbSize").addEventListener("change", applyLayout);
   $("#downloadFormat").value = downloadFormat || "original";
@@ -270,7 +270,8 @@ function handleStorageUpdate(changes, areaName) {
 
 async function renderSourceConsole() {
   const source = state.sourceImage || state.images[0]?.originalUrl || state.images[0]?.url;
-  if (source) $("#sourcePreview").src = source;
+  const preview = $("#sourcePreview");
+  if (source && preview.getAttribute("src") !== source) preview.src = source;
   const settings = await chrome.storage.local.get(["enabled", "customEngines"]);
   state.engineCatalog = ENGINE_CATALOG.concat((settings.customEngines || []).filter(isCustomReverseEngine));
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
@@ -327,9 +328,15 @@ function statusLabel(status) {
   return "点击按需搜索";
 }
 
+function updateEngineFilter() {
+  $("#showAllEngines").hidden = !state.activeEngineId;
+  document.querySelectorAll("#engineStrip [data-engine-id]").forEach(button =>
+    button.classList.toggle("selected-engine", button.dataset.engineId === state.activeEngineId));
+}
+
 function filterEngine(engine) {
   state.activeEngineId = state.activeEngineId === engine.id ? "" : engine.id;
-  renderSourceConsole();
+  updateEngineFilter();
   render();
 }
 
@@ -345,7 +352,7 @@ async function galleryEngineValue(engine) {
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
     (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
-  const needsFile = engine.id === "pinterest-lens" || (isCustomReverseEngine(engine) && engine.mode === "assist");
+  const needsFile = ["pinterest-lens","3d66-image","yandex-kz"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
   if (!value || !needsFile || value.startsWith("data:image/")) return value;
 
   const url = new URL(value);

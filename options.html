@@ -13,8 +13,9 @@
     <p id="downloadManagerStatus" class="help" role="status">使用浏览器下载。第三方扩展可按自身规则接管，也可从图库导出链接清单。</p>
     <form id="fluxDownForm">
       <label>FluxDown 本地管理 API 密钥 <input id="fluxDownToken" type="password" autocomplete="off" required></label>
-      <button>保存连接</button>
-      <p class="help" id="fluxDownStatus" role="status">在 FluxDown 开启管理 API。镜搜使用本机 127.0.0.1:17800，密钥保存在此扩展中。</p>
+      <label>本地 API 端口 <input id="fluxDownPort" type="number" min="1" max="65535" value="17800" required></label>
+      <button>保存并测试连接</button>
+      <p class="help" id="fluxDownStatus" role="status">在 FluxDown 开启管理 API。默认使用本机 127.0.0.1:17800，密钥保存在此扩展中。</p>
     </form>
   </section>
   <section><h2>站点采集规则</h2><p class="help">特殊网站可指定图片选择器、原图属性和下一页选择器。规则不执行任意 JavaScript。</p>

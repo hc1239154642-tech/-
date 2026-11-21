@@ -125,8 +125,8 @@ async function prepareSelectedImageForUpload(rawUrl){
   return {dataUrl:await blobToDataUrl(blob),size:blob.size,mime};
 }
 async function uploadSearchImage(tabId, engine, value) {
-  const {url} = await requireCollectorTab(tabId);
-  const current = new URL(url);
+  const tab = await requireCollectorTab(tabId);
+  let current = new URL(tab.url);
   const expected = new URL(uploadHome(engine));
   const knownRedirect = engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
     engine.id === "pinterest-lens" && /^(?:in|www)\.pinterest\.com$/.test(current.hostname) ||
@@ -134,7 +134,15 @@ async function uploadSearchImage(tabId, engine, value) {
     engine.id.startsWith("google-lens") && current.hostname === "lens.google.com";
   if (current.protocol !== "https:" || (current.origin !== expected.origin && !knownRedirect))
     throw Error("上传页已跳转至其他网站，请检查登录或网络状态");
+  if (engine.id === "3d66-image" && !/^data:image\/(?:png|jpeg);/i.test(value)) {
+    await ensureOffscreenDocument();
+    const converted = await chrome.runtime.sendMessage({target:"offscreen",type:"convertImage",url:value,format:"png"});
+    if (!converted?.ok || !converted.dataUrl) throw Error("3D 溜溜只支持 JPG 和 PNG，图片转换失败");
+    value = converted.dataUrl;
+  }
   if (isTrustedUploadEngine(engine) || engine.id === "3d66-image") await openVisualUploadPicker(tabId, engine.id).catch(() => {});
+  const after = new URL((await requireCollectorTab(tabId)).url);
+  if (after.origin === expected.origin || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname))) current = after;
   await chrome.scripting.executeScript({
     target: {tabId}, files: ["adapters/upload-rules.js", "adapters/upload-runtime.js"]
   });
@@ -296,6 +304,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === "testFluxDownConnection" && _sender.url?.startsWith(chrome.runtime.getURL("options.html"))) {
+    testFluxDownConnection()
+      .then(() => sendResponse({ok:true}), error => sendResponse({ok:false,error:error.message}));
+    return true;
+  }
   if (message.type === "sendFluxDownBatch" && _sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))) {
     sendFluxDownBatch(message.urls)
       .then(result => sendResponse({ok:true,...result}))
@@ -547,6 +560,8 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     await waitForTabReady(tabId, 25000);
     await uploadSearchImage(tabId, engine, value);
     if (engine.id === "pinterest-lens") await waitForPinterestLensResults(tabId, 60000);
+    if (engine.id === "yandex-kz") await waitForYandexFirstResults(tabId,engine,95000);
+    if (engine.id === "3d66-image") await waitForRecognizedResultRoute(tabId,engine,60000);
   }));
   return { count: created.length };
 }
@@ -1074,13 +1089,16 @@ async function openVisualUploadPicker(tabId,engineId=""){
           return rect.width>0&&rect.height>0&&style.visibility!=="hidden"&&style.display!=="none";
         };
         if(id==="3d66-image"){
+          const entry = [...document.querySelectorAll(".search_image_search")].find(node =>
+            visible(node) && /搜(?:索)?相似图片/.test(node.textContent));
+          if (entry) { entry.click(); return {opened:true}; }
           for(const icon of document.querySelectorAll("svg use")){
             if((icon.getAttribute("href") || icon.getAttribute("xlink:href")) !== "#tepeng-paizhao") continue;
             const svg = icon.closest("svg");
             const trigger = svg?.closest("button,a,label,[role=button],[tabindex]") || svg?.parentElement;
             if(visible(trigger)) { trigger.click(); return {opened:true}; }
           }
-          return {opened:Boolean(document.querySelector("input[type=file]")),reason:"3D66_CAMERA_NOT_FOUND"};
+          return {opened:Boolean(document.querySelector("#newNavUploaderInput")),reason:"3D66_CAMERA_NOT_FOUND"};
         }
         if(id==="bing-visual"){
           const readyInput=document.querySelector("#newNavUploaderInput, input[type=file][id*=sbi i], input[type=file][id*=upload i][accept*=image i]");
@@ -2840,12 +2858,39 @@ async function downloadImages(entries) {
 }
 
 let fluxDownBatchActive = false;
-async function sendFluxDownBatch(values) {
-  if (fluxDownBatchActive) throw Error("已有一批图片正在提交 FluxDown");
-  const origin = "http://127.0.0.1:17800";
-  const {fluxDownToken} = await chrome.storage.local.get("fluxDownToken");
+async function fluxDownConnection() {
+  const {fluxDownToken,fluxDownPort=17800} = await chrome.storage.local.get(["fluxDownToken","fluxDownPort"]);
   if (!fluxDownToken || !await chrome.permissions.contains({origins:["http://127.0.0.1/*"]}))
     throw Error("请先在镜搜设置中连接 FluxDown 批量下载");
+  const port = Number(fluxDownPort);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("FluxDown 端口无效");
+  return {origin:"http://127.0.0.1:"+port, headers:{"Authorization":"Bearer "+fluxDownToken}};
+}
+
+function fluxDownHttpError(status) {
+  if (status === 401) return "FluxDown 拒绝密钥（HTTP 401），请核对本地管理 API 密钥";
+  if (status === 403 || status === 404) return "FluxDown 管理 API 不可用（HTTP "+status+"），请确认已开启并核对密钥与端口";
+  return "FluxDown 返回 HTTP "+status;
+}
+
+async function testFluxDownConnection() {
+  const {origin,headers} = await fluxDownConnection();
+  let response;
+  try {
+    response = await fetch(origin + "/api/v1/tasks", {
+      headers, redirect:"error", credentials:"omit", signal:AbortSignal.timeout(5000)
+    });
+  } catch {
+    throw Error("无法连接本机 FluxDown，请启动桌面端并确认本地 API 端口");
+  }
+  if (!response.ok) throw Error(fluxDownHttpError(response.status));
+  if (!response.headers.get("content-type")?.includes("application/json"))
+    throw Error("该端口未返回 FluxDown 管理 API 数据，请核对端口");
+}
+
+async function sendFluxDownBatch(values) {
+  if (fluxDownBatchActive) throw Error("已有一批图片正在提交 FluxDown");
+  const {origin,headers} = await fluxDownConnection();
   const urls = [...new Set((Array.isArray(values) ? values : []).flatMap(value => {
     try {
       const url = new URL(value);
@@ -2862,13 +2907,13 @@ async function sendFluxDownBatch(values) {
       try {
         response = await fetch(origin + "/api/v1/tasks", {
           method:"POST", redirect:"error", credentials:"omit",
-          headers: {"Authorization": "Bearer " + fluxDownToken, "Content-Type":"application/json"},
+          headers: {...headers,"Content-Type":"application/json"},
           body: JSON.stringify({url}), signal:AbortSignal.timeout(8000)
         });
       } catch {
         return {queued,total:urls.length,stopped:"连接中断，最后一项状态未知，请在 FluxDown 内核对"};
       }
-      if (!response.ok) return {queued,total:urls.length,stopped:"FluxDown 返回 HTTP " + response.status + "，请检查本地管理 API 和访问密钥"};
+      if (!response.ok) return {queued,total:urls.length,stopped:fluxDownHttpError(response.status)};
       queued++;
     }
     return {queued,total:urls.length};

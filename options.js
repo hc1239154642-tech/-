@@ -4,7 +4,7 @@ let localRules = [];
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl"]);
+  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   $("#trustedVisualUpload").checked = data.trustedVisualUpload === true;
   $("#shortcutEnabled").checked = await JingSouF4.enabled().catch(() => false);
@@ -25,6 +25,7 @@ async function init() {
   $("#downloadFolder").value = data.downloadFolder || "镜搜图片";
   $("#downloadNameTemplate").value = data.downloadNameTemplate || "{index}-{engine}-{name}";
   $("#cloudRulesUrl").value = data.cloudRulesUrl || "";
+  $("#fluxDownPort").value = data.fluxDownPort || 17800;
   customEngines = data.customEngines || [];
   localRules = data.localRules || [];
   render(); renderRules(); bindSettings();
@@ -73,16 +74,18 @@ $("#detectDownloadManagers").addEventListener("click", async () => {
 $("#fluxDownForm").addEventListener("submit", async event => {
   event.preventDefault();
   const status = $("#fluxDownStatus");
-  const token = $("#fluxDownToken").value.trim();
+  const token = $("#fluxDownToken").value.trim().replace(/^api\s*[:：]\s*/i,"");
   if (!token) return;
   try {
     if (!await chrome.permissions.request({origins:["http://127.0.0.1/*"]})) {
       status.textContent = "未授权访问本机 FluxDown";
       return;
     }
-    await chrome.storage.local.set({fluxDownToken:token});
+    await chrome.storage.local.set({fluxDownToken:token,fluxDownPort:Number($("#fluxDownPort").value)});
     $("#fluxDownToken").value = "";
-    status.textContent = "已保存连接。可在图库选择 FluxDown 批量下载。";
+    status.textContent = "正在测试本机管理 API…";
+    const response = await chrome.runtime.sendMessage({type:"testFluxDownConnection"});
+    status.textContent = response?.ok ? "FluxDown 连接验证通过，可以批量下载。" : response?.error || "无法验证 FluxDown 连接";
   } catch {
     status.textContent = "保存连接失败";
   }

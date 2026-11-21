@@ -71,10 +71,11 @@
       }
       banner(pinterest?"正在查找 Pinterest Lens 图片搜索入口…":"镜搜正在等待图片上传入口…");
       const blob=await(await fetch(pending.dataUrl)).blob();
-      const file=new File([blob],pending.fileName||"jingsou-image.png",{type:blob.type||"image/png",lastModified:Date.now()});
+      const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/bmp":"bmp","image/avif":"avif"}[blob.type] || "png";
+      const file=new File([blob],pending.fileName||"jingsou-image."+extension,{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
       let lastLensOpen=0,lensActivated=false,searchNewActivated=false;
-      let sawLensControl=false,attemptedLensInput=false;
+      let sawLensControl=false,attemptedLensInput=false,kazakhPickerOpened=false;
       while(Date.now()<deadline){
         if(pinterest&&!searchNewActivated&&clickPinterestSearchNewImage()){
           searchNewActivated=true;
@@ -92,13 +93,21 @@
           lensActivated=openPinterestLens();lastLensOpen=Date.now();
         }
         const scopedSelectors = target.startsWith("yandex")
-          ? ["input[type=file][accept*='image' i]:not([capture],[disabled],[id*='avatar' i],[name*='avatar' i],[id*='profile' i],[name*='profile' i])",
+          ? ["[role=dialog] input[type=file]:not([capture],[disabled])",
+             "[class*=Cbir i] input[type=file]:not([capture],[disabled])",
+             "input[type=file][accept*='image' i]:not([capture],[disabled],[id*='avatar' i],[name*='avatar' i],[id*='profile' i],[name*='profile' i])",
              "input[type=file][name*='image' i]:not([disabled])", "input[type=file]:not([accept]):not([capture]):not([disabled])"]
           : target === "3d66-image"
-            ? ["input[type=file][accept*='image' i]:not([disabled],[capture])",
-               "input[type=file]:not([disabled],[capture])"]
+            ? ["#newNavUploaderInput[type=file]:not([disabled])", ".related-search-upload input[type=file]:not([disabled])"]
             : rule.selectors;
         const input=pinterest?directLensInput:find(document,scopedSelectors);
+        if (!input && target === "yandex-kz" && !kazakhPickerOpened) {
+          const control = [...document.querySelectorAll("[role=dialog] button,[role=dialog] label,[class*=Cbir i] button")].find(node =>
+            /^(?:выбрать файл|загрузить изображение|загрузить фото|суретті жүктеу|файлды таңдау|choose file|upload image)$/i.test(
+              (node.getAttribute("aria-label") || node.textContent || "").trim()
+            ) && node.getClientRects().length);
+          if (control) { control.click(); kazakhPickerOpened = true; }
+        }
         if(input){
           attemptedLensInput=true;
           if(apply(input,file)){

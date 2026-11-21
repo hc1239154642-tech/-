@@ -93,3 +93,27 @@ assert.equal(batch.queued,1);
 assert.equal(batch.total,3);
 assert.match(batch.stopped,/401/);
 console.log("PASS FluxDown batch deduplicates URLs and stops after a rejected submission");
+
+let checkStatus = 200;
+flux.chrome.storage.local.get = async () => ({fluxDownToken:"new-fixture",fluxDownPort:17900});
+flux.fetch = async (address, options) => {
+  assert.equal(address,"http://127.0.0.1:17900/api/v1/tasks");
+  assert.equal(options.method,undefined);
+  assert.equal(options.headers.Authorization,"Bearer new-fixture");
+  return {ok:checkStatus === 200,status:checkStatus,headers:{get:()=>"application/json"}};
+};
+await flux.testFluxDownConnection();
+checkStatus = 401;
+await assert.rejects(flux.testFluxDownConnection(),/HTTP 401/);
+checkStatus = 403;
+await assert.rejects(flux.testFluxDownConnection(),/管理 API 不可用/);
+const galleryScript = fs.readFileSync("gallery.js","utf8");
+const filterStart = galleryScript.indexOf("function filterEngine(");
+const filterEnd = galleryScript.indexOf("function handleViewerWheel",filterStart);
+let renders = 0;
+const grid = vm.createContext({state:{activeEngineId:""},updateEngineFilter(){},render(){renders++;}});
+vm.runInContext(galleryScript.slice(filterStart,filterEnd),grid);
+grid.filterEngine({id:"yandex-kz"});
+assert.equal(grid.state.activeEngineId,"yandex-kz");
+assert.equal(renders,1);
+console.log("PASS FluxDown read-only connection diagnostics and gallery filter isolation");
