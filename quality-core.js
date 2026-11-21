@@ -9,7 +9,7 @@
   const clean=(v,max=140)=>String(v??"").replace(/[\r\n\t]/g," ").slice(0,max);
   const num=v=>Math.max(0,Number.isFinite(Number(v))?Number(v):0);
   function logicalKey(r){
-    return JSON.stringify([clean(r.taskId),clean(r.resultId),clean(r.requestedQuality||"original")]);
+    return JSON.stringify([clean(r.taskId),clean(r.resultId)]);
   }
   function summarize(audit,checks={}){
     const groups=new Map();
