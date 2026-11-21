@@ -376,7 +376,7 @@ async function advanceSearchResultContent(tabId,engine){
     // Only interact with recognized image-result engines, never arbitrary pages.
     const allow=/^(?:bing-visual|yandex|yandex-ru|sogou-visual|google-lens)/.test(engineId)||
       /^(?:bing|yandex|sogou|google)/.test(engineId);
-    const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.[a-z.]+$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.[a-z.]+$/.test(host);
+    const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.(?:com|ru|kz|by|ua|com\.tr)$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
     if(!allow||!trustedHost)
       return {advanced:false,reason:"ENGINE_NOT_SUPPORTED"};
     const path=location.pathname.toLowerCase();
