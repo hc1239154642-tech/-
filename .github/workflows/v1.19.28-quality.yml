@@ -24,6 +24,7 @@ jobs:
           node scripts/v1.19.28-quality-test.mjs
           node scripts/v1.19.28-admission-test.mjs
           node scripts/v1.19.28-ledger-test.mjs
+          node scripts/v1.19.28-retention-test.mjs
           node scripts/v1.19.27-recovery-test.mjs
           node scripts/audit.mjs
       - name: Build TEST-ONLY source ZIP and check new runtime modules
@@ -36,7 +37,7 @@ jobs:
           with zipfile.ZipFile(p[0]) as z:
               assert z.testzip() is None
               assert json.loads(z.read('manifest.json'))['version']=='1.19.28'
-              for name in ('quality-core.js','quality-manager.js','gallery.html'):
+              for name in ('quality-core.js','quality-manager.js','download-ledger.js','gallery.html'):
                   assert name in z.namelist(), name
           print('PASS TEST-ONLY ZIP runtime files')
           PY
