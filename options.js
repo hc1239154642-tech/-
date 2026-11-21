@@ -8,6 +8,10 @@ async function init() {
   $("#openInBackground").checked = data.openInBackground !== false;
   $("#shortcutEnabled").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.customEngines) {
+      customEngines = changes.customEngines.newValue || [];
+      render();
+    }
     if (area === "local" && changes.shortcutEnabled) {
       JingSouF4.enabled().then((value) => { $("#shortcutEnabled").checked = value; }).catch(() => { $("#shortcutEnabled").checked = false; });
     }
@@ -51,16 +55,90 @@ async function configureF4Shortcut(event) {
 
 async function saveSetting(key, value) { await chrome.storage.local.set({ [key]: value }); showStatus("设置已保存"); }
 
-$("#customForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const name = $("#customName").value.trim(), template = $("#customTemplate").value.trim(), category = $("#customCategory").value;
-  if (!template.includes("{query}")) return showStatus("网址模板必须包含 {query}");
+function keywordTemplateKey(template) {
+  if (!template?.includes("{query}")) throw Error("网址模板必须包含 {query}");
+  let url;
+  try { url = new URL(template.trim()); }
+  catch { throw Error("网址模板必须是有效的 HTTPS 地址"); }
+  if (url.protocol !== "https:" || url.username || url.password)
+    throw Error("网址模板必须是有效的 HTTPS 地址");
+  return url.href;
+}
+
+function updateCustomEngines(update) {
+  // Both forms and deletion share the same storage record across settings tabs.
+  return navigator.locks.request("jingsou-custom-engines", async () => {
+    const {customEngines: saved = []} = await chrome.storage.local.get("customEngines");
+    const next = update(saved);
+    if (next !== saved) await chrome.storage.local.set({customEngines: next});
+    customEngines = next;
+    render();
+  });
+}
+
+async function addKeywordSites(entries, category) {
+  const summary = {added: 0, skipped: []};
+  await updateCustomEngines(saved => {
+    const known = new Map();
+    for (const engine of [...ENGINE_CATALOG, ...saved]) {
+      if (engine.category === "reverse" || !engine.template) continue;
+      try { known.set(keywordTemplateKey(engine.template), engine.name); }
+      catch { /* A legacy invalid template should not block adding valid sites. */ }
+    }
+    const added = [];
+    for (const {name, template, line} of entries) {
+      try {
+        const key = keywordTemplateKey(template);
+        if (known.has(key)) throw Error("网址已存在（" + known.get(key) + "）");
+        const siteName = name || new URL(key).hostname;
+        added.push({id: `custom-${crypto.randomUUID()}`, name: siteName, category, mode: "keyword", color: "#64748b", template});
+        known.set(key, siteName);
+      } catch (error) {
+        summary.skipped.push((line ? `第 ${line} 行 ` : "") + error.message);
+      }
+    }
+    summary.added = added.length;
+    return added.length ? [...saved, ...added] : saved;
+  });
+  return summary;
+}
+
+async function submitKeywordSites(form, entries) {
+  const button = form.querySelector("button");
+  const status = $("#customKeywordStatus");
+  button.disabled = true;
   try {
-    const parsed = new URL(template.replace("{query}", "test"));
-    if (parsed.protocol !== "https:") throw new Error();
-  } catch { return showStatus("网址模板必须是有效的 HTTPS 地址"); }
-  customEngines.push({ id: `custom-${crypto.randomUUID()}`, name, category, mode: "keyword", color: "#64748b", template });
-  await chrome.storage.local.set({ customEngines }); event.target.reset(); render(); showStatus("网站已添加");
+    const {added, skipped} = await addKeywordSites(entries, $("#customCategory").value);
+    status.textContent = [added ? `已添加 ${added} 个网站` : "", ...skipped].filter(Boolean).join("\n");
+    if (!skipped.length) form.reset();
+  } catch (error) {
+    status.textContent = error.message || "无法保存网站";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$("#customForm").addEventListener("submit", event => {
+  event.preventDefault();
+  void submitKeywordSites(event.currentTarget, [{
+    name: $("#customName").value.trim(), template: $("#customTemplate").value.trim()
+  }]);
+});
+
+$("#customBatchForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const entries = $("#customBatchTemplates").value.split(/\r?\n/).flatMap((raw, index) => {
+    if (!raw.trim()) return [];
+    const separator = raw.indexOf("\t");
+    const name = separator < 0 ? "" : raw.slice(0, separator).trim();
+    const template = (separator < 0 ? raw : raw.slice(separator + 1)).trim();
+    return [{name, template, line: index + 1}];
+  });
+  if (!entries.length) {
+    $("#customKeywordStatus").textContent = "请至少填写一个网址模板";
+    return;
+  }
+  void submitKeywordSites(event.currentTarget, entries);
 });
 
 $("#reverseMode").addEventListener("change", updateReverseFields);
@@ -84,10 +162,8 @@ $("#customReverseForm").addEventListener("submit", async event => {
     const definition = customReverseDefinition(mode, $("#reverseAddress").value.trim(), $("#reverseExample").value.trim(), selector);
     const origin = new URL(definition.home || definition.template).origin;
     if (!await chrome.permissions.request({ origins: [origin + "/*"] })) throw Error("未授权访问该搜图网站");
-    const { customEngines: saved = [] } = await chrome.storage.local.get("customEngines");
     const engine = { id: `custom-${crypto.randomUUID()}`, name, category: "reverse", ...definition };
-    customEngines = [...saved, engine];
-    await chrome.storage.local.set({ customEngines });
+    await updateCustomEngines(saved => [...saved, engine]);
     form.reset();
     updateReverseFields();
     render();
@@ -146,14 +222,26 @@ function normalizeRule(rule) {
 async function saveRules() { await chrome.storage.local.set({ localRules }); renderRules(); }
 
 function render() {
-  for (const [list, reverse] of [["#customList", false], ["#customReverseList", true]]) {
-    $(list).replaceChildren(...customEngines.filter(engine => (engine.category === "reverse") === reverse).map(engine =>
-      makeItem(engine.name, engine.template || engine.home, async () => {
-        const { customEngines: saved = [] } = await chrome.storage.local.get("customEngines");
-        customEngines = saved.filter(value => value.id !== engine.id);
-        await chrome.storage.local.set({ customEngines });
-        render();
-      })));
+  const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
+  $("#customKeywordCount").textContent = `（${keywordSites.length}）`;
+  for (const [list, sites] of [["#customList", keywordSites], ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
+    $(list).replaceChildren(...sites.map(engine =>
+      makeItem(engine.name, engine.template || engine.home, () =>
+        updateCustomEngines(saved => saved.filter(value => value.id !== engine.id)).catch(error => showStatus(error.message)))));
+  }
+  if (!keywordSites.length) {
+    const empty = document.createElement("p");
+    empty.className = "help";
+    empty.textContent = "尚未添加自定义网址";
+    $("#customList").append(empty);
+  }
+  const builtins = $("#builtinKeywordList");
+  if (!builtins.childElementCount) {
+    builtins.replaceChildren(...ENGINE_CATALOG.filter(engine => engine.category !== "reverse" && engine.template).map(engine => {
+      const item = document.createElement("li");
+      item.textContent = `${engine.name} · ${engine.template}`;
+      return item;
+    }));
   }
 }
 function renderRules() {

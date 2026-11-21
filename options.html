@@ -16,7 +16,16 @@
   </section>
   <section><h2>自定义关键词网站</h2><p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
     <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><select id="customCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select><button>添加</button></form>
+    <form id="customBatchForm">
+      <label for="customBatchTemplates">批量添加</label>
+      <p class="help" id="customBatchHelp">每行一个网址模板，也可用制表符分隔名称和网址。全部使用上方选中的分类。</p>
+      <textarea id="customBatchTemplates" rows="4" required aria-describedby="customBatchHelp" placeholder="https://example.com/search?q={query}"></textarea>
+      <button>批量添加</button>
+    </form>
+    <p id="customKeywordStatus" role="status"></p>
+    <h3>已添加的网站 <span id="customKeywordCount"></span></h3>
     <div id="customList"></div>
+    <details><summary>查看内置关键词与设计素材网站</summary><ul id="builtinKeywordList"></ul></details>
   </section>
   <section><h2>自定义以图搜图</h2>
     <form id="customReverseForm" class="rule-form">
