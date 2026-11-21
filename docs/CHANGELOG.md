@@ -9,10 +9,10 @@
 | v1.19.30 | Pinterest Lens 自动上传和同页结果识别；图库可停止手动续采、用所选图片二次搜索并打开来源网页；改进多引擎分组、地区上传、集简适配和第三方下载。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.30) |
 | v1.19.29 | 在已核对的清单历史和发行记录中未找到该版本。 | — |
 | v1.19.28 | 下载审计迁移至 IndexedDB，保存逐次尝试和本地质量核验；防止并发重复下载，支持原图批量重试、分页与归档清理。 | [测试分支记录](https://github.com/hc1239154642-tech/-/commit/5fbb5ce) |
-| v1.19.27 | 增加失败恢复和原图重试；降级下载预览图需要确认。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.27) |
-| v1.19.26 | 按搜索任务隔离下载审计；核验选择的本地文件、真实格式和像素。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.26) |
-| v1.19.25 | 按浏览器下载事件记录完成状态，增加下载后的质量复核。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.25) |
-| v1.19.24 | 增加下载质量决策和实际状态核验，区分原图候选、预览和下载结果。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.24) |
+| v1.19.27 | 区分访问拒绝、链接失效、断网和保存失败。保留失败记录，可手动重试原图；改下预览图前需确认。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.27) · [构建记录](https://github.com/hc1239154642-tech/-/actions/runs/44772927824) |
+| v1.19.26 | 只统计镜搜发起的下载。用户选中已保存的文件后，在本机读取实际格式、像素和字节数。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.26) · [构建记录](https://github.com/hc1239154642-tech/-/actions/runs/44771123542) |
+| v1.19.25 | 用 Chrome 下载事件区分排队、进行中、完成和中断，保留状态和错误。记录下载前测得的尺寸，本地文件像素核验留待下一版。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.25) · [构建记录](https://github.com/hc1239154642-tech/-/actions/runs/44770012847) |
+| v1.19.24 | 区分已核验原图、待核验候选和仅有预览。已确认候选比预览小就保留预览。浏览器接到任务时显示已提交。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.24) · [构建记录](https://github.com/hc1239154642-tech/-/actions/runs/44767043839) |
 | v1.19.23 | 延续原图地址追溯修复，另用版本号区分已存在的 v1.19.22 安装包。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.23) |
 | v1.19.22 | 改进原图候选地址提取，区分原图地址与缩略图。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.22) |
 | v1.19.21 | 图库保留跨引擎重复结果，便于按引擎查看原始结果。 | [发行说明](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.21) |
