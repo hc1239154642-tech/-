@@ -39,6 +39,8 @@ jobs:
           node scripts/v1.19.30-bing-upload-test.mjs
           node scripts/v1.19.30-bing-cdp-test.mjs
           node scripts/v1.19.30-real-route-regression-test.mjs
+          node --check search-engine-capabilities.js
+          node scripts/v1.19.30-p5-p6-service-boundaries-test.mjs
           node scripts/v1.19.28-quality-test.mjs
           node scripts/v1.19.28-ledger-test.mjs
           node scripts/v1.19.28-retention-test.mjs
