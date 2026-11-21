@@ -43,6 +43,19 @@ async function init() {
   $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
   $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
+  const downloadDetails = $("#downloadDetails");
+  downloadDetails.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse") downloadDetails.open = true;
+  });
+  downloadDetails.addEventListener("pointerleave", () => {
+    if (!downloadDetails.matches(":focus-within")) downloadDetails.open = false;
+  });
+  downloadDetails.addEventListener("focusout", event => {
+    if (!downloadDetails.contains(event.relatedTarget) && !downloadDetails.matches(":hover")) downloadDetails.open = false;
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!downloadDetails.contains(event.target)) downloadDetails.open = false;
+  });
   $("#download").addEventListener("click", downloadSelected);
   $("#slideshow").addEventListener("click", startSlideshow);
   $("#closeViewer").addEventListener("click", stopSlideshow);
@@ -492,7 +505,7 @@ function render() {
   state.visible = state.images.filter((image) => {
     if (isResultDecoration(image)) return false;
     const active = state.activeEngineId ? (state.engineCatalog || ENGINE_CATALOG).find((engine) => engine.id === state.activeEngineId) : null;
-    if (active && image.engineId !== active.id && !(image.sourceEngines || []).includes(active.name) && !String(image.sourceEngine || "").includes(active.name)) return false;
+    if (active && (image.engineId ? image.engineId !== active.id : !(image.sourceEngines || []).includes(active.name) && image.sourceEngine !== active.name)) return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
     const words = `${image.alt || ""} ${image.title || ""} ${image.sourceEngine || ""}`.toLowerCase();
     if (urlFilter && !urls.includes(urlFilter)) return false;
@@ -988,11 +1001,24 @@ function sendToFluxDown(decisions) {
 async function downloadSelected() {
   const preferOriginal = $("#preferOriginal").checked;
   const selectedImages = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
-  const decisions=selectedImages.map(image=>({image,...chooseQualityDownload(image,preferOriginal)})).filter(item=>item.url);
+  const decisions=[...new Map(selectedImages.map(image=>({image,...chooseQualityDownload(image,preferOriginal)})).filter(item=>item.url).map(item=>[item.url,item])).values()];
   if (!decisions.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
   const method = $("#downloadMethod").value;
   if (method === "links") return exportDownloadLinks(decisions);
   if (method === "fluxdown") return sendToFluxDown(decisions);
+  if (method === "fluxdown-batch") {
+    const button = $("#download");
+    button.disabled = true;
+    try {
+      const response = await chrome.runtime.sendMessage({type:"sendFluxDownBatch",urls:decisions.map(item => item.url)});
+      $("#summary").textContent = response.ok
+        ? `FluxDown 已接收 ${response.queued} / ${response.total} 项` + (response.stopped ? " · " + response.stopped : "")
+        : response.error || "提交 FluxDown 失败";
+    } catch (error) {
+      $("#summary").textContent = error.message || "提交 FluxDown 失败";
+    } finally { button.disabled = false; }
+    return;
+  }
   if (decisions.length > 300 && !confirm(`即将下载 ${decisions.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
   const button = $("#download");
   const format = $("#downloadFormat").value || "original";
@@ -1005,7 +1031,7 @@ async function downloadSelected() {
     $("#summary").textContent=response.ok
       ? "已提交 "+(response.queued??response.count??0)+" 项下载；仅预览 "+previewCount+
         " 项、未核验原图候选 "+unverifiedCount+" 项"+
-        (response.failed?"，提交失败 "+response.failed+" 项":"")+"。下载完成情况以浏览器记录为准"
+        (response.failed?"，提交失败 "+response.failed+" 项"+(response.failureReasons ? "（"+Object.keys(response.failureReasons).join("、")+"）" : ""):"") + (response.skippedDuplicates ? "，跳过已有 "+response.skippedDuplicates+" 项" : "")+"。下载完成情况以浏览器记录为准"
       : response.error||"下载请求失败";
   } catch (error) { $("#summary").textContent = error.message || "下载请求失败"; }
   finally { button.disabled = false; button.textContent = "下载所选"; }

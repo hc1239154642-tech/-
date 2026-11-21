@@ -134,7 +134,7 @@ async function uploadSearchImage(tabId, engine, value) {
     engine.id.startsWith("google-lens") && current.hostname === "lens.google.com";
   if (current.protocol !== "https:" || (current.origin !== expected.origin && !knownRedirect))
     throw Error("上传页已跳转至其他网站，请检查登录或网络状态");
-  if (isTrustedUploadEngine(engine)) await openVisualUploadPicker(tabId, engine.id).catch(() => {});
+  if (isTrustedUploadEngine(engine) || engine.id === "3d66-image") await openVisualUploadPicker(tabId, engine.id).catch(() => {});
   await chrome.scripting.executeScript({
     target: {tabId}, files: ["adapters/upload-rules.js", "adapters/upload-runtime.js"]
   });
@@ -281,6 +281,12 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === "sendFluxDownBatch" && _sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))) {
+    sendFluxDownBatch(message.urls)
+      .then(result => sendResponse({ok:true,...result}))
+      .catch(error => sendResponse({ok:false,error:error.message}));
+    return true;
+  }
   if (message.type === "openCustomReverseSearches") {
     openCustomReverseSearches(message.engineIds, message.value)
       .then(result => sendResponse({ok: true, ...result}))
@@ -599,7 +605,9 @@ async function advanceSearchResultContent(tabId,engine){
       ? (location.search.length>1||/\/(search|results|pics|images|i)(?:\/|$)/.test(path))
       : pinterest
         ? /^\/(?:lens-search|search|visual-search|lens)(?:\/|$)/.test(path)
-        : engineId==="lenso"
+        : engineId==="3d66-image"
+          ? /^\/sotu\/search_result\/index(?:\/|$)/.test(path) && new URLSearchParams(location.search).has("file_img")
+          : engineId==="lenso"
         ? /\/(?:[a-z]{2}\/)?results\//.test(path)
         : engineId.startsWith("yandex")
           ? /\/images\/search/.test(path)
@@ -751,7 +759,7 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
     try{current=(await chrome.tabs.get(tabId)).url||"";}catch{}
     if(current)lastRoute=current;
     if(current&&JingSouResultReadiness.resultRoute(engine.id,current)){
-      if (engine.id === "lenso") {
+      if (engine.id === "lenso" || engine.id === "3d66-image") {
         try {
           const results = await collectImagesFromTab(tabId,engine,{primeScroll:false});
           if (results.length) return {route:true,media:true,parsed:results.length};
@@ -868,7 +876,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         stage="WAIT_PINTEREST_LENS";
         await waitForPinterestLensResults(workerTab.id, 60000);
         stage="RESULT_READY";
-      } else if(engine.id==="lenso"&&String(value).startsWith("data:image/")){
+      } else if(["lenso","3d66-image"].includes(engine.id)&&String(value).startsWith("data:image/")){
         stage="WAIT_RESULT_ROUTE";
         await waitForRecognizedResultRoute(workerTab.id,engine,JingSouResultReadiness.waitMs(engine.id));
         stage="RESULT_READY";
@@ -1050,6 +1058,15 @@ async function openVisualUploadPicker(tabId,engineId=""){
           const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
           return rect.width>0&&rect.height>0&&style.visibility!=="hidden"&&style.display!=="none";
         };
+        if(id==="3d66-image"){
+          for(const icon of document.querySelectorAll("svg use")){
+            if((icon.getAttribute("href") || icon.getAttribute("xlink:href")) !== "#tepeng-paizhao") continue;
+            const svg = icon.closest("svg");
+            const trigger = svg?.closest("button,a,label,[role=button],[tabindex]") || svg?.parentElement;
+            if(visible(trigger)) { trigger.click(); return {opened:true}; }
+          }
+          return {opened:Boolean(document.querySelector("input[type=file]")),reason:"3D66_CAMERA_NOT_FOUND"};
+        }
         if(id==="bing-visual"){
           const readyInput=document.querySelector("#newNavUploaderInput, input[type=file][id*=sbi i], input[type=file][id*=upload i][accept*=image i]");
           if(readyInput)return {opened:true,reason:"BING_UPLOADER_ALREADY_VISIBLE"};
@@ -1074,9 +1091,9 @@ async function openVisualUploadPicker(tabId,engineId=""){
         }
         const localInput = id.startsWith("yandex") ? "input[type=file][accept*='image' i],input[type=file][name*='image' i],input[type=file]:not([accept]):not([capture])" : "input[type=file]";
         if(document.querySelector(localInput))return {opened:true,reason:"FILE_INPUT_PRESENT"};
-        const labels=/search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению|görselle ara|görsel arama|resimle ara|surat bo.yicha|сурет бойынша|зураг|поиск по фото/i;
+        const labels=/search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению|görselle ara|görsel arama|görsele göre ara|görselle arama|resimle ara|resme göre ara|surat bo.yicha|сурет бойынша|суретпен іздеу|сурет арқылы|суретті жүктеу|зураг|поиск по фото/i;
         const findButton=()=>[...document.querySelectorAll("button,[role=button],[aria-label],[title]")].find(node=>
-          visible(node) && (node.matches("[data-testid*=cbir i],[class*=CbirButton]") || labels.test([node.getAttribute("aria-label"),node.getAttribute("title"),node.textContent?.trim().slice(0,100)].filter(Boolean).join(" "))));
+          visible(node) && (node.matches("[data-testid*=cbir i],[data-testid*=image-search i],[class*=CbirButton i],[class*=CbirSearch i]") || labels.test([node.getAttribute("aria-label"),node.getAttribute("title"),node.textContent?.trim().slice(0,100)].filter(Boolean).join(" "))));
         for(let i=0;i<3;i++){
           if(document.querySelector(localInput))return {opened:true};
           const button = findButton();
@@ -1097,7 +1114,7 @@ async function openVisualUploadPicker(tabId,engineId=""){
       }
     result=response?.result;
     if(result?.opened)break;
-    if(engineId!=="bing-visual"&&!engineId.startsWith("yandex"))break;
+    if(engineId!=="bing-visual"&&engineId!=="3d66-image"&&!engineId.startsWith("yandex"))break;
     await new Promise(resolve=>setTimeout(resolve,600));
     }
     if(engineId==="bing-visual"&&!result?.opened)
@@ -1113,8 +1130,15 @@ async function openVisualUploadPicker(tabId,engineId=""){
 async function setTrustedFileInput(tabId, filePath, engineId="") {
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
+  let detached = false;
+  const detach = async () => {
+    if (detached) return;
+    detached = true;
+    try { await chrome.debugger.detach(target); } catch {}
+  };
+  const deadline = Date.now() + 3000;
+  const detachTimer = setTimeout(detach, 3000);
   try {
-    const deadline = Date.now() + 30000;
     let objectId = "";
     while (Date.now() < deadline && !objectId) {
       const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
@@ -1197,7 +1221,8 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
     if(handoff==="input-empty-unverified")
       console.warn(engineId+" 文件输入控件暂时显示空文件；检查真实搜索结果页后再决定是否上传失败");
   } finally {
-    try { await chrome.debugger.detach(target); } catch {}
+    clearTimeout(detachTimer);
+    await detach();
   }
 }
 
@@ -1429,7 +1454,7 @@ function isExistingEngineResultRoute(engine,raw){
         (q.has("vsrid")||q.has("udm")||q.has("imgres")||q.has("ep")||q.has("lns_surface")||q.has("q")));
   if(engine.id.startsWith("yandex")&&engine.category==="reverse")
     return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(engine.id==="lenso"||engine.id==="sogou-visual")
+  if(["lenso","sogou-visual","3d66-image"].includes(engine.id))
     return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.id==="tineye")return /\/search\/[a-z0-9]+/i.test(path)||path==="/search"&&q.has("url");
   if(engine.id==="pinterest-lens")return /^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)|^\/search\/?$/.test(path) && /^(?:in|www)\.pinterest\.com$/.test(host);
@@ -1631,7 +1656,7 @@ async function retryLiveEngine(engine, taskId, value) {
       await waitForVisualSearchResults(tab.id,engine,60000,uploadStartUrl);
     } else if(engine.id==="pinterest-lens"&&localImage){
       await waitForPinterestLensResults(tab.id, 60000);
-    } else if(engine.id==="lenso"&&localImage){
+    } else if(["lenso","3d66-image"].includes(engine.id)&&localImage){
       await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id));
     } else {
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
@@ -1826,7 +1851,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         await waitForYandexFirstResults(tab.id,engine,95000);
       } else if(local && isTrustedUploadEngine(engine)){
         await waitForVisualSearchResults(tab.id,engine,60000,uploadStartUrl);
-      } else if(engine.id==="lenso"&&local){
+      } else if(["lenso","3d66-image"].includes(engine.id)&&local){
         await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id));
       } else if(engine.id==="pinterest-lens"&&local){
         await waitForPinterestLensResults(tab.id, 60000);
@@ -2178,7 +2203,23 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
       const original=img.getAttribute("data-original")||img.getAttribute("data-full")||
         img.getAttribute("data-src")||preview;
-      add(preview||original,original,link?.href||"",img.alt||img.title,
+      const references = [item.getAttribute?.("data-source-url"), item.getAttribute?.("data-page-url"), item.getAttribute?.("data-source-page"),
+        link?.getAttribute?.("data-source-url"), link?.href];
+      const source = references.map(raw => {
+        if (!raw) return "";
+        const direct = publisherUrl(raw);
+        if (direct) return direct;
+        try {
+          const redirect = new URL(raw, location.href);
+          if (!/^(?:www\.)?lenso\.ai$/.test(redirect.hostname)) return "";
+          for (const key of ["sourceUrl","source_url","pageUrl","page_url","url"]) {
+            const target = redirect.searchParams.get(key);
+            if (/^https?:\/\//i.test(target || "") && publisherUrl(target)) return publisherUrl(target);
+          }
+        } catch {}
+        return "";
+      }).find(raw => raw && !/\.(?:png|jpe?g|webp|avif|gif)$/i.test(new URL(raw).pathname));
+      add(preview||original,original,source||"",img.alt||img.title,
         img.naturalWidth||img.width||0,img.naturalHeight||img.height||0);
     });
     if (rule.parser === "sogou") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const link = item.closest("a[href]") || item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-original") || img?.getAttribute("data-src") || img?.src, link?.href, img?.alt || img?.title, img?.naturalWidth, img?.naturalHeight); });
@@ -2186,6 +2227,11 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     // unsafe on a reverse-search upload landing page: logos, examples and the
     // uploaded image itself were previously reported as “results”.  Google,
     // Yandex and Bing must first produce parser-specific cards.
+    const is3d66 = engineId === "3d66-image";
+    if (is3d66 && !(
+      location.hostname === "www.3d66.com" && /^\/sotu\/search_result\/index(?:\/|$)/.test(location.pathname) &&
+      new URLSearchParams(location.search).has("file_img")
+    )) return [];
     const requiresStructuredResults = /^(google-lens|yandex|bing-visual|sogou-visual|pinterest-lens)/.test(engineId) || engineId === "lenso";
     // Site markup changes often before an adapter selector is updated. Once
     // the URL itself proves that an upload has reached a result view, retain a
@@ -2197,7 +2243,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
       (engineId === "pinterest-lens" && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
-    if (engineId !== "pinterest-lens" && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src)) return; const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, googleResults ? "" : link?.href, img.alt || img.title, width, height); });
+    if (engineId !== "pinterest-lens" && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, googleResults ? "" : link?.href, img.alt || img.title, width, height); });
     // Preserve the scroll position for incremental loads: returning to the top
     // on every sampling pass previously prevented scrolling past first-page items.
     if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
@@ -2662,7 +2708,7 @@ async function reserveDownloadIdentity(item) {
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
     const existing=Object.values(downloadAudit||{}).some(r=>
       r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId)&&
-      ["queued","downloading"].includes(r?.status));
+      ["queued","downloading","completed"].includes(r?.status));
     if(existing){activeDownloadKeys.delete(key);return null;}
     return key;
   }catch(error){activeDownloadKeys.delete(key);throw error;}
@@ -2674,6 +2720,8 @@ async function downloadImages(entries) {
   if (format !== "original") await ensureOffscreenDocument();
   let queued = 0;
   let failed = 0;
+  const failureReasons = {};
+  const fail = reason => { failed++; failureReasons[reason] = (failureReasons[reason] || 0) + 1; };
   let nextIndex = 0;
   let skippedDuplicates=0;
   const downloadOne = async (item, index) => {
@@ -2682,19 +2730,24 @@ async function downloadImages(entries) {
     try {
     const url = item.downloadUrl || item.originalUrl || item.url;
     if (typeof url!=="string" || !/^(?:https?:\/\/|data:image\/)/i.test(url)) {
-      failed++;
+      fail("图片链接无效");
       return;
     }
-    for (let attempt = 0; attempt < 3; attempt++) try {
+    let stage = "准备图片";
+    try {
       let downloadUrl = url;
       let converted = false;
       if (format !== "original") {
+        stage = "图片格式转换失败";
         const result = await chrome.runtime.sendMessage({ target: "offscreen", type: "convertImage", url, format });
         if (result?.ok && result.dataUrl) { downloadUrl = result.dataUrl; converted = true; }
         else throw new Error(result?.error || `无法转换为 ${format.toUpperCase()} 格式`);
       }
       const path = url.startsWith("data:") ? "base64-image.png" : new URL(url).pathname;
-      const rawName = decodeURIComponent(path.split("/").pop() || `image-${index + 1}.jpg`).split("?")[0];
+      const tail = path.split("/").pop() || `image-${index + 1}.jpg`;
+      let rawName = tail;
+      try { rawName = decodeURIComponent(tail); } catch {}
+      rawName = rawName.split("?")[0];
       const baseName = rawName.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[\\/:*?"<>|]/g, "_").slice(-110) || `image-${index + 1}`;
       const originalExt = rawName.match(/\.([a-z0-9]{2,5})$/i)?.[1] || "jpg";
       const extension = converted ? (format === "jpeg" ? "jpg" : format) : originalExt;
@@ -2702,6 +2755,7 @@ async function downloadImages(entries) {
       const template = downloadNameTemplate || "{index}-{name}";
       const fileName = template.replaceAll("{index}", String(index + 1).padStart(3, "0")).replaceAll("{name}", baseName).replaceAll("{engine}", clean(item.sourceEngine || "未知引擎")).replaceAll("{width}", String(item.width || 0)).replaceAll("{height}", String(item.height || 0));
       const folder = clean(downloadFolder || "镜搜图片") || "镜搜图片";
+      stage = "浏览器未接收下载请求";
       const downloadId=await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
       if (!Number.isInteger(downloadId) || downloadId<0) throw new Error("浏览器未返回下载任务 ID");
       queued++;
@@ -2737,13 +2791,51 @@ async function downloadImages(entries) {
         }
       }catch{}
       return;
-    } catch (error) { if (attempt === 2) { failed++; console.warn("图片下载提交失败", String(error?.message||"未知错误")); } else await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1))); }
+    } catch (error) { fail(stage); console.warn("图片下载提交失败", downloadFailureCategory(error?.message)); }
     } finally { if(lock)activeDownloadKeys.delete(lock); }
   };
   const concurrency = Math.min(Math.max(1, Number(downloadConcurrency) || (format === "original" ? 8 : 4)), format === "original" ? 16 : 8, Math.max(1, items.length));
   await Promise.all(Array.from({ length: concurrency }, async () => { while (nextIndex < items.length) { const index = nextIndex++; await downloadOne(items[index], index); } }));
   // queued means Chrome accepted a download request, not that bytes were saved.
-  return { count:queued, queued, failed, skippedDuplicates };
+  return { count:queued, queued, failed, failureReasons, skippedDuplicates };
+}
+
+let fluxDownBatchActive = false;
+async function sendFluxDownBatch(values) {
+  if (fluxDownBatchActive) throw Error("已有一批图片正在提交 FluxDown");
+  const origin = "http://127.0.0.1:17800";
+  const {fluxDownToken} = await chrome.storage.local.get("fluxDownToken");
+  if (!fluxDownToken || !await chrome.permissions.contains({origins:["http://127.0.0.1/*"]}))
+    throw Error("请先在镜搜设置中连接 FluxDown 批量下载");
+  const urls = [...new Set((Array.isArray(values) ? values : []).flatMap(value => {
+    try {
+      const url = new URL(value);
+      return /^https?:$/.test(url.protocol) && !url.username && !url.password ? [url.href] : [];
+    } catch { return []; }
+  }))];
+  if (!urls.length) throw Error("选中项没有可提交的网络图片链接");
+  if (fluxDownBatchActive) throw Error("已有一批图片正在提交 FluxDown");
+  fluxDownBatchActive = true;
+  let queued = 0;
+  try {
+    for (const url of urls) {
+      let response;
+      try {
+        response = await fetch(origin + "/api/v1/tasks", {
+          method:"POST", redirect:"error", credentials:"omit",
+          headers: {"Authorization": "Bearer " + fluxDownToken, "Content-Type":"application/json"},
+          body: JSON.stringify({url}), signal:AbortSignal.timeout(8000)
+        });
+      } catch {
+        return {queued,total:urls.length,stopped:"连接中断，最后一项状态未知，请在 FluxDown 内核对"};
+      }
+      if (!response.ok) return {queued,total:urls.length,stopped:"FluxDown 返回 HTTP " + response.status + "，请检查本地管理 API 和访问密钥"};
+      queued++;
+    }
+    return {queued,total:urls.length};
+  } finally {
+    fluxDownBatchActive = false;
+  }
 }
 
 async function ensureOffscreenDocument() {

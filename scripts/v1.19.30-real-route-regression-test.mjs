@@ -16,6 +16,7 @@ const wrapper={matches:()=>false,querySelector:x=>x==="img"?image:null,
  closest:()=>null};
 const hits=[];
 const ctx=vm.createContext({
+ URL, publisherUrl: raw => new URL(raw).hostname.endsWith("lenso.ai") ? "" : raw,
  location: new URL("https://lenso.ai/zh/results/fixture?scroll=true"),
  rule:{parser:"lenso",itemSelector:"[class*='result'],[class*='image'],article"},
  document:{querySelectorAll:()=>[image,wrapper]},
@@ -35,3 +36,18 @@ function requireCompat(src){const context=vm.createContext({module:{exports:{}},
 assert.equal(readiness.resultRoute("lenso",route),true);
 assert.equal(readiness.resultRoute("yandex-ru",yandex),true);
 console.log("PASS P0: Lenso self-image cards parsed, waits for real parsed media, route fixtures, non-Lens viewport sweep");
+
+const siteRoute="https://www.3d66.com/sotu/search_result/index/1-2?file_img=https%3A%2F%2Fexample.com%2Ffile.png&tusou_source=1";
+assert.equal(readiness.resultRoute("3d66-image",siteRoute),true);
+assert.equal(readiness.resultRoute("3d66-image","https://www.3d66.com/"),false);
+assert.equal(readiness.resultRoute("3d66-image","https://www.3d66.com/sotu/search_result/index/1-2"),false);
+const redirected = makeImg("https://lenso.ai/assets/proxy.jpg");
+redirected.closest = () => ({href: "https://lenso.ai/redirect?sourceUrl=" + encodeURIComponent("https://publisher.example.net/source")});
+ctx.document.querySelectorAll = () => [redirected];
+hits.length = 0;
+vm.runInContext(source,ctx);
+assert.equal(hits[0].source,"https://publisher.example.net/source");
+redirected.closest = () => ({href: "https://lenso.ai/assets/proxy.jpg"});
+hits.length = 0;
+vm.runInContext(source,ctx);
+assert.equal(hits[0].source,"");

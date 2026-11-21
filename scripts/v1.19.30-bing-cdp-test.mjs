@@ -38,7 +38,7 @@ const chrome={debugger:{
   throw Error("unexpected CDP command "+method);
  }
 }};
-const context=vm.createContext({chrome,Date,Promise,Error,console,setTimeout});
+const context=vm.createContext({chrome,Date,Promise,Error,console,setTimeout,clearTimeout});
 vm.runInContext(bg.slice(start,end),context);
 await context.setTrustedFileInput(4,"C:/test/source-image.jpg","bing-visual");
 assert.equal(selected,visual,"must prefer Bing visual uploader over account/profile upload");
@@ -59,7 +59,7 @@ const noVisualChrome={debugger:{
   throw Error("unexpected "+method);
  }
 }};
-const ctx=vm.createContext({chrome:noVisualChrome,Date,Promise,Error,console,setTimeout});
+const ctx=vm.createContext({chrome:noVisualChrome,Date,Promise,Error,console,setTimeout,clearTimeout});
 vm.runInContext(bg.slice(start,end),ctx);
 await assert.rejects(ctx.setTrustedFileInput(1,"C:/test/source-image.jpg","bing-visual"),/BING_VISUAL_UPLOAD_INPUT_NOT_FOUND/);
 assert.equal(blocked,true);assert.equal(removed,true);
@@ -75,7 +75,7 @@ async function verifyHandoff(observed){
    throw Error("unexpected "+method);
   }
  }};
- const t=vm.createContext({chrome:testChrome,Date,Promise,Error,console,setTimeout});
+ const t=vm.createContext({chrome:testChrome,Date,Promise,Error,console,setTimeout,clearTimeout});
  vm.runInContext(bg.slice(start,end),t);
  let error=null;
  try{await t.setTrustedFileInput(1,"C:/test/source-image.jpg","bing-visual");}catch(e){error=e;}

@@ -94,7 +94,10 @@
         const scopedSelectors = target.startsWith("yandex")
           ? ["input[type=file][accept*='image' i]:not([capture],[disabled],[id*='avatar' i],[name*='avatar' i],[id*='profile' i],[name*='profile' i])",
              "input[type=file][name*='image' i]:not([disabled])", "input[type=file]:not([accept]):not([capture]):not([disabled])"]
-          : rule.selectors;
+          : target === "3d66-image"
+            ? ["input[type=file][accept*='image' i]:not([disabled],[capture])",
+               "input[type=file]:not([disabled],[capture])"]
+            : rule.selectors;
         const input=pinterest?directLensInput:find(document,scopedSelectors);
         if(input){
           attemptedLensInput=true;

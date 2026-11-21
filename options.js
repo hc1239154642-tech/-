@@ -70,6 +70,24 @@ $("#detectDownloadManagers").addEventListener("click", async () => {
   }
 });
 
+$("#fluxDownForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const status = $("#fluxDownStatus");
+  const token = $("#fluxDownToken").value.trim();
+  if (!token) return;
+  try {
+    if (!await chrome.permissions.request({origins:["http://127.0.0.1/*"]})) {
+      status.textContent = "未授权访问本机 FluxDown";
+      return;
+    }
+    await chrome.storage.local.set({fluxDownToken:token});
+    $("#fluxDownToken").value = "";
+    status.textContent = "已保存连接。可在图库选择 FluxDown 批量下载。";
+  } catch {
+    status.textContent = "保存连接失败";
+  }
+});
+
 async function configureF4Shortcut(event) {
   const field = event.target;
   field.disabled = true;

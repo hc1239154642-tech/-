@@ -63,3 +63,8 @@
 #continueEngineResults{grid-column:2}
 #continueEngineResults:disabled{opacity:.6;cursor:wait}
 #qualityPagination[hidden]{display:none}
+
+#downloadDetails{position:relative;width:max-content;font-size:12px}
+#downloadDetails summary{cursor:pointer;color:#4151b4}
+#downloadDetailsPanel{position:absolute;z-index:22;bottom:100%;left:0;width:min(680px,calc(100vw - 40px));max-height:65vh;overflow:auto;padding:8px;background:#fff;color:#263145;border:1px solid #dce2ed;border-radius:8px;box-shadow:0 8px 26px #23315035}
+#downloadDetailsPanel[hidden]{display:none}

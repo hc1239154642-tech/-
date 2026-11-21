@@ -11,6 +11,11 @@
   <section><h2>下载器</h2>
     <button type="button" id="detectDownloadManagers">检测已安装的下载扩展</button>
     <p id="downloadManagerStatus" class="help" role="status">使用浏览器下载。第三方扩展可按自身规则接管，也可从图库导出链接清单。</p>
+    <form id="fluxDownForm">
+      <label>FluxDown 本地管理 API 密钥 <input id="fluxDownToken" type="password" autocomplete="off" required></label>
+      <button>保存连接</button>
+      <p class="help" id="fluxDownStatus" role="status">在 FluxDown 开启管理 API。镜搜使用本机 127.0.0.1:17800，密钥保存在此扩展中。</p>
+    </form>
   </section>
   <section><h2>站点采集规则</h2><p class="help">特殊网站可指定图片选择器、原图属性和下一页选择器。规则不执行任意 JavaScript。</p>
     <form id="ruleForm" class="rule-form"><input id="ruleName" placeholder="规则名称" required><input id="ruleMatch" placeholder="域名，如 *.example.com" required><input id="ruleImageSelector" placeholder="图片 CSS 选择器，如 .gallery img" required><input id="ruleImageAttribute" placeholder="原图属性，如 data-original"><input id="ruleNextSelector" placeholder="下一页选择器，如 a.next"><button>保存本地规则</button></form>

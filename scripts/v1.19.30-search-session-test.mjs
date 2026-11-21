@@ -66,3 +66,30 @@ await ctx.publishLiveResults({taskId:"new"}, new Map([["b-1",{resultId:"b-1",eng
 assert.deepEqual((await ctx.readGalleryTask("new")).images.map(image => image.url).sort(), ["continued result","new result"]);
 assert.equal(await ctx.readGalleryTask("unknown"), null);
 console.log("PASS 26 concurrent tabs share one group, matching searches coalesce, and gallery tasks stay independent");
+
+const batchStart = source.indexOf("let fluxDownBatchActive");
+const batchEnd = source.indexOf("async function ensureOffscreenDocument", batchStart);
+const callsToManager = [];
+const flux = vm.createContext({
+  URL, AbortSignal,
+  chrome: {
+    storage: {local: {get: async () => ({fluxDownToken:"fixture"})}},
+    permissions: {contains: async () => true}
+  },
+  fetch: async (address, options) => {
+    assert.equal(address, "http://127.0.0.1:17800/api/v1/tasks");
+    assert.equal(options.redirect, "error");
+    callsToManager.push(JSON.parse(options.body).url);
+    return {ok: callsToManager.length === 1, status: 401};
+  }
+});
+vm.runInContext(source.slice(batchStart,batchEnd),flux);
+const batch = await flux.sendFluxDownBatch([
+  "https://example.com/a.png", "https://example.com/a.png",
+  "https://example.com/b.png","https://example.com/c.png"
+]);
+assert.deepEqual(callsToManager,["https://example.com/a.png","https://example.com/b.png"]);
+assert.equal(batch.queued,1);
+assert.equal(batch.total,3);
+assert.match(batch.stopped,/401/);
+console.log("PASS FluxDown batch deduplicates URLs and stops after a rejected submission");
