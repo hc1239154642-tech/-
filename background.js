@@ -1385,7 +1385,59 @@ function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCo
   return "OK";
 }
 
+// Google Lens may virtualize previous screens. Preserve each slice before
+// scrolling it out of the DOM, rather than jumping to the bottom first.
+async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
+  const found=new Map();
+  const take=async()=>{
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+    let added=0;
+    for(const image of images){
+      const key=JingSouSearchContinuation.identity(image);
+      if(key&&!found.has(key)){found.set(key,image);added++;}
+    }
+    return added;
+  };
+  // Always capture the currently visible cards before interacting with scroll.
+  await take();
+  if(primeScroll){
+    let stalled=0;
+    for(let step=0;step<16;step++){
+      const [{result:movement}]=await chrome.scripting.executeScript({
+        target:{tabId},func:()=>{
+          const candidates=[document.scrollingElement||document.documentElement,
+            ...document.querySelectorAll("main,[role=main],[style*='overflow'],[class*='scroll']")];
+          const scrollables=candidates.filter(Boolean).filter(node=>{
+            const style=getComputedStyle(node);
+            return node.scrollHeight>node.clientHeight+80&&
+              (node===document.scrollingElement||node===document.documentElement||/auto|scroll/.test(style.overflowY));
+          });
+          const root=scrollables.sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0];
+          if(!root)return {moved:false,atEnd:true};
+          const before=root.scrollTop;
+          const viewport=root.clientHeight||innerHeight||700;
+          root.scrollTop=Math.min(root.scrollHeight-viewport,before+Math.max(320,Math.round(viewport*0.72)));
+          root.dispatchEvent(new Event("scroll",{bubbles:true}));
+          return {moved:root.scrollTop>before+1,
+            atEnd:root.scrollTop>=root.scrollHeight-viewport-3};
+        }});
+      if(!movement?.moved)break;
+      await new Promise(resolve=>setTimeout(resolve,600));
+      const added=await take();
+      stalled=added?0:stalled+1;
+      // A transient no-new frame is not the end of a lazy results grid.
+      if(stalled>=3&&movement.atEnd)break;
+    }
+    // Give late image cards one final opportunity to load.
+    await new Promise(resolve=>setTimeout(resolve,900));
+    await take();
+  }
+  if(!found.size)throw Error("Google Lens 结果页未采集到图片");
+  return [...found.values()];
+}
+
 async function collectImagesWithStability(tabId, engine, {primeScroll=true}={}) {
+  if(engine.id.startsWith("google-lens"))return collectGoogleLensSweep(tabId,engine,{primeScroll});
   // Virtualized result grids can remove previously seen DOM cards while scrolling.
   // Union the three bounded sampling passes, rather than keeping only one snapshot.
   const accumulated=new Map();
