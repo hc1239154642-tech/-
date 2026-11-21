@@ -546,7 +546,7 @@ function makeCard(image, index) {
   const topRight = createCornerActions("corner-tr");
   topRight.append(makeLink(image.originalUrl || image.url, "原图"));
   const sourcePage = getImageSourcePage(image);
-  if (sourcePage) topRight.append(makeLink(sourcePage, "来源"));
+  if (sourcePage) topRight.append(createSourceLink(image,sourcePage));
   else topRight.append(createUnavailableSourceBadge());
   const bottomLeft = createCornerActions("corner-bl");
   bottomLeft.append(createImageAction("找大图", "使用当前图片链接查找原始大图", () => searchImageMaxUrlFor(image)));
@@ -584,6 +584,60 @@ function getImageSourcePage(image) {
       return !/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host);
     }catch{return false;}
   })||"";
+}
+
+// Floating preview lives under body so card overflow:hidden cannot cut it off.
+// Hover/focus only displays metadata; navigation occurs solely on link click.
+let sourceHoverTip=null;
+function getSourceHoverTitle(image,url){
+  const title=String(image?.title||image?.alt||"").trim();
+  if(title)return title.slice(0,240);
+  try{return new URL(url).hostname;}catch{return "来源网页";}
+}
+function ensureSourceHoverTip(){
+  if(sourceHoverTip?.isConnected)return sourceHoverTip;
+  const tip=document.createElement("div");
+  tip.className="source-hover-tooltip";
+  tip.setAttribute("role","tooltip");
+  const heading=document.createElement("strong");heading.className="source-hover-title";
+  const address=document.createElement("span");address.className="source-hover-url";
+  tip.append(heading,address);
+  document.body.append(tip);
+  sourceHoverTip=tip;
+  return tip;
+}
+function positionSourceHoverTip(event,anchor){
+  const tip=ensureSourceHoverTip();
+  const rect=anchor.getBoundingClientRect();
+  const clientX=Number(event?.clientX);
+  const left=Number.isFinite(clientX)&&clientX>0?clientX:rect.left+rect.width/2;
+  const width=tip.offsetWidth||320,height=tip.offsetHeight||85;
+  tip.style.left=Math.max(8,Math.min(left+12,window.innerWidth-width-8))+"px";
+  tip.style.top=Math.max(8,rect.top-height-12)+"px";
+}
+function hideSourceHoverTip(){
+  if(sourceHoverTip)sourceHoverTip.hidden=true;
+}
+function createSourceLink(image,sourceUrl){
+  const link=makeLink(sourceUrl,"来源");
+  link.classList.add("image-source-link");
+  const title=getSourceHoverTitle(image,sourceUrl);
+  link.setAttribute("aria-label","来源："+title+"；点击打开 "+sourceUrl);
+  // Native title is a fallback on browsers without hover-capable pointers.
+  link.title="标题："+title+"\n网址："+sourceUrl+"\n点击打开来源网站";
+  const show=event=>{
+    const tip=ensureSourceHoverTip();
+    tip.querySelector(".source-hover-title").textContent="标题："+title;
+    tip.querySelector(".source-hover-url").textContent="网址："+sourceUrl;
+    tip.hidden=false;
+    positionSourceHoverTip(event,link);
+  };
+  link.addEventListener("mouseenter",show);
+  link.addEventListener("focus",show);
+  link.addEventListener("mouseleave",hideSourceHoverTip);
+  link.addEventListener("blur",hideSourceHoverTip);
+  link.addEventListener("click",hideSourceHoverTip);
+  return link;
 }
 
 function createUnavailableSourceBadge() {
