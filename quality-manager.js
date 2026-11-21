@@ -4,7 +4,9 @@
 const $=id=>document.getElementById(id);
 const core=globalThis.JingSouQualityCore;
 if(!core)return;
-let audit={},checks={},filter="all";
+let audit={},checks={},filter="all",page=0;
+const PAGE_SIZE=40;
+let archiveReadySignature="";
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
 function saveBlob(name,type,content){
   const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=el("a");
@@ -29,8 +31,13 @@ function render(){
     return true;
   });
   $("qualityStats").textContent=`图片任务 ${groups.length} · 已下载 ${groups.filter(g=>g.completed).length} · 已核验 ${groups.filter(g=>g.verified).length} · 失败 ${groups.filter(g=>g.failed).length} · 下载尝试 ${groups.reduce((n,g)=>n+g.downloadAttempts,0)}`;
+  const pages=Math.max(1,Math.ceil(visible.length/PAGE_SIZE));
+  page=Math.min(page,pages-1);
+  const info=$("qualityPageInfo");if(info)info.textContent=`第 ${page+1} / ${pages} 页（共 ${visible.length} 个图片任务）`;
+  if($("qualityPrev"))$("qualityPrev").disabled=page<=0;
+  if($("qualityNext"))$("qualityNext").disabled=page>=pages-1;
   if(!visible.length){host.append(el("p","当前筛选没有任务"));return;}
-  for(const g of visible.slice(0,100)){
+  for(const g of visible.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){
     const details=el("details",null,"quality-task");
     const title=el("summary",`${g.resultId} · ${g.latest.sourceEngine||"未知引擎"} · 原图链接 ${g.latest.originalLinkStatus||"未知"} · ${statusLabel(g)} · 尝试 ${g.downloadAttempts} 次 · 手动重试 ${g.manualRetries} 次`);
     details.append(title);
@@ -72,7 +79,7 @@ function render(){
     }
     host.append(details);
   }
-  if(visible.length>100)host.append(el("p",`当前显示最近 100 项，共 ${visible.length} 项；导出 JSON/CSV 包含全部历史。`));
+
 }
 function sniff(b){
   const str=(s,l)=>String.fromCharCode(...b.slice(s,s+l));
@@ -89,10 +96,71 @@ async function refreshDurableAudit(){
   const rows=await JingSouDownloadLedger.list();
   const storedChecks=await JingSouDownloadLedger.checks();
   const snapshot=Object.fromEntries(rows.map(r=>[String(r.id),r]));
-  audit={...snapshot,...audit};
-  checks={...Object.fromEntries(storedChecks.map(r=>[String(r.downloadId),r])),...checks};
+  // IndexedDB owns the complete history. Never re-add deleted rows from the old cache.
+  audit=snapshot;
+  checks=Object.fromEntries(storedChecks.map(r=>[String(r.downloadId),r]));
   render();
 }
+function cleanupIds(){
+  const days=Number($("qualityCleanupDays")?.value||30);
+  return globalThis.JingSouDownloadLedger?.eligibleForCleanup(Object.values(audit),{days})||[];
+}
+function cleanupSignature(ids){
+  const sorted=[...ids].sort((a,b)=>a-b);
+  return JSON.stringify(sorted);
+}
+function invalidateBackup(){
+  archiveReadySignature="";
+  if($("qualityBackupAcknowledged"))$("qualityBackupAcknowledged").checked=false;
+  if($("qualityCleanup"))$("qualityCleanup").disabled=true;
+}
+function bindRetention(){
+  $("qualityCleanupDays")?.addEventListener("change",()=>{
+    invalidateBackup();
+    $("qualityMaintenanceStatus").textContent="时间范围已变化，请重新导出待清理记录备份";
+  });
+  $("qualityBackupAcknowledged")?.addEventListener("change",()=>{
+    const ready=$("qualityBackupAcknowledged").checked;
+    $("qualityCleanup").disabled=!(ready&&archiveReadySignature&&archiveReadySignature===cleanupSignature(cleanupIds()));
+  });
+  $("qualityExportCleanup")?.addEventListener("click",async()=>{
+    await refreshDurableAudit();
+    const ids=cleanupIds(),eligible=new Set(ids);
+    if(!ids.length){$("qualityMaintenanceStatus").textContent="没有符合条件的已结束记录";invalidateBackup();return;}
+    const subset=Object.fromEntries(Object.entries(audit).filter(([id])=>eligible.has(Number(id))));
+    const group=core.summarize(subset,checks);
+    saveBlob("jingsou-audit-backup-"+Date.now()+".json","application/json",core.json(group));
+    archiveReadySignature=cleanupSignature(ids);
+    $("qualityBackupAcknowledged").checked=false;
+    $("qualityCleanup").disabled=true;
+    $("qualityMaintenanceStatus").textContent="已发起 "+ids.length+" 条记录的备份下载；请确认文件在本机保存成功后勾选确认";
+  });
+  $("qualityCleanup")?.addEventListener("click",async()=>{
+    await refreshDurableAudit();
+    const ids=cleanupIds(),signature=cleanupSignature(ids);
+    if(!ids.length||!archiveReadySignature||signature!==archiveReadySignature||
+       !$("qualityBackupAcknowledged").checked){invalidateBackup();return;}
+    if(!confirm("确认删除 "+ids.length+" 条已结束的下载记录及对应质量核验信息？此操作不可撤销，且不会删除本地图片文件。"))return;
+    $("qualityCleanup").disabled=true;
+    try{
+      // First remove matching records from the legacy cache, or an old snapshot
+      // could migrate deleted rows back into the authoritative IDB ledger.
+      const deleted=new Set(ids);
+      const cached=await chrome.storage.local.get("downloadAudit");
+      const cleanSnapshot=Object.fromEntries(Object.entries(cached.downloadAudit||{}).filter(([id])=>!deleted.has(Number(id))));
+      await chrome.storage.local.set({downloadAudit:cleanSnapshot});
+      const result=await JingSouDownloadLedger.remove(ids);
+      const localChecks=await chrome.storage.local.get("downloadQualityChecks");
+      await chrome.storage.local.set({downloadQualityChecks:Object.fromEntries(Object.entries(localChecks.downloadQualityChecks||{}).filter(([id])=>!deleted.has(Number(id))))});
+      await refreshDurableAudit();
+      $("qualityMaintenanceStatus").textContent="已清理 "+result.deleted+" 条，跳过 "+result.skipped+" 条；原始图片文件未修改";
+    }catch(e){
+      $("qualityMaintenanceStatus").textContent="清理未完成："+String(e?.message||e)+"；请重新核查账本";
+      await refreshDurableAudit().catch(()=>{});
+    }finally{invalidateBackup();}
+  });
+}
+
 document.addEventListener("DOMContentLoaded",async()=>{
   const data=await chrome.storage.local.get(["downloadAudit","downloadQualityChecks"]);
   audit=data.downloadAudit||{};checks=data.downloadQualityChecks||{};
@@ -100,8 +168,11 @@ document.addEventListener("DOMContentLoaded",async()=>{
     if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.migrate(audit);
     await refreshDurableAudit();
   }catch(e){console.warn("下载账本读取失败，使用兼容快照",String(e?.message||e));}
-  $("qualityFilter")?.addEventListener("change",e=>{filter=e.target.value;render();});
+  $("qualityFilter")?.addEventListener("change",e=>{filter=e.target.value;page=0;render();});
+  $("qualityPrev")?.addEventListener("click",()=>{page=Math.max(0,page-1);render();});
+  $("qualityNext")?.addEventListener("click",()=>{page++;render();});
   $("qualityJSON")?.addEventListener("click",()=>saveBlob("jingsou-quality-1.19.28.json","application/json",core.json(core.summarize(audit,checks))));
+  bindRetention();
   $("qualityCSV")?.addEventListener("click",()=>saveBlob("jingsou-quality-1.19.28.csv","text/csv;charset=utf-8","\uFEFF"+core.csv(core.summarize(audit,checks))));
   chrome.storage.onChanged.addListener((changes,area)=>{
     if(area!=="local")return;
