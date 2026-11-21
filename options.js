@@ -63,6 +63,42 @@ $("#customForm").addEventListener("submit", async (event) => {
   await chrome.storage.local.set({ customEngines }); event.target.reset(); render(); showStatus("网站已添加");
 });
 
+$("#reverseMode").addEventListener("change", updateReverseFields);
+function updateReverseFields() {
+  const upload = $("#reverseMode").value === "assist";
+  $("#reverseExampleField").hidden = upload;
+  $("#reverseSelectorField").hidden = !upload;
+  $("#reverseAddress").placeholder = upload ? "https://example.com/upload" : "https://example.com/search?image={imageUrl}";
+}
+$("#customReverseForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button");
+  button.disabled = true;
+  try {
+    const name = $("#reverseName").value.trim();
+    if (!name) throw Error("请输入网站名称");
+    const mode = $("#reverseMode").value;
+    const selector = $("#reverseSelector").value.trim();
+    if (mode === "assist" && selector) document.querySelector(selector);
+    const definition = customReverseDefinition(mode, $("#reverseAddress").value.trim(), $("#reverseExample").value.trim(), selector);
+    const origin = new URL(definition.home || definition.template).origin;
+    if (!await chrome.permissions.request({ origins: [origin + "/*"] })) throw Error("未授权访问该搜图网站");
+    const { customEngines: saved = [] } = await chrome.storage.local.get("customEngines");
+    const engine = { id: `custom-${crypto.randomUUID()}`, name, category: "reverse", ...definition };
+    customEngines = [...saved, engine];
+    await chrome.storage.local.set({ customEngines });
+    form.reset();
+    updateReverseFields();
+    render();
+    showStatus("以图搜图网站已添加，请在搜图面板勾选后使用");
+  } catch (error) {
+    showStatus(error.message || "无法添加搜图网站");
+  } finally {
+    button.disabled = false;
+  }
+});
+
 $("#ruleForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   localRules.push(normalizeRule({ name: $("#ruleName").value.trim(), match: $("#ruleMatch").value.trim(), imageSelector: $("#ruleImageSelector").value.trim(), imageAttribute: $("#ruleImageAttribute").value.trim() || "src", nextSelector: $("#ruleNextSelector").value.trim() }));
@@ -110,7 +146,15 @@ function normalizeRule(rule) {
 async function saveRules() { await chrome.storage.local.set({ localRules }); renderRules(); }
 
 function render() {
-  $("#customList").replaceChildren(...customEngines.map((engine) => makeItem(engine.name, engine.template, async () => { customEngines = customEngines.filter((value) => value.id !== engine.id); await chrome.storage.local.set({ customEngines }); render(); })));
+  for (const [list, reverse] of [["#customList", false], ["#customReverseList", true]]) {
+    $(list).replaceChildren(...customEngines.filter(engine => (engine.category === "reverse") === reverse).map(engine =>
+      makeItem(engine.name, engine.template || engine.home, async () => {
+        const { customEngines: saved = [] } = await chrome.storage.local.get("customEngines");
+        customEngines = saved.filter(value => value.id !== engine.id);
+        await chrome.storage.local.set({ customEngines });
+        render();
+      })));
+  }
 }
 function renderRules() {
   $("#ruleList").replaceChildren(...localRules.map((rule) => { const item = makeItem(rule.name, `${rule.match} · ${rule.imageSelector} · ${rule.nextSelector || "自动分页"}`, async () => { localRules = localRules.filter((value) => value.id !== rule.id); await saveRules(); }); item.className = "rule-item"; return item; }));

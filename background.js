@@ -247,6 +247,12 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === "openCustomReverseSearches") {
+    openCustomReverseSearches(message.engineIds, message.value)
+      .then(result => sendResponse({ok: true, ...result}))
+      .catch(error => sendResponse({ok: false, error: error.message}));
+    return true;
+  }
   if (message.type === "openSearches") {
     validateSearchRequest(message.engines)
       .then(() => openSearches(message.engines, message.value, message.groupTitle, message.background))
@@ -376,6 +382,77 @@ async function validateSearchRequest(engines = []) {
 }
 
 
+async function openCustomReverseSearches(engineIds, value) {
+  await requireFeature("searchByImageEnabled", "以图搜图已关闭");
+  const { customEngines = [] } = await chrome.storage.local.get("customEngines");
+  const engines = customEngines.filter(engine => isCustomReverseEngine(engine) && engineIds.includes(engine.id));
+  if (!engines.length) throw Error("请先在设置中添加以图搜图网站");
+
+  const results = [];
+  const tabs = [];
+  for (const engine of engines) {
+    let tab;
+    try {
+      const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector);
+      const origin = new URL(definition.home || definition.template).origin;
+      if (!await chrome.permissions.contains({origins: [origin + "/*"]})) throw Error("请在扩展的网站访问设置中授权该网站");
+      if (definition.mode === "url") {
+        const image = new URL(value);
+        if (!/^https?:$/.test(image.protocol) || image.username || image.password) throw Error("此网站需要公开的 HTTP(S) 图片网址");
+      } else if (!/^data:image\/[^;,]+;base64,/i.test(value)) {
+        throw Error("此网站需要图片文件，请先在镜搜中选择本地图片");
+      }
+      const url = buildEngineUrl(definition, value);
+      if (new URL(url).origin !== origin) throw Error("搜图网址超出已授权的网站范围");
+      tab = await chrome.tabs.create({url, active: tabs.length === 0});
+      tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
+      if (definition.mode === "assist") await fillCustomReverseUpload(tab.id, definition, value);
+      results.push({name: engine.name, status: definition.mode === "assist" ? "input-set" : "opened"});
+    } catch (error) {
+      results.push({name: engine.name, status: tab ? "manual" : "failed", error: error.message});
+    }
+  }
+  if (tabs.length) await chrome.storage.local.set({lastSearchTabs: tabs});
+  return {results};
+}
+
+async function fillCustomReverseUpload(tabId, engine, dataUrl) {
+  await waitForTabReady(tabId, 18000);
+  const [{result}] = await chrome.scripting.executeScript({
+    target: {tabId},
+    args: [engine.home, engine.uploadSelector || "", dataUrl],
+    func: async (home, selector, imageData) => {
+      const expected = new URL(home);
+      const inScope = () => location.origin === expected.origin && location.pathname === expected.pathname;
+      const deadline = Date.now() + 6000;
+      while (inScope() && Date.now() < deadline) {
+        const enabled = [...document.querySelectorAll("input[type=file]")].filter(input => !input.disabled);
+        const imageInputs = enabled.filter(input => input.accept.split(",").some(type =>
+          /^(?:image\/|\.(?:jpe?g|png|gif|webp|bmp|avif|heic|heif)(?:$))/i.test(type.trim())));
+        const candidates = selector ? enabled.filter(input => input.matches(selector)) :
+          imageInputs.length ? imageInputs : enabled.filter(input => !input.accept && enabled.length === 1);
+        if (candidates.length === 1) {
+          const input = candidates[0];
+          const blob = await (await fetch(imageData)).blob();
+          if (!inScope() || !input.isConnected || input.disabled) return "上传控件已变化，请手动选择图片";
+          const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg").split("+")[0] || "png";
+          const transfer = new DataTransfer();
+          transfer.items.add(new File([blob], "jingsou-image." + extension, {type: blob.type}));
+          input.files = transfer.files;
+          if (input.files.length !== 1) return "未能填入文件，请手动选择图片";
+          input.dispatchEvent(new Event("input", {bubbles: true, composed: true}));
+          input.dispatchEvent(new Event("change", {bubbles: true, composed: true}));
+          return "";
+        }
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+      return inScope() ? "未能唯一匹配图片上传控件，请手动上传或在设置中填写选择器" :
+        "页面已跳转，请在网站完成登录或手动上传";
+    }
+  });
+  if (result) throw Error(result);
+}
+
 async function openSearches(engines, value, groupTitle, background = true) {
   const created = [];
   const searchTabs = [];
@@ -392,6 +469,10 @@ async function openSearches(engines, value, groupTitle, background = true) {
     await chrome.tabGroups.update(groupId, { title: `镜搜 · ${groupTitle}`, color: "blue", collapsed: background });
   }
   if (searchTabs.length) await chrome.storage.local.set({ lastSearchTabs: searchTabs });
+  if (!background && engines.length === 1 && engines[0].id === "pinterest-lens" && String(value).startsWith("data:image/")) {
+    if (!created[0]) throw Error("无法打开 Pinterest Lens 页面");
+    await waitForPinterestLensResults(created[0], engines[0].home, 45000);
+  }
   return { count: created.length };
 }
 
@@ -2499,11 +2580,12 @@ async function collectSearchResults() {
   for (const entry of lastSearchTabs) {
     try {
       const tab = await chrome.tabs.get(entry.tabId);
-      if (!tab?.url?.startsWith("http")) continue;
+      if (!tab?.url?.startsWith("http") || (entry.origin && new URL(tab.url).origin !== entry.origin)) continue;
       const [{ result }] = await chrome.scripting.executeScript({
         target: { tabId: entry.tabId },
-        args: [entry.engineId, entry.engineName],
-        func: async (engineId, engineName) => {
+        args: [entry.engineId, entry.engineName, entry.origin || ""],
+        func: async (engineId, engineName, expectedOrigin) => {
+          if (expectedOrigin && location.origin !== expectedOrigin) return [];
           for (let round = 0; round < 5; round++) {
             window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
             await new Promise((resolve) => setTimeout(resolve, 650));

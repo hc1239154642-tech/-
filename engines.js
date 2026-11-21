@@ -90,6 +90,41 @@ function buildEngineUrl(engine, value) {
   return engine.template.replace(token, encodeURIComponent(value));
 }
 
+function isCustomReverseEngine(engine) {
+  return engine.category === "reverse" && engine.id.startsWith("custom-");
+}
+
+function customReverseDefinition(mode, address, example = "", selector = "") {
+  const token = "{imageUrl}";
+  const explicitTemplate = mode === "url" && address.includes(token);
+  if (explicitTemplate) {
+    const match = address.match(/^https:\/\/([^/?#]+)/i);
+    if (!match || match[1].includes(token) || address.split(token).length !== 2)
+      throw Error("{imageUrl} 必须在网址路径或参数中出现一次");
+  }
+  let url;
+  try { url = new URL(address.replace(token, "example-image")); }
+  catch { throw Error("请输入有效的 HTTPS 网站地址"); }
+  if (url.protocol !== "https:" || url.username || url.password) throw Error("请输入有效的 HTTPS 网站地址");
+  if (mode === "assist") return { mode, home: url.href, uploadSelector: selector };
+  if (mode !== "url") throw Error("请选择搜图方式");
+  if (explicitTemplate) return { mode, template: address };
+
+  const matches = [...url.searchParams].filter(([, value]) => value === example && value);
+  if (!/^https?:\/\//i.test(example) || matches.length !== 1 || url.searchParams.getAll(matches[0][0]).length !== 1)
+    throw Error("无法唯一识别图片网址参数，请填写包含 {imageUrl} 的模板");
+  url.searchParams.set(matches[0][0], token);
+  return { mode, template: url.href.replace("%7BimageUrl%7D", token) };
+}
+
+function customReverseSummary(response) {
+  if (!response?.ok) return response?.error || "无法打开自定义搜图网站";
+  return response.results.map(({name, status, error}) => name + "：" + (
+    status === "input-set" ? "已填入文件，请查看网页是否需要提交" :
+    status === "opened" ? "已打开搜图页" : error
+  )).join("；");
+}
+
 globalThis.ENGINE_CATALOG = ENGINE_CATALOG;
 globalThis.DEFAULT_ENABLED = DEFAULT_ENABLED;
 globalThis.buildEngineUrl = buildEngineUrl;

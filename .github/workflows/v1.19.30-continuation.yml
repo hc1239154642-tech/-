@@ -39,6 +39,7 @@ jobs:
           node --check adapters/upload-runtime.js
           node --check search-result-readiness.js
           node scripts/v1.19.30-pinterest-lens-test.mjs
+          node scripts/v1.19.30-custom-reverse-test.mjs
           node scripts/v1.19.30-pinterest-notice-position-test.mjs
           node scripts/v1.19.30-pinterest-lens-direct-upload-test.mjs
           node scripts/v1.19.30-pinterest-existing-result-collection-test.mjs

@@ -308,10 +308,23 @@ async function runSearch() {
   const allEngines = ENGINE_CATALOG.concat(state.customEngines);
   let engines = allEngines.filter((engine) => selectedIds.includes(engine.id));
   let value = "";
+  let customSearch;
 
   if (state.tab === "reverse") {
     const url = $("#imageUrl").value.trim();
     if (!url && !state.dataUrl) return setStatus("请提供图片或图片网址");
+    const custom = engines.filter(isCustomReverseEngine);
+    if (custom.length) {
+      if (!url && state.batchFiles.length > 1) return setStatus("自定义网站支持单图，请只选择一张图片");
+      customSearch = chrome.runtime.sendMessage({
+        type: "openCustomReverseSearches", engineIds: custom.map(engine => engine.id), value: url || state.dataUrl
+      }).then(customReverseSummary).catch(error => error.message || "自定义搜图失败");
+      engines = engines.filter(engine => !isCustomReverseEngine(engine));
+      if (!engines.length) {
+        setStatus("正在打开自定义搜图网站…");
+        return setStatus(await customSearch);
+      }
+    }
     if (url) value = url;
     else {
       if (state.batchFiles.length > 1) {
@@ -350,7 +363,8 @@ async function runSearch() {
   const searchSettings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
   const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, value, groupTitle, sourceImage: state.tab === "reverse" ? value : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
-  setStatus(response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败");
+  const summary = response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败";
+  setStatus(customSearch ? summary + "；" + await customSearch : summary);
   // Search history is saved immediately by the background worker, even if this popup closes.
 }
 

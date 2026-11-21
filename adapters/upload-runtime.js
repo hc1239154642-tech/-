@@ -26,6 +26,22 @@
   const pinterestStatus=async(stage,reason="",createdAt=0)=>{
     await chrome.storage.local.set({pinterestLensUploadState:{stage,reason,createdAt,updatedAt:Date.now()}});
   };
+  function clickPinterestSearchNewImage(){
+    if (!/^\/(?:[a-z]{2}\/)?lens-search(?:\/|$)/i.test(location.pathname)) return false;
+    const labels = /^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image)$/i;
+    const controls = document.querySelectorAll("button,[role='button'],label[for='lens-file-upload']");
+    for (const control of controls) {
+      const names = [control.getAttribute("aria-label"), control.getAttribute("title"), control.textContent];
+      if (!names.some(name => labels.test(String(name || "").replace(/\s+/g, " ").trim()))) continue;
+      if (control.disabled || control.getAttribute("aria-disabled") === "true") continue;
+      const rect = control.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      control.click();
+      return true;
+    }
+    return false;
+  }
+
   function openPinterestLens(){
     // Pinterest documents a desktop Lens icon in the signed-in search bar.
     // Do not click generic Upload/Create buttons: these create Pins rather
@@ -69,9 +85,14 @@
       const blob=await(await fetch(pending.dataUrl)).blob();
       const file=new File([blob],pending.fileName||"jingsou-image.png",{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
-      let lastLensOpen=0,lensActivated=false;
+      let lastLensOpen=0,lensActivated=false,searchNewActivated=false;
       let sawLensControl=false,attemptedLensInput=false;
       while(Date.now()<deadline){
+        if(pinterest&&!searchNewActivated&&clickPinterestSearchNewImage()){
+          searchNewActivated=true;
+          await wait(500);
+          continue;
+        }
         // The signed-in /lens-search/ page already exposes a real Lens input.
         // opacity:0 does not make it invalid. Never upload into Create Pin.
         const directLensInput=pinterest?find(document,[

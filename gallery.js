@@ -252,12 +252,13 @@ function handleStorageUpdate(changes, areaName) {
 async function renderSourceConsole() {
   const source = state.sourceImage || state.images[0]?.originalUrl || state.images[0]?.url;
   if (source) $("#sourcePreview").src = source;
-  const settings = await chrome.storage.local.get("enabled");
+  const settings = await chrome.storage.local.get(["enabled", "customEngines"]);
+  state.engineCatalog = ENGINE_CATALOG.concat((settings.customEngines || []).filter(isCustomReverseEngine));
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
   if(state.engineCategory==="reverse")state.enabledReverse=[...enabled];
   $("#showAllEngines").hidden = !state.activeEngineId;
-  $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+右击采集已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
+  $("#engineStrip").replaceChildren(...state.engineCatalog.filter((engine) => engine.category === state.engineCategory).map((engine) => {
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+右击采集已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
@@ -265,7 +266,7 @@ async function renderSourceConsole() {
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
     button.addEventListener("click", () => { clearTimeout(engineClickTimer); engineClickTimer = setTimeout(() => filterEngine(engine), 240); });
     button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); });
-    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if(event.shiftKey&&engine.category!=="design")collectExistingEngineFromGallery(engine); else retryEngine(engine); });
+    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if(event.shiftKey&&engine.category!=="design"&&!isCustomReverseEngine(engine))collectExistingEngineFromGallery(engine); else retryEngine(engine); });
     return button;
   }));
   applyEngineStatuses();
@@ -316,17 +317,18 @@ async function galleryEngineValue(engine) {
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
     (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
-  if (!value || engine.id !== "pinterest-lens" || value.startsWith("data:image/")) return value;
+  const needsFile = engine.id === "pinterest-lens" || (isCustomReverseEngine(engine) && engine.mode === "assist");
+  if (!value || !needsFile || value.startsWith("data:image/")) return value;
 
   const url = new URL(value);
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
-    throw new Error("Pinterest Lens 需要本地图片或有效的网络图片地址");
+    throw new Error(engine.name + " 需要本地图片或有效的网络图片地址");
   }
   const granted = await chrome.permissions.request({ origins: [url.origin + "/*"] });
-  if (!granted) throw new Error("未授权读取图片来源，无法上传到 Pinterest Lens");
-  $("#summary").textContent = "正在读取图片，准备上传到 Pinterest Lens…";
+  if (!granted) throw new Error("未授权读取图片来源，无法上传到 " + engine.name);
+  $("#summary").textContent = "正在读取图片，准备上传到 " + engine.name + "…";
   const response = await chrome.runtime.sendMessage({ type: "prepareSelectedImageForUpload", url: value });
-  if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取 Pinterest Lens 所需的图片文件");
+  if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取搜图所需的图片文件");
   return response.dataUrl;
 }
 
@@ -334,6 +336,11 @@ async function openEnginePage(engine) {
   try {
     const value = await galleryEngineValue(engine);
     if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
+    if (isCustomReverseEngine(engine)) {
+      const response = await chrome.runtime.sendMessage({ type: "openCustomReverseSearches", engineIds: [engine.id], value });
+      $("#summary").textContent = customReverseSummary(response);
+      return;
+    }
     const uploadEngine = asGalleryUploadEngine(engine, value);
     const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, groupTitle: engine.name, background: false });
     $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
@@ -391,6 +398,7 @@ async function collectExistingEngineFromGallery(engine){
 }
 
 async function retryEngine(engine) {
+  if (isCustomReverseEngine(engine)) return openEnginePage(engine);
   try {
     const value = await galleryEngineValue(engine);
     if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
@@ -449,7 +457,7 @@ function render() {
   const keyword = $("#keywordFilter").value.trim().toLowerCase();
   state.visible = state.images.filter((image) => {
     if (isResultDecoration(image)) return false;
-    const active = state.activeEngineId ? ENGINE_CATALOG.find((engine) => engine.id === state.activeEngineId) : null;
+    const active = state.activeEngineId ? (state.engineCatalog || ENGINE_CATALOG).find((engine) => engine.id === state.activeEngineId) : null;
     if (active && image.engineId !== active.id && !(image.sourceEngines || []).includes(active.name) && !String(image.sourceEngine || "").includes(active.name)) return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
     const words = `${image.alt || ""} ${image.title || ""} ${image.sourceEngine || ""}`.toLowerCase();

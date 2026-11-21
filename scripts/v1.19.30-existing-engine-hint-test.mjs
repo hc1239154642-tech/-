@@ -22,7 +22,7 @@ assert.equal(ctx.isExistingEngineResultRoute(cases[1][0],"https://ya.ru/images/"
 assert.equal(ctx.isExistingEngineResultRoute(cases[3][0],"https://www.bing.com/images/"),false);
 assert.equal(ctx.isExistingEngineResultRoute(cases[2][0],"https://evil.example/zh/results/test"),false);
 assert.match(gallery,/单击筛选 · 双击打开 · 右击重新搜索 · Shift\+右击采集已打开的结果页/);
-assert.match(gallery,/if\(event.shiftKey&&engine.category!=="design"\)collectExistingEngineFromGallery\(engine\); else retryEngine\(engine\)/);
+assert.match(gallery,/if\(event.shiftKey&&engine.category!=="design"&&!isCustomReverseEngine\(engine\)\)collectExistingEngineFromGallery\(engine\); else retryEngine\(engine\)/);
 assert.match(gallery,/if \(status\) button.title = button.title.split\(" \| 状态："\)\[0\]/);
 assert.match(bg,/if \(message.type === "collectExistingEngineResults"\)/);
 console.log("PASS per-engine existing result page URL gating, familiar right-click retry, Shift-right-click collection, persistent tooltip");

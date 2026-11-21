@@ -12,6 +12,7 @@ const statuses=[];
 let uploadInput=null;
 let createPinTouched=false;
 let attached=0,removed=false;
+let newImageButton;
 const fakeFile={
   id:"lens-file-upload",type:"file",accept:"image/bmp,image/gif,image/jpeg,image/png,image/tiff,image/webp",
   style:{opacity:"0",height:"100%"},files:[],dispatchEvent(){return true;}
@@ -24,7 +25,7 @@ const selectors={
 };
 const document={
  querySelector(sel){if(sel==="#jingsou-upload-status")return null;return selectors[sel]??null;},
- querySelectorAll(){return [];},
+ querySelectorAll(selector){return selector.startsWith("button,") && newImageButton ? [newImageButton] : [];},
  createElement(){return {id:"",style:{},remove(){removed=true},set textContent(v){}};},
  documentElement:{append(){attached++}}
 };
@@ -42,7 +43,7 @@ const ctx=vm.createContext({
  DataTransfer:class{constructor(){this.items={add:file=>{this.files=[file];}};this.files=[];}},
  Event:class{constructor(type,options){this.type=type;this.options=options;}},
  fetch:async()=>({blob:async()=>({type:"image/png"})}),
- setTimeout(){return 1;},clearTimeout(){}
+ setTimeout(callback, timeout){if(timeout===500)queueMicrotask(callback);return 1;},clearTimeout(){}
 });
 ctx.globalThis.JingSouUploadRules=undefined;
 vm.runInContext(rules+"\n"+runtime,ctx);
@@ -60,6 +61,26 @@ assert.match(runtime,/pinterest&&!directLensInput&&!lensActivated/,
 assert.equal(attached>0,true);
 console.log("PASS Pinterest logged-in /lens-search/ transparent #lens-file-upload receives data:image; no Lens-button gate or Create Pin fallback");
 
+let clicks = 0;
+const previousInput = {...fakeFile, files: []};
+const replacementInput = {...fakeFile, files: []};
+const lensInputSelector = "#lens-file-upload[data-test-id='lens-file-upload'][type='file']";
+selectors[lensInputSelector] = previousInput;
+newImageButton = {
+  textContent: " 搜索新图片 ",
+  getAttribute: () => null,
+  getBoundingClientRect: () => ({width: 100, height: 30}),
+  click() {
+    clicks++;
+    selectors[lensInputSelector] = replacementInput;
+  }
+};
+await ctx.globalThis.JingSouUploadRuntime.start();
+assert.equal(clicks, 1);
+assert.equal(previousInput.files.length, 0);
+assert.equal(replacementInput.files[0].name, "sample.png");
+console.log("PASS Pinterest Search new image is clicked once before filling the refreshed Lens input");
+
 const gallery = fs.readFileSync("gallery.js", "utf8");
 const gallerySource = gallery.slice(
   gallery.indexOf("async function galleryEngineValue("),
@@ -75,6 +96,7 @@ const messages = [];
 let granted = true;
 const summary = {};
 const galleryContext = vm.createContext({
+  isCustomReverseEngine: () => false,
   URL,
   $: selector => selector === "#summary" ? summary : { checked: false },
   state: { engineCategory: "reverse", images: [], sourceImage: imageUrl, taskId: "gallery-task" },
