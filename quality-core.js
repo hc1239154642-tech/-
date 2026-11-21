@@ -21,6 +21,7 @@
         qualityIntent:clean(r.requestedQuality||"original"),attempts:[]});
       groups.get(key).attempts.push({
         downloadId:Number(r.id),status:clean(r.status||"unknown",30),
+        sourceEngine:clean(r.sourceEngine||"unknown",100),originalLinkStatus:clean(r.originalLinkStatus||"unknown",40),
         retryMode:clean(r.retryMode,30),failureCategory:clean(r.failureCategory,60),
         errorCode:clean(r.errorCode,80),updatedAt:num(r.updatedAt),
         previewWidth:num(r.previewWidth),previewHeight:num(r.previewHeight),
@@ -53,11 +54,11 @@
       // A pixel threshold match is not proof that a source URL is the original image.
       originalAuthenticity:"not-established"};
   }
-  const FIELDS=["taskId","resultId","qualityIntent","downloadId","status","retryMode","failureCategory","errorCode","updatedAt","downloadAttempts","manualRetries","reportedMime","bytesReceived","expectedWidth","expectedHeight","actualWidth","actualHeight","actualFormat","verificationStatus","verificationReason"];
+  const FIELDS=["taskId","resultId","qualityIntent","downloadId","sourceEngine","originalLinkStatus","status","retryMode","failureCategory","errorCode","updatedAt","downloadAttempts","manualRetries","reportedMime","bytesReceived","expectedWidth","expectedHeight","actualWidth","actualHeight","actualFormat","verificationStatus","verificationReason"];
   function rows(groups){
     return groups.flatMap(g=>g.attempts.map(a=>({
       taskId:g.taskId,resultId:g.resultId,qualityIntent:g.qualityIntent,downloadId:a.downloadId,
-      status:a.status,retryMode:a.retryMode,failureCategory:a.failureCategory,errorCode:a.errorCode,
+      status:a.status,sourceEngine:a.sourceEngine,originalLinkStatus:a.originalLinkStatus,retryMode:a.retryMode,failureCategory:a.failureCategory,errorCode:a.errorCode,
       updatedAt:a.updatedAt,downloadAttempts:g.downloadAttempts,manualRetries:g.manualRetries,
       reportedMime:a.reportedMime,bytesReceived:a.bytesReceived,expectedWidth:a.expectedWidth||a.previewWidth,
       expectedHeight:a.expectedHeight||a.previewHeight,actualWidth:a.verification?.width||"",
