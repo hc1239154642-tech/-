@@ -18,7 +18,7 @@ for(const id of ["google-lens","google-lens-hk","google-lens-jp","google-lens-uk
 }
 assert.ok(!defaults.includes("yandex-ge"),"known unreachable Yandex.ge is opt-in");
 assert.match(background,/SITE_REQUIRES_VERIFICATION: TinEye/);
-assert.match(background,/status:needsHuman\?"verification-required":unreachable\?"site-unreachable"/);
+assert.match(background,/status:retained\?"partial":needsHuman\?"verification-required":unreachable\?"site-unreachable"/);
 assert.match(gallery,/status\.status === "site-unreachable"/);
 assert.match(gallery,/status\.status === "verification-required"/);
 const gate=background.match(/if\(rule\.parser==="tineye"\)\{[\s\S]*?\n     \}/)?.[0];
