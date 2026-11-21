@@ -90,6 +90,7 @@ async function preparePendingUpload(engine, value, fileName = "jingsou-image.png
   const pending = { dataUrl: value, fileName, createdAt: Date.now(), preferTrusted: isTrustedUploadEngine(engine) };
   const uploads = { [`pendingUpload_${engine.id}`]: pending };
   if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending;
+  if (engine.id === "pinterest-lens") uploads.pinterestLensAttemptAt = pending.createdAt;
   await chrome.storage.local.set(uploads);
 }
 
@@ -520,15 +521,13 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
 // Pinterest's reverse-image upload is not keyword search or Pin creation.
 // Require Lens-specific file input acceptance AND a changed result route with media.
 async function waitForPinterestLensResults(tabId,uploadStartUrl,timeoutMs=45000){
-  const pending=(await chrome.storage.local.get("pinterestLensUploadState")).pinterestLensUploadState;
-  const minTime=pending?.createdAt||0;
-  const startedAt=Date.now();
+  const {pinterestLensAttemptAt}=await chrome.storage.local.get("pinterestLensAttemptAt");
+  const minTime=Number(pinterestLensAttemptAt)||0;
   const deadline=Date.now()+timeoutMs;
   let observedInput=false,lastReason="Lens 尚未收到图片";
   while(Date.now()<deadline){
     const {pinterestLensUploadState}=await chrome.storage.local.get("pinterestLensUploadState");
-    if(pinterestLensUploadState && ((minTime>0&&pinterestLensUploadState.createdAt===minTime)||
-      (minTime===0&&pinterestLensUploadState.updatedAt>=startedAt))){
+    if(pinterestLensUploadState && minTime>0 && pinterestLensUploadState.createdAt===minTime){
       if(["auth-required","input-not-found"].includes(pinterestLensUploadState.stage))
         throw Error("PINTEREST_"+pinterestLensUploadState.stage.toUpperCase().replaceAll("-","_")+": "+pinterestLensUploadState.reason);
       if(pinterestLensUploadState.stage==="input-set")observedInput=true;
@@ -1000,6 +999,8 @@ async function processBatchTask(taskId) {
     if (task.kind !== "keyword") {
       const uploads = {};
       for (const engine of engines) { uploads[`pendingUpload_${engine.id}`] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() }; if (engine.id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = { dataUrl: item.sourceImage, fileName: item.fileName, createdAt: Date.now() }; }
+      if(engines.some(engine=>engine.id==="pinterest-lens"))
+        uploads.pinterestLensAttemptAt=uploads["pendingUpload_pinterest-lens"]?.createdAt||0;
       await chrome.storage.local.set(uploads);
     }
       const result = await collectBatchImage(engines, item.sourceImage, async (engineStatuses, images) => {
