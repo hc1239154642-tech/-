@@ -796,12 +796,10 @@ async function searchImageMaxUrlFor(image) {
     $("#summary").textContent = "结果仅包含本地 data:/blob: 数据，且无原图 URL 或来源网页。地址未被采集，无法凭空恢复；请重新从来源网站抓取。";
     return;
   }
-  try {
-    await navigator.clipboard.writeText(links[0].url);
-  } catch {
-    $("#summary").textContent = "已识别图片直链，但剪贴板写入失败。可通过图片卡片复制原图链接。";
-    return;
-  }
+  // Copying is optional. The official #url= deep link is sufficient for
+  // MaxURL to prefill and process the image even if clipboard permission fails.
+  try { await navigator.clipboard.writeText(links[0].url); }
+  catch (error) { console.warn("MaxURL 可选复制链接失败，继续自动查询", error); }
   // Official MaxURL gh-pages script.js supports #url=<encoded-http-url> and processes it on load.
   await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html#url=" + encodeURIComponent(links[0].url), active: true });
   $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图候选" : "图片候选") +
