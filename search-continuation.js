@@ -67,13 +67,13 @@ async function collect(tabId,engine,api,{maxPages=5,onPage}={}){
       if(page===1)throw error;
       stoppedReason="PAGE_COLLECTION_FAILED";break;
     }
-    let added=0;
+    let added=0;const newImages=[];
     for(const item of images){
       const key=identity(item);if(!key||seen.has(key))continue;
-      seen.add(key);items.push({...item,searchPageNumber:page});added++;
+      seen.add(key);const found={...item,searchPageNumber:page};items.push(found);newImages.push(found);added++;
     }
     pages.push({page,parsed:images.length,added});
-    if(onPage)await onPage({page,parsed:images.length,added,total:items.length,maxPages:limit});
+    if(onPage)await onPage({page,parsed:images.length,added,total:items.length,maxPages:limit,newImages});
     if(page>=limit)break;
     const candidates=await api.pagination(tabId);
     const next=nextPage(url,candidates,[...visited]);
