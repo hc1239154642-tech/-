@@ -28,6 +28,10 @@ const testCanvas=(engineId,html)=>{
   return !!(isPinterest&&/pinterest-lens/.test(html));
 };
 assert.equal(testCanvas("pinterest-lens",runtime),true);
+assert.match(bg,/pinterestLensAttemptAt = pending\.createdAt/);
+assert.match(bg,/minTime=Number\(pinterestLensAttemptAt\)\|\|0/);
+assert.match(bg,/pinterestLensUploadState\.createdAt===minTime/);
+assert.match(bg,/settingsSchemaVersion: 5/);
 assert.match(bg,/async function waitForPinterestLensResults/);
 assert.match(bg,/await waitForPinterestLensResults\(workerTab\.id/);
 assert.match(bg,/await waitForPinterestLensResults\(tab\.id/);
