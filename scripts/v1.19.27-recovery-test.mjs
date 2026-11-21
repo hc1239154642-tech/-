@@ -5,7 +5,7 @@ const bg=fs.readFileSync("background.js","utf8");
 const gallery=fs.readFileSync("gallery.js","utf8");
 const html=fs.readFileSync("gallery.html","utf8");
 const css=fs.readFileSync("gallery.css","utf8");
-assert.equal(JSON.parse(fs.readFileSync("manifest.json","utf8")).version,"1.19.27");
+assert.ok(/^1\\.19\\.(?:27|28)$/.test(JSON.parse(fs.readFileSync("manifest.json","utf8")).version),"v1.19.27 recovery behavior must remain compatible with v1.19.28");
 
 const s=bg.indexOf("function downloadFailureCategory(");
 const e=bg.indexOf("async function downloadImages(",s);
