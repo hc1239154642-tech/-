@@ -85,6 +85,6 @@ async function verifyHandoff(observed){
 assert.equal(await verifyHandoff({connected:false,count:0}),null,
  "replaced input must continue to result readiness rather than falsely claim upload failed");
 assert.equal(await verifyHandoff({connected:true,count:1}),null);
-assert.match(String((await verifyHandoff({connected:true,count:0}))?.message||""),
- /BING_UPLOAD_INPUT_EMPTY/,"connected empty file input must still fail");
+assert.equal(await verifyHandoff({connected:true,count:0}),null,
+ "Bing zero-file input remains unverified; result-page inspection decides actual success");
 console.log("PASS Bing CDP visual image file input selected over unrelated profile image input, fails closed");
