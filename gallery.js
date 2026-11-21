@@ -285,6 +285,7 @@ function statusLabel(status) {
   if (status.status === "searching") return "正在搜索…";
   if (status.status === "done") return `完成，发现 ${status.count || 0} 张`;
   if (status.status === "partial") return `部分完成，保留 ${status.count || 0} 张（${status.paginationStop||"后续采集失败"}）`;
+  if (status.status === "interrupted") return `已中断，已采结果保留；右击引擎重新采集（非断点续页）`;
   if (status.status === "failed") return `失败 (${status.diagnosis || status.stage || "未知"})：${status.error || "无法采集"}`;
   return "点击按需搜索";
 }
