@@ -69,12 +69,34 @@ async function migrate(snapshot){
     tx.onabort=()=>{db.close();reject(tx.error);};
   });
 }
+// A single transaction removes both an attempt and its file-check evidence.
+// Active records are never eligible, even if callers supply their IDs.
 async function remove(ids){
-  const unique=[...new Set(ids.map(Number).filter(Number.isSafeInteger))];
-  return action(STORE,"readwrite",s=>{
-    for(const id of unique)s.delete(id);
-    return null;
+  const selected=[...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(n=>Number.isSafeInteger(n)&&n>=0))];
+  if(!selected.length)return {deleted:0,skipped:0};
+  const db=await open();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction([STORE,CHECKS],"readwrite");
+    const attempts=tx.objectStore(STORE),verifications=tx.objectStore(CHECKS);
+    let deleted=0,skipped=0;
+    for(const id of selected){
+      const req=attempts.get(id);
+      req.onsuccess=()=>{
+        if(!req.result){skipped++;return;}
+        if(!["completed","interrupted","canceled"].includes(req.result.status)){skipped++;return;}
+        attempts.delete(id);verifications.delete(id);deleted++;
+      };
+    }
+    tx.oncomplete=()=>{db.close();resolve({deleted,skipped});};
+    tx.onerror=()=>{db.close();reject(tx.error||Error("LEDGER_DELETE_FAILED"));};
+    tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_DELETE_ABORTED"));};
   });
 }
-root.JingSouDownloadLedger={get,list,checks,put,putCheck,migrate,remove,clean};
+function eligibleForCleanup(records,{days=30,now=Date.now(),statuses=["completed","interrupted","canceled"]}={}){
+  const cutoff=now-Math.max(1,Math.floor(Number(days)||30))*86400000;
+  const accepted=new Set(statuses.filter(x=>["completed","interrupted","canceled"].includes(x)));
+  return records.filter(r=>r&&accepted.has(r.status)&&Number(r.updatedAt||0)>0&&Number(r.updatedAt)<cutoff)
+    .map(r=>Number(r.id)).filter(Number.isSafeInteger);
+}
+root.JingSouDownloadLedger={get,list,checks,put,putCheck,migrate,remove,clean,eligibleForCleanup};
 })(globalThis);
