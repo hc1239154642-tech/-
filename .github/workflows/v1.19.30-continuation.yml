@@ -55,6 +55,7 @@ jobs:
           node scripts/v1.19.30-yandex-cbir-parser-test.mjs
           node scripts/v1.19.30-yandex-first-pass-collection-test.mjs
           node scripts/v1.19.30-yandex-initial-publish-recovery-test.mjs
+          node scripts/v1.19.30-yandex-selected-reupload-test.mjs
           node --check search-engine-capabilities.js
           node scripts/v1.19.30-p5-p6-service-boundaries-test.mjs
           node scripts/v1.19.28-quality-test.mjs
