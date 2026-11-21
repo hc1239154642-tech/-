@@ -311,13 +311,35 @@ function handleViewerWheel(event) {
   moveViewer(event.deltaY > 0 ? 1 : -1);
 }
 
+async function galleryEngineValue(engine) {
+  if (state.engineCategory !== "reverse") return state.searchValue;
+  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
+    (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
+  const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
+  if (!value || engine.id !== "pinterest-lens" || value.startsWith("data:image/")) return value;
+
+  const url = new URL(value);
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("Pinterest Lens 需要本地图片或有效的网络图片地址");
+  }
+  const granted = await chrome.permissions.request({ origins: [url.origin + "/*"] });
+  if (!granted) throw new Error("未授权读取图片来源，无法上传到 Pinterest Lens");
+  $("#summary").textContent = "正在读取图片，准备上传到 Pinterest Lens…";
+  const response = await chrome.runtime.sendMessage({ type: "prepareSelectedImageForUpload", url: value });
+  if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取 Pinterest Lens 所需的图片文件");
+  return response.dataUrl;
+}
+
 async function openEnginePage(engine) {
-  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
-  const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
-  if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
-  const uploadEngine = asGalleryUploadEngine(engine, value);
-  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, groupTitle: engine.name, background: false });
-  $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+  try {
+    const value = await galleryEngineValue(engine);
+    if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
+    const uploadEngine = asGalleryUploadEngine(engine, value);
+    const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, groupTitle: engine.name, background: false });
+    $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+  } catch (error) {
+    $("#summary").textContent = error.message || "打开失败";
+  }
 }
 
 function asGalleryUploadEngine(engine, value) {
@@ -369,12 +391,15 @@ async function collectExistingEngineFromGallery(engine){
 }
 
 async function retryEngine(engine) {
-  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
-  const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
-  if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
-  $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
-  const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId: state.taskId, value });
-  $("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
+  try {
+    const value = await galleryEngineValue(engine);
+    if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
+    $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
+    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId: state.taskId, value });
+    $("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
+  } catch (error) {
+    $("#summary").textContent = error.message || "重新搜索失败";
+  }
 }
 
 function galleryEngineIcon(id) {

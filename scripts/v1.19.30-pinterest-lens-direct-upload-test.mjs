@@ -59,3 +59,53 @@ assert.match(runtime,/pinterest&&!directLensInput&&!lensActivated/,
  "Lens button click is unnecessary when the upload input already exists");
 assert.equal(attached>0,true);
 console.log("PASS Pinterest logged-in /lens-search/ transparent #lens-file-upload receives data:image; no Lens-button gate or Create Pin fallback");
+
+const gallery = fs.readFileSync("gallery.js", "utf8");
+const gallerySource = gallery.slice(
+  gallery.indexOf("async function galleryEngineValue("),
+  gallery.indexOf("const engineResultCollecting")
+);
+const retrySource = gallery.slice(
+  gallery.indexOf("async function retryEngine("),
+  gallery.indexOf("\n}", gallery.indexOf("async function retryEngine(")) + 2
+);
+const imageUrl = "https://images.example.test/photo.jpg";
+const imageData = "data:image/jpeg;base64,AQID";
+const messages = [];
+let granted = true;
+const summary = {};
+const galleryContext = vm.createContext({
+  URL,
+  $: selector => selector === "#summary" ? summary : { checked: false },
+  state: { engineCategory: "reverse", images: [], sourceImage: imageUrl, taskId: "gallery-task" },
+  chrome: {
+    permissions: { request: async ({ origins }) => {
+      assert.equal(origins[0], "https://images.example.test/*");
+      return granted;
+    } },
+    runtime: { sendMessage: async message => {
+      messages.push(message);
+      return { ok: true, dataUrl: imageData, count: 1 };
+    } }
+  }
+});
+vm.runInContext(gallerySource + retrySource, galleryContext);
+const lens = { id: "pinterest-lens", mode: "assist", name: "Pinterest Lens" };
+for (const [entry, messageType] of [["openEnginePage", "openSearches"], ["retryEngine", "retryLiveEngine"]]) {
+  messages.length = 0;
+  await galleryContext[entry](lens);
+  assert.equal(messages[0].type, "prepareSelectedImageForUpload");
+  assert.equal(messages[0].url, imageUrl);
+  assert.equal(messages[1].type, messageType);
+  assert.equal(messages[1].value, imageData);
+}
+messages.length = 0;
+granted = false;
+await galleryContext.openEnginePage(lens);
+assert.equal(messages.length, 0);
+assert.match(summary.textContent, /未授权/);
+galleryContext.state.sourceImage = imageData;
+await galleryContext.openEnginePage(lens);
+assert.equal(messages.length, 1);
+assert.equal(messages[0].value, imageData);
+console.log("PASS Gallery Pinterest open and retry upload selected image bytes");
