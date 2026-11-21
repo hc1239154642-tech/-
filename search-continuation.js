@@ -63,7 +63,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage}={}){
     if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
     visited.add(url);
     let images;
-    try{images=await api.collect(tabId,engine);}
+    try{images=await api.collect(tabId,engine,{page,mode});}
     catch(error){
       if(page===1)throw error;
       stoppedReason="PAGE_COLLECTION_FAILED";break;
