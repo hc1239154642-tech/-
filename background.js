@@ -641,19 +641,25 @@ async function waitForPinterestLensResults(tabId,uploadStartUrl,timeoutMs=45000)
       if(pinterestLensUploadState.stage==="input-set")observedInput=true;
     }
     const current=(await chrome.tabs.get(tabId).catch(()=>({url:""}))).url||"";
+    // /lens-search/ may update search results in-place without changing URL.
+    // The URL alone is NOT evidence: require a current-session input-set event
+    // and actual Pin-linked image cards from the same result parser used manually.
     let resultRoute=false;
     try{
-      const a=new URL(uploadStartUrl),b=new URL(current);
-      resultRoute=observedInput && a.href!==b.href &&
-        /(^|\.)pinterest\.com$/i.test(b.hostname) &&
-        /^\/(?:[a-z]{2}\/)?(?:search|visual-search|lens)(?:\/|$)/i.test(b.pathname) &&
-        !/\/(?:login|signup)(?:\/|$)/i.test(b.pathname);
+      const u=new URL(current);
+      resultRoute=observedInput&&/^(?:in|www)\.pinterest\.com$/i.test(u.hostname)&&
+        /^\/(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(u.pathname)&&
+        !/\/(?:login|signup)(?:\/|$)/i.test(u.pathname);
     }catch{}
     if(resultRoute){
-      const snap=await inspectCollectorSnapshot(tabId,{id:"pinterest-lens"});
-      if(snap&&!snap.inspectionError&&(snap.visibleImages||0)>=2)return {route:true,media:true};
-      lastReason="结果页已打开，尚未发现图像卡片";
-    }else lastReason=observedInput?"已选择图片，但 Pinterest 未确认视觉搜索结果页":"Lens 图片输入尚未成功";
+      try{
+        const images=await collectImagesFromTab(tabId,{id:"pinterest-lens",name:"Pinterest Lens"},{primeScroll:false});
+        if(images.length>0)return {route:true,media:true,parsed:images.length};
+        lastReason="已上传图片，Lens 结果列表尚未出现有效 Pin 图片卡片";
+      }catch(error){
+        lastReason="Lens 结果页仍在加载："+String(error?.message||error).slice(0,120);
+      }
+    }else lastReason=observedInput?"Lens 控件已接收图片，但尚未识别结果页面":"Lens 图片输入尚未成功";
     await new Promise(resolve=>setTimeout(resolve,1000));
   }
   throw Error("PINTEREST_LENS_RESULT_TIMEOUT: "+lastReason+"；不采集首页或普通推荐图片");
