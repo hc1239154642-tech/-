@@ -61,6 +61,7 @@ function render(){
           if(!confirm(`确认将所选文件的核验结果关联到下载 ID #${id}？必须先核对文件与下载记录对应。`))return;
           const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size},record);
           checks={...checks,[id]:result};
+          if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)});
           await chrome.storage.local.set({downloadQualityChecks:checks});
           output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · ${result.reason}`;
           render();
@@ -82,9 +83,22 @@ function sniff(b){
   if(b[0]===66&&b[1]===77)return "BMP";
   return "";
 }
+async function refreshDurableAudit(){
+  if(!globalThis.JingSouDownloadLedger)return;
+  const rows=await JingSouDownloadLedger.list();
+  const storedChecks=await JingSouDownloadLedger.checks();
+  const snapshot=Object.fromEntries(rows.map(r=>[String(r.id),r]));
+  audit={...snapshot,...audit};
+  checks={...Object.fromEntries(storedChecks.map(r=>[String(r.downloadId),r])),...checks};
+  render();
+}
 document.addEventListener("DOMContentLoaded",async()=>{
   const data=await chrome.storage.local.get(["downloadAudit","downloadQualityChecks"]);
   audit=data.downloadAudit||{};checks=data.downloadQualityChecks||{};
+  try{
+    if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.migrate(audit);
+    await refreshDurableAudit();
+  }catch(e){console.warn("下载账本读取失败，使用兼容快照",String(e?.message||e));}
   $("qualityFilter")?.addEventListener("change",e=>{filter=e.target.value;render();});
   $("qualityJSON")?.addEventListener("click",()=>saveBlob("jingsou-quality-1.19.28.json","application/json",core.json(core.summarize(audit,checks))));
   $("qualityCSV")?.addEventListener("click",()=>saveBlob("jingsou-quality-1.19.28.csv","text/csv;charset=utf-8","\uFEFF"+core.csv(core.summarize(audit,checks))));
@@ -92,7 +106,9 @@ document.addEventListener("DOMContentLoaded",async()=>{
     if(area!=="local")return;
     if(changes.downloadAudit)audit=changes.downloadAudit.newValue||{};
     if(changes.downloadQualityChecks)checks=changes.downloadQualityChecks.newValue||{};
-    if(changes.downloadAudit||changes.downloadQualityChecks)render();
+    if(changes.downloadAudit||changes.downloadQualityChecks){render();
+      void refreshDurableAudit().catch(()=>{});
+    }
   });
   render();
 });
