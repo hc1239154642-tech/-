@@ -42,6 +42,6 @@ assert.match(bg,/BING_VISUAL_SEARCH_TRIGGER_NOT_FOUND/);
 assert.match(bg,/newNavUploaderInput/);
 assert.match(bg,/async function setTrustedFileInput\(tabId, filePath, engineId=""/);
 assert.match(bg,/ranked\[0\]\?\.score>=5/);
-assert.match(bg,/await openVisualUploadPicker\(workerTab.id,engine.id\)/);
-assert.match(bg,/await openVisualUploadPicker\(tab.id,engine.id\)/);
+assert.match(bg,/handoffTrustedUpload\(workerTab.id, engine.id, trustedUploadFile.path\)/);
+assert.match(bg,/handoffTrustedUpload\(tab.id,engine.id,trustedUploadFile.path\)/);
 console.log("PASS Bing SBIIRP: generic keyword results rejected, verified visual matches accepted, uploader targeted");

@@ -79,13 +79,15 @@ const flux = vm.createContext({
   fetch: async (address, options) => {
     assert.equal(address, "http://127.0.0.1:17800/api/v1/tasks");
     assert.equal(options.redirect, "error");
-    callsToManager.push(JSON.parse(options.body).url);
+    const request = JSON.parse(options.body);
+    if (!callsToManager.length) assert.equal(request.referrer,"https://publisher.example/");
+    callsToManager.push(request.url);
     return {ok: callsToManager.length === 1, status: 401};
   }
 });
 vm.runInContext(source.slice(batchStart,batchEnd),flux);
 const batch = await flux.sendFluxDownBatch([
-  "https://example.com/a.png", "https://example.com/a.png",
+  {url:"https://example.com/a.png",sourcePage:"https://publisher.example/photo?private=ignored"}, "https://example.com/a.png",
   "https://example.com/b.png","https://example.com/c.png"
 ]);
 assert.deepEqual(callsToManager,["https://example.com/a.png","https://example.com/b.png"]);

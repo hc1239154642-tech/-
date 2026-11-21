@@ -99,7 +99,9 @@
              "input[type=file][name*='image' i]:not([disabled])", "input[type=file]:not([accept]):not([capture]):not([disabled])"]
           : target === "3d66-image"
             ? ["#newNavUploaderInput[type=file]:not([disabled])", ".related-search-upload input[type=file]:not([disabled])"]
-            : rule.selectors;
+            : ["znzmo-visual","jjkjnet-visual"].includes(target)
+              ? ["[role=dialog] input[type=file]:not([disabled])","[class*=upload i] input[type=file]:not([disabled],[capture])","input[type=file][accept*=image i]:not([disabled],[capture])","input[type=file][accept*='.jpg' i]:not([disabled],[capture])"]
+              : rule.selectors;
         const input=pinterest?directLensInput:find(document,scopedSelectors);
         if (!input && target === "yandex-kz" && !kazakhPickerOpened) {
           const control = [...document.querySelectorAll("[role=dialog] button,[role=dialog] label,[class*=Cbir i] button")].find(node =>

@@ -275,7 +275,7 @@ async function renderSourceConsole() {
   const settings = await chrome.storage.local.get(["enabled", "customEngines"]);
   state.engineCatalog = ENGINE_CATALOG.concat((settings.customEngines || []).filter(isCustomReverseEngine));
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
-  if(state.engineCategory==="reverse")state.enabledReverse=[...enabled];
+  state.enabledReverse = [...(settings.enabled?.reverse || DEFAULT_ENABLED.reverse)];
   $("#showAllEngines").hidden = !state.activeEngineId;
   $("#engineStrip").replaceChildren(...state.engineCatalog.filter((engine) => engine.category === state.engineCategory).map((engine) => {
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
@@ -315,6 +315,7 @@ function statusLabel(status) {
   if (status.status === "searching") return "正在搜索…";
   if (status.status === "continuing") return `正在续采 · 已保存 ${status.added || 0} 张新图`;
   if (status.status === "done"){
+    if (status.paginationStop === "NO_SCROLL_SURFACE") return `已采集结果页 · ${status.count || 0} 张`;
     const noMore=["NO_NEXT_PAGE","NO_MORE_RESULTS","DYNAMIC_NO_CHANGE","DYNAMIC_NO_NEW_RESULTS","NO_SCROLL_SURFACE","ENGINE_NOT_SUPPORTED","NOT_SEARCH_RESULT_PAGE"].includes(status.paginationStop);
     if(noMore&&Number(status.page||0)<=1)
       return `仅采集首批 · ${status.count||0} 张（未发现可继续采集的内容：${status.paginationStop}）`;
@@ -352,17 +353,22 @@ async function galleryEngineValue(engine) {
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
     (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
-  const needsFile = ["pinterest-lens","3d66-image","yandex-kz"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
+  const needsFile = ["pinterest-lens","3d66-image","yandex-kz","znzmo-visual","jjkjnet-visual"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
   if (!value || !needsFile || value.startsWith("data:image/")) return value;
 
+  return await readGalleryImage(value, engine.name);
+}
+
+async function readGalleryImage(value, engineName = "") {
+  if (value.startsWith("data:image/")) return value;
   const url = new URL(value);
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
-    throw new Error(engine.name + " 需要本地图片或有效的网络图片地址");
+    throw new Error("请选择有效的网络图片或本地图片");
   }
-  const granted = await chrome.permissions.request({ origins: [url.origin + "/*"] });
-  if (!granted) throw new Error("未授权读取图片来源，无法上传到 " + engine.name);
-  $("#summary").textContent = "正在读取图片，准备上传到 " + engine.name + "…";
-  const response = await chrome.runtime.sendMessage({ type: "prepareSelectedImageForUpload", url: value });
+  const granted = await chrome.permissions.request({origins:[url.origin + "/*"]});
+  if (!granted) throw new Error("未授权读取图片来源");
+  $("#summary").textContent = engineName ? "正在读取图片，准备上传到 " + engineName + "…" : "正在读取选中的图片…";
+  const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",url:value});
   if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取搜图所需的图片文件");
   return response.dataUrl;
 }
@@ -1058,9 +1064,9 @@ async function downloadSelected() {
     const button = $("#download");
     button.disabled = true;
     try {
-      const response = await chrome.runtime.sendMessage({type:"sendFluxDownBatch",urls:decisions.map(item => item.url)});
+      const response = await chrome.runtime.sendMessage({type:"sendFluxDownBatch",images:decisions.map(({url,image}) => ({url,sourcePage:getImageSourcePage(image)}))});
       $("#summary").textContent = response.ok
-        ? `FluxDown 已接收 ${response.queued} / ${response.total} 项` + (response.stopped ? " · " + response.stopped : "")
+        ? `FluxDown 已接收 ${response.queued} / ${response.total} 项` + (response.stopped ? " · " + response.stopped : "，下载结果以 FluxDown 为准")
         : response.error || "提交 FluxDown 失败";
     } catch (error) {
       $("#summary").textContent = error.message || "提交 FluxDown 失败";
@@ -1092,16 +1098,32 @@ async function searchSelected() {
   const image = selected[0];
   const value = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url;
   if (!value) return alert("所选图片缺少可搜索地址");
-  const settings = await chrome.storage.local.get(["enabled", "openAllEngines"]);
-  const ids = settings.enabled?.reverse || DEFAULT_ENABLED.reverse;
-  const engines = ENGINE_CATALOG.filter((engine) => engine.category === "reverse" && ids.includes(engine.id))
-    .map((engine) => asGalleryUploadEngine(engine, value));
-  if (!engines.length) return alert("未选择以图搜图网站");
-  $("#summary").textContent = "正在使用所选图片重新搜索，并汇总到镜搜图库…";
+  const button = $("#searchSelected");
+  if (button.disabled) return;
+  button.disabled = true;
   try {
-    const response = await chrome.runtime.sendMessage({
-      type: "liveCollectSearches", engines, value,
-      groupTitle: "所选图片重新搜索", sourceImage: value,
+    const catalog = state.engineCatalog || ENGINE_CATALOG;
+    const ids = state.enabledReverse || DEFAULT_ENABLED.reverse;
+    const engines = catalog.filter(engine => engine.category === "reverse" && ids.includes(engine.id));
+    if (!engines.length) return alert("未选择以图搜图网站");
+    const custom = engines.filter(isCustomReverseEngine);
+    const builtins = engines.filter(engine => !isCustomReverseEngine(engine));
+    const needsUpload = engines.some(engine => engine.mode === "assist");
+    const upload = needsUpload ? await readGalleryImage(value) : value;
+    const settings = await chrome.storage.local.get("openAllEngines");
+    $("#summary").textContent = "正在使用所选图片重新搜索，并汇总到镜搜图库…";
+    let response;
+    if (!builtins.length) {
+      response = await chrome.runtime.sendMessage({
+        type:"openCustomReverseSearches",engineIds:custom.map(engine => engine.id),value:upload,sourceUrl:value
+      });
+      $("#summary").textContent = customReverseSummary(response);
+      return;
+    }
+    response = await chrome.runtime.sendMessage({
+      type: "liveCollectSearches", engines:builtins, value,
+      uploadValue:upload, customIds:custom.map(engine => engine.id),
+      groupTitle: "所选图片重新搜索", sourceImage: upload,
       keepTabs: settings.openAllEngines === true, background: true
     });
     $("#summary").textContent = response.ok
@@ -1109,7 +1131,7 @@ async function searchSelected() {
       : response.error || "所选搜索失败";
   } catch (error) {
     $("#summary").textContent = "所选搜索失败：" + error.message;
-  }
+  } finally { button.disabled = false; }
 }
 
 function isImageHttpUrl(value) {

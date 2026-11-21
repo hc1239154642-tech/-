@@ -14,7 +14,7 @@ assert.equal(lianty.code,"LIANTY_DESKTOP_APP_REQUIRED");
 assert.equal(capabilities.preflight({id:"lianty",category:"reverse"},"https://example.com/photo.jpg").ok,false);
 assert.equal(capabilities.preflight({id:"bing-visual",category:"reverse"},image).ok,true);
 assert.equal(capabilities.preflight({id:"lianty",category:"keyword"},"forest").ok,true);
-assert.equal(background.split("JingSouEngineCapabilities.preflight(engine,value)").length-1,3,
+assert.equal((background.match(/JingSouEngineCapabilities\.preflight\(engine,(?:value|input)\)/g)||[]).length,3,
   "all live/retry/batch upload paths must enforce unsupported-service error");
 const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
 assert.ok(manifest.content_scripts.some(x=>x.matches.includes("https://pic.sogou.com/*")));

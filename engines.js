@@ -26,6 +26,8 @@ const ENGINE_CATALOG = [
   { id: "ascii2d", name: "Ascii2D", category: "reverse", mode: "assist", color: "#555555", home: "https://ascii2d.net/" },
   { id: "iqdb", name: "IQDB", category: "reverse", mode: "assist", color: "#1f5984", home: "https://iqdb.org/" },
   { id: "3d66-image", name: "3D溜溜 AI搜图", category: "reverse", mode: "assist", color: "#ff7200", home: "https://www.3d66.com/" },
+  { id: "znzmo-visual", name: "知末 SU 按图搜索", category: "reverse", mode: "assist", color: "#ee3b2f", home: "https://su.znzmo.com/" },
+  { id: "jjkjnet-visual", name: "集简 上传搜图", category: "reverse", mode: "assist", color: "#1d72e8", home: "https://www.jjkjnet.com/Home/Index/sotu/cat_type/55.html" },
   { id: "sogou-visual", name: "搜狗识图", category: "reverse", mode: "assist", color: "#ff6a00", home: "https://pic.sogou.com/" },
 
   { id: "google-images", name: "Google 图片", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com/search?tbm=isch&q={query}" },

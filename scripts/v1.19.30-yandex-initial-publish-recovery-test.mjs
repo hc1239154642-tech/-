@@ -25,8 +25,9 @@ async function run(firstResult,continuationFails){
   waitForTabReady:async()=>{},
   chrome:{tabs:{get:async()=>({url:"https://ya.ru/images/"})}},
   isTrustedUploadEngine:()=>true,
-  openVisualUploadPicker:async()=>{},
-  setTrustedFileInput:async()=>{uploads++},
+  engineValue:()=> "data:image/png;base64,AAA",
+  queueSearchUpload:fn=>fn(),
+  handoffTrustedUpload:async()=>{uploads++},
   waitForYandexFirstResults:async()=>firstResult
     ?{images:[sample],parsed:1,ready:true}:Promise.reject(Error("YANDEX_FIRST_RESULTS_TIMEOUT")),
   appendUnmergedResult:(map,img,id,index)=>{
