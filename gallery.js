@@ -256,7 +256,7 @@ async function renderSourceConsole() {
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
   $("#showAllEngines").hidden = !state.activeEngineId;
   $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = engine.id==="bing-visual" ? "单击筛选；双击打开 Bing；右击采集已经打开的 Bing 结果页（不重新上传）" : `单击筛选 ${engine.name} 结果；双击打开网站；右击重新搜索`; button.type = "button";
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = engine.category==="reverse"||engine.category==="keyword" ? "单击筛选；双击打开网站；右击采集已打开的结果页（不重新上传）；Shift+右击重新搜索" : `单击筛选 ${engine.name} 结果；双击打开网站；右击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
@@ -264,7 +264,7 @@ async function renderSourceConsole() {
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
     button.addEventListener("click", () => { clearTimeout(engineClickTimer); engineClickTimer = setTimeout(() => filterEngine(engine), 240); });
     button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); });
-    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if(engine.id==="bing-visual")collectExistingBingFromGallery(); else retryEngine(engine); });
+    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if(event.shiftKey||engine.category==="design")retryEngine(engine); else collectExistingEngineFromGallery(engine); });
     return button;
   }));
   applyEngineStatuses();
@@ -328,24 +328,45 @@ function asGalleryUploadEngine(engine, value) {
   return { ...engine, mode: "assist", home };
 }
 
-let bingResultCollecting=false;
-async function collectExistingBingFromGallery(){
-  if(bingResultCollecting)return;
+const engineResultCollecting=new Set();
+async function collectExistingEngineFromGallery(engine){
+  if(engineResultCollecting.has(engine.id))return;
   if(!state.taskId){
-    $("#summary").textContent="当前图库没有有效任务，不能接管 Bing 结果页";
+    $("#summary").textContent="当前图库没有有效任务，不能导入其它结果页";
     return;
   }
-  bingResultCollecting=true;
-  $("#summary").textContent="正在读取当前已打开的 Bing 结果页（不重新上传图片）…";
+  engineResultCollecting.add(engine.id);
+  $("#summary").textContent="正在从已打开的 "+engine.name+" 结果页采集图片，不重新上传…";
   try{
-    const result=await chrome.runtime.sendMessage({type:"collectExistingBingResults",taskId:state.taskId});
-    $("#summary").textContent=result.ok
-      ? "Bing 已采集 "+result.count+" 张，新增 "+result.added+" 张；已更新当前图库"
-      : (result.error||"Bing 结果页采集失败");
+    let result=await chrome.runtime.sendMessage({
+      type:"collectExistingEngineResults",taskId:state.taskId,engineId:engine.id
+    });
+    if(result?.needsSelection){
+      const options=result.candidates.map((entry,index)=>
+        (index+1)+". "+entry.title+" · "+entry.label);
+      const selected=window.prompt("发现多个 "+engine.name+" 结果页，请输入目标序号：\n"+options.join("\n"),"1");
+      if(selected===null){
+        $("#summary").textContent="已取消选择结果页，原图库不变";
+        return;
+      }
+      const index=Number(selected);
+      if(!Number.isInteger(index)||index<1||index>result.candidates.length){
+        $("#summary").textContent="选择无效，未改动图库";
+        return;
+      }
+      result=await chrome.runtime.sendMessage({
+        type:"collectExistingEngineResults",taskId:state.taskId,engineId:engine.id,
+        tabId:result.candidates[index-1].tabId
+      });
+    }
+    $("#summary").textContent=result?.ok
+      ? engine.name+" 已读取 "+result.count+" 张，新增 "+result.added+" 张，结果已追加到当前图库"
+      : (result?.error||"结果页采集失败");
   }catch(error){
-    $("#summary").textContent="Bing 结果采集失败："+String(error?.message||error);
-  }finally{bingResultCollecting=false;}
+    $("#summary").textContent=engine.name+" 结果采集失败："+String(error?.message||error);
+  }finally{engineResultCollecting.delete(engine.id);}
 }
+
 async function retryEngine(engine) {
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
