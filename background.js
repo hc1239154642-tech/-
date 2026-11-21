@@ -734,8 +734,19 @@ async function runConcurrent(items, limit, worker) {
   await Promise.all(runners);
 }
 
+// Serialize writes per active task and refuse updates to another search's gallery.
+// Every engine shares the same collected map, but older searches must never
+// overwrite the newest task after a new search has started.
+let livePublishQueue=Promise.resolve();
 async function publishLiveResults(base, collected, engineStatuses, running) {
-  await chrome.storage.local.set({ extractedImages: { ...base, images: [...collected.values()], engineStatuses: structuredClone(engineStatuses), running, updatedAt: Date.now() } });
+  livePublishQueue=livePublishQueue.catch(()=>{}).then(async()=>{
+    const {extractedImages}=await chrome.storage.local.get("extractedImages");
+    if(extractedImages?.taskId&&extractedImages.taskId!==base.taskId)return false;
+    await chrome.storage.local.set({ extractedImages: { ...base, images: [...collected.values()],
+      engineStatuses: structuredClone(engineStatuses), running, updatedAt: Date.now() } });
+    return true;
+  });
+  return livePublishQueue;
 }
 
 async function retryLiveEngine(engine, taskId, value) {
@@ -769,17 +780,45 @@ async function retryLiveEngine(engine, taskId, value) {
     } else {
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     }
-    const images = await collectImagesWithStability(tab.id, engine);
-    const merged = new Map();
-    for (const image of data.images || []) {
-      if (image.engineId === engine.id) continue; // Refresh this engine, preserve others.
-      appendUnmergedResult(merged,image,image.engineId||"legacy",merged.size);
+    // Retry must preserve all previously collected batches from the same engine
+    // and every other engine. A failed retry must not discard earlier results.
+    const prior=new Map();
+    for(const image of data.images||[]){
+      if(image.resultId)prior.set(image.resultId,image);
+      else appendUnmergedResult(prior,image,image.engineId||"legacy",prior.size);
     }
-    for (const image of images) appendUnmergedResult(merged,image,engine.id,merged.size);
-    statuses[engine.id] = { name: engine.name, status: "done", count: images.length };
-    await chrome.storage.local.set({ extractedImages: { ...data, images: [...merged.values()], running: false, engineStatuses: statuses, updatedAt: Date.now() } });
-    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: images.length });
-    return { count: images.length };
+    const seen=new Set([...prior.values()].filter(x=>x.engineId===engine.id)
+      .map(x=>JingSouSearchContinuation.identity(x)));
+    let added=0,parsed=0;
+    const result=await JingSouSearchContinuation.collect(tab.id,engine,createSearchPageAPI(),{
+      maxPages:5,
+      onPage:async info=>{
+        parsed+=info.parsed;
+        for(const image of info.newImages){
+          const key=JingSouSearchContinuation.identity(image);
+          if(!key||seen.has(key))continue;
+          seen.add(key);
+          appendUnmergedResult(prior,image,engine.id,prior.size);
+          added++;
+        }
+        const live=await chrome.storage.local.get("extractedImages");
+        if(live.extractedImages?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+        statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
+          maxPages:info.maxPages,batchMode:info.mode,count:seen.size,parsed};
+        await chrome.storage.local.set({extractedImages:{
+          ...live.extractedImages,images:[...prior.values()],engineStatuses:structuredClone(statuses),
+          running:true,updatedAt:Date.now()}});
+      }
+    });
+    statuses[engine.id] = { name: engine.name, status: "done", count: seen.size,
+      page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added };
+    const latest=await chrome.storage.local.get("extractedImages");
+    if(latest.extractedImages?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+    await chrome.storage.local.set({ extractedImages: {
+      ...latest.extractedImages,images:[...prior.values()],running:false,
+      engineStatuses:structuredClone(statuses),updatedAt:Date.now() } });
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: parsed });
+    return { count: added, total:seen.size };
   } catch (error) {
     statuses[engine.id] = { name: engine.name, status: "failed", count: 0, error: error.message || "重试失败" };
     await chrome.storage.local.set({ extractedImages: { ...data, running: false, engineStatuses: statuses, updatedAt: Date.now() } });
