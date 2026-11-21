@@ -489,7 +489,7 @@ async function advanceSearchResultContent(tabId,engine){
 function createSearchPageAPI(){
   return {
     currentUrl:async tabId=>(await chrome.tabs.get(tabId)).url||"",
-    collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{primeScroll:context?.page===1}),
+    collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{primeScroll:context?.mode==="first"||context?.mode==="next-link"}),
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
     navigate:(tabId,url)=>chrome.tabs.update(tabId,{url,active:false}),
@@ -1402,7 +1402,7 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
   await take();
   if(primeScroll){
     let stalled=0;
-    for(let step=0;step<16;step++){
+    for(let step=0;step<32;step++){
       const [{result:movement}]=await chrome.scripting.executeScript({
         target:{tabId},func:()=>{
           const candidates=[document.scrollingElement||document.documentElement,
