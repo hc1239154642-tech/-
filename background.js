@@ -521,6 +521,31 @@ function createSearchPageAPI(){
   };
 }
 
+// Yandex CBIR result cards appear asynchronously after the browser reports
+// document load. This waits for the same real image parser used by manual
+// Shift+right-click, without interpreting the upload homepage as a result.
+async function waitForYandexFirstResults(tabId,engine,timeoutMs=45000){
+  if(!engine?.id?.startsWith("yandex")||engine.category!=="reverse")
+    throw Error("YANDEX_INVALID_ENGINE");
+  const deadline=Date.now()+timeoutMs;
+  let last="等待 Yandex CBIR 结果页";
+  while(Date.now()<deadline){
+    const tab=await chrome.tabs.get(tabId).catch(()=>null);
+    if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 结果标签页已关闭");
+    if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+      try{
+        const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+        if(parsed.length>0)return {ready:true,parsed:parsed.length};
+        last="已进入 CBIR 结果页，但图片尚未渲染";
+      }catch(error){
+        if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(String(error?.message||error)))throw error;
+        last="CBIR 结果页渲染中："+String(error?.message||error).slice(0,100);
+      }
+    }else last="尚未进入 Yandex CBIR 结果地址";
+    await new Promise(resolve=>setTimeout(resolve,950));
+  }
+  throw Error("YANDEX_FIRST_RESULTS_TIMEOUT: "+last);
+}
 // Lenso renders its /zh/results/<task> route asynchronously after uploading.
 // A fixed sleep may finish before that route exists, leaving the gallery empty.
 async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
@@ -623,8 +648,16 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
         await setTrustedFileInput(workerTab.id, trustedUploadFile.path, engine.id);
         stage = "FILE_INPUT_SET";
         // A file input accepting bytes is not proof the server has processed a visual search.
-        await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
+        if(engine.id.startsWith("yandex")&&engine.category==="reverse")
+          await waitForYandexFirstResults(workerTab.id,engine,45000);
+        else await waitForVisualSearchResults(workerTab.id,engine,45000,uploadStartUrl);
         stage = "RESULT_READY";
+      } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
+        stage="WAIT_YANDEX_CBIR";
+        await waitForYandexFirstResults(workerTab.id,engine,45000);
+        stage="RESULT_READY";
+      } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
+        await waitForYandexFirstResults(tab.id,engine,45000);
       } else if(engine.id==="pinterest-lens"&&String(value).startsWith("data:image/")){
         stage="WAIT_PINTEREST_LENS";
         await waitForPinterestLensResults(workerTab.id,uploadStartUrl,45000);
@@ -1236,7 +1269,11 @@ async function retryLiveEngine(engine, taskId, value) {
     if (trustedUploadFile) {
       await openVisualUploadPicker(tab.id,engine.id);
       await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
-      await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
+      if(engine.id.startsWith("yandex")&&engine.category==="reverse")
+          await waitForYandexFirstResults(tab.id,engine,45000);
+        else await waitForVisualSearchResults(tab.id,engine,45000,uploadStartUrl);
+    } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
+      await waitForYandexFirstResults(tab.id,engine,45000);
     } else if(engine.id==="pinterest-lens"&&localImage){
       await waitForPinterestLensResults(tab.id,uploadStartUrl,45000);
     } else if(engine.id==="lenso"&&localImage){
@@ -1430,7 +1467,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       if (trustedUploadFile) {
         await openVisualUploadPicker(tab.id,engine.id);
         await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
-        await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
+        if(engine.id.startsWith("yandex")&&engine.category==="reverse")
+          await waitForYandexFirstResults(tab.id,engine,45000);
+        else await waitForVisualSearchResults(tab.id,engine,45000,uploadStartUrl);
       } else if(engine.id==="pinterest-lens"&&String(value).startsWith("data:image/")){
         await waitForPinterestLensResults(tab.id,uploadStartUrl,45000);
       } else {
