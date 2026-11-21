@@ -45,6 +45,6 @@ tabs=[{id:3,url:"https://www.bing.com/images"}];
 await assert.rejects(ctx.collectExistingBingResults("task-1"),/BING_RESULT_TAB_NOT_FOUND/);
 tabs=[{id:4,url:bing}];
 await assert.rejects(ctx.collectExistingBingResults("other-task"),/SEARCH_TASK_CHANGED/);
-assert.match(gallery,/if\(engine\.id==="bing-visual"\)collectExistingBingFromGallery\(\)/);
-assert.match(gallery,/if\(bingResultCollecting\)return/);
+assert.match(gallery,/collectExistingEngineFromGallery\(engine\)/);
+assert.match(gallery,/engineResultCollecting\.has\(engine\.id\)/);
 console.log("PASS Bing: right click existing result page saves to gallery, dedupes, refuses ambiguous tabs, does not reupload");
