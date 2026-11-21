@@ -653,8 +653,13 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
         : stage === "RESULT_READY" ? "RESULT_PARSE_EMPTY"
         : stage === "PAGE_LOADED" ? "UPLOAD_FAILED"
         : "TASK_FAILED";
-      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed",
-        stage,diagnosis,metrics:snapshot,error:error.message||"采集失败" };
+      const reason=String(error?.message||error||"");
+      const needsHuman=engine.id==="tineye"&&/SITE_REQUIRES_VERIFICATION|captcha|human verification/i.test(reason);
+      const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id],
+        status:needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
+        stage,diagnosis:needsHuman?"SITE_REQUIRES_VERIFICATION":unreachable?"SITE_UNREACHABLE":diagnosis,
+        metrics:snapshot,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed", durationMs: Date.now() - startedAt, diagnosis, metrics:snapshot, error: error.message });
     } finally {
@@ -1733,7 +1738,12 @@ async function extractPageImages(targetTab = null) {
   const [{ result }] = await chrome.scripting.executeScript({
     target: { tabId: tab.id, allFrames: false },
     func: () => {
-      const found = new Map();
+      if(rule.parser==="tineye"){
+       const text=(document.body?.innerText||"").slice(0,4500);
+       if(/(?:captcha|verify you are human|human verification|security check|checking your browser|确认您是真人|人机验证|验证码)/i.test(text))
+         throw new Error("SITE_REQUIRES_VERIFICATION: TinEye 需要人工完成人机验证；插件不会尝试绕过");
+     }
+     const found = new Map();
       const absoluteUrl = (value) => {
         if (!value) return "";
         try { return new URL(value, location.href).href; } catch { return ""; }
