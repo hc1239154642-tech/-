@@ -16,6 +16,7 @@ async function scenario({url,images,uploadStartUrl=initial,otherEngine=false}){
   Date:FakeDate,Promise,URL,Error,console,
   setTimeout:fn=>{fn();},
   inspectVisualSearchResults:()=>{},
+  executeReadAfterNavigation:async (_tab,operation)=>operation(),
   async collectImagesFromTab(_tab,_engine,opts){
    collectorCalls++;
    assert.equal(opts.primeScroll,false);
