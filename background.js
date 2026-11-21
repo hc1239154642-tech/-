@@ -1371,7 +1371,17 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     if (rule.parser === "lens") document.querySelectorAll(rule.itemSelector).forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
     if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-original"), item.closest("a[href]")?.href || item.querySelector("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
-    if (rule.parser === "lenso") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const link = item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-src") || img?.src, link?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+    if (rule.parser === "lenso") document.querySelectorAll(rule.itemSelector).forEach((item) => {
+      // Result selectors can match the image itself, not just its card parent.
+      const img=item.matches("img")?item:item.querySelector("img");
+      if(!img)return;
+      const link=img.closest("a[href]")||item.closest("a[href]")||item.querySelector("a[href]");
+      const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
+      const original=img.getAttribute("data-original")||img.getAttribute("data-full")||
+        img.getAttribute("data-src")||preview;
+      add(preview||original,original,link?.href||"",img.alt||img.title,
+        img.naturalWidth||img.width||0,img.naturalHeight||img.height||0);
+    });
     if (rule.parser === "sogou") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const link = item.closest("a[href]") || item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-original") || img?.getAttribute("data-src") || img?.src, link?.href, img?.alt || img?.title, img?.naturalWidth, img?.naturalHeight); });
     // The generic image pass is useful for ordinary keyword sites, but it is
     // unsafe on a reverse-search upload landing page: logos, examples and the
@@ -1447,6 +1457,8 @@ function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCo
 // Google Lens may virtualize previous screens. Preserve each slice before
 // scrolling it out of the DOM, rather than jumping to the bottom first.
 async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
+  const isLens=engine.id.startsWith("google-lens");
+  const sweepLimit=isLens?32:14;
   const found=new Map();
   const take=async()=>{
     const images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
@@ -1461,7 +1473,7 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
   await take();
   if(primeScroll){
     let stalled=0;
-    for(let step=0;step<32;step++){
+    for(let step=0;step<sweepLimit;step++){
       const [{result:movement}]=await chrome.scripting.executeScript({
         target:{tabId},func:()=>{
           const candidates=[document.scrollingElement||document.documentElement,
@@ -1491,12 +1503,15 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
     await new Promise(resolve=>setTimeout(resolve,900));
     await take();
   }
-  if(!found.size)throw Error("Google Lens 结果页未采集到图片");
+  if(!found.size)throw Error(engine.name+" 结果页未采集到图片");
   return [...found.values()];
 }
 
 async function collectImagesWithStability(tabId, engine, {primeScroll=true}={}) {
-  if(engine.id.startsWith("google-lens"))return collectGoogleLensSweep(tabId,engine,{primeScroll});
+  // All four observed dynamic result sites can virtualize away earlier cards.
+  // Reuse the tested viewport collector, with a shorter limit for non-Lens.
+  if(/^(google-lens|bing-visual|yandex|lenso)/.test(engine.id))
+    return collectGoogleLensSweep(tabId,engine,{primeScroll});
   // Virtualized result grids can remove previously seen DOM cards while scrolling.
   // Union the three bounded sampling passes, rather than keeping only one snapshot.
   const accumulated=new Map();
