@@ -835,7 +835,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
   }
 }
 
-function inspectVisualSearchResults(engineId, uploadStartUrl) {
+function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfirmed=false) {
   const host = location.hostname.toLowerCase();
   const path = location.pathname.toLowerCase();
   const query = new URLSearchParams(location.search);
@@ -874,7 +874,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
   const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (
     ((path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"))) ||
     (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface) ||
-    (path === "/search" && query.has("bcid") && /^(SBIIRP|SBIRDI)$/i.test(query.get("FORM") || "") && bingVisualSurface)
+    (path === "/search" && query.has("bcid") && /^(SBIIRP|SBIRDI)$/i.test(query.get("FORM") || "") && (bingVisualSurface || trustedUploadConfirmed))
   );
   const sogou = engineId === "sogou-visual" && (host === "pic.sogou.com" || host === "image.sogou.com") &&
     (path === "/ris" || path.startsWith("/ris/")) &&
@@ -883,7 +883,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
     "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[class*='visual'][class*='result']"
   ).length;
   const imageSearchRoute = google || yandex || bing || sogou;
-  return { ready: !sogouSiteError && imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1) && (engineId!=="bing-visual" || bingVisualSurface || (path.startsWith("/images/searchbyimage") && resultCards>=1)), url: location.origin+location.pathname, imageCount, resultCards, imageSearchRoute, bingVisualSurface, sogouSiteError };
+  return { ready: !sogouSiteError && imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1) && (engineId!=="bing-visual" || bingVisualSurface || (trustedUploadConfirmed && bing && (imageCount >= 2 || resultCards >= 1)) || (path.startsWith("/images/searchbyimage") && resultCards>=1)), url: location.origin+location.pathname, imageCount, resultCards, imageSearchRoute, bingVisualSurface, sogouSiteError };
 }
 
 async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
@@ -892,7 +892,7 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
   let last = "等待搜索页面响应";
   while (Date.now() < deadline) {
     try {
-      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl] });
+      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl, true] });
       if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络，请检查网站服务状态、图片格式与实际上传请求；不是结果采集失败");
       if (result?.ready) return result;
       last = `页面 ${result?.url || "未知"}；结果图 ${result?.imageCount || 0}；已识别搜索地址 ${result?.imageSearchRoute ? "是" : "否"}`;
