@@ -243,7 +243,7 @@ function handleStorageUpdate(changes, areaName) {
   state.running = next.running === true;
   state.taskId = next.taskId || state.taskId;
   $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
-  const pages=Object.values(state.engineStatuses).filter(x=>x.page).map(x=>x.name+" "+x.page+"/"+(x.maxPages||5)+" 页");
+  const pages=Object.values(state.engineStatuses).filter(x=>x.page).map(x=>x.name+" "+x.page+"/"+(x.maxPages||5)+(x.batchMode==="load-more"||x.batchMode==="infinite-scroll"?" 批次":" 页"));
   $("#refreshState").textContent = pages.length ? "自动续采："+pages.join(" · ").slice(0,145) : `已更新 ${new Date(next.updatedAt || Date.now()).toLocaleTimeString()}`;
   applyEngineStatuses();
   render();
@@ -276,7 +276,7 @@ function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
     const status = state.engineStatuses[button.dataset.engineId];
     button.dataset.status = status?.status || "idle";
-    if (status) button.title = `${status.name}：${statusLabel(status)}${status.page ? ` · 已采第 ${status.page}/${status.maxPages||5} 页` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}`;
+    if (status) button.title = `${status.name}：${statusLabel(status)}${status.page ? ` · 已采第 ${status.page}/${status.maxPages||5} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}`;
   });
 }
 
