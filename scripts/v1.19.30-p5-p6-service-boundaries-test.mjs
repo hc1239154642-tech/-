@@ -42,6 +42,7 @@ const d=background.indexOf("\nasync function runConcurrent(",c);
 assert.ok(c>0&&d>c);
 const context=vm.createContext({
  Date,Error,Promise,console,
+ inspectVisualSearchResults:()=>failed,
  chrome:{scripting:{async executeScript(){return [{result:failed}];}}},
  setTimeout(fn){fn();}
 });
