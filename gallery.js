@@ -139,25 +139,65 @@ function renderRecoveryActions(records) {
   const panel=$("#downloadRecovery");
   if(!panel)return;
   panel.replaceChildren();
-  const relevant=records.filter(item=>recoveryOptionsFor(item,state.taskId,state.images)).slice(-12).reverse();
+  // One visible entry per result ID; historical attempts stay in downloadAudit.
+  const latest=new Map();
+  for(const record of records) {
+    if(record?.taskId!==state.taskId||!record.resultId)continue;
+    const prior=latest.get(record.resultId);
+    if(!prior||Number(record.updatedAt||0)>Number(prior.updatedAt||0)||
+       (record.updatedAt===prior.updatedAt&&Number(record.id)>Number(prior.id)))latest.set(record.resultId,record);
+  }
+  const relevant=[...latest.values()]
+    .filter(item=>recoveryOptionsFor(item,state.taskId,state.images))
+    .sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0));
   if(!relevant.length){panel.hidden=true;return;}
   panel.hidden=false;
-  const header=document.createElement("strong");
-  header.textContent="下载失败处理 · 请选择是否重试或使用预览图";
-  panel.append(header);
-  for(const record of relevant) {
+  panel.append(Object.assign(document.createElement("strong"),{
+    textContent:"失败任务 · 同图合并显示 · 原图重试不自动降低画质"
+  }));
+  const selected=new Map();
+  const toolbar=document.createElement("div");toolbar.className="recovery-item";
+  const retrySelected=document.createElement("button");
+  retrySelected.type="button";retrySelected.textContent="仅重试勾选原图";
+  retrySelected.disabled=true;
+  retrySelected.addEventListener("click",async()=>{
+    const list=[...selected.values()];
+    if(!list.length)return;
+    if(!confirm("确认重新提交 "+list.length+" 项原图下载？不会自动降级为预览图。"))return;
+    retrySelected.disabled=true;
+    try{
+      const images=list.map(o=>({...o.image,downloadUrl:o.original,
+        taskId:state.taskId,requestedQuality:"original-retry",retryMode:"original"}));
+      const response=await chrome.runtime.sendMessage({type:"downloadImages",images});
+      $("#summary").textContent=response?.ok
+        ? "原图重试已提交 "+(response.queued||0)+" 项；跳过正在下载 "+(response.skippedDuplicates||0)+" 项"
+        : response?.error||"批量重试提交失败";
+    }catch(error){$("#summary").textContent=String(error?.message||"重试失败");}
+    finally{retrySelected.disabled=false;selected.clear();refreshDownloadAudit();}
+  });
+  toolbar.append(retrySelected);panel.append(toolbar);
+  for(const record of relevant.slice(0,200)){
     const options=recoveryOptionsFor(record,state.taskId,state.images);
     const line=document.createElement("div");line.className="recovery-item";
+    if(options.original){
+      const check=document.createElement("input");check.type="checkbox";
+      check.setAttribute("aria-label","选择重试原图 "+record.resultId);
+      check.addEventListener("change",()=>{
+        if(check.checked)selected.set(record.resultId,options);else selected.delete(record.resultId);
+        retrySelected.disabled=selected.size===0;
+      });
+      line.append(check);
+    }
     const info=document.createElement("span");
     info.textContent="图片 "+record.resultId+" · "+describeRecoveryFailure(options.failureCategory);
     line.append(info);
-    if(options.original) {
+    if(options.original){
       const retry=document.createElement("button");retry.type="button";
       retry.textContent="重试原图";
       retry.addEventListener("click",()=>retryFailedImage(options.image,options.original,"original",retry));
       line.append(retry);
     }
-    if(options.preview && options.preview!==options.original) {
+    if(options.preview&&options.preview!==options.original){
       const fallback=document.createElement("button");fallback.type="button";
       fallback.textContent="改用预览图（可能降低画质）";
       fallback.addEventListener("click",()=>retryFailedImage(options.image,options.preview,"preview",fallback));
@@ -165,6 +205,9 @@ function renderRecoveryActions(records) {
     }
     panel.append(line);
   }
+  if(relevant.length>200)panel.append(Object.assign(document.createElement("span"),{
+    textContent:"当前显示最近 200 项失败任务，请按搜索任务分批处理。"
+  }));
 }
 async function retryFailedImage(image,url,mode,button) {
   if(mode==="preview" && !confirm("预览图可能低于原图清晰度，确定单独下载预览图吗？"))return;
