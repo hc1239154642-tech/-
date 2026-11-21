@@ -27,14 +27,14 @@ await assert.rejects(context.prepareSelectedImageForUpload("https://publisher.ex
 await assert.rejects(context.prepareSelectedImageForUpload("file:///C:/private.png"),/URL_INVALID/);
 assert.ok(fetchCalls>0);
 assert.match(bg,/if \(message.type === "prepareSelectedImageForUpload"\)/);
-const selStart=gallery.indexOf("async function searchSelected() {"),selEnd=gallery.indexOf("\nfunction isImageHttpUrl(",selStart);
-assert.ok(selStart>0&&selEnd>selStart);
+const selStart=gallery.indexOf("async function searchSelected() {");
+const selEnd=gallery.indexOf("\nfunction isImageHttpUrl(",selStart);
 const selected=gallery.slice(selStart,selEnd);
-assert.ok(selected.indexOf("chrome.permissions.request")<selected.indexOf("await chrome.storage.local.get"),
- "permission prompt must occur before first await in user gesture");
-assert.match(selected,/const needsBytes=availableEngines\.some\(id=>id\.startsWith\("yandex"\)\)/);
-assert.match(selected,/type:"prepareSelectedImageForUpload"/);
-assert.match(selected,/value=prepared\.dataUrl/);
-assert.match(selected,/if\(!prepared\?\.ok\|\|!prepared\.dataUrl\)/);
-assert.match(gallery,/state\.enabledReverse=\[\.\.\.enabled\]/);
-console.log("PASS selected gallery image → authorized bytes → Yandex local upload; reject hotlink/auth/unsupported/oversize safely");
+assert.ok(selStart>0&&selEnd>selStart);
+assert.doesNotMatch(selected,/prepareSelectedImageForUpload|chrome\.permissions\.request/,
+ "rollback removes compulsory network-to-file conversion from selected search");
+assert.match(selected,/asGalleryUploadEngine\(engine, value\)/);
+assert.match(selected,/type: "liveCollectSearches"/);
+assert.match(bg,/if\(engineId==="bing-visual"\|\|engineId\.startsWith\("yandex"\)\)handoff="input-empty-unverified"/);
+assert.match(bg,/if\(id\.startsWith\('yandex'\)\)/);
+console.log("PASS Yandex selected search rollback avoids forced upload conversion; ranked Yandex file input and non-fatal transient input state");
