@@ -13,7 +13,7 @@
    }
  };
  function preflight(engine,value){
-   if(!engine||engine.category!=="reverse"||!String(value||"").startsWith("data:image/"))return {ok:true};
+   if(!engine||engine.category!=="reverse")return {ok:true};
    const blocked=BLOCKED_WEB_UPLOAD[engine.id];
    return blocked?{ok:false,...blocked}:{ok:true};
  }
