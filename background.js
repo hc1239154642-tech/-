@@ -486,14 +486,25 @@ async function advanceSearchResultContent(tabId,engine){
   },args:[engine.id,engine.category,expectedHost]});
   return result||{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
 }
+async function requireCollectorTab(tabId){
+  let tab;
+  try{tab=await chrome.tabs.get(tabId);}
+  catch(error){
+    if(/No tab with id|No tab with id:|Tab not found|Invalid tab ID/i.test(String(error?.message||error)))
+      throw new Error("SEARCH_TAB_REMOVED: 搜索标签页已关闭或被浏览器移除；已停止操作旧 tab ID，避免误写图库");
+    throw error;
+  }
+  if(!tab?.id)throw new Error("SEARCH_TAB_REMOVED: 搜索标签页不存在");
+  return tab;
+}
 function createSearchPageAPI(){
   return {
-    currentUrl:async tabId=>(await chrome.tabs.get(tabId)).url||"",
+    currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
     collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{primeScroll:context?.mode==="first"||context?.mode==="next-link"}),
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
-    navigate:(tabId,url)=>chrome.tabs.update(tabId,{url,active:false}),
-    ready:(tabId)=>waitForTabReady(tabId,16000),
+    navigate:async(tabId,url)=>{await requireCollectorTab(tabId);return chrome.tabs.update(tabId,{url,active:false});},
+    ready:async(tabId)=>{await requireCollectorTab(tabId);return waitForTabReady(tabId,16000);},
     delay:()=>new Promise(resolve=>setTimeout(resolve,900))
   };
 }
