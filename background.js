@@ -714,6 +714,8 @@ async function openVisualUploadPicker(tabId,engineId=""){
           return rect.width>0&&rect.height>0&&style.visibility!=="hidden"&&style.display!=="none";
         };
         if(id==="bing-visual"){
+          const readyInput=document.querySelector("#newNavUploaderInput, input[type=file][id*=sbi i], input[type=file][id*=upload i][accept*=image i]");
+          if(readyInput)return {opened:true,reason:"BING_UPLOADER_ALREADY_VISIBLE"};
           // An unrelated input[type=file] on Bing must not suppress opening
           // the camera / visual-search uploader.
           const selectors=[
@@ -844,13 +846,14 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
   }
   const imageCount = Math.max(domImageCount, embeddedImageCount);
   const pageText = document.body?.innerText || "";
-  const bingVisualSurface = /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(pageText) || Boolean(document.querySelector("a.iusc,[data-itemid],[data-result-id],[class*='visual'][class*='match']"));
+  const bingVisualSurface = /视觉匹配项|视觉匹配结果|visual matches|pages with this image|similar images|visually similar/i.test(pageText) ||
+    Boolean(document.querySelector("[data-result-id][class*='visual'],[class*='visual'][class*='match'],[class*='visual'][class*='result']"));
   const google = engineId.startsWith("google-lens") && /(^|\.)google\./.test(host) && (path.startsWith("/search") || path.startsWith("/v3/search") || (host === "lens.google.com" && path.includes("/search")));
   const yandex = engineId.startsWith("yandex") && (/yandex\./.test(host) || host === "ya.ru") && path.includes("/images/search") && (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") || query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
   const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (
     ((path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"))) ||
     (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface) ||
-    (path === "/search" && query.has("bcid") && /SBIIRP|SBIRDI/i.test(query.get("FORM") || ""))
+    (path === "/search" && query.has("bcid") && /^(SBIIRP|SBIRDI)$/i.test(query.get("FORM") || "") && bingVisualSurface)
   );
   const sogou = engineId === "sogou-visual" && (host === "pic.sogou.com" || host === "image.sogou.com") &&
     (path === "/ris" || path.startsWith("/ris/")) &&
@@ -859,7 +862,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
     "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[class*='visual'][class*='result']"
   ).length;
   const imageSearchRoute = google || yandex || bing || sogou;
-  return { ready: imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1), url: location.href.slice(0, 220), imageCount, resultCards, imageSearchRoute };
+  return { ready: imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1) && (engineId!=="bing-visual" || bingVisualSurface || (path.startsWith("/images/searchbyimage") && resultCards>=1)), url: location.href.slice(0, 220), imageCount, resultCards, imageSearchRoute, bingVisualSurface };
 }
 
 async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
