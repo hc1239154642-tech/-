@@ -1,0 +1,29 @@
+name: JingSou aria2 provider prototype validation
+on:
+  push:
+    branches: [feat/v1.19.29-aria2-provider]
+  pull_request:
+    branches: [feat/v1.19.28-download-quality]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JS syntax and provider protocol tests
+        run: |
+          node --check providers/aria2-provider.js
+          node scripts/v1.19.29-aria2-provider-test.mjs
+          node scripts/v1.19.28-quality-test.mjs
+          node scripts/v1.19.28-admission-test.mjs
+          node scripts/audit.mjs
+      - name: Native bridge safety tests
+        run: |
+          python3 -m py_compile native/aria2_bridge_prototype.py
+          python3 scripts/v1.19.29-bridge-test.py
