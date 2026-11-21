@@ -41,6 +41,7 @@ jobs:
           node scripts/v1.19.30-pinterest-lens-test.mjs
           node scripts/v1.19.30-pinterest-notice-position-test.mjs
           node scripts/v1.19.30-pinterest-lens-direct-upload-test.mjs
+          node scripts/v1.19.30-pinterest-existing-result-collection-test.mjs
           node scripts/v1.19.30-google-lens-regression-test.mjs
           node scripts/v1.19.30-bing-upload-test.mjs
           node scripts/v1.19.30-bing-117-compatibility-test.mjs
