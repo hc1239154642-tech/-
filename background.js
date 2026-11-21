@@ -354,9 +354,9 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       await waitForTabReady(workerTab.id, 16000);
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1700)));
       try {
-        snapshot = await inspectCollectorSnapshot(workerTab.id, engine);
-      stage = "COLLECTING";
-      const outcome=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
+        const snapshot=await inspectCollectorSnapshot(workerTab.id, engine);
+        if(snapshot?.inspectionError)console.warn("搜索页面检查失败",engine.id,snapshot.inspectionError);
+        const outcome=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
         maxPages:5,onPage:async info=>{
           for(const image of info.newImages)appendUnmergedResult(collected,image,engine.id,collected.size);
         }
