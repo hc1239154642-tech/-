@@ -163,7 +163,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   });
   const current = await chrome.storage.local.get(["enabled", "settingsSchemaVersion"]);
   if (!current.enabled) {
-    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, openAllEngines: false, settingsSchemaVersion: 4 });
+    await chrome.storage.local.set({ enabled: DEFAULT_ENABLED, openInBackground: true, openAllEngines: false, settingsSchemaVersion: 5 });
   } else if ((current.settingsSchemaVersion || 0) < 3 && details.reason === "update") {
     const enabled = structuredClone(current.enabled);
     const additions = {
@@ -180,6 +180,15 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     // worker page despite the switch appearing off. Reset once on upgrade;
     // users can explicitly re-enable it afterwards.
     await chrome.storage.local.set({ openAllEngines: false, settingsSchemaVersion: 4 });
+  }
+  if (current.enabled && (current.settingsSchemaVersion || 0) < 5 && details.reason === "update") {
+    // Existing installs retain their preferences; add the newly implemented
+    // Pinterest reverse engine without replacing keyword Pinterest or custom lists.
+    const stored = await chrome.storage.local.get("enabled");
+    const enabled = structuredClone(stored.enabled || current.enabled);
+    enabled.reverse ||= [];
+    if (!enabled.reverse.includes("pinterest-lens")) enabled.reverse.push("pinterest-lens");
+    await chrome.storage.local.set({ enabled, settingsSchemaVersion: 5 });
   }
 });
 
