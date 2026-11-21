@@ -535,7 +535,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=45000){
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
       try{
         const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
-        if(parsed.length>0)return {ready:true,parsed:parsed.length};
+        if(parsed.length>0)return {ready:true,parsed:parsed.length,images:parsed};
         last="已进入 CBIR 结果页，但图片尚未渲染";
       }catch(error){
         if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(String(error?.message||error)))throw error;
@@ -545,6 +545,27 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=45000){
     await new Promise(resolve=>setTimeout(resolve,950));
   }
   throw Error("YANDEX_FIRST_RESULTS_TIMEOUT: "+last);
+}
+// Read-only retry on a late-rendered CBIR page, using exactly the manual
+// Shift+right-click finite, original-preserving collector.
+async function collectYandexAfterInitialFailure(tabId,engine,{attempts=7}={}){
+  let last="尚未进入 CBIR 结果页面";
+  for(let i=0;i<attempts;i++){
+    const tab=await chrome.tabs.get(tabId).catch(()=>null);
+    if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 搜索页已关闭");
+    if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+      try{
+        const images=await collectImagesWithStability(tabId,engine,{primeScroll:true});
+        if(images.length)return images;
+        last="结果页存在，但尚未解析到图片";
+      }catch(error){
+        last=String(error?.message||error).slice(0,120);
+        if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(last))throw error;
+      }
+    }
+    if(i+1<attempts)await new Promise(resolve=>setTimeout(resolve,850));
+  }
+  throw Error("YANDEX_AUTO_RECOVERY_EMPTY: "+last);
 }
 // Lenso renders its /zh/results/<task> route asynchronously after uploading.
 // A fixed sleep may finish before that route exists, leaving the gallery empty.
@@ -629,6 +650,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   const searchEngine = async (engine) => {
     let stage = "INIT";
     let snapshot = null;
+    let yandexFirstImages=[];
     let workerTab;
     let isolated = false;
     const startedAt = Date.now();
@@ -649,15 +671,13 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
         stage = "FILE_INPUT_SET";
         // A file input accepting bytes is not proof the server has processed a visual search.
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          await waitForYandexFirstResults(workerTab.id,engine,45000);
+          yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,45000)).images||[];
         else await waitForVisualSearchResults(workerTab.id,engine,45000,uploadStartUrl);
         stage = "RESULT_READY";
       } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
         stage="WAIT_YANDEX_CBIR";
-        await waitForYandexFirstResults(workerTab.id,engine,45000);
+        yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,45000)).images||[];
         stage="RESULT_READY";
-      } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
-        await waitForYandexFirstResults(tab.id,engine,45000);
       } else if(engine.id==="pinterest-lens"&&String(value).startsWith("data:image/")){
         stage="WAIT_PINTEREST_LENS";
         await waitForPinterestLensResults(workerTab.id,uploadStartUrl,45000);
@@ -670,6 +690,17 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
       }
       let added=0,parsed=0;
+      // The first CBIR readiness probe has already parsed result images:
+      // publish NOW rather than risking losing these cards in a later sweep.
+      if(yandexFirstImages.length){
+        for(const image of yandexFirstImages)
+          if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+        parsed+=yandexFirstImages.length;
+        engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
+          stage:"YANDEX_FIRST_RESULTS_SAVED",count:added,parsed};
+        await publish(true);
+      }
+      stage="COLLECTING";
       const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
         maxPages:5,
         onPage:async info=>{
@@ -692,6 +723,31 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       completed++;
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: parsed, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
     } catch (error) {
+      // The user-proven Shift+right-click path can recover a late-rendering
+      // Yandex result tab. Try it once automatically without reupload.
+      if(engine.id.startsWith("yandex")&&engine.category==="reverse"&&workerTab?.id){
+        try{
+          const recovered=await collectYandexAfterInitialFailure(workerTab.id,engine,{attempts:7});
+          let recoveredAdded=0;
+          for(const image of recovered)
+            if(appendUnmergedResult(collected,image,engine.id,collected.size))recoveredAdded++;
+          if(recovered.length){
+            engineStatuses[engine.id]={...engineStatuses[engine.id],
+              status:"done",stage:"YANDEX_AUTO_RECOVERED",
+              count:[...collected.values()].filter(item=>item.engineId===engine.id).length,
+              parsed:recovered.length,added:recoveredAdded,
+              diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL"};
+            await publish(true);
+            completed++;
+            await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
+              stage:"YANDEX_AUTO_RECOVERED",status:"success",durationMs:Date.now()-startedAt,
+              count:recovered.length,diagnosis:"AUTO_RECOVERED"});
+            return;
+          }
+        }catch(recoveryError){
+          console.warn("Yandex 首次自动补采仍未拿到结果",String(recoveryError?.message||recoveryError));
+        }
+      }
       const diagnosis = stage === "COLLECTING"
         ? identifyCollectionFailure(snapshot,0,0,0)
         : stage === "FILE_INPUT_SET" ? "UPLOAD_NOT_CONFIRMED"
@@ -701,8 +757,9 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       const reason=String(error?.message||error||"");
       const needsHuman=engine.id==="tineye"&&/SITE_REQUIRES_VERIFICATION|captcha|human verification/i.test(reason);
       const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
+      const retained=engine.id.startsWith("yandex")&&[...collected.values()].some(item=>item.engineId===engine.id);
       engineStatuses[engine.id] = { ...engineStatuses[engine.id],
-        status:needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
+        status:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
         stage,diagnosis:needsHuman?"SITE_REQUIRES_VERIFICATION":unreachable?"SITE_UNREACHABLE":diagnosis,
         metrics:snapshot,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
