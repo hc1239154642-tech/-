@@ -971,7 +971,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
             const accept=(node.getAttribute('accept')||'').toLowerCase();
             const details=[node.id,node.name,node.className,node.getAttribute('aria-label'),
               node.parentElement?.id,node.parentElement?.className].join(' ').toLowerCase();
-            let score=/image\//.test(accept)?8:accept.includes('image')?5:0;
+            let score=accept.includes('image/')?8:accept.includes('image')?5:0;
             if(/cbir|image|photo|upload|file|поиск|загруз/.test(details))score+=3;
             if(/profile|avatar|account|video|audio/.test(details)||node.hasAttribute('capture'))score-=12;
             return {node,score};
