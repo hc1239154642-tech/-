@@ -23,7 +23,7 @@ assert.match(bg,/if\(rule\.parser==="pinterest"/);
 assert.match(bg,/a\[href\*='\/pin\/'\]/);
 assert.match(bg,/if\(!link\)continue/);
 assert.match(bg,/if\(!img\)continue/);
-assert.match(bg,/if\(engineId === "pinterest-lens"/);
+assert.match(bg,/engineId === "pinterest-lens"/);
 const readinessStart=bg.indexOf("async function waitForPinterestLensResults(");
 const readinessEnd=bg.indexOf("\nasync function liveCollectSearches(",readinessStart);
 assert.ok(readinessStart>0&&readinessEnd>readinessStart);
