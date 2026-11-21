@@ -1,0 +1,20 @@
+/* Mirror observed visual-search result routes; readiness is not inferred from a timer alone. */
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouResultReadiness=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function resultRoute(engineId,raw){
+ let u;try{u=new URL(raw);}catch{return false;}
+ if(u.protocol!=="https:")return false;
+ const h=u.hostname.toLowerCase(),p=u.pathname.toLowerCase(),q=u.searchParams;
+ if(engineId==="bing-visual")return h==="www.bing.com"&&(
+   p==="/search"&&q.has("bcid")&&/^(?:SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")||
+   p==="/images/searchbyimage"||
+   p==="/images/search"&&(q.has("insightsToken")||q.has("imgurl")||q.get("cbir")==="sbi"));
+ if(engineId.startsWith("yandex"))return (h==="ya.ru"||/^((?:www|yandex).)?yandex.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
+   p.includes("/images/search")&&(q.get("rpt")==="imageview"||["cbir_id","cbir_page","cbir_url","img_url","url"].some(k=>q.has(k)));
+ if(engineId==="lenso")return (h==="lenso.ai"||h==="www.lenso.ai")&&/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[^/]+/i.test(p);
+ if(engineId==="sogou-visual")return (h==="pic.sogou.com"||h==="image.sogou.com")&&/^\/ris(?:\/|$)/.test(p);
+ return false;
+}
+const waitMs=id=>id==="lenso"?40000:id==="sogou-visual"?45000:30000;
+return {resultRoute,waitMs};
+});
