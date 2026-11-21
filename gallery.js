@@ -283,7 +283,12 @@ function applyEngineStatuses() {
 function statusLabel(status) {
   if (status.status === "pending") return "等待搜索";
   if (status.status === "searching") return "正在搜索…";
-  if (status.status === "done") return `完成，发现 ${status.count || 0} 张`;
+  if (status.status === "done"){
+    const noMore=["NO_NEXT_PAGE","NO_MORE_RESULTS","DYNAMIC_NO_CHANGE","DYNAMIC_NO_NEW_RESULTS","NO_SCROLL_SURFACE","ENGINE_NOT_SUPPORTED","NOT_SEARCH_RESULT_PAGE"].includes(status.paginationStop);
+    if(noMore&&Number(status.page||0)<=1)
+      return `仅采集首批 · ${status.count||0} 张（未发现可继续采集的内容：${status.paginationStop}）`;
+    return `完成，发现 ${status.count||0} 张，已处理 ${status.page||1} 页/批次`;
+  }
   if (status.status === "partial") return `部分完成，保留 ${status.count || 0} 张（${status.paginationStop||"后续采集失败"}）`;
   if (status.status === "interrupted") return `已中断，已采结果保留；右击引擎重新采集（非断点续页）`;
   if (status.status === "failed") return `失败 (${status.diagnosis || status.stage || "未知"})：${status.error || "无法采集"}`;
