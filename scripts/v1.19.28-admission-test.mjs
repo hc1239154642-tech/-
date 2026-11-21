@@ -8,18 +8,25 @@ const end=source.indexOf("function downloadFailureCategory(",start);
 assert.ok(start>=0&&end>start);
 const store={downloadAudit:{}};
 for(let i=0;i<500;i++)store.downloadAudit[i]={id:i,status:"completed",taskId:"task",resultId:"img"+i,updatedAt:i};
+const persistent=new Map();
+const JingSouDownloadLedger={
+  async migrate(audit){for(const row of Object.values(audit||{}))if(!persistent.has(row.id))persistent.set(row.id,{...row});},
+  async get(id){return persistent.get(id);},
+  async put(row){persistent.set(row.id,{...row});}
+};
 const chrome={storage:{local:{
   async get(){return {downloadAudit:store.downloadAudit};},
   async set(v){Object.assign(store,v);}
 }}};
-const context=vm.createContext({chrome,Promise,Number,Object,Math,Date,console,String});
+const context=vm.createContext({chrome,JingSouDownloadLedger,Promise,Number,Object,Math,Date,console,String});
 vm.runInContext(source.slice(start,end),context);
 await context.updateDownloadAudit(500,{status:"queued",taskId:"task",resultId:"img500"});
-assert.equal(Object.keys(store.downloadAudit).length,501);
+assert.equal(persistent.size,501,"all records must remain in durable ledger");
+assert.equal(Object.keys(store.downloadAudit).length,201,"compatibility snapshot remains bounded");
 assert.equal(store.downloadAudit["500"].status,"queued");
 await context.updateDownloadAudit(500,{status:"completed"});
 await context.updateDownloadAudit(500,{status:"downloading"});
-assert.equal(store.downloadAudit["500"].status,"completed","terminal state must not regress");
+assert.equal(persistent.get(500).status,"completed","terminal state must not regress");
 await context.updateDownloadAudit(3000,{status:"completed"});
 assert.equal(store.downloadAudit["3000"],undefined,"foreign downloads must not enter audit");
 const reservationStart=source.indexOf("const activeDownloadKeys=new Set()");
@@ -36,4 +43,4 @@ store.downloadAudit["700"]={id:700,taskId:"test",resultId:"bing:1",status:"downl
 assert.equal(await context.reserveDownloadIdentity(item),null,"active Chrome download prevents duplicate");
 store.downloadAudit["700"].status="interrupted";
 assert.ok(await context.reserveDownloadIdentity(item),"interrupted attempt may be retried");
-console.log("PASS v1.19.28 500+ retention, state monotonicity, admission race and manual retry");
+console.log("PASS v1.19.28 durable 500+ retention, bounded cache, terminal states and concurrency admission");
