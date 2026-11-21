@@ -7,7 +7,7 @@ const b=source.indexOf("\nasync function collectImagesWithStability(",a);
 assert.ok(a>0&&b>a);
 const body=source.slice(a,b);
 assert.match(body,/await take\(\);\s*if\(primeScroll\)/,"must capture first viewport before any scroll");
-assert.match(body,/step<16/);
+assert.match(body,/step<32/);
 assert.match(body,/Math\.round\(viewport\*0\.72\)/);
 const screen=[
   [{url:"https://example.test/first.jpg",originalUrl:"https://publisher.test/first.jpg"}],
