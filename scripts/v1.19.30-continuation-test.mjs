@@ -64,3 +64,32 @@ const fails=await c.collect(9,{id:"sample"},{
 },{maxPages:5});
 assert.equal(fails.visitedPages,1);
 console.log("PASS v1.19.30 same-origin next-page selection, five-page cap, incremental page events, provenance and dedup");
+
+const continuation = (await import("../search-continuation.js")).default;
+let batch = 0;
+let stop = false;
+const apiUncapped = {
+  currentUrl: async () => "https://example.com/search",
+  collect: async () => [{url:"https://example.com/image-" + batch + ".jpg"}],
+  pagination: async () => [],
+  advanceDynamic: async () => {
+    if (batch === 7) return {advanced:false, reason:"SCROLL_AT_END"};
+    batch++;
+    return {advanced:true,mode:"infinite-scroll"};
+  }
+};
+const full = await continuation.collect(1,{id:"fixture"},apiUncapped,{unlimited:true});
+assert.equal(full.visitedPages,8);
+assert.equal(full.stoppedReason,"SCROLL_AT_END");
+batch = 0;
+const interrupted = await continuation.collect(1,{id:"fixture"},apiUncapped,{
+  unlimited:true, isStopped:() => stop,
+  onPage:info => {
+    assert.equal(info.maxPages,null);
+    if (info.page === 6) stop = true;
+  }
+});
+assert.equal(interrupted.stoppedReason,"USER_STOPPED");
+assert.equal(interrupted.images.length,6);
+assert.equal(batch,5,"stopping must prevent the next scroll");
+console.log("PASS manual continuation exceeds five pages and stops without discarding the last saved batch");

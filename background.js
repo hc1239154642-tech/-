@@ -180,6 +180,21 @@ function recordEngineDiagnostic(entry) {
 }
 
 chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === "gallery-continuation") {
+    let started = false;
+    let disconnected = false;
+    const control = {stopped:false};
+    port.onDisconnect.addListener(() => {disconnected = true; control.stopped = true;});
+    port.onMessage.addListener(message => {
+      if (message.type === "stop") control.stopped = true;
+      if (message.type !== "start" || started) return;
+      started = true;
+      void collectExistingEngineResults(message.engineId, message.taskId, message.tabId, true, control)
+        .then(result => ({ok:true,...result}), error => ({ok:false,error:error.message}))
+        .then(response => { if (!disconnected) port.postMessage(response); })
+        .catch(() => {});
+    });
+  }
   if (port.name === "batch-task") port.onMessage.addListener(() => {});
 });
 
@@ -1478,7 +1493,7 @@ const continuingResultTabs = new Set();
 function isGalleryEngineBusy(gallery, engineId) {
   return gallery.running && ["pending", "searching"].includes(gallery.engineStatuses?.[engineId]?.status);
 }
-async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,continuePages=false){
+async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,continuePages=false,control={stopped:false}){
   if(!continuePages&&engineId==="bing-visual"&&!chosenTabId)return collectExistingBingResults(taskId);
   const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
   if(!engine||!["reverse","keyword"].includes(engine.category))
@@ -1504,6 +1519,12 @@ async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,con
   if(continuingResultTabs.has(target.id))throw Error("该结果标签页正在采集");
   continuingResultTabs.add(target.id);
   let outcome;
+  let totalAdded = 0;
+  const save = (result, progress = false) => {
+    const write = livePublishQueue.catch(() => {}).then(() => appendExistingEngineResults(taskId,engine,target.id,result,continuePages,progress));
+    livePublishQueue = write;
+    return write;
+  };
   try {
     await requireCollectorTab(target.id);
     if (engineId === "pinterest-lens") await waitForPinterestLensResults(target.id, 20000);
@@ -1516,21 +1537,32 @@ async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,con
         const url = await currentUrl(tabId).catch(() => "");
         return isExistingEngineResultRoute(engine,url) ? url : "";
       };
-      outcome = await JingSouSearchContinuation.collect(target.id, engine, api, {maxPages: 5});
+      outcome = await JingSouSearchContinuation.collect(target.id, engine, api, {
+        unlimited:true,
+        isStopped:() => control.stopped,
+        onPage:async info => {
+          const result = await save({
+            images:info.newImages, visitedPages:info.page, pages:[info], parsed:info.total, priorAdded:totalAdded
+          }, true);
+          totalAdded = result.added;
+        }
+      });
     } else {
       outcome = {images: await collectImagesWithStability(target.id,engine,{primeScroll:true}), visitedPages: 1};
     }
+    if (outcome.stoppedReason === "USER_STOPPED" && !outcome.visitedPages)
+      return {added:0,count:0,pages:0,stopped:true};
     if (!outcome.images.length) throw Error("ENGINE_RESULT_PARSE_EMPTY: 结果页已打开，但尚未提取到有效图片");
 
-    const save = livePublishQueue.catch(()=>{}).then(() => appendExistingEngineResults(taskId, engine, target.id, outcome, continuePages));
-    livePublishQueue = save;
-    return await save;
+    return await save(continuePages
+      ? {...outcome, images:[], parsed:outcome.images.length, priorAdded:totalAdded}
+      : outcome);
   } finally {
     continuingResultTabs.delete(target.id);
   }
 }
 
-async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages){
+async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages, progress=false){
   const engineId = engine.id;
   const {images, visitedPages, stoppedReason} = outcome;
   const partial = ["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","PAGE_URL_UNAVAILABLE",
@@ -1545,7 +1577,7 @@ async function appendExistingEngineResults(taskId, engine, tabId, outcome, conti
   }
   const seen=new Set([...prior.values()].filter(item=>item.engineId===engineId)
     .map(item=>JingSouSearchContinuation.identity(item)));
-  let added=0;
+  let added=outcome.priorAdded || 0;
   for(const image of images){
     const identity=JingSouSearchContinuation.identity(image);
     if(!identity||seen.has(identity))continue;
@@ -1554,15 +1586,15 @@ async function appendExistingEngineResults(taskId, engine, tabId, outcome, conti
   }
   const statuses={...(latest.engineStatuses||{}),[engineId]:{
     ...latest.engineStatuses?.[engineId],name:engine.name,
-    status:partial?"partial":"done",stage:"EXISTING_RESULT_COLLECTED",
-    ...(continuePages ? {page:visitedPages,maxPages:5,batchMode:outcome.pages.at(-1)?.mode,paginationStop:stoppedReason,continuedFromOpenTab:true} : {}),
-    count:seen.size,added,parsed:images.length,
+    status:progress?"continuing":partial?"partial":"done",stage:"EXISTING_RESULT_COLLECTED",
+    ...(continuePages ? {page:visitedPages,maxPages:null,batchMode:outcome.pages.at(-1)?.mode,paginationStop:stoppedReason,continuedFromOpenTab:true} : {}),
+    count:seen.size,added,parsed:outcome.parsed ?? images.length,
     diagnosis:added?"OK":"DEDUP_ALL"
   }};
   await writeGalleryTask({
     ...latest,images:[...prior.values()],engineStatuses:statuses,updatedAt:Date.now()
   });
-  return {added,count:images.length,total:prior.size,tabId,pages:visitedPages,partial};
+  return {added,count:outcome.parsed ?? images.length,total:prior.size,tabId,pages:visitedPages,partial,stopped:stoppedReason==="USER_STOPPED"};
 }
 
 // Recover already-rendered Bing Visual Search results without repeating file upload.
