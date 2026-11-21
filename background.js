@@ -1214,23 +1214,25 @@ function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCo
 }
 
 async function collectImagesWithStability(tabId, engine, {primeScroll=true}={}) {
-  let best = [];
-  let unchanged = 0;
-  const delays = [0, 1200, 2600];
-  for (let round = 0; round < delays.length; round++) {
-    if (delays[round]) await new Promise((resolve) => setTimeout(resolve, delays[round]));
-    const images = await collectImagesFromTab(tabId, engine, {primeScroll:primeScroll&&round===0});
-    if (images.length > best.length) {
-      best = images;
-      unchanged = 0;
-    } else {
-      unchanged++;
+  // Virtualized result grids can remove previously seen DOM cards while scrolling.
+  // Union the three bounded sampling passes, rather than keeping only one snapshot.
+  const accumulated=new Map();
+  let unchanged=0;
+  const delays=[0,1200,2600];
+  for(let round=0;round<delays.length;round++){
+    if(delays[round])await new Promise(resolve=>setTimeout(resolve,delays[round]));
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:primeScroll&&round===0});
+    let added=0;
+    for(const image of images){
+      const key=JingSouSearchContinuation.identity(image);
+      if(!key)continue;
+      if(!accumulated.has(key)){accumulated.set(key,image);added++;}
     }
-    // A second identical pass means the page has stopped adding lazy-loaded cards.
-    if (best.length && unchanged >= 1) break;
+    unchanged=added?0:unchanged+1;
+    if(accumulated.size&&unchanged>=1)break;
   }
-  if (!best.length) throw new Error("页面已加载，但暂未采集到可下载的搜索结果");
-  return best;
+  if(!accumulated.size)throw new Error("页面已加载，但暂未采集到可下载的搜索结果");
+  return [...accumulated.values()];
 }
 
 async function getActiveTab() {
