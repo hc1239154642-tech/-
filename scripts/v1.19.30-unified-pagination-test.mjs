@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 const bg=fs.readFileSync("background.js","utf8");
+assert.ok(!/snapshot = await inspectCollectorSnapshot\(workerTab\.id, engine\)/.test(bg),"unbound snapshot assignment must not abort sequential collector");
+assert.ok(!/stage = "COLLECTING";\s*const outcome=/.test(bg),"unbound stage must not abort sequential collector");
 const required=[
   "async function sequentialCollectSearches(",
   "async function collectBatchImage(",
