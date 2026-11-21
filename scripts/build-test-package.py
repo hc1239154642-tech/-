@@ -39,6 +39,17 @@ def main():
     for entry in required:
         if not (ROOT / entry).is_file():
             raise RuntimeError("missing manifest resource: " + entry)
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = os.getenv("GITHUB_SHA", "unknown")
+    if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit.lower())):
+        raise RuntimeError("build commit SHA missing; refuse ambiguous TEST-ONLY artifact")
+    manifest["version_name"] = version + "+test." + commit[:12]
+    build_id = {
+        "version": version, "source_commit": commit,
+        "version_name": manifest["version_name"], "test_only": True
+    }
     release_name = f"{args.name}-{version}-test"
     zip_path = out / (release_name + "-source.zip")
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
@@ -47,7 +58,12 @@ def main():
             info = zipfile.ZipInfo(rel, (2026, 11, 20, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            bundle.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+            content = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8") if rel == "manifest.json" else path.read_bytes()
+            bundle.writestr(info, content, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        info=zipfile.ZipInfo("BUILD-IDENTITY.json", (2026, 11, 20, 0, 0, 0))
+        info.compress_type=zipfile.ZIP_DEFLATED
+        info.external_attr=0o644 << 16
+        bundle.writestr(info, json.dumps(build_id, ensure_ascii=False, indent=2).encode("utf-8"), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with zipfile.ZipFile(zip_path) as bundle:
         actual = set(bundle.namelist())
         if not set(required).issubset(actual):
@@ -56,24 +72,20 @@ def main():
             if entry.startswith("dist/") or entry.startswith("scripts/") or entry.startswith(".github/"):
                 raise RuntimeError("unwanted path packaged: " + entry)
         m = json.loads(bundle.read("manifest.json"))
-        if m["version"] != version:
+        if m["version"] != version or m.get("version_name") != build_id["version_name"]:
             raise RuntimeError("manifest mismatch in ZIP")
+        if json.loads(bundle.read("BUILD-IDENTITY.json")) != build_id:
+            raise RuntimeError("build identity mismatch in ZIP")
         bad = bundle.testzip()
         if bad:
             raise RuntimeError("ZIP checksum error: " + bad)
-    try:
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        commit = os.getenv("GITHUB_SHA", "unknown")
-    if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit.lower())):
-        raise RuntimeError("build commit SHA missing; refuse ambiguous TEST-ONLY artifact")
     report = {
         "source_commit": commit,
-        "source_ref": os.getenv("GITHUB_REF_NAME", "local"),
+        "source_ref": os.getenv("EXPECTED_SOURCE_REF", os.getenv("GITHUB_REF_NAME", "local")),
         "github_run_id": os.getenv("GITHUB_RUN_ID", ""),
         "build_identity": version + "+" + commit[:12],
         "status": "TEST-ONLY", "version": version, "archive": zip_path.name,
-        "sha256": digest(zip_path), "included_files": len(included),
+        "sha256": digest(zip_path), "included_files": len(included) + 1,
         "manifest_verified": True,
         "warnings": [
             "Chrome/Edge real-device compatibility not certified",
