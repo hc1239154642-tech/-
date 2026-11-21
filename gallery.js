@@ -256,7 +256,7 @@ async function renderSourceConsole() {
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
   $("#showAllEngines").hidden = !state.activeEngineId;
   $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `单击筛选 ${engine.name} 结果；双击打开网站；右击重新搜索`; button.type = "button";
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = engine.id==="bing-visual" ? "单击筛选；双击打开 Bing；右击采集已经打开的 Bing 结果页（不重新上传）" : `单击筛选 ${engine.name} 结果；双击打开网站；右击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
@@ -264,7 +264,7 @@ async function renderSourceConsole() {
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
     button.addEventListener("click", () => { clearTimeout(engineClickTimer); engineClickTimer = setTimeout(() => filterEngine(engine), 240); });
     button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); });
-    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); retryEngine(engine); });
+    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if(engine.id==="bing-visual")collectExistingBingFromGallery(); else retryEngine(engine); });
     return button;
   }));
   applyEngineStatuses();
@@ -328,6 +328,24 @@ function asGalleryUploadEngine(engine, value) {
   return { ...engine, mode: "assist", home };
 }
 
+let bingResultCollecting=false;
+async function collectExistingBingFromGallery(){
+  if(bingResultCollecting)return;
+  if(!state.taskId){
+    $("#summary").textContent="当前图库没有有效任务，不能接管 Bing 结果页";
+    return;
+  }
+  bingResultCollecting=true;
+  $("#summary").textContent="正在读取当前已打开的 Bing 结果页（不重新上传图片）…";
+  try{
+    const result=await chrome.runtime.sendMessage({type:"collectExistingBingResults",taskId:state.taskId});
+    $("#summary").textContent=result.ok
+      ? "Bing 已采集 "+result.count+" 张，新增 "+result.added+" 张；已更新当前图库"
+      : (result.error||"Bing 结果页采集失败");
+  }catch(error){
+    $("#summary").textContent="Bing 结果采集失败："+String(error?.message||error);
+  }finally{bingResultCollecting=false;}
+}
 async function retryEngine(engine) {
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
