@@ -378,6 +378,15 @@ async function advanceSearchResultContent(tabId,engine){
       /^(?:bing|yandex|sogou|google)/.test(engineId);
     if(!allow||!/(bing\.com|yandex\.|ya\.ru|sogou\.com|google\.)/.test(host))
       return {advanced:false,reason:"ENGINE_NOT_SUPPORTED"};
+    const path=location.pathname.toLowerCase();
+    const resultRoute=engineId.startsWith("yandex")
+      ? /\/images\/search/.test(path)
+      : engineId.startsWith("bing")
+        ? /\/images\/search|\/search/.test(path)
+        : engineId.startsWith("sogou")
+          ? /^\/ris(?:\/|$)/.test(path)
+          : /\/search|\/v3\/search/.test(path);
+    if(!resultRoute)return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
     const bodyText=(document.body?.innerText||"").slice(0,2000);
     if(/captcha|verify you are human|请完成验证|人机验证|访问受限|机器人验证/i.test(bodyText))
       return {advanced:false,reason:"SITE_REQUIRES_VERIFICATION"};
