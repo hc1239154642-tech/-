@@ -802,9 +802,10 @@ async function searchImageMaxUrlFor(image) {
     $("#summary").textContent = "已识别图片直链，但剪贴板写入失败。可通过图片卡片复制原图链接。";
     return;
   }
-  await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html", active: true });
+  // Official MaxURL gh-pages script.js supports #url=<encoded-http-url> and processes it on load.
+  await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html#url=" + encodeURIComponent(links[0].url), active: true });
   $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图候选" : "图片候选") +
-    "链接；可粘贴到 Image Max URL 查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
+    "链接并已发送到 Image Max URL 自动查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
 }
 
 async function sendToKeywordSearch() {
