@@ -488,13 +488,13 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
             if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           }
           engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
-            page:info.page,maxPages:info.maxPages,count:added,parsed};
+            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed};
           await publish(true);
         }
       });
       stage = "MERGED";
       engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done",
-        page:continuation.visitedPages,maxPages:5,
+        page:continuation.visitedPages,maxPages:5,batchMode:continuation.pages.at(-1)?.mode||"first",
         paginationStop:continuation.stoppedReason,
         count:continuation.images.length, added, diagnosis:added?"OK":"DEDUP_ALL",
         metrics:{...snapshot,parsed,merged:added} };
