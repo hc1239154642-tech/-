@@ -3,7 +3,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 const bg=fs.readFileSync("background.js","utf8");
 const start=bg.indexOf('    if(yandexCbir){\n      const imageKeys=');
-const end=bg.indexOf('    if (rule.parser === "lens")',start);
+const end=bg.indexOf('    const googleResults =',start);
 assert.ok(start>0&&end>start,"CBIR state parser must exist");
 const fixed=bg.slice(start,end);
 const urls=[

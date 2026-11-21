@@ -54,3 +54,8 @@
 .source-hover-tooltip[hidden]{display:none}
 .source-hover-title{font-weight:650;font-size:12px;overflow-wrap:anywhere}
 .source-hover-url{color:#4e5a75;max-height:7.5em;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line}
+
+.associated-links-panel{position:fixed;z-index:1000;display:grid;gap:5px;width:max-content;max-width:min(460px,calc(100vw - 16px));max-height:min(260px,calc(100vh - 16px));overflow:auto;padding:9px 12px;border:1px solid #d9dded;border-radius:8px;background:#fff;color:#252942;box-shadow:0 8px 28px #161d3840;overflow-wrap:anywhere;font-size:12px}
+.associated-links-panel[hidden]{display:none}
+.associated-links-panel a{color:#3347b3;text-decoration:underline}
+.associated-links-panel a:focus-visible{outline:2px solid #3769c8;outline-offset:1px}

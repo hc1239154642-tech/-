@@ -445,6 +445,7 @@ function isResultDecoration(image) {
 
 function render() {
   hideSourceHoverTip();
+  closeAssociatedLinks();
   const minWidth = Number($("#minWidth").value) || 0;
   const maxWidth = Number($("#maxWidth").value) || Infinity;
   const minHeight = Number($("#minHeight").value) || 0;
@@ -689,19 +690,88 @@ function bindSourceHover(anchor, title, address){
   anchor.addEventListener("blur", hideSourceHoverTip);
 }
 
+let associatedPanel;
+let associatedTrigger;
+let associatedCloseTimer;
+
+function closeAssociatedLinks(){
+  clearTimeout(associatedCloseTimer);
+  if (!associatedTrigger) return;
+  associatedTrigger.setAttribute("aria-expanded", "false");
+  associatedPanel.hidden = true;
+  associatedTrigger = null;
+}
+
+function openAssociatedLinks(trigger, title, urls){
+  clearTimeout(associatedCloseTimer);
+  if (!associatedPanel) {
+    associatedPanel = document.createElement("div");
+    associatedPanel.id = "associated-links-panel";
+    associatedPanel.className = "associated-links-panel";
+    associatedPanel.setAttribute("role", "region");
+    associatedPanel.setAttribute("aria-label", "关联网址");
+    associatedPanel.addEventListener("mouseenter", () => clearTimeout(associatedCloseTimer));
+    associatedPanel.addEventListener("mouseleave", queueAssociatedClose);
+    associatedPanel.addEventListener("focusin", () => clearTimeout(associatedCloseTimer));
+    associatedPanel.addEventListener("focusout", queueAssociatedClose);
+    document.addEventListener("pointerdown", event => {
+      if (associatedTrigger && !associatedPanel.contains(event.target) && !associatedTrigger.contains(event.target))
+        closeAssociatedLinks();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !associatedTrigger) return;
+      const trigger = associatedTrigger;
+      if (associatedPanel.contains(document.activeElement)) trigger.focus();
+      closeAssociatedLinks();
+    });
+    window.addEventListener("resize", closeAssociatedLinks);
+    window.addEventListener("scroll", event => {
+      if (!associatedPanel.contains(event.target)) closeAssociatedLinks();
+    }, true);
+    document.body.append(associatedPanel);
+  }
+  if (associatedTrigger === trigger) return;
+  closeAssociatedLinks();
+  hideSourceHoverTip();
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  associatedPanel.replaceChildren(heading, ...urls.map(url => makeLink(url, url)));
+  associatedTrigger = trigger;
+  trigger.setAttribute("aria-expanded", "true");
+  associatedPanel.hidden = false;
+  const rect = trigger.getBoundingClientRect();
+  const {offsetWidth: width, offsetHeight: height} = associatedPanel;
+  associatedPanel.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + "px";
+  associatedPanel.style.top = Math.max(8, rect.bottom + height <= window.innerHeight - 8 ? rect.bottom : rect.top - height) + "px";
+}
+
+function queueAssociatedClose(){
+  clearTimeout(associatedCloseTimer);
+  associatedCloseTimer = setTimeout(() => {
+    if (associatedTrigger && !associatedTrigger.matches(":hover") &&
+        !associatedPanel.matches(":hover, :focus-within")) closeAssociatedLinks();
+  }, 180);
+}
+
 function createAssociatedInfo(image){
-  const variants = [...new Set((image.variants || []).map(variant => variant.url).filter(Boolean))];
-  const urls = [...new Set([getImageSourcePage(image), ...variants].filter(isImageHttpUrl))];
-  if (variants.length < 2) return null;
+  const variants = [...new Set((image.variants || []).map(variant => variant.url).filter(isImageHttpUrl))];
+  const sources = [getImageSourcePage(image), ...(image.sourcePages || []).map(sourcePage => getImageSourcePage({sourcePage}))];
+  const urls = [...new Set([...sources.filter(Boolean), ...variants])];
+  if (urls.length < 2) return null;
 
   const label = document.createElement("button");
   label.type = "button";
   label.className = "associated-info";
-  label.textContent = `已关联 ${variants.length}`;
-  const title = "标题：" + getSourceHoverTitle(image, urls[0]);
-  const addresses = urls.length ? urls.join("\n") : "无公开网址";
-  label.title = title + "\n" + addresses;
-  bindSourceHover(label, title, addresses);
+  label.textContent = `已关联 ${urls.length}`;
+  label.setAttribute("aria-expanded", "false");
+  const show = () => openAssociatedLinks(label, getSourceHoverTitle(image, urls[0]), urls);
+  label.addEventListener("mouseenter", show);
+  label.addEventListener("mouseleave", queueAssociatedClose);
+  label.addEventListener("blur", queueAssociatedClose);
+  label.addEventListener("click", event => {
+    show();
+    if (event.detail === 0) associatedPanel.querySelector("a")?.focus();
+  });
   return label;
 }
 

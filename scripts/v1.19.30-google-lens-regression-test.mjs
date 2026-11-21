@@ -51,3 +51,50 @@ const incremental=await noScroll.collectGoogleLensSweep(9,{id:"google-lens"},{pr
 assert.equal(incremental.length,1);
 assert.equal(read,1);
 console.log("PASS Lens: first, middle and last viewport cumulative capture and no premature scroll");
+
+const googleCollector = fs.readFileSync("background.js", "utf8");
+const collectStart = googleCollector.indexOf("async function collectImagesFromTab(");
+const collectEnd = googleCollector.indexOf("async function inspectCollectorSnapshot(", collectStart);
+const publisher = "https://publisher.example/projects/garden?year=2026";
+const original = "https://cdn.example/original.jpg";
+const imageRedirect = "https://www.google.com/imgres?imgurl=" + encodeURIComponent(original) +
+  "&imgrefurl=" + encodeURIComponent(publisher);
+const makeImage = (name, href, sibling = "", attributes = {}) => {
+  const link = url => ({href: url});
+  const item = {
+    src: "https://encrypted-tbn0.gstatic.com/" + name,
+    alt: name,
+    naturalWidth: 200,
+    naturalHeight: 160,
+    getAttribute: key => attributes[key] || "",
+    closest: key => key === "a[href]" ? href && link(href) : sibling ? {
+      querySelectorAll: selector => selector === "img" ? [item] : [link(sibling)],
+      getAttribute: () => ""
+    } : null
+  };
+  return item;
+};
+const images = [
+  makeImage("wrapped", imageRedirect),
+  makeImage("redirect", "https://www.google.com/url?q=" + encodeURIComponent(publisher)),
+  makeImage("sibling", "", publisher),
+  makeImage("direct", publisher),
+  makeImage("data", "", "", {"data-lpage": publisher}),
+  makeImage("image only", original)
+];
+const scope = vm.createContext({
+  URL,
+  location: new URL("https://www.google.com/search?udm=2&q=garden"),
+  document: {querySelectorAll: selector => selector === "img" ? images : []},
+  executeReadAfterNavigation: (_tabId, callback) => callback(),
+  chrome: {scripting: {executeScript: async ({func, args}) => [{result: await func(...args)}]}}
+});
+vm.runInContext(googleCollector.slice(collectStart, collectEnd), scope);
+for (const engine of [{id: "google-images", name: "Google 图片"}, {id: "google-lens", name: "Google Lens"}]) {
+  const result = await scope.collectImagesFromTab(12, engine, {primeScroll: false});
+  assert.equal(result.length, images.length);
+  for (const image of result.filter(entry => entry.alt !== "image only")) assert.equal(image.sourcePage, publisher);
+  assert.equal(result.find(entry => entry.alt === "wrapped").originalUrl, original);
+  assert.equal(result.find(entry => entry.alt === "image only").sourcePage, "");
+}
+console.log("PASS Google image cards preserve publisher links across redirect, direct link and card metadata");

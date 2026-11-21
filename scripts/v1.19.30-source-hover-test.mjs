@@ -15,10 +15,11 @@ class FakeNode {
   this.style={};this.hidden=false;this.isConnected=true;this.textContent="";
   this.offsetWidth=320;this.offsetHeight=100;}
  append(...items){this.children.push(...items);}
+ replaceChildren(...items){this.children=items;}
  setAttribute(k,v){this.attrs[k]=v;}
- getBoundingClientRect(){return {left:120,top:250,width:52,height:30};}
+ getBoundingClientRect(){return {left:120,top:250,bottom:280,width:52,height:30};}
  querySelector(selector){const cls=selector.slice(1);
-  return this.children.find(node=>node.className===cls);}
+  return this.children.find(node=>node.className===cls || node.tag===selector);}
  addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
  fire(type,event={clientX:140,stopPropagation(){}}){
   for(const fn of this.listeners[type]||[])fn(event);
@@ -29,7 +30,8 @@ const body=new FakeNode("body");
 body.append=(...nodes)=>{appended+=nodes.length;body.children.push(...nodes);};
 const ctx=vm.createContext({
  getImageSourcePage: image => image.sourcePage, isImageHttpUrl: url => /^https?:\/\//.test(url),
- URL,Number,String,window:{innerWidth:1024},document:{
+ setTimeout,clearTimeout,URL,Number,String,window:{innerWidth:1024,innerHeight:768,addEventListener(){}},document:{
+  addEventListener(){},
   body,createElement:tag=>new FakeNode(tag)
  },makeLink:(url,label)=>{
    const a=new FakeNode("a");a.href=url;a.textContent=label;
@@ -67,15 +69,17 @@ const associated = ctx.createAssociatedInfo({
   sourcePage: url,
   variants: [{ url: previewUrl }, { url: originalUrl }, { url: previewUrl }]
 });
-assert.equal(associated.textContent, "已关联 2");
+assert.equal(associated.textContent, "已关联 3");
 associated.fire("mouseenter");
-assert.equal(tooltip.querySelector(".source-hover-title").textContent, "标题：" + image.title);
-assert.equal(tooltip.querySelector(".source-hover-url").textContent, [url, previewUrl, originalUrl].join("\n"));
-associated.fire("mouseleave");
-assert.equal(tooltip.hidden, true);
-associated.fire("focus");
-assert.equal(tooltip.hidden, false);
-associated.fire("blur");
-assert.equal(tooltip.hidden, true);
+const panel = body.children[1];
+assert.equal(panel.hidden, false);
+assert.equal(panel.children[0].textContent, image.title);
+assert.deepEqual(panel.children.slice(1).map(link => link.href), [url, previewUrl, originalUrl]);
+assert.equal(opened, 1, "opening the associated list does not navigate");
+panel.children[1].fire("click");
+assert.equal(opened, 2, "the associated publisher URL opens on click");
+ctx.closeAssociatedLinks();
+assert.equal(panel.hidden, true);
+assert.equal(associated.attrs["aria-expanded"], "false");
 assert.equal(ctx.createAssociatedInfo({ variants: [{ url: previewUrl }] }), null);
-console.log("PASS associated image hover shows the title and deduplicated public URLs");
+console.log("PASS associated image panel lists clickable, deduplicated public URLs");
