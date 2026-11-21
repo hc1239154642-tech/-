@@ -356,11 +356,12 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       try {
         snapshot = await inspectCollectorSnapshot(workerTab.id, engine);
       stage = "COLLECTING";
-      const images = await collectImagesWithStability(workerTab.id, engine);
-        for (const image of images) {
-          appendUnmergedResult(collected,image,engine.id,collected.size);
+      const outcome=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
+        maxPages:5,onPage:async info=>{
+          for(const image of info.newImages)appendUnmergedResult(collected,image,engine.id,collected.size);
         }
-        completed++;
+      });
+      if(outcome.visitedPages)completed++;
       } catch (error) { console.warn(`无法采集 ${engine.name}`, error); }
     }
   } finally { if (workerTab?.id) try { await chrome.tabs.remove(workerTab.id); } catch {} }
@@ -1012,10 +1013,20 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       }
-      const images = await collectImagesWithStability(tab.id, engine);
-      for (const image of images) appendUnmergedResult(collected,image,engine.id,collected.size);
-      statuses[engine.id] = { ...statuses[engine.id], status: "done", count: images.length };
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
+      let added=0,parsed=0;
+      const outcome=await JingSouSearchContinuation.collect(tab.id,engine,createSearchPageAPI(),{
+        maxPages:5,onPage:async info=>{
+          parsed+=info.parsed;
+          for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+          statuses[engine.id]={...statuses[engine.id],status:"searching",
+            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed};
+          await onProgress(statuses,collected.values());
+        }
+      });
+      statuses[engine.id]={...statuses[engine.id],status:outcome.stoppedReason==="PAGE_COLLECTION_FAILED"?"partial":"done",
+        count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason};
+      await recordEngineDiagnostic({ taskId,engineId:engine.id,engineName:engine.name,
+        stage:"batch-search",status:"success",durationMs:Date.now()-startedAt,count:parsed });
     } catch (error) {
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
