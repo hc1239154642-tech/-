@@ -122,7 +122,26 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "batch-task") port.onMessage.addListener(() => {});
 });
 
-chrome.runtime.onStartup.addListener(async () => { await cleanupExpiredBatchTasks(30); await resumePendingBatchTasks(); });
+async function reconcileInterruptedLiveSearch(){
+  const {extractedImages}=await chrome.storage.local.get("extractedImages");
+  if(!extractedImages?.taskId||extractedImages.running!==true)return false;
+  const statuses={...(extractedImages.engineStatuses||{})};
+  for(const [id,status] of Object.entries(statuses)){
+    if(status?.status==="searching"||status?.status==="pending"){
+      statuses[id]={...status,status:"interrupted",recovery:"manual-retry",
+        error:"浏览器重新启动后任务已中断；此前采集的图片已保留，请右击引擎重新搜索"};
+    }
+  }
+  // Never discard previously published images or replace the source image.
+  await chrome.storage.local.set({extractedImages:{...extractedImages,
+    running:false,engineStatuses:statuses,recoveredAt:Date.now(),updatedAt:Date.now()}});
+  return true;
+}
+chrome.runtime.onStartup.addListener(async () => {
+  await reconcileInterruptedLiveSearch().catch(console.warn);
+  await cleanupExpiredBatchTasks(30);
+  await resumePendingBatchTasks();
+});
 
 async function getSettings() {
   const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
