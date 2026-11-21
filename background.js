@@ -812,24 +812,38 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
       if (!objectId) await new Promise((resolve) => setTimeout(resolve, 500));
     }
     if (!objectId) throw new Error("未找到搜索网站的文件上传控件；页面可能尚未打开上传对话框");
+    // A trusted CDP handoff may cause a reactive site to replace its input
+    // immediately. The detached old node's files.length is NOT a reliable
+    // indication of upload rejection. Read both connection and file count.
     await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], objectId });
+    let handoff="unverified";
     try {
       const confirmation = await chrome.debugger.sendCommand(target, "Runtime.callFunctionOn", {
         objectId,
         functionDeclaration: `function() {
-          const count = this.files?.length || 0;
-          if (count) {
-            this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-            this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+          const connected=this.isConnected!==false;
+          const count=Number(this.files?.length||0);
+          if(count&&connected){
+            this.dispatchEvent(new Event("input", {bubbles:true,composed:true}));
+            this.dispatchEvent(new Event("change", {bubbles:true,composed:true}));
           }
-          return count;
+          return {connected,count};
         }`,
-        returnByValue: true
+        returnByValue:true
       });
-      if (!confirmation?.result?.value) throw new Error("浏览器已尝试上传，但网站文件控件未接受图片");
-    } catch (error) {
-      if (!/Cannot find context|Execution context was destroyed|Could not find object|Cannot find object with given id/i.test(String(error.message || ""))) throw error;
+      const observed=confirmation?.result?.value;
+      if(observed?.count>0)handoff="input-set";
+      else if(observed?.connected===false)handoff="input-replaced";
+      else if(observed?.connected===true)
+        throw new Error("BING_UPLOAD_INPUT_EMPTY: 文件控件仍存在，但没有接收图片；请检查 Bing 上传区域");
+    } catch(error){
+      const message=String(error?.message||error);
+      if(message.startsWith("BING_UPLOAD_INPUT_EMPTY"))throw error;
+      if(!/Cannot find context|Execution context was destroyed|Could not find object|Cannot find object with given id/i.test(message))throw error;
+      handoff="input-replaced";
     }
+    if(handoff==="input-replaced")
+      console.info("文件控件已被网站替换，接下来通过搜索结果确认是否真正上传成功");
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
