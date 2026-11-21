@@ -242,6 +242,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
+  if(message.type==="collectExistingBingResults"){
+    collectExistingBingResults(message.taskId)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"采集失败"}));
+    return true;
+  }
   if (message.type === "retryLiveEngine") {
     retryLiveEngine(message.engine, message.taskId, message.value)
       .then((result) => sendResponse({ ok: true, ...result }))
@@ -1055,6 +1061,57 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
     return true;
   });
   return livePublishQueue;
+}
+
+// Recover already-rendered Bing Visual Search results without repeating file upload.
+// Explicit user action only. Refuse ambiguous candidate pages rather than attach
+// results from a different Bing search to the current gallery.
+async function collectExistingBingResults(taskId) {
+  const initial=(await chrome.storage.local.get("extractedImages")).extractedImages;
+  if(!taskId||initial?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开对应结果图库");
+  const candidates=(await chrome.tabs.query({})).filter(tab=>{
+    try{
+      const url=new URL(tab.url||"");
+      if(url.hostname!=="www.bing.com")return false;
+      const form=url.searchParams.get("FORM")||"";
+      return (url.pathname==="/search"&&url.searchParams.has("bcid")&&/^(SBIIRP|SBIRDI)$/i.test(form))||
+        (url.pathname.startsWith("/images/search")&&
+          (url.searchParams.has("imgurl")||url.searchParams.has("insightsToken")||
+           url.searchParams.get("cbir")==="sbi"||url.searchParams.get("iss")==="sbi"));
+    }catch{return false;}
+  });
+  if(candidates.length!==1)throw Error(candidates.length?
+    "BING_MULTIPLE_RESULT_TABS: 检测到多个 Bing 结果页，请仅保留目标结果页后再次采集":
+    "BING_RESULT_TAB_NOT_FOUND: 当前没有已打开的 Bing 视觉搜索结果页；请先手动完成 Bing 图片搜索");
+  const tabId=candidates[0].id;
+  await requireCollectorTab(tabId);
+  const engine=ENGINE_CATALOG.find(item=>item.id==="bing-visual");
+  if(!engine)throw Error("BING_ENGINE_MISSING");
+  const images=await collectImagesWithStability(tabId,engine,{primeScroll:true});
+  if(!images.length)throw Error("BING_RESULT_PARSE_EMPTY: Bing 页面存在，但未解析到有效结果图片");
+  const latest=(await chrome.storage.local.get("extractedImages")).extractedImages;
+  if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+  const prior=new Map();
+  for(const image of latest.images||[]){
+    if(image.resultId)prior.set(image.resultId,image);
+    else appendUnmergedResult(prior,image,image.engineId||"legacy",prior.size);
+  }
+  const known=new Set([...prior.values()].filter(item=>item.engineId==="bing-visual")
+    .map(item=>JingSouSearchContinuation.identity(item)));
+  let added=0;
+  for(const image of images){
+    const identity=JingSouSearchContinuation.identity(image);
+    if(!identity||known.has(identity))continue;
+    known.add(identity);
+    if(appendUnmergedResult(prior,image,"bing-visual",prior.size))added++;
+  }
+  const statuses={...(latest.engineStatuses||{}),
+    "bing-visual":{name:engine.name,status:"done",stage:"EXISTING_RESULT_COLLECTED",
+      count:known.size,added,parsed:images.length,
+      diagnosis:added?"OK":"DEDUP_ALL"}};
+  await chrome.storage.local.set({extractedImages:{...latest,images:[...prior.values()],
+    engineStatuses:statuses,updatedAt:Date.now()}});
+  return {added,count:images.length,total:prior.size,tabId};
 }
 
 async function retryLiveEngine(engine, taskId, value) {
