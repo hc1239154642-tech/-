@@ -436,6 +436,7 @@ function isResultDecoration(image) {
 }
 
 function render() {
+  hideSourceHoverTip();
   const minWidth = Number($("#minWidth").value) || 0;
   const maxWidth = Number($("#maxWidth").value) || Infinity;
   const minHeight = Number($("#minHeight").value) || 0;
@@ -522,7 +523,7 @@ function makeCard(image, index) {
   });
   img.addEventListener("click", () => { check.checked = !check.checked; check.dispatchEvent(new Event("change")); });
   const info = document.createElement("div"); info.className = "item-info";
-  const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`;
+  const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`; name.title = name.textContent;
   const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
   const badge = document.createElement("span"); badge.className = "size-badge"; badge.textContent = resolutionLevel(image);
   const originalSize = document.createElement("span");
@@ -533,11 +534,16 @@ function makeCard(image, index) {
   const verifyButton = document.createElement("button");
   verifyButton.type = "button";
   verifyButton.className = "verify-original-button";
-  verifyButton.textContent = "核验原图像素";
+  verifyButton.textContent = "核验";
+  verifyButton.setAttribute("aria-label", "核验原图像素");
+  verifyButton.title = originalSize.textContent;
+  originalSize.hidden = true;
+  originalSize.setAttribute("role", "status");
   verifyButton.addEventListener("click", async (event)=>{
     event.preventDefault(); event.stopPropagation();
     if (verifyButton.disabled) return;
     verifyButton.disabled=true;
+    originalSize.hidden = false;
     originalSize.textContent="正在核验原图…";
     try {
       const size=await measureOriginalImage(image.originalUrl||image.url);
@@ -545,32 +551,37 @@ function makeCard(image, index) {
       image.originalHeight=size.height;
       image.originalVerified=true;
       originalSize.textContent="原图已核验：" + size.width + " × " + size.height;
-      verifyButton.textContent="重新核验";
+      verifyButton.setAttribute("aria-label", "重新核验原图像素");
     }catch(error){
       originalSize.textContent="原图无法核验：可能有防盗链或需要登录";
-    }finally{verifyButton.disabled=false;}
+    }finally{
+      verifyButton.title = originalSize.textContent;
+      verifyButton.disabled = false;
+    }
   });
 
   const fileInfo = document.createElement("span");
   const knownBytes = Number(image.originalBytes || image.bytes);
-  fileInfo.textContent = knownBytes > 0 ? `文件大小：${(knownBytes / 1048576).toFixed(2)} MB` : "文件大小：未知";
-  const variantCount = new Set((image.variants || []).map((variant) => variant.url).filter(Boolean)).size;
-  if (variantCount > 1) fileInfo.textContent += ` · 已关联 ${variantCount} 个尺寸/来源链接`;
-  const previewNote=document.createElement("span");
-  previewNote.className="preview-note";
-  previewNote.textContent="图库仅按比例显示预览；原图链接与下载地址单独保留，原图清晰度需核验";
-  const linkInfo=document.createElement("span");
-  linkInfo.className="preview-note";
-  linkInfo.textContent=image.originalLinkStatus==="candidate"
-    ? "已取得原图候选 URL（清晰度待核验）"
-    : image.originalLinkStatus==="preview-only"
-      ? "当前仅取得预览 URL；没有证据证明它是原图"
-      : "原图链接来源未标记，建议按需核验";
-  info.append(name, size, badge, fileInfo, originalSize, verifyButton, previewNote, linkInfo);
+  fileInfo.textContent = knownBytes > 0 ? `大小：${(knownBytes / 1048576).toFixed(2)} MB` : "大小：未知";
+  fileInfo.title = "文件" + fileInfo.textContent;
+  const dimensions = document.createElement("div");
+  dimensions.className = "item-info-row";
+  dimensions.append(name, size, badge);
+  const fileDetails = document.createElement("div");
+  fileDetails.className = "item-info-row";
+  fileDetails.append(fileInfo);
+  const associated = createAssociatedInfo(image);
+  if (associated) fileDetails.append(associated);
+  fileDetails.append(verifyButton);
+  info.append(dimensions, fileDetails, originalSize);
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
-  topRight.append(makeLink(image.originalUrl || image.url, "原图"));
+  const originalLink = makeLink(image.originalUrl || image.url, "原图");
+  originalLink.title = image.originalLinkStatus === "candidate"
+    ? "原图候选链接，清晰度待核验"
+    : image.originalLinkStatus === "preview-only" ? "当前链接为预览图" : "图片链接，原图清晰度待核验";
+  topRight.append(originalLink);
   const sourcePage = getImageSourcePage(image);
   if (sourcePage) topRight.append(createSourceLink(image,sourcePage));
   else topRight.append(createUnavailableSourceBadge());
@@ -651,19 +662,39 @@ function createSourceLink(image,sourceUrl){
   link.setAttribute("aria-label","来源："+title+"；点击打开 "+sourceUrl);
   // Native title is a fallback on browsers without hover-capable pointers.
   link.title="标题："+title+"\n网址："+sourceUrl+"\n点击打开来源网站";
-  const show=event=>{
-    const tip=ensureSourceHoverTip();
-    tip.querySelector(".source-hover-title").textContent="标题："+title;
-    tip.querySelector(".source-hover-url").textContent="网址："+sourceUrl;
-    tip.hidden=false;
-    positionSourceHoverTip(event,link);
-  };
-  link.addEventListener("mouseenter",show);
-  link.addEventListener("focus",show);
-  link.addEventListener("mouseleave",hideSourceHoverTip);
-  link.addEventListener("blur",hideSourceHoverTip);
+  bindSourceHover(link, "标题："+title, "网址："+sourceUrl);
   link.addEventListener("click",hideSourceHoverTip);
   return link;
+}
+
+function bindSourceHover(anchor, title, address){
+  const show = event => {
+    const tip = ensureSourceHoverTip();
+    tip.querySelector(".source-hover-title").textContent = title;
+    tip.querySelector(".source-hover-url").textContent = address;
+    tip.hidden = false;
+    positionSourceHoverTip(event, anchor);
+  };
+  anchor.addEventListener("mouseenter", show);
+  anchor.addEventListener("focus", show);
+  anchor.addEventListener("mouseleave", hideSourceHoverTip);
+  anchor.addEventListener("blur", hideSourceHoverTip);
+}
+
+function createAssociatedInfo(image){
+  const variants = [...new Set((image.variants || []).map(variant => variant.url).filter(Boolean))];
+  const urls = [...new Set([getImageSourcePage(image), ...variants].filter(isImageHttpUrl))];
+  if (variants.length < 2) return null;
+
+  const label = document.createElement("button");
+  label.type = "button";
+  label.className = "associated-info";
+  label.textContent = `已关联 ${variants.length}`;
+  const title = "标题：" + getSourceHoverTitle(image, urls[0]);
+  const addresses = urls.length ? urls.join("\n") : "无公开网址";
+  label.title = title + "\n" + addresses;
+  bindSourceHover(label, title, addresses);
+  return label;
 }
 
 function createUnavailableSourceBadge() {

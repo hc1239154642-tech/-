@@ -28,6 +28,7 @@ let opened=0, appended=0;
 const body=new FakeNode("body");
 body.append=(...nodes)=>{appended+=nodes.length;body.children.push(...nodes);};
 const ctx=vm.createContext({
+ getImageSourcePage: image => image.sourcePage, isImageHttpUrl: url => /^https?:\/\//.test(url),
  URL,Number,String,window:{innerWidth:1024},document:{
   body,createElement:tag=>new FakeNode(tag)
  },makeLink:(url,label)=>{
@@ -58,3 +59,23 @@ other.fire("mouseenter");assert.equal(body.children.length,1);
 assert.equal(tooltip.querySelector(".source-hover-title").textContent,"标题：第二来源");
 other.fire("blur");assert.equal(tooltip.hidden,true);
 console.log("PASS source hover shows title + full URL, no hover navigation, click-only open, reused tooltip and focus support");
+
+const previewUrl = "https://images.example.org/photo-small.jpg";
+const originalUrl = "https://images.example.org/photo-full.jpg";
+const associated = ctx.createAssociatedInfo({
+  title: image.title,
+  sourcePage: url,
+  variants: [{ url: previewUrl }, { url: originalUrl }, { url: previewUrl }]
+});
+assert.equal(associated.textContent, "已关联 2");
+associated.fire("mouseenter");
+assert.equal(tooltip.querySelector(".source-hover-title").textContent, "标题：" + image.title);
+assert.equal(tooltip.querySelector(".source-hover-url").textContent, [url, previewUrl, originalUrl].join("\n"));
+associated.fire("mouseleave");
+assert.equal(tooltip.hidden, true);
+associated.fire("focus");
+assert.equal(tooltip.hidden, false);
+associated.fire("blur");
+assert.equal(tooltip.hidden, true);
+assert.equal(ctx.createAssociatedInfo({ variants: [{ url: previewUrl }] }), null);
+console.log("PASS associated image hover shows the title and deduplicated public URLs");
