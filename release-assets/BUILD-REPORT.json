@@ -1,0 +1,17 @@
+{
+  "source_commit": "c5d30c250c6dfe8845e35dfba36fdac579cad161",
+  "source_ref": "local",
+  "github_run_id": "",
+  "build_identity": "1.19.30+c5d30c250c6d",
+  "status": "TEST-ONLY",
+  "version": "1.19.30",
+  "archive": "jingsou-1.19.30-test-source.zip",
+  "sha256": "bf150a61a85055e572f75853c24f1bee24350c8ef0f9fa03ab363025e086c21d",
+  "included_files": 68,
+  "manifest_verified": true,
+  "warnings": [
+    "Chrome/Edge real-device compatibility not certified",
+    "NooBox GPL-derived logos require license clearance before public release",
+    "CRX signed with ephemeral build key may have a different extension ID"
+  ]
+}
