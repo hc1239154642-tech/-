@@ -242,7 +242,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
-  if(message.type==="collectExistingBingResults"){
+  if (message.type === "collectExistingBingResults") {
     collectExistingBingResults(message.taskId)
       .then(result=>sendResponse({ok:true,...result}))
       .catch(error=>sendResponse({ok:false,error:error.message||"采集失败"}));
