@@ -35,6 +35,7 @@ jobs:
           node --check adapters/upload-runtime.js
           node --check search-result-readiness.js
           node scripts/v1.19.30-pinterest-lens-test.mjs
+          node scripts/v1.19.30-google-lens-regression-test.mjs
           node scripts/v1.19.28-quality-test.mjs
           node scripts/v1.19.28-ledger-test.mjs
           node scripts/v1.19.28-retention-test.mjs
