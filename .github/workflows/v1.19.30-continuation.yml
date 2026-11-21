@@ -32,6 +32,9 @@ jobs:
           node scripts/v1.19.30-restart-recovery-test.mjs
           node scripts/v1.19.30-unified-pagination-test.mjs
           node scripts/v1.19.30-constant-grid-test.mjs
+          node --check adapters/upload-runtime.js
+          node --check search-result-readiness.js
+          node scripts/v1.19.30-pinterest-lens-test.mjs
           node scripts/v1.19.28-quality-test.mjs
           node scripts/v1.19.28-ledger-test.mjs
           node scripts/v1.19.28-retention-test.mjs
