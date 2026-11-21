@@ -1474,6 +1474,8 @@ async function downloadImages(entries) {
       queued++;
       await updateDownloadAudit(downloadId,{
         status:"queued",resultId:String(item.resultId||"").slice(0,140),
+        sourceEngine:String(item.sourceEngine||"").slice(0,100),
+        originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
         taskId:String(item.taskId||"").slice(0,140),
         requestedQuality:String(item.requestedQuality||"").slice(0,35),
         retryMode:String(item.retryMode||"").slice(0,20),
