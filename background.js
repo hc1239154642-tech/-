@@ -755,7 +755,7 @@ async function openVisualUploadPicker(tabId,engineId=""){
   }
 }
 
-async function setTrustedFileInput(tabId, filePath) {
+async function setTrustedFileInput(tabId, filePath, engineId="") {
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
   try {
@@ -764,18 +764,28 @@ async function setTrustedFileInput(tabId, filePath) {
     while (Date.now() < deadline && !objectId) {
       const evaluated = await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
         expression: `(() => {
-        const walk = (root) => {
-          const input = root.querySelector?.('input[type=file]');
-          if (input) return input;
-          for (const node of root.querySelectorAll?.('*') || []) {
-            if (node.shadowRoot) {
-              const nested = walk(node.shadowRoot);
-              if (nested) return nested;
-            }
-          }
-          return null;
+        const id=${JSON.stringify(engineId)};
+        const walk=(root)=>{
+          const nodes=[...(root.querySelectorAll?.('input[type=file]')||[])];
+          for(const node of root.querySelectorAll?.('*')||[])if(node.shadowRoot)
+            nodes.push(...walk(node.shadowRoot));
+          return nodes;
         };
-        return walk(document);
+        const inputs=walk(document);
+        if(id!=='bing-visual')return inputs[0]||null;
+        // Choose visual upload input, not unrelated camera/profile input.
+        const ranked=inputs.map(node=>{
+          const label=[node.id,node.name,node.className,node.getAttribute('accept'),
+            node.getAttribute('aria-label'),node.parentElement?.id,
+            node.parentElement?.className].join(' ').toLowerCase();
+          const accept=(node.getAttribute('accept')||'').toLowerCase();
+          if(node.hasAttribute('capture')||/video|audio/.test(accept))return {node,score:-100};
+          let score=accept.includes('image')?3:0;
+          if(/newnavuploaderinput|sbi|visual|upload|image/.test(label))score+=5;
+          if(/avatar|profile|account|document|attachment/.test(label))score-=8;
+          return {node,score};
+        }).sort((a,b)=>b.score-a.score);
+        return ranked[0]?.score>=5?ranked[0].node:null;
         })()`,
         returnByValue: false
       });
