@@ -242,6 +242,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
+  if (message.type === "collectExistingEngineResults") {
+    collectExistingEngineResults(message.engineId,message.taskId,message.tabId)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"采集失败"}));
+    return true;
+  }
   if (message.type === "collectExistingBingResults") {
     collectExistingBingResults(message.taskId)
       .then(result=>sendResponse({ok:true,...result}))
@@ -1061,6 +1067,93 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
     return true;
   });
   return livePublishQueue;
+}
+
+// Explicit recovery: read an EXISTING search-result tab and merge to this
+// gallery. Never open a new site page, resubmit a file, or rewrite another task.
+function isExistingEngineResultRoute(engine,raw){
+  if(!engine||!raw)return false;
+  let url,home;
+  try{url=new URL(raw);home=new URL(engine.home||engine.template.replace(/\{(?:imageUrl|query)\}/g,"example"));}catch{return false;}
+  if(url.protocol!=="https:"||!["reverse","keyword"].includes(engine.category))return false;
+  const host=url.hostname.toLowerCase(),path=url.pathname.toLowerCase(),q=url.searchParams;
+  if(host!==home.hostname.toLowerCase()){
+    // Google Lens regional entries all resolve via lens.google.com or Google Search.
+    if(engine.id.startsWith("google-lens") &&
+       (host==="lens.google.com"||/^www\.google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host))){}
+    else if(engine.id.startsWith("yandex") &&
+      (host==="ya.ru"||/^yandex\.(?:com|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host))){}
+    else return false;
+  }
+  if(engine.id==="bing-visual")return JingSouResultReadiness.resultRoute(engine.id,raw);
+  if(engine.id.startsWith("google-lens"))
+    return (host==="lens.google.com"&&/\/(?:v3\/)?search/.test(path)) ||
+      (host.startsWith("www.google.")&&path==="/search"&&
+        (q.has("vsrid")||q.has("udm")||q.has("imgres")||q.has("ep")||q.has("lns_surface")||q.has("q")));
+  if(engine.id.startsWith("yandex")&&engine.category==="reverse")
+    return JingSouResultReadiness.resultRoute(engine.id,raw);
+  if(engine.id==="lenso"||engine.id==="sogou-visual")
+    return JingSouResultReadiness.resultRoute(engine.id,raw);
+  if(engine.id==="tineye")return /\/search\/[a-z0-9]+/i.test(path)||path==="/search"&&q.has("url");
+  if(engine.id==="pinterest-lens")return /\/(?:search|visual-search|lens)(?:\/|$)/.test(path);
+  if(engine.id==="baidu")return /\/(?:pcpage\/result|search\/index|search\/detail)/.test(path);
+  if(engine.category==="keyword"){
+    // Match a real query-bearing result route, not the engine homepage.
+    const searchTerms=["q","query","text","word","keyword","p","search"];
+    return /(?:search|images|pics|photos|i)(?:\/|$)/.test(path) &&
+      searchTerms.some(key=>q.has(key));
+  }
+  return false;
+}
+async function collectExistingEngineResults(engineId,taskId,chosenTabId=null){
+  if(engineId==="bing-visual"&&!chosenTabId)return collectExistingBingResults(taskId);
+  const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
+  if(!engine||!["reverse","keyword"].includes(engine.category))
+    throw Error("EXISTING_ENGINE_NOT_SUPPORTED: 此搜索引擎暂不支持接管已有结果页");
+  const stored=(await chrome.storage.local.get("extractedImages")).extractedImages;
+  if(!taskId||stored?.taskId!==taskId)
+    throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开目标图库");
+  const candidates=(await chrome.tabs.query({})).filter(tab=>
+    isExistingEngineResultRoute(engine,tab.url||""));
+  if(!candidates.length)throw Error("ENGINE_RESULT_TAB_NOT_FOUND: 未找到已打开的 "+engine.name+" 搜索结果页");
+  const selection=chosenTabId===null?null:Number(chosenTabId);
+  if(selection!==null&&!Number.isInteger(selection))throw Error("ENGINE_TAB_SELECTION_INVALID");
+  if(selection===null&&candidates.length>1)
+    return {needsSelection:true,candidates:candidates.map(tab=>({
+      tabId:tab.id,title:String(tab.title||engine.name).slice(0,75),
+      label:(()=>{try{const u=new URL(tab.url);return u.hostname+u.pathname;}catch{return engine.name;}})()
+    }))};
+  const target=selection===null?candidates[0]:candidates.find(tab=>tab.id===selection);
+  if(!target)throw Error("ENGINE_RESULT_TAB_MISMATCH: 所选标签已关闭或不是该引擎结果页");
+  await requireCollectorTab(target.id);
+  const images=await collectImagesWithStability(target.id,engine,{primeScroll:true});
+  if(!images.length)throw Error("ENGINE_RESULT_PARSE_EMPTY: 结果页已打开，但尚未提取到有效图片");
+  const latest=(await chrome.storage.local.get("extractedImages")).extractedImages;
+  if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+  const prior=new Map();
+  for(const image of latest.images||[]){
+    if(image.resultId)prior.set(image.resultId,image);
+    else appendUnmergedResult(prior,image,image.engineId||"legacy",prior.size);
+  }
+  const seen=new Set([...prior.values()].filter(item=>item.engineId===engineId)
+    .map(item=>JingSouSearchContinuation.identity(item)));
+  let added=0;
+  for(const image of images){
+    const identity=JingSouSearchContinuation.identity(image);
+    if(!identity||seen.has(identity))continue;
+    seen.add(identity);
+    if(appendUnmergedResult(prior,image,engineId,prior.size))added++;
+  }
+  const statuses={...(latest.engineStatuses||{}),[engineId]:{
+    ...latest.engineStatuses?.[engineId],name:engine.name,
+    status:"done",stage:"EXISTING_RESULT_COLLECTED",
+    count:seen.size,added,parsed:images.length,
+    diagnosis:added?"OK":"DEDUP_ALL"
+  }};
+  await chrome.storage.local.set({extractedImages:{
+    ...latest,images:[...prior.values()],engineStatuses:statuses,updatedAt:Date.now()
+  }});
+  return {added,count:images.length,total:prior.size,tabId:target.id};
 }
 
 // Recover already-rendered Bing Visual Search results without repeating file upload.
