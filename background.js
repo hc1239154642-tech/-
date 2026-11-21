@@ -382,8 +382,9 @@ async function inspectResultPagination(tabId){
       const label=(node.getAttribute("aria-label")||node.textContent||node.title||"").trim().slice(0,80);
       const className=typeof node.className==="string"?node.className:"";
       const explicit=rel.includes("next")||
-        /^(?:下一页|下页|下一頁|next(?:\s+page)?|weiter|suivant|далее|следующая|›|»|→)$/i.test(label)||
-        /(?:^|[\s_-])(?:next-page|pagination-next|pager-next)(?:$|[\s_-])/i.test(className);
+        /^(?:下一页|下页|下一頁|next(?:\s+page)?|weiter|suivant|далее|следующая|›|»|→)(?:\s*[›»→>])?$/i.test(label)||
+        /(?:^|[\s_-])(?:next-page|pagination-next|pager-next|nextbtn|nextpage)(?:$|[\s_-])/i.test(className)||
+        /(?:^|[\s_-])(?:next-page|nextpage)(?:$|[\s_-])/i.test(node.id||"");
       if(explicit)candidates.push({href:node.getAttribute("href"),next:true});
     }
     return candidates;
