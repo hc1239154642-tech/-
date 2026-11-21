@@ -966,6 +966,18 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
           return nodes;
         };
         const inputs=walk(document);
+        if(id.startsWith('yandex')){
+          const ranked=inputs.map(node=>{
+            const accept=(node.getAttribute('accept')||'').toLowerCase();
+            const details=[node.id,node.name,node.className,node.getAttribute('aria-label'),
+              node.parentElement?.id,node.parentElement?.className].join(' ').toLowerCase();
+            let score=/image\//.test(accept)?8:accept.includes('image')?5:0;
+            if(/cbir|image|photo|upload|file|поиск|загруз/.test(details))score+=3;
+            if(/profile|avatar|account|video|audio/.test(details)||node.hasAttribute('capture'))score-=12;
+            return {node,score};
+          }).sort((a,b)=>b.score-a.score);
+          return ranked[0]?.score>0?ranked[0].node:null;
+        }
         if(id!=='bing-visual')return inputs[0]||null;
         // Choose visual upload input, not unrelated camera/profile input.
         const ranked=inputs.map(node=>{
@@ -1010,7 +1022,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
       if(observed?.count>0)handoff="input-set";
       else if(observed?.connected===false)handoff="input-replaced";
       else if(observed?.connected===true){
-        if(engineId==="bing-visual")handoff="input-empty-unverified";
+        if(engineId==="bing-visual"||engineId.startsWith("yandex"))handoff="input-empty-unverified";
         else throw new Error("UPLOAD_INPUT_EMPTY: 文件控件仍存在，但没有接收图片");
       }
     } catch(error){
@@ -1022,7 +1034,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
     if(handoff==="input-replaced")
       console.info("文件控件已被网站替换，接下来通过搜索结果确认是否真正上传成功");
     if(handoff==="input-empty-unverified")
-      console.warn("Bing 文件输入控件显示空文件；先检查同次上传是否已跳转到真实结果页，再决定失败");
+      console.warn(engineId+" 文件输入控件暂时显示空文件；检查真实搜索结果页后再决定是否上传失败");
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
