@@ -589,7 +589,8 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       if (trustedUploadFile && isTrustedUploadEngine(engine)) {
         await openVisualUploadPicker(workerTab.id,engine.id);
         await setTrustedFileInput(workerTab.id, trustedUploadFile.path, engine.id);
-        stage = "UPLOAD_ACCEPTED";
+        stage = "FILE_INPUT_SET";
+        // A file input accepting bytes is not proof the server has processed a visual search.
         await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
         stage = "RESULT_READY";
       } else if(engine.id==="pinterest-lens"&&String(value).startsWith("data:image/")){
@@ -628,7 +629,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
     } catch (error) {
       const diagnosis = stage === "COLLECTING"
         ? identifyCollectionFailure(snapshot,0,0,0)
-        : stage === "UPLOAD_ACCEPTED" ? "RESULT_NOT_READY"
+        : stage === "FILE_INPUT_SET" ? "UPLOAD_NOT_CONFIRMED"
         : stage === "RESULT_READY" ? "RESULT_PARSE_EMPTY"
         : stage === "PAGE_LOADED" ? "UPLOAD_FAILED"
         : "TASK_FAILED";
