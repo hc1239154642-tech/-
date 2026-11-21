@@ -718,7 +718,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
         status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","DYNAMIC_ADVANCE_FAILED"].includes(continuation.stoppedReason)?"partial":"done",
         page:continuation.visitedPages,maxPages:5,batchMode:continuation.pages.at(-1)?.mode||"first",
         paginationStop:continuation.stoppedReason,
-        count:continuation.images.length, added, diagnosis:added?"OK":"DEDUP_ALL",
+        count:added, added, diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
         metrics:{...snapshot,parsed,merged:added} };
       completed++;
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: parsed, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
