@@ -4,7 +4,7 @@ import fs from "node:fs";
 const require=createRequire(import.meta.url);
 const {collect}=require("../search-continuation.js");
 const bg=fs.readFileSync("background.js","utf8");
-assert.match(bg,/primeScroll:context\?\.page===1/);
+assert.match(bg,/context\?\.mode==="first"\|\|context\?\.mode==="next-link"/);
 assert.match(bg,/primeScroll:primeScroll&&round===0/);
 assert.match(bg,/if\(shouldPrimeScroll\)window\.scrollTo/);
 assert.match(bg,/args: \[engine\.id, engine\.name, rule, primeScroll\]/);
