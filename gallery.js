@@ -808,30 +808,56 @@ async function downloadSelected() {
 }
 
 async function searchSelected() {
-  const selected = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
-  if (!selected.length) return alert("请先勾选需要搜索的图片");
-  if (selected.length !== 1) return alert("请只勾选一张图片进行所选搜索，避免误搜其他图片");
-  const image = selected[0];
-  const value = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url;
-  if (!value) return alert("所选图片缺少可搜索地址");
-  const settings = await chrome.storage.local.get(["enabled", "openAllEngines"]);
-  const ids = settings.enabled?.reverse || DEFAULT_ENABLED.reverse;
-  const engines = ENGINE_CATALOG.filter((engine) => engine.category === "reverse" && ids.includes(engine.id))
-    .map((engine) => asGalleryUploadEngine(engine, value));
-  if (!engines.length) return alert("未选择以图搜图网站");
-  $("#summary").textContent = "正在使用所选图片重新搜索，并汇总到镜搜图库…";
-  try {
-    const response = await chrome.runtime.sendMessage({
-      type: "liveCollectSearches", engines, value,
-      groupTitle: "所选图片重新搜索", sourceImage: value,
-      keepTabs: settings.openAllEngines === true, background: true
-    });
-    $("#summary").textContent = response.ok
-      ? `已使用所选图片搜索，采集 ${response.count} 张图片`
-      : response.error || "所选搜索失败";
-  } catch (error) {
-    $("#summary").textContent = "所选搜索失败：" + error.message;
+  const selected=state.images.filter(image=>state.selected.has(resultSelectionId(image)));
+  if(!selected.length)return alert("请先勾选需要搜索的图片");
+  if(selected.length!==1)return alert("请只勾选一张图片进行所选搜索，避免误搜其他图片");
+  const image=selected[0];
+  const source=$("#preferOriginal").checked?image.originalUrl||image.url:image.url;
+  if(!source)return alert("所选图片缺少可搜索地址");
+  // IMPORTANT: permission request must start inside the user's click gesture.
+  // Image URLs passed to Yandex uploadbyurl are not equivalent to a real file
+  // upload, particularly when a publisher uses hotlink/auth protection.
+  let permissionRequest=null;
+  const availableEngines=(await chrome.storage.local.get("enabled")).enabled?.reverse||DEFAULT_ENABLED.reverse;
+  const needsBytes=availableEngines.some(id=>id.startsWith("yandex"));
+  if(needsBytes&&isImageHttpUrl(source)){
+    const origin=new URL(source).origin;
+    permissionRequest=chrome.permissions.request({origins:[origin+"/*"]});
   }
+  const button=$("#searchSelected");
+  button.disabled=true;
+  try {
+    const settings=await chrome.storage.local.get(["enabled","openAllEngines"]);
+    const ids=settings.enabled?.reverse||DEFAULT_ENABLED.reverse;
+    const engines=ENGINE_CATALOG.filter(engine=>engine.category==="reverse"&&ids.includes(engine.id));
+    if(!engines.length){alert("未选择以图搜图网站");return;}
+    let value=source;
+    if(needsBytes&&isImageHttpUrl(source)){
+      if(!(await permissionRequest)){
+        $("#summary").textContent="所选搜索已取消：未授权读取来源图片，Yandex 无法执行本地图片上传";
+        return;
+      }
+      $("#summary").textContent="正在读取所选图库图片文件，用于 Yandex 各地区重新上传…";
+      const prepared=await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",url:source});
+      if(!prepared?.ok||!prepared.dataUrl){
+        $("#summary").textContent=prepared?.error||"无法取得所选图片文件；请尝试选择有公开来源的图片";
+        return;
+      }
+      value=prepared.dataUrl;
+    }
+    const uploadEngines=engines.map(engine=>asGalleryUploadEngine(engine,value));
+    $("#summary").textContent="正在使用所选图片重新搜索，并汇总到镜搜图库…";
+    const response=await chrome.runtime.sendMessage({
+      type:"liveCollectSearches",engines:uploadEngines,value,
+      groupTitle:"所选图片重新搜索",sourceImage:value,
+      keepTabs:settings.openAllEngines===true,background:true
+    });
+    $("#summary").textContent=response.ok
+      ? `已使用所选图片搜索，采集 ${response.count} 张图片`
+      : response.error||"所选搜索失败";
+  }catch(error){
+    $("#summary").textContent="所选搜索失败："+String(error?.message||error);
+  }finally{button.disabled=false;}
 }
 
 function isImageHttpUrl(value) {
