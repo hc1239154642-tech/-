@@ -513,11 +513,13 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
 async function waitForPinterestLensResults(tabId,uploadStartUrl,timeoutMs=45000){
   const pending=(await chrome.storage.local.get("pinterestLensUploadState")).pinterestLensUploadState;
   const minTime=pending?.createdAt||0;
+  const startedAt=Date.now();
   const deadline=Date.now()+timeoutMs;
   let observedInput=false,lastReason="Lens 尚未收到图片";
   while(Date.now()<deadline){
     const {pinterestLensUploadState}=await chrome.storage.local.get("pinterestLensUploadState");
-    if(pinterestLensUploadState?.createdAt===minTime){
+    if(pinterestLensUploadState && ((minTime>0&&pinterestLensUploadState.createdAt===minTime)||
+      (minTime===0&&pinterestLensUploadState.updatedAt>=startedAt))){
       if(["auth-required","input-not-found"].includes(pinterestLensUploadState.stage))
         throw Error("PINTEREST_"+pinterestLensUploadState.stage.toUpperCase().replaceAll("-","_")+": "+pinterestLensUploadState.reason);
       if(pinterestLensUploadState.stage==="input-set")observedInput=true;
