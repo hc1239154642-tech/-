@@ -37,6 +37,7 @@ jobs:
           node scripts/v1.19.30-pinterest-lens-test.mjs
           node scripts/v1.19.30-google-lens-regression-test.mjs
           node scripts/v1.19.30-bing-upload-test.mjs
+          node scripts/v1.19.30-bing-cdp-test.mjs
           node scripts/v1.19.28-quality-test.mjs
           node scripts/v1.19.28-ledger-test.mjs
           node scripts/v1.19.28-retention-test.mjs
