@@ -34,7 +34,7 @@ const chrome={debugger:{
     assert.deepEqual(Array.from(args.files),["C:/test/source-image.jpg"]);
     return {};
   }
-  if(method==="Runtime.callFunctionOn")return {result:{value:1}};
+  if(method==="Runtime.callFunctionOn")return {result:{value:{connected:true,count:1}}};
   throw Error("unexpected CDP command "+method);
  }
 }};
@@ -63,4 +63,28 @@ const ctx=vm.createContext({chrome:noVisualChrome,Date,Promise,Error,console,set
 vm.runInContext(bg.slice(start,end),ctx);
 await assert.rejects(ctx.setTrustedFileInput(1,"C:/test/source-image.jpg","bing-visual"),/BING_VISUAL_UPLOAD_INPUT_NOT_FOUND/);
 assert.equal(blocked,true);assert.equal(removed,true);
+
+async function verifyHandoff(observed){
+ let removed=false;
+ const testChrome={debugger:{
+  attach:async()=>{},detach:async()=>{removed=true},
+  async sendCommand(_t,method,args){
+   if(method==="Runtime.evaluate")return {result:{objectId:"visual-obj"}};
+   if(method==="DOM.setFileInputFiles")return {};
+   if(method==="Runtime.callFunctionOn")return {result:{value:observed}};
+   throw Error("unexpected "+method);
+  }
+ }};
+ const t=vm.createContext({chrome:testChrome,Date,Promise,Error,console,setTimeout});
+ vm.runInContext(bg.slice(start,end),t);
+ let error=null;
+ try{await t.setTrustedFileInput(1,"C:/test/source-image.jpg","bing-visual");}catch(e){error=e;}
+ assert.equal(removed,true,"debugger must detach even on error");
+ return error;
+}
+assert.equal(await verifyHandoff({connected:false,count:0}),null,
+ "replaced input must continue to result readiness rather than falsely claim upload failed");
+assert.equal(await verifyHandoff({connected:true,count:1}),null);
+assert.match(String((await verifyHandoff({connected:true,count:0}))?.message||""),
+ /BING_UPLOAD_INPUT_EMPTY/,"connected empty file input must still fail");
 console.log("PASS Bing CDP visual image file input selected over unrelated profile image input, fails closed");
