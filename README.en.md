@@ -4,9 +4,9 @@
 
 > A Manifest V3 image-search and web-image collection extension for Chrome and Edge.
 
-![Version](https://img.shields.io/badge/version-v0.7.1-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.19.8-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
-JingSou has no first-party server or telemetry. Images and keywords are processed locally or sent to services explicitly selected by the user. Version 0.7.1 has passed local static checks, but full live-site validation is still outstanding.
+JingSou has no first-party server or telemetry. Images and keywords are processed locally or sent to services explicitly selected by the user. The default branch manifest is v1.19.8. The [v1.19.30 test-only build](https://github.com/hc1239154642-tech/-/actions/runs/44890991012#artifacts) covers newer Pinterest Lens, gallery, and download workflows. Live-site validation depends on the site and environment. See the Chinese [development retrospective](docs/DEVELOPMENT-RETROSPECTIVE.md) and [reusable workflow](docs/DEVELOPMENT-WORKFLOW.md).
 
 ## Features
 
@@ -21,7 +21,7 @@ JingSou has no first-party server or telemetry. Images and keywords are processe
 
 ## Installation
 
-1. Download and extract the latest source ZIP from `dist/`.
+1. Download and extract the default branch source ZIP using **Code → Download ZIP**, or use the test-only artifact linked above. Historical packages are available in `dist/`.
 2. Open `chrome://extensions` or `edge://extensions`.
 3. Enable Developer mode and click **Load unpacked**.
 4. Select the folder containing `manifest.json`.

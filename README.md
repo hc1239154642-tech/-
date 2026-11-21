@@ -4,11 +4,18 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v1.19.5-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.19.8-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
-镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。历史版本已有静态检查和审核记录；当前 V1.19.5 尚未完成全面的真实网站兼容验收，因此标记为 **TEST-ONLY**。
+镜搜不接入自有服务器。图片、关键词和网页内容在本地处理，或按用户选择发送至对应的第三方服务。
 
-## ✨ 主要能力
+| 入口 | 版本与状态 |
+| --- | --- |
+| 默认分支 `main` | 清单版本 **v1.19.8**。可从此分支加载源码，真实网站兼容性按站点验证。 |
+| 测试分支 | **v1.19.30 TEST-ONLY**，用于复测 Pinterest Lens 上传与续采、图集和下载流程。包中包含可核对的构建身份。见 [测试构建及产物](https://github.com/hc1239154642-tech/-/actions/runs/44890991012#artifacts) 和 [测试分支](https://github.com/hc1239154642-tech/-/tree/fix/pinterest-lens-gallery)。 |
+
+[开发复盘](docs/DEVELOPMENT-RETROSPECTIVE.md) · [可复用开发工作流](docs/DEVELOPMENT-WORKFLOW.md)
+
+## ✨ 默认分支的主要能力
 
 | 模块 | 功能 |
 |---|---|
@@ -24,12 +31,13 @@
 
 ## 🚀 快速安装
 
-1. 在仓库 `dist/` 下载最新源码 ZIP 并解压。
-2. 打开 `chrome://extensions` 或 `edge://extensions`。
-3. 开启“开发者模式”。
-4. 点击“加载已解压的扩展程序”。
-5. 选择包含 `manifest.json` 的 `jingsou` 文件夹。
-6. 固定“镜搜”图标，打开弹窗进行测试。
+1. 按用途选包并解压。默认分支可下载仓库的 **Code → Download ZIP**，`dist/` 另存历史安装包。复测 v1.19.30 时，从上方 Actions 页面下载带 `test-only` 的产物。若 Actions 产物过期，可从该运行对应的提交下载源码。
+2. 测试包加载前，检查 `BUILD-IDENTITY.json` 对应 Actions 记录的提交 `c5d30c2`，并在扩展管理页确认版本。
+3. 打开 `chrome://extensions` 或 `edge://extensions`。
+4. 开启“开发者模式”。
+5. 点击“加载已解压的扩展程序”。
+6. 选择直接包含 `manifest.json` 的文件夹。
+7. 固定“镜搜”图标，打开弹窗进行测试。
 
 部分 Chrome 版本不允许直接安装非商店 CRX，此时请使用解压加载方式。完整步骤见 [安装说明](docs/INSTALL.md)。
 
@@ -50,6 +58,14 @@
 ```
 
 上传、拖入、粘贴或截取图片，勾选搜索引擎后点击“开始搜索”。在网页中点击“提取图片”或“抓取全部分页”，结果会进入预览面板。更多示例见 [使用指南](docs/USAGE.md)。
+
+## v1.19.30 测试版操作
+
+- 在图集单击引擎可筛选本引擎结果，双击打开搜索网页，右击重新搜索。支持续采的引擎可用 **Shift + 左键** 续采已打开的结果页，也可以先选中引擎，再点「续采结果」。必要时点击「停止续采」，已保存内容会保留。
+- 在设置中管理自定义关键词网站和自定义以图搜图入口。选择图集图片后可发起二次搜图。图卡的关联来源若已识别发布网页，可打开对应网页并查看标题。
+- 浏览器下载使用浏览器通道。NeatDownloadManager、IDM 等下载器能否接管，取决于它们各自的浏览器扩展与客户端设置。FluxDown 的批量通道通过本地管理 API，需要配置本机端点和密钥；不要把密钥放进测试报告。
+- 遇到下载探测失败时，同一地址可分别在 Chrome 和第三方客户端验证。下载器接单、文件保存和实际图片质量是不同状态。现有结果的发布者地址也可能缺失，例如站点只提供加水印的预览。
+- 测试包的真实网站兼容性仍需验证。Pinterest 登录后首次上传和续采、Yandex 地区域名并发上传、设计素材站动态上传按钮，以及第三方批量下载都应按实际环境复测。
 
 ## 🌐 内置网站
 
@@ -133,7 +149,7 @@ node scripts/f4-runtime-test.mjs
 
 - `1.19.4`：Google 以图搜图统一显示为“Google 图片搜索”；本地图片的 Google、Yandex、Bing 使用浏览器真实文件控件上传；关闭“同时打开全部搜索网站”时，隐藏采集窗口创建失败会明确失败而不会退回为可见标签页；核心引擎只接受结构化结果卡，禁止将上传首页图片误报为结果。真实网站兼容性仍待逐站验收。
 
-- `1.19.0`：当前 `manifest.json` 版本；完成 P0 基线文档核对，真实浏览器验收仍待完成。该条不表示搜索功能已通过验证。
+- `1.19.0`：当时的清单版本；完成 P0 基线文档核对，真实浏览器验收仍待完成。该条不表示搜索功能已通过验证。
 
 - `1.14.0`：新增 Yahoo、Startpage、Dogpile、Qwant、Oscobo、Gibiru、Swisscows、Leptons SearXNG、PaulGo、Naver、微信搜一搜及 Yahoo 地区站点关键词引擎；新增搜狗识图；新增 Yandex 6 个地区和 Google 图片 7 个地区入口，并去除重复的 Bing、Yandex、DuckDuckGo 网页引擎。
 - `1.13.0`：修正 Bing 图片 URL 搜索的失效 `/upload` 路径；新增搜狗识图上传适配器及结果解析规则；新增微信搜一搜关键词搜索。
