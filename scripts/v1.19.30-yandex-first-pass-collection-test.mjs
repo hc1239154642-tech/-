@@ -54,6 +54,6 @@ for(const [id,url] of cases){
  /YANDEX_FIRST_RESULTS_TIMEOUT/);
 }
 assert.match(bg,/await waitForYandexFirstResults\(workerTab\.id,engine,45000\)/);
-assert.equal((bg.match(/await waitForYandexFirstResults\(tab\.id,engine,45000\)/g)||[]).length,4,
- "retry and batch local/URL should call readiness helper");
+assert.equal((bg.match(/await waitForYandexFirstResults\(tab\.id,engine,45000\)/g)||[]).length,3,
+ "retry and batch local/URL should call readiness helper; removed unreachable duplicate first-worker branch");
 console.log("PASS Yandex RU/TR/KZ/BY/UZ/AZ/GE/MD/AM/international: first search waits until parser finds actual CBIR cards, no homepage false positive");
