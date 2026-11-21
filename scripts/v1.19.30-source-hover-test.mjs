@@ -67,19 +67,24 @@ const originalUrl = "https://images.example.org/photo-full.jpg";
 const associated = ctx.createAssociatedInfo({
   title: image.title,
   sourcePage: url,
+  sourcePages: [url, "https://publisher.example.org/related", originalUrl],
+  sourcePageTitles: {"https://publisher.example.org/related":"关联网页标题"},
   variants: [{ url: previewUrl }, { url: originalUrl }, { url: previewUrl }]
 });
-assert.equal(associated.textContent, "已关联 3");
+assert.equal(associated.textContent, "已关联 2");
 associated.fire("mouseenter");
 const panel = body.children[1];
 assert.equal(panel.hidden, false);
-assert.equal(panel.children[0].textContent, image.title);
-assert.deepEqual(panel.children.slice(1).map(link => link.href), [url, previewUrl, originalUrl]);
+assert.equal(panel.children[0].children[0].textContent, image.title);
+assert.equal(panel.children[0].children[1].textContent, url);
+assert.equal(panel.children[1].children[0].textContent, "关联网页标题");
+assert.deepEqual(panel.children.map(link => link.href), [url, "https://publisher.example.org/related"]);
 assert.equal(opened, 1, "opening the associated list does not navigate");
-panel.children[1].fire("click");
+panel.children[0].fire("click");
 assert.equal(opened, 2, "the associated publisher URL opens on click");
 ctx.closeAssociatedLinks();
 assert.equal(panel.hidden, true);
 assert.equal(associated.attrs["aria-expanded"], "false");
+assert.equal(ctx.createAssociatedInfo({sourcePage:url}).textContent,"已关联 1");
 assert.equal(ctx.createAssociatedInfo({ variants: [{ url: previewUrl }] }), null);
 console.log("PASS associated image panel lists clickable, deduplicated public URLs");

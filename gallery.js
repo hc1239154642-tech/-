@@ -748,7 +748,7 @@ function closeAssociatedLinks(){
   associatedTrigger = null;
 }
 
-function openAssociatedLinks(trigger, title, urls){
+function openAssociatedLinks(trigger, sources){
   clearTimeout(associatedCloseTimer);
   if (!associatedPanel) {
     associatedPanel = document.createElement("div");
@@ -779,9 +779,15 @@ function openAssociatedLinks(trigger, title, urls){
   if (associatedTrigger === trigger) return;
   closeAssociatedLinks();
   hideSourceHoverTip();
-  const heading = document.createElement("strong");
-  heading.textContent = title;
-  associatedPanel.replaceChildren(heading, ...urls.map(url => makeLink(url, url)));
+  associatedPanel.replaceChildren(...sources.map(({url,title}) => {
+    const link = makeLink(url, "");
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const address = document.createElement("span");
+    address.textContent = url;
+    link.append(heading, address);
+    return link;
+  }));
   associatedTrigger = trigger;
   trigger.setAttribute("aria-expanded", "true");
   associatedPanel.hidden = false;
@@ -800,17 +806,26 @@ function queueAssociatedClose(){
 }
 
 function createAssociatedInfo(image){
-  const variants = [...new Set((image.variants || []).map(variant => variant.url).filter(isImageHttpUrl))];
-  const sources = [getImageSourcePage(image), ...(image.sourcePages || []).map(sourcePage => getImageSourcePage({sourcePage}))];
-  const urls = [...new Set([...sources.filter(Boolean), ...variants])];
-  if (urls.length < 2) return null;
+  const imageUrls = new Set([image.url, image.originalUrl, image.originalCandidateUrl,
+    ...(image.variants || []).map(variant => variant.url)].filter(Boolean));
+  const urls = [...new Set([image.sourcePage, ...(image.sourcePages || [])].filter(url =>
+    url && !imageUrls.has(url) && getImageSourcePage({sourcePage:url}) &&
+    !/\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?|svg)$/i.test(new URL(url).pathname)))];
+  if (!urls.length) return null;
+  const sources = urls.map(url => ({
+    url,
+    title: image.sourcePageTitles?.[url] || getSourceHoverTitle(
+      url === image.sourcePage ? {title:image.sourcePageTitle || image.title, alt:image.alt} : null,
+      url
+    )
+  }));
 
   const label = document.createElement("button");
   label.type = "button";
   label.className = "associated-info";
   label.textContent = `已关联 ${urls.length}`;
   label.setAttribute("aria-expanded", "false");
-  const show = () => openAssociatedLinks(label, getSourceHoverTitle(image, urls[0]), urls);
+  const show = () => openAssociatedLinks(label, sources);
   label.addEventListener("mouseenter", show);
   label.addEventListener("mouseleave", queueAssociatedClose);
   label.addEventListener("blur", queueAssociatedClose);
