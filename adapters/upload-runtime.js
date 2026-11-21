@@ -69,17 +69,18 @@
       const blob=await(await fetch(pending.dataUrl)).blob();
       const file=new File([blob],pending.fileName||"jingsou-image.png",{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
-      let lastLensOpen=0;
+      let lastLensOpen=0,lensActivated=false;
       while(Date.now()<deadline){
-        const input=find(document,rule.selectors);
+        if(pinterest&&!lensActivated&&Date.now()-lastLensOpen>1800){
+          lensActivated=openPinterestLens();lastLensOpen=Date.now();
+        }
+        // Never fill a Pinterest file input intended to create a Pin.
+        const input=(!pinterest||lensActivated)?find(document,rule.selectors):null;
         if(input&&apply(input,file)){
           if(pinterest)await pinterestStatus("input-set","网站文件控件已接收图片，等待搜索结果；尚不等于服务器上传成功",pending.createdAt);
           banner(pinterest?"镜搜已填入图片，正在等待 Pinterest 返回视觉搜索结果…":"镜搜已自动填入图片，正在等待网站处理…",true);
           await chrome.storage.local.remove(key);
           return;
-        }
-        if(pinterest&&Date.now()-lastLensOpen>1800){
-          openPinterestLens();lastLensOpen=Date.now();
         }
         await wait(500);
       }
