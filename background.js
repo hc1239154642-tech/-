@@ -87,7 +87,7 @@ function uploadHome(engine) {
   // Match the user-verified v1.19.2 entry points. These home pages expose
   // the visual-search controls that lead to the actual result routes.
   if (engine.id.startsWith("google-lens")) return "https://www.google.com/";
-  if (engine.id.startsWith("yandex")) return new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
+  if (engine.id.startsWith("yandex")) return engine.home || new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
   if (engine.id === "bing-visual") return "https://www.bing.com/images";
   return engine.home || String(engine.template || "").split("?")[0];
 }
@@ -610,7 +610,7 @@ async function advanceSearchResultContent(tabId,engine){
           : engineId==="lenso"
         ? /\/(?:[a-z]{2}\/)?results\//.test(path)
         : engineId.startsWith("yandex")
-          ? /\/images\/search/.test(path)
+          ? /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path)
           : engineId.startsWith("bing")
             ? /\/images\/search|\/search/.test(path)
             : engineId.startsWith("sogou")
@@ -1089,6 +1089,13 @@ async function openVisualUploadPicker(tabId,engineId=""){
           }
           return {opened:false,reason:"BING_VISUAL_SEARCH_TRIGGER_NOT_FOUND"};
         }
+        if (id === "yandex-tr" || id === "yandex-kz") {
+          const camera = [...document.querySelectorAll("button.HeaderDesktopActions-CbirButton")].find(visible);
+          if (camera && camera.getAttribute("aria-expanded") !== "true") {
+            camera.click();
+            return {opened:true};
+          }
+        }
         const localInput = id.startsWith("yandex") ? "input[type=file][accept*='image' i],input[type=file][name*='image' i],input[type=file]:not([accept]):not([capture])" : "input[type=file]";
         if(document.querySelector(localInput))return {opened:true,reason:"FILE_INPUT_PRESENT"};
         const labels=/search by image|visual search|search using an image|upload (an? )?image|upload (a )?file|browse|camera|以图搜图|按图搜索|上传图片|поиск по картинке|загрузить изображение|поиск по фото|поиск по изображению|görselle ara|görsel arama|görsele göre ara|görselle arama|resimle ara|resme göre ara|surat bo.yicha|сурет бойынша|суретпен іздеу|сурет арқылы|суретті жүктеу|зураг|поиск по фото/i;
@@ -1281,7 +1288,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
   const bingVisualSurface = /视觉匹配项|视觉匹配结果|visual matches|pages with this image|similar images|visually similar/i.test(pageText) ||
     Boolean(document.querySelector("[data-result-id][class*='visual'],[class*='visual'][class*='match'],[class*='visual'][class*='result']"));
   const google = engineId.startsWith("google-lens") && /(^|\.)google\./.test(host) && (path.startsWith("/search") || path.startsWith("/v3/search") || (host === "lens.google.com" && path.includes("/search")));
-  const yandex = engineId.startsWith("yandex") && (/yandex\./.test(host) || host === "ya.ru") && path.includes("/images/search") && (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") || query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
+  const yandex = engineId.startsWith("yandex") && (/yandex\./.test(host) || host === "ya.ru") && /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path) && (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") || query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
   const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (
     ((path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"))) ||
     (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface) ||
@@ -1462,7 +1469,7 @@ function isExistingEngineResultRoute(engine,raw){
   if(engine.category==="keyword"){
     // Match a real query-bearing result route, not the engine homepage.
     const searchTerms=["q","query","text","word","keyword","p","search"];
-    return /(?:search|images|pics|photos|i)(?:\/|$)/.test(path) &&
+    return /(?:search|images|gorsel|pics|photos|i)(?:\/|$)/.test(path) &&
       searchTerms.some(key=>q.has(key));
   }
   return false;
@@ -2010,7 +2017,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
           meta.snippet?.title||meta.title||img?.alt);
       }catch{}
     });
-    if (rule.parser === "yandex" && /\/images\/search/i.test(location.pathname)) {
+    if (rule.parser === "yandex" && /^\/(?:images|gorsel)\/search(?:\/|$)/i.test(location.pathname)) {
       // Modern Yandex results can be serialized in HTML data-state while
       // the result grid remains empty or lazy-rendered.
       for (const node of document.querySelectorAll('[data-state]')) {
@@ -2090,7 +2097,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         /\/images\/search(?:byimage)?/i.test(location.pathname));
     const yandexCbir = rule.parser === "yandex" &&
       (/(^|\.)yandex\./i.test(location.hostname) || location.hostname === "ya.ru") &&
-      /\/images\/search/i.test(location.pathname) &&
+      /^\/(?:images|gorsel)\/search(?:\/|$)/i.test(location.pathname) &&
       /[?&](?:cbir_id|cbir_page|cbir_url|rpt|img_url|url)=/i.test(location.search);
     if (bingCbir || yandexCbir) {
       const cards = document.querySelectorAll(bingCbir
@@ -2239,7 +2246,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     // On the upload landing page we still reject generic images completely.
     const pathAndQuery = `${location.pathname}${location.search}`;
     const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
-      (engineId.startsWith("yandex") && /\/images\/search|rpt=imageview/i.test(pathAndQuery)) ||
+      (engineId.startsWith("yandex") && /\/(?:images|gorsel)\/search|rpt=imageview/i.test(pathAndQuery)) ||
       (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
       (engineId === "pinterest-lens" && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));

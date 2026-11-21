@@ -9,7 +9,7 @@ const snippet=bg.slice(start,end);
 const cases=[
  ["yandex","https://yandex.com/images/search?rpt=imageview&cbir_id=123"],
  ["yandex-ru","https://ya.ru/images/search?rpt=imageview&cbir_id=123"],
- ["yandex-tr","https://yandex.com.tr/images/search?rpt=imageview&cbir_id=123"],
+ ["yandex-tr","https://yandex.com.tr/gorsel/search?rpt=imageview&cbir_id=123"],
  ["yandex-kz","https://yandex.kz/images/search?rpt=imageview&cbir_id=123"],
  ["yandex-by","https://yandex.by/images/search?rpt=imageview&cbir_id=123"],
  ["yandex-uz","https://yandex.uz/images/search?rpt=imageview&cbir_id=123"],
