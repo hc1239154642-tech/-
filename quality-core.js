@@ -20,7 +20,7 @@
       if(!groups.has(key))groups.set(key,{key,taskId:clean(r.taskId),resultId:clean(r.resultId),
         qualityIntent:clean(r.requestedQuality||"original"),attempts:[]});
       groups.get(key).attempts.push({
-        downloadId:Number(r.id),status:clean(r.status||"unknown",30),
+        downloadId:Number(r.id),attemptId:clean(r.attemptId||("chrome-"+r.id)),status:clean(r.status||"unknown",30),
         sourceEngine:clean(r.sourceEngine||"unknown",100),originalLinkStatus:clean(r.originalLinkStatus||"unknown",40),
         retryMode:clean(r.retryMode,30),failureCategory:clean(r.failureCategory,60),
         errorCode:clean(r.errorCode,80),updatedAt:num(r.updatedAt),
@@ -54,10 +54,10 @@
       // A pixel threshold match is not proof that a source URL is the original image.
       originalAuthenticity:"not-established"};
   }
-  const FIELDS=["taskId","resultId","qualityIntent","downloadId","sourceEngine","originalLinkStatus","status","retryMode","failureCategory","errorCode","updatedAt","downloadAttempts","manualRetries","reportedMime","bytesReceived","expectedWidth","expectedHeight","actualWidth","actualHeight","actualFormat","verificationStatus","verificationReason"];
+  const FIELDS=["taskId","resultId","qualityIntent","attemptId","downloadId","sourceEngine","originalLinkStatus","status","retryMode","failureCategory","errorCode","updatedAt","downloadAttempts","manualRetries","reportedMime","bytesReceived","expectedWidth","expectedHeight","actualWidth","actualHeight","actualFormat","verificationStatus","verificationReason"];
   function rows(groups){
     return groups.flatMap(g=>g.attempts.map(a=>({
-      taskId:g.taskId,resultId:g.resultId,qualityIntent:g.qualityIntent,downloadId:a.downloadId,
+      taskId:g.taskId,resultId:g.resultId,qualityIntent:g.qualityIntent,attemptId:a.attemptId,downloadId:a.downloadId,
       status:a.status,sourceEngine:a.sourceEngine,originalLinkStatus:a.originalLinkStatus,retryMode:a.retryMode,failureCategory:a.failureCategory,errorCode:a.errorCode,
       updatedAt:a.updatedAt,downloadAttempts:g.downloadAttempts,manualRetries:g.manualRetries,
       reportedMime:a.reportedMime,bytesReceived:a.bytesReceived,expectedWidth:a.expectedWidth||a.previewWidth,
