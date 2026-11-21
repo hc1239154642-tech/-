@@ -863,6 +863,10 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
   }
   const imageCount = Math.max(domImageCount, embeddedImageCount);
   const pageText = document.body?.innerText || "";
+  // Capture actual site-side upload errors rather than labeling a failed
+  // request as a network problem with no actionable evidence.
+  const sogouSiteError=engineId==="sogou-visual" &&
+    /(?:上传失败.{0,18}请检查网络|请检查网络后重试|图片上传失败|图片上传出错|upload failed.{0,50}retry)/i.test(pageText.slice(0,6000));
   const bingVisualSurface = /视觉匹配项|视觉匹配结果|visual matches|pages with this image|similar images|visually similar/i.test(pageText) ||
     Boolean(document.querySelector("[data-result-id][class*='visual'],[class*='visual'][class*='match'],[class*='visual'][class*='result']"));
   const google = engineId.startsWith("google-lens") && /(^|\.)google\./.test(host) && (path.startsWith("/search") || path.startsWith("/v3/search") || (host === "lens.google.com" && path.includes("/search")));
@@ -879,7 +883,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
     "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[class*='visual'][class*='result']"
   ).length;
   const imageSearchRoute = google || yandex || bing || sogou;
-  return { ready: imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1) && (engineId!=="bing-visual" || bingVisualSurface || (path.startsWith("/images/searchbyimage") && resultCards>=1)), url: location.href.slice(0, 220), imageCount, resultCards, imageSearchRoute, bingVisualSurface };
+  return { ready: !sogouSiteError && imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1) && (engineId!=="bing-visual" || bingVisualSurface || (path.startsWith("/images/searchbyimage") && resultCards>=1)), url: location.origin+location.pathname, imageCount, resultCards, imageSearchRoute, bingVisualSurface, sogouSiteError };
 }
 
 async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
@@ -889,9 +893,13 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
   while (Date.now() < deadline) {
     try {
       const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl] });
+      if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络，请检查网站服务状态、图片格式与实际上传请求；不是结果采集失败");
       if (result?.ready) return result;
       last = `页面 ${result?.url || "未知"}；结果图 ${result?.imageCount || 0}；已识别搜索地址 ${result?.imageSearchRoute ? "是" : "否"}`;
-    } catch (error) { last = "页面正在跳转或尚不可读取：" + error.message; }
+    } catch (error) {
+      if(String(error.message||"").startsWith("SOGOU_SITE_REJECTED_UPLOAD"))throw error;
+      last = "页面正在跳转或尚不可读取：" + error.message;
+    }
     await new Promise((resolve) => setTimeout(resolve, 1200));
   }
   throw new Error(`${engine.name} 上传后没有检测到真实识图结果（${timeoutMs / 1000} 秒）：${last}`);
