@@ -7,7 +7,7 @@ const end=bg.indexOf("\nasync function waitForVisualSearchResults(",start);
 assert.ok(start>0&&end>start);
 const code=bg.slice(start,end);
 const example="https://www.bing.com/search?q=%E4%BF%9D%E5%88%A9%E7%86%99%E5%9B%AD&bcid=T8fk9TOFT54KAJS9B2OqatUKYqrwYjhrkzU&FORM=SBIIRP&hq=1";
-function inspect(url,{text="",visual=false,images=15}={}){
+function inspect(url,{text="",visual=false,images=15,trustedUploadConfirmed=false}={}){
  const location=new URL(url);
  const document={
   images:Array.from({length:images},()=>({naturalWidth:400,naturalHeight:300})),
@@ -17,11 +17,16 @@ function inspect(url,{text="",visual=false,images=15}={}){
  };
  const ctx=vm.createContext({location,document,URLSearchParams,Boolean,Math,Array});
  vm.runInContext(code,ctx);
- return ctx.inspectVisualSearchResults("bing-visual","https://www.bing.com/images");
+ return ctx.inspectVisualSearchResults("bing-visual","https://www.bing.com/images",trustedUploadConfirmed);
 }
 const ordinary=inspect(example,{text:"保利熙园 - 搜索结果",images:30});
 assert.equal(ordinary.imageSearchRoute,false,"bcid alone must not count as a verified visual-search page");
 assert.equal(ordinary.ready,false,"30 generic images must not prove uploaded image was used");
+const afterConfirmedUpload=inspect(example,{text:"保利熙园 - 搜索结果",images:30,trustedUploadConfirmed:true});
+assert.equal(afterConfirmedUpload.imageSearchRoute,true,"Bing SBIIRP after a confirmed file-input upload must be recognized");
+assert.equal(afterConfirmedUpload.ready,true,"real uploaded image plus SBIIRP with result images must not stay empty");
+const falseUploaded=inspect("https://www.bing.com/search?q=buildings",{images:30,trustedUploadConfirmed:true});
+assert.equal(falseUploaded.ready,false,"upload evidence alone cannot admit unrelated ordinary text search");
 const verified=inspect(example,{text:"Visual matches",images:30});
 assert.equal(verified.ready,true,"Bing's actual visual-match surface with results can be accepted");
 assert.equal(verified.bingVisualSurface,true);
