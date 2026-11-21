@@ -85,6 +85,32 @@ function asLocalUploadEngine(engine, value) {
     : engine;
 }
 
+// Gallery re-search: remote source URLs are not file uploads. Convert the
+// selected existing image to bytes only after the gallery has asked for the
+// image host permission from a user click. Fail clearly on blocked hotlinks.
+async function prepareSelectedImageForUpload(rawUrl){
+  let url;
+  try{url=new URL(rawUrl);}catch{throw Error("SELECTED_IMAGE_URL_INVALID: 所选图片没有有效网络地址");}
+  if(!["https:","http:"].includes(url.protocol)||
+     url.username||url.password)throw Error("SELECTED_IMAGE_URL_INVALID: 只能读取 HTTP(S) 图片地址");
+  const permission=await chrome.permissions.contains({origins:[url.origin+"/*"]});
+  if(!permission)throw Error("SELECTED_IMAGE_PERMISSION_REQUIRED: 尚未授权读取该图片来源网站");
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  let response;
+  try{response=await fetch(url.href,{credentials:"omit",redirect:"follow",signal:controller.signal});}
+  catch(error){throw Error("SELECTED_IMAGE_FETCH_FAILED: 无法取得所选图片文件，可能有防盗链、登录限制或网络问题："+String(error.message||error).slice(0,120));}
+  finally{clearTimeout(timeout);}
+  if(!response.ok)throw Error("SELECTED_IMAGE_HTTP_"+response.status+": 图片网站拒绝获取文件");
+  const mime=(response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+  const accepted=["image/png","image/jpeg","image/webp","image/gif","image/bmp"];
+  if(!accepted.includes(mime))throw Error("SELECTED_IMAGE_NOT_SUPPORTED: 来源没有返回可上传的 PNG/JPG/WebP/GIF/BMP 图片");
+  const limit=14*1024*1024;
+  if(Number(response.headers.get("content-length")||0)>limit)throw Error("SELECTED_IMAGE_TOO_LARGE: 图片超过 14MB");
+  const blob=await response.blob();
+  if(!blob.size||blob.size>limit)throw Error("SELECTED_IMAGE_TOO_LARGE: 图片为空或超过 14MB");
+  return {dataUrl:await blobToDataUrl(blob),size:blob.size,mime};
+}
 async function preparePendingUpload(engine, value, fileName = "jingsou-image.png") {
   if (!String(value).startsWith("data:image/") || engine.category !== "reverse") return;
   const pending = { dataUrl: value, fileName, createdAt: Date.now(), preferTrusted: isTrustedUploadEngine(engine) };
@@ -233,6 +259,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .then(() => sequentialCollectSearches(message.engines, message.value, message.groupTitle))
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+  if (message.type === "prepareSelectedImageForUpload") {
+    prepareSelectedImageForUpload(message.url)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"图库图片获取失败"}));
     return true;
   }
   if (message.type === "liveCollectSearches") {
