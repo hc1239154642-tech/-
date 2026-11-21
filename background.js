@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "adapters/result-rules.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -350,6 +350,37 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
   return { count: collected.size, engines: completed };
 }
 
+// Extract only visible, explicit "next" links from an already loaded result page.
+// Script runs in the page's isolated world; pagination URLs are validated by
+// JingSouSearchContinuation.nextPage() before chrome.tabs.update is called.
+async function inspectResultPagination(tabId){
+  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
+    const candidates=[];
+    for(const node of document.querySelectorAll('a[href],link[rel~="next"][href]')){
+      if(candidates.length>=80)break;
+      const rel=(node.getAttribute("rel")||"").toLowerCase().split(/\s+/);
+      const label=(node.getAttribute("aria-label")||node.textContent||node.title||"").trim().slice(0,80);
+      const className=typeof node.className==="string"?node.className:"";
+      const explicit=rel.includes("next")||
+        /^(?:下一页|下页|下一頁|next(?:\s+page)?|weiter|suivant|далее|следующая|›|»|→)$/i.test(label)||
+        /(?:^|[\s_-])(?:next-page|pagination-next|pager-next)(?:$|[\s_-])/i.test(className);
+      if(explicit)candidates.push({href:node.getAttribute("href"),next:true});
+    }
+    return candidates;
+  }});
+  return result||[];
+}
+function createSearchPageAPI(){
+  return {
+    currentUrl:async tabId=>(await chrome.tabs.get(tabId)).url||"",
+    collect:(tabId,engine)=>collectImagesWithStability(tabId,engine),
+    pagination:inspectResultPagination,
+    navigate:(tabId,url)=>chrome.tabs.update(tabId,{url,active:false}),
+    ready:(tabId)=>waitForTabReady(tabId,16000),
+    delay:()=>new Promise(resolve=>setTimeout(resolve,900))
+  };
+}
+
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   engines = engines.map((engine) => asLocalUploadEngine(engine, value));
@@ -395,17 +426,27 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
       }
-      const images = await collectImagesWithStability(workerTab.id, engine);
-      let added = 0;
-      for (const image of images) {
-        if (appendUnmergedResult(collected,image,engine.id,collected.size)) added++;
-      }
+      let added=0,parsed=0;
+      const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
+        maxPages:5,
+        onPage:async info=>{
+          parsed+=info.parsed;
+          for(const image of info.newImages){
+            if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+          }
+          engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
+            page:info.page,maxPages:info.maxPages,count:added,parsed};
+          await publish(true);
+        }
+      });
       stage = "MERGED";
       engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done",
-        count: images.length, added, diagnosis:added?"OK":"DEDUP_ALL",
-        metrics:{...snapshot,parsed:images.length,merged:added} };
+        page:continuation.visitedPages,maxPages:5,
+        paginationStop:continuation.stoppedReason,
+        count:continuation.images.length, added, diagnosis:added?"OK":"DEDUP_ALL",
+        metrics:{...snapshot,parsed,merged:added} };
       completed++;
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: images.length, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: parsed, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
     } catch (error) {
       const diagnosis = stage === "COLLECTING"
         ? identifyCollectionFailure(snapshot,0,0,0)
