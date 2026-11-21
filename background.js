@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "adapters/result-rules.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -1364,20 +1364,24 @@ function updateDownloadAudit(id, patch) {
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
     const audit=downloadAudit && typeof downloadAudit==="object" ? downloadAudit : {};
     const key=String(id);
-    const existing=audit[key];
-    // Only a Chrome ID registered by JingSou itself can be updated by
-    // browser-wide onChanged events. Never invent a row for foreign IDs.
+    // Import legacy snapshots before committing the next IDB attempt.
+    // The IDB write is authoritative; the storage snapshot is compatibility-only.
+    if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.migrate(audit);
+    const existing=audit[key]||(typeof JingSouDownloadLedger!=="undefined" ? await JingSouDownloadLedger.get(id) : null);
     if (!existing && patch.status!=="queued") return;
     const known=existing||{};
-    const terminal=["completed","interrupted"].includes(known.status);
+    const terminal=["completed","interrupted","canceled"].includes(known.status);
     const safePatch=terminal && ["queued","downloading"].includes(patch.status)
       ? {...patch,status:known.status,errorCode:known.errorCode} : patch;
     const next={...known,...safePatch,id,updatedAt:Date.now()};
-    // Only ID, state, expected dimensions, and byte counts; no URLs or paths.
+    // Durable write first. Failure must not be reported as a persisted audit.
+    if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.put(next);
     audit[key]=next;
-    // Preserve all existing evidence. Do not silently truncate at 100 downloads.
-    // The bounded cleanup/archive strategy must be explicit and user initiated.
-    await chrome.storage.local.set({downloadAudit:audit});
+    const all=Object.values(audit).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    const active=all.filter(r=>["queued","downloading"].includes(r.status));
+    const recent=all.filter(r=>!["queued","downloading"].includes(r.status)).slice(0,200);
+    const snapshot=Object.fromEntries([...active,...recent].map(r=>[String(r.id),r]));
+    await chrome.storage.local.set({downloadAudit:snapshot});
   });
   return downloadAuditQueue;
 }
