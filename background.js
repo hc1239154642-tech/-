@@ -508,6 +508,38 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
   throw Error("RESULT_ROUTE_OR_MEDIA_TIMEOUT:"+engine.id+
     "；搜索结果尚未完成渲染或网站拒绝上传（不会采集上传入口页）");
 }
+// Pinterest's reverse-image upload is not keyword search or Pin creation.
+// Require Lens-specific file input acceptance AND a changed result route with media.
+async function waitForPinterestLensResults(tabId,uploadStartUrl,timeoutMs=45000){
+  const pending=(await chrome.storage.local.get("pinterestLensUploadState")).pinterestLensUploadState;
+  const minTime=pending?.createdAt||0;
+  const deadline=Date.now()+timeoutMs;
+  let observedInput=false,lastReason="Lens 尚未收到图片";
+  while(Date.now()<deadline){
+    const {pinterestLensUploadState}=await chrome.storage.local.get("pinterestLensUploadState");
+    if(pinterestLensUploadState?.createdAt===minTime){
+      if(["auth-required","input-not-found"].includes(pinterestLensUploadState.stage))
+        throw Error("PINTEREST_"+pinterestLensUploadState.stage.toUpperCase().replaceAll("-","_")+": "+pinterestLensUploadState.reason);
+      if(pinterestLensUploadState.stage==="input-set")observedInput=true;
+    }
+    const current=(await chrome.tabs.get(tabId).catch(()=>({url:""}))).url||"";
+    let resultRoute=false;
+    try{
+      const a=new URL(uploadStartUrl),b=new URL(current);
+      resultRoute=observedInput && a.href!==b.href &&
+        /(^|\.)pinterest\.com$/i.test(b.hostname) &&
+        /^\/(?:[a-z]{2}\/)?(?:search|visual-search|lens)(?:\/|$)/i.test(b.pathname) &&
+        !/\/(?:login|signup)(?:\/|$)/i.test(b.pathname);
+    }catch{}
+    if(resultRoute){
+      const snap=await inspectCollectorSnapshot(tabId,{id:"pinterest-lens"});
+      if(snap&&!snap.inspectionError&&(snap.visibleImages||0)>=2)return {route:true,media:true};
+      lastReason="结果页已打开，尚未发现图像卡片";
+    }else lastReason=observedInput?"已选择图片，但 Pinterest 未确认视觉搜索结果页":"Lens 图片输入尚未成功";
+    await new Promise(resolve=>setTimeout(resolve,1000));
+  }
+  throw Error("PINTEREST_LENS_RESULT_TIMEOUT: "+lastReason+"；不采集首页或普通推荐图片");
+}
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   engines = engines.map((engine) => asLocalUploadEngine(engine, value));
@@ -550,6 +582,10 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
         stage = "UPLOAD_ACCEPTED";
         await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
         stage = "RESULT_READY";
+      } else if(engine.id==="pinterest-lens"&&String(value).startsWith("data:image/")){
+        stage="WAIT_PINTEREST_LENS";
+        await waitForPinterestLensResults(workerTab.id,uploadStartUrl,45000);
+        stage="RESULT_READY";
       } else if(engine.id==="lenso"&&String(value).startsWith("data:image/")){
         stage="WAIT_RESULT_ROUTE";
         await waitForRecognizedResultRoute(workerTab.id,engine,JingSouResultReadiness.waitMs(engine.id));
@@ -837,6 +873,8 @@ async function retryLiveEngine(engine, taskId, value) {
       await openVisualUploadPicker(tab.id);
       await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
       await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
+    } else if(engine.id==="pinterest-lens"&&localImage){
+      await waitForPinterestLensResults(tab.id,uploadStartUrl,45000);
     } else if(engine.id==="lenso"&&localImage){
       await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id));
     } else {
@@ -1025,6 +1063,8 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         await openVisualUploadPicker(tab.id);
         await setTrustedFileInput(tab.id, trustedUploadFile.path, engine.id);
         await waitForVisualSearchResults(tab.id, engine, 45000, uploadStartUrl);
+      } else if(engine.id==="pinterest-lens"&&String(value).startsWith("data:image/")){
+        await waitForPinterestLensResults(tab.id,uploadStartUrl,45000);
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       }
@@ -1266,7 +1306,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     // unsafe on a reverse-search upload landing page: logos, examples and the
     // uploaded image itself were previously reported as “results”.  Google,
     // Yandex and Bing must first produce parser-specific cards.
-    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|sogou-visual)/.test(engineId);
+    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|sogou-visual|pinterest-lens)/.test(engineId);
     // Site markup changes often before an adapter selector is updated. Once
     // the URL itself proves that an upload has reached a result view, retain a
     // conservative generic fallback instead of presenting a blank gallery.
@@ -1275,7 +1315,8 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
       (engineId.startsWith("yandex") && /\/images\/search|rpt=imageview/i.test(pathAndQuery)) ||
       (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
-      (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)));
+      (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
+      (engineId === "pinterest-lens" && /^\/(?:[a-z]{2}\/)?(?:search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
     if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     // Preserve the scroll position for incremental loads: returning to the top
     // on every sampling pass previously prevented scrolling past first-page items.
