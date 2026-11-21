@@ -958,7 +958,26 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
     "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[class*='visual'][class*='result']"
   ).length;
   const imageSearchRoute = google || yandex || bing || sogou;
-  return { ready: !sogouSiteError && imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1) && (engineId!=="bing-visual" || bingVisualSurface || (trustedUploadConfirmed && bing && (imageCount >= 2 || resultCards >= 1)) || (path.startsWith("/images/searchbyimage") && resultCards>=1)), url: location.origin+location.pathname, imageCount, resultCards, imageSearchRoute, bingVisualSurface, sogouSiteError };
+  // Bing's localized visual results may lack a recognizable English/Chinese label.
+  // After THIS upload, real cards on a navigated result page are stronger evidence.
+  // A home page or generic keyword page with decorative images is NOT enough.
+  const bingHost=engineId==="bing-visual" && /(^|\.)bing\.com$/.test(host);
+  const bingRouteHint=(path==="/search" && (query.has("bcid")||/^(SBIIRP|SBIRDI)$/i.test(query.get("FORM")||""))) ||
+    path.startsWith("/images/search");
+  const bingCardCount=bingHost ? document.querySelectorAll("a.iusc,[m],[data-m],[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']").length : 0;
+  const bingNavigated=bingHost && location.href!==uploadStartUrl &&
+    !["/","/images","/images/"].includes(path);
+  const bingResultEvidence=trustedUploadConfirmed && bingNavigated &&
+    ((bingRouteHint && (bingCardCount>=1||imageCount>=2)) ||
+     (bingCardCount>=2 && imageCount>=2));
+  const ready=!sogouSiteError && (
+    (imageSearchRoute && location.href!==uploadStartUrl &&
+      (imageCount>=2 || resultCards>=1) &&
+      (engineId!=="bing-visual" || bingVisualSurface ||
+       (trustedUploadConfirmed && bing) || (path.startsWith("/images/searchbyimage")&&resultCards>=1))) ||
+    bingResultEvidence);
+  return {ready,url:location.origin+location.pathname,imageCount,resultCards,
+    imageSearchRoute,bingVisualSurface,bingResultEvidence,bingCardCount,sogouSiteError};
 }
 
 async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
@@ -970,29 +989,32 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
       const [{ result }] = await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl, true] }),{attempts:3,delayMs:350});
       if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络，请检查网站服务状态、图片格式与实际上传请求；不是结果采集失败");
       if (result?.ready) return result;
-      // v1.17.0 directly parsed Bing's rendered search cards. The newer
-      // readiness gate must not block that proven collector after this attempt
-      // has already set the real Bing Visual Search file input.
-      // Never apply to an unverified copied bcid URL or another website.
-      if(engine.id==="bing-visual" && Date.now()-startedAt>=2400){
+      // v1.17-compatible direct collection after this upload:
+      // detect navigated Bing results, sample current cards, no language gate.
+      if(engine.id==="bing-visual" && Date.now()-startedAt>=900){
         const tab=await chrome.tabs.get(tabId).catch(()=>null);
-        let bingResult=false;
+        let candidate=false;
         try{
-          const url=new URL(tab?.url||"");
-          bingResult=url.hostname==="www.bing.com"&&
-            ((url.pathname==="/search"&&url.searchParams.has("bcid")&&
-              /^(SBIIRP|SBIRDI)$/i.test(url.searchParams.get("FORM")||""))||
-             (url.pathname.startsWith("/images/search")&&
-              (url.searchParams.has("imgurl")||url.searchParams.has("insightsToken")||
-               url.searchParams.get("cbir")==="sbi")));
-          if(url.href===uploadStartUrl)bingResult=false;
+          const page=new URL(tab?.url||"");
+          const imageRoute=(page.pathname==="/search" &&
+             (page.searchParams.has("bcid")||/^(SBIIRP|SBIRDI)$/i.test(page.searchParams.get("FORM")||""))) ||
+             page.pathname.startsWith("/images/search");
+          candidate=/(^|\.)bing\.com$/i.test(page.hostname) &&
+            page.href!==uploadStartUrl && !["/","/images","/images/"].includes(page.pathname) &&
+            (imageRoute || result?.bingCardCount>=2);
         }catch{}
-        if(bingResult){
+        if(candidate){
           try{
+            // Sample before scrolling so top cards are not lost to virtualization.
+            // Main first-page collection below still performs a finite scroll sweep.
             const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
-            if(parsed.length>=2)return {ready:true,legacyBingResultFallback:true,parsed:parsed.length,
-              imageSearchRoute:true,url:result?.url||"https://www.bing.com/search"};
-          }catch(error){console.warn("Bing v1.17 兼容采集预检失败",String(error?.message||error));}
+            if(parsed.length>=1)
+              return {ready:true,legacyBingResultFallback:true,parsed:parsed.length,
+                imageSearchRoute:true,url:result?.url||"https://www.bing.com/search"};
+          }catch(error){
+            if(!isTransientFrameRemoved(error))
+              console.warn("Bing result-card preflight failed",String(error?.message||error));
+          }
         }
       }
       last = `页面 ${result?.url || "未知"}；结果图 ${result?.imageCount || 0}；已识别搜索地址 ${result?.imageSearchRoute ? "是" : "否"}`;
