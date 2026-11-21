@@ -42,8 +42,8 @@ assert.match(bg,/requiresStructuredResults = \/\^\(google-lens\|yandex\|bing-vis
 const main=bg.indexOf("async function waitForPinterestLensResults(");
 const end=bg.indexOf("\nasync function liveCollectSearches(",main);
 const functionText=bg.slice(main,end);
-assert.match(functionText,/observedInput\s*&&\s*a\.href!==b\.href/);
-assert.match(functionText,/visibleImages\|\|0/);
+assert.match(functionText,/resultRoute=observedInput&&/);
+assert.match(functionText,/await collectImagesFromTab\(tabId,\{id:"pinterest-lens",name:"Pinterest Lens"\},\{primeScroll:false\}\)/);
 assert.match(functionText,/PINTEREST_LENS_RESULT_TIMEOUT/);
 assert.match(functionText,/不采集首页或普通推荐图片/);
 console.log("PASS Pinterest reverse and keyword engines independent, site injection, upload stage, result gating");
