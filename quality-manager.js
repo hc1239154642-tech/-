@@ -32,11 +32,11 @@ function render(){
   if(!visible.length){host.append(el("p","当前筛选没有任务"));return;}
   for(const g of visible.slice(0,100)){
     const details=el("details",null,"quality-task");
-    const title=el("summary",`${g.resultId} · ${statusLabel(g)} · 尝试 ${g.downloadAttempts} 次 · 手动重试 ${g.manualRetries} 次`);
+    const title=el("summary",`${g.resultId} · ${g.latest.sourceEngine||"未知引擎"} · 原图链接 ${g.latest.originalLinkStatus||"未知"} · ${statusLabel(g)} · 尝试 ${g.downloadAttempts} 次 · 手动重试 ${g.manualRetries} 次`);
     details.append(title);
     const history=el("ol");
     for(const attempt of g.attempts.slice().reverse()){
-      const item=el("li",`#${attempt.downloadId} · ${attempt.status} · ${attempt.failureCategory||"无错误分类"} · ${attempt.verification?.status||"未核验"} · ${attempt.updatedAt?new Date(attempt.updatedAt).toLocaleString():"未知时间"}`);
+      const item=el("li",`#${attempt.downloadId} · ${attempt.sourceEngine} · ${attempt.status} · ${attempt.failureCategory||"无错误分类"} · ${attempt.verification?.status||"未核验"} · ${attempt.updatedAt?new Date(attempt.updatedAt).toLocaleString():"未知时间"}`);
       history.append(item);
     }
     details.append(history);
@@ -72,6 +72,7 @@ function render(){
     }
     host.append(details);
   }
+  if(visible.length>100)host.append(el("p",`当前显示最近 100 项，共 ${visible.length} 项；导出 JSON/CSV 包含全部历史。`));
 }
 function sniff(b){
   const str=(s,l)=>String.fromCharCode(...b.slice(s,s+l));
