@@ -442,7 +442,7 @@ async function advanceSearchResultContent(tabId,engine){
       const rect=el.getBoundingClientRect(),css=getComputedStyle(el);
       return rect.width>0&&rect.height>0&&css.display!=="none"&&css.visibility!=="hidden"&&!el.disabled;
     };
-    let mode="infinite-scroll";
+    let mode="infinite-scroll",moved=false;
     // Restrict to explicit load-more labels on buttons. Never click arbitrary links,
     // login, consent dialogs, or upload controls.
     const more=[...document.querySelectorAll("button,[role=button]")].slice(0,400).find(el=>{
@@ -450,7 +450,7 @@ async function advanceSearchResultContent(tabId,engine){
       const label=(el.getAttribute("aria-label")||el.innerText||el.textContent||"").trim().slice(0,90);
       return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще)$/i.test(label);
     });
-    if(more){more.click();mode="load-more";}
+    if(more){more.click();mode="load-more";moved=true;}
     else {
       // Trigger one bounded scroll step in the existing document. No synthetic
       // navigation or guessed page query parameters.
@@ -460,15 +460,19 @@ async function advanceSearchResultContent(tabId,engine){
       const viewport=root.clientHeight||innerHeight;
       const end=Math.max(0,root.scrollHeight-viewport);
       root.scrollTop=Math.min(end,Math.max(beforeY+viewport,end-Math.max(100,viewport*0.35)));
+      moved=root.scrollTop>beforeY;
       root.dispatchEvent(new Event("scroll",{bubbles:true}));
-      if(root.scrollTop===beforeY&&height<=viewport)
-        return {advanced:false,reason:"NO_SCROLL_SURFACE"};
+      if(!moved)return {advanced:false,reason:end<=0?"NO_SCROLL_SURFACE":"SCROLL_AT_END"};
     }
     for(let i=0;i<5;i++){
       await new Promise(resolve=>setTimeout(resolve,650));
       if(count()>before||root.scrollHeight>height+50)return {advanced:true,mode};
     }
-    return {advanced:false,reason:"DYNAMIC_NO_CHANGE"};
+    // Lazy and virtualized grids can replace cards in place without changing
+    // DOM count or scroll height. If we actually moved or clicked, let the
+    // extractor run once more and compare original-URL identities itself.
+    return moved?{advanced:true,mode,unverifiedDomChange:true}
+      :{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
   },args:[engine.id,engine.category,expectedHost]});
   return result||{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
 }
