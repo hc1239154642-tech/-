@@ -46,6 +46,7 @@ jobs:
           node scripts/v1.19.30-frame-transition-test.mjs
           node scripts/v1.19.30-tab-id-and-build-provenance-test.mjs
           node scripts/v1.19.30-audit-consistency-test.mjs
+          node scripts/v1.19.30-maxurl-deeplink-test.mjs
           node scripts/v1.19.30-bing-cdp-test.mjs
           node scripts/v1.19.30-real-route-regression-test.mjs
           node scripts/v1.19.30-yandex-cbir-parser-test.mjs
