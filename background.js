@@ -908,13 +908,38 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
 
 async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
   if (!uploadStartUrl) uploadStartUrl = (await chrome.tabs.get(tabId).catch(() => ({ url: "" }))).url || "";
-  const deadline = Date.now() + timeoutMs;
+  const startedAt=Date.now(),deadline=startedAt+timeoutMs;
   let last = "等待搜索页面响应";
   while (Date.now() < deadline) {
     try {
       const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl, true] });
       if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络，请检查网站服务状态、图片格式与实际上传请求；不是结果采集失败");
       if (result?.ready) return result;
+      // v1.17.0 directly parsed Bing's rendered search cards. The newer
+      // readiness gate must not block that proven collector after this attempt
+      // has already set the real Bing Visual Search file input.
+      // Never apply to an unverified copied bcid URL or another website.
+      if(engine.id==="bing-visual" && Date.now()-startedAt>=2400){
+        const tab=await chrome.tabs.get(tabId).catch(()=>null);
+        let bingResult=false;
+        try{
+          const url=new URL(tab?.url||"");
+          bingResult=url.hostname==="www.bing.com"&&
+            ((url.pathname==="/search"&&url.searchParams.has("bcid")&&
+              /^(SBIIRP|SBIRDI)$/i.test(url.searchParams.get("FORM")||""))||
+             (url.pathname.startsWith("/images/search")&&
+              (url.searchParams.has("imgurl")||url.searchParams.has("insightsToken")||
+               url.searchParams.get("cbir")==="sbi")));
+          if(url.href===uploadStartUrl)bingResult=false;
+        }catch{}
+        if(bingResult){
+          try{
+            const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+            if(parsed.length>=2)return {ready:true,legacyBingResultFallback:true,parsed:parsed.length,
+              imageSearchRoute:true,url:result?.url||"https://www.bing.com/search"};
+          }catch(error){console.warn("Bing v1.17 兼容采集预检失败",String(error?.message||error));}
+        }
+      }
       last = `页面 ${result?.url || "未知"}；结果图 ${result?.imageCount || 0}；已识别搜索地址 ${result?.imageSearchRoute ? "是" : "否"}`;
     } catch (error) {
       if(String(error.message||"").startsWith("SOGOU_SITE_REJECTED_UPLOAD"))throw error;
