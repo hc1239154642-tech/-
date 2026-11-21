@@ -6,7 +6,9 @@
 
 ![Version](https://img.shields.io/badge/version-v1.19.8-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
-JingSou has no first-party server or telemetry. Images and keywords are processed locally or sent to services explicitly selected by the user. The default branch manifest is v1.19.8. The [v1.19.30 test-only build](https://github.com/hc1239154642-tech/-/actions/runs/44890991012#artifacts) covers newer Pinterest Lens, gallery, and download workflows. Live-site validation depends on the site and environment. See the Chinese [development retrospective](docs/DEVELOPMENT-RETROSPECTIVE.md) and [reusable workflow](docs/DEVELOPMENT-WORKFLOW.md).
+JingSou has no first-party server or telemetry. Images and keywords are processed locally or sent to services explicitly selected by the user. The default branch manifest is v1.19.8. The [v1.19.30 test-only build](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.30) covers newer Pinterest Lens, gallery, and download workflows. Live-site validation depends on the site and environment. See the Chinese [development retrospective](docs/DEVELOPMENT-RETROSPECTIVE.md) and [reusable workflow](docs/DEVELOPMENT-WORKFLOW.md).
+
+[Version history (Chinese)](docs/CHANGELOG.md)
 
 ## Features
 
