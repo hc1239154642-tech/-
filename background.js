@@ -397,8 +397,7 @@ async function advanceSearchResultContent(tabId,engine){
   const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:async(engineId,engineCategory,expectedHost)=>{
     const host=location.hostname.toLowerCase();
     // Only interact with recognized image-result engines, never arbitrary pages.
-    const allow=engineCategory==="keyword"||engineCategory==="design"||
-      /^(?:bing-visual|yandex|sogou-visual|google-lens)/.test(engineId);
+    const allow=Boolean(expectedHost)&&["keyword","design","reverse"].includes(engineCategory);
     const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.(?:com|ru|kz|by|ua|com\.tr)$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
     // Match a configured source, not an arbitrary page or an unrelated host.
     // Some Yandex / Google links redirect to allowed regional result domains.
@@ -408,13 +407,15 @@ async function advanceSearchResultContent(tabId,engine){
     const path=location.pathname.toLowerCase();
     const resultRoute=(engineCategory==="keyword"||engineCategory==="design")
       ? (location.search.length>1||/\/(search|results|pics|images|i)(?:\/|$)/.test(path))
-      : engineId.startsWith("yandex")
-        ? /\/images\/search/.test(path)
-        : engineId.startsWith("bing")
-          ? /\/images\/search|\/search/.test(path)
-          : engineId.startsWith("sogou")
-            ? /^\/ris(?:\/|$)/.test(path)
-            : /\/search|\/v3\/search/.test(path);
+      : engineId==="lenso"
+        ? /\/(?:[a-z]{2}\/)?results\//.test(path)
+        : engineId.startsWith("yandex")
+          ? /\/images\/search/.test(path)
+          : engineId.startsWith("bing")
+            ? /\/images\/search|\/search/.test(path)
+            : engineId.startsWith("sogou")
+              ? /^\/ris(?:\/|$)/.test(path)
+              : /\/(?:search|results|matches)(?:\/|$)/.test(path);
     if(!resultRoute)return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
     const bodyText=(document.body?.innerText||"").slice(0,2000);
     if(/captcha|verify you are human|请完成验证|人机验证|访问受限|机器人验证/i.test(bodyText))
