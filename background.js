@@ -391,28 +391,37 @@ async function inspectResultPagination(tabId){
   return result||[];
 }
 async function advanceSearchResultContent(tabId,engine){
-  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:async(engineId)=>{
+  let expectedHost="";
+  try{expectedHost=new URL(engine.template||engine.home||"").hostname.toLowerCase();}catch{}
+  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:async(engineId,engineCategory,expectedHost)=>{
     const host=location.hostname.toLowerCase();
     // Only interact with recognized image-result engines, never arbitrary pages.
-    const allow=/^(?:bing-visual|yandex|yandex-ru|sogou-visual|google-lens)/.test(engineId)||
-      /^(?:bing|yandex|sogou|google)/.test(engineId);
+    const allow=engineCategory==="keyword"||engineCategory==="design"||
+      /^(?:bing-visual|yandex|sogou-visual|google-lens)/.test(engineId);
     const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.(?:com|ru|kz|by|ua|com\.tr)$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
-    if(!allow||!trustedHost)
+    // Match a configured source, not an arbitrary page or an unrelated host.
+    // Some Yandex / Google links redirect to allowed regional result domains.
+    const sameConfiguredHost=Boolean(expectedHost&&host===expectedHost);
+    if(!allow||!(sameConfiguredHost||trustedHost&&/^(?:bing|yandex|sogou|google)/.test(engineId)))
       return {advanced:false,reason:"ENGINE_NOT_SUPPORTED"};
     const path=location.pathname.toLowerCase();
-    const resultRoute=engineId.startsWith("yandex")
-      ? /\/images\/search/.test(path)
-      : engineId.startsWith("bing")
-        ? /\/images\/search|\/search/.test(path)
-        : engineId.startsWith("sogou")
-          ? /^\/ris(?:\/|$)/.test(path)
-          : /\/search|\/v3\/search/.test(path);
+    const resultRoute=(engineCategory==="keyword"||engineCategory==="design")
+      ? (location.search.length>1||/\/(search|results|pics|images|i)(?:\/|$)/.test(path))
+      : engineId.startsWith("yandex")
+        ? /\/images\/search/.test(path)
+        : engineId.startsWith("bing")
+          ? /\/images\/search|\/search/.test(path)
+          : engineId.startsWith("sogou")
+            ? /^\/ris(?:\/|$)/.test(path)
+            : /\/search|\/v3\/search/.test(path);
     if(!resultRoute)return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
     const bodyText=(document.body?.innerText||"").slice(0,2000);
     if(/captcha|verify you are human|请完成验证|人机验证|访问受限|机器人验证/i.test(bodyText))
       return {advanced:false,reason:"SITE_REQUIRES_VERIFICATION"};
-    const cards=engineId.startsWith("yandex")
-      ? ".serp-item,[data-bem],[class*='Cbir'],[class*='cbir']"
+    const cards=(engineCategory==="keyword"||engineCategory==="design")
+      ? "img[src],img[data-src],[data-src],[data-original],a.iusc,[data-imgurl],.serp-item"
+      : engineId.startsWith("yandex")
+        ? ".serp-item,[data-bem],[class*='Cbir'],[class*='cbir']"
       : engineId.startsWith("bing")
         ? "a.iusc,[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']"
         : engineId.startsWith("sogou")
@@ -458,7 +467,7 @@ async function advanceSearchResultContent(tabId,engine){
       if(count()>before||root.scrollHeight>height+50)return {advanced:true,mode};
     }
     return {advanced:false,reason:"DYNAMIC_NO_CHANGE"};
-  },args:[engine.id]});
+  },args:[engine.id,engine.category,expectedHost]});
   return result||{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
 }
 function createSearchPageAPI(){
