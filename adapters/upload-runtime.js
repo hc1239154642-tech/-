@@ -70,22 +70,40 @@
       const file=new File([blob],pending.fileName||"jingsou-image.png",{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
       let lastLensOpen=0,lensActivated=false;
+      let sawLensControl=false,attemptedLensInput=false;
       while(Date.now()<deadline){
-        if(pinterest&&!lensActivated&&Date.now()-lastLensOpen>1800){
+        // The signed-in /lens-search/ page already exposes a real Lens input.
+        // opacity:0 does not make it invalid. Never upload into Create Pin.
+        const directLensInput=pinterest?find(document,[
+          "#lens-file-upload[data-test-id='lens-file-upload'][type='file']",
+          "input[data-test-id='lens-file-upload'][type='file']"
+        ]):null;
+        if(directLensInput)sawLensControl=true;
+        if(pinterest&&!directLensInput&&!lensActivated&&Date.now()-lastLensOpen>1800){
           lensActivated=openPinterestLens();lastLensOpen=Date.now();
         }
-        // Never fill a Pinterest file input intended to create a Pin.
-        const input=(!pinterest||lensActivated)?find(document,rule.selectors):null;
-        if(input&&apply(input,file)){
-          if(pinterest)await pinterestStatus("input-set","网站文件控件已接收图片，等待搜索结果；尚不等于服务器上传成功",pending.createdAt);
-          banner(pinterest?"镜搜已填入图片，正在等待 Pinterest 返回视觉搜索结果…":"镜搜已自动填入图片，正在等待网站处理…",true);
-          await chrome.storage.local.remove(key);
-          return;
+        const input=pinterest?directLensInput:find(document,rule.selectors);
+        if(input){
+          attemptedLensInput=true;
+          if(apply(input,file)){
+            if(pinterest)await pinterestStatus("input-set","Lens 文件控件已接收图片，等待网站返回识图结果",pending.createdAt);
+            banner(pinterest?"镜搜已填入 Lens 图片，等待视觉搜索结果…":"镜搜已自动填入图片，正在等待网站处理…",true);
+            await chrome.storage.local.remove(key);
+            return;
+          }
         }
         await wait(500);
       }
-      if(pinterest)await pinterestStatus("input-not-found","未找到 Pinterest Lens 文件输入控件；可能需要登录或该账号尚无此入口",pending.createdAt);
-      banner(pinterest?"未找到 Pinterest Lens 上传控件，请检查已登录并且搜索栏显示 Lens 图标。":"未找到可用上传控件，请在此页面粘贴图片或手动选择文件。",true);
+      if(pinterest)await pinterestStatus(
+        sawLensControl||attemptedLensInput?"input-rejected":"input-not-found",
+        sawLensControl||attemptedLensInput
+          ?"已找到 #lens-file-upload，但文件未被控件接受；检查图片格式或网站状态"
+          :"在 Lens 页面未找到 #lens-file-upload；没有使用创建 Pin 的文件输入",
+        pending.createdAt);
+      banner(pinterest?(sawLensControl||attemptedLensInput
+        ?"Pinterest Lens 上传控件存在，但文件未被接受。"
+        :"未找到 Pinterest Lens 专用上传控件；请确认已登录并打开 /lens-search/ 页面。")
+        :"未找到可用上传控件，请在此页面粘贴图片或手动选择文件。",true);
     }
   };
 })();
