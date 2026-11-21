@@ -19,9 +19,11 @@ for(const host of ["www.pinterest.com","in.pinterest.com"]){
   assert.equal(ruleCtx.globalThis.JingSouUploadRules.hosts[host],"pinterest-lens");
   assert.ok(manifest.content_scripts.some(entry=>entry.matches.includes("https://"+host+"/*")));
 }
-assert.equal(ruleCtx.globalThis.JingSouUploadRules.engines["pinterest-lens"].needsLensOpen,true);
+assert.equal(ruleCtx.globalThis.JingSouUploadRules.engines["pinterest-lens"].needsLensOpen,false);
 assert.match(runtime,/openPinterestLens/);
-assert.match(runtime,/const input=\(!pinterest\|\|lensActivated\)\?find/);
+assert.match(runtime,/directLensInput/);
+assert.match(runtime,/#lens-file-upload/);
+assert.match(runtime,/const input=pinterest\?directLensInput:find\(document,rule\.selectors\)/);
 assert.match(runtime,/pinterestLensUploadState/);
 const testCanvas=(engineId,html)=>{
   const isPinterest=engineId==="pinterest-lens";
