@@ -636,7 +636,7 @@ async function waitForPinterestLensResults(tabId,uploadStartUrl,timeoutMs=45000)
   while(Date.now()<deadline){
     const {pinterestLensUploadState}=await chrome.storage.local.get("pinterestLensUploadState");
     if(pinterestLensUploadState && minTime>0 && pinterestLensUploadState.createdAt===minTime){
-      if(["auth-required","input-not-found"].includes(pinterestLensUploadState.stage))
+      if(["auth-required","input-not-found","input-rejected"].includes(pinterestLensUploadState.stage))
         throw Error("PINTEREST_"+pinterestLensUploadState.stage.toUpperCase().replaceAll("-","_")+": "+pinterestLensUploadState.reason);
       if(pinterestLensUploadState.stage==="input-set")observedInput=true;
     }
