@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "adapters/result-rules.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -587,6 +587,8 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
+      const webCheck=JingSouEngineCapabilities.preflight(engine,value);
+      if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
       const created = await createCollectorTab(buildEngineUrl(engine, value), taskId, `${groupTitle} · 搜索`);
       workerTab = created.tab;
       isolated = created.isolated;
@@ -939,6 +941,8 @@ async function retryLiveEngine(engine, taskId, value) {
   const startedAt = Date.now();
   try {
     if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
+      const webCheck=JingSouEngineCapabilities.preflight(engine,value);
+      if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
     const created = await createCollectorTab(buildEngineUrl(engine, value), taskId || crypto.randomUUID(), `${data.pageTitle || "镜搜"} · 重试`);
     tab = created.tab;
     isolated = created.isolated;
@@ -1131,6 +1135,8 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
     await onProgress(statuses, collected.values());
     try {
       if (trusted) trustedUploadFile = await createTrustedUploadFile(value);
+      const webCheck=JingSouEngineCapabilities.preflight(engine,value);
+      if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
       const created = await createCollectorTab(buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
       tab = created.tab;
       isolated = created.isolated;
