@@ -9,12 +9,12 @@ function resultRoute(engineId,raw){
    p==="/search"&&q.has("bcid")&&/^(?:SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")||
    p==="/images/searchbyimage"||
    p==="/images/search"&&(q.has("insightsToken")||q.has("imgurl")||q.get("cbir")==="sbi"));
- if(engineId.startsWith("yandex"))return (h==="ya.ru"||/^((?:www|yandex).)?yandex.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
-   p.includes("/images/search")&&(q.get("rpt")==="imageview"||["cbir_id","cbir_page","cbir_url","img_url","url"].some(k=>q.has(k)));
- if(engineId==="lenso")return (h==="lenso.ai"||h==="www.lenso.ai")&&/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[^/]+/i.test(p);
+ if(engineId.startsWith("yandex"))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
+   /^\/images\/search(?:\/|$)/.test(p)&&(q.get("rpt")==="imageview"||["cbir_id","cbir_page","cbir_url","img_url","url"].some(k=>q.has(k)));
+ if(engineId==="lenso")return (h==="lenso.ai"||h==="www.lenso.ai")&&/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(p);
  if(engineId==="sogou-visual")return (h==="pic.sogou.com"||h==="image.sogou.com")&&/^\/ris(?:\/|$)/.test(p);
  return false;
 }
-const waitMs=id=>id==="lenso"?40000:id==="sogou-visual"?45000:30000;
+const waitMs=id=>id==="lenso"?75000:id==="sogou-visual"?45000:30000;
 return {resultRoute,waitMs};
 });

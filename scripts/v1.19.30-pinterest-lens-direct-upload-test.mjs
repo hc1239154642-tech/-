@@ -7,9 +7,7 @@ const runtime=fs.readFileSync("adapters/upload-runtime.js","utf8");
 const bg=fs.readFileSync("background.js","utf8");
 assert.match(engines,/id: "pinterest-lens"[^}\n]*home: "https:\/\/in\.pinterest\.com\/lens-search\/"/);
 assert.match(rules,/#lens-file-upload\[data-test-id='lens-file-upload'\]\[type='file'\]/);
-assert.match(bg,/if\(\["auth-required","input-not-found","input-rejected"\]\.includes\(pinterestLensUploadState.stage\)\)/);
-const statuses=[];
-let uploadInput=null;
+const pending={engineId:"pinterest-lens",origin:"https://in.pinterest.com",dataUrl:"data:image/png;base64,AAA",fileName:"sample.png"};
 let createPinTouched=false;
 let attached=0,removed=false;
 let newImageButton;
@@ -31,12 +29,7 @@ const document={
 };
 const ctx=vm.createContext({
  globalThis:{},
- document,location:{hostname:"in.pinterest.com",pathname:"/lens-search/"},
- chrome:{storage:{local:{
-  async get(key){return {[key]:{dataUrl:"data:image/png;base64,AAA",fileName:"sample.png",createdAt:1000}};},
-  async set(data){statuses.push(data.pinterestLensUploadState);},
-  async remove(key){if(key==="pendingUpload_pinterest-lens")uploadInput="removed";}
- }}},
+ document,location:{hostname:"in.pinterest.com",origin:"https://in.pinterest.com",pathname:"/lens-search/"},
  Date:{now:()=>1001},
  Promise,Error,Uint8Array,
  File:class{constructor(blobs,name,opts){this.blobs=blobs;this.name=name;this.type=opts.type;}},
@@ -47,14 +40,13 @@ const ctx=vm.createContext({
 });
 ctx.globalThis.JingSouUploadRules=undefined;
 vm.runInContext(rules+"\n"+runtime,ctx);
-const result=await ctx.globalThis.JingSouUploadRuntime.start();
+const result=await ctx.globalThis.JingSouUploadRuntime.start(pending);
 assert.equal(fakeFile.files.length,1,"transparent exact Pinterest Lens file input accepts image");
 assert.equal(fakeFile.files[0].name,"sample.png");
 assert.equal(fakeFile.style.opacity,"0","hidden-by-opacity Lens control is valid");
-assert.equal(uploadInput,"removed","successful handoff clears pending entry");
-assert.equal(statuses.at(-1).stage,"input-set");
+assert.equal(result,true,"success is returned to the originating tab request");
 assert.equal(createPinTouched,false);
-assert.match(runtime,/const input=pinterest\?directLensInput:find\(document,rule\.selectors\)/,
+assert.match(runtime,/const input=pinterest\?directLensInput:find\(document,scopedSelectors\)/,
  "Pinterest may only upload to exact Lens file input");
 assert.match(runtime,/pinterest&&!directLensInput&&!lensActivated/,
  "Lens button click is unnecessary when the upload input already exists");
@@ -75,7 +67,7 @@ newImageButton = {
     selectors[lensInputSelector] = replacementInput;
   }
 };
-await ctx.globalThis.JingSouUploadRuntime.start();
+await ctx.globalThis.JingSouUploadRuntime.start(pending);
 assert.equal(clicks, 1);
 assert.equal(previousInput.files.length, 0);
 assert.equal(replacementInput.files[0].name, "sample.png");

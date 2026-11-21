@@ -7,7 +7,7 @@ assert.ok(!/stage = "COLLECTING";\s*const outcome=/.test(bg),"unbound stage must
 const required=[
   "async function sequentialCollectSearches(",
   "async function collectBatchImage(",
-  "async function liveCollectSearches(",
+  "async function runLiveSearch(",
   "async function retryLiveEngine("
 ];
 const ranges=required.map((name,i)=>{

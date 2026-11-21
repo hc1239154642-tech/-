@@ -21,6 +21,8 @@ const ctx=vm.createContext({
   storage:{local:{get:async()=>({extractedImages:saved}),
    set:async data=>{saved=data.extractedImages;}}}
  },
+ readGalleryTask:async id => id === saved.taskId ? saved : null,
+ writeGalleryTask:async data => {saved=data;},
  requireCollectorTab:async id=>({id}),
  collectImagesWithStability:async(_id,_engine,options)=>{primeScroll=options.primeScroll;return sourceImages;},
  appendUnmergedResult(map,image,engineId,index){
@@ -45,6 +47,6 @@ tabs=[{id:3,url:"https://www.bing.com/images"}];
 await assert.rejects(ctx.collectExistingBingResults("task-1"),/BING_RESULT_TAB_NOT_FOUND/);
 tabs=[{id:4,url:bing}];
 await assert.rejects(ctx.collectExistingBingResults("other-task"),/SEARCH_TASK_CHANGED/);
-assert.match(gallery,/collectExistingEngineFromGallery\(engine\)/);
+assert.match(gallery,/collectExistingEngineFromGallery\(engine, true\)/);
 assert.match(gallery,/engineResultCollecting\.has\(engine\.id\)/);
 console.log("PASS Bing: right click existing result page saves to gallery, dedupes, refuses ambiguous tabs, does not reupload");

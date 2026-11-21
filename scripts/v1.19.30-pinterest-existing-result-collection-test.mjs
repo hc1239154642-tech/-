@@ -25,24 +25,21 @@ assert.match(bg,/if\(!link\)continue/);
 assert.match(bg,/if\(!img\)continue/);
 assert.match(bg,/engineId === "pinterest-lens"/);
 const readinessStart=bg.indexOf("async function waitForPinterestLensResults(");
-const readinessEnd=bg.indexOf("\nasync function liveCollectSearches(",readinessStart);
+const readinessEnd=bg.indexOf("\nconst activeLiveSearches",readinessStart);
 assert.ok(readinessStart>0&&readinessEnd>readinessStart);
 const readiness=bg.slice(readinessStart,readinessEnd);
-async function runReadiness({status="input-set",imagesAt=3,url="https://in.pinterest.com/lens-search/"}={}){
+async function runReadiness({imagesAt=3,url="https://in.pinterest.com/lens-search/"}={}){
  let checks=0,clock=0;
  const sandbox=vm.createContext({
- URL,Error,String,Number,Promise,
- Date:{now:()=>{clock+=600;return clock;}},
- chrome:{storage:{local:{get:async key=>({
-  [key]:key==="pinterestLensAttemptAt"?100:pinterestStatus()
- })}},tabs:{get:async()=>({url})}},
- collectImagesFromTab:async()=>{checks++;return checks>=imagesAt?[{url:"https://i.pinimg.com/originals/x.jpg"}]:[];},
- setTimeout:fn=>fn()
+  URL,Error,String,Number,Promise,
+  Date:{now:()=>{clock+=600;return clock;}},
+  requireCollectorTab: async () => ({url}),
+  collectImagesFromTab:async()=>{checks++;return checks>=imagesAt?[{url:"https://i.pinimg.com/originals/x.jpg"}]:[];},
+  setTimeout:fn=>fn()
  });
- function pinterestStatus(){return {stage:status,createdAt:100};}
  vm.runInContext(readiness,sandbox);
  let error=null,result;
- try{result=await sandbox.waitForPinterestLensResults(7,url,15000);}
+ try{result=await sandbox.waitForPinterestLensResults(7,15000);}
  catch(e){error=e;}
  return {checks,result,error};
 }
@@ -50,9 +47,9 @@ const good=await runReadiness();
 assert.equal(good.error,null);
 assert.equal(good.result.parsed,1);
 assert.equal(good.checks,3,"must wait for actual results, not changed URL");
-const noUpload=await runReadiness({status:"waiting-lens"});
+const noUpload=await runReadiness({url:"https://in.pinterest.com/"});
 assert.match(noUpload.error?.message||"",/PINTEREST_LENS_RESULT_TIMEOUT/);
 assert.equal(noUpload.checks,0);
-const rejected=await runReadiness({status:"input-rejected"});
-assert.match(rejected.error?.message||"",/PINTEREST_INPUT_REJECTED/);
+const rejected=await runReadiness({url:"https://in.pinterest.com/login/"});
+assert.match(rejected.error?.message||"",/登录/);
 console.log("PASS Pinterest Lens manual result route, same-page Pin readiness, no upload homepage false positive");

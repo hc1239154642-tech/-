@@ -4,8 +4,9 @@ let localRules = [];
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "carouselSeconds", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl"]);
+  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl"]);
   $("#openInBackground").checked = data.openInBackground !== false;
+  $("#trustedVisualUpload").checked = data.trustedVisualUpload === true;
   $("#shortcutEnabled").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.customEngines) {
@@ -19,26 +20,55 @@ async function init() {
   $("#lazyPreview").checked = data.lazyPreview !== false;
   $("#gatherDelay").value = data.gatherDelay ?? 500;
   $("#maxGatherPages").value = data.maxGatherPages ?? 30;
-  $("#carouselSeconds").value = data.carouselSeconds ?? 3;
   $("#downloadFormat").value = data.downloadFormat || "original";
-  $("#downloadConcurrency").value = Math.min(8, Math.max(1, Number(data.downloadConcurrency) || 4));
+  $("#downloadConcurrency").value = Math.min(16, Math.max(1, Number(data.downloadConcurrency) || 8));
   $("#downloadFolder").value = data.downloadFolder || "镜搜图片";
   $("#downloadNameTemplate").value = data.downloadNameTemplate || "{index}-{engine}-{name}";
   $("#cloudRulesUrl").value = data.cloudRulesUrl || "";
   customEngines = data.customEngines || [];
   localRules = data.localRules || [];
   render(); renderRules(); bindSettings();
+  if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {
+    void refreshDownloadManagers();
+  }
 }
 
 function bindSettings() {
-  ["openInBackground", "lazyPreview"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
+  ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
-  ["gatherDelay", "maxGatherPages", "carouselSeconds"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
+  ["gatherDelay", "maxGatherPages"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
   $("#downloadFormat").addEventListener("change", (event) => saveSetting("downloadFormat", event.target.value));
-  $("#downloadConcurrency").addEventListener("change", (event) => saveSetting("downloadConcurrency", Math.min(8, Math.max(1, Number(event.target.value) || 4))));
+  $("#downloadConcurrency").addEventListener("change", (event) => saveSetting("downloadConcurrency", Math.min(16, Math.max(1, Number(event.target.value) || 8))));
   $("#downloadFolder").addEventListener("change", (event) => saveSetting("downloadFolder", event.target.value.trim() || "镜搜图片"));
   $("#downloadNameTemplate").addEventListener("change", (event) => saveSetting("downloadNameTemplate", event.target.value.trim() || "{index}-{engine}-{name}"));
 }
+
+const supportedDownloadManagers = [
+  ["cpcifbdmkopohnnofedkjghjiclmhdah", "NeatDownloadManager"],
+  ["meleenglfggcmcajknpeeeiobnpfmahc", "FluxDown"],
+  ["ngpampappnmepgilojfohadhhmbhlaek", "IDM"]
+];
+
+async function refreshDownloadManagers() {
+  const found = await Promise.all(supportedDownloadManagers.map(async ([id, name]) => {
+    const item = await chrome.management.get(id).catch(() => null);
+    return item ? name + (item.enabled ? "（已启用）" : "（已停用）") : "";
+  }));
+  $("#downloadManagerStatus").textContent = ["浏览器下载（可用）", ...found.filter(Boolean)].join(" · ") +
+    "。接管由各扩展及其桌面程序决定。";
+}
+
+$("#detectDownloadManagers").addEventListener("click", async () => {
+  try {
+    if (!await chrome.permissions.request({permissions: ["management"]})) {
+      $("#downloadManagerStatus").textContent = "未授权检测，浏览器下载仍可用。";
+      return;
+    }
+    await refreshDownloadManagers();
+  } catch (error) {
+    $("#downloadManagerStatus").textContent = "无法检测下载扩展：" + error.message;
+  }
+});
 
 async function configureF4Shortcut(event) {
   const field = event.target;

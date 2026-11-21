@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const source = fs.readFileSync("background.js", "utf8");
+const groupCode = source.slice(source.indexOf("const collectorGroups"), source.indexOf("async function releaseCollectorTab"));
+const liveCode = source.slice(source.indexOf("const activeLiveSearches"), source.indexOf("async function runLiveSearch"));
+const storageCode = source.slice(source.indexOf("let livePublishQueue="), source.indexOf("// Explicit recovery:"));
+const data = {};
+const created = [];
+const grouped = [];
+let calls = 0;
+let releaseLive;
+const pending = new Promise(resolve => { releaseLive = resolve; });
+const ctx = vm.createContext({
+  structuredClone, console,
+  chrome: {
+    tabs: {
+      create: async ({url, windowId}) => {
+        const tab = {id: created.length + 1, url, windowId};
+        created.push(tab);
+        return tab;
+      },
+      group: async args => {
+        grouped.push(args);
+        await Promise.resolve();
+        return args.groupId ?? 90;
+      }
+    },
+    tabGroups: {get: async () => ({id: 90}), update: async () => {}},
+    storage: {local: {
+      get: async keys => Object.fromEntries([].concat(keys).map(key => [key, structuredClone(data[key])])),
+      set: async updates => Object.assign(data, structuredClone(updates))
+    }}
+  },
+  runLiveSearch: async engines => { calls++; await pending; return engines.map(engine => engine.id); }
+});
+vm.runInContext(groupCode + liveCode + storageCode, ctx);
+vm.runInContext('collectorWindows.set("job", 12)', ctx);
+await Promise.all(Array.from({length: 26}, (_, i) => ctx.createCollectorTab("https://example.com/" + i, "job")));
+assert.equal(created.length, 26);
+assert.ok(created.every(tab => tab.windowId === 12));
+assert.equal(grouped.filter(args => args.groupId === undefined).length, 1);
+assert.equal(grouped.filter(args => args.groupId === 90).length, 25);
+const one = {id: "yandex-ru"};
+const two = {id: "pinterest-lens"};
+const first = ctx.liveCollectSearches([one, two, one], "same image");
+const second = ctx.liveCollectSearches([two, one], "same image");
+assert.equal(first, second);
+releaseLive();
+assert.deepEqual(Array.from(await first), ["yandex-ru", "pinterest-lens"]);
+assert.equal(calls, 1);
+await ctx.writeGalleryTask({taskId: "old", sourceImage: "old photo", images: [], running: true}, true);
+await ctx.writeGalleryTask({taskId: "new", sourceImage: "new photo", images: [], running: true}, true);
+await ctx.publishLiveResults({taskId: "old", sourceImage: "old photo"}, new Map([["id", {url: "old result"}]]), {}, false);
+assert.equal((await ctx.readGalleryTask("old")).images[0].url, "old result");
+assert.equal((await ctx.readGalleryTask("new")).sourceImage, "new photo");
+assert.equal(data.extractedImages.taskId, "new");
+await ctx.writeGalleryTask({
+  taskId: "new", running: true,
+  images: [{resultId:"p-1",engineId:"pinterest-lens",url:"continued result"}],
+  engineStatuses: {"pinterest-lens":{status:"done",continuedFromOpenTab:true}}
+});
+await ctx.publishLiveResults({taskId:"new"}, new Map([["b-1",{resultId:"b-1",engineId:"bing-visual",url:"new result"}]]),
+  {"pinterest-lens":{status:"done"},"bing-visual":{status:"done"}}, false);
+assert.deepEqual((await ctx.readGalleryTask("new")).images.map(image => image.url).sort(), ["continued result","new result"]);
+assert.equal(await ctx.readGalleryTask("unknown"), null);
+console.log("PASS 26 concurrent tabs share one group, matching searches coalesce, and gallery tasks stay independent");

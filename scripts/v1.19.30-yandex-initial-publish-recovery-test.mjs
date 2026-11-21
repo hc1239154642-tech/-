@@ -16,7 +16,7 @@ async function run(firstResult,continuationFails){
   Promise,Map,Set,Date,Error,String,console,
   taskId:"task-test",groupTitle:"test",value:"data:image/png;base64,AAA",
   trustedUploadFile:{id:"f",path:"C:/upload.png"},
-  collected,engineStatuses, completed:0,
+  collected,engineStatuses, completed:0, resultData:{engineTabs:{}},
   publish:async()=>publications.push({count:collected.size,
    stage:engineStatuses[engine.id].stage,status:engineStatuses[engine.id].status}),
   JingSouEngineCapabilities:{preflight:()=>({ok:true})},

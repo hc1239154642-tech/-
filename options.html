@@ -1,11 +1,16 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜设置</title><link rel="stylesheet" href="options.css"></head>
 <body><main><header><div class="logo">镜</div><div><h1>镜搜设置</h1><p>搜索行为、隐私与自定义网站</p></div></header>
-  <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label></section>
+  <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
+    <label class="row"><span><b>兼容上传（使用 Chrome 调试器）</b><small>适用于要求真实文件选择的站点，开启后 Chrome 会显示调试提示。</small></span><input id="trustedVisualUpload" type="checkbox"></label></section>
   <section><h2>图片采集</h2>
     <label class="row"><span><b>启用 F4 快捷键</b><small>按 F4 提取当前网页图片；开启时申请全部网页的访问权限，关闭时撤销该权限</small></span><input id="shortcutEnabled" type="checkbox"></label>
     <label class="row"><span><b>缩略图懒加载</b><small>图片很多或电脑较卡时建议开启</small></span><input id="lazyPreview" type="checkbox"></label>
-    <div class="setting-grid"><label>分页抓取延时（毫秒）<input id="gatherDelay" type="number" min="0" max="30000"></label><label>最多抓取页数<input id="maxGatherPages" type="number" min="1" max="200"></label><label>轮播间隔（秒）<input id="carouselSeconds" type="number" min="1" max="60"></label><label>下载格式<select id="downloadFormat"><option value="original">保留原格式</option><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></label><label>同时下载数量<input id="downloadConcurrency" type="number" min="1" max="8"></label><label>下载目录<input id="downloadFolder" type="text" placeholder="镜搜图片"></label><label>文件名模板<input id="downloadNameTemplate" type="text" placeholder="{index}-{engine}-{name}"></label></div>
+    <div class="setting-grid"><label>分页抓取延时（毫秒）<input id="gatherDelay" type="number" min="0" max="30000"></label><label>最多抓取页数<input id="maxGatherPages" type="number" min="1" max="200"></label><label>下载格式<select id="downloadFormat"><option value="original">保留原格式</option><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></label><label>同时下载数量<input id="downloadConcurrency" type="number" min="1" max="16"></label><label>下载目录<input id="downloadFolder" type="text" placeholder="镜搜图片"></label><label>文件名模板<input id="downloadNameTemplate" type="text" placeholder="{index}-{engine}-{name}"></label></div>
+  </section>
+  <section><h2>下载器</h2>
+    <button type="button" id="detectDownloadManagers">检测已安装的下载扩展</button>
+    <p id="downloadManagerStatus" class="help" role="status">使用浏览器下载。第三方扩展可按自身规则接管，也可从图库导出链接清单。</p>
   </section>
   <section><h2>站点采集规则</h2><p class="help">特殊网站可指定图片选择器、原图属性和下一页选择器。规则不执行任意 JavaScript。</p>
     <form id="ruleForm" class="rule-form"><input id="ruleName" placeholder="规则名称" required><input id="ruleMatch" placeholder="域名，如 *.example.com" required><input id="ruleImageSelector" placeholder="图片 CSS 选择器，如 .gallery img" required><input id="ruleImageAttribute" placeholder="原图属性，如 data-original"><input id="ruleNextSelector" placeholder="下一页选择器，如 a.next"><button>保存本地规则</button></form>

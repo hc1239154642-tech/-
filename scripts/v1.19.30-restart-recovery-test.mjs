@@ -16,7 +16,7 @@ const chrome={storage:{local:{
  async get(){return {extractedImages:record};},
  async set(value){writes++;record=value.extractedImages;}
 }}};
-const context=vm.createContext({chrome,Date,Object,console});
+const context=vm.createContext({chrome,Date,Object,console,writeGalleryTask: async value => chrome.storage.local.set({extractedImages:value})});
 vm.runInContext(bg.slice(start,end),context);
 assert.equal(await context.reconcileInterruptedLiveSearch(),true);
 assert.equal(writes,1);

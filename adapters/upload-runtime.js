@@ -10,8 +10,9 @@
   const apply=(input,file)=>{
     try{
       const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;
+      if (!input.files?.length) return false;
       for(const type of ["input","change"])input.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
-      return input.files?.length>0;
+      return true;
     }catch{return false;}
   };
   const banner=(message,final=false)=>{
@@ -22,9 +23,6 @@
       document.documentElement.append(node);
     }
     node.textContent=message;if(final)setTimeout(()=>node.remove(),7000);
-  };
-  const pinterestStatus=async(stage,reason="",createdAt=0)=>{
-    await chrome.storage.local.set({pinterestLensUploadState:{stage,reason,createdAt,updatedAt:Date.now()}});
   };
   function clickPinterestSearchNewImage(){
     if (!/^\/(?:[a-z]{2}\/)?lens-search(?:\/|$)/i.test(location.pathname)) return false;
@@ -61,25 +59,15 @@
     return false;
   }
   globalThis.JingSouUploadRuntime={
-    async start(){
-      const rules=globalThis.JingSouUploadRules;
-      const target=rules?.hosts?.[location.hostname];
-      if(!target)return;
-      const rule=rules.engines[target]||{selectors:["input[type='file']"],timeoutMs:30000};
-      const key=`pendingUpload_${target}`;
-      const stored=await chrome.storage.local.get(key);
-      const pending=stored[key];
-      if(!pending?.dataUrl||Date.now()-pending.createdAt>600000)return;
-      const pinterest=target==="pinterest-lens";
-      if(pending.preferTrusted&&/^(google-lens|yandex|bing-visual|sogou-visual)/.test(target)){
-        banner("镜搜正在使用浏览器真实文件上传…");return;
-      }
-      if(pinterest){
-        await pinterestStatus("waiting-lens","",pending.createdAt);
-        if(/\/(?:login|signup)(?:\/|$)/i.test(location.pathname)){
-          await pinterestStatus("auth-required","请先在 Pinterest 登录",pending.createdAt);
-          banner("Pinterest Lens 需要登录后使用。",true);return;
-        }
+    async start(pending){
+      if (!pending?.dataUrl || location.origin !== pending.origin) return false;
+      const target = pending.engineId;
+      const rules = globalThis.JingSouUploadRules;
+      const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
+      const pinterest = target === "pinterest-lens";
+      if (pinterest && /\/(?:login|signup)(?:\/|$)/i.test(location.pathname)) {
+        banner("Pinterest Lens 需要登录后使用。",true);
+        throw Error("请先在 Pinterest 登录");
       }
       banner(pinterest?"正在查找 Pinterest Lens 图片搜索入口…":"镜搜正在等待图片上传入口…");
       const blob=await(await fetch(pending.dataUrl)).blob();
@@ -103,28 +91,25 @@
         if(pinterest&&!directLensInput&&!lensActivated&&Date.now()-lastLensOpen>1800){
           lensActivated=openPinterestLens();lastLensOpen=Date.now();
         }
-        const input=pinterest?directLensInput:find(document,rule.selectors);
+        const scopedSelectors = target.startsWith("yandex")
+          ? ["input[type=file][accept*='image' i]:not([capture],[disabled],[id*='avatar' i],[name*='avatar' i],[id*='profile' i],[name*='profile' i])",
+             "input[type=file][name*='image' i]:not([disabled])", "input[type=file]:not([accept]):not([capture]):not([disabled])"]
+          : rule.selectors;
+        const input=pinterest?directLensInput:find(document,scopedSelectors);
         if(input){
           attemptedLensInput=true;
           if(apply(input,file)){
-            if(pinterest)await pinterestStatus("input-set","Lens 文件控件已接收图片，等待网站返回识图结果",pending.createdAt);
             banner(pinterest?"镜搜已填入 Lens 图片，等待视觉搜索结果…":"镜搜已自动填入图片，正在等待网站处理…",true);
-            await chrome.storage.local.remove(key);
-            return;
+            return true;
           }
         }
         await wait(500);
       }
-      if(pinterest)await pinterestStatus(
-        sawLensControl||attemptedLensInput?"input-rejected":"input-not-found",
-        sawLensControl||attemptedLensInput
-          ?"已找到 #lens-file-upload，但文件未被控件接受；检查图片格式或网站状态"
-          :"在 Lens 页面未找到 #lens-file-upload；没有使用创建 Pin 的文件输入",
-        pending.createdAt);
       banner(pinterest?(sawLensControl||attemptedLensInput
         ?"Pinterest Lens 上传控件存在，但文件未被接受。"
         :"未找到 Pinterest Lens 专用上传控件；请确认已登录并打开 /lens-search/ 页面。")
         :"未找到可用上传控件，请在此页面粘贴图片或手动选择文件。",true);
+      return false;
     }
   };
 })();

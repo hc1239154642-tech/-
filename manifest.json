@@ -17,6 +17,7 @@
     "offscreen",
     "debugger"
   ],
+  "optional_permissions": ["management"],
   "optional_host_permissions": [
     "http://*/*",
     "https://*/*"
@@ -52,6 +53,9 @@
     "https://duckduckgo.com/*",
     "https://www.flickr.com/*",
     "https://yandex.com/*",
+    "https://yandex.ru/*",
+    "https://www.yandex.com/*",
+    "https://www.yandex.ru/*",
     "https://ya.ru/*",
     "https://yandex.com.tr/*",
     "https://yandex.kz/*",
@@ -66,6 +70,7 @@
     "https://ascii2d.net/*",
     "https://iqdb.org/*",
     "https://lenso.ai/*",
+    "https://www.lenso.ai/*",
     "https://m.lianty.com/*",
     "https://www.lianty.com/*",
     "https://www.pinterest.com/*",
@@ -99,6 +104,7 @@
         "https://tineye.com/*",
         "https://graph.baidu.com/*",
         "https://lenso.ai/*",
+        "https://www.lenso.ai/*",
         "https://m.lianty.com/*",
         "https://saucenao.com/*",
         "https://ascii2d.net/*",
@@ -111,8 +117,7 @@
       ],
       "js": [
         "adapters/upload-rules.js",
-        "adapters/upload-runtime.js",
-        "upload-adapter.js"
+        "adapters/upload-runtime.js"
       ],
       "run_at": "document_idle"
     }

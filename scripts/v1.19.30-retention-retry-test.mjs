@@ -69,8 +69,8 @@ vm.runInContext(bg.slice(pubStart,pubEnd),sandbox);
 assert.equal(await sandbox.publishLiveResults({taskId:"old-task"},new Map(),{},false),false);
 assert.equal(current.extractedImages.images[0].url,"keep");
 const checks=[
- 'if(live.extractedImages?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED")',
- 'if(latest.extractedImages?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED")',
+ 'if(live?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED")',
+ 'if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED")',
  "partialResultsPreserved:true"
 ];
 for(const marker of checks)assert.ok(bg.includes(marker),"missing retry safety guard "+marker);

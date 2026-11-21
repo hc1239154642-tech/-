@@ -3,7 +3,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 const bg=fs.readFileSync("background.js","utf8"),gallery=fs.readFileSync("gallery.js","utf8");
 const start=bg.indexOf("async function prepareSelectedImageForUpload(");
-const end=bg.indexOf("\nasync function preparePendingUpload(",start);
+const end=bg.indexOf("\nasync function uploadSearchImage(",start);
 assert.ok(start>0&&end>start);
 const source=bg.slice(start,end);
 let fetchCalls=0,permitted=true,respType="image/jpeg",length=5,code=200;

@@ -303,12 +303,21 @@ async function collectSearchResults() {
 }
 
 async function runSearch() {
+  const button = $("#searchButton");
+  if (button.disabled) return;
+  button.disabled = true;
+  try { await submitSearch(); }
+  catch (error) { setStatus(error.message || "搜索失败"); }
+  finally { button.disabled = false; }
+}
+
+async function submitSearch() {
   const selectedIds = $$("#engineList input:checked").map((input) => input.value);
   if (!selectedIds.length) return setStatus("请至少选择一个搜索网站");
   const allEngines = ENGINE_CATALOG.concat(state.customEngines);
   let engines = allEngines.filter((engine) => selectedIds.includes(engine.id));
   let value = "";
-  let customSearch;
+  let customIds = [];
 
   if (state.tab === "reverse") {
     const url = $("#imageUrl").value.trim();
@@ -316,13 +325,14 @@ async function runSearch() {
     const custom = engines.filter(isCustomReverseEngine);
     if (custom.length) {
       if (!url && state.batchFiles.length > 1) return setStatus("自定义网站支持单图，请只选择一张图片");
-      customSearch = chrome.runtime.sendMessage({
-        type: "openCustomReverseSearches", engineIds: custom.map(engine => engine.id), value: url || state.dataUrl
-      }).then(customReverseSummary).catch(error => error.message || "自定义搜图失败");
+      customIds = custom.map(engine => engine.id);
       engines = engines.filter(engine => !isCustomReverseEngine(engine));
       if (!engines.length) {
         setStatus("正在打开自定义搜图网站…");
-        return setStatus(await customSearch);
+        const response = await chrome.runtime.sendMessage({
+          type: "openCustomReverseSearches", engineIds: customIds, value: url || state.dataUrl
+        });
+        return setStatus(customReverseSummary(response));
       }
     }
     if (url) value = url;
@@ -336,12 +346,6 @@ async function runSearch() {
       }
       await copyImageToClipboard(state.dataUrl);
       value = state.dataUrl;
-      const adapterIds = engines.map((engine) => engine.id);
-      if (adapterIds.length) {
-        const uploads = {};
-        for (const id of adapterIds) { const pending = { dataUrl: state.dataUrl, fileName: state.fileName, createdAt: Date.now(), preferTrusted: /^(google-lens|yandex|bing-visual)/.test(id) }; uploads[`pendingUpload_${id}`] = pending; if (id.startsWith("google-lens")) uploads["pendingUpload_google-lens"] = pending; }
-        await chrome.storage.local.set(uploads);
-      }
       engines = engines.map((engine) => localUploadEngine(engine));
     }
   } else {
@@ -362,9 +366,9 @@ async function runSearch() {
   const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材";
   const searchSettings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
-  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, value, groupTitle, sourceImage: state.tab === "reverse" ? value : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
+  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, customIds, value, groupTitle, sourceImage: state.tab === "reverse" ? value : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
   const summary = response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败";
-  setStatus(customSearch ? summary + "；" + await customSearch : summary);
+  setStatus(response.custom ? summary + "；" + customReverseSummary({ok: !response.custom.error, ...response.custom}) : summary);
   // Search history is saved immediately by the background worker, even if this popup closes.
 }
 
