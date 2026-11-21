@@ -56,10 +56,11 @@ function mergePageResults(all,pageImages,page,engineId){
 async function collect(tabId,engine,api,{maxPages=5,onPage}={}){
   const limit=boundedPages(maxPages),visited=new Set(),seen=new Set();
   const items=[],pages=[];
-  let stoppedReason="PAGE_LIMIT";
+  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first";
   for(let page=1;page<=limit;page++){
     const url=await api.currentUrl(tabId);
-    if(!url||visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
+    if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
+    if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
     visited.add(url);
     let images;
     try{images=await api.collect(tabId,engine);}
@@ -70,19 +71,47 @@ async function collect(tabId,engine,api,{maxPages=5,onPage}={}){
     let added=0;const newImages=[];
     for(const item of images){
       const key=identity(item);if(!key||seen.has(key))continue;
-      seen.add(key);const found={...item,searchPageNumber:page};items.push(found);newImages.push(found);added++;
+      seen.add(key);
+      const found={...item,searchPageNumber:page,searchBatchMode:mode};
+      items.push(found);newImages.push(found);added++;
     }
-    pages.push({page,parsed:images.length,added});
-    if(onPage)await onPage({page,parsed:images.length,added,total:items.length,maxPages:limit,newImages});
+    pages.push({page,parsed:images.length,added,mode});
+    if(onPage)await onPage({page,parsed:images.length,added,total:items.length,maxPages:limit,newImages,mode});
+    // DOM still exposing exactly the old results after a dynamic advance
+    // means the control did not load new results; never loop indefinitely.
+    if(pendingDynamic&&!added){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
     if(page>=limit)break;
-    const candidates=await api.pagination(tabId);
+    let candidates=[];
+    try{candidates=await api.pagination(tabId);}catch{}
     const next=nextPage(url,candidates,[...visited]);
-    if(!next){stoppedReason="NO_NEXT_PAGE";break;}
-    await api.navigate(tabId,next);
-    await api.ready(tabId);
+    if(next){
+      try{
+        await api.navigate(tabId,next);
+        await api.ready(tabId);
+      }catch{
+        stoppedReason="PAGE_NAVIGATION_FAILED";break;
+      }
+      pendingDynamic=false;mode="next-link";
+      if(api.delay)await api.delay(page);
+      continue;
+    }
+    // Only perform bounded, page-local interactions: a visible "load more"
+    // control or a measurable scroll-based expansion. The adapter must prove
+    // it saw a change, rather than claiming an extra search result page.
+    if(!api.advanceDynamic){stoppedReason="NO_NEXT_PAGE";break;}
+    let advance;
+    try{advance=await api.advanceDynamic(tabId,engine,{page,url});}
+    catch{stoppedReason="DYNAMIC_ADVANCE_FAILED";break;}
+    if(!advance?.advanced){
+      stoppedReason=advance?.reason||"NO_MORE_RESULTS";
+      break;
+    }
+    pendingDynamic=true;
+    mode=advance.mode==="load-more"?"load-more":"infinite-scroll";
     if(api.delay)await api.delay(page);
   }
   return {images:items,pages,stoppedReason,visitedPages:pages.length};
 }
+
 return {MAX_PAGES,boundedPages,nextPage,identity,mergePageResults,collect};
 });
