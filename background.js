@@ -391,8 +391,21 @@ async function advanceSearchResultContent(tabId,engine){
     const bodyText=(document.body?.innerText||"").slice(0,2000);
     if(/captcha|verify you are human|请完成验证|人机验证|访问受限|机器人验证/i.test(bodyText))
       return {advanced:false,reason:"SITE_REQUIRES_VERIFICATION"};
-    const count=()=>document.querySelectorAll("img[src],img[data-src],[data-bem],a.iusc,[data-itemid],.serp-item").length;
-    const root=document.scrollingElement||document.documentElement;
+    const cards=engineId.startsWith("yandex")
+      ? ".serp-item,[data-bem],[class*='Cbir'],[class*='cbir']"
+      : engineId.startsWith("bing")
+        ? "a.iusc,[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']"
+        : engineId.startsWith("sogou")
+          ? ".img-cell,.img-card,[data-imgurl],.result-item"
+          : "[data-id],[data-result-id],[class*='result'] img";
+    const count=()=>document.querySelectorAll(cards).length;
+    const containers=[document.scrollingElement||document.documentElement,...document.querySelectorAll("main,[role=main],.serp-list,.serp-list__items,.results,.scroll-container")];
+    const root=containers.filter(Boolean).filter(el=>{
+      const style=getComputedStyle(el);
+      return el===document.scrollingElement||el===document.documentElement||
+        (/auto|scroll/.test(style.overflowY)&&el.scrollHeight>el.clientHeight+100);
+    }).sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0]||
+      document.scrollingElement||document.documentElement;
     const before=count(),height=root.scrollHeight;
     const visible=el=>{
       const rect=el.getBoundingClientRect(),css=getComputedStyle(el);
@@ -411,8 +424,13 @@ async function advanceSearchResultContent(tabId,engine){
       // Trigger one bounded scroll step in the existing document. No synthetic
       // navigation or guessed page query parameters.
       const beforeY=root.scrollTop;
-      root.scrollTop=Math.min(root.scrollHeight,root.scrollTop+Math.max(600,innerHeight*1.4));
-      if(root.scrollTop===beforeY&&height<=innerHeight)
+      // Trigger the actual result-list sentinel rather than repeatedly moving
+      // one viewport from the top (the former could never reach a tall list).
+      const viewport=root.clientHeight||innerHeight;
+      const end=Math.max(0,root.scrollHeight-viewport);
+      root.scrollTop=Math.min(end,Math.max(beforeY+viewport,end-Math.max(100,viewport*0.35)));
+      root.dispatchEvent(new Event("scroll",{bubbles:true}));
+      if(root.scrollTop===beforeY&&height<=viewport)
         return {advanced:false,reason:"NO_SCROLL_SURFACE"};
     }
     for(let i=0;i<5;i++){
