@@ -32,5 +32,5 @@ assert.match(manager,/refreshDurableAudit/);
 assert.ok(!manager.includes("audit={...snapshot,...audit}"),"deleted legacy cache must not resurrect history");
 for(const id of ["qualityCleanup","qualityExportCleanup","qualityCleanupDays","qualityBackupAcknowledged","qualityPrev","qualityNext","qualityPageInfo"])assert.ok(html.includes('id="'+id+'"'),id);
 assert.match(code,/db\.transaction\(\[STORE,CHECKS\],"readwrite"\)/);
-assert.match(code,/!["completed","interrupted","canceled"]\.includes/);
+assert.ok(code.includes('!["completed","interrupted","canceled"].includes'));
 console.log("PASS v1.19.28 retention eligibility, active-task protection, backup confirmation and 40-row UI pagination");
