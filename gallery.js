@@ -254,6 +254,7 @@ async function renderSourceConsole() {
   if (source) $("#sourcePreview").src = source;
   const settings = await chrome.storage.local.get("enabled");
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
+  if(state.engineCategory==="reverse")state.enabledReverse=[...enabled];
   $("#showAllEngines").hidden = !state.activeEngineId;
   $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+右击采集已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
@@ -818,7 +819,7 @@ async function searchSelected() {
   // Image URLs passed to Yandex uploadbyurl are not equivalent to a real file
   // upload, particularly when a publisher uses hotlink/auth protection.
   let permissionRequest=null;
-  const availableEngines=(await chrome.storage.local.get("enabled")).enabled?.reverse||DEFAULT_ENABLED.reverse;
+  const availableEngines=state.enabledReverse||DEFAULT_ENABLED.reverse;
   const needsBytes=availableEngines.some(id=>id.startsWith("yandex"));
   if(needsBytes&&isImageHttpUrl(source)){
     const origin=new URL(source).origin;
