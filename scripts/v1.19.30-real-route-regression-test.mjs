@@ -24,7 +24,7 @@ vm.runInContext(source,ctx);
 assert.equal(hits.length,2,"self-matching img and wrapper should both be parsable");
 assert.equal(hits[0].preview,image.src);
 assert.equal(hits[1].source,"https://publisher.example.net/article");
-assert.match(bg,/if\(\/\^\(google-lens\|bing-visual\|yandex\|lenso\)\/\.test\(engine\.id\)\)/);
+assert.match(bg,/if\(\/\^\(google-lens\|bing-visual\|yandex\|lenso\|pinterest-lens\)\/\.test\(engine\.id\)\)/);
 assert.match(bg,/const sweepLimit=isLens\?32:14/);
 assert.match(bg,/const results=await collectImagesFromTab\(tabId,engine,\{primeScroll:false\}\)/);
 const route="https://lenso.ai/zh/results/k0n8BITlXdVF98C0R6QYRsyPtJI3blGRzqI26aYDA9X4GIqBDiqGYt0RLkPxk2pS?scroll=true&w=1&h=1";

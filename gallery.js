@@ -38,6 +38,7 @@ async function init() {
   $("#downloadFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   $("#searchSelected").addEventListener("click", searchSelected);
   $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
+  $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
   $("#download").addEventListener("click", downloadSelected);
   $("#slideshow").addEventListener("click", startSlideshow);
@@ -358,18 +359,35 @@ function asGalleryUploadEngine(engine, value) {
   return { ...engine, mode: "assist", home };
 }
 
+async function continueSelectedEngine(){
+  const engine = (state.engineCatalog || ENGINE_CATALOG).find(item => item.id === state.activeEngineId);
+  if (!engine || engine.category === "design" || isCustomReverseEngine(engine)) {
+    $("#summary").textContent = "请先单击选择一个支持续采的搜索引擎";
+    return;
+  }
+  const button = $("#continueEngineResults");
+  button.disabled = true;
+  button.textContent = "正在续采…";
+  try { await collectExistingEngineFromGallery(engine, true); }
+  finally {
+    button.disabled = false;
+    button.textContent = "续采结果";
+  }
+}
+
 const engineResultCollecting=new Set();
-async function collectExistingEngineFromGallery(engine){
+async function collectExistingEngineFromGallery(engine, continuePages = false){
   if(engineResultCollecting.has(engine.id))return;
   if(!state.taskId){
     $("#summary").textContent="当前图库没有有效任务，不能导入其它结果页";
     return;
   }
+  const taskId = state.taskId;
   engineResultCollecting.add(engine.id);
   $("#summary").textContent="正在从已打开的 "+engine.name+" 结果页采集图片，不重新上传…";
   try{
     let result=await chrome.runtime.sendMessage({
-      type:"collectExistingEngineResults",taskId:state.taskId,engineId:engine.id
+      type:"collectExistingEngineResults",taskId,engineId:engine.id,continuePages
     });
     if(result?.needsSelection){
       const options=result.candidates.map((entry,index)=>
@@ -385,12 +403,14 @@ async function collectExistingEngineFromGallery(engine){
         return;
       }
       result=await chrome.runtime.sendMessage({
-        type:"collectExistingEngineResults",taskId:state.taskId,engineId:engine.id,
+        type:"collectExistingEngineResults",taskId,engineId:engine.id,continuePages,
         tabId:result.candidates[index-1].tabId
       });
     }
     $("#summary").textContent=result?.ok
-      ? engine.name+" 已读取 "+result.count+" 张，新增 "+result.added+" 张，结果已追加到当前图库"
+      ? engine.name + (continuePages ? " 已续采 " + result.pages + " 页/批次，" : " ") +
+        "读取 " + result.count + " 张，新增 " + result.added + " 张" +
+        (result.partial ? "（续采提前停止，已保留结果）" : "")
       : (result?.error||"结果页采集失败");
   }catch(error){
     $("#summary").textContent=engine.name+" 结果采集失败："+String(error?.message||error);

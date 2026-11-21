@@ -32,6 +32,7 @@ const hosts=[
   ["yandex-images","keyword","https://yandex.com/images/search?text=forest","yandex.com"],
   ["flickr","keyword","https://www.flickr.com/search/?text=buildings","www.flickr.com"],
   ["pinterest","keyword","https://in.pinterest.com/search/pins/?q=forest","in.pinterest.com"],
+  ["pinterest-lens","reverse","https://www.pinterest.com/lens-search/","in.pinterest.com"],
   ["lenso","reverse","https://lenso.ai/zh/results/record123","lenso.ai"]
 ];
 for(const [id,category,url,hostname] of hosts){

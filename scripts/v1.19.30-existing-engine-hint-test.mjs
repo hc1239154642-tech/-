@@ -26,3 +26,55 @@ assert.match(gallery,/if\(event.shiftKey&&engine.category!=="design"&&!isCustomR
 assert.match(gallery,/if \(status\) button.title = button.title.split\(" \| 状态："\)\[0\]/);
 assert.match(bg,/if \(message.type === "collectExistingEngineResults"\)/);
 console.log("PASS per-engine existing result page URL gating, familiar right-click retry, Shift-right-click collection, persistent tooltip");
+
+const html=fs.readFileSync("gallery.html","utf8");
+assert.match(html,/id="searchMaxUrl"[^>]*>链接找大图<\/button><button id="continueEngineResults"/);
+assert.match(gallery,/collectExistingEngineFromGallery\(engine, true\)/);
+
+const pinterest = engine("pinterest-lens", "reverse", null, "https://in.pinterest.com/lens-search/");
+const lensTab = {id: 7, url: "https://www.pinterest.com/lens-search/"};
+const originalImage = {url: "https://i.pinimg.com/old.jpg", engineId: pinterest.id, resultId: "existing"};
+const newImage = {url: "https://i.pinimg.com/new.jpg", sourcePage: "https://www.pinterest.com/pin/123/"};
+let galleryData = {taskId: "target", images: [originalImage]};
+let advanced = false;
+let gotPage;
+Object.assign(ctx, {
+  ENGINE_CATALOG: [pinterest],
+  chrome: {
+    tabs: {query: async () => [lensTab]},
+    storage: {local: {
+      get: async () => ({extractedImages: galleryData}),
+      set: async ({extractedImages}) => {galleryData = extractedImages;}
+    }}
+  },
+  requireCollectorTab: async () => lensTab,
+  createSearchPageAPI: () => ({
+    currentUrl: async () => lensTab.url,
+    collect: async (_tab, _engine, {page}) => {
+      gotPage = page;
+      return advanced ? [originalImage, newImage] : [originalImage];
+    },
+    pagination: async () => [],
+    advanceDynamic: async () => {
+      if (advanced) return {advanced: false, reason: "SCROLL_AT_END"};
+      advanced = true;
+      return {advanced: true, mode: "infinite-scroll"};
+    }
+  }),
+  appendUnmergedResult: (items, image, id) => {
+    items.set(image.url, {...image, engineId: id});
+    return true;
+  }
+});
+vm.runInContext(fs.readFileSync("search-continuation.js", "utf8"), ctx);
+vm.runInContext("let livePublishQueue=Promise.resolve();", ctx);
+const resumed = await ctx.collectExistingEngineResults(pinterest.id, "target", 7, true);
+assert.equal(gotPage, 2);
+assert.equal(resumed.pages, 2);
+assert.equal(resumed.added, 1);
+assert.equal(galleryData.images.length, 2);
+assert.equal(galleryData.images[0].resultId, "existing");
+assert.equal(galleryData.images[1].sourcePage, newImage.sourcePage);
+assert.equal(galleryData.engineStatuses[pinterest.id].batchMode, "infinite-scroll");
+await assert.rejects(ctx.collectExistingEngineResults(pinterest.id, "wrong-gallery", 7, true), /SEARCH_TASK_CHANGED/);
+console.log("PASS gallery continuation merges newly scrolled Pinterest results into the selected task");

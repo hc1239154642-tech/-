@@ -281,7 +281,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "collectExistingEngineResults") {
-    collectExistingEngineResults(message.engineId,message.taskId,message.tabId)
+    collectExistingEngineResults(message.engineId,message.taskId,message.tabId,message.continuePages === true)
       .then(result=>sendResponse({ok:true,...result}))
       .catch(error=>sendResponse({ok:false,error:error.message||"采集失败"}));
     return true;
@@ -536,13 +536,16 @@ async function advanceSearchResultContent(tabId,engine){
     const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.(?:com|ru|kz|by|ua|com\.tr)$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
     // Match a configured source, not an arbitrary page or an unrelated host.
     // Some Yandex / Google links redirect to allowed regional result domains.
+    const pinterest = engineId === "pinterest-lens" && /^(?:in|www)\.pinterest\.com$/.test(host);
     const sameConfiguredHost=Boolean(expectedHost&&host===expectedHost);
-    if(!allow||!(sameConfiguredHost||trustedHost&&/^(?:bing|yandex|sogou|google)/.test(engineId)))
+    if(!allow||!(pinterest||sameConfiguredHost||trustedHost&&/^(?:bing|yandex|sogou|google)/.test(engineId)))
       return {advanced:false,reason:"ENGINE_NOT_SUPPORTED"};
     const path=location.pathname.toLowerCase();
     const resultRoute=(engineCategory==="keyword"||engineCategory==="design")
       ? (location.search.length>1||/\/(search|results|pics|images|i)(?:\/|$)/.test(path))
-      : engineId==="lenso"
+      : pinterest
+        ? /^\/(?:lens-search|search|visual-search|lens)(?:\/|$)/.test(path)
+        : engineId==="lenso"
         ? /\/(?:[a-z]{2}\/)?results\//.test(path)
         : engineId.startsWith("yandex")
           ? /\/images\/search/.test(path)
@@ -555,7 +558,7 @@ async function advanceSearchResultContent(tabId,engine){
     const bodyText=(document.body?.innerText||"").slice(0,2000);
     if(/captcha|verify you are human|请完成验证|人机验证|访问受限|机器人验证/i.test(bodyText))
       return {advanced:false,reason:"SITE_REQUIRES_VERIFICATION"};
-    const cards=(engineCategory==="keyword"||engineCategory==="design")
+    const cards=pinterest ? "a[href*='/pin/'] img" : (engineCategory==="keyword"||engineCategory==="design")
       ? "img[src],img[data-src],[data-src],[data-original],a.iusc,[data-imgurl],.serp-item"
       : engineId.startsWith("yandex")
         ? ".serp-item,[data-bem],[class*='Cbir'],[class*='cbir']"
@@ -573,6 +576,7 @@ async function advanceSearchResultContent(tabId,engine){
     }).sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0]||
       document.scrollingElement||document.documentElement;
     const before=count(),height=root.scrollHeight;
+    if(pinterest && !before)return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
     const visible=el=>{
       const rect=el.getBoundingClientRect(),css=getComputedStyle(el);
       return rect.width>0&&rect.height>0&&css.display!=="none"&&css.visibility!=="hidden"&&!el.disabled;
@@ -594,7 +598,10 @@ async function advanceSearchResultContent(tabId,engine){
       // one viewport from the top (the former could never reach a tall list).
       const viewport=root.clientHeight||innerHeight;
       const end=Math.max(0,root.scrollHeight-viewport);
-      root.scrollTop=Math.min(end,Math.max(beforeY+viewport,end-Math.max(100,viewport*0.35)));
+      const destination=pinterest
+        ? beforeY+Math.max(1,Math.round(viewport*0.8))
+        : Math.max(beforeY+viewport,end-Math.max(100,viewport*0.35));
+      root.scrollTop=Math.min(end,destination);
       moved=root.scrollTop>beforeY;
       root.dispatchEvent(new Event("scroll",{bubbles:true}));
       if(!moved)return {advanced:false,reason:end<=0?"NO_SCROLL_SURFACE":"SCROLL_AT_END"};
@@ -1327,14 +1334,16 @@ function isExistingEngineResultRoute(engine,raw){
   }
   return false;
 }
-async function collectExistingEngineResults(engineId,taskId,chosenTabId=null){
-  if(engineId==="bing-visual"&&!chosenTabId)return collectExistingBingResults(taskId);
+const continuingResultTabs = new Set();
+async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,continuePages=false){
+  if(!continuePages&&engineId==="bing-visual"&&!chosenTabId)return collectExistingBingResults(taskId);
   const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
   if(!engine||!["reverse","keyword"].includes(engine.category))
     throw Error("EXISTING_ENGINE_NOT_SUPPORTED: 此搜索引擎暂不支持接管已有结果页");
   const stored=(await chrome.storage.local.get("extractedImages")).extractedImages;
   if(!taskId||stored?.taskId!==taskId)
     throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开目标图库");
+  if(continuePages && stored.running)throw Error("请等待当前图库搜索完成后再续采");
   const candidates=(await chrome.tabs.query({})).filter(tab=>
     isExistingEngineResultRoute(engine,tab.url||""));
   if(!candidates.length)throw Error("ENGINE_RESULT_TAB_NOT_FOUND: 未找到已打开的 "+engine.name+" 搜索结果页");
@@ -1347,11 +1356,42 @@ async function collectExistingEngineResults(engineId,taskId,chosenTabId=null){
     }))};
   const target=selection===null?candidates[0]:candidates.find(tab=>tab.id===selection);
   if(!target)throw Error("ENGINE_RESULT_TAB_MISMATCH: 所选标签已关闭或不是该引擎结果页");
-  await requireCollectorTab(target.id);
-  const images=await collectImagesWithStability(target.id,engine,{primeScroll:true});
-  if(!images.length)throw Error("ENGINE_RESULT_PARSE_EMPTY: 结果页已打开，但尚未提取到有效图片");
+  if(continuingResultTabs.has(target.id))throw Error("该结果标签页正在采集");
+  continuingResultTabs.add(target.id);
+  let outcome;
+  try {
+    await requireCollectorTab(target.id);
+    if (continuePages) {
+      const api = createSearchPageAPI();
+      const currentUrl = api.currentUrl;
+      api.currentUrl = async tabId => {
+        const latest = (await chrome.storage.local.get("extractedImages")).extractedImages;
+        if (latest?.taskId !== taskId || latest.running) return "";
+        const url = await currentUrl(tabId).catch(() => "");
+        return isExistingEngineResultRoute(engine,url) ? url : "";
+      };
+      outcome = await JingSouSearchContinuation.collect(target.id, engine, api, {maxPages: 5});
+    } else {
+      outcome = {images: await collectImagesWithStability(target.id,engine,{primeScroll:true}), visitedPages: 1};
+    }
+    if (!outcome.images.length) throw Error("ENGINE_RESULT_PARSE_EMPTY: 结果页已打开，但尚未提取到有效图片");
+
+    const save = livePublishQueue.catch(()=>{}).then(() => appendExistingEngineResults(taskId, engine, target.id, outcome, continuePages));
+    livePublishQueue = save;
+    return await save;
+  } finally {
+    continuingResultTabs.delete(target.id);
+  }
+}
+
+async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages){
+  const engineId = engine.id;
+  const {images, visitedPages, stoppedReason} = outcome;
+  const partial = ["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","PAGE_URL_UNAVAILABLE",
+    "RESULT_CONTEXT_CHANGED","DYNAMIC_ADVANCE_FAILED"].includes(stoppedReason);
   const latest=(await chrome.storage.local.get("extractedImages")).extractedImages;
   if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+  if(continuePages && latest.running)throw Error("图库正在搜索，请稍后重试");
   const prior=new Map();
   for(const image of latest.images||[]){
     if(image.resultId)prior.set(image.resultId,image);
@@ -1368,14 +1408,15 @@ async function collectExistingEngineResults(engineId,taskId,chosenTabId=null){
   }
   const statuses={...(latest.engineStatuses||{}),[engineId]:{
     ...latest.engineStatuses?.[engineId],name:engine.name,
-    status:"done",stage:"EXISTING_RESULT_COLLECTED",
+    status:partial?"partial":"done",stage:"EXISTING_RESULT_COLLECTED",
+    ...(continuePages ? {page:visitedPages,maxPages:5,batchMode:outcome.pages.at(-1)?.mode,paginationStop:stoppedReason} : {}),
     count:seen.size,added,parsed:images.length,
     diagnosis:added?"OK":"DEDUP_ALL"
   }};
   await chrome.storage.local.set({extractedImages:{
     ...latest,images:[...prior.values()],engineStatuses:statuses,updatedAt:Date.now()
   }});
-  return {added,count:images.length,total:prior.size,tabId:target.id};
+  return {added,count:images.length,total:prior.size,tabId,pages:visitedPages,partial};
 }
 
 // Recover already-rendered Bing Visual Search results without repeating file upload.
@@ -1786,7 +1827,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     // preview and generic site thumbnails cannot be counted as reverse results.
     if(rule.parser==="pinterest" && /^(?:in|www)\.pinterest\.com$/.test(location.hostname) &&
       /^\/(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)){
-      for(const card of [...document.querySelectorAll(rule.itemSelector)].slice(0,350)){
+      for(const card of document.querySelectorAll(rule.itemSelector)){
         const link=card.matches("a[href*='/pin/']")?card:
           card.querySelector("a[href*='/pin/']")||card.closest("a[href*='/pin/']");
         if(!link)continue;
@@ -2027,7 +2068,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
       (engineId === "pinterest-lens" && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
-    if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src)) return; const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, googleResults ? "" : link?.href, img.alt || img.title, width, height); });
+    if (engineId !== "pinterest-lens" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src)) return; const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, googleResults ? "" : link?.href, img.alt || img.title, width, height); });
     // Preserve the scroll position for incremental loads: returning to the top
     // on every sampling pass previously prevented scrolling past first-page items.
     if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
@@ -2101,6 +2142,7 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
   // Always capture the currently visible cards before interacting with scroll.
   await take();
   if(primeScroll){
+    if(engine.id === "pinterest-lens" && !found.size) throw Error("Pinterest Lens 尚未显示有效 Pin 图片结果");
     let stalled=0;
     for(let step=0;step<sweepLimit;step++){
       const [{result:movement}]=await chrome.scripting.executeScript({
@@ -2137,9 +2179,9 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
 }
 
 async function collectImagesWithStability(tabId, engine, {primeScroll=true}={}) {
-  // All four observed dynamic result sites can virtualize away earlier cards.
+  // Dynamic result sites can virtualize away earlier cards.
   // Reuse the tested viewport collector, with a shorter limit for non-Lens.
-  if(/^(google-lens|bing-visual|yandex|lenso)/.test(engine.id))
+  if(/^(google-lens|bing-visual|yandex|lenso|pinterest-lens)/.test(engine.id))
     return collectGoogleLensSweep(tabId,engine,{primeScroll});
   // Virtualized result grids can remove previously seen DOM cards while scrolling.
   // Union the three bounded sampling passes, rather than keeping only one snapshot.
