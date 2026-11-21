@@ -37,7 +37,7 @@ assert.match(bg,/settingsSchemaVersion: 5/);
 assert.match(bg,/async function waitForPinterestLensResults/);
 assert.match(bg,/await waitForPinterestLensResults\(workerTab\.id/);
 assert.match(bg,/await waitForPinterestLensResults\(tab\.id/);
-assert.match(bg,/pinterest-lens"\s*&&\s*\/\^\\\//);
+assert.match(bg,/if\(engine\.id==="pinterest-lens"\)return/);
 assert.match(bg,/requiresStructuredResults = \/\^\(google-lens\|yandex\|bing-visual\|sogou-visual\|pinterest-lens\)/);
 const main=bg.indexOf("async function waitForPinterestLensResults(");
 const end=bg.indexOf("\nasync function liveCollectSearches(",main);
