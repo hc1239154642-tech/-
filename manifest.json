@@ -104,7 +104,9 @@
         "https://iqdb.org/*",
         "https://www.3d66.com/*",
         "https://pic.sogou.com/*",
-        "https://image.sogou.com/*"
+        "https://image.sogou.com/*",
+        "https://www.pinterest.com/*",
+        "https://in.pinterest.com/*"
       ],
       "js": [
         "adapters/upload-rules.js",
