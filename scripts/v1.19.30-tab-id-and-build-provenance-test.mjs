@@ -26,5 +26,5 @@ assert.match(build,/"build_identity": version \+ "\+" \+ commit\[:12\]/);
 assert.match(ci,/report\['source_commit'\]==__import__\('os'\).environ\['EXPECTED_SOURCE_SHA'\]/);
 assert.match(ci,/github\.event\.pull_request\.head\.sha \|\| github\.sha/);
 assert.match(ci,/ref: \$\{\{ github\.event_name == 'pull_request'/);
-assert.match(ci,/run-\$\{\{ github\.run_number \}\}-\$\{\{ github\.sha \}\}/);
+assert.match(ci,/run-\$\{\{ github\.run_number \}\}-\$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}/);
 console.log("PASS No tab with id, source commit provenance and per-build unique artifact name");
