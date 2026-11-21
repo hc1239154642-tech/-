@@ -706,7 +706,9 @@ async function removeTrustedUploadFile(downloadId) {
 
 async function openVisualUploadPicker(tabId,engineId=""){
   try{
-    const [{result}]=await chrome.scripting.executeScript({
+    let result;
+    for(let attempt=0;attempt<8;attempt++){
+      const [response]=await chrome.scripting.executeScript({
       target:{tabId},args:[engineId],func:async(id)=>{
         const visible=node=>{
           if(!node)return false;
@@ -747,6 +749,11 @@ async function openVisualUploadPicker(tabId,engineId=""){
         return {opened:!!document.querySelector("input[type=file]")};
       }
     });
+    result=response?.result;
+    if(result?.opened)break;
+    if(engineId!=="bing-visual")break;
+    await new Promise(resolve=>setTimeout(resolve,600));
+    }
     if(engineId==="bing-visual"&&!result?.opened)
       throw Error(result?.reason||"BING_VISUAL_SEARCH_TRIGGER_NOT_FOUND");
     return result;
