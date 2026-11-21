@@ -509,8 +509,15 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
     if(current)lastRoute=current;
     if(current&&JingSouResultReadiness.resultRoute(engine.id,current)){
       const snap=await inspectCollectorSnapshot(tabId,engine);
-      if(snap&&!snap.inspectionError&&((snap.visibleImages||0)+(snap.mediaCards||0)+(snap.cssMedia||0)+(snap.embeddedYandex||0))>0)
-        return {route:true,media:true};
+      if(snap&&!snap.inspectionError&&((snap.visibleImages||0)+(snap.mediaCards||0)+(snap.cssMedia||0)+(snap.embeddedYandex||0))>0){
+        // Generic pages may have logos, user-upload preview and other media.
+        // Lenso only becomes ready once the result extractor sees usable cards.
+        if(engine.id!=="lenso")return {route:true,media:true};
+        try{
+          const results=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+          if(results.length>0)return {route:true,media:true,parsed:results.length};
+        }catch{}
+      }
       // A recognized route is necessary but not enough: wait for actual cards.
     }
     await new Promise(resolve=>setTimeout(resolve,1100));
