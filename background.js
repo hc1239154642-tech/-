@@ -1217,6 +1217,7 @@ function isExistingEngineResultRoute(engine,raw){
        (host==="lens.google.com"||/^www\.google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host))){}
     else if(engine.id.startsWith("yandex") &&
       (host==="ya.ru"||/^yandex\.(?:com|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host))){}
+    else if(engine.id==="pinterest-lens"&&/^(?:www|in)\.pinterest\.com$/.test(host)){}
     else return false;
   }
   if(engine.id==="bing-visual")return JingSouResultReadiness.resultRoute(engine.id,raw);
@@ -1229,7 +1230,7 @@ function isExistingEngineResultRoute(engine,raw){
   if(engine.id==="lenso"||engine.id==="sogou-visual")
     return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.id==="tineye")return /\/search\/[a-z0-9]+/i.test(path)||path==="/search"&&q.has("url");
-  if(engine.id==="pinterest-lens")return /\/(?:search|visual-search|lens)(?:\/|$)/.test(path);
+  if(engine.id==="pinterest-lens")return /\/(?:lens-search|search|visual-search|lens)(?:\/|$)/.test(path) && /^(?:in|www)\.pinterest\.com$/.test(host);
   if(engine.id==="baidu")return /\/(?:pcpage\/result|search\/index|search\/detail)/.test(path);
   if(engine.category==="keyword"){
     // Match a real query-bearing result route, not the engine homepage.
@@ -1694,6 +1695,26 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         sourcePage:chosen.sourcePage||existing.sourcePage||candidate.sourcePage
       });
     };
+    // Pinterest Lens: capture only real Pin-linked result cards. The upload
+    // preview and generic site thumbnails cannot be counted as reverse results.
+    if(rule.parser==="pinterest" && /^(?:in|www)\.pinterest\.com$/.test(location.hostname) &&
+      /^\/(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)){
+      for(const card of [...document.querySelectorAll(rule.itemSelector)].slice(0,350)){
+        const link=card.matches("a[href*='/pin/']")?card:
+          card.querySelector("a[href*='/pin/']")||card.closest("a[href*='/pin/']");
+        if(!link)continue;
+        let pinUrl;try{pinUrl=new URL(link.href,location.href);}catch{continue;}
+        if(!/(^|\.)pinterest\.com$/i.test(pinUrl.hostname)||!/^\/pin\/\d+(?:\/|$)/.test(pinUrl.pathname))continue;
+        const img=link.querySelector("img")||card.querySelector("img");
+        if(!img)continue;
+        const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
+        const original=img.getAttribute("data-original")||img.getAttribute("data-src")||
+          img.getAttribute("srcset")?.split(",").at(-1)?.trim().split(/\s+/)[0]||preview;
+        const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
+        if(w&&h&&(w<90||h<80))continue;
+        add(preview||original,original,pinUrl.href,img.alt||img.title||"",w,h);
+      }
+    }
     if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
     if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => {
       try {
@@ -1878,7 +1899,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       (engineId.startsWith("yandex") && /\/images\/search|rpt=imageview/i.test(pathAndQuery)) ||
       (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
-      (engineId === "pinterest-lens" && /^\/(?:[a-z]{2}\/)?(?:search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
+      (engineId === "pinterest-lens" && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
     if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     // Preserve the scroll position for incremental loads: returning to the top
     // on every sampling pass previously prevented scrolling past first-page items.
