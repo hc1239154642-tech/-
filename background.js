@@ -717,7 +717,7 @@ async function removeTrustedUploadFile(downloadId) {
 // Main frame is replaced during a real visual-search upload/redirect.
 // Reattach to the current document on the next read; never replay a file upload.
 function isTransientFrameRemoved(error){
-  return /Frame with ID \\d+ was removed|frame.*(?:removed|detached)|No frame with id|Execution context was destroyed|Cannot find context|Cannot find object with given id/i.test(String(error?.message||error||""));
+  return /Frame with ID \d+ was removed|frame.*(?:removed|detached)|No frame with id|Execution context was destroyed|Cannot find context|Cannot find object with given id/i.test(String(error?.message||error||""));
 }
 async function executeReadAfterNavigation(tabId,operation,{attempts=5,delayMs=380}={}){
   let lastError;
