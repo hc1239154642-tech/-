@@ -370,11 +370,55 @@ async function inspectResultPagination(tabId){
   }});
   return result||[];
 }
+async function advanceSearchResultContent(tabId,engine){
+  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:async(engineId)=>{
+    const host=location.hostname.toLowerCase();
+    // Only interact with recognized image-result engines, never arbitrary pages.
+    const allow=/^(?:bing-visual|yandex|yandex-ru|sogou-visual|google-lens)/.test(engineId)||
+      /^(?:bing|yandex|sogou|google)/.test(engineId);
+    if(!allow||!/(bing\.com|yandex\.|ya\.ru|sogou\.com|google\.)/.test(host))
+      return {advanced:false,reason:"ENGINE_NOT_SUPPORTED"};
+    const bodyText=(document.body?.innerText||"").slice(0,2000);
+    if(/captcha|verify you are human|请完成验证|人机验证|访问受限|机器人验证/i.test(bodyText))
+      return {advanced:false,reason:"SITE_REQUIRES_VERIFICATION"};
+    const count=()=>document.querySelectorAll("img[src],img[data-src],[data-bem],a.iusc,[data-itemid],.serp-item").length;
+    const root=document.scrollingElement||document.documentElement;
+    const before=count(),height=root.scrollHeight;
+    const visible=el=>{
+      const rect=el.getBoundingClientRect(),css=getComputedStyle(el);
+      return rect.width>0&&rect.height>0&&css.display!=="none"&&css.visibility!=="hidden"&&!el.disabled;
+    };
+    let mode="infinite-scroll";
+    // Restrict to explicit load-more labels on buttons. Never click arbitrary links,
+    // login, consent dialogs, or upload controls.
+    const more=[...document.querySelectorAll("button,[role=button]")].slice(0,400).find(el=>{
+      if(!visible(el))return false;
+      const label=(el.getAttribute("aria-label")||el.innerText||el.textContent||"").trim().slice(0,90);
+      return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще)$/i.test(label);
+    });
+    if(more){more.click();mode="load-more";}
+    else {
+      // Trigger one bounded scroll step in the existing document. No synthetic
+      // navigation or guessed page query parameters.
+      const beforeY=root.scrollTop;
+      root.scrollTop=Math.min(root.scrollHeight,root.scrollTop+Math.max(600,innerHeight*1.4));
+      if(root.scrollTop===beforeY&&height<=innerHeight)
+        return {advanced:false,reason:"NO_SCROLL_SURFACE"};
+    }
+    for(let i=0;i<5;i++){
+      await new Promise(resolve=>setTimeout(resolve,650));
+      if(count()>before||root.scrollHeight>height+50)return {advanced:true,mode};
+    }
+    return {advanced:false,reason:"DYNAMIC_NO_CHANGE"};
+  },args:[engine.id]});
+  return result||{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
+}
 function createSearchPageAPI(){
   return {
     currentUrl:async tabId=>(await chrome.tabs.get(tabId)).url||"",
     collect:(tabId,engine)=>collectImagesWithStability(tabId,engine),
     pagination:inspectResultPagination,
+    advanceDynamic:advanceSearchResultContent,
     navigate:(tabId,url)=>chrome.tabs.update(tabId,{url,active:false}),
     ready:(tabId)=>waitForTabReady(tabId,16000),
     delay:()=>new Promise(resolve=>setTimeout(resolve,900))
