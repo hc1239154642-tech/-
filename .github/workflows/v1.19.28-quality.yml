@@ -22,6 +22,7 @@ jobs:
           node --check quality-core.js
           node --check quality-manager.js
           node scripts/v1.19.28-quality-test.mjs
+          node scripts/v1.19.28-admission-test.mjs
           node scripts/v1.19.27-recovery-test.mjs
           node scripts/audit.mjs
       - name: Build TEST-ONLY source ZIP and check new runtime modules
