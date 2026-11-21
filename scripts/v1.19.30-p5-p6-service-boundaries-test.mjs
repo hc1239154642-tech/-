@@ -11,6 +11,7 @@ const image="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAE";
 const lianty=capabilities.preflight({id:"lianty",category:"reverse"},image);
 assert.equal(lianty.ok,false);
 assert.equal(lianty.code,"LIANTY_DESKTOP_APP_REQUIRED");
+assert.equal(capabilities.preflight({id:"lianty",category:"reverse"},"https://example.com/photo.jpg").ok,false);
 assert.equal(capabilities.preflight({id:"bing-visual",category:"reverse"},image).ok,true);
 assert.equal(capabilities.preflight({id:"lianty",category:"keyword"},"forest").ok,true);
 assert.equal(background.split("JingSouEngineCapabilities.preflight(engine,value)").length-1,3,
