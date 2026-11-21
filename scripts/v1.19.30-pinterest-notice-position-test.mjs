@@ -7,5 +7,5 @@ assert.match(style,/(?:^|;)left:8px(?:;|$)/,"notice must be located at left edge
 assert.match(style,/(?:^|;)right:auto(?:;|$)/,"notice must not use right edge");
 assert.match(style,/(?:^|;)pointer-events:none(?:;|$)/,"notice must not intercept upload clicks or drop");
 assert.match(style,/max-width:min\(260px,35vw\)/,"notice must remain compact");
-assert.ok(runtime.includes('banner(pinterest?"未找到 Pinterest Lens 上传控件'),"existing diagnostic preserved");
+assert.ok(runtime.includes('未找到 Pinterest Lens 专用上传控件'),"specific Lens input diagnostic preserved");
 console.log("PASS Pinterest uploader notice positioned left, compact and pointer-through");
