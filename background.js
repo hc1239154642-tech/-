@@ -875,8 +875,10 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
       const observed=confirmation?.result?.value;
       if(observed?.count>0)handoff="input-set";
       else if(observed?.connected===false)handoff="input-replaced";
-      else if(observed?.connected===true)
-        throw new Error("BING_UPLOAD_INPUT_EMPTY: 文件控件仍存在，但没有接收图片；请检查 Bing 上传区域");
+      else if(observed?.connected===true){
+        if(engineId==="bing-visual")handoff="input-empty-unverified";
+        else throw new Error("UPLOAD_INPUT_EMPTY: 文件控件仍存在，但没有接收图片");
+      }
     } catch(error){
       const message=String(error?.message||error);
       if(message.startsWith("BING_UPLOAD_INPUT_EMPTY"))throw error;
@@ -885,6 +887,8 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
     }
     if(handoff==="input-replaced")
       console.info("文件控件已被网站替换，接下来通过搜索结果确认是否真正上传成功");
+    if(handoff==="input-empty-unverified")
+      console.warn("Bing 文件输入控件显示空文件；先检查同次上传是否已跳转到真实结果页，再决定失败");
   } finally {
     try { await chrome.debugger.detach(target); } catch {}
   }
