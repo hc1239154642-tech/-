@@ -207,8 +207,12 @@ function recordEngineDiagnostic(entry) {
     }
     logs.unshift(safe);
     const health = stored.engineHealth || {};
-    const old = health[safe.engineId] || { engineName: safe.engineName, attempts: 0, successes: 0, totalDurationMs: 0, totalResults: 0 };
+    const old = health[safe.engineId] || { engineName: safe.engineName, attempts: 0, successes: 0, totalDurationMs: 0, totalResults: 0, totalFirstResultMs: 0, firstResultSamples: 0 };
     old.engineName = safe.engineName; old.attempts++; old.totalDurationMs += safe.durationMs; old.totalResults += safe.count; old.lastStatus = safe.status; old.lastError = safe.error; old.lastAttemptAt = safe.createdAt;
+    old.totalFirstResultMs=Number(old.totalFirstResultMs)||0;
+    old.firstResultSamples=Number(old.firstResultSamples)||0;
+    const firstResult=Number(safe.metrics?.firstResultMs)||0;
+    if(firstResult>0){old.totalFirstResultMs+=firstResult;old.firstResultSamples++;}
     if (safe.status === "success") { old.successes++; old.lastSuccessAt = safe.createdAt; }
     health[safe.engineId] = old;
     await chrome.storage.local.set({ diagnosticLogs: logs.slice(0, 500), engineHealth: health });
