@@ -214,12 +214,19 @@ assert.ok(background.includes('"firstResultMs","firstBatchParsed","firstBatchAdd
 // T20: high-resolution verification uses bounded concurrency and re-reads latest storage before commit.
 const gallery=read("gallery.js");
 const continuationSource=read("search-continuation.js");
+const diagnostics=read("diagnostics.js");
 assert.ok(gallery.includes("JingSouGalleryQuality.mapLimit(snapshots,3"));
 assert.ok(gallery.includes("const latest=(await chrome.storage.local.get(key))[key]"));
 assert.ok(gallery.includes("if(cancelled||state.taskId!==taskId)"));
 assert.ok(gallery.includes("const firstResult=status.firstResultMs>0?"));
 assert.ok(gallery.includes("首批"));
 assert.ok(continuationSource.includes("pageDurationMs,elapsedMs"));
+assert.ok(background.includes("old.totalFirstResultMs+=firstResult"));
+assert.ok(background.includes("old.firstResultSamples++"));
+assert.ok(diagnostics.includes("首批平均"));
+assert.ok(diagnostics.includes("firstBatchCollectionMs"));
+assert.ok(diagnostics.includes("lastBatchDurationMs"));
+
 
 
 // T21: extract and execute the exact responsive-image helper embedded in the tab collector.
@@ -264,4 +271,4 @@ assert.ok(background.includes('img.getAttribute?.("data-srcset")'));
 assert.ok(background.includes('img.getAttribute?.("srcset")'));
 assert.ok(background.includes('img.getAttribute("data-lazy-src")'));
 
-console.log("PASS v1.20 quality/performance suite: 27 offline regression cases.");
+console.log("PASS v1.20 quality/performance suite: 30 offline regression cases.");
