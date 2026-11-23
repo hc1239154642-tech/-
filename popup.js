@@ -182,7 +182,15 @@ function renderEngines() {
   const custom = state.customEngines.filter((engine) => engine.category === state.tab);
   const engines = ENGINE_CATALOG.filter((engine) => engine.category === state.tab).concat(custom);
   const enabled = state.enabled[state.tab] || [];
-  $("#engineList").replaceChildren(...engines.map((engine) => {
+  const engineHost=$("#engineList");
+  engineHost.replaceChildren();
+  const groups=new Map();
+  for(const engine of engines){
+    const group=engine.groupPath ? engine.groupPath : "内置网站 / 未分组";
+    if(!groups.has(group))groups.set(group,[]);
+    groups.get(group).push(engine);
+  }
+  function makeEngine(engine){
     const label = document.createElement("label");
     label.className = "engine";
     label.title = engine.name;
@@ -195,7 +203,24 @@ function renderEngines() {
     label.append(input, visual);
     input.addEventListener("change", saveSelection);
     return label;
-  }));
+  }
+  // Preserve existing flat tiles for reverse image search. Keyword/design
+  // tabs display the imported folder structure in collapsible groups.
+  if(state.tab==="reverse"){
+    engineHost.append(...engines.map(makeEngine));
+  }else{
+    for(const [group,items] of groups){
+      const details=document.createElement("details");
+      details.className="engine-folder";
+      details.open=groups.size<=3||group==="内置网站 / 未分组";
+      const summary=document.createElement("summary");
+      summary.textContent=group+"（"+items.length+"）";
+      const grid=document.createElement("div");grid.className="engine-folder-items";
+      grid.append(...items.map(makeEngine));
+      details.append(summary,grid);
+      engineHost.append(details);
+    }
+  }
 }
 
 async function saveSelection() {
