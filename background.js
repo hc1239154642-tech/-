@@ -1046,13 +1046,14 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   await publishLiveResults(resultData, collected, engineStatuses, false);
   // Only collapse the finished collector group: premature collapse can
   // background-throttle upload dialogs and dynamically rendered results.
+  const customResult=await customSearch;
   const completedGroupId=collectorGroups.get(taskId);
   if(completedGroupId!==undefined){
     await chrome.tabGroups.update(completedGroupId,{collapsed:true}).catch(()=>{});
     collectorGroups.delete(taskId);
   }
   if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
-  return { taskId, count: collected.size, engines: completed, custom: await customSearch };
+  return { taskId, count: collected.size, engines: completed, custom: customResult };
   } finally {
     collectorWindows.delete(taskId);
     if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
