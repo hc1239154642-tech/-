@@ -13,6 +13,8 @@ on:
       - background.js
       - scripts/v1.19.32-remediation-test.mjs
       - adaptive-search-scheduler.js
+      - search-continuation.js
+      - scripts/v1.20-quality-performance-test.mjs
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +37,11 @@ jobs:
           find . -type f -name '*.js' -not -path './vendor/*' -not -path './dist/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
           node scripts/v1.19.32-remediation-test.mjs
           node scripts/v1.19.32-concurrency-test.mjs
+          node scripts/v1.19.32-ui-group-regression-test.mjs
+          node scripts/v1.19.30-continuation-test.mjs
+          node scripts/v1.19.30-virtual-grid-test.mjs
+          node scripts/v1.19.30-unified-pagination-test.mjs
+          node scripts/v1.20-quality-performance-test.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
       - name: Generate owned icons and branch-only 1.19.32 manifest
