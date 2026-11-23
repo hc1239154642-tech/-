@@ -751,11 +751,16 @@ function render() {
     if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
     // Unknown dimensions are checked after image load; do not hide an actual
     // photo just because its pixel metadata has not arrived yet.
-    if (!image.width || !image.height) return minPixels === 0 && maxWidth === Infinity && maxHeight === Infinity && orientation === "all" && state.quickFilter === "all";
+    const quality=JingSouGalleryQuality.classify(image);
+    if (!image.width || !image.height) {
+      if(state.quickFilter==="large")return minPixels<=JingSouGalleryQuality.MIN_LARGE_PIXELS&&
+        quality.status==="unverified-candidate"&&orientation==="all";
+      return minPixels===0&&maxWidth===Infinity&&maxHeight===Infinity&&orientation==="all"&&state.quickFilter==="all";
+    }
     if (image.width < minWidth || image.width > maxWidth || image.height < minHeight || image.height > maxHeight || image.width * image.height < minPixels) return false;
     const ratio = image.width / image.height;
     const orientationPass = orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
-    const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && image.width * image.height >= 4000000) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
+    const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && JingSouGalleryQuality.keepLarge(image)) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
     return orientationPass && quickPass;
   });
   if($("#visualRanking").checked && $("#resultSort").value==="default"){
@@ -788,13 +793,22 @@ function render() {
     .map(([id,value]) => (value.name || id) + ": " + value.diagnosis);
   const progress = Object.values(state.engineStatuses);
   const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
-  $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
+  const qualityCounts=JingSouGalleryQuality.explain(state.images);
+  $("#summary").textContent=state.quickFilter==="large"?
+    "高清大图：显示 "+state.visible.length+" 张（已核验原图≥4MP "+qualityCounts["verified-large"]+
+    " · 预览≥4MP "+qualityCounts["preview-large"]+
+    " · 原图待核验 "+qualityCounts["unverified-candidate"]+
+    " · 未达4MP "+qualityCounts["below-threshold"]+"）。待核验不代表达到高清标准。":
+    state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` :
+    `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
   if (!state.running && state.images.length) $("#refreshState").textContent = `结果已同步 · ${state.images.length} 张`;
   $("#grid").replaceChildren(...state.visible.map(makeCard));
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
     $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";
     $("#emptyState span").textContent = state.running ? "结果会在采集完成后自动出现在这里"
+      : state.quickFilter==="large" && state.images.length ?
+        "已采集 "+state.images.length+" 张，当前无可显示的 4MP 图或待核验候选。当前其它筛选（文字/尺寸/引擎）也可能排除结果；点击「全部」查看候选。"
       : state.images.length && !state.visible.length ? "已采集 " + state.images.length + " 张，当前全部被图库筛选条件排除；可重置筛选器"
       : diagnosis.length ? "采集诊断：" + diagnosis.slice(0,3).join("；") + "。可在插件诊断中心查看详细计数"
       : "没有图片结果，请在诊断中心检查引擎识别与采集阶段";
@@ -827,6 +841,14 @@ function makeCard(image, index) {
   const info = document.createElement("div"); info.className = "item-info";
   const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`; name.title = name.textContent;
   const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
+  if(state.quickFilter==="large"){
+    const quality=JingSouGalleryQuality.classify(image);
+    const evidence=document.createElement("span");evidence.className="quality-evidence";
+    evidence.textContent=quality.status==="verified-large"?"≥4MP · 原图已核验":
+      quality.status==="preview-large"?"≥4MP · 预览尺寸":
+      quality.status==="unverified-candidate"?"高清待核验 · 不能当作达标":"未达高清";
+    info.append(evidence);
+  }
   const badge = document.createElement("span"); badge.className = "size-badge"; badge.textContent = resolutionLevel(image);
   const originalSize = document.createElement("span");
   originalSize.className = "original-size-status";
