@@ -1,0 +1,24 @@
+/* Shift range selection for the current displayed gallery order.
+ * Always track stable result IDs, never DOM indices across sort/filter changes.
+ */
+(function(root,factory){
+ const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;
+ if(root)root.JingSouGallerySelection=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function apply(selected,visibleIds,anchorId,targetId,shift=false){
+ const next=new Set(selected||[]);
+ const ids=Array.isArray(visibleIds)?visibleIds:[];
+ const current=ids.indexOf(targetId);
+ if(current<0||!targetId)return {selected:next,anchorId:null,range:false,count:0};
+ const first=ids.indexOf(anchorId);
+ if(shift&&first>=0){
+  const lower=Math.min(first,current),upper=Math.max(first,current);
+  for(let i=lower;i<=upper;i++)if(ids[i])next.add(ids[i]);
+  return {selected:next,anchorId,range:true,count:upper-lower+1};
+ }
+ if(next.has(targetId))next.delete(targetId);else next.add(targetId);
+ return {selected:next,anchorId:targetId,range:false,count:1};
+}
+return {apply};
+});
