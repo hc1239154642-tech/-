@@ -56,3 +56,9 @@
 .guide-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-top:9px;flex-wrap:wrap}
 .guide-actions button{font-size:12px;padding:7px 9px}
 #guideApply:disabled{opacity:.5;cursor:not-allowed}
+
+
+.engine-folder-actions{display:flex;gap:6px;align-items:center;padding:5px 8px}
+.engine-folder-actions button{font-size:11px;padding:5px 8px;border:1px solid #ced5e2;border-radius:6px;background:#fff;cursor:pointer}
+.engine-folder-actions button:hover{background:#f1f5fc}
+.engine-folder .engine-folder-items{padding:5px 8px}
