@@ -503,7 +503,7 @@ function galleryEngineIcon(id) {
 }
 
 function toggleFilter(open) { $("#filterDrawer").classList.toggle("open", open); $("#filterDrawer").setAttribute("aria-hidden", String(!open)); $("#filterBackdrop").hidden = !open; }
-function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#minWidth").value = "100"; $("#minHeight").value = "100"; $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
+function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#keywordAllTerms").checked = true; $("#minWidth").value = "100"; $("#minHeight").value = "100"; $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
 
 let dimensionsRenderTimer = null;
 function isResultDecoration(image) {
@@ -546,9 +546,8 @@ function render() {
     const active = state.activeEngineId ? (state.engineCatalog || ENGINE_CATALOG).find((engine) => engine.id === state.activeEngineId) : null;
     if (active && (image.engineId ? image.engineId !== active.id : !(image.sourceEngines || []).includes(active.name) && image.sourceEngine !== active.name)) return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
-    const words = `${image.alt || ""} ${image.title || ""} ${image.sourceEngine || ""}`.toLowerCase();
     if (urlFilter && !urls.includes(urlFilter)) return false;
-    if (keyword && !words.includes(keyword)) return false;
+    if (keyword && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;
     const bytes = Number(image.originalBytes || image.bytes) || 0;
     if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
     // Unknown dimensions are checked after image load; do not hide an actual
@@ -560,6 +559,12 @@ function render() {
     const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && image.width * image.height >= 4000000) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
     return orientationPass && quickPass;
   });
+  // Only reorder when the user asked for text matching and left the sort at default.
+  // Keep the original result list intact; the UI receives ranked card copies.
+  if(keyword && $("#resultSort").value==="default"){
+    const original=state.visible;
+    state.visible=JingSouPageTextIndex.rank(original,keyword,{requireAll:$("#keywordAllTerms").checked});
+  }
   const sort = $("#resultSort").value;
   if (sort !== "default") {
     const factor = sort.endsWith("desc") ? -1 : 1;
