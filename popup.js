@@ -420,7 +420,13 @@ function bindSearchGuide(){
  $("#guideApply").addEventListener("click",applySearchGuide);
  $("#guideTargetGroup").addEventListener("change",refreshGuide);
  $("#guideSitePreset").addEventListener("change",()=>{
-   $("#guideSite").value=$("#guideSitePreset").value;refreshGuide();
+   const site=$("#guideSitePreset").value;
+   $("#guideSite").value=site;
+   const targets=guideTargets();
+   if(site&&targets.googleOnly)$("#guideMode").value="google";
+   refreshGuide();
+   if(site&&!targets.googleOnly)$("#guideStatus").textContent=
+     "已选择限定域名，但当前搜索目标包含非 Google 网站。请先将目标分组切换为 Google 关键词网站，再启用 Google 高级检索；通用模式不会静默应用 site:。";
  });
  $("#guideSite").addEventListener("input",()=>{
    $("#guideSitePreset").value=[...$("#guideSitePreset").options].some(o=>o.value===$("#guideSite").value.trim())?$("#guideSite").value.trim():"";
@@ -485,6 +491,7 @@ function refreshGuide(){
  if(option)option.disabled=!targets.googleOnly;
  if(!targets.googleOnly&&mode.value==="google")mode.value="basic";
  $("#guideGoogleOptions").hidden=mode.value!=="google";
+ $("#guideSitePreset").disabled=!targets.googleOnly;
  $("#guideTargetCapabilities").textContent=targets.count?
   "目标 "+targets.count+" 站 · Google 高级语法："+(targets.googleOnly?"可用":"不兼容")+
   " · 图片 AI 词："+($("#dualAiKeywords").value.trim()?"可选":"尚未生成")+
