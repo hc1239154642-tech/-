@@ -925,8 +925,15 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       workerTab = created.tab;
       resultData.engineTabs[engine.id] = workerTab.id;
       isolated = created.isolated;
-      await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
-      stage = "PAGE_LOADED";
+      const pageLoadCompleted=await waitForTabReady(workerTab.id,engine.mode==="assist"?25000:14000);
+      if(!pageLoadCompleted){
+        engineStatuses[engine.id]={...engineStatuses[engine.id],
+          pageLoadWarning:"PAGE_LOAD_TIMEOUT",stage:"PAGE_LOAD_TIMEOUT_CONTINUED"};
+        await publish(true);
+      }
+      // Slow SPA pages may be usable before browser 'complete'; continue the
+      // page-specific readiness probe but never record timeout as loaded.
+      stage = pageLoadCompleted ? "PAGE_LOADED" : "PAGE_LOAD_TIMEOUT_CONTINUED";
       const uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
       const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/");
       if (localUpload && !(trustedUploadFile && isTrustedUploadEngine(engine))) await queueSearchUpload(() => uploadSearchImage(workerTab.id,engine,input));
@@ -2012,11 +2019,19 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
 function waitForTabReady(tabId, timeoutMs) {
   return new Promise((resolve) => {
     let settled = false;
-    const finish = () => { if (settled) return; settled = true; chrome.tabs.onUpdated.removeListener(listener); clearTimeout(timer); resolve(); };
-    const listener = (id, info) => { if (id === tabId && info.status === "complete") finish(); };
-    const timer = setTimeout(finish, timeoutMs);
+    const finish = (ready=false) => {
+      if(settled)return;
+      settled=true;chrome.tabs.onUpdated.removeListener(listener);
+      clearTimeout(timer);resolve(ready);
+    };
+    const listener = (id,info) => {
+      if(id===tabId&&info.status==="complete")finish(true);
+    };
+    const timer=setTimeout(()=>finish(false),timeoutMs);
     chrome.tabs.onUpdated.addListener(listener);
-    chrome.tabs.get(tabId).then((tab) => { if (tab.status === "complete") finish(); }).catch(finish);
+    chrome.tabs.get(tabId).then(tab=>{
+      if(tab.status==="complete")finish(true);
+    }).catch(()=>finish(false));
   });
 }
 
