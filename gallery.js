@@ -857,8 +857,9 @@ function makeCard(image, index) {
     const row=document.createElement("div");row.className="visual-evidence-row";
     const visual=Number.isFinite(image.visualSimilarity)?image.visualSimilarity:null;
     const combined=Number.isFinite(image.combinedRelevance)?image.combinedRelevance:null;
+    const textScore=Number.isFinite(image.textMatchScore)?image.textMatchScore:null;
     row.textContent="视觉："+(visual===null?"未核验":visual+"分 · 像素特征")+
-      " / 文字："+(image.combinedEvidenceStatus==="TEXT_UNVERIFIED"?"未核验":$("#keywordFilter").value.trim()?"已用于匹配":"未设置关键词")+
+      " / 文字："+(textScore===null?"未核验/无文字证据":textScore+"分 · 标题/正文")+
       (combined!==null?" / 综合："+combined+"分":" / 综合：证据不足");
     info.append(row);
   }
