@@ -957,7 +957,8 @@ function makeCard(image, index) {
       const size=await measureOriginalImage(candidate.url,8000);
       const decision=JingSouGalleryQuality.verifiedDecision(size.width,size.height);
       image.originalWidth=size.width;image.originalHeight=size.height;
-      image.originalVerified=true;image.originalVerificationStatus=decision.status;
+      image.originalVerified=true;image.verifiedOriginalUrl=candidate.url;
+      image.originalVerificationStatus=decision.status;
       image.originalVerificationReason=decision.status==="verified-large"?"真实原图达4MP":"真实原图不足4MP";
       originalSize.textContent="原图 "+size.width+" × "+size.height+" · "+
         (decision.status==="verified-large"?"达4MP":"未达4MP");
@@ -1046,7 +1047,8 @@ async function verifyHighResolutionSelection(){
          const size=await measureOriginalImage(shot.candidate.url,8000);
          const decision=JingSouGalleryQuality.verifiedDecision(size.width,size.height);
          results.set(shot.id,{originalWidth:size.width,originalHeight:size.height,
-           originalVerified:true,originalVerificationStatus:decision.status,
+           originalVerified:true,verifiedOriginalUrl:shot.candidate.url,
+           originalVerificationStatus:decision.status,
            originalVerificationReason:decision.status==="verified-large"?
              "原图实际加载尺寸达到4MP":"原图实际加载尺寸不足4MP"});
          if(decision.status==="verified-large")pass++;else below++;
@@ -1324,7 +1326,9 @@ async function copyImageLink(image) {
 // The decision also prevents a verified smaller original from replacing a larger preview.
 function chooseQualityDownload(image, preferOriginal) {
   const preview=image?.url || image?.originalUrl || "";
-  const original=image?.originalCandidateUrl || image?.originalUrl || "";
+  const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image);
+  const original=image?.originalVerified===true&&image?.verifiedOriginalUrl?
+    image.verifiedOriginalUrl:candidate.url;
   const hasDistinct=Boolean(original && preview && original!==preview);
   const previewPixels=(Number(image?.width)||0)*(Number(image?.height)||0);
   const originalPixels=(Number(image?.originalWidth)||0)*(Number(image?.originalHeight)||0);
