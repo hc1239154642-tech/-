@@ -13,6 +13,10 @@ async function init() {
   state.images = extractedImages.images || [];
   state.sourceImage = extractedImages.sourceImage || "";
   state.searchValue = extractedImages.searchValue || "";
+  state.textConstraints = extractedImages.textConstraints || null;
+  // Pre-fill the publisher-text index with human-authored criteria only.
+  // Do not claim AI-generated words are a verified visual match.
+  if(state.textConstraints?.manual)$("#keywordFilter").value=String(state.textConstraints.manual).slice(0,350);
   state.engineStatuses = extractedImages.engineStatuses || {};
   state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
