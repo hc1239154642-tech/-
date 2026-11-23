@@ -8,7 +8,7 @@ assert.deepEqual(dual.combine({manual:"秋季道路 景观",ai:"红色 乔木",h
  query:"秋季道路 景观 红色 乔木",manual:"秋季道路 景观",ai:"红色 乔木",
  mode:"image-derived-text-plus-manual",nativeImageText:false
 });
-assert.throws(()=>dual.combine({manual:"庭院",hasImage:true}),/识别参考图片/);
+assert.equal(dual.combine({manual:"庭院",hasImage:true}).mode,"image-reference-plus-page-text-index");
 assert.throws(()=>dual.combine({ai:"自然光",hasImage:true}),/人工关键词/);
 assert.equal(dual.combine({ai:"自然光",hasImage:true,requireBoth:false}).query,"自然光");
 assert.equal(dual.combine({manual:"私人花园"}).mode,"manual-keyword");
