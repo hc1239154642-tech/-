@@ -2070,7 +2070,9 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         originalUrl:bestOriginal?.originalUrl||chosen.originalUrl,
         originalCandidateUrl:bestOriginal?.originalCandidateUrl||chosen.originalCandidateUrl,
         originalLinkStatus:bestOriginal?.originalLinkStatus||chosen.originalLinkStatus,
-        sourcePage:chosen.sourcePage||existing.sourcePage||candidate.sourcePage
+        sourcePage:chosen.sourcePage||existing.sourcePage||candidate.sourcePage,
+        sourcePages:[...new Set([existing.sourcePage,candidate.sourcePage,...(existing.sourcePages||[]),...(candidate.sourcePages||[])].filter(Boolean))],
+        sourceText:[...new Set([existing.sourceText,candidate.sourceText].filter(Boolean))].join(" ").slice(0,1200)
       });
     };
     // Pinterest Lens: capture only real Pin-linked result cards. The upload
