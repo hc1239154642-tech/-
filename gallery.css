@@ -112,3 +112,16 @@
 .gallery-text-footer{display:flex;justify-content:flex-end;gap:8px}
 .gallery-text-footer button{padding:6px 12px;border:1px solid #d5dceb;border-radius:6px;background:#fff;cursor:pointer}
 .gallery-text-footer #applyGalleryText{background:#5664d0;border-color:#5664d0;color:#fff}
+
+/* v1.19.32 screenshot regression: the compact filter belongs to the top header. */
+.results-header{gap:12px}
+.results-header .gallery-text-toolbar{flex:0 1 auto;min-width:0;margin:0}
+.results-header .gallery-text-toggle{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.results-header .gallery-text-popover{z-index:50;top:calc(100% + 8px)}
+/* A CSS column masonry layout orders items down columns, not left-to-right.
+   Explicit sorting must use visual row-major CSS grid. */
+#grid.sorted-order{display:grid;columns:auto;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-items:start}
+#grid.sorted-order .item{margin:0}
+#grid.sorted-order.thumb-small{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#grid.sorted-order.thumb-large{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+@media(max-width:850px){.results-header .gallery-text-toggle{max-width:175px}}
