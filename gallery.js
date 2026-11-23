@@ -820,7 +820,13 @@ function render() {
 function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
 function selectImageByClick(image,event){
   const id=resultSelectionId(image);
-  const visibleIds=state.visible.map(resultSelectionId);
+  const visibleIds=JingSouGallerySelection.visualOrder(
+    [...document.querySelectorAll("#grid .item")].map(card=>{
+      const rect=card.getBoundingClientRect();
+      return {id:card.querySelector('input[type="checkbox"]')?.dataset.url,
+        top:rect.top,left:rect.left};
+    })
+  );
   const changed=JingSouGallerySelection.apply(state.selected,visibleIds,selectionAnchorId,id,Boolean(event?.shiftKey));
   state.selected=changed.selected;
   selectionAnchorId=changed.anchorId;
@@ -835,7 +841,7 @@ function selectImageByClick(image,event){
   });
   updateSelectionBar();
   if(changed.range)$("#selectionHint").textContent=
-    "Shift 已选择连续 "+changed.count+" 张（含首尾）· 共选择 "+state.selected.size+" 张";
+    "Shift 已按可见行从左到右选择 "+changed.count+" 张（含首尾）· 共选择 "+state.selected.size+" 张";
 }
 
 function makeCard(image, index) {
