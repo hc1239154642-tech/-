@@ -91,3 +91,24 @@
 .gallery-text-weight{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .gallery-text-weight input{width:120px;max-width:28vw}
 @media(max-width:900px){.gallery-text-toolbar{gap:8px}.gallery-text-query{flex-basis:100%}}
+
+/* Popover opens only by user action; text and visual conditions survive closing. */
+.gallery-text-toolbar{position:relative;display:block;width:max-content;max-width:100%;margin:7px 0 13px;padding:0;border:0;background:transparent;box-shadow:none}
+.gallery-text-toggle{min-height:34px;padding:0 13px;border:1px solid #d5dceb;border-radius:7px;background:#fff;color:#374569;font:600 12px/1.4 system-ui,"Microsoft YaHei",sans-serif;cursor:pointer}
+.gallery-text-toggle:hover,.gallery-text-toggle:focus-visible{border-color:#526ac7;outline-offset:2px}
+.gallery-text-toggle.is-active{border-color:#526ac7;background:#eef2ff}
+#galleryTextActive{display:inline-block;margin-left:8px;padding:2px 5px;border-radius:5px;background:#dbe7ff;color:#304db6;font-size:10px}
+#galleryTextActive[hidden],#galleryTextPopover[hidden]{display:none!important}
+.gallery-text-popover{position:absolute;z-index:18;left:0;top:calc(100% + 6px);display:grid;gap:12px;width:min(470px,calc(100vw - 40px));max-height:min(70vh,660px);overflow:auto;padding:15px;border:1px solid #d9e0ec;border-radius:12px;background:#fff;box-shadow:0 15px 38px #24315b30}
+.gallery-text-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gallery-text-heading strong{font-size:13px}
+.gallery-text-heading button{border:0;background:transparent;font-size:21px;cursor:pointer}
+.gallery-text-popover .gallery-text-query{display:grid;gap:7px;min-width:0}
+.gallery-text-popover .gallery-text-query input{width:100%}
+.gallery-text-popover .gallery-text-option{white-space:normal}
+.gallery-text-popover .gallery-text-weight{display:flex;gap:8px;flex-wrap:wrap}
+.gallery-text-popover .gallery-text-weight input{flex:1;min-width:130px}
+.gallery-text-note{margin:0;color:#657188;font-size:11px;line-height:1.5}
+.gallery-text-footer{display:flex;justify-content:flex-end;gap:8px}
+.gallery-text-footer button{padding:6px 12px;border:1px solid #d5dceb;border-radius:6px;background:#fff;cursor:pointer}
+.gallery-text-footer #applyGalleryText{background:#5664d0;border-color:#5664d0;color:#fff}
