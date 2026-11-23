@@ -3,7 +3,7 @@ import {createServer} from "node:http";
 import {existsSync,readFileSync} from "node:fs";
 import {resolve,extname,sep} from "node:path";
 import {fileURLToPath} from "node:url";
-import {chromium} from "playwright";
+const {chromium}=await import(process.env.PLAYWRIGHT_ENTRY||"playwright");
 
 const root=resolve(fileURLToPath(new URL("..",import.meta.url)));
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".png":"image/png"};
