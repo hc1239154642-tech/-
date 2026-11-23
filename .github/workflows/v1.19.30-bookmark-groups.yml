@@ -19,9 +19,11 @@ jobs:
         run: |
           node --check bookmark-import.js
           node --check dual-search.js
+          node --check page-text-index.js
           node --check options.js
           node --check popup.js
           node --check search-continuation.js
           node scripts/v1.19.30-bookmark-import-test.mjs
           node scripts/v1.19.30-dual-constraint-test.mjs
+          node scripts/v1.19.30-source-text-index-test.mjs
           node scripts/v1.19.30-continuation-test.mjs
