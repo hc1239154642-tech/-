@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/v1.19.32-groups-guide-history
+      - feature/v1.20-progressive-quality-performance
     paths:
       - .github/workflows/build-v1.19.32-candidate.yml
       - gallery-quality.js
