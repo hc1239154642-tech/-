@@ -215,6 +215,7 @@ assert.ok(background.includes('"firstResultMs","firstBatchParsed","firstBatchAdd
 const gallery=read("gallery.js");
 const continuationSource=read("search-continuation.js");
 const diagnostics=read("diagnostics.js");
+const diagnosticsHtml=read("diagnostics.html");
 assert.ok(gallery.includes("JingSouGalleryQuality.mapLimit(snapshots,3"));
 assert.ok(gallery.includes("const latest=(await chrome.storage.local.get(key))[key]"));
 assert.ok(gallery.includes("if(cancelled||state.taskId!==taskId)"));
@@ -226,6 +227,10 @@ assert.ok(background.includes("old.firstResultSamples++"));
 assert.ok(diagnostics.includes("首批平均"));
 assert.ok(diagnostics.includes("firstBatchCollectionMs"));
 assert.ok(diagnostics.includes("lastBatchDurationMs"));
+assert.ok(diagnosticsHtml.includes('id="performanceGrid"'));
+assert.ok(diagnostics.includes("firstMedian")&&diagnostics.includes("firstP90"));
+assert.ok(diagnostics.includes("样本不足"));
+
 
 
 
@@ -271,4 +276,4 @@ assert.ok(background.includes('img.getAttribute?.("data-srcset")'));
 assert.ok(background.includes('img.getAttribute?.("srcset")'));
 assert.ok(background.includes('img.getAttribute("data-lazy-src")'));
 
-console.log("PASS v1.20 quality/performance suite: 30 offline regression cases.");
+console.log("PASS v1.20 quality/performance suite: 33 offline regression cases.");
