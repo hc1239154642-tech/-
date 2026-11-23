@@ -27,6 +27,15 @@
   </section>
   <section><h2>自定义关键词网站</h2><p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
     <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><select id="customCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select><button>添加</button></form>
+    <div class="template-auto-controls">
+      <h3>从当前网站 / 已打开网站生成关键词搜索模板</h3>
+      <p class="help">请先在网站实际输入关键词并执行一次搜索，再返回本页提取地址。未发现查询参数的站点不会被猜测成有效模板。批量生成仅预览，不自动保存。</p>
+      <button type="button" id="inferKeywordCurrent">识别当前网站</button>
+      <button type="button" id="inferKeywordTabs">批量识别已打开网站（最多30个）</button>
+      <p id="keywordTemplateStatus" class="help" role="status"></p>
+      <div id="keywordTemplateCandidates" class="template-candidate-list"></div>
+      <button type="button" id="saveKeywordCandidates" disabled>保存勾选且有效的关键词模板</button>
+    </div>
     <form id="customBatchForm">
       <label for="customBatchTemplates">批量添加</label>
       <p class="help" id="customBatchHelp">每行一个网址模板，也可用制表符分隔名称和网址。全部使用上方选中的分类。</p>
@@ -57,6 +66,15 @@
       <button>添加以图搜图网站</button>
     </form>
     <p class="help">网址方式可填带 {imageUrl} 的模板，或填搜索结果网址与对应的示例图片网址。上传方式请填写上传页地址。</p>
+    <div class="template-auto-controls">
+      <h3>从当前网站 / 已打开网站生成以图搜图模板</h3>
+      <p class="help">图片网址模式仅在地址中确实包含图片 URL 参数时自动生成；文件上传模式不能从网址证明有可用的上传控件，只会生成待确认候选。批量保存前需勾选并逐项核对。</p>
+      <button type="button" id="inferReverseCurrent">识别当前网站</button>
+      <button type="button" id="inferReverseTabs">批量识别已打开网站（最多30个）</button>
+      <p id="reverseTemplateStatus" class="help" role="status"></p>
+      <div id="reverseTemplateCandidates" class="template-candidate-list"></div>
+      <button type="button" id="saveReverseCandidates" disabled>保存勾选且有效的图片网址模板</button>
+    </div>
     <div id="customReverseList"></div>
     <details id="builtinReverseDetails" class="builtin-reverse-details">
       <summary>查看内置以图搜图网站（只读） <span id="builtinReverseCount"></span></summary>
@@ -67,4 +85,4 @@
   <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
   <section><h2>开源声明</h2><p>本项目参考 NooBox。经核对上游仓库为 GPL-3.0，部分引擎图标与其文件一致，相关来源及授权状态详见第三方声明。正式发布前尚需完成授权审核。</p></section>
   <p id="status"></p>
-</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="options.js"></script></body></html>
+</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="options.js"></script></body></html>
