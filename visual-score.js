@@ -84,7 +84,8 @@ function rank(items,query,records,weight=65,scoreText){
    const text=String(query||"").trim()?scoreText(image,query):null;
    // 70% of text score rewards token coverage, 30% rewards stronger
    // title/description evidence (the text index weights title > body > URL).
-   const textScore=text?.matched?Math.round(100*(0.7*text.hits/Math.max(1,text.total)+
+   const textEvidence=Boolean(text?.matched&&text.evidence!=="URL_ONLY_OR_NONE");
+   const textScore=textEvidence?Math.round(100*(0.7*text.hits/Math.max(1,text.total)+
      0.3*Math.min(1,(Number.isFinite(text.score)?text.score:text.hits*5)/(5*Math.max(1,text.total))))):null;
    const fused=combine({visual:visual?.visual??null,text:textScore,weight});
    return {image,index,visual,fused};
