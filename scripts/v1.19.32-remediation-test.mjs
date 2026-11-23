@@ -134,4 +134,9 @@ assert.deepEqual(quality.effectiveDimensions({width:200,height:100,originalWidth
 assert.ok(gallery.includes('const dims=JingSouGalleryQuality.effectiveDimensions(image)'));
 assert.ok(gallery.includes('const waitingOriginal=state.quickFilter==="large"'));
 assert.ok(gallery.includes('!JingSouGalleryQuality.candidates(image).length'));
+assert.ok(gallery.includes('const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image)'));
+assert.ok(gallery.includes('image.verifiedOriginalUrl=candidate.url'));
+assert.ok(gallery.includes('verifiedOriginalUrl:shot.candidate.url'));
+assert.ok(gallery.includes('image.verifiedOriginalUrl:candidate.url'));
+
 console.log("PASS v1.19.32: range/box selection, quality evidence, site template candidates, guide, F4/upload and history wiring.");
