@@ -267,6 +267,15 @@ async function getSettings() {
 }
 
 chrome.runtime.onInstalled.addListener(async (details) => {
+  if(details.reason==="install"){
+    // These are preferences, not granted website permissions. An explicit
+    // F4 activation click is still required for optional wildcard origins.
+    const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled"]);
+    const initial={};
+    if(typeof defaults.trustedVisualUpload!=="boolean")initial.trustedVisualUpload=true;
+    if(typeof defaults.shortcutEnabled!=="boolean")initial.shortcutEnabled=true;
+    if(Object.keys(initial).length)await chrome.storage.local.set(initial);
+  }
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: "jingsou-root", title: "镜搜", contexts: ["all"] });
     chrome.contextMenus.create({ id: "jingsou-image-search", parentId: "jingsou-root", title: "搜索此张图片", contexts: ["image"] });
