@@ -80,11 +80,13 @@ function mergePageResults(all,pageImages,page,engineId){
   return {items,added};
 }
 async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isStopped=()=>false}={}){
+  const startedAt=Date.now();
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
   let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="";
   for(let page=1;page<=limit;page++){
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
+    const pageStartedAt=Date.now();
     const url=await api.currentUrl(tabId);
     if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
     let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
@@ -128,8 +130,11 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       if(added)items.splice(items.length-added,added);
       stoppedReason="USER_STOPPED";break;
     }
-    pages.push({page,parsed:images.length,added,mode});
-    if(onPage)await onPage({page,parsed:images.length,added,total:items.length,maxPages:unlimited?null:limit,newImages,mode});
+    const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
+    const elapsedMs=Math.max(0,Date.now()-startedAt);
+    pages.push({page,parsed:images.length,added,mode,pageDurationMs,elapsedMs});
+    if(onPage)await onPage({page,parsed:images.length,added,total:items.length,
+      maxPages:unlimited?null:limit,newImages,mode,pageDurationMs,elapsedMs});
     // DOM still exposing exactly the old results after a dynamic advance
     // means the control did not load new results; never loop indefinitely.
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
