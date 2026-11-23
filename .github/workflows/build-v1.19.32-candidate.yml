@@ -43,14 +43,14 @@ jobs:
           node scripts/v1.19.30-virtual-grid-test.mjs
           node scripts/v1.19.30-unified-pagination-test.mjs
           node scripts/v1.20-quality-performance-test.mjs
+          node scripts/p0-permissions-test.mjs
+          node scripts/f4-runtime-test.mjs
       - name: Chromium sidebar visual regression
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/jingsou-playwright" playwright@1.57.0
           "$RUNNER_TEMP/jingsou-playwright/node_modules/.bin/playwright" install --with-deps chromium
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-gallery-browser-test.mjs
-          node scripts/p0-permissions-test.mjs
-          node scripts/f4-runtime-test.mjs
       - name: Generate owned icons and branch-only 1.19.32 manifest
         run: |
           set -euo pipefail
