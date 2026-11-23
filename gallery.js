@@ -933,23 +933,33 @@ function makeCard(image, index) {
   originalSize.hidden = true;
   originalSize.setAttribute("role", "status");
   verifyButton.addEventListener("click", async (event)=>{
-    event.preventDefault(); event.stopPropagation();
-    if (verifyButton.disabled) return;
+    event.preventDefault();event.stopPropagation();
+    if(verifyButton.disabled)return;
+    const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image);
+    originalSize.hidden=false;
+    if(candidate.status!=="candidate"){
+      image.originalVerificationStatus="no-original";
+      image.originalVerificationReason=candidate.reason;
+      originalSize.textContent=candidate.reason;return;
+    }
     verifyButton.disabled=true;
-    originalSize.hidden = false;
-    originalSize.textContent="正在核验原图…";
-    try {
-      const size=await measureOriginalImage(image.originalUrl||image.url);
-      image.originalWidth=size.width;
-      image.originalHeight=size.height;
-      image.originalVerified=true;
-      originalSize.textContent="原图已核验：" + size.width + " × " + size.height;
-      verifyButton.setAttribute("aria-label", "重新核验原图像素");
+    originalSize.textContent="正在核验独立原图候选…";
+    try{
+      const size=await measureOriginalImage(candidate.url,8000);
+      const decision=JingSouGalleryQuality.verifiedDecision(size.width,size.height);
+      image.originalWidth=size.width;image.originalHeight=size.height;
+      image.originalVerified=true;image.originalVerificationStatus=decision.status;
+      image.originalVerificationReason=decision.status==="verified-large"?"真实原图达4MP":"真实原图不足4MP";
+      originalSize.textContent="原图 "+size.width+" × "+size.height+" · "+
+        (decision.status==="verified-large"?"达4MP":"未达4MP");
+      verifyButton.setAttribute("aria-label","重新核验原图像素");
     }catch(error){
-      originalSize.textContent="原图无法核验：可能有防盗链或需要登录";
+      image.originalVerified=false;image.originalVerificationStatus="unverified";
+      image.originalVerificationReason=String(error.message||error);
+      originalSize.textContent="原图未核验："+image.originalVerificationReason;
     }finally{
-      verifyButton.title = originalSize.textContent;
-      verifyButton.disabled = false;
+      verifyButton.title=originalSize.textContent;
+      verifyButton.disabled=false;
     }
   });
 
