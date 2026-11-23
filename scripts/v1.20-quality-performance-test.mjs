@@ -215,8 +215,7 @@ const imageUrl=value=>{
  try{const url=new URL(value,"https://search.test/");return /^https?:$/.test(url.protocol)?url.href:"";}
  catch{return "";}
 };
-const helpers=vm.runInNewContext(background.slice(helperStart,helperEnd)+
- "\n({bestSrcsetUrl,bestImageCandidate})",{URL,imageUrl});
+const helpers=vm.runInNewContext(background.slice(helperStart,helperEnd)+String.fromCharCode(10)+"({bestSrcsetUrl,bestImageCandidate})",{URL,imageUrl});
 const makeImage=(attrs,sourceSets=[])=>{
  const sources=sourceSets.map(srcset=>({getAttribute:name=>name==="srcset"?srcset:null}));
  const picture={querySelectorAll:()=>sources};
