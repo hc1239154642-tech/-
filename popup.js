@@ -395,7 +395,7 @@ async function collectSearchResults() {
 const guideFields=["guideKeywords","guideMode","guideExact","guideSite","guideFiletype","guideAfter","guideBefore",
   "guideTitle","guideIntext","guideInurl","guideAlternatives","guideExclude"];
 function guideFingerprint(){
- return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,$("#engineList input:checked").mapx=>x.value).sort()]);
+ return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,$("#engineList input:checked").map(x=>x.value).sort()]);
 }
 function clearGuidePlan(){
  state.guidePlan=null;state.guideSignature="";
@@ -470,7 +470,7 @@ function populateGuideTargetGroups(){
  selector.value=[...selector.options].some(x=>x.value===previous)?previous:"";
 }
 function guideTargets(){
- return JingSouTargetPolicy.resolve(guideTargetCatalog(),$("#engineList input:checked").mapx=>x.value),$("#guideTargetGroup").value);
+ return JingSouTargetPolicy.resolve(guideTargetCatalog(),$("#engineList input:checked").map(x=>x.value),$("#guideTargetGroup").value);
 }
 function guideOptions(){
  const get=id=>$("#"+id).value.trim();
