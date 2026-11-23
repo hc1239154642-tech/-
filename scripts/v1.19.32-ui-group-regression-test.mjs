@@ -78,4 +78,9 @@ const remove=background.indexOf('await chrome.tabs.remove(oldTabId)',commit);
 assert.ok(commit>0&&remove>commit,"do not delete the old tab before new result commit");
 assert.match(background,/if\(!accepted\)await chrome\.tabs\.remove\(tab\.id\)/);
 assert.match(background,/await chrome\.tabGroups\.update\(groupId,\{collapsed:true\}\)/);
+// S5: engine-level results replace on success and rollback on failure.
+assert.match(background,/const staged=new Map\(\)/);
+assert.match(background,/if\(!staged\.size\)throw Error\("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED"\)/);
+assert.match(background,/images:\[\.\.\.\(latest\.images\|\|\[\]\)\.filter\(image=>image\.engineId!==engine\.id\),\s*\.\.\.staged\.values\(\)\]/);
+assert.match(background,/images:\[\.\.\.\(latest\.images\|\|\[\]\)\.filter\(image=>image\.engineId!==engine\.id\),\s*\.\.\.\(data\.images\|\|\[\]\)\.filter\(image=>image\.engineId===engine\.id\)\]/);
 console.log("PASS v1.19.32 screenshot regressions: reference +, inline text filter, row-major resolution sort, recover/replace old engine tab in original task group.");
