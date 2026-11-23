@@ -822,7 +822,10 @@ function render() {
     const factor = sort.endsWith("desc") ? -1 : 1;
     const metric = sort.startsWith("bytes")
       ? (image) => Number(image.originalBytes || image.bytes) || 0
-      : (image) => (Number(image.width) || 0) * (Number(image.height) || 0);
+      : (image) => {
+          const d=JingSouGalleryQuality.effectiveDimensions(image);
+          return d.width*d.height;
+        };
     state.visible = state.visible.map((image,index) => ({image,index}))
       .sort((a,b) => {
         const av = metric(a.image), bv = metric(b.image);
@@ -846,6 +849,10 @@ function render() {
     state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` :
     `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
   if (!state.running && state.images.length) $("#refreshState").textContent = `结果已同步 · ${state.images.length} 张`;
+  // CSS masonry fills columns top-to-bottom; a descending array therefore
+  // still looks unsorted across the screen. Switch to row-major grid only
+  // while the user explicitly requests numeric ordering.
+  $("#grid").classList.toggle("sorted-order",sort!=="default");
   $("#grid").replaceChildren(...state.visible.map(makeCard));
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
@@ -1381,6 +1388,7 @@ function invertVisible() {
 function applyLayout() {
   const grid = $("#grid");
   grid.className = `layout-${$("#layout").value} thumb-${$("#thumbSize").value}`;
+  grid.classList.toggle("sorted-order",$("#resultSort").value!=="default");
 }
 
 function updateSelectionBar() { $("#selectedCount").textContent = `已选 ${state.selected.size} 张`; $("#selectionHint").textContent = state.selected.size ? "将优先下载可识别到的原始大图" : "选择图片后可批量下载"; }
