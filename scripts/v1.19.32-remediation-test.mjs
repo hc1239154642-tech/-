@@ -77,7 +77,7 @@ assert.deepEqual([...horizontal.selected],["row1-left","row1-mid","row1-right"],
 assert.deepEqual(selection.visualOrder([
  {id:"first",top:20,left:200},{id:"second",top:20,left:40}
 ]),["second","first"]);
-assert.match(gallery,/JingSouGallerySelection\\.visualOrder/);
+assert.ok(gallery.includes("JingSouGallerySelection.visualOrder("));
 const toolbarIndex=galleryHtml.indexOf('id="galleryTextToolbar"');
 const resultMetaIndex=galleryHtml.indexOf('class="result-meta"');
 const filterHeaderIndex=galleryHtml.indexOf('id="quickFilters"');
@@ -87,16 +87,16 @@ for(const id of ["keywordFilter","keywordAllTerms","visualRanking","visualWeight
  assert.equal((galleryHtml.match(new RegExp('id="'+id+'"','g'))||[]).length,1,"duplicate gallery control: "+id);
  assert.ok(galleryHtml.indexOf('id="'+id+'"')>toolbarIndex&&galleryHtml.indexOf('id="'+id+'"')<resultMetaIndex);
 }
-assert.match(gallery,/#keywordFilter"\\)\\.addEventListener\\("input"/);
+assert.ok(gallery.includes('$("#keywordFilter").addEventListener("input"'));
 for(const name of ["createKeywordGroup","renameKeywordGroup","removeKeywordGroup","moveKeywordEngine"]){
  assert.ok(options.includes("function "+name+"("),name);
 }
-assert.match(options,/navigator\\.locks\\.request\\("jingsou-custom-engines"/);
-assert.match(options,/application\\/x-jingsou-keyword-site/);
+assert.ok(options.includes('navigator.locks.request("jingsou-custom-engines"'));
+assert.ok(options.includes("application/x-jingsou-keyword-site"));
 assert.match(options,/addKeywordGroup/);
 assert.match(options,/keywordGroups/);
 assert.match(optionsHtml,/id="addKeywordGroup"/);
 assert.match(popupHtml,/id="keywordAddImage"/);
 assert.match(popupHtml,/id="keywordImageFile"[^>]*hidden/);
-assert.match(popup,/#keywordAddImage"\\)\\.addEventListener/);
+assert.ok(popup.includes('$("#keywordAddImage").addEventListener("click"'));
 console.log("PASS v1.19.32: range/box selection, quality evidence, site template candidates, guide, F4/upload and history wiring.");
