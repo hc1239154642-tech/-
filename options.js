@@ -1,16 +1,21 @@
 const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
+let keywordGroups = [];
 let localRules = [];
 let pendingBookmarkEntries = [];
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   // New installs default to compatibility upload; an explicit false is respected.
   $("#trustedVisualUpload").checked = data.trustedVisualUpload !== false;
   await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.keywordGroups) {
+      keywordGroups = Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
+      render();
+    }
     if (area === "local" && changes.customEngines) {
       customEngines = changes.customEngines.newValue || [];
       render();
@@ -29,6 +34,7 @@ async function init() {
   $("#cloudRulesUrl").value = data.cloudRulesUrl || "";
   $("#fluxDownPort").value = data.fluxDownPort || 17800;
   customEngines = data.customEngines || [];
+  keywordGroups = Array.isArray(data.keywordGroups)?data.keywordGroups:[];
   localRules = data.localRules || [];
   render(); renderRules(); bindSettings();
   if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {
@@ -471,49 +477,139 @@ function normalizeRule(rule) {
 }
 async function saveRules() { await chrome.storage.local.set({ localRules }); renderRules(); }
 
+function groupPathName(value){
+ const path=String(value||"").trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ");
+ if(!path||path.length>300)throw Error("请输入有效分组名（不超过300字）");
+ return path;
+}
+async function mutateKeywordGroups(mutator){
+ // Same lock as updateCustomEngines: group membership and empty groups commit together.
+ await navigator.locks.request("jingsou-custom-engines",async()=>{
+  const data=await chrome.storage.local.get(["customEngines","keywordGroups"]);
+  const before={engines:Array.isArray(data.customEngines)?data.customEngines:[],groups:Array.isArray(data.keywordGroups)?data.keywordGroups:[]};
+  const next=mutator(before);
+  await chrome.storage.local.set({customEngines:next.engines,keywordGroups:next.groups});
+  customEngines=next.engines;keywordGroups=next.groups;
+ });
+ render();
+}
+async function createKeywordGroup(name){
+ const path=groupPathName(name);
+ await mutateKeywordGroups(({engines,groups})=>{
+  if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))throw Error("该分组已经存在");
+  return {engines,groups:[...groups,path]};
+ });
+}
+async function renameKeywordGroup(from,newName){
+ const path=groupPathName(newName);
+ if(path===from)return;
+ await mutateKeywordGroups(({engines,groups})=>{
+  if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))throw Error("目标分组已存在");
+  return {groups:[...new Set(groups.map(x=>x===from?path:x))],
+    engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===from?{...x,groupPath:path}:x)};
+ });
+}
+async function removeKeywordGroup(path){
+ await mutateKeywordGroups(({engines,groups})=>({
+   groups:groups.filter(x=>x!==path),
+   // Delete folder only; do not silently delete its websites.
+   engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===path?
+     {...x,groupPath:""}:x)
+ }));
+}
+async function moveKeywordEngine(engineId,path){
+ await mutateKeywordGroups(({engines,groups})=>{
+  if(path!=="未分组"&&!groups.includes(path)&&!engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
+    throw Error("目标分组不存在");
+  return {groups,engines:engines.map(x=>x.id===engineId&&x.category!=="reverse"?{...x,groupPath:path==="未分组"?"":path}:x)};
+ });
+}
+$("#addKeywordGroup").addEventListener("click",async()=>{
+ const name=prompt("新建关键词网站分组（可以用 / 表示层级）","");
+ if(name===null)return;
+ try{await createKeywordGroup(name);showStatus("分组已创建，可将网站拖入文件夹");}
+ catch(error){showStatus(error.message);}
+});
 function render() {
   const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
   $("#customKeywordCount").textContent = `（${keywordSites.length}）`;
   for (const [list, sites] of [["#customList", keywordSites], ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
     const host=$(list);host.replaceChildren();
     const groups=new Map();
+    if(list==="#customList"){
+      for(const name of keywordGroups)if(name&&name!=="未分组")groups.set(name,[]);
+    }
     for(const engine of sites){
       const path=list==="#customList"?(engine.groupPath||"未分组"):"以图搜图网站";
       if(!groups.has(path))groups.set(path,[]);
       groups.get(path).push(engine);
     }
+    if(list==="#customList"&&!groups.has("未分组"))groups.set("未分组",[]);
     for(const [path,items] of groups){
-      const folder=document.createElement("details");folder.className="bookmark-folder";folder.open=groups.size<=5;
+      const folder=document.createElement("details");folder.className="bookmark-folder";
+      folder.open=groups.size<=5;folder.dataset.groupPath=path;
       const heading=document.createElement("summary");heading.textContent=path+"（"+items.length+"）";
       folder.append(heading);
       if(list==="#customList"){
-        const actions=document.createElement("div");actions.className="bookmark-group-actions";
-        const rename=document.createElement("button");rename.type="button";rename.textContent="重命名分组";
-        rename.addEventListener("click",async()=>{
-          const next=prompt("新的书签分组路径（用 / 表示层级）",path==="未分组"?"":path);
-          if(next===null)return;
-          const newPath=next.trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ").slice(0,300);
-          try{
-            await updateCustomEngines(saved=>saved.map(value=>
-              value.category!=="reverse"&&(value.groupPath||"未分组")===path
-                ? {...value,groupPath:newPath} : value));
-          }catch(error){showStatus(error.message||"分组重命名失败");}
+        folder.addEventListener("dragover",event=>{
+          if(!event.dataTransfer?.types.includes("application/x-jingsou-keyword-site"))return;
+          event.preventDefault();event.dataTransfer.dropEffect="move";folder.classList.add("drop-target");
         });
-        actions.append(rename);folder.append(actions);
+        folder.addEventListener("dragleave",event=>{
+          if(!folder.contains(event.relatedTarget))folder.classList.remove("drop-target");
+        });
+        folder.addEventListener("drop",async event=>{
+          folder.classList.remove("drop-target");
+          const id=event.dataTransfer?.getData("application/x-jingsou-keyword-site");
+          if(!id)return;
+          event.preventDefault();event.stopPropagation();
+          try{await moveKeywordEngine(id,path);showStatus("网站已移动到「"+path+"」");}
+          catch(error){showStatus(error.message);}
+        });
+        const actions=document.createElement("div");actions.className="bookmark-group-actions";
+        if(path!=="未分组"){
+          const rename=document.createElement("button");rename.type="button";rename.textContent="重命名";
+          rename.addEventListener("click",async()=>{
+            const next=prompt("修改分组名称",path);
+            if(next===null)return;
+            try{await renameKeywordGroup(path,next);}
+            catch(error){showStatus(error.message);}
+          });
+          const remove=document.createElement("button");remove.type="button";remove.textContent="删除分组";
+          remove.title="只删除分组，不删除其中网站；网站移入未分组";
+          remove.addEventListener("click",async()=>{
+            if(!confirm("删除分组「"+path+"」？其中的 "+items.length+" 个网站将移到「未分组」，不会删除网站。"))return;
+            try{await removeKeywordGroup(path);}
+            catch(error){showStatus(error.message);}
+          });
+          actions.append(rename,remove);
+        }
+        const hint=document.createElement("small");hint.textContent="拖动下方网站卡片至其他分组";
+        actions.append(hint);folder.append(actions);
+      }
+      if(!items.length){
+        const hint=document.createElement("p");hint.className="help empty-folder";
+        hint.textContent="空分组 · 可拖入网站";folder.append(hint);
       }
       folder.append(...items.map(engine=>{
         const row=makeItem(engine.name,engine.template||engine.home,()=>
           updateCustomEngines(saved=>saved.filter(value=>value.id!==engine.id)).catch(error=>showStatus(error.message)));
         if(list==="#customList"){
+          row.draggable=true;row.dataset.engineId=engine.id;
+          row.title="拖动到其他网站分组";
+          row.addEventListener("dragstart",event=>{
+            event.dataTransfer.setData("application/x-jingsou-keyword-site",engine.id);
+            event.dataTransfer.effectAllowed="move";
+            row.classList.add("dragging");
+          });
+          row.addEventListener("dragend",()=>row.classList.remove("dragging"));
           const move=document.createElement("button");move.type="button";move.textContent="移动分组";
           move.addEventListener("click",async()=>{
-            const next=prompt("把网站移动到哪个分组？（用 / 表示层级）",engine.groupPath||"");
+            const next=prompt("把网站移动到哪个已存在分组？",engine.groupPath||"未分组");
             if(next===null)return;
-            const groupPath=next.trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ").slice(0,300);
-            try{
-              await updateCustomEngines(saved=>saved.map(value=>
-                value.id===engine.id?{...value,groupPath}:value));
-            }catch(error){showStatus(error.message||"移动失败");}
+            const target=next.trim()?groupPathName(next):"未分组";
+            try{await moveKeywordEngine(engine.id,target);}
+            catch(error){showStatus(error.message);}
           });
           row.append(move);
         }
