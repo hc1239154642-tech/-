@@ -5,12 +5,36 @@
 "use strict";
 const MIN_LARGE_PIXELS=4000000;
 function positive(v){const n=Number(v);return Number.isFinite(n)&&n>0?n:0;}
+function candidates(image){
+ const preview=String(image?.url||"").trim();
+ const sources=[image?.originalCandidateUrl,image?.originalUrl,
+   ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
+   ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
+ const seen=new Set(),urls=[];
+ for(const entry of sources){
+   const raw=String(entry||"").trim();
+   if(!raw||raw===preview||seen.has(raw))continue;
+   try{
+     const u=new URL(raw);
+     if(u.protocol!=="https:"||u.username||u.password||
+        /^(?:localhost|127\\.|10\\.|192\\.168\\.|169\\.254\\.|172\\.(?:1[6-9]|2\\d|3[01])\\.)/i.test(u.hostname))continue;
+   }catch{continue;}
+   seen.add(raw);urls.push(raw);
+ }
+ return urls;
+}
+function effectiveDimensions(image){
+ const originalVerified=image?.originalVerified===true;
+ const originalWidth=positive(image?.originalWidth),originalHeight=positive(image?.originalHeight);
+ if(originalVerified&&originalWidth&&originalHeight)
+   return {width:originalWidth,height:originalHeight,source:"verified-original"};
+ return {width:positive(image?.width),height:positive(image?.height),source:"preview"};
+}
 function classify(image,minPixels=MIN_LARGE_PIXELS){
  const previewPixels=positive(image?.width)*positive(image?.height);
  const originalPixels=positive(image?.originalWidth)*positive(image?.originalHeight);
  const verified=image?.originalVerified===true&&originalPixels>0;
- const distinct=Boolean(image?.originalCandidateUrl&&image?.originalCandidateUrl!==image?.url)||
-   Boolean(image?.originalUrl&&image?.originalUrl!==image?.url);
+ const distinct=candidates(image).length>0;
  if(verified&&originalPixels>=minPixels)return {status:"verified-large",pixels:originalPixels};
  if(previewPixels>=minPixels)return {status:"preview-large",pixels:previewPixels};
  if(!verified&&(distinct||!previewPixels))return {status:"unverified-candidate",pixels:previewPixels};
@@ -25,18 +49,13 @@ function explain(items,minPixels=MIN_LARGE_PIXELS){
  return {...counts,total:(items||[]).length};
 }
 function chooseOriginalCandidate(image){
- const raw=String(image?.originalCandidateUrl||image?.originalUrl||"").trim();
- const preview=String(image?.url||"").trim();
- if(!raw||raw===preview)return {url:"",status:"no-distinct-original",
-   reason:"只有预览图或与预览相同的链接，不能证明有更高清的原图"};
- try{
-  const u=new URL(raw);
-  if(u.protocol!=="https:"||u.username||u.password||u.port&&u.port!=="443"||
-     /^(?:localhost|127\\.|10\\.|192\\.168\\.|172\\.(?:1[6-9]|2\\d|3[01])\\.|169\\.254\\.|0\\.0\\.0\\.0$|\\[::1\\])/.test(u.hostname))
-    return {url:"",status:"unsupported-url",reason:"原图候选不是可安全核验的 HTTPS 图片地址"};
- }catch{return {url:"",status:"unsupported-url",reason:"原图地址格式无效"};}
- return {url:raw,status:"candidate",reason:"存在不同于预览的原图候选，仍需加载实际尺寸"};
+ const urls=candidates(image);
+ if(!urls.length)return {url:"",urls:[],status:"no-distinct-original",
+   reason:"没有独立、可安全核验的 HTTPS 原图候选，不能凭缩略图推断高清"};
+ return {url:urls[0],urls,status:"candidate",
+   reason:"存在 "+urls.length+" 个原图候选，需读取实际像素后才能判定是否高清"};
 }
+
 function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
  const w=positive(width),h=positive(height);
  if(!w||!h)return {status:"unverified",pixels:0};
@@ -44,5 +63,5 @@ function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
  return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
    width:w,height:h};
 }
-return {classify,keepLarge,explain,chooseOriginalCandidate,verifiedDecision,MIN_LARGE_PIXELS};
+return {classify,keepLarge,explain,candidates,effectiveDimensions,chooseOriginalCandidate,verifiedDecision,MIN_LARGE_PIXELS};
 });
