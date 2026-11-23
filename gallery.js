@@ -53,6 +53,7 @@ async function init() {
   $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
   $("#calculateVisual").addEventListener("click",calculateVisualSimilarity);
+  $("#verifyHighResolution").addEventListener("click",verifyHighResolutionSelection);
   let keywordFilterTimer=null;
   $("#keywordFilter").addEventListener("input",()=>{
     clearTimeout(keywordFilterTimer);
@@ -997,21 +998,93 @@ function makeCard(image, index) {
   card.append(check, surface, info); return card;
 }
 
-function measureOriginalImage(url) {
-  return new Promise((resolve,reject)=>{
-    if (typeof url!=="string" || !/^(https?:\/\/|data:image\/)/i.test(url)) {
-      reject(new Error("无可核验的图片地址"));return;
-    }
-    const sample=new Image();
-    sample.referrerPolicy="no-referrer";
-    sample.onload=()=>{
-      const width=sample.naturalWidth,height=sample.naturalHeight;
-      if(width>0&&height>0)resolve({width,height});
-      else reject(new Error("图片未返回有效像素"));
-    };
-    sample.onerror=()=>reject(new Error("图片加载失败"));
-    sample.src=url;
-  });
+// User-triggered evidence pass: never label a preview-only URL as verified original.
+// A completed run records the exact observed pixel dimensions and failure reason.
+let highResolutionVerificationRunning=false;
+async function verifyHighResolutionSelection(){
+ const button=$("#verifyHighResolution"),status=$("#highResolutionStatus");
+ if(highResolutionVerificationRunning)return;
+ const visible=state.visible;
+ const selected=visible.filter(image=>state.selected.has(resultSelectionId(image)));
+ const targets=(selected.length?selected:visible).slice(0,12);
+ if(!targets.length){status.textContent="没有可核验的图库图片";return;}
+ const taskId=state.taskId;
+ const snapshots=targets.map(image=>({id:resultSelectionId(image),
+   preview:image.url||"",candidate:JingSouGalleryQuality.chooseOriginalCandidate(image)}));
+ highResolutionVerificationRunning=true;button.disabled=true;
+ let pass=0,below=0,noOriginal=0,failed=0;
+ const results=new Map();
+ try{
+   for(let i=0;i<snapshots.length;i++){
+     if(state.taskId!==taskId){status.textContent="任务已切换，停止旧图核验";return;}
+     const shot=snapshots[i];
+     if(shot.candidate.status!=="candidate"){
+       noOriginal++;
+       results.set(shot.id,{originalVerificationStatus:"no-original",
+         originalVerificationReason:shot.candidate.reason,originalVerified:false});
+     }else{
+       try{
+         const size=await measureOriginalImage(shot.candidate.url,8000);
+         const decision=JingSouGalleryQuality.verifiedDecision(size.width,size.height);
+         results.set(shot.id,{originalWidth:size.width,originalHeight:size.height,
+           originalVerified:true,originalVerificationStatus:decision.status,
+           originalVerificationReason:decision.status==="verified-large"?
+             "原图实际加载尺寸达到4MP":"原图实际加载尺寸不足4MP"});
+         if(decision.status==="verified-large")pass++;else below++;
+       }catch(error){
+         failed++;
+         results.set(shot.id,{originalVerified:false,
+           originalVerificationStatus:"unverified",
+           originalVerificationReason:String(error.message||error).slice(0,180)});
+       }
+     }
+     status.textContent="高清核验 "+(i+1)+"/"+snapshots.length+
+       " · ≥4MP "+pass+" · 不达标 "+below+" · 无独立原图 "+noOriginal+" · 加载失败 "+failed;
+   }
+   if(state.taskId!==taskId){status.textContent="任务已切换，结果不写入";return;}
+   const expected=new Map(snapshots.map(x=>[x.id,x]));
+   const update=image=>{
+     const id=resultSelectionId(image),shot=expected.get(id),result=results.get(id);
+     if(!shot||!result||String(image.url||"")!==shot.preview)return image;
+     if(JingSouGalleryQuality.chooseOriginalCandidate(image).url!==shot.candidate.url)return image;
+     return {...image,...result};
+   };
+   // Re-read immediately before committing. A subsequent collector refresh must
+   // not be replaced with a stale full in-memory snapshot.
+   const key=taskId?"galleryTask:"+taskId:"extractedImages";
+   const latest=(await chrome.storage.local.get(key))[key];
+   if(latest&&(latest.taskId||"")===taskId){
+     const images=(latest.images||[]).map(update);
+     await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
+     state.images=images;
+     render();
+   }
+   status.textContent="核验完成 "+snapshots.length+" 张：原图≥4MP "+pass+
+     " · 原图未达标 "+below+" · 无独立原图 "+noOriginal+
+     " · 加载失败/待核验 "+failed+"。不能核验不代表质量低。";
+ }finally{highResolutionVerificationRunning=false;button.disabled=false;}
+}
+function measureOriginalImage(url,timeoutMs=8000) {
+ return new Promise((resolve,reject)=>{
+   if(!imageOrigin(url)){reject(Error("INVALID_ORIGINAL_URL"));return;}
+   const sample=new Image();
+   let settled=false;
+   const finish=(error,dimensions)=>{
+     if(settled)return;settled=true;
+     clearTimeout(timer);
+     sample.onload=null;sample.onerror=null;
+     if(error)reject(error);else resolve(dimensions);
+   };
+   const timer=setTimeout(()=>{sample.src="";finish(Error("TIMEOUT_OR_UNAVAILABLE"));},timeoutMs);
+   sample.referrerPolicy="no-referrer";
+   sample.onload=()=>{
+     const width=sample.naturalWidth,height=sample.naturalHeight;
+     if(width>0&&height>0)finish(null,{width,height});
+     else finish(Error("NO_VALID_PIXELS"));
+   };
+   sample.onerror=()=>finish(Error("IMAGE_LOAD_FAILED_OR_BLOCKED"));
+   sample.src=url;
+ });
 }
 
 function getImageSourcePage(image) {
