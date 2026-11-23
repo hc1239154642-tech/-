@@ -430,7 +430,12 @@ async function pixelDescriptor(raw){
    const canvas=document.createElement("canvas");canvas.width=36;canvas.height=32;
    const ctx=canvas.getContext("2d",{willReadFrequently:true});
    if(!ctx)throw Error("CANVAS_UNAVAILABLE");
-   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   // Keep original aspect ratio: stretching a portrait into the landscape
+   // sample would fabricate spatial similarity. Letterbox rather than crop.
+   const scale=Math.min(canvas.width/bitmap.width,canvas.height/bitmap.height);
+   const drawW=bitmap.width*scale,drawH=bitmap.height*scale;
+   ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(bitmap,(canvas.width-drawW)/2,(canvas.height-drawH)/2,drawW,drawH);
    return JingSouVisualScore.features(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
   }finally{bitmap.close();}
  }finally{clearTimeout(timer);}
