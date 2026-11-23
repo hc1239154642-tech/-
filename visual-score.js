@@ -12,6 +12,7 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 function features(pixels,width,height){
  if(!pixels||pixels.length!==width*height*4||width<9||height<8)throw Error("需要至少 9×8 的 RGBA 像素");
  const histogram=new Array(24).fill(0),gray=[];
+ const spatial=new Array(4*4*3).fill(0),spatialCount=new Array(4*4).fill(0);
  let active=0;
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
    const i=(y*width+x)*4,a=pixels[i+3]/255;
@@ -19,6 +20,11 @@ function features(pixels,width,height){
    const luminance=0.2126*r+0.7152*g+0.0722*b;
    gray.push(luminance*a+255*(1-a));
    if(a<0.5)continue;
+   const sx=Math.min(3,Math.floor(x*4/width));
+   const sy=Math.min(3,Math.floor(y*4/height));
+   const cell=sy*4+sx;
+   spatial[cell*3]+=r;spatial[cell*3+1]+=g;spatial[cell*3+2]+=b;
+   spatialCount[cell]++;
    histogram[Math.min(7,r>>5)]+=1;
    histogram[8+Math.min(7,g>>5)]+=1;
    histogram[16+Math.min(7,b>>5)]+=1;active++;
@@ -35,10 +41,12 @@ function features(pixels,width,height){
    }
    for(let x=0;x<8;x++)bits.push(a[x]>a[x+1]?1:0);
  }
- return {hash:bits,histogram:histogram.map(n=>n/(active*3)),width,height};
+ return {hash:bits,histogram:histogram.map(n=>n/(active*3)),
+   spatial:spatial.map((n,i)=>spatialCount[Math.floor(i/3)]?n/(255*spatialCount[Math.floor(i/3)]):null),
+   width,height};
 }
 function similarity(a,b){
- if(!a||!b||a.hash?.length!==64||b.hash?.length!==64||a.histogram?.length!==24||b.histogram?.length!==24)
+ if(!a||!b||a.hash?.length!==64||b.hash?.length!==64||a.histogram?.length!==24||b.histogram?.length!==24||a.spatial?.length!==48||b.spatial?.length!==48)
    throw Error("视觉特征缺失");
  let different=0;
  for(let i=0;i<64;i++)if(a.hash[i]!==b.hash[i])different++;
@@ -46,8 +54,19 @@ function similarity(a,b){
  let overlap=0;
  for(let i=0;i<24;i++)overlap+=Math.min(a.histogram[i],b.histogram[i]);
  const color=clamp(overlap);
- // Pixel-based approximation, not scene-semantic similarity.
- return {visual:Math.round(clamp(shape*0.65+color*0.35)*100),shape:Math.round(shape*100),color:Math.round(color*100),method:"dhash-rgb-v1"};
+ let difference=0,count=0;
+ for(let i=0;i<48;i++){
+   const av=a.spatial[i],bv=b.spatial[i];
+   if(!Number.isFinite(av)||!Number.isFinite(bv))continue;
+   difference+=Math.abs(av-bv);count++;
+ }
+ const spatial=count?clamp(1-difference/count):0;
+ // Add spatial layout evidence so images with identical overall colors but
+ // reversed object placement are not spuriously ranked as identical.
+ // Still not scene-level semantics; do not interpret as CLIP similarity.
+ return {visual:Math.round(clamp(shape*0.4+color*0.2+spatial*0.4)*100),
+   shape:Math.round(shape*100),color:Math.round(color*100),spatial:Math.round(spatial*100),
+   method:"dhash-rgb-spatial-v2"};
 }
 function combine({visual=null,text=null,weight=65}={}){
  const w=Math.max(0,Math.min(100,Number(weight)||0));
