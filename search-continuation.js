@@ -41,11 +41,11 @@ function identity(image){
 }
 function knownSources(image){
   const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
-  return [...new Set(values.filter(value=>typeof value==="string"&&/^https?:\\/\\//i.test(value)))];
+  return [...new Set(values.filter(value=>typeof value==="string"&&(value.startsWith("https://")||value.startsWith("http://"))))];
 }
 function candidateUrls(image){
   const values=[image?.originalCandidateUrl,image?.originalUrl,image?.url,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
-  return [...new Set(values.filter(value=>typeof value==="string"&&/^https?:\\/\\//i.test(value)))];
+  return [...new Set(values.filter(value=>typeof value==="string"&&(value.startsWith("https://")||value.startsWith("http://"))))];
 }
 function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
