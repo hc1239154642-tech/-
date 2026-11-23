@@ -355,9 +355,40 @@ function render() {
     for(const [path,items] of groups){
       const folder=document.createElement("details");folder.className="bookmark-folder";folder.open=groups.size<=5;
       const heading=document.createElement("summary");heading.textContent=path+"（"+items.length+"）";
-      folder.append(heading,...items.map(engine=>
-        makeItem(engine.name,engine.template||engine.home,()=>
-          updateCustomEngines(saved=>saved.filter(value=>value.id!==engine.id)).catch(error=>showStatus(error.message)))));
+      folder.append(heading);
+      if(list==="#customList"){
+        const actions=document.createElement("div");actions.className="bookmark-group-actions";
+        const rename=document.createElement("button");rename.type="button";rename.textContent="重命名分组";
+        rename.addEventListener("click",async()=>{
+          const next=prompt("新的书签分组路径（用 / 表示层级）",path==="未分组"?"":path);
+          if(next===null)return;
+          const newPath=next.trim().replace(/\\s*\\/\\s*/g," / ").slice(0,300);
+          try{
+            await updateCustomEngines(saved=>saved.map(value=>
+              value.category!=="reverse"&&(value.groupPath||"未分组")===path
+                ? {...value,groupPath:newPath} : value));
+          }catch(error){showStatus(error.message||"分组重命名失败");}
+        });
+        actions.append(rename);folder.append(actions);
+      }
+      folder.append(...items.map(engine=>{
+        const row=makeItem(engine.name,engine.template||engine.home,()=>
+          updateCustomEngines(saved=>saved.filter(value=>value.id!==engine.id)).catch(error=>showStatus(error.message)));
+        if(list==="#customList"){
+          const move=document.createElement("button");move.type="button";move.textContent="移动分组";
+          move.addEventListener("click",async()=>{
+            const next=prompt("把网站移动到哪个分组？（用 / 表示层级）",engine.groupPath||"");
+            if(next===null)return;
+            const groupPath=next.trim().replace(/\\s*\\/\\s*/g," / ").slice(0,300);
+            try{
+              await updateCustomEngines(saved=>saved.map(value=>
+                value.id===engine.id?{...value,groupPath}:value));
+            }catch(error){showStatus(error.message||"移动失败");}
+          });
+          row.append(move);
+        }
+        return row;
+      }));
       host.append(folder);
     }
   }
