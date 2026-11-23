@@ -11,6 +11,21 @@ function intersects(rect,selection){
  const top=Math.min(selection.y1,selection.y2),bottom=Math.max(selection.y1,selection.y2);
  return rect.left<right&&rect.right>left&&rect.top<bottom&&rect.bottom>top;
 }
+// CSS multi-column masonry is column-major in DOM order. Shift selection
+// must follow visible row/column geometry, not array insertion order.
+function visualOrder(rects,rowTolerance=44){
+ const items=(Array.isArray(rects)?rects:[]).filter(item=>item&&item.id&&
+   Number.isFinite(item.top)&&Number.isFinite(item.left));
+ const ordered=[...items].sort((a,b)=>a.top-b.top||a.left-b.left);
+ const rows=[];
+ for(const item of ordered){
+   let row=rows.find(r=>Math.abs(r.top-item.top)<=rowTolerance);
+   if(!row){row={top:item.top,items:[]};rows.push(row);}
+   row.items.push(item);
+ }
+ rows.sort((a,b)=>a.top-b.top);
+ return rows.flatMap(row=>row.items.sort((a,b)=>a.left-b.left).map(x=>x.id));
+}
 function apply(selected,visibleIds,anchorId,targetId,shift=false){
  const next=new Set(selected||[]);
  const ids=Array.isArray(visibleIds)?visibleIds:[];
@@ -25,5 +40,5 @@ function apply(selected,visibleIds,anchorId,targetId,shift=false){
  if(next.has(targetId))next.delete(targetId);else next.add(targetId);
  return {selected:next,anchorId:targetId,range:false,count:1};
 }
-return {apply,intersects};
+return {apply,intersects,visualOrder};
 });
