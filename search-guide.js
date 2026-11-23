@@ -38,8 +38,7 @@ function compile(input={}){
  const exact=Boolean(input.exact);
  const text=exact?quote(base):base;
  if(mode==="basic"){
-   if(input.site||input.filetype||input.after||input.before||input.title||input.intext||input.inurl||input.alternatives)
-     throw Error("site/filetype/日期/标题/正文/OR 只在 Google 高级模式提供");
+   // Hidden Google-only controls are intentionally ignored in basic mode.
    const exclusions=tokens(input.exclude).map(t=>"-"+t.replace(/^-+/,"").replace(/["]/g,"")).filter(x=>x!=="-");
    return {query:[text,...exclusions].join(" "),mode,googleOnly:false,features:exclusions.length?["exclude"]:[]};
  }
