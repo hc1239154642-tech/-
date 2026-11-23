@@ -216,6 +216,10 @@ const gallery=read("gallery.js");
 assert.ok(gallery.includes("JingSouGalleryQuality.mapLimit(snapshots,3"));
 assert.ok(gallery.includes("const latest=(await chrome.storage.local.get(key))[key]"));
 assert.ok(gallery.includes("if(cancelled||state.taskId!==taskId)"));
+assert.ok(gallery.includes("const firstResult=status.firstResultMs>0?"));
+assert.ok(gallery.includes("首批"));
+assert.ok(background.includes("pageDurationMs:info.pageDurationMs,elapsedMs:info.elapsedMs")===false);
+
 
 // T21: extract and execute the exact responsive-image helper embedded in the tab collector.
 const helperStart=background.indexOf("const bestSrcsetUrl = (img) => {");
@@ -259,4 +263,4 @@ assert.ok(background.includes('img.getAttribute?.("data-srcset")'));
 assert.ok(background.includes('img.getAttribute?.("srcset")'));
 assert.ok(background.includes('img.getAttribute("data-lazy-src")'));
 
-console.log("PASS v1.20 quality/performance suite: 24 offline regression cases.");
+console.log("PASS v1.20 quality/performance suite: 27 offline regression cases.");
