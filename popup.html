@@ -22,8 +22,11 @@
       </section>
       <section id="keywordPanel" class="panel">
         <div class="dual-reference-input">
-          <label for="keywordImageFile">参考图片（可选；图文双向约束时必选）</label>
-          <input id="keywordImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-describedby="dualSearchExplain">
+          <div class="keyword-upload-bar">
+            <span>二次搜索参考图片</span>
+            <button id="keywordAddImage" class="keyword-add-image" type="button" aria-label="上传或替换参考图片" title="＋ 上传参考图片">＋</button>
+            <input id="keywordImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="选择参考图片" aria-describedby="dualSearchExplain">
+          </div>
           <p id="dualSearchExplain" class="notice">上传图片 → 本地 AI 提取特征词 → 人工填写关键词 → 组合搜索。当前关键词网站仅支持文字条件，不代表网站原生比对图片相似度。</p>
         </div><div id="keywordReference" class="keyword-reference" hidden><img id="keywordReferenceImage" alt="二次搜索参考图片"><div><b>二次搜索参考图</b><span id="keywordReferenceMeta">来自实时结果页</span><div class="actions compact"><button id="recognizeKeywordReference" type="button" class="secondary">AI 生成关键词</button><button id="clearKeywordReference" type="button">移除参考图</button></div></div></div><label class="field"><span>图片 AI 特征关键词（可修改）</span><textarea id="dualAiKeywords" rows="2" placeholder="选择参考图后点击 AI 生成关键词；请检查识别是否准确"></textarea></label><label class="dual-mode"><input id="dualRequireBoth" type="checkbox" checked> 图文双向约束：图片特征词与人工关键词必须同时填写</label><p id="dualPreview" class="notice" role="status"></p><label class="field"><span>人工关键词（主体、材料、风格、场景或排除词）</span><textarea id="keyword" rows="3" placeholder="现代客厅 木质家具 暖色灯光"></textarea></label><p class="notice">批量关键词：使用换行、分号（；/;）或竖线（|）分隔，例如：现代客厅；奶油风｜minimal interior</p><div class="chips"><button data-keyword="现代客厅">现代客厅</button><button data-keyword="奶油风">奶油风</button><button data-keyword="minimal interior">minimal interior</button></div></section>
       <section id="designPanel" class="panel"><label class="field"><span>设计素材关键词</span><textarea id="designKeyword" rows="3" placeholder="现代沙发、侘寂风卧室、商业空间"></textarea></label><p class="notice">搜索 3D、SU、CAD、图片素材与设计案例。</p></section>
