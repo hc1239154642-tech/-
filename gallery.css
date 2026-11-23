@@ -60,7 +60,6 @@
 .associated-links-panel a{color:#3347b3;text-decoration:underline}
 .associated-links-panel a:focus-visible{outline:2px solid #3769c8;outline-offset:1px}
 
-#continueEngineResults{grid-column:2}
 #continueEngineResults:disabled{opacity:.6;cursor:wait}
 #qualityPagination[hidden]{display:none}
 
