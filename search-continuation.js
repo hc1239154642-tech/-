@@ -69,7 +69,12 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
     visited.add(url);
     let images;
-    try{images=await api.collect(tabId,engine,{page,mode});}
+    try{
+      images=await api.collect(tabId,engine,{page,mode});
+      // A failed adapter must not silently look like an empty page, nor
+      // crash after collecting earlier pages and discard their results.
+      if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
+    }
     catch(error){
       if(page===1)throw error;
       stoppedReason="PAGE_COLLECTION_FAILED";break;
