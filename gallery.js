@@ -17,6 +17,8 @@ async function init() {
   state.carouselSeconds = Math.max(1, Number(carouselSeconds) || 3);
   $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
+  await refreshDownloadAudit();
+  $("#verifySavedFile").addEventListener("change", verifySelectedSavedImage);
   renderSourceConsole();
   $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (!button) return; state.quickFilter = button.dataset.filter; document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("active", item === button)); render(); });
   $("#openFilter").addEventListener("click", () => toggleFilter(true));
@@ -49,8 +51,144 @@ async function init() {
   render();
 }
 
+async function refreshDownloadAudit() {
+  const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
+  showDownloadAudit(downloadAudit);
+}
+function sniffImageFormat(bytes) {
+  const a=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+  if(a.length>=8 && a[0]===137 && a[1]===80 && a[2]===78 && a[3]===71 &&
+    a[4]===13 && a[5]===10 && a[6]===26 && a[7]===10)return "PNG";
+  if(a.length>=3 && a[0]===255 && a[1]===216 && a[2]===255)return "JPEG";
+  const ascii=(start,len)=>Array.from(a.slice(start,start+len),n=>String.fromCharCode(n)).join("");
+  if(a.length>=6 && ["GIF87a","GIF89a"].includes(ascii(0,6)))return "GIF";
+  if(a.length>=12 && ascii(0,4)==="RIFF"&&ascii(8,4)==="WEBP")return "WebP";
+  if(a.length>=12 && ascii(4,4)==="ftyp" && /^(avif|avis)$/.test(ascii(8,4)))return "AVIF";
+  if(a.length>=2 && a[0]===66 && a[1]===77)return "BMP";
+  return "";
+}
+async function verifySelectedSavedImage(event) {
+  const file=event.target.files?.[0];
+  if(!file)return;
+  const output=$("#verifiedFileResult");
+  output.textContent="正在从本地文件读取图像信息…";
+  let bitmap;
+  try {
+    const bytes=new Uint8Array(await file.slice(0,32).arrayBuffer());
+    const format=sniffImageFormat(bytes);
+    if(!format)throw new Error("文件头不属于受支持的图片格式");
+    bitmap=await createImageBitmap(file);
+    if(!bitmap.width||!bitmap.height)throw new Error("本地图片无法解码");
+    const mb=(file.size/1048576).toFixed(2);
+    output.textContent="本地文件已核验：" + format + " · " +
+      bitmap.width + " × " + bitmap.height + " px · " + mb +
+      " MB。此为所选磁盘文件的实际解码尺寸，不等于搜索页面标称尺寸。";
+  }catch(error){
+    output.textContent="本地文件核验失败："+String(error?.message||"图片无法解码");
+  }finally{
+    bitmap?.close?.();
+    event.target.value="";
+  }
+}
+
+function summarizeDownloadAudit(data) {
+  const values=Object.values(data && typeof data==="object"?data:{});
+  const counts={queued:0,downloading:0,completed:0,interrupted:0};
+  for(const item of values) {
+    if(Object.hasOwn(counts,item?.status)) counts[item.status]++;
+  }
+  return counts;
+}
+function showDownloadAudit(data) {
+  const target=$("#downloadAudit");
+  if(!target)return;
+  const all=Object.values(data && typeof data==="object"?data:{});
+  const records=state.taskId ? all.filter(item=>!item.taskId||item.taskId===state.taskId) : all;
+  const stats=summarizeDownloadAudit(Object.fromEntries(records.map((item,index)=>[index,item])));
+  const count=Object.values(stats).reduce((a,b)=>a+b,0);
+  target.textContent=count ? "下载记录（最近 "+count+" 项） · 已完成 "+stats.completed+
+    " · 下载中 "+(stats.queued+stats.downloading)+" · 中断 "+stats.interrupted+
+    "。尺寸为下载前已核验像素，已下载文件的实际像素暂无法直接回读。"
+    : "尚无镜搜下载任务";
+  renderRecoveryActions(all);
+}
+function recoveryOptionsFor(record, currentTaskId, images) {
+  if(record?.status!=="interrupted" || !record.resultId || !record.taskId ||
+     record.taskId!==currentTaskId) return null;
+  const image=images.find(item=>resultSelectionId(item)===record.resultId);
+  if(!image)return null;
+  const original=image.originalCandidateUrl||image.originalUrl||"";
+  const preview=image.url||"";
+  const usable=value=>isImageHttpUrl(value)||/^data:image\//i.test(value);
+  return {image,
+    original:usable(original)?original:"",
+    preview:usable(preview)?preview:"",
+    failureCategory:record.failureCategory||"DOWNLOAD_INTERRUPTED"};
+}
+function describeRecoveryFailure(category) {
+  return ({
+    ACCESS_DENIED:"访问被拒绝，可能是 401/403 或防盗链",
+    REMOTE_UNAVAILABLE:"远程原图地址不可用或资源已下线",
+    NETWORK_ERROR:"网络连接中断或请求超时",
+    LOCAL_FILE_ERROR:"本地保存文件失败",
+    CANCELED:"下载已取消",
+    DOWNLOAD_INTERRUPTED:"下载中断，原因未明确"
+  })[category]||"下载中断";
+}
+function renderRecoveryActions(records) {
+  const panel=$("#downloadRecovery");
+  if(!panel)return;
+  panel.replaceChildren();
+  const relevant=records.filter(item=>recoveryOptionsFor(item,state.taskId,state.images)).slice(-12).reverse();
+  if(!relevant.length){panel.hidden=true;return;}
+  panel.hidden=false;
+  const header=document.createElement("strong");
+  header.textContent="下载失败处理 · 请选择是否重试或使用预览图";
+  panel.append(header);
+  for(const record of relevant) {
+    const options=recoveryOptionsFor(record,state.taskId,state.images);
+    const line=document.createElement("div");line.className="recovery-item";
+    const info=document.createElement("span");
+    info.textContent="图片 "+record.resultId+" · "+describeRecoveryFailure(options.failureCategory);
+    line.append(info);
+    if(options.original) {
+      const retry=document.createElement("button");retry.type="button";
+      retry.textContent="重试原图";
+      retry.addEventListener("click",()=>retryFailedImage(options.image,options.original,"original",retry));
+      line.append(retry);
+    }
+    if(options.preview && options.preview!==options.original) {
+      const fallback=document.createElement("button");fallback.type="button";
+      fallback.textContent="改用预览图（可能降低画质）";
+      fallback.addEventListener("click",()=>retryFailedImage(options.image,options.preview,"preview",fallback));
+      line.append(fallback);
+    }
+    panel.append(line);
+  }
+}
+async function retryFailedImage(image,url,mode,button) {
+  if(mode==="preview" && !confirm("预览图可能低于原图清晰度，确定单独下载预览图吗？"))return;
+  button.disabled=true;
+  try {
+    const response=await chrome.runtime.sendMessage({type:"downloadImages",images:[{
+      ...image,downloadUrl:url,taskId:state.taskId,
+      requestedQuality:mode==="preview"?"explicit-preview-fallback":"original-retry",
+      retryMode:mode
+    }]});
+    $("#summary").textContent=response?.ok && response.queued
+      ? "已提交"+(mode==="preview"?"预览图":"原图")+"重试；旧失败记录保留供对照"
+      : response?.error||"重新下载失败";
+  }catch(error) {
+    $("#summary").textContent=String(error?.message||"重试失败");
+  }finally{button.disabled=false;}
+}
+
 function handleStorageUpdate(changes, areaName) {
-  if (areaName !== "local" || !changes.extractedImages?.newValue) return;
+  if (areaName !== "local") return;
+  if (changes.downloadAudit) {
+    showDownloadAudit(changes.downloadAudit.newValue);
+  }
+  if (!changes.extractedImages?.newValue) return;
   const next = changes.extractedImages.newValue;
   const requestedTask = new URLSearchParams(location.search).get("task");
   if (requestedTask && next.taskId && next.taskId !== requestedTask) return;
@@ -120,7 +258,7 @@ function handleViewerWheel(event) {
 }
 
 async function openEnginePage(engine) {
-  const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
+  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
   if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
   const uploadEngine = asGalleryUploadEngine(engine, value);
@@ -138,7 +276,7 @@ function asGalleryUploadEngine(engine, value) {
 }
 
 async function retryEngine(engine) {
-  const source = state.images.find((image) => state.selected.has(image.url)) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
+  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
   if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
   $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
@@ -243,15 +381,18 @@ function render() {
   updateSelectionBar();
 }
 
+function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
+
 function makeCard(image, index) {
   const card = document.createElement("div");
   card.className = "item";
   const check = document.createElement("input");
-  check.type = "checkbox"; check.dataset.url = image.url; check.dataset.originalUrl = image.originalUrl || image.url; check.checked = state.selected.has(image.url);
+  check.type = "checkbox"; check.dataset.url = resultSelectionId(image); check.dataset.originalUrl = image.originalUrl || image.url; check.checked = state.selected.has(resultSelectionId(image));
   card.classList.toggle("selected", check.checked);
-  check.addEventListener("change", () => { if (check.checked) state.selected.add(image.url); else state.selected.delete(image.url); card.classList.toggle("selected", check.checked); updateSummary(); });
+  check.addEventListener("change", () => { if (check.checked) state.selected.add(resultSelectionId(image)); else state.selected.delete(resultSelectionId(image)); card.classList.toggle("selected", check.checked); updateSummary(); });
   const img = document.createElement("img");
-  img.src = image.url; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
+  // Preview is never re-encoded or resized into a new image file here.
+  img.src = image.url || image.originalUrl; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
   img.addEventListener("error", () => card.classList.add("broken"));
   img.addEventListener("load", () => {
     if (!image.width || !image.height) {
@@ -297,7 +438,17 @@ function makeCard(image, index) {
   fileInfo.textContent = knownBytes > 0 ? `文件大小：${(knownBytes / 1048576).toFixed(2)} MB` : "文件大小：未知";
   const variantCount = new Set((image.variants || []).map((variant) => variant.url).filter(Boolean)).size;
   if (variantCount > 1) fileInfo.textContent += ` · 已关联 ${variantCount} 个尺寸/来源链接`;
-  info.append(name, size, badge, fileInfo, originalSize, verifyButton);
+  const previewNote=document.createElement("span");
+  previewNote.className="preview-note";
+  previewNote.textContent="图库仅按比例显示预览；原图链接与下载地址单独保留，原图清晰度需核验";
+  const linkInfo=document.createElement("span");
+  linkInfo.className="preview-note";
+  linkInfo.textContent=image.originalLinkStatus==="candidate"
+    ? "已取得原图候选 URL（清晰度待核验）"
+    : image.originalLinkStatus==="preview-only"
+      ? "当前仅取得预览 URL；没有证据证明它是原图"
+      : "原图链接来源未标记，建议按需核验";
+  info.append(name, size, badge, fileInfo, originalSize, verifyButton, previewNote, linkInfo);
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
@@ -388,31 +539,55 @@ async function copyImageLink(image) {
   return true;
 }
 
+// Do not treat a link merely named "original" as proof of high resolution.
+// The decision also prevents a verified smaller original from replacing a larger preview.
+function chooseQualityDownload(image, preferOriginal) {
+  const preview=image?.url || image?.originalUrl || "";
+  const original=image?.originalCandidateUrl || image?.originalUrl || "";
+  const hasDistinct=Boolean(original && preview && original!==preview);
+  const previewPixels=(Number(image?.width)||0)*(Number(image?.height)||0);
+  const originalPixels=(Number(image?.originalWidth)||0)*(Number(image?.originalHeight)||0);
+  const verified=image?.originalVerified===true && originalPixels>0;
+  if (!preferOriginal || !hasDistinct) return {
+    url:preview || original, quality:"preview-only", confirmed:false
+  };
+  if (verified && previewPixels>0 && originalPixels<previewPixels) return {
+    url:preview,quality:"original-smaller-than-preview",confirmed:false
+  };
+  return {
+    url:original,quality:verified?"verified-original":"original-candidate-unverified",
+    confirmed:verified
+  };
+}
+
 async function downloadSingleImage(image) {
   const preferOriginal = $("#preferOriginal").checked;
-  const url = preferOriginal ? image.originalUrl || image.url : image.url;
-  if (!url) throw new Error("当前图片缺少下载地址");
-  const response = await chrome.runtime.sendMessage({
-    type: "downloadImages", images: [{...image, downloadUrl:url}]
+  const selected=chooseQualityDownload(image,preferOriginal);
+  if(!selected.url)throw new Error("当前图片缺少下载地址");
+  const response=await chrome.runtime.sendMessage({
+    type:"downloadImages",images:[{...image,downloadUrl:selected.url,taskId:state.taskId,requestedQuality:selected.quality}]
   });
-  if (!response?.ok || response.failed) {
-    $("#summary").textContent = response?.error || "当前图片下载失败";
-    return false;
+  if(!response?.ok || response.failed || !response.queued){
+    $("#summary").textContent=response?.error||"当前图片提交下载失败";return false;
   }
-  $("#summary").textContent = "已开始下载当前图片";
+  const qualityText=selected.quality==="verified-original" ? "已核验原图"
+    : selected.quality==="original-candidate-unverified" ? "原图候选（像素未核验）"
+    : selected.quality==="original-smaller-than-preview" ? "已发现候选原图像素小于预览，改用预览图"
+    : "仅预览图";
+  $("#summary").textContent="已提交 1 项下载 · "+qualityText+"；完成情况请查看浏览器下载记录";
   return true;
 }
 
 function makeLink(url, text) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = text; link.addEventListener("click", (event) => event.stopPropagation()); return link; }
 
 function selectVisible() {
-  const shouldCheck = state.visible.some((image) => !state.selected.has(image.url));
-  state.visible.forEach((image) => shouldCheck ? state.selected.add(image.url) : state.selected.delete(image.url));
+  const shouldCheck = state.visible.some((image) => !state.selected.has(resultSelectionId(image)));
+  state.visible.forEach((image) => shouldCheck ? state.selected.add(resultSelectionId(image)) : state.selected.delete(resultSelectionId(image)));
   render();
 }
 
 function invertVisible() {
-  state.visible.forEach((image) => state.selected.has(image.url) ? state.selected.delete(image.url) : state.selected.add(image.url));
+  state.visible.forEach((image) => state.selected.has(resultSelectionId(image)) ? state.selected.delete(resultSelectionId(image)) : state.selected.add(resultSelectionId(image)));
   render();
 }
 
@@ -465,23 +640,29 @@ function bindBoxSelection() {
 
 async function downloadSelected() {
   const preferOriginal = $("#preferOriginal").checked;
-  const selectedImages = state.images.filter((image) => state.selected.has(image.url));
-  const urls = selectedImages.map((image) => preferOriginal ? image.originalUrl || image.url : image.url);
-  if (!urls.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
-  if (urls.length > 300 && !confirm(`即将下载 ${urls.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
+  const selectedImages = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
+  const decisions=selectedImages.map(image=>({image,...chooseQualityDownload(image,preferOriginal)})).filter(item=>item.url);
+  if (!decisions.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
+  if (decisions.length > 300 && !confirm(`即将下载 ${decisions.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
   const button = $("#download");
   const format = $("#downloadFormat").value || "original";
   button.disabled = true; button.textContent = "正在下载…";
   try {
     await chrome.storage.local.set({ downloadFormat: format });
-    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: selectedImages.map((image) => ({ ...image, downloadUrl: preferOriginal ? image.originalUrl || image.url : image.url })) });
-    $("#summary").textContent = response.ok ? `已开始下载 ${response.count} 张${format === "original" ? "原始格式" : format.toUpperCase()}图片${response.failed ? `，${response.failed} 张失败` : ""}` : response.error || "下载失败";
+    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: decisions.map(({image,url,quality}) => ({ ...image, downloadUrl:url, taskId:state.taskId, requestedQuality:quality })) });
+    const previewCount=decisions.filter(item=>item.quality==="preview-only"||item.quality==="original-smaller-than-preview").length;
+    const unverifiedCount=decisions.filter(item=>item.quality==="original-candidate-unverified").length;
+    $("#summary").textContent=response.ok
+      ? "已提交 "+(response.queued??response.count??0)+" 项下载；仅预览 "+previewCount+
+        " 项、未核验原图候选 "+unverifiedCount+" 项"+
+        (response.failed?"，提交失败 "+response.failed+" 项":"")+"。下载完成情况以浏览器记录为准"
+      : response.error||"下载请求失败";
   } catch (error) { $("#summary").textContent = error.message || "下载请求失败"; }
   finally { button.disabled = false; button.textContent = "下载所选"; }
 }
 
 async function searchSelected() {
-  const selected = state.images.filter((image) => state.selected.has(image.url));
+  const selected = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
   if (!selected.length) return alert("请先勾选需要搜索的图片");
   if (selected.length !== 1) return alert("请只勾选一张图片进行所选搜索，避免误搜其他图片");
   const image = selected[0];
@@ -525,7 +706,7 @@ function getMaxUrlCandidates(image) {
       links.set(url, { url, kind, priority, pixels });
     }
   };
-  add(image.originalUrl, "original", image.originalWidth, image.originalHeight);
+  add(image.originalCandidateUrl || image.originalUrl, image.originalLinkStatus === "preview-only" ? "preview" : "original", image.originalWidth, image.originalHeight);
   for (const item of image.variants || []) add(item.url, "variant", item.width, item.height);
   add(image.downloadUrl, "original", image.originalWidth, image.originalHeight);
   add(image.url, "preview", image.width, image.height);
@@ -533,12 +714,12 @@ function getMaxUrlCandidates(image) {
 }
 
 function getChosenMaxUrlImage() {
-  const selected = state.images.filter((image) => state.selected.has(image.url));
+  const selected = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
   if (selected.length === 1) return selected[0];
   if (!selected.length && state.selected.size === 1) {
     const [oldUrl] = state.selected;
     const possible = state.images.filter((image) =>
-      [image.url, image.originalUrl, ...(image.variants || []).map((v) => v.url)].includes(oldUrl));
+      [image.resultId,image.url, image.originalUrl, ...(image.variants || []).map((v) => v.url)].includes(oldUrl));
     if (possible.length === 1) return possible[0];
   }
   return null;
@@ -569,12 +750,12 @@ async function searchImageMaxUrlFor(image) {
     return;
   }
   await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html", active: true });
-  $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图" : "候选图") +
+  $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图候选" : "图片候选") +
     "链接；可粘贴到 Image Max URL 查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
 }
 
 async function sendToKeywordSearch() {
-  const image = state.images.find((item) => state.selected.has(item.url)) || state.visible[0] || state.images[0] || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage, sourceEngine: "当前上传图片" } : null);
+  const image = state.images.find((item) => state.selected.has(resultSelectionId(item))) || state.visible[0] || state.images[0] || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage, sourceEngine: "当前上传图片" } : null);
   if (!image) { $("#summary").textContent = "当前没有可发送到关键词搜索的图片"; return; }
   const previewUrl = image.originalUrl || image.url;
   await chrome.storage.local.set({ keywordSearchSeed: {
@@ -596,7 +777,7 @@ function updateSummary() {
 }
 
 function startSlideshow() {
-  state.viewerItems = state.images.filter((image) => state.selected.has(image.url));
+  state.viewerItems = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
   if (!state.viewerItems.length) state.viewerItems = state.visible;
   if (!state.viewerItems.length) return alert("没有可轮播的图片");
   state.viewerIndex = 0; $("#viewer").hidden = false; showViewerImage();
