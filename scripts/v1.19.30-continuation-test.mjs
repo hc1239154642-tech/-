@@ -93,3 +93,25 @@ assert.equal(interrupted.stoppedReason,"USER_STOPPED");
 assert.equal(interrupted.images.length,6);
 assert.equal(batch,5,"stopping must prevent the next scroll");
 console.log("PASS manual continuation exceeds five pages and stops without discarding the last saved batch");
+
+const malformedLaterPage = {
+  page: 0,
+  currentUrl: async () => "https://example.com/search",
+  collect: async () => ++malformedLaterPage.page === 1
+    ? [{url:"https://img.test/retained-first-batch.jpg"}] : undefined,
+  pagination: async () => [],
+  advanceDynamic: async () => ({advanced:true,mode:"infinite-scroll"})
+};
+const partial = await c.collect(33,{id:"fixture"},malformedLaterPage,{maxPages:3});
+assert.equal(partial.visitedPages,1);
+assert.equal(partial.images.length,1,"An adapter error on page 2 must retain page 1");
+assert.equal(partial.stoppedReason,"PAGE_COLLECTION_FAILED");
+await assert.rejects(
+  c.collect(34,{id:"fixture"},{
+    currentUrl:async()=>p1,
+    collect:async()=>undefined
+  }),
+  /image array/,
+  "A malformed first batch must be reported, not represented as zero results"
+);
+console.log("PASS malformed collector response: first batch explicit failure, later batch preserved");
