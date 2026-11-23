@@ -747,7 +747,7 @@ function isResultDecoration(image) {
   if (!image || (!image.url && !image.originalUrl)) return true;
   const width = Number(image.width) || 0, height = Number(image.height) || 0;
   const known = width > 0 && height > 0;
-  if (known && (width < 100 || height < 100)) return true;
+  if (known && (width < 100 || height < 100) && !JingSouGalleryQuality.candidates(image).length) return true;
   for (const url of [image.url,image.originalUrl]) {
     if (!url) continue;
     if (/^data:image\/svg/i.test(url)) return true;
@@ -787,16 +787,22 @@ function render() {
     if (keyword && !$("#visualRanking").checked && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;
     const bytes = Number(image.originalBytes || image.bytes) || 0;
     if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
-    // Unknown dimensions are checked after image load; do not hide an actual
-    // photo just because its pixel metadata has not arrived yet.
+    // The displayed image may be a small search-engine thumbnail even when
+    // the source original is much larger. Never gate the original by thumbnail
+    // dimensions; for unknown original show an explicit UNVERIFIED candidate.
     const quality=JingSouGalleryQuality.classify(image);
-    if (!image.width || !image.height) {
-      if(state.quickFilter==="large")return minPixels<=JingSouGalleryQuality.MIN_LARGE_PIXELS&&
-        quality.status==="unverified-candidate"&&orientation==="all";
-      return minPixels===0&&maxWidth===Infinity&&maxHeight===Infinity&&orientation==="all"&&state.quickFilter==="all";
+    const dims=JingSouGalleryQuality.effectiveDimensions(image);
+    const waitingOriginal=state.quickFilter==="large"&&
+      quality.status==="unverified-candidate";
+    const width=dims.width,height=dims.height;
+    if(!width||!height){
+      if(waitingOriginal&&orientation==="all")return true;
+      return minPixels===0&&maxWidth===Infinity&&maxHeight===Infinity&&
+        orientation==="all"&&state.quickFilter==="all";
     }
-    if (image.width < minWidth || image.width > maxWidth || image.height < minHeight || image.height > maxHeight || image.width * image.height < minPixels) return false;
-    const ratio = image.width / image.height;
+    if(!waitingOriginal && (width<minWidth||width>maxWidth||
+       height<minHeight||height>maxHeight||width*height<minPixels))return false;
+    const ratio = width / height;
     const orientationPass = orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
     const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && JingSouGalleryQuality.keepLarge(image)) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
     return orientationPass && quickPass;
@@ -909,7 +915,10 @@ function makeCard(image, index) {
   });
   const info = document.createElement("div"); info.className = "item-info";
   const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`; name.title = name.textContent;
-  const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
+  const size = document.createElement("span");
+  const displayDims=JingSouGalleryQuality.effectiveDimensions(image);
+  size.textContent=displayDims.width&&displayDims.height ?
+    `${displayDims.width} × ${displayDims.height}`+(displayDims.source==="verified-original"?" · 原图":" · 预览") : "尺寸未知";
   if(state.quickFilter==="large"){
     const quality=JingSouGalleryQuality.classify(image);
     const evidence=document.createElement("span");evidence.className="quality-evidence";
@@ -1373,7 +1382,8 @@ function applyLayout() {
 function updateSelectionBar() { $("#selectedCount").textContent = `已选 ${state.selected.size} 张`; $("#selectionHint").textContent = state.selected.size ? "将优先下载可识别到的原始大图" : "选择图片后可批量下载"; }
 
 function resolutionLevel(image) {
-  const pixels = (image.width || 0) * (image.height || 0);
+  const dims=JingSouGalleryQuality.effectiveDimensions(image);
+  const pixels=dims.width*dims.height;
   if (!pixels) return "尺寸未知";
   if (pixels >= 12000000) return "超大图 · 12MP+";
   if (pixels >= 4000000) return "大图 · 4MP+";
