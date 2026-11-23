@@ -9,14 +9,14 @@ async function init() {
   $("#openInBackground").checked = data.openInBackground !== false;
   // New installs default to compatibility upload; an explicit false is respected.
   $("#trustedVisualUpload").checked = data.trustedVisualUpload !== false;
-  $("#shortcutEnabled").checked = await JingSouF4.enabled().catch(() => false);
+  await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.customEngines) {
       customEngines = changes.customEngines.newValue || [];
       render();
     }
     if (area === "local" && changes.shortcutEnabled) {
-      JingSouF4.enabled().then((value) => { $("#shortcutEnabled").checked = value; }).catch(() => { $("#shortcutEnabled").checked = false; });
+      void refreshF4Settings();
     }
   });
   $("#lazyPreview").checked = data.lazyPreview !== false;
@@ -39,6 +39,7 @@ async function init() {
 function bindSettings() {
   ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
+  $("#authorizeF4").addEventListener("click", authorizeF4Permission);
   ["gatherDelay", "maxGatherPages"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
   $("#downloadFormat").addEventListener("change", (event) => saveSetting("downloadFormat", event.target.value));
   $("#downloadConcurrency").addEventListener("change", (event) => saveSetting("downloadConcurrency", Math.min(16, Math.max(1, Number(event.target.value) || 8))));
@@ -93,6 +94,28 @@ $("#fluxDownForm").addEventListener("submit", async event => {
   }
 });
 
+async function refreshF4Settings(){
+  const saved=await chrome.storage.local.get("shortcutEnabled");
+  const desired=saved.shortcutEnabled!==false;
+  const active=await JingSouF4.enabled().catch(()=>false);
+  $("#shortcutEnabled").checked=desired;
+  $("#authorizeF4").hidden=!desired||active;
+  $("#f4PermissionStatus").textContent=active?
+    "F4 已启用：浏览器权限与监听器均已验证":desired?
+    "F4 默认勾选，但尚未获得必要网页权限；点击「授权启用 F4」后才可实际使用":
+    "F4 已关闭";
+}
+async function authorizeF4Permission(){
+  const button=$("#authorizeF4");button.disabled=true;
+  try{
+    await JingSouF4.setEnabled(true);
+  }catch(error){
+    showStatus("F4 授权未完成："+String(error.message||error));
+  }finally{
+    button.disabled=false;await refreshF4Settings();
+  }
+}
+
 async function configureF4Shortcut(event) {
   const field = event.target;
   field.disabled = true;
@@ -101,7 +124,7 @@ async function configureF4Shortcut(event) {
   } catch (error) {
     showStatus(`快捷键设置失败：${error.message}`);
   } finally {
-    field.checked = await JingSouF4.enabled().catch(() => false);
+    await refreshF4Settings();
     field.disabled = false;
   }
 }
