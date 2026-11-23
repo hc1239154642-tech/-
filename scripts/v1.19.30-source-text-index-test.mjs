@@ -24,6 +24,13 @@ const background=readFileSync(new URL("../background.js",import.meta.url),"utf8"
 const popup=readFileSync(new URL("../popup.js",import.meta.url),"utf8");
 assert.match(html,/page-text-index\.js/);
 assert.match(html,/keywordAllTerms/);
+assert.match(html,/id="indexPublisherPages"/);
+assert.match(gallery,/chrome\.permissions\.request\(\{origins\}\)/);
+assert.match(gallery,/credentials:"omit"/);
+assert.match(gallery,/redirect:"manual"/);
+assert.match(gallery,/512\*1024/);
+assert.match(gallery,/sourcePageTitles:titles/);
+
 assert.match(gallery,/JingSouPageTextIndex\.score/);
 assert.match(gallery,/JingSouPageTextIndex\.rank/);
 assert.match(background,/textConstraints: textConstraints/);
