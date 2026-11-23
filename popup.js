@@ -1,4 +1,4 @@
-const state = { tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], history: [] };
+const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], history: [] };
 const historySelection = new Set();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -62,6 +62,8 @@ function bindEvents() {
   $("#captureArea").addEventListener("click", startAreaCapture);
   $("#extractImages").addEventListener("click", extractImages);
   $("#clearKeywordReference").addEventListener("click", clearKeywordReference);
+  $("#keywordImageFile").addEventListener("change", loadKeywordImageFile);
+  ["dualAiKeywords","keyword","dualRequireBoth"].forEach(id=>$("#"+id).addEventListener(id==="dualRequireBoth"?"change":"input",updateDualPreview));
   $("#recognizeKeywordReference").addEventListener("click", recognizeKeywordReference);
   $("#gatherAllPages").addEventListener("click", gatherAllPages);
   $("#collectSearchResults").addEventListener("click", collectSearchResults);
@@ -92,18 +94,25 @@ function bindEvents() {
 async function loadKeywordReference() {
   const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
   if (!keywordSearchSeed?.previewUrl || Date.now() - Number(keywordSearchSeed.createdAt || 0) > 24 * 60 * 60 * 1000) return;
+  state.keywordReferenceSource=keywordSearchSeed.previewUrl;
   $("#keywordReferenceImage").src = keywordSearchSeed.previewUrl;
   $("#keywordReferenceImage").onerror = () => { $("#keywordReferenceMeta").textContent = "参考图地址无法预览，仍可手动输入关键词"; };
   $("#keywordReferenceMeta").textContent = `${keywordSearchSeed.sourceEngine || "搜索结果"} · 已从结果页发送`;
   $("#keywordReference").hidden = false;
+  updateDualPreview();
   const suggestion = String(keywordSearchSeed.suggestedKeyword || "").trim();
   if (suggestion && !$("#keyword").value.trim()) $("#keyword").value = suggestion;
 }
 
 async function clearKeywordReference() {
   await chrome.storage.local.remove("keywordSearchSeed");
+  state.keywordRecognitionVersion++;
+  state.keywordReferenceSource="";
+  $("#dualAiKeywords").value="";
+  $("#keywordImageFile").value="";
   $("#keywordReference").hidden = true;
   $("#keywordReferenceImage").removeAttribute("src");
+  updateDualPreview();
 }
 
 async function recognizeKeywordReference() {
@@ -112,12 +121,51 @@ async function recognizeKeywordReference() {
   if (!source.startsWith("data:image/")) {
     return setStatus("参考图不是本地图片副本，无法安全进行本地识别；请从“发送当前图到关键词二搜”进入后再试");
   }
-  await recognizeImage(source, $("#recognizeKeywordReference"));
-  const value = [$("#recognizedZh").value.trim(), $("#recognizedEn").value.trim()].filter(Boolean).join(" ");
-  if (value) {
-    $("#keyword").value = value;
-    setStatus("已读取参考图并生成中英文关键词，可直接开始关键词搜索");
+  const version=state.keywordRecognitionVersion;
+  const found=await recognizeImage(source, $("#recognizeKeywordReference"));
+  if(!found||version!==state.keywordRecognitionVersion)return;
+  const value=[found.zh,found.en].filter(Boolean).join(" ");
+  if(value){
+    $("#dualAiKeywords").value=value;
+    updateDualPreview();
+    setStatus("已提取图片特征关键词；请检查 AI 词，并与人工关键词共同约束搜索");
   }
+}
+
+async function loadKeywordImageFile(event){
+  const file=event.target.files?.[0];if(!file)return;
+  const version=++state.keywordRecognitionVersion;
+  if(!/^image\/(?:png|jpeg|webp|gif)$/.test(file.type)||file.size>10*1024*1024||!file.size){
+    setStatus("请选择不超过 10 MB 的 PNG / JPG / WebP / GIF 图片");
+    event.target.value="";return;
+  }
+  try{
+    const value=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("读取图片失败"));reader.readAsDataURL(file);
+    });
+    if(version!==state.keywordRecognitionVersion)return;
+    const probe=new Image();probe.src=value;await probe.decode();
+    if(version!==state.keywordRecognitionVersion)return;
+    await chrome.storage.local.set({keywordSearchSeed:{previewUrl:value,sourceEngine:"关键词页本地上传",suggestedKeyword:"",createdAt:Date.now()}});
+    if(version!==state.keywordRecognitionVersion)return;
+    $("#dualAiKeywords").value="";
+    await loadKeywordReference();
+    setStatus("参考图已载入；点击 AI 生成关键词，再填写人工关键词");
+  }catch(error){setStatus("读取参考图失败："+String(error.message||error));}
+  finally{event.target.value="";}
+}
+function updateDualPreview(){
+  const hasImage=Boolean(state.keywordReferenceSource);
+  const ai=$("#dualAiKeywords").value.trim(),manual=$("#keyword").value.trim();
+  const status=$("#dualPreview");
+  if(!hasImage){
+    status.textContent=ai?"AI 词 + 人工词将作为普通关键词组合搜索；没有上传参考图。":"未上传图片：按原有关键词搜索方式运行。";
+    return;
+  }
+  try{
+    const plan=JingSouDualSearch.combine({manual,ai,hasImage:true,requireBoth:$("#dualRequireBoth").checked});
+    status.textContent="组合搜索词："+plan.query+"（图片特征转文字约束；非第三方原生图文相似度搜索）";
+  }catch(error){status.textContent="待补充："+error.message;}
 }
 
 async function sendUploadToKeywordSearch() {
@@ -387,6 +435,16 @@ async function submitSearch() {
     }
   } else {
     value = $(state.tab === "keyword" ? "#keyword" : "#designKeyword").value.trim();
+    if (state.tab === "keyword") {
+      const hasImage=Boolean(state.keywordReferenceSource);
+      const ai=$("#dualAiKeywords").value.trim();
+      if(hasImage||ai){
+        let plan;
+        try{plan=JingSouDualSearch.combine({manual:value,ai,hasImage,requireBoth:$("#dualRequireBoth").checked});}
+        catch(error){return setStatus(error.message);}
+        value=plan.query;
+      }
+    }
     if (!value) return setStatus("请输入关键词");
     if (state.tab === "keyword") {
       const keywords = value.split(/[\n；;|]+/).map((item) => item.trim()).filter(Boolean);
@@ -403,7 +461,7 @@ async function submitSearch() {
   const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材";
   const searchSettings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
-  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, customIds, value, uploadValue, groupTitle, sourceImage: state.tab === "reverse" ? uploadValue || value : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
+  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, customIds, value, uploadValue, groupTitle, sourceImage: state.tab === "reverse" ? uploadValue || value : state.tab === "keyword" && state.keywordReferenceSource.startsWith("data:image/") ? state.keywordReferenceSource : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
   const summary = response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败";
   setStatus(response.custom ? summary + "；" + customReverseSummary({ok: !response.custom.error, ...response.custom}) : summary);
   // Search history is saved immediately by the background worker, even if this popup closes.
@@ -578,6 +636,7 @@ async function recognizeImage(sourceDataUrl = state.dataUrl, triggerButton = $("
     $("#recognizedOcr").value = ocr;
     $("#recognitionResult").hidden = false;
     setStatus(ocr ? "主体、视觉特征与 OCR 识别完成" : "主体与视觉特征识别完成；当前浏览器未返回 OCR 文字");
+    return {zh:keywords.zh.join("、"),en:keywords.en.join(", ")};
   } catch (error) {
     console.error(error);
     setStatus("本地识别失败，请重新加载扩展后再试");
@@ -632,7 +691,7 @@ function applyRecognitionStrategy(name) {
 
 function useRecognized(target) {
   const value = [$("#recognizedZh").value.trim(), $("#recognizedEn").value.trim()].filter(Boolean).join(" ");
-  if (target === "keyword") $("#keyword").value = value;
+  if (target === "keyword") { $("#dualAiKeywords").value = value; updateDualPreview(); }
   else $("#designKeyword").value = value;
   switchTab(target);
 }
