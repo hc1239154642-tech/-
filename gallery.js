@@ -1028,7 +1028,7 @@ function makeCard(image, index) {
 // User-triggered evidence pass: never label a preview-only URL as verified original.
 // A completed run records the exact observed pixel dimensions and failure reason.
 let highResolutionVerificationRunning=false;
-async async function verifyHighResolutionSelection(){
+async function verifyHighResolutionSelection(){
  const button=$("#verifyHighResolution"),status=$("#highResolutionStatus");
  if(highResolutionVerificationRunning)return;
  const visible=state.visible;
