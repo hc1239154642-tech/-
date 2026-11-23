@@ -1,0 +1,84 @@
+name: JingSou main - versioned integration regression
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  main-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify mainline version, assets and JS syntax
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,pathlib
+          m=json.load(open("manifest.json"))
+          assert m["manifest_version"]==3
+          assert m["version"]=="1.19.31"
+          for p in ("popup.html","gallery.html","background.js","search-guide.js",
+                    "search-target-policy.js","bookmark-import.js","dual-search.js",
+                    "visual-score.js","page-text-index.js","models/mobilenet/model.json",
+                    "vendor/tf.min.js","vendor/mobilenet.min.js"):
+            assert pathlib.Path(p).is_file(),p
+          print("MAIN_VERSION_AND_ASSETS_PASS",m["version"])
+          PY
+          find . -type f -name '*.js' -not -path './dist/*' -not -path './vendor/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Runtime wiring and permission audit
+        run: |
+          set -euo pipefail
+          node scripts/audit.mjs
+          node scripts/p0-permissions-test.mjs
+          node scripts/f4-runtime-test.mjs
+      - name: Historical and feature regressions
+        run: |
+          set -euo pipefail
+          node scripts/v1.19.30-bookmark-import-test.mjs
+          node scripts/v1.19.30-dual-constraint-test.mjs
+          node scripts/v1.19.30-google-guide-test.mjs
+          node scripts/v1.19.30-target-visual-test.mjs
+          node scripts/v1.19.30-visual-metamorphic-test.mjs
+          node scripts/v1.19.30-source-text-index-test.mjs
+          node scripts/v1.19.30-continuation-test.mjs
+      - name: Test-package build and provenance checks (no release mutation)
+        run: |
+          set -euo pipefail
+          python3 scripts/build-test-package.py --output build --name jingsou-main
+          python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess,zipfile
+          zip_path=pathlib.Path("build/jingsou-main-1.19.31-test-source.zip")
+          assert zip_path.is_file() and zip_path.stat().st_size>1000000
+          report=json.load(open("build/BUILD-REPORT.json"))
+          source=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert report["source_commit"]==source
+          assert report["sha256"]==hashlib.sha256(zip_path.read_bytes()).hexdigest()
+          with zipfile.ZipFile(zip_path) as z:
+            assert z.testzip() is None
+            m=json.loads(z.read("manifest.json"))
+            identity=json.loads(z.read("BUILD-IDENTITY.json"))
+            assert m["version"]=="1.19.31"
+            assert identity["source_commit"]==source
+            assert identity["test_only"] is True
+            for name in ("visual-score.js","page-text-index.js","search-target-policy.js",
+                         "search-guide.js","dual-search.js","bookmark-import.js"):
+              assert name in z.namelist(), name
+          print("MAIN_INSTALLABLE_ZIP_PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-main-1.19.31-regression-package
+          path: |
+            build/jingsou-main-1.19.31-test-source.zip
+            build/BUILD-REPORT.json
+          retention-days: 30
+          if-no-files-found: error
