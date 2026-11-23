@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adapters/result-rules.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -996,6 +996,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         metrics:{...snapshot,parsed,merged:added} };
       completed++;
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: parsed, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
+      return {outcome:added>0?"positive":"neutral"};
     } catch (error) {
       // The user-proven Shift+right-click path can recover a late-rendering
       // Yandex result tab. Try it once automatically without reupload.
@@ -1016,7 +1017,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
               stage:"YANDEX_AUTO_RECOVERED",status:"success",durationMs:Date.now()-startedAt,
               count:recovered.length,diagnosis:"AUTO_RECOVERED"});
-            return;
+            return {outcome:recoveredAdded>0?"positive":"neutral"};
           }
         }catch(recoveryError){
           console.warn("Yandex 首次自动补采仍未拿到结果",String(recoveryError?.message||recoveryError));
@@ -1038,6 +1039,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         metrics:snapshot,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed", durationMs: Date.now() - startedAt, diagnosis, metrics:snapshot, error: error.message });
+      return {outcome:JingSouAdaptiveSearch.normalize({status:"failed",diagnosis,error:reason})};
     } finally {
       // Keep collected pages in their collapsed task group. The user can close
       // the group once to remove every search page, without tab-strip clutter.
@@ -1045,13 +1047,28 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       await publish(true);
     }
   };
-  const directEngines = engines.filter((engine) => engine.mode !== "assist");
-  const uploadEngines = engines.filter((engine) => engine.mode === "assist");
-  // Reliability-first schedule: never compete with seven simultaneous page loads
-  // and upload dialogs. Run direct searches in 2-tab batches, then serial
-  // visual uploads (one Chrome debugger/file input handoff at a time).
-  await runConcurrent(directEngines, 2, searchEngine);
-  await runConcurrent(uploadEngines, 1, searchEngine);
+  const directEngines=engines.filter(engine=>engine.mode!=="assist");
+  const uploadEngines=engines.filter(engine=>engine.mode==="assist");
+  // History is diagnostic evidence, not proof of a site's live availability.
+  // The default remains 2. Never parallelize debugger/file uploads.
+  const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs");
+  const prior=JingSouAdaptiveSearch.evidence(diagnosticLogs,directEngines.map(x=>x.id));
+  const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
+  resultData.scheduler={mode:"adaptive",initialDirectLimit:prior.directLimit,
+    currentDirectLimit:prior.directLimit,uploadLimit:1,reason:prior.reason,
+    completedDirect:0,totalDirect:directEngines.length};
+  await publish(true);
+  await JingSouAdaptiveSearch.runWaves(ordered,{
+    initialLimit:prior.directLimit,onWave:searchEngine,
+    onProgress:async wave=>{
+      resultData.scheduler={...resultData.scheduler,
+        currentDirectLimit:wave.nextLimit,completedDirect:wave.completed,
+        lastWave:wave.results.map(x=>({engineId:x.engineId,outcome:x.outcome}))};
+      await publish(true);
+    }
+  });
+  // Even a healthy direct-search history cannot relax upload serialization.
+  await runConcurrent(uploadEngines,1,searchEngine);
   await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
   // Only collapse the finished collector group: premature collapse can
