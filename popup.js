@@ -95,7 +95,9 @@ function bindEvents() {
 async function loadKeywordReference() {
   const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
   if (!keywordSearchSeed?.previewUrl || Date.now() - Number(keywordSearchSeed.createdAt || 0) > 24 * 60 * 60 * 1000) return;
+  if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl)state.keywordRecognitionVersion++;
   state.keywordReferenceSource=keywordSearchSeed.previewUrl;
+  clearGuidePlan();
   $("#keywordReferenceImage").src = keywordSearchSeed.previewUrl;
   $("#keywordReferenceImage").onerror = () => { $("#keywordReferenceMeta").textContent = "参考图地址无法预览，仍可手动输入关键词"; };
   $("#keywordReferenceMeta").textContent = `${keywordSearchSeed.sourceEngine || "搜索结果"} · 已从结果页发送`;
@@ -108,6 +110,7 @@ async function loadKeywordReference() {
 async function clearKeywordReference() {
   await chrome.storage.local.remove("keywordSearchSeed");
   state.keywordRecognitionVersion++;
+  clearGuidePlan();
   state.keywordReferenceSource="";
   $("#dualAiKeywords").value="";
   $("#keywordImageFile").value="";
@@ -128,6 +131,7 @@ async function recognizeKeywordReference() {
   const value=[found.zh,found.en].filter(Boolean).join(" ");
   if(value){
     $("#dualAiKeywords").value=value;
+    clearGuidePlan();
     updateDualPreview();
     setStatus("已提取图片特征关键词；请检查 AI 词，并与人工关键词共同约束搜索");
   }
@@ -255,25 +259,33 @@ function renderEngines() {
     input.addEventListener("change",()=>{clearGuidePlan();saveSelection();});
     return label;
   }
-  // Preserve existing flat tiles for reverse image search. Keyword/design
-  // tabs display the imported folder structure in collapsible groups.
-  if(state.tab==="reverse"){
-    engineHost.append(...engines.map(makeEngine));
-  }else{
-    for(const [group,items] of groups){
-      const details=document.createElement("details");
-      details.className="engine-folder";
-      details.open=groups.size<=3||group==="内置网站 / 未分组";
-      const summary=document.createElement("summary");
-      summary.textContent=group+"（"+items.length+"）";
-      const grid=document.createElement("div");grid.className="engine-folder-items";
-      grid.append(...items.map(makeEngine));
-      details.append(summary,grid);
-      engineHost.append(details);
-    }
+  // Folder controls change the actual checked engines; never launch an unrelated group.
+  for(const [group,items] of groups){
+    const details=document.createElement("details");
+    details.className="engine-folder";
+    details.open=groups.size<=3||group==="内置网站 / 未分组";
+    const summary=document.createElement("summary");
+    summary.textContent=group+"（"+items.length+"）";
+    const actions=document.createElement("div");actions.className="engine-folder-actions";
+    const select=document.createElement("button");select.type="button";select.className="secondary";
+    select.textContent="仅选本组";
+    select.addEventListener("click",async()=>{await selectEngineGroup(items);setStatus("已选「"+group+"」"+items.length+" 个网站");});
+    const search=document.createElement("button");search.type="button";search.className="secondary";
+    search.textContent="搜索本组";
+    search.addEventListener("click",async()=>{await selectEngineGroup(items);await runSearch();});
+    actions.append(select,search);
+    const grid=document.createElement("div");grid.className="engine-folder-items";
+    grid.append(...items.map(makeEngine));
+    details.append(summary,actions,grid);engineHost.append(details);
   }
 }
 
+async function selectEngineGroup(engines){
+ const ids=new Set(engines.map(engine=>engine.id));
+ for(const input of $("#engineList input[type=checkbox]"))input.checked=ids.has(input.value);
+ clearGuidePlan();
+ await saveSelection();
+}
 async function saveSelection() {
   state.enabled[state.tab] = $$("#engineList input:checked").map((input) => input.value);
   await chrome.storage.local.set({ enabled: state.enabled });
@@ -283,6 +295,7 @@ async function toggleAll() {
   const boxes = $$("#engineList input");
   const check = boxes.some((box) => !box.checked);
   boxes.forEach((box) => { box.checked = check; });
+  clearGuidePlan();
   await saveSelection();
 }
 
@@ -382,7 +395,7 @@ async function collectSearchResults() {
 const guideFields=["guideKeywords","guideMode","guideExact","guideSite","guideFiletype","guideAfter","guideBefore",
   "guideTitle","guideIntext","guideInurl","guideAlternatives","guideExclude"];
 function guideFingerprint(){
- return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,$("#engineList input:checked").map(x=>x.value).sort()]);
+ return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,$("#engineList input:checked").map(x=>x.value).sort()]);
 }
 function clearGuidePlan(){
  state.guidePlan=null;state.guideSignature="";
@@ -563,29 +576,25 @@ async function submitSearch() {
     }
   } else {
     value = $(state.tab === "keyword" ? "#keyword" : "#designKeyword").value.trim();
-    if (state.tab === "keyword") {
-      const hasImage=Boolean(state.keywordReferenceSource);
-      const ai=$("#dualAiKeywords").value.trim();
-      if(hasImage||ai){
-        let plan;
-        try{plan=JingSouDualSearch.combine({manual:value,ai,hasImage,requireBoth:$("#dualRequireBoth").checked});}
-        catch(error){return setStatus(error.message);}
-        value=plan.query;
-      }
-    }
-    if (!value) return setStatus("请输入关键词");
     if(state.tab==="keyword"&&state.guidePlan){
       if(state.guideSignature!==guideFingerprint()){
-        clearGuidePlan();return setStatus("关键词或参考图已变化，请重新应用搜索前优化");
+        clearGuidePlan();return setStatus("关键词、图片或网站已变化，请重新应用搜索优化");
       }
       if(state.guidePlan.selectedTargets?.length!==engines.length||
          engines.some(engine=>!state.guidePlan.selectedTargets.includes(engine.id))){
-        clearGuidePlan();return setStatus("网站选择已变化，请重新应用搜索前优化");
+        clearGuidePlan();return setStatus("搜索目标已变化，请重新应用搜索优化");
       }
-      if(state.guidePlan.googleOnly && engines.some(engine=>!JingSouSearchGuide.isGoogleSearchEngine(engine)))
-        return setStatus("当前包含非 Google 网站；高级搜索式不能直接发给这些网站，请重新选择");
+      if(state.guidePlan.googleOnly&&engines.some(engine=>!JingSouSearchGuide.isGoogleSearchEngine(engine)))
+        return setStatus("包含不支持 Google 高级语法的网站");
       value=state.guidePlan.query;
+    }else if(state.tab==="keyword"){
+      const hasImage=Boolean(state.keywordReferenceSource),ai=$("#dualAiKeywords").value.trim();
+      if(hasImage||ai){
+        try{value=JingSouDualSearch.combine({manual:value,ai,hasImage,requireBoth:$("#dualRequireBoth").checked}).query;}
+        catch(error){return setStatus(error.message);}
+      }
     }
+    if(!value)return setStatus("请填写关键词，或在优化面板中二次输入");
     if (state.tab === "keyword" && !state.guidePlan) {
       const keywords = value.split(/[\n；;|]+/).map((item) => item.trim()).filter(Boolean);
       if (keywords.length > 1) {
@@ -598,11 +607,12 @@ async function submitSearch() {
   }
 
   if (state.tab === "reverse" && state.previewPersist) await state.previewPersist;
-  const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材";
+  const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? (state.keywordReferenceSource ? "关键词找图 · 上传参考图片" : "关键词找图") : "设计素材";
   const searchSettings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
   const textConstraints=state.tab==="keyword" && (state.guidePlan?state.guidePlan.postSearchIndex:Boolean(state.keywordReferenceSource)) ? {
-    manual:$("#keyword").value.trim(),ai:$("#dualAiKeywords").value.trim()
+    manual:state.guidePlan?.query||$("#keyword").value.trim(),
+    ai:state.guidePlan?.useAi===false?"":$("#dualAiKeywords").value.trim()
   } : null;
   const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, customIds, value, uploadValue, groupTitle, textConstraints, sourceImage: state.tab === "reverse" ? uploadValue || value : state.tab === "keyword" && state.keywordReferenceSource.startsWith("data:image/") ? state.keywordReferenceSource : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
   const summary = response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败";
@@ -834,7 +844,7 @@ function applyRecognitionStrategy(name) {
 
 function useRecognized(target) {
   const value = [$("#recognizedZh").value.trim(), $("#recognizedEn").value.trim()].filter(Boolean).join(" ");
-  if (target === "keyword") { $("#dualAiKeywords").value = value; updateDualPreview(); }
+  if (target === "keyword") { $("#dualAiKeywords").value = value; clearGuidePlan(); updateDualPreview(); }
   else $("#designKeyword").value = value;
   switchTab(target);
 }
