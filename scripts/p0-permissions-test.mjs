@@ -62,17 +62,18 @@ check("CDP-upload-has-detach-finally", () => {
   assert.match(s, /chrome\.debugger\.detach/);
 });
 check("trusted-upload-temp-file-cleanup", () => {
-  const live = block(background, "async function liveCollectSearches(", "\nfunction isTrustedUploadEngine(");
+  const live = block(background, "async function runLiveSearch(", "\nfunction isTrustedUploadEngine(");
   const create = block(background, "async function createTrustedUploadFile(", "\nasync function removeTrustedUploadFile(");
-  assert.match(live, /finally\s*\{\s*if \(trustedUploadFile\) await removeTrustedUploadFile/);
+  assert.match(live, /finally\s*\{[\s\S]*?if \(trustedUploadFile\) await removeTrustedUploadFile\(trustedUploadFile\.id\)/);
   assert.match(create, /catch \(error\)[\s\S]*?chrome\.downloads\.cancel\(id\)/);
   assert.match(create, /removeTrustedUploadFile\(id\)/);
 });
 check("retry-CDP-uses-trusted-upload-with-finally-cleanup", () => {
   const retry = block(background, "async function retryLiveEngine(", "\nasync function batchSearch(");
-  assert.match(retry, /trustedRetry\s*=\s*localImage\s*&&\s*isTrustedUploadEngine/);
+  assert.match(retry, /trustedRetry\s*=\s*trustedVisualUpload\s*===\s*true\s*&&\s*localImage\s*&&\s*isTrustedUploadEngine/);
   assert.match(retry, /trustedUploadFile\s*=\s*await createTrustedUploadFile\(value\)/);
-  assert.match(retry, /setTrustedFileInput\(tab\.id, trustedUploadFile\.path(?:, engine\.id)?\)/);
+  assert.match(retry, /handoffTrustedUpload\(tab\.id,\s*engine\.id,\s*trustedUploadFile\.path\)/);
+  assert.match(block(background, "async function handoffTrustedUpload(", "\nasync function uploadSearchImage("), /await setTrustedFileInput\(tabId,\s*path,\s*engineId\)/);
   assert.match(retry, /finally\s*\{[\s\S]*?removeTrustedUploadFile\(trustedUploadFile\.id\)/);
 });
 check("download-wait-registers-listener-before-checking-state", () => {

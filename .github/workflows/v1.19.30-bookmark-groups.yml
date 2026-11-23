@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - fix/v1.19.30-continuation-error-isolation
+      - feat/v1.19.30-image-text-dual-constraints
+      - feat/v1.19.30-google-query-preflight-panel
+      - feat/v1.19.30-target-aware-visual-ranking
+      - test/v1.19.30-visual-robustness-round2
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,8 +21,19 @@ jobs:
       - name: Syntax and pure regression
         run: |
           node --check bookmark-import.js
+          node --check dual-search.js
+          node --check search-guide.js
+          node --check search-target-policy.js
+          node --check visual-score.js
+          node --check gallery.js
+          node --check page-text-index.js
           node --check options.js
           node --check popup.js
           node --check search-continuation.js
           node scripts/v1.19.30-bookmark-import-test.mjs
+          node scripts/v1.19.30-dual-constraint-test.mjs
+          node scripts/v1.19.30-google-guide-test.mjs
+          node scripts/v1.19.30-target-visual-test.mjs
+          node scripts/v1.19.30-visual-metamorphic-test.mjs
+          node scripts/v1.19.30-source-text-index-test.mjs
           node scripts/v1.19.30-continuation-test.mjs
