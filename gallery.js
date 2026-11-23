@@ -47,6 +47,7 @@ async function init() {
   $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
   $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
+  $("#indexPublisherPages").addEventListener("click", indexPublisherPages);
   const downloadDetails = $("#downloadDetails");
   downloadDetails.addEventListener("pointerenter", event => {
     if (event.pointerType === "mouse") downloadDetails.open = true;
@@ -302,6 +303,86 @@ async function renderSourceConsole() {
     return button;
   }));
   applyEngineStatuses();
+}
+
+// Explicit opt-in: index a small number of publisher pages after host permission.
+// Never request cookies, follow redirects, bypass login, or visit unlisted links.
+async function indexPublisherPages(){
+  const button=$("#indexPublisherPages"),status=$("#publisherIndexStatus");
+  if(button.disabled)return;
+  const urls=[...new Set(state.images.map(getImageSourcePage).filter(Boolean))].filter(raw=>{
+    try{
+      const u=new URL(raw);
+      return u.protocol==="https:"&&!u.username&&!u.password&&
+        !/^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)/i.test(u.hostname);
+    }catch{return false;}
+  }).slice(0,12);
+  if(!urls.length){status.textContent="无可索引的 HTTPS 来源网页";return;}
+  const origins=[...new Set(urls.map(raw=>new URL(raw).origin+"/*"))].slice(0,6);
+  const allowed=urls.filter(raw=>origins.includes(new URL(raw).origin+"/*"));
+  // Called synchronously within the click before any other await.
+  let granted=false;
+  try{granted=await chrome.permissions.request({origins});}
+  catch(error){status.textContent="来源网站权限申请失败："+String(error.message||error);return;}
+  if(!granted){status.textContent="未授予网站权限；未读取来源页";return;}
+  button.disabled=true;
+  let indexed=0,skipped=0;
+  const records=new Map();
+  try{
+    for(const url of allowed){
+      try{
+        const controller=new AbortController();
+        const timer=setTimeout(()=>controller.abort(),8000);
+        try{
+          const response=await fetch(url,{credentials:"omit",redirect:"manual",
+            referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal});
+          if(!response.ok||!(response.headers.get("content-type")||"").toLowerCase().includes("text/html"))
+            throw Error("NOT_HTML");
+          if(Number(response.headers.get("content-length")||0)>512*1024)throw Error("TOO_LARGE");
+          const reader=response.body?.getReader();if(!reader)throw Error("NO_BODY");
+          const decoder=new TextDecoder();let html="",total=0;
+          try{
+            for(;;){
+              const part=await reader.read();if(part.done)break;
+              total+=part.value.byteLength;if(total>512*1024)throw Error("TOO_LARGE");
+              html+=decoder.decode(part.value,{stream:true});
+            }
+            html+=decoder.decode();
+          }finally{await reader.cancel().catch(()=>{});}
+          const doc=new DOMParser().parseFromString(html,"text/html");
+          const title=String(doc.querySelector("title")?.textContent||"").trim().slice(0,200);
+          const meta=String(doc.querySelector('meta[name="description"]')?.getAttribute("content")||"").trim();
+          doc.querySelectorAll("script,style,noscript,template,nav,footer,header,form").forEach(node=>node.remove());
+          const text=(doc.querySelector("main,article")||doc.body)?.textContent||"";
+          records.set(url,{title,sourceText:(meta+" "+text).replace(/\s+/g," ").trim().slice(0,1200)});
+          indexed++;
+        }finally{clearTimeout(timer);}
+      }catch{skipped++;}
+      status.textContent="已索引 "+indexed+" 页，跳过 "+skipped+" 页（最多 12 个来源）";
+    }
+    if(records.size){
+      const key=state.taskId?"galleryTask:"+state.taskId:"extractedImages";
+      const latest=(await chrome.storage.local.get(key))[key];
+      if(!latest){status.textContent+="；任务已不存在，未写入";return;}
+      const images=(latest.images||[]).map(image=>{
+        const pages=[image.sourcePage,...(image.sourcePages||[])];
+        const matched=pages.filter(page=>records.has(page));
+        if(!matched.length)return image;
+        const titles={...(image.sourcePageTitles||{})},texts=[image.sourceText||""];
+        for(const page of matched){
+          const item=records.get(page);
+          if(item.title)titles[page]=item.title;
+          if(item.sourceText)texts.push(item.sourceText);
+        }
+        return {...image,sourcePageTitles:titles,
+          sourcePageTitle:titles[image.sourcePage]||image.sourcePageTitle||"",
+          sourceText:[...new Set(texts.filter(Boolean))].join(" ").slice(0,1800)};
+      });
+      await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
+      status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；可按来源标题和正文匹配（非视觉相似度）。";
+    }
+  }catch(error){status.textContent="索引中断："+String(error.message||error);}
+  finally{button.disabled=false;}
 }
 
 function inferEngineCategory(statuses) { const id = Object.keys(statuses || {}).find((value) => ENGINE_CATALOG.some((engine) => engine.id === value)); return ENGINE_CATALOG.find((engine) => engine.id === id)?.category || "reverse"; }
