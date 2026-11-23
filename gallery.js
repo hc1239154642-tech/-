@@ -56,10 +56,35 @@ async function init() {
   let keywordFilterTimer=null;
   $("#keywordFilter").addEventListener("input",()=>{
     clearTimeout(keywordFilterTimer);
-    keywordFilterTimer=setTimeout(render,220);
+    keywordFilterTimer=setTimeout(()=>{render();refreshGalleryTextFilterState();},220);
   });
-  $("#keywordAllTerms").addEventListener("change",render);
-  $("#visualRanking").addEventListener("change",render);
+  $("#keywordAllTerms").addEventListener("change",()=>{render();refreshGalleryTextFilterState();});
+  $("#visualRanking").addEventListener("change",()=>{render();refreshGalleryTextFilterState();});
+  const popover=$("#galleryTextPopover"),trigger=$("#toggleGalleryText");
+  const setOpen=open=>{
+    popover.hidden=!open;
+    trigger.setAttribute("aria-expanded",String(open));
+    if(open)$("#keywordFilter").focus();
+    else if(popover.contains(document.activeElement))trigger.focus();
+  };
+  trigger.addEventListener("click",()=>setOpen(popover.hidden));
+  $("#closeGalleryText").addEventListener("click",()=>setOpen(false));
+  $("#applyGalleryText").addEventListener("click",()=>{render();refreshGalleryTextFilterState();setOpen(false);});
+  $("#clearGalleryText").addEventListener("click",()=>{
+    $("#keywordFilter").value="";
+    $("#keywordAllTerms").checked=true;
+    $("#visualRanking").checked=false;
+    $("#visualWeight").value="65";
+    $("#visualWeightValue").textContent="65%";
+    render();refreshGalleryTextFilterState();
+  });
+  document.addEventListener("pointerdown",event=>{
+    if(!popover.hidden&&!$("#galleryTextToolbar").contains(event.target))setOpen(false);
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!popover.hidden){event.preventDefault();setOpen(false);}
+  });
+  refreshGalleryTextFilterState();
   $("#visualWeight").addEventListener("input",()=>{$("#visualWeightValue").textContent=$("#visualWeight").value+"%";render();});
   $("#indexPublisherPages").addEventListener("click", indexPublisherPages);
   const downloadDetails = $("#downloadDetails");
@@ -708,8 +733,13 @@ function galleryEngineIcon(id) {
   return icons[id] ? `icons/engines/${icons[id]}` : "";
 }
 
+function refreshGalleryTextFilterState(){
+  const active=Boolean($("#keywordFilter").value.trim())||$("#visualRanking").checked;
+  $("#galleryTextActive").hidden=!active;
+  $("#toggleGalleryText").classList.toggle("is-active",active);
+}
 function toggleFilter(open) { $("#filterDrawer").classList.toggle("open", open); $("#filterDrawer").setAttribute("aria-hidden", String(!open)); $("#filterBackdrop").hidden = !open; }
-function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#keywordAllTerms").checked = true; $("#minWidth").value = "100"; $("#minHeight").value = "100"; $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
+function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#keywordAllTerms").checked = true; $("#visualRanking").checked=false; $("#visualWeight").value="65"; $("#visualWeightValue").textContent="65%"; refreshGalleryTextFilterState(); $("#minWidth").value = "100"; $("#minHeight").value = "100"; $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
 
 let dimensionsRenderTimer = null;
 function isResultDecoration(image) {
