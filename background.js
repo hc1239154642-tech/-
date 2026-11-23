@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "adapters/result-rules.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -1364,20 +1364,24 @@ function updateDownloadAudit(id, patch) {
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
     const audit=downloadAudit && typeof downloadAudit==="object" ? downloadAudit : {};
     const key=String(id);
-    const existing=audit[key];
-    // Only a Chrome ID registered by JingSou itself can be updated by
-    // browser-wide onChanged events. Never invent a row for foreign IDs.
+    // Import legacy snapshots before committing the next IDB attempt.
+    // The IDB write is authoritative; the storage snapshot is compatibility-only.
+    if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.migrate(audit);
+    const existing=audit[key]||(typeof JingSouDownloadLedger!=="undefined" ? await JingSouDownloadLedger.get(id) : null);
     if (!existing && patch.status!=="queued") return;
     const known=existing||{};
-    const terminal=["completed","interrupted"].includes(known.status);
+    const terminal=["completed","interrupted","canceled"].includes(known.status);
     const safePatch=terminal && ["queued","downloading"].includes(patch.status)
       ? {...patch,status:known.status,errorCode:known.errorCode} : patch;
     const next={...known,...safePatch,id,updatedAt:Date.now()};
-    // Only ID, state, expected dimensions, and byte counts; no URLs or paths.
+    // Durable write first. Failure must not be reported as a persisted audit.
+    if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.put(next);
     audit[key]=next;
-    const keys=Object.keys(audit).sort((a,b)=>(audit[b]?.updatedAt||0)-(audit[a]?.updatedAt||0));
-    for(const stale of keys.slice(100)) delete audit[stale];
-    await chrome.storage.local.set({downloadAudit:audit});
+    const all=Object.values(audit).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    const active=all.filter(r=>["queued","downloading"].includes(r.status));
+    const recent=all.filter(r=>!["queued","downloading"].includes(r.status)).slice(0,200);
+    const snapshot=Object.fromEntries([...active,...recent].map(r=>[String(r.id),r]));
+    await chrome.storage.local.set({downloadAudit:snapshot});
   });
   return downloadAuditQueue;
 }
@@ -1410,6 +1414,26 @@ chrome.downloads.onChanged.addListener(delta=>{
   void updateDownloadAudit(delta.id,patch).catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
 });
 
+// Serialize admission per image identity while requests may overlap.
+const activeDownloadKeys=new Set();
+function downloadIdentity(item) {
+  return item?.taskId && item?.resultId ? JSON.stringify([String(item.taskId),String(item.resultId)]) : "";
+}
+async function reserveDownloadIdentity(item) {
+  const key=downloadIdentity(item);
+  if(!key)return "";
+  if(activeDownloadKeys.has(key))return null;
+  activeDownloadKeys.add(key);
+  try {
+    await downloadAuditQueue.catch(()=>{});
+    const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
+    const existing=Object.values(downloadAudit||{}).some(r=>
+      r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId)&&
+      ["queued","downloading"].includes(r?.status));
+    if(existing){activeDownloadKeys.delete(key);return null;}
+    return key;
+  }catch(error){activeDownloadKeys.delete(key);throw error;}
+}
 async function downloadImages(entries) {
   const { downloadFormat, downloadConcurrency, downloadFolder, downloadNameTemplate } = await chrome.storage.local.get(["downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate"]);
   const items = entries.map((entry) => typeof entry === "string" ? { downloadUrl: entry, url: entry } : entry);
@@ -1418,7 +1442,11 @@ async function downloadImages(entries) {
   let queued = 0;
   let failed = 0;
   let nextIndex = 0;
+  let skippedDuplicates=0;
   const downloadOne = async (item, index) => {
+    const lock=await reserveDownloadIdentity(item);
+    if(lock===null){skippedDuplicates++;return;}
+    try {
     const url = item.downloadUrl || item.originalUrl || item.url;
     if (typeof url!=="string" || !/^(?:https?:\/\/|data:image\/)/i.test(url)) {
       failed++;
@@ -1446,6 +1474,8 @@ async function downloadImages(entries) {
       queued++;
       await updateDownloadAudit(downloadId,{
         status:"queued",resultId:String(item.resultId||"").slice(0,140),
+        sourceEngine:String(item.sourceEngine||"").slice(0,100),
+        originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
         taskId:String(item.taskId||"").slice(0,140),
         requestedQuality:String(item.requestedQuality||"").slice(0,35),
         retryMode:String(item.retryMode||"").slice(0,20),
@@ -1475,11 +1505,12 @@ async function downloadImages(entries) {
       }catch{}
       return;
     } catch (error) { if (attempt === 2) { failed++; console.warn("图片下载提交失败", String(error?.message||"未知错误")); } else await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1))); }
+    } finally { if(lock)activeDownloadKeys.delete(lock); }
   };
   const concurrency = Math.min(Math.max(1, Number(downloadConcurrency) || 4), 8, Math.max(1, items.length));
   await Promise.all(Array.from({ length: concurrency }, async () => { while (nextIndex < items.length) { const index = nextIndex++; await downloadOne(items[index], index); } }));
   // queued means Chrome accepted a download request, not that bytes were saved.
-  return { count:queued, queued, failed };
+  return { count:queued, queued, failed, skippedDuplicates };
 }
 
 async function ensureOffscreenDocument() {
