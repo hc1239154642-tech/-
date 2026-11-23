@@ -53,6 +53,12 @@ async function init() {
   $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
   $("#calculateVisual").addEventListener("click",calculateVisualSimilarity);
+  let keywordFilterTimer=null;
+  $("#keywordFilter").addEventListener("input",()=>{
+    clearTimeout(keywordFilterTimer);
+    keywordFilterTimer=setTimeout(render,220);
+  });
+  $("#keywordAllTerms").addEventListener("change",render);
   $("#visualRanking").addEventListener("change",render);
   $("#visualWeight").addEventListener("input",()=>{$("#visualWeightValue").textContent=$("#visualWeight").value+"%";render();});
   $("#indexPublisherPages").addEventListener("click", indexPublisherPages);
