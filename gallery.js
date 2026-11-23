@@ -3,6 +3,7 @@ let engineClickTimer = null;
 const visualRecords=new Map();
 let visualReferenceIdentity="";
 let visualAnalysisInProgress=false;
+let selectionAnchorId=null;
 const $ = (selector) => document.querySelector(selector);
 init();
 
@@ -41,7 +42,7 @@ async function init() {
   $("#resolutionPreset").addEventListener("change", (event) => { $("#minMegapixels").value = event.target.value; render(); });
   $("#selectVisible").addEventListener("click", selectVisible);
   $("#invertVisible").addEventListener("click", invertVisible);
-  $("#clearSelection").addEventListener("click", () => { state.selected.clear(); render(); });
+  $("#clearSelection").addEventListener("click", () => { state.selected.clear(); selectionAnchorId=null; render(); });
   $("#showAllEngines").addEventListener("click", () => { state.activeEngineId = ""; updateEngineFilter(); render(); });
   $("#layout").addEventListener("change", applyLayout);
   $("#thumbSize").addEventListener("change", applyLayout);
@@ -817,6 +818,25 @@ function render() {
 }
 
 function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
+function selectImageByClick(image,event){
+  const id=resultSelectionId(image);
+  const visibleIds=state.visible.map(resultSelectionId);
+  const changed=JingSouGallerySelection.apply(state.selected,visibleIds,selectionAnchorId,id,Boolean(event?.shiftKey));
+  state.selected=changed.selected;
+  selectionAnchorId=changed.anchorId;
+  // All image cards are updated in place. Do not rebuild hundreds of previews
+  // on each Shift click; the source list, image geometry and scroll remain stable.
+  document.querySelectorAll("#grid .item").forEach(card=>{
+    const checkbox=card.querySelector('input[type="checkbox"]');
+    if(!checkbox)return;
+    const checked=state.selected.has(checkbox.dataset.url);
+    checkbox.checked=checked;
+    card.classList.toggle("selected",checked);
+  });
+  updateSelectionBar();
+  if(changed.range)$("#selectionHint").textContent=
+    "Shift 已选择连续 "+changed.count+" 张（含首尾）· 共选择 "+state.selected.size+" 张";
+}
 
 function makeCard(image, index) {
   const card = document.createElement("div");
@@ -824,7 +844,11 @@ function makeCard(image, index) {
   const check = document.createElement("input");
   check.type = "checkbox"; check.dataset.url = resultSelectionId(image); check.dataset.originalUrl = image.originalUrl || image.url; check.checked = state.selected.has(resultSelectionId(image));
   card.classList.toggle("selected", check.checked);
-  check.addEventListener("change", () => { if (check.checked) state.selected.add(resultSelectionId(image)); else state.selected.delete(resultSelectionId(image)); card.classList.toggle("selected", check.checked); updateSummary(); });
+  check.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    selectImageByClick(image,event);
+  });
   const img = document.createElement("img");
   // Preview is never re-encoded or resized into a new image file here.
   img.src = image.url || image.originalUrl; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
@@ -837,7 +861,10 @@ function makeCard(image, index) {
       dimensionsRenderTimer = setTimeout(render, 120);
     }
   });
-  img.addEventListener("click", () => { check.checked = !check.checked; check.dispatchEvent(new Event("change")); });
+  img.addEventListener("click", event => {
+    if(event.shiftKey)event.preventDefault();
+    selectImageByClick(image,event);
+  });
   const info = document.createElement("div"); info.className = "item-info";
   const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`; name.title = name.textContent;
   const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
@@ -1202,12 +1229,14 @@ async function downloadSingleImage(image) {
 function makeLink(url, text) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = text; link.addEventListener("click", (event) => event.stopPropagation()); return link; }
 
 function selectVisible() {
+  selectionAnchorId=null;
   const shouldCheck = state.visible.some((image) => !state.selected.has(resultSelectionId(image)));
   state.visible.forEach((image) => shouldCheck ? state.selected.add(resultSelectionId(image)) : state.selected.delete(resultSelectionId(image)));
   render();
 }
 
 function invertVisible() {
+  selectionAnchorId=null;
   state.visible.forEach((image) => state.selected.has(resultSelectionId(image)) ? state.selected.delete(resultSelectionId(image)) : state.selected.add(resultSelectionId(image)));
   render();
 }
