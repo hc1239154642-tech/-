@@ -58,6 +58,7 @@ try{
     assert.equal(metrics.lefts.length,2,"buttons must share two aligned column starts");
     assert.equal(metrics.tops.length,4,"buttons must share four aligned row starts");
     assert.equal(metrics.gridAutoFlow,"row","buttons must fill in reading order");
+    assert.ok(metrics.rects.every((rect,index)=>Math.abs(rect.left-metrics.lefts[index%2])<1.1&&Math.abs(rect.top-metrics.tops[Math.floor(index/2)])<1.1),"button DOM order must map left-to-right, top-to-bottom");
     const widths=metrics.rects.map(x=>x.width),heights=metrics.rects.map(x=>x.height);
     assert.ok(widths.every(x=>Math.abs(x-widths[0])<1.1),"all eight buttons must have equal widths");
     assert.ok(heights.every(x=>Math.abs(x-44)<1.1),"all eight buttons must have equal 44px heights");
