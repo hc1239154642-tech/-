@@ -33,6 +33,15 @@
       <textarea id="customBatchTemplates" rows="4" required aria-describedby="customBatchHelp" placeholder="https://example.com/search?q={query}"></textarea>
       <button>批量添加</button>
     </form>
+    <div class="bookmark-import">
+      <h3>从 HTML 书签导入分组</h3>
+      <p class="help">支持 Chrome / Edge 导出的 HTML 书签，保留文件夹路径。网站首页没有搜索参数时不会自动猜测，需手动填写含 {query} 的搜索网址。文件仅在本地解析。</p>
+      <label>导入分类 <select id="bookmarkCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></label>
+      <input id="bookmarkFile" type="file" accept=".html,.htm,text/html">
+      <p id="bookmarkStatus" class="help" role="status"></p>
+      <div id="bookmarkPreview" class="bookmark-preview"></div>
+      <button id="saveBookmarkSites" type="button" disabled>保存选中且模板有效的网站</button>
+    </div>
     <p id="customKeywordStatus" role="status"></p>
     <h3>已添加的网站 <span id="customKeywordCount"></span></h3>
     <div id="customList"></div>
@@ -53,4 +62,4 @@
   <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
   <section><h2>开源声明</h2><p>本项目参考 NooBox。经核对上游仓库为 GPL-3.0，部分引擎图标与其文件一致，相关来源及授权状态详见第三方声明。正式发布前尚需完成授权审核。</p></section>
   <p id="status"></p>
-</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="options.js"></script></body></html>
+</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="options.js"></script></body></html>
