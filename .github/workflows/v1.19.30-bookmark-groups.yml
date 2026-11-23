@@ -1,0 +1,24 @@
+name: JingSou bookmark groups isolated TEST
+on:
+  push:
+    branches:
+      - fix/v1.19.30-continuation-error-isolation
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bookmark-import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and pure regression
+        run: |
+          node --check bookmark-import.js
+          node --check options.js
+          node --check popup.js
+          node --check search-continuation.js
+          node scripts/v1.19.30-bookmark-import-test.mjs
+          node scripts/v1.19.30-continuation-test.mjs
