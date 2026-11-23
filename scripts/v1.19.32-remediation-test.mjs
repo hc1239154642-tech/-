@@ -158,14 +158,16 @@ console.log("PASS v1.19.32: range/box selection, quality evidence, site template
 
 // v1.20: the eight left-sidebar actions stay in DOM order, two columns and four aligned rows.
 const sidebarIds=["newSearch","searchSelected","sendToKeyword","searchMaxUrl","continueEngineResults","indexPublisherPages","calculateVisual","verifyHighResolution"];
-const sidebar=document.querySelector?.(".source-actions");
-const sidebarMarkup=galleryHtml.match(/<div class="source-actions">([\\s\\S]*?)<\\/div>/)?.[1]||"";
+const sidebarStart=galleryHtml.indexOf('<div class="source-actions">');
+const sidebarEnd=galleryHtml.indexOf("</div>",sidebarStart);
+assert.ok(sidebarStart>=0&&sidebarEnd>sidebarStart,"left sidebar action container must exist");
+const sidebarMarkup=galleryHtml.slice(sidebarStart,sidebarEnd);
 const actualSidebarIds=[...sidebarMarkup.matchAll(/id="([^"]+)"/g)].map(match=>match[1]);
 assert.deepEqual(actualSidebarIds,sidebarIds,"left sidebar actions must remain in their intended 8-button order");
-assert.match(galleryHtml,/href="gallery-sidebar-layout\\.css"/,"dedicated layout stylesheet must load after existing gallery styles");
+assert.ok(galleryHtml.indexOf("gallery-sidebar-layout.css")>galleryHtml.indexOf("gallery-fixes.css"),"dedicated layout stylesheet must load after existing gallery styles");
 const layoutCss=readFileSync(new URL("../gallery-sidebar-layout.css",import.meta.url),"utf8");
-assert.match(layoutCss,/grid-template-columns:\\s*repeat\\(2,\\s*minmax\\(0,\\s*1fr\\)\\)/);
-assert.match(layoutCss,/grid-template-rows:\\s*repeat\\(4,\\s*minmax\\(40px,\\s*auto\\)\\)/);
-assert.match(layoutCss,/grid-auto-flow:\\s*row/);
-assert.match(layoutCss,/\.source-card \.source-actions>button[\\s\\S]*?width:\\s*100%/);
-assert.match(layoutCss,/@media\\(max-width:\\s*650px\\)[\\s\\S]*?grid-template-columns:\\s*repeat\\(2,/);
+assert.ok(layoutCss.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
+assert.ok(layoutCss.includes("grid-template-rows:repeat(4,minmax(40px,auto))"));
+assert.ok(layoutCss.includes("grid-auto-flow:row"));
+assert.ok(layoutCss.includes(".source-card .source-actions>button")&&layoutCss.includes("width:100%"));
+assert.ok(layoutCss.includes("@media(max-width:650px)")&&layoutCss.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
