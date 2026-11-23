@@ -28,9 +28,10 @@ try{
     const page=await browser.newPage({viewport:{width,height:900}});
     // This test targets actual Chromium CSS layout. Extension APIs and unrelated
     // page scripts are deliberately stubbed; the production HTML and CSS load unchanged.
-    await page.route("**/*.js",route=>route.fulfill({
-      status:200,contentType:"application/javascript",body:""
-    }));
+    await page.route("**/*.js",route=>{
+      if(new URL(route.request().url()).pathname.endsWith("/diagnostics.js"))return route.continue();
+      return route.fulfill({status:200,contentType:"application/javascript",body:""});
+    });
     await page.goto("http://127.0.0.1:"+address.port+"/gallery.html",{waitUntil:"networkidle"});
     const metrics=await page.locator(".source-card .source-actions").evaluate(container=>{
       const buttons=[...container.querySelectorAll(":scope > button")];
@@ -70,6 +71,44 @@ try{
       columns:metrics.columns,rows:metrics.rows,buttonWidth:Math.round(widths[0]),buttonHeight:Math.round(heights[0])}));
     await page.close();
   }
+  // Exercise the diagnostics UI with synthetic local-only samples. This proves
+  // the new latency summary renders correctly without uploading any image or query.
+  const now=Date.now();
+  const sample=(engineId,engineName,firstResultMs,totalSearchMs,firstBatchAdded,merged,index)=>({
+    id:"sample-"+engineId+"-"+index,engineId,engineName,status:"success",stage:"MERGED",
+    createdAt:now-index*1000,durationMs:totalSearchMs,count:merged,
+    metrics:{firstResultMs,totalSearchMs,firstBatchAdded,merged,firstBatchParsed:firstBatchAdded,
+      firstBatchCollectionMs:120,lastBatchDurationMs:90,totalPages:3}
+  });
+  const diagnosticLogs=[
+    ...[1000,1100,1200,1300,1400].map((value,index)=>sample("bing-visual","Bing Visual",value,5000+index*100,7,21,index)),
+    ...[1800,1900].map((value,index)=>sample("yandex","Yandex",value,7000+index*100,4,12,index))
+  ];
+  const mockData={
+    diagnosticLogs,
+    engineHealth:{
+      "bing-visual":{engineName:"Bing Visual",attempts:5,successes:5,totalDurationMs:25000,
+        totalResults:105,totalFirstResultMs:6000,firstResultSamples:5,lastStatus:"success",
+        lastSuccessAt:now}
+    }
+  };
+  const diagnosticsPage=await browser.newPage({viewport:{width:1280,height:900}});
+  await diagnosticsPage.addInitScript({content:
+    "window.chrome={storage:{local:{get:async()=>("+JSON.stringify(mockData)+"),set:async()=>{}}},downloads:{download:async()=>{}}};"
+  });
+  await diagnosticsPage.goto("http://127.0.0.1:"+address.port+"/diagnostics.html",{waitUntil:"networkidle"});
+  const cards=await diagnosticsPage.locator("#performanceGrid .health").evaluateAll(nodes=>nodes.map(node=>node.innerText));
+  assert.equal(cards.length,2,"diagnostics should group recent first-result samples by engine");
+  const bing=cards.find(text=>text.includes("Bing Visual"));
+  const yandex=cards.find(text=>text.includes("Yandex"));
+  assert.ok(bing&&bing.includes("首批中位 1200ms")&&bing.includes("P90 1400ms"),
+    "diagnostics should calculate median and P90 first-result latency");
+  assert.ok(bing.includes("已达到 5 次样本"),"five samples should be marked sufficient for comparison");
+  assert.ok(yandex&&yandex.includes("样本不足（2/5）"),"fewer than five samples must not be presented as a conclusion");
+  const healthText=await diagnosticsPage.locator("#healthGrid").innerText();
+  assert.ok(healthText.includes("首批平均 1200ms"),"engine health should show average first-result latency");
+  console.log("PASS Chromium diagnostics latency panel: median/P90 and 5-sample sufficiency.");
+  await diagnosticsPage.close();
 }finally{
   await browser.close();
   await new Promise(resolve=>server.close(resolve));
