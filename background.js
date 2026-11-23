@@ -199,7 +199,7 @@ function recordEngineDiagnostic(entry) {
     safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
     if (entry.metrics && typeof entry.metrics === "object") {
       safe.metrics = {};
-      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged"]) {
+      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages"]) {
         const n = Number(entry.metrics[key]);
         if (Number.isFinite(n) && n >= 0) safe.metrics[key] = Math.min(100000,n);
       }
@@ -916,6 +916,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     let workerTab;
     let isolated = false;
     const startedAt = Date.now();
+    let firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0;
+    let firstBatchCollectionMs=0,lastBatchDurationMs=0;
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
@@ -970,8 +972,12 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         for(const image of yandexFirstImages)
           if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
         parsed+=yandexFirstImages.length;
+        firstResultMs=Date.now()-startedAt;
+        firstBatchParsed=yandexFirstImages.length;
+        firstBatchAdded=added;
         engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
-          stage:"YANDEX_FIRST_RESULTS_SAVED",count:added,parsed};
+          stage:"YANDEX_FIRST_RESULTS_SAVED",count:added,parsed,firstResultMs,
+          firstBatchParsed,firstBatchAdded,batchCount:1};
         await publish(true);
       }
       stage="COLLECTING";
@@ -982,20 +988,36 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           for(const image of info.newImages){
             if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           }
+          const elapsedMs=Date.now()-startedAt;
+          if(!firstResultMs){
+            firstResultMs=elapsedMs;
+            firstBatchParsed=info.parsed;
+            firstBatchAdded=info.added;
+            firstBatchCollectionMs=Number(info.elapsedMs)||0;
+          }
+          lastBatchDurationMs=Number(info.pageDurationMs)||0;
           engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
-            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed};
+            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,
+            firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
+            lastBatchDurationMs,batchCount:info.page,totalSearchMs:elapsedMs};
           await publish(true);
         }
       });
       stage = "MERGED";
+      const totalSearchMs=Date.now()-startedAt;
+      const performanceMetrics={...snapshot,parsed,merged:added,firstResultMs,firstBatchParsed,
+        firstBatchAdded,firstBatchCollectionMs,lastBatchDurationMs,
+        totalSearchMs,totalPages:continuation.visitedPages};
       engineStatuses[engine.id] = { ...engineStatuses[engine.id],
         status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","DYNAMIC_ADVANCE_FAILED"].includes(continuation.stoppedReason)?"partial":"done",
         page:continuation.visitedPages,maxPages:5,batchMode:continuation.pages.at(-1)?.mode||"first",
         paginationStop:continuation.stoppedReason,
         count:added, added, diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
-        metrics:{...snapshot,parsed,merged:added} };
+        firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
+        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics };
       completed++;
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: parsed, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success",
+        durationMs: totalSearchMs, count: parsed, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: performanceMetrics });
       return {outcome:added>0?"positive":"neutral"};
     } catch (error) {
       // The user-proven Shift+right-click path can recover a late-rendering
@@ -1033,12 +1055,18 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const needsHuman=engine.id==="tineye"&&/SITE_REQUIRES_VERIFICATION|captcha|human verification/i.test(reason);
       const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
       const retained=engine.id.startsWith("yandex")&&[...collected.values()].some(item=>item.engineId===engine.id);
+      const totalSearchMs=Date.now()-startedAt;
+      const performanceMetrics={...snapshot,firstResultMs,firstBatchParsed,firstBatchAdded,
+        firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,
+        totalPages:Number(engineStatuses[engine.id]?.page)||0};
       engineStatuses[engine.id] = { ...engineStatuses[engine.id],
         status:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
         stage,diagnosis:needsHuman?"SITE_REQUIRES_VERIFICATION":unreachable?"SITE_UNREACHABLE":diagnosis,
-        metrics:snapshot,error:reason||"采集失败" };
+        firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
+        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed", durationMs: Date.now() - startedAt, diagnosis, metrics:snapshot, error: error.message });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed",
+        durationMs: totalSearchMs, diagnosis, metrics:performanceMetrics, error: error.message });
       return {outcome:JingSouAdaptiveSearch.normalize({status:"failed",diagnosis,error:reason})};
     } finally {
       // Keep collected pages in their collapsed task group. The user can close
