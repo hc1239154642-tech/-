@@ -69,6 +69,24 @@ function chooseOriginalCandidate(image){
    reason:"存在 "+urls.length+" 个原图候选，需读取实际像素后才能判定是否高清"};
 }
 
+// Bounded async pool: preserve input order while limiting simultaneous remote reads.
+async function mapLimit(items,limit,worker){
+ const list=Array.isArray(items)?items:[];
+ if(typeof worker!=="function")throw new TypeError("worker must be a function");
+ if(!list.length)return [];
+ const concurrency=Math.max(1,Math.min(list.length,Math.floor(Number(limit)||1)));
+ const results=new Array(list.length);let cursor=0;
+ async function run(){
+  while(true){
+   const index=cursor++;
+   if(index>=list.length)return;
+   results[index]=await worker(list[index],index);
+  }
+ }
+ await Promise.all(Array.from({length:concurrency},run));
+ return results;
+}
+
 function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
  const w=positive(width),h=positive(height);
  if(!w||!h)return {status:"unverified",pixels:0};
@@ -76,5 +94,5 @@ function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
  return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
    width:w,height:h};
 }
-return {classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifiedDecision,MIN_LARGE_PIXELS};
+return {classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifiedDecision,mapLimit,MIN_LARGE_PIXELS};
 });
