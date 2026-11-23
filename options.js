@@ -362,7 +362,7 @@ function render() {
         rename.addEventListener("click",async()=>{
           const next=prompt("新的书签分组路径（用 / 表示层级）",path==="未分组"?"":path);
           if(next===null)return;
-          const newPath=next.trim().replace(/\\s*\\/\\s*/g," / ").slice(0,300);
+          const newPath=next.trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ").slice(0,300);
           try{
             await updateCustomEngines(saved=>saved.map(value=>
               value.category!=="reverse"&&(value.groupPath||"未分组")===path
@@ -379,7 +379,7 @@ function render() {
           move.addEventListener("click",async()=>{
             const next=prompt("把网站移动到哪个分组？（用 / 表示层级）",engine.groupPath||"");
             if(next===null)return;
-            const groupPath=next.trim().replace(/\\s*\\/\\s*/g," / ").slice(0,300);
+            const groupPath=next.trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ").slice(0,300);
             try{
               await updateCustomEngines(saved=>saved.map(value=>
                 value.id===engine.id?{...value,groupPath}:value));
