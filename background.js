@@ -2059,7 +2059,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         originalLinkStatus:confirmedDistinct?"candidate":"preview-only",
         originalSource:engineName+" 搜索结果",
         sourcePage:source,sourceEngine:engineName,engineId,
-        alt:title,sourceText:String(sourceText||"").replace(/\\s+/g," ").slice(0,600),width:Number(width)||0,height:Number(height)||0
+        alt:title,sourceText:String(sourceText||"").replace(/\s+/g," ").slice(0,600),width:Number(width)||0,height:Number(height)||0
       };
       const existing=found.get(key);
       if(!existing){found.set(key,candidate);return;}
