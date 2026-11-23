@@ -194,6 +194,112 @@ async function submitKeywordSites(form, entries) {
   }
 }
 
+// Candidate-only inference. A browser tab is evidence of the observed URL,
+// not of an upload workflow. No saved engine until the user explicitly confirms.
+const templateCandidates={keyword:[],reverse:[]};
+async function websiteTabs(single=false){
+ const tabs=await chrome.tabs.query({currentWindow:true});
+ const pages=tabs.filter(tab=>JingSouSiteTemplates.safeUrl(tab.url));
+ if(!pages.length)throw Error("请先打开 HTTPS 搜索网站并实际执行一次搜索");
+ // Settings is typically the active tab: select the most recently visited
+ // real website instead of treating chrome-extension://options as a website.
+ pages.sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0));
+ return single?pages.slice(0,1):pages.slice(0,30);
+}
+function drawTemplateCandidates(kind){
+ const rows=templateCandidates[kind],prefix=kind==="keyword"?"keyword":"reverse";
+ const host=$("#"+prefix+"TemplateCandidates");host.replaceChildren();
+ for(const [index,candidate] of rows.entries()){
+  const line=document.createElement("div");line.className="template-candidate";
+  const check=document.createElement("input");check.type="checkbox";check.className="template-candidate-pick";
+  check.dataset.index=String(index);
+  check.checked=candidate.status==="ready";
+  check.disabled=candidate.status!=="ready";
+  const text=document.createElement("div");text.className="template-candidate-details";
+  const name=document.createElement("input");name.type="text";name.maxLength=100;
+  name.value=candidate.name||"未命名网站";name.setAttribute("aria-label","候选网站名称");
+  name.addEventListener("input",()=>candidate.name=name.value.trim());
+  const path=document.createElement("code");path.textContent=candidate.template||candidate.home||candidate.source||"";
+  const message=document.createElement("small");
+  message.textContent=candidate.status==="ready"?
+    "已识别实际 "+(kind==="keyword"?"关键词":"图片网址")+"参数："+candidate.observedKey+"，请复核后勾选保存":
+    candidate.reason;
+  text.append(name,path,message);
+  if(kind==="reverse"&&candidate.status!=="ready"){
+    const manual=document.createElement("button");manual.type="button";manual.textContent="填入上传网站表单";
+    manual.addEventListener("click",()=>{
+      $("#reverseName").value=candidate.name||"";
+      $("#reverseMode").value="assist";
+      $("#reverseAddress").value=candidate.home||"";
+      updateReverseFields();
+      showStatus("已填入候选上传页。请手动核对站点上传入口、选择器和权限后再保存");
+    });text.append(manual);
+  }
+  line.append(check,text);host.append(line);
+ }
+ const valid=rows.filter(c=>c.status==="ready").length;
+ $("#save"+(kind==="keyword"?"Keyword":"Reverse")+"Candidates").disabled=!valid;
+ $("#"+prefix+"TemplateStatus").textContent=
+  "识别 "+rows.length+" 个网站；可核对模板 "+valid+" 个，待人工确认 "+(rows.length-valid)+" 个。没有自动保存。";
+}
+async function inferOpenedWebsites(kind,single){
+ const prefix=kind==="keyword"?"keyword":"reverse";
+ const button=$("#infer"+(kind==="keyword"?"Keyword":"Reverse")+(single?"Current":"Tabs"));
+ button.disabled=true;
+ try{
+  const tabs=await websiteTabs(single);
+  templateCandidates[kind]=JingSouSiteTemplates.collect(tabs,kind,30);
+  drawTemplateCandidates(kind);
+ }catch(error){
+  $("#"+prefix+"TemplateStatus").textContent=String(error.message||error);
+ }finally{button.disabled=false;}
+}
+async function saveInferredSites(kind){
+ const key=kind==="keyword"?"Keyword":"Reverse";
+ const selected=[...document.querySelectorAll("#"+(kind==="keyword"?"keyword":"reverse")+"TemplateCandidates .template-candidate-pick:checked")];
+ const entries=selected.map(input=>templateCandidates[kind][Number(input.dataset.index)]).filter(Boolean);
+ if(!entries.length)return showStatus("请先勾选有效的搜索网址模板");
+ const button=$("#save"+key+"Candidates");button.disabled=true;
+ try{
+  if(kind==="keyword"){
+    const result=await addKeywordSites(entries.map(x=>({name:x.name,template:x.template})), $("#customCategory").value);
+    $("#keywordTemplateStatus").textContent="已保存 "+result.added+" 个关键词网站；跳过 "+result.skipped.length+" 个。"+result.skipped.slice(0,3).join("；");
+  }else{
+    const valid=entries.filter(x=>x.status==="ready"&&x.mode==="url"&&x.template?.includes("{imageUrl}"));
+    const origins=[...new Set(valid.map(x=>new URL(x.template).origin+"/*"))];
+    if(!valid.length)throw Error("没有可保存的图片 URL 模板");
+    // Permission request must occur directly in this user click handler.
+    if(origins.length&&!await chrome.permissions.request({origins}))
+      throw Error("未授予所选图片搜索网站权限，未保存任何模板");
+    let added=0,skipped=0;
+    await updateCustomEngines(saved=>{
+      const known=new Set([...ENGINE_CATALOG,...saved].filter(x=>x.category==="reverse").map(x=>x.template||x.home));
+      const append=[];
+      for(const entry of valid){
+        try{
+          const definition=customReverseDefinition("url",entry.template,"","");
+          const identifier=definition.template||definition.home;
+          if(known.has(identifier)){skipped++;continue;}
+          known.add(identifier);
+          append.push({id:"custom-"+crypto.randomUUID(),name:String(entry.name||new URL(entry.template).hostname).slice(0,100),
+            category:"reverse",...definition});
+        }catch{skipped++;}
+      }
+      added=append.length;
+      return append.length?[...saved,...append]:saved;
+    });
+    $("#reverseTemplateStatus").textContent="已保存 "+added+" 个图片网址搜索网站，跳过 "+skipped+" 个；上传型候选均未自动保存";
+  }
+ }catch(error){$("#"+(kind==="keyword"?"keyword":"reverse")+"TemplateStatus").textContent=String(error.message||error);}
+ finally{button.disabled=false;}
+}
+for(const kind of ["keyword","reverse"]){
+ const prefix=kind==="keyword"?"Keyword":"Reverse";
+ $("#infer"+prefix+"Current").addEventListener("click",()=>inferOpenedWebsites(kind,true));
+ $("#infer"+prefix+"Tabs").addEventListener("click",()=>inferOpenedWebsites(kind,false));
+ $("#save"+prefix+"Candidates").addEventListener("click",()=>saveInferredSites(kind));
+}
+
 $("#customForm").addEventListener("submit", event => {
   event.preventDefault();
   void submitKeywordSites(event.currentTarget, [{
