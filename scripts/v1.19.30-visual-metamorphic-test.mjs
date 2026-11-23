@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const visual=require("../visual-score.js");
+const W=36,H=32;
+function scene(kind,light=1,shift=0){
+ const data=new Uint8ClampedArray(W*H*4);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const i=4*(y*W+x);
+   // Two layouts have exactly the same RGB histogram; only spatial content
+   // differs. Spatial positioning cannot be inferred from a global histogram.
+   const left=(x+shift)%W<W/2;
+   const values=kind==="left-red" ? (left?[200,50,50]:[45,135,65]) :
+     kind==="right-red" ? (left?[45,135,65]:[200,50,50]) :
+     kind==="diagonal" ? ((x+y)%12<6?[200,50,50]:[45,135,65]) :
+     [200,50,50];
+   data[i]=Math.min(255,values[0]*light);
+   data[i+1]=Math.min(255,values[1]*light);
+   data[i+2]=Math.min(255,values[2]*light);
+   data[i+3]=255;
+ }
+ return data;
+}
+function feature(kind,light=1,shift=0){return visual.features(scene(kind,light,shift),W,H);}
+const ref=feature("left-red");
+const exact=visual.similarity(ref,feature("left-red"));
+const moved=visual.similarity(ref,feature("right-red"));
+const changedLight=visual.similarity(ref,feature("left-red",0.8));
+const other=visual.similarity(ref,feature("diagonal"));
+assert.equal(exact.visual,100);
+assert.ok(moved.visual<exact.visual-15,"A reversed spatial arrangement should be measurably different");
+assert.ok(other.visual<exact.visual-10,"Alternating unrelated geometry should lose similarity");
+assert.ok(changedLight.visual>=60,"Moderate exposure change should retain partial similarity");
+assert.ok(moved.visual<changedLight.visual,"Different layout should rank below matching layout with lighting change");
+assert.equal(visual.combine({visual:null,text:100}).score,null,"Never convert only-text evidence to combined score");
+assert.equal(visual.combine({visual:100,text:null}).score,null,"Never convert only-image evidence to combined score");
+assert.equal(visual.combine({visual:0,text:100,weight:65}).score,35,"Both verified signals, including zero, are valid");
+for(const invalid of [NaN,Infinity,-Infinity])assert.equal(visual.combine({visual:invalid,text:null}).status,"UNVERIFIED");
+console.log(JSON.stringify({exact:exact.visual,moved:moved.visual,other:other.visual,changedLight:changedLight.visual}));
+console.log("PASS visual metamorphic fixtures: same-content lighting, reversed-layout, unrelated pattern, missing evidence");
