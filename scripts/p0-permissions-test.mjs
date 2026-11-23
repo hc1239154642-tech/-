@@ -70,7 +70,7 @@ check("trusted-upload-temp-file-cleanup", () => {
 });
 check("retry-CDP-uses-trusted-upload-with-finally-cleanup", () => {
   const retry = block(background, "async function retryLiveEngine(", "\nasync function batchSearch(");
-  assert.match(retry, /trustedRetry\s*=\s*trustedVisualUpload\s*===\s*true\s*&&\s*localImage\s*&&\s*isTrustedUploadEngine/);
+  assert.match(retry, /trustedRetry\s*=\s*trustedVisualUpload\s*!==\s*false\s*&&\s*localImage\s*&&\s*isTrustedUploadEngine/);
   assert.match(retry, /trustedUploadFile\s*=\s*await createTrustedUploadFile\(value\)/);
   assert.match(retry, /handoffTrustedUpload\(tab\.id,\s*engine\.id,\s*trustedUploadFile\.path\)/);
   assert.match(block(background, "async function handoffTrustedUpload(", "\nasync function uploadSearchImage("), /await setTrustedFileInput\(tabId,\s*path,\s*engineId\)/);
