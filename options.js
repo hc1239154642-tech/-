@@ -398,6 +398,21 @@ function render() {
     empty.textContent = "尚未添加自定义网址";
     $("#customList").append(empty);
   }
+  const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
+  $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
+  const reverseHost=$("#builtinReverseList");
+  reverseHost.replaceChildren(...reverseBuiltin.map(engine=>{
+    const item=document.createElement("div");item.className="custom-item builtin-reverse-item";
+    const info=document.createElement("span");
+    const heading=document.createElement("b");heading.textContent=engine.name;
+    const mode=document.createElement("small");
+    mode.textContent="方式："+(engine.mode==="assist"?"上传图片（辅助）":engine.mode==="url"?"图片网址":"站点适配")+
+      " · 内置编号："+engine.id;
+    const address=document.createElement("small");address.className="builtin-reverse-address";
+    const url=String(engine.home||engine.template||"");
+    address.textContent="网站："+(url||"未设置公开地址");
+    info.append(heading,mode,address);item.append(info);return item;
+  }));
   const builtins = $("#builtinKeywordList");
   if (!builtins.childElementCount) {
     builtins.replaceChildren(...ENGINE_CATALOG.filter(engine => engine.category !== "reverse" && engine.template).map(engine => {
