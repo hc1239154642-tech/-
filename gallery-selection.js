@@ -6,6 +6,11 @@
  if(root)root.JingSouGallerySelection=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
+function intersects(rect,selection){
+ const left=Math.min(selection.x1,selection.x2),right=Math.max(selection.x1,selection.x2);
+ const top=Math.min(selection.y1,selection.y2),bottom=Math.max(selection.y1,selection.y2);
+ return rect.left<right&&rect.right>left&&rect.top<bottom&&rect.bottom>top;
+}
 function apply(selected,visibleIds,anchorId,targetId,shift=false){
  const next=new Set(selected||[]);
  const ids=Array.isArray(visibleIds)?visibleIds:[];
@@ -20,5 +25,5 @@ function apply(selected,visibleIds,anchorId,targetId,shift=false){
  if(next.has(targetId))next.delete(targetId);else next.add(targetId);
  return {selected:next,anchorId:targetId,range:false,count:1};
 }
-return {apply};
+return {apply,intersects};
 });
