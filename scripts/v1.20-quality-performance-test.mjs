@@ -110,7 +110,7 @@ const pageImages=[7,11,9].map((count,page)=>Array.from({length:count},(_,i)=>({
  url:"https://img.test/p"+(page+1)+"-"+i+".jpg",
  originalUrl:"https://img.test/p"+(page+1)+"-"+i+".jpg"
 })));
-let pointer=0;const events=[],published=[];
+let pointer=0;const events=[],published=[],batchTimings=[];
 const adapter={
  currentUrl:async()=>pageUrls[pointer],
  collect:async()=>{events.push("collect:"+pointer);return pageImages[pointer];},
@@ -123,6 +123,7 @@ const progressive=await continuation.collect(1,{id:"bing-visual"},adapter,{
  maxPages:5,onPage:async info=>{
   events.push("publish:"+info.page);
   published.push({page:info.page,added:info.added,total:info.total});
+  batchTimings.push({page:info.page,pageDurationMs:info.pageDurationMs,elapsedMs:info.elapsedMs});
  }
 });
 assert.deepEqual(published,[
@@ -130,6 +131,12 @@ assert.deepEqual(published,[
 ]);
 assert.equal(progressive.images.length,27);
 assert.equal(progressive.stoppedReason,"NO_NEXT_PAGE");
+assert.equal(batchTimings.length,3);
+assert.ok(batchTimings.every(item=>Number.isFinite(item.pageDurationMs)&&item.pageDurationMs>=0&&Number.isFinite(item.elapsedMs)));
+assert.ok(batchTimings[0].elapsedMs<=batchTimings[1].elapsedMs&&batchTimings[1].elapsedMs<=batchTimings[2].elapsedMs,
+ "per-batch elapsed time must be monotonic");
+assert.ok(progressive.pages.every(item=>Number.isFinite(item.pageDurationMs)&&Number.isFinite(item.elapsedMs)));
+
 assert.ok(events.indexOf("publish:1")<events.indexOf("navigate:"+pageUrls[1]));
 assert.ok(events.indexOf("publish:2")<events.indexOf("navigate:"+pageUrls[2]));
 
@@ -199,6 +206,10 @@ assert.ok(background.indexOf("JingSouAdaptiveSearch.runWaves(ordered")<
  background.indexOf("await runConcurrent(uploadEngines,1,searchEngine)"));
 assert.ok(background.includes("await publish(true);"));
 assert.ok(background.includes("queueSearchUpload(() => handoffTrustedUpload("));
+assert.ok(background.includes("firstResultMs,firstBatchParsed,firstBatchAdded"));
+assert.ok(background.includes("lastBatchDurationMs,totalSearchMs"));
+assert.ok(background.includes('"firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages"'));
+
 
 // T20: high-resolution verification uses bounded concurrency and re-reads latest storage before commit.
 const gallery=read("gallery.js");
