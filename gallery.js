@@ -845,7 +845,6 @@ function makeCard(image, index) {
   check.type = "checkbox"; check.dataset.url = resultSelectionId(image); check.dataset.originalUrl = image.originalUrl || image.url; check.checked = state.selected.has(resultSelectionId(image));
   card.classList.toggle("selected", check.checked);
   check.addEventListener("click", (event) => {
-    event.preventDefault();
     event.stopPropagation();
     selectImageByClick(image,event);
   });
