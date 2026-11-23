@@ -65,11 +65,11 @@ async function addToCollectorGroup(tabId, groupKey, title) {
   if (groupId === undefined) {
     groupId = await chrome.tabs.group({ tabIds: tabId });
     collectorGroups.set(groupKey, groupId);
-    await chrome.tabGroups.update(groupId, { title, color: "blue", collapsed: true });
+    await chrome.tabGroups.update(groupId, { title, color: "blue", collapsed: false });
     return;
   }
   await chrome.tabs.group({ tabIds: tabId, groupId });
-  await chrome.tabGroups.update(groupId, { collapsed: true }).catch(() => {});
+  // Keep collector tabs uncollapsed until their page upload and parsing complete.
 }
 
 async function createCollectorTab(url, groupKey = "", groupTitle = "镜搜搜索") {
@@ -1037,9 +1037,20 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   };
   const directEngines = engines.filter((engine) => engine.mode !== "assist");
   const uploadEngines = engines.filter((engine) => engine.mode === "assist");
-  await Promise.all([runConcurrent(directEngines, 4, searchEngine), runConcurrent(uploadEngines, 3, searchEngine)]);
+  // Reliability-first schedule: never compete with seven simultaneous page loads
+  // and upload dialogs. Run direct searches in 2-tab batches, then serial
+  // visual uploads (one Chrome debugger/file input handoff at a time).
+  await runConcurrent(directEngines, 2, searchEngine);
+  await runConcurrent(uploadEngines, 1, searchEngine);
   await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
+  // Only collapse the finished collector group: premature collapse can
+  // background-throttle upload dialogs and dynamically rendered results.
+  const completedGroupId=collectorGroups.get(taskId);
+  if(completedGroupId!==undefined){
+    await chrome.tabGroups.update(completedGroupId,{collapsed:true}).catch(()=>{});
+    collectorGroups.delete(taskId);
+  }
   if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
   return { taskId, count: collected.size, engines: completed, custom: await customSearch };
   } finally {
