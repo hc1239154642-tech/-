@@ -4,18 +4,19 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v1.19.8-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.19.31-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
 镜搜不接入自有服务器。图片、关键词和网页内容在本地处理，或按用户选择发送至对应的第三方服务。
 
 | 入口 | 版本与状态 |
 | --- | --- |
-| 默认分支 `main` | 清单版本 **v1.19.8**。可从此分支加载源码，真实网站兼容性按站点验证。 |
-| 测试分支 | **v1.19.30 TEST-ONLY**，用于复测 Pinterest Lens 上传与续采、图集和下载流程。包中包含可核对的构建身份。见 [GitHub 预发行版](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.30)、[Actions 测试构建](https://github.com/hc1239154642-tech/-/actions/runs/44890991012#artifacts) 和 [测试分支](https://github.com/hc1239154642-tech/-/tree/fix/pinterest-lens-gallery)。 |
+| 默认分支 [`main`](https://github.com/hc1239154642-tech/-/tree/main) | 已按 5 阶段合入 **v1.19.31 源码**；保留原有主线文档和历史提交。**TEST-ONLY：尚未完成全部真实网站与 Chrome/Edge 实机验收。** |
+| 可安装发行包 | [**v1.19.31 RC1**](https://github.com/hc1239154642-tech/-/releases/tag/v1.19.31-rc.1) · 下载 ZIP、解压并通过浏览器开发者模式安装。主线源码合入不等于自动升级扩展或正式商店发布。 |
+| 分版本合入日志 | [**v1.19.20 → v1.19.27 → v1.19.28 → v1.19.30 → v1.19.31 RC1**](docs/MAIN-INTEGRATION-1.19.31.md)，每一阶段均有独立合并 PR 和 SHA，可回退、审计。 |
 
 [开发复盘](docs/DEVELOPMENT-RETROSPECTIVE.md) · [可复用开发工作流](docs/DEVELOPMENT-WORKFLOW.md)
 
-## ✨ 默认分支的主要能力
+## ✨ 主线已集成的主要能力
 
 | 模块 | 功能 |
 |---|---|
@@ -29,10 +30,21 @@
 | 本地 AI | 离线 MobileNet 识别，生成可编辑的中英文关键词 |
 | 扩展能力 | F4 快捷键、自定义搜索网站、本地/云端站点规则、规则导入导出 |
 
+## 🧩 v1.19.31 新增功能（主线源码已合入）
+
+- 关键词找图支持 HTML 书签导入的网站分组，搜索前按所选引擎能力启用适用选项。
+- 整合 [Google Search Guide](https://github.com/hc1239154642-tech/google-search-guide) 搜索前二次输入工具面板；Google 专用语法不直接发送给不兼容搜索网站。
+- 支持参考图本地 MobileNet AI 特征词与人工关键词独立编辑，保留无识别结果时的人工关键词检索。
+- 图库可按搜索结果标题、描述和经用户授权读取的来源页可见正文进行关键词索引与筛选。
+- 本地视觉评分采用 dHash、RGB 颜色分布和 4×4 空间位置特征，与标题/正文证据分开记录；缺少证据不冒充综合分。它**不是 CLIP 语义视觉模型**。
+- 视觉评分异步换图/任务保护、图片尺寸比例保真等第二轮整改；综合权重可调。
+
+**验收边界**：历史回归、自动打包和 GitHub Actions 成功只能证明对应自动化检查通过；第三方网页识图上传、图片真实下载、视觉排序准确率和 Chrome/Edge 真实安装仍需单独验收。
+
 ## 🚀 快速安装
 
-1. 按用途选包并解压。默认分支可下载仓库的 **Code → Download ZIP**，`dist/` 另存历史安装包。复测 v1.19.30 时，打开上方 GitHub 预发行版，按发行说明中的链接下载测试安装包。
-2. 测试包加载前，检查 `BUILD-IDENTITY.json` 对应 Actions 记录的提交 `c5d30c2`，并在扩展管理页确认版本。
+1. 下载 [**v1.19.31 RC1 源码 ZIP**](https://github.com/hc1239154642-tech/-/releases/download/v1.19.31-rc.1/jingsou-1.19.31-test-source.zip) 并完整解压到固定目录。
+2. 校验发行页面的 `SHA256SUMS.txt`，检查包内 `BUILD-IDENTITY.json` 来源 SHA、扩展清单版本 **1.19.31**。建议独立浏览器配置文件测试，避免覆盖已安装稳定版。
 3. 打开 `chrome://extensions` 或 `edge://extensions`。
 4. 开启“开发者模式”。
 5. 点击“加载已解压的扩展程序”。
