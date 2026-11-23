@@ -1,0 +1,23 @@
+/* Mirror observed visual-search result routes; readiness is not inferred from a timer alone. */
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouResultReadiness=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function resultRoute(engineId,raw){
+ let u;try{u=new URL(raw);}catch{return false;}
+ if(u.protocol!=="https:")return false;
+ const h=u.hostname.toLowerCase(),p=u.pathname.toLowerCase(),q=u.searchParams;
+ if(engineId==="bing-visual")return h==="www.bing.com"&&(
+   p==="/search"&&q.has("bcid")&&/^(?:SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")||
+   p==="/images/searchbyimage"||
+   p==="/images/search"&&(q.has("insightsToken")||q.has("imgurl")||q.get("cbir")==="sbi"));
+ if(engineId.startsWith("yandex"))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
+   /^\/(?:images|gorsel)\/search(?:\/|$)/.test(p)&&(q.get("rpt")==="imageview"||["cbir_id","cbir_page","cbir_url","img_url","url"].some(k=>q.has(k)));
+ if(engineId==="lenso")return (h==="lenso.ai"||h==="www.lenso.ai")&&/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(p);
+ if(engineId==="znzmo-visual")return h==="su.znzmo.com"&&/\/(?:image-search|imagesearch|search-by-image|tusou)\/(?:result|results)(?:\/|$)/.test(p);
+ if(engineId==="jjkjnet-visual")return h==="www.jjkjnet.com"&&/\/sotu(?:_result|result|search)(?:[./]|$)/.test(p);
+ if(engineId==="3d66-image")return h==="www.3d66.com"&&/^\/sotu\/search_result\/index(?:\/|$)/.test(p)&&q.has("file_img");
+ if(engineId==="sogou-visual")return (h==="pic.sogou.com"||h==="image.sogou.com")&&/^\/ris(?:\/|$)/.test(p);
+ return false;
+}
+const waitMs=id=>id==="lenso"?75000:id==="sogou-visual"?45000:30000;
+return {resultRoute,waitMs};
+});

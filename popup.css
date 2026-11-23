@@ -5,15 +5,22 @@
 .history-toolbar #clearHistory{color:#b91c1c;border-color:#fecaca}
 .history-toolbar #historySelectedCount{font-size:11px;color:#526173}
 .history-delete-note{font-size:11px;line-height:1.5;color:#64748b;margin:7px 13px}
-.history-list{padding:5px 13px 20px;max-height:440px;overflow:auto;display:grid;gap:9px}
-.history-card{display:grid;grid-template-columns:20px 70px minmax(0,1fr) auto;align-items:center;gap:9px;border:1px solid #d9e3eb;border-radius:8px;background:#fff;padding:9px;min-width:0}
+.history-list{padding:4px 13px 12px;max-height:440px;overflow:auto;display:grid;gap:5px}
+.history-card{display:grid;grid-template-columns:20px 70px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:7px;row-gap:3px;border:1px solid #d9e3eb;border-radius:8px;background:#fff;padding:6px 8px;min-width:0}
 .history-card.selected{border-color:#488dd8;background:#eef6ff}
-.history-pick{width:17px;height:17px;accent-color:var(--blue)}
-.history-card>img{width:70px;height:60px;object-fit:cover;border-radius:5px;background:#f4f5f7}
+.history-pick{grid-column:1;grid-row:1 / span 2;width:17px;height:17px;accent-color:var(--blue)}
+.history-card>img{grid-column:2;grid-row:1 / span 2;width:70px;height:60px;object-fit:cover;border-radius:5px;background:#f4f5f7}
 .history-info{min-width:0;color:#667085;font-size:11px;line-height:1.4}
-.history-query{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:#334155;margin-top:3px}
-.history-engines{display:flex;flex-wrap:wrap;gap:3px;grid-column:3;grid-row:2}
+.history-query{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:#334155;margin-top:1px}
+.history-engines{display:flex;flex-wrap:wrap;gap:3px;grid-column:3;grid-row:2;align-self:start}
 .history-engines img{width:16px;height:16px;object-fit:contain}
 .history-delete{padding:5px 7px;grid-column:4;grid-row:1;border-radius:5px;border:1px solid #f5b9b9;background:#fff;color:#b91c1c;cursor:pointer}
 .history-empty{text-align:center;color:#94a3b8;padding:50px 10px;font-size:12px}
 .settings-tree{padding:16px 18px}.setting-group h3{font-family:serif;font-size:15px;font-weight:500;margin:8px 0}.setting-group label{display:block;margin:13px 0 13px 35px}.setting-group input{width:16px;height:16px;vertical-align:-3px;accent-color:var(--blue)}.full-settings{width:100%;margin-top:18px;padding:9px;border:1px solid #cfe4f5;border-radius:4px;background:#f7fbff;color:#2586d5}.help-view{padding:45px 35px;text-align:center}.help-logo{display:grid;place-items:center;width:60px;height:60px;margin:auto;border-radius:14px;background:var(--blue);color:#fff;font-size:30px;font-weight:700}.help-view h2{margin:12px 0 4px}.help-view p,.help-view li{color:#777}.help-view ol{text-align:left;padding-left:25px}
+
+
+/* HTML bookmark folders in keyword/design site picker. Existing icon size unchanged. */
+.engine-list:has(.engine-folder){display:block;max-height:170px}
+.engine-folder{border-bottom:1px solid #e5e7eb;padding:3px 0}
+.engine-folder>summary{cursor:pointer;font-size:11px;color:#667085;padding:3px 2px;overflow-wrap:anywhere}
+.engine-folder-items{display:flex;flex-wrap:wrap;gap:5px;padding:4px 0}

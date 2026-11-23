@@ -1,0 +1,104 @@
+name: JingSou v1.19.30 search continuation TEST-ONLY
+on:
+  push:
+    branches: [feat/v1.19.30-search-continuation]
+  pull_request:
+    branches: [feat/v1.19.28-download-quality]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # PR events otherwise check out refs/pull/<id>/merge instead of
+          # the real extension branch, producing a different source build.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate new and inherited code
+        run: |
+          python3 -m json.tool manifest.json >/dev/null
+          node --check background.js
+          node --check gallery.js
+          node --check search-continuation.js
+          node --check quality-manager.js
+          node --check download-ledger.js
+          node scripts/v1.19.30-continuation-test.mjs
+          node scripts/v1.19.30-dynamic-test.mjs
+          node scripts/v1.19.30-site-regression-test.mjs
+          node scripts/v1.19.30-virtual-grid-test.mjs
+          node scripts/v1.19.30-retention-retry-test.mjs
+          node scripts/v1.19.30-restart-recovery-test.mjs
+          node scripts/v1.19.30-unified-pagination-test.mjs
+          node scripts/v1.19.30-search-session-test.mjs
+          node scripts/v1.19.30-constant-grid-test.mjs
+          node --check adapters/upload-runtime.js
+          node --check search-result-readiness.js
+          node scripts/v1.19.30-pinterest-lens-test.mjs
+          node scripts/v1.19.30-custom-reverse-test.mjs
+          node scripts/v1.19.30-pinterest-notice-position-test.mjs
+          node scripts/v1.19.30-pinterest-lens-direct-upload-test.mjs
+          node scripts/v1.19.30-pinterest-existing-result-collection-test.mjs
+          node scripts/v1.19.30-google-lens-regression-test.mjs
+          node scripts/v1.19.30-bing-upload-test.mjs
+          node scripts/v1.19.30-bing-117-compatibility-test.mjs
+          node scripts/v1.19.30-bing-existing-results-test.mjs
+          node scripts/v1.19.30-existing-engine-hint-test.mjs
+          node scripts/v1.19.30-source-hover-test.mjs
+          node scripts/v1.19.30-frame-transition-test.mjs
+          node scripts/v1.19.30-tab-id-and-build-provenance-test.mjs
+          node scripts/v1.19.30-audit-consistency-test.mjs
+          node scripts/v1.19.30-maxurl-deeplink-test.mjs
+          node scripts/v1.19.30-bing-cdp-test.mjs
+          node scripts/v1.19.30-real-route-regression-test.mjs
+          node scripts/v1.19.30-yandex-cbir-parser-test.mjs
+          node scripts/v1.19.30-yandex-first-pass-collection-test.mjs
+          node scripts/v1.19.30-yandex-initial-publish-recovery-test.mjs
+          node scripts/v1.19.30-yandex-selected-reupload-test.mjs
+          node --check search-engine-capabilities.js
+          node scripts/v1.19.30-p5-p6-service-boundaries-test.mjs
+          node scripts/v1.19.28-quality-test.mjs
+          node scripts/v1.19.28-ledger-test.mjs
+          node scripts/v1.19.28-retention-test.mjs
+          node scripts/audit.mjs
+      - name: Build isolated TEST-ONLY ZIP
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SOURCE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          python3 scripts/build-test-package.py --output build
+          python3 - <<'PY'
+          import glob,json,zipfile
+          packages=glob.glob('build/*-source.zip')
+          assert len(packages)==1
+          with open('build/BUILD-REPORT.json', encoding='utf-8') as fd: report=json.load(fd)
+          assert report['source_commit']==__import__('os').environ['EXPECTED_SOURCE_SHA'], 'ZIP source commit does not match intended source branch HEAD'
+          assert len(report['sha256'])==64
+          print('BUILD_ID',report['build_identity'],'SHA256',report['sha256'])
+          with zipfile.ZipFile(packages[0]) as z:
+              assert z.testzip() is None
+              assert json.loads(z.read('manifest.json'))['version']=='1.19.30'
+              assert 'search-continuation.js' in z.namelist()
+              assert 'search-result-readiness.js' in z.namelist()
+              assert 'search-engine-capabilities.js' in z.namelist()
+              assert 'adapters/upload-runtime.js' in z.namelist()
+              manifest=json.loads(z.read('manifest.json'))
+              identity=json.loads(z.read('BUILD-IDENTITY.json'))
+              assert identity['source_commit']==report['source_commit']
+              assert manifest['version_name']==identity['version_name']
+              assert manifest['version_name'].endswith(report['source_commit'][:12])
+              assert 'download-ledger.js' in z.namelist()
+          print('PASS v1.19.30 TEST-ONLY ZIP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-1.19.30-run-${{ github.run_number }}-${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}-test-only
+          path: |
+            build/*-source.zip
+            build/BUILD-REPORT.json
+          retention-days: 14

@@ -1,0 +1,172 @@
+/* JingSou v1.19.30 optional result-page continuation.
+ * Follow actual same-origin pagination links, never fabricate query parameters,
+ * bypass login walls or treat upload pages as result pages.
+ */
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.JingSouSearchContinuation=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+const MAX_PAGES=5;
+function boundedPages(value){
+  const n=Number(value);
+  return Number.isInteger(n)?Math.max(1,Math.min(5,n)):5;
+}
+function nextPage(current,candidates,visited=[]){
+  let page;
+  try{page=new URL(current);}catch{return null;}
+  if(!["http:","https:"].includes(page.protocol))return null;
+  const seen=new Set(visited.map(u=>{try{const v=new URL(u);v.hash="";return v.href;}catch{return String(u);}}));
+  seen.add(page.href.split("#")[0]);
+  for(const entry of candidates||[]){
+    const href=typeof entry==="string"?entry:entry?.href;
+    if(typeof href!=="string"||href.length>2048)continue;
+    let u;try{u=new URL(href,page);}catch{continue;}
+    u.hash="";
+    if(u.protocol!==page.protocol||u.origin!==page.origin||u.pathname!==page.pathname||seen.has(u.href))continue;
+    // Only an explicitly marked next-page result link qualifies. No guessing
+    // from page=, first/last links or arbitrary publisher links.
+    if(typeof entry!=="object"||!entry.next)continue;
+    if(u.search===page.search)continue;
+    return u.href;
+  }
+  return null;
+}
+function identity(image){
+  // Preserve engine boundaries. Within one engine, avoid repeating the same
+  // original URL on page 1, 2 and 3. Do not downgrade to thumbnail URLs.
+  const raw=String(image?.originalCandidateUrl||image?.originalUrl||image?.url||"");
+  try{const u=new URL(raw);u.hash="";return u.href;}catch{return raw;}
+}
+function knownSources(image){
+  const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
+  return [...new Set(values.filter(value=>typeof value==="string"&&(value.startsWith("https://")||value.startsWith("http://"))))];
+}
+function candidateUrls(image){
+  const values=[image?.originalCandidateUrl,image?.originalUrl,image?.url,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
+  return [...new Set(values.filter(value=>typeof value==="string"&&(value.startsWith("https://")||value.startsWith("http://"))))];
+}
+function joinProvenance(existing,incoming){
+  const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
+  const originalCandidateUrls=[...new Set([...candidateUrls(existing),...candidateUrls(incoming)])];
+  return {...existing,sourcePage:existing.sourcePage||sourcePages[0]||"",
+    sourcePages,originalCandidateUrls};
+}
+function mergePageResults(all,pageImages,page,engineId){
+  const items=Array.isArray(all)?all:[];
+  const seen=new Map();
+  items.forEach((item,index)=>{
+    if(item?.engineId===engineId){
+      const key=identity(item);
+      if(key&&!seen.has(key))seen.set(key,index);
+    }
+  });
+  let added=0;
+  for(const item of pageImages||[]){
+    if(!item?.url&&!item?.originalUrl)continue;
+    const key=identity(item);
+    if(!key)continue;
+    if(seen.has(key)){
+      const index=seen.get(key);
+      items[index]=joinProvenance(items[index],item);
+      continue;
+    }
+    seen.set(key,items.length);
+    items.push({...item,engineId,searchPageNumber:page,
+      sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)});
+    added++;
+  }
+  return {items,added};
+}
+async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isStopped=()=>false}={}){
+  const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
+  const items=[],pages=[];
+  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="";
+  for(let page=1;page<=limit;page++){
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
+    const url=await api.currentUrl(tabId);
+    if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
+    let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
+    if(page===1){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
+    if(pageUrl.origin!==initialOrigin||pageUrl.pathname!==initialPath){
+      stoppedReason="RESULT_CONTEXT_CHANGED";break;
+    }
+    if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
+    visited.add(url);
+    let images;
+    try{
+      images=await api.collect(tabId,engine,{page,mode});
+      // A failed adapter must not silently look like an empty page, nor
+      // crash after collecting earlier pages and discard their results.
+      if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
+    }
+    catch(error){
+      if(page===1)throw error;
+      stoppedReason="PAGE_COLLECTION_FAILED";break;
+    }
+    // Stop is also checked after the awaited collector: a canceled batch
+    // must never reach onPage, while previously published images remain.
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
+    let added=0;const newImages=[];
+    for(const item of images){
+      if(!item?.url&&!item?.originalUrl)continue;
+      const key=identity(item);if(!key)continue;
+      if(seen.has(key)){
+        const index=seen.get(key);
+        items[index]=joinProvenance(items[index],item);
+        continue;
+      }
+      seen.set(key,items.length);
+      const found={...item,searchPageNumber:page,searchBatchMode:mode,
+        sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)};
+      items.push(found);newImages.push(found);added++;
+    }
+    // Cancellation before publication must prevent the new batch from being
+    // committed into the result list as well as blocking onPage.
+    if(isStopped()){
+      if(added)items.splice(items.length-added,added);
+      stoppedReason="USER_STOPPED";break;
+    }
+    pages.push({page,parsed:images.length,added,mode});
+    if(onPage)await onPage({page,parsed:images.length,added,total:items.length,maxPages:unlimited?null:limit,newImages,mode});
+    // DOM still exposing exactly the old results after a dynamic advance
+    // means the control did not load new results; never loop indefinitely.
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
+    if(pendingDynamic&&!added){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
+    if(page>=limit)break;
+    let candidates=[];
+    try{candidates=await api.pagination(tabId);}catch{}
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
+    const next=nextPage(url,candidates,[...visited]);
+    if(next){
+      try{
+        await api.navigate(tabId,next);
+        await api.ready(tabId);
+      }catch{
+        stoppedReason="PAGE_NAVIGATION_FAILED";break;
+      }
+      pendingDynamic=false;mode="next-link";
+      if(api.delay)await api.delay(page);
+      continue;
+    }
+    // Only perform bounded, page-local interactions: a visible "load more"
+    // control or a measurable scroll-based expansion. The adapter must prove
+    // it saw a change, rather than claiming an extra search result page.
+    if(!api.advanceDynamic){stoppedReason="NO_NEXT_PAGE";break;}
+    let advance;
+    try{advance=await api.advanceDynamic(tabId,engine,{page,url});}
+    catch{stoppedReason="DYNAMIC_ADVANCE_FAILED";break;}
+    if(!advance?.advanced){
+      stoppedReason=advance?.reason||"NO_MORE_RESULTS";
+      break;
+    }
+    pendingDynamic=true;
+    mode=advance.mode==="load-more"?"load-more":"infinite-scroll";
+    if(api.delay)await api.delay(page);
+  }
+  return {images:items,pages,stoppedReason,visitedPages:pages.length};
+}
+
+return {MAX_PAGES,boundedPages,nextPage,identity,mergePageResults,collect};
+});

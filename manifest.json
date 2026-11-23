@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.19.28",
+  "version": "1.19.30",
   "description": "嗅探、分析网页图片，识别分页并批量保存为 PNG、JPG、WebP，同时支持多引擎以图搜图",
   "permissions": [
     "activeTab",
@@ -17,6 +17,7 @@
     "offscreen",
     "debugger"
   ],
+  "optional_permissions": ["management"],
   "optional_host_permissions": [
     "http://*/*",
     "https://*/*"
@@ -52,9 +53,14 @@
     "https://duckduckgo.com/*",
     "https://www.flickr.com/*",
     "https://yandex.com/*",
+    "https://yandex.ru/*",
+    "https://www.yandex.com/*",
+    "https://www.yandex.ru/*",
     "https://ya.ru/*",
     "https://yandex.com.tr/*",
+    "https://www.yandex.com.tr/*",
     "https://yandex.kz/*",
+    "https://www.yandex.kz/*",
     "https://yandex.by/*",
     "https://yandex.uz/*",
     "https://yandex.az/*",
@@ -66,7 +72,9 @@
     "https://ascii2d.net/*",
     "https://iqdb.org/*",
     "https://lenso.ai/*",
+    "https://www.lenso.ai/*",
     "https://m.lianty.com/*",
+    "https://www.lianty.com/*",
     "https://www.pinterest.com/*",
     "https://in.pinterest.com/*",
     "https://mungfali.com/*",
@@ -75,6 +83,7 @@
     "https://www.3d66.com/*",
     "https://www.jjkjnet.com/*",
     "https://www.znzmo.com/*",
+    "https://su.znzmo.com/*",
     "https://image.sogou.com/*"
   ],
   "background": {
@@ -98,18 +107,20 @@
         "https://tineye.com/*",
         "https://graph.baidu.com/*",
         "https://lenso.ai/*",
+        "https://www.lenso.ai/*",
         "https://m.lianty.com/*",
         "https://saucenao.com/*",
         "https://ascii2d.net/*",
         "https://iqdb.org/*",
         "https://www.3d66.com/*",
         "https://pic.sogou.com/*",
-        "https://image.sogou.com/*"
+        "https://image.sogou.com/*",
+        "https://www.pinterest.com/*",
+        "https://in.pinterest.com/*"
       ],
       "js": [
         "adapters/upload-rules.js",
-        "adapters/upload-runtime.js",
-        "upload-adapter.js"
+        "adapters/upload-runtime.js"
       ],
       "run_at": "document_idle"
     }

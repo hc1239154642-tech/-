@@ -1,10 +1,14 @@
-const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, carouselSeconds: 3, viewerTimer: null, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "" };
+const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "" };
 let engineClickTimer = null;
 const $ = (selector) => document.querySelector(selector);
 init();
 
 async function init() {
-  const { extractedImages, lazyPreview, carouselSeconds, downloadFormat } = await chrome.storage.local.get(["extractedImages", "lazyPreview", "carouselSeconds", "downloadFormat"]);
+  const taskId = new URLSearchParams(location.search).get("task");
+  const key = taskId ? "galleryTask:" + taskId : "extractedImages";
+  const data = await chrome.storage.local.get([key, "extractedImages", "lazyPreview", "downloadFormat"]);
+  const extractedImages = data[key] || (data.extractedImages?.taskId === taskId ? data.extractedImages : null);
+  const {lazyPreview, downloadFormat} = data;
   if (!extractedImages) return $("#summary").textContent = "没有可显示的图片，请从插件重新提取。";
   state.images = extractedImages.images || [];
   state.sourceImage = extractedImages.sourceImage || "";
@@ -14,7 +18,6 @@ async function init() {
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
   state.lazyPreview = lazyPreview !== false;
-  state.carouselSeconds = Math.max(1, Number(carouselSeconds) || 3);
   $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
   await refreshDownloadAudit();
@@ -31,20 +34,37 @@ async function init() {
   $("#selectVisible").addEventListener("click", selectVisible);
   $("#invertVisible").addEventListener("click", invertVisible);
   $("#clearSelection").addEventListener("click", () => { state.selected.clear(); render(); });
-  $("#showAllEngines").addEventListener("click", () => { state.activeEngineId = ""; renderSourceConsole(); render(); });
+  $("#showAllEngines").addEventListener("click", () => { state.activeEngineId = ""; updateEngineFilter(); render(); });
   $("#layout").addEventListener("change", applyLayout);
   $("#thumbSize").addEventListener("change", applyLayout);
   $("#downloadFormat").value = downloadFormat || "original";
   $("#downloadFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   $("#searchSelected").addEventListener("click", searchSelected);
   $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
+  $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
+  const downloadDetails = $("#downloadDetails");
+  downloadDetails.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse") downloadDetails.open = true;
+  });
+  downloadDetails.addEventListener("pointerleave", () => {
+    if (!downloadDetails.matches(":focus-within")) downloadDetails.open = false;
+  });
+  downloadDetails.addEventListener("focusout", event => {
+    if (!downloadDetails.contains(event.relatedTarget) && !downloadDetails.matches(":hover")) downloadDetails.open = false;
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!downloadDetails.contains(event.target)) downloadDetails.open = false;
+  });
   $("#download").addEventListener("click", downloadSelected);
   $("#slideshow").addEventListener("click", startSlideshow);
   $("#closeViewer").addEventListener("click", stopSlideshow);
-  $("#viewer").addEventListener("wheel", handleViewerWheel, { passive: false });
-  $("#viewerImage").addEventListener("wheel", handleViewerWheel, { passive: false });
   document.addEventListener("wheel", handleViewerWheel, { passive: false, capture: true });
+  document.addEventListener("keydown", event => {
+    if ($("#viewer").hidden || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    moveViewer(event.key === "ArrowDown" ? 1 : -1);
+  });
   $("#newSearch").addEventListener("click", async () => { try { await chrome.action.openPopup(); } catch { alert("请点击浏览器工具栏中的镜搜图标，选择新的图片。"); } });
   bindBoxSelection();
   chrome.storage.onChanged.addListener(handleStorageUpdate);
@@ -231,10 +251,9 @@ function handleStorageUpdate(changes, areaName) {
   if (changes.downloadAudit) {
     showDownloadAudit(changes.downloadAudit.newValue);
   }
-  if (!changes.extractedImages?.newValue) return;
-  const next = changes.extractedImages.newValue;
   const requestedTask = new URLSearchParams(location.search).get("task");
-  if (requestedTask && next.taskId && next.taskId !== requestedTask) return;
+  const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
+  if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   state.images = next.images || [];
   state.sourceImage = next.sourceImage || state.sourceImage;
   state.searchValue = next.searchValue || state.searchValue;
@@ -243,26 +262,38 @@ function handleStorageUpdate(changes, areaName) {
   state.running = next.running === true;
   state.taskId = next.taskId || state.taskId;
   $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
-  $("#refreshState").textContent = `已更新 ${new Date(next.updatedAt || Date.now()).toLocaleTimeString()}`;
+  const pages=Object.values(state.engineStatuses).filter(x=>x.page).map(x=>x.name+" "+x.page+(x.maxPages?"/"+x.maxPages:"")+(x.batchMode==="load-more"||x.batchMode==="infinite-scroll"?" 批次":" 页"));
+  $("#refreshState").textContent = pages.length ? "自动续采："+pages.join(" · ").slice(0,145) : `已更新 ${new Date(next.updatedAt || Date.now()).toLocaleTimeString()}`;
   applyEngineStatuses();
   render();
 }
 
 async function renderSourceConsole() {
   const source = state.sourceImage || state.images[0]?.originalUrl || state.images[0]?.url;
-  if (source) $("#sourcePreview").src = source;
-  const settings = await chrome.storage.local.get("enabled");
+  const preview = $("#sourcePreview");
+  if (source && preview.getAttribute("src") !== source) preview.src = source;
+  const settings = await chrome.storage.local.get(["enabled", "customEngines"]);
+  state.engineCatalog = ENGINE_CATALOG.concat((settings.customEngines || []).filter(isCustomReverseEngine));
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
+  state.enabledReverse = [...(settings.enabled?.reverse || DEFAULT_ENABLED.reverse)];
   $("#showAllEngines").hidden = !state.activeEngineId;
-  $("#engineStrip").replaceChildren(...ENGINE_CATALOG.filter((engine) => engine.category === state.engineCategory).map((engine) => {
-    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = `单击筛选 ${engine.name} 结果；双击打开网站；右击重新搜索`; button.type = "button";
+  $("#engineStrip").replaceChildren(...state.engineCatalog.filter((engine) => engine.category === state.engineCategory).map((engine) => {
+    const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
     button.dataset.engineId = engine.id;
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
-    button.addEventListener("click", () => { clearTimeout(engineClickTimer); engineClickTimer = setTimeout(() => filterEngine(engine), 240); });
-    button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); openEnginePage(engine); });
+    button.addEventListener("click", event => {
+      clearTimeout(engineClickTimer);
+      if (event.shiftKey && engine.category !== "design" && !isCustomReverseEngine(engine)) {
+        event.preventDefault();
+        void collectExistingEngineFromGallery(engine, true);
+        return;
+      }
+      engineClickTimer = setTimeout(() => filterEngine(engine), 240);
+    });
+    button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if (!event.shiftKey) openEnginePage(engine); });
     button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); retryEngine(engine); });
     return button;
   }));
@@ -275,21 +306,38 @@ function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
     const status = state.engineStatuses[button.dataset.engineId];
     button.dataset.status = status?.status || "idle";
-    if (status) button.title = `${status.name}：${statusLabel(status)}`;
+    if (status) button.title = button.title.split(" | 状态：")[0] + ` | 状态：${statusLabel(status)}${status.page ? ` · 已采第 ${status.page}${status.maxPages ? "/" + status.maxPages : ""} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}`;
   });
 }
 
 function statusLabel(status) {
   if (status.status === "pending") return "等待搜索";
   if (status.status === "searching") return "正在搜索…";
-  if (status.status === "done") return `完成，发现 ${status.count || 0} 张`;
+  if (status.status === "continuing") return `正在续采 · 已保存 ${status.added || 0} 张新图`;
+  if (status.status === "done"){
+    if (status.paginationStop === "NO_SCROLL_SURFACE") return `已采集结果页 · ${status.count || 0} 张`;
+    const noMore=["NO_NEXT_PAGE","NO_MORE_RESULTS","DYNAMIC_NO_CHANGE","DYNAMIC_NO_NEW_RESULTS","NO_SCROLL_SURFACE","ENGINE_NOT_SUPPORTED","NOT_SEARCH_RESULT_PAGE"].includes(status.paginationStop);
+    if(noMore&&Number(status.page||0)<=1)
+      return `仅采集首批 · ${status.count||0} 张（未发现可继续采集的内容：${status.paginationStop}）`;
+    return `完成，发现 ${status.count||0} 张，已处理 ${status.page||1} 页/批次`;
+  }
+  if (status.status === "partial") return `部分完成，保留 ${status.count || 0} 张（${status.paginationStop||"后续采集失败"}）`;
+  if (status.status === "interrupted") return `已中断，已采结果保留；右击引擎重新采集（非断点续页）`;
+  if (status.status === "site-unreachable") return "站点不可达：该地区网站连接失败，已停止当前搜索；不属于图片解析失败。";
+  if (status.status === "verification-required") return "需要人工验证：请在 TinEye 网页完成验证后再采集，插件不绕过网站验证。";
   if (status.status === "failed") return `失败 (${status.diagnosis || status.stage || "未知"})：${status.error || "无法采集"}`;
   return "点击按需搜索";
 }
 
+function updateEngineFilter() {
+  $("#showAllEngines").hidden = !state.activeEngineId;
+  document.querySelectorAll("#engineStrip [data-engine-id]").forEach(button =>
+    button.classList.toggle("selected-engine", button.dataset.engineId === state.activeEngineId));
+}
+
 function filterEngine(engine) {
   state.activeEngineId = state.activeEngineId === engine.id ? "" : engine.id;
-  renderSourceConsole();
+  updateEngineFilter();
   render();
 }
 
@@ -300,31 +348,151 @@ function handleViewerWheel(event) {
   moveViewer(event.deltaY > 0 ? 1 : -1);
 }
 
+async function galleryEngineValue(engine) {
+  if (state.engineCategory !== "reverse") return state.searchValue;
+  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
+    (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
+  const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
+  const needsFile = ["pinterest-lens","3d66-image","yandex-kz","znzmo-visual","jjkjnet-visual"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
+  if (!value || !needsFile || value.startsWith("data:image/")) return value;
+
+  return await readGalleryImage(value, engine.name);
+}
+
+async function readGalleryImage(value, engineName = "") {
+  if (value.startsWith("data:image/")) return value;
+  const url = new URL(value);
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("请选择有效的网络图片或本地图片");
+  }
+  const granted = await chrome.permissions.request({origins:[url.origin + "/*"]});
+  if (!granted) throw new Error("未授权读取图片来源");
+  $("#summary").textContent = engineName ? "正在读取图片，准备上传到 " + engineName + "…" : "正在读取选中的图片…";
+  const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",url:value});
+  if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取搜图所需的图片文件");
+  return response.dataUrl;
+}
+
 async function openEnginePage(engine) {
-  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
-  const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
-  if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
-  const uploadEngine = asGalleryUploadEngine(engine, value);
-  const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, groupTitle: engine.name, background: false });
-  $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+  try {
+    const value = await galleryEngineValue(engine);
+    if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
+    if (isCustomReverseEngine(engine)) {
+      const response = await chrome.runtime.sendMessage({ type: "openCustomReverseSearches", engineIds: [engine.id], value });
+      $("#summary").textContent = customReverseSummary(response);
+      return;
+    }
+    const uploadEngine = asGalleryUploadEngine(engine, value);
+    const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, taskId: state.taskId, groupTitle: engine.name, background: false });
+    $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+  } catch (error) {
+    $("#summary").textContent = error.message || "打开失败";
+  }
 }
 
 function asGalleryUploadEngine(engine, value) {
   if (!String(value).startsWith("data:image/") || engine.mode !== "url") return engine;
   let home = engine.home || String(engine.template || "").split("?")[0];
   if (engine.id.startsWith("google-lens")) home = "https://www.google.com/";
-  else if (engine.id.startsWith("yandex")) home = new URL(engine.template).origin + "/images/";
+  else if (engine.id.startsWith("yandex")) home = engine.home || new URL(engine.template).origin + "/images/";
   else if (engine.id === "bing-visual") home = "https://www.bing.com/images";
   return { ...engine, mode: "assist", home };
 }
 
+let continuationPort = null;
+
+function requestGalleryContinuation(message) {
+  const button = $("#continueEngineResults");
+  const port = chrome.runtime.connect({name:"gallery-continuation"});
+  continuationPort = port;
+  button.textContent = "停止续采";
+  return new Promise((resolve,reject) => {
+    const heartbeat = setInterval(() => { try { port.postMessage({type:"heartbeat"}); } catch {} }, 20000);
+    const finish = () => {
+      clearInterval(heartbeat);
+      if (continuationPort === port) continuationPort = null;
+      button.disabled = false;
+      button.textContent = "续采结果";
+    };
+    port.onDisconnect.addListener(() => {
+      finish();
+      reject(Error(chrome.runtime.lastError?.message || "续采连接已中断，已采集的图片保留在图库"));
+    });
+    port.onMessage.addListener(response => { resolve(response); finish(); port.disconnect(); });
+    port.postMessage({...message,type:"start"});
+  });
+}
+
+async function continueSelectedEngine(){
+  const button = $("#continueEngineResults");
+  if (continuationPort) {
+    button.disabled = true;
+    button.textContent = "正在停止…";
+    continuationPort.postMessage({type:"stop"});
+    return;
+  }
+  const engine = (state.engineCatalog || ENGINE_CATALOG).find(item => item.id === state.activeEngineId);
+  if (!engine || engine.category === "design" || isCustomReverseEngine(engine)) {
+    $("#summary").textContent = "请先单击选择一个支持续采的搜索引擎";
+    return;
+  }
+  await collectExistingEngineFromGallery(engine, true);
+}
+
+const engineResultCollecting=new Set();
+async function collectExistingEngineFromGallery(engine, continuePages = false){
+  if(engineResultCollecting.has(engine.id) || (continuePages && continuationPort))return;
+  if(!state.taskId){
+    $("#summary").textContent="当前图库没有有效任务，不能导入其它结果页";
+    return;
+  }
+  const taskId = state.taskId;
+  engineResultCollecting.add(engine.id);
+  $("#summary").textContent="正在从已打开的 "+engine.name+" 结果页采集图片，不重新上传…";
+  try{
+    const request = continuePages ? requestGalleryContinuation : message => chrome.runtime.sendMessage(message);
+    let result=await request({
+      type:"collectExistingEngineResults",taskId,engineId:engine.id,continuePages
+    });
+    if(result?.needsSelection){
+      const options=result.candidates.map((entry,index)=>
+        (index+1)+". "+entry.title+" · "+entry.label);
+      const selected=window.prompt("发现多个 "+engine.name+" 结果页，请输入目标序号：\n"+options.join("\n"),"1");
+      if(selected===null){
+        $("#summary").textContent="已取消选择结果页，原图库不变";
+        return;
+      }
+      const index=Number(selected);
+      if(!Number.isInteger(index)||index<1||index>result.candidates.length){
+        $("#summary").textContent="选择无效，未改动图库";
+        return;
+      }
+      result=await request({
+        type:"collectExistingEngineResults",taskId,engineId:engine.id,continuePages,
+        tabId:result.candidates[index-1].tabId
+      });
+    }
+    $("#summary").textContent=result?.ok
+      ? engine.name + (continuePages ? " 已续采 " + result.pages + " 页/批次，" : " ") +
+        "读取 " + result.count + " 张，新增 " + result.added + " 张" +
+        (result.stopped ? "（已停止，结果已保留）" : result.partial ? "（续采提前停止，已保留结果）" : "")
+      : (result?.error||"结果页采集失败");
+  }catch(error){
+    $("#summary").textContent=engine.name+" 结果采集失败："+String(error?.message||error);
+  }finally{engineResultCollecting.delete(engine.id);}
+}
+
 async function retryEngine(engine) {
-  const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
-  const value = state.engineCategory === "reverse" ? ($("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url) : state.searchValue;
-  if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
-  $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
-  const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId: state.taskId, value });
-  $("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
+  if (isCustomReverseEngine(engine)) return openEnginePage(engine);
+  try {
+    const value = await galleryEngineValue(engine);
+    if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
+    $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
+    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId: state.taskId, value });
+    $("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
+  } catch (error) {
+    $("#summary").textContent = error.message || "重新搜索失败";
+  }
 }
 
 function galleryEngineIcon(id) {
@@ -361,6 +529,8 @@ function isResultDecoration(image) {
 }
 
 function render() {
+  hideSourceHoverTip();
+  closeAssociatedLinks();
   const minWidth = Number($("#minWidth").value) || 0;
   const maxWidth = Number($("#maxWidth").value) || Infinity;
   const minHeight = Number($("#minHeight").value) || 0;
@@ -373,8 +543,8 @@ function render() {
   const keyword = $("#keywordFilter").value.trim().toLowerCase();
   state.visible = state.images.filter((image) => {
     if (isResultDecoration(image)) return false;
-    const active = state.activeEngineId ? ENGINE_CATALOG.find((engine) => engine.id === state.activeEngineId) : null;
-    if (active && image.engineId !== active.id && !(image.sourceEngines || []).includes(active.name) && !String(image.sourceEngine || "").includes(active.name)) return false;
+    const active = state.activeEngineId ? (state.engineCatalog || ENGINE_CATALOG).find((engine) => engine.id === state.activeEngineId) : null;
+    if (active && (image.engineId ? image.engineId !== active.id : !(image.sourceEngines || []).includes(active.name) && image.sourceEngine !== active.name)) return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
     const words = `${image.alt || ""} ${image.title || ""} ${image.sourceEngine || ""}`.toLowerCase();
     if (urlFilter && !urls.includes(urlFilter)) return false;
@@ -447,7 +617,7 @@ function makeCard(image, index) {
   });
   img.addEventListener("click", () => { check.checked = !check.checked; check.dispatchEvent(new Event("change")); });
   const info = document.createElement("div"); info.className = "item-info";
-  const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`;
+  const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`; name.title = name.textContent;
   const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
   const badge = document.createElement("span"); badge.className = "size-badge"; badge.textContent = resolutionLevel(image);
   const originalSize = document.createElement("span");
@@ -458,11 +628,16 @@ function makeCard(image, index) {
   const verifyButton = document.createElement("button");
   verifyButton.type = "button";
   verifyButton.className = "verify-original-button";
-  verifyButton.textContent = "核验原图像素";
+  verifyButton.textContent = "核验";
+  verifyButton.setAttribute("aria-label", "核验原图像素");
+  verifyButton.title = originalSize.textContent;
+  originalSize.hidden = true;
+  originalSize.setAttribute("role", "status");
   verifyButton.addEventListener("click", async (event)=>{
     event.preventDefault(); event.stopPropagation();
     if (verifyButton.disabled) return;
     verifyButton.disabled=true;
+    originalSize.hidden = false;
     originalSize.textContent="正在核验原图…";
     try {
       const size=await measureOriginalImage(image.originalUrl||image.url);
@@ -470,34 +645,39 @@ function makeCard(image, index) {
       image.originalHeight=size.height;
       image.originalVerified=true;
       originalSize.textContent="原图已核验：" + size.width + " × " + size.height;
-      verifyButton.textContent="重新核验";
+      verifyButton.setAttribute("aria-label", "重新核验原图像素");
     }catch(error){
       originalSize.textContent="原图无法核验：可能有防盗链或需要登录";
-    }finally{verifyButton.disabled=false;}
+    }finally{
+      verifyButton.title = originalSize.textContent;
+      verifyButton.disabled = false;
+    }
   });
 
   const fileInfo = document.createElement("span");
   const knownBytes = Number(image.originalBytes || image.bytes);
-  fileInfo.textContent = knownBytes > 0 ? `文件大小：${(knownBytes / 1048576).toFixed(2)} MB` : "文件大小：未知";
-  const variantCount = new Set((image.variants || []).map((variant) => variant.url).filter(Boolean)).size;
-  if (variantCount > 1) fileInfo.textContent += ` · 已关联 ${variantCount} 个尺寸/来源链接`;
-  const previewNote=document.createElement("span");
-  previewNote.className="preview-note";
-  previewNote.textContent="图库仅按比例显示预览；原图链接与下载地址单独保留，原图清晰度需核验";
-  const linkInfo=document.createElement("span");
-  linkInfo.className="preview-note";
-  linkInfo.textContent=image.originalLinkStatus==="candidate"
-    ? "已取得原图候选 URL（清晰度待核验）"
-    : image.originalLinkStatus==="preview-only"
-      ? "当前仅取得预览 URL；没有证据证明它是原图"
-      : "原图链接来源未标记，建议按需核验";
-  info.append(name, size, badge, fileInfo, originalSize, verifyButton, previewNote, linkInfo);
+  fileInfo.textContent = knownBytes > 0 ? `大小：${(knownBytes / 1048576).toFixed(2)} MB` : "大小：未知";
+  fileInfo.title = "文件" + fileInfo.textContent;
+  const dimensions = document.createElement("div");
+  dimensions.className = "item-info-row";
+  dimensions.append(name, size, badge);
+  const fileDetails = document.createElement("div");
+  fileDetails.className = "item-info-row";
+  fileDetails.append(fileInfo);
+  const associated = createAssociatedInfo(image);
+  if (associated) fileDetails.append(associated);
+  fileDetails.append(verifyButton);
+  info.append(dimensions, fileDetails, originalSize);
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
-  topRight.append(makeLink(image.originalUrl || image.url, "原图"));
+  const originalLink = makeLink(image.originalUrl || image.url, "原图");
+  originalLink.title = image.originalLinkStatus === "candidate"
+    ? "原图候选链接，清晰度待核验"
+    : image.originalLinkStatus === "preview-only" ? "当前链接为预览图" : "图片链接，原图清晰度待核验";
+  topRight.append(originalLink);
   const sourcePage = getImageSourcePage(image);
-  if (sourcePage) topRight.append(makeLink(sourcePage, "来源"));
+  if (sourcePage) topRight.append(createSourceLink(image,sourcePage));
   else topRight.append(createUnavailableSourceBadge());
   const bottomLeft = createCornerActions("corner-bl");
   bottomLeft.append(createImageAction("找大图", "使用当前图片链接查找原始大图", () => searchImageMaxUrlFor(image)));
@@ -535,6 +715,164 @@ function getImageSourcePage(image) {
       return !/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host);
     }catch{return false;}
   })||"";
+}
+
+// Floating preview lives under body so card overflow:hidden cannot cut it off.
+// Hover/focus only displays metadata; navigation occurs solely on link click.
+let sourceHoverTip=null;
+function getSourceHoverTitle(image,url){
+  const title=String(image?.title||image?.alt||"").trim();
+  if(title)return title.slice(0,240);
+  try{return new URL(url).hostname;}catch{return "来源网页";}
+}
+function ensureSourceHoverTip(){
+  if(sourceHoverTip?.isConnected)return sourceHoverTip;
+  const tip=document.createElement("div");
+  tip.className="source-hover-tooltip";
+  tip.setAttribute("role","tooltip");
+  const heading=document.createElement("strong");heading.className="source-hover-title";
+  const address=document.createElement("span");address.className="source-hover-url";
+  tip.append(heading,address);
+  document.body.append(tip);
+  sourceHoverTip=tip;
+  return tip;
+}
+function positionSourceHoverTip(event,anchor){
+  const tip=ensureSourceHoverTip();
+  const rect=anchor.getBoundingClientRect();
+  const clientX=Number(event?.clientX);
+  const left=Number.isFinite(clientX)&&clientX>0?clientX:rect.left+rect.width/2;
+  const width=tip.offsetWidth||320,height=tip.offsetHeight||85;
+  tip.style.left=Math.max(8,Math.min(left+12,window.innerWidth-width-8))+"px";
+  tip.style.top=Math.max(8,rect.top-height-12)+"px";
+}
+function hideSourceHoverTip(){
+  if(sourceHoverTip)sourceHoverTip.hidden=true;
+}
+function createSourceLink(image,sourceUrl){
+  const link=makeLink(sourceUrl,"来源");
+  link.classList.add("image-source-link");
+  const title=getSourceHoverTitle(image,sourceUrl);
+  link.setAttribute("aria-label","来源："+title+"；点击打开 "+sourceUrl);
+  // Native title is a fallback on browsers without hover-capable pointers.
+  link.title="标题："+title+"\n网址："+sourceUrl+"\n点击打开来源网站";
+  bindSourceHover(link, "标题："+title, "网址："+sourceUrl);
+  link.addEventListener("click",hideSourceHoverTip);
+  return link;
+}
+
+function bindSourceHover(anchor, title, address){
+  const show = event => {
+    const tip = ensureSourceHoverTip();
+    tip.querySelector(".source-hover-title").textContent = title;
+    tip.querySelector(".source-hover-url").textContent = address;
+    tip.hidden = false;
+    positionSourceHoverTip(event, anchor);
+  };
+  anchor.addEventListener("mouseenter", show);
+  anchor.addEventListener("focus", show);
+  anchor.addEventListener("mouseleave", hideSourceHoverTip);
+  anchor.addEventListener("blur", hideSourceHoverTip);
+}
+
+let associatedPanel;
+let associatedTrigger;
+let associatedCloseTimer;
+
+function closeAssociatedLinks(){
+  clearTimeout(associatedCloseTimer);
+  if (!associatedTrigger) return;
+  associatedTrigger.setAttribute("aria-expanded", "false");
+  associatedPanel.hidden = true;
+  associatedTrigger = null;
+}
+
+function openAssociatedLinks(trigger, sources){
+  clearTimeout(associatedCloseTimer);
+  if (!associatedPanel) {
+    associatedPanel = document.createElement("div");
+    associatedPanel.id = "associated-links-panel";
+    associatedPanel.className = "associated-links-panel";
+    associatedPanel.setAttribute("role", "region");
+    associatedPanel.setAttribute("aria-label", "关联网址");
+    associatedPanel.addEventListener("mouseenter", () => clearTimeout(associatedCloseTimer));
+    associatedPanel.addEventListener("mouseleave", queueAssociatedClose);
+    associatedPanel.addEventListener("focusin", () => clearTimeout(associatedCloseTimer));
+    associatedPanel.addEventListener("focusout", queueAssociatedClose);
+    document.addEventListener("pointerdown", event => {
+      if (associatedTrigger && !associatedPanel.contains(event.target) && !associatedTrigger.contains(event.target))
+        closeAssociatedLinks();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !associatedTrigger) return;
+      const trigger = associatedTrigger;
+      if (associatedPanel.contains(document.activeElement)) trigger.focus();
+      closeAssociatedLinks();
+    });
+    window.addEventListener("resize", closeAssociatedLinks);
+    window.addEventListener("scroll", event => {
+      if (!associatedPanel.contains(event.target)) closeAssociatedLinks();
+    }, true);
+    document.body.append(associatedPanel);
+  }
+  if (associatedTrigger === trigger) return;
+  closeAssociatedLinks();
+  hideSourceHoverTip();
+  associatedPanel.replaceChildren(...sources.map(({url,title}) => {
+    const link = makeLink(url, "");
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const address = document.createElement("span");
+    address.textContent = url;
+    link.append(heading, address);
+    return link;
+  }));
+  associatedTrigger = trigger;
+  trigger.setAttribute("aria-expanded", "true");
+  associatedPanel.hidden = false;
+  const rect = trigger.getBoundingClientRect();
+  const {offsetWidth: width, offsetHeight: height} = associatedPanel;
+  associatedPanel.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + "px";
+  associatedPanel.style.top = Math.max(8, rect.bottom + height <= window.innerHeight - 8 ? rect.bottom : rect.top - height) + "px";
+}
+
+function queueAssociatedClose(){
+  clearTimeout(associatedCloseTimer);
+  associatedCloseTimer = setTimeout(() => {
+    if (associatedTrigger && !associatedTrigger.matches(":hover") &&
+        !associatedPanel.matches(":hover, :focus-within")) closeAssociatedLinks();
+  }, 180);
+}
+
+function createAssociatedInfo(image){
+  const imageUrls = new Set([image.url, image.originalUrl, image.originalCandidateUrl,
+    ...(image.variants || []).map(variant => variant.url)].filter(Boolean));
+  const urls = [...new Set([image.sourcePage, ...(image.sourcePages || [])].filter(url =>
+    url && !imageUrls.has(url) && getImageSourcePage({sourcePage:url}) &&
+    !/\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?|svg)$/i.test(new URL(url).pathname)))];
+  if (!urls.length) return null;
+  const sources = urls.map(url => ({
+    url,
+    title: image.sourcePageTitles?.[url] || getSourceHoverTitle(
+      url === image.sourcePage ? {title:image.sourcePageTitle || image.title, alt:image.alt} : null,
+      url
+    )
+  }));
+
+  const label = document.createElement("button");
+  label.type = "button";
+  label.className = "associated-info";
+  label.textContent = `已关联 ${urls.length}`;
+  label.setAttribute("aria-expanded", "false");
+  const show = () => openAssociatedLinks(label, sources);
+  label.addEventListener("mouseenter", show);
+  label.addEventListener("mouseleave", queueAssociatedClose);
+  label.addEventListener("blur", queueAssociatedClose);
+  label.addEventListener("click", event => {
+    show();
+    if (event.detail === 0) associatedPanel.querySelector("a")?.focus();
+  });
+  return label;
 }
 
 function createUnavailableSourceBadge() {
@@ -681,11 +1019,60 @@ function bindBoxSelection() {
   });
 }
 
+function exportDownloadLinks(decisions) {
+  const links = [...new Set(decisions.map(item => item.url).filter(isImageHttpUrl))];
+  if (!links.length) {
+    $("#summary").textContent = "请勾选含网络下载链接的图片";
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([links.join("\n") + "\n"], {type: "text/plain;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "镜搜下载链接.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  $("#summary").textContent = `已导出 ${links.length} 个链接，可在下载器中批量导入`;
+}
+
+function sendToFluxDown(decisions) {
+  if (decisions.length !== 1 || !isImageHttpUrl(decisions[0].url)) {
+    $("#summary").textContent = "FluxDown 直传需要选中一张有网络链接的图片。多张可选择导出下载链接。";
+    return;
+  }
+  const source = new URL(decisions[0].url);
+  if (source.username || source.password) {
+    $("#summary").textContent = "请使用浏览器下载带身份信息的链接";
+    return;
+  }
+  const destination = new URL("fluxdown://download");
+  destination.searchParams.set("url", source.href);
+  const link = document.createElement("a");
+  link.href = destination.href;
+  link.click();
+  $("#summary").textContent = "已请求打开 FluxDown，请在桌面应用中确认下载";
+}
+
 async function downloadSelected() {
   const preferOriginal = $("#preferOriginal").checked;
   const selectedImages = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
-  const decisions=selectedImages.map(image=>({image,...chooseQualityDownload(image,preferOriginal)})).filter(item=>item.url);
+  const decisions=[...new Map(selectedImages.map(image=>({image,...chooseQualityDownload(image,preferOriginal)})).filter(item=>item.url).map(item=>[item.url,item])).values()];
   if (!decisions.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
+  const method = $("#downloadMethod").value;
+  if (method === "links") return exportDownloadLinks(decisions);
+  if (method === "fluxdown") return sendToFluxDown(decisions);
+  if (method === "fluxdown-batch") {
+    const button = $("#download");
+    button.disabled = true;
+    try {
+      const response = await chrome.runtime.sendMessage({type:"sendFluxDownBatch",images:decisions.map(({url,image}) => ({url,sourcePage:getImageSourcePage(image)}))});
+      $("#summary").textContent = response.ok
+        ? `FluxDown 已接收 ${response.queued} / ${response.total} 项` + (response.stopped ? " · " + response.stopped : "，下载结果以 FluxDown 为准")
+        : response.error || "提交 FluxDown 失败";
+    } catch (error) {
+      $("#summary").textContent = error.message || "提交 FluxDown 失败";
+    } finally { button.disabled = false; }
+    return;
+  }
   if (decisions.length > 300 && !confirm(`即将下载 ${decisions.length} 张图片，浏览器可能显示多文件下载提示。是否继续？`)) return;
   const button = $("#download");
   const format = $("#downloadFormat").value || "original";
@@ -698,7 +1085,7 @@ async function downloadSelected() {
     $("#summary").textContent=response.ok
       ? "已提交 "+(response.queued??response.count??0)+" 项下载；仅预览 "+previewCount+
         " 项、未核验原图候选 "+unverifiedCount+" 项"+
-        (response.failed?"，提交失败 "+response.failed+" 项":"")+"。下载完成情况以浏览器记录为准"
+        (response.failed?"，提交失败 "+response.failed+" 项"+(response.failureReasons ? "（"+Object.keys(response.failureReasons).join("、")+"）" : ""):"") + (response.skippedDuplicates ? "，跳过已有 "+response.skippedDuplicates+" 项" : "")+"。下载完成情况以浏览器记录为准"
       : response.error||"下载请求失败";
   } catch (error) { $("#summary").textContent = error.message || "下载请求失败"; }
   finally { button.disabled = false; button.textContent = "下载所选"; }
@@ -711,16 +1098,32 @@ async function searchSelected() {
   const image = selected[0];
   const value = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url;
   if (!value) return alert("所选图片缺少可搜索地址");
-  const settings = await chrome.storage.local.get(["enabled", "openAllEngines"]);
-  const ids = settings.enabled?.reverse || DEFAULT_ENABLED.reverse;
-  const engines = ENGINE_CATALOG.filter((engine) => engine.category === "reverse" && ids.includes(engine.id))
-    .map((engine) => asGalleryUploadEngine(engine, value));
-  if (!engines.length) return alert("未选择以图搜图网站");
-  $("#summary").textContent = "正在使用所选图片重新搜索，并汇总到镜搜图库…";
+  const button = $("#searchSelected");
+  if (button.disabled) return;
+  button.disabled = true;
   try {
-    const response = await chrome.runtime.sendMessage({
-      type: "liveCollectSearches", engines, value,
-      groupTitle: "所选图片重新搜索", sourceImage: value,
+    const catalog = state.engineCatalog || ENGINE_CATALOG;
+    const ids = state.enabledReverse || DEFAULT_ENABLED.reverse;
+    const engines = catalog.filter(engine => engine.category === "reverse" && ids.includes(engine.id));
+    if (!engines.length) return alert("未选择以图搜图网站");
+    const custom = engines.filter(isCustomReverseEngine);
+    const builtins = engines.filter(engine => !isCustomReverseEngine(engine));
+    const needsUpload = engines.some(engine => engine.mode === "assist");
+    const upload = needsUpload ? await readGalleryImage(value) : value;
+    const settings = await chrome.storage.local.get("openAllEngines");
+    $("#summary").textContent = "正在使用所选图片重新搜索，并汇总到镜搜图库…";
+    let response;
+    if (!builtins.length) {
+      response = await chrome.runtime.sendMessage({
+        type:"openCustomReverseSearches",engineIds:custom.map(engine => engine.id),value:upload,sourceUrl:value
+      });
+      $("#summary").textContent = customReverseSummary(response);
+      return;
+    }
+    response = await chrome.runtime.sendMessage({
+      type: "liveCollectSearches", engines:builtins, value,
+      uploadValue:upload, customIds:custom.map(engine => engine.id),
+      groupTitle: "所选图片重新搜索", sourceImage: upload,
       keepTabs: settings.openAllEngines === true, background: true
     });
     $("#summary").textContent = response.ok
@@ -728,7 +1131,7 @@ async function searchSelected() {
       : response.error || "所选搜索失败";
   } catch (error) {
     $("#summary").textContent = "所选搜索失败：" + error.message;
-  }
+  } finally { button.disabled = false; }
 }
 
 function isImageHttpUrl(value) {
@@ -786,15 +1189,14 @@ async function searchImageMaxUrlFor(image) {
     $("#summary").textContent = "结果仅包含本地 data:/blob: 数据，且无原图 URL 或来源网页。地址未被采集，无法凭空恢复；请重新从来源网站抓取。";
     return;
   }
-  try {
-    await navigator.clipboard.writeText(links[0].url);
-  } catch {
-    $("#summary").textContent = "已识别图片直链，但剪贴板写入失败。可通过图片卡片复制原图链接。";
-    return;
-  }
-  await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html", active: true });
+  // Copying is optional. The official #url= deep link is sufficient for
+  // MaxURL to prefill and process the image even if clipboard permission fails.
+  try { await navigator.clipboard.writeText(links[0].url); }
+  catch (error) { console.warn("MaxURL 可选复制链接失败，继续自动查询", error); }
+  // Official MaxURL gh-pages script.js supports #url=<encoded-http-url> and processes it on load.
+  await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html#url=" + encodeURIComponent(links[0].url), active: true });
   $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图候选" : "图片候选") +
-    "链接；可粘贴到 Image Max URL 查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
+    "链接并已发送到 Image Max URL 自动查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
 }
 
 async function sendToKeywordSearch() {
@@ -822,10 +1224,10 @@ function updateSummary() {
 function startSlideshow() {
   state.viewerItems = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
   if (!state.viewerItems.length) state.viewerItems = state.visible;
-  if (!state.viewerItems.length) return alert("没有可轮播的图片");
+  if (!state.viewerItems.length) return alert("没有可查看的图片");
   state.viewerIndex = 0; $("#viewer").hidden = false; showViewerImage();
-  clearInterval(state.viewerTimer); state.viewerTimer = setInterval(() => { state.viewerIndex = (state.viewerIndex + 1) % state.viewerItems.length; showViewerImage(); }, state.carouselSeconds * 1000);
+  $("#closeViewer").focus();
 }
 function moveViewer(step) { if (!state.viewerItems.length) return; state.viewerIndex = (state.viewerIndex + step + state.viewerItems.length) % state.viewerItems.length; showViewerImage(); }
-function showViewerImage() { const image = state.viewerItems[state.viewerIndex]; $("#viewerImage").src = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url; $("#viewerText").textContent = `${state.viewerIndex + 1} / ${state.viewerItems.length} · ${image.width || "?"} × ${image.height || "?"} · 鼠标滚轮切换`; }
-function stopSlideshow() { clearInterval(state.viewerTimer); state.viewerTimer = null; $("#viewer").hidden = true; }
+function showViewerImage() { const image = state.viewerItems[state.viewerIndex]; $("#viewerImage").src = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url; $("#viewerText").textContent = `${state.viewerIndex + 1} / ${state.viewerItems.length} · ${image.width || "?"} × ${image.height || "?"} · 鼠标滚轮或 ↑／↓ 切换`; }
+function stopSlideshow() { $("#viewer").hidden = true; $("#slideshow").focus(); }

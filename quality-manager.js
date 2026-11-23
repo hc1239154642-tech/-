@@ -30,13 +30,18 @@ function render(){
     if(filter==="verified")return g.verified;
     return true;
   });
-  $("qualityStats").textContent=`图片任务 ${groups.length} · 已下载 ${groups.filter(g=>g.completed).length} · 已核验 ${groups.filter(g=>g.verified).length} · 失败 ${groups.filter(g=>g.failed).length} · 下载尝试 ${groups.reduce((n,g)=>n+g.downloadAttempts,0)}`;
+  $("qualityStats").textContent=`下载任务 ${groups.length} · 已下载 ${groups.filter(g=>g.completed).length} · 已核验 ${groups.filter(g=>g.verified).length} · 失败 ${groups.filter(g=>g.failed).length} · 下载尝试 ${groups.reduce((n,g)=>n+g.downloadAttempts,0)}`;
   const pages=Math.max(1,Math.ceil(visible.length/PAGE_SIZE));
   page=Math.min(page,pages-1);
-  const info=$("qualityPageInfo");if(info)info.textContent=`第 ${page+1} / ${pages} 页（共 ${visible.length} 个图片任务）`;
+  const info=$("qualityPageInfo");if(info)info.textContent=`第 ${page+1} / ${pages} 页（共 ${visible.length} 个下载任务）`;
   if($("qualityPrev"))$("qualityPrev").disabled=page<=0;
   if($("qualityNext"))$("qualityNext").disabled=page>=pages-1;
-  if(!visible.length){host.append(el("p","当前筛选没有任务"));return;}
+  const pagination = $("qualityPagination");
+  if(pagination)pagination.hidden = !visible.length;
+  if(!visible.length){
+    host.append(el("p", groups.length ? "当前筛选没有下载任务" : "暂无下载记录。采集到的照片在下方图库显示。"));
+    return;
+  }
   for(const g of visible.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){
     const details=el("details",null,"quality-task");
     const title=el("summary",`${g.resultId} · ${g.latest.sourceEngine||"未知引擎"} · 原图链接 ${g.latest.originalLinkStatus||"未知"} · ${statusLabel(g)} · 尝试 ${g.downloadAttempts} 次 · 手动重试 ${g.manualRetries} 次`);

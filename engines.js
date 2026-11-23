@@ -9,7 +9,7 @@ const ENGINE_CATALOG = [
   { id: "bing-visual", name: "Bing 视觉搜索", category: "reverse", mode: "url", color: "#008373", template: "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}" },
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&img_url={imageUrl}" },
-  { id: "yandex-tr", name: "Yandex 土耳其", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com.tr/images/search?rpt=imageview&img_url={imageUrl}" },
+  { id: "yandex-tr", name: "Yandex 土耳其", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.com.tr/gorsel/", template: "https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-kz", name: "Yandex 哈萨克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-by", name: "Yandex 白俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.by/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-uz", name: "Yandex 乌兹别克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.uz/images/search?rpt=imageview&img_url={imageUrl}" },
@@ -20,11 +20,14 @@ const ENGINE_CATALOG = [
   { id: "tineye", name: "TinEye", category: "reverse", mode: "url", color: "#235a9f", template: "https://tineye.com/search?url={imageUrl}" },
   { id: "baidu", name: "百度识图", category: "reverse", mode: "assist", color: "#2932e1", home: "https://graph.baidu.com/pcpage/index?tpl_from=pc" },
   { id: "lenso", name: "Lenso.ai", category: "reverse", mode: "assist", color: "#6c4cff", home: "https://lenso.ai/zh" },
-  { id: "lianty", name: "链图云", category: "reverse", mode: "assist", color: "#24a37c", home: "https://m.lianty.com/imageSearch" },
+  { id: "pinterest-lens", name: "Pinterest Lens 以图搜图", category: "reverse", mode: "assist", color: "#e60023", home: "https://in.pinterest.com/lens-search/" },
+  { id: "lianty", name: "链图云（需官方客户端）", category: "reverse", mode: "assist", color: "#24a37c", home: "https://www.lianty.com/" },
   { id: "saucenao", name: "SauceNAO", category: "reverse", mode: "assist", color: "#a41919", home: "https://saucenao.com/" },
   { id: "ascii2d", name: "Ascii2D", category: "reverse", mode: "assist", color: "#555555", home: "https://ascii2d.net/" },
   { id: "iqdb", name: "IQDB", category: "reverse", mode: "assist", color: "#1f5984", home: "https://iqdb.org/" },
   { id: "3d66-image", name: "3D溜溜 AI搜图", category: "reverse", mode: "assist", color: "#ff7200", home: "https://www.3d66.com/" },
+  { id: "znzmo-visual", name: "知末 SU 按图搜索", category: "reverse", mode: "assist", color: "#ee3b2f", home: "https://su.znzmo.com/" },
+  { id: "jjkjnet-visual", name: "集简 上传搜图", category: "reverse", mode: "assist", color: "#1d72e8", home: "https://www.jjkjnet.com/Home/Index/sotu/cat_type/55.html" },
   { id: "sogou-visual", name: "搜狗识图", category: "reverse", mode: "assist", color: "#ff6a00", home: "https://pic.sogou.com/" },
 
   { id: "google-images", name: "Google 图片", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com/search?tbm=isch&q={query}" },
@@ -37,7 +40,7 @@ const ENGINE_CATALOG = [
   { id: "google-au-images", name: "Google 图片 · 澳大利亚", category: "keyword", mode: "keyword", color: "#4285f4", template: "https://www.google.com.au/search?tbm=isch&q={query}" },
   { id: "yandex-images", name: "Yandex 图片 · 国际", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.com/images/search?text={query}" },
   { id: "yandex-ru-images", name: "Yandex 图片 · 俄罗斯", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://ya.ru/images/search?text={query}" },
-  { id: "yandex-tr-images", name: "Yandex 图片 · 土耳其", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.com.tr/images/search?text={query}" },
+  { id: "yandex-tr-images", name: "Yandex 图片 · 土耳其", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.com.tr/gorsel/search?text={query}" },
   { id: "yandex-kz-images", name: "Yandex 图片 · 哈萨克斯坦", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.kz/images/search?text={query}" },
   { id: "yandex-by-images", name: "Yandex 图片 · 白俄罗斯", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.by/images/search?text={query}" },
   { id: "yandex-uz-images", name: "Yandex 图片 · 乌兹别克斯坦", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.uz/images/search?text={query}" },
@@ -78,7 +81,7 @@ const ENGINE_CATALOG = [
 ];
 
 const DEFAULT_ENABLED = {
-  reverse: ["google-lens", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "tineye", "baidu", "lenso", "lianty", "3d66-image", "sogou-visual"],
+  reverse: ["google-lens", "google-lens-hk", "google-lens-jp", "google-lens-uk", "google-lens-de", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "yandex-by", "yandex-uz", "yandex-az", "yandex-md", "yandex-am", "tineye", "baidu", "lenso", "pinterest-lens", "lianty", "3d66-image", "sogou-visual"],
   keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
   design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };
@@ -87,6 +90,41 @@ function buildEngineUrl(engine, value) {
   if (engine.mode === "assist") return engine.home;
   const token = engine.mode === "url" ? "{imageUrl}" : "{query}";
   return engine.template.replace(token, encodeURIComponent(value));
+}
+
+function isCustomReverseEngine(engine) {
+  return engine.category === "reverse" && engine.id.startsWith("custom-");
+}
+
+function customReverseDefinition(mode, address, example = "", selector = "") {
+  const token = "{imageUrl}";
+  const explicitTemplate = mode === "url" && address.includes(token);
+  if (explicitTemplate) {
+    const match = address.match(/^https:\/\/([^/?#]+)/i);
+    if (!match || match[1].includes(token) || address.split(token).length !== 2)
+      throw Error("{imageUrl} 必须在网址路径或参数中出现一次");
+  }
+  let url;
+  try { url = new URL(address.replace(token, "example-image")); }
+  catch { throw Error("请输入有效的 HTTPS 网站地址"); }
+  if (url.protocol !== "https:" || url.username || url.password) throw Error("请输入有效的 HTTPS 网站地址");
+  if (mode === "assist") return { mode, home: url.href, uploadSelector: selector };
+  if (mode !== "url") throw Error("请选择搜图方式");
+  if (explicitTemplate) return { mode, template: address };
+
+  const matches = [...url.searchParams].filter(([, value]) => value === example && value);
+  if (!/^https?:\/\//i.test(example) || matches.length !== 1 || url.searchParams.getAll(matches[0][0]).length !== 1)
+    throw Error("无法唯一识别图片网址参数，请填写包含 {imageUrl} 的模板");
+  url.searchParams.set(matches[0][0], token);
+  return { mode, template: url.href.replace("%7BimageUrl%7D", token) };
+}
+
+function customReverseSummary(response) {
+  if (!response?.ok) return response?.error || "无法打开自定义搜图网站";
+  return response.results.map(({name, status, error}) => name + "：" + (
+    status === "input-set" ? "已填入文件，请查看网页是否需要提交" :
+    status === "opened" ? "已打开搜图页" : error
+  )).join("；");
 }
 
 globalThis.ENGINE_CATALOG = ENGINE_CATALOG;
