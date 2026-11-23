@@ -71,9 +71,15 @@ function rank(items,query,records,weight=65,scoreText){
    return (statusOrder[a.fused.status]??9)-(statusOrder[b.fused.status]??9)||
      (b.fused.score??b.visual?.visual??-1)-(a.fused.score??a.visual?.visual??-1)||a.index-b.index;
  });
- return out.map(x=>({...x.image,visualSimilarity:x.visual?.visual??null,
-   visualSimilarityMethod:x.visual?.method||null,combinedRelevance:x.fused.score,
-   combinedEvidenceStatus:x.fused.status}));
+ return out.map(x=>{
+   // Preserve the actual gallery item: copying it causes unloaded image dimensions
+   // to be thrown away on every render and may repeat the load/render cycle.
+   x.image.visualSimilarity=x.visual?.visual??null;
+   x.image.visualSimilarityMethod=x.visual?.method||null;
+   x.image.combinedRelevance=x.fused.score;
+   x.image.combinedEvidenceStatus=x.fused.status;
+   return x.image;
+ });
 }
 return {features,similarity,combine,rank};
 });
