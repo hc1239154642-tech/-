@@ -735,11 +735,12 @@ function renderHistory() {
     card.classList.toggle("selected",checkbox.checked);
     const image=document.createElement("img");
     image.src=record.thumbnail||"icons/icon128.png";
-    image.alt=record.type==="reverse"?"以图搜图历史预览":"关键词搜索历史";
+    image.alt=record.type==="reverse"?"以图搜图历史预览":record.type==="keyword-image"?"关键词找图上传参考图片":"关键词搜索历史";
     const info=document.createElement("div");info.className="history-info";
     const stamp=document.createElement("div");stamp.textContent=new Date(record.createdAt).toLocaleString();
     const query=document.createElement("div");query.className="history-query";
     query.textContent=(record.batch?"批量 "+(record.itemCount||"")+" 项 · ":"")+
+      (record.type==="keyword-image"?"关键词找图 · 上传参考图片 · ":"")+
       (record.value||(record.type==="reverse"?"图片搜索":"关键词搜索"));
     info.append(stamp,query);
     const icons=document.createElement("div");icons.className="history-engines";
