@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/v1.19.30-continuation-error-isolation
+      - feat/v1.19.30-image-text-dual-constraints
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,8 +18,10 @@ jobs:
       - name: Syntax and pure regression
         run: |
           node --check bookmark-import.js
+          node --check dual-search.js
           node --check options.js
           node --check popup.js
           node --check search-continuation.js
           node scripts/v1.19.30-bookmark-import-test.mjs
+          node scripts/v1.19.30-dual-constraint-test.mjs
           node scripts/v1.19.30-continuation-test.mjs
