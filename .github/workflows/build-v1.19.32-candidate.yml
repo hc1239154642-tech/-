@@ -8,6 +8,8 @@ on:
       - .github/workflows/build-v1.19.32-candidate.yml
       - gallery-quality.js
       - gallery.js
+      - gallery.html
+      - gallery-sidebar-layout.css
       - background.js
       - scripts/v1.19.32-remediation-test.mjs
       - adaptive-search-scheduler.js
