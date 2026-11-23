@@ -1793,7 +1793,6 @@ async function retryLiveEngine(engine, taskId, value) {
   if (!taskId || data.running) throw new Error("请等待当前图库搜索完成后再重试");
   const oldTabId=data.engineTabs?.[engine.id];
   const statuses = {...(data.engineStatuses || {})};
-  const previousStatus=statuses[engine.id];
   statuses[engine.id] = { name: engine.name, status: "searching", count: 0 };
   await writeGalleryTask({ ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() });
   engine = asLocalUploadEngine(engine, value);
@@ -1841,15 +1840,10 @@ async function retryLiveEngine(engine, taskId, value) {
     } else {
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     }
-    // Retry must preserve all previously collected batches from the same engine
-    // and every other engine. A failed retry must not discard earlier results.
-    const prior=new Map();
-    for(const image of data.images||[]){
-      if(image.resultId)prior.set(image.resultId,image);
-      else appendUnmergedResult(prior,image,image.engineId||"legacy",prior.size);
-    }
-    const seen=new Set([...prior.values()].filter(x=>x.engineId===engine.id)
-      .map(x=>JingSouSearchContinuation.identity(x)));
+    // Stage the new engine results separately. Do NOT overwrite the old engine
+    // data until the new search really returned images and its task is current.
+    const staged=new Map();
+    const seen=new Set();
     let added=0,parsed=0;
     const result=await JingSouSearchContinuation.collect(tab.id,engine,createSearchPageAPI(),{
       maxPages:5,
@@ -1859,18 +1853,20 @@ async function retryLiveEngine(engine, taskId, value) {
           const key=JingSouSearchContinuation.identity(image);
           if(!key||seen.has(key))continue;
           seen.add(key);
-          appendUnmergedResult(prior,image,engine.id,prior.size);
-          added++;
+          if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;
         }
         const live=await readGalleryTask(taskId);
         if(live?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
         statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
           maxPages:info.maxPages,batchMode:info.mode,count:seen.size,parsed};
         await writeGalleryTask({
-          ...live,images:[...prior.values()],engineStatuses:structuredClone(statuses),
+          ...live,images:[...(live.images||[]).filter(image=>image.engineId!==engine.id),
+            ...(data.images||[]).filter(image=>image.engineId===engine.id),
+            ...staged.values()],engineStatuses:structuredClone(statuses),
           running:true,updatedAt:Date.now()});
       }
     });
+    if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
     statuses[engine.id] = { name: engine.name,
       status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","DYNAMIC_ADVANCE_FAILED"].includes(result.stoppedReason)?"partial":"done",
       count: seen.size,
@@ -1878,7 +1874,8 @@ async function retryLiveEngine(engine, taskId, value) {
     const latest=await readGalleryTask(taskId);
     if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
     await writeGalleryTask({
-      ...latest,images:[...prior.values()],running:false,
+      ...latest,images:[...(latest.images||[]).filter(image=>image.engineId!==engine.id),
+        ...staged.values()],running:false,
       engineTabs:{...latest.engineTabs,[engine.id]:tab.id},
       engineStatuses:structuredClone(statuses),updatedAt:Date.now() });
     // Replacement is committed: only now close this engine's previous page.
@@ -1897,7 +1894,9 @@ async function retryLiveEngine(engine, taskId, value) {
         error: error.message || "重试失败",partialResultsPreserved:true };
       await writeGalleryTask({
         ...latest,running:false,engineStatuses:structuredClone(statuses),
-        // A failed replacement keeps the previous group's engine tab usable.
+        // A failed replacement restores old engine results and keeps its tab.
+        images:[...(latest.images||[]).filter(image=>image.engineId!==engine.id),
+          ...(data.images||[]).filter(image=>image.engineId===engine.id)],
         engineTabs:latest.engineTabs,updatedAt:Date.now() });
     }
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
