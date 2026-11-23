@@ -245,8 +245,8 @@ assert.equal(helpers.bestImageCandidate(lazy),"https://img.test/lazy-2x.jpg");
 // T24: a small/unknown preview is retained only when a distinct original candidate exists.
 assert.ok(background.includes("const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview))"));
 assert.ok(background.includes("if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal)return"));
-assert.ok(background.includes('img.getAttribute("data-srcset")'));
-assert.ok(background.includes('img.getAttribute("srcset")'));
+assert.ok(background.includes('img.getAttribute?.("data-srcset")'));
+assert.ok(background.includes('img.getAttribute?.("srcset")'));
 assert.ok(background.includes('img.getAttribute("data-lazy-src")'));
 
 console.log("PASS v1.20 quality/performance suite: 24 offline regression cases.");
