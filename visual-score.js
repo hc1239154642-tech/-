@@ -63,7 +63,11 @@ function rank(items,query,records,weight=65,scoreText){
    const imageKey=String(image.resultId||image.url||"");
    const visual=records.get(imageKey);
    const text=String(query||"").trim()?scoreText(image,query):null;
-   const fused=combine({visual:visual?.visual??null,text:text?.matched?Math.round(100*text.hits/Math.max(1,text.total)):null,weight});
+   // 70% of text score rewards token coverage, 30% rewards stronger
+   // title/description evidence (the text index weights title > body > URL).
+   const textScore=text?.matched?Math.round(100*(0.7*text.hits/Math.max(1,text.total)+
+     0.3*Math.min(1,(Number.isFinite(text.score)?text.score:text.hits*5)/(5*Math.max(1,text.total))))):null;
+   const fused=combine({visual:visual?.visual??null,text:textScore,weight});
    return {image,index,visual,fused};
  });
  out.sort((a,b)=>{
@@ -76,6 +80,8 @@ function rank(items,query,records,weight=65,scoreText){
    // to be thrown away on every render and may repeat the load/render cycle.
    x.image.visualSimilarity=x.visual?.visual??null;
    x.image.visualSimilarityMethod=x.visual?.method||null;
+   x.image.textMatchScore=x.fused.text;
+   x.image.textEvidenceStatus=x.fused.text===null?"TEXT_UNVERIFIED":"TEXT_VERIFIED";
    x.image.combinedRelevance=x.fused.score;
    x.image.combinedEvidenceStatus=x.fused.status;
    return x.image;
