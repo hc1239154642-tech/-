@@ -116,4 +116,22 @@ assert.equal(quality.chooseOriginalCandidate({url:"https://cdn.example/thumb.jpg
 assert.equal(quality.verifiedDecision(1999,2000).status,"verified-below-threshold");
 assert.equal(quality.verifiedDecision(2000,2000).status,"verified-large");
 assert.equal(quality.verifiedDecision(0,0).status,"unverified");
+// Thumbnail size must not hide a source that has an independent original URL.
+assert.deepEqual(quality.candidates({
+ url:"https://img.example/thumb.jpg",
+ originalUrl:"https://img.example/thumb.jpg",
+ originalCandidateUrls:["https://img.example/large.jpg","https://img.example/large.jpg"],
+ variants:[{url:"https://img.example/alternate.jpg"}]
+}),["https://img.example/large.jpg","https://img.example/alternate.jpg"]);
+assert.equal(quality.classify({
+ url:"https://img.example/thumb.jpg",width:250,height:150,
+ originalCandidateUrls:["https://img.example/4000px.jpg"]
+}).status,"unverified-candidate");
+assert.deepEqual(quality.effectiveDimensions({width:200,height:100,originalWidth:4000,originalHeight:3000,originalVerified:true}),
+ {width:4000,height:3000,source:"verified-original"});
+assert.deepEqual(quality.effectiveDimensions({width:200,height:100,originalWidth:4000,originalHeight:3000,originalVerified:false}),
+ {width:200,height:100,source:"preview"});
+assert.ok(gallery.includes('const dims=JingSouGalleryQuality.effectiveDimensions(image)'));
+assert.ok(gallery.includes('const waitingOriginal=state.quickFilter==="large"'));
+assert.ok(gallery.includes('!JingSouGalleryQuality.candidates(image).length'));
 console.log("PASS v1.19.32: range/box selection, quality evidence, site template candidates, guide, F4/upload and history wiring.");
