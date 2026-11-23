@@ -38,4 +38,6 @@ assert.ok(source.indexOf("const customResult=await runCustomSearch()")<
 assert.ok(source.includes("collapsed: false"),"new working search tabs should not immediately collapse");
 assert.ok(source.includes("queueSearchUpload(() => handoffTrustedUpload("),"trusted upload must stay in serial queue");
 assert.ok(source.includes("await publish(true);"),"partial results need incremental publication");
+assert.ok(source.includes('pageLoadWarning:"PAGE_LOAD_TIMEOUT"'),"timeouts must remain visible instead of being silently accepted as loaded");
+assert.ok(source.includes('const pageLoadCompleted=await waitForTabReady('),"readiness checks need a timeout/ready distinction");
 console.log("PASS v1.19.32 multi-engine: 2 direct max, serial uploads, deferred custom engines, no early group collapse.");
