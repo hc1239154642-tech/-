@@ -2127,6 +2127,36 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       const resolved=absolute(value);
       return valid(resolved) ? resolved : "";
     };
+    // Responsive/lazy image variants are candidates, not proof of original quality.
+    // Pick the largest advertised srcset entry, then verify its actual pixels later.
+    const bestSrcsetUrl = (img) => {
+      if (!img) return "";
+      const sets = [img.getAttribute?.("data-srcset"), img.getAttribute?.("srcset")];
+      const picture = img.closest?.("picture");
+      for (const source of picture?.querySelectorAll?.("source[srcset],source[data-srcset]") || [])
+        sets.push(source.getAttribute("data-srcset") || source.getAttribute("srcset"));
+      const candidates = [];
+      for (const set of sets) {
+        for (const [index, part] of String(set || "").split(",").entries()) {
+          const bits = part.trim().split(/\s+/);
+          const url = imageUrl(bits[0]);
+          if (!url) continue;
+          const weight = Number.parseFloat(bits[1] || "");
+          candidates.push({url,weight:Number.isFinite(weight)?weight:index+1,index});
+        }
+      }
+      candidates.sort((a,b)=>b.weight-a.weight||b.index-a.index);
+      return candidates[0]?.url || "";
+    };
+    const bestImageCandidate = (img, ...preferred) => {
+      const preview = imageUrl(img?.currentSrc || img?.getAttribute?.("src") ||
+        img?.getAttribute?.("data-src") || img?.getAttribute?.("data-lazy-src") || "");
+      const values = [...preferred,img?.getAttribute?.("data-original"),
+        img?.getAttribute?.("data-full"),img?.getAttribute?.("data-original-src"),
+        bestSrcsetUrl(img)];
+      const urls = values.map(imageUrl).filter(Boolean);
+      return urls.find(url=>url!==preview) || preview || urls[0] || "";
+    };
     const publisherUrl = (value) => {
       const resolved=absolute(value);
       if(!/^https?:\/\//i.test(resolved)) return "";
@@ -2197,8 +2227,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         const img=link.querySelector("img")||card.querySelector("img");
         if(!img)continue;
         const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
-        const original=img.getAttribute("data-original")||img.getAttribute("data-src")||
-          img.getAttribute("srcset")?.split(",").at(-1)?.trim().split(/\s+/)[0]||preview;
+        const original=bestImageCandidate(img,img.getAttribute("data-original"),img.getAttribute("data-src"))||preview;
         const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
         if(w&&h&&(w<90||h<80))continue;
         add(preview||original,original,pinUrl.href,img.alt||img.title||"",w,h);
@@ -2212,8 +2241,8 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         const img=item.matches("img")?item:item.querySelector("img");
         const preview=img?.currentSrc||img?.getAttribute("data-src")||img?.src||
           meta?.thumb?.url||meta?.preview?.url||meta?.image?.url||"";
-        const original=meta.img_href||meta.du||meta.origUrl||meta.originalImage?.url||
-          meta?.image?.url||preview;
+        const original=bestImageCandidate(img,meta.img_href,meta.du,meta.origUrl,
+          meta.originalImage?.url,meta?.image?.url)||preview;
         add(preview||original,original,meta.detail_url||meta.url||item.querySelector("a[href]")?.href,
           meta.snippet?.title||meta.title||img?.alt);
       }catch{}
@@ -2283,8 +2312,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
           img?.getAttribute("data-lazy-src") || img?.currentSrc || img?.src;
         const preview = pick(meta, ["turl","thumb","previewUrl","preview","image","src"]) ||
           picture || backgroundUrl(card) || backgroundUrl(card.querySelector("[style]") || card);
-        const original = pick(meta, ["murl","img_href","origUrl","du","originalUrl","url"]) ||
-          img?.getAttribute("data-full") || img?.getAttribute("data-original") || preview;
+        const original = bestImageCandidate(img,pick(meta, ["murl","img_href","origUrl","du","originalUrl","url"])) || preview;
         const page = pick(meta, ["purl","detail_url","sourceUrl","source"]) ||
           card.closest("a[href]")?.href || card.querySelector("a[href]")?.href || "";
         add(preview, original, page, meta.t || meta.title || img?.alt || "",
@@ -2390,7 +2418,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
           try { return new URL(link.href, location.href); } catch { return null; }
         }).find(link => link && /(^|\.)google\.[a-z.]+$/i.test(link.hostname) &&
           (link.searchParams.has("imgrefurl") || link.searchParams.has("imgurl")));
-        const original = wrapped?.searchParams.get("imgurl") || img.getAttribute("data-src") || preview;
+        const original = bestImageCandidate(img,wrapped?.searchParams.get("imgurl")) || preview;
         const imageLinks = [absolute(preview), absolute(original)];
         const source = [wrapped?.searchParams.get("imgrefurl"), img.getAttribute("data-lpage"),
           card?.getAttribute("data-lpage"), ...distinctLinks.map(link => link.href)]
@@ -2400,8 +2428,8 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         add(preview, original, source, img.alt || img.title, img.naturalWidth || img.width, img.naturalHeight || img.height);
       }
     }
-    if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-original"), item.closest("a[href]")?.href || item.querySelector("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
-    if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
+    if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||""; const original=bestImageCandidate(img,item.getAttribute("data-objurl")||item.getAttribute("data-imgurl"))||preview; add(preview||original,original,item.closest("a[href]")?.href||item.querySelector("a[href]")?.href,img?.alt,img?.naturalWidth,img?.naturalHeight); });
+    if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const linkOriginal=links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); const preview=img?.currentSrc||img?.getAttribute("src")||""; const original=bestImageCandidate(img,linkOriginal)||preview; add(preview||original,original,links[0]?.href,img?.alt,img?.naturalWidth,img?.naturalHeight); });
     if (rule.parser === "lenso" && /^(?:www\.)?lenso\.ai$/.test(location.hostname) &&
         /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(location.pathname)) document.querySelectorAll(rule.itemSelector).forEach((item) => {
       // Result selectors can match the image itself, not just its card parent.
@@ -2409,8 +2437,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       if(!img)return;
       const link=img.closest("a[href]")||item.closest("a[href]")||item.querySelector("a[href]");
       const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
-      const original=img.getAttribute("data-original")||img.getAttribute("data-full")||
-        img.getAttribute("data-src")||preview;
+      const original=bestImageCandidate(img,img.getAttribute("data-original"),img.getAttribute("data-full"))||preview;
       const references = [item.getAttribute?.("data-source-url"), item.getAttribute?.("data-page-url"), item.getAttribute?.("data-source-page"),
         link?.getAttribute?.("data-source-url"), link?.href];
       const source = references.map(raw => {
@@ -2430,7 +2457,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       add(preview||original,original,source||"",img.alt||img.title,
         img.naturalWidth||img.width||0,img.naturalHeight||img.height||0);
     });
-    if (rule.parser === "sogou") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const link = item.closest("a[href]") || item.querySelector("a[href]"); add(img?.currentSrc || img?.src, img?.getAttribute("data-original") || img?.getAttribute("data-src") || img?.src, link?.href, img?.alt || img?.title, img?.naturalWidth, img?.naturalHeight); });
+    if (rule.parser === "sogou") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const link = item.closest("a[href]") || item.querySelector("a[href]"); const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||""; const original=bestImageCandidate(img,img?.getAttribute("data-original"))||preview; add(preview||original,original,link?.href,img?.alt||img?.title,img?.naturalWidth,img?.naturalHeight); });
     // The generic image pass is useful for ordinary keyword sites, but it is
     // unsafe on a reverse-search upload landing page: logos, examples and the
     // uploaded image itself were previously reported as “results”.  Google,
@@ -2469,7 +2496,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
       (engineId === "pinterest-lens" && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
-    if (engineId !== "pinterest-lens" && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600)); });
+    if (engineId !== "pinterest-lens" && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width=img.naturalWidth||img.width||Number(img.getAttribute("width"))||0, height=img.naturalHeight||img.height||Number(img.getAttribute("height"))||0; const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||img.getAttribute("data-lazy-src")||bestSrcsetUrl(img)||img.src; const original=bestImageCandidate(img)||preview; const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview)); if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal) return; const link=img.closest("a[href]"); if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(preview||original, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600)); });
     // Preserve the scroll position for incremental loads: returning to the top
     // on every sampling pass previously prevented scrolling past first-page items.
     if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
