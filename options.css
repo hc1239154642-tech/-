@@ -23,3 +23,17 @@
 .bookmark-row label{min-width:0;overflow-wrap:anywhere;font-size:12px}
 .bookmark-row input[type=text]{grid-column:2;width:100%;min-width:0;font-size:12px}
 #saveBookmarkSites:disabled{opacity:.55;cursor:not-allowed}
+
+
+.template-auto-controls{margin:16px 0;padding:13px;border:1px solid #dbe2ed;border-radius:10px;background:#f8fafc}
+.template-auto-controls>button{margin:5px 6px 5px 0}
+.template-candidate-list{display:grid;gap:8px;margin:8px 0}
+.template-candidate{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid #dbe2ed;border-radius:8px;background:#fff}
+.template-candidate-pick{margin-top:9px;flex-shrink:0}
+.template-candidate-details{min-width:0;display:grid;gap:5px;flex:1}
+.template-candidate-details input{width:100%;min-height:29px}
+.template-candidate-details code{font-size:11px;overflow-wrap:anywhere;white-space:normal}
+.template-candidate-details small{color:#64748b;line-height:1.45}
+.builtin-reverse-details{margin-top:16px}
+.builtin-reverse-address{overflow-wrap:anywhere;max-width:100%;display:block}
+.f4-permission-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
