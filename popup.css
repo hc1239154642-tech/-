@@ -24,3 +24,13 @@
 .engine-folder{border-bottom:1px solid #e5e7eb;padding:3px 0}
 .engine-folder>summary{cursor:pointer;font-size:11px;color:#667085;padding:3px 2px;overflow-wrap:anywhere}
 .engine-folder-items{display:flex;flex-wrap:wrap;gap:5px;padding:4px 0}
+
+
+/* Keyword dual-constraint: preserve compact popup, avoid moving the reverse image panel. */
+.dual-reference-input{display:grid;gap:5px;margin:8px 0}
+.dual-reference-input>label{font-size:12px;font-weight:600}
+#keywordImageFile{display:block;width:100%;max-width:100%;font-size:11px}
+#dualSearchExplain{margin:2px 0;line-height:1.4}
+.dual-mode{display:flex;gap:5px;align-items:flex-start;font-size:12px;color:#596579;padding:4px 0}
+.dual-mode input{flex:none;margin-top:3px}
+#dualPreview{white-space:normal;overflow-wrap:anywhere;background:#f7f9fc;border-left:2px solid #b7cbe1;padding:5px 7px;margin:4px 0}
