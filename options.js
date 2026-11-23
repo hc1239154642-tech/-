@@ -7,7 +7,8 @@ init();
 async function init() {
   const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
-  $("#trustedVisualUpload").checked = data.trustedVisualUpload === true;
+  // New installs default to compatibility upload; an explicit false is respected.
+  $("#trustedVisualUpload").checked = data.trustedVisualUpload !== false;
   $("#shortcutEnabled").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.customEngines) {
