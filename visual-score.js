@@ -9,6 +9,13 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const clamp=n=>Math.max(0,Math.min(1,n));
+function fitRect(width,height,boxWidth,boxHeight){
+ if(![width,height,boxWidth,boxHeight].every(n=>Number.isFinite(n)&&n>0))
+   throw Error("图像与画布尺寸必须为正数");
+ const scale=Math.min(boxWidth/width,boxHeight/height);
+ const w=width*scale,h=height*scale;
+ return {x:(boxWidth-w)/2,y:(boxHeight-h)/2,width:w,height:h};
+}
 function features(pixels,width,height){
  if(!pixels||pixels.length!==width*height*4||width<9||height<8)throw Error("需要至少 9×8 的 RGBA 像素");
  const histogram=new Array(24).fill(0),gray=[];
@@ -107,5 +114,5 @@ function rank(items,query,records,weight=65,scoreText){
    return x.image;
  });
 }
-return {features,similarity,combine,rank};
+return {features,fitRect,similarity,combine,rank};
 });
