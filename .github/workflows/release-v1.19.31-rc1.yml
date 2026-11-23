@@ -1,0 +1,109 @@
+name: JingSou 1.19.31 RC1 package and GitHub prerelease
+on:
+  push:
+    branches:
+      - release/v1.19.31-rc1
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  candidate-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact release candidate commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate release identity and Manifest V3
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.load(open("manifest.json"))
+          assert m["manifest_version"]==3, "Only Manifest V3 extension allowed"
+          assert m["version"]=="1.19.31", "Wrong manifest version for release tag"
+          assert m["action"]["default_popup"]=="popup.html"
+          for asset in ["popup.html","popup.js","gallery.html","gallery.js","visual-score.js",
+                        "page-text-index.js","search-target-policy.js","search-guide.js",
+                        "dual-search.js","bookmark-import.js",
+                        "models/mobilenet/model.json","vendor/tf.min.js","vendor/mobilenet.min.js"]:
+              assert Path(asset).is_file(), "Missing runtime asset "+asset
+          print("RELEASE_MANIFEST_OK",m["version"])
+      - name: JavaScript syntax and integration audit
+        run: |
+          set -euo pipefail
+          find . -type f -name '*.js' -not -path './dist/*' -not -path './vendor/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+          node scripts/audit.mjs
+          node scripts/p0-permissions-test.mjs
+          node scripts/f4-runtime-test.mjs
+      - name: Regression suite
+        run: |
+          set -euo pipefail
+          node scripts/v1.19.30-bookmark-import-test.mjs
+          node scripts/v1.19.30-dual-constraint-test.mjs
+          node scripts/v1.19.30-google-guide-test.mjs
+          node scripts/v1.19.30-target-visual-test.mjs
+          node scripts/v1.19.30-visual-metamorphic-test.mjs
+          node scripts/v1.19.30-source-text-index-test.mjs
+          node scripts/v1.19.30-continuation-test.mjs
+      - name: Build full installable ZIP with immutable source identity
+        run: |
+          set -euo pipefail
+          python3 scripts/build-test-package.py --output build --name jingsou
+          python3 - <<'PY'
+          import json,zipfile,hashlib,pathlib,subprocess
+          p=pathlib.Path("build/jingsou-1.19.31-test-source.zip")
+          assert p.is_file() and p.stat().st_size>1000000, "Missing full runtime ZIP"
+          report=json.loads(pathlib.Path("build/BUILD-REPORT.json").read_text())
+          sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert report["source_commit"]==sha, "Package source commit does not match checkout"
+          assert report["sha256"]==hashlib.sha256(p.read_bytes()).hexdigest()
+          with zipfile.ZipFile(p) as z:
+            assert z.testzip() is None
+            names=set(z.namelist())
+            for required in ["manifest.json","BUILD-IDENTITY.json","background.js","popup.html","gallery.html",
+                             "models/mobilenet/model.json","vendor/tf.min.js","visual-score.js",
+                             "search-target-policy.js","page-text-index.js","search-guide.js","bookmark-import.js"]:
+              assert required in names,"Missing package file: "+required
+            identity=json.loads(z.read("BUILD-IDENTITY.json"))
+            manifest=json.loads(z.read("manifest.json"))
+            assert identity["source_commit"]==sha and identity["test_only"] is True
+            assert manifest["version"]=="1.19.31"
+          print("INSTALLABLE_PACKAGE_PASS",p.stat().st_size,"bytes")
+          PY
+          (cd build && sha256sum jingsou-1.19.31-test-source.zip BUILD-REPORT.json > SHA256SUMS.txt)
+      - name: Upload verified CI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v1.19.31-rc1-installable-test-only
+          path: |
+            build/jingsou-1.19.31-test-source.zip
+            build/BUILD-REPORT.json
+            build/SHA256SUMS.txt
+          retention-days: 90
+          if-no-files-found: error
+      - name: Publish GitHub prerelease (only after passing all tests)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v1.19.31-rc.1
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "The requested immutable release tag already exists. Refuse to replace." >&2
+            exit 1
+          fi
+          gh release create "$TAG" \
+            build/jingsou-1.19.31-test-source.zip \
+            build/BUILD-REPORT.json \
+            build/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "镜搜 v1.19.31 RC1 · 搜索优化、书签分组、视觉/文字双评分（TEST-ONLY）" \
+            --notes-file docs/RELEASE-NOTES-1.19.31-RC1.md \
+            --prerelease
+          gh release view "$TAG" --json url,tagName,isPrerelease,assets
