@@ -414,11 +414,17 @@ function bindSearchGuide(){
  $("#guideReset").addEventListener("click",()=>{
    for(const id of ["guideSite","guideAfter","guideBefore","guideTitle","guideIntext","guideInurl","guideAlternatives","guideExclude"])
      $("#"+id).value="";
-   $("#guideFiletype").value="";$("#guideExact").checked=false;
+   $("#guideSitePreset").value="";$("#guideFiletype").value="";$("#guideExact").checked=false;
    $("#guideMode").value="basic";refreshGuide();
  });
  $("#guideApply").addEventListener("click",applySearchGuide);
  $("#guideTargetGroup").addEventListener("change",refreshGuide);
+ $("#guideSitePreset").addEventListener("change",()=>{
+   $("#guideSite").value=$("#guideSitePreset").value;refreshGuide();
+ });
+ $("#guideSite").addEventListener("input",()=>{
+   $("#guideSitePreset").value=[...$("#guideSitePreset").options].some(o=>o.value===$("#guideSite").value.trim())?$("#guideSite").value.trim():"";
+ });
  $("#guideUseAi").addEventListener("change",()=>{try{$("#guideKeywords").value=currentKeywordPlan($("#guideUseAi").checked);}catch{$("#guideKeywords").value=$("#keyword").value.trim();}refreshGuide();});
  $("#guidePageIndex").addEventListener("change",refreshGuide);
  for(const id of guideFields){
