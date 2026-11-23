@@ -1,0 +1,48 @@
+name: JingSou refresh owned extension icons
+on:
+  push:
+    branches:
+      - fix/v1.19.32-groups-guide-history
+    paths:
+      - scripts/generate_jingsou_icons.py
+      - .github/workflows/refresh-jingsou-icons.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh-icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build independent PNG icons
+        run: |
+          python scripts/generate_jingsou_icons.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import struct
+          manifest=json.loads(Path('manifest.json').read_text(encoding='utf-8'))
+          assert manifest['name']=='镜搜'
+          for n in (16,32,128):
+              file=Path(f'icons/icon{n}.png')
+              buf=file.read_bytes()
+              assert buf[:8]==b'\x89PNG\r\n\x1a\n'
+              assert struct.unpack('!II',buf[16:24])==(n,n)
+              assert manifest['icons'][str(n)]==file.as_posix()
+              assert manifest['action']['default_icon'][str(n)]==file.as_posix()
+              print('verified',file,n, len(buf))
+          PY
+      - name: Commit generated PNG assets into remediation branch
+        run: |
+          if ! git diff --quiet -- icons/icon16.png icons/icon32.png icons/icon128.png; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add icons/icon16.png icons/icon32.png icons/icon128.png
+            git commit -m "brand(icons): replace extension action/install icons with original JingSou set"
+            git push origin HEAD:fix/v1.19.32-groups-guide-history
+          fi
