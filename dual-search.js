@@ -1,5 +1,5 @@
-/* JingSou image-to-text + manual keyword constraint composition.
- * This does NOT claim that a third-party keyword site processed image bytes.
+/* JingSou local image-derived text + manual keyword constraint composition.
+ * Third-party keyword sites receive text, NOT native visual similarity constraints.
  */
 (function(root,factory){
  const api=factory();
@@ -7,8 +7,8 @@
  if(root)root.JingSouDualSearch=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
+function normalized(value){
  return String(value||"").replace(/[\r\n；;|]+/g," ").replace(/\s+/g," ").trim();
- return String(value||"").replace(/[\\r\\n；;|]+/g," ").replace(/\\s+/g," ").trim();
 }
 function combine({manual="",ai="",hasImage=false,requireBoth=true}={}){
  const manualText=normalized(manual),aiText=normalized(ai);
