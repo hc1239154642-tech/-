@@ -62,4 +62,41 @@ assert.equal(invalidSingle.test(popup),false,"single-element selector must not b
 assert.match(popup,/\$\$\("#engineList input:checked"\)\.map/);
 assert.match(popup,/search\.textContent="搜索本组"/);
 assert.match(popupHtml,/id="guideSitePreset"/);
+// User round: persisted groups and true horizontal visual Shift selection.
+const order=selection.visualOrder([
+ {id:"row2-left",top:250,left:10},
+ {id:"row1-right",top:105,left:340},
+ {id:"row1-left",top:100,left:10},
+ {id:"row2-right",top:257,left:340},
+ {id:"row1-mid",top:103,left:175}
+]);
+assert.deepEqual(order,["row1-left","row1-mid","row1-right","row2-left","row2-right"]);
+const horizontal=selection.apply(new Set(),order,"row1-left","row1-right",true);
+assert.deepEqual([...horizontal.selected],["row1-left","row1-mid","row1-right"],
+ "Shift must select LEFT to RIGHT rather than column-major DOM ordering");
+assert.deepEqual(selection.visualOrder([
+ {id:"first",top:20,left:200},{id:"second",top:20,left:40}
+]),["second","first"]);
+assert.match(gallery,/JingSouGallerySelection\\.visualOrder/);
+const toolbarIndex=galleryHtml.indexOf('id="galleryTextToolbar"');
+const resultMetaIndex=galleryHtml.indexOf('class="result-meta"');
+const filterHeaderIndex=galleryHtml.indexOf('id="quickFilters"');
+assert.ok(filterHeaderIndex>=0&&toolbarIndex>filterHeaderIndex&&resultMetaIndex>toolbarIndex,
+ "text filters must be between quick category filters and result meta");
+for(const id of ["keywordFilter","keywordAllTerms","visualRanking","visualWeight"]){
+ assert.equal((galleryHtml.match(new RegExp('id="'+id+'"','g'))||[]).length,1,"duplicate gallery control: "+id);
+ assert.ok(galleryHtml.indexOf('id="'+id+'"')>toolbarIndex&&galleryHtml.indexOf('id="'+id+'"')<resultMetaIndex);
+}
+assert.match(gallery,/#keywordFilter"\\)\\.addEventListener\\("input"/);
+for(const name of ["createKeywordGroup","renameKeywordGroup","removeKeywordGroup","moveKeywordEngine"]){
+ assert.ok(options.includes("function "+name+"("),name);
+}
+assert.match(options,/navigator\\.locks\\.request\\("jingsou-custom-engines"/);
+assert.match(options,/application\\/x-jingsou-keyword-site/);
+assert.match(options,/addKeywordGroup/);
+assert.match(options,/keywordGroups/);
+assert.match(optionsHtml,/id="addKeywordGroup"/);
+assert.match(popupHtml,/id="keywordAddImage"/);
+assert.match(popupHtml,/id="keywordImageFile"[^>]*hidden/);
+assert.match(popup,/#keywordAddImage"\\)\\.addEventListener/);
 console.log("PASS v1.19.32: range/box selection, quality evidence, site template candidates, guide, F4/upload and history wiring.");
