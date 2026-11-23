@@ -49,9 +49,9 @@ try{
       },[]);
       const lefts=unique(rects.map(x=>x.left)).sort((a,b)=>a-b);
       const tops=unique(rects.map(x=>x.top)).sort((a,b)=>a-b);
-      return {count:buttons.length,children:[...container.children].map(x=>({tag:x.tagName,id:x.id,display:getComputedStyle(x).display,gridRow:getComputedStyle(x).gridRow,gridColumn:getComputedStyle(x).gridColumn})),before:getComputedStyle(container,"::before").content,after:getComputedStyle(container,"::after").content,columns:columns.length,rows:rows.length,computedRows:getComputedStyle(container).gridTemplateRows,computedColumns:getComputedStyle(container).gridTemplateColumns,lefts,tops,rects,gridAutoFlow:getComputedStyle(container).gridAutoFlow,containerWidth:container.getBoundingClientRect().width};
+      return {count:buttons.length,columns:columns.length,rows:rows.length,lefts,tops,rects,
+        gridAutoFlow:getComputedStyle(container).gridAutoFlow};
     });
-    console.log("DEBUG Chromium sidebar",JSON.stringify({viewport:width,...metrics}));
     assert.equal(metrics.count,8,"must render exactly eight left-sidebar buttons");
     assert.equal(metrics.columns,2,"must use exactly two columns at viewport "+width);
     assert.equal(metrics.rows,4,"must use exactly four rows at viewport "+width);
