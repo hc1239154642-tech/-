@@ -8,14 +8,20 @@
  </aside>
  <main class="results-main"><header class="results-header"><nav id="quickFilters" class="quick-filters"><button class="active" data-filter="all">全部</button><button data-filter="large">高清大图</button><button data-filter="landscape">横图</button><button data-filter="portrait">竖图</button><button data-filter="square">方图</button></nav><div class="header-actions"><span id="refreshState" class="refresh-state">准备就绪</span><button id="openFilter" class="filter-button">☷ 筛选</button></div></header>
   <section id="galleryTextToolbar" class="gallery-text-toolbar" aria-label="图库文字与视觉筛选">
-    <label class="gallery-text-query" for="keywordFilter">按来源标题、网页文字筛选
-      <input id="keywordFilter" type="search" placeholder="输入关键词，如 景观 枫香 材料">
-    </label>
-    <label class="gallery-text-option"><input id="keywordAllTerms" type="checkbox" checked> 必须匹配全部关键词</label>
-    <label class="gallery-text-option"><input id="visualRanking" type="checkbox"> 视觉与网页文字证据联合排序</label>
-    <label class="gallery-text-weight" for="visualWeight">视觉权重 <output id="visualWeightValue">65%</output>
-      <input id="visualWeight" type="range" min="0" max="100" value="65" step="5">
-    </label>
+    <button id="toggleGalleryText" type="button" class="gallery-text-toggle" aria-expanded="false" aria-controls="galleryTextPopover">⌕ 按来源标题、网页文字筛选 <span id="galleryTextActive" hidden>已启用</span></button>
+    <div id="galleryTextPopover" class="gallery-text-popover" hidden>
+      <header class="gallery-text-heading"><strong>来源文字与视觉筛选</strong><button id="closeGalleryText" type="button" aria-label="关闭来源筛选">×</button></header>
+      <label class="gallery-text-query" for="keywordFilter">按来源标题、网页文字筛选
+        <input id="keywordFilter" type="search" placeholder="输入关键词，如 景观 枫香 材料">
+      </label>
+      <label class="gallery-text-option"><input id="keywordAllTerms" type="checkbox" checked> 必须匹配全部关键词</label>
+      <label class="gallery-text-option"><input id="visualRanking" type="checkbox"> 视觉与网页文字证据联合排序</label>
+      <label class="gallery-text-weight" for="visualWeight">视觉权重 <output id="visualWeightValue">65%</output>
+        <input id="visualWeight" type="range" min="0" max="100" value="65" step="5">
+      </label>
+      <p class="gallery-text-note">关键词实时筛选；视觉评分需要先在左侧点击“视觉评分”取得图片证据。</p>
+      <footer class="gallery-text-footer"><button id="clearGalleryText" type="button">清除筛选</button><button id="applyGalleryText" type="button">完成</button></footer>
+    </div>
   </section>
   <div class="result-meta"><div><strong id="summary">正在整理图片…</strong><span>单击选图 · Shift 按可见行横向连选 · 从照片或图库边缘拖动框选</span></div><div class="view-switch"><select id="resultSort" title="结果排序"><option value="default">默认排序</option><option value="resolution-desc">分辨率从高到低</option><option value="resolution-asc">分辨率从低到高</option><option value="bytes-desc">已知文件大小从大到小</option><option value="bytes-asc">已知文件大小从小到大</option></select><select id="layout"><option value="masonry">瀑布流</option><option value="grid">网格</option><option value="compact">紧凑</option></select><select id="thumbSize"><option value="small">小图</option><option value="medium" selected>中图</option><option value="large">大图</option></select></div></div>
   <div id="grid" class="layout-masonry thumb-medium"></div><div id="selectionBox"></div><div id="emptyState" class="empty-state" hidden><b>没有符合条件的图片</b><span>请放宽筛选条件后重试</span></div>
