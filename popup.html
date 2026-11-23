@@ -81,7 +81,28 @@
       <label>检索策略<select id="guideMode"><option value="basic">通用关键词（支持所有已选网站）</option><option value="google">Google 高级操作符（仅 Google 关键词网站）</option></select></label>
       <label class="guide-inline"><input id="guideExact" type="checkbox"> 关键词精确短语匹配（双引号）</label>
       <div class="guide-grid" id="guideGoogleOptions">
-        <label>限定网站<input id="guideSite" placeholder="gov.cn / github.com"></label>
+        <label>限定网站<input id="guideSite" placeholder="可手动填写域名，如 edu.cn"></label>
+        <label>候选域名<select id="guideSitePreset" aria-label="按类别选择限定网站">
+          <option value="">手动输入 / 不限定</option>
+          <optgroup label="教育与科研">
+            <option value="edu.cn">中国高校 · edu.cn</option>
+            <option value="moe.gov.cn">中国教育部 · moe.gov.cn</option>
+            <option value="pku.edu.cn">北京大学 · pku.edu.cn</option>
+            <option value="tsinghua.edu.cn">清华大学 · tsinghua.edu.cn</option>
+            <option value="mit.edu">MIT · mit.edu</option>
+            <option value="stanford.edu">斯坦福大学 · stanford.edu</option>
+            <option value="arxiv.org">学术论文 · arxiv.org</option>
+          </optgroup>
+          <optgroup label="政府与国际组织">
+            <option value="gov.cn">中国政府 · gov.cn</option>
+            <option value="unesco.org">联合国教科文组织 · unesco.org</option>
+          </optgroup>
+          <optgroup label="建筑景观与设计">
+            <option value="archdaily.com">ArchDaily · archdaily.com</option>
+            <option value="dezeen.com">Dezeen · dezeen.com</option>
+            <option value="asla.org">ASLA · asla.org</option>
+          </optgroup>
+        </select></label>
         <label>文件类型<select id="guideFiletype"><option value="">不限</option><option value="pdf">PDF</option><option value="pptx">PPTX</option><option value="docx">DOCX</option><option value="xlsx">XLSX</option><option value="svg">SVG</option><option value="dwg">DWG</option><option value="dxf">DXF</option></select></label>
         <label>起始日期<input id="guideAfter" type="date"></label>
         <label>结束日期<input id="guideBefore" type="date"></label>
