@@ -50,8 +50,15 @@ function explain(items,minPixels=MIN_LARGE_PIXELS){
 }
 function chooseOriginalCandidate(image){
  const urls=candidates(image);
- if(!urls.length)return {url:"",urls:[],status:"no-distinct-original",
-   reason:"没有独立、可安全核验的 HTTPS 原图候选，不能凭缩略图推断高清"};
+ if(!urls.length){
+   const preview=String(image?.url||"").trim();
+   const sources=[image?.originalCandidateUrl,image?.originalUrl,
+     ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
+   const hasDistinct=sources.some(raw=>String(raw||"").trim()&&String(raw).trim()!==preview);
+   return {url:"",urls:[],status:hasDistinct?"unsupported-url":"no-distinct-original",
+     reason:hasDistinct?"原图链接不受支持或不安全，无法核验":
+       "没有独立、可安全核验的 HTTPS 原图候选，不能凭缩略图推断高清"};
+ }
  return {url:urls[0],urls,status:"candidate",
    reason:"存在 "+urls.length+" 个原图候选，需读取实际像素后才能判定是否高清"};
 }
