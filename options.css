@@ -11,3 +11,15 @@
 #customKeywordStatus{white-space:pre-line}
 #customKeywordStatus:empty{display:none}
 #builtinKeywordList{overflow-wrap:anywhere}
+
+
+.bookmark-import{margin:15px 0;padding:13px;border:1px solid var(--line);border-radius:10px}
+.bookmark-import>label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+#bookmarkFile{width:100%;max-width:100%}
+.bookmark-preview{max-height:360px;overflow:auto;margin:10px 0}
+.bookmark-folder{margin:7px 0;border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+.bookmark-folder>summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.bookmark-row{display:grid;grid-template-columns:20px minmax(0,1fr);gap:5px 8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.bookmark-row label{min-width:0;overflow-wrap:anywhere;font-size:12px}
+.bookmark-row input[type=text]{grid-column:2;width:100%;min-width:0;font-size:12px}
+#saveBookmarkSites:disabled{opacity:.55;cursor:not-allowed}
