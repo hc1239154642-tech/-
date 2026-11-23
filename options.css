@@ -37,3 +37,11 @@
 .builtin-reverse-details{margin-top:16px}
 .builtin-reverse-address{overflow-wrap:anywhere;max-width:100%;display:block}
 .f4-permission-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+.group-management{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:9px 0 13px}
+.group-management>span{font-size:12px;color:#637083}
+.bookmark-folder.drop-target{outline:2px dashed #4467cd;background:#eff4ff}
+.bookmark-folder .empty-folder{padding:12px;margin:5px 0;background:#f8fafc;border:1px dashed #b8c3d5;border-radius:7px}
+.bookmark-folder [draggable="true"]{cursor:grab}
+.bookmark-folder [draggable="true"].dragging{opacity:.45;cursor:grabbing}
+.bookmark-group-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
