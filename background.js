@@ -2044,7 +2044,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       }
       return imageUrl(current);
     };
-    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => {
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0, sourceText = "") => {
       const rawPreview=imageUrl(preview);
       const explicitOriginal=unwrapImageLink(original);
       const shown=rawPreview||explicitOriginal;
@@ -2059,7 +2059,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         originalLinkStatus:confirmedDistinct?"candidate":"preview-only",
         originalSource:engineName+" 搜索结果",
         sourcePage:source,sourceEngine:engineName,engineId,
-        alt:title,width:Number(width)||0,height:Number(height)||0
+        alt:title,sourceText:String(sourceText||"").replace(/\\s+/g," ").slice(0,600),width:Number(width)||0,height:Number(height)||0
       };
       const existing=found.get(key);
       if(!existing){found.set(key,candidate);return;}
@@ -2358,7 +2358,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
       (engineId === "pinterest-lens" && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
-    if (engineId !== "pinterest-lens" && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, googleResults ? "" : link?.href, img.alt || img.title, width, height); });
+    if (engineId !== "pinterest-lens" && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600)); });
     // Preserve the scroll position for incremental loads: returning to the top
     // on every sampling pass previously prevented scrolling past first-page items.
     if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
