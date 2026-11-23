@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {readFileSync} from "node:fs";
+import vm from "node:vm";
 const require=createRequire(import.meta.url);
 const quality=require("../gallery-quality.js");
 const scheduler=require("../adaptive-search-scheduler.js");
@@ -205,9 +206,47 @@ assert.ok(gallery.includes("JingSouGalleryQuality.mapLimit(snapshots,3"));
 assert.ok(gallery.includes("const latest=(await chrome.storage.local.get(key))[key]"));
 assert.ok(gallery.includes("if(cancelled||state.taskId!==taskId)"));
 
-// T21: responsive and lazy image sources are considered by existing adapters (Pinterest and Bing/Yandex).
-assert.ok(background.includes('img.getAttribute("srcset")'));
-assert.ok(background.includes('img?.getAttribute("data-src")'));
-assert.ok(background.includes('img?.getAttribute("data-lazy-src")'));
+// T21: extract and execute the exact responsive-image helper embedded in the tab collector.
+const helperStart=background.indexOf("const bestSrcsetUrl = (img) => {");
+const helperEnd=background.indexOf("const publisherUrl = (value) => {",helperStart);
+assert.ok(helperStart>=0&&helperEnd>helperStart,"collector must expose bounded srcset candidate extraction");
+const imageUrl=value=>{
+ if(typeof value!=="string"||!value.trim())return "";
+ try{const url=new URL(value,"https://search.test/");return /^https?:$/.test(url.protocol)?url.href:"";}
+ catch{return "";}
+};
+const helpers=vm.runInNewContext(background.slice(helperStart,helperEnd)+
+ "\\n({bestSrcsetUrl,bestImageCandidate})",{URL,imageUrl});
+const makeImage=(attrs,sourceSets=[])=>{
+ const sources=sourceSets.map(srcset=>({getAttribute:name=>name==="srcset"?srcset:null}));
+ const picture={querySelectorAll:()=>sources};
+ return {currentSrc:attrs.currentSrc||"",getAttribute:name=>attrs[name]??null,
+   closest:selector=>selector==="picture"?picture:null};
+};
 
-console.log("PASS v1.20 quality/performance suite: 21 offline regression cases.");
+// T22: prefer the largest responsive width candidate, including <picture><source>.
+const responsive=makeImage({
+ currentSrc:"https://img.test/thumb.jpg",
+ src:"https://img.test/thumb.jpg",
+ "data-srcset":"https://img.test/800.jpg 800w, https://img.test/2400.jpg 2400w",
+ srcset:"https://img.test/400.jpg 400w"
+},["https://img.test/3200.jpg 3200w"]);
+assert.equal(helpers.bestSrcsetUrl(responsive),"https://img.test/3200.jpg");
+assert.equal(helpers.bestImageCandidate(responsive,"https://img.test/thumb.jpg"),"https://img.test/3200.jpg");
+
+// T23: lazy-only data-src/data-srcset still yields a distinct candidate for later pixel verification.
+const lazy=makeImage({
+ "data-src":"https://img.test/lazy-thumb.jpg",
+ "data-srcset":"https://img.test/lazy-1x.jpg 1x, https://img.test/lazy-2x.jpg 2x"
+});
+assert.equal(helpers.bestSrcsetUrl(lazy),"https://img.test/lazy-2x.jpg");
+assert.equal(helpers.bestImageCandidate(lazy),"https://img.test/lazy-2x.jpg");
+
+// T24: a small/unknown preview is retained only when a distinct original candidate exists.
+assert.ok(background.includes("const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview))"));
+assert.ok(background.includes("if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal)return"));
+assert.ok(background.includes('img.getAttribute("data-srcset")'));
+assert.ok(background.includes('img.getAttribute("srcset")'));
+assert.ok(background.includes('img.getAttribute("data-lazy-src")'));
+
+console.log("PASS v1.20 quality/performance suite: 24 offline regression cases.");
