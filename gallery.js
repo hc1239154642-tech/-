@@ -1258,34 +1258,85 @@ function resolutionLevel(image) {
 }
 
 function bindBoxSelection() {
-  const grid = $("#grid"), selection = $("#selectionBox");
-  let start = null;
-  grid.addEventListener("pointerdown", (event) => {
-    if (event.target !== grid || event.button !== 0) return;
-    start = { x: event.clientX, y: event.clientY };
-    selection.style.display = "block";
-    selection.setPointerCapture?.(event.pointerId);
+  const main=document.querySelector(".results-main");
+  const grid=$("#grid"),selection=$("#selectionBox");
+  const threshold=6;
+  let gesture=null,suppressClick=false;
+  const clearHighlights=()=>grid.querySelectorAll(".item.box-hit").forEach(card=>card.classList.remove("box-hit"));
+  const repaintSelected=()=>{
+    grid.querySelectorAll(".item").forEach(card=>{
+      const checkbox=card.querySelector('input[type="checkbox"]');
+      if(!checkbox)return;
+      const checked=state.selected.has(checkbox.dataset.url);
+      checkbox.checked=checked;
+      card.classList.toggle("selected",checked);
+    });
+    updateSelectionBar();
+  };
+  const endGesture=(event,canceled=false)=>{
+    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    const active=gesture.dragging;
+    const oldUserSelect=gesture.oldUserSelect;
+    if(active&&!canceled){
+      const hits=[...grid.querySelectorAll(".item.box-hit")];
+      for(const card of hits){
+        const id=card.querySelector('input[type="checkbox"]')?.dataset.url;
+        if(id)state.selected.add(id);
+      }
+      if(hits.length)selectionAnchorId=null;
+      repaintSelected();
+      $("#selectionHint").textContent="框选了 "+hits.length+" 张 · 当前共选择 "+state.selected.size+" 张";
+      // A pointerup generated after a drag is followed by a synthetic click.
+      // Suppress that click so one dragged card isn't toggled off again.
+      suppressClick=true;
+    }
+    clearHighlights();
+    selection.style.display="none";
+    document.body.style.userSelect=oldUserSelect;
+    gesture=null;
+  };
+  main.addEventListener("pointerdown",event=>{
+    if(event.button!==0||(event.pointerType!=="mouse"&&event.pointerType!=="pen"))return;
+    // Include image surfaces, gaps and margins OUTSIDE #grid, inside results
+    // viewport. Exclude explicit controls and search/filter headers.
+    if(event.target.closest("button,a,input,select,textarea,label,[role=button],.results-header,.selection-bar,.item-actions,.item-info,.result-meta .view-switch"))return;
+    if(!main.contains(event.target))return;
+    gesture={pointerId:event.pointerId,x:event.clientX,y:event.clientY,
+      dragging:false,oldUserSelect:document.body.style.userSelect};
   });
-  document.addEventListener("pointermove", (event) => {
-    if (!start) return;
-    const left = Math.min(start.x, event.clientX), top = Math.min(start.y, event.clientY);
-    const right = Math.max(start.x, event.clientX), bottom = Math.max(start.y, event.clientY);
-    Object.assign(selection.style, { left: `${left}px`, top: `${top}px`, width: `${right-left}px`, height: `${bottom-top}px` });
-    document.querySelectorAll("#grid .item").forEach((card, index) => {
-      const rect = card.getBoundingClientRect();
-      const hit = rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top;
-      card.classList.toggle("box-hit", hit);
+  main.addEventListener("dragstart",event=>{
+    if(gesture&&(event.target instanceof Element)&&event.target.closest(".image-surface img"))event.preventDefault();
+  });
+  main.addEventListener("click",event=>{
+    if(!suppressClick)return;
+    suppressClick=false;
+    if(event.target.closest(".item")){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  },true);
+  document.addEventListener("pointermove",event=>{
+    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    if(!gesture.dragging&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<threshold)return;
+    if(!gesture.dragging){
+      gesture.dragging=true;
+      document.body.style.userSelect="none";
+      selection.style.display="block";
+    }
+    event.preventDefault();
+    const left=Math.min(gesture.x,event.clientX),top=Math.min(gesture.y,event.clientY);
+    const right=Math.max(gesture.x,event.clientX),bottom=Math.max(gesture.y,event.clientY);
+    Object.assign(selection.style,{left:left+"px",top:top+"px",
+      width:right-left+"px",height:bottom-top+"px"});
+    grid.querySelectorAll(".item").forEach(card=>{
+      const rect=card.getBoundingClientRect();
+      const hit=rect.left<right&&rect.right>left&&rect.top<bottom&&rect.bottom>top;
+      card.classList.toggle("box-hit",hit);
     });
   });
-  document.addEventListener("pointerup", () => {
-    if (!start) return;
-    document.querySelectorAll("#grid .item.box-hit").forEach((card) => {
-      const checkbox = card.querySelector("input");
-      state.selected.add(checkbox.dataset.url);
-      card.classList.remove("box-hit");
-    });
-    start = null; selection.style.display = "none"; render();
-  });
+  document.addEventListener("pointerup",event=>endGesture(event));
+  document.addEventListener("pointercancel",event=>endGesture(event,true));
+  window.addEventListener("blur",()=>{if(gesture)endGesture({pointerId:gesture.pointerId},true);});
 }
 
 function exportDownloadLinks(decisions) {
