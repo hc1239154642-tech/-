@@ -479,7 +479,7 @@ async function saveRules() { await chrome.storage.local.set({ localRules }); ren
 
 function groupPathName(value){
  const path=String(value||"").trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ");
- if(!path||path.length>300)throw Error("请输入有效分组名（不超过300字）");
+ if(!path||path.length>300||path==="未分组")throw Error("请输入有效分组名（不超过300字），不能使用系统保留名称「未分组」");
  return path;
 }
 async function mutateKeywordGroups(mutator){
