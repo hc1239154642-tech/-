@@ -437,43 +437,62 @@ async function pixelDescriptor(raw){
 }
 async function calculateVisualSimilarity(){
  if(visualAnalysisInProgress)return;
+ visualAnalysisInProgress=true;
  const status=$("#visualScoreStatus"),button=$("#calculateVisual");
+ button.disabled=true;
  const source=String(state.sourceImage||"");
- if(!source){status.textContent="缺少参考图；无法计算视觉相似度";return;}
+ const taskId=state.taskId;
  const targets=(state.selected.size?
    state.images.filter(x=>state.selected.has(resultSelectionId(x))):
    state.visible.length?state.visible:state.images).slice(0,20);
- if(!targets.length){status.textContent="没有候选图片";return;}
- const candidates=targets.map(image=>({image,url:String(image.url||image.originalUrl||"")}));
- // Permissions are acquired directly from this click, not from an async effect.
- const origins=[...new Set([source,...candidates.map(x=>x.url)].map(imageOrigin).filter(Boolean))].slice(0,20);
- let granted=true;
- if(origins.length){
-   try{granted=await chrome.permissions.request({origins});}
-   catch{granted=false;}
- }
- if(!granted){status.textContent="未授权读取图片像素，所有候选保持视觉未核验";return;}
- visualAnalysisInProgress=true;button.disabled=true;
+ const candidates=targets.map(image=>({key:resultSelectionId(image),url:String(image.url||image.originalUrl||"")}));
+ const current=()=>state.sourceImage===source&&state.taskId===taskId;
  let success=0,failed=0;
+ const pending=new Map();
  try{
+  if(!source)throw Error("缺少参考图；无法计算视觉相似度");
+  if(!candidates.length)throw Error("没有候选图片");
+  // Request permission directly from user click, BEFORE any awaited processing.
+  const origins=[...new Set([source,...candidates.map(x=>x.url)].map(imageOrigin).filter(Boolean))].slice(0,20);
+  if(origins.length){
+   let granted=false;
+   try{granted=await chrome.permissions.request({origins});}catch{}
+   if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
+   if(!granted)throw Error("未授权读取图片像素，候选保持视觉未核验");
+  }
   const reference=await pixelDescriptor(source);
-  // Each candidate is compared only with the same reference image, never with
-  // title/URL-derived fake image scores.
-  for(const {image,url} of candidates){
-   const key=resultSelectionId(image);
+  if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
+  for(const {key,url} of candidates){
+   if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
    if(!key||!url||(!url.startsWith("data:image/")&&!origins.includes(imageOrigin(url)))){failed++;continue;}
    try{
     const descriptor=await pixelDescriptor(url);
-    const score=JingSouVisualScore.similarity(reference,descriptor);
-    visualRecords.set(key,score);success++;
-   }catch{visualRecords.delete(key);failed++;}
-   status.textContent="本地视觉核验："+success+" 项成功、"+failed+" 项无法读取；不以文字分代替";
+    if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
+    // The gallery may receive replacement cards during asynchronous fetch.
+    if(!state.images.some(item=>resultSelectionId(item)===key&&String(item.url||item.originalUrl||"")===url)){
+      failed++;continue;
+    }
+    pending.set(key,JingSouVisualScore.similarity(reference,descriptor));success++;
+   }catch(error){
+    if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
+    failed++;
+   }
+   status.textContent="本地视觉核验："+success+" 张成功、"+failed+" 张不可读取";
   }
+  if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
+  // Publish atomically only after all comparisons refer to one unchanged
+  // reference/task, so an old request cannot overwrite scores of new search.
+  for(const {key} of candidates)visualRecords.delete(key);
+  for(const [key,score] of pending)visualRecords.set(key,score);
   $("#visualRanking").checked=true;
-  status.textContent="已核验 "+success+" 张，未核验 "+failed+" 张（最多处理20张）；使用 dHash + RGB 分布，不是语义相似度";
+  status.textContent="已核验 "+success+" 张，未核验 "+failed+
+    " 张（最多20张）；采用 dHash + RGB 空间布局特征，不是语义相似度";
   render();
- }catch(error){status.textContent="参考图像素不可用，未进行视觉评分："+String(error.message||error);}
- finally{button.disabled=false;visualAnalysisInProgress=false;}
+ }catch(error){
+  status.textContent=String(error.message||error);
+ }finally{
+  button.disabled=false;visualAnalysisInProgress=false;
+ }
 }
 
 function inferEngineCategory(statuses) { const id = Object.keys(statuses || {}).find((value) => ENGINE_CATALOG.some((engine) => engine.id === value)); return ENGINE_CATALOG.find((engine) => engine.id === id)?.category || "reverse"; }
