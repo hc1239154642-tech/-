@@ -216,7 +216,7 @@ const imageUrl=value=>{
  catch{return "";}
 };
 const helpers=vm.runInNewContext(background.slice(helperStart,helperEnd)+
- "\\n({bestSrcsetUrl,bestImageCandidate})",{URL,imageUrl});
+ "\n({bestSrcsetUrl,bestImageCandidate})",{URL,imageUrl});
 const makeImage=(attrs,sourceSets=[])=>{
  const sources=sourceSets.map(srcset=>({getAttribute:name=>name==="srcset"?srcset:null}));
  const picture={querySelectorAll:()=>sources};
