@@ -70,3 +70,10 @@
 #downloadDetailsPanel[hidden]{display:none}
 .associated-links-panel a{display:grid;gap:2px;padding:4px}
 .associated-links-panel a span{color:#4e5a75}
+
+
+.visual-evidence-row{font-size:11px;color:#455a73;background:#eef3fa;border-radius:5px;margin-top:3px;padding:4px 6px;line-height:1.4;overflow-wrap:anywhere}
+#visualScoreStatus{font-size:11px;line-height:1.5;margin-top:5px;overflow-wrap:anywhere}
+#calculateVisual:disabled{opacity:.5;cursor:progress}
+#visualWeight{width:100%;accent-color:#2563eb}
+#visualWeightValue{font-weight:600;color:#2563eb}
