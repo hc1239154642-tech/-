@@ -6,6 +6,7 @@ on:
       - feat/v1.19.30-image-text-dual-constraints
       - feat/v1.19.30-google-query-preflight-panel
       - feat/v1.19.30-target-aware-visual-ranking
+      - test/v1.19.30-visual-robustness-round2
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,5 +34,6 @@ jobs:
           node scripts/v1.19.30-dual-constraint-test.mjs
           node scripts/v1.19.30-google-guide-test.mjs
           node scripts/v1.19.30-target-visual-test.mjs
+          node scripts/v1.19.30-visual-metamorphic-test.mjs
           node scripts/v1.19.30-source-text-index-test.mjs
           node scripts/v1.19.30-continuation-test.mjs
