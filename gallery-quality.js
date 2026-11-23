@@ -24,5 +24,25 @@ function explain(items,minPixels=MIN_LARGE_PIXELS){
  for(const item of items||[])counts[classify(item,minPixels).status]++;
  return {...counts,total:(items||[]).length};
 }
-return {classify,keepLarge,explain,MIN_LARGE_PIXELS};
+function chooseOriginalCandidate(image){
+ const raw=String(image?.originalCandidateUrl||image?.originalUrl||"").trim();
+ const preview=String(image?.url||"").trim();
+ if(!raw||raw===preview)return {url:"",status:"no-distinct-original",
+   reason:"只有预览图或与预览相同的链接，不能证明有更高清的原图"};
+ try{
+  const u=new URL(raw);
+  if(u.protocol!=="https:"||u.username||u.password||u.port&&u.port!=="443"||
+     /^(?:localhost|127\\.|10\\.|192\\.168\\.|172\\.(?:1[6-9]|2\\d|3[01])\\.|169\\.254\\.|0\\.0\\.0\\.0$|\\[::1\\])/.test(u.hostname))
+    return {url:"",status:"unsupported-url",reason:"原图候选不是可安全核验的 HTTPS 图片地址"};
+ }catch{return {url:"",status:"unsupported-url",reason:"原图地址格式无效"};}
+ return {url:raw,status:"candidate",reason:"存在不同于预览的原图候选，仍需加载实际尺寸"};
+}
+function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
+ const w=positive(width),h=positive(height);
+ if(!w||!h)return {status:"unverified",pixels:0};
+ const pixels=w*h;
+ return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
+   width:w,height:h};
+}
+return {classify,keepLarge,explain,chooseOriginalCandidate,verifiedDecision,MIN_LARGE_PIXELS};
 });
