@@ -432,10 +432,9 @@ async function pixelDescriptor(raw){
    if(!ctx)throw Error("CANVAS_UNAVAILABLE");
    // Keep original aspect ratio: stretching a portrait into the landscape
    // sample would fabricate spatial similarity. Letterbox rather than crop.
-   const scale=Math.min(canvas.width/bitmap.width,canvas.height/bitmap.height);
-   const drawW=bitmap.width*scale,drawH=bitmap.height*scale;
+   const rect=JingSouVisualScore.fitRect(bitmap.width,bitmap.height,canvas.width,canvas.height);
    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
-   ctx.drawImage(bitmap,(canvas.width-drawW)/2,(canvas.height-drawH)/2,drawW,drawH);
+   ctx.drawImage(bitmap,rect.x,rect.y,rect.width,rect.height);
    return JingSouVisualScore.features(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
   }finally{bitmap.close();}
  }finally{clearTimeout(timer);}
