@@ -5,6 +5,19 @@ const require=createRequire(import.meta.url);
 const selection=require("../gallery-selection.js");
 const quality=require("../gallery-quality.js");
 const templates=require("../site-template-candidates.js");
+// Bounded image verification pool: stable ordering and a strict concurrency cap.
+{
+ let active=0,maxActive=0;
+ const values=await quality.mapLimit([1,2,3,4,5,6,7],3,async value=>{
+  active++;maxActive=Math.max(maxActive,active);
+  await new Promise(resolve=>setTimeout(resolve,2));
+  active--;return value*10;
+ });
+ assert.deepEqual(values,[10,20,30,40,50,60,70]);
+ assert.ok(maxActive<=3&&maxActive>1,"unexpected concurrency "+maxActive);
+ assert.deepEqual(await quality.mapLimit([],3,async x=>x),[]);
+ await assert.rejects(()=>quality.mapLimit([1,2],2,async value=>{if(value===2)throw Error("worker-failure");return value;}),/worker-failure/);
+}
 const ids=["a","b","c","d","e"];
 let state=selection.apply(new Set(["old"]),ids,null,"b",false);
 assert.equal(state.anchorId,"b");
@@ -105,7 +118,9 @@ assert.match(galleryHtml,/id="toggleGalleryText"/);
 assert.match(galleryHtml,/id="verifyHighResolution"/);
 assert.match(galleryHtml,/id="highResolutionStatus"/);
 assert.ok(gallery.includes('$("#verifyHighResolution").addEventListener("click",verifyHighResolutionSelection)'));
-assert.ok(gallery.includes('function verifyHighResolutionSelection()'));
+assert.ok(gallery.includes('async function verifyHighResolutionSelection()'));
+assert.ok(gallery.includes('JingSouGalleryQuality.mapLimit(snapshots,3'));
+assert.ok(gallery.includes('并发上限 3'));
 assert.ok(gallery.includes('function refreshGalleryTextFilterState()'));
 assert.ok(gallery.includes('$("#closeGalleryText").addEventListener("click"'));
 assert.ok(gallery.includes('$("#applyGalleryText").addEventListener("click"'));
