@@ -167,7 +167,8 @@ assert.deepEqual(actualSidebarIds,sidebarIds,"left sidebar actions must remain i
 assert.ok(galleryHtml.indexOf("gallery-sidebar-layout.css")>galleryHtml.indexOf("gallery-fixes.css"),"dedicated layout stylesheet must load after existing gallery styles");
 const layoutCss=readFileSync(new URL("../gallery-sidebar-layout.css",import.meta.url),"utf8");
 assert.ok(layoutCss.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
-assert.ok(layoutCss.includes("grid-template-rows:repeat(4,minmax(40px,auto))"));
+assert.ok(layoutCss.includes("grid-template-rows:repeat(4,44px)"));
+assert.ok(layoutCss.includes("height:44px")&&layoutCss.includes("min-height:44px"));
 assert.ok(layoutCss.includes("grid-auto-flow:row"));
 assert.ok(layoutCss.includes(".source-card .source-actions>button")&&layoutCss.includes("width:100%"));
 assert.ok(layoutCss.includes("@media(max-width:650px)")&&layoutCss.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
