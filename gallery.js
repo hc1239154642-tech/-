@@ -413,8 +413,18 @@ async function pixelDescriptor(raw){
   if(!response.ok||!(response.headers.get("content-type")||"").toLowerCase().startsWith("image/"))
     throw Error("NOT_IMAGE");
   if(Number(response.headers.get("content-length")||0)>6*1024*1024)throw Error("TOO_LARGE");
-  const blob=await response.blob();
-  if(blob.size>6*1024*1024||!blob.size)throw Error("TOO_LARGE");
+  const reader=response.body?.getReader();if(!reader)throw Error("NO_BODY");
+  const chunks=[];let bytes=0;
+  try{
+    for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      bytes+=value.byteLength;
+      if(bytes>6*1024*1024)throw Error("TOO_LARGE");
+      chunks.push(value);
+    }
+  }finally{await reader.cancel().catch(()=>{});}
+  if(!bytes)throw Error("EMPTY_IMAGE");
+  const blob=new Blob(chunks,{type:response.headers.get("content-type")||"image/jpeg"});
   const bitmap=await createImageBitmap(blob);
   try{
    const canvas=document.createElement("canvas");canvas.width=36;canvas.height=32;
