@@ -287,7 +287,7 @@ async function selectEngineGroup(engines){
  await saveSelection();
 }
 async function saveSelection() {
-  state.enabled[state.tab] = $$("#engineList input:checked").map((input) => input.value);
+  state.enabled[state.tab] = $$("#engineList input:checked").map(input) => input.value);
   await chrome.storage.local.set({ enabled: state.enabled });
 }
 
@@ -395,7 +395,7 @@ async function collectSearchResults() {
 const guideFields=["guideKeywords","guideMode","guideExact","guideSite","guideFiletype","guideAfter","guideBefore",
   "guideTitle","guideIntext","guideInurl","guideAlternatives","guideExclude"];
 function guideFingerprint(){
- return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,$("#engineList input:checked").map(x=>x.value).sort()]);
+ return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,$("#engineList input:checked").mapx=>x.value).sort()]);
 }
 function clearGuidePlan(){
  state.guidePlan=null;state.guideSignature="";
@@ -470,7 +470,7 @@ function populateGuideTargetGroups(){
  selector.value=[...selector.options].some(x=>x.value===previous)?previous:"";
 }
 function guideTargets(){
- return JingSouTargetPolicy.resolve(guideTargetCatalog(),$("#engineList input:checked").map(x=>x.value),$("#guideTargetGroup").value);
+ return JingSouTargetPolicy.resolve(guideTargetCatalog(),$("#engineList input:checked").mapx=>x.value),$("#guideTargetGroup").value);
 }
 function guideOptions(){
  const get=id=>$("#"+id).value.trim();
@@ -532,7 +532,7 @@ async function runSearch() {
 }
 
 async function submitSearch() {
-  const selectedIds = $$("#engineList input:checked").map((input) => input.value);
+  const selectedIds = $$("#engineList input:checked").map(input) => input.value);
   if (!selectedIds.length) return setStatus("请至少选择一个搜索网站");
   const allEngines = ENGINE_CATALOG.concat(state.customEngines);
   let engines = allEngines.filter((engine) => selectedIds.includes(engine.id));
