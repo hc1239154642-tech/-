@@ -1029,16 +1029,22 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           for(const image of recovered)
             if(appendUnmergedResult(collected,image,engine.id,collected.size))recoveredAdded++;
           if(recovered.length){
+            const totalSearchMs=Date.now()-startedAt;
+            if(!firstResultMs){firstResultMs=totalSearchMs;firstBatchParsed=recovered.length;firstBatchAdded=recoveredAdded;}
+            const performanceMetrics={firstResultMs,firstBatchParsed,firstBatchAdded,
+              firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,totalPages:1};
             engineStatuses[engine.id]={...engineStatuses[engine.id],
               status:"done",stage:"YANDEX_AUTO_RECOVERED",
               count:[...collected.values()].filter(item=>item.engineId===engine.id).length,
               parsed:recovered.length,added:recoveredAdded,
+              firstResultMs,firstBatchParsed,firstBatchAdded,lastBatchDurationMs,totalSearchMs,
+              metrics:performanceMetrics,
               diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL"};
             await publish(true);
             completed++;
             await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
-              stage:"YANDEX_AUTO_RECOVERED",status:"success",durationMs:Date.now()-startedAt,
-              count:recovered.length,diagnosis:"AUTO_RECOVERED"});
+              stage:"YANDEX_AUTO_RECOVERED",status:"success",durationMs:totalSearchMs,
+              count:recovered.length,diagnosis:"AUTO_RECOVERED",metrics:performanceMetrics});
             return {outcome:recoveredAdded>0?"positive":"neutral"};
           }
         }catch(recoveryError){
