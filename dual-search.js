@@ -7,7 +7,7 @@
  if(root)root.JingSouDualSearch=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
-function normalized(value){
+ return String(value||"").replace(/[\r\n；;|]+/g," ").replace(/\s+/g," ").trim();
  return String(value||"").replace(/[\\r\\n；;|]+/g," ").replace(/\\s+/g," ").trim();
 }
 function combine({manual="",ai="",hasImage=false,requireBoth=true}={}){
