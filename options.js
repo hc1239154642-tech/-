@@ -1,6 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
 let localRules = [];
+let pendingBookmarkEntries = [];
 
 init();
 async function init() {
@@ -137,12 +138,12 @@ async function addKeywordSites(entries, category) {
       catch { /* A legacy invalid template should not block adding valid sites. */ }
     }
     const added = [];
-    for (const {name, template, line} of entries) {
+    for (const {name, template, line, groupPath} of entries) {
       try {
         const key = keywordTemplateKey(template);
         if (known.has(key)) throw Error("网址已存在（" + known.get(key) + "）");
         const siteName = name || new URL(key).hostname;
-        added.push({id: `custom-${crypto.randomUUID()}`, name: siteName, category, mode: "keyword", color: "#64748b", template});
+        added.push({id: `custom-${crypto.randomUUID()}`, name: siteName, category, mode: "keyword", color: "#64748b", template, ...(groupPath ? {groupPath: String(groupPath).slice(0,300)} : {})});
         known.set(key, siteName);
       } catch (error) {
         summary.skipped.push((line ? `第 ${line} 行 ` : "") + error.message);
@@ -190,6 +191,74 @@ $("#customBatchForm").addEventListener("submit", event => {
     return;
   }
   void submitKeywordSites(event.currentTarget, entries);
+});
+
+function renderBookmarkPreview(){
+  const host=$("#bookmarkPreview");host.replaceChildren();
+  const entries=pendingBookmarkEntries;
+  const status=$("#bookmarkStatus");
+  const inferred=entries.filter(x=>x.template).length;
+  status.textContent=entries.length ? `已读取 ${entries.length} 个 HTTPS 书签，自动识别 ${inferred} 个搜索模板；请检查或补全后再保存。` : "未读取到可导入的 HTTPS 网站。";
+  const groups=new Map();
+  for(const entry of entries){
+    const name=entry.groupPath||"未分组";
+    if(!groups.has(name))groups.set(name,[]);
+    groups.get(name).push(entry);
+  }
+  for(const [name,sites] of groups){
+    const details=document.createElement("details");details.open=groups.size<=5;
+    details.className="bookmark-folder";
+    const heading=document.createElement("summary");heading.textContent=name+"（"+sites.length+"）";
+    details.append(heading);
+    for(const entry of sites){
+      const row=document.createElement("div");row.className="bookmark-row";
+      const check=document.createElement("input");check.type="checkbox";check.checked=Boolean(entry.template);
+      const label=document.createElement("label");label.textContent=entry.name+" · "+entry.url;
+      const template=document.createElement("input");template.type="text";template.value=entry.template||"";
+      template.placeholder="需填写 HTTPS 搜索网址，含 {query}";
+      template.setAttribute("aria-label",entry.name+" 的搜索网址模板");
+      check.addEventListener("change",()=>{entry.selected=check.checked;});
+      template.addEventListener("input",()=>{entry.template=template.value.trim();});
+      entry.selected=check.checked;
+      row.append(check,label,template);details.append(row);
+    }
+    host.append(details);
+  }
+  $("#saveBookmarkSites").disabled=!entries.length;
+}
+$("#bookmarkFile").addEventListener("change",async event=>{
+  pendingBookmarkEntries=[];
+  const file=event.target.files?.[0];
+  if(!file)return;
+  try{
+    if(file.size>2*1024*1024)throw Error("HTML 书签文件不能超过 2 MB");
+    pendingBookmarkEntries=JingSouBookmarks.parse(await file.text());
+    renderBookmarkPreview();
+  }catch(error){
+    $("#bookmarkPreview").replaceChildren();
+    $("#bookmarkStatus").textContent="解析失败："+String(error.message||error);
+    $("#saveBookmarkSites").disabled=true;
+  }finally{event.target.value="";}
+});
+$("#saveBookmarkSites").addEventListener("click",async event=>{
+  const button=event.currentTarget;
+  button.disabled=true;
+  try{
+    const entries=pendingBookmarkEntries.filter(e=>e.selected);
+    if(!entries.length){$("#bookmarkStatus").textContent="没有选中网站";return;}
+    const valid=[],errors=[];
+    for(const entry of entries){
+      try{
+        keywordTemplateKey(entry.template);
+        valid.push({name:entry.name,template:entry.template,groupPath:entry.groupPath});
+      }catch(error){errors.push(entry.name+"："+error.message);}
+    }
+    if(!valid.length){$("#bookmarkStatus").textContent="没有有效搜索模板。"+errors.slice(0,3).join("；");return;}
+    const result=await addKeywordSites(valid,$("#bookmarkCategory").value);
+    $("#bookmarkStatus").textContent=`已保存 ${result.added} 个，去重/跳过 ${result.skipped.length} 个，模板无效 ${errors.length} 个。`+
+      (errors.length?" "+errors.slice(0,3).join("；"):"");
+  }catch(error){$("#bookmarkStatus").textContent="保存失败："+String(error.message||error);}
+  finally{button.disabled=false;}
 });
 
 $("#reverseMode").addEventListener("change", updateReverseFields);
@@ -276,9 +345,21 @@ function render() {
   const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
   $("#customKeywordCount").textContent = `（${keywordSites.length}）`;
   for (const [list, sites] of [["#customList", keywordSites], ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
-    $(list).replaceChildren(...sites.map(engine =>
-      makeItem(engine.name, engine.template || engine.home, () =>
-        updateCustomEngines(saved => saved.filter(value => value.id !== engine.id)).catch(error => showStatus(error.message)))));
+    const host=$(list);host.replaceChildren();
+    const groups=new Map();
+    for(const engine of sites){
+      const path=list==="#customList"?(engine.groupPath||"未分组"):"以图搜图网站";
+      if(!groups.has(path))groups.set(path,[]);
+      groups.get(path).push(engine);
+    }
+    for(const [path,items] of groups){
+      const folder=document.createElement("details");folder.className="bookmark-folder";folder.open=groups.size<=5;
+      const heading=document.createElement("summary");heading.textContent=path+"（"+items.length+"）";
+      folder.append(heading,...items.map(engine=>
+        makeItem(engine.name,engine.template||engine.home,()=>
+          updateCustomEngines(saved=>saved.filter(value=>value.id!==engine.id)).catch(error=>showStatus(error.message)))));
+      host.append(folder);
+    }
   }
   if (!keywordSites.length) {
     const empty = document.createElement("p");
