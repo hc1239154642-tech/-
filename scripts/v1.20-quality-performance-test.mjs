@@ -213,12 +213,13 @@ assert.ok(background.includes('"firstResultMs","firstBatchParsed","firstBatchAdd
 
 // T20: high-resolution verification uses bounded concurrency and re-reads latest storage before commit.
 const gallery=read("gallery.js");
+const continuationSource=read("search-continuation.js");
 assert.ok(gallery.includes("JingSouGalleryQuality.mapLimit(snapshots,3"));
 assert.ok(gallery.includes("const latest=(await chrome.storage.local.get(key))[key]"));
 assert.ok(gallery.includes("if(cancelled||state.taskId!==taskId)"));
 assert.ok(gallery.includes("const firstResult=status.firstResultMs>0?"));
 assert.ok(gallery.includes("首批"));
-assert.ok(background.includes("pageDurationMs:info.pageDurationMs,elapsedMs:info.elapsedMs")===false);
+assert.ok(continuationSource.includes("pageDurationMs,elapsedMs"));
 
 
 // T21: extract and execute the exact responsive-image helper embedded in the tab collector.
