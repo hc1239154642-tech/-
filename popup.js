@@ -1,4 +1,5 @@
 const state = { tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], history: [] };
+const historySelection = new Set();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -8,7 +9,7 @@ async function init() {
   const saved = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
-  state.history = saved.searchHistory || [];
+  state.history = Array.isArray(saved.searchHistory) ? saved.searchHistory : [];
   $("#helpVersion").textContent = chrome.runtime.getManifest().version;
   bindEvents();
   renderEngines();
@@ -18,6 +19,10 @@ async function init() {
   $("#quickLazy").checked = saved.lazyPreview !== false;
   $("#quickF4").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.searchHistory) {
+      state.history = Array.isArray(changes.searchHistory.newValue) ? changes.searchHistory.newValue : [];
+      if (state.view === "history") renderHistory();
+    }
     if (area === "local" && changes.shortcutEnabled) {
       JingSouF4.enabled().then((value) => { $("#quickF4").checked = value; }).catch(() => { $("#quickF4").checked = false; });
     }
@@ -33,6 +38,12 @@ async function init() {
   if (capture.pendingCapture?.dataUrl && Date.now() - capture.pendingCapture.createdAt < 10 * 60 * 1000) {
     setPreview(capture.pendingCapture.dataUrl, "area-screenshot.png");
     await chrome.storage.local.remove("pendingCapture");
+  } else if (!state.dataUrl) {
+    const {lastUploadedImage} = await chrome.storage.local.get("lastUploadedImage");
+    if (lastUploadedImage?.dataUrl && /^data:image\//.test(lastUploadedImage.dataUrl)) {
+      setPreview(lastUploadedImage.dataUrl, lastUploadedImage.fileName || "restored-image.png");
+      setStatus("已恢复上次上传的搜索原图，可继续搜索");
+    }
   }
 }
 
@@ -63,6 +74,10 @@ function bindEvents() {
   $("#toggleAll").addEventListener("click", toggleAll);
   $("#openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
   $("#clearHistory").addEventListener("click", clearHistory);
+  $("#deleteSelectedHistory").addEventListener("click", deleteSelectedHistory);
+  $("#historySelectAll").addEventListener("change", toggleHistorySelectAll);
+  $("#historyDateRange").addEventListener("change", updateHistoryControls);
+  $("#deleteHistoryRange").addEventListener("click", deleteHistoryByDate);
   $("#openTasks").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("tasks.html") }));
   $("#openDiagnostics").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("diagnostics.html") }));
   [["quickSearchByImage","searchByImageEnabled"],["quickHistory","historyEnabled"],["quickLazy","lazyPreview"],["quickBackground","openInBackground"],["quickOpenAll","openAllEngines"],["quickExtract","extractEnabled"]].forEach(([id,key]) => $("#"+id).addEventListener("change", async (event) => { await chrome.storage.local.set({ [key]: event.target.checked }); applyFeatureSettings(); }));
@@ -152,7 +167,7 @@ function switchView(view) {
   $$(".top-tab").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
   $$(".view").forEach((panel) => panel.classList.remove("active"));
   $(`#${view}View`).classList.add("active");
-  if (view === "history") renderHistory();
+  if (view === "history") refreshHistory();
 }
 
 function switchTab(tab) {
@@ -221,6 +236,8 @@ async function loadFiles(fileList) {
 function setPreview(dataUrl, fileName = "image.png") {
   state.dataUrl = dataUrl;
   state.fileName = fileName;
+  state.previewPersist = chrome.storage.local.set({ lastUploadedImage: { dataUrl, fileName, createdAt: Date.now() } })
+    .catch((error) => { console.warn("无法持久保存当前搜索图片", error); setStatus("图片当前可用，但恢复记录保存失败"); });
   $("#preview").src = dataUrl;
   $("#preview").hidden = false;
   $("#dropHint").hidden = true;
@@ -328,12 +345,13 @@ async function runSearch() {
     }
   }
 
+  if (state.tab === "reverse" && state.previewPersist) await state.previewPersist;
   const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? "关键词找图" : "设计素材";
   const searchSettings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
   const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, value, groupTitle, sourceImage: state.tab === "reverse" ? value : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
   setStatus(response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败");
-  if (response.ok) await addHistoryRecord(engines, value);
+  // Search history is saved immediately by the background worker, even if this popup closes.
 }
 
 function localUploadEngine(engine) {
@@ -355,34 +373,118 @@ function engineIcon(id) {
   return "";
 }
 
-async function addHistoryRecord(engines, value) {
-  const { historyEnabled } = await chrome.storage.local.get("historyEnabled");
-  if (historyEnabled === false) return;
-  const thumbnail = state.dataUrl ? await makeThumbnail(state.dataUrl) : "";
-  state.history.unshift({ id: crypto.randomUUID(), createdAt: Date.now(), type: state.tab, thumbnail, value: String(value).startsWith("data:") ? "本地图片" : String(value).slice(0, 240), engines: engines.map((engine) => engine.id) });
-  state.history = state.history.slice(0, 30);
-  await chrome.storage.local.set({ searchHistory: state.history });
+
+async function refreshHistory() {
+  const {searchHistory}=await chrome.storage.local.get("searchHistory");
+  state.history=Array.isArray(searchHistory)?searchHistory:[];
+  renderHistory();
 }
 
-async function makeThumbnail(dataUrl) {
-  try { const image = new Image(); image.src = dataUrl; await image.decode(); const canvas = document.createElement("canvas"); canvas.width = 160; canvas.height = 120; const ctx = canvas.getContext("2d"); const scale = Math.min(160/image.naturalWidth,120/image.naturalHeight); const width=image.naturalWidth*scale,height=image.naturalHeight*scale; ctx.fillStyle="#f4f4f4";ctx.fillRect(0,0,160,120);ctx.drawImage(image,(160-width)/2,(120-height)/2,width,height); return canvas.toDataURL("image/jpeg",.72); } catch { return ""; }
+function historyRecordId(record) {
+  return String(record?.id || record?.taskId || "");
 }
-
+function historyDateIds(records, days, now = Date.now()) {
+  const span = Number(days);
+  if (![7,15,30].includes(span)) return new Set();
+  const cutoff = now - span * 86400000;
+  return new Set(records.filter(record => {
+    const date=Number(record?.createdAt);
+    return Number.isFinite(date) && date>=cutoff && date<=now;
+  }).map(historyRecordId).filter(Boolean));
+}
+function updateHistoryControls() {
+  const ids=new Set(state.history.map(historyRecordId).filter(Boolean));
+  for(const id of historySelection) if(!ids.has(id)) historySelection.delete(id);
+  const total=ids.size, selected=historySelection.size;
+  $("#historySelectedCount").textContent="已选 "+selected+" 条 · 共 "+total+" 条";
+  $("#deleteSelectedHistory").disabled=selected===0;
+  const all=$("#historySelectAll");
+  all.checked=total>0&&selected===total;
+  all.indeterminate=selected>0&&selected<total;
+  const matching=historyDateIds(state.history,$("#historyDateRange").value);
+  const byDate=$("#deleteHistoryRange");
+  byDate.disabled=matching.size===0;
+  byDate.textContent=matching.size?"删除 "+matching.size+" 条":"删除所选日期";
+  $("#clearHistory").disabled=total===0;
+}
+function toggleHistorySelectAll(event) {
+  historySelection.clear();
+  if(event.target.checked) for(const record of state.history){
+    const id=historyRecordId(record);if(id)historySelection.add(id);
+  }
+  renderHistory();
+}
+async function deleteHistoryWhere(predicate,description) {
+  const {searchHistory}=await chrome.storage.local.get("searchHistory");
+  const records=Array.isArray(searchHistory)?searchHistory:[];
+  const removing=records.filter(predicate);
+  if(!removing.length){await refreshHistory();return;}
+  if(!confirm("确定"+description+"？将删除 "+removing.length+" 条搜索历史，此操作不可撤销。"))return;
+  const deleted=new Set(removing.map(historyRecordId));
+  const remaining=records.filter(record=>!deleted.has(historyRecordId(record)));
+  await chrome.storage.local.set({searchHistory:remaining});
+  for(const id of deleted)historySelection.delete(id);
+  state.history=remaining;renderHistory();
+}
+async function deleteSelectedHistory() {
+  if(!historySelection.size)return;
+  const selected=new Set(historySelection);
+  await deleteHistoryWhere(record=>selected.has(historyRecordId(record)),"删除选中的历史记录");
+}
+async function deleteHistoryByDate() {
+  const days=Number($("#historyDateRange").value);
+  if(![7,15,30].includes(days))return;
+  const cutoff=Date.now()-days*86400000,now=Date.now();
+  await deleteHistoryWhere(record=>{
+    const stamp=Number(record.createdAt);
+    return Number.isFinite(stamp)&&stamp>=cutoff&&stamp<=now;
+  },"删除最近 "+days+" 天内的搜索历史");
+}
 function renderHistory() {
-  const container = $("#historyList");
-  if (!state.history.length) { container.innerHTML = `<p class="history-empty">暂无搜索历史</p>`; return; }
-  container.replaceChildren(...state.history.map((record) => {
-    const card = document.createElement("div"); card.className = "history-card";
-    const image = document.createElement("img"); image.src = record.thumbnail || "icons/icon128.png";
-    const info = document.createElement("div"); info.className = "history-info"; info.textContent = new Date(record.createdAt).toLocaleString();
-    const icons = document.createElement("div"); icons.className = "history-engines";
-    record.engines.slice(0,10).forEach((id) => { const path=engineIcon(id); if(path){const img=document.createElement("img");img.src=path;img.title=id;icons.append(img);} });
-    const remove = document.createElement("button"); remove.className = "history-delete"; remove.textContent = "▰"; remove.title = "删除"; remove.addEventListener("click", async () => { state.history=state.history.filter((item)=>item.id!==record.id); await chrome.storage.local.set({searchHistory:state.history}); renderHistory(); });
-    info.append(icons); card.append(image,info,remove); return card;
+  const container=$("#historyList");
+  const rows=Array.isArray(state.history)?state.history:[];
+  if(!rows.length){
+    container.replaceChildren();
+    const empty=document.createElement("p");empty.className="history-empty";
+    empty.textContent="暂无搜索历史。新的搜索任务启动时会自动记录。";
+    container.append(empty);updateHistoryControls();return;
+  }
+  container.replaceChildren(...rows.map(record=>{
+    const card=document.createElement("div");card.className="history-card";
+    const id=historyRecordId(record);
+    const checkbox=document.createElement("input");checkbox.type="checkbox";
+    checkbox.className="history-pick";checkbox.checked=historySelection.has(id);
+    checkbox.setAttribute("aria-label","选择搜索历史 "+new Date(record.createdAt).toLocaleString());
+    checkbox.addEventListener("change",()=>{
+      if(checkbox.checked)historySelection.add(id);else historySelection.delete(id);
+      card.classList.toggle("selected",checkbox.checked);
+      updateHistoryControls();
+    });
+    card.classList.toggle("selected",checkbox.checked);
+    const image=document.createElement("img");
+    image.src=record.thumbnail||"icons/icon128.png";
+    image.alt=record.type==="reverse"?"以图搜图历史预览":"关键词搜索历史";
+    const info=document.createElement("div");info.className="history-info";
+    const stamp=document.createElement("div");stamp.textContent=new Date(record.createdAt).toLocaleString();
+    const query=document.createElement("div");query.className="history-query";
+    query.textContent=(record.batch?"批量 "+(record.itemCount||"")+" 项 · ":"")+
+      (record.value||(record.type==="reverse"?"图片搜索":"关键词搜索"));
+    info.append(stamp,query);
+    const icons=document.createElement("div");icons.className="history-engines";
+    (Array.isArray(record.engines)?record.engines:[]).slice(0,10).forEach(engineId=>{
+      const path=engineIcon(engineId);
+      if(path){const icon=document.createElement("img");icon.src=path;icon.title=engineId;icons.append(icon);}
+    });
+    const remove=document.createElement("button");remove.className="history-delete";
+    remove.type="button";remove.textContent="删除";remove.title="删除此条历史";
+    remove.addEventListener("click",()=>deleteHistoryWhere(item=>historyRecordId(item)===id,"删除这条搜索历史"));
+    card.append(checkbox,image,info,icons,remove);return card;
   }));
+  updateHistoryControls();
 }
-
-async function clearHistory() { state.history=[]; await chrome.storage.local.set({searchHistory:[]}); renderHistory(); }
+async function clearHistory() {
+  await deleteHistoryWhere(()=>true,"删除全部搜索历史");
+}
 
 async function configureQuickF4(event) {
   const field = event.target;

@@ -1,6 +1,43 @@
 importScripts("engines.js", "task-db.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
+// Service-worker-owned history survives popup closure after the gallery opens.
+let searchHistoryQueue = Promise.resolve();
+async function createHistoryThumbnail(value) {
+  if (!/^data:image\//i.test(String(value || ""))) return "";
+  let bitmap;
+  try {
+    const blob = await (await fetch(value)).blob();
+    bitmap = await createImageBitmap(blob);
+    const canvas = new OffscreenCanvas(160, 120), ctx = canvas.getContext("2d");
+    const scale = Math.min(160 / bitmap.width,120 / bitmap.height);
+    ctx.fillStyle="#f4f4f4"; ctx.fillRect(0,0,160,120);
+    ctx.drawImage(bitmap,(160-bitmap.width*scale)/2,(120-bitmap.height*scale)/2,bitmap.width*scale,bitmap.height*scale);
+    return await blobToDataUrl(await canvas.convertToBlob({type:"image/jpeg",quality:0.7}));
+  } catch(error) { console.warn("搜索历史缩略图生成失败",error); return ""; }
+  finally { try { bitmap?.close(); } catch{} }
+}
+async function saveSearchHistory(taskId,engines,value,type,options={}) {
+  if (!taskId) return;
+  const {historyEnabled}=await chrome.storage.local.get("historyEnabled");
+  if (historyEnabled===false) return;
+  const imageSearch=type==="reverse"||type==="image";
+  const thumbnail=imageSearch?await createHistoryThumbnail(value):"";
+  const record={id:taskId,taskId,createdAt:Date.now(),
+    type:imageSearch?"reverse":type==="design"?"design":"keyword",
+    thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,240),
+    engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
+    status:"started",count:0,batch:Boolean(options.batch),itemCount:Number(options.itemCount)||1};
+  searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(async()=>{
+    const {searchHistory}=await chrome.storage.local.get("searchHistory");
+    const current=Array.isArray(searchHistory)?searchHistory:[];
+    if(current.some(item=>item.id===taskId||item.taskId===taskId))return;
+    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});
+  });
+  return searchHistoryQueue;
+}
+
+
 let diagnosticQueue = Promise.resolve();
 const collectorGroups = new Map();
 
@@ -61,6 +98,15 @@ function recordEngineDiagnostic(entry) {
     const stored = await chrome.storage.local.get(["diagnosticLogs", "engineHealth"]);
     const logs = stored.diagnosticLogs || [];
     const safe = { id: crypto.randomUUID(), createdAt: Date.now(), taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status: entry.status === "success" ? "success" : "failed", durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/g, "[base64 removed]").replace(/https?:\/\/[^\s?#]+[^\s]*/g, (url) => { try { const parsed = new URL(url); return `${parsed.origin}${parsed.pathname}`; } catch { return "[url removed]"; } }).slice(0, 500) };
+    safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
+    if (entry.metrics && typeof entry.metrics === "object") {
+      safe.metrics = {};
+      for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged"]) {
+        const n = Number(entry.metrics[key]);
+        if (Number.isFinite(n) && n >= 0) safe.metrics[key] = Math.min(100000,n);
+      }
+      // No image URL, page URL, query, filename, or upload bytes are logged.
+    }
     logs.unshift(safe);
     const health = stored.engineHealth || {};
     const old = health[safe.engineId] || { engineName: safe.engineName, attempts: 0, successes: 0, totalDurationMs: 0, totalResults: 0 };
@@ -289,7 +335,9 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       await waitForTabReady(workerTab.id, 16000);
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1700)));
       try {
-        const images = await collectImagesWithStability(workerTab.id, engine);
+        snapshot = await inspectCollectorSnapshot(workerTab.id, engine);
+      stage = "COLLECTING";
+      const images = await collectImagesWithStability(workerTab.id, engine);
         for (const image of images) {
           mergeImageIntoMap(collected, image);
         }
@@ -307,6 +355,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   engines = engines.map((engine) => asLocalUploadEngine(engine, value));
   await Promise.all(engines.map((engine) => preparePendingUpload(engine, value)));
   const taskId = crypto.randomUUID();
+  await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse");
   const trustedUpload = String(value).startsWith("data:image/") && engines.some((engine) => isTrustedUploadEngine(engine));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(value) : null;
   try {
@@ -323,6 +372,8 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
     return publishQueue;
   };
   const searchEngine = async (engine) => {
+    let stage = "INIT";
+    let snapshot = null;
     let workerTab;
     let isolated = false;
     const startedAt = Date.now();
@@ -333,11 +384,14 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       workerTab = created.tab;
       isolated = created.isolated;
       await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
+      stage = "PAGE_LOADED";
       const uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
       if (trustedUploadFile && isTrustedUploadEngine(engine)) {
         await openVisualUploadPicker(workerTab.id);
         await setTrustedFileInput(workerTab.id, trustedUploadFile.path, engine.id);
+        stage = "UPLOAD_ACCEPTED";
         await waitForVisualSearchResults(workerTab.id, engine, 45000, uploadStartUrl);
+        stage = "RESULT_READY";
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
       }
@@ -346,13 +400,23 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
       for (const image of images) {
         if (mergeImageIntoMap(collected, image)) added++;
       }
-      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done", count: images.length, added };
+      stage = "MERGED";
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "done",
+        count: images.length, added, diagnosis:added?"OK":"DEDUP_ALL",
+        metrics:{...snapshot,parsed:images.length,merged:added} };
       completed++;
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "live-search", status: "success", durationMs: Date.now() - startedAt, count: images.length });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: images.length, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
     } catch (error) {
-      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed", error: error.message || "采集失败" };
+      const diagnosis = stage === "COLLECTING"
+        ? identifyCollectionFailure(snapshot,0,0,0)
+        : stage === "UPLOAD_ACCEPTED" ? "RESULT_NOT_READY"
+        : stage === "RESULT_READY" ? "RESULT_PARSE_EMPTY"
+        : stage === "PAGE_LOADED" ? "UPLOAD_FAILED"
+        : "TASK_FAILED";
+      engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "failed",
+        stage,diagnosis,metrics:snapshot,error:error.message||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "live-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed", durationMs: Date.now() - startedAt, diagnosis, metrics:snapshot, error: error.message });
     } finally {
       // Keep collected pages in their collapsed task group. The user can close
       // the group once to remove every search page, without tab-strip clutter.
@@ -372,7 +436,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   }
 }
 
-function isTrustedUploadEngine(engine) { return /^(google-lens|yandex|bing-visual)/.test(engine?.id || ""); }
+function isTrustedUploadEngine(engine) { return /^(google-lens|yandex|bing-visual|sogou-visual)/.test(engine?.id || ""); }
 
 async function waitForDownload(downloadId) {
   return new Promise((resolve, reject) => {
@@ -489,21 +553,46 @@ function inspectVisualSearchResults(engineId, uploadStartUrl) {
   const host = location.hostname.toLowerCase();
   const path = location.pathname.toLowerCase();
   const query = new URLSearchParams(location.search);
-  const imageCount = [...document.images].filter((img) => {
+  const domImageCount = [...document.images].filter((img) => {
     const width = img.naturalWidth || img.width || 0;
     const height = img.naturalHeight || img.height || 0;
     return width >= 110 && height >= 85 && width * height >= 20000;
   }).length;
+  // New Yandex Images pages may keep their cards in embedded initialState,
+  // with no rendered <img> elements in the initial DOM.
+  let embeddedImageCount = 0;
+  if (engineId.startsWith("yandex")) {
+    for (const el of document.querySelectorAll('[data-state]')) {
+      const raw = el.getAttribute("data-state");
+      if (!raw || raw.length < 100) continue;
+      try {
+        const initial = JSON.parse(raw)?.initialState;
+        const cards = initial?.serpList?.items;
+        embeddedImageCount += Array.isArray(cards?.keys) ? cards.keys.length : 0;
+        const sites = initial?.cbirSites?.sites;
+        embeddedImageCount += Array.isArray(sites) ? sites.length : 0;
+      } catch {}
+      if (embeddedImageCount >= 2) break;
+    }
+  }
+  const imageCount = Math.max(domImageCount, embeddedImageCount);
   const pageText = document.body?.innerText || "";
   const bingVisualSurface = /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(pageText) || Boolean(document.querySelector("a.iusc,[data-itemid],[data-result-id],[class*='visual'][class*='match']"));
   const google = engineId.startsWith("google-lens") && /(^|\.)google\./.test(host) && (path.startsWith("/search") || path.startsWith("/v3/search") || (host === "lens.google.com" && path.includes("/search")));
   const yandex = engineId.startsWith("yandex") && (/yandex\./.test(host) || host === "ya.ru") && path.includes("/images/search") && (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") || query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
   const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (
     ((path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"))) ||
-    (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface)
+    (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface) ||
+    (path === "/search" && query.has("bcid") && /SBIIRP|SBIRDI/i.test(query.get("FORM") || ""))
   );
-  const imageSearchRoute = google || yandex || bing;
-  return { ready: imageSearchRoute && location.href !== uploadStartUrl && imageCount >= 2, url: location.href.slice(0, 220), imageCount, imageSearchRoute };
+  const sogou = engineId === "sogou-visual" && (host === "pic.sogou.com" || host === "image.sogou.com") &&
+    (path === "/ris" || path.startsWith("/ris/")) &&
+    (query.has("query") || query.has("image") || query.has("url") || query.has("src"));
+  const resultCards = document.querySelectorAll(
+    "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[class*='visual'][class*='result']"
+  ).length;
+  const imageSearchRoute = google || yandex || bing || sogou;
+  return { ready: imageSearchRoute && location.href !== uploadStartUrl && (imageCount >= 2 || resultCards >= 1), url: location.href.slice(0, 220), imageCount, resultCards, imageSearchRoute };
 }
 
 async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
@@ -597,6 +686,7 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   const taskId = crypto.randomUUID();
   const task = { taskId, kind: "image", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
+  await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length});
   await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   await processBatchTask(taskId);
   const finished = await JingsouTaskDB.get(taskId);
@@ -610,6 +700,7 @@ async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键�
   const taskId = crypto.randomUUID();
   const task = { taskId, kind: "keyword", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((keyword, index) => ({ index, fileName: keyword, sourceImage: keyword, status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
+  await saveSearchHistory(taskId,engines,queue.join("；"),"keyword",{batch:true,itemCount:queue.length});
   await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   processBatchTask(taskId).catch(console.error);
   return { taskId, keywords: queue.length };
@@ -757,9 +848,118 @@ async function collectImagesFromTab(tabId, engine) {
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
     const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
     const canonical = (value) => { try { const url = new URL(value); ["utm_source","utm_medium","utm_campaign","ref","source"].forEach((key) => url.searchParams.delete(key)); url.hash = ""; return url.href; } catch { return value || ""; } };
-    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing || candidate.width * candidate.height > existing.width * existing.height) found.set(key, candidate); };
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0) => { preview = absolute(preview); original = absolute(original || preview); sourcePage = absolute(sourcePage); if (!valid(preview) && valid(original)) preview = original; if (!valid(original) && valid(preview)) original = preview; if (!valid(preview) && !valid(original)) return; const key = canonical(original || preview); const candidate = { url: preview || original, originalUrl: original || preview, originalSource: `${engineName} 搜索结果`, sourcePage, sourceEngine: engineName, engineId, alt: title, width: Number(width) || 0, height: Number(height) || 0 }; const existing = found.get(key); if (!existing) found.set(key, candidate); else { const chosen = candidate.width * candidate.height > existing.width * existing.height ? candidate : existing; if (!chosen.sourcePage && (existing.sourcePage || candidate.sourcePage)) chosen.sourcePage = existing.sourcePage || candidate.sourcePage; found.set(key, chosen); } };
     if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); add(meta.turl || link.querySelector("img")?.src, meta.murl, meta.purl, meta.t); } catch {} });
     if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => { try { const raw = JSON.parse(item.getAttribute("data-bem") || "{}"); const meta = raw["serp-item"] || Object.values(raw)[0] || {}; const img = item.querySelector("img"); add(img?.currentSrc || img?.src, meta.img_href || meta.du || meta.origUrl, meta.detail_url || item.querySelector("a[href]")?.href, meta.snippet?.title || img?.alt); } catch {} });
+    if (rule.parser === "yandex" && /\/images\/search/i.test(location.pathname)) {
+      // Modern Yandex results can be serialized in HTML data-state while
+      // the result grid remains empty or lazy-rendered.
+      for (const node of document.querySelectorAll('[data-state]')) {
+        const raw = node.getAttribute("data-state");
+        if (!raw || raw.length < 100) continue;
+        let state;
+        try { state = JSON.parse(raw)?.initialState; } catch { continue; }
+        if (!state) continue;
+        const items = state.serpList?.items;
+        if (Array.isArray(items?.keys) && items?.entities) {
+          for (const key of items.keys.slice(0, 150)) {
+            const item = items.entities[key];
+            if (!item || typeof item !== "object") continue;
+            const original = item.origUrl || item.viewerData?.img_href;
+            const preview = typeof item.image === "string" ? item.image : item.image?.url;
+            const source = item.viewerData?.url || item.url || "";
+            add(preview || original, original || preview, source, item.alt || item.title || "",
+              item.width || item.viewerData?.width || 0, item.height || item.viewerData?.height || 0);
+          }
+        }
+        const sites = state.cbirSites?.sites;
+        if (Array.isArray(sites)) {
+          for (const site of sites.slice(0, 150)) {
+            const original = site?.originalImage?.url || "";
+            const preview = site?.thumb?.url || original;
+            add(preview, original, site?.url || "", site?.title || "",
+              site?.originalImage?.width || 0, site?.originalImage?.height || 0);
+          }
+        }
+      }
+    }
+    // Bing SBIIRP result pages and newer Yandex CBIR grids do not always use
+    // the legacy a.iusc / .serp-item selectors. Read result card metadata
+    // and visible media surfaces before allowing the generic page fallback.
+    if (rule.parser === "bing" || rule.parser === "yandex") {
+      const bing = rule.parser === "bing";
+      const cards = bing
+        ? document.querySelectorAll('a.iusc,[m],[data-m],[data-itemid],[class*="imgpt"],[class*="visual"][class*="result"]')
+        : document.querySelectorAll('.serp-item,[data-bem],[class*="Cbir"],[class*="cbir"],[class*="serp"][class*="item"],[class*="Image"][class*="item"]');
+      const backgroundUrl = (node) => {
+        try { const css = getComputedStyle(node).backgroundImage || "";
+          return css.match(/url\(["']?([^"')]+)["']?\)/i)?.[1] || "";
+        } catch { return ""; }
+      };
+      const pick = (obj, names) => {
+        if (!obj || typeof obj !== "object") return "";
+        for (const name of names) if (typeof obj[name] === "string" && obj[name]) return obj[name];
+        return "";
+      };
+      for (const card of [...cards].slice(0, 240)) {
+        let meta = {};
+        try {
+          const raw = card.getAttribute("m") || card.getAttribute("data-m") || card.getAttribute("data-bem") || "{}";
+          const parsed = JSON.parse(raw);
+          meta = parsed["serp-item"] || parsed || {};
+        } catch {}
+        const img = card.matches("img") ? card : card.querySelector("img");
+        const picture = img?.getAttribute("data-src") || img?.getAttribute("data-original") ||
+          img?.getAttribute("data-lazy-src") || img?.currentSrc || img?.src;
+        const preview = pick(meta, ["turl","thumb","previewUrl","preview","image","src"]) ||
+          picture || backgroundUrl(card) || backgroundUrl(card.querySelector("[style]") || card);
+        const original = pick(meta, ["murl","img_href","origUrl","du","originalUrl","url"]) ||
+          img?.getAttribute("data-full") || img?.getAttribute("data-original") || preview;
+        const page = pick(meta, ["purl","detail_url","sourceUrl","source"]) ||
+          card.closest("a[href]")?.href || card.querySelector("a[href]")?.href || "";
+        add(preview, original, page, meta.t || meta.title || img?.alt || "",
+          img?.naturalWidth || img?.width || 0, img?.naturalHeight || img?.height || 0);
+      }
+    }
+    // Adapter V2: recognize structured image records nested inside modern
+    // Bing/Yandex result card metadata, not only their legacy flat fields.
+    const bingCbir = rule.parser === "bing" && /(^|\.)bing\.com$/i.test(location.hostname) &&
+      ((location.pathname === "/search" && /(?:[?&]bcid=|[?&]FORM=SBIIRP)/i.test(location.search)) ||
+        /\/images\/search(?:byimage)?/i.test(location.pathname));
+    const yandexCbir = rule.parser === "yandex" &&
+      (/(^|\.)yandex\./i.test(location.hostname) || location.hostname === "ya.ru") &&
+      /\/images\/search/i.test(location.pathname) &&
+      /[?&](?:cbir_id|cbir_page|cbir_url|rpt|img_url|url)=/i.test(location.search);
+    if (bingCbir || yandexCbir) {
+      const cards = document.querySelectorAll(bingCbir
+        ? "a.iusc,[m],[data-m],[data-itemid],[class*='imgpt']"
+        : ".serp-item,[data-bem],[data-state],[class*='Cbir'],[class*='cbir']");
+      const pick = (item, keys) => {
+        if (!item || typeof item !== "object") return "";
+        for (const key of keys) {
+          const value = item[key];
+          if (typeof value === "string" && /^(https?:\/\/|\/\/)/i.test(value)) return value;
+          if (typeof value?.url === "string") return value.url;
+        }
+        return "";
+      };
+      const walk = (item, depth = 0) => {
+        if (!item || typeof item !== "object" || depth > 6) return;
+        if (Array.isArray(item)) return item.slice(0, 120).forEach(child => walk(child, depth + 1));
+        const original = pick(item, ["murl","origUrl","originalUrl","img_href","du","originalImage"]);
+        const preview = pick(item, ["turl","thumb","thumbnail","previewUrl","preview","image"]);
+        const source = pick(item, ["purl","detail_url","sourceUrl","sourcePage","pageUrl"]);
+        if (original || preview) add(preview || original, original || preview, source,
+          String(item.title || item.t || "").slice(0, 200),
+          Number(item.width || item.w) || 0, Number(item.height || item.h) || 0);
+        for (const value of Object.values(item).slice(0, 50)) if (value && typeof value === "object") walk(value, depth + 1);
+      };
+      for (const card of [...cards].slice(0, 200)) for (const attr of ["m","data-m","data-bem","data-state"]) {
+        const raw = card.getAttribute(attr);
+        if (!raw || raw.length > 600000) continue;
+        try { walk(JSON.parse(raw)); } catch {}
+      }
+    }
     if (rule.parser === "lens") document.querySelectorAll(rule.itemSelector).forEach((node) => { const img = node.matches("img") ? node : node.querySelector("img"); if (!img) return; const href = node.closest("a[href]")?.href || ""; let original = img.getAttribute("data-src") || img.currentSrc || img.src; try { const parsed = new URL(href); original = parsed.searchParams.get("imgurl") || parsed.searchParams.get("mediaurl") || original; } catch {} add(img.currentSrc || img.src, original, href, img.alt, img.naturalWidth, img.naturalHeight); });
     if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); add(img?.currentSrc || img?.src, item.getAttribute("data-objurl") || item.getAttribute("data-imgurl") || img?.getAttribute("data-original"), item.closest("a[href]")?.href || item.querySelector("a[href]")?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
     if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const original = links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); add(img?.currentSrc || img?.src, original || img?.src, links[0]?.href, img?.alt, img?.naturalWidth, img?.naturalHeight); });
@@ -769,7 +969,7 @@ async function collectImagesFromTab(tabId, engine) {
     // unsafe on a reverse-search upload landing page: logos, examples and the
     // uploaded image itself were previously reported as “results”.  Google,
     // Yandex and Bing must first produce parser-specific cards.
-    const requiresStructuredResults = /^(google-lens|yandex|bing-visual)/.test(engineId);
+    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|sogou-visual)/.test(engineId);
     // Site markup changes often before an adapter selector is updated. Once
     // the URL itself proves that an upload has reached a result view, retain a
     // conservative generic fallback instead of presenting a blank gallery.
@@ -777,11 +977,59 @@ async function collectImagesFromTab(tabId, engine) {
     const pathAndQuery = `${location.pathname}${location.search}`;
     const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
       (engineId.startsWith("yandex") && /\/images\/search|rpt=imageview/i.test(pathAndQuery)) ||
-      (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))));
+      (engineId === "bing-visual" && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
+      (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)));
     if (!requiresStructuredResults || found.size || confirmedResultView) document.querySelectorAll("img").forEach((img) => { const width = img.naturalWidth || img.width, height = img.naturalHeight || img.height; if (width < 100 || height < 80 || width * height < 16000) return; const link = img.closest("a[href]"); const srcset = (img.getAttribute("srcset") || "").split(",").map((part) => { const bits = part.trim().split(/\s+/); return { url: bits[0], size: Number.parseInt(bits[1]) || 0 }; }).sort((a, b) => b.size - a.size)[0]?.url; const original = img.getAttribute("data-original") || img.getAttribute("data-full") || img.getAttribute("data-src") || srcset || img.currentSrc || img.src; if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(img.currentSrc || img.src, original, link?.href, img.alt || img.title, width, height); });
     window.scrollTo({ top: 0, behavior: "instant" }); return [...found.values()];
   }});
   return result || [];
+}
+
+// P1/P0 diagnostic snapshot: counts only. Never export page image URLs,
+// uploaded image bytes, keywords, or authentication-related query strings.
+async function inspectCollectorSnapshot(tabId, engine) {
+  try {
+    const [{result}] = await chrome.scripting.executeScript({
+      target:{tabId},args:[engine.id],func:(engineId)=>{
+        const positive=(img)=>{
+          const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
+          return w>=100&&h>=80&&w*h>=16000;
+        };
+        const domImages=document.querySelectorAll("img");
+        const mediaCards=document.querySelectorAll(
+          "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[data-itemid]"
+        );
+        let cssMedia=0,embeddedYandex=0;
+        for(const node of document.querySelectorAll("[style*='background']")) {
+          if(cssMedia>=1000) break;
+          if(/url\(/.test(node.style.backgroundImage||""))cssMedia++;
+        }
+        if(engineId.startsWith("yandex"))for(const node of document.querySelectorAll("[data-state]")){
+          const raw=node.getAttribute("data-state")||"";
+          if(raw.length<100)continue;
+          try{
+            const data=JSON.parse(raw)?.initialState;
+            embeddedYandex+=(data?.serpList?.items?.keys?.length||0)+(data?.cbirSites?.sites?.length||0);
+          }catch{}
+          if(embeddedYandex>=1000)break;
+        }
+        return {pageHost:location.hostname,route:location.pathname,
+          visibleImages:[...domImages].filter(positive).length,
+          rawImages:domImages.length,mediaCards:mediaCards.length,
+          cssMedia,embeddedYandex};
+      }});
+    return result||null;
+  }catch(error){return {inspectionError:String(error?.message||error).slice(0,120)};}
+}
+
+function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCount) {
+  if(!snapshot)return "SNAPSHOT_UNAVAILABLE";
+  if(snapshot.inspectionError)return "PAGE_INSPECTION_FAILED";
+  if((snapshot.visibleImages||0)+(snapshot.mediaCards||0)+(snapshot.cssMedia||0)+(snapshot.embeddedYandex||0)===0)return "RESULT_PAGE_NO_MEDIA";
+  if(parsedCount===0)return "RESULT_PARSE_EMPTY";
+  if(mergedCount===0)return "DEDUP_ALL";
+  if(visibleCount===0)return "FILTERED_ALL";
+  return "OK";
 }
 
 async function collectImagesWithStability(tabId, engine) {
@@ -905,43 +1153,128 @@ function normalizedImageUrl(value) {
   if (value.startsWith("data:")) return value.slice(0, 96);
   try {
     const url = new URL(value);
-    if (url.pathname === "/_next/image" && url.searchParams.get("url")) return normalizedImageUrl(decodeURIComponent(url.searchParams.get("url")));
+    if (url.pathname === "/_next/image" && url.searchParams.get("url"))
+      return normalizedImageUrl(new URL(url.searchParams.get("url"),url.href).href);
+    // Signed CDN URLs can differ by authorization token and must not be
+    // collapsed by removing q, width, or other signature-relevant parameters.
+    const signed = [...url.searchParams.keys()].some(k=>
+      /(?:signature|sig|token|expires|expire|policy|key-pair-id|x-amz-|x-goog-|auth)/i.test(k));
     url.hash = "";
-    ["w","h","width","height","size","quality","q","format","fm","fit","crop","auto","dpr","utm_source","utm_medium","utm_campaign","ref"].forEach((key) => url.searchParams.delete(key));
-    url.pathname = url.pathname.replace(/(?:-|_)\d{2,5}x\d{2,5}(?=\.[a-z0-9]{2,5}$)/i, "").replace(/^\/(?:75x75_RS|136x136|236x|474x|564x|736x)\//, "/originals/");
+    for(const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) url.searchParams.delete(key);
+    if (!signed) {
+      for(const key of ["w","h","width","height","size","quality","q","format","fm","fit","crop","auto","dpr"])
+        url.searchParams.delete(key);
+      url.pathname = url.pathname
+        .replace(/(?:-|_)\d{2,5}x\d{2,5}(?=\.[a-z0-9]{2,5}$)/i,"")
+        .replace(/^\/(?:75x75_RS|136x136|236x|474x|564x|736x)\//,"/originals/");
+    }
     return url.href;
   } catch { return value; }
 }
 
 function imageFeatureKey(image) {
+  // Do not merge equal filenames from unrelated hosts.
   const source = normalizedImageUrl(image.originalUrl || image.url);
-  let basename = "";
-  try { basename = decodeURIComponent(new URL(source).pathname.split("/").pop() || "").toLowerCase().replace(/(?:-|_)\d{2,5}x\d{2,5}/g, ""); } catch {}
-  const ratio = image.width && image.height ? Math.round((image.width / image.height) * 100) : 0;
-  return basename.length >= 10 ? `${basename}|${ratio}` : "";
+  try {
+    const parsed = new URL(source);
+    // Signed links cannot be safely coalesced by weak filename heuristics.
+    if ([...parsed.searchParams.keys()].some(key=>/(?:signature|sig|token|expires|expire|policy|key-pair-id|x-amz-|x-goog-|auth)/i.test(key))) return "";
+    const filename = decodeURIComponent(parsed.pathname.split("/").pop() || "").toLowerCase();
+    const base = filename.replace(/(?:-|_)\d{2,5}x\d{2,5}(?=\.)/g, "");
+    if (base.length < 10) return "";
+    const ratio = image.width && image.height ? Math.round(image.width / image.height * 100) : 0;
+    let page = "";
+    try { page = image.sourcePage ? new URL(image.sourcePage).hostname : ""; } catch {}
+    return [parsed.hostname, base, ratio, page].join("|");
+  } catch { return ""; }
 }
 
 function imageQualityScore(image) {
-  let score = (Number(image.width) || 0) * (Number(image.height) || 0);
-  const original = image.originalUrl || "";
+  const width = Number(image.width) || 0, height = Number(image.height) || 0;
+  const original = String(image.originalUrl || "");
+  let score = width * height;
   if (original && original !== image.url) score += 1000000;
   if (/original|full|large|master|raw/i.test(original)) score += 500000;
   if (/thumb|small|resize|thumbnail/i.test(original)) score -= 300000;
   return score;
 }
 
+function imageVariants(image) {
+  const variants = new Map();
+  const add = (item) => {
+    const url = item?.url;
+    if (typeof url !== "string" || !/^(https?:\/\/|data:image\/)/i.test(url)) return;
+    const width = Number(item.width) || 0, height = Number(item.height) || 0;
+    const bytes = Number(item.bytes) > 0 ? Number(item.bytes) : null;
+    const previous = variants.get(url);
+    if (!previous || width * height > previous.width * previous.height || (!previous.bytes && bytes)) {
+      variants.set(url, {url,width,height,bytes});
+    }
+  };
+  for (const item of image.variants || []) add(item);
+  add({url:image.url,width:image.width,height:image.height,bytes:image.bytes});
+  add({url:image.originalUrl,width:image.originalWidth || 0,height:image.originalHeight || 0,bytes:image.originalBytes});
+  return [...variants.values()];
+}
+
+function isActualPublisherPage(value) {
+  if(typeof value !== "string") return false;
+  try {
+    const u=new URL(value);
+    if(!["http:","https:"].includes(u.protocol))return false;
+    const host=u.hostname.toLowerCase();
+    // These are search results / proxies, not the original publisher page.
+    if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host))
+      return false;
+    return true;
+  }catch{return false;}
+}
+
+function imageSourcePages(image) {
+  const pages=new Set();
+  for(const value of [image?.sourcePage,...(image?.sourcePages||[])]) {
+    if (!isActualPublisherPage(value)) continue;
+    pages.add(new URL(value).href);
+  }
+  return [...pages];
+}
+
 function mergeImageIntoMap(map, image) {
   if (!image?.url && !image?.originalUrl) return false;
   const normalized = normalizedImageUrl(image.originalUrl || image.url);
+  if (!normalized) return false;
   const feature = imageFeatureKey(image);
   let existingKey = map.has(normalized) ? normalized : "";
-  if (!existingKey && feature) for (const [key, item] of map) { if (imageFeatureKey(item) === feature) { existingKey = key; break; } }
+  if (!existingKey && feature) for (const [key, item] of map) {
+    if (imageFeatureKey(item) === feature) { existingKey = key; break; }
+  }
   const sources = new Set([...(image.sourceEngines || []), image.sourceEngine].filter(Boolean));
-  if (!existingKey) { map.set(normalized, { ...image, sourceEngines: [...sources] }); return true; }
+  if (!existingKey) {
+    const validPages=imageSourcePages(image);
+    map.set(normalized, {...image, sourcePage:validPages[0]||"", sourcePages:validPages, sourceEngines:[...sources], variants:imageVariants(image)});
+    return true;
+  }
   const existing = map.get(existingKey);
   for (const source of existing.sourceEngines || [existing.sourceEngine]) if (source) sources.add(source);
   const better = imageQualityScore(image) > imageQualityScore(existing) ? image : existing;
-  map.set(existingKey, { ...better, sourceEngines: [...sources], sourceEngine: [...sources].join("、") });
+  const all = imageVariants({...existing,variants:[...imageVariants(existing),...imageVariants(image)]});
+  // Candidate original dimensions are unknown unless explicitly confirmed.
+  // Do not assign preview width/height to the original file.
+  const originalCandidates=[image,existing].filter(item=>item?.originalUrl);
+  const verifiedOriginal=originalCandidates
+    .filter(item=>item.originalVerified===true && Number(item.originalWidth)>0 && Number(item.originalHeight)>0)
+    .sort((a,b)=>(b.originalWidth*b.originalHeight)-(a.originalWidth*a.originalHeight))[0];
+  const primaryOriginal=(verifiedOriginal||originalCandidates.sort((a,b)=>imageQualityScore(b)-imageQualityScore(a))[0])?.originalUrl;
+  const sourcePages = [...new Set([...imageSourcePages(existing),...imageSourcePages(image)])];
+  const sourcePage = sourcePages.includes(better.sourcePage)
+    ? better.sourcePage : sourcePages[0] || "";
+  map.set(existingKey, {
+    ...better,originalUrl:primaryOriginal || better.originalUrl || better.url,
+    sourcePage,sourcePages,
+    originalWidth:verifiedOriginal?.originalWidth||0, originalHeight:verifiedOriginal?.originalHeight||0,
+    originalVerified:Boolean(verifiedOriginal),
+    sourceEngines:[...sources],sourceEngine:[...sources].join("、"),variants:all
+  });
   return false;
 }
 

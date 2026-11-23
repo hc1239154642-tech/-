@@ -1,0 +1,106 @@
+name: JingSou v1.19.18 regression and TEST-ONLY release
+
+on:
+  push:
+    branches:
+      - fix/v1.19.18-p0-observability
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout verified 1.19.8 derived source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript and regression contracts
+        run: |
+          set -euo pipefail
+          python3 -m json.tool manifest.json >/dev/null
+          find . -type f -name '*.js' -not -path './dist/*' -not -path './vendor/*' -print0 | xargs -0 -n1 node --check
+          node scripts/audit.mjs
+          node scripts/p0-permissions-test.mjs
+          node scripts/f4-runtime-test.mjs
+          node scripts/v1.19.9-regression-test.mjs
+          node scripts/v1.19.10-hd-test.mjs
+          node scripts/v1.19.11-filter-test.mjs
+          node scripts/v1.19.12-sogou-maxurl-test.mjs
+          node scripts/v1.19.12-bing-yandex-collector-test.mjs
+          node scripts/v1.19.15-four-corner-test.mjs
+          node scripts/v1.19.16-source-pages-test.mjs
+          node scripts/v1.19.17-history-upload-test.mjs
+          node scripts/v1.19.18-observability-test.mjs
+      - name: Package versioned test ZIP
+        run: |
+          python3 scripts/build-test-package.py --output build
+          python3 - <<'PY'
+          import json, hashlib, glob, zipfile
+          report=json.load(open("build/BUILD-REPORT.json"))
+          zips=glob.glob("build/*-source.zip")
+          assert len(zips)==1
+          assert report["version"]=="1.19.18"
+          assert report["sha256"]==hashlib.sha256(open(zips[0],"rb").read()).hexdigest()
+          with zipfile.ZipFile(zips[0]) as z:
+              assert z.testzip() is None
+              assert json.loads(z.read("manifest.json"))["version"]=="1.19.18"
+          print("PACKAGE_CHECK_OK")
+          PY
+      - name: Build CRX with temporary test key
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [[ -z "$CHROME" ]]; then echo "Chrome/Chromium not installed" >&2; exit 1; fi
+          mkdir -p build/unpacked build/crx-out
+          python3 - <<'PY'
+          import glob,zipfile
+          with zipfile.ZipFile(glob.glob("build/*-source.zip")[0]) as z:
+              z.extractall("build/unpacked")
+          PY
+          openssl genrsa -out build/temp-signing.pem 2048
+          "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --pack-extension="$GITHUB_WORKSPACE/build/unpacked" \
+            --pack-extension-key="$GITHUB_WORKSPACE/build/temp-signing.pem"
+          test -s build/unpacked.crx
+          mv build/unpacked.crx build/crx-out/jingsou-1.19.18-test.crx
+          sha256sum build/crx-out/*.crx > build/CRX-SHA256SUMS.txt
+          rm -f build/temp-signing.pem build/unpacked.pem
+      - name: Upload action artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v1.19.18-test
+          path: |
+            build/*-source.zip
+            build/BUILD-REPORT.json
+            build/CRX-SHA256SUMS.txt
+            build/crx-out/*.crx
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish TEST-ONLY prerelease
+        if: github.ref == 'refs/heads/fix/v1.19.18-p0-observability'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v1.19.18"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, will not overwrite" >&2
+            exit 1
+          fi
+          gh release create "$TAG" \
+            build/*-source.zip \
+            build/crx-out/*.crx \
+            build/BUILD-REPORT.json \
+            build/CRX-SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "镜搜 v1.19.18 · 搜索结果采集全链路诊断候选 (TEST-ONLY)" \
+            --prerelease \
+            --notes "基于 v1.19.17 新增 P0 可观测性：引擎上传就绪、结果提取、去重的阶段状态与计数；Bing/Yandex DOM、卡片、CSS 及内嵌数据数量检查；图区分未采集结果与已采集但被筛选；诊断中心显示安全计数及错误码。诊断不保存原图、关键词或 URL 查询参数。此前 v1.19.8 点击操作保持不变。TEST-ONLY，真实 Chrome/Edge 端到端验证未完成。"
