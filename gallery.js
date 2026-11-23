@@ -1,5 +1,8 @@
 const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "" };
 let engineClickTimer = null;
+const visualRecords=new Map();
+let visualReferenceIdentity="";
+let visualAnalysisInProgress=false;
 const $ = (selector) => document.querySelector(selector);
 init();
 
@@ -12,6 +15,7 @@ async function init() {
   if (!extractedImages) return $("#summary").textContent = "没有可显示的图片，请从插件重新提取。";
   state.images = extractedImages.images || [];
   state.sourceImage = extractedImages.sourceImage || "";
+  visualReferenceIdentity=state.sourceImage;
   state.searchValue = extractedImages.searchValue || "";
   state.textConstraints = extractedImages.textConstraints || null;
   // Pre-fill the publisher-text index with human-authored criteria only.
@@ -47,6 +51,9 @@ async function init() {
   $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
   $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
+  $("#calculateVisual").addEventListener("click",calculateVisualSimilarity);
+  $("#visualRanking").addEventListener("change",render);
+  $("#visualWeight").addEventListener("input",()=>{$("#visualWeightValue").textContent=$("#visualWeight").value+"%";render();});
   $("#indexPublisherPages").addEventListener("click", indexPublisherPages);
   const downloadDetails = $("#downloadDetails");
   downloadDetails.addEventListener("pointerenter", event => {
@@ -261,6 +268,7 @@ function handleStorageUpdate(changes, areaName) {
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   state.images = next.images || [];
   state.sourceImage = next.sourceImage || state.sourceImage;
+  if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
   state.searchValue = next.searchValue || state.searchValue;
   state.engineStatuses = next.engineStatuses || {};
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
@@ -383,6 +391,79 @@ async function indexPublisherPages(){
     }
   }catch(error){status.textContent="索引中断："+String(error.message||error);}
   finally{button.disabled=false;}
+}
+
+// Browser user-click initiation. Probe a bounded set of previews and reference.
+// A decoded image must have readable pixels; any failed fetch is UNVERIFIED.
+function imageOrigin(url){
+ try{
+  const u=new URL(url);
+  if(u.protocol!=="https:"||u.username||u.password||
+     /^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)/i.test(u.hostname))return "";
+  return u.origin+"/*";
+ }catch{return "";}
+}
+async function pixelDescriptor(raw){
+ const u=String(raw||"");
+ if(!u.startsWith("data:image/")&&!imageOrigin(u))throw Error("INVALID_IMAGE_URL");
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500);
+ try{
+  const response=await fetch(u,{credentials:"omit",referrerPolicy:"no-referrer",redirect:"manual",
+   cache:"no-store",signal:controller.signal});
+  if(!response.ok||!(response.headers.get("content-type")||"").toLowerCase().startsWith("image/"))
+    throw Error("NOT_IMAGE");
+  if(Number(response.headers.get("content-length")||0)>6*1024*1024)throw Error("TOO_LARGE");
+  const blob=await response.blob();
+  if(blob.size>6*1024*1024||!blob.size)throw Error("TOO_LARGE");
+  const bitmap=await createImageBitmap(blob);
+  try{
+   const canvas=document.createElement("canvas");canvas.width=36;canvas.height=32;
+   const ctx=canvas.getContext("2d",{willReadFrequently:true});
+   if(!ctx)throw Error("CANVAS_UNAVAILABLE");
+   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   return JingSouVisualScore.features(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
+  }finally{bitmap.close();}
+ }finally{clearTimeout(timer);}
+}
+async function calculateVisualSimilarity(){
+ if(visualAnalysisInProgress)return;
+ const status=$("#visualScoreStatus"),button=$("#calculateVisual");
+ const source=String(state.sourceImage||"");
+ if(!source){status.textContent="缺少参考图；无法计算视觉相似度";return;}
+ const targets=(state.selected.size?
+   state.images.filter(x=>state.selected.has(resultSelectionId(x))):
+   state.visible.length?state.visible:state.images).slice(0,20);
+ if(!targets.length){status.textContent="没有候选图片";return;}
+ const candidates=targets.map(image=>({image,url:String(image.url||image.originalUrl||"")}));
+ // Permissions are acquired directly from this click, not from an async effect.
+ const origins=[...new Set([source,...candidates.map(x=>x.url)].map(imageOrigin).filter(Boolean))].slice(0,20);
+ let granted=true;
+ if(origins.length){
+   try{granted=await chrome.permissions.request({origins});}
+   catch{granted=false;}
+ }
+ if(!granted){status.textContent="未授权读取图片像素，所有候选保持视觉未核验";return;}
+ visualAnalysisInProgress=true;button.disabled=true;
+ let success=0,failed=0;
+ try{
+  const reference=await pixelDescriptor(source);
+  // Each candidate is compared only with the same reference image, never with
+  // title/URL-derived fake image scores.
+  for(const {image,url} of candidates){
+   const key=resultSelectionId(image);
+   if(!key||!url||(!url.startsWith("data:image/")&&!origins.includes(imageOrigin(url)))){failed++;continue;}
+   try{
+    const descriptor=await pixelDescriptor(url);
+    const score=JingSouVisualScore.similarity(reference,descriptor);
+    visualRecords.set(key,score);success++;
+   }catch{visualRecords.delete(key);failed++;}
+   status.textContent="本地视觉核验："+success+" 项成功、"+failed+" 项无法读取；不以文字分代替";
+  }
+  $("#visualRanking").checked=true;
+  status.textContent="已核验 "+success+" 张，未核验 "+failed+" 张（最多处理20张）；使用 dHash + RGB 分布，不是语义相似度";
+  render();
+ }catch(error){status.textContent="参考图像素不可用，未进行视觉评分："+String(error.message||error);}
+ finally{button.disabled=false;visualAnalysisInProgress=false;}
 }
 
 function inferEngineCategory(statuses) { const id = Object.keys(statuses || {}).find((value) => ENGINE_CATALOG.some((engine) => engine.id === value)); return ENGINE_CATALOG.find((engine) => engine.id === id)?.category || "reverse"; }
@@ -632,7 +713,7 @@ function render() {
     if (active && (image.engineId ? image.engineId !== active.id : !(image.sourceEngines || []).includes(active.name) && image.sourceEngine !== active.name)) return false;
     const urls = `${image.url || ""} ${image.originalUrl || ""} ${image.sourcePage || ""}`.toLowerCase();
     if (urlFilter && !urls.includes(urlFilter)) return false;
-    if (keyword && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;
+    if (keyword && !$("#visualRanking").checked && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;
     const bytes = Number(image.originalBytes || image.bytes) || 0;
     if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
     // Unknown dimensions are checked after image load; do not hide an actual
@@ -644,9 +725,13 @@ function render() {
     const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && image.width * image.height >= 4000000) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
     return orientationPass && quickPass;
   });
+  if($("#visualRanking").checked && $("#resultSort").value==="default"){
+    state.visible=JingSouVisualScore.rank(state.visible,keyword,visualRecords,Number($("#visualWeight").value),
+      (image,query)=>JingSouPageTextIndex.score(image,query,{requireAll:$("#keywordAllTerms").checked}));
+  }
   // Only reorder when the user asked for text matching and left the sort at default.
   // Keep the original result list intact; the UI receives ranked card copies.
-  if(keyword && $("#resultSort").value==="default"){
+  if(keyword && !$("#visualRanking").checked && $("#resultSort").value==="default"){
     const original=state.visible;
     state.visible=JingSouPageTextIndex.rank(original,keyword,{requireAll:$("#keywordAllTerms").checked});
   }
@@ -758,6 +843,15 @@ function makeCard(image, index) {
   if (associated) fileDetails.append(associated);
   fileDetails.append(verifyButton);
   info.append(dimensions, fileDetails, originalSize);
+  if($("#visualRanking").checked){
+    const row=document.createElement("div");row.className="visual-evidence-row";
+    const visual=Number.isFinite(image.visualSimilarity)?image.visualSimilarity:null;
+    const combined=Number.isFinite(image.combinedRelevance)?image.combinedRelevance:null;
+    row.textContent="视觉："+(visual===null?"未核验":visual+"分 · 像素特征")+
+      " / 文字："+(image.combinedEvidenceStatus==="TEXT_UNVERIFIED"?"未核验":$("#keywordFilter").value.trim()?"已用于匹配":"未设置关键词")+
+      (combined!==null?" / 综合："+combined+"分":" / 综合：证据不足");
+    info.append(row);
+  }
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
   const topRight = createCornerActions("corner-tr");
