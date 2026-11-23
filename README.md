@@ -4,11 +4,9 @@
 
 > 面向 Chrome / Edge 的 Manifest V3 图片搜索与网页图片采集扩展：多引擎以图搜图、关键词找图、分页采集、原图筛选和批量下载。
 
-![Version](https://img.shields.io/badge/version-v1.19.30-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
+![Version](https://img.shields.io/badge/version-v1.19.5-blue) ![Manifest](https://img.shields.io/badge/manifest-v3-4285f4) ![Status](https://img.shields.io/badge/status-test--only-orange)
 
-镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。历史版本已有静态检查和审核记录；当前 v1.19.30 尚未完成全部搜索引擎的真实网站兼容验收，因此标记为 **TEST-ONLY**。
-
-> **v1.19.30 · TEST-ONLY 验收限制**：CI 通过、ZIP 打包成功并不等于 Bing、Yandex 多地区、Google Lens、Lenso、TinEye、搜狗、链图云、MaxURL 或真实分页已通过实机测试。当前不提供 v1.19.30 正式 Git tag / 已签名 CRX。每份测试包须核验扩展版本显示的源码短 SHA 与 `BUILD-IDENTITY.json`，参见 `docs/P0-P6-ACCEPTANCE-1.19.30.md`。遇到人机验证需人工完成；站点不可达不能伪称为上传或解析成功。
+镜搜不接入自有服务器。图片、关键词和网页内容只在本地处理，或按用户选择发送至对应第三方搜索网站。历史版本已有静态检查和审核记录；当前 V1.19.5 尚未完成全面的真实网站兼容验收，因此标记为 **TEST-ONLY**。
 
 ## ✨ 主要能力
 
