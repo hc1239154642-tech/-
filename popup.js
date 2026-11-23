@@ -62,6 +62,7 @@ function bindEvents() {
   $("#captureArea").addEventListener("click", startAreaCapture);
   $("#extractImages").addEventListener("click", extractImages);
   $("#clearKeywordReference").addEventListener("click", clearKeywordReference);
+  $("#keywordAddImage").addEventListener("click",()=>$("#keywordImageFile").click());
   $("#keywordImageFile").addEventListener("change", loadKeywordImageFile);
   ["dualAiKeywords","keyword","dualRequireBoth"].forEach(id=>$("#"+id).addEventListener(id==="dualRequireBoth"?"change":"input",updateDualPreview));
   $("#recognizeKeywordReference").addEventListener("click", recognizeKeywordReference);
