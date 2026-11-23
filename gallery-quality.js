@@ -17,23 +17,29 @@ function candidates(image){
    try{
      const u=new URL(raw);
      if(u.protocol!=="https:"||u.username||u.password||
-        /^(?:localhost|127\\.|10\\.|192\\.168\\.|169\\.254\\.|172\\.(?:1[6-9]|2\\d|3[01])\\.)/i.test(u.hostname))continue;
+        /^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(u.hostname))continue;
    }catch{continue;}
    seen.add(raw);urls.push(raw);
  }
  return urls;
 }
+function verifiedOriginalMatches(image){
+ const url=String(image?.verifiedOriginalUrl||"").trim();
+ if(image?.originalVerified!==true)return false;
+ if(!url)return true; // legacy records without URL remain dimension-only evidence
+ return candidates(image).includes(url);
+}
 function effectiveDimensions(image){
  const originalVerified=image?.originalVerified===true;
  const originalWidth=positive(image?.originalWidth),originalHeight=positive(image?.originalHeight);
- if(originalVerified&&originalWidth&&originalHeight)
+ if(originalVerified&&verifiedOriginalMatches(image)&&originalWidth&&originalHeight)
    return {width:originalWidth,height:originalHeight,source:"verified-original"};
  return {width:positive(image?.width),height:positive(image?.height),source:"preview"};
 }
 function classify(image,minPixels=MIN_LARGE_PIXELS){
  const previewPixels=positive(image?.width)*positive(image?.height);
  const originalPixels=positive(image?.originalWidth)*positive(image?.originalHeight);
- const verified=image?.originalVerified===true&&originalPixels>0;
+ const verified=verifiedOriginalMatches(image)&&originalPixels>0;
  const distinct=candidates(image).length>0;
  if(verified&&originalPixels>=minPixels)return {status:"verified-large",pixels:originalPixels};
  if(previewPixels>=minPixels)return {status:"preview-large",pixels:previewPixels};
@@ -70,5 +76,5 @@ function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
  return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
    width:w,height:h};
 }
-return {classify,keepLarge,explain,candidates,effectiveDimensions,chooseOriginalCandidate,verifiedDecision,MIN_LARGE_PIXELS};
+return {classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifiedDecision,MIN_LARGE_PIXELS};
 });
