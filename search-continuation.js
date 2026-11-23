@@ -39,22 +39,48 @@ function identity(image){
   const raw=String(image?.originalCandidateUrl||image?.originalUrl||image?.url||"");
   try{const u=new URL(raw);u.hash="";return u.href;}catch{return raw;}
 }
+function knownSources(image){
+  const values=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
+  return [...new Set(values.filter(value=>typeof value==="string"&&/^https?:\\/\\//i.test(value)))];
+}
+function candidateUrls(image){
+  const values=[image?.originalCandidateUrl,image?.originalUrl,image?.url,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
+  return [...new Set(values.filter(value=>typeof value==="string"&&/^https?:\\/\\//i.test(value)))];
+}
+function joinProvenance(existing,incoming){
+  const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
+  const originalCandidateUrls=[...new Set([...candidateUrls(existing),...candidateUrls(incoming)])];
+  return {...existing,sourcePage:existing.sourcePage||sourcePages[0]||"",
+    sourcePages,originalCandidateUrls};
+}
 function mergePageResults(all,pageImages,page,engineId){
   const items=Array.isArray(all)?all:[];
-  const seen=new Set(items.filter(i=>i.engineId===engineId).map(identity));
+  const seen=new Map();
+  items.forEach((item,index)=>{
+    if(item?.engineId===engineId){
+      const key=identity(item);
+      if(key&&!seen.has(key))seen.set(key,index);
+    }
+  });
   let added=0;
   for(const item of pageImages||[]){
     if(!item?.url&&!item?.originalUrl)continue;
     const key=identity(item);
-    if(!key||seen.has(key))continue;
-    seen.add(key);
-    items.push({...item,engineId,searchPageNumber:page});
+    if(!key)continue;
+    if(seen.has(key)){
+      const index=seen.get(key);
+      items[index]=joinProvenance(items[index],item);
+      continue;
+    }
+    seen.set(key,items.length);
+    items.push({...item,engineId,searchPageNumber:page,
+      sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)});
     added++;
   }
   return {items,added};
 }
 async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isStopped=()=>false}={}){
-  const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Set();
+  const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
   let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="";
   for(let page=1;page<=limit;page++){
@@ -79,12 +105,28 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       if(page===1)throw error;
       stoppedReason="PAGE_COLLECTION_FAILED";break;
     }
+    // Stop is also checked after the awaited collector: a canceled batch
+    // must never reach onPage, while previously published images remain.
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
     let added=0;const newImages=[];
     for(const item of images){
-      const key=identity(item);if(!key||seen.has(key))continue;
-      seen.add(key);
-      const found={...item,searchPageNumber:page,searchBatchMode:mode};
+      if(!item?.url&&!item?.originalUrl)continue;
+      const key=identity(item);if(!key)continue;
+      if(seen.has(key)){
+        const index=seen.get(key);
+        items[index]=joinProvenance(items[index],item);
+        continue;
+      }
+      seen.set(key,items.length);
+      const found={...item,searchPageNumber:page,searchBatchMode:mode,
+        sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)};
       items.push(found);newImages.push(found);added++;
+    }
+    // Cancellation before publication must prevent the new batch from being
+    // committed into the result list as well as blocking onPage.
+    if(isStopped()){
+      if(added)items.splice(items.length-added,added);
+      stoppedReason="USER_STOPPED";break;
     }
     pages.push({page,parsed:images.length,added,mode});
     if(onPage)await onPage({page,parsed:images.length,added,total:items.length,maxPages:unlimited?null:limit,newImages,mode});
