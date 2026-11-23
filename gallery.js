@@ -1329,7 +1329,7 @@ function bindBoxSelection() {
       width:right-left+"px",height:bottom-top+"px"});
     grid.querySelectorAll(".item").forEach(card=>{
       const rect=card.getBoundingClientRect();
-      const hit=rect.left<right&&rect.right>left&&rect.top<bottom&&rect.bottom>top;
+      const hit=JingSouGallerySelection.intersects(rect,{x1:gesture.x,y1:gesture.y,x2:event.clientX,y2:event.clientY});
       card.classList.toggle("box-hit",hit);
     });
   });
