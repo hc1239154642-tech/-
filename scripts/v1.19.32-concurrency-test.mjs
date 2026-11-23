@@ -22,15 +22,16 @@ await runner([1,2,3],2,async item=>{if(item===2)throw Error("SIMULATED_ENGINE_FA
  ()=>assert.fail("runner should surface unexpected uncaught worker exceptions"),
  ()=>{});
 assert.ok(succeeded>=1,"worker failures should not undo successful engines");
-assert.match(source,/await runConcurrent\(directEngines,\s*2,\s*searchEngine\)/);
-assert.match(source,/await runConcurrent\(uploadEngines,\s*1,\s*searchEngine\)/);
-assert.ok(source.indexOf("await runConcurrent(directEngines, 2, searchEngine)")<
-  source.indexOf("await runConcurrent(uploadEngines, 1, searchEngine)"),
- "serial upload stage must start after direct stage");
+assert.ok(source.includes("JingSouAdaptiveSearch.runWaves(ordered"),"direct search must use adaptive wave scheduler");
+assert.ok(source.includes("JingSouAdaptiveSearch.evidence(diagnosticLogs"),"schedule must derive from local diagnostics");
+assert.ok(source.includes("await runConcurrent(uploadEngines,1,searchEngine)"));
+assert.ok(source.indexOf("JingSouAdaptiveSearch.runWaves(ordered")<
+  source.indexOf("await runConcurrent(uploadEngines,1,searchEngine)"),
+  "uploads must run after adaptive direct waves");
 assert.doesNotMatch(source,/runConcurrent\(uploadEngines,\s*3/);
 assert.ok(source.includes("const runCustomSearch = () =>"),"custom website workflow should be deferred");
 assert.ok(source.indexOf("const customResult=await runCustomSearch()")>
- source.indexOf("await runConcurrent(uploadEngines, 1, searchEngine)"),
+ source.indexOf("await runConcurrent(uploadEngines,1,searchEngine)"),
  "custom reverse sites must wait for built-in lane");
 assert.ok(source.indexOf("const customResult=await runCustomSearch()")<
  source.indexOf("await chrome.tabGroups.update(completedGroupId,{collapsed:true})"),
@@ -40,4 +41,4 @@ assert.ok(source.includes("queueSearchUpload(() => handoffTrustedUpload("),"trus
 assert.ok(source.includes("await publish(true);"),"partial results need incremental publication");
 assert.ok(source.includes('pageLoadWarning:"PAGE_LOAD_TIMEOUT"'),"timeouts must remain visible instead of being silently accepted as loaded");
 assert.ok(source.includes('const pageLoadCompleted=await waitForTabReady('),"readiness checks need a timeout/ready distinction");
-console.log("PASS v1.19.32 multi-engine: 2 direct max, serial uploads, deferred custom engines, no early group collapse.");
+console.log("PASS v1.19.32 multi-engine: adaptive direct waves, serial uploads, deferred custom engines and no early group collapse.");
