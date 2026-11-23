@@ -10,6 +10,8 @@ on:
       - gallery.js
       - gallery.html
       - gallery-sidebar-layout.css
+      - diagnostics.html
+      - diagnostics.js
       - background.js
       - scripts/v1.19.32-remediation-test.mjs
       - adaptive-search-scheduler.js
