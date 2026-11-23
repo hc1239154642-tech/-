@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 const require=createRequire(import.meta.url);
 const visual=require("../visual-score.js");
+const portrait=visual.fitRect(900,1600,36,32);
+const landscape=visual.fitRect(1600,900,36,32);
+assert.ok(portrait.width<36&&portrait.height===32,"Portrait must have side margins without stretch/crop");
+assert.ok(landscape.width===36&&landscape.height<32,"Landscape must have top/bottom margins");
+assert.ok(Math.abs(portrait.width/portrait.height-900/1600)<1e-12);
+assert.ok(Math.abs(landscape.width/landscape.height-1600/900)<1e-12);
+assert.throws(()=>visual.fitRect(0,300,36,32),/正数/);
 const W=36,H=32;
 function scene(kind,light=1,shift=0){
  const data=new Uint8ClampedArray(W*H*4);
