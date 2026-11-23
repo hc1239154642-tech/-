@@ -896,8 +896,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   if (galleryTab.id) galleryTabs.set(galleryTab.id, taskId);
   collectorWindows.set(taskId, galleryTab.windowId);
-  const customSearch = customIds.length ? openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value)
-    .catch(error => ({results: [], error: error.message})) : Promise.resolve(null);
+  // Custom engines must share the resource budget; do not launch them in a
+  // separate unbounded parallel lane while built-in engines are uploading.
+  const runCustomSearch = () => customIds.length ?
+    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value)
+      .catch(error => ({results: [], error: error.message})) : Promise.resolve(null);
 
   let completed = 0;
   let publishQueue = Promise.resolve();
@@ -1046,7 +1049,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   await publishLiveResults(resultData, collected, engineStatuses, false);
   // Only collapse the finished collector group: premature collapse can
   // background-throttle upload dialogs and dynamically rendered results.
-  const customResult=await customSearch;
+  const customResult=await runCustomSearch();
   const completedGroupId=collectorGroups.get(taskId);
   if(completedGroupId!==undefined){
     await chrome.tabGroups.update(completedGroupId,{collapsed:true}).catch(()=>{});
