@@ -44,5 +44,6 @@ jobs:
           node scripts/v1.19.30-continuation-test.mjs
           node scripts/v1.19.32-remediation-test.mjs
           node scripts/v1.19.32-concurrency-test.mjs
+          node scripts/v1.19.32-ui-group-regression-test.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
