@@ -21,10 +21,12 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
   if (!taskId) return;
   const {historyEnabled}=await chrome.storage.local.get("historyEnabled");
   if (historyEnabled===false) return;
+  const hasKeywordReference=type==="keyword"&&Boolean(options.sourceImage);
   const imageSearch=type==="reverse"||type==="image";
-  const thumbnail=imageSearch?await createHistoryThumbnail(value):"";
+  const thumbnail=hasKeywordReference?await createHistoryThumbnail(options.sourceImage):
+    imageSearch?await createHistoryThumbnail(value):"";
   const record={id:taskId,taskId,createdAt:Date.now(),
-    type:imageSearch?"reverse":type==="design"?"design":"keyword",
+    type:hasKeywordReference?"keyword-image":imageSearch?"reverse":type==="design"?"design":"keyword",
     thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,240),
     engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
     status:"started",count:0,batch:Boolean(options.batch),itemCount:Number(options.itemCount)||1};
@@ -872,7 +874,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const engineValue = engine => engine.mode === "assist" || engine.id.startsWith("yandex") && engine.category === "reverse" ? uploadValue : value;
   engines = engines.map(engine => asLocalUploadEngine(engine, engineValue(engine)));
   const taskId = crypto.randomUUID();
-  await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse");
+  await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse",{sourceImage});
   const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
   const trustedUpload = trustedVisualUpload === true && engines.some(engine => isTrustedUploadEngine(engine) && String(engineValue(engine)).startsWith("data:image/"));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(uploadValue) : null;
