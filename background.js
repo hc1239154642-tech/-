@@ -876,7 +876,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const taskId = crypto.randomUUID();
   await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse",{sourceImage});
   const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
-  const trustedUpload = trustedVisualUpload === true && engines.some(engine => isTrustedUploadEngine(engine) && String(engineValue(engine)).startsWith("data:image/"));
+  const trustedUpload = trustedVisualUpload !== false && engines.some(engine => isTrustedUploadEngine(engine) && String(engineValue(engine)).startsWith("data:image/"));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(uploadValue) : null;
   try {
   const collected = new Map();
@@ -1729,7 +1729,7 @@ async function retryLiveEngine(engine, taskId, value) {
   engine = asLocalUploadEngine(engine, value);
   const localImage = String(value).startsWith("data:image/");
   const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
-  const trustedRetry = trustedVisualUpload === true && localImage && isTrustedUploadEngine(engine);
+  const trustedRetry = trustedVisualUpload !== false && localImage && isTrustedUploadEngine(engine);
   let tab;
   let isolated = false;
   let trustedUploadFile = null;
@@ -1925,7 +1925,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
     let isolated = false;
     engine = asLocalUploadEngine(engine, value);
     const local = engine.category === "reverse" && String(value).startsWith("data:image/");
-    const trusted = trustedVisualUpload === true && local && isTrustedUploadEngine(engine);
+    const trusted = trustedVisualUpload !== false && local && isTrustedUploadEngine(engine);
     let trustedUploadFile = null;
     const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
