@@ -282,12 +282,12 @@ function renderEngines() {
 
 async function selectEngineGroup(engines){
  const ids=new Set(engines.map(engine=>engine.id));
- for(const input of $("#engineList input[type=checkbox]"))input.checked=ids.has(input.value);
+ for(const input of $$("#engineList input[type=checkbox]"))input.checked=ids.has(input.value);
  clearGuidePlan();
  await saveSelection();
 }
 async function saveSelection() {
-  state.enabled[state.tab] = $$("#engineList input:checked").map(input) => input.value);
+  state.enabled[state.tab] = $$("#engineList input:checked").map(input => input.value);
   await chrome.storage.local.set({ enabled: state.enabled });
 }
 
@@ -532,7 +532,7 @@ async function runSearch() {
 }
 
 async function submitSearch() {
-  const selectedIds = $$("#engineList input:checked").map(input) => input.value);
+  const selectedIds = $$("#engineList input:checked").map(input => input.value);
   if (!selectedIds.length) return setStatus("请至少选择一个搜索网站");
   const allEngines = ENGINE_CATALOG.concat(state.customEngines);
   let engines = allEngines.filter((engine) => selectedIds.includes(engine.id));
