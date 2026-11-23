@@ -36,5 +36,16 @@ assert.equal(visual.combine({visual:null,text:100}).score,null,"Never convert on
 assert.equal(visual.combine({visual:100,text:null}).score,null,"Never convert only-image evidence to combined score");
 assert.equal(visual.combine({visual:0,text:100,weight:65}).score,35,"Both verified signals, including zero, are valid");
 for(const invalid of [NaN,Infinity,-Infinity])assert.equal(visual.combine({visual:invalid,text:null}).status,"UNVERIFIED");
+const pureVisual=new Map([["a",{visual:92,method:"dhash-rgb-spatial-v2"}]]);
+const urlOnly=visual.rank([{url:"a",sourcePage:"https://sample.test/garden"}],"garden",pureVisual,65,
+  ()=>({matched:true,hits:1,total:1,score:1,evidence:"URL_ONLY_OR_NONE"}));
+assert.equal(urlOnly[0].textMatchScore,null,"URL-only hits must not become verified title/body evidence");
+assert.equal(urlOnly[0].combinedRelevance,null,"Visual + URL coincidence must not produce a combined score");
+const verified=visual.rank([{url:"a",title:"garden scene"}],"garden",pureVisual,65,
+  ()=>({matched:true,hits:1,total:1,score:5,evidence:"TITLE"}));
+assert.ok(verified[0].combinedRelevance!==null,"Title evidence and visual pixels produce combined score");
+// No read permissions, missing reference, or invisible pixels are never given a fabricated zero.
+assert.equal(visual.combine({visual:null,text:100}).status,"VISUAL_UNVERIFIED");
+assert.equal(visual.combine({visual:100,text:null}).status,"TEXT_UNVERIFIED");
 console.log(JSON.stringify({exact:exact.visual,moved:moved.visual,other:other.visual,changedLight:changedLight.visual}));
 console.log("PASS visual metamorphic fixtures: same-content lighting, reversed-layout, unrelated pattern, missing evidence");
