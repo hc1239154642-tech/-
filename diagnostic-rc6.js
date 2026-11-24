@@ -11,7 +11,7 @@
 const safeCode=value=>{
  const word=String(value||"").toUpperCase();
  if(!/^[A-Z][A-Z0-9_]{2,60}$/.test(word))return "UNKNOWN";
- return /^(?:SITE_|YANDEX_|UPLOAD_|VISUAL_|RESULT_|IMAGE_|DOWNLOAD_|NETWORK_|LOCAL_|PAGE_|SEARCH_|TASK_|PINTEREST_|FILE_|AUTH|UNKNOWN|ERROR|WAIT_|AUTO_|COLLECT_)/.test(word)?word:"UNKNOWN";
+ return /^(?:SITE_|YANDEX_|UPLOAD_|VISUAL_|RESULT_|IMAGE_|DOWNLOAD_|NETWORK_|LOCAL_|PAGE_|SEARCH_|TASK_|SELECTED_IMAGE_|PINTEREST_|FILE_|AUTH|UNKNOWN|ERROR|WAIT_|AUTO_|COLLECT_)/.test(word)?word:"UNKNOWN";
 };
 const safeEngine=value=>{
  const id=String(value||"");
