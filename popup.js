@@ -73,8 +73,8 @@ async function init() {
 
 function bindEvents() {
   $$(".top-tab").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
-  $(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
-  $("[data-site-category]").forEach(button=>button.addEventListener("click",()=>setKeywordSiteCategory(button.dataset.siteCategory)));
+  $$(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+  $$("[data-site-category]").forEach(button=>button.addEventListener("click",()=>setKeywordSiteCategory(button.dataset.siteCategory)));
   $("#dropZone").addEventListener("click", () => $("#fileInput").click());
   $("#chooseFile").addEventListener("click", (event) => { event.stopPropagation(); $("#fileInput").click(); });
   $("#fileInput").addEventListener("change", (event) => loadFiles(event.target.files));
@@ -115,8 +115,8 @@ function bindEvents() {
   $$(".group-toggle").forEach((button) => button.addEventListener("click", () => toggleSettingGroup(button)));
   $$(".group-master").forEach((master) => master.addEventListener("change", () => toggleSettingChildren(master)));
   $$(".setting-items input").forEach((input) => input.addEventListener("change", syncGroupMasters));
-  $("[data-keyword]").forEach((button) => button.addEventListener("click", () => { $("#keyword").value = button.dataset.keyword; }));
-  $("[data-design-term]").forEach(button=>button.addEventListener("click",()=>{
+  $$("[data-keyword]").forEach((button) => button.addEventListener("click", () => { $("#keyword").value = button.dataset.keyword; }));
+  $$("[data-design-term]").forEach(button=>button.addEventListener("click",()=>{
     const term=button.dataset.designTerm.trim();
     const input=$("#keyword");
     if(!input.value.includes(term))input.value=[input.value.trim(),term].filter(Boolean).join(" ");
@@ -380,7 +380,7 @@ async function selectEngineGroup(engines){
  await saveSelection();
 }
 async function saveSelection() {
-  const checked=new Set($("#engineList input:checked").map(input=>input.value));
+  const checked=new Set($$("#engineList input:checked").map(input=>input.value));
   if(state.tab==="reverse"){
     state.enabled.reverse=[...checked];
   }else{
