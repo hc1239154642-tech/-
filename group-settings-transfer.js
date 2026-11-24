@@ -53,7 +53,7 @@ function safeCustom(e){
    output.home=safeReverseUrl(e.home);
    if(e.uploadSelector!==undefined){
     if(typeof e.uploadSelector!=="string"||e.uploadSelector.length>300||
-       /[\\x00-\\x1f\\x7f]/.test(e.uploadSelector))throw Error("INVALID_UPLOAD_SELECTOR");
+       /[\x00-\x1f\x7f]/.test(e.uploadSelector))throw Error("INVALID_UPLOAD_SELECTOR");
     output.uploadSelector=e.uploadSelector;
    }
   }
