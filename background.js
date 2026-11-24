@@ -530,9 +530,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message.type === "prepareSelectedImageForUpload") {
     const startedAt=Date.now();
-    const taskId=/^[a-zA-Z0-9:_-]{20,90}$/.test(String(message.taskId||""))?message.taskId:"";
+    const taskId=/^[a-zA-Z0-9:_-]{20,90}$/.test(String(message.taskId||""))?message.taskId:crypto.randomUUID();
     const engineId=/^[a-z0-9_-]{2,60}$/.test(String(message.engineId||""))
-      ?message.engineId:"gallery-selected";
+      ?message.engineId:(_sender.url?.startsWith(chrome.runtime.getURL("popup.html"))?"popup-upload":"gallery-selected");
     const isInline=typeof message.dataUrl==="string";
     const channel=isInline?"INLINE":"REMOTE";
     const trace=(stage,status,errorCode="",result=null)=>{
