@@ -241,7 +241,10 @@ function recordEngineDiagnostic(entry) {
   diagnosticQueue = diagnosticQueue.then(async () => {
     const stored = await chrome.storage.local.get(["diagnosticLogs", "engineHealth"]);
     const logs = stored.diagnosticLogs || [];
-    const safe = { id: crypto.randomUUID(), createdAt: Date.now(), taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status: entry.status === "success" ? "success" : "failed", durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/gi, "[image data removed]").replace(/https?:\/\/[^\s"\x27<>]+/gi, "[url removed]").slice(0, 500) };
+    const safe = { id: crypto.randomUUID(), createdAt: Date.now(), taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status:entry.status==="success"&&Number(entry.count)>0?"success":
+    entry.status==="partial"?"partial":
+    entry.status==="no-results"||(entry.status==="success"&&!(Number(entry.count)>0))
+      ?"no-results":"failed",durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/gi, "[image data removed]").replace(/https?:\/\/[^\s"\x27<>]+/gi, "[url removed]").slice(0, 500) };
     safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
     // Browser/strategy are coarse labels only; never store user-agent, search words,
     // image URLs, account info, uploaded bytes or exact device identifiers.
@@ -1105,9 +1108,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics };
       completed++;
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success",
-        durationMs: totalSearchMs, count: added, diagnosis: added ? "OK" : parsed ? "DEDUP_ALL" : "RESULT_PARSE_EMPTY",
-        searchStrategy, metrics: performanceMetrics });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name,
+        stage,status:added>0?(engineStatuses[engine.id].status==="partial"?"partial":"success"):"no-results",
+        durationMs:totalSearchMs,count:added,
+        diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
+        searchStrategy,metrics:performanceMetrics });
       return {outcome:added>0?"positive":"neutral"};
     } catch (error) {
       // The user-proven Shift+right-click path can recover a late-rendering
@@ -1133,7 +1138,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             await publish(true);
             completed++;
             await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
-              stage:"YANDEX_AUTO_RECOVERED",status:"success",durationMs:totalSearchMs,
+              stage:"YANDEX_AUTO_RECOVERED",status:recoveredAdded>0?"success":"no-results",durationMs:totalSearchMs,
               count:recoveredAdded,diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL",
               searchStrategy,metrics:performanceMetrics});
             return {outcome:recoveredAdded>0?"positive":"neutral"};
@@ -2221,8 +2226,12 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       });
       statuses[engine.id]={...statuses[engine.id],status:outcome.stoppedReason==="PAGE_COLLECTION_FAILED"?"partial":"done",
         count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason};
-      await recordEngineDiagnostic({ taskId,engineId:engine.id,engineName:engine.name,
-        stage:"batch-search",status:"success",durationMs:Date.now()-startedAt,count:parsed });
+      await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
+        stage:"batch-search",
+        status:added>0?(statuses[engine.id].status==="partial"?"partial":"success"):"no-results",
+        durationMs:Date.now()-startedAt,count:added,
+        diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
+        metrics:{parsed,merged:added,totalPages:outcome.visitedPages}});
     } catch (error) {
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
