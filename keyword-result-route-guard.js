@@ -26,7 +26,8 @@
   const normalHost=h=>h.replace(/^www\./,"");
   const google=/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
   const own=normalHost(host)===normalHost(configured.hostname.toLowerCase());
-  if(!own&&!(String(engine.id||"").startsWith("google-")&&google))
+  const pinterestRegion=/^pinterest-(?:us|uk|de|fr|jp)$/.test(engine.id)&&host==="www.pinterest.com";
+  if(!own&&!pinterestRegion&&!(String(engine.id||"").startsWith("google-")&&google))
    return {applicable:true,valid:false,reason:"HOST_CHANGED"};
   const params=["q","query","text","word","keyword","p","search"];
   const hasExact=params.some(key=>u.searchParams.getAll(key)
@@ -38,6 +39,8 @@
      decodeURIComponent(configured.pathname).includes("source");}catch{inPath=false;}
    if(!inPath)return {applicable:true,valid:false,reason:"QUERY_MISSING"};
   }
+  if(/^pinterest-(?:us|uk|de|fr|jp)$/.test(engine.id)&&!/^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(u.pathname))return {applicable:true,valid:false,reason:"QUERY_ROUTE_NOT_SEARCH"};
+  if(/^bing-images-(?:us|uk|de|fr|jp|ca|au|hk)$/.test(engine.id)&&u.pathname.toLowerCase()!=="/images/search")return {applicable:true,valid:false,reason:"QUERY_ROUTE_NOT_SEARCH"};
   const isHome=(u.pathname==="/"||u.pathname==="/images"||u.pathname==="/images/")&&!u.search;
   if(isHome)return {applicable:true,valid:false,reason:"HOMEPAGE_REDIRECT"};
   return {applicable:true,valid:true,reason:"QUERY_ROUTE_PRESENT"};
