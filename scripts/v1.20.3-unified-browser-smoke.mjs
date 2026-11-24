@@ -29,6 +29,19 @@ try{
  await popup.locator("#manageGroups").waitFor({timeout:12000});
  assert.equal(await popup.locator("#keywordAddImage").count(),1);
  assert.equal(await popup.locator(".tabs .tab").count(),2);
+ // In the default reverse tab, saved custom engine order must be reflected
+ // immediately and after popup reload, without changing enabled preferences.
+ const reverseIds=await popup.locator("#engineList input").evaluateAll(nodes=>nodes.map(n=>n.value));
+ assert.ok(reverseIds.length>=3);
+ const lastReverse=reverseIds[reverseIds.length-1];
+ const previousEnabled=await popup.evaluate(()=>chrome.storage.local.get("enabled"));
+ await popup.evaluate(async id=>chrome.storage.local.set({reverseEngineOrder:[id]}),lastReverse);
+ await popup.waitForFunction(id=>document.querySelector('#engineList input')?.value===id,lastReverse);
+ const afterReorderEnabled=await popup.evaluate(()=>chrome.storage.local.get("enabled"));
+ assert.deepEqual(afterReorderEnabled.enabled,previousEnabled.enabled);
+ await popup.reload({waitUntil:"domcontentloaded"});
+ await popup.waitForFunction(id=>document.querySelector('#engineList input')?.value===id,lastReverse);
+
  assert.equal(await popup.locator('.tab[data-tab="design"]').count(),0);
  await popup.locator('.tab[data-tab="keyword"]').click();
  assert.equal(await popup.locator("#keywordSiteFilters").isVisible(),true);
@@ -66,6 +79,17 @@ try{
  await group.locator("#sitePalette .site-candidate").first().waitFor({timeout:12000});
  assert.equal(await group.locator("#keywordSiteManager").isVisible(),true);
  assert.equal(await group.locator("#exportGroupSettings").count(),1);
+ const orderRows=group.locator("#reverseOrderList .reverse-order-item");
+ await orderRows.first().waitFor({timeout:12000});
+ assert.equal(await orderRows.count(),reverseIds.length);
+ const firstReverseBefore=await orderRows.first().getAttribute("data-engine-id");
+ await orderRows.first().locator("button").last().click();
+ await group.waitForFunction(id=>document.querySelector('#reverseOrderList .reverse-order-item')?.dataset.engineId!==id,firstReverseBefore);
+ const reordered=await group.locator("#reverseOrderList .reverse-order-item").first().getAttribute("data-engine-id");
+ await group.reload({waitUntil:"domcontentloaded"});
+ await group.locator("#reverseOrderList .reverse-order-item").first().waitFor({timeout:12000});
+ assert.equal(await group.locator("#reverseOrderList .reverse-order-item").first().getAttribute("data-engine-id"),reordered);
+
  const ungrouped=group.locator('#customList .bookmark-folder[data-group-path="未分组"]');
  assert.equal(await ungrouped.count(),1);
  assert.equal(await ungrouped.evaluate(el=>el.open),false,
