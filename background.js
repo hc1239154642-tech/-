@@ -826,7 +826,10 @@ async function requireCollectorTab(tabId){
 function createSearchPageAPI(){
   return {
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
-    collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{primeScroll:context?.mode==="first"||context?.mode==="next-link"}),
+    collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{
+      primeScroll:context?.mode==="first"||context?.mode==="next-link",
+      onIntermediate:context?.onIntermediate
+    }),
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
     navigate:async(tabId,url)=>{await requireCollectorTab(tabId);return chrome.tabs.update(tabId,{url,active:false});},
@@ -2712,18 +2715,19 @@ function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCo
 
 // Google Lens may virtualize previous screens. Preserve each slice before
 // scrolling it out of the DOM, rather than jumping to the bottom first.
-async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
+async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,onIntermediate=null}={}){
   const isLens=engine.id.startsWith("google-lens");
   const sweepLimit=isLens?32:14;
   const found=new Map();
   const take=async()=>{
     const images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
-    let added=0;
+    const fresh=[];
     for(const image of images){
       const key=JingSouSearchContinuation.identity(image);
-      if(key&&!found.has(key)){found.set(key,image);added++;}
+      if(key&&!found.has(key)){found.set(key,image);fresh.push(image);}
     }
-    return added;
+    if(fresh.length&&onIntermediate)await onIntermediate(fresh);
+    return fresh.length;
   };
   // Always capture the currently visible cards before interacting with scroll.
   await take();
@@ -2764,11 +2768,11 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true}={}){
   return [...found.values()];
 }
 
-async function collectImagesWithStability(tabId, engine, {primeScroll=true}={}) {
+async function collectImagesWithStability(tabId, engine, {primeScroll=true,onIntermediate=null}={}) {
   // Dynamic result sites can virtualize away earlier cards.
   // Reuse the tested viewport collector, with a shorter limit for non-Lens.
   if(/^(google-lens|bing-visual|yandex|lenso|pinterest-lens)/.test(engine.id))
-    return collectGoogleLensSweep(tabId,engine,{primeScroll});
+    return collectGoogleLensSweep(tabId,engine,{primeScroll,onIntermediate});
   // Virtualized result grids can remove previously seen DOM cards while scrolling.
   // Union the three bounded sampling passes, rather than keeping only one snapshot.
   const accumulated=new Map();
@@ -2777,13 +2781,14 @@ async function collectImagesWithStability(tabId, engine, {primeScroll=true}={}) 
   for(let round=0;round<delays.length;round++){
     if(delays[round])await new Promise(resolve=>setTimeout(resolve,delays[round]));
     const images=await collectImagesFromTab(tabId,engine,{primeScroll:primeScroll&&round===0});
-    let added=0;
+    const fresh=[];
     for(const image of images){
       const key=JingSouSearchContinuation.identity(image);
       if(!key)continue;
-      if(!accumulated.has(key)){accumulated.set(key,image);added++;}
+      if(!accumulated.has(key)){accumulated.set(key,image);fresh.push(image);}
     }
-    unchanged=added?0:unchanged+1;
+    if(fresh.length&&onIntermediate)await onIntermediate(fresh);
+    unchanged=fresh.length?0:unchanged+1;
     if(accumulated.size&&unchanged>=1)break;
   }
   if(!accumulated.size)throw new Error("页面已加载，但暂未采集到可下载的搜索结果");
