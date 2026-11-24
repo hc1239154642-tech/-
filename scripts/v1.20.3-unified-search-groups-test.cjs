@@ -44,7 +44,7 @@ test("group manager puts actions and icon palette before advanced custom forms",
  assert.ok(main>=0&&actions>main&&palette>actions&&form>palette);
  assert.match(group,/id="clearSitePaletteSearch"/);
  assert.match(options,/clearSitePaletteSearch/);
- assert.match(options,/folder\.open=path!=="未分组"/);
+ assert.match(options,/folder\.open=expandedManagedGroups\.has\(path\)\|\|[\s\S]*?path!=="未分组"/);
  assert.match(options,/siteTiles\.className="group-site-tiles"/);
  assert.match(css,/\.site-palette-grid\{[\s\S]*?grid-template-columns:repeat\(2/);
 });
