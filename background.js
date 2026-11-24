@@ -2180,24 +2180,26 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     };
     // Responsive/lazy image variants are candidates, not proof of original quality.
     // Pick the largest advertised srcset entry, then verify its actual pixels later.
-    const bestSrcsetUrl = (img) => {
-      if (!img) return "";
-      const sets = [img.getAttribute?.("data-srcset"), img.getAttribute?.("srcset")];
-      const picture = img.closest?.("picture");
-      for (const source of picture?.querySelectorAll?.("source[srcset],source[data-srcset]") || [])
-        sets.push(source.getAttribute("data-srcset") || source.getAttribute("srcset"));
-      const candidates = [];
-      for (const set of sets) {
-        for (const [index, part] of String(set || "").split(",").entries()) {
-          const bits = part.trim().split(/\s+/);
-          const url = imageUrl(bits[0]);
-          if (!url) continue;
-          const weight = Number.parseFloat(bits[1] || "");
-          candidates.push({url,weight:Number.isFinite(weight)?weight:index+1,index});
+    const bestSrcsetUrl = (img) => responsiveImageUrls(img)[0] || "";
+    const responsiveImageUrls = (img) => {
+      if(!img)return [];
+      const sets=[img.getAttribute?.("data-srcset"),img.getAttribute?.("srcset")];
+      const picture=img.closest?.("picture");
+      for(const source of picture?.querySelectorAll?.("source[srcset],source[data-srcset]")||[])
+        sets.push(source.getAttribute("data-srcset")||source.getAttribute("srcset"));
+      const ranked=[];
+      for(const set of sets){
+        for(const [index,part] of String(set||"").split(",").entries()){
+          const bits=part.trim().split(/\s+/);
+          const url=imageUrl(bits[0]);
+          if(!url)continue;
+          const weight=Number.parseFloat(bits[1]||"");
+          ranked.push({url,weight:Number.isFinite(weight)?weight:index+1,index});
         }
       }
-      candidates.sort((a,b)=>b.weight-a.weight||b.index-a.index);
-      return candidates[0]?.url || "";
+      ranked.sort((a,b)=>b.weight-a.weight||b.index-a.index);
+      // Keep multiple distinct high-resolution candidates for later pixel checks.
+      return [...new Set(ranked.map(x=>x.url))].slice(0,8);
     };
     const bestImageCandidate = (img, ...preferred) => {
       const preview = imageUrl(img?.currentSrc || img?.getAttribute?.("src") ||
@@ -2234,7 +2236,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       }
       return imageUrl(current);
     };
-    const add = (preview, original, sourcePage, title = "", width = 0, height = 0, sourceText = "") => {
+    const add = (preview, original, sourcePage, title = "", width = 0, height = 0, sourceText = "", imgNode = null) => {
       const rawPreview=imageUrl(preview);
       const explicitOriginal=unwrapImageLink(original);
       const shown=rawPreview||explicitOriginal;
@@ -2247,6 +2249,10 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         url:shown, originalUrl:effectiveOriginal,
         originalCandidateUrl:confirmedDistinct?explicitOriginal:"",
         originalLinkStatus:confirmedDistinct?"candidate":"preview-only",
+        // Responsive alternatives remain unverified URLs; never copy advertised
+        // srcset dimensions into originalWidth/originalHeight.
+        originalCandidateUrls:[...new Set([explicitOriginal,...responsiveImageUrls(imgNode)]
+          .map(unwrapImageLink).filter(url=>url&&url!==shown))].slice(0,8),
         originalSource:engineName+" 搜索结果",
         sourcePage:source,sourceEngine:engineName,engineId,
         alt:title,sourceText:String(sourceText||"").replace(/\s+/g," ").slice(0,600),width:Number(width)||0,height:Number(height)||0
@@ -2260,6 +2266,8 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         originalUrl:bestOriginal?.originalUrl||chosen.originalUrl,
         originalCandidateUrl:bestOriginal?.originalCandidateUrl||chosen.originalCandidateUrl,
         originalLinkStatus:bestOriginal?.originalLinkStatus||chosen.originalLinkStatus,
+        originalCandidateUrls:[...new Set([...(existing.originalCandidateUrls||[]),
+          ...(candidate.originalCandidateUrls||[])])].slice(0,8),
         sourcePage:chosen.sourcePage||existing.sourcePage||candidate.sourcePage,
         sourcePages:[...new Set([existing.sourcePage,candidate.sourcePage,...(existing.sourcePages||[]),...(candidate.sourcePages||[])].filter(Boolean))],
         sourceText:[...new Set([existing.sourceText,candidate.sourceText].filter(Boolean))].join(" ").slice(0,1200)
