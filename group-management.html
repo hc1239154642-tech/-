@@ -25,7 +25,32 @@
     <h3>云端规则订阅</h3><div class="cloud-row"><input id="cloudRulesUrl" type="url" placeholder="https://example.com/jingsou-rules.json"><button id="syncCloudRules" type="button">同步</button></div>
     <p class="help">没有默认云服务器。可以填写自己或社区维护的 HTTPS JSON 地址；需要定制时导出模板并提交给规则维护者。</p>
   </section>
-  <section id="keywordSiteManager"><h2>关键词与设计素材网站管理</h2><p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
+  <section id="keywordSiteManager"><h2>关键词与设计素材网站管理</h2>
+    <h3 class="group-site-header">已创建的分组与网站 <span id="customKeywordCount"></span></h3>
+    <div class="group-management" id="groupSettingsManager">
+      <button id="addKeywordGroup" type="button">＋ 新建分组</button>
+      <button id="exportGroupSettings" type="button">导出分组配置</button>
+      <button id="importGroupSettings" type="button">导入分组配置</button>
+      <input id="groupSettingsFile" type="file" accept=".json,application/json" hidden>
+      <span>包含关键词/设计网站分组、内置网站归属、自定义搜索网站和已选网站；不含历史、图片、账户信息。</span>
+    </div>
+    <div id="groupImportReview" hidden>
+      <p id="groupImportPreview" class="help" role="status"></p>
+      <button id="mergeGroupSettings" type="button">合并导入（保留现有分组）</button>
+      <button id="replaceGroupSettings" type="button">替换关键词/设计分组（覆盖前自动备份）</button>
+      <button id="cancelGroupSettings" type="button">取消</button>
+    </div>
+    <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
+    <div class="site-palette" id="sitePaletteSection">
+      <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
+      <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><button id="clearSitePaletteSearch" type="button" title="清空候选网站筛选">清空筛选</button><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部关键词与设计网站</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
+      <p class="help">拖动网站图标到下面分组，或者在图标旁选择目标分组并点击“加入”。内置网站只更改分组归属，不改动搜索接口和启用状态。</p>
+      <div id="sitePalette" class="site-palette-grid" role="list" aria-label="可拖动的内置与自定义网站"></div>
+      <p id="sitePaletteStatus" class="help" role="status" aria-live="polite"></p>
+    </div>
+
+    <div id="customList"></div>
+<p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
     <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><select id="customCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select><button>添加</button></form>
     <div class="template-auto-controls">
       <h3>从当前网站 / 已打开网站生成关键词搜索模板</h3>
@@ -52,30 +77,6 @@
       <button id="saveBookmarkSites" type="button" disabled>保存选中且模板有效的网站</button>
     </div>
     <p id="customKeywordStatus" role="status"></p>
-    <h3>已添加的网站 <span id="customKeywordCount"></span></h3>
-    <div class="group-management" id="groupSettingsManager">
-      <button id="addKeywordGroup" type="button">＋ 新建分组</button>
-      <button id="exportGroupSettings" type="button">导出分组配置</button>
-      <button id="importGroupSettings" type="button">导入分组配置</button>
-      <input id="groupSettingsFile" type="file" accept=".json,application/json" hidden>
-      <span>包含关键词/设计网站分组、内置网站归属、自定义搜索网站和已选网站；不含历史、图片、账户信息。</span>
-    </div>
-    <div id="groupImportReview" hidden>
-      <p id="groupImportPreview" class="help" role="status"></p>
-      <button id="mergeGroupSettings" type="button">合并导入（保留现有分组）</button>
-      <button id="replaceGroupSettings" type="button">替换关键词/设计分组（覆盖前自动备份）</button>
-      <button id="cancelGroupSettings" type="button">取消</button>
-    </div>
-    <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
-    <div class="site-palette" id="sitePaletteSection">
-      <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
-      <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部关键词与设计网站</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
-      <p class="help">拖动网站图标到下面分组，或者在图标旁选择目标分组并点击“加入”。内置网站只更改分组归属，不改动搜索接口和启用状态。</p>
-      <div id="sitePalette" class="site-palette-grid" role="list" aria-label="可拖动的内置与自定义网站"></div>
-      <p id="sitePaletteStatus" class="help" role="status" aria-live="polite"></p>
-    </div>
-    <h3>已创建的分组与网站</h3>
-    <div id="customList"></div>
     <details><summary>查看内置关键词与设计素材网站</summary><ul id="builtinKeywordList"></ul></details>
   </section>
   <section id="reverseSiteManager"><h2>以图搜图网站管理</h2>
