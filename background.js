@@ -207,21 +207,32 @@ function queueSearchUpload(upload) {
 }
 
 async function handoffTrustedUpload(tabId, engineId, path) {
-  await openVisualUploadPicker(tabId, engineId);
-  if (engineId.startsWith("yandex")) {
-    const deadline = Date.now() + 18000;
-    let ready = false;
-    while (Date.now() < deadline && !ready) {
-      const [{result}] = await executeReadAfterNavigation(tabId, () => chrome.scripting.executeScript({
-        target:{tabId},
-        func:() => Boolean(document.querySelector("[role=dialog] input[type=file]:not([disabled]), [class*=Cbir i] input[type=file]:not([disabled]), input[type=file][accept*=image i]:not([disabled],[id*=avatar i],[id*=profile i]), input[type=file][name*=image i]:not([disabled]), input[type=file][accept*='.jpg' i]:not([disabled],[capture])"))
-      }));
-      ready = result;
-      if (!ready) await new Promise(resolve => setTimeout(resolve,500));
+  const opened=await openVisualUploadPicker(tabId,engineId);
+  if(engineId.startsWith("yandex")){
+    // Real file input readiness, not merely a camera-click return value.
+    // Previously this waited 18s after the picker search had already failed.
+    const deadline=Date.now()+6500;
+    let ready=false;
+    while(Date.now()<deadline&&!ready){
+      const [{result}]=await executeReadAfterNavigation(tabId,()=>
+        chrome.scripting.executeScript({
+          target:{tabId},
+          func:()=>Boolean([...document.querySelectorAll("input[type=file]")].some(node=>{
+            if(node.disabled||node.hasAttribute("capture"))return false;
+            const accept=(node.getAttribute("accept")||"").toLowerCase();
+            const label=[node.id,node.name,node.className,node.getAttribute("aria-label"),
+              node.parentElement?.className].join(" ").toLowerCase();
+            return !/avatar|profile|account|video|audio/.test(label)&&
+              (/image|\\.(?:jpg|jpeg|png|webp)/.test(accept)||
+               /cbir|image|photo|upload|file|görsel|сурет|surat|rasm|şəkil|сурәт|սուր|სურათ/.test(label));
+          }))
+        }),{attempts:2,delayMs:250});
+      ready=Boolean(result);
+      if(!ready)await new Promise(resolve=>setTimeout(resolve,350));
     }
-    if (!ready) throw Error("Yandex 上传弹窗未出现可用文件控件，请在搜索页检查登录或验证要求");
+    if(!ready)throw Error("UPLOAD_CONTROL_NOT_FOUND: Yandex 识图入口未展开可用文件控件，已停止无效等待");
   }
-  await setTrustedFileInput(tabId, path, engineId);
+  return await setTrustedFileInput(tabId,path,engineId);
 }
 
 async function uploadSearchImage(tabId, engine, value) {
@@ -901,15 +912,17 @@ function createSearchPageAPI(){
 // Yandex CBIR result cards appear asynchronously after the browser reports
 // document load. This waits for the same real image parser used by manual
 // Shift+right-click, without interpreting the upload homepage as a result.
-async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000){
+async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffStatus=""}={}){
   if(!engine?.id?.startsWith("yandex")||engine.category!=="reverse")
     throw Error("YANDEX_INVALID_ENGINE");
-  const deadline=Date.now()+timeoutMs;
+  const startedAt=Date.now(),deadline=startedAt+timeoutMs;
   let last="等待 Yandex CBIR 结果页";
+  let sawResultRoute=false;
   while(Date.now()<deadline){
     const tab=await chrome.tabs.get(tabId).catch(()=>null);
     if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 结果标签页已关闭");
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+      sawResultRoute=true;
       try{
         const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
         if(parsed.length>0)return {ready:true,parsed:parsed.length,images:parsed};
@@ -919,7 +932,12 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000){
         last="CBIR 结果页渲染中："+String(error?.message||error).slice(0,100);
       }
     }else last="尚未进入 Yandex CBIR 结果地址";
-    await new Promise(resolve=>setTimeout(resolve,950));
+    // Only a rejected/empty trusted upload can fast-fail. A changed route,
+    // replaced input or confirmed file acceptance continues normal waiting.
+    if(handoffStatus==="input-empty-unverified"&&!sawResultRoute&&
+       Date.now()-startedAt>=12000)
+      throw Error("YANDEX_UPLOAD_NOT_CONFIRMED: 文件输入仍为空且12秒内没有识图结果地址；已停止95秒无效等待");
+    await new Promise(resolve=>setTimeout(resolve,650));
   }
   throw Error("YANDEX_FIRST_RESULTS_TIMEOUT: "+last);
 }
@@ -1105,11 +1123,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(localUpload&&!(trustedUploadFile&&isTrustedUploadEngine(engine)))
         await handoff(()=>uploadSearchImage(workerTab.id,engine,input));
       if(localUpload&&trustedUploadFile&&isTrustedUploadEngine(engine)){
-        await handoff(()=>handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path));
+        const uploadHandoff=await handoff(()=>handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path));
         stage = "FILE_INPUT_SET";
         // A file input accepting bytes is not proof the server has processed a visual search.
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,engine.id==="yandex-tr"?45000:95000)).images||[];
+          yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""})).images||[];
         else await waitForVisualSearchResults(workerTab.id,engine,45000,uploadStartUrl);
         stage = "RESULT_READY";
       } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
@@ -1375,6 +1393,30 @@ async function executeReadAfterNavigation(tabId,operation,{attempts=5,delayMs=38
   throw new Error("SEARCH_FRAME_TRANSITION_TIMEOUT: 搜索页主框架持续切换，无法读取新结果页；"+String(lastError?.message||""));
 }
 async function openVisualUploadPicker(tabId,engineId=""){
+  // v1.20: site-specific Yandex regional and Pinterest Lens entry detection.
+  // Do not click ordinary search/create-Pin controls, or wait 8 generic loops
+  // after a missing camera. The page runtime can still do its own bounded pass.
+  if(engineId.startsWith("yandex")||engineId==="pinterest-lens"){
+    const deadline=Date.now()+6500;
+    while(Date.now()<deadline){
+      try{
+        await chrome.scripting.executeScript({
+          target:{tabId},files:["adapters/visual-entry.js"]
+        });
+        const [{result}]=await chrome.scripting.executeScript({
+          target:{tabId},args:[engineId],
+          func:id=>globalThis.JingSouVisualEntry.open(id)
+        });
+        if(result?.opened)return result;
+        if(result?.reason==="LOGIN_REQUIRED")return result;
+      }catch(error){
+        if(!isTransientFrameRemoved(error))
+          return {opened:false,reason:"VISUAL_ENTRY_NOT_FOUND"};
+      }
+      await new Promise(resolve=>setTimeout(resolve,350));
+    }
+    return {opened:false,reason:"VISUAL_ENTRY_NOT_FOUND"};
+  }
   try{
     let result;
     for(let attempt=0;attempt<8;attempt++){
@@ -1571,6 +1613,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
       console.info("文件控件已被网站替换，接下来通过搜索结果确认是否真正上传成功");
     if(handoff==="input-empty-unverified")
       console.warn(engineId+" 文件输入控件暂时显示空文件；检查真实搜索结果页后再决定是否上传失败");
+    return {status:handoff};
   } finally {
     clearTimeout(detachTimer);
     await detach();
@@ -2064,9 +2107,9 @@ async function retryLiveEngine(engine, taskId, value) {
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     if (localImage && !trustedUploadFile) await queueSearchUpload(() => uploadSearchImage(tab.id,engine,value));
     if (trustedUploadFile) {
-      await queueSearchUpload(() => handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path));
+      const uploadHandoff=await queueSearchUpload(() => handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path));
       if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          await waitForYandexFirstResults(tab.id,engine,engine.id==="yandex-tr"?45000:95000);
+          await waitForYandexFirstResults(tab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""});
         else await waitForVisualSearchResults(tab.id,engine,45000,uploadStartUrl);
     } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
       await waitForYandexFirstResults(tab.id,engine,95000);
