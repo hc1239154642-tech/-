@@ -1184,7 +1184,7 @@ function makeCard(image, index) {
   if (associated) fileDetails.append(associated);
   fileDetails.append(verifyButton);
   info.append(dimensions, fileDetails, originalSize);
-  if($("#visualRanking").checked){
+  {
     const sourceUrl=getImageSourcePage(image);
     const evidence=JingSouEvidenceStatus.status(image,sourceUrl);
     const trigger=document.createElement("button");
