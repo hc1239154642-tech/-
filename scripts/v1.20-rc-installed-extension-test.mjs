@@ -161,6 +161,28 @@ try{
    assert.match(state.details,/无法核验 1/);
    assert.equal(state.disabled,false);
    console.log("PASS installed Chromium RC2 gallery: actual progress bar visible 0% → partial → 100%, counts and button restored");
+   // Per-image '核验' uses the same real progress panel but reports 1 target.
+   await hdGallery.evaluate(()=>{
+     JingSouGalleryQuality.verifyCandidates=async image=>{
+       await new Promise(resolve=>setTimeout(resolve,220));
+       return {status:"verified-large",url:image.originalCandidateUrl,
+         width:4200,height:3000,attempted:1,failed:0};
+     };
+   });
+   await hdGallery.locator("#grid .item .verify-original-button").first().click();
+   await hdGallery.waitForFunction(()=>
+     document.querySelector("#highResolutionProgress")?.dataset.phase==="done"&&
+     document.querySelector("#highResolutionProgressCount")?.textContent==="1/1 · 100%",
+     null,{timeout:7000});
+   const single=await hdGallery.evaluate(()=>({
+     percent:document.querySelector("#highResolutionProgressBar")?.value,
+     details:document.querySelector("#highResolutionProgressDetails")?.textContent,
+     buttonDisabled:document.querySelector("#verifyHighResolution")?.disabled
+   }));
+   assert.equal(single.percent,100);
+   assert.match(single.details,/≥4MP 1/);
+   assert.equal(single.buttonDisabled,false);
+   console.log("PASS installed Chromium RC2 gallery: single image verification uses 0/1 → 1/1 real progress");
    await hdGallery.close();
  }
 
