@@ -10,7 +10,7 @@
  function make({taskId,engineId,tabId,entryUrl,baseline=[],identity,validImage,resultRoute,isCurrent,readTab}){
   if(!taskId||!engineId||!Number.isInteger(tabId)||!entryUrl)throw Error("UPLOAD_SESSION_INVALID");
   const known=new Set(baseline.map(identity).filter(Boolean));
-  const seen=new Set();let attempted=false,handoff="not-started",lastRoute="",routeObserved=false;
+  const seen=new Set();let attempted=false,writeAttemptEvidence=false,handoff="not-started",lastRoute="",routeObserved=false;
   async function current(){
    if(!await isCurrent())throw Error("TASK_CHANGED: upload result session ended");
    const tab=await readTab(tabId);
@@ -22,7 +22,7 @@
    if(attempted)throw Error("DUPLICATE_UPLOAD_SESSION");
    if(!value||!["input-set","input-replaced","input-empty-unverified","unverified"].includes(value.status))
     throw Error("UPLOAD_HANDOFF_UNVERIFIED");
-   attempted=true;handoff=value.status;
+   attempted=true;writeAttemptEvidence=value.evidence?.handoffAttempted===true;handoff=value.status;
   }
   async function route(){
    if(!attempted)throw Error("UPLOAD_SESSION_NOT_STARTED");
@@ -46,8 +46,8 @@
    const url=await route();
    if(!lastRoute||lastRoute!==url)throw Error("RESULT_CONTEXT_CHANGED");
   }
-  function snapshot(){return {handoffAttempted:attempted,handoffStatus:handoff,
-   siteAcknowledged:false,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
+  function snapshot(){return {handoffMayHaveOccurred:attempted,writeAttemptEvidence,handoffStatus:handoff,
+   siteAcknowledged:null,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
    resultEvidenceConfirmed:routeObserved&&seen.size>0};}
   return {current,observe,route,accept,assertPublish,snapshot};
  }
