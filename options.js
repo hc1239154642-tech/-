@@ -5,6 +5,72 @@ let keywordBuiltinGroups = {};
 let localRules = [];
 let pendingBookmarkEntries = [];
 
+let pendingGroupSettings=null;
+const groupBuiltinIds=()=>ENGINE_CATALOG.filter(e=>e.category==="keyword"||e.category==="design").map(e=>e.id);
+function groupStatus(message){$("#groupSettingsStatus").textContent=message;}
+async function exportGroupConfiguration(snapshot=null,filename=null){
+ const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled"]);
+ const report=JingSouGroupTransfer.exportSettings(stored,groupBuiltinIds());
+ const filenameSafe=filename||("镜搜-分组设置-"+new Date().toISOString().slice(0,10)+".json");
+ const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+ try{
+  const downloadId=await chrome.downloads.download({url,filename:filenameSafe,saveAs:true});
+  if(typeof downloadId!=="number")throw Error("下载未创建");
+  return downloadId;
+ }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
+}
+function bindGroupSettingsTransfer(){
+ $("#exportGroupSettings").addEventListener("click",async()=>{
+  try{await exportGroupConfiguration();groupStatus("分组配置已交给浏览器保存；请确认下载完成。");}
+  catch(error){groupStatus("导出失败："+String(error.message||error));}
+ });
+ $("#importGroupSettings").addEventListener("click",()=>$("#groupSettingsFile").click());
+ $("#groupSettingsFile").addEventListener("change",async(event)=>{
+  const file=event.target.files?.[0];event.target.value="";
+  if(!file)return;
+  pendingGroupSettings=null;$("#groupImportReview").hidden=true;
+  if(file.size>JingSouGroupTransfer.MAX_FILE_BYTES||!file.size){
+   groupStatus("配置文件必须为非空且小于 1MiB 的 JSON 文件");return;
+  }
+  try{
+   const parsed=JSON.parse(await file.text());
+   pendingGroupSettings=JingSouGroupTransfer.normalize(parsed,groupBuiltinIds());
+   $("#groupImportPreview").textContent="待导入："+pendingGroupSettings.keywordGroups.length+
+     " 个分组、"+Object.keys(pendingGroupSettings.keywordBuiltinGroups).length+
+     " 个内置网站归属、"+pendingGroupSettings.customEngines.length+
+     " 个自定义搜索网站；可选择合并或替换。";
+   $("#groupImportReview").hidden=false;
+   groupStatus("文件已校验，尚未修改任何设置。");
+  }catch(error){groupStatus("配置无效："+String(error.message||error));}
+ });
+ $("#cancelGroupSettings").addEventListener("click",()=>{
+  pendingGroupSettings=null;$("#groupImportReview").hidden=true;groupStatus("已取消导入。");
+ });
+ for(const [button,replace] of [["mergeGroupSettings",false],["replaceGroupSettings",true]]){
+  $("#"+button).addEventListener("click",async()=>{
+   if(!pendingGroupSettings)return;
+   if(!confirm(replace?"将替换现有关键词/设计分组和对应勾选状态，先自动备份，再继续？":
+     "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？"))return;
+   $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
+   try{
+    await navigator.locks.request("jingsou-custom-engines",async()=>{
+     const current=await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled"]);
+     // Safety: require a backup download request to succeed before applying import.
+     await exportGroupConfiguration(current,"镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json");
+     const next=JingSouGroupTransfer.mergeSettings(current,pendingGroupSettings,{replace});
+     await chrome.storage.local.set(next);
+     customEngines=next.customEngines;keywordGroups=next.keywordGroups;
+     keywordBuiltinGroups=next.keywordBuiltinGroups;
+    });
+    pendingGroupSettings=null;$("#groupImportReview").hidden=true;render();
+    groupStatus("导入已保存到本地。已请求导入前备份；建议重开弹窗核查勾选状态。");
+   }catch(error){groupStatus("未完成导入："+String(error.message||error));}
+   finally{$("#mergeGroupSettings").disabled=false;$("#replaceGroupSettings").disabled=false;}
+  });
+ }
+}
+
+
 init();
 async function init() {
   const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
@@ -45,7 +111,7 @@ async function init() {
   keywordBuiltinGroups=data.keywordBuiltinGroups&&typeof data.keywordBuiltinGroups==="object"?
     data.keywordBuiltinGroups:{};
   localRules = data.localRules || [];
-  render(); renderRules(); bindSettings();
+  render(); renderRules(); bindSettings(); bindGroupSettingsTransfer();
   if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {
     void refreshDownloadManagers();
   }
