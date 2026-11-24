@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "selected-image-preparer.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "selected-image-preparer.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -1063,29 +1063,17 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
 }
 // Read-only retry on a late-rendered CBIR page, using exactly the manual
 // Shift+right-click finite, original-preserving collector.
-async function collectYandexAfterInitialFailure(tabId,engine,{attempts=7,isCurrent=()=>true}={}){
-  let last="尚未进入 CBIR 结果页面";
-  for(let i=0;i<attempts;i++){
-    if(!await isCurrent())throw Error("TASK_CHANGED: Yandex 补采已取消");
-    const tab=await chrome.tabs.get(tabId).catch(()=>null);
-    if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 搜索页已关闭");
-    if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
-      try{
-        const images=await collectImagesWithStability(tabId,engine,{primeScroll:true});
-        if(!await isCurrent())throw Error("TASK_CHANGED: Yandex 补采已取消");
-        const after=await chrome.tabs.get(tabId).catch(()=>null);
-        if(!after||after.url!==tab.url)throw Error("TASK_CHANGED: Yandex 结果页已变化");
-        const verified=images.filter(JingSouResultConfirmation.validImage);
-        if(verified.length)return verified;
-        last="结果页存在，但尚未解析到有效图片";
-      }catch(error){
-        last=String(error?.message||error).slice(0,120);
-        if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_CHANGED/.test(last))throw error;
-      }
+async function recoverCurrentResult(tabId,engine,{isCurrent,session=null}){
+  return JingSouReadRecovery.read({
+    tabId,engine,session,isCurrent,readTab:requireCollectorTab,
+    route:JingSouResultReadiness.resultRoute,
+    collect:(id,e)=>collectImagesFromTab(id,e,{primeScroll:false}),
+    validImage:JingSouResultConfirmation.validImage,
+    blocked:async(id,expected)=>{
+      const context=await inspectPreHandoffRetry(id,expected,isCurrent);
+      return !context.taskCurrent||!context.sameEntry||context.blocked;
     }
-    if(i+1<attempts)await new Promise(resolve=>setTimeout(resolve,850));
-  }
-  throw Error("YANDEX_AUTO_RECOVERY_EMPTY: "+last);
+  });
 }
 // Lenso renders its /zh/results/<task> route asynchronously after uploading.
 // A fixed sleep may finish before that route exists, leaving the gallery empty.
@@ -1425,6 +1413,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           await publish(true);
         }
       });
+      if(!added&&!parsed&&["google","bing","yandex","pinterest"].includes(JingSouEngineCapabilities.describe(engine).family))throw Error("NO_RESULTS");
       stage = "MERGED";
       const totalSearchMs=Date.now()-startedAt;
       const performanceMetrics={...snapshot,parsed,merged:added,firstResultMs,firstBatchParsed,
@@ -1450,19 +1439,18 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // RC3.3: a result-reading retry MUST NOT submit a second upload.
       // Authentication, missing upload input, or unconfirmed file transfers
       // cannot be "fixed" by collecting arbitrary public image thumbnails.
-      const retryPolicy=JingSouUploadConfirmation.retry({
-        errorCode:String(error?.message||error),
-        phase:stage==="WAIT_YANDEX_CBIR"?"FILE_SET":stage,
+      const retryPolicy=JingSouReadRecovery.decide({
+        family:JingSouEngineCapabilities.describe(engine).family,category:engine.category,error,
+        localUpload:String(input).startsWith("data:image/"),handoffPossible:uploadSession?.snapshot().handoffMayHaveOccurred===true,
         hasResults:[...collected.values()].some(item=>item.engineId===engine.id),
         attempt:0,taskCurrent:galleryTabs.get(galleryTab.id)===taskId
       });
-      if(engine.id.startsWith("yandex")&&engine.category==="reverse"&&workerTab?.id&&
-         retryPolicy.allowed&&retryPolicy.mode==="read-only"){
+      if(workerTab?.id&&retryPolicy.allowed){
         try{
           const isCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
-          let recovered=await collectYandexAfterInitialFailure(workerTab.id,engine,{attempts:7,isCurrent});
-          if(uploadSession){const expected=await uploadSession.route();recovered=await uploadSession.accept(recovered,expected);await uploadSession.assertPublish();}
-          if(!isCurrent())throw Error("TASK_CHANGED: Yandex 补采已取消");
+          const {images:recovered,resultUrl}=await recoverCurrentResult(workerTab.id,engine,{isCurrent,session:uploadSession});
+          if(uploadSession)await uploadSession.assertPublish();
+          if(!isCurrent()||(await requireCollectorTab(workerTab.id)).url!==resultUrl||!isCurrent())throw Error("RESULT_CONTEXT_CHANGED");
           let recoveredAdded=0;
           for(const image of recovered)
             if(appendUnmergedResult(collected,image,engine.id,collected.size))recoveredAdded++;
@@ -1472,7 +1460,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             const performanceMetrics={firstResultMs,firstBatchParsed,firstBatchAdded,
               firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,totalPages:1};
             engineStatuses[engine.id]={...engineStatuses[engine.id],
-              status:"done",stage:"YANDEX_AUTO_RECOVERED",
+              status:"done",stage:"AUTO_READ_RECOVERED",
               count:[...collected.values()].filter(item=>item.engineId===engine.id).length,
               parsed:recovered.length,added:recoveredAdded,
               firstResultMs,firstBatchParsed,firstBatchAdded,lastBatchDurationMs,totalSearchMs,
@@ -1481,15 +1469,15 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             await publish(true);
             completed++;
             await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
-              stage:"YANDEX_AUTO_RECOVERED",status:recoveredAdded>0?"success":"no-results",durationMs:totalSearchMs,
+              stage:"AUTO_READ_RECOVERED",status:recoveredAdded>0?"success":"no-results",durationMs:totalSearchMs,
               count:recoveredAdded,diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL",
               searchStrategy,metrics:performanceMetrics});
             return {outcome:recoveredAdded>0?"positive":"neutral"};
           }
         }catch(recoveryError){
-          console.warn("Yandex 首次自动补采仍未拿到结果",String(recoveryError?.message||recoveryError));
+          void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"AUTO_READ_RECOVERY_FAILED",status:"failed",errorCode:JingSouReadRecovery.classify(recoveryError)}]);
         }
-      }else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
+      }else if(["google","bing","pinterest","yandex"].includes(JingSouEngineCapabilities.describe(engine).family)){
         void recordBugTraceBatch([{taskId,engineId:engine.id,
           stage:"AUTO_RETRY_SKIPPED",status:"failed",count:0,
           durationMs:Date.now()-startedAt,errorCode:retryPolicy.code}]);
@@ -1511,7 +1499,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         :stage==="PAGE_LOADED"?"UPLOAD_FAILED":"TASK_FAILED";
       const needsHuman=engine.id==="tineye"&&/SITE_REQUIRES_VERIFICATION|captcha|human verification/i.test(reason);
       const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
-      const retained=engine.id.startsWith("yandex")&&[...collected.values()].some(item=>item.engineId===engine.id);
+      const retained=[...collected.values()].some(item=>item.engineId===engine.id);
       const totalSearchMs=Date.now()-startedAt;
       const performanceMetrics={...snapshot,firstResultMs,firstBatchParsed,firstBatchAdded,
         firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,
