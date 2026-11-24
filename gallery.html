@@ -48,7 +48,7 @@
 <dialog id="galleryKeywordDialog" class="gallery-keyword-dialog" aria-labelledby="galleryKeywordTitle">
  <header class="gallery-keyword-title"><strong id="galleryKeywordTitle">关键词二搜 · 实时搜索图集</strong><button type="button" id="galleryKeywordCancel" aria-label="关闭">×</button></header>
  <div class="gallery-keyword-body">
-  <section class="gallery-keyword-reference"><img id="galleryKeywordImage" alt="已选图片的本地参考副本" hidden><p>搜索参考图片（仅用于本地预览与搜索记录，不会自动执行视觉相似度匹配）</p></section>
+  <section class="gallery-keyword-reference"><div class="gallery-keyword-image-actions"><strong>当前参考图片</strong><button id="galleryKeywordRemoveImage" type="button">删除当前图片 · 仅关键词搜索</button></div><img id="galleryKeywordImage" alt="已选图片的本地参考副本" hidden><p id="galleryKeywordImageNote">参考图片只用于本地预览和搜索记录，不是第三方视觉匹配依据。</p></section>
   <section class="gallery-keyword-form"><label for="galleryKeywordQuery">图片特征词、风格及人工关键词</label>
    <textarea id="galleryKeywordQuery" rows="4" placeholder="描述图片主体、材料、风格、场景"></textarea>
    <strong>搜索网站</strong><div id="galleryKeywordEngines" class="gallery-keyword-engines"></div>
