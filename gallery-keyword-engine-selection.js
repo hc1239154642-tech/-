@@ -18,7 +18,7 @@
    if(typeof name==="string"&&name.trim())entries.set(name.trim(),[]);
   }
   for(const engine of engines||[]){
-   if(!engine||!["keyword","design"].includes(engine.category))continue;
+   if(!engine||!["reverse","keyword","design"].includes(engine.category))continue;
    const name=groupOf(engine,builtinGroups);
    if(!entries.has(name))entries.set(name,[]);
    entries.get(name).push(engine);
@@ -26,7 +26,7 @@
   return entries;
  }
  function visible(engines,builtinGroups,group){
-  if(!group)return (engines||[]).filter(e=>e&&["keyword","design"].includes(e.category));
+  if(!group)return (engines||[]).filter(e=>e&&["reverse","keyword","design"].includes(e.category));
   return visible(engines,builtinGroups,"").filter(e=>groupOf(e,builtinGroups)===group);
  }
  function select(previous,ids,mode){
@@ -39,9 +39,16 @@
   }
   return next;
  }
+ function intersect(rect,box){
+  return rect.left<box.right&&rect.right>box.left&&
+    rect.top<box.bottom&&rect.bottom>box.top;
+ }
+ function boxIds(entries,rect){
+  return entries.filter(entry=>intersect(entry.rect,rect)).map(entry=>entry.id);
+ }
  function range(ids,anchor,target){
   const from=ids.indexOf(anchor),to=ids.indexOf(target);
   return from<0||to<0?[target]:ids.slice(Math.min(from,to),Math.max(from,to)+1);
  }
- return {DEFAULT_GROUP,groupOf,groups,visible,select,range};
+ return {DEFAULT_GROUP,groupOf,groups,visible,select,range,intersect,boxIds};
 });
