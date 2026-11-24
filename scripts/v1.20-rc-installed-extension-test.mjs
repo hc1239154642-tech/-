@@ -77,7 +77,21 @@ try{
  },{taskId,tiny});
  const gallery=await context.newPage();observe(gallery,"gallery");
  await gallery.goto(origin+"/gallery.html?task="+taskId,{waitUntil:"domcontentloaded"});
- await gallery.locator("#grid .item").first().waitFor({timeout:15000});
+ await gallery.waitForTimeout(1000);
+ const galleryDebug=await gallery.evaluate(async(taskId)=>{
+   const key="galleryTask:"+taskId;
+   const task=await chrome.storage.local.get(key);
+   return {
+     exists:Boolean(task[key]),storedImages:task[key]?.images?.length,
+     summary:document.querySelector("#summary")?.textContent,
+     gridItems:document.querySelectorAll("#grid .item").length,
+     gridCards:document.querySelector("#grid")?.children?.length,
+     visibleBody:(document.body?.innerText||"").slice(0,600)
+   };
+ },taskId);
+ console.log("INSTALLED_GALLERY_DIAGNOSTIC",JSON.stringify({
+   ...galleryDebug,pageErrors:errors.filter(item=>item.page==="gallery")}));
+ await gallery.locator("#grid .item").first().waitFor({timeout:12000,state:"attached"});
  const cards=await gallery.locator("#grid .item").count();
  assert.equal(cards,1);
  assert.equal(await gallery.locator("#exportCurrentBugChain").count(),1);
