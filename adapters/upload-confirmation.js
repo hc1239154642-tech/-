@@ -9,7 +9,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const EVENTS=new Set([
- "ENTRY_FOUND","INPUT_READY","FILE_SET","INPUT_REPLACED","INPUT_EMPTY",
+ "ENTRY_FOUND","INPUT_READY","HANDOFF_ATTEMPTED","HANDOFF_UNVERIFIED","FILE_SET","INPUT_REPLACED","INPUT_EMPTY",
  "SITE_ACCEPTED","RESULT_ROUTE","RESULT_IMAGES","FAILED","CANCELLED"
 ]);
 const ERRORS=new Set([
@@ -17,26 +17,28 @@ const ERRORS=new Set([
  "PINTEREST_SITE_RESULT_ERROR","LOGIN_REQUIRED","PERMISSION_REQUIRED",
  "SITE_REQUIRES_VERIFICATION","RESULT_ROUTE_UNCONFIRMED","RESULT_PARSE_EMPTY",
  "PAGE_COLLECTION_FAILED","PAGE_LOAD_TIMEOUT","YANDEX_FIRST_RESULTS_TIMEOUT","SEARCH_TAB_REMOVED",
- "TASK_CHANGED","UPLOAD_FAILED","UPLOAD_CANCELLED","UNKNOWN"
+ "TASK_CHANGED","UPLOAD_FAILED","UPLOAD_CANCELLED","UPLOAD_HANDOFF_UNVERIFIED","SITE_REJECTED_UPLOAD","UNKNOWN"
 ]);
 function classify(input){
- const str=String(input?.code||input?.message||input||"").toUpperCase();
- for(const code of ERRORS)if(str.includes(code))return code;
+ const str=String(input?.code||input?.message||input||"").slice(0,2000).replace(/https?:\/\/[^\s"'<>]+/gi," ").replace(/data:image\/[^\s"'<>]+/gi," ").toUpperCase();
+ for(const code of [...ERRORS].sort((a,b)=>b.length-a.length))if(new RegExp("(^|[^A-Z0-9_])"+code+"(?=$|[^A-Z0-9_])").test(str))return code;
  if(/CAPTCHA|RECAPTCHA|VERIFY.YOU.ARE.HUMAN/.test(str))return "SITE_REQUIRES_VERIFICATION";
  if(/LOGIN|SIGN.IN|LOG.IN/.test(str))return "LOGIN_REQUIRED";
  return "UNKNOWN";
 }
 function make({engineId="",startedAt=Date.now(),clock=()=>Date.now()}={}){
- const id=/^(?:yandex[a-z0-9_-]*|pinterest-lens|google-lens|bing-visual)$/.test(engineId)
+ const id=/^[a-zA-Z0-9_-]{1,80}$/.test(engineId)
   ?engineId:"other";
  let phase="STARTED",evidence="",lastAt=startedAt;
  const steps=[],seen=new Set();
- let uploaded=false,route=false,results=0,failed=false;
+ let uploaded=false,attempted=false,accepted=false,route=false,results=0,failed=false;
  const stage=(kind,{count=0,code=""}={})=>{
    if(!EVENTS.has(kind))throw new TypeError("UNKNOWN_UPLOAD_TRANSITION");
    if(phase==="RESULT_IMAGES"&&kind!=="RESULT_IMAGES")return snapshot();
    if(phase==="FAILED"||phase==="CANCELLED")return snapshot();
-   if(kind==="RESULT_IMAGES"&&(!route||!(Number(count)>0)))
+   if(kind==="HANDOFF_ATTEMPTED"&&attempted)throw Error("DUPLICATE_UPLOAD_HANDOFF");
+   if(kind==="HANDOFF_ATTEMPTED"&&phase!=="INPUT_READY")throw Error("UPLOAD_CONTROL_NOT_READY");
+   if(kind==="RESULT_IMAGES"&&(!route||!Number.isFinite(count)||count<=0))
      throw new Error("RESULT_EVIDENCE_INSUFFICIENT");
    if(kind==="SITE_ACCEPTED"&&!uploaded&&!route)
      throw new Error("UPLOAD_ACCEPTANCE_NOT_CONFIRMED");
@@ -46,15 +48,17 @@ function make({engineId="",startedAt=Date.now(),clock=()=>Date.now()}={}){
      seen.add(kind);
    }
    lastAt=t;phase=kind;
+   if(["HANDOFF_ATTEMPTED","HANDOFF_UNVERIFIED","FILE_SET","INPUT_REPLACED","INPUT_EMPTY"].includes(kind))attempted=true;
    if(kind==="FILE_SET")uploaded=true;
-   if(kind==="INPUT_REPLACED"||kind==="INPUT_EMPTY")uploaded=false;
+   if(kind==="SITE_ACCEPTED")accepted=true;
+   if(kind==="INPUT_REPLACED"||kind==="INPUT_EMPTY"||kind==="HANDOFF_UNVERIFIED")uploaded=false;
    if(kind==="RESULT_ROUTE")route=true;
    if(kind==="RESULT_IMAGES"){results+=Math.max(0,Math.floor(Number(count)));route=true;}
    if(kind==="FAILED"||kind==="CANCELLED"){failed=true;evidence=classify(code);}
    return snapshot();
  };
  const snapshot=()=>({
-   engineId:id,phase,fileInputAccepted:uploaded,
+   engineId:id,phase,fileInputAccepted:uploaded,handoffAttempted:attempted,siteAccepted:accepted,
    siteResultRoute:route,images:results,
    confirmed:route&&results>0&&!failed,
    failed,errorCode:failed?evidence:"",
@@ -101,7 +105,7 @@ function noHandoffEvidence(evidence){
  return evidence?.phase==="FAILED"&&evidence.errorCode==="UPLOAD_CONTROL_NOT_FOUND"&&
   Array.isArray(evidence.steps)&&evidence.steps.some(step=>step.stage==="FAILED")&&
   evidence.steps.every(step=>["ENTRY_FOUND","FAILED"].includes(step.stage))&&
-  evidence.fileInputAccepted===false&&evidence.siteResultRoute===false;
+  evidence.handoffAttempted!==true&&evidence.fileInputAccepted===false&&evidence.siteResultRoute===false;
 }
 async function runPreHandoffRetry(action,{engine,localUpload,inspect,onRetry=async()=>{}}={}){
  try{return await action();}
