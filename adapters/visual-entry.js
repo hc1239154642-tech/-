@@ -49,7 +49,14 @@
  const inputCandidates=(root,engine)=>{
   const files=[...root.querySelectorAll?.("input[type='file']")||[]];
   const relevant=files.map(node=>{
-   const str=evidence(node)+" "+evidence(node.parentElement);
+   // Only structural attributes of the immediate parent may describe this
+   // input. parentElement.textContent can include unrelated "Create Pin"
+   // controls elsewhere in the page (e.g. when parent is <body>).
+   const parent=node.parentElement;
+   const str=evidence(node)+" "+[
+     parent?.id,parent?.className,parent?.getAttribute?.("data-test-id"),
+     parent?.getAttribute?.("data-testid"),parent?.getAttribute?.("aria-label")
+   ].filter(Boolean).join(" ");
    const accept=normalize(node.getAttribute?.("accept")||"");
    if(node.disabled||node.hasAttribute?.("capture")||NEGATIVE.test(str)||/video|audio/.test(accept))
       return {node,score:-100};
