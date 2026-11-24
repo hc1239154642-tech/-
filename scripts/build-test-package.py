@@ -46,9 +46,9 @@ def main():
     if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit.lower())):
         raise RuntimeError("build commit SHA missing; refuse ambiguous TEST-ONLY artifact")
     channel = os.getenv("JINGSOU_RELEASE_CHANNEL", "test")
-    if channel not in {"test", "rc1", "rc2"}:
+    if channel not in {"test", "rc1", "rc2", "rc3"}:
         raise RuntimeError("unknown release channel: " + channel)
-    manifest["version_name"] = version + ("-rc.2+test." if channel == "rc2" else "-rc.1+test." if channel == "rc1" else "+test.") + commit[:12]
+    manifest["version_name"] = version + ("-rc.3+test." if channel == "rc3" else "-rc.2+test." if channel == "rc2" else "-rc.1+test." if channel == "rc1" else "+test.") + commit[:12]
     build_id = {
         "version": version, "source_commit": commit,
         "version_name": manifest["version_name"], "release_channel": channel,
