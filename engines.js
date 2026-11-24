@@ -6,6 +6,11 @@ const ENGINE_CATALOG = [
   { id: "google-lens-jp", name: "Google 图片搜索 · 日本", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=ja&gl=JP&url={imageUrl}" },
   { id: "google-lens-uk", name: "Google 图片搜索 · 英国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-GB&gl=GB&url={imageUrl}" },
   { id: "google-lens-de", name: "Google 图片搜索 · 德国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=de&gl=DE&url={imageUrl}" },
+  // v1.20.4: same URL-mode adapter as the five existing Lens regions.
+  // Google may ignore hl/gl for visual matching; validate actual results separately.
+  { id: "google-lens-fr", name: "Google 图片搜索 · 法国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=fr&gl=FR&url={imageUrl}" },
+  { id: "google-lens-ca", name: "Google 图片搜索 · 加拿大", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-CA&gl=CA&url={imageUrl}" },
+  { id: "google-lens-au", name: "Google 图片搜索 · 澳大利亚", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-AU&gl=AU&url={imageUrl}" },
   { id: "bing-visual", name: "Bing 视觉搜索", category: "reverse", mode: "url", color: "#008373", template: "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}" },
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&img_url={imageUrl}" },
