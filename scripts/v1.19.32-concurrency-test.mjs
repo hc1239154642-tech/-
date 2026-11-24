@@ -22,12 +22,12 @@ await runner([1,2,3],2,async item=>{if(item===2)throw Error("SIMULATED_ENGINE_FA
  ()=>assert.fail("runner should surface unexpected uncaught worker exceptions"),
  ()=>{});
 assert.ok(succeeded>=1,"worker failures should not undo successful engines");
-assert.ok(source.includes("JingSouAdaptiveSearch.runWaves(ordered"),"direct search must use adaptive wave scheduler");
+assert.ok(source.includes("JingSouAdaptiveSearch.runProgressive(ordered"),"direct search must use adaptive bounded slot scheduler");
 assert.ok(source.includes("JingSouAdaptiveSearch.evidence(diagnosticLogs"),"schedule must derive from local diagnostics");
 assert.ok(source.includes("await runConcurrent(uploadEngines,1,searchEngine)"));
-assert.ok(source.indexOf("JingSouAdaptiveSearch.runWaves(ordered")<
+assert.ok(source.indexOf("JingSouAdaptiveSearch.runProgressive(ordered")<
   source.indexOf("await runConcurrent(uploadEngines,1,searchEngine)"),
-  "uploads must run after adaptive direct waves");
+  "uploads must run after adaptive direct slots");
 assert.doesNotMatch(source,/runConcurrent\(uploadEngines,\s*3/);
 assert.ok(source.includes("const runCustomSearch = () =>"),"custom website workflow should be deferred");
 assert.ok(source.indexOf("const customResult=await runCustomSearch()")>
@@ -41,4 +41,4 @@ assert.ok(source.includes("queueSearchUpload(() => handoffTrustedUpload("),"trus
 assert.ok(source.includes("await publish(true);"),"partial results need incremental publication");
 assert.ok(source.includes('pageLoadWarning:"PAGE_LOAD_TIMEOUT"'),"timeouts must remain visible instead of being silently accepted as loaded");
 assert.ok(source.includes('const pageLoadCompleted=await waitForTabReady('),"readiness checks need a timeout/ready distinction");
-console.log("PASS v1.19.32 multi-engine: adaptive direct waves, serial uploads, deferred custom engines and no early group collapse.");
+console.log("PASS v1.19.32 multi-engine: adaptive direct slots, serial uploads, deferred custom engines and no early group collapse.");
