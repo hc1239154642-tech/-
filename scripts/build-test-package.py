@@ -37,10 +37,10 @@ def main():
         raise RuntimeError("build commit SHA missing; refuse ambiguous TEST-ONLY artifact")
     listing = subprocess.check_output(["git", "ls-tree", "-r", "-z", "--full-tree", commit], cwd=ROOT)
     tracked = {}
-    for record in listing.split(b"\\0"):
+    for record in listing.split(b"\0"):
         if not record:
             continue
-        metadata, raw_path = record.split(b"\\t", 1)
+        metadata, raw_path = record.split(b"\t", 1)
         mode, kind, blob = metadata.decode("ascii").split()
         rel = raw_path.decode("utf-8")
         candidate = ROOT / rel
