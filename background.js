@@ -2344,7 +2344,9 @@ async function retryLiveEngine(engine, taskId, value) {
       if(placed?.groupId!==originalGroupId)
         throw Error("ORIGINAL_TASK_GROUP_CHANGED");
     }
-    await waitForTabReady(tab.id, 25000);
+    const pageReady=await waitForTabReady(tab.id, 25000);
+    if(engine.id==="pinterest-lens"&&!pageReady)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
+    if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     const isCurrent=async()=>Boolean(await readGalleryTask(taskId));
     let uploadHandoff;
@@ -2360,7 +2362,7 @@ async function retryLiveEngine(engine, taskId, value) {
     } else if(localImage && isTrustedUploadEngine(engine)){
       await waitForVisualSearchResults(tab.id,engine,60000,uploadStartUrl);
     } else if(engine.id==="pinterest-lens"&&localImage){
-      await waitForPinterestLensResults(tab.id, 60000);
+      await waitForPinterestLensResults(tab.id, 25000);
     } else if(["lenso","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)&&localImage){
       await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id));
     } else {
@@ -2579,11 +2581,13 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       tab = created.tab;
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
-      await waitForTabReady(tab.id, 25000);
+      const pageReady=await waitForTabReady(tab.id, 25000);
+      if(engine.id==="pinterest-lens"&&!pageReady)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
+      if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       if(local)await runGuardedUpload(tab.id,engine,uploadStartUrl,
         ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId):
-          uploadSearchImage(tab.id,engine,value),async()=>Boolean(taskId)&&
+          uploadSearchImage(tab.id,engine,value,taskId),async()=>Boolean(taskId)&&
           (await JingsouTaskDB.get(taskId))?.status==="running");
       if (trustedUploadFile) {
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
@@ -2596,7 +2600,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       } else if(["lenso","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)&&local){
         await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id));
       } else if(engine.id==="pinterest-lens"&&local){
-        await waitForPinterestLensResults(tab.id, 60000);
+        await waitForPinterestLensResults(tab.id, 25000);
       } else {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       }
