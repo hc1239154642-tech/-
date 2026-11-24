@@ -2,7 +2,7 @@ name: JingSou v1.20.4 five-issues regression and test package
 on:
   push:
     branches:
-      - fix/v1.20.4-hd-evidence-export-audit
+      - fix/v1.20.4-keyword-second-search-gallery
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +43,7 @@ jobs:
           node --test scripts/v1.20.4-google-lens-regions-test.cjs
           node --test scripts/v1.20.4-five-issues-regression-test.cjs
           node --test scripts/v1.20.4-yandex-tr-entry-test.cjs
+          node --test scripts/v1.20.4-concurrent-search-lanes-test.cjs
       - name: Generate icons and pack test-only unpacked-extension ZIP
         env:
           JINGSOU_RELEASE_CHANNEL: test
