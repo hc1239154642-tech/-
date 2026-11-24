@@ -35,7 +35,7 @@ async function waitForGroupBackupCompletion(downloadId,timeoutMs=120000){
  });
 }
 async function exportGroupConfiguration(snapshot=null,filename=null,requireComplete=false){
- const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled"]);
+ const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder"]);
  const report=JingSouGroupTransfer.exportSettings(stored,groupBuiltinIds());
  const filenameSafe=filename||("镜搜-分组设置-"+new Date().toISOString().slice(0,10)+".json");
  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
@@ -48,7 +48,7 @@ async function exportGroupConfiguration(snapshot=null,filename=null,requireCompl
 }
 function bindGroupSettingsTransfer(){
  $("#exportGroupSettings").addEventListener("click",async()=>{
-  try{await exportGroupConfiguration();groupStatus("分组配置已交给浏览器保存；请确认下载完成。");}
+  try{await exportGroupConfiguration();groupStatus("完整网站配置（含自定义以图搜图网站、启用状态及排序）已交给浏览器保存；请确认下载完成。");}
   catch(error){groupStatus("导出失败："+String(error.message||error));}
  });
  $("#importGroupSettings").addEventListener("click",()=>$("#groupSettingsFile").click());
@@ -65,7 +65,8 @@ function bindGroupSettingsTransfer(){
    $("#groupImportPreview").textContent="待导入："+pendingGroupSettings.keywordGroups.length+
      " 个分组、"+Object.keys(pendingGroupSettings.keywordBuiltinGroups).length+
      " 个内置网站归属、"+pendingGroupSettings.customEngines.length+
-     " 个自定义搜索网站；可选择合并或替换。";
+     " 个自定义搜索网站（含以图搜图 "+pendingGroupSettings.customEngines.filter(e=>e.category==="reverse").length+
+     " 个）、以图搜图排序 "+(pendingGroupSettings.includesReverse?"包含":"旧版备份不包含")+"；可选择合并或替换。";
    $("#groupImportReview").hidden=false;
    groupStatus("文件已校验，尚未修改任何设置。");
   }catch(error){groupStatus("配置无效："+String(error.message||error));}
@@ -80,7 +81,7 @@ function bindGroupSettingsTransfer(){
      "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？"))return;
    $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
    try{
-    const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled"];
+    const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder"];
     // Do not hold the cross-page group-storage lock while a Save As dialog
     // awaits the user. A concurrent change after backup aborts the import.
     const snapshot=await chrome.storage.local.get(keys);
@@ -94,6 +95,7 @@ function bindGroupSettingsTransfer(){
      await chrome.storage.local.set(next);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
+     if(pendingGroupSettings.includesReverse)reverseEngineOrder=next.reverseEngineOrder||[];
     });
     pendingGroupSettings=null;$("#groupImportReview").hidden=true;render();
     groupStatus("导入已保存。导入前备份已由浏览器确认保存完成；建议重开弹窗核对分组和网站勾选。");
