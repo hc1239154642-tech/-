@@ -526,11 +526,12 @@ async function createKeywordGroup(name){
 async function renameKeywordGroup(from,newName){
  const path=groupPathName(newName);
  if(path===from)return;
- await mutateKeywordGroups(({engines,groups})=>{
-  if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))throw Error("目标分组已存在");
+ await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
+  if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
+    throw Error("目标分组已存在");
   return {groups:[...new Set(groups.map(x=>x===from?path:x))],
     engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===from?{...x,groupPath:path}:x),
-    builtinGroups:Object.fromEntries(Object.entries(keywordBuiltinGroups).map(([id,group])=>
+    builtinGroups:Object.fromEntries(Object.entries(builtinGroups).map(([id,group])=>
       [id,group===from?path:group]))};
  });
 }
