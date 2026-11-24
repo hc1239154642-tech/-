@@ -176,12 +176,16 @@ function selectAuditBatch(visible,selected,identify,{limit=30}={}){
  const images=Array.isArray(visible)?visible:[];
  const chosen=new Set(selected||[]);
  const hasSelection=images.some(image=>chosen.has(identify(image)));
- const candidates=hasSelection?images.filter(image=>chosen.has(identify(image))):
-   images.filter(image=>{
-    if(verifiedOriginalMatches(image))return false;
-    return !["unverified","no-original","verified-below-threshold","verified-large"].includes(
-      String(image?.originalVerificationStatus||""));
-   });
+ const untested=image=>{
+   if(verifiedOriginalMatches(image))return false;
+   return !["unverified","no-original","verified-below-threshold","verified-large"].includes(
+     String(image?.originalVerificationStatus||""));
+ };
+ const explicit=images.filter(image=>chosen.has(identify(image)));
+ // With >30 selected images, finish untested selections first; when all have
+ // been attempted, an explicit subsequent click permits full manual retries.
+ const pending=explicit.filter(untested);
+ const candidates=hasSelection?(pending.length?pending:explicit):images.filter(untested);
  const cap=Math.max(1,Math.min(30,Math.floor(Number(limit)||30)));
  return {targets:candidates.slice(0,cap),remaining:Math.max(0,candidates.length-cap),
    eligible:candidates.length,selected:hasSelection};
