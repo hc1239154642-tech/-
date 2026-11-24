@@ -381,12 +381,15 @@ function renderEngines() {
     label.addEventListener("click",event=>{
       if(event.shiftKey&&state.engineRangeAnchor){
         event.preventDefault();
-        const ids=$("#engineList .engine").map(node=>node.dataset.engineId);
+        const ids=$$("#engineList .engine").map(node=>node.dataset.engineId);
         const range=JingSouKeywordEngineSelection.range(ids,state.engineRangeAnchor,engine.id);
-        const chosen=new Set($("#engineList input:checked").map(node=>node.value));
+        const chosen=new Set($$("#engineList input:checked").map(node=>node.value));
         for(const id of range)chosen.add(id);
-        for(const box of $("#engineList input"))box.checked=chosen.has(box.value);
-        clearGuidePlan();void saveSelection();
+        // Apply after the label's native checkbox activation has settled.
+        setTimeout(()=>{
+          for(const box of $$("#engineList input"))box.checked=chosen.has(box.value);
+          clearGuidePlan();void saveSelection();
+        },0);
       }else state.engineRangeAnchor=engine.id;
     });
     input.addEventListener("change",()=>{clearGuidePlan();void saveSelection();});
@@ -421,6 +424,7 @@ function updatePopupEngineCount(){
  const total=state.tab==="reverse"?(state.enabled.reverse||[]).length:
   new Set([...(state.enabled.keyword||[]),...(state.enabled.design||[])]).size;
  $("#popupEngineSelectionStatus").textContent="当前可见已选 "+count+"/"+shown.length+" · 全部分组已启用 "+total+" 个";
+ $("#toggleAll").textContent=shown.length&&count===shown.length?"取消全选":"全选";
 }
 async function changeVisibleEngineSelection(mode){
  for(const input of $$("#engineList input[type=checkbox]")){
@@ -493,7 +497,10 @@ async function saveSelection() {
   updatePopupEngineCount();
 }
 
-async function toggleAll(){await changeVisibleEngineSelection("select");}
+async function toggleAll(){
+ const boxes=$$("#engineList input");
+ await changeVisibleEngineSelection(boxes.length&&boxes.every(box=>box.checked)?"clear":"select");
+}
 
 async function prepareLocalUpload(dataUrl){
   const response=await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",dataUrl});
