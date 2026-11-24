@@ -1,4 +1,4 @@
-const state = { images: [], visible: [], selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "" };
+const state = { images: [], visible: [], sameSourceView:false, selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "" };
 let engineClickTimer = null;
 const visualRecords=new Map();
 let visualReferenceIdentity="";
@@ -40,6 +40,10 @@ async function init() {
   $("#applyFilter").addEventListener("click", () => { render(); toggleFilter(false); });
   $("#resetFilter").addEventListener("click", resetFilters);
   $("#resultSort").addEventListener("change", render);
+  $("#sameSourceView").addEventListener("change",event=>{
+    state.sameSourceView=event.target.checked;
+    render();
+  });
   $("#resolutionPreset").addEventListener("change", (event) => { $("#minMegapixels").value = event.target.value; render(); });
   $("#selectVisible").addEventListener("click", selectVisible);
   $("#invertVisible").addEventListener("click", invertVisible);
@@ -821,6 +825,15 @@ function render() {
     const original=state.visible;
     state.visible=JingSouPageTextIndex.rank(original,keyword,{requireAll:$("#keywordAllTerms").checked});
   }
+  // Non-destructive cross-engine grouping is an opt-in view. It only groups
+  // exact URL evidence after safe normalization and never mutates state.images.
+  const duplicateView=state.sameSourceView?JingSouCrossEngine.view(state.visible):null;
+  if(duplicateView)state.visible=duplicateView.images;
+  const groupStatus=$("#sameSourceStatus");
+  groupStatus.hidden=!state.sameSourceView;
+  if(duplicateView)groupStatus.textContent=
+    "同源视图：原始匹配 "+duplicateView.raw+" 张 → 显示 "+duplicateView.unique+
+    " 张；归并 "+duplicateView.collapsed+" 张。仅按相同图片地址归并，不是视觉相似判断；原始图片、引擎及已选项目都保留。";
   const sort = $("#resultSort").value;
   if (sort !== "default") {
     const factor = sort.endsWith("desc") ? -1 : 1;
@@ -1047,6 +1060,14 @@ function makeCard(image, index) {
     }
   });
 
+  if(Number(image._sameSourceCount)>1){
+    const hint=document.createElement("span");
+    hint.className="same-source-badge";
+    const engines=Number(image._sameSourceEngines)||1;
+    hint.textContent="同源 "+image._sameSourceCount+" 张 · "+engines+" 引擎";
+    hint.title="仅依据可对应的相同 URL 归并；不是像素相似度判断。切换为全部结果可查看每个搜索引擎的独立卡片。";
+    info.append(hint);
+  }
   const fileInfo = document.createElement("span");
   const knownBytes = Number(image.originalBytes || image.bytes);
   fileInfo.textContent = knownBytes > 0 ? `大小：${(knownBytes / 1048576).toFixed(2)} MB` : "大小：未知";
