@@ -99,6 +99,12 @@
     async start(pending){
       if (!pending?.dataUrl || location.origin !== pending.origin) return false;
       const target = pending.engineId;
+      const confirmation=globalThis.JingSouUploadConfirmation?.make({engineId:target});
+      const mark=(stage,data={})=>{
+        if(!confirmation)return;
+        globalThis.JingSouUploadRuntime.lastEvidence=confirmation.mark(stage,data);
+      };
+      globalThis.JingSouUploadRuntime.lastEvidence=confirmation?.snapshot()||null;
       const rules = globalThis.JingSouUploadRules;
       const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
       const pinterest = target === "pinterest-lens";
@@ -127,11 +133,11 @@
       while(Date.now()<deadline){
         const locator=target.startsWith("yandex")||pinterest
           ?globalThis.JingSouVisualEntry?.scan(target):null;
-        if(locator?.status==="input-ready")sawLensControl=true;
+        if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
         if(locator?.status==="button-ready"&&!visualButtonActivated){
           const opened=globalThis.JingSouVisualEntry.open(target);
           visualButtonActivated=Boolean(opened?.opened);
-          if(visualButtonActivated){await wait(260);continue;}
+          if(visualButtonActivated){mark("ENTRY_FOUND");await wait(260);continue;}
         }
         // A missing visual entry is a diagnosable failure, not a reason to
         // sleep through an entire 30/45s upload timeout.
@@ -139,11 +145,13 @@
         if((target.startsWith("yandex")||pinterest)&&
            !locator?.input&&!visualButtonActivated&&!searchNewActivated&&
            !sawLensControl&&idle>=11000){
+          mark("FAILED",{code:"UPLOAD_CONTROL_NOT_FOUND"});
           banner("未找到识图入口；没有进行图片上传。",true);
           return false;
         }
         if((target.startsWith("yandex")||pinterest)&&
            visualButtonActivated&&!locator?.input&&idle>=18000){
+          mark("FAILED",{code:"UPLOAD_CONTROL_NOT_FOUND"});
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;
         }
@@ -185,13 +193,16 @@
         }
         if(input){
           attemptedLensInput=true;
+          mark("INPUT_READY");
           if(apply(input,file)){
+            mark("FILE_SET");
             banner(pinterest?"镜搜已填入 Lens 图片，等待视觉搜索结果…":"镜搜已自动填入图片，正在等待网站处理…",true);
             return true;
           }
         }
         await wait(500);
       }
+      mark("FAILED",{code:attemptedLensInput?"UPLOAD_INPUT_EMPTY":"UPLOAD_CONTROL_NOT_FOUND"});
       banner(pinterest?(sawLensControl||attemptedLensInput
         ?"Pinterest Lens 上传控件存在，但文件未被接受。"
         :"未找到 Pinterest Lens 专用上传控件；请确认已登录并打开 /lens-search/ 页面。")
