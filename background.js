@@ -233,6 +233,19 @@ async function uploadSearchImage(tabId, engine, value) {
   }
 }
 
+// Route categories contain no URL, image, tokens, query strings or account data.
+function classifyBingVisualRoute(value){
+  try{
+    const u=new URL(value);
+    if(!/(^|\\.)bing\\.com$/i.test(u.hostname)||u.protocol!=="https:")return "BING_OTHER_HOST";
+    const path=u.pathname.toLowerCase(),q=u.searchParams;
+    if(path.includes("/images/searchbyimage"))return "BING_SEARCHBYIMAGE";
+    if(path==="/images/search"&&(q.get("cbir")==="sbi"||q.get("iss")==="sbi"||q.has("insightsToken")))return "BING_IMAGES_CBIR";
+    if(path==="/search"&&(q.has("bcid")||/^(SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")))return "BING_VISUAL_SEARCH";
+    if(path==="/images/search")return "BING_IMAGE_KEYWORDS";
+    return "BING_UNKNOWN_ROUTE";
+  }catch{return "BING_INVALID_ROUTE";}
+}
 function isYandexSearchHost(host) {
   return host === "ya.ru" || /^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host);
 }
@@ -1082,6 +1095,13 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           stage:"YANDEX_FIRST_RESULTS_SAVED",count:added,parsed,firstResultMs,
           firstBatchParsed,firstBatchAdded,batchCount:1};
         await publish(true);
+      }
+      if(engine.id==="bing-visual"){
+        const routeUrl=(await chrome.tabs.get(workerTab.id).catch(()=>({url:""}))).url||"";
+        const routeClass=classifyBingVisualRoute(routeUrl);
+        engineStatuses[engine.id]={...engineStatuses[engine.id],resultSurface:routeClass};
+        void recordBugTraceBatch([{taskId,engineId:engine.id,stage:routeClass,
+          status:"searching",count:added,searchStrategy}]);
       }
       stage="COLLECTING";
       const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
@@ -2052,7 +2072,7 @@ async function retryLiveEngine(engine, taskId, value) {
     }
     void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_REPLACED",
       status:"done",page:result.visitedPages,count:added,durationMs:Date.now()-startedAt}]);
-    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: added,
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: "success", durationMs: Date.now() - startedAt, count: added,
       metrics:{parsed,merged:added,totalPages:result.visitedPages,totalSearchMs:Date.now()-startedAt} });
     return { count: added, total:seen.size };
   } catch (error) {
@@ -2067,10 +2087,18 @@ async function retryLiveEngine(engine, taskId, value) {
           ...(data.images||[]).filter(image=>image.engineId===engine.id)],
         engineTabs:latest.engineTabs,updatedAt:Date.now() });
     }
+    const failureText=String(error?.message||error||"");
+    const diagnosticCode=/UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT|FILE_INPUT_SET/.test(failureText)
+      ?"UPLOAD_NOT_CONFIRMED":/UPLOAD_FAILED|UPLOAD_CONTROL_NOT_FOUND|UPLOAD_INPUT_EMPTY/.test(failureText)
+      ?"UPLOAD_FAILED":/RESULT_PARSE_EMPTY|RETRY_NO_NEW_RESULTS/.test(failureText)
+      ?"RESULT_PARSE_EMPTY":/RESULT_CONTEXT_CHANGED/.test(failureText)
+      ?"RESULT_CONTEXT_CHANGED":/SEARCH_TAB_/.test(failureText)
+      ?"SEARCH_TAB_REMOVED":"RETRY_FAILED";
     void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_ROLLED_BACK",
       status:"failed",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
-      durationMs:Date.now()-startedAt,errorCode:error?.message||"RETRY_FAILED"}]);
-    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
+      durationMs:Date.now()-startedAt,errorCode:diagnosticCode,
+      searchStrategy:engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
     throw error;
   } finally {
     // One retry does not create a second lasting group. If it failed, discard
