@@ -75,6 +75,54 @@ function chooseOriginalCandidate(image){
    reason:"存在 "+urls.length+" 个原图候选，需读取实际像素后才能判定是否高清"};
 }
 
+// Sequential fallback across a capped set of distinct HTTPS original candidates.
+// A visible thumbnail or image-size field is never accepted as original proof.
+async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARGE_PIXELS,isCancelled=()=>false}={}){
+ if(typeof loader!=="function")throw new TypeError("loader must be a function");
+ const selected=chooseOriginalCandidate(image);
+ if(selected.status!=="candidate")return {status:"no-original",attempted:0,failed:0,
+   reason:selected.reason,urls:[]};
+ const limit=Math.max(1,Math.min(3,Math.floor(Number(maxCandidates)||3)));
+ const urls=selected.urls.slice(0,limit);
+ let attempted=0,failed=0,best=null;
+ for(const url of urls){
+   if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
+   attempted++;
+   try{
+     const loaded=await loader(url);
+     if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
+     const decision=verifiedDecision(loaded?.width,loaded?.height,minPixels);
+     if(decision.status==="unverified"){failed++;continue;}
+     const entry={url,width:decision.width,height:decision.height,pixels:decision.pixels,
+       status:decision.status};
+     if(!best||entry.pixels>best.pixels)best=entry;
+     if(entry.status==="verified-large")break;
+   }catch(error){
+     if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
+     failed++;
+   }
+ }
+ if(best)return {...best,attempted,failed,reason:best.status==="verified-large"?
+   "已读取实际原图像素，达到4MP门槛":"已读取实际原图像素，但未达到4MP门槛"};
+ return {status:"unverified",attempted,failed,
+   reason:"已尝试 "+attempted+" 个原图候选，均未能读取有效像素；不代表图片质量低"};
+}
+function verificationPatch(image,checked){
+ if(checked?.status==="verified-large"||checked?.status==="verified-below-threshold"){
+   const existing=candidates(image);
+   const ordered=[checked.url,...existing.filter(url=>url!==checked.url)];
+   return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
+     originalWidth:checked.width,originalHeight:checked.height,
+     originalVerified:true,verifiedOriginalUrl:checked.url,
+     originalVerificationStatus:checked.status,
+     originalVerificationReason:checked.reason};
+ }
+ if(checked?.status==="cancelled")return {};
+ return {originalVerified:false,verifiedOriginalUrl:"",
+   originalVerificationStatus:checked?.status||"unverified",
+   originalVerificationReason:String(checked?.reason||"原图未核验").slice(0,180)};
+}
+
 // Bounded async pool: preserve input order while limiting simultaneous remote reads.
 async function mapLimit(items,limit,worker){
  const list=Array.isArray(items)?items:[];
@@ -100,5 +148,5 @@ function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
  return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
    width:w,height:h};
 }
-return {classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifiedDecision,mapLimit,MIN_LARGE_PIXELS};
+return {classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,mapLimit,MIN_LARGE_PIXELS};
 });
