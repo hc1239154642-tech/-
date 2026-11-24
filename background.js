@@ -704,7 +704,17 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
       tab = groupKey ? (await createCollectorTab(url, groupKey, groupTitle)).tab :
         await chrome.tabs.create({url, active: tabs.length === 0});
       tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
-      if (definition.mode === "assist") await fillCustomReverseUpload(tab.id, definition, searchValue);
+      if (definition.mode === "assist") {
+        const entry=(await chrome.tabs.get(tab.id)).url||url;
+        const inspect=()=>inspectPreHandoffRetry(tab.id,entry,async()=>!groupKey||Boolean(await readGalleryTask(groupKey)));
+        let attempt=0;
+        await JingSouUploadConfirmation.runPreHandoffRetry(()=>queueSearchUpload(async()=>{
+          if(attempt++>0&&!JingSouUploadConfirmation.preHandoffRetry({
+            ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
+          }))throw Error("UPLOAD_CANCELLED: 自定义网站或任务已变化");
+          return fillCustomReverseUpload(tab.id,definition,searchValue);
+        }),{engine,localUpload:true,inspect,onRetry:()=>new Promise(resolve=>setTimeout(resolve,650))});
+      }
       results.push({name: engine.name, status: definition.mode === "assist" ? "input-set" : "opened"});
     } catch (error) {
       results.push({name: engine.name, status: tab ? "manual" : "failed", error: error.message});
@@ -727,12 +737,14 @@ async function fillCustomReverseUpload(tabId, engine, dataUrl) {
       const expected = new URL(home);
       const inScope = () => location.origin === expected.origin && location.pathname === expected.pathname;
       const deadline = Date.now() + 6000;
+      let ambiguous=false;
       while (inScope() && Date.now() < deadline) {
         const enabled = [...document.querySelectorAll("input[type=file]")].filter(input => !input.disabled);
         const imageInputs = enabled.filter(input => input.accept.split(",").some(type =>
           /^(?:image\/|\.(?:jpe?g|png|gif|webp|bmp|avif|heic|heif)(?:$))/i.test(type.trim())));
         const candidates = selector ? enabled.filter(input => input.matches(selector)) :
           imageInputs.length ? imageInputs : enabled.filter(input => !input.accept && enabled.length === 1);
+        if(candidates.length>1)ambiguous=true;
         if (candidates.length === 1) {
           const input = candidates[0];
           const blob = await (await fetch(imageData)).blob();
@@ -748,11 +760,16 @@ async function fillCustomReverseUpload(tabId, engine, dataUrl) {
         }
         await new Promise(resolve => setTimeout(resolve, 300));
       }
-      return inScope() ? "未能唯一匹配图片上传控件，请手动上传或在设置中填写选择器" :
+      return inScope() ? (ambiguous?"未能唯一匹配图片上传控件，请手动上传或在设置中填写选择器":
+        "PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件") :
         "页面已跳转，请在网站完成登录或手动上传";
     }
   });
-  if (result) throw Error(result);
+  if(result){
+    const error=Error(result);
+    if(String(result).startsWith("PRE_HANDOFF_CONTROL_NOT_FOUND:"))error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";
+    throw error;
+  }
 }
 
 async function openSearches(engines, value, groupTitle, background = true, taskId = "") {
@@ -1118,6 +1135,24 @@ async function ensureKeywordResultRoute(tabId,engine,query){
   const verified=JingSouKeywordRouteGuard.check(engine,after.url||"",query);
   if(!verified.valid)throw Error("KEYWORD_QUERY_ROUTE_NOT_READY: "+verified.reason);
 }
+async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
+  const current=await chrome.tabs.get(tabId).catch(()=>null);
+  let blocked=true;
+  if(current?.url===entryUrl&&/^https:\/\//i.test(entryUrl)){
+    try{
+      const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
+        const text=(document.body?.innerText||"").slice(0,4000);
+        return /(?:login|signin|signup|captcha|challenge|sorry|consent)/i.test(location.pathname)||
+          Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
+          /verify you are human|unusual traffic|access denied|请登录后|人机验证|something went wrong|暂时无法显示/i.test(text);
+      }});
+      blocked=result!==false;
+    }catch{}
+  }
+  return {taskCurrent:Boolean(current)&&await isCurrent(),
+    sameEntry:Boolean(current?.url&&current.url===entryUrl),blocked};
+}
+
 async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const engineValue = engine => engine.mode === "assist" || engine.id.startsWith("yandex") && engine.category === "reverse" ? uploadValue : value;
@@ -1211,23 +1246,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const trusted=Boolean(trustedUploadFile&&isTrustedUploadEngine(engine));
       let uploadHandoff=null;
       if(localUpload){
-        const inspectRetry=async()=>{
-          const current=await chrome.tabs.get(workerTab.id).catch(()=>null);
-          let blocked=true;
-          if(current?.url===uploadStartUrl){
-            try{
-              const [{result}]=await chrome.scripting.executeScript({target:{tabId:workerTab.id},func:()=>{
-                const text=(document.body?.innerText||"").slice(0,4000);
-                return /(?:login|signin|captcha|challenge|sorry|consent)/i.test(location.pathname)||
-                  Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
-                  /verify you are human|unusual traffic|access denied|请登录后|人机验证/i.test(text);
-              }});
-              blocked=result!==false;
-            }catch{}
-          }
-          return {taskCurrent:galleryTabs.get(galleryTab.id)===taskId,
-            sameEntry:Boolean(current?.url&&current.url===uploadStartUrl),blocked};
-        };
+        const inspectRetry=()=>inspectPreHandoffRetry(workerTab.id,uploadStartUrl,
+          ()=>galleryTabs.get(galleryTab.id)===taskId); 
         let attempt=0;
         uploadHandoff=await JingSouUploadConfirmation.runPreHandoffRetry(
           ()=>handoff(async()=>{
