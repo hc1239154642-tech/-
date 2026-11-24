@@ -626,8 +626,12 @@ async function readGalleryImage(value, engineName = "") {
   const granted = await chrome.permissions.request({origins:[url.origin + "/*"]});
   if (!granted) throw new Error("未授权读取图片来源");
   $("#summary").textContent = engineName ? "正在读取图片，准备上传到 " + engineName + "…" : "正在读取选中的图片…";
-  const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",url:value});
+  const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",url:value,taskId:state.taskId,engineId:"gallery-selected"});
   if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取搜图所需的图片文件");
+  if(response.normalized){
+    $("#summary").textContent="已为识图生成较小的 JPEG 上传副本（"+Math.round(response.sourceBytes/1048576*10)/10+
+      "→"+Math.round(response.size/1048576*10)/10+" MiB），高清原图及下载地址保持不变";
+  }
   return response.dataUrl;
 }
 
