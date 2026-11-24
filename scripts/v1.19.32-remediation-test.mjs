@@ -38,7 +38,12 @@ assert.equal(selection.intersects({left:20,right:100,top:20,bottom:100},{x1:0,y1
 assert.equal(selection.intersects({left:20,right:100,top:20,bottom:100},{x1:101,y1:0,x2:120,y2:100}),false);
 assert.equal(selection.intersects({left:20,right:100,top:20,bottom:100},{x1:150,y1:150,x2:35,y2:35}),true);
 assert.equal(quality.classify({width:500,height:500,originalCandidateUrl:"https://example.com/full.png",url:"https://example.com/thumb.jpg"}).status,"unverified-candidate");
-assert.equal(quality.classify({width:500,height:500,originalWidth:2000,originalHeight:2000,originalVerified:true}).status,"verified-large");
+// v1.20: original pixels require a verified URL equal to the current preferred candidate.
+assert.equal(quality.classify({width:500,height:500,originalWidth:2000,originalHeight:2000,
+ originalVerified:true,originalCandidateUrl:"https://example.com/full.jpg",
+ verifiedOriginalUrl:"https://example.com/full.jpg"}).status,"verified-large");
+assert.equal(quality.classify({width:500,height:500,originalWidth:2000,originalHeight:2000,
+ originalVerified:true}).status,"unverified-candidate");
 assert.equal(quality.classify({width:2000,height:2000}).status,"preview-large");
 assert.equal(quality.classify({width:600,height:600,originalWidth:500,originalHeight:500,originalVerified:true}).status,"below-threshold");
 assert.equal(quality.classify({url:"https://example.com/a.jpg"}).status,"unverified-candidate");
