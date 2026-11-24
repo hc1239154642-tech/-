@@ -13,4 +13,5 @@ for(const code of ["us","uk","de","fr","jp","ca","au","hk"]){
 }
 for(const code of ["us","uk","de","fr","jp"]){
  globalThis.JingSouResultRules["pinterest-lens-"+code]=globalThis.JingSouResultRules["pinterest-lens"];
+ globalThis.JingSouResultRules["pinterest-"+code]={...globalThis.JingSouResultRules["pinterest-lens"],parser:"pinterest-keyword"};
 }
