@@ -408,7 +408,7 @@ function renderEngines() {
     select.addEventListener("click",async()=>{await selectEngineGroup(items);setStatus("已选「"+group+"」"+items.length+" 个网站");});
     const search=document.createElement("button");search.type="button";search.className="secondary";
     search.textContent="搜索本组";
-    search.addEventListener("click",async()=>{await selectEngineGroup(items);await runSearch();});
+    search.addEventListener("click",()=>{clearGuidePlan();void runSearch(items.map(engine=>engine.id));});
     actions.append(select,search);
     const grid=document.createElement("div");grid.className="engine-folder-items";
     grid.append(...items.map(makeEngine));
@@ -424,6 +424,7 @@ function updatePopupEngineCount(){
  const total=state.tab==="reverse"?(state.enabled.reverse||[]).length:
   new Set([...(state.enabled.keyword||[]),...(state.enabled.design||[])]).size;
  $("#popupEngineSelectionStatus").textContent="当前可见已选 "+count+"/"+shown.length+" · 全部分组已启用 "+total+" 个";
+ $("#searchButton").textContent="开始搜索（"+currentSearchEngines().length+" 站）";
  $("#toggleAll").textContent=shown.length&&count===shown.length?"取消全选":"全选";
 }
 async function changeVisibleEngineSelection(mode){
@@ -466,11 +467,26 @@ function beginEngineBoxSelection(event){
  window.addEventListener("pointermove",move);window.addEventListener("pointerup",finish);
  window.addEventListener("pointercancel",finish);
 }
+// Search scope is the current category, not the currently displayed group.
+function currentSearchEngines(explicitIds=null){
+ const scope=engineListForCurrentTab();
+ const enabled=new Set(Array.isArray(explicitIds)?explicitIds:state.tab==="reverse"?
+  (state.enabled.reverse||[]):[...(state.enabled.keyword||[]),...(state.enabled.design||[])]);
+ return scope.filter(engine=>enabled.has(engine.id));
+}
 async function selectEngineGroup(engines){
  const ids=new Set(engines.map(engine=>engine.id));
- for(const input of $$("#engineList input[type=checkbox]"))input.checked=ids.has(input.value);
+ const scope=engineListForCurrentTab();
+ for(const category of ["reverse","keyword","design"]){
+  const target=scope.filter(engine=>engine.category===category);
+  if(!target.length)continue;
+  const next=new Set(state.enabled[category]||[]);
+  for(const engine of target){if(ids.has(engine.id))next.add(engine.id);else next.delete(engine.id);}
+  state.enabled[category]=[...next];
+ }
  clearGuidePlan();
- await saveSelection();
+ renderEngines();
+ await chrome.storage.local.set({enabled:state.enabled});
 }
 async function saveSelection() {
   const checked=new Set($$("#engineList input:checked").map(input=>input.value));
@@ -611,7 +627,7 @@ async function collectSearchResults() {
 const guideFields=["guideKeywords","guideMode","guideExact","guideSite","guideFiletype","guideAfter","guideBefore",
   "guideTitle","guideIntext","guideInurl","guideAlternatives","guideExclude"];
 function guideFingerprint(){
- return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,$$("#engineList input:checked").map(x=>x.value).sort()]);
+ return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,currentSearchEngines().map(x=>x.id).sort()]);
 }
 function clearGuidePlan(){
  state.guidePlan=null;state.guideSignature="";
@@ -679,7 +695,9 @@ function closeSearchGuide(){
  $("#searchGuideOverlay").hidden=true;
  $("#openSearchGuide").focus();
 }
-function guideTargetCatalog(){return ENGINE_CATALOG.concat(state.customEngines);}
+function guideTargetCatalog(){
+ return engineListForCurrentTab().map(engine=>({...engine,groupPath:engine.groupPath||state.keywordBuiltinGroups[engine.id]||""}));
+}
 function populateGuideTargetGroups(){
  const selector=$("#guideTargetGroup"),previous=selector.value;
  selector.replaceChildren();
@@ -692,7 +710,7 @@ function populateGuideTargetGroups(){
  selector.value=[...selector.options].some(x=>x.value===previous)?previous:"";
 }
 function guideTargets(){
- return JingSouTargetPolicy.resolve(guideTargetCatalog(),$$("#engineList input:checked").map(x=>x.value),$("#guideTargetGroup").value);
+ return JingSouTargetPolicy.resolve(guideTargetCatalog(),currentSearchEngines().map(x=>x.id),$("#guideTargetGroup").value);
 }
 function guideOptions(){
  const get=id=>$("#"+id).value.trim();
@@ -733,9 +751,7 @@ async function applySearchGuide(){
    $("#guideStatus").textContent="所选网站不支持当前搜索策略，请更换分组或切换通用模式";return;
  }
  if($("#guideTargetGroup").value){
-   const ids=new Set(targets.ids);
-   for(const input of $$("#engineList input"))input.checked=ids.has(input.value);
-   await saveSelection();
+   await selectEngineGroup(engineListForCurrentTab().filter(engine=>targets.ids.includes(engine.id)));
  }
  state.guidePlan={...result,selectedTargets:targets.ids,
    postSearchIndex:$("#guidePageIndex").checked,useAi:$("#guideUseAi").checked};
@@ -745,20 +761,18 @@ async function applySearchGuide(){
  setStatus("优化已应用，返回主面板点击开始搜索");
 }
 
-async function runSearch() {
+async function runSearch(explicitIds=null) {
   const button = $("#searchButton");
   if (button.disabled) return;
   button.disabled = true;
-  try { await submitSearch(); }
+  try { await submitSearch(Array.isArray(explicitIds)?explicitIds:null); }
   catch (error) { setStatus(error.message || "搜索失败"); }
   finally { button.disabled = false; }
 }
 
-async function submitSearch() {
-  const selectedIds = $$("#engineList input:checked").map(input => input.value);
-  if (!selectedIds.length) return setStatus("请至少选择一个搜索网站");
-  const allEngines = ENGINE_CATALOG.concat(state.customEngines);
-  let engines = allEngines.filter((engine) => selectedIds.includes(engine.id));
+async function submitSearch(explicitIds=null) {
+  let engines=currentSearchEngines(explicitIds);
+  if (!engines.length) return setStatus("请至少选择一个搜索网站");
   let value = "";
   let customIds = [];
   let uploadValue;
