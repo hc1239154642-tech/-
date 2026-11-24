@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "adapters/result-rules.js", "adapters/upload-confirmation.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -960,7 +960,11 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
       sawResultRoute=true;
       try{
         const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
-        if(parsed.length>0)return {ready:true,parsed:parsed.length,images:parsed};
+        const validated=JingSouResultConfirmation.check({
+          engineId:engine.id,route:true,images:parsed
+        });
+        if(validated.confirmed)return {ready:true,parsed:validated.count,
+          images:parsed.filter(JingSouResultConfirmation.validImage)};
         last="已进入 CBIR 结果页，但图片尚未渲染";
       }catch(error){
         if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(String(error?.message||error)))throw error;
@@ -1048,10 +1052,13 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000) {
     if (/^(?:in|www)\.pinterest\.com$/i.test(url.hostname)) {
       if(await pinterestSiteErrorVisible(tabId))throw Error("PINTEREST_SITE_RESULT_ERROR: 站点页面显示暂时无法加载结果");
       if (/^\/(?:login|signup)(?:\/|$)/i.test(url.pathname)) throw Error("请先在 Pinterest 登录");
-      if (/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)|^\/search\/?$/i.test(url.pathname)) {
+      if(JingSouResultReadiness.resultRoute("pinterest-lens",tab.url||"")) {
         try {
           const images = await collectImagesFromTab(tabId,{id:"pinterest-lens",name:"Pinterest Lens"},{primeScroll:false});
-          if (images.length) return {route:true,media:true,parsed:images.length};
+          const confirmed=JingSouResultConfirmation.check({
+            engineId:"pinterest-lens",route:true,images
+          });
+          if(confirmed.confirmed)return {route:true,media:true,parsed:confirmed.count};
         } catch (error) {
           lastReason = String(error.message || error).slice(0, 120);
         }
@@ -2574,7 +2581,9 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     // Pinterest Lens: capture only real Pin-linked result cards. The upload
     // preview and generic site thumbnails cannot be counted as reverse results.
     if(rule.parser==="pinterest" && /^(?:in|www)\.pinterest\.com$/.test(location.hostname) &&
-      /^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)|^\/search\/?$/i.test(location.pathname)){
+      (/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)/i.test(location.pathname)||
+        /^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(location.pathname)&&
+        /[?&](?:lens|image_id|visual_search)=/i.test(location.search))){2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)|^\/search\/?$/i.test(location.pathname)){
       for(const card of document.querySelectorAll(rule.itemSelector)){
         const link=card.matches("a[href*='/pin/']")?card:
           card.querySelector("a[href*='/pin/']")||card.closest("a[href*='/pin/']");
