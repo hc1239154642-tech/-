@@ -8,7 +8,7 @@ const expected=process.env.JINGSOU_TEST_VERSION||"1.20.0";
 const manifest=JSON.parse(readFileSync(unpacked+"/manifest.json","utf8"));
 assert.equal(manifest.name,"镜搜");
 assert.equal(manifest.version,expected);
-assert.ok(manifest.version_name.includes("rc.4+test.")||expected==="1.19.32");
+assert.ok(manifest.version_name.includes("rc.5+test.")||expected==="1.19.32");
 const context=await chromium.launchPersistentContext("",{
  channel:"chromium",headless:true,
  args:["--no-sandbox","--disable-dev-shm-usage",
