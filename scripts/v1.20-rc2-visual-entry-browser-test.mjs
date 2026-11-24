@@ -195,7 +195,7 @@ try{
    before:JingSouVisualEntry.scan("pinterest-lens").status,
    success:await JingSouUploadRuntime.start({
      engineId:"pinterest-lens",origin:location.origin,
-     dataUrl:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC0lEQVR42mP8/x8AAwMCAO+jV1kAAAAASUVORK5CYII=",
+     dataUrl:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV1kAAAAASUVORK5CYII=",
      fileName:"ready.png"
    }),
    accepted:document.body.dataset.accepted,
