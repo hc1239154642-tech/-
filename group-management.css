@@ -85,3 +85,19 @@ body[data-page="groups"] #customList .group-drop-zone{
  body[data-page="groups"] #customList .bookmark-folder.drop-target{background:#27365b}
  body[data-page="groups"] #customList .group-drop-zone{background:#202a3e}
 }
+
+/* Reverse search engine reorder manager. */
+.reverse-order-manager{border:1px solid #dbe4f0;border-radius:10px;padding:12px;margin:14px 0;background:var(--card,#fff)}
+.reverse-order-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.reverse-order-heading h3{margin:0}
+.reverse-order-heading button{padding:6px 10px;border:1px solid #cbd8ed;border-radius:6px;background:#f5f8fc;color:#385273}
+.reverse-order-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:390px;overflow:auto;padding:4px}
+.reverse-order-item{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #dce4ef;border-radius:7px;background:#fff;min-width:0;cursor:grab}
+.reverse-order-item.dragging{opacity:.45}
+.reverse-order-item.drop-target{border:2px dashed #3157e5;background:#eaf1ff}
+.reverse-order-grip{font-size:20px;color:#7f93ac;line-height:1}
+.reverse-order-name{flex:1;min-width:0;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.reverse-order-item small{color:#8090a5;font-size:10px}
+.reverse-order-item button{min-width:26px;height:27px;border:1px solid #d1ddec;background:#f4f7fc;border-radius:5px;cursor:pointer}
+.reverse-order-item button:disabled{opacity:.35;cursor:default}
+@media(max-width:650px){.reverse-order-list{grid-template-columns:1fr}}
