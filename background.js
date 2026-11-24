@@ -1390,10 +1390,16 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   });
   const uploadRun=runConcurrent(uploadEngines,uploadWorkerLimit,async engine=>{
     try{await searchEngine(engine);}
-    finally{
+    catch(error){
+      // One broken upload site must never cancel the remaining engine queue.
+      engineStatuses[engine.id]={...engineStatuses[engine.id],status:"failed",
+        stage:"UPLOAD_WORKER_FAILED",
+        error:String(error?.message||error).slice(0,200)};
+    }finally{
       resultData.scheduler={...resultData.scheduler,
         completedUpload:resultData.scheduler.completedUpload+1};
-      await publish(true);
+      await publish(true).catch(error=>
+        console.warn("UPLOAD_ENGINE_PROGRESS_FAILED",String(error?.message||error).slice(0,90)));
     }
   });
   // Await both lanes before publishing a final status. Error handling is
