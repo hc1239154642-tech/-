@@ -196,7 +196,10 @@ function queueSearchUpload(upload) {
   return next;
 }
 
-async function handoffTrustedUpload(tabId, engineId, path, taskId="") {
+async function handoffTrustedUpload(tabId, engineId, path, taskId="",isCurrent=()=>true) {
+  if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+  const original=await requireCollectorTab(tabId);
+  const originalOrigin=new URL(original.url).origin;
   const opened=await openVisualUploadPicker(tabId,engineId);
   if(engineId.startsWith("yandex")){
     // Real file input readiness, not merely a camera-click return value.
@@ -245,10 +248,15 @@ async function handoffTrustedUpload(tabId, engineId, path, taskId="") {
       error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";throw error;
     }
   }
-  return await setTrustedFileInput(tabId,path,engineId,taskId);
+  return await setTrustedFileInput(tabId,path,engineId,taskId,async()=>{
+    if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+    const current=new URL((await requireCollectorTab(tabId)).url);
+    if(current.origin!==originalOrigin&&!(engineId.startsWith("google-lens")&&current.origin==="https://lens.google.com")&&!(engineId.startsWith("yandex")&&current.protocol==="https:"&&isYandexSearchHost(current.hostname)))throw Error("UPLOAD_CANCELLED: 文件交接目标已变化");
+  });
 }
 
-async function uploadSearchImage(tabId, engine, value, taskId="") {
+async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>true) {
+  if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
   const tab = await requireCollectorTab(tabId);
   let current = new URL(tab.url);
   const expected = new URL(uploadHome(engine));
@@ -278,6 +286,8 @@ async function uploadSearchImage(tabId, engine, value, taskId="") {
   await chrome.scripting.executeScript({
     target: {tabId}, files: ["adapters/upload-rules.js", "adapters/visual-entry.js", "adapters/upload-confirmation.js", "adapters/upload-runtime.js"]
   });
+  if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+  if(new URL((await requireCollectorTab(tabId)).url).origin!==current.origin)throw Error("UPLOAD_CANCELLED: 上传目标已变化");
   try {
     const [{result}] = await chrome.scripting.executeScript({
       target: {tabId}, args: [{engineId: engine.id, origin: current.origin, dataUrl: value}],
@@ -296,13 +306,16 @@ async function uploadSearchImage(tabId, engine, value, taskId="") {
         count:0,durationMs:evidence.elapsedMs,
         errorCode:evidence.errorCode||""}]);
     if(!uploaded){
-      const error=Error((evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
+      const error=Error((evidence?.handoffAttempted?"UPLOAD_HANDOFF_UNVERIFIED":evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
       if(JingSouUploadConfirmation.noHandoffEvidence(evidence))error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";
       throw error;
     }
+    return {status:evidence?.phase==="FILE_SET"?"input-set":"unverified",evidence};
   } catch (error) {
-    // An accepted file may immediately replace the document.
+    // Navigation after injection is ambiguous, not a confirmed write.
     if (!isTransientFrameRemoved(error)) throw error;
+    if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_HANDOFF_UNVERIFIED",status:"searching",errorCode:"UPLOAD_HANDOFF_UNVERIFIED"}]);
+    return {status:"unverified",evidence:null};
   }
 }
 
@@ -715,6 +728,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         const inspect=()=>inspectPreHandoffRetry(tab.id,entry,async()=>!groupKey||Boolean(await readGalleryTask(groupKey)));
         let attempt=0;
         await JingSouUploadConfirmation.runPreHandoffRetry(()=>queueSearchUpload(async()=>{
+          await assertUploadTarget(tab.id,entry,async()=>!groupKey||Boolean(await readGalleryTask(groupKey)));
           if(attempt++>0&&!JingSouUploadConfirmation.preHandoffRetry({
             ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
           }))throw Error("UPLOAD_CANCELLED: 自定义网站或任务已变化");
@@ -812,8 +826,8 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     const ready=await waitForTabReady(tabId, 25000);
     if(engine.id==="pinterest-lens"&&!ready)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
     const entry=(await chrome.tabs.get(tabId)).url||"";
-    await runGuardedUpload(tabId,engine,entry,()=>uploadSearchImage(tabId,engine,value,taskId),
-      async()=>!taskId||Boolean(await readGalleryTask(taskId)));
+    const isCurrent=async()=>!taskId||Boolean(await readGalleryTask(taskId));
+    await runGuardedUpload(tabId,engine,entry,()=>uploadSearchImage(tabId,engine,value,taskId,isCurrent),isCurrent);
     if (engine.id === "pinterest-lens") await waitForPinterestLensResults(tabId, 25000);
     if (engine.id.startsWith("yandex")&&engine.category==="reverse") await waitForYandexFirstResults(tabId,engine,engine.id==="yandex-tr"?45000:95000);
     if (["3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)) await waitForRecognizedResultRoute(tabId,engine,60000);
@@ -1167,10 +1181,18 @@ async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
     sameEntry:Boolean(current?.url&&current.url===entryUrl),blocked};
 }
 
+async function assertUploadTarget(tabId,entryUrl,isCurrent){
+  if(!await isCurrent())throw Error("TASK_CHANGED: 上传排队任务已取消");
+  const tab=await chrome.tabs.get(tabId).catch(()=>null);
+  if(!tab||tab.id!==tabId||!entryUrl||tab.url!==entryUrl||!/^https:\/\//i.test(entryUrl))
+    throw Error("UPLOAD_CANCELLED: 上传目标页面已变化");
+  if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+}
 async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent){
   const inspect=()=>inspectPreHandoffRetry(tabId,entryUrl,isCurrent);
   let attempt=0;
   return JingSouUploadConfirmation.runPreHandoffRetry(()=>queueSearchUpload(async()=>{
+    await assertUploadTarget(tabId,entryUrl,isCurrent);
     if(attempt++>0&&!JingSouUploadConfirmation.preHandoffRetry({
       ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
     }))throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已变化");
@@ -1276,6 +1298,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         let attempt=0;
         uploadHandoff=await JingSouUploadConfirmation.runPreHandoffRetry(
           ()=>handoff(async()=>{
+            await assertUploadTarget(workerTab.id,uploadStartUrl,()=>galleryTabs.get(galleryTab.id)===taskId);
             if(attempt>0){
               const context=await inspectRetry();
               if(!JingSouUploadConfirmation.preHandoffRetry({...context,engine,localUpload,
@@ -1283,8 +1306,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
                 throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已改变");
             }
             attempt++;
-            return trusted?handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path,taskId):
-              uploadSearchImage(workerTab.id,engine,input,taskId);
+            return trusted?handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path,taskId,()=>galleryTabs.get(galleryTab.id)===taskId):
+              uploadSearchImage(workerTab.id,engine,input,taskId,()=>galleryTabs.get(galleryTab.id)===taskId);
           }),{
             engine,localUpload,inspect:inspectRetry,
             onRetry:async()=>{
@@ -1752,7 +1775,9 @@ async function openVisualUploadPicker(tabId,engineId=""){
   }
 }
 
-async function setTrustedFileInput(tabId, filePath, engineId="", taskId="") {
+async function setTrustedFileInput(tabId, filePath, engineId="", taskId="",assertCurrent=async()=>{}) {
+  const uploadState=JingSouUploadConfirmation.make({engineId});
+  await assertCurrent();
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
   let detached = false;
@@ -1835,6 +1860,8 @@ async function setTrustedFileInput(tabId, filePath, engineId="", taskId="") {
     // indication of upload rejection. Read both connection and file count.
     // The attempt marker precedes the CDP command. A rejected or interrupted
     // command after this boundary is ambiguous, so automatic re-upload is unsafe.
+    await assertCurrent();
+    uploadState.mark("INPUT_READY");uploadState.mark("HANDOFF_ATTEMPTED");
     if(taskId)void recordBugTraceBatch([{taskId,engineId,stage:"UPLOAD_HANDOFF_ATTEMPTED",status:"searching"}]);
     await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], objectId });
     let handoff="unverified";
@@ -1872,7 +1899,16 @@ async function setTrustedFileInput(tabId, filePath, engineId="", taskId="") {
     if(taskId)void recordBugTraceBatch([{taskId,engineId,
       stage:handoff==="input-set"?"UPLOAD_FILE_INPUT_SET":"UPLOAD_HANDOFF_UNVERIFIED",
       status:"searching",errorCode:handoff==="input-set"?"":"UPLOAD_NOT_CONFIRMED"}]);
-    return {status:handoff};
+    uploadState.mark(handoff==="input-set"?"FILE_SET":handoff==="input-replaced"?"INPUT_REPLACED":"HANDOFF_UNVERIFIED");
+    return {status:handoff,evidence:uploadState.snapshot()};
+  } catch(error){
+    if(uploadState.snapshot().handoffAttempted){
+      const uncertain=Error("UPLOAD_HANDOFF_UNVERIFIED: 文件交接后状态未确认，禁止自动重新上传");
+      uncertain.code="UPLOAD_HANDOFF_UNVERIFIED";
+      uncertain.evidence=uploadState.mark("FAILED",{code:uncertain.code});
+      throw uncertain;
+    }
+    throw error;
   } finally {
     clearTimeout(detachTimer);
     await detach();
@@ -2363,8 +2399,8 @@ async function retryLiveEngine(engine, taskId, value) {
     const isCurrent=async()=>Boolean(await readGalleryTask(taskId));
     let uploadHandoff;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-      ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId):
-        uploadSearchImage(tab.id,engine,value,taskId),isCurrent);
+      ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
+        uploadSearchImage(tab.id,engine,value,taskId,isCurrent),isCurrent);
     if (trustedUploadFile) {
       if(engine.id.startsWith("yandex")&&engine.category==="reverse")
           await waitForYandexFirstResults(tab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""});
@@ -2599,10 +2635,10 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       if(engine.id==="pinterest-lens"&&!pageReady)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
       if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
+      const isCurrent=async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running";
       if(local)await runGuardedUpload(tab.id,engine,uploadStartUrl,
-        ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId):
-          uploadSearchImage(tab.id,engine,value,taskId),async()=>Boolean(taskId)&&
-          (await JingsouTaskDB.get(taskId))?.status==="running");
+        ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
+          uploadSearchImage(tab.id,engine,value,taskId,isCurrent),isCurrent);
       if (trustedUploadFile) {
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
           await waitForYandexFirstResults(tab.id,engine,95000);
