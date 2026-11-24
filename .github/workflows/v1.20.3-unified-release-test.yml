@@ -35,6 +35,7 @@ jobs:
           node --test scripts/v1.20.2-evidence-source-test.cjs
           node --test scripts/v1.20.2-evidence-popover-test.cjs
           node --test scripts/v1.20.3-unified-search-groups-test.cjs
+          node --test scripts/require-regression-inventories-test.cjs
       - name: Generate icons and pack test-only unpacked-extension ZIP
         env:
           JINGSOU_RELEASE_CHANNEL: test
