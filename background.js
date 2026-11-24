@@ -2394,7 +2394,24 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         add(preview||original,original,pinUrl.href,img.alt||img.title||"",w,h,"",img);
       }
     }
-    if (rule.parser === "bing") document.querySelectorAll(rule.itemSelector).forEach((link) => { try { const meta = JSON.parse(link.getAttribute("m") || "{}"); const img=link.querySelector("img"); add(meta.turl || img?.src,meta.murl,meta.purl,meta.t,img?.naturalWidth||0,img?.naturalHeight||0,"",img); } catch {} });
+    // Reuse original ImgScope's strong idea (public result metadata) without
+    // relying on its old private Bing endpoint. A "related search" thumbnail
+    // is not an independently sourced visually similar photograph.
+    if(rule.parser==="bing")for(const link of [...document.querySelectorAll(rule.itemSelector)].slice(0,450)){
+      try{
+        const raw=link.getAttribute("m")||link.getAttribute("data-m")||"";
+        if(!raw||raw.length>32000)continue;
+        const meta=JSON.parse(raw),img=link.querySelector("img");
+        const preview=meta.turl||meta.thumbnailUrl||meta.thumbnail?.url||
+          img?.currentSrc||img?.getAttribute("data-src")||img?.src||"";
+        const original=meta.murl||meta.contentUrl||meta.mediaUrl||
+          meta.originalUrl||meta.originalImage?.url||"";
+        const source=meta.purl||meta.hostPageUrl||meta.pageUrl||meta.sourceUrl||"";
+        add(preview||original,original||preview,source,
+          meta.t||meta.name||meta.title||img?.alt||"",
+          img?.naturalWidth||0,img?.naturalHeight||0,"",img);
+      }catch{}
+    }
     if (rule.parser === "yandex") document.querySelectorAll(rule.itemSelector).forEach((item) => {
       try {
         const raw=JSON.parse(item.getAttribute("data-bem")||"{}");
@@ -2413,24 +2430,35 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       // the result grid remains empty or lazy-rendered.
       for (const node of document.querySelectorAll('[data-state]')) {
         const raw = node.getAttribute("data-state");
-        if (!raw || raw.length < 100) continue;
+        if (!raw || raw.length < 100 || raw.length > 850000) continue;
         let state;
         try {
           const parsed=JSON.parse(raw);
           state=parsed?.initialState||parsed?.state||parsed;
         } catch { continue; }
         if (!state||typeof state!=="object") continue;
-        const items = state.serpList?.items;
-        if (Array.isArray(items?.keys) && items?.entities) {
-          for (const key of items.keys.slice(0, 150)) {
-            const item = items.entities[key];
-            if (!item || typeof item !== "object") continue;
-            const original = item.origUrl || item.viewerData?.img_href;
-            const preview = typeof item.image === "string" ? item.image : item.image?.url;
-            const source = item.viewerData?.url || item.url || "";
-            add(preview || original, original || preview, source, item.alt || item.title || "",
-              item.width || item.viewerData?.width || 0, item.height || item.viewerData?.height || 0);
-          }
+        const items=state.serpList?.items||state.imageSearch?.serpList?.items||
+          state.images?.items;
+        // The old ImgScope R2 handled keys/entities AND array/entity-only
+        // states. The former JingSou branch dropped the latter two formats.
+        let records=[];
+        if(Array.isArray(items))records=items.slice(0,250);
+        else if(Array.isArray(items?.keys)&&items?.entities)
+          records=items.keys.slice(0,250).map(key=>items.entities[key]);
+        else if(items?.entities&&typeof items.entities==="object")
+          records=Object.values(items.entities).slice(0,250);
+        for(const item of records){
+          if(!item||typeof item!=="object")continue;
+          const original=item.origUrl||item.img_href||item.viewerData?.img_href||
+            item.originalImage?.url||item.du||"";
+          const preview=typeof item.image==="string"?item.image:
+            item.image?.url||item.thumb?.url||item.preview?.url||
+            item.preview?.src||"";
+          const source=item.viewerData?.url||item.detail_url||item.url||"";
+          // Serialized dimensions are metadata, not actually loaded preview
+          // pixels; real verification belongs to the gallery image loader.
+          add(preview||original,original||preview,source,
+            item.alt||item.title||item.snippet?.title||"",0,0);
         }
         const sites = state.cbirSites?.sites;
         if (Array.isArray(sites)) {
@@ -2505,13 +2533,17 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       const walk = (item, depth = 0) => {
         if (!item || typeof item !== "object" || depth > 6) return;
         if (Array.isArray(item)) return item.slice(0, 120).forEach(child => walk(child, depth + 1));
-        const original = pick(item, ["murl","origUrl","originalUrl","img_href","du","originalImage"]);
-        const preview = pick(item, ["turl","thumb","thumbnail","previewUrl","preview","image"]);
-        const source = pick(item, ["purl","detail_url","sourceUrl","sourcePage","pageUrl"]);
+        const original = pick(item, ["murl","contentUrl","mediaUrl","origUrl","originalUrl","img_href","du","originalImage"]);
+        const preview = pick(item, ["turl","thumbnailUrl","thumb","thumbnail","previewUrl","preview","image"]);
+        const source = pick(item, ["purl","hostPageUrl","detail_url","sourceUrl","sourcePage","pageUrl"]);
         if (original || preview) add(preview || original, original || preview, source,
           String(item.title || item.t || "").slice(0, 200),
           Number(item.width || item.w) || 0, Number(item.height || item.h) || 0);
-        for (const value of Object.values(item).slice(0, 50)) if (value && typeof value === "object") walk(value, depth + 1);
+        for(const [name,value] of Object.entries(item).slice(0,50)){
+          // These are navigation suggestions, not confirmed image matches.
+          if(bingCbir&&["relatedSearches","imageBasedRelatedSearches"].includes(name))continue;
+          if(value&&typeof value==="object")walk(value,depth+1);
+        }
       };
       for (const card of [...cards].slice(0, 200)) for (const attr of ["m","data-m","data-bem","data-state"]) {
         const raw = card.getAttribute(attr);
