@@ -53,4 +53,5 @@ jobs:
           node --test scripts/v1.20.4-R3-result-route-gate-test.cjs
           node --test scripts/v1.20.4-R3-boundary-regression-test.cjs
           node --test scripts/v1.21-m01-adapter-boundary-test.cjs
+          node --test scripts/v1.21-m01-engine-health-test.cjs
           python scripts/r3-build-provenance-test.py
