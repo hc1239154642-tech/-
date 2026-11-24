@@ -435,7 +435,8 @@ async function changeVisibleEngineSelection(mode){
  clearGuidePlan();await saveSelection();
 }
 function beginEngineBoxSelection(event){
- if(event.button!==0||event.target.closest("label,input,button,select,summary"))return;
+ if(event.button!==0||(!event.altKey&&event.target.closest("label,input,button,select,summary")))return;
+ if(event.altKey)event.preventDefault();
  const host=$("#engineList"),bounds=host.getBoundingClientRect(),x=event.clientX,y=event.clientY;
  const previous=new Set($$("#engineList input:checked").map(i=>i.value));
  const overlay=document.createElement("div");overlay.className="popup-engine-selection-rect";overlay.hidden=true;
