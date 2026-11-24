@@ -385,15 +385,20 @@ function renderReferencePreview(){
 async function renderSourceConsole() {
   renderReferencePreview();
   const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder"]);
-  const catalog=ENGINE_CATALOG.concat((settings.customEngines||[]).filter(isCustomReverseEngine));
+  const catalog=[...new Map([...ENGINE_CATALOG,...(Array.isArray(settings.customEngines)?settings.customEngines:[])
+    .filter(engine=>isCustomReverseEngine(engine)||["keyword","design"].includes(engine.category))]
+    .map(engine=>[engine.id,engine])).values()];
   state.engineCatalog=[
     ...JingSouReverseOrder.arrange(catalog,settings.reverseEngineOrder),
     ...catalog.filter(engine=>engine.category!=="reverse")
   ];
-  const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
+  const textTask=["keyword","design"].includes(state.engineCategory);
+  const enabled = textTask?[...(settings.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
+    ...(settings.enabled?.design||DEFAULT_ENABLED.design||[])]:
+    settings.enabled?.[state.engineCategory]||DEFAULT_ENABLED[state.engineCategory]||[];
   state.enabledReverse = [...(settings.enabled?.reverse || DEFAULT_ENABLED.reverse)];
   $("#showAllEngines").hidden = !state.activeEngineId;
-  $("#engineStrip").replaceChildren(...state.engineCatalog.filter((engine) => engine.category === state.engineCategory).map((engine) => {
+  $("#engineStrip").replaceChildren(...state.engineCatalog.filter(engine=>textTask?["keyword","design"].includes(engine.category):engine.category===state.engineCategory).map((engine) => {
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
@@ -1990,6 +1995,7 @@ async function submitGalleryLiveKeyword(){
   const query=input.value.trim();
   const status=$("#galleryLiveKeywordStatus"),button=$("#galleryLiveSubmit");
   if(!query){status.textContent="请输入搜索关键词后再执行";input.focus();return;}
+  if(button.disabled)return;
   const currentTask=state.taskId;
   button.disabled=true;
   status.textContent="正在使用新关键词创建独立搜索图集…";
