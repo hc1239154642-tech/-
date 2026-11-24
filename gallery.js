@@ -1807,7 +1807,11 @@ async function searchImageMaxUrlFor(image) {
 async function sendToKeywordSearch() {
   const image = state.images.find((item) => state.selected.has(resultSelectionId(item))) || state.visible[0] || state.images[0] || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage, sourceEngine: "当前上传图片" } : null);
   if (!image) { $("#summary").textContent = "当前没有可发送到关键词搜索的图片"; return; }
-  const previewUrl = image.originalUrl || image.url;
+  // The original CDN URL often blocks hotlink preview in a second extension
+  // tab. Use the preview image already rendered in this gallery instead.
+  // Keep the selected image identity; never silently replace it with the
+  // separate uploaded search source.
+  const previewUrl = image.url || image.originalCandidateUrl || image.originalUrl;
   await chrome.storage.local.set({ keywordSearchSeed: {
     previewUrl,
     sourcePage: image.sourcePage || "",
