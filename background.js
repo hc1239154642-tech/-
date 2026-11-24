@@ -2583,7 +2583,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     if(rule.parser==="pinterest" && /^(?:in|www)\.pinterest\.com$/.test(location.hostname) &&
       (/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)/i.test(location.pathname)||
         /^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(location.pathname)&&
-        /[?&](?:lens|image_id|visual_search)=/i.test(location.search))){2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)|^\/search\/?$/i.test(location.pathname)){
+        /[?&](?:lens|image_id|visual_search)=/i.test(location.search))){
       for(const card of document.querySelectorAll(rule.itemSelector)){
         const link=card.matches("a[href*='/pin/']")?card:
           card.querySelector("a[href*='/pin/']")||card.closest("a[href*='/pin/']");
