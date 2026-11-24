@@ -1,0 +1,126 @@
+/* JingSou v1.20 local bug-chain serializer.
+ * Strict allowlists: never put image bytes, URLs, query terms or page text in exports.
+ */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==="object"&&module.exports)module.exports=api;
+ if(root)root.JingSouBugChain=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+const LIMIT_EVENTS=1000,LIMIT_LOGS=500;
+const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
+ "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
+ "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages"];
+function number(value,max=100000000){
+ const n=Number(value);
+ return Number.isFinite(n)&&n>=0?Math.min(max,Math.round(n)):0;
+}
+function token(value,max=80){
+ return String(value||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,max);
+}
+function code(value){
+ const str=String(value||"").toUpperCase();
+ const patterns=[
+ ["SITE_REQUIRES_VERIFICATION",/CAPTCHA|RECAPTCHA|HUMAN.VERIFICATION|SITE_REQUIRES_VERIFICATION/],
+ ["PAGE_LOAD_TIMEOUT",/PAGE_LOAD_TIMEOUT|TIMED.OUT|TIMEOUT/],
+ ["SITE_UNREACHABLE",/SITE_UNREACHABLE|ERR_NAME_NOT_RESOLVED|NETWORK_ERROR/],
+ ["PAGE_COLLECTION_FAILED",/PAGE_COLLECTION_FAILED|COLLECTOR|PARSE_EMPTY|RESULT_PARSE_EMPTY/],
+ ["PAGE_NAVIGATION_FAILED",/PAGE_NAVIGATION_FAILED|NAVIGATION_FAILED/],
+ ["UPLOAD_FAILED",/UPLOAD_FAILED|UPLOAD_TIMEOUT|UPLOAD_ERROR/],
+ ["IMAGE_LOAD_FAILED",/IMAGE_LOAD_FAILED|IMAGE_LOAD|INVALID_ORIGINAL_URL/],
+ ["PERMISSION_REQUIRED",/PERMISSION_REQUIRED|PERMISSION_DENIED/],
+ ["TASK_INTERRUPTED",/INTERRUPTED|USER_STOPPED|CANCELLED/],
+ ["RESULT_CONTEXT_CHANGED",/RESULT_CONTEXT_CHANGED/]
+ ];
+ for(const [name,pattern] of patterns)if(pattern.test(str))return name;
+ // Only accept self-identifying uppercase error codes; never emit raw prose,
+ // paths, URLs, emails, search queries, authentication tokens or hostnames.
+ if(/^[A-Z][A-Z0-9_]{2,60}$/.test(str))return str;
+ return str?"ERROR_MESSAGE_REDACTED":"";
+}
+function metrics(value){
+ const out={};if(!value||typeof value!=="object")return out;
+ for(const key of numericKeys)if(Object.prototype.hasOwnProperty.call(value,key))
+   out[key]=number(value[key]);
+ return out;
+}
+function normalizeEvent(raw){
+ const entry=raw&&typeof raw==="object"?raw:{};
+ return {
+  createdAt:number(entry.createdAt,10000000000000),
+  taskId:token(entry.taskId,80),
+  engineId:token(entry.engineId,80),
+  stage:token(entry.stage,60).toUpperCase(),
+  status:token(entry.status,32).toLowerCase(),
+  page:number(entry.page,10000),
+  count:number(entry.count,100000),
+  durationMs:number(entry.durationMs),
+  errorCode:code(entry.errorCode||entry.diagnosis||entry.error),
+  browserFamily:["Chrome","Edge"].includes(entry.browserFamily)?entry.browserFamily:"unknown",
+  searchStrategy:["adaptive-direct","upload-serial"].includes(entry.searchStrategy)
+    ?entry.searchStrategy:"unknown"
+ };
+}
+function normalizeLog(raw){
+ const e=normalizeEvent(raw);
+ return {...e,id:token(raw?.id,100),metrics:metrics(raw?.metrics)};
+}
+function normalizeHealth(raw){
+ const output={};
+ for(const [id,value] of Object.entries(raw||{}).slice(0,150)){
+  const key=token(id,80);if(!key)continue;
+  output[key]={
+   engineName:token(value?.engineName||key,120),
+   attempts:number(value?.attempts),successes:number(value?.successes),
+   totalDurationMs:number(value?.totalDurationMs),totalResults:number(value?.totalResults),
+   totalFirstResultMs:number(value?.totalFirstResultMs),
+   firstResultSamples:number(value?.firstResultSamples)
+  };
+ }
+ return output;
+}
+function buildReport({events=[],logs=[],health={},taskId="",version="unknown",limit=150}={}){
+ const only=token(taskId,80);
+ const cap=Math.max(1,Math.min(500,number(limit,500)||150));
+ const normalizedEvents=(Array.isArray(events)?events:[]).slice(0,LIMIT_EVENTS).map(normalizeEvent)
+   .filter(x=>x.taskId&&x.engineId&&(!only||x.taskId===only));
+ const normalizedLogs=(Array.isArray(logs)?logs:[]).slice(0,LIMIT_LOGS).map(normalizeLog)
+   .filter(x=>x.taskId&&x.engineId&&(!only||x.taskId===only));
+ const groups=new Map();
+ for(const row of normalizedEvents.map(x=>({...x,kind:"stage"}))
+   .concat(normalizedLogs.map(x=>({...x,kind:"diagnostic"})))){
+   const key=row.taskId+"|"+row.engineId;
+   if(!groups.has(key))groups.set(key,{taskId:row.taskId,engineId:row.engineId,events:[]});
+   groups.get(key).events.push(row);
+ }
+ const chains=[...groups.values()].map(chain=>{
+  const ordered=chain.events.sort((a,b)=>a.createdAt-b.createdAt||(
+   a.kind==="stage"?-1:1)).slice(-cap);
+  const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
+    e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
+  const last=ordered[ordered.length-1];
+  return {taskId:chain.taskId,engineId:chain.engineId,
+   firstAt:ordered[0]?.createdAt||0,lastAt:last?.createdAt||0,
+   finalStatus:last?.status||"unknown",eventCount:ordered.length,
+   failureCount:failures.length,
+   failureStage:failures[0]?.stage||"",
+   errorCode:failures[0]?.errorCode||"",
+   fingerprint:failures[0]?
+    token(chain.engineId+"_"+failures[0].stage+"_"+failures[0].errorCode,180):"",
+   timeline:ordered
+  };
+ }).sort((a,b)=>b.lastAt-a.lastAt);
+ return {
+  schema:"jingsou-bugchain-v1",
+  privacy:"allowlist-only-no-urls-images-query-history-or-authentication",
+  version:token(version,60)||"unknown",
+  taskFilter:only||"all",
+  summary:{tasks:new Set(chains.map(x=>x.taskId)).size,engineChains:chains.length,
+   failures:chains.filter(x=>x.failureCount>0).length,
+   stageEvents:normalizedEvents.length,diagnosticLogs:normalizedLogs.length},
+  chains,health:normalizeHealth(health)
+ };
+}
+return {LIMIT_EVENTS,LIMIT_LOGS,numericKeys,number,token,code,metrics,normalizeEvent,
+ normalizeLog,normalizeHealth,buildReport};
+});
