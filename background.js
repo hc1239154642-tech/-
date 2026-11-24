@@ -1000,7 +1000,12 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   return JingSouUploadResultSession.make({taskId,tabId,engineId:engine.id,entryUrl,baseline,
     isCurrent,readTab:requireCollectorTab,identity:JingSouSearchContinuation.identity,
-    validImage:JingSouResultConfirmation.validImage,resultRoute:JingSouResultReadiness.resultRoute});
+    validImage:JingSouResultConfirmation.validImage,resultRoute:(id,url)=>{
+      if(!JingSouResultReadiness.resultRoute(id,url))return false;
+      if(JingSouEngineCapabilities.describe(engine).family!=="pinterest")return true;
+      const actual=new URL(url),entry=new URL(entryUrl);
+      return actual.hostname===entry.hostname||actual.hostname==="www.pinterest.com";
+    }});
 }
 function createSearchPageAPI(){
   return {
@@ -1309,7 +1314,6 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       let uploadHandoff=null;
       if(localUpload){
         const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
-        uploadSession=await createUploadResultSession(taskId,workerTab.id,engine,uploadStartUrl,taskCurrent);
         const inspectRetry=()=>inspectPreHandoffRetry(workerTab.id,uploadStartUrl,
           ()=>galleryTabs.get(galleryTab.id)===taskId); 
         let attempt=0;
@@ -1322,6 +1326,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
                   errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND",attempt:0}))
                 throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已改变");
             }
+            uploadSession=await createUploadResultSession(taskId,workerTab.id,engine,uploadStartUrl,taskCurrent);
             attempt++;
             return trusted?handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path,taskId,()=>galleryTabs.get(galleryTab.id)===taskId):
               uploadSearchImage(workerTab.id,engine,input,taskId,()=>galleryTabs.get(galleryTab.id)===taskId);
@@ -2423,10 +2428,11 @@ async function retryLiveEngine(engine, taskId, value) {
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     const isCurrent=async()=>Boolean(await readGalleryTask(taskId));
     let uploadHandoff;
-    const uploadSession=localImage?await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent):null;
+    let uploadSession=null;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-      ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
-        uploadSearchImage(tab.id,engine,value,taskId,isCurrent),isCurrent);
+      async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
+        return trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
+          uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
     uploadSession?.observe(uploadHandoff);
     if (trustedUploadFile) {
       if(engine.id.startsWith("yandex")&&engine.category==="reverse")
@@ -2665,11 +2671,11 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       const isCurrent=async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running";
-      const uploadSession=local?await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent):null;
-      let uploadHandoff;
+      let uploadSession=null,uploadHandoff;
       if(local)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-        ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
-          uploadSearchImage(tab.id,engine,value,taskId,isCurrent),isCurrent);
+        async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
+          return trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
+            uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
       uploadSession?.observe(uploadHandoff);
       if (trustedUploadFile) {
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
