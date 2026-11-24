@@ -588,6 +588,20 @@ async function mutateKeywordGroups(mutator){
  });
  render();
 }
+const expandedManagedGroups=new Set();
+let lastManagedGroup="";
+function focusManagedGroup(path){
+  lastManagedGroup=path;
+  expandedManagedGroups.add(path);
+  const folder=[...document.querySelectorAll("#customList .bookmark-folder")]
+    .find(node=>node.dataset.groupPath===path);
+  if(!folder)return;
+  folder.open=true;
+  folder.classList.add("new-group-highlight");
+  folder.scrollIntoView({block:"center",behavior:"smooth"});
+  folder.querySelector("summary")?.focus({preventScroll:true});
+  setTimeout(()=>folder.classList.remove("new-group-highlight"),2500);
+}
 async function createKeywordGroup(name){
  const path=groupPathName(name);
  await mutateKeywordGroups(({engines,groups})=>{
@@ -654,10 +668,10 @@ $("#addKeywordGroup").addEventListener("click",async()=>{
  const name=prompt("新建关键词网站分组（可以用 / 表示层级）","");
  if(name===null)return;
  try{
-  await createKeywordGroup(name);
-  $("#sitePaletteSection").scrollIntoView({block:"nearest",behavior:"smooth"});
-  $("#sitePaletteSearch").focus();
-  showStatus("分组已创建：从上方候选网站图标库拖入分组，或用“加入”按钮");
+  const path=groupPathName(name);
+  await createKeywordGroup(path);
+  focusManagedGroup(path);
+  $("#groupSettingsStatus").textContent="已创建「"+path+"」分组管理栏；把候选网站图标拖到该分组条，或选择分组点击“加入”。";
 }
  catch(error){showStatus(error.message);}
 });
@@ -765,13 +779,33 @@ function render() {
     if(list==="#customList"&&!groups.has("未分组"))groups.set("未分组",[]);
     for(const [path,items] of groups){
       const folder=document.createElement("details");folder.className="bookmark-folder";
-      folder.open=path!=="未分组"&&groups.size<=5;folder.dataset.groupPath=path;
-      const heading=document.createElement("summary");heading.textContent=path+"（"+items.length+"）";
+      folder.open=expandedManagedGroups.has(path)||
+        (path!=="未分组"&&groups.size<=5);folder.dataset.groupPath=path;
+      if(list==="#customList"){
+        const summaryLabel=path;
+        const groupSummaryId="jingsou-managed-group-"+groups.size+"-"+[...groups.keys()].indexOf(path);
+        folder.dataset.dropTarget="true";
+        folder.addEventListener("toggle",()=>{
+          if(folder.open)expandedManagedGroups.add(summaryLabel);
+          else expandedManagedGroups.delete(summaryLabel);
+        });
+      }
+      const heading=document.createElement("summary");
+      heading.tabIndex=0;
+      heading.textContent=path+"（"+items.length+"）";
+      heading.title="分组管理栏 · 可将搜索引擎图标拖放到这里";
       folder.append(heading);
       if(list==="#customList"){
+        folder.addEventListener("dragenter",event=>{
+          if(!event.dataTransfer||!Array.from(event.dataTransfer.types||[])
+             .includes("application/x-jingsou-keyword-site"))return;
+          event.preventDefault();folder.classList.add("drop-target");
+        });
         folder.addEventListener("dragover",event=>{
-          if(!event.dataTransfer?.types.includes("application/x-jingsou-keyword-site"))return;
-          event.preventDefault();event.dataTransfer.dropEffect="move";folder.classList.add("drop-target");
+          if(!event.dataTransfer||!Array.from(event.dataTransfer.types||[])
+             .includes("application/x-jingsou-keyword-site"))return;
+          event.preventDefault();event.dataTransfer.dropEffect="move";
+          folder.classList.add("drop-target");
         });
         folder.addEventListener("dragleave",event=>{
           if(!folder.contains(event.relatedTarget))folder.classList.remove("drop-target");
@@ -781,7 +815,7 @@ function render() {
           const id=event.dataTransfer?.getData("application/x-jingsou-keyword-site");
           if(!id)return;
           event.preventDefault();event.stopPropagation();
-          try{await moveAnyKeywordSite(id,path);showStatus("网站已移动到「"+path+"」");}
+          try{expandedManagedGroups.add(path);await moveAnyKeywordSite(id,path);focusManagedGroup(path);$("#groupSettingsStatus").textContent="网站已移动到「"+path+"」";}
           catch(error){showStatus(error.message);}
         });
         const actions=document.createElement("div");actions.className="bookmark-group-actions";
@@ -790,14 +824,14 @@ function render() {
           rename.addEventListener("click",async()=>{
             const next=prompt("修改分组名称",path);
             if(next===null)return;
-            try{await renameKeywordGroup(path,next);}
+            try{await renameKeywordGroup(path,next);expandedManagedGroups.delete(path);focusManagedGroup(groupPathName(next));}
             catch(error){showStatus(error.message);}
           });
           const remove=document.createElement("button");remove.type="button";remove.textContent="删除分组";
           remove.title="只删除分组，不删除其中网站；网站移入未分组";
           remove.addEventListener("click",async()=>{
             if(!confirm("删除分组「"+path+"」？其中的 "+items.length+" 个网站将移到「未分组」，不会删除网站。"))return;
-            try{await removeKeywordGroup(path);}
+            try{await removeKeywordGroup(path);expandedManagedGroups.delete(path);}
             catch(error){showStatus(error.message);}
           });
           actions.append(rename,remove);
@@ -807,7 +841,8 @@ function render() {
       }
       if(!items.length){
         const hint=document.createElement("p");hint.className="help empty-folder";
-        hint.textContent="空分组 · 把上方网站候选图标拖到此处，或点击“加入”";folder.append(hint);
+        hint.classList.add("group-drop-zone");
+        hint.textContent="拖入搜索引擎到此分组 · 或在候选网站图标旁选择本组点击加入";folder.append(hint);
       }
       const siteTiles=document.createElement("div");
       siteTiles.className="group-site-tiles";
