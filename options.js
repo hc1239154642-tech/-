@@ -119,6 +119,12 @@ async function init() {
 
 function bindSettings() {
   $("#sitePaletteSearch").addEventListener("input",renderSitePalette);
+  $("#clearSitePaletteSearch")?.addEventListener("click",()=>{
+    $("#sitePaletteSearch").value="";
+    $("#sitePaletteCategory").value="all";
+    renderSitePalette();
+    $("#sitePaletteStatus").textContent="筛选已清空，已恢复全部可选网站";
+  });
   $("#sitePaletteCategory").addEventListener("change",renderSitePalette);
   ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
@@ -759,7 +765,7 @@ function render() {
     if(list==="#customList"&&!groups.has("未分组"))groups.set("未分组",[]);
     for(const [path,items] of groups){
       const folder=document.createElement("details");folder.className="bookmark-folder";
-      folder.open=groups.size<=5;folder.dataset.groupPath=path;
+      folder.open=path!=="未分组"&&groups.size<=5;folder.dataset.groupPath=path;
       const heading=document.createElement("summary");heading.textContent=path+"（"+items.length+"）";
       folder.append(heading);
       if(list==="#customList"){
@@ -803,7 +809,9 @@ function render() {
         const hint=document.createElement("p");hint.className="help empty-folder";
         hint.textContent="空分组 · 把上方网站候选图标拖到此处，或点击“加入”";folder.append(hint);
       }
-      folder.append(...items.map(engine=>{
+      const siteTiles=document.createElement("div");
+      siteTiles.className="group-site-tiles";
+      siteTiles.append(...items.map(engine=>{
         const row=engine._builtin?
           document.createElement("div"):
           makeItem(engine.name,engine.template||engine.home,()=>
@@ -838,6 +846,7 @@ function render() {
         }
         return row;
       }));
+      folder.append(siteTiles);
       host.append(folder);
     }
   }
