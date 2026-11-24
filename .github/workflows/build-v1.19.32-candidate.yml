@@ -13,6 +13,7 @@ on:
       - scripts/v1.20-first-visible-metric-test.mjs
       - scripts/v1.20-imgscope-progressive-parity-test.mjs
       - scripts/v1.20-imgscope-metadata-parity-test.mjs
+      - scripts/v1.20-imgscope-hit-rate-test.mjs
       - gallery.css
       - scripts/v1.20-cross-engine-grouping-test.mjs
       - gallery.js
@@ -74,6 +75,7 @@ jobs:
           node scripts/v1.20-first-visible-metric-test.mjs
           node scripts/v1.20-imgscope-progressive-parity-test.mjs
           node scripts/v1.20-imgscope-metadata-parity-test.mjs
+          node scripts/v1.20-imgscope-hit-rate-test.mjs
           node scripts/v1.20-site-group-test.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
