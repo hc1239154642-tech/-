@@ -239,9 +239,11 @@ async function handoffTrustedUpload(tabId, engineId, path) {
       ready=Boolean(result);
       if(!ready)await new Promise(resolve=>setTimeout(resolve,350));
     }
-    if(!ready)throw Error((engineId==="yandex-tr"?
-      "YANDEX_TR_VISUAL_ENTRY_NOT_READY":"UPLOAD_CONTROL_NOT_FOUND")+
-      ": Yandex 入口未显示有效图片上传控件；未上传图片，不代表搜索无结果");
+    if(!ready){
+      const error=Error((engineId==="yandex-tr"?"YANDEX_TR_VISUAL_ENTRY_NOT_READY":"UPLOAD_CONTROL_NOT_FOUND")+
+        ": Yandex 入口未显示有效图片上传控件；未上传图片，不代表搜索无结果");
+      error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";throw error;
+    }
   }
   return await setTrustedFileInput(tabId,path,engineId);
 }
@@ -293,7 +295,11 @@ async function uploadSearchImage(tabId, engine, value, taskId="") {
         status:uploaded?"searching":"failed",
         count:0,durationMs:evidence.elapsedMs,
         errorCode:evidence.errorCode||""}]);
-    if(!uploaded)throw Error((evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
+    if(!uploaded){
+      const error=Error((evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
+      if(JingSouUploadConfirmation.noHandoffEvidence(evidence))error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";
+      throw error;
+    }
   } catch (error) {
     // An accepted file may immediately replace the document.
     if (!isTransientFrameRemoved(error)) throw error;
@@ -1202,31 +1208,40 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // Focus only while handing off the file; then return to the gallery.
       const handoff=fn=>queueSearchUpload(()=>localUpload&&engines.length>1
         ?withUploadTabFocus(workerTab.id,galleryTab.id,fn):fn());
-      if(localUpload&&!(trustedUploadFile&&isTrustedUploadEngine(engine)))
-        await handoff(()=>uploadSearchImage(workerTab.id,engine,input,taskId));
-      if(localUpload&&trustedUploadFile&&isTrustedUploadEngine(engine)){
-        const uploadHandoff=await JingSouUploadConfirmation.runPreHandoffRetry(
-          ()=>handoff(()=>handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path)),{
-            engineId:engine.id,
-            inspect:async()=>{
-              // Never retry after navigation, login/challenge, or gallery close.
-              const current=await chrome.tabs.get(workerTab.id).catch(()=>null);
-              let blocked=true;
-              if(current?.url===uploadStartUrl){
-                try{
-                  const [{result}]=await chrome.scripting.executeScript({target:{tabId:workerTab.id},func:()=>{
-                    const path=location.pathname;
-                    const text=(document.body?.innerText||"").slice(0,4000);
-                    return /(?:login|signin|captcha|challenge|sorry|consent)/i.test(path)||
-                      Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
-                      /verify you are human|unusual traffic|access denied|请登录后|人机验证/i.test(text);
-                  }});
-                  blocked=result!==false;
-                }catch{}
-              }
-              return {taskCurrent:galleryTabs.get(galleryTab.id)===taskId,
-                sameEntry:Boolean(current?.url&&current.url===uploadStartUrl),blocked};
-            },
+      const trusted=Boolean(trustedUploadFile&&isTrustedUploadEngine(engine));
+      let uploadHandoff=null;
+      if(localUpload){
+        const inspectRetry=async()=>{
+          const current=await chrome.tabs.get(workerTab.id).catch(()=>null);
+          let blocked=true;
+          if(current?.url===uploadStartUrl){
+            try{
+              const [{result}]=await chrome.scripting.executeScript({target:{tabId:workerTab.id},func:()=>{
+                const text=(document.body?.innerText||"").slice(0,4000);
+                return /(?:login|signin|captcha|challenge|sorry|consent)/i.test(location.pathname)||
+                  Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
+                  /verify you are human|unusual traffic|access denied|请登录后|人机验证/i.test(text);
+              }});
+              blocked=result!==false;
+            }catch{}
+          }
+          return {taskCurrent:galleryTabs.get(galleryTab.id)===taskId,
+            sameEntry:Boolean(current?.url&&current.url===uploadStartUrl),blocked};
+        };
+        let attempt=0;
+        uploadHandoff=await JingSouUploadConfirmation.runPreHandoffRetry(
+          ()=>handoff(async()=>{
+            if(attempt>0){
+              const context=await inspectRetry();
+              if(!JingSouUploadConfirmation.preHandoffRetry({...context,engine,localUpload,
+                  errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND",attempt:0}))
+                throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已改变");
+            }
+            attempt++;
+            return trusted?handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path):
+              uploadSearchImage(workerTab.id,engine,input,taskId);
+          }),{
+            engine,localUpload,inspect:inspectRetry,
             onRetry:async()=>{
               stage="UPLOAD_PRE_HANDOFF_RETRY";
               engineStatuses[engine.id]={...engineStatuses[engine.id],stage,status:"searching"};
@@ -1234,6 +1249,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
               await new Promise(resolve=>setTimeout(resolve,650));
             }
           });
+      }
+      if(localUpload&&trusted){
         stage = "FILE_INPUT_SET";
         // A file input accepting bytes is not proof the server has processed a visual search.
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
