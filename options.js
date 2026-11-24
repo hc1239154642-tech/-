@@ -2,6 +2,7 @@ const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
 let keywordGroups = [];
 let keywordBuiltinGroups = {};
+let reverseEngineOrder = [];
 let localRules = [];
 let pendingBookmarkEntries = [];
 
@@ -105,7 +106,7 @@ function bindGroupSettingsTransfer(){
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   // New installs default to compatibility upload; an explicit false is respected.
   $("#trustedVisualUpload").checked = data.trustedVisualUpload !== false;
@@ -125,6 +126,10 @@ async function init() {
       customEngines = changes.customEngines.newValue || [];
       render();
     }
+    if (area === "local" && changes.reverseEngineOrder) {
+      reverseEngineOrder=Array.isArray(changes.reverseEngineOrder.newValue)?changes.reverseEngineOrder.newValue:[];
+      renderReverseOrder();
+    }
     if (area === "local" && changes.shortcutEnabled) {
       void refreshF4Settings();
     }
@@ -142,6 +147,7 @@ async function init() {
   keywordGroups = Array.isArray(data.keywordGroups)?data.keywordGroups:[];
   keywordBuiltinGroups=data.keywordBuiltinGroups&&typeof data.keywordBuiltinGroups==="object"?
     data.keywordBuiltinGroups:{};
+  reverseEngineOrder=Array.isArray(data.reverseEngineOrder)?data.reverseEngineOrder:[];
   localRules = data.localRules || [];
   render(); renderRules(); bindSettings(); bindGroupSettingsTransfer();
   if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {
@@ -158,6 +164,9 @@ function bindSettings() {
     $("#sitePaletteStatus").textContent="筛选已清空，已恢复全部可选网站";
   });
   $("#sitePaletteCategory").addEventListener("change",renderSitePalette);
+  $("#resetReverseOrder").addEventListener("click",async()=>{
+    await saveReverseOrder([], "已恢复内置顺序，自定义网站排在其后");
+  });
   ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   $("#authorizeF4").addEventListener("click", authorizeF4Permission);
@@ -790,7 +799,63 @@ function renderSitePalette(){
   empty.textContent="没有匹配的网站，请更改分类或搜索词";host.append(empty);
  }
 }
+function reverseCatalog(){
+ return [...ENGINE_CATALOG,...customEngines].filter(engine=>engine.category==="reverse");
+}
+async function saveReverseOrder(next,message){
+ const engines=reverseCatalog();
+ const normalized=JingSouReverseOrder.normalize(next,engines);
+ // Serialize edits to avoid lost updates when two settings tabs are open.
+ await navigator.locks.request("jingsou-reverse-order",async()=>{
+   await chrome.storage.local.set({reverseEngineOrder:normalized});
+ });
+ reverseEngineOrder=normalized;
+ renderReverseOrder();
+ $("#reverseOrderStatus").textContent=message||"已保存以图搜图网站排序";
+}
+function renderReverseOrder(){
+ const host=$("#reverseOrderList");if(!host)return;
+ const engines=JingSouReverseOrder.arrange(reverseCatalog(),reverseEngineOrder);
+ host.replaceChildren(...engines.map((engine,i)=>{
+   const row=document.createElement("div");row.className="reverse-order-item";
+   row.dataset.engineId=engine.id;row.draggable=true;
+   row.title="拖动至目标网站前方调整顺序";
+   const grip=document.createElement("span");grip.className="reverse-order-grip";
+   grip.textContent="⠿";grip.setAttribute("aria-hidden","true");
+   const label=document.createElement("span");label.className="reverse-order-name";
+   label.textContent=engine.name;
+   const source=document.createElement("small");
+   source.textContent=engine.id.startsWith("custom-")?"自定义":"内置";
+   const up=document.createElement("button");up.type="button";up.textContent="↑";
+   up.setAttribute("aria-label","上移 "+engine.name);up.disabled=i===0;
+   up.addEventListener("click",()=>void saveReverseOrder(
+     JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,-1)));
+   const down=document.createElement("button");down.type="button";down.textContent="↓";
+   down.setAttribute("aria-label","下移 "+engine.name);down.disabled=i===engines.length-1;
+   down.addEventListener("click",()=>void saveReverseOrder(
+     JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,1)));
+   row.addEventListener("dragstart",event=>{
+     event.dataTransfer.setData("application/x-jingsou-reverse-order",engine.id);
+     event.dataTransfer.effectAllowed="move";row.classList.add("dragging");
+   });
+   row.addEventListener("dragend",()=>row.classList.remove("dragging"));
+   row.addEventListener("dragover",event=>{
+     if(!Array.from(event.dataTransfer?.types||[])
+       .includes("application/x-jingsou-reverse-order"))return;
+     event.preventDefault();event.dataTransfer.dropEffect="move";row.classList.add("drop-target");
+   });
+   row.addEventListener("dragleave",()=>row.classList.remove("drop-target"));
+   row.addEventListener("drop",event=>{
+     event.preventDefault();row.classList.remove("drop-target");
+     const moved=event.dataTransfer.getData("application/x-jingsou-reverse-order");
+     if(moved&&moved!==engine.id)void saveReverseOrder(
+       JingSouReverseOrder.move(reverseEngineOrder,reverseCatalog(),moved,engine.id));
+   });
+   row.append(grip,label,source,up,down);return row;
+ }));
+}
 function render() {
+  renderReverseOrder();
   const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
   renderSitePalette();
   $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 个网站）`;
