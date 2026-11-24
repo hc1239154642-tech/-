@@ -160,7 +160,7 @@
             "input[data-test-id='lens-file-upload'][type='file']"
           ]):null;
         if(directLensInput)sawLensControl=true;
-        if(pinterest&&!directLensInput&&!lensActivated&&Date.now()-lastLensOpen>1800){
+        if(pinterest&&!directLensInput&&!lensActivated&&!visualButtonActivated&&Date.now()-lastLensOpen>1800){
           lensActivated=openPinterestLens();lastLensOpen=Date.now();
         }
         const scopedSelectors = target.startsWith("yandex")
