@@ -1,4 +1,4 @@
-const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordBuiltinGroups: {}, history: [] };
+const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordBuiltinGroups: {}, reverseEngineOrder:[], history: [] };
 const historySelection = new Set();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -6,10 +6,11 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 init();
 
 async function init() {
-  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordBuiltinGroups", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
+  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordBuiltinGroups", "reverseEngineOrder", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
   state.keywordBuiltinGroups = saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?saved.keywordBuiltinGroups:{};
+  state.reverseEngineOrder=Array.isArray(saved.reverseEngineOrder)?saved.reverseEngineOrder:[];
   state.history = Array.isArray(saved.searchHistory) ? saved.searchHistory : [];
   $("#helpVersion").textContent = chrome.runtime.getManifest().version;
   bindEvents();
@@ -33,6 +34,10 @@ async function init() {
     }
     // The group-import page updates enabled settings outside this popup.
     // Keep checked engines in sync, without resetting the active category.
+    if(area==="local"&&changes.reverseEngineOrder){
+      state.reverseEngineOrder=Array.isArray(changes.reverseEngineOrder.newValue)?changes.reverseEngineOrder.newValue:[];
+      if(state.tab==="reverse")renderEngines();
+    }
     if(area==="local"&&changes.enabled){
       const next=changes.enabled.newValue;
       state.enabled=next&&typeof next==="object"?next:structuredClone(DEFAULT_ENABLED);
@@ -320,7 +325,7 @@ function keywordSearchCatalog(){
     engine.category==="keyword"||engine.category==="design");
 }
 function engineListForCurrentTab(){
-  if(state.tab==="reverse")return ENGINE_CATALOG.concat(state.customEngines).filter(x=>x.category==="reverse");
+  if(state.tab==="reverse")return JingSouReverseOrder.arrange(ENGINE_CATALOG.concat(state.customEngines),state.reverseEngineOrder);
   return keywordSearchCatalog().filter(engine=>
     state.keywordSiteCategory==="all"||engine.category===state.keywordSiteCategory);
 }
