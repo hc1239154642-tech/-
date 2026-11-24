@@ -50,3 +50,25 @@ test("live adapter only reads current viewport; no retry upload API",()=>{
  assert.ok(bg.includes('const {images:recovered,resultUrl}=await recoverCurrentResult'));
  assert.ok(bg.includes('.url!==resultUrl||!isCurrent()'));
 });
+
+test("expired budget at each async checkpoint prevents further collection and reports timeout",async()=>{
+ for(const stage of ["initial-tab","blocked","second-tab","session","final-tab"]){
+  let now=0,reads=0,collects=0,accepts=0;
+  await assert.rejects(()=>R.read({
+   tabId:1,engine:{id:"bing-visual"},isCurrent:()=>true,
+   readTab:async()=>{reads++;if((stage==="initial-tab"&&reads===1)||(stage==="second-tab"&&reads===2)||(stage==="final-tab"&&reads===4))now=10000;return {id:1,url:good};},
+   blocked:async()=>{if(stage==="blocked")now=10000;return false;},
+   route:()=>true,collect:async()=>{collects++;return [image];},validImage:()=>true,
+   session:{accept:async x=>{accepts++;if(stage==="session")now=10000;return x;}},
+   clock:()=>now,delay:async ms=>{now+=ms;}
+  }),/AUTO_RECOVERY_EMPTY/);
+  assert.equal(collects,["initial-tab","blocked","second-tab"].includes(stage)?0:1);
+  assert.equal(accepts,["session","final-tab"].includes(stage)?1:0);
+ }
+});
+test("task check reaching deadline cannot start a new tab read",async()=>{
+ let now=0,reads=0;
+ const f=fixture({clock:()=>now,isCurrent:async()=>{now=10000;return true;},readTab:async()=>{reads++;return {id:1,url:good};}});
+ await assert.rejects(f.run,/AUTO_RECOVERY_EMPTY/);
+ assert.equal(reads,0);
+});
