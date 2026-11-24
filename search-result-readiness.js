@@ -5,7 +5,7 @@ function resultRoute(engineId,raw){
  let u;try{u=new URL(raw);}catch{return false;}
  if(u.protocol!=="https:")return false;
  const h=u.hostname.toLowerCase(),p=u.pathname.toLowerCase(),q=u.searchParams;
- if(engineId==="bing-visual")return h==="www.bing.com"&&(
+ if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))return h==="www.bing.com"&&(
    p==="/search"&&q.has("bcid")&&/^(?:SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")||
    p==="/images/searchbyimage"||
    p==="/images/search"&&(q.has("insightsToken")||q.has("imgurl")||q.get("cbir")==="sbi"));
@@ -19,7 +19,7 @@ function resultRoute(engineId,raw){
  if(engineId.startsWith("yandex"))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
    /^\/(?:images|gorsel)\/search(?:\/|$)/.test(p)&&(["cbir_id","cbir_url","img_url"].some(k=>Boolean(q.get(k)))||q.get("rpt")==="imageview"&&Boolean(q.get("url")));
  // A generic Pinterest /search page is a keyword/feed surface, not Lens.
- if(engineId==="pinterest-lens")return (h==="www.pinterest.com"||h==="in.pinterest.com")&&
+ if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId))return /^(?:www|in|uk|de|fr|jp)\.pinterest\.com$/.test(h)&&
    (/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)/i.test(p)||
      /^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(p)&&
        (q.has("lens")||q.has("image_id")||q.has("visual_search")));
