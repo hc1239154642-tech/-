@@ -1,4 +1,4 @@
-name: JingSou v1.20.0 RC6 bug triage, privacy, release gate and full compatibility regression
+name: JingSou v1.20.0 RC6.1 selected-image 14MiB upload repair and privacy regression
 on:
   push:
     branches:
@@ -7,6 +7,9 @@ on:
     paths:
       - .github/workflows/build-v1.19.32-candidate.yml
       - gallery-quality.js
+      - selected-image-preparer.js
+      - scripts/v1.20-rc6-selected-image-large-test.mjs
+      - scripts/v1.19.30-yandex-selected-reupload-test.mjs
       - scripts/v1.20-rc4-2-cdn-probe-test.mjs
       - quality-core.js
       - quality-manager.js
@@ -119,6 +122,8 @@ jobs:
           node scripts/v1.20-rc5-1-direct-slots-test.mjs
           node scripts/v1.20-rc5-2-first-fold-test.mjs
           node scripts/v1.20-rc6-triage-gate-test.mjs
+          node scripts/v1.19.30-yandex-selected-reupload-test.mjs
+          node scripts/v1.20-rc6-selected-image-large-test.mjs
           node scripts/v1.20-bugchain-export-test.mjs
           node scripts/v1.20-responsive-candidate-persistence-test.mjs
           node scripts/v1.20-cross-engine-grouping-test.mjs
@@ -142,6 +147,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc2-visual-entry-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc3-1-entry-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc5-2-first-fold-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc6-selected-image-large-test.mjs
       - name: Generate owned icons and branch-only RC6 test manifest
         run: |
           set -euo pipefail
@@ -155,7 +161,7 @@ jobs:
           assert m['version']=='1.19.31', 'source branch must remain rollback baseline'
           is_rc=os.environ.get('GITHUB_REF_NAME')=='feature/v1.20-progressive-quality-performance'
           m['version']='1.20.0' if is_rc else '1.19.32'
-          m['description']=('镜搜 v1.20.0 RC6：错误归因、脱敏指纹和正式版发布证据门槛（TEST-ONLY）'
+          m['description']=('镜搜 v1.20.0 RC6.1：14MiB 原图自动生成识图上传副本、空响应区分及脱敏诊断（TEST-ONLY）'
             if is_rc else '镜搜 v1.19.32：自适应多引擎搜索、高清原图核验与分组管理（实机待验收候选版）')
           p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           PY
@@ -213,7 +219,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" JINGSOU_UNPACKED_PATH="$RUNNER_TEMP/jingsou-candidate-unpacked" node scripts/v1.20-rc-installed-extension-test.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC6-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
+          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC6.1-HOTFIX-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
           path: |
             build/jingsou-*-test-source.zip
             build/BUILD-REPORT.json
