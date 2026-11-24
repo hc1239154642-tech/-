@@ -1205,7 +1205,35 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(localUpload&&!(trustedUploadFile&&isTrustedUploadEngine(engine)))
         await handoff(()=>uploadSearchImage(workerTab.id,engine,input,taskId));
       if(localUpload&&trustedUploadFile&&isTrustedUploadEngine(engine)){
-        const uploadHandoff=await handoff(()=>handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path));
+        const uploadHandoff=await JingSouUploadConfirmation.runPreHandoffRetry(
+          ()=>handoff(()=>handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path)),{
+            engineId:engine.id,
+            inspect:async()=>{
+              // Never retry after navigation, login/challenge, or gallery close.
+              const current=await chrome.tabs.get(workerTab.id).catch(()=>null);
+              let blocked=true;
+              if(current?.url===uploadStartUrl){
+                try{
+                  const [{result}]=await chrome.scripting.executeScript({target:{tabId:workerTab.id},func:()=>{
+                    const path=location.pathname;
+                    const text=(document.body?.innerText||"").slice(0,4000);
+                    return /(?:login|signin|captcha|challenge|sorry|consent)/i.test(path)||
+                      Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
+                      /verify you are human|unusual traffic|access denied|请登录后|人机验证/i.test(text);
+                  }});
+                  blocked=result!==false;
+                }catch{}
+              }
+              return {taskCurrent:galleryTabs.get(galleryTab.id)===taskId,
+                sameEntry:Boolean(current?.url&&current.url===uploadStartUrl),blocked};
+            },
+            onRetry:async()=>{
+              stage="UPLOAD_PRE_HANDOFF_RETRY";
+              engineStatuses[engine.id]={...engineStatuses[engine.id],stage,status:"searching"};
+              await publish(true);
+              await new Promise(resolve=>setTimeout(resolve,650));
+            }
+          });
         stage = "FILE_INPUT_SET";
         // A file input accepting bytes is not proof the server has processed a visual search.
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
@@ -1354,7 +1382,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const reason=String(error?.message||error||"");
       // Separate site-displayed errors and missing upload controls from
       // genuine no-result parsing. Diagnose only by finite allowlisted codes.
-      const diagnosis=/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
+      const diagnosis=/PRE_HANDOFF_CONTROL_NOT_FOUND/.test(reason)?"UPLOAD_CONTROL_NOT_FOUND":/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
         ?"KEYWORD_QUERY_NOT_SUBMITTED":/PINTEREST_NAVIGATION_TIMEOUT/.test(reason)
         ?"PINTEREST_NAVIGATION_TIMEOUT":/PINTEREST_SITE_RESULT_ERROR/.test(reason)
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
@@ -1712,7 +1740,11 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
       objectId = evaluated?.result?.objectId || "";
       if (!objectId) await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    if (!objectId) throw new Error("未找到搜索网站的文件上传控件；页面可能尚未打开上传对话框");
+    if (!objectId) {
+      const error=new Error("PRE_HANDOFF_CONTROL_NOT_FOUND: 未找到搜索网站的文件上传控件，尚未设置文件");
+      error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";
+      throw error;
+    }
     // A trusted CDP handoff may cause a reactive site to replace its input
     // immediately. The detached old node's files.length is NOT a reliable
     // indication of upload rejection. Read both connection and file count.
