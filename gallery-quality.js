@@ -190,10 +190,10 @@ function selectAuditBatch(visible,selected,identify,{limit=30}={}){
  // With >30 selected images, finish untested selections first; when all have
  // been attempted, an explicit subsequent click permits full manual retries.
  const pending=explicit.filter(untested);
- const candidates=hasSelection?(pending.length?pending:explicit):images.filter(untested);
+ const auditTargets=hasSelection?(pending.length?pending:explicit):images.filter(untested);
  const cap=Math.max(1,Math.min(30,Math.floor(Number(limit)||30)));
- return {targets:candidates.slice(0,cap),remaining:Math.max(0,candidates.length-cap),
-   eligible:candidates.length,selected:hasSelection};
+ return {targets:auditTargets.slice(0,cap),remaining:Math.max(0,auditTargets.length-cap),
+   eligible:auditTargets.length,selected:hasSelection};
 }
 return {selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
