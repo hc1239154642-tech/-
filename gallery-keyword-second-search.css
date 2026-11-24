@@ -50,3 +50,23 @@
 .gallery-live-keyword-controls button:disabled{opacity:.5;cursor:default}
 .gallery-live-keyword-bar p{margin:0;color:#536784;font-size:11px;line-height:1.4}
 @media(max-width:700px){.gallery-live-keyword-controls{flex-wrap:wrap}.gallery-live-keyword-controls input{flex-basis:100%}}
+
+/* Grouped icon picker for gallery-native second keyword search. */
+.gallery-keyword-selection-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.gallery-keyword-selection-tools label{font-size:11px;color:#52657e}
+.gallery-keyword-selection-tools select{flex:1;min-width:145px;padding:6px;border:1px solid #ccd8ed;border-radius:6px}
+.gallery-keyword-selection-tools button{border:1px solid #cbd7ed;background:#fff;color:#345279;border-radius:6px;padding:6px 8px;font-size:11px;cursor:pointer}
+.gallery-keyword-select-hint,.gallery-keyword-select-status{margin:0;color:#63758d;font-size:11px}
+.gallery-keyword-engines-frame{position:relative;min-height:60px}
+.gallery-keyword-engines{position:relative;grid-template-columns:repeat(4,minmax(0,1fr));max-height:260px;gap:7px}
+.gallery-keyword-engine{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0;gap:4px;position:relative;min-height:70px;padding:6px 4px}
+.gallery-keyword-engine input{position:absolute;opacity:0;width:100%;height:100%;inset:0;cursor:pointer}
+.gallery-keyword-engine.is-selected{border-color:#526cf1;background:#eef2ff;box-shadow:inset 0 0 0 1px #526cf1}
+.gallery-keyword-engine.is-selected::after{content:"✓";position:absolute;left:0;top:0;border-radius:0 0 5px 0;background:#526cf1;color:white;font-size:10px;min-width:15px;line-height:15px;pointer-events:none}
+.gallery-keyword-engine-icon{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;font-weight:700;color:#fff;background:#64748b;pointer-events:none}
+.gallery-keyword-engine-icon:has(img){background:transparent}
+.gallery-keyword-engine-icon img{max-width:30px;max-height:30px;object-fit:contain}
+.gallery-keyword-engine-name{font-size:10px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;max-height:27px;overflow:hidden;pointer-events:none}
+.gallery-keyword-selection-rect{position:absolute;z-index:5;pointer-events:none;border:1px dashed #526cf1;background:#526cf02b}
+.gallery-keyword-selection-rect[hidden]{display:none}
+@media(max-width:650px){.gallery-keyword-engines{grid-template-columns:repeat(3,minmax(0,1fr))}}
