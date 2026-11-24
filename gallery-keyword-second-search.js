@@ -120,15 +120,16 @@
      const clip={left:Math.max(rect.left,box.left),top:Math.max(rect.top,box.top),
        right:Math.min(rect.right,box.right),bottom:Math.min(rect.bottom,box.bottom)};
      selection.hidden=false;
-     Object.assign(selection.style,{left:clip.left-rect.left+frame.scrollLeft+"px",
-       top:clip.top-rect.top+frame.scrollTop+"px",
+     Object.assign(selection.style,{left:clip.left-rect.left+"px",
+       top:clip.top-rect.top+"px",
        width:Math.max(0,clip.right-clip.left)+"px",
        height:Math.max(0,clip.bottom-clip.top)+"px"});
      const entries=[...frame.querySelectorAll(".gallery-keyword-engine")].map(item=>({
        id:item.dataset.engineId,rect:item.getBoundingClientRect()}));
-     const ids=JingSouKeywordEngineSelection.boxIds(entries,box);
-     selectedIds=JingSouKeywordEngineSelection.select(
-       boxGesture.additive?boxGesture.initial:[],ids,"select");
+     const ids=JingSouKeywordEngineSelection.boxIds(entries,clip);
+     const base=boxGesture.additive?boxGesture.initial:
+       JingSouKeywordEngineSelection.select(boxGesture.initial,visibleEngines().map(e=>e.id),"clear");
+     selectedIds=JingSouKeywordEngineSelection.select(base,ids,"select");
      applyVisibleSelection();
    };
    const up=()=>{
