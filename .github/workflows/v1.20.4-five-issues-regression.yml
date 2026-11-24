@@ -50,23 +50,27 @@ jobs:
           node --test scripts/v1.20.4-engine-icon-multiselect-test.cjs
           node --test scripts/v1.20.4-R3-universal-upload-retry-test.cjs
           node --test scripts/v1.20.4-R3-session-upload-regression-test.cjs
-      - name: Generate icons and pack test-only unpacked-extension ZIP
+          node --test scripts/v1.20.4-R3-result-route-gate-test.cjs
+          node --test scripts/v1.20.4-R3-boundary-regression-test.cjs
+          python scripts/r3-build-provenance-test.py
+      - name: Pack pinned R3 committed-source TEST-ONLY ZIP
         env:
-          JINGSOU_RELEASE_CHANNEL: test
+          JINGSOU_RELEASE_CHANNEL: r3
         run: |
-          python scripts/generate_jingsou_icons.py
           python scripts/build-test-package.py --output build --name jingsou
           python - <<'PY'
-          import zipfile,json,glob,hashlib
+          import zipfile,json,glob,hashlib,os
           paths=glob.glob('build/*-source.zip')
           assert len(paths)==1, paths
           with zipfile.ZipFile(paths[0]) as z:
               assert z.testzip() is None
               manifest=json.loads(z.read('manifest.json'))
               assert manifest['name']=='镜搜' and manifest['version']=='1.20.4'
-              for entry in ('group-management.html','group-settings-transfer.js','gallery-evidence-popover.js','gallery-evidence-status.js','selected-image-preparer.js','diagnostic-bugchain.js','gallery-sidebar-tooltip.js'):
+              for entry in ('group-management.html','group-settings-transfer.js','gallery-evidence-popover.js','gallery-evidence-status.js','selected-image-preparer.js','diagnostic-bugchain.js','gallery-sidebar-tooltip.js','keyword-result-route-guard.js','gallery-keyword-engine-selection.js','gallery-keyword-second-search.js','reverse-engine-order.js'):
                   assert entry in z.namelist(),entry
               report=json.load(open('build/BUILD-REPORT.json'))
+              assert report['source_commit']==os.environ['GITHUB_SHA']
+              assert report['release_channel']=='r3' and len(report['source_tree'])==40
               assert hashlib.sha256(open(paths[0],'rb').read()).hexdigest()==report['sha256']
           print('PASS: package manifest, sha256, CRC and required files')
           PY
@@ -85,9 +89,9 @@ jobs:
       - name: Upload installable ZIP and test report
         uses: actions/upload-artifact@v4
         with:
-          name: jingsou-v1.20.4-five-issues-TEST-ONLY
+          name: jingsou-v1.20.4-R3-TEST-ONLY
           path: |
-            build/jingsou-1.20.4-test-source.zip
+            build/jingsou-1.20.4-R3-test-source.zip
             build/BUILD-REPORT.json
           if-no-files-found: error
           retention-days: 30
