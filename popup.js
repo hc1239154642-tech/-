@@ -113,6 +113,7 @@ async function loadKeywordReference() {
   state.keywordReferenceSource=keywordSearchSeed.previewUrl;
   clearGuidePlan();
   const preview=$("#keywordReferenceImage");
+  preview.hidden=true; // Reveal only after onload confirms pixels are available.
   const addButton=$("#keywordAddImage");
   addButton.classList.remove("has-image");
   addButton.setAttribute("aria-label","上传参考图片");
