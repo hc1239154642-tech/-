@@ -20,7 +20,7 @@ function normalize(entry){
  const congestion=/timeout|timed out|throttl|rate.limit|429|503|502|page.load.timeout|err_.|network|unreachable|search_tab_removed|upload_not_confirmed|upload_failed|result_parse_empty|site_unreachable/i.test(text);
  if(human)return "site-blocked";
  if(status==="success"&&count>0)return "positive";
- if(status==="success")return "neutral"; // zero results/dedup isn't a healthy-search proof
+ if(status==="success"||status==="no-results"||status==="partial")return "neutral"; // a completed or partial run is not verified full success
  if(status==="failed"&&congestion)return "congestion";
  return "other-failure";
 }
