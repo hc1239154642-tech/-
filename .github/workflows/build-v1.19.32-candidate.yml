@@ -15,6 +15,7 @@ on:
       - scripts/v1.20-imgscope-metadata-parity-test.mjs
       - scripts/v1.20-imgscope-hit-rate-test.mjs
       - scripts/v1.20-rc-selected-source-test.mjs
+      - scripts/v1.20-rc-installed-extension-test.mjs
       - scripts/build-test-package.py
       - gallery.css
       - scripts/v1.20-cross-engine-grouping-test.mjs
@@ -143,6 +144,21 @@ jobs:
                   assert png==pathlib.Path(path).read_bytes()
               print('CANDIDATE_ZIP_OK',sha,hashlib.sha256(zpath.read_bytes()).hexdigest())
           PY
+      - name: Install unpacked candidate into real headless Chromium (MV3 smoke)
+        env:
+          JINGSOU_TEST_VERSION: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && '1.20.0' || '1.19.32' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jingsou-candidate-unpacked"
+          python - <<'PY'
+          import glob,zipfile,os
+          paths=glob.glob('build/jingsou-*-test-source.zip')
+          assert len(paths)==1,paths
+          with zipfile.ZipFile(paths[0]) as bundle:
+              assert bundle.testzip() is None
+              bundle.extractall(os.path.join(os.environ['RUNNER_TEMP'],'jingsou-candidate-unpacked'))
+          PY
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" JINGSOU_UNPACKED_PATH="$RUNNER_TEMP/jingsou-candidate-unpacked" node scripts/v1.20-rc-installed-extension-test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC1-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
