@@ -7,6 +7,11 @@ on:
     paths:
       - .github/workflows/build-v1.19.32-candidate.yml
       - gallery-quality.js
+      - adapters/visual-entry.js
+      - adapters/upload-runtime.js
+      - adapters/upload-rules.js
+      - scripts/v1.20-rc2-region-upload-wait-test.mjs
+      - scripts/v1.20-rc2-visual-entry-browser-test.mjs
       - gallery-hd-progress.js
       - scripts/v1.20-rc2-hd-progress-test.mjs
       - gallery-cross-engine.js
@@ -76,6 +81,7 @@ jobs:
           node scripts/v1.20-observability-regression-test.mjs
           node scripts/v1.20-original-candidate-fallback-test.mjs
           node scripts/v1.20-rc2-hd-progress-test.mjs
+          node scripts/v1.20-rc2-region-upload-wait-test.mjs
           node scripts/v1.20-bugchain-export-test.mjs
           node scripts/v1.20-responsive-candidate-persistence-test.mjs
           node scripts/v1.20-cross-engine-grouping-test.mjs
@@ -96,6 +102,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-gallery-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-group-palette-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-progressive-dom-browser-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc2-visual-entry-browser-test.mjs
       - name: Generate owned icons and branch-only RC2 test manifest
         run: |
           set -euo pipefail
