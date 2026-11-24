@@ -98,5 +98,51 @@ async function runWaves(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProgress}=
  }
  return {completed,finalLimit:limit};
 }
-return {MAX_DIRECT,MIN_DIRECT,DEFAULT_DIRECT,UPLOAD_LIMIT,normalize,usableLogs,evidence,order,nextLimit,runWaves};
+// RC5.1: bounded sliding window. A slow first engine must not block the
+// third engine after a fast second engine has finished. Upload concurrency is
+// unaffected; only the direct-search pool uses this function.
+async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProgress}={}){
+ const jobs=Array.isArray(engines)?engines:[];
+ if(typeof onWave!=="function")throw new TypeError("onWave is required");
+ const completed=[];let cursor=0,active=0;
+ let limit=clamp(initialLimit,MIN_DIRECT,MAX_DIRECT);
+ let maxObservedConcurrency=0;
+ return await new Promise(resolve=>{
+  const pump=()=>{
+   while(active<limit&&cursor<jobs.length){
+    const engine=jobs[cursor++];
+    active++;
+    maxObservedConcurrency=Math.max(maxObservedConcurrency,active);
+    void (async()=>{
+      let outcome;
+      try{
+        const result=await onWave(engine);
+        outcome={engineId:engine.id,outcome:result?.outcome||"neutral",error:""};
+      }catch(error){
+        outcome={engineId:engine.id,outcome:"other-failure",
+          error:String(error?.message||error).slice(0,180)};
+      }
+      completed.push(outcome);
+      const before=limit;
+      const recent=completed.slice(-Math.max(2,limit)).map(x=>x.outcome);
+      limit=nextLimit(limit,recent);
+      try{
+        if(onProgress)await onProgress({completed:completed.length,total:jobs.length,
+          previousLimit:before,nextLimit:limit,results:[outcome]});
+      }catch(error){
+        // A display/storage update can fail independently of an engine result.
+        // Continue remaining engines; the caller audits first-result delivery.
+        console.warn("DIRECT_ENGINE_PROGRESS_FAILED",String(error?.code||"storage-failure").slice(0,50));
+      }
+      active--;
+      pump();
+    })();
+   }
+   if(!active&&cursor>=jobs.length)
+     resolve({completed,finalLimit:limit,maxObservedConcurrency});
+  };
+  pump();
+ });
+}
+return {MAX_DIRECT,MIN_DIRECT,DEFAULT_DIRECT,UPLOAD_LIMIT,normalize,usableLogs,evidence,order,nextLimit,runWaves,runProgressive};
 });
