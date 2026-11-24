@@ -45,9 +45,28 @@
    node.textContent?.trim().slice(0,100)
   ].filter(Boolean).join(" ").slice(0,430);
  };
- const descendants=root=>[...root.querySelectorAll?.("button,[role='button'],a[role='button'],label[for],span[role='button']")||[]];
+ // Traverse open Web Component shadow roots without inspecting arbitrary iframes,
+ // performing unbounded tree walks, or assuming every upload input is Lens.
+ const queryDeep=(root,selector)=>{
+  const queue=[root],seen=new Set(),found=[];
+  while(queue.length&&seen.size<16&&found.length<180){
+   const scope=queue.shift();
+   if(!scope||seen.has(scope))continue;
+   seen.add(scope);
+   try{for(const node of scope.querySelectorAll?.(selector)||[]){
+    found.push(node);if(found.length>=180)break;
+   }}catch{}
+   let scanned=0;
+   for(const node of scope.querySelectorAll?.("*")||[]){
+    if(++scanned>2500)break;
+    if(node.shadowRoot&&!seen.has(node.shadowRoot))queue.push(node.shadowRoot);
+   }
+  }
+  return found;
+ };
+ const descendants=root=>queryDeep(root,"button,[role='button'],a[role='button'],label[for],span[role='button']");
  const inputCandidates=(root,engine)=>{
-  const files=[...root.querySelectorAll?.("input[type='file']")||[]];
+  const files=queryDeep(root,"input[type='file']");
   const relevant=files.map(node=>{
    // Only structural attributes of the immediate parent may describe this
    // input. parentElement.textContent can include unrelated "Create Pin"
