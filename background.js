@@ -398,7 +398,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if(message?.type==="galleryFirstVisibleReady"&&
+  if(message && message.type === "galleryFirstVisibleReady"&&
      _sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))){
     recordGalleryFirstVisible(message)
       .then(result=>sendResponse(result))
