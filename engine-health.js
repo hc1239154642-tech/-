@@ -13,7 +13,7 @@
   navigation:["PINTEREST_NAVIGATION_TIMEOUT","KEYWORD_QUERY_NOT_SUBMITTED","KEYWORD_QUERY_ROUTE_NOT_READY","KEYWORD_RETRY_NAVIGATION_TIMEOUT","PAGE_LOAD_TIMEOUT","PAGE_NAVIGATION_FAILED","SITE_UNREACHABLE","NETWORK_ERROR","RATE_LIMITED"],
   upload:["PRE_HANDOFF_CONTROL_NOT_FOUND","UPLOAD_CONTROL_NOT_FOUND","UPLOAD_INPUT_EMPTY","UPLOAD_NOT_CONFIRMED","YANDEX_UPLOAD_NOT_CONFIRMED","YANDEX_TR_VISUAL_ENTRY_NOT_READY","VISUAL_ENTRY_NOT_FOUND","UPLOAD_FAILED"],
   result:["PINTEREST_LENS_RESULT_TIMEOUT","PINTEREST_SITE_RESULT_ERROR","YANDEX_FIRST_RESULTS_TIMEOUT","YANDEX_AUTO_RECOVERY_EMPTY","RESULT_ROUTE_UNCONFIRMED","SITE_REJECTED_UPLOAD"],
-  collection:["RESULT_PARSE_EMPTY","PAGE_COLLECTION_FAILED","RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED","DYNAMIC_ADVANCE_FAILED","PAGE_URL_UNAVAILABLE"]
+  collection:["RESULT_PARSE_EMPTY","PAGE_COLLECTION_FAILED","RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED","DYNAMIC_ADVANCE_FAILED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID"]
  });
  const codeGroup=new Map(Object.entries(GROUPS).flatMap(([group,codes])=>codes.map(code=>[code,group])));
  const codes=[...codeGroup.keys()].sort((a,b)=>b.length-a.length);
@@ -24,7 +24,8 @@
   // Known codes in the actual error outrank generic legacy fallback labels.
   // Do not export arbitrary error prose, and do not mistake URLs for codes.
   for(const raw of [entry?.error,entry?.diagnosis,entry?.errorCode]){
-   const text=String(raw?.message||raw||"").slice(0,1000).toUpperCase();
+   const text=String(raw?.message||raw||"").slice(0,2000)
+    .replace(/https?:\/\/[^\s"'<>]+/gi," ").replace(/data:image\/[^\s"'<>]+/gi," ").toUpperCase();
    const explicit=codes.find(code=>new RegExp("(^|[^A-Z0-9_])"+code+"(?=$|[^A-Z0-9_])").test(text));
    if(explicit)return explicit;
    if(/CAPTCHA|RECAPTCHA|VERIFY YOU ARE HUMAN|HUMAN VERIFICATION|人机验证|验证码/.test(text))return "SITE_REQUIRES_VERIFICATION";
@@ -40,11 +41,11 @@
   let failure=codeGroup.get(code)||"unknown", outcome;
   if(status==="success"&&count>0&&code==="UNKNOWN")outcome="success";
   else if(status==="partial"&&count>0)outcome="partial";
-  else if(failure==="cancelled"||["cancelled","interrupted"].includes(status))outcome="cancelled";
-  else if(failure==="blocked"||status==="verification-required")outcome="blocked";
+  else if(failure==="cancelled"||["cancelled","interrupted"].includes(status)){outcome="cancelled";failure="cancelled";}
+  else if(failure==="blocked"||status==="verification-required"){outcome="blocked";failure="blocked";}
   else if(status==="no-results"||status==="success"&&count===0){
    outcome="empty";failure="none";
-  }else if(["failed","partial","site-unreachable","success"].includes(status))outcome="failed";
+  }else if(["failed","partial","site-unreachable","success"].includes(status)){outcome="failed";if(status==="site-unreachable"&&failure==="unknown")failure="navigation";}
   else return null;
   const first=finite(entry?.metrics?.firstResultMs);
   return {version:VERSION,outcome,failure:outcome==="success"||outcome==="empty"?"none":failure,
