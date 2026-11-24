@@ -57,11 +57,17 @@ test("gallery actually saves audited pixels, calls render and leaves pending can
 });
 
 test("more than 30 explicitly selected cards advance to remaining untested cards",()=>{
- const selected=new Set(images.map(item=>item.id));
- const first=quality.selectAuditBatch(images,selected,id);
+ const samples=Array.from({length:65},(_,index)=>({
+  id:"selected-"+index,width:200,height:100,
+  url:"https://example.org/preview-"+index+".jpg",
+  originalCandidateUrl:"https://example.org/full-"+index+".jpg"
+ }));
+ const selected=new Set(samples.map(item=>item.id));
+ const first=quality.selectAuditBatch(samples,selected,id);
  assert.equal(first.targets.length,30);
  first.targets.forEach(image=>{image.originalVerificationStatus="unverified";});
- const second=quality.selectAuditBatch(images,selected,id);
+ const second=quality.selectAuditBatch(samples,selected,id);
  assert.equal(second.targets.length,30);
  assert.ok(second.targets.every(x=>x.originalVerificationStatus!=="unverified"));
+ assert.equal(second.targets[0].id,"selected-30");
 });
