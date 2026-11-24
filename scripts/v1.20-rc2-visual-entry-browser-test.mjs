@@ -136,4 +136,62 @@ try{
  assert.equal(pinterestUpload.ok,true);
  assert.equal(pinterestUpload.uploaded,"1");
  console.log("PASS Pinterest Lens: real page upload runtime accepts dedicated Lens input");
+
+ // Web Components may place the camera and file control inside an open
+ // shadow root; the original page-wide selector could not find either.
+ await page.goto("https://yandex.kz/images/",{waitUntil:"domcontentloaded"});
+ await page.setContent('<div id="component"></div>');
+ await page.evaluate(()=>{
+   const root=document.querySelector("#component").attachShadow({mode:"open"});
+   const avatar=document.createElement("input");avatar.type="file";
+   avatar.id="profile-avatar";avatar.accept="image/jpeg";root.append(avatar);
+   const camera=document.createElement("button");camera.textContent="Сурет бойынша іздеу";
+   camera.setAttribute("data-testid","cbir-search");
+   camera.onclick=()=>{
+     document.body.dataset.cameraClicks=String(Number(document.body.dataset.cameraClicks||0)+1);
+     const file=document.createElement("input");file.type="file";file.accept="image/png";file.id="cbir-image";
+     file.onchange=()=>document.body.dataset.accepted=String(file.files?.length||0);
+     root.append(file);
+   };root.append(camera);
+ });
+ await page.addScriptTag({content:rules});
+ await page.addScriptTag({content:entry});
+ await page.addScriptTag({content:runtime});
+ const shadow=await page.evaluate(async()=>({
+   before:JingSouVisualEntry.scan("yandex-kz").status,
+   success:await JingSouUploadRuntime.start({
+     engineId:"yandex-kz",origin:location.origin,
+     dataUrl:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV1kAAAAASUVORK5CYII=",
+     fileName:"shadow.png"
+   }),
+   accepted:document.body.dataset.accepted,
+   cameraClicks:document.body.dataset.cameraClicks
+ }));
+ assert.deepEqual(shadow,{before:"button-ready",success:true,accepted:"1",cameraClicks:"1"});
+ console.log("PASS Yandex open Shadow DOM: camera and proper file input found, avatar ignored, camera only clicked once");
+
+ // If Lens input already exists, never re-click Reset / Search New Image:
+ // that would close/recreate the input before File/change is dispatched.
+ await page.goto("https://www.pinterest.com/lens-search/",{waitUntil:"domcontentloaded"});
+ await page.setContent('<button id="reset" aria-label="Search a new image">Search a new image</button><input type="file" id="lens-file-upload" data-test-id="lens-file-upload" accept="image/png">');
+ await page.evaluate(()=>{
+   document.querySelector("#reset").onclick=()=>document.body.dataset.resetClicks="1";
+   document.querySelector("#lens-file-upload").onchange=()=>
+     document.body.dataset.accepted=String(document.querySelector("#lens-file-upload").files?.length||0);
+ });
+ await page.addScriptTag({content:rules});
+ await page.addScriptTag({content:entry});
+ await page.addScriptTag({content:runtime});
+ const readyLens=await page.evaluate(async()=>({
+   before:JingSouVisualEntry.scan("pinterest-lens").status,
+   success:await JingSouUploadRuntime.start({
+     engineId:"pinterest-lens",origin:location.origin,
+     dataUrl:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC0lEQVR42mP8/x8AAwMCAO+jV1kAAAAASUVORK5CYII=",
+     fileName:"ready.png"
+   }),
+   accepted:document.body.dataset.accepted,
+   resetClicks:document.body.dataset.resetClicks
+ }));
+ assert.deepEqual(readyLens,{before:"input-ready",success:true,accepted:"1",resetClicks:undefined});
+ console.log("PASS Pinterest ready Lens input: no duplicate new-image reset, native file/change preserved");
 }finally{await context.close();await browser.close();}
