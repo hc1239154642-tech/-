@@ -36,10 +36,12 @@
   async function accept(images,expectedUrl){
    const url=await route();
    if(url!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+   const batchKeys=new Set();
    const filtered=(Array.isArray(images)?images:[]).filter(image=>{
     if(!validImage(image)||image.engineId&&image.engineId!==engineId)return false;
     const key=identity(image);
-    return Boolean(key)&&!known.has(key);
+    if(!key||known.has(key)||batchKeys.has(key))return false;
+    batchKeys.add(key);return true;
    });
    for(const image of filtered)seen.add(identity(image));
    lastRoute=url;routeObserved=true;
@@ -70,7 +72,7 @@
    pagination:async(tabId,...args)=>{session.bind(tabId);const before=await session.route();const result=await api.pagination(tabId,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
    advanceDynamic:async(tabId,engine,...args)=>{session.bind(tabId,engine);await session.route();return api.advanceDynamic(tabId,engine,...args);},
    navigate:async(tabId,url)=>{session.bind(tabId);const before=new URL(await session.route()),next=new URL(url);if(before.origin!==next.origin||before.pathname!==next.pathname)throw Error("RESULT_CONTEXT_CHANGED");return api.navigate(tabId,url);},
-   ready:async(tabId)=>{session.bind(tabId);return api.ready(tabId);}
+   ready:async(tabId)=>{session.bind(tabId);await session.current();const result=await api.ready(tabId);await session.current();return result;}
   };
  }
  return {make,wrap};
