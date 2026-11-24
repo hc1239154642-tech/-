@@ -47,19 +47,26 @@ function metrics(value){
 }
 function normalizeEvent(raw){
  const entry=raw&&typeof raw==="object"?raw:{};
+ const stage=/^[A-Z][A-Z0-9_]{1,59}$/.test(String(entry.stage||""))
+   ?String(entry.stage):"UNKNOWN_STAGE";
+ const rawCode=code(entry.errorCode||entry.diagnosis||entry.error);
+ // When a raw error was untrusted prose, retain only a known stage-code
+ // classification for root-cause triage, never the prose itself.
+ const errorCode=rawCode==="ERROR_MESSAGE_REDACTED"&&
+   ["failed","partial","site-unreachable","verification-required"].includes(entry.status)
+   &&code(stage)!=="ERROR_MESSAGE_REDACTED"?code(stage):rawCode;
  return {
   createdAt:number(entry.createdAt,10000000000000),
   taskId:token(entry.taskId,80),
   engineId:token(entry.engineId,80),
-  stage:/^[A-Z][A-Z0-9_]{1,59}$/.test(String(entry.stage||""))
-    ?String(entry.stage):"UNKNOWN_STAGE",
+  stage,
   status:["pending","searching","success","done","failed","partial",
     "site-unreachable","verification-required","interrupted","cancelled"].includes(entry.status)
     ?entry.status:"unknown",
   page:number(entry.page,10000),
   count:number(entry.count,100000),
   durationMs:number(entry.durationMs),
-  errorCode:code(entry.errorCode||entry.diagnosis||entry.error),
+  errorCode,
   browserFamily:["Chrome","Edge"].includes(entry.browserFamily)?entry.browserFamily:"unknown",
   searchStrategy:["adaptive-direct","upload-serial"].includes(entry.searchStrategy)
     ?entry.searchStrategy:"unknown"
@@ -117,7 +124,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
  return {
   schema:"jingsou-bugchain-v1",
   privacy:"allowlist-only-no-urls-images-query-history-or-authentication",
-  version:token(version,60)||"unknown",
+  version:/^\d+(?:\.\d+){1,3}$/.test(String(version))?String(version):"unknown",
   taskFilter:only||"all",
   summary:{tasks:new Set(chains.map(x=>x.taskId)).size,engineChains:chains.length,
    failures:chains.filter(x=>x.failureCount>0).length,
