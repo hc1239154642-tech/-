@@ -297,7 +297,9 @@ function recordEngineDiagnostic(entry) {
       safe.metrics = {};
       for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages"]) {
         const n = Number(entry.metrics[key]);
-        if (Number.isFinite(n) && n >= 0) safe.metrics[key] = Math.min(100000,n);
+        // Preserve genuine long upload/CBIR waits: a 126-second failure must
+        // not be exported as 100 seconds. Counts remain bounded separately.
+        if(Number.isFinite(n)&&n>=0) safe.metrics[key]=Math.min(key.endsWith("Ms")?600000:100000,n);
       }
       // No image URL, page URL, query, filename, or upload bytes are logged.
     }
