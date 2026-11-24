@@ -54,6 +54,7 @@ const fixture = vm.createContext({
   })),
   isCustomReverseEngine:()=>false,
   resultSelectionId:image=>image.resultId,
+  chooseQualityDownload:image=>({url:image.url,quality:"preview-only",confirmed:false}),
   readGalleryImage:async url => {assert.equal(url,picked.url); return bytes;},
   chrome:{storage:{local:{get:async()=>({})}},runtime:{sendMessage:async message=>{
     sent.push(message);
