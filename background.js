@@ -1143,7 +1143,7 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
           const confirmed=JingSouResultConfirmation.check({
             engineId:engine.id,route:true,images
           });
-          if(confirmed.confirmed)return {route:true,media:true,parsed:confirmed.count};
+          if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url)return {route:true,media:true,parsed:confirmed.count};
         } catch (error) {
           lastReason = String(error.message || error).slice(0, 120);
         }
@@ -1924,6 +1924,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
   const host = location.hostname.toLowerCase();
   const path = location.pathname.toLowerCase();
   const query = new URLSearchParams(location.search);
+  const present=key=>Boolean(query.get(key)?.trim());
   const domImageCount = [...document.images].filter((img) => {
     const width = img.naturalWidth || img.width || 0;
     const height = img.naturalHeight || img.height || 0;
@@ -1974,12 +1975,12 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
     /(?:上传失败.{0,18}请检查网络|请检查网络后重试|图片上传失败|图片上传出错|upload failed.{0,50}retry)/i.test(pageText.slice(0,6000));
   const bingVisualSurface = /视觉匹配项|视觉匹配结果|visual matches|pages with this image|similar images|visually similar/i.test(pageText) ||
     Boolean(document.querySelector("[data-result-id][class*='visual'],[class*='visual'][class*='match'],[class*='visual'][class*='result']"));
-  const google = engineId.startsWith("google-lens") && (host==="lens.google.com"&&/^\/(?:v3\/)?search(?:\/|$)/.test(path)||/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host)&&path==="/search"&&(Boolean(query.get("vsrid"))||Boolean(query.get("lns_surface"))||query.get("udm")==="26"));
-  const yandex = engineId.startsWith("yandex") && (host==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host)) && /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path) && (["cbir_id","cbir_url","img_url"].some(k=>Boolean(query.get(k)))||query.get("rpt")==="imageview"&&Boolean(query.get("url")));
-  const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (
-    ((path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"))) ||
-    (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface) ||
-    (path === "/search" && query.has("bcid") && /^(SBIIRP|SBIRDI)$/i.test(query.get("FORM") || "") && (bingVisualSurface || trustedUploadConfirmed))
+  const google = /^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId) && (host==="lens.google.com"&&/^\/(?:v3\/)?search(?:\/|$)/.test(path)||/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host)&&path==="/search"&&(present("vsrid")||present("lns_surface")||query.get("udm")==="26"));
+  const yandex = /^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engineId) && (host==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host)) && /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path) && (["cbir_id","cbir_url","img_url"].some(present)||query.get("rpt")==="imageview"&&present("url"));
+  const bing = engineId === "bing-visual" && host==="www.bing.com" && (
+    ((path==="/images/searchbyimage"||path==="/images/search") &&
+      (present("insightsToken")||query.get("iss")==="sbi"||query.get("cbir")==="sbi"||present("imgurl"))) ||
+    (path==="/search"&&present("bcid")&&/^(SBIIRP|SBIRDI)$/i.test(query.get("FORM")||""))
   );
   const sogou = engineId === "sogou-visual" && (host === "pic.sogou.com" || host === "image.sogou.com") &&
     (path === "/ris" || path.startsWith("/ris/")) &&
@@ -1991,14 +1992,13 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
   // Bing's localized visual results may lack a recognizable English/Chinese label.
   // After THIS upload, real cards on a navigated result page are stronger evidence.
   // A home page or generic keyword page with decorative images is NOT enough.
-  const bingHost=engineId==="bing-visual" && /(^|\.)bing\.com$/.test(host);
-  const bingRouteHint=bing || (bingVisualSurface && (path==="/search" || path.startsWith("/images/search")));
+  const bingHost=engineId==="bing-visual" && host==="www.bing.com";
+  const bingRouteHint=bing;
   const bingCardCount=bingHost ? document.querySelectorAll("a.iusc,[m],[data-m],[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']").length : 0;
   const bingNavigated=bingHost && location.href!==uploadStartUrl &&
     !["/","/images","/images/"].includes(path);
   const bingResultEvidence=trustedUploadConfirmed && bingNavigated &&
-    ((bingRouteHint && (bingCardCount>=1||imageCount>=2)) ||
-     (bingVisualSurface && bingCardCount>=2 && imageCount>=2));
+    (bingRouteHint && (bingCardCount>=1||imageCount>=2));
   const ready=!sogouSiteError && (
     (imageSearchRoute && location.href!==uploadStartUrl &&
       (imageCount>=2 || resultCards>=1) &&
@@ -2017,7 +2017,10 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
     try {
       const [{ result }] = await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl, true] }),{attempts:3,delayMs:350});
       if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络，请检查网站服务状态、图片格式与实际上传请求；不是结果采集失败");
-      if (result?.ready) return result;
+      if (result?.ready) {
+        const current=await requireCollectorTab(tabId);
+        if(JingSouResultReadiness.resultRoute(engine.id,current.url||""))return result;
+      }
       // v1.17-compatible direct collection after this upload:
       // detect navigated Bing results, sample current cards, no language gate.
       if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id) && Date.now()-startedAt>=900){
@@ -2028,15 +2031,17 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
           const imageRoute=JingSouResultReadiness.resultRoute(engine.id,page.href);
           candidate=/(^|\.)bing\.com$/i.test(page.hostname) &&
             page.href!==uploadStartUrl && !["/","/images","/images/"].includes(page.pathname) &&
-            (imageRoute || (result?.bingVisualSurface && result?.bingCardCount>=2));
+            imageRoute;
         }catch{}
         if(candidate){
           try{
             // Sample before scrolling so top cards are not lost to virtualization.
             // Main first-page collection below still performs a finite scroll sweep.
             const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
-            if(parsed.length>=1)
-              return {ready:true,legacyBingResultFallback:true,parsed:parsed.length,
+            const after=await requireCollectorTab(tabId);
+            const verified=JingSouResultConfirmation.check({engineId:engine.id,route:true,images:parsed});
+            if(verified.confirmed&&after.url===tab.url)
+              return {ready:true,legacyBingResultFallback:true,parsed:verified.count,
                 imageSearchRoute:true,url:result?.url||"https://www.bing.com/search"};
           }catch(error){
             if(!isTransientFrameRemoved(error))
