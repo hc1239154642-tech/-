@@ -8,7 +8,32 @@ let pendingBookmarkEntries = [];
 let pendingGroupSettings=null;
 const groupBuiltinIds=()=>ENGINE_CATALOG.filter(e=>e.category==="keyword"||e.category==="design").map(e=>e.id);
 function groupStatus(message){$("#groupSettingsStatus").textContent=message;}
-async function exportGroupConfiguration(snapshot=null,filename=null){
+// A started download is NOT a verified backup. For imports, wait until the
+// browser reports actual completion (or fail closed without changing storage).
+async function waitForGroupBackupCompletion(downloadId,timeoutMs=120000){
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const done=(error)=>{
+   if(settled)return;
+   settled=true;clearTimeout(timer);
+   chrome.downloads.onChanged.removeListener(listener);
+   if(error)reject(error);else resolve(downloadId);
+  };
+  const listener=(change)=>{
+   if(change.id!==downloadId||!change.state)return;
+   if(change.state.current==="complete")done();
+   else if(change.state.current==="interrupted")done(Error("备份下载被中断，导入已取消"));
+  };
+  const timer=setTimeout(()=>done(Error("备份文件保存超时，导入已取消")),timeoutMs);
+  chrome.downloads.onChanged.addListener(listener);
+  void chrome.downloads.search({id:downloadId}).then(items=>{
+   if(!items?.length)return done(Error("无法读取备份下载状态"));
+   if(items[0].state==="complete")done();
+   else if(items[0].state==="interrupted")done(Error("备份下载失败，导入已取消"));
+  }).catch(error=>done(error));
+ });
+}
+async function exportGroupConfiguration(snapshot=null,filename=null,requireComplete=false){
  const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled"]);
  const report=JingSouGroupTransfer.exportSettings(stored,groupBuiltinIds());
  const filenameSafe=filename||("镜搜-分组设置-"+new Date().toISOString().slice(0,10)+".json");
@@ -16,8 +41,9 @@ async function exportGroupConfiguration(snapshot=null,filename=null){
  try{
   const downloadId=await chrome.downloads.download({url,filename:filenameSafe,saveAs:true});
   if(typeof downloadId!=="number")throw Error("下载未创建");
+  if(requireComplete)await waitForGroupBackupCompletion(downloadId);
   return downloadId;
- }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
+ }finally{setTimeout(()=>URL.revokeObjectURL(url),requireComplete?0:30000);}
 }
 function bindGroupSettingsTransfer(){
  $("#exportGroupSettings").addEventListener("click",async()=>{
@@ -55,15 +81,15 @@ function bindGroupSettingsTransfer(){
    try{
     await navigator.locks.request("jingsou-custom-engines",async()=>{
      const current=await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled"]);
-     // Safety: require a backup download request to succeed before applying import.
-     await exportGroupConfiguration(current,"镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json");
+     // Safety: require verified backup completion before applying imported settings.
+     await exportGroupConfiguration(current,"镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json",true);
      const next=JingSouGroupTransfer.mergeSettings(current,pendingGroupSettings,{replace});
      await chrome.storage.local.set(next);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
     });
     pendingGroupSettings=null;$("#groupImportReview").hidden=true;render();
-    groupStatus("导入已保存到本地。已请求导入前备份；建议重开弹窗核查勾选状态。");
+    groupStatus("导入已保存。导入前备份已由浏览器确认保存完成；建议重开弹窗核对分组和网站勾选。");
    }catch(error){groupStatus("未完成导入："+String(error.message||error));}
    finally{$("#mergeGroupSettings").disabled=false;$("#replaceGroupSettings").disabled=false;}
   });
