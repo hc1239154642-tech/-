@@ -129,7 +129,11 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   summary:{tasks:new Set(chains.map(x=>x.taskId)).size,engineChains:chains.length,
    failures:chains.filter(x=>x.failureCount>0).length,
    stageEvents:normalizedEvents.length,diagnosticLogs:normalizedLogs.length},
-  chains,health:normalizeHealth(health)
+  chains,
+  // Per-task exports do not carry all-time cross-task engine counters:
+  // global health totals are not evidence for this one search.
+  healthScope:only?"omitted-for-task":"all-time-aggregate",
+  health:only?{}:normalizeHealth(health)
  };
 }
 return {LIMIT_EVENTS,LIMIT_LOGS,numericKeys,number,token,code,metrics,normalizeEvent,
