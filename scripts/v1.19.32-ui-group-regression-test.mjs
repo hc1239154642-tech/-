@@ -37,7 +37,7 @@ const images=[
  {url:"https://example.com/two",width:2048,height:1365},
  {url:"https://example.com/unknown"},
  {url:"https://example.com/three",width:1600,height:1066},
- {url:"https://example.com/original",width:200,height:200,originalVerified:true,originalWidth:4096,originalHeight:3000}
+ {url:"https://example.com/original",width:200,height:200,originalVerified:true,originalWidth:4096,originalHeight:3000,originalCandidateUrl:"https://example.com/original-full",verifiedOriginalUrl:"https://example.com/original-full"}
 ];
 const score=i=>{const d=quality.effectiveDimensions(i);return d.width*d.height;};
 assert.deepEqual(images.map((image,index)=>({image,index})).sort((a,b)=>{
