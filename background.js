@@ -2511,23 +2511,23 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       const text=String(raw||"").slice(0,36000),entries=[];
       let pos=0,order=0;
       while(pos<text.length&&entries.length<80){
-        while(pos<text.length&&/[\\s,]/.test(text[pos]))pos++;
+        while(pos<text.length&&/[\s,]/.test(text[pos]))pos++;
         if(pos>=text.length)break;
         const start=pos;
-        while(pos<text.length&&!/\\s/.test(text[pos]))pos++;
+        while(pos<text.length&&!/\s/.test(text[pos]))pos++;
         let token=text.slice(start,pos);
         const endedWithComma=/,+$/.test(token);
         if(endedWithComma)token=token.replace(/,+$/,"");
         let descriptor="";
         if(!endedWithComma){
-          while(pos<text.length&&/\\s/.test(text[pos]))pos++;
+          while(pos<text.length&&/\s/.test(text[pos]))pos++;
           const dStart=pos;
           while(pos<text.length&&text[pos]!==",")pos++;
           descriptor=text.slice(dStart,pos).trim();
           if(pos<text.length)pos++;
         }
         if(!token||/^data:/i.test(token))continue;
-        const parsed=/^(\\d+(?:\\.\\d+)?)(w|x)$/i.exec(descriptor);
+        const parsed=/^(\d+(?:\.\d+)?)(w|x)$/i.exec(descriptor);
         const n=parsed?Number(parsed[1]):0;
         if(parsed&&(n<=0||!Number.isFinite(n)))continue;
         const weight=parsed?(parsed[2].toLowerCase()==="w"?n:n*1000):0;
