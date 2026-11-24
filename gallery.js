@@ -1932,22 +1932,35 @@ async function searchImageMaxUrlFor(image) {
 }
 
 async function sendToKeywordSearch() {
-  const image = state.images.find((item) => state.selected.has(resultSelectionId(item))) || state.visible[0] || state.images[0] || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage, sourceEngine: "当前上传图片" } : null);
-  if (!image) { $("#summary").textContent = "当前没有可发送到关键词搜索的图片"; return; }
-  // The original CDN URL often blocks hotlink preview in a second extension
-  // tab. Use the preview image already rendered in this gallery instead.
-  // Keep the selected image identity; never silently replace it with the
-  // separate uploaded search source.
-  const previewUrl = image.url || image.originalCandidateUrl || image.originalUrl;
-  await chrome.storage.local.set({ keywordSearchSeed: {
-    previewUrl,
-    sourcePage: image.sourcePage || "",
-    sourceEngine: image.sourceEngine || "搜索结果",
-    suggestedKeyword: String(image.alt || image.title || "").slice(0, 180),
-    createdAt: Date.now()
-  } });
-  await chrome.tabs.create({ url: `${chrome.runtime.getURL("popup.html")}?tab=keyword`, active: true });
-  $("#summary").textContent = "已发送图片到关键词搜索页，可填写或生成关键词后二次搜索";
+  const image=state.images.find(item=>state.selected.has(resultSelectionId(item)))||
+    state.visible[0]||state.images[0]||
+    (state.sourceImage?{url:state.sourceImage,originalUrl:state.sourceImage,
+      sourceEngine:"当前上传图片"}:null);
+  if(!image){
+    $("#summary").textContent="当前没有可用于关键词二搜的图片";
+    return;
+  }
+  try{
+    // The gallery now owns the workspace; it does not open popup.html as a
+    // 360px browser tab. All candidate URLs below belong to the SAME image.
+    const readImage=async first=>{
+      const candidates=[first,image.originalCandidateUrl,image.originalUrl,
+        ...(Array.isArray(image.variants)?image.variants.map(v=>v.url):[])]
+        .filter((value,i,array)=>typeof value==="string"&&
+          /^(?:data:image\/|https?:\/\/)/i.test(value)&&array.indexOf(value)===i)
+        .slice(0,4);
+      let lastError;
+      for(const url of candidates){
+        try{return await readGalleryImage(url,"关键词二搜");}
+        catch(error){lastError=error;}
+      }
+      throw lastError||Error("没有可读取的同一张参考图片");
+    };
+    await JingSouGalleryKeywordSecond.open(image,{readImage,engines:ENGINE_CATALOG});
+    $("#summary").textContent="已打开图集内关键词二搜，参考图片经过本地载入核验";
+  }catch(error){
+    $("#summary").textContent="关键词二搜无法读取参考图片："+String(error?.message||error);
+  }
 }
 
 function updateSummary() {
