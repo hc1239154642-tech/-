@@ -7,6 +7,21 @@ let selectionAnchorId=null;
 let visualFirstPending=false;
 let visualFirstRecorded=false;
 const $ = (selector) => document.querySelector(selector);
+// RC5.2: coalesce fast task snapshot bursts into one frame; do not defer
+// explicit user actions, the initial render, or the first-source preview.
+let progressiveRenderFrame=0;
+function scheduleProgressiveRender(){
+ if(progressiveRenderFrame)return;
+ progressiveRenderFrame=requestAnimationFrame(()=>{
+   progressiveRenderFrame=0;render();
+ });
+}
+function previewFetchPolicy(index,lazyPreview){
+ const position=Math.max(0,Math.floor(Number(index)||0));
+ return {loading:lazyPreview!==false&&position>=8?"lazy":"eager",
+   fetchPriority:position<2?"high":position>=18?"low":"auto",
+   decoding:"async"};
+}
 init();
 
 async function init() {
@@ -319,7 +334,7 @@ function handleStorageUpdate(changes, areaName) {
   const pages=Object.values(state.engineStatuses).filter(x=>x.page).map(x=>x.name+" "+x.page+(x.maxPages?"/"+x.maxPages:"")+(x.batchMode==="load-more"||x.batchMode==="infinite-scroll"?" 批次":" 页"));
   $("#refreshState").textContent = pages.length ? "自动续采："+pages.join(" · ").slice(0,145) : `已更新 ${new Date(next.updatedAt || Date.now()).toLocaleTimeString()}`;
   applyEngineStatuses();
-  render();
+  scheduleProgressiveRender();
 }
 
 async function renderSourceConsole() {
@@ -995,7 +1010,10 @@ function makeCard(image, index) {
   });
   const img = document.createElement("img");
   // Preview is never re-encoded or resized into a new image file here.
-  img.src = image.url || image.originalUrl; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
+  const fetchPolicy=previewFetchPolicy(index,state.lazyPreview);
+  img.loading=fetchPolicy.loading;img.fetchPriority=fetchPolicy.fetchPriority;
+  img.decoding=fetchPolicy.decoding;
+  img.src = image.url || image.originalUrl; img.referrerPolicy = "no-referrer";
   img.addEventListener("error", () => card.classList.add("broken"));
   img.addEventListener("load", () => {
     reportFirstVisibleImageReady(image,img);
