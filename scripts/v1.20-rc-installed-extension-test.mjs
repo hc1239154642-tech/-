@@ -99,6 +99,72 @@ try{
  assert.match((await gallery.locator("#previewVersion").textContent())||"",/1\.20\.0|1\.19\.32/);
  console.log("PASS installed Chromium extension: bundled gallery renders a task, quality controls and bug-chain entry");
 
+ // Run the actual RC2 gallery controller and real DOM in a side-loaded MV3
+ // extension. Only the remote image response is controlled, not the UI code.
+ if(expected==="1.20.0"){
+   const hdTask="rc2-hd-progress-smoke-001";
+   await settings.evaluate(async({hdTask,tiny})=>{
+     const now=Date.now();
+     await chrome.storage.local.set({["galleryTask:"+hdTask]:{
+       taskId:hdTask,createdAt:now,updatedAt:now,running:false,
+       engineCategory:"reverse",engineStatuses:{"bing-visual":{name:"Bing Visual",status:"done",count:4}},
+       images:[1,2,3,4].map(i=>({
+         resultId:"bing-visual:hd-"+i,engineId:"bing-visual",sourceEngine:"Bing Visual",
+         url:tiny,width:320+i,height:240+i,
+         originalCandidateUrl:"https://images.fixture.test/original-"+i+".jpg",
+         originalCandidateUrls:["https://images.fixture.test/original-"+i+".jpg"]
+       })),
+       pageTitle:"RC2 original verification progress smoke"
+     }});
+   },{hdTask,tiny});
+   const hdGallery=await context.newPage();observe(hdGallery,"hd-progress");
+   await hdGallery.goto(origin+"/gallery.html?task="+hdTask,{waitUntil:"domcontentloaded"});
+   await hdGallery.locator("#grid .item").first().waitFor({timeout:12000});
+   assert.equal(await hdGallery.locator("#grid .item").count(),4);
+   await hdGallery.evaluate(()=>{
+     // Deterministic delayed responses prove intermediate percentages while
+     // the production sidebar callback and DOM keep running unchanged.
+     JingSouGalleryQuality.verifyCandidates=async image=>{
+       const n=Number(String(image.resultId).split("-").pop());
+       await new Promise(resolve=>setTimeout(resolve,[0,550,1250,1450,450][n]));
+       const statuses=["","verified-large","verified-below-threshold","no-original","unverified"];
+       const status=statuses[n];
+       return {status,url:image.originalCandidateUrl,
+         width:n===1?4000:1200,height:n===1?3000:800,
+         attempted:status==="no-original"?0:1,failed:status==="unverified"?1:0};
+     };
+   });
+   await hdGallery.locator("#verifyHighResolution").click();
+   const panel=hdGallery.locator("#highResolutionProgress");
+   await panel.waitFor({state:"visible",timeout:4000});
+   assert.match(await hdGallery.locator("#highResolutionProgressCount").textContent(),/0\/4 · 0%/);
+   await hdGallery.waitForFunction(()=>{
+     const bar=document.querySelector("#highResolutionProgressBar");
+     return bar&&bar.value>0&&bar.value<100;
+   },{timeout:4500});
+   const partial=await hdGallery.locator("#highResolutionProgressBar").evaluate(el=>el.value);
+   assert.ok(partial>0&&partial<100,"visible progress must update before all images finish");
+   await hdGallery.waitForFunction(()=>
+     document.querySelector("#highResolutionProgress")?.dataset.phase==="done",{timeout:9000});
+   const state=await hdGallery.evaluate(()=>({
+     value:document.querySelector("#highResolutionProgressBar")?.value,
+     count:document.querySelector("#highResolutionProgressCount")?.textContent,
+     details:document.querySelector("#highResolutionProgressDetails")?.textContent,
+     phase:document.querySelector("#highResolutionProgress")?.dataset.phase,
+     disabled:document.querySelector("#verifyHighResolution")?.disabled
+   }));
+   assert.equal(state.value,100);
+   assert.equal(state.phase,"done");
+   assert.equal(state.count,"4/4 · 100%");
+   assert.match(state.details,/≥4MP 1/);
+   assert.match(state.details,/未达4MP 1/);
+   assert.match(state.details,/无法核验 1/);
+   assert.equal(state.disabled,false);
+   console.log("PASS installed Chromium RC2 gallery: actual progress bar visible 0% → partial → 100%, counts and button restored");
+   await hdGallery.close();
+ }
+
+
  if(errors.length)throw Error("extension page runtime errors: "+JSON.stringify(errors.slice(0,8)));
  console.log("PASS v1.20 RC installed-extension smoke: 0 unhandled page errors");
 }finally{
