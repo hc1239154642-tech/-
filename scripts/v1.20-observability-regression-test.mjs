@@ -77,3 +77,35 @@ assert.equal(store.engineHealth["bing-visual"].totalFirstResultMs,950);
 assert.equal(store.diagnosticLogs[0].searchStrategy,"upload-serial");
 assert.equal(store.engineHealth["bing-visual"].totalResults,8);
 console.log("PASS diagnostics: no-result exclusion, Chrome/Edge context and URL redaction");
+
+// Production download selector must NOT reuse previously verified stale URLs.
+const quality=(await import("../gallery-quality.js")).default;
+const gallery=readFileSync(new URL("../gallery.js",import.meta.url),"utf8");
+const chooseStart=gallery.indexOf("function chooseQualityDownload(image, preferOriginal) {");
+const chooseEnd=gallery.indexOf("\nasync function downloadSingleImage(",chooseStart);
+assert.ok(chooseStart>=0&&chooseEnd>chooseStart);
+const selectDownload=vm.runInNewContext(
+  gallery.slice(chooseStart,chooseEnd)+"\nchooseQualityDownload",
+  {JingSouGalleryQuality:quality,Number,Boolean}
+);
+const image={
+  url:"https://cdn.example/preview.jpg",width:600,height:400,
+  originalCandidateUrl:"https://cdn.example/old-full.jpg",
+  originalWidth:4000,originalHeight:3000,originalVerified:true,
+  verifiedOriginalUrl:"https://cdn.example/old-full.jpg"
+};
+const confirmed=selectDownload(image,true);
+assert.equal(confirmed.quality,"verified-original");
+assert.equal(confirmed.confirmed,true);
+assert.equal(confirmed.url,image.originalCandidateUrl);
+const changed={...image,originalCandidateUrl:"https://cdn.example/new-full.jpg",
+  originalCandidateUrls:["https://cdn.example/old-full.jpg"]};
+const staleDownload=selectDownload(changed,true);
+assert.equal(staleDownload.quality,"original-candidate-unverified");
+assert.equal(staleDownload.confirmed,false);
+assert.equal(staleDownload.url,"https://cdn.example/new-full.jpg");
+assert.ok(gallery.includes("JingSouGalleryQuality.verifiedOriginalMatches(image) &&"),
+  "gallery size badge must use the same current URL evidence as sorting/filtering");
+assert.equal(selectDownload(changed,false).url,image.url);
+console.log("PASS download evidence: stale original URLs are neither confirmed nor selected");
+
