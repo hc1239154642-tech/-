@@ -340,7 +340,9 @@ function engineListForCurrentTab(){
   return keywordSearchCatalog().filter(engine=>
     state.keywordSiteCategory==="all"||engine.category===state.keywordSiteCategory);
 }
+let cancelPopupEngineBox=null;
 function renderEngines() {
+  cancelPopupEngineBox?.();
   const engines=engineListForCurrentTab();
   const enabled = state.tab==="reverse"
     ?new Set(state.enabled.reverse||[])
@@ -438,8 +440,11 @@ async function changeVisibleEngineSelection(mode){
 function beginEngineBoxSelection(event){
  if(event.button!==0||(!event.altKey&&event.target.closest("label,input,button,select,summary")))return;
  if(event.altKey)event.preventDefault();
+ cancelPopupEngineBox?.();
  const host=$("#engineList"),bounds=host.getBoundingClientRect(),x=event.clientX,y=event.clientY;
  const previous=new Set($$("#engineList input:checked").map(i=>i.value));
+ const eligible=$$("#engineList .engine").filter(el=>el.closest("details")?.open!==false);
+ const visibleIds=new Set(eligible.map(el=>el.dataset.engineId));
  const overlay=document.createElement("div");overlay.className="popup-engine-selection-rect";overlay.hidden=true;
  host.append(overlay);
  let moved=false;
@@ -453,17 +458,20 @@ function beginEngineBoxSelection(event){
   Object.assign(overlay.style,{left:clip.left-bounds.left+host.scrollLeft+"px",
     top:clip.top-bounds.top+host.scrollTop+"px",
     width:Math.max(0,clip.right-clip.left)+"px",height:Math.max(0,clip.bottom-clip.top)+"px"});
-  const entries=$$("#engineList .engine").filter(el=>el.closest("details")?.open!==false).map(el=>({id:el.dataset.engineId,rect:el.getBoundingClientRect()}));
-  const ids=JingSouKeywordEngineSelection.boxIds(entries,box);
-  const next=JingSouKeywordEngineSelection.select(
-    event.ctrlKey||event.metaKey?previous:[],ids,"select");
+  const entries=eligible.map(el=>({id:el.dataset.engineId,rect:el.getBoundingClientRect()}));
+  const ids=JingSouKeywordEngineSelection.boxIds(entries,clip);
+  const base=event.ctrlKey||event.metaKey?previous:[...previous].filter(id=>!visibleIds.has(id));
+  const next=JingSouKeywordEngineSelection.select(base,ids,"select");
   for(const input of $$("#engineList input"))input.checked=next.has(input.value);
  };
- const finish=()=>{
+ const finish=ev=>{
   window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);
-  window.removeEventListener("pointercancel",finish);overlay.remove();
-  if(moved){clearGuidePlan();void saveSelection();}
+  window.removeEventListener("pointercancel",finish);overlay.remove();cancelPopupEngineBox=null;
+  if(ev?.type==="pointercancel"){
+    for(const input of $$("#engineList input"))input.checked=previous.has(input.value);
+  }else if(moved){clearGuidePlan();void saveSelection();}
  };
+ cancelPopupEngineBox=()=>finish({type:"pointercancel"});
  window.addEventListener("pointermove",move);window.addEventListener("pointerup",finish);
  window.addEventListener("pointercancel",finish);
 }
