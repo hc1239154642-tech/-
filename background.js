@@ -1086,7 +1086,7 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000) {
 const activeLiveSearches = new Map();
 function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null) {
   engines = [...new Map((engines || []).map(engine => [engine.id, engine])).values()];
-  const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || ""]);
+  const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || "", sourceImage || "", textConstraints?.ai || ""]);
   if (activeLiveSearches.has(key)) return activeLiveSearches.get(key);
   const running = runLiveSearch(engines, value, groupTitle, sourceImage, keepTabs, background, customIds, uploadValue, textConstraints)
     .finally(() => activeLiveSearches.delete(key));
