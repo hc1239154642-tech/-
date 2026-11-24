@@ -25,9 +25,12 @@ function candidates(image){
 }
 function verifiedOriginalMatches(image){
  const url=String(image?.verifiedOriginalUrl||"").trim();
- if(image?.originalVerified!==true)return false;
- if(!url)return true; // legacy records without URL remain dimension-only evidence
- return candidates(image).includes(url);
+ if(image?.originalVerified!==true||!url)return false;
+ // Verification belongs to the CURRENT preferred URL, not an old variant
+ // retained in originalCandidateUrls after an engine refresh.
+ // Legacy dimensions without verifiedOriginalUrl cannot prove original quality.
+ const current=chooseOriginalCandidate(image);
+ return current.status==="candidate"&&current.url===url;
 }
 function effectiveDimensions(image){
  const originalVerified=image?.originalVerified===true;
