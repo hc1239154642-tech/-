@@ -110,3 +110,20 @@ test("live/retry/batch integration and regional Lens waits/permissions present",
  assert.ok(bg.includes('uploadSession.accept(yandexFirstImages,yandexResultUrl)'));
  assert.ok(read("gallery.js").includes('const needsFile = /^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(engine.id)'));
 });
+
+test("session deduplicates a single batch without suppressing later legitimate observations",async()=>{
+ const {s}=fixture();s.observe({status:"input-set"});
+ assert.deepEqual(await s.accept([old,fresh,{...fresh},{...fresh,engineId:"wrong"}],entry),[fresh]);
+ assert.equal(s.snapshot().validUniqueImages,1);
+ assert.deepEqual(await s.accept([fresh],entry),[fresh]);
+ assert.equal(s.snapshot().validUniqueImages,1);
+});
+test("wrapped readiness never starts after cancellation and rejects a cancelled in-flight result",async()=>{
+ let f=fixture(),calls=0;
+ f.s.observe({status:"input-set"});f.stop();
+ let api=S.wrap({ready:async()=>{calls++;}},f.s);
+ await assert.rejects(()=>api.ready(9),/TASK_CHANGED/);assert.equal(calls,0);
+ f=fixture();f.s.observe({status:"input-set"});
+ api=S.wrap({ready:async()=>{calls++;f.stop();return true;}},f.s);
+ await assert.rejects(()=>api.ready(9),/TASK_CHANGED/);assert.equal(calls,1);
+});
