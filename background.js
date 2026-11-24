@@ -254,7 +254,7 @@ async function handoffTrustedUpload(tabId, engineId, path) {
   return await setTrustedFileInput(tabId,path,engineId);
 }
 
-async function uploadSearchImage(tabId, engine, value) {
+async function uploadSearchImage(tabId, engine, value, taskId="") {
   const tab = await requireCollectorTab(tabId);
   let current = new URL(tab.url);
   const expected = new URL(uploadHome(engine));
@@ -282,14 +282,26 @@ async function uploadSearchImage(tabId, engine, value) {
   const after = new URL((await requireCollectorTab(tabId)).url);
   if (after.origin === expected.origin || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname))) current = after;
   await chrome.scripting.executeScript({
-    target: {tabId}, files: ["adapters/upload-rules.js", "adapters/visual-entry.js", "adapters/upload-runtime.js"]
+    target: {tabId}, files: ["adapters/upload-rules.js", "adapters/visual-entry.js", "adapters/upload-confirmation.js", "adapters/upload-runtime.js"]
   });
   try {
     const [{result}] = await chrome.scripting.executeScript({
       target: {tabId}, args: [{engineId: engine.id, origin: current.origin, dataUrl: value}],
-      func: pending => globalThis.JingSouUploadRuntime.start(pending)
+      func: async pending=>{
+        const uploaded=await globalThis.JingSouUploadRuntime.start(pending);
+        return {uploaded,evidence:globalThis.JingSouUploadRuntime.lastEvidence||null};
+      }
     });
-    if (!result) throw Error("未找到可用的图片上传控件，请在已打开的页面手动上传");
+    const uploaded=result?.uploaded===true||result===true;
+    const evidence=result?.evidence;
+    if(taskId&&evidence&&JingSouUploadConfirmation)
+      void recordBugTraceBatch([{taskId,engineId:engine.id,
+        stage:evidence.phase==="FILE_SET"?"UPLOAD_FILE_INPUT_SET":
+          evidence.phase==="FAILED"?"UPLOAD_FAILED":"UPLOAD_HANDOFF_UNVERIFIED",
+        status:uploaded?"searching":"failed",
+        count:0,durationMs:evidence.elapsedMs,
+        errorCode:evidence.errorCode||""}]);
+    if(!uploaded)throw Error((evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
   } catch (error) {
     // An accepted file may immediately replace the document.
     if (!isTransientFrameRemoved(error)) throw error;
@@ -1144,7 +1156,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const handoff=fn=>queueSearchUpload(()=>localUpload&&engines.length>1
         ?withUploadTabFocus(workerTab.id,galleryTab.id,fn):fn());
       if(localUpload&&!(trustedUploadFile&&isTrustedUploadEngine(engine)))
-        await handoff(()=>uploadSearchImage(workerTab.id,engine,input));
+        await handoff(()=>uploadSearchImage(workerTab.id,engine,input,taskId));
       if(localUpload&&trustedUploadFile&&isTrustedUploadEngine(engine)){
         const uploadHandoff=await handoff(()=>handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path));
         stage = "FILE_INPUT_SET";
@@ -2128,7 +2140,7 @@ async function retryLiveEngine(engine, taskId, value) {
     }
     await waitForTabReady(tab.id, 25000);
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
-    if (localImage && !trustedUploadFile) await queueSearchUpload(() => uploadSearchImage(tab.id,engine,value));
+    if (localImage && !trustedUploadFile) await queueSearchUpload(() => uploadSearchImage(tab.id,engine,value,taskId));
     if (trustedUploadFile) {
       const uploadHandoff=await queueSearchUpload(() => handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path));
       if(engine.id.startsWith("yandex")&&engine.category==="reverse")
