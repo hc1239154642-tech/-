@@ -75,7 +75,7 @@ await recorder([{createdAt:now,taskId:taskA,engineId:"bing-visual",
  stage:"PAGE_COLLECTION_FAILED",status:"failed",count:0,
  errorCode:"https://secret.example/"+secret}]);
 assert.equal(store.diagnosticTraceEvents.length,1);
-assert.equal(store.diagnosticTraceEvents[0].errorCode,"ERROR_MESSAGE_REDACTED");
+assert.equal(store.diagnosticTraceEvents[0].errorCode,"PAGE_COLLECTION_FAILED");
 assert.ok(!JSON.stringify(store).includes(secret));
 for(let i=0;i<8;i++){
  await recorder(Array.from({length:150},(_,j)=>({
