@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.20.3",
-  "description": "镜搜 v1.20.3：关键词找图与设计素材合并、分组管理图标布局恢复（集成测试版）",
+  "version": "1.20.4",
+  "description": "镜搜 v1.20.4 TEST：新增 Google Lens 法国、加拿大、澳大利亚地区候选，保留自定义排序与旧配置",
   "permissions": [
     "activeTab",
     "contextMenus",
