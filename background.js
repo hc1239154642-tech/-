@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "selected-image-preparer.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "selected-image-preparer.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -1093,6 +1093,25 @@ function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepT
   activeLiveSearches.set(key, running);
   return running;
 }
+async function ensureKeywordResultRoute(tabId,engine,query){
+  if(!["keyword","design"].includes(engine.category))return;
+  const current=await requireCollectorTab(tabId);
+  const initial=JingSouKeywordRouteGuard.check(engine,current.url||"",query);
+  if(initial.valid)return;
+  const target=JingSouKeywordRouteGuard.retryUrl(engine,query,0);
+  if(!target)throw Error("KEYWORD_QUERY_ROUTE_NOT_READY: "+initial.reason);
+  const original=new URL(engine.template.replace("{query}","example"));
+  const retry=new URL(target);
+  const safeGoogle=engine.id==="google-hk-images"&&retry.hostname==="www.google.com";
+  if(retry.protocol!=="https:"||(retry.origin!==original.origin&&!safeGoogle))
+    throw Error("KEYWORD_RETRY_HOST_DENIED");
+  await chrome.tabs.update(tabId,{url:target,active:false});
+  if(!(await waitForTabReady(tabId,14000)))
+    throw Error("KEYWORD_RETRY_NAVIGATION_TIMEOUT");
+  const after=await requireCollectorTab(tabId);
+  const verified=JingSouKeywordRouteGuard.check(engine,after.url||"",query);
+  if(!verified.valid)throw Error("KEYWORD_QUERY_ROUTE_NOT_READY: "+verified.reason);
+}
 async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const engineValue = engine => engine.mode === "assist" || engine.id.startsWith("yandex") && engine.category === "reverse" ? uploadValue : value;
@@ -1170,6 +1189,12 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // Slow SPA pages may be usable before browser 'complete'; continue the
       // page-specific readiness probe but never record timeout as loaded.
       stage = pageLoadCompleted ? "PAGE_LOADED" : "PAGE_LOAD_TIMEOUT_CONTINUED";
+      if(engine.id==="pinterest-lens"&&!pageLoadCompleted)
+        throw Error("PINTEREST_NAVIGATION_TIMEOUT: 上传页未在规定时间内加载，跳过该站，不重复提交图片");
+      if(engine.category==="keyword"||engine.category==="design"){
+        stage="VERIFY_KEYWORD_ROUTE";
+        await ensureKeywordResultRoute(workerTab.id,engine,input);
+      }
       const uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
       const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/");
       // Multi-engine image search uploads are serialized, but a hidden visual
@@ -1196,7 +1221,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         stage="RESULT_READY";
       } else if(engine.id==="pinterest-lens"&&localUpload){
         stage="WAIT_PINTEREST_LENS";
-        await waitForPinterestLensResults(workerTab.id, 60000);
+        await waitForPinterestLensResults(workerTab.id, 25000);
         stage="RESULT_READY";
       } else if(["lenso","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)&&String(input).startsWith("data:image/")){
         stage="WAIT_RESULT_ROUTE";
@@ -1329,7 +1354,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const reason=String(error?.message||error||"");
       // Separate site-displayed errors and missing upload controls from
       // genuine no-result parsing. Diagnose only by finite allowlisted codes.
-      const diagnosis=/PINTEREST_SITE_RESULT_ERROR/.test(reason)
+      const diagnosis=/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
+        ?"KEYWORD_QUERY_NOT_SUBMITTED":/PINTEREST_NAVIGATION_TIMEOUT/.test(reason)
+        ?"PINTEREST_NAVIGATION_TIMEOUT":/PINTEREST_SITE_RESULT_ERROR/.test(reason)
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
         ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
         ?"UPLOAD_INPUT_EMPTY":/YANDEX_TR_VISUAL_ENTRY_NOT_READY/.test(reason)
