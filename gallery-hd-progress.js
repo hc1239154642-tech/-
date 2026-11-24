@@ -33,7 +33,7 @@
   const count=container.querySelector("#highResolutionProgressCount");
   const numbers=container.querySelector("#highResolutionProgressDetails");
   if(!bar||!title||!count||!numbers)throw new Error("HD_PROGRESS_ELEMENTS_MISSING");
-  bar.max=Math.max(1,result.total);
+  bar.max=100;
   bar.value=result.percent;
   bar.setAttribute("aria-valuetext",result.label+" "+result.completed+"/"+result.total+" · "+result.percent+"%");
   title.textContent=result.label;
