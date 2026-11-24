@@ -25,6 +25,7 @@ function signature(image,index){
    ...(image?.originalCandidateUrls||[]),
    ...(image?.variants||[]).map(item=>[item?.url,item?.width,item?.height,item?.bytes]),
    image?.sourcePageTitle||"",image?.sourcePageTitles||{},
+   ...(image?.sourcePageIndexedUrls||[]),
    image?.sourceText||"",
    Number(image?.visualSimilarity)||0,Number(image?.combinedRelevance)||0,
    Number(image?.textMatchScore)||0,
