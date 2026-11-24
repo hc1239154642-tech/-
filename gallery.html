@@ -60,9 +60,19 @@
   <section class="gallery-keyword-reference"><div class="gallery-keyword-image-actions"><strong>当前参考图片</strong><button id="galleryKeywordRemoveImage" type="button">删除当前图片 · 仅关键词搜索</button></div><img id="galleryKeywordImage" alt="已选图片的本地参考副本" hidden><p id="galleryKeywordImageNote">参考图片只用于本地预览和搜索记录，不是第三方视觉匹配依据。</p></section>
   <section class="gallery-keyword-form"><label for="galleryKeywordQuery">图片特征词、风格及人工关键词</label>
    <textarea id="galleryKeywordQuery" rows="4" placeholder="描述图片主体、材料、风格、场景"></textarea>
-   <strong>搜索网站</strong><div id="galleryKeywordEngines" class="gallery-keyword-engines"></div>
+   <strong>搜索网站</strong>
+   <div class="gallery-keyword-selection-tools" role="group" aria-label="按分组选择搜索网站">
+     <label for="galleryKeywordGroup">当前分组</label>
+     <select id="galleryKeywordGroup" aria-label="筛选网站分组"><option value="">全部分组</option></select>
+     <button id="galleryKeywordSelectGroup" type="button">全选当前分组</button>
+     <button id="galleryKeywordInvertGroup" type="button">反选</button>
+     <button id="galleryKeywordClearGroup" type="button">清空当前分组</button>
+   </div>
+   <p class="gallery-keyword-select-hint">单击勾选 · Shift 连选 · 拖动空白区域框选（可跨行）</p>
+   <div class="gallery-keyword-engines-frame"><div id="galleryKeywordEngines" class="gallery-keyword-engines"></div><div id="galleryKeywordSelectionRect" class="gallery-keyword-selection-rect" hidden></div></div>
+   <p id="galleryKeywordSelectionStatus" class="gallery-keyword-select-status" role="status" aria-live="polite"></p>
   </section>
  </div>
  <footer class="gallery-keyword-footer"><span id="galleryKeywordStatus" role="status" aria-live="polite"></span><button id="galleryKeywordSubmit" type="button" disabled>启动关键词实时搜索图集</button></footer>
 </dialog>
-<div id="viewer" hidden><button id="closeViewer">×</button><img id="viewerImage" alt="轮播图片"><p id="viewerText"></p></div><script src="engines.js"></script><script src="reverse-engine-order.js"></script><script src="page-text-index.js"></script><script src="visual-score.js"></script><script src="gallery-quality.js"></script><script src="gallery-hd-progress.js"></script><script src="gallery-cross-engine.js"></script><script src="gallery-grid-reconcile.js"></script><script src="diagnostic-bugchain.js"></script><script src="gallery-selection.js"></script><script src="gallery-evidence-status.js"></script><script src="gallery-evidence-popover.js"></script><script src="gallery-keyword-second-search.js"></script><script src="gallery.js"></script><script src="gallery-sidebar-tooltip.js"></script><script src="download-ledger.js"></script><script src="quality-core.js"></script><script src="quality-manager.js"></script></body></html>
+<div id="viewer" hidden><button id="closeViewer">×</button><img id="viewerImage" alt="轮播图片"><p id="viewerText"></p></div><script src="engines.js"></script><script src="reverse-engine-order.js"></script><script src="page-text-index.js"></script><script src="visual-score.js"></script><script src="gallery-quality.js"></script><script src="gallery-hd-progress.js"></script><script src="gallery-cross-engine.js"></script><script src="gallery-grid-reconcile.js"></script><script src="diagnostic-bugchain.js"></script><script src="gallery-selection.js"></script><script src="gallery-evidence-status.js"></script><script src="gallery-evidence-popover.js"></script><script src="gallery-keyword-engine-selection.js"></script><script src="gallery-keyword-second-search.js"></script><script src="gallery.js"></script><script src="gallery-sidebar-tooltip.js"></script><script src="download-ledger.js"></script><script src="quality-core.js"></script><script src="quality-manager.js"></script></body></html>
