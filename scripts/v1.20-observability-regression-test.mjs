@@ -11,7 +11,8 @@ const callbackSource=background.slice(callbackStart,callbackEnd+"\n        }".le
 const prefix=[
  'let parsed=0,added=0,firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0;',
  'let firstBatchCollectionMs=0,lastBatchDurationMs=0;',
- 'const startedAt=Date.now()-1000,engine={id:"bing-visual"};',
+ 'const startedAt=Date.now()-1000,engine={id:"bing-visual"},taskId="offline";',
+ 'const recordBugTraceBatch=async()=>{};',
  'const collected=new Map(),engineStatuses={"bing-visual":{}};',
  'let publications=0;',
  'const appendUnmergedResult=(map,item,engineId)=>{if(map.has(item.url))return false;map.set(item.url,{...item,engineId});return true;};',
