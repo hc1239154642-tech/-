@@ -4,12 +4,24 @@
  */
 (function(root){
  "use strict";
- let opened=false,reference="",sourceMeta=null,engineCache=[];
+ let opened=false,reference="",sourceMeta=null,engineCache=[],loadVersion=0;
  const $=id=>document.getElementById(id);
  function close(){
+   loadVersion++;
    const dialog=$("galleryKeywordDialog");
    if(dialog?.open)dialog.close();
    opened=false;
+ }
+ function removeReference(){
+   // Remove only the draft's attachment; leave the source gallery untouched.
+   loadVersion++;
+   reference="";sourceMeta=null;
+   const img=$("galleryKeywordImage");
+   img.removeAttribute("src");img.hidden=true;
+   $("galleryKeywordImageNote").textContent="本轮参考图片已移除，接下来只提交关键词；图库原图与历史不变。";
+   $("galleryKeywordRemoveImage").disabled=true;
+   $("galleryKeywordSubmit").disabled=false;
+   $("galleryKeywordStatus").textContent="纯关键词模式：输入或修改搜索词后启动搜索。";
  }
  function renderSites(engines,enabled){
    const host=$("galleryKeywordEngines");host.replaceChildren();
@@ -29,43 +41,55 @@
  async function open(image,{readImage,engines}={}){
    if(opened)return;
    if(!image||typeof readImage!=="function")throw Error("请选择一张结果图片");
-   const url=image.url||image.originalCandidateUrl||image.originalUrl;
-   if(!url)throw Error("所选图片没有可读取的地址");
    opened=true;
-   $("galleryKeywordStatus").textContent="正在生成本地参考图，请确认图片来源权限…";
-   $("galleryKeywordImage").hidden=true;
+   const current=++loadVersion;
+   const view=$("galleryKeywordImage");
+   view.removeAttribute("src");view.hidden=true;
+   $("galleryKeywordRemoveImage").disabled=false;
+   $("galleryKeywordImageNote").textContent="参考图片只用于本地预览和搜索记录，不是视觉匹配依据。";
+   $("galleryKeywordSubmit").disabled=false;
+   $("galleryKeywordQuery").value=String(image.alt||image.title||"").trim().slice(0,180);
+   $("galleryKeywordStatus").textContent="参考图载入中；你也可以删除图片只使用关键词。";
    $("galleryKeywordDialog").showModal();
    try{
-     // readGalleryImage uses the existing explicit origin-permission request and
-     // bounded image normalization pathway from the reverse-search gallery.
-     reference=await readImage(url,"关键词二搜");
-     if(!/^data:image\/(?:png|jpeg|webp|gif);/i.test(reference))
-       throw Error("未取得可供二搜的图片副本");
-     const probe=new Image();probe.src=reference;await probe.decode();
-     if(!opened)return;
-     const view=$("galleryKeywordImage");view.src=reference;view.hidden=false;
-     sourceMeta={sourceEngine:image.sourceEngine||"图集结果",sourcePage:image.sourcePage||""};
-     const text=String(image.alt||image.title||"").trim().slice(0,180);
-     $("galleryKeywordQuery").value=text;
      const saved=await chrome.storage.local.get(["enabled","customEngines"]);
-     engineCache=[...engines,...(Array.isArray(saved.customEngines)?saved.customEngines:[])]
+     if(!opened||current!==loadVersion)return;
+     engineCache=[...(Array.isArray(engines)?engines:[]),
+       ...(Array.isArray(saved.customEngines)?saved.customEngines:[])]
        .filter(e=>e.category==="keyword"||e.category==="design");
      const enabled=new Set([...(saved.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
        ...(saved.enabled?.design||DEFAULT_ENABLED.design||[])]);
      renderSites(engineCache,enabled);
-     $("galleryKeywordStatus").textContent="参考图已加载。请填写或修改关键词，再选择网站搜索；关键词网站按文字检索，不会直接比对图片像素。";
-     $("galleryKeywordSubmit").disabled=false;
-     $("galleryKeywordQuery").focus();
    }catch(error){
-     reference="";$("galleryKeywordImage").hidden=true;
-     $("galleryKeywordStatus").textContent="无法载入参考图："+String(error?.message||error)+
-       "。请换一张图片或检查网站读取权限。";
-     $("galleryKeywordSubmit").disabled=true;
+     if(!opened||current!==loadVersion)return;
+     $("galleryKeywordStatus").textContent="搜索网站配置读取失败："+String(error?.message||error);
+     return;
+   }
+   const url=image.url||image.originalCandidateUrl||image.originalUrl;
+   if(!url){
+     if(opened&&current===loadVersion)$("galleryKeywordStatus").textContent=
+       "图片没有可读取的网址，可删除参考图直接按关键词搜索。";
+     return;
+   }
+   try{
+     const prepared=await readImage(url,"关键词二搜");
+     if(!/^data:image\/(?:png|jpeg|webp|gif);/i.test(prepared))
+       throw Error("未取得可供二搜的图片副本");
+     const probe=new Image();probe.src=prepared;await probe.decode();
+     if(!opened||current!==loadVersion)return;
+     reference=prepared;
+     view.src=reference;view.hidden=false;
+     sourceMeta={sourceEngine:image.sourceEngine||"图集结果",sourcePage:image.sourcePage||""};
+     $("galleryKeywordStatus").textContent="参考图已加载；可修改关键词，或移除参考图只按文字搜索。";
+   }catch(error){
+     if(!opened||current!==loadVersion)return;
+     reference="";view.removeAttribute("src");view.hidden=true;
+     $("galleryKeywordStatus").textContent="参考图载入失败："+String(error?.message||error)+
+       "；仍可删除参考图，按关键词搜索。";
    }
  }
  async function submit(){
    const q=$("galleryKeywordQuery").value.trim();
-   if(!reference)return void($("galleryKeywordStatus").textContent="参考图尚未正常加载");
    if(!q)return void($("galleryKeywordStatus").textContent="请输入图片特征词或人工关键词");
    const selected=new Set([...$("galleryKeywordEngines").querySelectorAll("input:checked")]
      .map(input=>input.value));
@@ -76,8 +100,9 @@
    $("galleryKeywordStatus").textContent="正在创建新的关键词实时搜索图集…";
    try{
      const answer=await chrome.runtime.sendMessage({type:"liveCollectSearches",
-       engines:choices,value:q,groupTitle:"关键词找图 · 上传参考图片",
-       sourceImage:reference,textConstraints:{manual:q,ai:""},
+       engines:choices,value:q,
+       groupTitle:reference?"关键词找图 · 上传参考图片":"关键词找图 · 纯关键词",
+       sourceImage:reference||"",textConstraints:{manual:q,ai:""},
        keepTabs:false,background:true});
      $("galleryKeywordStatus").textContent=answer?.ok?
        "新的实时搜索图集已打开":"二搜任务失败："+String(answer?.error||"未知错误");
@@ -87,7 +112,8 @@
  }
  document.addEventListener("DOMContentLoaded",()=>{
    $("galleryKeywordCancel").addEventListener("click",close);
-   $("galleryKeywordDialog").addEventListener("close",()=>{opened=false;reference="";sourceMeta=null;});
+   $("galleryKeywordRemoveImage").addEventListener("click",removeReference);
+   $("galleryKeywordDialog").addEventListener("close",()=>{loadVersion++;opened=false;reference="";sourceMeta=null;});
    $("galleryKeywordDialog").addEventListener("click",event=>{
      if(event.target===$("galleryKeywordDialog"))close();
    });
