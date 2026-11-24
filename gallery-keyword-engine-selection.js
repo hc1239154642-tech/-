@@ -40,8 +40,9 @@
   return next;
  }
  function intersect(rect,box){
-  return rect.left<box.right&&rect.right>box.left&&
-    rect.top<box.bottom&&rect.bottom>box.top;
+  if(!rect||!box||![rect.left,rect.right,rect.top,rect.bottom,box.left,box.right,box.top,box.bottom].every(Number.isFinite))return false;
+  return rect.right>rect.left&&rect.bottom>rect.top&&box.right>box.left&&box.bottom>box.top&&
+    rect.left<box.right&&rect.right>box.left&&rect.top<box.bottom&&rect.bottom>box.top;
  }
  function boxIds(entries,rect){
   return entries.filter(entry=>intersect(entry.rect,rect)).map(entry=>entry.id);
