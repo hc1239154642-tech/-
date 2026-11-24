@@ -1715,6 +1715,9 @@ async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,con
   if(!target)throw Error("ENGINE_RESULT_TAB_MISMATCH: 所选标签已关闭或不是该引擎结果页");
   if(continuingResultTabs.has(target.id))throw Error("该结果标签页正在采集");
   continuingResultTabs.add(target.id);
+  const continuationStarted=Date.now();
+  void recordBugTraceBatch([{taskId,engineId,stage:continuePages?
+    "CONTINUATION_STARTED":"EXISTING_RESULTS_STARTED",status:"searching",count:0}]);
   let outcome;
   let totalAdded = 0;
   const save = (result, progress = false) => {
@@ -1742,18 +1745,32 @@ async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,con
             images:info.newImages, visitedPages:info.page, pages:[info], parsed:info.total, priorAdded:totalAdded
           }, true);
           totalAdded = result.added;
+          void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_PAGE",
+            status:"searching",page:info.page,count:totalAdded,
+            durationMs:Date.now()-continuationStarted}]);
         }
       });
     } else {
       outcome = {images: await collectImagesWithStability(target.id,engine,{primeScroll:true}), visitedPages: 1};
     }
-    if (outcome.stoppedReason === "USER_STOPPED" && !outcome.visitedPages)
+    if(outcome.stoppedReason==="USER_STOPPED"&&!outcome.visitedPages){
+      void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_STOPPED",
+        status:"cancelled",count:totalAdded,durationMs:Date.now()-continuationStarted}]);
       return {added:0,count:0,pages:0,stopped:true};
+    }
     if (!outcome.images.length) throw Error("ENGINE_RESULT_PARSE_EMPTY: 结果页已打开，但尚未提取到有效图片");
-
-    return await save(continuePages
+    const result=await save(continuePages
       ? {...outcome, images:[], parsed:outcome.images.length, priorAdded:totalAdded}
       : outcome);
+    void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_DONE",
+      status:"done",page:outcome.visitedPages,count:result.added||0,
+      durationMs:Date.now()-continuationStarted}]);
+    return result;
+  } catch(error){
+    void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_FAILED",
+      status:"failed",count:totalAdded,durationMs:Date.now()-continuationStarted,
+      errorCode:error?.message||"PAGE_COLLECTION_FAILED"}]);
+    throw error;
   } finally {
     continuingResultTabs.delete(target.id);
   }
@@ -1890,6 +1907,9 @@ async function retryLiveEngine(engine, taskId, value) {
   let isolated = false;
   let trustedUploadFile = null;
   const startedAt = Date.now();
+  void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_STARTED",
+    status:"searching",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
+    searchStrategy:engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
   let originalGroupId;
   try {
     const recovered=await recoverCollectorGroup(taskId,data.engineTabs,engine.id);
@@ -1951,6 +1971,8 @@ async function retryLiveEngine(engine, taskId, value) {
             ...(data.images||[]).filter(image=>image.engineId===engine.id),
             ...staged.values()],engineStatuses:structuredClone(statuses),
           running:true,updatedAt:Date.now()});
+        void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_BATCH_PUBLISHED",
+          status:"searching",page:info.page,count:added,durationMs:Date.now()-startedAt}]);
       }
     });
     if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
@@ -1972,7 +1994,10 @@ async function retryLiveEngine(engine, taskId, value) {
       if(oldTab && (originalGroupId===undefined || oldTab.groupId===originalGroupId))
         await chrome.tabs.remove(oldTabId).catch(()=>{});
     }
-    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: parsed });
+    void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_REPLACED",
+      status:"done",page:result.visitedPages,count:added,durationMs:Date.now()-startedAt}]);
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: added,
+      metrics:{parsed,merged:added,totalPages:result.visitedPages,totalSearchMs:Date.now()-startedAt} });
     return { count: added, total:seen.size };
   } catch (error) {
     const latest=await readGalleryTask(taskId);
@@ -1986,6 +2011,9 @@ async function retryLiveEngine(engine, taskId, value) {
           ...(data.images||[]).filter(image=>image.engineId===engine.id)],
         engineTabs:latest.engineTabs,updatedAt:Date.now() });
     }
+    void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_ROLLED_BACK",
+      status:"failed",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
+      durationMs:Date.now()-startedAt,errorCode:error?.message||"RETRY_FAILED"}]);
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     throw error;
   } finally {
