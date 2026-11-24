@@ -76,9 +76,13 @@ function renderPerformance(){
  $("#performanceGrid").replaceChildren(...(cards.length?cards:[empty("暂无首批响应数据；完成真实引擎搜索后自动汇总。")]));
 }
 function bugReport(taskId=""){
- return JingSouBugChain.buildReport({
+ const report=JingSouBugChain.buildReport({
   events:traces,logs,health,taskId,version:chrome.runtime.getManifest().version,limit:150
  });
+ if(!globalThis.JingSouRC6Triage)return report;
+ return {...report,triageSchema:"jingsou-rc6-triage-v1",chains:report.chains.map(chain=>({
+  ...chain,rc6Triage:JingSouRC6Triage.triage(chain)
+ }))};
 }
 function renderTaskPicker(){
  const select=$("#bugTaskFilter"),previous=select.value;
@@ -109,7 +113,7 @@ function renderBugChains(){
      " ["+item.status+"] "+item.count+" 张"+
      (item.durationMs?" · "+item.durationMs+"ms":"")+
      (item.errorCode?" · "+item.errorCode:"")).join(" → ");
-   const triage=globalThis.JingSouRC6Triage?.triage(chain);
+   const triage=chain.rc6Triage||globalThis.JingSouRC6Triage?.triage(chain);
    const guidance=document.createElement("small");
    guidance.className="diagnostic-rc6-guidance";
    guidance.textContent=triage?"归因提示 · "+triage.level+" · "+
