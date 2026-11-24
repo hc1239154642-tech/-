@@ -327,27 +327,41 @@ async function toggleAll() {
   await saveSelection();
 }
 
-function loadFile(file) {
-  if (!file || !file.type.startsWith("image/")) return setStatus("请选择图片文件");
-  if (file.size > 15 * 1024 * 1024) return setStatus("图片不能超过 15 MB");
-  state.batchFiles = [];
-  const reader = new FileReader();
-  reader.onload = () => setPreview(reader.result, file.name);
-  reader.readAsDataURL(file);
+// All file, drag/drop and clipboard images use the bounded search-copy path.
+// Never overwrite a user's original local file.
+async function prepareLocalUpload(dataUrl){
+  const response=await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",dataUrl});
+  if(!response?.ok||!response.dataUrl)
+    throw Error(response?.error||"SELECTED_IMAGE_PREPARE_FAILED: 图片预处理失败");
+  return response;
 }
-
-async function loadFiles(fileList) {
-  const files = [...(fileList || [])].filter((file) => file.type.startsWith("image/") && file.size <= 15 * 1024 * 1024);
-  if (!files.length) return setStatus("请选择不超过 15 MB 的图片文件");
-  const items = await Promise.all(files.map((file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve({ dataUrl: reader.result, fileName: file.name });
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  })));
-  state.batchFiles = items;
-  setPreview(items[0].dataUrl, items[0].fileName);
-  setStatus(items.length > 1 ? `已选择 ${items.length} 张图片，将按顺序搜索` : "图片已准备好");
+async function loadFile(file){return loadFiles([file]);}
+async function loadFiles(fileList){
+  const files=[...(fileList||[])].filter(Boolean);
+  if(!files.length)return setStatus("请选择图片文件");
+  if(files.some(file=>!file.type.startsWith("image/")||!file.size||
+     file.size>15*1024*1024))
+    return setStatus("请选择非空、单张不超过 15 MB 的图片文件");
+  setStatus("正在检查图片并生成搜索副本…");
+  try{
+    const items=[];
+    for(const file of files){
+      const dataUrl=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result);
+        reader.onerror=()=>reject(Error("SELECTED_IMAGE_READ_FAILED: 图片文件读取失败"));
+        reader.readAsDataURL(file);
+      });
+      const prepared=await prepareLocalUpload(dataUrl);
+      items.push({dataUrl:prepared.dataUrl,fileName:file.name});
+    }
+    state.batchFiles=items;
+    setPreview(items[0].dataUrl,items[0].fileName);
+    setStatus(items.length>1?`已准备 ${items.length} 张图片上传副本，将按顺序搜索`:"图片已准备好（原始文件未修改）");
+  }catch(error){
+    state.batchFiles=[];
+    setStatus("图片预处理失败："+String(error?.message||error));
+  }
 }
 
 function setPreview(dataUrl, fileName = "image.png") {
@@ -612,8 +626,10 @@ async function submitSearch() {
         setStatus(response.ok ? "批量任务已启动，可在任务页查看进度" : response.error || "批量任务启动失败");
         return;
       }
-      await copyImageToClipboard(state.dataUrl);
-      value = state.dataUrl;
+      const preparedLocal=await prepareLocalUpload(state.dataUrl);
+       if(preparedLocal.dataUrl!==state.dataUrl)setPreview(preparedLocal.dataUrl,state.fileName);
+       await copyImageToClipboard(preparedLocal.dataUrl);
+       value = preparedLocal.dataUrl;
       engines = engines.map((engine) => localUploadEngine(engine));
     }
   } else {
