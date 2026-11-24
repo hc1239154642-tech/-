@@ -11,6 +11,11 @@ function resultRoute(engineId,raw){
    p==="/images/search"&&(q.has("insightsToken")||q.has("imgurl")||q.get("cbir")==="sbi"));
  if(engineId.startsWith("yandex"))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
    /^\/(?:images|gorsel)\/search(?:\/|$)/.test(p)&&(q.get("rpt")==="imageview"||["cbir_id","cbir_page","cbir_url","img_url","url"].some(k=>q.has(k)));
+ // A generic Pinterest /search page is a keyword/feed surface, not Lens.
+ if(engineId==="pinterest-lens")return (h==="www.pinterest.com"||h==="in.pinterest.com")&&
+   (/^\\/(?:[a-z]{2}\\/)?(?:lens-search|visual-search|lens)(?:\\/|$)/i.test(p)||
+     /^\\/(?:[a-z]{2}\\/)?search\\/pins(?:\\/|$)/i.test(p)&&
+       (q.has("lens")||q.has("image_id")||q.has("visual_search")));
  if(engineId==="lenso")return (h==="lenso.ai"||h==="www.lenso.ai")&&/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(p);
  if(engineId==="znzmo-visual")return h==="su.znzmo.com"&&/\/(?:image-search|imagesearch|search-by-image|tusou)\/(?:result|results)(?:\/|$)/.test(p);
  if(engineId==="jjkjnet-visual")return h==="www.jjkjnet.com"&&/\/sotu(?:_result|result|search)(?:[./]|$)/.test(p);
