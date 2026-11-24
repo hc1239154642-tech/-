@@ -1698,7 +1698,10 @@ async function searchSelected() {
   if (!selected.length) return alert("请先勾选需要搜索的图片");
   if (selected.length !== 1) return alert("请只勾选一张图片进行所选搜索，避免误搜其他图片");
   const image = selected[0];
-  const value = $("#preferOriginal").checked ? image.originalUrl || image.url : image.url;
+  // Re-search must use the same current, URL-bound quality decision as download:
+  // image.originalUrl can be stale after verification or a CDN candidate change.
+  const chosen=chooseQualityDownload(image,$("#preferOriginal").checked);
+  const value=chosen.url;
   if (!value) return alert("所选图片缺少可搜索地址");
   const button = $("#searchSelected");
   if (button.disabled) return;
