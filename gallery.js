@@ -316,6 +316,9 @@ async function retryFailedImage(image,url,mode,button) {
 
 function handleStorageUpdate(changes, areaName) {
   if (areaName !== "local") return;
+  if(changes.reverseEngineOrder||changes.customEngines||changes.enabled){
+    void renderSourceConsole();
+  }
   if (changes.downloadAudit) {
     showDownloadAudit(changes.downloadAudit.newValue);
   }
@@ -341,8 +344,12 @@ async function renderSourceConsole() {
   const source = state.sourceImage || state.images[0]?.originalUrl || state.images[0]?.url;
   const preview = $("#sourcePreview");
   if (source && preview.getAttribute("src") !== source) preview.src = source;
-  const settings = await chrome.storage.local.get(["enabled", "customEngines"]);
-  state.engineCatalog = ENGINE_CATALOG.concat((settings.customEngines || []).filter(isCustomReverseEngine));
+  const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder"]);
+  const catalog=ENGINE_CATALOG.concat((settings.customEngines||[]).filter(isCustomReverseEngine));
+  state.engineCatalog=[
+    ...JingSouReverseOrder.arrange(catalog,settings.reverseEngineOrder),
+    ...catalog.filter(engine=>engine.category!=="reverse")
+  ];
   const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
   state.enabledReverse = [...(settings.enabled?.reverse || DEFAULT_ENABLED.reverse)];
   $("#showAllEngines").hidden = !state.activeEngineId;
