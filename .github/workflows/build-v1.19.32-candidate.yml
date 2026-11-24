@@ -19,6 +19,7 @@ on:
       - options.js
       - popup.js
       - scripts/v1.20-bugchain-export-test.mjs
+      - scripts/v1.20-responsive-candidate-persistence-test.mjs
       - scripts/v1.20-site-group-test.mjs
       - scripts/v1.20-group-palette-browser-test.mjs
       - background.js
@@ -60,6 +61,7 @@ jobs:
           node scripts/v1.20-observability-regression-test.mjs
           node scripts/v1.20-original-candidate-fallback-test.mjs
           node scripts/v1.20-bugchain-export-test.mjs
+          node scripts/v1.20-responsive-candidate-persistence-test.mjs
           node scripts/v1.20-site-group-test.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
