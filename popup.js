@@ -89,6 +89,7 @@ function bindEvents() {
   $("#urlSearchHint").addEventListener("click", runSearch);
   $("#toggleAll").addEventListener("click", toggleAll);
   $("#openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
+  $("#manageGroups").addEventListener("click", () => chrome.tabs.create({url:chrome.runtime.getURL("options.html#groupSettingsManager")}));
   $("#clearHistory").addEventListener("click", clearHistory);
   $("#deleteSelectedHistory").addEventListener("click", deleteSelectedHistory);
   $("#historySelectAll").addEventListener("change", toggleHistorySelectAll);
