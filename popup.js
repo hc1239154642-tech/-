@@ -411,8 +411,56 @@ function renderEngines() {
     grid.append(...items.map(makeEngine));
     details.append(summary,actions,grid);engineHost.append(details);
   }
+  updatePopupEngineCount();
 }
 
+
+function updatePopupEngineCount(){
+ const shown=$$("#engineList input");
+ const count=shown.filter(i=>i.checked).length;
+ const total=state.tab==="reverse"?(state.enabled.reverse||[]).length:
+  new Set([...(state.enabled.keyword||[]),...(state.enabled.design||[])]).size;
+ $("#popupEngineSelectionStatus").textContent="当前可见已选 "+count+"/"+shown.length+" · 全部分组已启用 "+total+" 个";
+}
+async function changeVisibleEngineSelection(mode){
+ for(const input of $$("#engineList input[type=checkbox]")){
+  if(mode==="select")input.checked=true;
+  if(mode==="invert")input.checked=!input.checked;
+  if(mode==="clear")input.checked=false;
+ }
+ clearGuidePlan();await saveSelection();
+}
+function beginEngineBoxSelection(event){
+ if(event.button!==0||event.target.closest("label,input,button,select,summary"))return;
+ const host=$("#engineList"),bounds=host.getBoundingClientRect(),x=event.clientX,y=event.clientY;
+ const previous=new Set($$("#engineList input:checked").map(i=>i.value));
+ const overlay=document.createElement("div");overlay.className="popup-engine-selection-rect";overlay.hidden=true;
+ host.append(overlay);
+ let moved=false;
+ const move=ev=>{
+  if(Math.hypot(ev.clientX-x,ev.clientY-y)<5)return;
+  moved=true;overlay.hidden=false;
+  const box={left:Math.min(x,ev.clientX),right:Math.max(x,ev.clientX),
+    top:Math.min(y,ev.clientY),bottom:Math.max(y,ev.clientY)};
+  const clip={left:Math.max(bounds.left,box.left),right:Math.min(bounds.right,box.right),
+    top:Math.max(bounds.top,box.top),bottom:Math.min(bounds.bottom,box.bottom)};
+  Object.assign(overlay.style,{left:clip.left-bounds.left+host.scrollLeft+"px",
+    top:clip.top-bounds.top+host.scrollTop+"px",
+    width:Math.max(0,clip.right-clip.left)+"px",height:Math.max(0,clip.bottom-clip.top)+"px"});
+  const entries=$$("#engineList .engine").map(el=>({id:el.dataset.engineId,rect:el.getBoundingClientRect()}));
+  const ids=JingSouKeywordEngineSelection.boxIds(entries,box);
+  const next=JingSouKeywordEngineSelection.select(
+    event.ctrlKey||event.metaKey?previous:[],ids,"select");
+  for(const input of $$("#engineList input"))input.checked=next.has(input.value);
+ };
+ const finish=()=>{
+  window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);
+  window.removeEventListener("pointercancel",finish);overlay.remove();
+  if(moved){clearGuidePlan();void saveSelection();}
+ };
+ window.addEventListener("pointermove",move);window.addEventListener("pointerup",finish);
+ window.addEventListener("pointercancel",finish);
+}
 async function selectEngineGroup(engines){
  const ids=new Set(engines.map(engine=>engine.id));
  for(const input of $$("#engineList input[type=checkbox]"))input.checked=ids.has(input.value);
@@ -421,12 +469,16 @@ async function selectEngineGroup(engines){
 }
 async function saveSelection() {
   const checked=new Set($$("#engineList input:checked").map(input=>input.value));
+  const shown=new Set($$("#engineList input[type=checkbox]").map(x=>x.value));
   if(state.tab==="reverse"){
-    state.enabled.reverse=[...checked];
+    const previous=new Set(state.enabled.reverse||[]);
+    for(const id of shown){
+      if(checked.has(id))previous.add(id);else previous.delete(id);
+    }
+    state.enabled.reverse=[...previous];
   }else{
     // Persist old storage keys separately. Hidden categories are never deleted
     // when a user edits only the other category.
-    const shown=new Set(engineListForCurrentTab().map(engine=>engine.id));
     const all=keywordSearchCatalog();
     for(const category of ["keyword","design"]){
       const known=new Set(all.filter(engine=>engine.category===category).map(engine=>engine.id));
@@ -438,15 +490,10 @@ async function saveSelection() {
     }
   }
   await chrome.storage.local.set({enabled:state.enabled});
+  updatePopupEngineCount();
 }
 
-async function toggleAll() {
-  const boxes = $$("#engineList input");
-  const check = boxes.some((box) => !box.checked);
-  boxes.forEach((box) => { box.checked = check; });
-  clearGuidePlan();
-  await saveSelection();
-}
+async function toggleAll(){await changeVisibleEngineSelection("select");}
 
 async function prepareLocalUpload(dataUrl){
   const response=await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",dataUrl});
