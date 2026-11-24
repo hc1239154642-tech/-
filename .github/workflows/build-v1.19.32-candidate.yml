@@ -1,4 +1,4 @@
-name: JingSou v1.19.32 install candidate
+name: JingSou v1.20.0 RC1 install candidate
 on:
   push:
     branches:
@@ -14,6 +14,8 @@ on:
       - scripts/v1.20-imgscope-progressive-parity-test.mjs
       - scripts/v1.20-imgscope-metadata-parity-test.mjs
       - scripts/v1.20-imgscope-hit-rate-test.mjs
+      - scripts/v1.20-rc-selected-source-test.mjs
+      - scripts/build-test-package.py
       - gallery.css
       - scripts/v1.20-cross-engine-grouping-test.mjs
       - gallery.js
@@ -76,6 +78,7 @@ jobs:
           node scripts/v1.20-imgscope-progressive-parity-test.mjs
           node scripts/v1.20-imgscope-metadata-parity-test.mjs
           node scripts/v1.20-imgscope-hit-rate-test.mjs
+          node scripts/v1.20-rc-selected-source-test.mjs
           node scripts/v1.20-site-group-test.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
@@ -87,36 +90,47 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-gallery-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-group-palette-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-progressive-dom-browser-test.mjs
-      - name: Generate owned icons and branch-only 1.19.32 manifest
+      - name: Generate owned icons and branch-only RC1 test manifest
         run: |
           set -euo pipefail
           python scripts/generate_jingsou_icons.py
           python - <<'PY'
-          import json
+          import json, os
           from pathlib import Path
           p=Path('manifest.json')
           m=json.loads(p.read_text('utf-8'))
           assert m['name']=='镜搜'
           assert m['version']=='1.19.31', 'source branch must remain rollback baseline'
-          m['version']='1.19.32'
-          m['description']='镜搜 v1.19.32：自适应多引擎搜索、高清原图核验与分组管理（实机待验收候选版）'
+          is_rc=os.environ.get('GITHUB_REF_NAME')=='feature/v1.20-progressive-quality-performance'
+          m['version']='1.20.0' if is_rc else '1.19.32'
+          m['description']=('镜搜 v1.20.0 RC1：多引擎渐进搜图、高清原图核验、Bug 链（TEST-ONLY，实机待验收）'
+            if is_rc else '镜搜 v1.19.32：自适应多引擎搜索、高清原图核验与分组管理（实机待验收候选版）')
           p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           PY
       - name: Package with exact source SHA and actual replacement icon assets
+        env:
+          JINGSOU_RELEASE_CHANNEL: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'rc1' || 'test' }}
         run: |
           set -euo pipefail
           python scripts/build-test-package.py --output build --name jingsou
           python - <<'PY'
           import json,hashlib,zipfile,struct,pathlib,subprocess
-          zpath=pathlib.Path('build/jingsou-1.19.32-test-source.zip')
+          import os
+          expected='1.20.0' if os.environ.get('JINGSOU_RELEASE_CHANNEL')=='rc1' else '1.19.32'
+          zpath=pathlib.Path('build/jingsou-'+expected+'-test-source.zip')
           assert zpath.exists() and zpath.stat().st_size > 1000000
           with zipfile.ZipFile(zpath) as z:
               assert z.testzip() is None
               m=json.loads(z.read('manifest.json'))
               ident=json.loads(z.read('BUILD-IDENTITY.json'))
               sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
-              assert m['name']=='镜搜' and m['version']=='1.19.32'
+              assert m['name']=='镜搜' and m['version']==expected
               assert ident['test_only'] is True and ident['source_commit']==sha
+              assert ident['release_channel']==os.environ.get('JINGSOU_RELEASE_CHANNEL')
+              if expected=='1.20.0':
+                  assert '-rc.1+test.' in m.get('version_name','')
+              else:
+                  assert '-rc.1' not in m.get('version_name','')
               assert 'adaptive-search-scheduler.js' in z.namelist()
               assert 'gallery-quality.js' in z.namelist()
               for size in (16,32,128):
@@ -131,9 +145,9 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: jingsou-v1.19.32-final-candidate-TEST-ONLY
+          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC1-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
           path: |
-            build/jingsou-1.19.32-test-source.zip
+            build/jingsou-*-test-source.zip
             build/BUILD-REPORT.json
           if-no-files-found: error
           retention-days: 30
