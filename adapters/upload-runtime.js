@@ -147,7 +147,7 @@
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;
         }
-        if(pinterest&&!searchNewActivated&&clickPinterestSearchNewImage()){
+        if(pinterest&&locator?.status!=="input-ready"&&!visualButtonActivated&&!searchNewActivated&&clickPinterestSearchNewImage()){
           searchNewActivated=true;
           await wait(500);
           continue;
