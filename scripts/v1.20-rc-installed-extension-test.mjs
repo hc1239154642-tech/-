@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+const {chromium}=await import(process.env.PLAYWRIGHT_ENTRY||"playwright");
+const unpacked=resolve(process.env.JINGSOU_UNPACKED_PATH||"");
+assert.ok(process.env.JINGSOU_UNPACKED_PATH,"JINGSOU_UNPACKED_PATH is required");
+const expected=process.env.JINGSOU_TEST_VERSION||"1.20.0";
+const manifest=JSON.parse(readFileSync(unpacked+"/manifest.json","utf8"));
+assert.equal(manifest.name,"镜搜");
+assert.equal(manifest.version,expected);
+assert.ok(manifest.version_name.includes("rc.1+test.")||expected==="1.19.32");
+const context=await chromium.launchPersistentContext("",{
+ channel:"chromium",headless:true,
+ args:["--no-sandbox","--disable-dev-shm-usage",
+  "--disable-extensions-except="+unpacked,"--load-extension="+unpacked]
+});
+const errors=[];
+function observe(page,name){
+ page.on("pageerror",err=>errors.push({page:name,error:err.message}));
+}
+try{
+ const worker=context.serviceWorkers()[0]||
+   await context.waitForEvent("serviceworker",{timeout:25000});
+ const meta=await worker.evaluate(()=>({
+   id:chrome.runtime.id,version:chrome.runtime.getManifest().version,
+   workerUrl:location.href
+ }));
+ assert.equal(meta.version,expected);
+ assert.match(meta.id,/^[a-p]{32}$/,"extension ID must come from actual unpacked Chromium installation");
+ assert.match(meta.workerUrl,/^chrome-extension:\/\//);
+ const origin="chrome-extension://"+meta.id;
+ const settings=await context.newPage();observe(settings,"settings");
+ await settings.goto(origin+"/options.html",{waitUntil:"domcontentloaded"});
+ await settings.locator("#sitePalette .site-candidate").first().waitFor({timeout:18000});
+ const candidateCount=await settings.locator("#sitePalette .site-candidate").count();
+ assert.ok(candidateCount>=10,"built-in site candidate icons must render in real extension");
+ assert.equal(await settings.locator("#addKeywordGroup").count(),1);
+ const stored=await settings.evaluate(async()=>{
+   const m=chrome.runtime.getManifest();
+   await chrome.storage.local.set({jingsouRC1SmokeMarker:"extension-load-check"});
+   const result=await chrome.storage.local.get("jingsouRC1SmokeMarker");
+   return {version:m.version,value:result.jingsouRC1SmokeMarker};
+ });
+ assert.equal(stored.version,expected);
+ assert.equal(stored.value,"extension-load-check");
+ console.log("PASS installed Chromium extension: real service worker, version, storage and settings icon palette");
+
+ const popup=await context.newPage();observe(popup,"popup");
+ await popup.goto(origin+"/popup.html",{waitUntil:"domcontentloaded"});
+ assert.equal(await popup.locator("body").count(),1);
+ await popup.waitForTimeout(450);
+ console.log("PASS installed Chromium extension: original popup HTML loads");
+
+ const diagnostics=await context.newPage();observe(diagnostics,"diagnostics");
+ await diagnostics.goto(origin+"/diagnostics.html",{waitUntil:"domcontentloaded"});
+ await diagnostics.locator("#exportBugChain").waitFor({timeout:12000});
+ await diagnostics.locator("#bugChainList").waitFor();
+ assert.equal(await diagnostics.locator("#bugTaskFilter").count(),1);
+ console.log("PASS installed Chromium extension: diagnostic panel and bug-chain export load");
+
+ const taskId="rc1-smoke-gallery-001";
+ const tiny="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV1kAAAAASUVORK5CYII=";
+ await settings.evaluate(async({taskId,tiny})=>{
+   const now=Date.now();
+   await chrome.storage.local.set({
+    ["galleryTask:"+taskId]:{
+      taskId,createdAt:now,updatedAt:now,running:false,
+      engineCategory:"reverse",engineStatuses:{
+        "bing-visual":{name:"Bing Visual",status:"done",count:1}
+      },
+      images:[{resultId:"bing-visual:rc1",engineId:"bing-visual",
+        sourceEngine:"Bing Visual",url:tiny,width:1,height:1,
+        originalUrl:"",originalCandidateUrl:""}],
+      pageTitle:"RC1 smoke test"
+    }
+   });
+ },{taskId,tiny});
+ const gallery=await context.newPage();observe(gallery,"gallery");
+ await gallery.goto(origin+"/gallery.html?task="+taskId,{waitUntil:"domcontentloaded"});
+ await gallery.locator("#grid .item").first().waitFor({timeout:15000});
+ const cards=await gallery.locator("#grid .item").count();
+ assert.equal(cards,1);
+ assert.equal(await gallery.locator("#exportCurrentBugChain").count(),1);
+ assert.equal(await gallery.locator("#sameSourceView").count(),1);
+ assert.match((await gallery.locator("#previewVersion").textContent())||"",/1\.20\.0|1\.19\.32/);
+ console.log("PASS installed Chromium extension: bundled gallery renders a task, quality controls and bug-chain entry");
+
+ if(errors.length)throw Error("extension page runtime errors: "+JSON.stringify(errors.slice(0,8)));
+ console.log("PASS v1.20 RC installed-extension smoke: 0 unhandled page errors");
+}finally{
+ await context.close();
+}
