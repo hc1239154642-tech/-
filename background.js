@@ -803,12 +803,13 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     await track;
   }
   await Promise.all(uploadJobs.map(async ({tabId, engine}) => {
-    await waitForTabReady(tabId, 25000);
+    const ready=await waitForTabReady(tabId, 25000);
+    if(engine.id==="pinterest-lens"&&!ready)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
     const entry=(await chrome.tabs.get(tabId)).url||"";
-    await runGuardedUpload(tabId,engine,entry,()=>uploadSearchImage(tabId,engine,value),
+    await runGuardedUpload(tabId,engine,entry,()=>uploadSearchImage(tabId,engine,value,taskId),
       async()=>!taskId||Boolean(await readGalleryTask(taskId)));
-    if (engine.id === "pinterest-lens") await waitForPinterestLensResults(tabId, 60000);
-    if (engine.id === "yandex-kz") await waitForYandexFirstResults(tabId,engine,95000);
+    if (engine.id === "pinterest-lens") await waitForPinterestLensResults(tabId, 25000);
+    if (engine.id.startsWith("yandex")&&engine.category==="reverse") await waitForYandexFirstResults(tabId,engine,engine.id==="yandex-tr"?45000:95000);
     if (["3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)) await waitForRecognizedResultRoute(tabId,engine,60000);
   }));
   return { count: created.length };
@@ -1434,7 +1435,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // genuine no-result parsing. Diagnose only by finite allowlisted codes.
       const diagnosis=/PRE_HANDOFF_CONTROL_NOT_FOUND/.test(reason)?"UPLOAD_CONTROL_NOT_FOUND":/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
         ?"KEYWORD_QUERY_NOT_SUBMITTED":/PINTEREST_NAVIGATION_TIMEOUT/.test(reason)
-        ?"PINTEREST_NAVIGATION_TIMEOUT":/PINTEREST_SITE_RESULT_ERROR/.test(reason)
+        ?"PINTEREST_NAVIGATION_TIMEOUT":/PINTEREST_LENS_RESULT_TIMEOUT/.test(reason)?"PINTEREST_LENS_RESULT_TIMEOUT":/PINTEREST_SITE_RESULT_ERROR/.test(reason)
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
         ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
         ?"UPLOAD_INPUT_EMPTY":/YANDEX_TR_VISUAL_ENTRY_NOT_READY/.test(reason)
@@ -1915,8 +1916,8 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
     /(?:上传失败.{0,18}请检查网络|请检查网络后重试|图片上传失败|图片上传出错|upload failed.{0,50}retry)/i.test(pageText.slice(0,6000));
   const bingVisualSurface = /视觉匹配项|视觉匹配结果|visual matches|pages with this image|similar images|visually similar/i.test(pageText) ||
     Boolean(document.querySelector("[data-result-id][class*='visual'],[class*='visual'][class*='match'],[class*='visual'][class*='result']"));
-  const google = engineId.startsWith("google-lens") && /(^|\.)google\./.test(host) && (path.startsWith("/search") || path.startsWith("/v3/search") || (host === "lens.google.com" && path.includes("/search")));
-  const yandex = engineId.startsWith("yandex") && (/yandex\./.test(host) || host === "ya.ru") && /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path) && (query.has("cbir_id") || query.has("cbir_page") || query.has("cbir_url") || query.get("rpt") === "imageview" || query.has("img_url") || query.has("url"));
+  const google = engineId.startsWith("google-lens") && (host==="lens.google.com"&&/^\/(?:v3\/)?search(?:\/|$)/.test(path)||/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host)&&path==="/search"&&(Boolean(query.get("vsrid"))||Boolean(query.get("lns_surface"))||query.get("udm")==="26"));
+  const yandex = engineId.startsWith("yandex") && (host==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host)) && /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path) && (["cbir_id","cbir_url","img_url"].some(k=>Boolean(query.get(k)))||query.get("rpt")==="imageview"&&Boolean(query.get("url")));
   const bing = engineId === "bing-visual" && /(^|\.)bing\.com$/.test(host) && (
     ((path.includes("/images/searchbyimage") || path.includes("/images/search")) && (query.has("insightsToken") || query.get("iss") === "sbi" || query.get("cbir") === "sbi" || query.has("imgurl") || path.includes("/searchbyimage"))) ||
     (path === "/images" && query.get("FORM") === "SBIRDI" && bingVisualSurface) ||
@@ -1933,14 +1934,13 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
   // After THIS upload, real cards on a navigated result page are stronger evidence.
   // A home page or generic keyword page with decorative images is NOT enough.
   const bingHost=engineId==="bing-visual" && /(^|\.)bing\.com$/.test(host);
-  const bingRouteHint=(path==="/search" && (query.has("bcid")||/^(SBIIRP|SBIRDI)$/i.test(query.get("FORM")||""))) ||
-    path.startsWith("/images/search");
+  const bingRouteHint=bing || (bingVisualSurface && (path==="/search" || path.startsWith("/images/search")));
   const bingCardCount=bingHost ? document.querySelectorAll("a.iusc,[m],[data-m],[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']").length : 0;
   const bingNavigated=bingHost && location.href!==uploadStartUrl &&
     !["/","/images","/images/"].includes(path);
   const bingResultEvidence=trustedUploadConfirmed && bingNavigated &&
     ((bingRouteHint && (bingCardCount>=1||imageCount>=2)) ||
-     (bingCardCount>=2 && imageCount>=2));
+     (bingVisualSurface && bingCardCount>=2 && imageCount>=2));
   const ready=!sogouSiteError && (
     (imageSearchRoute && location.href!==uploadStartUrl &&
       (imageCount>=2 || resultCards>=1) &&
@@ -1967,12 +1967,10 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
         let candidate=false;
         try{
           const page=new URL(tab?.url||"");
-          const imageRoute=(page.pathname==="/search" &&
-             (page.searchParams.has("bcid")||/^(SBIIRP|SBIRDI)$/i.test(page.searchParams.get("FORM")||""))) ||
-             page.pathname.startsWith("/images/search");
+          const imageRoute=JingSouResultReadiness.resultRoute(engine.id,page.href);
           candidate=/(^|\.)bing\.com$/i.test(page.hostname) &&
             page.href!==uploadStartUrl && !["/","/images","/images/"].includes(page.pathname) &&
-            (imageRoute || result?.bingCardCount>=2);
+            (imageRoute || (result?.bingVisualSurface && result?.bingCardCount>=2));
         }catch{}
         if(candidate){
           try{
@@ -2083,10 +2081,7 @@ function isExistingEngineResultRoute(engine,raw){
     else return false;
   }
   if(engine.id==="bing-visual")return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(engine.id.startsWith("google-lens"))
-    return (host==="lens.google.com"&&/\/(?:v3\/)?search/.test(path)) ||
-      (host.startsWith("www.google.")&&path==="/search"&&
-        (q.has("vsrid")||q.has("udm")||q.has("imgres")||q.has("ep")||q.has("lns_surface")||q.has("q")));
+  if(engine.id.startsWith("google-lens"))return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.id.startsWith("yandex")&&engine.category==="reverse")
     return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(["lenso","sogou-visual","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id))
