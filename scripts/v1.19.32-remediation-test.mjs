@@ -147,8 +147,13 @@ assert.equal(quality.classify({
  url:"https://img.example/thumb.jpg",width:250,height:150,
  originalCandidateUrls:["https://img.example/4000px.jpg"]
 }).status,"unverified-candidate");
-assert.deepEqual(quality.effectiveDimensions({width:200,height:100,originalWidth:4000,originalHeight:3000,originalVerified:true}),
+assert.deepEqual(quality.effectiveDimensions({width:200,height:100,originalWidth:4000,originalHeight:3000,
+ originalVerified:true,originalCandidateUrl:"https://img.example/large.jpg",
+ verifiedOriginalUrl:"https://img.example/large.jpg"}),
  {width:4000,height:3000,source:"verified-original"});
+assert.deepEqual(quality.effectiveDimensions({width:200,height:100,originalWidth:4000,originalHeight:3000,
+ originalVerified:true}),
+ {width:200,height:100,source:"preview"});
 assert.deepEqual(quality.effectiveDimensions({width:200,height:100,originalWidth:4000,originalHeight:3000,originalVerified:false}),
  {width:200,height:100,source:"preview"});
 assert.ok(gallery.includes('const dims=JingSouGalleryQuality.effectiveDimensions(image)'));
