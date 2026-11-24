@@ -135,6 +135,10 @@ function uploadHome(engine) {
   // Match the user-verified v1.19.2 entry points. These home pages expose
   // the visual-search controls that lead to the actual result routes.
   if (engine.id.startsWith("google-lens")) return "https://www.google.com/";
+  // Turkish Yandex's ordinary /gorsel/ homepage may expose only text image
+  // search. Its public CBIR entry displays the explicit "Görsel yükle"
+  // button; use that landing route for LOCAL uploads only.
+  if (engine.id==="yandex-tr") return "https://yandex.com.tr/gorsel/search?rpt=imageview";
   if (engine.id.startsWith("yandex")) return engine.home || new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
   if (engine.id === "bing-visual") return "https://www.bing.com/images";
   return engine.home || String(engine.template || "").split("?")[0];
