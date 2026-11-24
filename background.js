@@ -246,6 +246,7 @@ function recordEngineDiagnostic(entry) {
     entry.status==="no-results"||(entry.status==="success"&&!(Number(entry.count)>0))
       ?"no-results":"failed",durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/gi, "[image data removed]").replace(/https?:\/\/[^\s"\x27<>]+/gi, "[url removed]").slice(0, 500) };
     safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
+    safe.hitPolicyVersion="actual-added-v1";
     // Browser/strategy are coarse labels only; never store user-agent, search words,
     // image URLs, account info, uploaded bytes or exact device identifiers.
     const ua=String(navigator?.userAgent||"");
@@ -263,6 +264,18 @@ function recordEngineDiagnostic(entry) {
     logs.unshift(safe);
     const health = stored.engineHealth || {};
     const old = health[safe.engineId] || { engineName: safe.engineName, attempts: 0, successes: 0, totalDurationMs: 0, totalResults: 0, totalFirstResultMs: 0, firstResultSamples: 0 };
+    if(old.hitPolicyVersion!=="actual-added-v1"){
+      // Earlier builds counted completed-but-empty tasks as successful. Never
+      // combine those totals with the corrected hit-rate denominator. Preserve
+      // the old numbers for rollback, without claiming they are true hits.
+      old.legacyBeforeHitPolicy={
+        attempts:Number(old.attempts)||0,successes:Number(old.successes)||0,
+        totalResults:Number(old.totalResults)||0
+      };
+      old.attempts=0;old.successes=0;old.totalDurationMs=0;old.totalResults=0;
+      old.totalFirstResultMs=0;old.firstResultSamples=0;old.lastSuccessAt=0;
+      old.hitPolicyVersion="actual-added-v1";
+    }
     old.engineName = safe.engineName; old.attempts++; old.totalDurationMs += safe.durationMs; old.totalResults += safe.count; old.lastStatus = safe.status; old.lastError = safe.error; old.lastAttemptAt = safe.createdAt;
     old.totalFirstResultMs=Number(old.totalFirstResultMs)||0;
     old.firstResultSamples=Number(old.firstResultSamples)||0;
