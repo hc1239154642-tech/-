@@ -57,3 +57,33 @@ assert.ok(bg.includes('status:recoveredAdded>0?"success":"no-results"'));
 assert.ok(bg.includes('durationMs:Date.now()-startedAt,count:added,'));
 assert.ok(!bg.includes('stage:"batch-search",status:"success",durationMs:Date.now()-startedAt,count:parsed'));
 console.log("PASS hit-rate semantics: main, batch, Yandex recovery and diagnostics use new-image count");
+store.engineHealth["google-lens"]={
+ engineName:"Google Lens",attempts:8,successes:8,totalResults:0,
+ totalDurationMs:8000,firstResultSamples:0,totalFirstResultMs:0,
+ lastSuccessAt:Date.now()-1000
+};
+await recorder({...entry("no-results",0,"RESULT_PARSE_EMPTY"),engineId:"google-lens",engineName:"Google Lens"});
+const legacy=store.engineHealth["google-lens"];
+assert.equal(legacy.legacyBeforeHitPolicy.attempts,8);
+assert.equal(legacy.legacyBeforeHitPolicy.successes,8);
+assert.equal(legacy.attempts,1);
+assert.equal(legacy.successes,0);
+assert.equal(legacy.hitPolicyVersion,"actual-added-v1");
+assert.equal(store.diagnosticLogs[0].hitPolicyVersion,"actual-added-v1");
+console.log("PASS hit-rate migration: preserve legacy counters but restart accurate image-hit denominator");
+
+const scheduler=require("../adaptive-search-scheduler.js");
+assert.equal(scheduler.normalize({status:"no-results",count:0}),"neutral");
+assert.equal(scheduler.normalize({status:"partial",count:2}),"neutral");
+assert.equal(scheduler.normalize({status:"success",count:0}),"neutral");
+assert.equal(scheduler.normalize({status:"success",count:5}),"positive");
+console.log("PASS adaptive scheduling: failed/partial/empty page loads cannot inflate positive engine evidence");
+
+const diagnostics=readFileSync(new URL("../diagnostics.js",import.meta.url),"utf8");
+const diagHtml=readFileSync(new URL("../diagnostics.html",import.meta.url),"utf8");
+assert.ok(diagnostics.includes("实际图片命中率"));
+assert.ok(diagnostics.includes("旧口径统计已分离"));
+assert.ok(diagnostics.includes("执行完成 · 无图片命中"));
+assert.ok(diagHtml.includes('value="no-results"')&&diagHtml.includes('value="partial"'));
+console.log("PASS diagnostics UI: current-hit percentage and past inflated statistics separately labeled");
+
