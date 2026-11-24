@@ -339,7 +339,7 @@ function handleStorageUpdate(changes, areaName) {
   const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   state.images = next.images || [];
-  state.sourceImage = next.sourceImage || state.sourceImage;
+  if(Object.prototype.hasOwnProperty.call(next,"sourceImage"))state.sourceImage=String(next.sourceImage||"");
   if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
   state.searchValue = next.searchValue || state.searchValue;
   if(next.taskId&&next.taskId!==galleryKeywordCurrentTask)
@@ -348,6 +348,7 @@ function handleStorageUpdate(changes, areaName) {
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
   state.taskId = next.taskId || state.taskId;
+  renderReferencePreview();
   $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
   const pages=Object.values(state.engineStatuses).filter(x=>x.page).map(x=>x.name+" "+x.page+(x.maxPages?"/"+x.maxPages:"")+(x.batchMode==="load-more"||x.batchMode==="infinite-scroll"?" 批次":" 页"));
   $("#refreshState").textContent = pages.length ? "自动续采："+pages.join(" · ").slice(0,145) : `已更新 ${new Date(next.updatedAt || Date.now()).toLocaleTimeString()}`;
@@ -355,10 +356,34 @@ function handleStorageUpdate(changes, areaName) {
   scheduleProgressiveRender();
 }
 
+// A text-only task has no reference image. Never substitute a result card.
+function renderReferencePreview(){
+  const preview=$("#sourcePreview"),status=$("#sourcePreviewStatus");
+  const source=String(state.sourceImage||"");
+  const textOnly=state.engineCategory==="keyword"||state.engineCategory==="design";
+  const display=source||(!textOnly?(state.images[0]?.originalUrl||state.images[0]?.url||""):"");
+  if(!display){
+    preview.removeAttribute("src");preview.hidden=true;
+    status.textContent=textOnly?"纯关键词搜索 · 无参考图片":"当前无参考图片";
+    status.hidden=false;
+    return;
+  }
+  if(preview.getAttribute("src")===display)return;
+  preview.hidden=true;status.hidden=false;status.textContent="正在读取参考图片…";
+  preview.onload=()=>{
+    if(preview.getAttribute("src")!==display)return;
+    preview.hidden=false;status.hidden=true;
+  };
+  preview.onerror=()=>{
+    if(preview.getAttribute("src")!==display)return;
+    preview.hidden=true;status.hidden=false;
+    status.textContent="参考图片读取失败；原搜索记录保留，请重新选择参考图。";
+  };
+  preview.src=display;
+  if(preview.complete&&preview.naturalWidth>0)preview.onload();
+}
 async function renderSourceConsole() {
-  const source = state.sourceImage || state.images[0]?.originalUrl || state.images[0]?.url;
-  const preview = $("#sourcePreview");
-  if (source && preview.getAttribute("src") !== source) preview.src = source;
+  renderReferencePreview();
   const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder"]);
   const catalog=ENGINE_CATALOG.concat((settings.customEngines||[]).filter(isCustomReverseEngine));
   state.engineCatalog=[
