@@ -48,6 +48,7 @@ function retryFixture(mode){
   JingSouEngineCapabilities:{preflight:()=>({ok:true})},
   createCollectorTab:async()=>({tab:tabs[2],isolated:false}),buildEngineUrl:()=>"https://example.test/new",
   waitForTabReady:async()=>true,ensureKeywordResultRoute:async()=>{},collectorDelay:()=>0,
+  waitForProviderReadiness:async()=>({first:null}),
   setTimeout:fn=>fn(),JingSouUploadResultSession:{wrap:api=>api},createSearchPageAPI:()=>({}),
   JingSouSearchContinuation:{identity:x=>x.url,collect:async(_tab,_e,_api,opts)=>{
    await opts.onPage({parsed:1,newImages:[fresh],page:1,maxPages:5,mode:"first"});
