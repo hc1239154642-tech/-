@@ -53,9 +53,8 @@ assert.equal(allSmall.status,"verified-below-threshold");
 assert.equal(allSmall.width,1800);
 assert.equal(allSmall.height,1000);
 assert.equal(allSmall.attempted,3);
-assert.equal(quality.classify({...image,...patch(image,allSmall)}).status,"unverified-candidate");
-// The preview is smaller than 4MP; actual verified original can be below threshold,
-// but other untested original URLs remain candidates: never call it verified-large.
+assert.equal(quality.classify({...image,...patch(image,allSmall)}).status,"below-threshold");
+// All three candidates were sampled; best measured image is below 4MP.
 assert.equal(quality.effectiveDimensions({...image,...patch(image,allSmall)}).source,"verified-original");
 console.log("PASS fallback: largest verified below-4MP candidate retained as evidence, not marked large");
 
