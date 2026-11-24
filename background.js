@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "selected-image-preparer.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -1063,6 +1063,17 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
 }
 // Read-only retry on a late-rendered CBIR page, using exactly the manual
 // Shift+right-click finite, original-preserving collector.
+async function waitForProviderReadiness(tabId,engine,{local,trusted,uploadStartUrl,uploadHandoff,mode,onStage}){
+  return JingSouProviderReadiness.run({engine,capability:JingSouEngineCapabilities.describe(engine),
+    local,trusted,handoffStatus:uploadHandoff?.status||"",mode},{
+    onStage,
+    yandex:(ms,options)=>waitForYandexFirstResults(tabId,engine,ms,options),
+    visual:ms=>waitForVisualSearchResults(tabId,engine,ms,uploadStartUrl),
+    pinterest:ms=>waitForPinterestLensResults(tabId,ms,engine),
+    route:()=>waitForRecognizedResultRoute(tabId,engine,JingSouResultReadiness.waitMs(engine.id)),
+    delay:ms=>new Promise(resolve=>setTimeout(resolve,collectorDelay(engine,ms)))
+  });
+}
 async function recoverCurrentResult(tabId,engine,{isCurrent,session=null}){
   return JingSouReadRecovery.read({
     tabId,engine,session,isCurrent,readTab:requireCollectorTab,
@@ -1329,31 +1340,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           });
         uploadSession?.observe(uploadHandoff);
       }
-      if(localUpload&&trusted){
-        stage = uploadHandoff?.status==="input-set"?"FILE_INPUT_SET":"UPLOAD_HANDOFF_UNVERIFIED";
-        // A file input accepting bytes is not proof the server has processed a visual search.
-        if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          {const first=await waitForYandexFirstResults(workerTab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""});yandexFirstImages=first.images||[];yandexResultUrl=first.resultUrl;}
-        else await waitForVisualSearchResults(workerTab.id,engine,45000,uploadStartUrl);
-        stage = "RESULT_READY";
-      } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
-        stage="WAIT_YANDEX_CBIR";
-        {const first=await waitForYandexFirstResults(workerTab.id,engine,95000);yandexFirstImages=first.images||[];yandexResultUrl=first.resultUrl;}
-        stage="RESULT_READY";
-      } else if(localUpload && isTrustedUploadEngine(engine)){
-        await waitForVisualSearchResults(workerTab.id,engine,60000,uploadStartUrl);
-        stage="RESULT_READY";
-      } else if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&localUpload){
-        stage="WAIT_PINTEREST_LENS";
-        await waitForPinterestLensResults(workerTab.id, 25000,engine);
-        stage="RESULT_READY";
-      } else if(["lenso","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)&&String(input).startsWith("data:image/")){
-        stage="WAIT_RESULT_ROUTE";
-        await waitForRecognizedResultRoute(workerTab.id,engine,JingSouResultReadiness.waitMs(engine.id));
-        stage="RESULT_READY";
-      } else {
-        await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1800)));
-      }
+      const ready=await waitForProviderReadiness(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",onStage:next=>{stage=next;}});
+      if(ready.first){yandexFirstImages=ready.first.images||[];yandexResultUrl=ready.first.resultUrl;}
       let added=0,parsed=0;
       // The first CBIR readiness probe has already parsed result images:
       // publish NOW rather than risking losing these cards in a later sweep.
@@ -2399,21 +2387,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
         return trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
           uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
     uploadSession?.observe(uploadHandoff);
-    if (trustedUploadFile) {
-      if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          await waitForYandexFirstResults(tab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""});
-        else await waitForVisualSearchResults(tab.id,engine,45000,uploadStartUrl);
-    } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
-      await waitForYandexFirstResults(tab.id,engine,95000);
-    } else if(localImage && isTrustedUploadEngine(engine)){
-      await waitForVisualSearchResults(tab.id,engine,60000,uploadStartUrl);
-    } else if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&localImage){
-      await waitForPinterestLensResults(tab.id, 25000,engine);
-    } else if(["lenso","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)&&localImage){
-      await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id));
-    } else {
-      await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
-    }
+    await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:Boolean(trustedUploadFile),uploadStartUrl,uploadHandoff,mode:"retry"});
     // Stage the new engine results separately. Do NOT overwrite the old engine
     // data until the new search really returned images and its task is current.
     const staged=new Map();
@@ -2641,21 +2615,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
           return trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
             uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
       uploadSession?.observe(uploadHandoff);
-      if (trustedUploadFile) {
-        if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          await waitForYandexFirstResults(tab.id,engine,95000);
-        else await waitForVisualSearchResults(tab.id,engine,45000,uploadStartUrl);
-      } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
-        await waitForYandexFirstResults(tab.id,engine,95000);
-      } else if(local && isTrustedUploadEngine(engine)){
-        await waitForVisualSearchResults(tab.id,engine,60000,uploadStartUrl);
-      } else if(["lenso","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)&&local){
-        await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id));
-      } else if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&local){
-        await waitForPinterestLensResults(tab.id, 25000,engine);
-      } else {
-        await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
-      }
+      await waitForProviderReadiness(tab.id,engine,{local,trusted:Boolean(trustedUploadFile),uploadStartUrl,uploadHandoff,mode:"batch"});
       let added=0,parsed=0;
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
         maxPages:5,onPage:async info=>{
