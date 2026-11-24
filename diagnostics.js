@@ -107,6 +107,7 @@ function renderBugChains(){
    detail.textContent=chain.timeline.slice(-15).map(item=>
      new Date(item.createdAt).toLocaleTimeString()+" "+item.stage+
      " ["+item.status+"] "+item.count+" 张"+
+     (item.durationMs?" · "+item.durationMs+"ms":"")+
      (item.errorCode?" · "+item.errorCode:"")).join(" → ");
    row.append(title,context,detail);
    return row;
