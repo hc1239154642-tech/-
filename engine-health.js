@@ -56,14 +56,15 @@
  }
  function summarize(logs,{now=Date.now()}={}){
   const grouped=new Map(),seen=new Set();
-  const rows=(Array.isArray(logs)?logs:[]).slice(0,MAX_LOGS)
-   .filter(row=>validId(row?.engineId)&&Number.isFinite(row.createdAt)&&row.createdAt>=now-WINDOW_MS&&row.createdAt<=now)
+  const rows=(Array.isArray(logs)?logs:[])
+   .filter(row=>validId(row?.engineId)&&Number.isFinite(row.createdAt)&&row.createdAt>=now-WINDOW_MS&&row.createdAt<=now&&validId(row.id)&&row.healthObservation?.version===VERSION&&outcomes.includes(row.healthObservation.outcome))
    .sort((a,b)=>b.createdAt-a.createdAt);
   for(const row of rows){
    const e=row.healthObservation;
    if(e?.version!==VERSION||!outcomes.includes(e.outcome)||!validId(row.id))continue;
    if(seen.has(row.id))continue;
    seen.add(row.id);
+   if(seen.size>MAX_LOGS)break;
    const group=grouped.get(row.engineId)||[];
    if(group.length>=MAX_PER_ENGINE)continue;
    group.push(e);grouped.set(row.engineId,group);
