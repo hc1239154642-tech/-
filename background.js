@@ -217,15 +217,34 @@ async function handoffTrustedUpload(tabId, engineId, path) {
       const [{result}]=await executeReadAfterNavigation(tabId,()=>
         chrome.scripting.executeScript({
           target:{tabId},
-          func:()=>Boolean([...document.querySelectorAll("input[type=file]")].some(node=>{
-            if(node.disabled||node.hasAttribute("capture"))return false;
-            const accept=(node.getAttribute("accept")||"").toLowerCase();
-            const label=[node.id,node.name,node.className,node.getAttribute("aria-label"),
-              node.parentElement?.className].join(" ").toLowerCase();
-            return !/avatar|profile|account|video|audio/.test(label)&&
-              (/image|\\.(?:jpg|jpeg|png|webp)/.test(accept)||
-               /cbir|image|photo|upload|file|görsel|сурет|surat|rasm|şəkil|сурәт|սուր|სურათ/.test(label));
-          }))
+          args:[engineId],
+          func:id=>{
+            // Match the same open shadow roots used by the camera locator.
+            // Do not mistake unrelated avatar/profile inputs for CBIR upload.
+            const matcher=globalThis.JingSouVisualEntry;
+            if(matcher)return matcher.scan(id).status==="input-ready";
+            const roots=[document],seen=new Set();
+            while(roots.length&&seen.size<16){
+              const root=roots.shift();
+              if(!root||seen.has(root))continue;seen.add(root);
+              for(const node of root.querySelectorAll("input[type=file]")){
+                if(node.disabled||node.hasAttribute("capture"))continue;
+                const accept=(node.getAttribute("accept")||"").toLowerCase();
+                const label=[node.id,node.name,node.className,node.getAttribute("aria-label"),
+                  node.parentElement?.className].join(" ").toLowerCase();
+                if(!/avatar|profile|account|video|audio/.test(label)&&
+                   (/image|\\.(?:jpg|jpeg|png|webp)/.test(accept)||
+                    /cbir|image|photo|upload|file|görsel|сурет|surat|rasm|şəkil|სურათ/.test(label)))
+                  return true;
+              }
+              let scanned=0;
+              for(const node of root.querySelectorAll("*")){
+                if(++scanned>2500)break;
+                if(node.shadowRoot)roots.push(node.shadowRoot);
+              }
+            }
+            return false;
+          }
         }),{attempts:2,delayMs:250});
       ready=Boolean(result);
       if(!ready)await new Promise(resolve=>setTimeout(resolve,350));
@@ -1259,7 +1278,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const diagnosis=/PINTEREST_SITE_RESULT_ERROR/.test(reason)
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
         ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
-        ?"UPLOAD_INPUT_EMPTY":/YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
+        ?"UPLOAD_INPUT_EMPTY":/YANDEX_UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
         ?"UPLOAD_NOT_CONFIRMED":stage==="COLLECTING"
         ?identifyCollectionFailure(snapshot,0,0,0)
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
