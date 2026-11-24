@@ -1357,7 +1357,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     currentDirectLimit:prior.directLimit,uploadLimit:1,reason:prior.reason,
     completedDirect:0,totalDirect:directEngines.length};
   await publish(true);
-  await JingSouAdaptiveSearch.runWaves(ordered,{
+  await JingSouAdaptiveSearch.runProgressive(ordered,{
     initialLimit:prior.directLimit,onWave:searchEngine,
     onProgress:async wave=>{
       resultData.scheduler={...resultData.scheduler,
