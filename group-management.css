@@ -53,3 +53,35 @@ body[data-page="groups"] .group-site-header{margin:15px 0 4px}
  body[data-page="groups"] .site-palette-grid{grid-template-columns:1fr}
  body[data-page="groups"] #customList .group-site-tiles{grid-template-columns:1fr}
 }
+
+/* v1.20.3 R3: group management bars are persistent, obvious drop targets. */
+.group-drop-section{margin:12px 0 18px}
+.group-drop-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;
+ margin:0 0 8px}
+.group-drop-heading strong{font-size:14px}
+.group-drop-heading span{font-size:11px;color:var(--muted)}
+body[data-page="groups"] #customList .bookmark-folder{
+ border:1px solid #ced8e9;border-radius:9px;background:var(--card)}
+body[data-page="groups"] #customList .bookmark-folder>summary{
+ padding:8px 9px;background:#f6f9ff;border-radius:7px;
+ font-size:13px;font-weight:650;outline-offset:1px}
+body[data-page="groups"] #customList .bookmark-folder.drop-target{
+ border:2px dashed #3157e5;background:#e7efff;outline:none}
+body[data-page="groups"] #customList .bookmark-folder.drop-target>summary{
+ background:#dfeaff;color:#174a9a}
+body[data-page="groups"] #customList .bookmark-folder.new-group-highlight{
+ animation:jingsou-group-highlight 2.5s ease-out 1;
+ border-color:#3157e5}
+body[data-page="groups"] #customList .group-drop-zone{
+ min-height:54px;display:flex;align-items:center;justify-content:center;
+ padding:10px;border:1px dashed #9aaed3;border-radius:8px;
+ background:#f8fbff;color:#526b98;font-size:12px;text-align:center}
+@keyframes jingsou-group-highlight{
+ 0%,30%{box-shadow:0 0 0 3px #3157e542}
+ 100%{box-shadow:none}
+}
+@media(prefers-color-scheme:dark){
+ body[data-page="groups"] #customList .bookmark-folder>summary{background:#222e47}
+ body[data-page="groups"] #customList .bookmark-folder.drop-target{background:#27365b}
+ body[data-page="groups"] #customList .group-drop-zone{background:#202a3e}
+}
