@@ -68,16 +68,24 @@ try{
    const replace=module.render(grid,changed,factory,id,selected);
    const replacedOnlyOne=grid.children[1]!==nodes[1]&&grid.children[0]===nodes[0]&&
       grid.children[2]===nodes[2]&&grid.children[1].querySelector("input").checked;
+   const withSources=[...changed];
+   withSources[2]={...changed[2],originalCandidateUrls:[
+     "https://imgs.test/full-4096.jpg","https://imgs.test/full-8192.jpg"
+   ]};
+   const previousThird=grid.children[2];
+   const candidates=module.render(grid,withSources,factory,id,selected);
+   const candidateMetadataUpdated=candidates.created===1&&
+     grid.children[2]!==previousThird&&grid.children[0]===nodes[0];
    const beforeReorder=new Map([...grid.children].map(n=>[n.dataset.jingsouCardKey,n]));
-   const reversed=[...changed].reverse();
+   const reversed=[...withSources].reverse();
    const reordered=module.render(grid,reversed,factory,id,selected);
    const keptNodes=[...grid.children].every(n=>beforeReorder.get(n.dataset.jingsouCardKey)===n);
-   const filtered=module.render(grid,[changed[1]],factory,id,selected);
+   const filtered=module.render(grid,[withSources[1]],factory,id,selected);
    const filterCorrect=grid.children.length===1&&grid.children[0].dataset.jingsouCardKey==="two|0";
    const reset=module.render(grid,[],factory,id,selected);
    const cleared=grid.children.length===0;
    return {first,append,selection,replace,reordered,filtered,reset,
-     stable,selectionReused,replacedOnlyOne,keptNodes,filterCorrect,cleared,made};
+     stable,selectionReused,replacedOnlyOne,candidates,candidateMetadataUpdated,keptNodes,filterCorrect,cleared,made};
  });
  assert.equal(check.first.created,3);
  assert.equal(check.append.created,1);
@@ -88,6 +96,9 @@ try{
  assert.equal(check.replace.created,1);
  assert.equal(check.replace.reused,3);
  assert.ok(check.replacedOnlyOne,"only changed original verification evidence rebuilds its card");
+ assert.equal(check.candidates.created,1);
+ assert.ok(check.candidateMetadataUpdated,
+  "new original source alternatives must refresh old verification-button closures");
  assert.equal(check.reordered.created,0);
  assert.equal(check.reordered.reused,4);
  assert.ok(check.keptNodes,"reordering must move nodes, not refetch preview content");
