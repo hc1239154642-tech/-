@@ -254,7 +254,7 @@ assert.ok(diagnostics.includes("样本不足"));
 
 
 // T21: extract and execute the exact responsive-image helper embedded in the tab collector.
-const helperStart=background.indexOf("const bestSrcsetUrl = (img) => {");
+const helperStart=background.indexOf("const bestSrcsetUrl = (img) => responsiveImageUrls(img)[0] ||");
 const helperEnd=background.indexOf("const publisherUrl = (value) => {",helperStart);
 assert.ok(helperStart>=0&&helperEnd>helperStart,"collector must expose bounded srcset candidate extraction");
 const imageUrl=value=>{
