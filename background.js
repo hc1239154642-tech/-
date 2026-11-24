@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "selected-image-preparer.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -150,27 +150,10 @@ function asLocalUploadEngine(engine, value) {
 // selected existing image to bytes only after the gallery has asked for the
 // image host permission from a user click. Fail clearly on blocked hotlinks.
 async function prepareSelectedImageForUpload(rawUrl){
-  let url;
-  try{url=new URL(rawUrl);}catch{throw Error("SELECTED_IMAGE_URL_INVALID: 所选图片没有有效网络地址");}
-  if(!["https:","http:"].includes(url.protocol)||
-     url.username||url.password)throw Error("SELECTED_IMAGE_URL_INVALID: 只能读取 HTTP(S) 图片地址");
-  const permission=await chrome.permissions.contains({origins:[url.origin+"/*"]});
-  if(!permission)throw Error("SELECTED_IMAGE_PERMISSION_REQUIRED: 尚未授权读取该图片来源网站");
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),20000);
-  let response;
-  try{response=await fetch(url.href,{credentials:"omit",redirect:"follow",signal:controller.signal});}
-  catch(error){throw Error("SELECTED_IMAGE_FETCH_FAILED: 无法取得所选图片文件，可能有防盗链、登录限制或网络问题："+String(error.message||error).slice(0,120));}
-  finally{clearTimeout(timeout);}
-  if(!response.ok)throw Error("SELECTED_IMAGE_HTTP_"+response.status+": 图片网站拒绝获取文件");
-  const mime=(response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
-  const accepted=["image/png","image/jpeg","image/webp","image/gif","image/bmp"];
-  if(!accepted.includes(mime))throw Error("SELECTED_IMAGE_NOT_SUPPORTED: 来源没有返回可上传的 PNG/JPG/WebP/GIF/BMP 图片");
-  const limit=14*1024*1024;
-  if(Number(response.headers.get("content-length")||0)>limit)throw Error("SELECTED_IMAGE_TOO_LARGE: 图片超过 14MB");
-  const blob=await response.blob();
-  if(!blob.size||blob.size>limit)throw Error("SELECTED_IMAGE_TOO_LARGE: 图片为空或超过 14MB");
-  return {dataUrl:await blobToDataUrl(blob),size:blob.size,mime};
+  return JingSouSelectedImageUpload.prepare(rawUrl,{
+    permissionContains:origins=>chrome.permissions.contains({origins}),
+    toDataUrl:blobToDataUrl
+  });
 }
 // Some visual-search forms defer their camera/upload input until the tab is
 // foregrounded. During LOCAL upload only, focus this exact tab and restore the
@@ -543,9 +526,31 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "prepareSelectedImageForUpload") {
+    const startedAt=Date.now();
+    const sourceIsGallery=_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"));
+    const trace=stage=>{
+      if(!sourceIsGallery||!/^[-a-zA-Z0-9]{20,90}$/.test(String(message.taskId||"")))return;
+      const engineId=/^[a-z0-9_-]{2,60}$/.test(String(message.engineId||""))
+        ?message.engineId:"gallery-selected";
+      const errorCode=stage==="SELECTED_IMAGE_PREPARE_FAILED"?"SELECTED_IMAGE_PREPARE_FAILED":"";
+      void recordBugTraceBatch([{taskId:message.taskId,engineId,
+        stage,status:stage==="SELECTED_IMAGE_PREPARED"?"done":"failed",
+        count:stage==="SELECTED_IMAGE_PREPARED"?1:0,
+        durationMs:Date.now()-startedAt,errorCode}]);
+    };
     prepareSelectedImageForUpload(message.url)
-      .then(result=>sendResponse({ok:true,...result}))
-      .catch(error=>sendResponse({ok:false,error:error.message||"图库图片获取失败"}));
+      .then(result=>{
+        trace("SELECTED_IMAGE_PREPARED");
+        sendResponse({ok:true,...result});
+      })
+      .catch(error=>{
+        const errorCode=JingSouBugChain.code(error?.message||"");
+        if(sourceIsGallery&&/^[-a-zA-Z0-9]{20,90}$/.test(String(message.taskId||"")))
+          void recordBugTraceBatch([{taskId:message.taskId,engineId:"gallery-selected",
+            stage:"SELECTED_IMAGE_PREPARE_FAILED",status:"failed",
+            durationMs:Date.now()-startedAt,errorCode}]);
+        sendResponse({ok:false,error:error?.message||"图库图片获取失败"});
+      });
     return true;
   }
   if (message.type === "liveCollectSearches") {
