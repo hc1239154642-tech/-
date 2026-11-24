@@ -1,4 +1,4 @@
-name: JingSou v1.20.0 RC1 install candidate
+name: JingSou v1.20.0 RC2 user-reported multi-upload fix
 on:
   push:
     branches:
@@ -93,7 +93,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-gallery-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-group-palette-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-progressive-dom-browser-test.mjs
-      - name: Generate owned icons and branch-only RC1 test manifest
+      - name: Generate owned icons and branch-only RC2 test manifest
         run: |
           set -euo pipefail
           python scripts/generate_jingsou_icons.py
@@ -112,14 +112,14 @@ jobs:
           PY
       - name: Package with exact source SHA and actual replacement icon assets
         env:
-          JINGSOU_RELEASE_CHANNEL: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'rc1' || 'test' }}
+          JINGSOU_RELEASE_CHANNEL: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'rc2' || 'test' }}
         run: |
           set -euo pipefail
           python scripts/build-test-package.py --output build --name jingsou
           python - <<'PY'
           import json,hashlib,zipfile,struct,pathlib,subprocess
           import os
-          expected='1.20.0' if os.environ.get('JINGSOU_RELEASE_CHANNEL')=='rc1' else '1.19.32'
+          expected='1.20.0' if os.environ.get('JINGSOU_RELEASE_CHANNEL') in ('rc1','rc2') else '1.19.32'
           zpath=pathlib.Path('build/jingsou-'+expected+'-test-source.zip')
           assert zpath.exists() and zpath.stat().st_size > 1000000
           with zipfile.ZipFile(zpath) as z:
@@ -131,9 +131,9 @@ jobs:
               assert ident['test_only'] is True and ident['source_commit']==sha
               assert ident['release_channel']==os.environ.get('JINGSOU_RELEASE_CHANNEL')
               if expected=='1.20.0':
-                  assert '-rc.1+test.' in m.get('version_name','')
+                  assert '-rc.2+test.' in m.get('version_name','') if os.environ.get('JINGSOU_RELEASE_CHANNEL')=='rc2' else '-rc.1+test.' in m.get('version_name','')
               else:
-                  assert '-rc.1' not in m.get('version_name','')
+                  assert '-rc.1' not in m.get('version_name','') and '-rc.2' not in m.get('version_name','')
               assert 'adaptive-search-scheduler.js' in z.namelist()
               assert 'gallery-quality.js' in z.namelist()
               for size in (16,32,128):
@@ -163,7 +163,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" JINGSOU_UNPACKED_PATH="$RUNNER_TEMP/jingsou-candidate-unpacked" node scripts/v1.20-rc-installed-extension-test.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC1-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
+          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC2-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
           path: |
             build/jingsou-*-test-source.zip
             build/BUILD-REPORT.json
