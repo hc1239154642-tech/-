@@ -16,7 +16,7 @@ const ERRORS=new Set([
  "UPLOAD_CONTROL_NOT_FOUND","UPLOAD_INPUT_EMPTY","YANDEX_UPLOAD_NOT_CONFIRMED",
  "PINTEREST_SITE_RESULT_ERROR","LOGIN_REQUIRED","PERMISSION_REQUIRED",
  "SITE_REQUIRES_VERIFICATION","RESULT_ROUTE_UNCONFIRMED","RESULT_PARSE_EMPTY",
- "PAGE_COLLECTION_FAILED","PAGE_LOAD_TIMEOUT","SEARCH_TAB_REMOVED",
+ "PAGE_COLLECTION_FAILED","PAGE_LOAD_TIMEOUT","YANDEX_FIRST_RESULTS_TIMEOUT","SEARCH_TAB_REMOVED",
  "TASK_CHANGED","UPLOAD_FAILED","UPLOAD_CANCELLED","UNKNOWN"
 ]);
 function classify(input){
@@ -86,7 +86,7 @@ function retry({errorCode="",phase="",hasResults=false,attempt=0,taskCurrent=tru
  // is unsafe. Only a read-only probe of the existing task tab is permitted.
  if(["FILE_SET","INPUT_REPLACED","SITE_ACCEPTED","RESULT_ROUTE","RESULT_IMAGES"].includes(phase)||
     ["RESULT_PARSE_EMPTY","RESULT_ROUTE_UNCONFIRMED","PAGE_COLLECTION_FAILED",
-    "PAGE_LOAD_TIMEOUT"].includes(code))
+    "PAGE_LOAD_TIMEOUT","YANDEX_FIRST_RESULTS_TIMEOUT"].includes(code))
    return {allowed:true,mode:"read-only",code,reason:"RETRY_EXISTING_RESULT_TAB"};
  return {allowed:false,mode:"none",code,reason:"UNVERIFIED_UPLOAD"};
 }
