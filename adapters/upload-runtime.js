@@ -41,22 +41,9 @@
   }
 
   function openPinterestLens(){
-    // Pinterest documents a desktop Lens icon in the signed-in search bar.
-    // Do not click generic Upload/Create buttons: these create Pins rather
-    // than perform reverse-image searches.
-    const query=[
-      'button[aria-label*="Lens" i]','[role="button"][aria-label*="Lens" i]',
-      'button[aria-label*="visual search" i]',
-      '[role="button"][aria-label*="visual search" i]',
-      'button[title*="Lens" i]','[data-test-id*="lens" i] button'
-    ];
-    for(const selector of query){
-      const el=document.querySelector(selector);
-      if(!el)continue;
-      const rect=el.getBoundingClientRect();
-      if(rect.width&&rect.height){el.click();return true;}
-    }
-    return false;
+    // Prefer the shared verified Lens entry detector. A generic "create/upload"
+    // button might create a Pin and MUST NOT be used for image search.
+    return globalThis.JingSouVisualEntry?.open("pinterest-lens")?.opened===true;
   }
   async function uploadToJjkjnet(file, deadline) {
     const selector = 'input[type=file]:not([disabled],[capture])';
@@ -135,7 +122,31 @@
 
       let lastLensOpen=0,lensActivated=false,searchNewActivated=false;
       let sawLensControl=false,attemptedLensInput=false,kazakhPickerOpened=false;
+      const startedAt=Date.now();
+      let visualButtonActivated=false;
       while(Date.now()<deadline){
+        const locator=target.startsWith("yandex")||pinterest
+          ?globalThis.JingSouVisualEntry?.scan(target):null;
+        if(locator?.status==="input-ready")sawLensControl=true;
+        if(locator?.status==="button-ready"&&!visualButtonActivated){
+          const opened=globalThis.JingSouVisualEntry.open(target);
+          visualButtonActivated=Boolean(opened?.opened);
+          if(visualButtonActivated){await wait(260);continue;}
+        }
+        // A missing visual entry is a diagnosable failure, not a reason to
+        // sleep through an entire 30/45s upload timeout.
+        const idle=Date.now()-startedAt;
+        if((target.startsWith("yandex")||pinterest)&&
+           !locator?.input&&!visualButtonActivated&&!searchNewActivated&&
+           !sawLensControl&&idle>=11000){
+          banner("未找到识图入口；没有进行图片上传。",true);
+          return false;
+        }
+        if((target.startsWith("yandex")||pinterest)&&
+           visualButtonActivated&&!locator?.input&&idle>=18000){
+          banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
+          return false;
+        }
         if(pinterest&&!searchNewActivated&&clickPinterestSearchNewImage()){
           searchNewActivated=true;
           await wait(500);
@@ -143,10 +154,11 @@
         }
         // The signed-in /lens-search/ page already exposes a real Lens input.
         // opacity:0 does not make it invalid. Never upload into Create Pin.
-        const directLensInput=pinterest?find(document,[
-          "#lens-file-upload[data-test-id='lens-file-upload'][type='file']",
-          "input[data-test-id='lens-file-upload'][type='file']"
-        ]):null;
+        const directLensInput=pinterest?(locator?.status==="input-ready"?locator.input:null)
+          ||find(document,[
+            "#lens-file-upload[data-test-id='lens-file-upload'][type='file']",
+            "input[data-test-id='lens-file-upload'][type='file']"
+          ]):null;
         if(directLensInput)sawLensControl=true;
         if(pinterest&&!directLensInput&&!lensActivated&&Date.now()-lastLensOpen>1800){
           lensActivated=openPinterestLens();lastLensOpen=Date.now();
@@ -161,7 +173,9 @@
             : target === "znzmo-visual"
               ? ["[role=dialog] input[type=file]:not([disabled])","[class*=upload i] input[type=file]:not([disabled],[capture])","input[type=file][accept*=image i]:not([disabled],[capture])","input[type=file][accept*='.jpg' i]:not([disabled],[capture])"]
               : rule.selectors;
-        const input=pinterest?directLensInput:find(document,scopedSelectors);
+        const input=pinterest?directLensInput:
+          target.startsWith("yandex")?locator?.status==="input-ready"?locator.input:null:
+          find(document,scopedSelectors);
         if (!input && target === "yandex-kz" && !kazakhPickerOpened) {
           const control = [...document.querySelectorAll("[role=dialog] button,[role=dialog] label,[class*=Cbir i] button")].find(node =>
             /^(?:выбрать файл|загрузить изображение|загрузить фото|суретті жүктеу|файлды таңдау|choose file|upload image)$/i.test(
