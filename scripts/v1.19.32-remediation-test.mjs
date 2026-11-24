@@ -160,8 +160,8 @@ assert.ok(gallery.includes('const dims=JingSouGalleryQuality.effectiveDimensions
 assert.ok(gallery.includes('const waitingOriginal=state.quickFilter==="large"'));
 assert.ok(gallery.includes('!JingSouGalleryQuality.candidates(image).length'));
 assert.ok(gallery.includes('const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image)'));
-assert.ok(gallery.includes('image.verifiedOriginalUrl=candidate.url'));
-assert.ok(gallery.includes('verifiedOriginalUrl:shot.candidate.url'));
+assert.ok(gallery.includes('JingSouGalleryQuality.verificationPatch(current,checked)'));
+assert.ok(gallery.includes('JingSouGalleryQuality.verifyCandidates('));
 // v1.20: downloads use only the current candidate, not historical verified URL.
 assert.ok(gallery.includes('const original=candidate.url;'));
 assert.ok(gallery.includes('JingSouGalleryQuality.verifiedOriginalMatches(image)&&originalPixels>0'));
