@@ -31,7 +31,7 @@
   };
   function clickPinterestSearchNewImage(){
     if (!/^\/(?:[a-z]{2}\/)?lens-search(?:\/|$)/i.test(location.pathname)) return false;
-    const labels = /^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image)$/i;
+    const labels = /^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image|neues bild suchen|rechercher une nouvelle image|新しい画像を検索)$/i;
     const controls = document.querySelectorAll("button,[role='button'],label[for='lens-file-upload']");
     for (const control of controls) {
       const names = [control.getAttribute("aria-label"), control.getAttribute("title"), control.textContent];
@@ -109,8 +109,9 @@
   globalThis.JingSouUploadRuntime={
     async start(pending){
       if (!pending?.dataUrl || location.origin !== pending.origin) return false;
-      const target = pending.engineId;
-      const confirmation=globalThis.JingSouUploadConfirmation?.make({engineId:target});
+      const originalId=pending.engineId;
+      const target=/^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(originalId)?"pinterest-lens":/^bing-visual-(?:us|uk|de|fr|jp|ca|au|hk)$/.test(originalId)?"bing-visual":originalId;
+      const confirmation=globalThis.JingSouUploadConfirmation?.make({engineId:originalId});
       const mark=(stage,data={})=>{
         if(!confirmation)return;
         globalThis.JingSouUploadRuntime.lastEvidence=confirmation.mark(stage,data);
