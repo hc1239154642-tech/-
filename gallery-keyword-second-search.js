@@ -5,6 +5,8 @@
 (function(root){
  "use strict";
  let opened=false,reference="",sourceMeta=null,engineCache=[],loadVersion=0;
+ let selectedIds=new Set(),groupAssignments={},declaredGroups=[],activeGroup="",rangeAnchor=null;
+ let boxGesture=null,suppressBoxClick=false;
  const $=id=>document.getElementById(id);
  function close(){
    loadVersion++;
@@ -23,20 +25,120 @@
    $("galleryKeywordSubmit").disabled=false;
    $("galleryKeywordStatus").textContent="纯关键词模式：输入或修改搜索词后启动搜索。";
  }
- function renderSites(engines,enabled){
+ function visibleEngines(){
+   return JingSouKeywordEngineSelection.visible(engineCache,groupAssignments,activeGroup);
+ }
+ function updateSelectionStatus(){
+   const visible=visibleEngines(),inGroup=visible.filter(e=>selectedIds.has(e.id)).length;
+   $("galleryKeywordSelectionStatus").textContent=
+     "当前分组已选 "+inGroup+"/"+visible.length+" · 全部分组已选 "+selectedIds.size+" 个网站";
+ }
+ function applyVisibleSelection(){
+   for(const input of $("galleryKeywordEngines").querySelectorAll("input[type=checkbox]")){
+     input.checked=selectedIds.has(input.value);
+     input.closest(".gallery-keyword-engine")?.classList.toggle("is-selected",input.checked);
+   }
+   updateSelectionStatus();
+ }
+ function choose(ids,mode){
+   selectedIds=JingSouKeywordEngineSelection.select(selectedIds,ids,mode);
+   applyVisibleSelection();
+ }
+ function syncGroupFilter(){
+   const node=$("galleryKeywordGroup"),prior=activeGroup;
+   node.replaceChildren();
+   const opt=document.createElement("option");opt.value="";opt.textContent="全部分组";node.append(opt);
+   const list=JingSouKeywordEngineSelection.groups(engineCache,groupAssignments,declaredGroups);
+   for(const [name,items] of list){
+     const option=document.createElement("option");
+     option.value=name;option.textContent=name+"（"+items.length+"）";
+     node.append(option);
+   }
+   activeGroup=[...node.options].some(o=>o.value===prior)?prior:"";
+   node.value=activeGroup;
+ }
+ function renderSites(){
    const host=$("galleryKeywordEngines");host.replaceChildren();
+   const engines=visibleEngines();
    if(!engines.length){
-     host.textContent="未配置关键词或设计素材网站，请从分组管理添加";
-     return;
+     host.textContent="当前分组暂无关键词或设计素材网站。";
+     updateSelectionStatus();return;
    }
    for(const engine of engines){
      const item=document.createElement("label");
-     item.className="gallery-keyword-engine";
+     item.className="gallery-keyword-engine";item.dataset.engineId=engine.id;
+     item.title=engine.name;
      const input=document.createElement("input");input.type="checkbox";
-     input.value=engine.id;input.checked=enabled.has(engine.id);
-     const title=document.createElement("span");title.textContent=engine.name;
-     item.append(input,title);host.append(item);
+     input.value=engine.id;input.checked=selectedIds.has(engine.id);
+     const visual=document.createElement("span");visual.className="gallery-keyword-engine-icon";
+     const asset=({google:"google.png",bing:"bing.png",yandex:"yandex.png",baidu:"baidu.png"})[
+       engine.id.startsWith("google")?"google":engine.id.startsWith("bing")?"bing":
+       engine.id.startsWith("yandex")?"yandex":engine.id.startsWith("baidu")?"baidu":""];
+     if(asset){
+       const icon=document.createElement("img");icon.src="icons/engines/"+asset;
+       icon.alt="";icon.addEventListener("error",()=>{icon.remove();visual.textContent=engine.name.slice(0,1);});
+       visual.append(icon);
+     }else{
+       visual.textContent=engine.name.slice(0,1);
+       const color=/^#[0-9a-f]{6}$/i.test(engine.color||"")?engine.color:"#64748b";
+       visual.style.background=color;
+     }
+     const title=document.createElement("span");title.className="gallery-keyword-engine-name";title.textContent=engine.name;
+     item.classList.toggle("is-selected",input.checked);
+     item.append(input,visual,title);
+     input.addEventListener("click",event=>{
+       // A shifted click selects the entire contiguous VISIBLE range,
+       // while ordinary clicks keep native checkbox behavior.
+       if(suppressBoxClick){event.preventDefault();suppressBoxClick=false;return;}
+       if(event.shiftKey&&rangeAnchor){
+         event.preventDefault();
+         choose(JingSouKeywordEngineSelection.range(visibleEngines().map(e=>e.id),rangeAnchor,engine.id),"select");
+       }else{
+         selectedIds=JingSouKeywordEngineSelection.select(selectedIds,[engine.id],input.checked?"select":"clear");
+         rangeAnchor=engine.id;applyVisibleSelection();
+       }
+     });
+     host.append(item);
    }
+   updateSelectionStatus();
+ }
+ function startBoxSelection(event){
+   if(event.button!==0||event.target.closest("label,input,button,select"))return;
+   const frame=$("galleryKeywordEngines"),rect=frame.getBoundingClientRect();
+   const x=event.clientX,y=event.clientY;
+   boxGesture={x,y,initial:new Set(selectedIds),rect,active:false,additive:event.ctrlKey||event.metaKey};
+   const move=ev=>{
+     if(!boxGesture)return;
+     const dx=ev.clientX-x,dy=ev.clientY-y;
+     if(Math.hypot(dx,dy)<5)return;
+     boxGesture.active=true;
+     const box={left:Math.min(x,ev.clientX),right:Math.max(x,ev.clientX),
+       top:Math.min(y,ev.clientY),bottom:Math.max(y,ev.clientY)};
+     const selection=$("galleryKeywordSelectionRect");
+     const clip={left:Math.max(rect.left,box.left),top:Math.max(rect.top,box.top),
+       right:Math.min(rect.right,box.right),bottom:Math.min(rect.bottom,box.bottom)};
+     selection.hidden=false;
+     Object.assign(selection.style,{left:clip.left-rect.left+frame.scrollLeft+"px",
+       top:clip.top-rect.top+frame.scrollTop+"px",
+       width:Math.max(0,clip.right-clip.left)+"px",
+       height:Math.max(0,clip.bottom-clip.top)+"px"});
+     const entries=[...frame.querySelectorAll(".gallery-keyword-engine")].map(item=>({
+       id:item.dataset.engineId,rect:item.getBoundingClientRect()}));
+     const ids=JingSouKeywordEngineSelection.boxIds(entries,box);
+     selectedIds=JingSouKeywordEngineSelection.select(
+       boxGesture.additive?boxGesture.initial:[],ids,"select");
+     applyVisibleSelection();
+   };
+   const up=()=>{
+     window.removeEventListener("pointermove",move);
+     window.removeEventListener("pointerup",up);
+     window.removeEventListener("pointercancel",up);
+     const moved=boxGesture?.active;
+     boxGesture=null;$("galleryKeywordSelectionRect").hidden=true;
+     if(moved){suppressBoxClick=true;queueMicrotask(()=>{suppressBoxClick=false;});}
+   };
+   window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);
+   window.addEventListener("pointercancel",up);
  }
  async function open(image,{readImage,engines}={}){
    if(opened)return;
@@ -52,14 +154,19 @@
    $("galleryKeywordStatus").textContent="参考图载入中；你也可以删除图片只使用关键词。";
    $("galleryKeywordDialog").showModal();
    try{
-     const saved=await chrome.storage.local.get(["enabled","customEngines"]);
+     const saved=await chrome.storage.local.get(["enabled","customEngines","keywordGroups","keywordBuiltinGroups"]);
      if(!opened)return; // Removing a draft image must not cancel keyword site loading.
      engineCache=[...(Array.isArray(engines)?engines:[]),
        ...(Array.isArray(saved.customEngines)?saved.customEngines:[])]
        .filter(e=>e.category==="keyword"||e.category==="design");
-     const enabled=new Set([...(saved.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
-       ...(saved.enabled?.design||DEFAULT_ENABLED.design||[])]);
-     renderSites(engineCache,enabled);
+     groupAssignments=saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?
+       saved.keywordBuiltinGroups:{};
+     declaredGroups=Array.isArray(saved.keywordGroups)?saved.keywordGroups:[];
+     selectedIds=new Set([...(saved.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
+       ...(saved.enabled?.design||DEFAULT_ENABLED.design||[])].filter(id=>engineCache.some(e=>e.id===id)));
+     rangeAnchor=null;activeGroup="";
+     syncGroupFilter();
+     renderSites();
    }catch(error){
      if(!opened)return;
      $("galleryKeywordStatus").textContent="搜索网站配置读取失败："+String(error?.message||error);
@@ -91,9 +198,7 @@
  async function submit(){
    const q=$("galleryKeywordQuery").value.trim();
    if(!q)return void($("galleryKeywordStatus").textContent="请输入图片特征词或人工关键词");
-   const selected=new Set([...$("galleryKeywordEngines").querySelectorAll("input:checked")]
-     .map(input=>input.value));
-   const choices=engineCache.filter(e=>selected.has(e.id));
+   const choices=engineCache.filter(e=>selectedIds.has(e.id));
    if(!choices.length)return void($("galleryKeywordStatus").textContent="请勾选至少一个搜索网站");
    const control=$("galleryKeywordSubmit");
    control.disabled=true;
@@ -113,6 +218,14 @@
  document.addEventListener("DOMContentLoaded",()=>{
    $("galleryKeywordCancel").addEventListener("click",close);
    $("galleryKeywordRemoveImage").addEventListener("click",removeReference);
+   $("galleryKeywordGroup").addEventListener("change",event=>{
+     activeGroup=event.target.value;rangeAnchor=null;renderSites();
+   });
+   for(const [id,mode] of [["galleryKeywordSelectGroup","select"],
+     ["galleryKeywordInvertGroup","invert"],["galleryKeywordClearGroup","clear"]]){
+     $(id).addEventListener("click",()=>choose(visibleEngines().map(e=>e.id),mode));
+   }
+   $("galleryKeywordEngines").addEventListener("pointerdown",startBoxSelection);
    $("galleryKeywordDialog").addEventListener("close",()=>{loadVersion++;opened=false;reference="";sourceMeta=null;});
    $("galleryKeywordDialog").addEventListener("click",event=>{
      if(event.target===$("galleryKeywordDialog"))close();
