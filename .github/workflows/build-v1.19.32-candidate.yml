@@ -8,6 +8,7 @@ on:
       - .github/workflows/build-v1.19.32-candidate.yml
       - gallery-quality.js
       - adapters/visual-entry.js
+      - scripts/v1.20-rc3-1-entry-browser-test.mjs
       - adapters/upload-runtime.js
       - adapters/upload-rules.js
       - scripts/v1.20-rc2-region-upload-wait-test.mjs
@@ -103,6 +104,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-group-palette-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-progressive-dom-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc2-visual-entry-browser-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc3-1-entry-browser-test.mjs
       - name: Generate owned icons and branch-only RC2 test manifest
         run: |
           set -euo pipefail
