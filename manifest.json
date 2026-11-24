@@ -86,7 +86,11 @@
     "https://www.jjkjnet.com/*",
     "https://www.znzmo.com/*",
     "https://su.znzmo.com/*",
-    "https://image.sogou.com/*"
+    "https://image.sogou.com/*",
+    "https://uk.pinterest.com/*",
+    "https://de.pinterest.com/*",
+    "https://fr.pinterest.com/*",
+    "https://jp.pinterest.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -118,7 +122,11 @@
         "https://pic.sogou.com/*",
         "https://image.sogou.com/*",
         "https://www.pinterest.com/*",
-        "https://in.pinterest.com/*"
+        "https://in.pinterest.com/*",
+        "https://uk.pinterest.com/*",
+        "https://de.pinterest.com/*",
+        "https://fr.pinterest.com/*",
+        "https://jp.pinterest.com/*"
       ],
       "js": [
         "adapters/upload-rules.js",
