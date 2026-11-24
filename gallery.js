@@ -1189,6 +1189,17 @@ function makeCard(image, index) {
   {
     const sourceUrl=getImageSourcePage(image);
     const evidence=JingSouEvidenceStatus.status(image,sourceUrl);
+    const quality=JingSouGalleryQuality.classify(image);
+    const dims=JingSouGalleryQuality.effectiveDimensions(image);
+    const verification=String(image.originalVerificationStatus||"");
+    // Original pixels and semantic similarity are independent evidence types.
+    evidence.originalQuality=JingSouGalleryQuality.verifiedOriginalMatches(image)
+      ?("原图已核验 "+dims.width+" × "+dims.height+
+        (quality.status==="verified-large"?" · 达到4MP":" · 未达4MP"))
+      :verification==="no-original"?"无独立可核验原图"
+      :verification==="unverified"?"原图核验失败或受限，不能判定低清"
+      :"原图像素未核验";
+
     const trigger=document.createElement("button");
     trigger.type="button";trigger.className="evidence-popover-trigger";
     trigger.textContent="证据检验 · "+(evidence.combined==="证据不足"?"证据不足":"已评分")+" ▾";
