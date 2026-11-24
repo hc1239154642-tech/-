@@ -940,7 +940,8 @@ function makeCard(image, index) {
   const badge = document.createElement("span"); badge.className = "size-badge"; badge.textContent = resolutionLevel(image);
   const originalSize = document.createElement("span");
   originalSize.className = "original-size-status";
-  originalSize.textContent = image.originalVerified && image.originalWidth && image.originalHeight
+  originalSize.textContent = JingSouGalleryQuality.verifiedOriginalMatches(image) &&
+    image.originalWidth && image.originalHeight
     ? "原图已核验：" + image.originalWidth + " × " + image.originalHeight
     : "原图像素未核验（当前为预览尺寸）";
   const verifyButton = document.createElement("button");
@@ -1329,12 +1330,13 @@ async function copyImageLink(image) {
 function chooseQualityDownload(image, preferOriginal) {
   const preview=image?.url || image?.originalUrl || "";
   const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image);
-  const original=image?.originalVerified===true&&image?.verifiedOriginalUrl?
-    image.verifiedOriginalUrl:candidate.url;
+  // Only download the current candidate. Historical verifiedOriginalUrl is not
+  // a valid preferred source when an engine has since changed the original link.
+  const original=candidate.url;
   const hasDistinct=Boolean(original && preview && original!==preview);
   const previewPixels=(Number(image?.width)||0)*(Number(image?.height)||0);
   const originalPixels=(Number(image?.originalWidth)||0)*(Number(image?.originalHeight)||0);
-  const verified=image?.originalVerified===true && originalPixels>0;
+  const verified=JingSouGalleryQuality.verifiedOriginalMatches(image)&&originalPixels>0;
   if (!preferOriginal || !hasDistinct) return {
     url:preview || original, quality:"preview-only", confirmed:false
   };
