@@ -1,4 +1,4 @@
-const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordBuiltinGroups: {}, reverseEngineOrder:[], history: [] };
+const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordGroups:[], keywordBuiltinGroups: {}, reverseEngineOrder:[], engineGroup:"", engineRangeAnchor:null, history: [] };
 const historySelection = new Set();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -6,9 +6,10 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 init();
 
 async function init() {
-  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordBuiltinGroups", "reverseEngineOrder", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
+  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
+  state.keywordGroups=Array.isArray(saved.keywordGroups)?saved.keywordGroups:[];
   state.keywordBuiltinGroups = saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?saved.keywordBuiltinGroups:{};
   state.reverseEngineOrder=Array.isArray(saved.reverseEngineOrder)?saved.reverseEngineOrder:[];
   state.history = Array.isArray(saved.searchHistory) ? saved.searchHistory : [];
@@ -21,6 +22,10 @@ async function init() {
   $("#quickLazy").checked = saved.lazyPreview !== false;
   $("#quickF4").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
+    if(area==="local"&&changes.keywordGroups){
+      state.keywordGroups=Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
+      renderEngines();
+    }
     if(area==="local"&&changes.keywordBuiltinGroups){
       state.keywordBuiltinGroups=changes.keywordBuiltinGroups.newValue&&
         typeof changes.keywordBuiltinGroups.newValue==="object"?
@@ -106,6 +111,12 @@ function bindEvents() {
   bindSearchGuide();
   $("#urlSearchHint").addEventListener("click", runSearch);
   $("#toggleAll").addEventListener("click", toggleAll);
+  $("#popupEngineGroup").addEventListener("change",event=>{
+    state.engineGroup=event.target.value;state.engineRangeAnchor=null;renderEngines();
+  });
+  $("#invertEngineGroup").addEventListener("click",()=>void changeVisibleEngineSelection("invert"));
+  $("#clearEngineGroup").addEventListener("click",()=>void changeVisibleEngineSelection("clear"));
+  $("#engineList").addEventListener("pointerdown",beginEngineBoxSelection);
   $("#openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
   $("#manageGroups").addEventListener("click", () => chrome.tabs.create({url:chrome.runtime.getURL("group-management.html#groupSettingsManager")}));
   $("#clearHistory").addEventListener("click", clearHistory);
@@ -336,17 +347,30 @@ function renderEngines() {
     :new Set([...(state.enabled.keyword||[]),...(state.enabled.design||[])]);
   const engineHost=$("#engineList");
   engineHost.replaceChildren();
+  const groupPick=$("#popupEngineGroup"),prev=state.engineGroup;
+  const groupNames=new Set(state.tab==="keyword"?state.keywordGroups:[]);
+  for(const engine of engines)groupNames.add(engine.groupPath||state.keywordBuiltinGroups[engine.id]||"内置网站 / 未分组");
+  groupPick.replaceChildren();
+  const allOpt=document.createElement("option");allOpt.value="";allOpt.textContent="全部分组";groupPick.append(allOpt);
+  for(const name of groupNames){
+    const option=document.createElement("option");option.value=name;
+    option.textContent=name;groupPick.append(option);
+  }
+  state.engineGroup=groupNames.has(prev)?prev:"";
+  groupPick.value=state.engineGroup;
   const groups=new Map();
   for(const engine of engines){
     const savedGroup=engine.groupPath || state.keywordBuiltinGroups[engine.id];
     const group=savedGroup || "内置网站 / 未分组";
+    if(state.engineGroup&&group!==state.engineGroup)continue;
     if(!groups.has(group))groups.set(group,[]);
     groups.get(group).push(engine);
   }
   function makeEngine(engine){
     const label = document.createElement("label");
     label.className = "engine";
-    label.title = engine.name;
+    label.title = engine.name+" · Shift 连续选择";
+    label.dataset.engineId=engine.id;
     const input = document.createElement("input");
     input.type = "checkbox"; input.value = engine.id; input.checked = enabled.has(engine.id);
     const icon = engineIcon(engine.id);
@@ -354,7 +378,18 @@ function renderEngines() {
     if (icon) { visual = document.createElement("img"); visual.src = icon; visual.alt = engine.name; visual.addEventListener("error", () => { const fallback = document.createElement("span"); fallback.className = "engine-fallback"; fallback.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; fallback.textContent = engine.name.slice(0, 1); visual.replaceWith(fallback); }); }
     else { visual = document.createElement("span"); visual.className = "engine-fallback"; visual.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; visual.textContent = engine.name.slice(0, 1); }
     label.append(input, visual);
-    input.addEventListener("change",()=>{clearGuidePlan();saveSelection();});
+    label.addEventListener("click",event=>{
+      if(event.shiftKey&&state.engineRangeAnchor){
+        event.preventDefault();
+        const ids=$("#engineList .engine").map(node=>node.dataset.engineId);
+        const range=JingSouKeywordEngineSelection.range(ids,state.engineRangeAnchor,engine.id);
+        const chosen=new Set($("#engineList input:checked").map(node=>node.value));
+        for(const id of range)chosen.add(id);
+        for(const box of $("#engineList input"))box.checked=chosen.has(box.value);
+        clearGuidePlan();void saveSelection();
+      }else state.engineRangeAnchor=engine.id;
+    });
+    input.addEventListener("change",()=>{clearGuidePlan();void saveSelection();});
     return label;
   }
   // Folder controls change the actual checked engines; never launch an unrelated group.
