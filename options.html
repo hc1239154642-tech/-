@@ -53,7 +53,20 @@
     </div>
     <p id="customKeywordStatus" role="status"></p>
     <h3>已添加的网站 <span id="customKeywordCount"></span></h3>
-    <div class="group-management"><button id="addKeywordGroup" type="button">＋ 新建分组</button><span>创建后从下方网站候选库拖入分组；内置网站也可以分组，不删除原有网站</span></div>
+    <div class="group-management" id="groupSettingsManager">
+      <button id="addKeywordGroup" type="button">＋ 新建分组</button>
+      <button id="exportGroupSettings" type="button">导出分组配置</button>
+      <button id="importGroupSettings" type="button">导入分组配置</button>
+      <input id="groupSettingsFile" type="file" accept=".json,application/json" hidden>
+      <span>包含关键词/设计网站分组、内置网站归属、自定义搜索网站和已选网站；不含历史、图片、账户信息。</span>
+    </div>
+    <div id="groupImportReview" hidden>
+      <p id="groupImportPreview" class="help" role="status"></p>
+      <button id="mergeGroupSettings" type="button">合并导入（保留现有分组）</button>
+      <button id="replaceGroupSettings" type="button">替换关键词/设计分组（覆盖前自动备份）</button>
+      <button id="cancelGroupSettings" type="button">取消</button>
+    </div>
+    <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
     <div class="site-palette" id="sitePaletteSection">
       <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
       <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部关键词与设计网站</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
@@ -94,4 +107,4 @@
   <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
   <section><h2>开源声明</h2><p>本项目参考 NooBox。经核对上游仓库为 GPL-3.0，部分引擎图标与其文件一致，相关来源及授权状态详见第三方声明。正式发布前尚需完成授权审核。</p></section>
   <p id="status"></p>
-</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="options.js"></script></body></html>
+</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="options.js"></script></body></html>
