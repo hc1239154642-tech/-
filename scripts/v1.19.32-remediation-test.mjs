@@ -126,7 +126,9 @@ assert.ok(gallery.includes('$("#verifyHighResolution").addEventListener("click",
 assert.ok(gallery.includes('async function verifyHighResolutionSelection()'));
 assert.ok(gallery.includes('JingSouGalleryQuality.mapLimit(snapshots,3'));
 assert.ok(gallery.includes('JingSouGalleryQuality.mapLimit(snapshots,3'));
-assert.ok(gallery.includes('最多 3 张并发，每张最多 3 个候选'));
+assert.ok(gallery.includes('最多3张图片并发，每张依次尝试最多3个原图候选'));
+assert.ok(gallery.includes('JingSouGalleryQuality.mapLimit(snapshots,3'));
+assert.ok(gallery.includes('maxCandidates:3'));
 assert.ok(gallery.includes('function refreshGalleryTextFilterState()'));
 assert.ok(gallery.includes('$("#closeGalleryText").addEventListener("click"'));
 assert.ok(gallery.includes('$("#applyGalleryText").addEventListener("click"'));
