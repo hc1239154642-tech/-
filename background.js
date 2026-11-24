@@ -253,7 +253,11 @@ async function uploadSearchImage(tabId, engine, value) {
   }
   if (engine.id === "jjkjnet-visual" && /\/(?:home\/user\/)?login(?:[./]|$)/i.test(current.pathname))
     throw Error("集简搜图需要登录，请在已打开的集简标签页登录后重试");
-  if (isTrustedUploadEngine(engine) || ["3d66-image","znzmo-visual"].includes(engine.id)) await openVisualUploadPicker(tabId, engine.id).catch(() => {});
+  // Yandex non-trusted uploads let the injected runtime own the single camera click;
+  // trusted uploads use handoffTrustedUpload() and its own picker step.
+  if ((isTrustedUploadEngine(engine)&&!engine.id.startsWith("yandex")) ||
+      ["3d66-image","znzmo-visual"].includes(engine.id))
+    await openVisualUploadPicker(tabId,engine.id).catch(() => {});
   if(engine.id==="pinterest-lens"&&await pinterestSiteErrorVisible(tabId))
     throw Error("PINTEREST_SITE_RESULT_ERROR: Pinterest 页面报告暂时无法显示内容");
   const after = new URL((await requireCollectorTab(tabId)).url);
