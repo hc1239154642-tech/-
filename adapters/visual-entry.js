@@ -56,6 +56,8 @@
    let score=0;
    if(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|avif)/.test(accept))score+=5;
    if(engine==="pinterest"){
+    // Pinterest may have a Create-Pin image input on the same page.
+    // Requiring a Lens-specific identity prevents uploading the source as a Pin.
     if(/lens-file-upload|lens.*(?:file|upload)/i.test(str))score+=13;
     if(/lens-search/i.test(location.pathname))score+=2;
    }else{
@@ -65,7 +67,7 @@
    }
    return {node,score};
   }).sort((a,b)=>b.score-a.score);
-  return relevant[0]?.score>=5?relevant[0].node:null;
+  return relevant[0]?.score>=(engine==="pinterest"?12:5)?relevant[0].node:null;
  };
  function chooseControl(root,engine){
   const labels=engine==="pinterest"?PINTEREST_LABELS:YANDEX_LABELS;
