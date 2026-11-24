@@ -162,7 +162,9 @@ assert.ok(gallery.includes('!JingSouGalleryQuality.candidates(image).length'));
 assert.ok(gallery.includes('const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image)'));
 assert.ok(gallery.includes('image.verifiedOriginalUrl=candidate.url'));
 assert.ok(gallery.includes('verifiedOriginalUrl:shot.candidate.url'));
-assert.ok(gallery.includes('image.verifiedOriginalUrl:candidate.url'));
+// v1.20: downloads use only the current candidate, not historical verified URL.
+assert.ok(gallery.includes('const original=candidate.url;'));
+assert.ok(gallery.includes('JingSouGalleryQuality.verifiedOriginalMatches(image)&&originalPixels>0'));
 
 console.log("PASS v1.19.32: range/box selection, quality evidence, site template candidates, guide, F4/upload and history wiring.");
 
