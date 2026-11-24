@@ -17,6 +17,7 @@ on:
       - adaptive-search-scheduler.js
       - search-continuation.js
       - scripts/v1.20-quality-performance-test.mjs
+      - scripts/v1.20-observability-regression-test.mjs
       - scripts/v1.20-gallery-browser-test.mjs
   workflow_dispatch:
 permissions:
@@ -45,6 +46,7 @@ jobs:
           node scripts/v1.19.30-virtual-grid-test.mjs
           node scripts/v1.19.30-unified-pagination-test.mjs
           node scripts/v1.20-quality-performance-test.mjs
+          node scripts/v1.20-observability-regression-test.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
       - name: Chromium sidebar visual regression
