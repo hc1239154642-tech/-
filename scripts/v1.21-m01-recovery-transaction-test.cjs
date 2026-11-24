@@ -98,3 +98,22 @@ test("all existing/retry entry points use shared guard; continuation checks befo
  assert.ok(bg.includes('if(stored.running)throw Error("GALLERY_OPERATION_BUSY'));
  assert.ok(fs.readFileSync("gallery.js","utf8").includes("即使只有一个也需确认"));
 });
+
+test("all four search paths agree on abnormal continuation reasons without changing retry rollback",()=>{
+ const lines=bg.split("\n");
+ const expressions=[
+  lines.find(x=>x.includes("status:")&&x.includes(".includes(continuation.stoppedReason)")),
+  lines.find(x=>x.includes("status:")&&x.includes(".includes(result.stoppedReason)")),
+  lines.find(x=>x.includes("status:")&&x.includes(".includes(outcome.stoppedReason)")),
+  lines.find(x=>x.includes("const partial =")&&x.includes(".includes(stoppedReason)"))
+ ];
+ const reasons=["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED","PAGE_LIMIT","NO_NEXT_PAGE","NO_MORE_RESULTS","REPEATED_PAGE","DYNAMIC_NO_NEW_RESULTS","NO_SCROLL_SURFACE","SCROLL_AT_END","DYNAMIC_NO_CHANGE",undefined];
+ const abnormal=new Set(reasons.slice(0,8));
+ for(const line of expressions){
+  assert.ok(line);
+  const expr=line.match(/\[[^\]]+\]\.includes\((?:\w+\.)?stoppedReason\)/)?.[0];assert.ok(expr);
+  const classify=new Function("stoppedReason","return "+expr.replace(/\b(?:continuation|result|outcome)\.stoppedReason/g,"stoppedReason"));
+  for(const reason of reasons)assert.equal(classify(reason),abnormal.has(reason));
+ }
+ assert.ok(bg.includes('if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED")'));
+});
