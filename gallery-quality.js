@@ -5,6 +5,18 @@
 "use strict";
 const MIN_LARGE_PIXELS=4000000;
 function positive(v){const n=Number(v);return Number.isFinite(n)&&n>0?n:0;}
+function probeFailureCategory(error){
+ // Browser image loading hides HTTP response codes. Never fabricate a 403/404:
+ // if the loader cannot prove a status, classify only as blocked/unavailable.
+ const code=String(error?.code||error?.message||error||"").toUpperCase().slice(0,180);
+ if(/INVALID_ORIGINAL_URL|UNSAFE_URL/.test(code))return "INVALID_URL";
+ if(/NO_VALID_PIXELS|INVALID_DIMENSIONS/.test(code))return "INVALID_PIXELS";
+ if(/TIMEOUT/.test(code))return "TIMEOUT";
+ if(/\\b(?:HTTP_?404|HTTP_?410|EXPIRED_CDN)\\b/.test(code))return "EXPIRED_CDN";
+ if(/\\b(?:HTTP_?401|HTTP_?403)\\b/.test(code))return "ACCESS_DENIED";
+ if(/IMAGE_LOAD_FAILED|BLOCKED|NETWORK|UNAVAILABLE|FAILED/.test(code))return "IMAGE_UNAVAILABLE";
+ return "UNCLASSIFIED_FAILURE";
+}
 function candidates(image){
  const preview=String(image?.url||"").trim();
  const sources=[image?.originalCandidateUrl,image?.originalUrl,
@@ -85,6 +97,8 @@ async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARG
  const limit=Math.max(1,Math.min(3,Math.floor(Number(maxCandidates)||3)));
  const urls=selected.urls.slice(0,limit);
  let attempted=0,failed=0,best=null;
+ const failures={};
+ const recordFailure=category=>{failed++;failures[category]=(failures[category]||0)+1;};
  for(const url of urls){
    if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
    attempted++;
@@ -92,20 +106,26 @@ async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARG
      const loaded=await loader(url);
      if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
      const decision=verifiedDecision(loaded?.width,loaded?.height,minPixels);
-     if(decision.status==="unverified"){failed++;continue;}
+     if(decision.status==="unverified"){recordFailure("INVALID_PIXELS");continue;}
      const entry={url,width:decision.width,height:decision.height,pixels:decision.pixels,
        status:decision.status};
      if(!best||entry.pixels>best.pixels)best=entry;
      if(entry.status==="verified-large")break;
    }catch(error){
      if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
-     failed++;
+     recordFailure(probeFailureCategory(error));
    }
  }
- if(best)return {...best,attempted,failed,reason:best.status==="verified-large"?
+ if(best)return {...best,attempted,failed,failureCategories:failures,reason:best.status==="verified-large"?
    "已读取实际原图像素，达到4MP门槛":"已读取实际原图像素，但未达到4MP门槛"};
- return {status:"unverified",attempted,failed,
+ return {status:"unverified",attempted,failed,failureCategories:failures,
    reason:"已尝试 "+attempted+" 个原图候选，均未能读取有效像素；不代表图片质量低"};
+}
+function dominantProbeFailure(categories){
+ const rows=Object.entries(categories||{}).filter(([key,count])=>
+   /^[A-Z_]{3,35}$/.test(key)&&Number(count)>0)
+   .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ return rows[0]?.[0]||"";
 }
 function verificationPatch(image,checked){
  if(checked?.status==="verified-large"||checked?.status==="verified-below-threshold"){
@@ -115,10 +135,12 @@ function verificationPatch(image,checked){
      originalWidth:checked.width,originalHeight:checked.height,
      originalVerified:true,verifiedOriginalUrl:checked.url,
      originalVerificationStatus:checked.status,
+     originalVerificationFailure:dominantProbeFailure(checked.failureCategories),
      originalVerificationReason:checked.reason};
  }
  if(checked?.status==="cancelled")return {};
  return {originalVerified:false,verifiedOriginalUrl:"",
+   originalVerificationFailure:dominantProbeFailure(checked?.failureCategories),
    originalVerificationStatus:checked?.status||"unverified",
    originalVerificationReason:String(checked?.reason||"原图未核验").slice(0,180)};
 }
@@ -148,5 +170,5 @@ function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
  return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
    width:w,height:h};
 }
-return {classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,mapLimit,MIN_LARGE_PIXELS};
+return {classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
