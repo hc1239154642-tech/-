@@ -371,10 +371,11 @@ async function renderSourceConsole() {
 
 // Explicit opt-in: index a small number of publisher pages after host permission.
 // Never request cookies, follow redirects, bypass login, or visit unlisted links.
-async function indexPublisherPages(){
+async function indexPublisherPages(onlyUrls=null){
   const button=$("#indexPublisherPages"),status=$("#publisherIndexStatus");
   if(button.disabled)return;
-  const urls=[...new Set(state.images.map(getImageSourcePage).filter(Boolean))].filter(raw=>{
+  const sources=Array.isArray(onlyUrls)?onlyUrls:state.images.map(getImageSourcePage);
+  const urls=[...new Set(sources.filter(Boolean))].filter(raw=>{
     try{
       const u=new URL(raw);
       return u.protocol==="https:"&&!u.username&&!u.password&&
@@ -440,9 +441,11 @@ async function indexPublisherPages(){
         }
         return {...image,sourcePageTitles:titles,
           sourcePageTitle:titles[image.sourcePage]||image.sourcePageTitle||"",
+          sourcePageIndexedUrls:[...new Set([...(image.sourcePageIndexedUrls||[]),...matched])].slice(0,20),
           sourceText:[...new Set(texts.filter(Boolean))].join(" ").slice(0,1800)};
       });
       await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
+      state.images=images;render();
       status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；可按来源标题和正文匹配（非视觉相似度）。";
     }
   }catch(error){status.textContent="索引中断："+String(error.message||error);}
@@ -1183,12 +1186,28 @@ function makeCard(image, index) {
   info.append(dimensions, fileDetails, originalSize);
   if($("#visualRanking").checked){
     const row=document.createElement("div");row.className="visual-evidence-row";
-    const visual=Number.isFinite(image.visualSimilarity)?image.visualSimilarity:null;
-    const combined=Number.isFinite(image.combinedRelevance)?image.combinedRelevance:null;
-    const textScore=Number.isFinite(image.textMatchScore)?image.textMatchScore:null;
-    row.textContent="视觉："+(visual===null?"未核验":visual+"分 · 像素特征")+
-      " / 文字："+(textScore===null?"未核验/无文字证据":textScore+"分 · 标题/正文")+
-      (combined!==null?" / 综合："+combined+"分":" / 综合：证据不足");
+    const sourceUrl=getImageSourcePage(image);
+    const evidence=JingSouEvidenceStatus.status(image,sourceUrl);
+    for(const [label,value] of [["视觉",evidence.visual],["文字",evidence.text],
+      ["综合",evidence.combined],["来源",evidence.source]]){
+      const line=document.createElement("span");line.className="evidence-line";
+      const name=document.createElement("b");name.textContent=label+"：";
+      const detail=document.createElement("span");detail.textContent=value;
+      line.append(name,detail);
+      if(label==="来源")line.title=evidence.sourceDetail;
+      row.append(line);
+    }
+    if(evidence.canCheckSource){
+      const inspect=document.createElement("button");
+      inspect.type="button";inspect.className="evidence-source-check";
+      inspect.textContent="检验来源网页";
+      inspect.title="经授权后尝试读取此图片的来源网页标题/正文；不能确认作者或图片原始出处";
+      inspect.addEventListener("click",event=>{
+        event.preventDefault();event.stopPropagation();
+        void indexPublisherPages([sourceUrl]);
+      });
+      row.append(inspect);
+    }
     info.append(row);
   }
   const topLeft = createCornerActions("corner-tl");
