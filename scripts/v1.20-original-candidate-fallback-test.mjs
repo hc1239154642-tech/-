@@ -99,7 +99,7 @@ console.log("PASS fallback: cancellation prevents writes and invalid dimensions 
 
 const gallery=readFileSync(new URL("../gallery.js",import.meta.url),"utf8");
 assert.ok(gallery.includes("JingSouGalleryQuality.verifyCandidates(image,"));
-assert.ok(gallery.includes("JingSouGalleryQuality.verifyCandidates(\n       shot.image,"));
+assert.match(gallery,/JingSouGalleryQuality\\.verifyCandidates\\(\\s*shot\\.image,/);
 assert.ok(gallery.includes("JingSouGalleryQuality.verificationPatch(current,checked)"));
 assert.ok(gallery.includes("JingSouGalleryQuality.verificationPatch(image,checked)"));
 assert.ok(gallery.includes("JingSouGalleryQuality.mapLimit(snapshots,3"));
