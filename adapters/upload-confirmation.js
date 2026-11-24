@@ -1,0 +1,94 @@
+/* RC3.2/3.3: upload evidence and bounded retry decision engine.
+ * No user content, URL, file name, base64 image, cookie or query is stored.
+ * "file-set" never means the website accepted the upload.
+ */
+(function(root,factory){
+ const api=factory();
+ if(root)root.JingSouUploadConfirmation=api;
+ if(typeof module==="object"&&module.exports)module.exports=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+const EVENTS=new Set([
+ "ENTRY_FOUND","INPUT_READY","FILE_SET","INPUT_REPLACED","INPUT_EMPTY",
+ "SITE_ACCEPTED","RESULT_ROUTE","RESULT_IMAGES","FAILED","CANCELLED"
+]);
+const ERRORS=new Set([
+ "UPLOAD_CONTROL_NOT_FOUND","UPLOAD_INPUT_EMPTY","YANDEX_UPLOAD_NOT_CONFIRMED",
+ "PINTEREST_SITE_RESULT_ERROR","LOGIN_REQUIRED","PERMISSION_REQUIRED",
+ "SITE_REQUIRES_VERIFICATION","RESULT_ROUTE_UNCONFIRMED","RESULT_PARSE_EMPTY",
+ "PAGE_COLLECTION_FAILED","PAGE_LOAD_TIMEOUT","SEARCH_TAB_REMOVED",
+ "TASK_CHANGED","UPLOAD_FAILED","UPLOAD_CANCELLED","UNKNOWN"
+]);
+function classify(input){
+ const str=String(input?.code||input?.message||input||"").toUpperCase();
+ for(const code of ERRORS)if(str.includes(code))return code;
+ if(/CAPTCHA|RECAPTCHA|VERIFY.YOU.ARE.HUMAN/.test(str))return "SITE_REQUIRES_VERIFICATION";
+ if(/LOGIN|SIGN.IN|LOG.IN/.test(str))return "LOGIN_REQUIRED";
+ return "UNKNOWN";
+}
+function make({engineId="",startedAt=Date.now(),clock=()=>Date.now()}={}){
+ const id=/^(?:yandex[a-z0-9_-]*|pinterest-lens|google-lens|bing-visual)$/.test(engineId)
+  ?engineId:"other";
+ let phase="STARTED",evidence="",lastAt=startedAt;
+ const steps=[],seen=new Set();
+ let uploaded=false,route=false,results=0,failed=false;
+ const stage=(kind,{count=0,code=""}={})=>{
+   if(!EVENTS.has(kind))throw new TypeError("UNKNOWN_UPLOAD_TRANSITION");
+   if(phase==="RESULT_IMAGES"&&kind!=="RESULT_IMAGES")return snapshot();
+   if(phase==="FAILED"||phase==="CANCELLED")return snapshot();
+   if(kind==="RESULT_IMAGES"&&(!route||!(Number(count)>0)))
+     throw new Error("RESULT_EVIDENCE_INSUFFICIENT");
+   if(kind==="SITE_ACCEPTED"&&!uploaded&&!route)
+     throw new Error("UPLOAD_ACCEPTANCE_NOT_CONFIRMED");
+   const t=clock();
+   if(!seen.has(kind)){
+     steps.push({stage:kind,elapsedMs:Math.max(0,Math.round(t-startedAt))});
+     seen.add(kind);
+   }
+   lastAt=t;phase=kind;
+   if(kind==="FILE_SET")uploaded=true;
+   if(kind==="INPUT_REPLACED"||kind==="INPUT_EMPTY")uploaded=false;
+   if(kind==="RESULT_ROUTE")route=true;
+   if(kind==="RESULT_IMAGES"){results+=Math.max(0,Math.floor(Number(count)));route=true;}
+   if(kind==="FAILED"||kind==="CANCELLED"){failed=true;evidence=classify(code);}
+   return snapshot();
+ };
+ const snapshot=()=>({
+   engineId:id,phase,fileInputAccepted:uploaded,
+   siteResultRoute:route,images:results,
+   confirmed:route&&results>0&&!failed,
+   failed,errorCode:failed?evidence:"",
+   elapsedMs:Math.max(0,Math.round(clock()-startedAt)),
+   steps:steps.map(x=>({...x}))
+ });
+ const expired=({current=clock(),handoffStatus=""}={})=>{
+   if(route||results>0)return "";
+   const elapsed=Math.max(0,current-startedAt);
+   if(handoffStatus==="input-empty-unverified"&&elapsed>=12000)
+     return "YANDEX_UPLOAD_NOT_CONFIRMED";
+   if((phase==="STARTED"||phase==="ENTRY_FOUND")&&elapsed>=11000)
+     return "UPLOAD_CONTROL_NOT_FOUND";
+   if(phase==="INPUT_READY"&&elapsed>=18000)
+     return "UPLOAD_INPUT_EMPTY";
+   return "";
+ };
+ return {mark:stage,snapshot,expired};
+}
+function retry({errorCode="",phase="",hasResults=false,attempt=0,taskCurrent=true}={}){
+ const code=classify(errorCode);
+ if(!taskCurrent||hasResults||attempt>=1)return {allowed:false,mode:"none",code,
+   reason:!taskCurrent?"TASK_CHANGED":hasResults?"PRESERVE_RESULTS":"RETRY_LIMIT"};
+ if(["LOGIN_REQUIRED","PERMISSION_REQUIRED","SITE_REQUIRES_VERIFICATION",
+   "PINTEREST_SITE_RESULT_ERROR","UPLOAD_INPUT_EMPTY","UPLOAD_CONTROL_NOT_FOUND",
+   "YANDEX_UPLOAD_NOT_CONFIRMED","UPLOAD_FAILED","TASK_CHANGED","UPLOAD_CANCELLED"].includes(code))
+   return {allowed:false,mode:"none",code,reason:"REQUIRES_USER_OR_CHANGED_SITE"};
+ // Once a file was applied or the route changed, repeating the POST/upload
+ // is unsafe. Only a read-only probe of the existing task tab is permitted.
+ if(["FILE_SET","INPUT_REPLACED","SITE_ACCEPTED","RESULT_ROUTE","RESULT_IMAGES"].includes(phase)||
+    ["RESULT_PARSE_EMPTY","RESULT_ROUTE_UNCONFIRMED","PAGE_COLLECTION_FAILED",
+    "PAGE_LOAD_TIMEOUT"].includes(code))
+   return {allowed:true,mode:"read-only",code,reason:"RETRY_EXISTING_RESULT_TAB"};
+ return {allowed:false,mode:"none",code,reason:"UNVERIFIED_UPLOAD"};
+}
+return {make,classify,retry};
+});
