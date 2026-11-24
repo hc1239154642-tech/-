@@ -2278,6 +2278,14 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
       durationMs:Date.now()-continuationStarted}]);
     return result;
   } catch(error){
+    if(continuePages&&lease.current()){
+      const latest=await readGalleryTask(taskId).catch(()=>null);
+      if(latest?.taskId===taskId&&!latest.running&&latest.engineStatuses?.[engineId]?.status==="continuing"){
+        await writeGalleryTask({...latest,engineStatuses:{...latest.engineStatuses,[engineId]:{
+          ...latest.engineStatuses[engineId],status:"partial",paginationStop:"RESULT_CONTEXT_OR_COLLECTION_FAILED",
+          partialResultsPreserved:true}},updatedAt:Date.now()}).catch(()=>{});
+      }
+    }
     void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_FAILED",
       status:"failed",count:totalAdded,durationMs:Date.now()-continuationStarted,
       errorCode:error?.message||"PAGE_COLLECTION_FAILED"}]);
@@ -2360,7 +2368,6 @@ async function retryLiveEngine(engine, taskId, value,lease) {
   const oldTabSnapshot=Number.isInteger(oldTabId)?await chrome.tabs.get(oldTabId).catch(()=>null):null;
   const statuses = {...(data.engineStatuses || {})};
   statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
-  await writeGalleryTask({ ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() });
   engine = asLocalUploadEngine(engine, value);
   const localImage = engine.category==="reverse"&&String(value).startsWith("data:image/");
   const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
@@ -2374,6 +2381,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
     searchStrategy:engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
   let originalGroupId,committed=false;
   try {
+    await writeGalleryTask({ ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() });
     const recovered=await recoverCollectorGroup(taskId,data.engineTabs,engine.id);
     originalGroupId=recovered?.groupId;
     if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
@@ -2441,10 +2449,11 @@ async function retryLiveEngine(engine, taskId, value,lease) {
         await writeGalleryTask({
           ...live,engineStatuses:{...live.engineStatuses,[engine.id]:statuses[engine.id]},
           running:true,updatedAt:Date.now()});
-        void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_BATCH_PUBLISHED",
+        void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_BATCH_STAGED",
           status:"searching",page:info.page,count:added,durationMs:Date.now()-startedAt}]);
       }
     });
+    if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
     if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
     statuses[engine.id] = { name: engine.name,
       status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","DYNAMIC_ADVANCE_FAILED"].includes(result.stoppedReason)?"partial":"done",
