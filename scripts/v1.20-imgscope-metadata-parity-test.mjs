@@ -21,6 +21,7 @@ function runParser(code,records,parser="bing",url="https://www.bing.com/images/s
  const document={querySelectorAll:key=>(key==="[data-state]"||key===selector||
    key.includes("a.iusc")||key.includes(".serp-item"))?records:[]};
  const context={document,location,rule:{parser,itemSelector:selector},
+  bingCbir:parser==="bing",yandexCbir:parser==="yandex",
   add:(...args)=>{results.push(args)},
   JSON,URL,Object,Array,Number,String,Set};
  vm.runInNewContext(code,context);
