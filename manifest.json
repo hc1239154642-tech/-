@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.20.2",
-  "description": "镜搜 v1.20.2 多引擎搜索、分组备份、图库原图核验及证据检验（整合测试版）",
+  "version": "1.20.3",
+  "description": "镜搜 v1.20.3：关键词找图与设计素材合并、分组管理图标布局恢复（集成测试版）",
   "permissions": [
     "activeTab",
     "contextMenus",
