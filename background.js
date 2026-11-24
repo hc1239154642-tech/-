@@ -243,6 +243,8 @@ async function uploadSearchImage(tabId, engine, value) {
   if (engine.id === "jjkjnet-visual" && /\/(?:home\/user\/)?login(?:[./]|$)/i.test(current.pathname))
     throw Error("集简搜图需要登录，请在已打开的集简标签页登录后重试");
   if (isTrustedUploadEngine(engine) || ["3d66-image","znzmo-visual"].includes(engine.id)) await openVisualUploadPicker(tabId, engine.id).catch(() => {});
+  if(engine.id==="pinterest-lens"&&await pinterestSiteErrorVisible(tabId))
+    throw Error("PINTEREST_SITE_RESULT_ERROR: Pinterest 页面报告暂时无法显示内容");
   const after = new URL((await requireCollectorTab(tabId)).url);
   if (after.origin === expected.origin || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname))) current = after;
   await chrome.scripting.executeScript({
@@ -971,6 +973,19 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
 }
 // Pinterest's reverse-image upload is not keyword search or Pin creation.
 // Require Lens-specific file input acceptance AND a changed result route with media.
+// A site's own visible outage screen is not a failed parser or proof that
+// an upload was rejected. Read only a bounded boolean, never export page text.
+async function pinterestSiteErrorVisible(tabId){
+ try{
+   const [{result}]=await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({
+     target:{tabId},func:()=>{
+       const visible=String(document.body?.innerText||"").slice(0,3500);
+       return /(?:出了点问题|我们暂时无法显示任何结果|something went wrong|we couldn't load|can't show any results|try refreshing this page)/i.test(visible);
+     }
+   }),{attempts:2,delayMs:300});
+   return result===true;
+ }catch{return false;}
+}
 async function waitForPinterestLensResults(tabId, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   let lastReason = "尚未显示有效 Pin 图片";
@@ -978,6 +993,7 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000) {
     const tab = await requireCollectorTab(tabId);
     const url = new URL(tab.url);
     if (/^(?:in|www)\.pinterest\.com$/i.test(url.hostname)) {
+      if(await pinterestSiteErrorVisible(tabId))throw Error("PINTEREST_SITE_RESULT_ERROR: 站点页面显示暂时无法加载结果");
       if (/^\/(?:login|signup)(?:\/|$)/i.test(url.pathname)) throw Error("请先在 Pinterest 登录");
       if (/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)|^\/search\/?$/i.test(url.pathname)) {
         try {
@@ -1215,13 +1231,18 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           console.warn("Yandex 首次自动补采仍未拿到结果",String(recoveryError?.message||recoveryError));
         }
       }
-      const diagnosis = stage === "COLLECTING"
-        ? identifyCollectionFailure(snapshot,0,0,0)
-        : stage === "FILE_INPUT_SET" ? "UPLOAD_NOT_CONFIRMED"
-        : stage === "RESULT_READY" ? "RESULT_PARSE_EMPTY"
-        : stage === "PAGE_LOADED" ? "UPLOAD_FAILED"
-        : "TASK_FAILED";
       const reason=String(error?.message||error||"");
+      // Separate site-displayed errors and missing upload controls from
+      // genuine no-result parsing. Diagnose only by finite allowlisted codes.
+      const diagnosis=/PINTEREST_SITE_RESULT_ERROR/.test(reason)
+        ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
+        ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
+        ?"UPLOAD_INPUT_EMPTY":/YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
+        ?"UPLOAD_NOT_CONFIRMED":stage==="COLLECTING"
+        ?identifyCollectionFailure(snapshot,0,0,0)
+        :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
+        :stage==="RESULT_READY"?"RESULT_PARSE_EMPTY"
+        :stage==="PAGE_LOADED"?"UPLOAD_FAILED":"TASK_FAILED";
       const needsHuman=engine.id==="tineye"&&/SITE_REQUIRES_VERIFICATION|captcha|human verification/i.test(reason);
       const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
       const retained=engine.id.startsWith("yandex")&&[...collected.values()].some(item=>item.engineId===engine.id);
