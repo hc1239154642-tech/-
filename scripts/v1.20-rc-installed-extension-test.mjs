@@ -69,7 +69,7 @@ try{
         "bing-visual":{name:"Bing Visual",status:"done",count:1}
       },
       images:[{resultId:"bing-visual:rc1",engineId:"bing-visual",
-        sourceEngine:"Bing Visual",url:tiny,width:1,height:1,
+        sourceEngine:"Bing Visual",url:tiny,width:320,height:240,
         originalUrl:"",originalCandidateUrl:""}],
       pageTitle:"RC1 smoke test"
     }
