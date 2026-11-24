@@ -1185,30 +1185,21 @@ function makeCard(image, index) {
   fileDetails.append(verifyButton);
   info.append(dimensions, fileDetails, originalSize);
   if($("#visualRanking").checked){
-    const row=document.createElement("div");row.className="visual-evidence-row";
     const sourceUrl=getImageSourcePage(image);
     const evidence=JingSouEvidenceStatus.status(image,sourceUrl);
-    for(const [label,value] of [["视觉",evidence.visual],["文字",evidence.text],
-      ["综合",evidence.combined],["来源",evidence.source]]){
-      const line=document.createElement("span");line.className="evidence-line";
-      const name=document.createElement("b");name.textContent=label+"：";
-      const detail=document.createElement("span");detail.textContent=value;
-      line.append(name,detail);
-      if(label==="来源")line.title=evidence.sourceDetail;
-      row.append(line);
-    }
-    if(evidence.canCheckSource){
-      const inspect=document.createElement("button");
-      inspect.type="button";inspect.className="evidence-source-check";
-      inspect.textContent="检验来源网页";
-      inspect.title="经授权后尝试读取此图片的来源网页标题/正文；不能确认作者或图片原始出处";
-      inspect.addEventListener("click",event=>{
-        event.preventDefault();event.stopPropagation();
-        void indexPublisherPages([sourceUrl]);
-      });
-      row.append(inspect);
-    }
-    info.append(row);
+    const trigger=document.createElement("button");
+    trigger.type="button";trigger.className="evidence-popover-trigger";
+    trigger.textContent="证据检验 · "+(evidence.combined==="证据不足"?"证据不足":"已评分")+" ▾";
+    trigger.title="查看视觉、文字、综合和来源证据（2×2）";
+    trigger.setAttribute("aria-haspopup","dialog");
+    trigger.setAttribute("aria-expanded","false");
+    trigger.setAttribute("aria-controls","jingsouEvidencePopover");
+    trigger.addEventListener("click",event=>{
+      event.preventDefault();event.stopPropagation();
+      JingSouEvidencePopover.show(trigger,evidence,sourceUrl?
+        ()=>indexPublisherPages([sourceUrl]):null);
+    });
+    info.append(trigger);
   }
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
