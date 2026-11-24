@@ -162,3 +162,14 @@
 .hd-progress[data-phase="cancelled"],.hd-progress[data-phase="error"]{border-color:#f0d6bd;background:#fffaf5}
 .hd-progress[data-phase="cancelled"] progress,.hd-progress[data-phase="error"] progress{accent-color:#b87e3c}
 @media(prefers-reduced-motion:reduce){.hd-progress progress::-webkit-progress-value{transition:none}}
+
+/* v1.20.2: evidence states readable even on narrow gallery cards. */
+.visual-evidence-row{display:grid;grid-template-columns:1fr;gap:3px;padding:6px 7px;line-height:1.45}
+.visual-evidence-row .evidence-line{display:flex;align-items:flex-start;gap:3px;white-space:normal;min-width:0}
+.visual-evidence-row .evidence-line b{flex:0 0 auto;font-weight:650;color:#3c506e}
+.visual-evidence-row .evidence-line span{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.visual-evidence-row .evidence-source-check{justify-self:start;max-width:100%;padding:3px 6px;
+ border:1px solid #bed1ea;border-radius:5px;background:#fff;color:#355ac1;
+ font-size:11px;cursor:pointer;white-space:normal;text-align:left}
+.visual-evidence-row .evidence-source-check:hover{background:#e5efff}
+.visual-evidence-row .evidence-source-check:focus-visible{outline:2px solid #5066e8;outline-offset:2px}
