@@ -65,6 +65,6 @@ test("distinct privacy-safe diagnosis codes survive export",()=>{
  assert.equal(chain.normalizeEvent({stage:"FAILED",status:"failed",error:code+": https://example.test/private?token=secret"}).errorCode,code);
 });
 test("standalone Pinterest navigation and result waits use same finite policy",()=>{
- assert.ok(bg.includes('if(engine.id==="pinterest-lens"&&!ready)throw Error("PINTEREST_NAVIGATION_TIMEOUT")'));
- assert.equal((bg.match(/waitForPinterestLensResults\([^,\n]+, 25000\)/g)||[]).length,4);
+ assert.ok(bg.includes('if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&!ready)throw Error("PINTEREST_NAVIGATION_TIMEOUT")'));
+ assert.equal((bg.match(/waitForPinterestLensResults\([^,\n]+, 25000,engine\)/g)||[]).length,4);
 });
