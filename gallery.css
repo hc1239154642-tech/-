@@ -124,3 +124,17 @@
 #grid.sorted-order.thumb-small{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 #grid.sorted-order.thumb-large{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
 @media(max-width:850px){.results-header .gallery-text-toggle{max-width:175px}}
+
+
+/* v1.20: same-source grouping is opt-in, never destructive. */
+.source-view-toggle{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+ font-size:12px;color:#475569;border:1px solid var(--line);border-radius:7px;
+ min-height:34px;padding:0 10px;background:#fff;cursor:pointer}
+.source-view-toggle input{width:16px;height:16px;accent-color:var(--brand)}
+.same-source-status{margin:0 2px 12px;padding:8px 12px;border:1px solid var(--line);
+ background:#fff;color:#50617a;border-radius:8px;font-size:12px;line-height:1.45}
+.same-source-status[hidden]{display:none}
+.item-info .same-source-badge{display:block;width:fit-content;white-space:normal;
+ border-radius:5px;padding:2px 6px;background:#eef4ff;color:#3359a0;font-size:11px}
+.view-switch{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:900px){.result-meta{flex-wrap:wrap;gap:8px}.view-switch{width:100%;justify-content:flex-start}}
