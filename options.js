@@ -720,6 +720,7 @@ $("#addKeywordGroup").addEventListener("click",async()=>{
 });
 // Local icons only: avoid remote favicon requests or invalid chrome://favicon2.
 function siteIconPath(id){
+ if(/^bing-(?:visual|images)(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(id))return "icons/engines/bing.png";
  const named={
   "google-images":"google.png","bing-images":"bing.png",
   "baidu-images":"baidu.png","sogou-images":"sogou.png",
