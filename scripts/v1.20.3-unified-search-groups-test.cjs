@@ -48,3 +48,20 @@ test("group manager puts actions and icon palette before advanced custom forms",
  assert.match(options,/siteTiles\.className="group-site-tiles"/);
  assert.match(css,/\.site-palette-grid\{[\s\S]*?grid-template-columns:repeat\(2/);
 });
+
+test("new group bar is rendered immediately, keeps a drop target and manages custom/builtin sites",()=>{
+ const groupStart=group.indexOf('id="groupSettingsManager"');
+ const bar=group.indexOf('id="customList"');
+ const palette=group.indexOf('id="sitePaletteSection"');
+ assert.ok(groupStart>=0&&bar>groupStart&&palette>bar,
+   "group management bar must appear before candidate icon library");
+ assert.match(options,/await createKeywordGroup\(path\);\s*focusManagedGroup\(path\)/);
+ assert.match(options,/function focusManagedGroup\(path\)/);
+ assert.match(options,/folder\.addEventListener\("dragover"/);
+ assert.match(options,/folder\.addEventListener\("drop"/);
+ assert.match(options,/await moveAnyKeywordSite\(id,path\);focusManagedGroup\(path\)/);
+ assert.match(options,/folder\.dataset\.dropTarget="true"/);
+ assert.match(options,/expandedManagedGroups\.has\(path\)/);
+ assert.match(options,/group-drop-zone/);
+ assert.match(css,/\.bookmark-folder\.drop-target/);
+});
