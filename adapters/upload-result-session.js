@@ -9,7 +9,10 @@
  "use strict";
  function make({taskId,engineId,tabId,entryUrl,baseline=[],identity,validImage,resultRoute,isCurrent,readTab}){
   if(!taskId||!engineId||!Number.isInteger(tabId)||!entryUrl)throw Error("UPLOAD_SESSION_INVALID");
-  const known=new Set(baseline.map(identity).filter(Boolean));
+  const known=new Set(baseline.filter(validImage).map(identity).filter(Boolean));
+  function bind(id,engine){
+   if(id!==tabId||engine&&engine.id!==engineId)throw Error("UPLOAD_SESSION_BINDING_MISMATCH");
+  }
   const seen=new Set();let attempted=false,writeAttemptEvidence=false,handoff="not-started",lastRoute="",routeObserved=false;
   async function current(){
    if(!await isCurrent())throw Error("TASK_CHANGED: upload result session ended");
@@ -34,9 +37,9 @@
    const url=await route();
    if(url!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
    const filtered=(Array.isArray(images)?images:[]).filter(image=>{
+    if(!validImage(image)||image.engineId&&image.engineId!==engineId)return false;
     const key=identity(image);
-    return validImage(image)&&Boolean(key)&&(!image.engineId||image.engineId===engineId)&&
-      !(url===entryUrl&&known.has(key));
+    return Boolean(key)&&!known.has(key);
    });
    for(const image of filtered)seen.add(identity(image));
    lastRoute=url;routeObserved=true;
@@ -49,13 +52,14 @@
   function snapshot(){return {handoffMayHaveOccurred:attempted,writeAttemptEvidence,handoffStatus:handoff,
    siteAcknowledged:null,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
    resultEvidenceConfirmed:routeObserved&&seen.size>0};}
-  return {current,observe,route,accept,assertPublish,snapshot};
+  return {bind,current,observe,route,accept,assertPublish,snapshot};
  }
  function wrap(api,session){
   if(!session)return api;
   return {...api,
-   currentUrl:async()=>session.route(),
+   currentUrl:async tabId=>{session.bind(tabId);return session.route();},
    collect:async(tabId,engine,context)=>{
+    session.bind(tabId,engine);
     const expected=await session.route();
     const images=await api.collect(tabId,engine,{...context,onIntermediate:async batch=>{
       const filtered=await session.accept(batch,expected);
@@ -63,9 +67,10 @@
     }});
     return session.accept(images,expected);
    },
-   pagination:async(...args)=>{await session.route();return api.pagination(...args);},
-   advanceDynamic:async(...args)=>{await session.route();return api.advanceDynamic(...args);},
-   navigate:async(tabId,url)=>{await session.route();return api.navigate(tabId,url);}
+   pagination:async(tabId,...args)=>{session.bind(tabId);const before=await session.route();const result=await api.pagination(tabId,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
+   advanceDynamic:async(tabId,engine,...args)=>{session.bind(tabId,engine);await session.route();return api.advanceDynamic(tabId,engine,...args);},
+   navigate:async(tabId,url)=>{session.bind(tabId);const before=new URL(await session.route()),next=new URL(url);if(before.origin!==next.origin||before.pathname!==next.pathname)throw Error("RESULT_CONTEXT_CHANGED");return api.navigate(tabId,url);},
+   ready:async(tabId)=>{session.bind(tabId);return api.ready(tabId);}
   };
  }
  return {make,wrap};
