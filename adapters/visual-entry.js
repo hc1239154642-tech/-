@@ -11,7 +11,7 @@
  const YANDEX_LABELS=[
   /search (?:by|with|using) (?:an? )?(?:image|photo|picture)|(?:upload|choose|select) (?:an? )?(?:image|photo|picture)|camera/i,
   /поиск по (?:картинке|фото|изображению)|загрузить (?:изображение|фото|картинку)|выбрать файл/i,
-  /görsel(?:le| ile| arama|i yükle)|görsele göre|fotoğraf(?:la| yükle)|resim(?:le| yükle)|kamerayla/i,
+  /görsel(?:le| ile| arama|i yükle| yükle| ile ara)|görsele göre|fotoğraf(?:la| yükle|la aramayı kullanarak)|resim(?:le| yükle)|kamerayla|fotoğraf yükle/i,
   /сурет(?:пен| бойынша| арқылы|ті жүктеу)|файлды таңдау|фотомен іздеу/i,
   /rasm(?: bo.yicha| orqali| bilan| yukla)|surat(?: bo.yicha| orqali| yukla)|rasmni yuklash/i,
   /şəkil(?:lə| üzrə| axtar| yüklə)|foto ilə axtar/i,
@@ -122,6 +122,7 @@
    }else{
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
      if(/cbir|searchbyimage|search-by-image|camera/i.test(str))score+=9;
+     if(/görsel yükle|fotoğrafla aramayı kullanarak|görselle ara/i.test(normalized))score+=9;
      if(node.closest?.("[class*='search' i],header,[role='search']"))score+=3;
    }
    if(labels.some(re=>re.test(normalized)))score+=9;
