@@ -104,7 +104,8 @@
    updateSelectionStatus();
  }
  function startBoxSelection(event){
-   if(event.button!==0||event.target.closest("label,input,button,select"))return;
+   if(event.button!==0||(!event.altKey&&event.target.closest("label,input,button,select")))return;
+   if(event.altKey)event.preventDefault();
    const frame=$("galleryKeywordEngines"),rect=frame.getBoundingClientRect();
    const x=event.clientX,y=event.clientY;
    boxGesture={x,y,initial:new Set(selectedIds),rect,active:false,additive:event.ctrlKey||event.metaKey};
