@@ -138,3 +138,8 @@
  border-radius:5px;padding:2px 6px;background:#eef4ff;color:#3359a0;font-size:11px}
 .view-switch{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:900px){.result-meta{flex-wrap:wrap;gap:8px}.view-switch{width:100%;justify-content:flex-start}}
+
+
+/* v1.20 on-screen image-readiness measurement is separate from first parsed result. */
+.result-meta #visualReadyStatus{color:#385e83;font-size:11px;line-height:1.35}
+.result-meta #visualReadyStatus[hidden]{display:none}
