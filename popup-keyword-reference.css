@@ -12,3 +12,24 @@
 #keywordPanel #keywordReferenceDetails{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 #keywordPanel #keywordReferenceDetails .actions{display:flex;flex-wrap:wrap;gap:8px}
 #keywordPanel #keywordReferenceDetails .actions button{white-space:normal;text-align:left}
+
+/* Explicit empty / loaded states: empty shows only +, loaded shows only image. */
+#keywordPanel .keyword-reference-preview #keywordAddImage {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;min-width:0;margin:0;padding:0;
+  border:0;border-radius:7px;background:transparent;overflow:hidden;
+  cursor:pointer;font-size:30px;color:#3556d1;
+}
+#keywordPanel .keyword-reference-preview #keywordAddImageSymbol {
+  display:flex;align-items:center;justify-content:center;width:34px;height:34px;
+  border:1px dashed #8fa0c9;border-radius:7px;
+}
+#keywordPanel .keyword-reference-preview #keywordAddImage.has-image #keywordAddImageSymbol {display:none}
+#keywordPanel .keyword-reference-preview #keywordReferenceImage:not([hidden]) {
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  object-fit:cover;border-radius:7px;
+}
+#keywordPanel .keyword-reference-preview #keywordAddImage.has-image:hover::after {
+  content:"更换";position:absolute;inset:auto 0 0;background:rgba(0,0,0,.58);
+  color:#fff;font-size:11px;text-align:center;padding:2px;
+}
