@@ -35,6 +35,25 @@ const stale={...verified,originalCandidateUrl:"https://img.test/new-full.jpg"};
 assert.equal(quality.verifiedOriginalMatches(stale),false);
 assert.deepEqual(quality.effectiveDimensions(stale),
  {width:500,height:375,source:"preview"});
+ 
+// T04a: a retired verification URL in a historical variant list must not
+// validate a newly preferred (unverified) original.
+const changedPreferred={...verified,originalCandidateUrl:"https://img.test/replaced.jpg",
+ originalCandidateUrls:["https://img.test/full.jpg"]};
+assert.equal(quality.verifiedOriginalMatches(changedPreferred),false);
+assert.equal(quality.classify(changedPreferred).status,"unverified-candidate");
+assert.deepEqual(quality.effectiveDimensions(changedPreferred),
+ {width:500,height:375,source:"preview"});
+
+// T04b: old stored dimensions without a verified URL are not original proof.
+const legacy={...verified,verifiedOriginalUrl:""};
+assert.equal(quality.verifiedOriginalMatches(legacy),false);
+assert.equal(quality.classify(legacy).status,"unverified-candidate");
+
+// T04c: switching back to the actually verified preferred URL restores the proof.
+const restored={...changedPreferred,originalCandidateUrl:"https://img.test/full.jpg"};
+assert.equal(quality.verifiedOriginalMatches(restored),true);
+
 
 // T05: collect distinct original candidates from every supported metadata slot, without unsafe URLs.
 assert.deepEqual(quality.candidates({
@@ -276,4 +295,4 @@ assert.ok(background.includes('img.getAttribute?.("data-srcset")'));
 assert.ok(background.includes('img.getAttribute?.("srcset")'));
 assert.ok(background.includes('img.getAttribute("data-lazy-src")'));
 
-console.log("PASS v1.20 quality/performance suite: 33 offline regression cases.");
+console.log("PASS v1.20 quality/performance suite: 36 offline regression cases.");
