@@ -10,6 +10,7 @@ on:
       - gallery-cross-engine.js
       - gallery-grid-reconcile.js
       - scripts/v1.20-progressive-dom-browser-test.mjs
+      - scripts/v1.20-first-visible-metric-test.mjs
       - gallery.css
       - scripts/v1.20-cross-engine-grouping-test.mjs
       - gallery.js
@@ -68,6 +69,7 @@ jobs:
           node scripts/v1.20-bugchain-export-test.mjs
           node scripts/v1.20-responsive-candidate-persistence-test.mjs
           node scripts/v1.20-cross-engine-grouping-test.mjs
+          node scripts/v1.20-first-visible-metric-test.mjs
           node scripts/v1.20-site-group-test.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
