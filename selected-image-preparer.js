@@ -118,6 +118,37 @@ async function prepare(rawUrl,opts={}){
    if(!response?.bodyUsed)try{await response?.body?.cancel?.();}catch{}
  }
 }
-return {prepare,imageKind,boundedBlob,uploadCopy,
+// Local upload, clipboard, and previously saved gallery data URLs use the same
+// bounded upload-copy path. Never change source/original download information.
+async function prepareInline(dataUrl,opts={}){
+ const value=String(dataUrl||"");
+ if(!/^data:image\/(?:png|jpeg|webp|gif|bmp|avif);base64,/i.test(value))
+   throw Error("SELECTED_IMAGE_INVALID_FORMAT: 本地图片格式不支持");
+ const comma=value.indexOf(",");
+ const payloadLength=value.length-comma-1;
+ if(payloadLength<=0)throw Error("SELECTED_IMAGE_EMPTY: 图片内容为空");
+ // Base64 upper bound before allocating decoded bytes. 40MiB is an input
+ // safety boundary, not a claimed site upload limit.
+ if(payloadLength>Math.ceil(MAX_SOURCE_BYTES/3)*4+8)
+   throw Error("SELECTED_IMAGE_SOURCE_TOO_LARGE: 原始图片超过 40MiB");
+ let source;
+ try{source=await (opts.fetch||globalThis.fetch)(value).then(r=>r.blob());}
+ catch{throw Error("SELECTED_IMAGE_DECODE_FAILED: 本地图片数据无法读取");}
+ if(!source.size)throw Error("SELECTED_IMAGE_EMPTY: 图片内容为空");
+ if(source.size>MAX_SOURCE_BYTES)throw Error("SELECTED_IMAGE_SOURCE_TOO_LARGE: 原始图片超过 40MiB");
+ const kind=imageKind(new Uint8Array(await source.slice(0,20).arrayBuffer()));
+ if(!kind)throw Error("SELECTED_IMAGE_INVALID_FORMAT: 图片文件签名无效");
+ const normalize=source.size>SEARCH_INLINE_BYTES||kind==="image/bmp"||kind==="image/avif";
+ const converted=normalize?await uploadCopy(source,opts):{blob:source,width:0,height:0};
+ const encode=opts.toDataUrl||globalThis.blobToDataUrl;
+ if(typeof encode!=="function")throw Error("SELECTED_IMAGE_ENCODING_FAILED: 无法编码上传副本");
+ const result=await encode(converted.blob);
+ if(!/^data:image\/(?:png|jpeg|webp|gif|bmp);base64,/i.test(result))
+  throw Error("SELECTED_IMAGE_ENCODING_FAILED: 无法生成上传副本");
+ return {dataUrl:result,size:converted.blob.size,mime:converted.blob.type||kind,
+  normalized:normalize,sourceBytes:source.size,
+  uploadWidth:converted.width,uploadHeight:converted.height};
+}
+return {prepare,prepareInline,imageKind,boundedBlob,uploadCopy,
  SEARCH_INLINE_BYTES,MAX_SOURCE_BYTES,MAX_DECODED_PIXELS};
 });
