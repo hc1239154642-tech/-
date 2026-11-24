@@ -101,3 +101,13 @@ test("global cap counts unique valid observations in descending time order",()=>
  assert.ok(result.some(x=>x.engineId==="engine500"));
  assert.ok(!result.some(x=>x.engineId==="engine0"));
 });
+
+test("recovery terminal codes retain partial images but never become full hits",()=>{
+ for(const [code,group,zeroOutcome] of [["AUTO_RECOVERY_EMPTY","result","failed"],["ACCESS_BLOCKED","blocked","blocked"],["USER_STOPPED","cancelled","cancelled"]]){
+  const partial=H.observation(entry("partial",3,code,{metrics:{firstBatchAdded:3,firstResultMs:20}}));
+  assert.equal(partial.outcome,"partial");assert.equal(partial.count,3);assert.equal(partial.failure,group);assert.equal(partial.code,code);assert.equal(partial.firstResultMs,20);
+  const zero=H.observation(entry("failed",0,code));assert.equal(zero.outcome,zeroOutcome);assert.equal(zero.failure,group);assert.equal(zero.count,0);
+  const summary=H.summarize([row("partial","bing-visual",entry("partial",3,code)),row("zero","bing-visual",entry("failed",0,code))],{now})[0];
+  assert.equal(summary.fullHitRate,0);assert.equal(summary.failures[group],2);
+ }
+});
