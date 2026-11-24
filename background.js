@@ -724,6 +724,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         await chrome.tabs.create({url, active: tabs.length === 0});
       tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
       if (definition.mode === "assist") {
+        await waitForTabReady(tab.id,18000);
         const entry=(await chrome.tabs.get(tab.id)).url||url;
         const inspect=()=>inspectPreHandoffRetry(tab.id,entry,async()=>!groupKey||Boolean(await readGalleryTask(groupKey)));
         let attempt=0;
@@ -1904,6 +1905,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="", taskId="",asser
       const uncertain=Error("UPLOAD_HANDOFF_UNVERIFIED: 文件交接后状态未确认，禁止自动重新上传");
       uncertain.code="UPLOAD_HANDOFF_UNVERIFIED";
       uncertain.evidence=uploadState.mark("FAILED",{code:uncertain.code});
+      if(taskId)void recordBugTraceBatch([{taskId,engineId,stage:"UPLOAD_HANDOFF_UNVERIFIED",status:"failed",errorCode:uncertain.code}]);
       throw uncertain;
     }
     throw error;
