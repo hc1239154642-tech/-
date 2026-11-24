@@ -1,0 +1,31 @@
+name: JingSou v1.20.2 original dimensions audit
+on:
+  pull_request:
+    paths:
+      - 'gallery.js'
+      - 'gallery-quality.js'
+      - 'gallery.html'
+      - 'gallery-sidebar-tooltip.js'
+      - 'gallery-sidebar-layout.css'
+      - 'scripts/v1.20.2-sidebar-status-tooltip-test.cjs'
+      - 'scripts/v1.20.2-original-dimensions-audit-test.cjs'
+      - '.github/workflows/v1.20.2-original-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-dimensions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check gallery.js
+          node --check gallery-quality.js
+          node --check gallery-sidebar-tooltip.js
+          node --check scripts/v1.20.2-original-dimensions-audit-test.cjs
+          node --test scripts/v1.20.2-original-dimensions-audit-test.cjs
+          node --test scripts/v1.20.2-sidebar-status-tooltip-test.cjs

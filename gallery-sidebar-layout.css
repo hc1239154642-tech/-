@@ -33,3 +33,20 @@
     grid-template-rows:repeat(4,44px);
   }
 }
+
+/* A fixed portal avoids sidebar overflow clipping. Full content, not a substring. */
+.sidebar-status-tooltip{
+ position:fixed;z-index:1000;max-width:min(440px,calc(100vw - 20px));
+ max-height:min(65vh,440px);overflow-y:auto;box-sizing:border-box;
+ padding:11px 13px;border:1px solid #cdd5ea;border-radius:9px;
+ background:#fff;color:#26344d;box-shadow:0 12px 36px #101b3229;
+ font-size:12px;line-height:1.65;white-space:pre-wrap;
+ overflow-wrap:anywhere;pointer-events:none;
+}
+.sidebar-status-tooltip[hidden]{display:none!important}
+.source-sidebar :is(#pageInfo,#publisherIndexStatus,#visualScoreStatus,
+ #highResolutionStatus,#highResolutionProgressDetails){cursor:help}
+.source-sidebar :is(#pageInfo,#publisherIndexStatus,#visualScoreStatus,
+ #highResolutionStatus,#highResolutionProgressDetails):focus-visible{
+ outline:2px solid #5865ed;outline-offset:2px;border-radius:3px;
+}

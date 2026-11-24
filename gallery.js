@@ -1223,8 +1223,11 @@ async function verifyHighResolutionSelection(){
    return;
  }
  const visible=state.visible;
- const selected=visible.filter(image=>state.selected.has(resultSelectionId(image)));
- const targets=(selected.length?selected:visible).slice(0,12);
+ // Respect an explicit selection; otherwise audit the next untested batch.
+ // Verification outcomes already saved to the active task are not refetched.
+ const batch=JingSouGalleryQuality.selectAuditBatch(
+   visible,state.selected,resultSelectionId,{limit:30});
+ const targets=batch.targets;
  const progress=$("#highResolutionProgress");
  const counts={total:targets.length,completed:0,large:0,below:0,noOriginal:0,
    failed:0,attempted:0,recovered:0};
