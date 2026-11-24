@@ -1941,8 +1941,8 @@ async function sendToKeywordSearch() {
     return;
   }
   try{
-    // The gallery now owns the workspace; it does not open popup.html as a
-    // 360px browser tab. All candidate URLs below belong to the SAME image.
+    // The gallery owns this workspace; it does not open a narrow standalone
+    // 360px browser tab. All candidate URLs belong to the SAME image.
     const readImage=async first=>{
       const candidates=[first,image.originalCandidateUrl,image.originalUrl,
         ...(Array.isArray(image.variants)?image.variants.map(v=>v.url):[])]
