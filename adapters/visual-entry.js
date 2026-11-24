@@ -24,7 +24,8 @@
   /(?:pinterest )?lens|visual search|search (?:by|with|using) (?:an? )?image|(?:camera|search (?:for )?(?:a )?new image)/i,
   /以图搜图|识图|圖片搜尋|搜索新图片|搜尋新圖片|镜头搜索/i,
   /поиск по (?:фото|картинке)|визуальный поиск/i,
-  /görselle ara|görsel arama|kamerayla ara/i
+  /görselle ara|görsel arama|kamerayla ara/i,
+  /visuelle suche|bildersuche|nach bild suchen|recherche visuelle|rechercher par image|画像で検索|画像検索|ビジュアル検索/i
  ];
  const NEGATIVE=/avatar|profile|account|portrait|user.?photo|face|selfie|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin|создать пин|pinterest.?ads/i;
  const clickedControls=new WeakSet();
@@ -133,7 +134,7 @@
   return ranked[0]?.node||null;
  }
  function scan(engineId,root=document){
-  const type=engineId==="pinterest-lens"?"pinterest":
+  const type=/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId)?"pinterest":
     String(engineId||"").startsWith("yandex")?"yandex":null;
   if(!type)return {status:"unsupported"};
   if(type==="pinterest"&&/\/(?:login|signup)(?:\/|$)/i.test(location.pathname))
