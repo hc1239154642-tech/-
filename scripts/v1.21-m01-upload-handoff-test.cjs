@@ -116,6 +116,6 @@ test("health and source integration preserve unverified handoff classification a
  assert.ok(bg.includes("assertUploadTarget(tab.id,entry"));
  assert.ok(bg.includes("await assertUploadTarget(tabId,entryUrl,isCurrent)"));
  assert.ok(bg.includes('return {status:"unverified",evidence:null}'));
- assert.ok(bg.includes("waitForVisualSearchResults(workerTab.id,engine"));
- assert.ok(bg.includes("waitForYandexFirstResults(workerTab.id,engine"));
+ assert.ok(bg.includes("visual:ms=>waitForVisualSearchResults(tabId,engine,ms,uploadStartUrl)"));
+ assert.ok(bg.includes("yandex:(ms,options)=>waitForYandexFirstResults(tabId,engine,ms,options)"));
 });
