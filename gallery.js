@@ -1240,6 +1240,8 @@ async function verifyHighResolutionSelection(){
  const batch=JingSouGalleryQuality.selectAuditBatch(
    visible,state.selected,resultSelectionId,{limit:30});
  const targets=batch.targets;
+ const batchNotice=batch.remaining>0?
+   " · 本轮只处理前30张，另有 "+batch.remaining+" 张待下一批；再次点击可继续":"";
  const progress=$("#highResolutionProgress");
  const counts={total:targets.length,completed:0,large:0,below:0,noOriginal:0,
    failed:0,attempted:0,recovered:0};
@@ -1260,7 +1262,7 @@ async function verifyHighResolutionSelection(){
  button.disabled=true;
  button.textContent="核验中…";
  show("running","最多3张图片并发，每张依次尝试最多3个原图候选");
- status.textContent="正在核验 0/"+snapshots.length+" 张 · 0%；仅实测像素可证明原图≥4MP";
+ status.textContent="正在核验 0/"+snapshots.length+" 张"+batchNotice+"；仅实测像素可证明原图≥4MP";
  let cancelled=false;
  const results=new Map();
  try{
@@ -1318,8 +1320,8 @@ async function verifyHighResolutionSelection(){
    }
    state.images=images;render();
    show("done","未能读取的图片不等于低分辨率");
-   status.textContent="核验完成 "+counts.completed+"/"+counts.total+
-     " 张：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
+   status.textContent="本批核验完成 "+counts.completed+"/"+counts.total+
+     " 张"+(batch.remaining?" · 尚有 "+batch.remaining+" 张未处理，请再次点击继续":"")+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
      " · 无独立原图 "+counts.noOriginal+" · 无法核验 "+counts.failed+
      " · 尝试候选 "+counts.attempted+" · 回退成功 "+counts.recovered;
  }catch(error){
@@ -1329,7 +1331,8 @@ async function verifyHighResolutionSelection(){
  }finally{
    highResolutionVerificationRunning=false;
    button.disabled=false;
-   button.textContent="高清核验";
+   button.textContent=batch.remaining>0&&counts.completed===counts.total&&
+     state.taskId===taskId?"继续核验剩余 "+batch.remaining+" 张":"高清核验";
  }
 }
 
