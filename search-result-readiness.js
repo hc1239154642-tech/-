@@ -9,8 +9,15 @@ function resultRoute(engineId,raw){
    p==="/search"&&q.has("bcid")&&/^(?:SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")||
    p==="/images/searchbyimage"||
    p==="/images/search"&&(q.has("insightsToken")||q.has("imgurl")||q.get("cbir")==="sbi"));
+ if(engineId.startsWith("google-lens")){
+   const lensHost=h==="lens.google.com";
+   const googleHost=/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(h);
+   return lensHost&&/^\/(?:v3\/)?search(?:\/|$)/.test(p)||
+     googleHost&&p==="/search"&&
+       (Boolean(q.get("vsrid"))||Boolean(q.get("lns_surface"))||q.get("udm")==="26");
+ }
  if(engineId.startsWith("yandex"))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
-   /^\/(?:images|gorsel)\/search(?:\/|$)/.test(p)&&(q.get("rpt")==="imageview"||["cbir_id","cbir_page","cbir_url","img_url","url"].some(k=>q.has(k)));
+   /^\/(?:images|gorsel)\/search(?:\/|$)/.test(p)&&(["cbir_id","cbir_url","img_url"].some(k=>Boolean(q.get(k)))||q.get("rpt")==="imageview"&&Boolean(q.get("url")));
  // A generic Pinterest /search page is a keyword/feed surface, not Lens.
  if(engineId==="pinterest-lens")return (h==="www.pinterest.com"||h==="in.pinterest.com")&&
    (/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)/i.test(p)||
