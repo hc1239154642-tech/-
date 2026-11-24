@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.19.31",
-  "description": "镜搜：多引擎以图搜图、书签分组关键词检索、搜索前优化、网页文字索引与本地视觉相似度评分（测试发行版）",
+  "version": "1.20.2",
+  "description": "镜搜 v1.20.2 多引擎搜索、分组备份、图库原图核验及证据检验（整合测试版）",
   "permissions": [
     "activeTab",
     "contextMenus",
