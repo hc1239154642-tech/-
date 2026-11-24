@@ -49,7 +49,17 @@
         </div>
         <p class="keyword-site-help">统一使用上方关键词搜索。设计素材包含 SU、CAD、3D、贴图与案例类网站，可选择网站再搜索。</p>
       </section>
-      <section class="engine-section"><div class="section-title"><strong>搜索网站</strong><button id="manageGroups" class="text-button" type="button" title="管理网站分组、导入导出配置">分组管理</button><button id="toggleAll" class="text-button">全选</button></div><div id="engineList" class="engine-list"></div></section>
+      <section class="engine-section"><div class="section-title"><strong>搜索引擎图标</strong><button id="manageGroups" class="text-button" type="button" title="管理网站分组、导入导出配置">分组管理</button></div>
+  <div class="popup-engine-tools" role="group" aria-label="按分组选择搜索引擎">
+    <select id="popupEngineGroup" aria-label="当前搜索引擎分组"><option value="">全部分组</option></select>
+    <button id="toggleAll" type="button">全选</button>
+    <button id="invertEngineGroup" type="button">反选</button>
+    <button id="clearEngineGroup" type="button">清空</button>
+  </div>
+  <p class="popup-engine-hint">点击图标启用 · Shift 连选 · 拖动空白框选 · 切换分组不丢选择</p>
+  <div id="engineList" class="engine-list"></div>
+  <p id="popupEngineSelectionStatus" class="popup-engine-status" role="status" aria-live="polite"></p>
+</section>
       <div id="keywordGuideLauncher" class="guide-launcher" hidden><button id="openSearchGuide" type="button" class="secondary">搜索前优化 · 高级检索</button><span id="searchGuideApplied" role="status"></span></div>
       <button id="searchButton" class="primary">开始搜索</button><p id="status" role="status"></p>
     </main>
@@ -139,5 +149,5 @@
       <div class="guide-actions"><button id="guideReset" type="button" class="secondary">清除高级条件</button><button id="guideCancel" type="button" class="secondary">取消</button><button id="guideApply" type="button" class="primary">应用到搜索</button></div>
     </div>
   </section>
-  <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="dual-search.js"></script><script src="search-guide.js"></script><script src="engines.js"></script><script src="reverse-engine-order.js"></script><script src="search-target-policy.js"></script><script src="f4-control.js"></script><script src="popup.js"></script>
+  <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="dual-search.js"></script><script src="search-guide.js"></script><script src="engines.js"></script><script src="reverse-engine-order.js"></script><script src="gallery-keyword-engine-selection.js"></script><script src="search-target-policy.js"></script><script src="f4-control.js"></script><script src="popup.js"></script>
 </body></html>
