@@ -776,7 +776,7 @@ async function collectExistingEngineFromGallery(engine, continuePages = false){
     if(result?.needsSelection){
       const options=result.candidates.map((entry,index)=>
         (index+1)+". "+entry.title+" · "+entry.label);
-      const selected=window.prompt("发现多个 "+engine.name+" 结果页，请输入目标序号：\n"+options.join("\n"),"1");
+      const selected=window.prompt("请选择要归入当前图库的 "+engine.name+" 结果页（即使只有一个也需确认）：\n"+options.join("\n"),"1");
       if(selected===null){
         $("#summary").textContent="已取消选择结果页，原图库不变";
         return;
