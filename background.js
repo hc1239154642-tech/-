@@ -1201,6 +1201,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           firstResultMs=Date.now()-startedAt;
           firstBatchParsed=yandexFirstImages.length;
           firstBatchAdded=added;
+          void recordBugTraceBatch([{taskId,engineId:engine.id,
+            stage:"RESULT_IMAGES_CONFIRMED",status:"done",
+            count:added,durationMs:firstResultMs}]);
         }
         engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
           stage:"YANDEX_FIRST_RESULTS_SAVED",count:added,parsed,firstResultMs,
@@ -1230,6 +1233,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             firstBatchParsed=info.parsed;
             firstBatchAdded=added-beforeAdded;
             firstBatchCollectionMs=Number(info.elapsedMs)||0;
+            // Actual collector additions, never "website opened" or suggestions,
+            // are the only proof of a first matched result in the Bug chain.
+            void recordBugTraceBatch([{taskId,engineId:engine.id,
+              stage:"RESULT_IMAGES_CONFIRMED",status:"done",
+              count:added-beforeAdded,durationMs:elapsedMs}]);
           }
           lastBatchDurationMs=Number(info.pageDurationMs)||0;
           engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
