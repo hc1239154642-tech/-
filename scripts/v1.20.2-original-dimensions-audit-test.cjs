@@ -55,3 +55,13 @@ test("gallery actually saves audited pixels, calls render and leaves pending can
  assert.match(js,/state\.images=images;render\(\)/);
  assert.match(js,/measureOriginalImage\(url,8000\)/);
 });
+
+test("more than 30 explicitly selected cards advance to remaining untested cards",()=>{
+ const selected=new Set(images.map(item=>item.id));
+ const first=quality.selectAuditBatch(images,selected,id);
+ assert.equal(first.targets.length,30);
+ first.targets.forEach(image=>{image.originalVerificationStatus="unverified";});
+ const second=quality.selectAuditBatch(images,selected,id);
+ assert.equal(second.targets.length,30);
+ assert.ok(second.targets.every(x=>x.originalVerificationStatus!=="unverified"));
+});
