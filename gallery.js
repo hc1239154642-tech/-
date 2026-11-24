@@ -870,7 +870,9 @@ function render() {
   // still looks unsorted across the screen. Switch to row-major grid only
   // while the user explicitly requests numeric ordering.
   $("#grid").classList.toggle("sorted-order",sort!=="default");
-  $("#grid").replaceChildren(...state.visible.map(makeCard));
+  // Avoid rebuilding every thumbnail after each arriving engine batch.
+  // Retain decoded image nodes, active checkbox state and DOM order where safe.
+  JingSouGridReconcile.render($("#grid"),state.visible,makeCard,resultSelectionId,state.selected);
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
     $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";
@@ -964,10 +966,19 @@ function makeCard(image, index) {
   img.addEventListener("error", () => card.classList.add("broken"));
   img.addEventListener("load", () => {
     if (!image.width || !image.height) {
-      image.width = img.naturalWidth; image.height = img.naturalHeight;
-      size.textContent = `${image.width} × ${image.height}`; badge.textContent = resolutionLevel(image);
+      const width=img.naturalWidth,height=img.naturalHeight;
+      if(!width||!height)return;
+      image.width=width;image.height=height;
+      // Visual ranking / same-source mode may use card copies. Write back the
+      // measured PREVIEW pixels to the owning record to avoid endless
+      // render→new clone→image.onload loops when dimensions were unknown.
+      const raw=state.images.find(item=>resultSelectionId(item)===resultSelectionId(image)
+        &&String(item.url||item.originalUrl||"")===String(image.url||image.originalUrl||""));
+      if(raw&&(!raw.width||!raw.height)){raw.width=width;raw.height=height;}
+      size.textContent=`${width} × ${height}`;
+      badge.textContent=resolutionLevel(image);
       clearTimeout(dimensionsRenderTimer);
-      dimensionsRenderTimer = setTimeout(render, 120);
+      dimensionsRenderTimer=setTimeout(render,120);
     }
   });
   img.addEventListener("click", event => {
