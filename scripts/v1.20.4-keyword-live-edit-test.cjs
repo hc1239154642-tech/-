@@ -24,7 +24,7 @@ test("progressive updates cannot overwrite a user's edited query",()=>{
   ["#galleryLiveKeywordStatus",{textContent:""}]
  ]);
  const $=id=>elems.get(id);
- const env=new Function("$","state",gallery.slice(begin,end)+
+ const env=new Function("$","state","let galleryKeywordCurrentTask=\"\";let galleryKeywordOmitReference=false;\n"+gallery.slice(begin,end)+
   "\nreturn setupGalleryKeywordBar;")($,{sourceImage:"data:image/png;base64,AA"});
  env("task-1","砾石 汀步","keyword");
  assert.equal(elems.get("#galleryLiveKeyword").value,"砾石 汀步");
