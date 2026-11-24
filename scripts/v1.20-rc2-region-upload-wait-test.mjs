@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const JingSouResultConfirmation=require("../adapters/result-confirmation.js");
 const bg=readFileSync(new URL("../background.js",import.meta.url),"utf8");
 const begin=bg.indexOf("async function waitForYandexFirstResults(");
 const end=bg.indexOf("// Read-only retry on a late-rendered CBIR page",begin);
@@ -16,6 +19,7 @@ const run=async ({handoffStatus,route,images,timeoutMs=25000})=>{
      "https://yandex.kz/images/search?rpt=imageview&cbir_id=abc":
      "https://yandex.kz/images/"})}},
    JingSouResultReadiness:{resultRoute:()=>Boolean(route)},
+   JingSouResultConfirmation,
    collectImagesFromTab:async()=>{probes++;return images||[];},
    setTimeout:fn=>{clock+=650;Promise.resolve().then(fn);return 1},
    Promise
