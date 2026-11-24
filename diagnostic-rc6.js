@@ -8,7 +8,15 @@
  if(root)root.JingSouRC6Triage=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
-const token=value=>String(value||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,75);
+const safeCode=value=>{
+ const word=String(value||"").toUpperCase();
+ if(!/^[A-Z][A-Z0-9_]{2,60}$/.test(word))return "UNKNOWN";
+ return /^(?:SITE_|YANDEX_|UPLOAD_|VISUAL_|RESULT_|IMAGE_|DOWNLOAD_|NETWORK_|LOCAL_|PAGE_|SEARCH_|TASK_|PINTEREST_|FILE_|AUTH|UNKNOWN|ERROR|WAIT_|AUTO_|COLLECT_)/.test(word)?word:"UNKNOWN";
+};
+const safeEngine=value=>{
+ const id=String(value||"");
+ return /^[a-z][a-z0-9_-]{1,45}$/i.test(id)?id:"unknown";
+};
 const terminal=new Set(["failed","partial","site-unreachable","verification-required","interrupted"]);
 const cases=[
  [/SITE_REQUIRES_VERIFICATION|CAPTCHA|LOGIN_REQUIRED/,
@@ -29,9 +37,9 @@ function triage(chain){
  const faults=timeline.filter(e=>terminal.has(e?.status)&&e?.stage);
  const latest=timeline[timeline.length-1]||{};
  const lastFault=faults[faults.length-1]||{};
- const code=token(lastFault.errorCode||chain?.errorCode||"UNKNOWN");
- const stage=token(lastFault.stage||chain?.failureStage||"UNKNOWN");
- const engineId=token(chain?.engineId||"unknown");
+ const code=safeCode(lastFault.errorCode||chain?.errorCode||"UNKNOWN");
+ const stage=safeCode(lastFault.stage||chain?.failureStage||"UNKNOWN");
+ const engineId=safeEngine(chain?.engineId||"unknown");
  const hasImages=timeline.some(e=>e?.stage==="RESULT_IMAGES_CONFIRMED"&&Number(e.count)>0);
  const recovered=Boolean(faults.length&&hasImages&&
    timeline.findLastIndex(e=>e?.stage==="RESULT_IMAGES_CONFIRMED"&&Number(e.count)>0)>
