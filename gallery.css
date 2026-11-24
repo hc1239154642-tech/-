@@ -173,3 +173,30 @@
  font-size:11px;cursor:pointer;white-space:normal;text-align:left}
 .visual-evidence-row .evidence-source-check:hover{background:#e5efff}
 .visual-evidence-row .evidence-source-check:focus-visible{outline:2px solid #5066e8;outline-offset:2px}
+
+/* Hidden evidence inspection: one compact trigger per card, one 2x2 body portal. */
+.evidence-popover-trigger{display:block;width:100%;margin-top:4px;padding:5px 7px;
+ border:1px solid #d9e2f2;border-radius:6px;background:#f3f6fc;color:#4a5e81;
+ text-align:left;font-size:11px;cursor:pointer}
+.evidence-popover-trigger:hover,.evidence-popover-trigger[aria-expanded="true"]{
+ border-color:#9cafdc;background:#eaf0fd}
+.evidence-popover-trigger:focus-visible{outline:2px solid #5865ed;outline-offset:2px}
+.evidence-popover{position:fixed;z-index:1000;width:min(356px,calc(100vw - 16px));
+ max-height:min(460px,calc(100vh - 16px));overflow:auto;padding:12px;
+ border:1px solid #cad6ee;border-radius:10px;background:#fff;
+ box-shadow:0 12px 36px #17224236}
+.evidence-popover[hidden]{display:none!important}
+.evidence-popover-heading{display:flex;align-items:center;justify-content:space-between;
+ margin-bottom:10px;font-size:13px}
+.evidence-popover-close{border:0;background:transparent;color:#657089;
+ font-size:21px;cursor:pointer;padding:0 4px}
+.evidence-popover-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ gap:8px}
+.evidence-popover-cell{display:flex;flex-direction:column;gap:5px;min-width:0;
+ min-height:66px;padding:9px;border:1px solid #e3e9f4;border-radius:7px;background:#f8faff;
+ font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.evidence-popover-cell b{font-size:11px;color:#455775}
+.evidence-popover-cell span{color:#263852}
+.evidence-popover-inspect{margin-top:10px;padding:7px 10px;border:1px solid #c0cff0;
+ border-radius:7px;background:#f5f8ff;color:#3155b4;font-size:12px;cursor:pointer}
+.evidence-popover-inspect[hidden]{display:none!important}
