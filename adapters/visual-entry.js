@@ -49,12 +49,17 @@
  // performing unbounded tree walks, or assuming every upload input is Lens.
  const queryDeep=(root,selector)=>{
   const queue=[root],seen=new Set(),found=[];
-  while(queue.length&&seen.size<16&&found.length<180){
+  while(queue.length&&seen.size<16){
    const scope=queue.shift();
    if(!scope||seen.has(scope))continue;
    seen.add(scope);
+   // Reserve quota for each Web Component. A Pinterest page with 180+ feed
+   // buttons must not starve a Lens button living inside a shadow root.
+   const limit=scope===root?220:90;
+   let matched=0;
    try{for(const node of scope.querySelectorAll?.(selector)||[]){
-    found.push(node);if(found.length>=180)break;
+    if(matched++>=limit)break;
+    found.push(node);
    }}catch{}
    let scanned=0;
    for(const node of scope.querySelectorAll?.("*")||[]){
