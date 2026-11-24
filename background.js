@@ -235,7 +235,9 @@ async function handoffTrustedUpload(tabId, engineId, path) {
       ready=Boolean(result);
       if(!ready)await new Promise(resolve=>setTimeout(resolve,350));
     }
-    if(!ready)throw Error("UPLOAD_CONTROL_NOT_FOUND: Yandex 识图入口未展开可用文件控件，已停止无效等待");
+    if(!ready)throw Error((engineId==="yandex-tr"?
+      "YANDEX_TR_VISUAL_ENTRY_NOT_READY":"UPLOAD_CONTROL_NOT_FOUND")+
+      ": Yandex 入口未显示有效图片上传控件；未上传图片，不代表搜索无结果");
   }
   return await setTrustedFileInput(tabId,path,engineId);
 }
@@ -1326,7 +1328,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const diagnosis=/PINTEREST_SITE_RESULT_ERROR/.test(reason)
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
         ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
-        ?"UPLOAD_INPUT_EMPTY":/YANDEX_UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
+        ?"UPLOAD_INPUT_EMPTY":/YANDEX_TR_VISUAL_ENTRY_NOT_READY/.test(reason)
+        ?"YANDEX_TR_VISUAL_ENTRY_NOT_READY":/YANDEX_UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
         ?"UPLOAD_NOT_CONFIRMED":stage==="COLLECTING"
         ?identifyCollectionFailure(snapshot,0,0,0)
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
