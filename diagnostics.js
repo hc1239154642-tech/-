@@ -17,9 +17,15 @@ function renderPerformance(){
  const grouped=new Map();
  for(const item of logs){
   const metrics=item.metrics||{},first=Number(metrics.firstResultMs)||0;
-  if(!first||Number(item.createdAt||0)<cutoff||!item.engineId)continue;
-  if(!grouped.has(item.engineId))grouped.set(item.engineId,{name:item.engineName||item.engineId,samples:[]});
-  grouped.get(item.engineId).samples.push(item);
+  // No images => no first result. Old zero-page logs cannot bias latency down.
+  if(!Number.isFinite(first)||first<=0||Number(metrics.firstBatchAdded)<=0||
+     Number(item.createdAt||0)<cutoff||!item.engineId)continue;
+  const browser=["Chrome","Edge"].includes(item.browserFamily)?item.browserFamily:"unknown";
+  const strategy=["adaptive-direct","upload-serial"].includes(item.searchStrategy)?item.searchStrategy:"unknown";
+  // Never combine different browsers or upload/direct strategies in one A/B bucket.
+  const key=JSON.stringify([item.engineId,browser,strategy]);
+  if(!grouped.has(key))grouped.set(key,{name:item.engineName||item.engineId,browser,strategy,samples:[]});
+  grouped.get(key).samples.push(item);
  }
  const median=values=>{
   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
@@ -39,12 +45,15 @@ function renderPerformance(){
   const total=metrics.map(x=>Number(x.totalSearchMs)||0).filter(x=>x>0);
   const added=metrics.map(x=>Number(x.firstBatchAdded)||0);
   const merged=metrics.map(x=>Number(x.merged)||0);
-  return {name:group.name,count:first.length,firstMedian:median(first),firstP90:percentile(first,.9),
-    totalMedian:median(total),firstAddedMedian:median(added),mergedMedian:median(merged)};
+  return {name:group.name,browser:group.browser,strategy:group.strategy,count:first.length,
+    firstMedian:median(first),firstP90:percentile(first,.9),totalMedian:median(total),
+    firstAddedMedian:median(added),mergedMedian:median(merged)};
  }).sort((a,b)=>b.count-a.count||a.firstMedian-b.firstMedian).slice(0,15);
  const cards=values.map(item=>{
   const card=document.createElement("div");card.className="health";
-  const title=document.createElement("b");title.textContent=item.name;
+  const title=document.createElement("b");
+  const strategyName=item.strategy==="adaptive-direct"?"自适应直搜":item.strategy==="upload-serial"?"串行上传":"策略未知";
+  title.textContent=item.name+" · "+(item.browser==="unknown"?"浏览器未知":item.browser)+" · "+strategyName;
   const timing=document.createElement("span");
   timing.textContent="首批中位 "+Math.round(item.firstMedian)+"ms · P90 "+
     Math.round(item.firstP90)+"ms · 总耗时中位 "+Math.round(item.totalMedian)+"ms";
@@ -53,7 +62,7 @@ function renderPerformance(){
     " 张 · 最终合并中位 "+Math.round(item.mergedMedian)+" 张";
   const sample=document.createElement("span");
   sample.textContent=item.count<5?"样本不足（"+item.count+"/5），暂不作速度结论":
-    "已达到 5 次样本；仍需保证相同图片、地区、浏览器和登录条件";
+    "已达到 5 次样本；仅供趋势参考，未证明图片、网络、账号和地区等条件完全一致";
   card.append(title,timing,counts,sample);return card;
  });
  $("#performanceGrid").replaceChildren(...(cards.length?cards:[empty("暂无首批响应数据；完成真实引擎搜索后自动汇总。")]));
