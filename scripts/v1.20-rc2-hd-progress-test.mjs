@@ -25,6 +25,7 @@ for(const [i,state] of states.entries()){
  const normalized=progress.update(root,state);
  assert.equal(normalized.percent,[0,25,67,100][i]);
  assert.equal(elements.highResolutionProgressBar.value,normalized.percent);
+ assert.equal(elements.highResolutionProgressBar.max,100);
  assert.equal(elements.highResolutionProgressCount.textContent,
    normalized.completed+"/"+normalized.total+" · "+normalized.percent+"%");
  assert.equal(root.hidden,false);
@@ -45,7 +46,7 @@ assert.equal(error.percent,33);
 assert.equal(elements.highResolutionProgressTitle.textContent,"核验异常");
 const noImages=progress.update(root,{phase:"empty",total:0,completed:0});
 assert.equal(noImages.percent,0);
-assert.equal(elements.highResolutionProgressBar.max,1);
+assert.equal(elements.highResolutionProgressBar.max,100);
 assert.equal(elements.highResolutionProgressBar.value,0);
 const bounded=progress.normalize({phase:"done",total:2,completed:100});
 assert.equal(bounded.percent,100);
