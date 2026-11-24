@@ -81,8 +81,22 @@ try{
       firstBatchCollectionMs:120,lastBatchDurationMs:90,totalPages:3}
   });
   const diagnosticLogs=[
-    ...[1000,1100,1200,1300,1400].map((value,index)=>sample("bing-visual","Bing Visual",value,5000+index*100,7,21,index)),
-    ...[1800,1900].map((value,index)=>sample("yandex","Yandex",value,7000+index*100,4,12,index))
+    ...[1000,1100,1200,1300,1400].map((value,index)=>({
+      ...sample("bing-visual","Bing Visual",value,5000+index*100,7,21,index),
+      browserFamily:"Chrome",searchStrategy:"adaptive-direct"
+    })),
+    ...[1800,1900].map((value,index)=>({
+      ...sample("yandex","Yandex",value,7000+index*100,4,12,index),
+      browserFamily:"Edge",searchStrategy:"upload-serial"
+    })),
+    {...sample("bing-visual","Bing Visual",9000,13000,2,3,40),
+      browserFamily:"Edge",searchStrategy:"adaptive-direct"},
+    {...sample("bing-visual","Bing Visual",8500,12000,2,3,41),
+      browserFamily:"Chrome",searchStrategy:"upload-serial"},
+    {...sample("bing-visual","Bing Visual",1,3000,0,0,42),
+      browserFamily:"Chrome",searchStrategy:"adaptive-direct"},
+    {...sample("bing-visual","Bing Visual",0,3000,0,0,43),
+      browserFamily:"Chrome",searchStrategy:"adaptive-direct"}
   ];
   const mockData={
     diagnosticLogs,
@@ -98,13 +112,20 @@ try{
   });
   await diagnosticsPage.goto("http://127.0.0.1:"+address.port+"/diagnostics.html",{waitUntil:"networkidle"});
   const cards=await diagnosticsPage.locator("#performanceGrid .health").evaluateAll(nodes=>nodes.map(node=>node.innerText));
-  assert.equal(cards.length,2,"diagnostics should group recent first-result samples by engine");
-  const bing=cards.find(text=>text.includes("Bing Visual"));
-  const yandex=cards.find(text=>text.includes("Yandex"));
+  assert.equal(cards.length,4,"diagnostics must separate same-engine browser and search-strategy samples");
+  const bing=cards.find(text=>text.includes("Bing Visual · Chrome · 自适应直搜"));
+  const yandex=cards.find(text=>text.includes("Yandex · Edge · 串行上传"));
+  const edgeBing=cards.find(text=>text.includes("Bing Visual · Edge · 自适应直搜"));
+  const uploadBing=cards.find(text=>text.includes("Bing Visual · Chrome · 串行上传"));
   assert.ok(bing&&bing.includes("首批中位 1200ms")&&bing.includes("P90 1400ms"),
-    "diagnostics should calculate median and P90 first-result latency");
-  assert.ok(bing.includes("已达到 5 次样本"),"five samples should be marked sufficient for comparison");
+    "diagnostics must exclude empty pages and never mix Edge/upload samples into Chrome/adaptive median");
+  assert.ok(bing.includes("已达到 5 次样本")&&bing.includes("仅供趋势参考"),
+    "five uncontrolled browser-only samples are not proof of true A/B comparability");
   assert.ok(yandex&&yandex.includes("样本不足（2/5）"),"fewer than five samples must not be presented as a conclusion");
+  assert.ok(edgeBing&&edgeBing.includes("首批中位 9000ms"),
+    "Edge must not share Chrome latency samples");
+  assert.ok(uploadBing&&uploadBing.includes("首批中位 8500ms"),
+    "serial upload must not share adaptive-direct samples");
   const healthText=await diagnosticsPage.locator("#healthGrid").innerText();
   assert.ok(healthText.includes("首批平均 1200ms"),"engine health should show average first-result latency");
   console.log("PASS Chromium diagnostics latency panel: median/P90 and 5-sample sufficiency.");
