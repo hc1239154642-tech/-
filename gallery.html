@@ -27,6 +27,15 @@
     </div>
 </section>
 <div class="view-switch"><label class="source-view-toggle" for="sameSourceView"><input id="sameSourceView" type="checkbox" aria-describedby="sameSourceStatus"> 同源归并视图</label><select id="resultSort" title="结果排序"><option value="default">默认排序</option><option value="resolution-desc">分辨率从高到低</option><option value="resolution-asc">分辨率从低到高</option><option value="bytes-desc">已知文件大小从大到小</option><option value="bytes-asc">已知文件大小从小到大</option></select><select id="layout"><option value="masonry">瀑布流</option><option value="grid">网格</option><option value="compact">紧凑</option></select><select id="thumbSize"><option value="small">小图</option><option value="medium" selected>中图</option><option value="large">大图</option></select></div><div class="header-actions"><span id="refreshState" class="refresh-state">准备就绪</span><button id="exportCurrentBugChain" type="button" title="导出当前搜索任务脱敏 Bug 链（阶段、引擎、耗时、错误代码），不包含图片和搜索关键词">导出 Bug 链</button><button id="openFilter" class="filter-button">☷ 筛选</button></div></header>
+  <section id="galleryLiveKeywordBar" class="gallery-live-keyword-bar" hidden aria-label="实时关键词搜索">
+    <label for="galleryLiveKeyword"><strong>搜索关键词</strong><span>修改后重新搜索网站（不是筛选已有图片）</span></label>
+    <div class="gallery-live-keyword-controls">
+      <input id="galleryLiveKeyword" type="search" maxlength="350" placeholder="输入或修改关键词，例如：砾石 汀步 现代庭院">
+      <button id="galleryLiveRemoveImage" type="button" title="本次新搜索不附带参考图片；不删除当前图库中的图片">删除当前参考图片</button>
+      <button id="galleryLiveSubmit" type="button">按新关键词搜索</button>
+    </div>
+    <p id="galleryLiveKeywordStatus" role="status" aria-live="polite">当前结果保持不变；新关键词将生成独立的实时搜索图集。</p>
+  </section>
   <div class="result-meta"><div><strong id="summary">正在整理图片…</strong><span>单击选图 · Shift 按可见行横向连选 · 从照片或图库边缘拖动框选</span><span id="visualReadyStatus" class="visual-ready-status" hidden></span></div></div>
   <p id="sameSourceStatus" class="same-source-status" role="status" aria-live="polite" hidden></p><div id="grid" class="layout-masonry thumb-medium"></div><div id="selectionBox"></div><div id="emptyState" class="empty-state" hidden><b>没有符合条件的图片</b><span>请放宽筛选条件后重试</span></div>
  </main>
