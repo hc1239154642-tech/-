@@ -3,8 +3,9 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 test("card evidence collapses into one trigger, not inline four lines",()=>{
  const js=fs.readFileSync("gallery.js","utf8");
- const area=js.slice(js.indexOf('if($("#visualRanking").checked){',js.indexOf("function makeCard(")),js.indexOf('  const topLeft = createCornerActions("corner-tl")',js.indexOf("function makeCard(")));
+ const area=js.slice(js.indexOf('const sourceUrl=getImageSourcePage(image);',js.indexOf("function makeCard(")),js.indexOf('  const topLeft = createCornerActions("corner-tl")',js.indexOf("function makeCard(")));
  assert.match(area,/evidence-popover-trigger/);
+ assert.doesNotMatch(area,/visualRanking/);
  assert.match(area,/JingSouEvidencePopover\.show\(trigger,evidence/);
  assert.doesNotMatch(area,/info\.append\(row\)/);
 });
