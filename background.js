@@ -43,6 +43,34 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
 let diagnosticQueue = Promise.resolve();
 // v1.20: bounded, locally stored phase trace. It records only task/engine IDs,
 // stage, status, result counts and coarse failures; never any URLs or image bytes.
+// Distinguish FIRST COLLECTED result from FIRST VISIBLE loaded preview.
+// Browser signals only that an image entered the viewport and completed loading
+// across two frames; this is NOT a precise compositor-paint timestamp.
+let firstGalleryVisualQueue=Promise.resolve();
+function recordGalleryFirstVisible(message){
+  firstGalleryVisualQueue=firstGalleryVisualQueue.catch(()=>{}).then(async()=>{
+    const taskId=String(message?.taskId||"");
+    const engineId=String(message?.engineId||"");
+    if(!/^[a-zA-Z0-9:_-]{4,80}$/.test(taskId)||
+       !/^[a-zA-Z0-9_-]{2,80}$/.test(engineId))
+      return {ok:false,error:"INVALID_VISUAL_METRIC_ID"};
+    const task=await readGalleryTask(taskId);
+    if(task?.taskId!==taskId)return {ok:false,error:"VISUAL_METRIC_TASK_CHANGED"};
+    const elapsed=Date.now()-Number(task.createdAt||0);
+    // A reopened historical gallery must not be counted as a fresh search.
+    if(elapsed<0||elapsed>300000)return {ok:false,error:"VISUAL_METRIC_TASK_TOO_OLD"};
+    const saved=await chrome.storage.local.get("diagnosticTraceEvents");
+    if((saved.diagnosticTraceEvents||[]).some(item=>item.taskId===taskId&&
+         item.stage==="GALLERY_FIRST_VISIBLE_READY"))
+       return {ok:true,duplicate:true};
+    await recordBugTraceBatch([{taskId,engineId,
+      stage:"GALLERY_FIRST_VISIBLE_READY",status:"done",
+      count:1,durationMs:elapsed}]);
+    return {ok:true,firstVisibleReadyMs:elapsed,
+      description:"可见图片加载就绪（非精确像素呈现时刻）"};
+  });
+  return firstGalleryVisualQueue;
+}
 let bugTraceQueue=Promise.resolve();
 function recordBugTraceBatch(entries) {
  const now=Date.now(),cutoff=now-30*24*60*60*1000;
@@ -370,6 +398,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if(message?.type==="galleryFirstVisibleReady"&&
+     _sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))){
+    recordGalleryFirstVisible(message)
+      .then(result=>sendResponse(result))
+      .catch(()=>sendResponse({ok:false,error:"VISUAL_METRIC_WRITE_FAILED"}));
+    return true;
+  }
   if (message.type === "testFluxDownConnection" && _sender.url?.startsWith(chrome.runtime.getURL("options.html"))) {
     testFluxDownConnection()
       .then(() => sendResponse({ok:true}), error => sendResponse({ok:false,error:error.message}));
