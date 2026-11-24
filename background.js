@@ -1252,9 +1252,17 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         searchStrategy,metrics:performanceMetrics });
       return {outcome:added>0?"positive":"neutral"};
     } catch (error) {
-      // The user-proven Shift+right-click path can recover a late-rendering
-      // Yandex result tab. Try it once automatically without reupload.
-      if(engine.id.startsWith("yandex")&&engine.category==="reverse"&&workerTab?.id){
+      // RC3.3: a result-reading retry MUST NOT submit a second upload.
+      // Authentication, missing upload input, or unconfirmed file transfers
+      // cannot be "fixed" by collecting arbitrary public image thumbnails.
+      const retryPolicy=JingSouUploadConfirmation.retry({
+        errorCode:String(error?.message||error),
+        phase:stage==="WAIT_YANDEX_CBIR"?"FILE_SET":stage,
+        hasResults:[...collected.values()].some(item=>item.engineId===engine.id),
+        attempt:0,taskCurrent:true
+      });
+      if(engine.id.startsWith("yandex")&&engine.category==="reverse"&&workerTab?.id&&
+         retryPolicy.allowed&&retryPolicy.mode==="read-only"){
         try{
           const recovered=await collectYandexAfterInitialFailure(workerTab.id,engine,{attempts:7});
           let recoveredAdded=0;
@@ -1283,6 +1291,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         }catch(recoveryError){
           console.warn("Yandex 首次自动补采仍未拿到结果",String(recoveryError?.message||recoveryError));
         }
+      }else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
+        void recordBugTraceBatch([{taskId,engineId:engine.id,
+          stage:"AUTO_RETRY_SKIPPED",status:"failed",count:0,
+          durationMs:Date.now()-startedAt,errorCode:retryPolicy.code}]);
       }
       const reason=String(error?.message||error||"");
       // Separate site-displayed errors and missing upload controls from
