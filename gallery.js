@@ -28,6 +28,7 @@ async function init() {
   state.taskId = extractedImages.taskId || "";
   state.lazyPreview = lazyPreview !== false;
   $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
+  $("#exportCurrentBugChain").addEventListener("click",exportCurrentBugChain);
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
   await refreshDownloadAudit();
   $("#verifySavedFile").addEventListener("change", verifySelectedSavedImage);
@@ -870,6 +871,43 @@ function render() {
   updateSelectionBar();
 }
 
+async function exportCurrentBugChain(){
+ const button=$("#exportCurrentBugChain");
+ if(button.disabled)return;
+ button.disabled=true;
+ const summary=$("#summary");
+ try{
+   const stored=await chrome.storage.local.get([
+     "diagnosticTraceEvents","diagnosticLogs","engineHealth"
+   ]);
+   // The current task filter prevents mixing unrelated searches. Use only
+   // numerical and enumerated telemetry; NEVER serialize state.images,
+   // state.sourceImage, searchValue, site URLs or raw console errors.
+   const report=JingSouBugChain.buildReport({
+     taskId:state.taskId,events:stored.diagnosticTraceEvents||[],
+     logs:stored.diagnosticLogs||[],health:stored.engineHealth||{},
+     version:chrome.runtime.getManifest().version
+   });
+   if(!report.chains.length){
+     summary.textContent="本任务还没有诊断链；完成一次搜索后再导出";
+     return;
+   }
+   const filename="镜搜-Bug链-"+new Date().toISOString().slice(0,10)+"-"+
+     (state.taskId.slice(0,8)||"task")+".json";
+   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{
+     type:"application/json;charset=utf-8"
+   }));
+   try{
+     await chrome.downloads.download({url,filename,saveAs:true});
+     summary.textContent="Bug 链导出请求已提交 · "+report.summary.engineChains+
+       " 条引擎链 · "+report.summary.failures+" 条含故障";
+   }finally{
+     setTimeout(()=>URL.revokeObjectURL(url),30000);
+   }
+ }catch(error){
+   summary.textContent="Bug 链下载请求失败；可打开诊断中心重试";
+ }finally{button.disabled=false;}
+}
 function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
 function selectImageByClick(image,event){
   const id=resultSelectionId(image);
