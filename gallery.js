@@ -1050,7 +1050,19 @@ function makeCard(image, index) {
   originalSize.setAttribute("role", "status");
   verifyButton.addEventListener("click", async event=>{
     event.preventDefault();event.stopPropagation();
-    if(verifyButton.disabled)return;
+    if(verifyButton.disabled||highResolutionVerificationRunning||
+       highResolutionCardVerificationRunning)return;
+    const singleProgress=(phase,completed=0,checked=null,message="")=>
+      JingSouHDProgress.update($("#highResolutionProgress"),{
+        phase,total:1,completed,
+        large:checked?.status==="verified-large"?1:0,
+        below:checked?.status==="verified-below-threshold"?1:0,
+        noOriginal:checked?.status==="no-original"?1:0,
+        failed:checked?.status==="unverified"?1:0,
+        attempted:checked?.attempted||0,
+        recovered:checked?.attempted>1&&String(checked?.status||"").startsWith("verified-")?1:0,
+        message
+      });
     const taskId=state.taskId,preview=image.url||"",
       selectionId=resultSelectionId(image),
       before=JingSouGalleryQuality.chooseOriginalCandidate(image);
@@ -1060,26 +1072,36 @@ function makeCard(image, index) {
       image.verifiedOriginalUrl="";
       image.originalVerificationStatus="no-original";
       image.originalVerificationReason=before.reason;
-      originalSize.textContent=before.reason;return;
+      originalSize.textContent=before.reason;
+      singleProgress("done",1,{status:"no-original"},before.reason);
+      return;
     }
     verifyButton.disabled=true;
+    highResolutionCardVerificationRunning=true;
+    singleProgress("running",0,null,"单张核验：最多3个原图候选");
     originalSize.textContent="正在依次核验原图候选（最多3个）…";
     try{
       const checked=await JingSouGalleryQuality.verifyCandidates(image,
         url=>measureOriginalImage(url,8000),
         {maxCandidates:3,isCancelled:()=>state.taskId!==taskId});
       if(checked.status==="cancelled"||state.taskId!==taskId){
-        originalSize.textContent="任务已切换，本次原图核验结果未写入";return;
+        originalSize.textContent="任务已切换，本次原图核验结果未写入";
+        singleProgress("cancelled",0,checked,"任务已切换");
+        return;
       }
       if(JingSouGalleryQuality.chooseOriginalCandidate(image).url!==before.url){
-        originalSize.textContent="原图候选已变化，请重新核验";return;
+        originalSize.textContent="原图候选已变化，请重新核验";
+        singleProgress("cancelled",0,checked,"原图候选已变化");
+        return;
       }
       // Commit only to the image with the same identity, preview and current
       // preferred URL. Re-read the latest snapshot before writing.
       const key=taskId?"galleryTask:"+taskId:"extractedImages";
       const latest=(await chrome.storage.local.get(key))[key];
       if(!latest||(latest.taskId||"")!==taskId){
-        originalSize.textContent="图库已更新，本次结果未写入";return;
+        originalSize.textContent="图库已更新，本次结果未写入";
+        singleProgress("cancelled",0,checked,"图库已更新");
+        return;
       }
       let matched=0;
       const images=(latest.images||[]).map(current=>{
@@ -1088,9 +1110,16 @@ function makeCard(image, index) {
         matched++;
         return {...current,...JingSouGalleryQuality.verificationPatch(current,checked)};
       });
-      if(!matched){originalSize.textContent="图片已更新，本次结果未写入";return;}
+      if(!matched){
+        originalSize.textContent="图片已更新，本次结果未写入";
+        singleProgress("cancelled",0,checked,"图片已更新");
+        return;
+      }
       await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
-      if(state.taskId!==taskId)return;
+      if(state.taskId!==taskId){
+        singleProgress("cancelled",0,checked,"任务已切换");
+        return;
+      }
       state.images=images;
       render();
       const label=checked.status==="verified-large"?"原图实际像素达4MP":
@@ -1098,10 +1127,13 @@ function makeCard(image, index) {
         checked.status==="no-original"?"无可核验原图":"所有候选均未读取到有效像素";
       $("#summary").textContent=label+" · 尝试 "+checked.attempted+
         " 个候选 · 失败 "+checked.failed+" 个；未核验不代表低清晰度";
+      singleProgress("done",1,checked,"单张核验完成");
     }catch(error){
       originalSize.textContent="原图核验异常："+String(error?.message||error).slice(0,100);
+      singleProgress("error",0,null,"核验异常；未读取到有效像素");
     }finally{
       verifyButton.disabled=false;
+      highResolutionCardVerificationRunning=false;
     }
   });
 
@@ -1161,9 +1193,13 @@ function makeCard(image, index) {
 // User-triggered evidence pass: never label a preview-only URL as verified original.
 // A completed run records the exact observed pixel dimensions and failure reason.
 let highResolutionVerificationRunning=false;
+let highResolutionCardVerificationRunning=false;
 async function verifyHighResolutionSelection(){
  const button=$("#verifyHighResolution"),status=$("#highResolutionStatus");
- if(highResolutionVerificationRunning)return;
+ if(highResolutionVerificationRunning||highResolutionCardVerificationRunning){
+   status.textContent="正在核验另一张图片，请等待当前核验结束";
+   return;
+ }
  const visible=state.visible;
  const selected=visible.filter(image=>state.selected.has(resultSelectionId(image)));
  const targets=(selected.length?selected:visible).slice(0,12);
