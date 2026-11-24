@@ -381,7 +381,7 @@ function renderEngines() {
     label.addEventListener("click",event=>{
       if(event.shiftKey&&state.engineRangeAnchor){
         event.preventDefault();
-        const ids=$$("#engineList .engine").map(node=>node.dataset.engineId);
+        const ids=$$("#engineList .engine").filter(node=>node.closest("details")?.open!==false).map(node=>node.dataset.engineId);
         const range=JingSouKeywordEngineSelection.range(ids,state.engineRangeAnchor,engine.id);
         const chosen=new Set($$("#engineList input:checked").map(node=>node.value));
         for(const id of range)chosen.add(id);
@@ -451,7 +451,7 @@ function beginEngineBoxSelection(event){
   Object.assign(overlay.style,{left:clip.left-bounds.left+host.scrollLeft+"px",
     top:clip.top-bounds.top+host.scrollTop+"px",
     width:Math.max(0,clip.right-clip.left)+"px",height:Math.max(0,clip.bottom-clip.top)+"px"});
-  const entries=$$("#engineList .engine").map(el=>({id:el.dataset.engineId,rect:el.getBoundingClientRect()}));
+  const entries=$$("#engineList .engine").filter(el=>el.closest("details")?.open!==false).map(el=>({id:el.dataset.engineId,rect:el.getBoundingClientRect()}));
   const ids=JingSouKeywordEngineSelection.boxIds(entries,box);
   const next=JingSouKeywordEngineSelection.select(
     event.ctrlKey||event.metaKey?previous:[],ids,"select");
