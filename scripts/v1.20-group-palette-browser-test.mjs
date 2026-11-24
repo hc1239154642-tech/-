@@ -27,11 +27,13 @@ try{
   else await dialog.accept();
  });
  await page.addInitScript(()=>{
-  const store={
+  const initial={
    customEngines:[{id:"custom-landscape",category:"design",mode:"keyword",
      name:"测试素材网",template:"https://example.test/search?q={query}",color:"#64748b"}],
    keywordGroups:[],keywordBuiltinGroups:{},shortcutEnabled:false
   };
+  const key="jingsou-group-browser-fixture";
+  const store=JSON.parse(localStorage.getItem(key)||JSON.stringify(initial));
   window.__testStore=store;
   const listeners=[];
   window.chrome={
@@ -44,6 +46,7 @@ try{
       for(const [key,value] of Object.entries(values)){
        changes[key]={oldValue:store[key],newValue:value};store[key]=value;
       }
+      localStorage.setItem(key,JSON.stringify(store));
       listeners.forEach(fn=>fn(changes,"local"));
      }
     },onChanged:{addListener:fn=>listeners.push(fn)}
