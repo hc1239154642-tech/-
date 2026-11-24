@@ -264,10 +264,10 @@ async function uploadSearchImage(tabId, engine, value) {
 function classifyBingVisualRoute(value){
   try{
     const u=new URL(value);
-    if(!/(^|\\.)bing\\.com$/i.test(u.hostname)||u.protocol!=="https:")return "BING_OTHER_HOST";
+    if(!/(^|\.)bing\.com$/i.test(u.hostname)||u.protocol!=="https:")return "BING_OTHER_HOST";
     const path=u.pathname.toLowerCase(),q=u.searchParams;
     if(path.includes("/images/searchbyimage"))return "BING_SEARCHBYIMAGE";
-    if(path==="/images/search"&&(q.get("cbir")==="sbi"||q.get("iss")==="sbi"||q.has("insightsToken")))return "BING_IMAGES_CBIR";
+    if(path==="/images/search"&&(q.get("cbir")==="sbi"||q.get("iss")==="sbi"||q.has("insightsToken")||/^(SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")))return "BING_IMAGES_CBIR";
     if(path==="/search"&&(q.has("bcid")||/^(SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")))return "BING_VISUAL_SEARCH";
     if(path==="/images/search")return "BING_IMAGE_KEYWORDS";
     return "BING_UNKNOWN_ROUTE";
