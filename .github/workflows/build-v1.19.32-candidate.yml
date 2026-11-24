@@ -1,4 +1,4 @@
-name: JingSou v1.20.0 RC4.2 CDN candidate pixel verification and failure evidence
+name: JingSou v1.20.0 RC4.3 download byte readback and CDN fallback audit
 on:
   push:
     branches:
@@ -8,6 +8,10 @@ on:
       - .github/workflows/build-v1.19.32-candidate.yml
       - gallery-quality.js
       - scripts/v1.20-rc4-2-cdn-probe-test.mjs
+      - quality-core.js
+      - quality-manager.js
+      - scripts/v1.19.28-quality-test.mjs
+      - scripts/v1.20-rc4-3-download-byte-readback-test.mjs
       - adapters/visual-entry.js
       - adapters/upload-confirmation.js
       - adapters/result-confirmation.js
@@ -98,6 +102,8 @@ jobs:
           node scripts/v1.20-rc3-5-bugchain-audit-test.mjs
           node scripts/v1.20-rc4-1-srcset-parser-test.mjs
           node scripts/v1.20-rc4-2-cdn-probe-test.mjs
+          node scripts/v1.19.28-quality-test.mjs
+          node scripts/v1.20-rc4-3-download-byte-readback-test.mjs
           node scripts/v1.20-bugchain-export-test.mjs
           node scripts/v1.20-responsive-candidate-persistence-test.mjs
           node scripts/v1.20-cross-engine-grouping-test.mjs
@@ -133,7 +139,7 @@ jobs:
           assert m['version']=='1.19.31', 'source branch must remain rollback baseline'
           is_rc=os.environ.get('GITHUB_REF_NAME')=='feature/v1.20-progressive-quality-performance'
           m['version']='1.20.0' if is_rc else '1.19.32'
-          m['description']=('镜搜 v1.20.0 RC4.2：高清原图实际像素、候选回退及 CDN 失效诊断（TEST-ONLY）'
+          m['description']=('镜搜 v1.20.0 RC4.3：高清实际像素、候选回退及磁盘下载字节回读（TEST-ONLY）'
             if is_rc else '镜搜 v1.19.32：自适应多引擎搜索、高清原图核验与分组管理（实机待验收候选版）')
           p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           PY
@@ -191,7 +197,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" JINGSOU_UNPACKED_PATH="$RUNNER_TEMP/jingsou-candidate-unpacked" node scripts/v1.20-rc-installed-extension-test.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC4.2-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
+          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC4.3-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
           path: |
             build/jingsou-*-test-source.zip
             build/BUILD-REPORT.json
