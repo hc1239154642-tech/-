@@ -41,6 +41,10 @@
       <button id="cancelGroupSettings" type="button">取消</button>
     </div>
     <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
+    <div class="group-drop-section">
+      <div class="group-drop-heading"><strong>我的分组管理栏</strong><span>新建后立即显示分组条；把下方网站图标拖到分组名称或空白投放区</span></div>
+      <div id="customList" aria-label="可拖入搜索引擎的已建分组列表"></div>
+    </div>
     <div class="site-palette" id="sitePaletteSection">
       <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
       <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><button id="clearSitePaletteSearch" type="button" title="清空候选网站筛选">清空筛选</button><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部关键词与设计网站</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
@@ -49,7 +53,7 @@
       <p id="sitePaletteStatus" class="help" role="status" aria-live="polite"></p>
     </div>
 
-    <div id="customList"></div>
+
 <p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
     <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><select id="customCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select><button>添加</button></form>
     <div class="template-auto-controls">
