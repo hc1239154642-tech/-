@@ -91,6 +91,16 @@ assert.ok(store.diagnosticTraceEvents.every(x=>x.createdAt>=now-30*24*60*60*1000
 assert.ok(store.diagnosticTraceEvents.length<=bug.LIMIT_EVENTS);
 assert.ok(source.includes("const traceFingerprints=new Map()"));
 assert.ok(source.includes("if(changes.length)void recordBugTraceBatch(changes)"));
+assert.ok(source.includes('stage:"RETRY_STARTED"'));
+assert.ok(source.includes('stage:"RETRY_BATCH_PUBLISHED"'));
+assert.ok(source.includes('stage:"RETRY_REPLACED"'));
+assert.ok(source.includes('stage:"RETRY_ROLLED_BACK"'));
+assert.ok(source.includes('"CONTINUATION_STARTED":"EXISTING_RESULTS_STARTED"'));
+assert.ok(source.includes('stage:"CONTINUATION_PAGE"'));
+assert.ok(source.includes('stage:"CONTINUATION_DONE"'));
+assert.ok(source.includes('stage:"CONTINUATION_FAILED"'));
+assert.ok(source.includes('stage:"CONTINUATION_STOPPED"'));
+
 console.log("PASS v1.20 bug-chain writer: 30-day/1000-record bound, no raw URLs and deduplicated stage wiring");
 
 const diag=readFileSync(new URL("../diagnostics.js",import.meta.url),"utf8");
