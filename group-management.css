@@ -1,0 +1,13 @@
+/* v1.20.2: two distinct entry points; shared legacy control code remains
+ * wired while the UI is split, avoiding loss of existing handlers. */
+body[data-page="settings"] #keywordSiteManager,
+body[data-page="settings"] #reverseSiteManager { display:none !important; }
+body[data-page="groups"] main > section:not(#keywordSiteManager):not(#reverseSiteManager) { display:none !important; }
+.group-manager-entry {
+ display:inline-flex;align-items:center;gap:6px;padding:8px 12px;
+ margin-top:8px;border:1px solid #64748b;border-radius:8px;
+ text-decoration:none;color:inherit;font-size:13px;font-weight:600;
+}
+.group-manager-entry:hover{background:rgba(125,125,125,.10);}
+body[data-page="groups"] #keywordSiteManager{scroll-margin-top:25px;}
+body[data-page="groups"] #groupSettingsManager{scroll-margin-top:35px;}
