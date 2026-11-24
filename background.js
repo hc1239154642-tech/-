@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "selected-image-preparer.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "selected-image-preparer.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -991,6 +991,17 @@ async function requireCollectorTab(tabId){
   if(!tab?.id)throw new Error("SEARCH_TAB_REMOVED: 搜索标签页不存在");
   return tab;
 }
+async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent){
+  if(!["google","bing","yandex","pinterest"].includes(JingSouEngineCapabilities.describe(engine).family))return null;
+  await assertUploadTarget(tabId,entryUrl,isCurrent);
+  // On same-address SPA entries, snapshot old visible results BEFORE upload.
+  const baseline=JingSouResultReadiness.resultRoute(engine.id,entryUrl)?
+    await collectImagesFromTab(tabId,engine,{primeScroll:false}):[];
+  await assertUploadTarget(tabId,entryUrl,isCurrent);
+  return JingSouUploadResultSession.make({taskId,tabId,engineId:engine.id,entryUrl,baseline,
+    isCurrent,readTab:requireCollectorTab,identity:JingSouSearchContinuation.identity,
+    validImage:JingSouResultConfirmation.validImage,resultRoute:JingSouResultReadiness.resultRoute});
+}
 function createSearchPageAPI(){
   return {
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
@@ -1025,8 +1036,11 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
         const validated=JingSouResultConfirmation.check({
           engineId:engine.id,route:true,images:parsed
         });
-        if(validated.confirmed)return {ready:true,parsed:validated.count,
-          images:parsed.filter(JingSouResultConfirmation.validImage)};
+        if(validated.confirmed){
+          if((await requireCollectorTab(tabId)).url!==tab.url)throw Error("RESULT_CONTEXT_CHANGED");
+          return {ready:true,parsed:validated.count,resultUrl:tab.url,
+            images:parsed.filter(JingSouResultConfirmation.validImage)};
+        }
         last="已进入 CBIR 结果页，但图片尚未渲染";
       }catch(error){
         if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(String(error?.message||error)))throw error;
@@ -1253,7 +1267,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     const input = engineValue(engine);
     let stage = "INIT";
     let snapshot = null;
-    let yandexFirstImages=[];
+    let yandexFirstImages=[],yandexResultUrl="",uploadSession=null;
     let workerTab;
     let isolated = false;
     const startedAt = Date.now();
@@ -1294,6 +1308,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const trusted=Boolean(trustedUploadFile&&isTrustedUploadEngine(engine));
       let uploadHandoff=null;
       if(localUpload){
+        const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
+        uploadSession=await createUploadResultSession(taskId,workerTab.id,engine,uploadStartUrl,taskCurrent);
         const inspectRetry=()=>inspectPreHandoffRetry(workerTab.id,uploadStartUrl,
           ()=>galleryTabs.get(galleryTab.id)===taskId); 
         let attempt=0;
@@ -1318,17 +1334,18 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
               await new Promise(resolve=>setTimeout(resolve,650));
             }
           });
+        uploadSession?.observe(uploadHandoff);
       }
       if(localUpload&&trusted){
         stage = uploadHandoff?.status==="input-set"?"FILE_INPUT_SET":"UPLOAD_HANDOFF_UNVERIFIED";
         // A file input accepting bytes is not proof the server has processed a visual search.
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""})).images||[];
+          {const first=await waitForYandexFirstResults(workerTab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""});yandexFirstImages=first.images||[];yandexResultUrl=first.resultUrl;}
         else await waitForVisualSearchResults(workerTab.id,engine,45000,uploadStartUrl);
         stage = "RESULT_READY";
       } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
         stage="WAIT_YANDEX_CBIR";
-        yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,95000)).images||[];
+        {const first=await waitForYandexFirstResults(workerTab.id,engine,95000);yandexFirstImages=first.images||[];yandexResultUrl=first.resultUrl;}
         stage="RESULT_READY";
       } else if(localUpload && isTrustedUploadEngine(engine)){
         await waitForVisualSearchResults(workerTab.id,engine,60000,uploadStartUrl);
@@ -1347,6 +1364,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       let added=0,parsed=0;
       // The first CBIR readiness probe has already parsed result images:
       // publish NOW rather than risking losing these cards in a later sweep.
+      if(uploadSession&&yandexFirstImages.length){yandexFirstImages=await uploadSession.accept(yandexFirstImages,yandexResultUrl);await uploadSession.assertPublish();}
       if(yandexFirstImages.length){
         for(const image of yandexFirstImages)
           if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
@@ -1372,9 +1390,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           status:"searching",count:added,searchStrategy}]);
       }
       stage="COLLECTING";
-      const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
+      const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
         maxPages:5,
         onPage:async info=>{
+          if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
           const beforeAdded=added;
           for(const image of info.newImages){
@@ -1412,7 +1431,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         paginationStop:continuation.stoppedReason,
         count:added, added, diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
         firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
-        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics };
+        lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot() };
       completed++;
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name,
         stage,status:added>0?(engineStatuses[engine.id].status==="partial"?"partial":"success"):"no-results",
@@ -1436,7 +1455,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
          retryPolicy.allowed&&retryPolicy.mode==="read-only"){
         try{
           const isCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
-          const recovered=await collectYandexAfterInitialFailure(workerTab.id,engine,{attempts:7,isCurrent});
+          const expected=uploadSession?await uploadSession.route():"";
+          let recovered=await collectYandexAfterInitialFailure(workerTab.id,engine,{attempts:7,isCurrent});
+          if(uploadSession){recovered=await uploadSession.accept(recovered,expected);await uploadSession.assertPublish();}
           if(!isCurrent())throw Error("TASK_CHANGED: Yandex 补采已取消");
           let recoveredAdded=0;
           for(const image of recovered)
@@ -1451,7 +1472,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
               count:[...collected.values()].filter(item=>item.engineId===engine.id).length,
               parsed:recovered.length,added:recoveredAdded,
               firstResultMs,firstBatchParsed,firstBatchAdded,lastBatchDurationMs,totalSearchMs,
-              metrics:performanceMetrics,
+              metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot(),
               diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL"};
             await publish(true);
             completed++;
@@ -2398,9 +2419,11 @@ async function retryLiveEngine(engine, taskId, value) {
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     const isCurrent=async()=>Boolean(await readGalleryTask(taskId));
     let uploadHandoff;
+    const uploadSession=localImage?await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent):null;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
       ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
         uploadSearchImage(tab.id,engine,value,taskId,isCurrent),isCurrent);
+    uploadSession?.observe(uploadHandoff);
     if (trustedUploadFile) {
       if(engine.id.startsWith("yandex")&&engine.category==="reverse")
           await waitForYandexFirstResults(tab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""});
@@ -2421,9 +2444,10 @@ async function retryLiveEngine(engine, taskId, value) {
     const staged=new Map();
     const seen=new Set();
     let added=0,parsed=0;
-    const result=await JingSouSearchContinuation.collect(tab.id,engine,createSearchPageAPI(),{
+    const result=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
       maxPages:5,
       onPage:async info=>{
+        if(uploadSession)await uploadSession.assertPublish();
         parsed+=info.parsed;
         for(const image of info.newImages){
           const key=JingSouSearchContinuation.identity(image);
@@ -2448,9 +2472,10 @@ async function retryLiveEngine(engine, taskId, value) {
     statuses[engine.id] = { name: engine.name,
       status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","DYNAMIC_ADVANCE_FAILED"].includes(result.stoppedReason)?"partial":"done",
       count: seen.size,
-      page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added };
+      page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added,uploadResultEvidence:uploadSession?.snapshot() };
     const latest=await readGalleryTask(taskId);
     if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+    if(uploadSession)await uploadSession.assertPublish();
     await writeGalleryTask({
       ...latest,images:[...(latest.images||[]).filter(image=>image.engineId!==engine.id),
         ...staged.values()],running:false,
@@ -2636,9 +2661,12 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       const isCurrent=async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running";
-      if(local)await runGuardedUpload(tab.id,engine,uploadStartUrl,
+      const uploadSession=local?await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent):null;
+      let uploadHandoff;
+      if(local)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
         ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
           uploadSearchImage(tab.id,engine,value,taskId,isCurrent),isCurrent);
+      uploadSession?.observe(uploadHandoff);
       if (trustedUploadFile) {
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
           await waitForYandexFirstResults(tab.id,engine,95000);
@@ -2655,8 +2683,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1300)));
       }
       let added=0,parsed=0;
-      const outcome=await JingSouSearchContinuation.collect(tab.id,engine,createSearchPageAPI(),{
+      const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
         maxPages:5,onPage:async info=>{
+          if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           statuses[engine.id]={...statuses[engine.id],status:"searching",
@@ -2665,7 +2694,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         }
       });
       statuses[engine.id]={...statuses[engine.id],status:outcome.stoppedReason==="PAGE_COLLECTION_FAILED"?"partial":"done",
-        count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason};
+        count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()};
       await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
         stage:"batch-search",
         status:added>0?(statuses[engine.id].status==="partial"?"partial":"success"):"no-results",
