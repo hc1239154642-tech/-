@@ -10,7 +10,8 @@
 const LIMIT_EVENTS=1000,LIMIT_LOGS=500;
 const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
  "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
- "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages"];
+ "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
+ "sourceBytes","uploadBytes","uploadWidth","uploadHeight","normalized"];
 function number(value,max=100000000){
  const n=Number(value);
  return Number.isFinite(n)&&n>=0?Math.min(max,Math.round(n)):0;
@@ -34,6 +35,8 @@ function code(value){
  ["PAGE_COLLECTION_FAILED",/PAGE_COLLECTION_FAILED|COLLECTOR|PARSE_EMPTY|RESULT_PARSE_EMPTY/],
  ["PAGE_NAVIGATION_FAILED",/PAGE_NAVIGATION_FAILED|NAVIGATION_FAILED/],
  ["UPLOAD_FAILED",/UPLOAD_FAILED|UPLOAD_TIMEOUT|UPLOAD_ERROR/],
+ ["SELECTED_IMAGE_TOO_LARGE",/SELECTEDIMAGE TOO LARGE|SELECTED_IMAGE_TOO_LARGE/],
+ ["SELECTED_IMAGE_PREPARE_FAILED",/SELECTED_IMAGE_PREPARE_FAILED/],
  ["SELECTED_IMAGE_SOURCE_TOO_LARGE",/SELECTED_IMAGE_SOURCE_TOO_LARGE/],
  ["SELECTED_IMAGE_DECODE_TOO_LARGE",/SELECTED_IMAGE_DECODE_TOO_LARGE/],
  ["SELECTED_IMAGE_EMPTY",/SELECTED_IMAGE_EMPTY/],
@@ -86,6 +89,7 @@ function normalizeEvent(raw){
   count:number(entry.count,100000),
   durationMs:number(entry.durationMs),
   errorCode,
+  metrics:metrics(entry.metrics),
   browserFamily:["Chrome","Edge"].includes(entry.browserFamily)?entry.browserFamily:"unknown",
   searchStrategy:["adaptive-direct","upload-serial"].includes(entry.searchStrategy)
     ?entry.searchStrategy:"unknown"

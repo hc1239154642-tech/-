@@ -615,21 +615,23 @@ async function galleryEngineValue(engine) {
     (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
   const needsFile = ["pinterest-lens","3d66-image","yandex-kz","znzmo-visual","jjkjnet-visual"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
-  if (!value || !needsFile || value.startsWith("data:image/")) return value;
+  if (!value || !needsFile) return value;
 
   return await readGalleryImage(value, engine.name);
 }
 
 async function readGalleryImage(value, engineName = "") {
-  if (value.startsWith("data:image/")) return value;
+  const inline = value.startsWith("data:image/");
+  if (!inline) {
   const url = new URL(value);
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
     throw new Error("请选择有效的网络图片或本地图片");
   }
   const granted = await chrome.permissions.request({origins:[url.origin + "/*"]});
   if (!granted) throw new Error("未授权读取图片来源");
+  }
   $("#summary").textContent = engineName ? "正在读取图片，准备上传到 " + engineName + "…" : "正在读取选中的图片…";
-  const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",url:value,taskId:state.taskId,engineId:"gallery-selected"});
+  const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",...(inline?{dataUrl:value}:{url:value}),taskId:state.taskId,engineId:"gallery-selected"});
   if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取搜图所需的图片文件");
   if(response.normalized){
     $("#summary").textContent="已为识图生成较小的 JPEG 上传副本（"+Math.round(response.sourceBytes/1048576*10)/10+

@@ -11,7 +11,7 @@
 const safeCode=value=>{
  const word=String(value||"").toUpperCase();
  if(!/^[A-Z][A-Z0-9_]{2,60}$/.test(word))return "UNKNOWN";
- return /^(?:SITE_|YANDEX_|UPLOAD_|VISUAL_|RESULT_|IMAGE_|DOWNLOAD_|NETWORK_|LOCAL_|PAGE_|SEARCH_|TASK_|PINTEREST_|FILE_|AUTH|UNKNOWN|ERROR|WAIT_|AUTO_|COLLECT_)/.test(word)?word:"UNKNOWN";
+ return /^(?:SITE_|YANDEX_|UPLOAD_|VISUAL_|RESULT_|IMAGE_|DOWNLOAD_|NETWORK_|LOCAL_|PAGE_|SEARCH_|TASK_|SELECTED_IMAGE_|PINTEREST_|FILE_|AUTH|UNKNOWN|ERROR|WAIT_|AUTO_|COLLECT_)/.test(word)?word:"UNKNOWN";
 };
 const safeEngine=value=>{
  const id=String(value||"");
@@ -25,7 +25,7 @@ const cases=[
   "upload-entry","action-needed","未证实图片上传完成；核对识图按钮、文件控件和地区语言"],
  [/RESULT_ROUTE_UNCONFIRMED|RESULT_PARSE_EMPTY|RESULT_CONTEXT_CHANGED/,
   "result-route","investigate","页面进入或结果采集尚未证实；保存最小复现和结果页证据"],
- [/SELECTED_IMAGE_SOURCE_TOO_LARGE|SELECTED_IMAGE_DECODE_TOO_LARGE/,
+ [/SELECTED_IMAGE_TOO_LARGE|SELECTED_IMAGE_SOURCE_TOO_LARGE|SELECTED_IMAGE_DECODE_TOO_LARGE/,
   "image-upload-size","action-needed","原图太大或像素超出安全范围；尝试选择预览图搜索，不影响原图下载"],
  [/SELECTED_IMAGE_EMPTY|SELECTED_IMAGE_INVALID_FORMAT|SELECTED_IMAGE_MIME_MISMATCH|SELECTED_IMAGE_DECODE_FAILED/,
   "image-upload-invalid","investigate","图片源返回空内容或非真实图片文件；检查 CDN 和图片格式，不判为 14MB 超限"],
