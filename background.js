@@ -1319,7 +1319,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           });
       }
       if(localUpload&&trusted){
-        stage = "FILE_INPUT_SET";
+        stage = uploadHandoff?.status==="input-set"?"FILE_INPUT_SET":"UPLOAD_HANDOFF_UNVERIFIED";
         // A file input accepting bytes is not proof the server has processed a visual search.
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
           yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""})).images||[];
@@ -1871,10 +1871,8 @@ async function setTrustedFileInput(tabId, filePath, engineId="", taskId="",asser
         functionDeclaration: `function() {
           const connected=this.isConnected!==false;
           const count=Number(this.files?.length||0);
-          if(count&&connected){
-            this.dispatchEvent(new Event("input", {bubbles:true,composed:true}));
-            this.dispatchEvent(new Event("change", {bubbles:true,composed:true}));
-          }
+          // CDP already dispatches trusted input/change events. Read only:
+          // manually dispatching again can submit the same file twice.
           return {connected,count};
         }`,
         returnByValue:true
