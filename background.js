@@ -152,6 +152,9 @@ function asLocalUploadEngine(engine, value) {
 async function prepareSelectedImageForUpload(rawUrl){
   return JingSouSelectedImageUpload.prepare(rawUrl,{
     permissionContains:origins=>chrome.permissions.contains({origins}),
+    fetch:(url,options)=>fetch(url,options),
+    createImageBitmap:typeof createImageBitmap==="function"?createImageBitmap:undefined,
+    OffscreenCanvas:globalThis.OffscreenCanvas,
     toDataUrl:blobToDataUrl
   });
 }
