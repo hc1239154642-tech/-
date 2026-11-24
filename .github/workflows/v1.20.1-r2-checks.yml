@@ -1,0 +1,35 @@
+name: JingSou v1.20.1 R2 image checks
+on:
+  pull_request:
+    paths:
+      - 'selected-image-preparer.js'
+      - 'diagnostic-bugchain.js'
+      - 'diagnostic-rc6.js'
+      - 'background.js'
+      - 'gallery.js'
+      - 'popup.js'
+      - 'scripts/v1.20.1-selected-image-diagnostic-test.cjs'
+      - '.github/workflows/v1.20.1-r2-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks for changed runtime and test
+        run: |
+          node --check selected-image-preparer.js
+          node --check diagnostic-bugchain.js
+          node --check diagnostic-rc6.js
+          node --check background.js
+          node --check gallery.js
+          node --check popup.js
+          node --check scripts/v1.20.1-selected-image-diagnostic-test.cjs
+      - name: Run privacy and selected-image tests
+        run: node --test scripts/v1.20.1-selected-image-diagnostic-test.cjs
