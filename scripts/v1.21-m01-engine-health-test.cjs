@@ -82,3 +82,22 @@ test("actual diagnostic renderer creates cards from new data and empty state",()
  const noData=new Function("$","document","JingSouEngineHealth","logs","health","empty",ui.slice(a,b)+"\nreturn renderRecentHealth;")(()=>host,document,H,[],{},empty);
  noData();assert.ok(host.children[0].textContent.includes("暂无新口径"));
 });
+
+test("latest valid observations survive unordered, expired, legacy and duplicate prefixes",()=>{
+ const recent=row("recent","bing-visual",entry("success",1));
+ const expired=Array.from({length:500},(_,i)=>row("old"+i,"old",entry("success",1),now-H.WINDOW_MS-1));
+ const legacy=Array.from({length:500},(_,i)=>({id:"legacy"+i,engineId:"old",createdAt:now}));
+ const duplicates=Array.from({length:501},()=>row("dup","other",entry("success",1),now-1));
+ for(const prefix of [expired,legacy,duplicates]){
+  const rows=[...prefix,recent], snapshot=JSON.stringify(rows);
+  assert.ok(H.summarize(rows,{now}).some(x=>x.engineId==="bing-visual"));
+  assert.equal(JSON.stringify(rows),snapshot);
+ }
+});
+test("global cap counts unique valid observations in descending time order",()=>{
+ const rows=Array.from({length:501},(_,i)=>row("id"+i,"engine"+i,entry("success",1),now-500+i));
+ const result=H.summarize(rows,{now});
+ assert.equal(result.length,500);
+ assert.ok(result.some(x=>x.engineId==="engine500"));
+ assert.ok(!result.some(x=>x.engineId==="engine0"));
+});
