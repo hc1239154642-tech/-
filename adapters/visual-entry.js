@@ -27,6 +27,7 @@
   /görselle ara|görsel arama|kamerayla ara/i
  ];
  const NEGATIVE=/avatar|profile|account|portrait|user.?photo|face|selfie|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin|создать пин|pinterest.?ads/i;
+ const clickedControls=new WeakSet();
  const normalize=s=>String(s||"").toLowerCase().normalize("NFKC").replace(/[’‘ʼʻʹ]/g,"'").replace(/\s+/g," ").trim().slice(0,220);
  const present=node=>{
   if(!node||node.disabled||node.getAttribute?.("aria-disabled")==="true")return false;
@@ -98,7 +99,9 @@
    }
    return {node,score};
   }).sort((a,b)=>b.score-a.score);
-  return relevant[0]?.score>=(engine==="pinterest"?12:5)?relevant[0].node:null;
+  // Yandex generic image accept alone is not a CBIR identity. Require
+  // a real search-UI anchor to avoid silently uploading to avatar/attachments.
+  return relevant[0]?.score>=(engine==="pinterest"?12:8)?relevant[0].node:null;
  };
  function chooseControl(root,engine){
   const labels=engine==="pinterest"?PINTEREST_LABELS:YANDEX_LABELS;
@@ -146,7 +149,12 @@
   if(hit.status!=="button-ready")return {opened:false,reason:hit.status==="login"?"LOGIN_REQUIRED":"VISUAL_ENTRY_NOT_FOUND"};
   if(hit.button.getAttribute?.("aria-expanded")==="true")
     return {opened:true,reason:"VISUAL_ENTRY_ALREADY_EXPANDED"};
+  if(clickedControls.has(hit.button))
+    return {opened:true,reason:"VISUAL_ENTRY_ALREADY_CLICKED"};
+  // One page-level click per visible node: repeated clicks often close the
+  // modal before the reactive file input appears.
   hit.button.click();
+  clickedControls.add(hit.button);
   return {opened:true,reason:"VISUAL_ENTRY_CLICKED"};
  }
  return {scan,open,chooseControl,inputCandidates};
