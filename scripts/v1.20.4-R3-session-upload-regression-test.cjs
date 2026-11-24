@@ -78,7 +78,7 @@ test("trusted upload expression selects Lens input, rejects wrong or ambiguous i
  assert.equal(run([input("sbi","image","image/*",true)],"bing-visual"),null);
 });
 test("route guards on first search, retry, batch; merged gallery category and box cancellation",()=>{
- assert.equal((bg.match(/waitForPinterestLensResults\([^,\n]+, 25000\)/g)||[]).length,4);
+ assert.equal((bg.match(/waitForPinterestLensResults\([^,\n]+, 25000,engine\)/g)||[]).length,4);
  assert.ok(bg.includes('stage:"UPLOAD_HANDOFF_ATTEMPTED"'));
  assert.ok(gallery.includes('textTask?["keyword","design"].includes(engine.category)'));
  assert.ok(popup.includes('filter(id=>!visibleIds.has(id))'));
