@@ -33,8 +33,9 @@
     .some(v=>v.trim()===text));
   if(!hasExact){
    // Some configured engines encode the query in a pathname.
-   const inPath=decodeURIComponent(u.pathname).includes(text)&&
-    decodeURIComponent(configured.pathname).includes("source");
+   let inPath=false;
+   try{inPath=decodeURIComponent(u.pathname).includes(text)&&
+     decodeURIComponent(configured.pathname).includes("source");}catch{inPath=false;}
    if(!inPath)return {applicable:true,valid:false,reason:"QUERY_MISSING"};
   }
   const isHome=(u.pathname==="/"||u.pathname==="/images"||u.pathname==="/images/")&&!u.search;
