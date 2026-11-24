@@ -79,10 +79,16 @@ function bindGroupSettingsTransfer(){
      "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？"))return;
    $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
    try{
+    const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled"];
+    // Do not hold the cross-page group-storage lock while a Save As dialog
+    // awaits the user. A concurrent change after backup aborts the import.
+    const snapshot=await chrome.storage.local.get(keys);
+    await exportGroupConfiguration(snapshot,
+      "镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json",true);
     await navigator.locks.request("jingsou-custom-engines",async()=>{
-     const current=await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled"]);
-     // Safety: require verified backup completion before applying imported settings.
-     await exportGroupConfiguration(current,"镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json",true);
+     const current=await chrome.storage.local.get(keys);
+     if(JSON.stringify(current)!==JSON.stringify(snapshot))
+       throw Error("备份期间分组或勾选状态已变化，为防止丢失修改，已取消导入，请重新操作");
      const next=JingSouGroupTransfer.mergeSettings(current,pendingGroupSettings,{replace});
      await chrome.storage.local.set(next);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
