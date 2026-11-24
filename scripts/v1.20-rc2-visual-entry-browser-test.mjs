@@ -142,6 +142,14 @@ try{
  await page.goto("https://yandex.kz/images/",{waitUntil:"domcontentloaded"});
  await page.setContent('<div id="component"></div>');
  await page.evaluate(()=>{
+   for(let index=0;index<290;index++){
+     const generic=document.createElement("button");
+     generic.textContent="ordinary feed action "+index;
+     generic.onclick=()=>{document.body.dataset.wrong="1";};
+     document.body.append(generic);
+   }
+ });
+ await page.evaluate(()=>{
    const root=document.querySelector("#component").attachShadow({mode:"open"});
    const avatar=document.createElement("input");avatar.type="file";
    avatar.id="profile-avatar";avatar.accept="image/jpeg";root.append(avatar);
@@ -168,6 +176,7 @@ try{
    cameraClicks:document.body.dataset.cameraClicks
  }));
  assert.deepEqual(shadow,{before:"button-ready",success:true,accepted:"1",cameraClicks:"1"});
+ assert.equal(await page.evaluate(()=>document.body.dataset.wrong),undefined,"ordinary feed buttons must not be clicked");
  console.log("PASS Yandex open Shadow DOM: camera and proper file input found, avatar ignored, camera only clicked once");
 
  // If Lens input already exists, never re-click Reset / Search New Image:
