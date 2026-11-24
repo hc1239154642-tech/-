@@ -46,7 +46,10 @@ function classify(image,minPixels=MIN_LARGE_PIXELS){
  const distinct=candidates(image).length>0;
  if(verified&&originalPixels>=minPixels)return {status:"verified-large",pixels:originalPixels};
  if(previewPixels>=minPixels)return {status:"preview-large",pixels:previewPixels};
- if(!verified&&(distinct||!previewPixels))return {status:"unverified-candidate",pixels:previewPixels};
+ // A legacy claimed-large original without URL is unverified evidence, not
+ // proof of 4MP and not proof that the image is below threshold.
+ if(!verified&&(distinct||!previewPixels||originalPixels>=minPixels))
+   return {status:"unverified-candidate",pixels:previewPixels};
  return {status:"below-threshold",pixels:Math.max(previewPixels,originalPixels)};
 }
 function keepLarge(image,minPixels=MIN_LARGE_PIXELS){
