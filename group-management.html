@@ -102,6 +102,12 @@
       <div id="reverseTemplateCandidates" class="template-candidate-list"></div>
       <button type="button" id="saveReverseCandidates" disabled>保存勾选且有效的图片网址模板</button>
     </div>
+    <div class="reverse-order-manager">
+      <div class="reverse-order-heading"><h3>以图搜图网站排序</h3><button type="button" id="resetReverseOrder">恢复默认顺序</button></div>
+      <p class="help">拖动网站到目标位置，或用上移/下移调整顺序。内置网站与自定义网站均可排序；不会删除网站或修改勾选状态。</p>
+      <div id="reverseOrderList" class="reverse-order-list" aria-label="以图搜图网站自定义顺序"></div>
+      <p id="reverseOrderStatus" class="help" role="status" aria-live="polite"></p>
+    </div>
     <div id="customReverseList"></div>
     <details id="builtinReverseDetails" class="builtin-reverse-details">
       <summary>查看内置以图搜图网站（只读） <span id="builtinReverseCount"></span></summary>
@@ -112,4 +118,4 @@
   <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
   <section><h2>开源声明</h2><p>本项目参考 NooBox。经核对上游仓库为 GPL-3.0，部分引擎图标与其文件一致，相关来源及授权状态详见第三方声明。正式发布前尚需完成授权审核。</p></section>
   <p id="status"></p>
-</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="options.js"></script></body></html>
+</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="reverse-engine-order.js"></script><script src="options.js"></script></body></html>
