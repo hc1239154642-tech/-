@@ -1,4 +1,4 @@
-const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], history: [] };
+const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordBuiltinGroups: {}, history: [] };
 const historySelection = new Set();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -6,9 +6,10 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 init();
 
 async function init() {
-  const saved = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
+  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordBuiltinGroups", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
+  state.keywordBuiltinGroups = saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?saved.keywordBuiltinGroups:{};
   state.history = Array.isArray(saved.searchHistory) ? saved.searchHistory : [];
   $("#helpVersion").textContent = chrome.runtime.getManifest().version;
   bindEvents();
@@ -19,6 +20,17 @@ async function init() {
   $("#quickLazy").checked = saved.lazyPreview !== false;
   $("#quickF4").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
+    if(area==="local"&&changes.keywordBuiltinGroups){
+      state.keywordBuiltinGroups=changes.keywordBuiltinGroups.newValue&&
+        typeof changes.keywordBuiltinGroups.newValue==="object"?
+        changes.keywordBuiltinGroups.newValue:{};
+      renderEngines();syncGroupMasters();
+    }
+    if(area==="local"&&changes.customEngines){
+      state.customEngines=Array.isArray(changes.customEngines.newValue)?
+        changes.customEngines.newValue:[];
+      renderEngines();syncGroupMasters();
+    }
     if (area === "local" && changes.searchHistory) {
       state.history = Array.isArray(changes.searchHistory.newValue) ? changes.searchHistory.newValue : [];
       if (state.view === "history") renderHistory();
@@ -242,7 +254,8 @@ function renderEngines() {
   engineHost.replaceChildren();
   const groups=new Map();
   for(const engine of engines){
-    const group=engine.groupPath ? engine.groupPath : "内置网站 / 未分组";
+    const savedGroup=engine.groupPath || state.keywordBuiltinGroups[engine.id];
+    const group=savedGroup || "内置网站 / 未分组";
     if(!groups.has(group))groups.set(group,[]);
     groups.get(group).push(engine);
   }
