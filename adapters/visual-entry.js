@@ -90,6 +90,7 @@
      if(/(?:search|camera)/i.test(str)&&
         node.closest?.("[data-test-id*='search' i],[data-testid*='search' i],header,[role='search']"))score+=5;
      if(node.matches?.("[data-test-id*='lens' i],[data-testid*='lens' i]"))score+=12;
+     if(node.querySelector?.("[data-test-id*='lens' i],[data-testid*='lens' i],svg[aria-label*='lens' i]"))score+=14;
      if(node.closest?.("[data-test-id*='create' i],[data-testid*='create' i]"))score=-100;
    }else{
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
@@ -119,6 +120,8 @@
   const hit=scan(engineId,root);
   if(hit.status==="input-ready")return {opened:true,reason:"UPLOAD_INPUT_READY"};
   if(hit.status!=="button-ready")return {opened:false,reason:hit.status==="login"?"LOGIN_REQUIRED":"VISUAL_ENTRY_NOT_FOUND"};
+  if(hit.button.getAttribute?.("aria-expanded")==="true")
+    return {opened:true,reason:"VISUAL_ENTRY_ALREADY_EXPANDED"};
   hit.button.click();
   return {opened:true,reason:"VISUAL_ENTRY_CLICKED"};
  }
