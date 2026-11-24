@@ -3,6 +3,8 @@ let engineClickTimer = null;
 const visualRecords=new Map();
 let visualReferenceIdentity="";
 let visualAnalysisInProgress=false;
+let galleryKeywordOmitReference=false;
+let galleryKeywordCurrentTask="";
 let selectionAnchorId=null;
 let visualFirstPending=false;
 let visualFirstRecorded=false;
@@ -43,6 +45,17 @@ async function init() {
   state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
+  setupGalleryKeywordBar(state.taskId,state.searchValue,state.engineCategory);
+  $("#galleryLiveRemoveImage").addEventListener("click",()=>{
+    galleryKeywordOmitReference=true;
+    $("#galleryLiveRemoveImage").disabled=true;
+    $("#galleryLiveKeywordStatus").textContent=
+      "本次新搜索已取消附带参考图。原图库图片、历史与当前视觉评分均不删除。";
+  });
+  $("#galleryLiveSubmit").addEventListener("click",()=>void submitGalleryLiveKeyword());
+  $("#galleryLiveKeyword").addEventListener("keydown",event=>{
+    if(event.key==="Enter"){event.preventDefault();void submitGalleryLiveKeyword();}
+  });
   state.taskCreatedAt=Number(extractedImages.createdAt)||0;
   state.lazyPreview = lazyPreview !== false;
   $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
@@ -329,6 +342,8 @@ function handleStorageUpdate(changes, areaName) {
   state.sourceImage = next.sourceImage || state.sourceImage;
   if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
   state.searchValue = next.searchValue || state.searchValue;
+  if(next.taskId&&next.taskId!==galleryKeywordCurrentTask)
+    setupGalleryKeywordBar(next.taskId,next.searchValue||"",next.engineCategory||state.engineCategory);
   state.engineStatuses = next.engineStatuses || {};
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
@@ -1931,6 +1946,53 @@ async function searchImageMaxUrlFor(image) {
     "链接并已发送到 Image Max URL 自动查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
 }
 
+function setupGalleryKeywordBar(taskId,query,category){
+  const current=String(category||"");
+  const applicable=current==="keyword"||current==="design";
+  $("#galleryLiveKeywordBar").hidden=!applicable;
+  if(!applicable)return;
+  if(galleryKeywordCurrentTask===taskId)return; // Never clobber a typed edit on progressive updates.
+  galleryKeywordCurrentTask=taskId;
+  galleryKeywordOmitReference=false;
+  $("#galleryLiveKeyword").value=String(query||"").slice(0,350);
+  $("#galleryLiveRemoveImage").disabled=!Boolean(state.sourceImage);
+  $("#galleryLiveKeywordStatus").textContent=
+    "可随时修改关键词再搜索；当前图集保留，不会覆盖已有结果。";
+}
+async function submitGalleryLiveKeyword(){
+  if(!["keyword","design"].includes(state.engineCategory))return;
+  const input=$("#galleryLiveKeyword");
+  const query=input.value.trim();
+  const status=$("#galleryLiveKeywordStatus"),button=$("#galleryLiveSubmit");
+  if(!query){status.textContent="请输入搜索关键词后再执行";input.focus();return;}
+  const currentTask=state.taskId;
+  button.disabled=true;
+  status.textContent="正在使用新关键词创建独立搜索图集…";
+  try{
+    const stored=await chrome.storage.local.get(["customEngines","enabled"]);
+    if(currentTask!==state.taskId)throw Error("当前图库已变化，请重新操作");
+    const catalog=[...ENGINE_CATALOG,
+      ...(Array.isArray(stored.customEngines)?stored.customEngines:[])]
+      .filter(engine=>engine.category==="keyword"||engine.category==="design");
+    const previous=new Set(Object.keys(state.engineStatuses||{}));
+    const enabled=new Set([...(stored.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
+      ...(stored.enabled?.design||DEFAULT_ENABLED.design||[])]);
+    const chosen=catalog.filter(engine=>previous.size?
+      previous.has(engine.id):enabled.has(engine.id));
+    if(!chosen.length)throw Error("没有可继续搜索的关键词网站，请先在网站管理中启用");
+    const source=galleryKeywordOmitReference?"":String(state.sourceImage||"");
+    const result=await chrome.runtime.sendMessage({
+      type:"liveCollectSearches",engines:chosen,value:query,
+      groupTitle:source?"关键词找图 · 更新关键词":"关键词找图 · 纯关键词",
+      sourceImage:source,textConstraints:{manual:query,ai:""},
+      background:true,keepTabs:false
+    });
+    if(!result?.ok)throw Error(result?.error||"创建搜索任务失败");
+    status.textContent="已创建新关键词搜索图集；原图库未改变。";
+  }catch(error){
+    status.textContent="重新搜索失败："+String(error?.message||error);
+  }finally{button.disabled=false;}
+}
 async function sendToKeywordSearch() {
   const image=state.images.find(item=>state.selected.has(resultSelectionId(item)))||
     state.visible[0]||state.images[0]||
