@@ -1460,20 +1460,30 @@ async function openVisualUploadPicker(tabId,engineId=""){
   // after a missing camera. The page runtime can still do its own bounded pass.
   if(engineId.startsWith("yandex")||engineId==="pinterest-lens"){
     const deadline=Date.now()+6500;
+    let injected=false;
     while(Date.now()<deadline){
       try{
-        await chrome.scripting.executeScript({
-          target:{tabId},files:["adapters/visual-entry.js"]
-        });
+        // Keep page-side WeakSet / clicked-camera identity across polling.
+        // Reinject only when a real navigation lost the previous JS realm.
+        if(!injected){
+          await chrome.scripting.executeScript({
+            target:{tabId},files:["adapters/visual-entry.js"]
+          });
+          injected=true;
+        }
         const [{result}]=await chrome.scripting.executeScript({
           target:{tabId},args:[engineId],
-          func:id=>globalThis.JingSouVisualEntry.open(id)
+          func:id=>globalThis.JingSouVisualEntry
+            ?globalThis.JingSouVisualEntry.open(id)
+            :{opened:false,reason:"ENTRY_RUNTIME_REPLACED"}
         });
         if(result?.opened)return result;
         if(result?.reason==="LOGIN_REQUIRED")return result;
+        if(result?.reason==="ENTRY_RUNTIME_REPLACED")injected=false;
       }catch(error){
         if(!isTransientFrameRemoved(error))
           return {opened:false,reason:"VISUAL_ENTRY_NOT_FOUND"};
+        injected=false;
       }
       await new Promise(resolve=>setTimeout(resolve,350));
     }
