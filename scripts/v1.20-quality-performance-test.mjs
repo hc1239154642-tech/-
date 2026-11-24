@@ -217,11 +217,11 @@ assert.equal(maxConcurrent,3);
 assert.ok(progress.length>=2);
 assert.equal(waves.finalLimit,3);
 
-// T19: production wiring keeps direct waves before serial upload and publishes partial results.
+// T19: production wiring keeps progressive direct slots before serial upload and publishes partial results.
 const background=read("background.js");
-assert.ok(background.includes("JingSouAdaptiveSearch.runWaves(ordered"));
+assert.ok(background.includes("JingSouAdaptiveSearch.runProgressive(ordered"));
 assert.ok(background.includes("await runConcurrent(uploadEngines,1,searchEngine)"));
-assert.ok(background.indexOf("JingSouAdaptiveSearch.runWaves(ordered")<
+assert.ok(background.indexOf("JingSouAdaptiveSearch.runProgressive(ordered")<
  background.indexOf("await runConcurrent(uploadEngines,1,searchEngine)"));
 assert.ok(background.includes("await publish(true);"));
 assert.ok(background.includes("queueSearchUpload(() => handoffTrustedUpload("));
