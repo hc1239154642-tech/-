@@ -53,7 +53,7 @@
    $("galleryKeywordDialog").showModal();
    try{
      const saved=await chrome.storage.local.get(["enabled","customEngines"]);
-     if(!opened||current!==loadVersion)return;
+     if(!opened)return; // Removing a draft image must not cancel keyword site loading.
      engineCache=[...(Array.isArray(engines)?engines:[]),
        ...(Array.isArray(saved.customEngines)?saved.customEngines:[])]
        .filter(e=>e.category==="keyword"||e.category==="design");
@@ -61,7 +61,7 @@
        ...(saved.enabled?.design||DEFAULT_ENABLED.design||[])]);
      renderSites(engineCache,enabled);
    }catch(error){
-     if(!opened||current!==loadVersion)return;
+     if(!opened)return;
      $("galleryKeywordStatus").textContent="搜索网站配置读取失败："+String(error?.message||error);
      return;
    }
