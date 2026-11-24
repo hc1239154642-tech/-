@@ -7,7 +7,7 @@ let localRules = [];
 let pendingBookmarkEntries = [];
 
 let pendingGroupSettings=null;
-const groupBuiltinIds=()=>ENGINE_CATALOG.filter(e=>e.category==="keyword"||e.category==="design").map(e=>e.id);
+const groupBuiltinIds=()=>ENGINE_CATALOG.map(e=>e.id);
 function groupStatus(message){$("#groupSettingsStatus").textContent=message;}
 // A started download is NOT a verified backup. For imports, wait until the
 // browser reports actual completion (or fail closed without changing storage).
@@ -77,7 +77,7 @@ function bindGroupSettingsTransfer(){
  for(const [button,replace] of [["mergeGroupSettings",false],["replaceGroupSettings",true]]){
   $("#"+button).addEventListener("click",async()=>{
    if(!pendingGroupSettings)return;
-   if(!confirm(replace?"将替换现有关键词/设计分组和对应勾选状态，先自动备份，再继续？":
+   if(!confirm(replace?(pendingGroupSettings.includesReverse?"将替换现有网站、分组及勾选排序，先自动备份，再继续？":"将替换关键词/设计配置，保留现有反向搜图配置；先备份再继续？"):
      "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？"))return;
    $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
    try{
@@ -91,7 +91,7 @@ function bindGroupSettingsTransfer(){
      const current=await chrome.storage.local.get(keys);
      if(JSON.stringify(current)!==JSON.stringify(snapshot))
        throw Error("备份期间分组或勾选状态已变化，为防止丢失修改，已取消导入，请重新操作");
-     const next=JingSouGroupTransfer.mergeSettings(current,pendingGroupSettings,{replace});
+     const next=JingSouGroupTransfer.mergeSettings(current,pendingGroupSettings,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id)});
      await chrome.storage.local.set(next);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
@@ -648,7 +648,7 @@ function focusManagedGroup(path){
 async function createKeywordGroup(name){
  const path=groupPathName(name);
  await mutateKeywordGroups(({engines,groups})=>{
-  if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))throw Error("该分组已经存在");
+  if(groups.includes(path)||engines.some(x=>x.groupPath===path))throw Error("该分组已经存在");
   return {engines,groups:[...groups,path]};
  });
 }
@@ -656,10 +656,10 @@ async function renameKeywordGroup(from,newName){
  const path=groupPathName(newName);
  if(path===from)return;
  await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
-  if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
+  if(groups.includes(path)||engines.some(x=>x.groupPath===path))
     throw Error("目标分组已存在");
   return {groups:[...new Set(groups.map(x=>x===from?path:x))],
-    engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===from?{...x,groupPath:path}:x),
+    engines:engines.map(x=>(x.groupPath||"未分组")===from?{...x,groupPath:path}:x),
     builtinGroups:Object.fromEntries(Object.entries(builtinGroups).map(([id,group])=>
       [id,group===from?path:group]))};
  });
@@ -668,27 +668,27 @@ async function removeKeywordGroup(path){
  await mutateKeywordGroups(({engines,groups,builtinGroups})=>({
    groups:groups.filter(x=>x!==path),
    // Delete group only; preserve custom and built-in sites.
-   engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===path?
+   engines:engines.map(x=>(x.groupPath||"未分组")===path?
      {...x,groupPath:""}:x),
    builtinGroups:Object.fromEntries(Object.entries(builtinGroups)
      .filter(([,group])=>group!==path))
  }));
 }
 function isKeywordBuiltinId(id){
- return ENGINE_CATALOG.some(engine=>engine.id===id&&engine.category!=="reverse"&&engine.template);
+ return ENGINE_CATALOG.some(engine=>engine.id===id&&["reverse","keyword","design"].includes(engine.category));
 }
 function availableKeywordGroups(){
  return [...new Set([...keywordGroups,
-   ...customEngines.filter(x=>x.category!=="reverse").map(x=>x.groupPath),
+   ...customEngines.map(x=>x.groupPath),
    ...Object.values(keywordBuiltinGroups)].filter(x=>x&&x!=="未分组"))];
 }
 async function moveKeywordEngine(engineId,path){
  await mutateKeywordGroups(({engines,groups})=>{
-  if(!engines.some(x=>x.id===engineId&&x.category!=="reverse"))throw Error("找不到可移动的自定义网站");
+  if(!engines.some(x=>x.id===engineId))throw Error("找不到可移动的自定义网站");
   if(path!=="未分组"&&!groups.includes(path)&&
-     !engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
+     !engines.some(x=>x.groupPath===path))
     throw Error("目标分组不存在");
-  return {groups,engines:engines.map(x=>x.id===engineId&&x.category!=="reverse"?
+  return {groups,engines:engines.map(x=>x.id===engineId?
     {...x,groupPath:path==="未分组"?"":path}:x)};
  });
 }
@@ -696,7 +696,7 @@ async function moveBuiltinKeywordEngine(engineId,path){
  if(!isKeywordBuiltinId(engineId))throw Error("内置网站不存在");
  await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
   if(path!=="未分组"&&!groups.includes(path)&&
-     !engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
+     !engines.some(x=>x.groupPath===path))
     throw Error("目标分组不存在");
   const changed={...builtinGroups};
   if(path==="未分组")delete changed[engineId];else changed[engineId]=path;
@@ -708,7 +708,7 @@ function moveAnyKeywordSite(engineId,path){
    moveBuiltinKeywordEngine(engineId,path):moveKeywordEngine(engineId,path);
 }
 $("#addKeywordGroup").addEventListener("click",async()=>{
- const name=prompt("新建关键词网站分组（可以用 / 表示层级）","");
+ const name=prompt("新建搜索网站分组（可以用 / 表示层级）","");
  if(name===null)return;
  try{
   const path=groupPathName(name);
@@ -746,9 +746,9 @@ function makeSiteIcon(engine){
 }
 function siteCandidateList(){
  return [
-  ...ENGINE_CATALOG.filter(x=>x.category!=="reverse"&&x.template)
+  ...ENGINE_CATALOG
     .map(x=>({...x,_builtin:true,groupPath:keywordBuiltinGroups[x.id]||""})),
-  ...customEngines.filter(x=>x.category!=="reverse")
+  ...customEngines
  ];
 }
 function renderSitePalette(){
@@ -771,7 +771,7 @@ function renderSitePalette(){
   const title=document.createElement("b");title.textContent=engine.name;
   const desc=document.createElement("small");
   desc.textContent=(engine._builtin?"内置":"自定义")+" · "+
-    (engine.category==="design"?"设计素材":"关键词找图")+
+    (engine.category==="reverse"?"以图搜图":engine.category==="design"?"设计素材":"关键词找图")+
     " · "+(engine.groupPath||"未分组");
   info.append(title,desc);
   const controls=document.createElement("div");controls.className="site-candidate-control";
@@ -858,10 +858,10 @@ function renderReverseOrder(){
 }
 function render() {
   renderReverseOrder();
-  const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
+  const keywordSites = customEngines;
   renderSitePalette();
   $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 个网站）`;
-  const builtinKeywordSites=ENGINE_CATALOG.filter(engine=>engine.category!=="reverse"&&engine.template)
+  const builtinKeywordSites=ENGINE_CATALOG
     .map(engine=>({...engine,_builtin:true,groupPath:keywordBuiltinGroups[engine.id]||""}));
   for (const [list, sites] of [["#customList", [...builtinKeywordSites,...keywordSites]],
     ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
@@ -955,7 +955,7 @@ function render() {
           const info=document.createElement("span");
           const title=document.createElement("b");title.textContent=engine.name;
           const note=document.createElement("small");note.textContent="内置网站 · "+
-            (engine.category==="design"?"设计素材":"关键词找图");
+            (engine.category==="reverse"?"以图搜图":engine.category==="design"?"设计素材":"关键词找图");
           info.append(title,note);row.append(info);
         }
         if(list==="#customList"){
@@ -986,7 +986,7 @@ function render() {
   }
   // Built-in sites are always available; a missing custom site never means
   // the whole candidate library is empty.
-  $("#customKeywordCount").title="分组统计包含已建空分组；网站数量包含内置及自定义关键词/设计素材网站";
+  $("#customKeywordCount").title="分组统计包含已建空分组；网站数量包含内置及自定义以图搜图、关键词与设计素材网站";
   const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
   $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
   const reverseHost=$("#builtinReverseList");
