@@ -804,7 +804,9 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
   }
   await Promise.all(uploadJobs.map(async ({tabId, engine}) => {
     await waitForTabReady(tabId, 25000);
-    await queueSearchUpload(() => uploadSearchImage(tabId, engine, value));
+    const entry=(await chrome.tabs.get(tabId)).url||"";
+    await runGuardedUpload(tabId,engine,entry,()=>uploadSearchImage(tabId,engine,value),
+      async()=>!taskId||Boolean(await readGalleryTask(taskId)));
     if (engine.id === "pinterest-lens") await waitForPinterestLensResults(tabId, 60000);
     if (engine.id === "yandex-kz") await waitForYandexFirstResults(tabId,engine,95000);
     if (["3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)) await waitForRecognizedResultRoute(tabId,engine,60000);
@@ -1151,6 +1153,17 @@ async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
   }
   return {taskCurrent:Boolean(current)&&await isCurrent(),
     sameEntry:Boolean(current?.url&&current.url===entryUrl),blocked};
+}
+
+async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent){
+  const inspect=()=>inspectPreHandoffRetry(tabId,entryUrl,isCurrent);
+  let attempt=0;
+  return JingSouUploadConfirmation.runPreHandoffRetry(()=>queueSearchUpload(async()=>{
+    if(attempt++>0&&!JingSouUploadConfirmation.preHandoffRetry({
+      ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
+    }))throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已变化");
+    return action();
+  }),{engine,localUpload:true,inspect,onRetry:()=>new Promise(resolve=>setTimeout(resolve,650))});
 }
 
 async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null) {
@@ -2310,9 +2323,12 @@ async function retryLiveEngine(engine, taskId, value) {
     }
     await waitForTabReady(tab.id, 25000);
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
-    if (localImage && !trustedUploadFile) await queueSearchUpload(() => uploadSearchImage(tab.id,engine,value,taskId));
+    const isCurrent=async()=>Boolean(await readGalleryTask(taskId));
+    let uploadHandoff;
+    if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
+      ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path):
+        uploadSearchImage(tab.id,engine,value,taskId),isCurrent);
     if (trustedUploadFile) {
-      const uploadHandoff=await queueSearchUpload(() => handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path));
       if(engine.id.startsWith("yandex")&&engine.category==="reverse")
           await waitForYandexFirstResults(tab.id,engine,engine.id==="yandex-tr"?45000:95000,{handoffStatus:uploadHandoff?.status||""});
         else await waitForVisualSearchResults(tab.id,engine,45000,uploadStartUrl);
@@ -2542,9 +2558,11 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
       await waitForTabReady(tab.id, 25000);
       const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
-      if (local && !trustedUploadFile) await queueSearchUpload(() => uploadSearchImage(tab.id,engine,value));
+      if(local)await runGuardedUpload(tab.id,engine,uploadStartUrl,
+        ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path):
+          uploadSearchImage(tab.id,engine,value),async()=>Boolean(taskId)&&
+          (await JingsouTaskDB.get(taskId))?.status==="running");
       if (trustedUploadFile) {
-        await queueSearchUpload(() => handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path));
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
           await waitForYandexFirstResults(tab.id,engine,95000);
         else await waitForVisualSearchResults(tab.id,engine,45000,uploadStartUrl);
