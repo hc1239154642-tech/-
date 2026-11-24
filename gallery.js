@@ -371,10 +371,11 @@ async function renderSourceConsole() {
 
 // Explicit opt-in: index a small number of publisher pages after host permission.
 // Never request cookies, follow redirects, bypass login, or visit unlisted links.
-async function indexPublisherPages(){
+async function indexPublisherPages(onlyUrls=null){
   const button=$("#indexPublisherPages"),status=$("#publisherIndexStatus");
   if(button.disabled)return;
-  const urls=[...new Set(state.images.map(getImageSourcePage).filter(Boolean))].filter(raw=>{
+  const sources=Array.isArray(onlyUrls)?onlyUrls:state.images.map(getImageSourcePage);
+  const urls=[...new Set(sources.filter(Boolean))].filter(raw=>{
     try{
       const u=new URL(raw);
       return u.protocol==="https:"&&!u.username&&!u.password&&
@@ -440,9 +441,11 @@ async function indexPublisherPages(){
         }
         return {...image,sourcePageTitles:titles,
           sourcePageTitle:titles[image.sourcePage]||image.sourcePageTitle||"",
+          sourcePageIndexedUrls:[...new Set([...(image.sourcePageIndexedUrls||[]),...matched])].slice(0,20),
           sourceText:[...new Set(texts.filter(Boolean))].join(" ").slice(0,1800)};
       });
       await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
+      state.images=images;render();
       status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；可按来源标题和正文匹配（非视觉相似度）。";
     }
   }catch(error){status.textContent="索引中断："+String(error.message||error);}
@@ -1181,15 +1184,22 @@ function makeCard(image, index) {
   if (associated) fileDetails.append(associated);
   fileDetails.append(verifyButton);
   info.append(dimensions, fileDetails, originalSize);
-  if($("#visualRanking").checked){
-    const row=document.createElement("div");row.className="visual-evidence-row";
-    const visual=Number.isFinite(image.visualSimilarity)?image.visualSimilarity:null;
-    const combined=Number.isFinite(image.combinedRelevance)?image.combinedRelevance:null;
-    const textScore=Number.isFinite(image.textMatchScore)?image.textMatchScore:null;
-    row.textContent="视觉："+(visual===null?"未核验":visual+"分 · 像素特征")+
-      " / 文字："+(textScore===null?"未核验/无文字证据":textScore+"分 · 标题/正文")+
-      (combined!==null?" / 综合："+combined+"分":" / 综合：证据不足");
-    info.append(row);
+  {
+    const sourceUrl=getImageSourcePage(image);
+    const evidence=JingSouEvidenceStatus.status(image,sourceUrl);
+    const trigger=document.createElement("button");
+    trigger.type="button";trigger.className="evidence-popover-trigger";
+    trigger.textContent="证据检验 · "+(evidence.combined==="证据不足"?"证据不足":"已评分")+" ▾";
+    trigger.title="查看视觉、文字、综合和来源证据（2×2）";
+    trigger.setAttribute("aria-haspopup","dialog");
+    trigger.setAttribute("aria-expanded","false");
+    trigger.setAttribute("aria-controls","jingsouEvidencePopover");
+    trigger.addEventListener("click",event=>{
+      event.preventDefault();event.stopPropagation();
+      JingSouEvidencePopover.show(trigger,evidence,sourceUrl?
+        ()=>indexPublisherPages([sourceUrl]):null);
+    });
+    info.append(trigger);
   }
   const topLeft = createCornerActions("corner-tl");
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
