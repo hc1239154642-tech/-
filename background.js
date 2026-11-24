@@ -530,30 +530,31 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message.type === "prepareSelectedImageForUpload") {
     const startedAt=Date.now();
-    const sourceIsGallery=_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"));
-    const trace=stage=>{
-      if(!sourceIsGallery||!/^[-a-zA-Z0-9]{20,90}$/.test(String(message.taskId||"")))return;
-      const engineId=/^[a-z0-9_-]{2,60}$/.test(String(message.engineId||""))
-        ?message.engineId:"gallery-selected";
-      const errorCode=stage==="SELECTED_IMAGE_PREPARE_FAILED"?"SELECTED_IMAGE_PREPARE_FAILED":"";
-      void recordBugTraceBatch([{taskId:message.taskId,engineId,
-        stage,status:stage==="SELECTED_IMAGE_PREPARED"?"done":"failed",
-        count:stage==="SELECTED_IMAGE_PREPARED"?1:0,
-        durationMs:Date.now()-startedAt,errorCode}]);
+    const taskId=/^[a-zA-Z0-9:_-]{20,90}$/.test(String(message.taskId||""))?message.taskId:"";
+    const engineId=/^[a-z0-9_-]{2,60}$/.test(String(message.engineId||""))
+      ?message.engineId:"gallery-selected";
+    const isInline=typeof message.dataUrl==="string";
+    const channel=isInline?"INLINE":"REMOTE";
+    const trace=(stage,status,errorCode="",result=null)=>{
+      if(!taskId)return;
+      const metrics=result?{sourceBytes:result.sourceBytes,uploadBytes:result.size,
+        uploadWidth:result.uploadWidth,uploadHeight:result.uploadHeight,
+        normalized:result.normalized?1:0}:{};
+      void recordBugTraceBatch([{taskId,engineId,stage,status,errorCode,
+        count:status==="done"?1:0,durationMs:Date.now()-startedAt,metrics}]);
     };
-    prepareSelectedImageForUpload(message.url)
-      .then(result=>{
-        trace("SELECTED_IMAGE_PREPARED");
-        sendResponse({ok:true,...result});
-      })
-      .catch(error=>{
-        const errorCode=JingSouBugChain.code(error?.message||"");
-        if(sourceIsGallery&&/^[-a-zA-Z0-9]{20,90}$/.test(String(message.taskId||"")))
-          void recordBugTraceBatch([{taskId:message.taskId,engineId:"gallery-selected",
-            stage:"SELECTED_IMAGE_PREPARE_FAILED",status:"failed",
-            durationMs:Date.now()-startedAt,errorCode}]);
-        sendResponse({ok:false,error:error?.message||"图库图片获取失败"});
-      });
+    trace("SELECTED_IMAGE_PREPARE_STARTED","searching");
+    const prepare=isInline
+      ?JingSouSelectedImageUpload.prepareInline(message.dataUrl,{toDataUrl:blobToDataUrl})
+      :prepareSelectedImageForUpload(message.url);
+    prepare.then(result=>{
+      trace("SELECTED_IMAGE_PREPARED_"+channel,"done","",result);
+      sendResponse({ok:true,...result});
+    }).catch(error=>{
+      const errorCode=JingSouBugChain.code(error?.message||"");
+      trace("SELECTED_IMAGE_PREPARE_FAILED","failed",errorCode);
+      sendResponse({ok:false,error:error?.message||"图库图片获取失败",errorCode});
+    });
     return true;
   }
   if (message.type === "liveCollectSearches") {
