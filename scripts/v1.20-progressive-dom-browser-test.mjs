@@ -104,6 +104,39 @@ try{
  assert.ok(check.keptNodes,"reordering must move nodes, not refetch preview content");
  assert.ok(check.filterCorrect&&check.cleared,"filtering and clearing remove stale cards safely");
  console.log("PASS v1.20 Chromium progressive DOM: append, selection, verification update, reorder and filter reuse");
+ const visual=await page.evaluate(async()=>{
+   const code=await(await fetch("/gallery.js")).text();
+   const start=code.indexOf("function reportFirstVisibleImageReady(image,img){");
+   const end=code.indexOf("\nfunction makeCard(image, index)",start);
+   if(start<0||end<start)throw Error("production first visible callback not found");
+   const make=Function("state","document","window","chrome","$","requestAnimationFrame",
+     "let visualFirstPending=false,visualFirstRecorded=false;\n"+
+     code.slice(start,end)+"\nreturn reportFirstVisibleImageReady;");
+   const task={taskId:"task-visual-fixture",taskCreatedAt:Date.now()-1200};
+   const requests=[],note={hidden:true,textContent:""};
+   const runtime={runtime:{sendMessage:async request=>{
+     requests.push(request);return {ok:true,firstVisibleReadyMs:1200};
+   }}};
+   const run=make(task,document,window,runtime,()=>note,requestAnimationFrame);
+   const img=document.createElement("img");
+   img.style.cssText="position:fixed;top:15px;left:20px;width:48px;height:48px";
+   img.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV1kAAAAASUVORK5CYII=";
+   document.body.append(img);
+   await img.decode();
+   run({engineId:"bing-visual",url:"https://secret.example/hidden"},img);
+   run({engineId:"yandex",url:"https://secret.example/hidden2"},img);
+   await new Promise(resolve=>setTimeout(resolve,180));
+   const output={requests:[...requests],text:note.textContent,hidden:note.hidden};
+   img.remove();return output;
+ });
+ assert.equal(visual.requests.length,1,"first visible display signal must be recorded once");
+ assert.deepEqual(visual.requests[0],{
+   type:"galleryFirstVisibleReady",taskId:"task-visual-fixture",engineId:"bing-visual"
+ });
+ assert.equal(visual.hidden,false);
+ assert.match(visual.text,/首张可见图加载就绪/);
+ assert.ok(!JSON.stringify(visual).includes("secret.example"));
+ console.log("PASS v1.20 Chromium on-screen first image signal: loaded and visible, no raw URL leakage");
  await page.close();
 }finally{
  await browser.close();
