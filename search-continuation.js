@@ -96,49 +96,75 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     }
     if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
     visited.add(url);
-    let images;
+    let images,interimAdded=0,interimParsed=0;
+    const ingest=batch=>{
+      let added=0;const newImages=[];
+      for(const item of batch||[]){
+        if(!item?.url&&!item?.originalUrl)continue;
+        const key=identity(item);if(!key)continue;
+        if(seen.has(key)){
+          const index=seen.get(key);
+          items[index]=joinProvenance(items[index],item);
+          continue;
+        }
+        seen.set(key,items.length);
+        const found={...item,searchPageNumber:page,searchBatchMode:mode,
+          sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)};
+        items.push(found);newImages.push(found);added++;
+      }
+      return {added,newImages};
+    };
+    // Publish the first genuinely visible image records before a long lazy
+    // scroll sweep ends. The collector calls this only for bounded DOM batches.
+    const onIntermediate=async batch=>{
+      if(isStopped()||!Array.isArray(batch)||!batch.length)return;
+      const update=ingest(batch);
+      interimAdded+=update.added;
+      interimParsed+=batch.length;
+      if(update.added&&onPage&&!isStopped()){
+        const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
+        await onPage({page,parsed:batch.length,added:update.added,
+          total:items.length,maxPages:unlimited?null:limit,
+          newImages:update.newImages,mode:mode==="first"?"early-visible":mode,
+          intermediate:true,pageDurationMs,
+          elapsedMs:Math.max(0,Date.now()-startedAt)});
+      }
+    };
     try{
-      images=await api.collect(tabId,engine,{page,mode});
-      // A failed adapter must not silently look like an empty page, nor
-      // crash after collecting earlier pages and discard their results.
+      images=await api.collect(tabId,engine,{page,mode,onIntermediate});
       if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
-    }
-    catch(error){
+    }catch(error){
+      if(interimAdded){
+        const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
+        pages.push({page,parsed:interimParsed,added:interimAdded,
+          mode,pageDurationMs,elapsedMs:Math.max(0,Date.now()-startedAt),
+          partial:true});
+        stoppedReason="PAGE_COLLECTION_FAILED";break;
+      }
       if(page===1)throw error;
       stoppedReason="PAGE_COLLECTION_FAILED";break;
     }
-    // Stop is also checked after the awaited collector: a canceled batch
-    // must never reach onPage, while previously published images remain.
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
-    let added=0;const newImages=[];
-    for(const item of images){
-      if(!item?.url&&!item?.originalUrl)continue;
-      const key=identity(item);if(!key)continue;
-      if(seen.has(key)){
-        const index=seen.get(key);
-        items[index]=joinProvenance(items[index],item);
-        continue;
-      }
-      seen.set(key,items.length);
-      const found={...item,searchPageNumber:page,searchBatchMode:mode,
-        sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)};
-      items.push(found);newImages.push(found);added++;
-    }
-    // Cancellation before publication must prevent the new batch from being
-    // committed into the result list as well as blocking onPage.
+    const finalUpdate=ingest(images);
     if(isStopped()){
-      if(added)items.splice(items.length-added,added);
+      // Previously published intermediate slices are intentionally preserved.
+      // This unpublished final delta is removed before returning.
+      if(finalUpdate.added)items.splice(items.length-finalUpdate.added,finalUpdate.added);
       stoppedReason="USER_STOPPED";break;
     }
+    const pageAdded=interimAdded+finalUpdate.added;
     const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
     const elapsedMs=Math.max(0,Date.now()-startedAt);
-    pages.push({page,parsed:images.length,added,mode,pageDurationMs,elapsedMs});
-    if(onPage)await onPage({page,parsed:images.length,added,total:items.length,
-      maxPages:unlimited?null:limit,newImages,mode,pageDurationMs,elapsedMs});
+    pages.push({page,parsed:images.length,added:pageAdded,mode,pageDurationMs,elapsedMs});
+    if(onPage)await onPage({page,
+      parsed:Math.max(finalUpdate.added,images.length-interimParsed),
+      added:finalUpdate.added,total:items.length,
+      maxPages:unlimited?null:limit,newImages:finalUpdate.newImages,
+      mode,intermediate:false,pageDurationMs,elapsedMs});
     // DOM still exposing exactly the old results after a dynamic advance
     // means the control did not load new results; never loop indefinitely.
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
-    if(pendingDynamic&&!added){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
+    if(pendingDynamic&&!pageAdded){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
     if(page>=limit)break;
     let candidates=[];
     try{candidates=await api.pagination(tabId);}catch{}
