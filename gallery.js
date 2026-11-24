@@ -38,9 +38,9 @@ async function init() {
   visualReferenceIdentity=state.sourceImage;
   state.searchValue = extractedImages.searchValue || "";
   state.textConstraints = extractedImages.textConstraints || null;
-  // Pre-fill the publisher-text index with human-authored criteria only.
-  // Do not claim AI-generated words are a verified visual match.
-  if(state.textConstraints?.manual)$("#keywordFilter").value=String(state.textConstraints.manual).slice(0,350);
+  // Search terms belong in the live search editor, NOT the publisher-text
+  // filter. Auto-filling the filter can hide valid results and falsely show 0.
+  // Existing text filtering remains opt-in via the separate toolbar.
   state.engineStatuses = extractedImages.engineStatuses || {};
   state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
