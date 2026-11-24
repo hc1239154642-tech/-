@@ -59,4 +59,7 @@ assert.ok(gallery.includes('requestAnimationFrame(()=>requestAnimationFrame(asyn
 assert.ok(gallery.includes('!img.naturalWidth||!img.naturalHeight'));
 assert.ok(html.includes('id="visualReadyStatus"'));
 assert.ok(gallery.includes('非严格绘制耗时'));
+const diagnostics=readFileSync(new URL("../diagnostics.js",import.meta.url),"utf8");
+assert.ok(diagnostics.includes('item.durationMs+"ms"'),
+ "bug-chain stage timeline must display elapsed duration");
 console.log("PASS first-visible timing: only visible loaded image is eligible; measure is not claimed as exact paint");
