@@ -78,7 +78,10 @@ test("trusted upload expression selects Lens input, rejects wrong or ambiguous i
  assert.equal(run([input("sbi","image","image/*",true)],"bing-visual"),null);
 });
 test("route guards on first search, retry, batch; merged gallery category and box cancellation",()=>{
- assert.equal((bg.match(/waitForPinterestLensResults\([^,\n]+, 25000,engine\)/g)||[]).length,4);
+ assert.equal((bg.match(/await waitForProviderReadiness\(/g)||[]).length,3);
+ assert.equal((bg.match(/waitForPinterestLensResults\([^,\n]+, 25000,engine\)/g)||[]).length,1);
+ const P=require("../adapters/provider-readiness.js");
+ for(const mode of ["live","retry","batch"])assert.equal(P.plan({engine:{id:"pinterest-lens",category:"reverse"},capability:{family:"pinterest",trustedUpload:false},local:true,mode}).timeoutMs,25000);
  assert.ok(bg.includes('stage:"UPLOAD_HANDOFF_ATTEMPTED"'));
  assert.ok(gallery.includes('textTask?["keyword","design"].includes(engine.category)'));
  assert.ok(popup.includes('filter(id=>!visibleIds.has(id))'));
