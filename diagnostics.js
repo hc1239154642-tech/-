@@ -109,7 +109,12 @@ function renderBugChains(){
      " ["+item.status+"] "+item.count+" 张"+
      (item.durationMs?" · "+item.durationMs+"ms":"")+
      (item.errorCode?" · "+item.errorCode:"")).join(" → ");
-   row.append(title,context,detail);
+   const triage=globalThis.JingSouRC6Triage?.triage(chain);
+   const guidance=document.createElement("small");
+   guidance.className="diagnostic-rc6-guidance";
+   guidance.textContent=triage?"归因提示 · "+triage.level+" · "+
+     triage.diagnosticHint:"归因模块暂不可用";
+   row.append(title,context,guidance,detail);
    return row;
  });
  $("#bugChainList").replaceChildren(...(cards.length?cards:[
