@@ -135,6 +135,10 @@ function uploadHome(engine) {
   // Match the user-verified v1.19.2 entry points. These home pages expose
   // the visual-search controls that lead to the actual result routes.
   if (engine.id.startsWith("google-lens")) return "https://www.google.com/";
+  // Turkish Yandex's ordinary /gorsel/ homepage may expose only text image
+  // search. Its public CBIR entry displays the explicit "Görsel yükle"
+  // button; use that landing route for LOCAL uploads only.
+  if (engine.id==="yandex-tr") return "https://yandex.com.tr/gorsel/search?rpt=imageview";
   if (engine.id.startsWith("yandex")) return engine.home || new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
   if (engine.id === "bing-visual") return "https://www.bing.com/images";
   return engine.home || String(engine.template || "").split("?")[0];
@@ -235,7 +239,9 @@ async function handoffTrustedUpload(tabId, engineId, path) {
       ready=Boolean(result);
       if(!ready)await new Promise(resolve=>setTimeout(resolve,350));
     }
-    if(!ready)throw Error("UPLOAD_CONTROL_NOT_FOUND: Yandex 识图入口未展开可用文件控件，已停止无效等待");
+    if(!ready)throw Error((engineId==="yandex-tr"?
+      "YANDEX_TR_VISUAL_ENTRY_NOT_READY":"UPLOAD_CONTROL_NOT_FOUND")+
+      ": Yandex 入口未显示有效图片上传控件；未上传图片，不代表搜索无结果");
   }
   return await setTrustedFileInput(tabId,path,engineId);
 }
@@ -1326,7 +1332,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const diagnosis=/PINTEREST_SITE_RESULT_ERROR/.test(reason)
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
         ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
-        ?"UPLOAD_INPUT_EMPTY":/YANDEX_UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
+        ?"UPLOAD_INPUT_EMPTY":/YANDEX_TR_VISUAL_ENTRY_NOT_READY/.test(reason)
+        ?"YANDEX_TR_VISUAL_ENTRY_NOT_READY":/YANDEX_UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
         ?"UPLOAD_NOT_CONFIRMED":stage==="COLLECTING"
         ?identifyCollectionFailure(snapshot,0,0,0)
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"

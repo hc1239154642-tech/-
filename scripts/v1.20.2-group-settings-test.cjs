@@ -5,12 +5,13 @@ const group=require("../group-settings-transfer.js");
 const builtin=["google-images","bing-images","3d66"];
 const custom={id:"custom-123",name:"设计网址",category:"design",mode:"keyword",color:"#64748b",template:"https://example.com/search?q={query}",groupPath:"园林模型"};
 const stored={keywordGroups:["园林模型"],keywordBuiltinGroups:{"google-images":"参考图"},customEngines:[custom,{id:"custom-reverse-1",name:"原始反搜",category:"reverse",mode:"assist",home:"https://example.net"}],enabled:{keyword:["google-images"],design:["custom-123"],reverse:["google-lens"]}};
-test("export omits reverse engines, user content, history and credentials",()=>{
+test("v2 export includes custom reverse websites but omits history, image data and credentials",()=>{
  const bundle=group.exportSettings({...stored,searchHistory:[{query:"secret"}],token:"private",lastUploadedImage:{dataUrl:"SECRET"}},builtin);
  const json=JSON.stringify(bundle);
- assert.equal(bundle.schema,"jingsou-group-settings-v1");
- for(const value of ["SECRET","private","secret","custom-reverse-1"])assert.equal(json.includes(value),false);
- assert.equal(bundle.data.customEngines.length,1);
+ assert.equal(bundle.schema,"jingsou-site-settings-v2");
+ for(const value of ["SECRET","private","secret"])assert.equal(json.includes(value),false);
+ assert.equal(bundle.data.customEngines.length,2);
+ assert.ok(bundle.data.customEngines.some(engine=>engine.id==="custom-reverse-1"));
 });
 test("round-trip restores group names, builtin associations and enabled choices",()=>{
  const normalized=group.normalize(group.exportSettings(stored,builtin),builtin);
@@ -52,4 +53,15 @@ test("group manager and settings use distinct pages; popup has manager entry",()
  assert.match(manager,/id="exportGroupSettings"/);
  assert.match(manager,/id="mergeGroupSettings"/);
  assert.match(manager,/id="replaceGroupSettings"/);
+});
+
+test("legacy v1 group-only import still preserves existing reverse websites and enabled choices",()=>{
+ const legacy={schema:"jingsou-group-settings-v1",data:{
+  keywordGroups:["迁移旧组"],keywordBuiltinGroups:{},customEngines:[custom],
+  enabled:{keyword:[],design:["custom-123"],reverse:[]}}};
+ const normalized=group.normalize(legacy,builtin);
+ const next=group.mergeSettings(stored,normalized,{replace:true});
+ assert.equal(next.customEngines.filter(e=>e.category==="reverse").length,1);
+ assert.deepEqual(next.enabled.reverse,["google-lens"]);
+ assert.deepEqual(next.keywordGroups,["迁移旧组"]);
 });

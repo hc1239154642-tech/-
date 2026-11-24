@@ -8,7 +8,8 @@
  if(root)root.JingSouGroupTransfer=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
-const SCHEMA="jingsou-group-settings-v1";
+const SCHEMA="jingsou-site-settings-v2";
+const LEGACY_SCHEMA="jingsou-group-settings-v1";
 const CATEGORIES=["keyword","design","reverse"];
 const MAX_FILE_BYTES=1024*1024;
 function plain(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;}
@@ -25,6 +26,13 @@ function validTemplate(value,category){
  if(url.protocol!=="https:"||url.username||url.password)throw Error("INVALID_ENGINE_TEMPLATE");
  return value;
 }
+function safeReverseUrl(value){
+ if(typeof value!=="string"||value.length>2000||!value.trim())throw Error("INVALID_REVERSE_URL");
+ let url;try{url=new URL(value.replaceAll("{imageUrl}","https://example.org/image.jpg"));}
+ catch{throw Error("INVALID_REVERSE_URL");}
+ if(url.protocol!=="https:"||url.username||url.password)throw Error("INVALID_REVERSE_URL");
+ return value;
+}
 function safeCustom(e){
  if(!plain(e))throw Error("INVALID_CUSTOM_ENGINE");
  const category=CATEGORIES.includes(e.category)?e.category:null;
@@ -35,14 +43,26 @@ function safeCustom(e){
   output.mode="keyword";output.template=validTemplate(e.template,category);
   if(e.groupPath)output.groupPath=group(e.groupPath);
  }else{
-  // Reverse adapters have more variants and are deliberately not modified
-  // by this keyword/design group backup.
-  throw Error("REVERSE_ENGINE_NOT_IN_GROUP_BACKUP");
+  if(e.mode!=="url"&&e.mode!=="assist")throw Error("INVALID_REVERSE_MODE");
+  output.mode=e.mode;
+  if(e.mode==="url"){
+   if(typeof e.template!=="string"||e.template.split("{imageUrl}").length!==2)
+     throw Error("INVALID_REVERSE_TEMPLATE");
+   output.template=safeReverseUrl(e.template);
+  }else{
+   output.home=safeReverseUrl(e.home);
+   if(e.uploadSelector!==undefined){
+    if(typeof e.uploadSelector!=="string"||e.uploadSelector.length>300||
+       /[\x00-\x1f\x7f]/.test(e.uploadSelector))throw Error("INVALID_UPLOAD_SELECTOR");
+    output.uploadSelector=e.uploadSelector;
+   }
+  }
  }
  return output;
 }
 function normalize(input,builtinIds=[]){
- if(!plain(input)||input.schema!==SCHEMA)throw Error("UNSUPPORTED_GROUP_BACKUP");
+ if(!plain(input)||![SCHEMA,LEGACY_SCHEMA].includes(input.schema))throw Error("UNSUPPORTED_GROUP_BACKUP");
+ const includesReverse=input.schema===SCHEMA;
  if(!plain(input.data))throw Error("INVALID_GROUP_BACKUP");
  const d=input.data,known=new Set(builtinIds);
  if(!Array.isArray(d.keywordGroups)||d.keywordGroups.length>300)throw Error("INVALID_GROUPS");
@@ -54,7 +74,10 @@ function normalize(input,builtinIds=[]){
   keywordBuiltinGroups[id(key)]=group(value);
  }
  if(!Array.isArray(d.customEngines)||d.customEngines.length>300)throw Error("INVALID_CUSTOM_ENGINES");
- const customEngines=d.customEngines.map(safeCustom);
+ const customEngines=d.customEngines.map(e=>{
+  if(!includesReverse&&e?.category==="reverse")throw Error("REVERSE_ENGINE_NOT_IN_LEGACY_BACKUP");
+  return safeCustom(e);
+ });
  if(unique(customEngines.map(x=>x.id)).length!==customEngines.length)throw Error("DUPLICATE_CUSTOM_ENGINE");
  if(!plain(d.enabled))throw Error("INVALID_ENABLED");
  const enabled={};
@@ -63,7 +86,14 @@ function normalize(input,builtinIds=[]){
   if(!Array.isArray(values)||values.length>600)throw Error("INVALID_ENABLED");
   enabled[category]=unique(values.map(id));
  }
- return {keywordGroups,keywordBuiltinGroups,customEngines,enabled};
+ const result={keywordGroups,keywordBuiltinGroups,customEngines,enabled};
+ if(includesReverse){
+  if(!Array.isArray(d.reverseEngineOrder)||d.reverseEngineOrder.length>500)
+   throw Error("INVALID_REVERSE_ORDER");
+  result.reverseEngineOrder=unique(d.reverseEngineOrder.map(id));
+  result.includesReverse=true;
+ }
+ return result;
 }
 function exportSettings(stored,builtinIds=[]){
  const raw={
@@ -71,19 +101,21 @@ function exportSettings(stored,builtinIds=[]){
   data:{
    keywordGroups:Array.isArray(stored.keywordGroups)?stored.keywordGroups:[],
    keywordBuiltinGroups:stored.keywordBuiltinGroups||{},
-   customEngines:(stored.customEngines||[]).filter(x=>x.category==="keyword"||x.category==="design"),
+   customEngines:(stored.customEngines||[]).filter(x=>CATEGORIES.includes(x.category)),
+   reverseEngineOrder:Array.isArray(stored.reverseEngineOrder)?stored.reverseEngineOrder:[],
    enabled:stored.enabled||{}
   }
  };
  return {...raw,data:normalize(raw,builtinIds)};
 }
 function mergeSettings(current,incoming,{replace=false}={}){
- // Reverse engines, reverse enabled selections and all unrelated settings
- // are deliberately retained even when replacing group settings.
+ // Legacy v1 imports must preserve existing reverse engines and their order.
+ // V2 imports include all categories; merge/replace applies to reverse too.
  const prior=Array.isArray(current.customEngines)?current.customEngines:[];
- const reverse=prior.filter(x=>x.category==="reverse");
- const currentNonReverse=prior.filter(x=>x.category!=="reverse");
- const customEngines=replace?incoming.customEngines:[...currentNonReverse];
+ const extended=incoming.includesReverse===true;
+ const reverse=extended?[]:prior.filter(x=>x.category==="reverse");
+ const currentMutable=extended?prior:prior.filter(x=>x.category!=="reverse");
+ const customEngines=replace?[...incoming.customEngines]:[...currentMutable];
  if(!replace){
   const byId=new Map(customEngines.map((e,i)=>[e.id,i]));
   for(const engine of incoming.customEngines){
@@ -99,8 +131,14 @@ function mergeSettings(current,incoming,{replace=false}={}){
  const enabled={...oldEnabled,
   keyword:replace?incoming.enabled.keyword:unique([...(oldEnabled.keyword||[]),...incoming.enabled.keyword]),
   design:replace?incoming.enabled.design:unique([...(oldEnabled.design||[]),...incoming.enabled.design])};
- // A restored backup does not accidentally turn on every unknown extension.
- return {customEngines:[...reverse,...customEngines],keywordBuiltinGroups,keywordGroups,enabled};
+ if(extended)enabled.reverse=replace?incoming.enabled.reverse:
+   unique([...(oldEnabled.reverse||[]),...incoming.enabled.reverse]);
+ const reverseEngineOrder=extended?
+   (replace?incoming.reverseEngineOrder:
+     unique([...(current.reverseEngineOrder||[]),...incoming.reverseEngineOrder])):
+   (current.reverseEngineOrder||[]);
+ return {customEngines:[...reverse,...customEngines],keywordBuiltinGroups,
+  keywordGroups,enabled,reverseEngineOrder};
 }
-return {SCHEMA,MAX_FILE_BYTES,normalize,exportSettings,mergeSettings};
+return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,normalize,exportSettings,mergeSettings};
 });
