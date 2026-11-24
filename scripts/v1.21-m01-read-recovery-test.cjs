@@ -72,3 +72,26 @@ test("task check reaching deadline cannot start a new tab read",async()=>{
  await assert.rejects(f.run,/AUTO_RECOVERY_EMPTY/);
  assert.equal(reads,0);
 });
+
+test("in-flight read timeout exits without accepting late images and clears timer",async()=>{
+ let pending,fire,active=0,accepted=0;
+ const f=fixture({schedule:fn=>{fire=fn;active++;return fn;},unschedule:()=>{active--;},collect:()=>new Promise(resolve=>{pending=resolve;}),session:{accept:async x=>{accepted++;return x;}}});
+ const task=f.run();const rejected=assert.rejects(task,/AUTO_RECOVERY_EMPTY/);
+ for(let i=0;i<100&&!pending;i++)await Promise.resolve();
+ assert.ok(pending);fire();await rejected;
+ assert.equal(active,0);pending([image]);await Promise.resolve();await Promise.resolve();
+ assert.equal(accepted,0);
+});
+test("in-flight tab read timeout never advances to collection",async()=>{
+ let pending,fire,active=0;
+ const f=fixture({schedule:fn=>{fire=fn;active++;return fn;},unschedule:()=>{active--;},readTab:()=>new Promise(resolve=>{pending=resolve;})});
+ const rejected=assert.rejects(f.run(),/AUTO_RECOVERY_EMPTY/);
+ for(let i=0;i<100&&!pending;i++)await Promise.resolve();
+ assert.ok(pending);fire();await rejected;pending({id:1,url:good});
+ await Promise.resolve();assert.equal(f.stats().collects,0);assert.equal(active,0);
+});
+test("successful read clears every scheduled deadline timer",async()=>{
+ let active=0;
+ const f=fixture({schedule:()=>{active++;return active;},unschedule:()=>{active--;}});
+ assert.deepEqual(await f.run(),{images:[image],resultUrl:good});assert.equal(active,0);
+});
