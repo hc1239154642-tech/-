@@ -54,6 +54,16 @@ jobs:
               assert hashlib.sha256(open(paths[0],'rb').read()).hexdigest()==report['sha256']
           print('PASS: package manifest, sha256, CRC and required files')
           PY
+      - name: Upload installable ZIP and test report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v1.20.2-integrated-TEST-ONLY
+          path: |
+            build/jingsou-1.20.2-test-source.zip
+            build/BUILD-REPORT.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Chromium MV3 installation smoke
         run: |
           set -euo pipefail
@@ -66,12 +76,3 @@ jobs:
               z.extractall(os.path.join(os.environ['RUNNER_TEMP'],'jingsou-unpacked'))
           PY
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" JINGSOU_UNPACKED_PATH="$RUNNER_TEMP/jingsou-unpacked" node scripts/v1.20.2-final-extension-smoke.mjs
-      - name: Upload installable ZIP and test report
-        uses: actions/upload-artifact@v4
-        with:
-          name: jingsou-v1.20.2-integrated-TEST-ONLY
-          path: |
-            build/jingsou-1.20.2-test-source.zip
-            build/BUILD-REPORT.json
-          if-no-files-found: error
-          retention-days: 30
