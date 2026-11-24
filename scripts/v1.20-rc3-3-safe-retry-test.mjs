@@ -37,7 +37,7 @@ assert.ok(!block.includes("chrome.debugger"));
 assert.ok(block.includes("collectImagesFromTab("));
 console.log("PASS RC3.3 production recovery: no file reupload, debugger or untrusted page interaction");
 const pickerBegin=bg.indexOf('async function openVisualUploadPicker(');
-const pickerEnd=bg.indexOf('  try{\\n    let result;',pickerBegin);
+const pickerEnd=bg.indexOf("    let result;",pickerBegin);
 assert.ok(pickerBegin>0&&pickerEnd>pickerBegin);
 const picker=bg.slice(pickerBegin,pickerEnd);
 assert.ok(picker.includes("let injected=false;"));
