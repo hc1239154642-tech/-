@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "adapters/result-rules.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -41,6 +41,24 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
 
 
 let diagnosticQueue = Promise.resolve();
+// v1.20: bounded, locally stored phase trace. It records only task/engine IDs,
+// stage, status, result counts and coarse failures; never any URLs or image bytes.
+let bugTraceQueue=Promise.resolve();
+function recordBugTraceBatch(entries) {
+ const now=Date.now(),cutoff=now-30*24*60*60*1000;
+ const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>
+   JingSouBugChain.normalizeEvent({...entry,createdAt:entry.createdAt||now})
+ ).filter(entry=>entry.taskId&&entry.engineId);
+ if(!safe.length)return bugTraceQueue;
+ bugTraceQueue=bugTraceQueue.catch(()=>{}).then(async()=>{
+   const {diagnosticTraceEvents}=await chrome.storage.local.get("diagnosticTraceEvents");
+   const existing=Array.isArray(diagnosticTraceEvents)?diagnosticTraceEvents:[];
+   await chrome.storage.local.set({diagnosticTraceEvents:[
+     ...safe,...existing.filter(item=>Number(item?.createdAt)>=cutoff)
+   ].slice(0,JingSouBugChain.LIMIT_EVENTS)});
+ }).catch(error=>console.warn("诊断阶段日志写入失败",error));
+ return bugTraceQueue;
+}
 const collectorGroups = new Map();
 const collectorGroupQueue = new Map();
 const collectorWindows = new Map();
@@ -914,7 +932,25 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
 
   let completed = 0;
   let publishQueue = Promise.resolve();
+  const traceFingerprints=new Map();
+  const engineModes=new Map(engines.map(engine=>[engine.id,engine.mode]));
   const publish = (running) => {
+    const at=Date.now(),changes=[];
+    for(const [engineId,status] of Object.entries(engineStatuses)){
+      const current=status||{},signature=[
+        current.stage||"",current.status||"",current.page||0,
+        current.count||0,current.diagnosis||"",current.error||""
+      ].join("|");
+      if(traceFingerprints.get(engineId)===signature)continue;
+      traceFingerprints.set(engineId,signature);
+      changes.push({createdAt:at,taskId,engineId,
+        stage:current.stage||String(current.status||"pending").toUpperCase(),
+        status:current.status||"pending",page:current.page||0,
+        count:current.count||0,durationMs:current.totalSearchMs||0,
+        searchStrategy:engineModes.get(engineId)==="assist"?"upload-serial":"adaptive-direct",
+        errorCode:current.diagnosis||current.error||""});
+    }
+    if(changes.length)void recordBugTraceBatch(changes);
     publishQueue = publishQueue.then(() => publishLiveResults(resultData, collected, engineStatuses, running));
     return publishQueue;
   };
