@@ -196,7 +196,7 @@ function queueSearchUpload(upload) {
   return next;
 }
 
-async function handoffTrustedUpload(tabId, engineId, path) {
+async function handoffTrustedUpload(tabId, engineId, path, taskId="") {
   const opened=await openVisualUploadPicker(tabId,engineId);
   if(engineId.startsWith("yandex")){
     // Real file input readiness, not merely a camera-click return value.
@@ -245,7 +245,7 @@ async function handoffTrustedUpload(tabId, engineId, path) {
       error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";throw error;
     }
   }
-  return await setTrustedFileInput(tabId,path,engineId);
+  return await setTrustedFileInput(tabId,path,engineId,taskId);
 }
 
 async function uploadSearchImage(tabId, engine, value, taskId="") {
@@ -1271,7 +1271,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
                 throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已改变");
             }
             attempt++;
-            return trusted?handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path):
+            return trusted?handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path,taskId):
               uploadSearchImage(workerTab.id,engine,input,taskId);
           }),{
             engine,localUpload,inspect:inspectRetry,
@@ -1439,7 +1439,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
         ?"UPLOAD_INPUT_EMPTY":/YANDEX_TR_VISUAL_ENTRY_NOT_READY/.test(reason)
         ?"YANDEX_TR_VISUAL_ENTRY_NOT_READY":/YANDEX_UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
-        ?"UPLOAD_NOT_CONFIRMED":stage==="COLLECTING"
+        ?"UPLOAD_NOT_CONFIRMED":/RESULT_ROUTE_UNCONFIRMED/.test(reason)?"RESULT_ROUTE_UNCONFIRMED":stage==="COLLECTING"
         ?identifyCollectionFailure(snapshot,0,0,0)
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
         :stage==="RESULT_READY"?"RESULT_PARSE_EMPTY"
@@ -1734,7 +1734,7 @@ async function openVisualUploadPicker(tabId,engineId=""){
   }
 }
 
-async function setTrustedFileInput(tabId, filePath, engineId="") {
+async function setTrustedFileInput(tabId, filePath, engineId="", taskId="") {
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
   let detached = false;
@@ -1770,6 +1770,23 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
           }).sort((a,b)=>b.score-a.score);
           return ranked[0]?.score>0?ranked[0].node:null;
         }
+        if(id.startsWith('google-lens')){
+          // Google homepage may contain unrelated account/profile uploads.
+          // Require explicit Lens/image-file evidence and reject ambiguous ties.
+          const ranked=inputs.map(node=>{
+            const label=[node.id,node.name,node.className,node.getAttribute('aria-label'),
+              node.parentElement?.id,node.parentElement?.className].join(' ').toLowerCase();
+            const accept=(node.getAttribute('accept')||'').toLowerCase();
+            if(node.disabled||node.hasAttribute('capture')||/avatar|profile|account|video|audio|attachment|document/.test(label)||/video|audio/.test(accept))
+              return {node,score:-100};
+            let score=/image\\/|\\.(?:jpe?g|png|webp|gif)/.test(accept)?5:0;
+            if(/lens|encoded_image|image.?search|search.?by.?image/.test(label))score+=12;
+            else if(/image|photo|picture/.test(label))score+=4;
+            if(node.closest?.('[role="dialog"],[role="search"]'))score+=3;
+            return {node,score};
+          }).sort((a,b)=>b.score-a.score);
+          return ranked[0]?.score>=5&&ranked[0]?.score!==ranked[1]?.score?ranked[0].node:null;
+        }
         if(id!=='bing-visual')return inputs[0]||null;
         // Choose visual upload input, not unrelated camera/profile input.
         const ranked=inputs.map(node=>{
@@ -1777,7 +1794,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
             node.getAttribute('aria-label'),node.parentElement?.id,
             node.parentElement?.className].join(' ').toLowerCase();
           const accept=(node.getAttribute('accept')||'').toLowerCase();
-          if(node.hasAttribute('capture')||/video|audio/.test(accept))return {node,score:-100};
+          if(node.disabled||node.hasAttribute('capture')||/video|audio/.test(accept))return {node,score:-100};
           let score=accept.includes('image')?3:0;
           if(/newnavuploaderinput|sbi|visual|upload|image/.test(label))score+=5;
           if(/avatar|profile|account|document|attachment/.test(label))score-=8;
@@ -1798,6 +1815,9 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
     // A trusted CDP handoff may cause a reactive site to replace its input
     // immediately. The detached old node's files.length is NOT a reliable
     // indication of upload rejection. Read both connection and file count.
+    // The attempt marker precedes the CDP command. A rejected or interrupted
+    // command after this boundary is ambiguous, so automatic re-upload is unsafe.
+    if(taskId)void recordBugTraceBatch([{taskId,engineId,stage:"UPLOAD_HANDOFF_ATTEMPTED",status:"searching"}]);
     await chrome.debugger.sendCommand(target, "DOM.setFileInputFiles", { files: [filePath], objectId });
     let handoff="unverified";
     try {
@@ -1818,7 +1838,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
       if(observed?.count>0)handoff="input-set";
       else if(observed?.connected===false)handoff="input-replaced";
       else if(observed?.connected===true){
-        if(engineId==="bing-visual"||engineId.startsWith("yandex"))handoff="input-empty-unverified";
+        if(engineId==="bing-visual"||engineId.startsWith("google-lens")||engineId.startsWith("yandex"))handoff="input-empty-unverified";
         else throw new Error("UPLOAD_INPUT_EMPTY: 文件控件仍存在，但没有接收图片");
       }
     } catch(error){
@@ -1831,6 +1851,9 @@ async function setTrustedFileInput(tabId, filePath, engineId="") {
       console.info("文件控件已被网站替换，接下来通过搜索结果确认是否真正上传成功");
     if(handoff==="input-empty-unverified")
       console.warn(engineId+" 文件输入控件暂时显示空文件；检查真实搜索结果页后再决定是否上传失败");
+    if(taskId)void recordBugTraceBatch([{taskId,engineId,
+      stage:handoff==="input-set"?"UPLOAD_FILE_INPUT_SET":"UPLOAD_HANDOFF_UNVERIFIED",
+      status:"searching",errorCode:handoff==="input-set"?"":"UPLOAD_NOT_CONFIRMED"}]);
     return {status:handoff};
   } finally {
     clearTimeout(detachTimer);
@@ -1972,7 +1995,7 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
     }
     await new Promise((resolve) => setTimeout(resolve, 1200));
   }
-  throw new Error(`${engine.name} 上传后没有检测到真实识图结果（${timeoutMs / 1000} 秒）：${last}`);
+  throw new Error(`RESULT_ROUTE_UNCONFIRMED: ${engine.name} 上传后没有检测到真实识图结果（${timeoutMs / 1000} 秒）：${last}`);
 }
 
 async function runConcurrent(items, limit, worker) {
@@ -2326,7 +2349,7 @@ async function retryLiveEngine(engine, taskId, value) {
     const isCurrent=async()=>Boolean(await readGalleryTask(taskId));
     let uploadHandoff;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-      ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path):
+      ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId):
         uploadSearchImage(tab.id,engine,value,taskId),isCurrent);
     if (trustedUploadFile) {
       if(engine.id.startsWith("yandex")&&engine.category==="reverse")
@@ -2559,7 +2582,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       await waitForTabReady(tab.id, 25000);
       const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       if(local)await runGuardedUpload(tab.id,engine,uploadStartUrl,
-        ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path):
+        ()=>trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId):
           uploadSearchImage(tab.id,engine,value),async()=>Boolean(taskId)&&
           (await JingsouTaskDB.get(taskId))?.status==="running");
       if (trustedUploadFile) {
