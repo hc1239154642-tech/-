@@ -36,3 +36,13 @@ assert.ok(!block.includes("handoffTrustedUpload("));
 assert.ok(!block.includes("chrome.debugger"));
 assert.ok(block.includes("collectImagesFromTab("));
 console.log("PASS RC3.3 production recovery: no file reupload, debugger or untrusted page interaction");
+const pickerBegin=bg.indexOf('async function openVisualUploadPicker(');
+const pickerEnd=bg.indexOf('  try{\\n    let result;',pickerBegin);
+assert.ok(pickerBegin>0&&pickerEnd>pickerBegin);
+const picker=bg.slice(pickerBegin,pickerEnd);
+assert.ok(picker.includes("let injected=false;"));
+assert.ok(picker.includes("if(!injected){"));
+assert.ok(picker.includes("ENTRY_RUNTIME_REPLACED"));
+assert.ok(picker.includes("injected=false;"));
+console.log("PASS RC3.1 picker: preserves single-click state across polling and only reinjects after navigation");
+
