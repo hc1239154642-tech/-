@@ -31,7 +31,7 @@ test("gallery-native workspace has visible preview, search field and selected en
 test("image fetch failure does not show broken preview or silently replace original",()=>{
  assert.match(dialog,/view\.hidden=true/);
  assert.match(dialog,/if\(!\/\^data:image/);
- assert.match(dialog,/无法载入参考图/);
+ assert.match(dialog,/参考图载入失败/);
  assert.match(gallery,/selected\.has\(resultSelectionId\(item\)\)/);
 });
 test("ordinary popup keyword search remains functional and independent",()=>{
@@ -41,7 +41,7 @@ test("ordinary popup keyword search remains functional and independent",()=>{
  assert.match(popup,/if\(requestedTab==="keyword"\|\|requestedTab==="design"\)/);
 });
 test("keyword second search preserves original source separately from search text",()=>{
- assert.match(dialog,/value:q,groupTitle:"关键词找图 · 上传参考图片"/);
+ assert.match(dialog,/value:q,\s*groupTitle:reference\?"关键词找图 · 上传参考图片":"关键词找图 · 纯关键词"/);
  assert.match(dialog,/textConstraints:\{manual:q,ai:""\}/);
- assert.match(background,/sourceImage: sourceImage \|\| ""/);
+ assert.match(background,/sourceImage:\s*sourceImage\s*\|\|\s*""/);
 });
