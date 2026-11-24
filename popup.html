@@ -28,7 +28,17 @@
             <input id="keywordImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden aria-label="选择参考图片" aria-describedby="dualSearchExplain">
           </div>
           <p id="dualSearchExplain" class="notice">上传图片 → 本地 AI 提取特征词 → 人工填写关键词 → 组合搜索。当前关键词网站仅支持文字条件，不代表网站原生比对图片相似度。</p>
-        </div><div id="keywordReference" class="keyword-reference"><div class="keyword-reference-preview"><button id="keywordAddImage" class="keyword-add-image" type="button" aria-label="上传参考图片" title="点击上传参考图片"><img id="keywordReferenceImage" alt="当前参考图片" hidden><span id="keywordAddImageSymbol" aria-hidden="true">＋</span></button></div><div id="keywordReferenceDetails" hidden><b>二次搜索参考图</b><span id="keywordReferenceMeta">来自实时结果页</span><div class="actions compact"><button id="recognizeKeywordReference" type="button" class="secondary">AI 生成关键词</button><button id="clearKeywordReference" type="button">移除参考图</button></div></div></div><label class="field"><span>图片 AI 特征关键词（可修改）</span><textarea id="dualAiKeywords" rows="2" placeholder="选择参考图后点击 AI 生成关键词；请检查识别是否准确"></textarea></label><label class="dual-mode"><input id="dualRequireBoth" type="checkbox" checked> 图文双向约束：图片特征词与人工关键词必须同时填写</label><p id="dualPreview" class="notice" role="status"></p><label class="field"><span>人工关键词（主体、材料、风格、场景或排除词）</span><textarea id="keyword" rows="3" placeholder="现代客厅 木质家具 暖色灯光"></textarea></label><p class="notice">批量关键词：使用换行、分号（；/;）或竖线（|）分隔，例如：现代客厅；奶油风｜minimal interior</p><div class="chips"><button data-keyword="现代客厅">现代客厅</button><button data-keyword="奶油风">奶油风</button><button data-keyword="minimal interior">minimal interior</button></div></section>
+        </div><div id="keywordReference" class="keyword-reference"><div class="keyword-reference-preview"><button id="keywordAddImage" class="keyword-add-image" type="button" aria-label="上传参考图片" title="点击上传参考图片"><img id="keywordReferenceImage" alt="当前参考图片" hidden><span id="keywordAddImageSymbol" aria-hidden="true">＋</span></button></div><div id="keywordReferenceDetails" hidden><b>二次搜索参考图</b><span id="keywordReferenceMeta">来自实时结果页</span><div class="actions compact"><button id="recognizeKeywordReference" type="button" class="secondary">AI 生成关键词</button><button id="clearKeywordReference" type="button">移除参考图</button></div></div></div><label class="field"><span>图片 AI 特征关键词（可修改）</span><textarea id="dualAiKeywords" rows="2" placeholder="选择参考图后点击 AI 生成关键词；请检查识别是否准确"></textarea></label><label class="dual-mode"><input id="dualRequireBoth" type="checkbox" checked> 图文双向约束：图片特征词与人工关键词必须同时填写</label><p id="dualPreview" class="notice" role="status"></p><label class="field"><span>人工关键词（主体、材料、风格、场景或排除词）</span><textarea id="keyword" rows="3" placeholder="现代客厅 木质家具 暖色灯光"></textarea></label><p class="notice">批量关键词：使用换行、分号（；/;）或竖线（|）分隔，例如：现代客厅；奶油风｜minimal interior</p><div class="chips"><button data-keyword="现代客厅">现代客厅</button><button data-keyword="奶油风">奶油风</button><button data-keyword="minimal interior">minimal interior</button></div>
+        <div class="design-material-shortcuts" aria-label="设计素材分类快捷词">
+          <span>设计素材快捷词</span>
+          <div class="chips">
+            <button type="button" data-design-term="SketchUp 模型">SU 模型</button>
+            <button type="button" data-design-term="CAD 图纸">CAD 图纸</button>
+            <button type="button" data-design-term="3D 模型">3D 模型</button>
+            <button type="button" data-design-term="无缝材质贴图">材质贴图</button>
+            <button type="button" data-design-term="景观设计案例">设计案例</button>
+          </div>
+        </div></section>
       
       <section id="keywordSiteFilters" class="keyword-site-filters" aria-label="关键词搜索网站类型" hidden>
         <div class="keyword-site-filter-title">搜索网站分类</div>
