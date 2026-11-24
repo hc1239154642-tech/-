@@ -587,6 +587,7 @@ async function submitSearch() {
       setStatus("正在读取图片文件…");
       const prepared = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",url});
       if (!prepared?.ok || !prepared.dataUrl) return setStatus(prepared?.error || "无法读取图片文件");
+      if(prepared.normalized)setStatus("已生成较小的识图上传副本（原始图片未修改）");
       uploadValue = prepared.dataUrl;
     }
     const custom = engines.filter(isCustomReverseEngine);
