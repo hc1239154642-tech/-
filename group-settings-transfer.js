@@ -41,7 +41,6 @@ function safeCustom(e){
  color:/^#[0-9a-fA-F]{6}$/.test(e.color||"")?e.color:"#64748b"};
  if(category!=="reverse"){
   output.mode="keyword";output.template=validTemplate(e.template,category);
-  if(e.groupPath)output.groupPath=group(e.groupPath);
  }else{
   if(e.mode!=="url"&&e.mode!=="assist")throw Error("INVALID_REVERSE_MODE");
   output.mode=e.mode;
@@ -58,6 +57,7 @@ function safeCustom(e){
    }
   }
  }
+ if(e.groupPath)output.groupPath=group(e.groupPath);
  return output;
 }
 function normalize(input,builtinIds=[]){
@@ -76,7 +76,9 @@ function normalize(input,builtinIds=[]){
  if(!Array.isArray(d.customEngines)||d.customEngines.length>300)throw Error("INVALID_CUSTOM_ENGINES");
  const customEngines=d.customEngines.map(e=>{
   if(!includesReverse&&e?.category==="reverse")throw Error("REVERSE_ENGINE_NOT_IN_LEGACY_BACKUP");
-  return safeCustom(e);
+  const safe=safeCustom(e);
+  if(known.has(safe.id))throw Error("CUSTOM_ENGINE_ID_COLLIDES_WITH_BUILTIN");
+  return safe;
  });
  if(unique(customEngines.map(x=>x.id)).length!==customEngines.length)throw Error("DUPLICATE_CUSTOM_ENGINE");
  if(!plain(d.enabled))throw Error("INVALID_ENABLED");
@@ -108,7 +110,7 @@ function exportSettings(stored,builtinIds=[]){
  };
  return {...raw,data:normalize(raw,builtinIds)};
 }
-function mergeSettings(current,incoming,{replace=false}={}){
+function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={}){
  // Legacy v1 imports must preserve existing reverse engines and their order.
  // V2 imports include all categories; merge/replace applies to reverse too.
  const prior=Array.isArray(current.customEngines)?current.customEngines:[];
@@ -123,9 +125,12 @@ function mergeSettings(current,incoming,{replace=false}={}){
    else{byId.set(engine.id,customEngines.length);customEngines.push(engine);}
   }
  }
- const keywordBuiltinGroups=replace?incoming.keywordBuiltinGroups:
-   {...(current.keywordBuiltinGroups||{}),...incoming.keywordBuiltinGroups};
- const keywordGroups=replace?incoming.keywordGroups:
+ const legacyReverseGroups=!extended?Object.fromEntries(Object.entries(current.keywordBuiltinGroups||{}).filter(([id])=>reverseBuiltinIds.includes(id))):{};
+ const incomingGroups=extended?incoming.keywordBuiltinGroups:Object.fromEntries(Object.entries(incoming.keywordBuiltinGroups||{}).filter(([id])=>!reverseBuiltinIds.includes(id)));
+ const keywordBuiltinGroups=replace?{...legacyReverseGroups,...incomingGroups}:
+   {...(current.keywordBuiltinGroups||{}),...incomingGroups};
+ const protectedGroups=extended?[]:[...Object.values(legacyReverseGroups),...reverse.map(e=>e.groupPath)].filter(Boolean);
+ const keywordGroups=replace?unique([...incoming.keywordGroups,...protectedGroups]):
    unique([...(current.keywordGroups||[]),...incoming.keywordGroups]);
  const oldEnabled=current.enabled||{};
  const enabled={...oldEnabled,
