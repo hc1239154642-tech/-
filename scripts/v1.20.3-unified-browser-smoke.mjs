@@ -74,6 +74,25 @@ try{
  assert.equal(await group.locator("#sitePalette .site-candidate").count(),0);
  await group.locator("#clearSitePaletteSearch").click();
  assert.ok(await group.locator("#sitePalette .site-candidate").count()>0);
+ // The group bar must be created and visible immediately, not only stored.
+ group.once("dialog",dialog=>dialog.accept("景观设计参考"));
+ await group.locator("#addKeywordGroup").click();
+ const folder=group.locator('#customList .bookmark-folder[data-group-path="景观设计参考"]');
+ await folder.waitFor({state:"visible",timeout:10000});
+ assert.equal(await folder.evaluate(el=>el.open),true);
+ assert.match(await folder.locator(".group-drop-zone").textContent(),/拖入搜索引擎/);
+ const dragEngine=group.locator("#sitePalette .site-candidate").first();
+ const engineId=await dragEngine.getAttribute("data-engine-id");
+ assert.ok(engineId);
+ await dragEngine.dragTo(folder.locator("summary"),{timeout:10000});
+ await group.waitForFunction(async ({id,path})=>{
+   const state=await chrome.storage.local.get(["keywordBuiltinGroups","customEngines"]);
+   return state.keywordBuiltinGroups?.[id]===path||
+    state.customEngines?.some(engine=>engine.id===id&&engine.groupPath===path);
+ },{id:engineId,path:"景观设计参考"},{timeout:10000});
+ await folder.waitFor({state:"visible"});
+ assert.equal(await folder.evaluate(el=>el.open),true);
+
 
  const gallery=await view("gallery.html");
  await gallery.locator("#resultSort").waitFor({timeout:12000});
