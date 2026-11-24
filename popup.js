@@ -1,4 +1,4 @@
-const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordBuiltinGroups: {}, reverseEngineOrder:[], history: [] };
+const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordGroups:[], keywordBuiltinGroups: {}, reverseEngineOrder:[], engineGroup:"", engineRangeAnchor:null, history: [] };
 const historySelection = new Set();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -6,9 +6,10 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 init();
 
 async function init() {
-  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordBuiltinGroups", "reverseEngineOrder", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
+  const saved = await chrome.storage.local.get(["enabled", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "openInBackground", "openAllEngines", "searchHistory", "historyEnabled", "lazyPreview", "shortcutEnabled", "searchByImageEnabled", "extractEnabled"]);
   state.enabled = saved.enabled || structuredClone(DEFAULT_ENABLED);
   state.customEngines = saved.customEngines || [];
+  state.keywordGroups=Array.isArray(saved.keywordGroups)?saved.keywordGroups:[];
   state.keywordBuiltinGroups = saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?saved.keywordBuiltinGroups:{};
   state.reverseEngineOrder=Array.isArray(saved.reverseEngineOrder)?saved.reverseEngineOrder:[];
   state.history = Array.isArray(saved.searchHistory) ? saved.searchHistory : [];
@@ -21,6 +22,10 @@ async function init() {
   $("#quickLazy").checked = saved.lazyPreview !== false;
   $("#quickF4").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
+    if(area==="local"&&changes.keywordGroups){
+      state.keywordGroups=Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
+      renderEngines();
+    }
     if(area==="local"&&changes.keywordBuiltinGroups){
       state.keywordBuiltinGroups=changes.keywordBuiltinGroups.newValue&&
         typeof changes.keywordBuiltinGroups.newValue==="object"?
@@ -106,6 +111,12 @@ function bindEvents() {
   bindSearchGuide();
   $("#urlSearchHint").addEventListener("click", runSearch);
   $("#toggleAll").addEventListener("click", toggleAll);
+  $("#popupEngineGroup").addEventListener("change",event=>{
+    state.engineGroup=event.target.value;state.engineRangeAnchor=null;renderEngines();
+  });
+  $("#invertEngineGroup").addEventListener("click",()=>void changeVisibleEngineSelection("invert"));
+  $("#clearEngineGroup").addEventListener("click",()=>void changeVisibleEngineSelection("clear"));
+  $("#engineList").addEventListener("pointerdown",beginEngineBoxSelection);
   $("#openOptions").addEventListener("click", () => chrome.runtime.openOptionsPage());
   $("#manageGroups").addEventListener("click", () => chrome.tabs.create({url:chrome.runtime.getURL("group-management.html#groupSettingsManager")}));
   $("#clearHistory").addEventListener("click", clearHistory);
@@ -329,24 +340,39 @@ function engineListForCurrentTab(){
   return keywordSearchCatalog().filter(engine=>
     state.keywordSiteCategory==="all"||engine.category===state.keywordSiteCategory);
 }
+let cancelPopupEngineBox=null;
 function renderEngines() {
+  cancelPopupEngineBox?.();
   const engines=engineListForCurrentTab();
   const enabled = state.tab==="reverse"
     ?new Set(state.enabled.reverse||[])
     :new Set([...(state.enabled.keyword||[]),...(state.enabled.design||[])]);
   const engineHost=$("#engineList");
   engineHost.replaceChildren();
+  const groupPick=$("#popupEngineGroup"),prev=state.engineGroup;
+  const groupNames=new Set(state.tab==="keyword"?state.keywordGroups:[]);
+  for(const engine of engines)groupNames.add(engine.groupPath||state.keywordBuiltinGroups[engine.id]||"内置网站 / 未分组");
+  groupPick.replaceChildren();
+  const allOpt=document.createElement("option");allOpt.value="";allOpt.textContent="全部分组";groupPick.append(allOpt);
+  for(const name of groupNames){
+    const option=document.createElement("option");option.value=name;
+    option.textContent=name;groupPick.append(option);
+  }
+  state.engineGroup=groupNames.has(prev)?prev:"";
+  groupPick.value=state.engineGroup;
   const groups=new Map();
   for(const engine of engines){
     const savedGroup=engine.groupPath || state.keywordBuiltinGroups[engine.id];
     const group=savedGroup || "内置网站 / 未分组";
+    if(state.engineGroup&&group!==state.engineGroup)continue;
     if(!groups.has(group))groups.set(group,[]);
     groups.get(group).push(engine);
   }
   function makeEngine(engine){
     const label = document.createElement("label");
     label.className = "engine";
-    label.title = engine.name;
+    label.title = engine.name+" · Shift 连续选择";
+    label.dataset.engineId=engine.id;
     const input = document.createElement("input");
     input.type = "checkbox"; input.value = engine.id; input.checked = enabled.has(engine.id);
     const icon = engineIcon(engine.id);
@@ -354,7 +380,21 @@ function renderEngines() {
     if (icon) { visual = document.createElement("img"); visual.src = icon; visual.alt = engine.name; visual.addEventListener("error", () => { const fallback = document.createElement("span"); fallback.className = "engine-fallback"; fallback.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; fallback.textContent = engine.name.slice(0, 1); visual.replaceWith(fallback); }); }
     else { visual = document.createElement("span"); visual.className = "engine-fallback"; visual.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; visual.textContent = engine.name.slice(0, 1); }
     label.append(input, visual);
-    input.addEventListener("change",()=>{clearGuidePlan();saveSelection();});
+    label.addEventListener("click",event=>{
+      if(event.shiftKey&&state.engineRangeAnchor){
+        event.preventDefault();
+        const ids=$$("#engineList .engine").filter(node=>node.closest("details")?.open!==false).map(node=>node.dataset.engineId);
+        const range=JingSouKeywordEngineSelection.range(ids,state.engineRangeAnchor,engine.id);
+        const chosen=new Set($$("#engineList input:checked").map(node=>node.value));
+        for(const id of range)chosen.add(id);
+        // Apply after the label's native checkbox activation has settled.
+        setTimeout(()=>{
+          for(const box of $$("#engineList input"))box.checked=chosen.has(box.value);
+          clearGuidePlan();void saveSelection();
+        },0);
+      }else state.engineRangeAnchor=engine.id;
+    });
+    input.addEventListener("change",()=>{clearGuidePlan();void saveSelection();});
     return label;
   }
   // Folder controls change the actual checked engines; never launch an unrelated group.
@@ -370,28 +410,104 @@ function renderEngines() {
     select.addEventListener("click",async()=>{await selectEngineGroup(items);setStatus("已选「"+group+"」"+items.length+" 个网站");});
     const search=document.createElement("button");search.type="button";search.className="secondary";
     search.textContent="搜索本组";
-    search.addEventListener("click",async()=>{await selectEngineGroup(items);await runSearch();});
+    search.addEventListener("click",()=>{clearGuidePlan();void runSearch(items.map(engine=>engine.id));});
     actions.append(select,search);
     const grid=document.createElement("div");grid.className="engine-folder-items";
     grid.append(...items.map(makeEngine));
     details.append(summary,actions,grid);engineHost.append(details);
   }
+  updatePopupEngineCount();
 }
 
+
+function updatePopupEngineCount(){
+ const shown=$$("#engineList input");
+ const count=shown.filter(i=>i.checked).length;
+ const total=state.tab==="reverse"?(state.enabled.reverse||[]).length:
+  new Set([...(state.enabled.keyword||[]),...(state.enabled.design||[])]).size;
+ $("#popupEngineSelectionStatus").textContent="当前可见已选 "+count+"/"+shown.length+" · 全部分组已启用 "+total+" 个";
+ $("#searchButton").textContent="开始搜索（"+currentSearchEngines().length+" 站）";
+ $("#toggleAll").textContent=shown.length&&count===shown.length?"取消全选":"全选";
+}
+async function changeVisibleEngineSelection(mode){
+ for(const input of $$("#engineList input[type=checkbox]")){
+  if(mode==="select")input.checked=true;
+  if(mode==="invert")input.checked=!input.checked;
+  if(mode==="clear")input.checked=false;
+ }
+ clearGuidePlan();await saveSelection();
+}
+function beginEngineBoxSelection(event){
+ if(event.button!==0||(!event.altKey&&event.target.closest("label,input,button,select,summary")))return;
+ if(event.altKey)event.preventDefault();
+ cancelPopupEngineBox?.();
+ const host=$("#engineList"),bounds=host.getBoundingClientRect(),x=event.clientX,y=event.clientY;
+ const previous=new Set($$("#engineList input:checked").map(i=>i.value));
+ const eligible=$$("#engineList .engine").filter(el=>el.closest("details")?.open!==false);
+ const visibleIds=new Set(eligible.map(el=>el.dataset.engineId));
+ const overlay=document.createElement("div");overlay.className="popup-engine-selection-rect";overlay.hidden=true;
+ host.append(overlay);
+ let moved=false;
+ const move=ev=>{
+  if(Math.hypot(ev.clientX-x,ev.clientY-y)<5)return;
+  moved=true;overlay.hidden=false;
+  const box={left:Math.min(x,ev.clientX),right:Math.max(x,ev.clientX),
+    top:Math.min(y,ev.clientY),bottom:Math.max(y,ev.clientY)};
+  const clip={left:Math.max(bounds.left,box.left),right:Math.min(bounds.right,box.right),
+    top:Math.max(bounds.top,box.top),bottom:Math.min(bounds.bottom,box.bottom)};
+  Object.assign(overlay.style,{left:clip.left-bounds.left+host.scrollLeft+"px",
+    top:clip.top-bounds.top+host.scrollTop+"px",
+    width:Math.max(0,clip.right-clip.left)+"px",height:Math.max(0,clip.bottom-clip.top)+"px"});
+  const entries=eligible.map(el=>({id:el.dataset.engineId,rect:el.getBoundingClientRect()}));
+  const ids=JingSouKeywordEngineSelection.boxIds(entries,clip);
+  const base=event.ctrlKey||event.metaKey?previous:[...previous].filter(id=>!visibleIds.has(id));
+  const next=JingSouKeywordEngineSelection.select(base,ids,"select");
+  for(const input of $$("#engineList input"))input.checked=next.has(input.value);
+ };
+ const finish=ev=>{
+  window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);
+  window.removeEventListener("pointercancel",finish);overlay.remove();cancelPopupEngineBox=null;
+  if(ev?.type==="pointercancel"){
+    for(const input of $$("#engineList input"))input.checked=previous.has(input.value);
+  }else if(moved){clearGuidePlan();void saveSelection();}
+ };
+ cancelPopupEngineBox=()=>finish({type:"pointercancel"});
+ window.addEventListener("pointermove",move);window.addEventListener("pointerup",finish);
+ window.addEventListener("pointercancel",finish);
+}
+// Search scope is the current category, not the currently displayed group.
+function currentSearchEngines(explicitIds=null){
+ const scope=engineListForCurrentTab();
+ const enabled=new Set(Array.isArray(explicitIds)?explicitIds:state.tab==="reverse"?
+  (state.enabled.reverse||[]):[...(state.enabled.keyword||[]),...(state.enabled.design||[])]);
+ return scope.filter(engine=>enabled.has(engine.id));
+}
 async function selectEngineGroup(engines){
  const ids=new Set(engines.map(engine=>engine.id));
- for(const input of $$("#engineList input[type=checkbox]"))input.checked=ids.has(input.value);
+ const scope=engineListForCurrentTab();
+ for(const category of ["reverse","keyword","design"]){
+  const target=scope.filter(engine=>engine.category===category);
+  if(!target.length)continue;
+  const next=new Set(state.enabled[category]||[]);
+  for(const engine of target){if(ids.has(engine.id))next.add(engine.id);else next.delete(engine.id);}
+  state.enabled[category]=[...next];
+ }
  clearGuidePlan();
- await saveSelection();
+ renderEngines();
+ await chrome.storage.local.set({enabled:state.enabled});
 }
 async function saveSelection() {
   const checked=new Set($$("#engineList input:checked").map(input=>input.value));
+  const shown=new Set($$("#engineList input[type=checkbox]").map(x=>x.value));
   if(state.tab==="reverse"){
-    state.enabled.reverse=[...checked];
+    const previous=new Set(state.enabled.reverse||[]);
+    for(const id of shown){
+      if(checked.has(id))previous.add(id);else previous.delete(id);
+    }
+    state.enabled.reverse=[...previous];
   }else{
     // Persist old storage keys separately. Hidden categories are never deleted
     // when a user edits only the other category.
-    const shown=new Set(engineListForCurrentTab().map(engine=>engine.id));
     const all=keywordSearchCatalog();
     for(const category of ["keyword","design"]){
       const known=new Set(all.filter(engine=>engine.category===category).map(engine=>engine.id));
@@ -403,14 +519,12 @@ async function saveSelection() {
     }
   }
   await chrome.storage.local.set({enabled:state.enabled});
+  updatePopupEngineCount();
 }
 
-async function toggleAll() {
-  const boxes = $$("#engineList input");
-  const check = boxes.some((box) => !box.checked);
-  boxes.forEach((box) => { box.checked = check; });
-  clearGuidePlan();
-  await saveSelection();
+async function toggleAll(){
+ const boxes=$$("#engineList input");
+ await changeVisibleEngineSelection(boxes.length&&boxes.every(box=>box.checked)?"clear":"select");
 }
 
 async function prepareLocalUpload(dataUrl){
@@ -521,7 +635,7 @@ async function collectSearchResults() {
 const guideFields=["guideKeywords","guideMode","guideExact","guideSite","guideFiletype","guideAfter","guideBefore",
   "guideTitle","guideIntext","guideInurl","guideAlternatives","guideExclude"];
 function guideFingerprint(){
- return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,$$("#engineList input:checked").map(x=>x.value).sort()]);
+ return JSON.stringify([$("#keyword").value,$("#dualAiKeywords").value,state.keywordRecognitionVersion,Boolean(state.keywordReferenceSource),$("#dualRequireBoth").checked,currentSearchEngines().map(x=>x.id).sort()]);
 }
 function clearGuidePlan(){
  state.guidePlan=null;state.guideSignature="";
@@ -589,7 +703,9 @@ function closeSearchGuide(){
  $("#searchGuideOverlay").hidden=true;
  $("#openSearchGuide").focus();
 }
-function guideTargetCatalog(){return ENGINE_CATALOG.concat(state.customEngines);}
+function guideTargetCatalog(){
+ return engineListForCurrentTab().map(engine=>({...engine,groupPath:engine.groupPath||state.keywordBuiltinGroups[engine.id]||""}));
+}
 function populateGuideTargetGroups(){
  const selector=$("#guideTargetGroup"),previous=selector.value;
  selector.replaceChildren();
@@ -602,7 +718,7 @@ function populateGuideTargetGroups(){
  selector.value=[...selector.options].some(x=>x.value===previous)?previous:"";
 }
 function guideTargets(){
- return JingSouTargetPolicy.resolve(guideTargetCatalog(),$$("#engineList input:checked").map(x=>x.value),$("#guideTargetGroup").value);
+ return JingSouTargetPolicy.resolve(guideTargetCatalog(),currentSearchEngines().map(x=>x.id),$("#guideTargetGroup").value);
 }
 function guideOptions(){
  const get=id=>$("#"+id).value.trim();
@@ -643,9 +759,7 @@ async function applySearchGuide(){
    $("#guideStatus").textContent="所选网站不支持当前搜索策略，请更换分组或切换通用模式";return;
  }
  if($("#guideTargetGroup").value){
-   const ids=new Set(targets.ids);
-   for(const input of $$("#engineList input"))input.checked=ids.has(input.value);
-   await saveSelection();
+   await selectEngineGroup(engineListForCurrentTab().filter(engine=>targets.ids.includes(engine.id)));
  }
  state.guidePlan={...result,selectedTargets:targets.ids,
    postSearchIndex:$("#guidePageIndex").checked,useAi:$("#guideUseAi").checked};
@@ -655,20 +769,18 @@ async function applySearchGuide(){
  setStatus("优化已应用，返回主面板点击开始搜索");
 }
 
-async function runSearch() {
+async function runSearch(explicitIds=null) {
   const button = $("#searchButton");
   if (button.disabled) return;
   button.disabled = true;
-  try { await submitSearch(); }
+  try { await submitSearch(Array.isArray(explicitIds)?explicitIds:null); }
   catch (error) { setStatus(error.message || "搜索失败"); }
   finally { button.disabled = false; }
 }
 
-async function submitSearch() {
-  const selectedIds = $$("#engineList input:checked").map(input => input.value);
-  if (!selectedIds.length) return setStatus("请至少选择一个搜索网站");
-  const allEngines = ENGINE_CATALOG.concat(state.customEngines);
-  let engines = allEngines.filter((engine) => selectedIds.includes(engine.id));
+async function submitSearch(explicitIds=null) {
+  let engines=currentSearchEngines(explicitIds);
+  if (!engines.length) return setStatus("请至少选择一个搜索网站");
   let value = "";
   let customIds = [];
   let uploadValue;

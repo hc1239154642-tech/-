@@ -3,6 +3,8 @@ let engineClickTimer = null;
 const visualRecords=new Map();
 let visualReferenceIdentity="";
 let visualAnalysisInProgress=false;
+let galleryKeywordOmitReference=false;
+let galleryKeywordCurrentTask="";
 let selectionAnchorId=null;
 let visualFirstPending=false;
 let visualFirstRecorded=false;
@@ -36,13 +38,24 @@ async function init() {
   visualReferenceIdentity=state.sourceImage;
   state.searchValue = extractedImages.searchValue || "";
   state.textConstraints = extractedImages.textConstraints || null;
-  // Pre-fill the publisher-text index with human-authored criteria only.
-  // Do not claim AI-generated words are a verified visual match.
-  if(state.textConstraints?.manual)$("#keywordFilter").value=String(state.textConstraints.manual).slice(0,350);
+  // Search terms belong in the live search editor, NOT the publisher-text
+  // filter. Auto-filling the filter can hide valid results and falsely show 0.
+  // Existing text filtering remains opt-in via the separate toolbar.
   state.engineStatuses = extractedImages.engineStatuses || {};
   state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
+  setupGalleryKeywordBar(state.taskId,state.searchValue,state.engineCategory);
+  $("#galleryLiveRemoveImage").addEventListener("click",()=>{
+    galleryKeywordOmitReference=true;
+    $("#galleryLiveRemoveImage").disabled=true;
+    $("#galleryLiveKeywordStatus").textContent=
+      "本次新搜索已取消附带参考图。原图库图片、历史与当前视觉评分均不删除。";
+  });
+  $("#galleryLiveSubmit").addEventListener("click",()=>void submitGalleryLiveKeyword());
+  $("#galleryLiveKeyword").addEventListener("keydown",event=>{
+    if(event.key==="Enter"){event.preventDefault();void submitGalleryLiveKeyword();}
+  });
   state.taskCreatedAt=Number(extractedImages.createdAt)||0;
   state.lazyPreview = lazyPreview !== false;
   $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
@@ -326,13 +339,16 @@ function handleStorageUpdate(changes, areaName) {
   const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   state.images = next.images || [];
-  state.sourceImage = next.sourceImage || state.sourceImage;
+  if(Object.prototype.hasOwnProperty.call(next,"sourceImage"))state.sourceImage=String(next.sourceImage||"");
   if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
   state.searchValue = next.searchValue || state.searchValue;
+  if(next.taskId&&next.taskId!==galleryKeywordCurrentTask)
+    setupGalleryKeywordBar(next.taskId,next.searchValue||"",next.engineCategory||state.engineCategory);
   state.engineStatuses = next.engineStatuses || {};
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
   state.taskId = next.taskId || state.taskId;
+  renderReferencePreview();
   $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
   const pages=Object.values(state.engineStatuses).filter(x=>x.page).map(x=>x.name+" "+x.page+(x.maxPages?"/"+x.maxPages:"")+(x.batchMode==="load-more"||x.batchMode==="infinite-scroll"?" 批次":" 页"));
   $("#refreshState").textContent = pages.length ? "自动续采："+pages.join(" · ").slice(0,145) : `已更新 ${new Date(next.updatedAt || Date.now()).toLocaleTimeString()}`;
@@ -340,20 +356,49 @@ function handleStorageUpdate(changes, areaName) {
   scheduleProgressiveRender();
 }
 
+// A text-only task has no reference image. Never substitute a result card.
+function renderReferencePreview(){
+  const preview=$("#sourcePreview"),status=$("#sourcePreviewStatus");
+  const source=String(state.sourceImage||"");
+  const textOnly=state.engineCategory==="keyword"||state.engineCategory==="design";
+  const display=source||(!textOnly?(state.images[0]?.originalUrl||state.images[0]?.url||""):"");
+  if(!display){
+    preview.removeAttribute("src");preview.hidden=true;
+    status.textContent=textOnly?"纯关键词搜索 · 无参考图片":"当前无参考图片";
+    status.hidden=false;
+    return;
+  }
+  if(preview.getAttribute("src")===display)return;
+  preview.hidden=true;status.hidden=false;status.textContent="正在读取参考图片…";
+  preview.onload=()=>{
+    if(preview.getAttribute("src")!==display)return;
+    preview.hidden=false;status.hidden=true;
+  };
+  preview.onerror=()=>{
+    if(preview.getAttribute("src")!==display)return;
+    preview.hidden=true;status.hidden=false;
+    status.textContent="参考图片读取失败；原搜索记录保留，请重新选择参考图。";
+  };
+  preview.src=display;
+  if(preview.complete&&preview.naturalWidth>0)preview.onload();
+}
 async function renderSourceConsole() {
-  const source = state.sourceImage || state.images[0]?.originalUrl || state.images[0]?.url;
-  const preview = $("#sourcePreview");
-  if (source && preview.getAttribute("src") !== source) preview.src = source;
+  renderReferencePreview();
   const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder"]);
-  const catalog=ENGINE_CATALOG.concat((settings.customEngines||[]).filter(isCustomReverseEngine));
+  const catalog=[...new Map([...ENGINE_CATALOG,...(Array.isArray(settings.customEngines)?settings.customEngines:[])
+    .filter(engine=>isCustomReverseEngine(engine)||["keyword","design"].includes(engine.category))]
+    .map(engine=>[engine.id,engine])).values()];
   state.engineCatalog=[
     ...JingSouReverseOrder.arrange(catalog,settings.reverseEngineOrder),
     ...catalog.filter(engine=>engine.category!=="reverse")
   ];
-  const enabled = settings.enabled?.[state.engineCategory] || DEFAULT_ENABLED[state.engineCategory] || [];
+  const textTask=["keyword","design"].includes(state.engineCategory);
+  const enabled = textTask?[...(settings.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
+    ...(settings.enabled?.design||DEFAULT_ENABLED.design||[])]:
+    settings.enabled?.[state.engineCategory]||DEFAULT_ENABLED[state.engineCategory]||[];
   state.enabledReverse = [...(settings.enabled?.reverse || DEFAULT_ENABLED.reverse)];
   $("#showAllEngines").hidden = !state.activeEngineId;
-  $("#engineStrip").replaceChildren(...state.engineCatalog.filter((engine) => engine.category === state.engineCategory).map((engine) => {
+  $("#engineStrip").replaceChildren(...state.engineCatalog.filter(engine=>textTask?["keyword","design"].includes(engine.category):engine.category===state.engineCategory).map((engine) => {
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = galleryEngineIcon(engine.id);
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
@@ -1931,23 +1976,84 @@ async function searchImageMaxUrlFor(image) {
     "链接并已发送到 Image Max URL 自动查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
 }
 
+function setupGalleryKeywordBar(taskId,query,category){
+  const current=String(category||"");
+  const applicable=current==="keyword"||current==="design";
+  $("#galleryLiveKeywordBar").hidden=!applicable;
+  if(!applicable)return;
+  if(galleryKeywordCurrentTask===taskId)return; // Never clobber a typed edit on progressive updates.
+  galleryKeywordCurrentTask=taskId;
+  galleryKeywordOmitReference=false;
+  $("#galleryLiveKeyword").value=String(query||"").slice(0,350);
+  $("#galleryLiveRemoveImage").disabled=!Boolean(state.sourceImage);
+  $("#galleryLiveKeywordStatus").textContent=
+    "可随时修改关键词再搜索；当前图集保留，不会覆盖已有结果。";
+}
+async function submitGalleryLiveKeyword(){
+  if(!["keyword","design"].includes(state.engineCategory))return;
+  const input=$("#galleryLiveKeyword");
+  const query=input.value.trim();
+  const status=$("#galleryLiveKeywordStatus"),button=$("#galleryLiveSubmit");
+  if(!query){status.textContent="请输入搜索关键词后再执行";input.focus();return;}
+  if(button.disabled)return;
+  const currentTask=state.taskId;
+  button.disabled=true;
+  status.textContent="正在使用新关键词创建独立搜索图集…";
+  try{
+    const stored=await chrome.storage.local.get(["customEngines","enabled"]);
+    if(currentTask!==state.taskId)throw Error("当前图库已变化，请重新操作");
+    const catalog=[...ENGINE_CATALOG,
+      ...(Array.isArray(stored.customEngines)?stored.customEngines:[])]
+      .filter(engine=>engine.category==="keyword"||engine.category==="design");
+    const previous=new Set(Object.keys(state.engineStatuses||{}));
+    const enabled=new Set([...(stored.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
+      ...(stored.enabled?.design||DEFAULT_ENABLED.design||[])]);
+    const chosen=catalog.filter(engine=>previous.size?
+      previous.has(engine.id):enabled.has(engine.id));
+    if(!chosen.length)throw Error("没有可继续搜索的关键词网站，请先在网站管理中启用");
+    const source=galleryKeywordOmitReference?"":String(state.sourceImage||"");
+    const result=await chrome.runtime.sendMessage({
+      type:"liveCollectSearches",engines:chosen,value:query,
+      groupTitle:source?"关键词找图 · 更新关键词":"关键词找图 · 纯关键词",
+      sourceImage:source,textConstraints:{manual:query,ai:""},
+      background:true,keepTabs:false
+    });
+    if(!result?.ok)throw Error(result?.error||"创建搜索任务失败");
+    status.textContent="已创建新关键词搜索图集；原图库未改变。";
+  }catch(error){
+    status.textContent="重新搜索失败："+String(error?.message||error);
+  }finally{button.disabled=false;}
+}
 async function sendToKeywordSearch() {
-  const image = state.images.find((item) => state.selected.has(resultSelectionId(item))) || state.visible[0] || state.images[0] || (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage, sourceEngine: "当前上传图片" } : null);
-  if (!image) { $("#summary").textContent = "当前没有可发送到关键词搜索的图片"; return; }
-  // The original CDN URL often blocks hotlink preview in a second extension
-  // tab. Use the preview image already rendered in this gallery instead.
-  // Keep the selected image identity; never silently replace it with the
-  // separate uploaded search source.
-  const previewUrl = image.url || image.originalCandidateUrl || image.originalUrl;
-  await chrome.storage.local.set({ keywordSearchSeed: {
-    previewUrl,
-    sourcePage: image.sourcePage || "",
-    sourceEngine: image.sourceEngine || "搜索结果",
-    suggestedKeyword: String(image.alt || image.title || "").slice(0, 180),
-    createdAt: Date.now()
-  } });
-  await chrome.tabs.create({ url: `${chrome.runtime.getURL("popup.html")}?tab=keyword`, active: true });
-  $("#summary").textContent = "已发送图片到关键词搜索页，可填写或生成关键词后二次搜索";
+  const image=state.images.find(item=>state.selected.has(resultSelectionId(item)))||
+    state.visible[0]||state.images[0]||
+    (state.sourceImage?{url:state.sourceImage,originalUrl:state.sourceImage,
+      sourceEngine:"当前上传图片"}:null);
+  if(!image){
+    $("#summary").textContent="当前没有可用于关键词二搜的图片";
+    return;
+  }
+  try{
+    // The gallery owns this workspace; it does not open a narrow standalone
+    // 360px browser tab. All candidate URLs belong to the SAME image.
+    const readImage=async first=>{
+      const candidates=[first,image.originalCandidateUrl,image.originalUrl,
+        ...(Array.isArray(image.variants)?image.variants.map(v=>v.url):[])]
+        .filter((value,i,array)=>typeof value==="string"&&
+          /^(?:data:image\/|https?:\/\/)/i.test(value)&&array.indexOf(value)===i)
+        .slice(0,4);
+      let lastError;
+      for(const url of candidates){
+        try{return await readGalleryImage(url,"关键词二搜");}
+        catch(error){lastError=error;}
+      }
+      throw lastError||Error("没有可读取的同一张参考图片");
+    };
+    await JingSouGalleryKeywordSecond.open(image,{readImage,engines:ENGINE_CATALOG});
+    $("#summary").textContent="已打开图集内关键词二搜，参考图片经过本地载入核验";
+  }catch(error){
+    $("#summary").textContent="关键词二搜无法读取参考图片："+String(error?.message||error);
+  }
 }
 
 function updateSummary() {

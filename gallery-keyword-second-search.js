@@ -1,0 +1,258 @@
+/* Gallery-native keyword second search. Never send the user to the 360px
+ * extension popup. Requires a verified local thumbnail copy before showing
+ * the reference; source pixels are not silently replaced with search origin.
+ */
+(function(root){
+ "use strict";
+ let opened=false,reference="",sourceMeta=null,engineCache=[],loadVersion=0,session=0,sitesReady=false,referencePending=false,submitting=false;
+ let selectedIds=new Set(),groupAssignments={},declaredGroups=[],activeGroup="",rangeAnchor=null;
+ let boxGesture=null,suppressBoxClick=false,cancelBox=null;
+ const $=id=>document.getElementById(id);
+ function syncSubmit(){
+   $("galleryKeywordSubmit").disabled=!opened||!sitesReady||referencePending||submitting;
+ }
+ function resetSession(){
+   session++;loadVersion++;opened=false;sitesReady=false;referencePending=false;submitting=false;
+   reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();
+   cancelBox?.();syncSubmit();
+ }
+ function close(){
+   const dialog=$("galleryKeywordDialog");
+   resetSession();
+   if(dialog?.open)dialog.close();
+ }
+ function removeReference(){
+   // Remove only the draft's attachment; leave the source gallery untouched.
+   loadVersion++;
+   reference="";sourceMeta=null;
+   const img=$("galleryKeywordImage");
+   img.removeAttribute("src");img.hidden=true;
+   $("galleryKeywordImageNote").textContent="本轮参考图片已移除，接下来只提交关键词；图库原图与历史不变。";
+   $("galleryKeywordRemoveImage").disabled=true;
+   referencePending=false;syncSubmit();
+   $("galleryKeywordStatus").textContent="纯关键词模式：输入或修改搜索词后启动搜索。";
+ }
+ function visibleEngines(){
+   return JingSouKeywordEngineSelection.visible(engineCache,groupAssignments,activeGroup);
+ }
+ function updateSelectionStatus(){
+   const visible=visibleEngines(),inGroup=visible.filter(e=>selectedIds.has(e.id)).length;
+   $("galleryKeywordSelectionStatus").textContent=
+     "当前分组已选 "+inGroup+"/"+visible.length+" · 全部分组已选 "+selectedIds.size+" 个网站";
+ }
+ function applyVisibleSelection(){
+   for(const input of $("galleryKeywordEngines").querySelectorAll("input[type=checkbox]")){
+     input.checked=selectedIds.has(input.value);
+     input.closest(".gallery-keyword-engine")?.classList.toggle("is-selected",input.checked);
+   }
+   updateSelectionStatus();
+ }
+ function choose(ids,mode){
+   selectedIds=JingSouKeywordEngineSelection.select(selectedIds,ids,mode);
+   applyVisibleSelection();
+ }
+ function syncGroupFilter(){
+   const node=$("galleryKeywordGroup"),prior=activeGroup;
+   node.replaceChildren();
+   const opt=document.createElement("option");opt.value="";opt.textContent="全部分组";node.append(opt);
+   const list=JingSouKeywordEngineSelection.groups(engineCache,groupAssignments,declaredGroups);
+   for(const [name,items] of list){
+     const option=document.createElement("option");
+     option.value=name;option.textContent=name+"（"+items.length+"）";
+     node.append(option);
+   }
+   activeGroup=[...node.options].some(o=>o.value===prior)?prior:"";
+   node.value=activeGroup;
+ }
+ function renderSites(){
+   const host=$("galleryKeywordEngines");host.replaceChildren();
+   const engines=visibleEngines();
+   if(!engines.length){
+     host.textContent="当前分组暂无关键词或设计素材网站。";
+     updateSelectionStatus();return;
+   }
+   for(const engine of engines){
+     const item=document.createElement("label");
+     item.className="gallery-keyword-engine";item.dataset.engineId=engine.id;
+     item.title=engine.name;
+     const input=document.createElement("input");input.type="checkbox";
+     input.value=engine.id;input.checked=selectedIds.has(engine.id);
+     const visual=document.createElement("span");visual.className="gallery-keyword-engine-icon";
+     const asset=({google:"google.png",bing:"bing.png",yandex:"yandex.png",baidu:"baidu.png"})[
+       engine.id.startsWith("google")?"google":engine.id.startsWith("bing")?"bing":
+       engine.id.startsWith("yandex")?"yandex":engine.id.startsWith("baidu")?"baidu":""];
+     if(asset){
+       const icon=document.createElement("img");icon.src="icons/engines/"+asset;
+       icon.alt="";icon.addEventListener("error",()=>{icon.remove();visual.textContent=engine.name.slice(0,1);});
+       visual.append(icon);
+     }else{
+       visual.textContent=engine.name.slice(0,1);
+       const color=/^#[0-9a-f]{6}$/i.test(engine.color||"")?engine.color:"#64748b";
+       visual.style.background=color;
+     }
+     const title=document.createElement("span");title.className="gallery-keyword-engine-name";title.textContent=engine.name;
+     item.classList.toggle("is-selected",input.checked);
+     item.append(input,visual,title);
+     input.addEventListener("click",event=>{
+       // A shifted click selects the entire contiguous VISIBLE range,
+       // while ordinary clicks keep native checkbox behavior.
+       if(suppressBoxClick){event.preventDefault();suppressBoxClick=false;return;}
+       if(event.shiftKey&&rangeAnchor){
+         event.preventDefault();
+         const ids=JingSouKeywordEngineSelection.range(visibleEngines().map(e=>e.id),rangeAnchor,engine.id);
+         const ticket=session,group=activeGroup;
+         setTimeout(()=>{if(opened&&session===ticket&&activeGroup===group)choose(ids,"select");},0);
+       }else{
+         selectedIds=JingSouKeywordEngineSelection.select(selectedIds,[engine.id],input.checked?"select":"clear");
+         rangeAnchor=engine.id;applyVisibleSelection();
+       }
+     });
+     host.append(item);
+   }
+   updateSelectionStatus();
+ }
+ function startBoxSelection(event){
+   if(event.button!==0||(!event.altKey&&event.target.closest("label,input,button,select")))return;
+   if(event.altKey)event.preventDefault();
+   cancelBox?.();
+   const frame=$("galleryKeywordEngines"),rect=frame.getBoundingClientRect();
+   const x=event.clientX,y=event.clientY;
+   boxGesture={x,y,initial:new Set(selectedIds),rect,active:false,additive:event.ctrlKey||event.metaKey};
+   const move=ev=>{
+     if(!boxGesture)return;
+     const dx=ev.clientX-x,dy=ev.clientY-y;
+     if(Math.hypot(dx,dy)<5)return;
+     boxGesture.active=true;
+     const box={left:Math.min(x,ev.clientX),right:Math.max(x,ev.clientX),
+       top:Math.min(y,ev.clientY),bottom:Math.max(y,ev.clientY)};
+     const selection=$("galleryKeywordSelectionRect");
+     const clip={left:Math.max(rect.left,box.left),top:Math.max(rect.top,box.top),
+       right:Math.min(rect.right,box.right),bottom:Math.min(rect.bottom,box.bottom)};
+     selection.hidden=false;
+     Object.assign(selection.style,{left:clip.left-rect.left+"px",
+       top:clip.top-rect.top+"px",
+       width:Math.max(0,clip.right-clip.left)+"px",
+       height:Math.max(0,clip.bottom-clip.top)+"px"});
+     const entries=[...frame.querySelectorAll(".gallery-keyword-engine")].map(item=>({
+       id:item.dataset.engineId,rect:item.getBoundingClientRect()}));
+     const ids=JingSouKeywordEngineSelection.boxIds(entries,clip);
+     const base=boxGesture.additive?boxGesture.initial:
+       JingSouKeywordEngineSelection.select(boxGesture.initial,visibleEngines().map(e=>e.id),"clear");
+     selectedIds=JingSouKeywordEngineSelection.select(base,ids,"select");
+     applyVisibleSelection();
+   };
+   const up=ev=>{
+     window.removeEventListener("pointermove",move);
+     window.removeEventListener("pointerup",up);
+     window.removeEventListener("pointercancel",up);
+     const moved=boxGesture?.active;
+     if(ev?.type==="pointercancel"&&boxGesture){selectedIds=boxGesture.initial;applyVisibleSelection();}
+     boxGesture=null;cancelBox=null;$("galleryKeywordSelectionRect").hidden=true;
+     if(moved&&ev?.type!=="pointercancel"){suppressBoxClick=true;setTimeout(()=>{suppressBoxClick=false;},0);}
+   };
+   cancelBox=()=>up({type:"pointercancel"});
+   window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);
+   window.addEventListener("pointercancel",up);
+ }
+ async function open(image,{readImage,engines}={}){
+   if(opened)return;
+   if(!image||typeof readImage!=="function")throw Error("请选择一张结果图片");
+   opened=true;sitesReady=false;referencePending=true;submitting=false;
+   reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();
+   $("galleryKeywordEngines").replaceChildren();
+   const ticket=++session,current=++loadVersion;
+   const alive=()=>opened&&ticket===session;
+   const view=$("galleryKeywordImage");
+   view.removeAttribute("src");view.hidden=true;
+   $("galleryKeywordRemoveImage").disabled=false;
+   $("galleryKeywordImageNote").textContent="参考图片只用于本地预览和搜索记录，不是视觉匹配依据。";
+   syncSubmit();
+   $("galleryKeywordQuery").value=String(image.alt||image.title||"").trim().slice(0,180);
+   $("galleryKeywordStatus").textContent="参考图载入中；你也可以删除图片只使用关键词。";
+   $("galleryKeywordDialog").showModal();
+   try{
+     const saved=await chrome.storage.local.get(["enabled","customEngines","keywordGroups","keywordBuiltinGroups"]);
+     if(!alive())return; // Removing a draft image must not cancel keyword site loading.
+     engineCache=[...(Array.isArray(engines)?engines:[]),
+       ...(Array.isArray(saved.customEngines)?saved.customEngines:[])]
+       .filter(e=>e.category==="keyword"||e.category==="design");
+     groupAssignments=saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?
+       saved.keywordBuiltinGroups:{};
+     declaredGroups=Array.isArray(saved.keywordGroups)?saved.keywordGroups:[];
+     selectedIds=new Set([...(saved.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
+       ...(saved.enabled?.design||DEFAULT_ENABLED.design||[])].filter(id=>engineCache.some(e=>e.id===id)));
+     rangeAnchor=null;activeGroup="";
+     syncGroupFilter();
+     renderSites();sitesReady=true;syncSubmit();
+   }catch(error){
+     if(!alive())return;
+     $("galleryKeywordStatus").textContent="搜索网站配置读取失败："+String(error?.message||error);
+     return;
+   }
+   if(!alive()||current!==loadVersion)return;
+   const url=image.url||image.originalCandidateUrl||image.originalUrl;
+   if(!url){
+     referencePending=false;syncSubmit();
+     if(alive()&&current===loadVersion)$("galleryKeywordStatus").textContent=
+       "图片没有可读取的网址，可删除参考图直接按关键词搜索。";
+     return;
+   }
+   try{
+     const prepared=await readImage(url,"关键词二搜");
+     if(!/^data:image\/(?:png|jpeg|webp|gif);/i.test(prepared))
+       throw Error("未取得可供二搜的图片副本");
+     const probe=new Image();probe.src=prepared;await probe.decode();
+     if(!alive()||current!==loadVersion)return;
+     reference=prepared;referencePending=false;syncSubmit();
+     view.src=reference;view.hidden=false;
+     sourceMeta={sourceEngine:image.sourceEngine||"图集结果",sourcePage:image.sourcePage||""};
+     $("galleryKeywordStatus").textContent="参考图已加载；可修改关键词，或移除参考图只按文字搜索。";
+   }catch(error){
+     if(!alive()||current!==loadVersion)return;
+     reference="";referencePending=false;syncSubmit();view.removeAttribute("src");view.hidden=true;
+     $("galleryKeywordStatus").textContent="参考图载入失败："+String(error?.message||error)+
+       "；仍可删除参考图，按关键词搜索。";
+   }
+ }
+ async function submit(){
+   if(!opened||!sitesReady||referencePending||submitting)return;
+   const ticket=session;
+   const q=$("galleryKeywordQuery").value.trim();
+   if(!q)return void($("galleryKeywordStatus").textContent="请输入图片特征词或人工关键词");
+   const choices=engineCache.filter(e=>selectedIds.has(e.id));
+   if(!choices.length)return void($("galleryKeywordStatus").textContent="请勾选至少一个搜索网站");
+   submitting=true;syncSubmit();
+   $("galleryKeywordStatus").textContent="正在创建新的关键词实时搜索图集…";
+   try{
+     const answer=await chrome.runtime.sendMessage({type:"liveCollectSearches",
+       engines:choices,value:q,
+       groupTitle:reference?"关键词找图 · 上传参考图片":"关键词找图 · 纯关键词",
+       sourceImage:reference||"",textConstraints:{manual:q,ai:""},
+       keepTabs:false,background:true});
+     if(!opened||ticket!==session)return;
+     $("galleryKeywordStatus").textContent=answer?.ok?
+       "新的实时搜索图集已打开":"二搜任务失败："+String(answer?.error||"未知错误");
+     if(answer?.ok)close();
+   }catch(error){if(opened&&ticket===session)$("galleryKeywordStatus").textContent="创建搜索失败："+String(error?.message||error);}
+   finally{if(opened&&ticket===session){submitting=false;syncSubmit();}}
+ }
+ document.addEventListener("DOMContentLoaded",()=>{
+   $("galleryKeywordCancel").addEventListener("click",close);
+   $("galleryKeywordRemoveImage").addEventListener("click",removeReference);
+   $("galleryKeywordGroup").addEventListener("change",event=>{
+     cancelBox?.();activeGroup=event.target.value;rangeAnchor=null;renderSites();
+   });
+   for(const [id,mode] of [["galleryKeywordSelectGroup","select"],
+     ["galleryKeywordInvertGroup","invert"],["galleryKeywordClearGroup","clear"]]){
+     $(id).addEventListener("click",()=>choose(visibleEngines().map(e=>e.id),mode));
+   }
+   $("galleryKeywordEngines").addEventListener("pointerdown",startBoxSelection);
+   $("galleryKeywordDialog").addEventListener("cancel",event=>{event.preventDefault();close();});
+   $("galleryKeywordDialog").addEventListener("close",()=>{if(opened&&!$("galleryKeywordDialog").open)resetSession();});
+   $("galleryKeywordDialog").addEventListener("click",event=>{
+     if(event.target===$("galleryKeywordDialog"))close();
+   });
+   $("galleryKeywordSubmit").addEventListener("click",()=>void submit());
+ });
+ root.JingSouGalleryKeywordSecond={open,close};
+})(globalThis);

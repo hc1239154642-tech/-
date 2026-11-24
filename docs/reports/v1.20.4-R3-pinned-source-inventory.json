@@ -1,0 +1,2486 @@
+{
+  "schema": "jingsou-pinned-source-v1",
+  "repository": "hc1239154642-tech/-",
+  "commit": "3bcf8fe9375a5419b61d15b510b2eccc13ee4be7",
+  "tree": "9a6c3f64a30839701a428924ade4abd93267c000",
+  "files": [
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "mode": "100644",
+      "sha": "409d570205d328827bd7d367ba61aa6d03f814c7",
+      "size": 2263
+    },
+    {
+      "path": ".github/workflows/build-v1.19.32-candidate.yml",
+      "mode": "100644",
+      "sha": "3e23fce2304b5a76a5000f589c7d5d59b5f3c52c",
+      "size": 11867
+    },
+    {
+      "path": ".github/workflows/main-integration-regression.yml",
+      "mode": "100644",
+      "sha": "eb92808fe91d0affb4dfe1512b66766ab70dfe78",
+      "size": 3601
+    },
+    {
+      "path": ".github/workflows/p0-test-package.yml",
+      "mode": "100644",
+      "sha": "d648492a97f5787f3292085559b2cfc468f538f1",
+      "size": 3038
+    },
+    {
+      "path": ".github/workflows/refresh-jingsou-icons.yml",
+      "mode": "100644",
+      "sha": "340c5c5f907edf0965fe86a9056dccd432c93801",
+      "size": 1849
+    },
+    {
+      "path": ".github/workflows/release-v1.19.31-main.yml",
+      "mode": "100644",
+      "sha": "e1171f35a77d6a1a3f8ddbbfe1012fcc21cb16ec",
+      "size": 4269
+    },
+    {
+      "path": ".github/workflows/release-v1.19.31-rc1.yml",
+      "mode": "100644",
+      "sha": "320b263675bf1519c5b9997c4239c44409e60d2a",
+      "size": 5194
+    },
+    {
+      "path": ".github/workflows/v1.19.10-hd.yml",
+      "mode": "100644",
+      "sha": "a7bfa6b5dcc968686ac59dfc2d53923c56ed8964",
+      "size": 4253
+    },
+    {
+      "path": ".github/workflows/v1.19.11-filter.yml",
+      "mode": "100644",
+      "sha": "51997bedd0f52606410bf6e047375bd1a18f446b",
+      "size": 4323
+    },
+    {
+      "path": ".github/workflows/v1.19.12-sogou-maxurl.yml",
+      "mode": "100644",
+      "sha": "3fa96f659cb0d360bafe5a073ce936889aaf7520",
+      "size": 4456
+    },
+    {
+      "path": ".github/workflows/v1.19.13-collector.yml",
+      "mode": "100644",
+      "sha": "fc5d0a2079f92824fdeace059b7d45f8f6bb0bc6",
+      "size": 4415
+    },
+    {
+      "path": ".github/workflows/v1.19.15-image-actions.yml",
+      "mode": "100644",
+      "sha": "97a798ee8fff3f2f1051d16c2bf973b044e3edf8",
+      "size": 4457
+    },
+    {
+      "path": ".github/workflows/v1.19.16-source-pages.yml",
+      "mode": "100644",
+      "sha": "af3f27182ba0efe698ebe0ee3081d50368c9bb93",
+      "size": 4511
+    },
+    {
+      "path": ".github/workflows/v1.19.17-history-upload.yml",
+      "mode": "100644",
+      "sha": "352294c09373b941a4e82af1072eb5f15bbe9e80",
+      "size": 4560
+    },
+    {
+      "path": ".github/workflows/v1.19.18-observability.yml",
+      "mode": "100644",
+      "sha": "12fd005d8983b2fd92ed25b5d499da9fea5abea6",
+      "size": 4616
+    },
+    {
+      "path": ".github/workflows/v1.19.19-adapters-v2.yml",
+      "mode": "100644",
+      "sha": "f4999714b04c2cb934b3eaf2d7d269887926b51f",
+      "size": 4534
+    },
+    {
+      "path": ".github/workflows/v1.19.20-original-source.yml",
+      "mode": "100644",
+      "sha": "dc90e5c66b360d127220c8e90fa854bef4c1e75f",
+      "size": 4613
+    },
+    {
+      "path": ".github/workflows/v1.19.21-no-dedup.yml",
+      "mode": "100644",
+      "sha": "dd1f356c6add2fb49a098061b9508efd8f3db18e",
+      "size": 4772
+    },
+    {
+      "path": ".github/workflows/v1.19.22-original-url.yml",
+      "mode": "100644",
+      "sha": "ffb7f3c95ec9bc7acaa1165300a78174982e53c4",
+      "size": 4860
+    },
+    {
+      "path": ".github/workflows/v1.19.23-original-url.yml",
+      "mode": "100644",
+      "sha": "c8fa3b08fab7f8b63b7ff4f9193359edc2548574",
+      "size": 4797
+    },
+    {
+      "path": ".github/workflows/v1.19.24-download-quality.yml",
+      "mode": "100644",
+      "sha": "2e221f7b005c68ab2379d5387b5aad7dd14f95d9",
+      "size": 4911
+    },
+    {
+      "path": ".github/workflows/v1.19.25-download-lifecycle.yml",
+      "mode": "100644",
+      "sha": "0ab0e957ac6a74f5a5d42fe20eec0234a47a92da",
+      "size": 4981
+    },
+    {
+      "path": ".github/workflows/v1.19.26-scoped-audit.yml",
+      "mode": "100644",
+      "sha": "2be76e3f077b8e5194fa2810a5a66d97ed54f05e",
+      "size": 5053
+    },
+    {
+      "path": ".github/workflows/v1.19.27-recovery.yml",
+      "mode": "100644",
+      "sha": "325f9df25de5a5c4aead1773cba32c8ff882122d",
+      "size": 5043
+    },
+    {
+      "path": ".github/workflows/v1.19.28-quality.yml",
+      "mode": "100644",
+      "sha": "cab398bd926a4b698b552b9981e700498f652af6",
+      "size": 1821
+    },
+    {
+      "path": ".github/workflows/v1.19.30-bookmark-groups.yml",
+      "mode": "100644",
+      "sha": "24352251beede987fcee83f15771391459b90506",
+      "size": 1863
+    },
+    {
+      "path": ".github/workflows/v1.19.30-continuation.yml",
+      "mode": "100644",
+      "sha": "aee6b4ab8c4ed4399cc586bb6ce9d2b0d171e5e0",
+      "size": 5367
+    },
+    {
+      "path": ".github/workflows/v1.19.9-regression.yml",
+      "mode": "100644",
+      "sha": "90e8a96251a5696e6be5afe2c3fc25657ae02b08",
+      "size": 4147
+    },
+    {
+      "path": ".github/workflows/v1.20.2-evidence-source.yml",
+      "mode": "100644",
+      "sha": "db86d43d2c8f6ffdeb264eead6ff6eb54a856271",
+      "size": 1117
+    },
+    {
+      "path": ".github/workflows/v1.20.2-group-manager.yml",
+      "mode": "100644",
+      "sha": "1d25f029ba215f7b66c69baa81ac2416d37a7e88",
+      "size": 924
+    },
+    {
+      "path": ".github/workflows/v1.20.2-integrated-package.yml",
+      "mode": "100644",
+      "sha": "a8384ca7423589fb3f1c92726bfdc2fc2e45e377",
+      "size": 3633
+    },
+    {
+      "path": ".github/workflows/v1.20.2-original-audit.yml",
+      "mode": "100644",
+      "sha": "cc4ad1fd63ea6b6d30b23bd618b9c5c3e0b5ffe5",
+      "size": 1013
+    },
+    {
+      "path": ".github/workflows/v1.20.3-unified-release-test.yml",
+      "mode": "100644",
+      "sha": "2921c919e100b7b379648b9936fd0baedd9aa663",
+      "size": 4055
+    },
+    {
+      "path": ".github/workflows/v1.20.4-five-issues-regression.yml",
+      "mode": "100644",
+      "sha": "1c2682518e2af9b4a46743f732d5201dc3b903c5",
+      "size": 5190
+    },
+    {
+      "path": "adapters/result-confirmation.js",
+      "mode": "100644",
+      "sha": "cb8bdba43bed4fd7679df84a5aa280ba86fc160e",
+      "size": 1550
+    },
+    {
+      "path": "adapters/result-rules.js",
+      "mode": "100644",
+      "sha": "eb5ec20842167046cf9dc45c65aac18eb5813f9c",
+      "size": 1769
+    },
+    {
+      "path": "adapters/upload-confirmation.js",
+      "mode": "100644",
+      "sha": "b42f558c365a506472fd6a1f03e7f6c916c672bd",
+      "size": 6104
+    },
+    {
+      "path": "adapters/upload-rules.js",
+      "mode": "100644",
+      "sha": "cbdc62a4a7616195b4c9b2ed79aa7b7b4c214b2e",
+      "size": 2528
+    },
+    {
+      "path": "adapters/upload-runtime.js",
+      "mode": "100644",
+      "sha": "f73359799a12135971dec4531e61c4273bca8e2b",
+      "size": 11590
+    },
+    {
+      "path": "adapters/visual-entry.js",
+      "mode": "100644",
+      "sha": "deff7c39ed64dc909cf1d1c987522781ddfdd9ba",
+      "size": 8733
+    },
+    {
+      "path": "adaptive-search-scheduler.js",
+      "mode": "100644",
+      "sha": "3b679d70efe027c30ce22069c60d154a63a137e8",
+      "size": 6949
+    },
+    {
+      "path": "background.js",
+      "mode": "100644",
+      "sha": "921e72d3d3c53ba6d09addb822553db1a0c42ee0",
+      "size": 225962
+    },
+    {
+      "path": "batch.css",
+      "mode": "100644",
+      "sha": "c9f548d2b5cd1c81927d38d69324e856bed65dc2",
+      "size": 2870
+    },
+    {
+      "path": "batch.html",
+      "mode": "100644",
+      "sha": "ebe67d25d2d2b1d06b4b9c6edf8c3c911eb9dcc3",
+      "size": 1159
+    },
+    {
+      "path": "batch.js",
+      "mode": "100644",
+      "sha": "57549b076560ac60d53cedb2fd09c490a8964fb3",
+      "size": 10852
+    },
+    {
+      "path": "bookmark-import.js",
+      "mode": "100644",
+      "sha": "04dd5db8e1daf4f8da7010da08bb8af4b4dff181",
+      "size": 2840
+    },
+    {
+      "path": "capture.html",
+      "mode": "100644",
+      "sha": "03b290e49d7694a4c22dd34835e96ed6afeef21e",
+      "size": 737
+    },
+    {
+      "path": "capture.js",
+      "mode": "100644",
+      "sha": "3b7fe7ac06d1f595e2642137686c0bb48d6f3b7f",
+      "size": 372
+    },
+    {
+      "path": "diagnostic-bugchain.js",
+      "mode": "100644",
+      "sha": "fd9879c9d1e3b5a43efb405a78dec87655580d1a",
+      "size": 8649
+    },
+    {
+      "path": "diagnostic-rc6.js",
+      "mode": "100644",
+      "sha": "8f7ae92636e002356cdc332ce7e6a5a3fd4cb597",
+      "size": 4087
+    },
+    {
+      "path": "diagnostics.css",
+      "mode": "100644",
+      "sha": "81de52ff4e0246495dd637198ef38add12cfa6ce",
+      "size": 2374
+    },
+    {
+      "path": "diagnostics.html",
+      "mode": "100644",
+      "sha": "e7207a38fa544d68cf0631f71ffe35903ac47c7f",
+      "size": 2109
+    },
+    {
+      "path": "diagnostics.js",
+      "mode": "100644",
+      "sha": "4e70a2bd380c8b079300b9d9bb14771b26f769c6",
+      "size": 12330
+    },
+    {
+      "path": "dist/jingsou-0.6.2-audit-report.md",
+      "mode": "100644",
+      "sha": "49b521067aff87733e34979aaaba799923998f6a",
+      "size": 3133
+    },
+    {
+      "path": "dist/jingsou-0.6.2-source.zip",
+      "mode": "100644",
+      "sha": "9c5e9fe6aa3ac6982045ca52717b91cfd5e18416",
+      "size": 7939360
+    },
+    {
+      "path": "dist/jingsou-0.6.2.crx",
+      "mode": "100644",
+      "sha": "71ad5072e85543f2731166c0c281890da30a767f",
+      "size": 7944909
+    },
+    {
+      "path": "dist/jingsou-0.7.0-source.zip",
+      "mode": "100644",
+      "sha": "79759206001305f91b377a6aaeea5a6c74ac9de4",
+      "size": 7949627
+    },
+    {
+      "path": "dist/jingsou-0.7.0-test-report.md",
+      "mode": "100644",
+      "sha": "f65e1be73fcd1b1c220308dded80388a32fe2ab2",
+      "size": 1127
+    },
+    {
+      "path": "dist/jingsou-0.7.0.crx",
+      "mode": "100644",
+      "sha": "0efad72b8f7e06ecac6b9346ccb0c52a5ae2e34d",
+      "size": 7954795
+    },
+    {
+      "path": "dist/jingsou-0.7.1-source.zip",
+      "mode": "100644",
+      "sha": "98bc312752f76dbcfe8469ab2f60483a81c4cb64",
+      "size": 7950954
+    },
+    {
+      "path": "dist/jingsou-0.7.1-test-report.md",
+      "mode": "100644",
+      "sha": "aedee135e018d08c7507c914fecce7bc3281a48f",
+      "size": 1235
+    },
+    {
+      "path": "dist/jingsou-0.7.1.crx",
+      "mode": "100644",
+      "sha": "2ab30a780515666579d48d9d5a2580d3f3bbf91a",
+      "size": 7956094
+    },
+    {
+      "path": "dist/jingsou-0.8.0-source.zip",
+      "mode": "100644",
+      "sha": "2163e0181193f93ad8189b2bd292471e2ed50953",
+      "size": 7950996
+    },
+    {
+      "path": "dist/jingsou-0.8.0.crx",
+      "mode": "100644",
+      "sha": "1f9751adcf8bbb5a06c984e69f3bb52165053783",
+      "size": 7957192
+    },
+    {
+      "path": "dist/jingsou-0.8.1-source.zip",
+      "mode": "100644",
+      "sha": "403b8d1a6e6c22abcbe3302d4559a5564b4c27b4",
+      "size": 7950997
+    },
+    {
+      "path": "dist/jingsou-0.8.1.crx",
+      "mode": "100644",
+      "sha": "4bf1da8dd965344d3762557631d9eb8bf3917517",
+      "size": 7957199
+    },
+    {
+      "path": "dist/jingsou-0.9.0-source.zip",
+      "mode": "100644",
+      "sha": "6e39da5377060f24552a80d1db2d02fe70eb1001",
+      "size": 7952366
+    },
+    {
+      "path": "dist/jingsou-0.9.0.crx",
+      "mode": "100644",
+      "sha": "abcc36289fa56bd1f17832d05afd7b0b331567af",
+      "size": 7958591
+    },
+    {
+      "path": "dist/jingsou-0.9.1-source.zip",
+      "mode": "100644",
+      "sha": "896dc46655011b547973f98ef80bd8e503e60229",
+      "size": 7952656
+    },
+    {
+      "path": "dist/jingsou-0.9.1.crx",
+      "mode": "100644",
+      "sha": "d4f43749a012f1de4119a202ac763217a6389ba9",
+      "size": 7958871
+    },
+    {
+      "path": "dist/jingsou-1.0.0-source.zip",
+      "mode": "100644",
+      "sha": "fe53c99584d3aa14cd0172659dc612d0e4ed6b34",
+      "size": 7957585
+    },
+    {
+      "path": "dist/jingsou-1.0.0.crx",
+      "mode": "100644",
+      "sha": "4d89b1ce18b135d69ae95420dfdaa6d9fe363d29",
+      "size": 7963695
+    },
+    {
+      "path": "dist/jingsou-1.1.0-source.zip",
+      "mode": "100644",
+      "sha": "e863118163676c3e3c0ae43bbb4319cbb4585e5f",
+      "size": 7959152
+    },
+    {
+      "path": "dist/jingsou-1.1.0.crx",
+      "mode": "100644",
+      "sha": "ad5be54faf7bdd200e1eec7da557966d859567e5",
+      "size": 7965262
+    },
+    {
+      "path": "dist/jingsou-1.10.0-source.zip",
+      "mode": "100644",
+      "sha": "df5a02c747d7ced747f88c2dcb92beece3d7e12c",
+      "size": 7982083
+    },
+    {
+      "path": "dist/jingsou-1.10.0.crx",
+      "mode": "100644",
+      "sha": "459a67dbb5cb9fe355859bca81b8c3c7c531645b",
+      "size": 7987612
+    },
+    {
+      "path": "dist/jingsou-1.12.0-source.zip",
+      "mode": "100644",
+      "sha": "9b7f15e7d302b7580059eb9da8aa652d8355c65b",
+      "size": 7986313
+    },
+    {
+      "path": "dist/jingsou-1.12.0.crx",
+      "mode": "100644",
+      "sha": "2b80c78bc6b46ed8ba13418456a08d039785f197",
+      "size": 7991776
+    },
+    {
+      "path": "dist/jingsou-1.14.0-source.zip",
+      "mode": "100644",
+      "sha": "975b2005e65acb6e669a0b525fb757f9d82f0c03",
+      "size": 7989307
+    },
+    {
+      "path": "dist/jingsou-1.14.0.crx",
+      "mode": "100644",
+      "sha": "070ff27855fac02a8d45b7a1faf52c6a64e56767",
+      "size": 7994710
+    },
+    {
+      "path": "dist/jingsou-1.15.0-source.zip",
+      "mode": "100644",
+      "sha": "4b5d0bf3f11cab349293e5dcb1dd0b9c01ccf191",
+      "size": 7990565
+    },
+    {
+      "path": "dist/jingsou-1.15.0.crx",
+      "mode": "100644",
+      "sha": "6aeaf870ba08f7b247545d1770c9a83cf9f1792f",
+      "size": 7995936
+    },
+    {
+      "path": "dist/jingsou-1.15.1-source.zip",
+      "mode": "100644",
+      "sha": "a23344fb4eb4d13c568c0dbde4b73234b2fca3e6",
+      "size": 7990611
+    },
+    {
+      "path": "dist/jingsou-1.15.1.crx",
+      "mode": "100644",
+      "sha": "5ca867cd6ec076692f4b835ef0b1a0b44a7c6a20",
+      "size": 7995981
+    },
+    {
+      "path": "dist/jingsou-1.16.0-source.zip",
+      "mode": "100644",
+      "sha": "58ae3587f67d32331a0d18a6799c51397a57996c",
+      "size": 7990797
+    },
+    {
+      "path": "dist/jingsou-1.16.0.crx",
+      "mode": "100644",
+      "sha": "0ab2c9810effc8bb4a1cf3b65a9229b313afdba9",
+      "size": 7996167
+    },
+    {
+      "path": "dist/jingsou-1.16.1-source.zip",
+      "mode": "100644",
+      "sha": "9cbcdf79a73dd2d456596f7bacf4e00ba58d4c9e",
+      "size": 8004345
+    },
+    {
+      "path": "dist/jingsou-1.16.1.crx",
+      "mode": "100644",
+      "sha": "9ecf936df787e178fab67075c3130120c91fbc6c",
+      "size": 8008879
+    },
+    {
+      "path": "dist/jingsou-1.17.0-source.zip",
+      "mode": "100644",
+      "sha": "bfa90d2c32f54aa8fde04f75bd82f5e5e6092002",
+      "size": 8005608
+    },
+    {
+      "path": "dist/jingsou-1.17.0.crx",
+      "mode": "100644",
+      "sha": "a432ac2987a4fdb07eefcee803010fc85833bd98",
+      "size": 8010112
+    },
+    {
+      "path": "dist/jingsou-1.18.0-source.zip",
+      "mode": "100644",
+      "sha": "a110c9e60a8482182f0771c42ea59df25ededa77",
+      "size": 8006045
+    },
+    {
+      "path": "dist/jingsou-1.18.0.crx",
+      "mode": "100644",
+      "sha": "038d93c7e0c6defba297c4f639940343fb968e69",
+      "size": 8010545
+    },
+    {
+      "path": "dist/jingsou-1.19.0-source.zip",
+      "mode": "100644",
+      "sha": "4f42494283035c87755e11fa8f3a91d5f702d302",
+      "size": 8007162
+    },
+    {
+      "path": "dist/jingsou-1.19.0.crx",
+      "mode": "100644",
+      "sha": "9af5eb3a9a187c396285512a187da82ccf78e0f5",
+      "size": 8011628
+    },
+    {
+      "path": "dist/jingsou-1.19.3-source.zip",
+      "mode": "100644",
+      "sha": "3370ceb302cf4060d3a77293964a0792dd997b16",
+      "size": 8042539
+    },
+    {
+      "path": "dist/jingsou-1.19.3.crx",
+      "mode": "100644",
+      "sha": "c2ddca59a56247cc67e8ba88a6e5bc4d176cb964",
+      "size": 8043340
+    },
+    {
+      "path": "dist/jingsou-1.19.4-source.zip",
+      "mode": "100644",
+      "sha": "19c8c364efb70825e19e649794fd5232d53549e1",
+      "size": 7994999
+    },
+    {
+      "path": "dist/jingsou-1.19.4.crx",
+      "mode": "100644",
+      "sha": "f686461a2e8cfadc0080f90ea0f97f979eeefd5b",
+      "size": 8045679
+    },
+    {
+      "path": "dist/jingsou-1.19.5-source.zip",
+      "mode": "100644",
+      "sha": "a96aaa7edb88d7e6959ef790eeb07763bb41bb8a",
+      "size": 7995606
+    },
+    {
+      "path": "dist/jingsou-1.19.5.crx",
+      "mode": "100644",
+      "sha": "f447bf40dd3f2b772a7ac488c8c1bb6e55b4dfb8",
+      "size": 8047254
+    },
+    {
+      "path": "dist/jingsou-1.19.6-source.zip",
+      "mode": "100644",
+      "sha": "11f151c4bce98bd0dcb29c5cbb71ca8ea39d7701",
+      "size": 7996180
+    },
+    {
+      "path": "dist/jingsou-1.19.6.crx",
+      "mode": "100644",
+      "sha": "a7458829d6f7fc428f2b4236b5716108e26d9dda",
+      "size": 8048456
+    },
+    {
+      "path": "dist/jingsou-1.19.7-source.zip",
+      "mode": "100644",
+      "sha": "1e058326b6019d5abbe010e53b0e479f687aa605",
+      "size": 7996952
+    },
+    {
+      "path": "dist/jingsou-1.19.7.crx",
+      "mode": "100644",
+      "sha": "0b1eedf197a9c42d8fa166475e69815b6ddcb3a1",
+      "size": 8049278
+    },
+    {
+      "path": "dist/jingsou-1.19.8-source.zip",
+      "mode": "100644",
+      "sha": "f096ed3ef5a9f4dd06a45421a26cfc0350d3d3ca",
+      "size": 7996951
+    },
+    {
+      "path": "dist/jingsou-1.19.8.crx",
+      "mode": "100644",
+      "sha": "d44fc172b6cb3f8d7594518dba4f3729fdc181a7",
+      "size": 8049949
+    },
+    {
+      "path": "dist/jingsou-1.2.0-source.zip",
+      "mode": "100644",
+      "sha": "057d0641f56d2ffd91699a4148ca128a5a9430a1",
+      "size": 7960258
+    },
+    {
+      "path": "dist/jingsou-1.2.0.crx",
+      "mode": "100644",
+      "sha": "afe802ba9a4e916f4d574b77b68b2bf2f2125886",
+      "size": 7966368
+    },
+    {
+      "path": "dist/jingsou-1.3.0-source.zip",
+      "mode": "100644",
+      "sha": "1dd2e17e7c7dc2013d6aaa26f73c76c0c4b41bc8",
+      "size": 7961186
+    },
+    {
+      "path": "dist/jingsou-1.3.0.crx",
+      "mode": "100644",
+      "sha": "11072e74a4634a9bc12f194d38abb9f17759a904",
+      "size": 7967296
+    },
+    {
+      "path": "dist/jingsou-1.4.0-source.zip",
+      "mode": "100644",
+      "sha": "2b9b302d914337e9716df9ee83037e610a96c922",
+      "size": 7962372
+    },
+    {
+      "path": "dist/jingsou-1.4.0.crx",
+      "mode": "100644",
+      "sha": "669a2a8eedc3bc5aab5a14388dedcee24746ec4a",
+      "size": 7968482
+    },
+    {
+      "path": "dist/jingsou-1.5.0-source.zip",
+      "mode": "100644",
+      "sha": "8a99f324a166ee2987ab6e638a0af86c86d7cabc",
+      "size": 7965783
+    },
+    {
+      "path": "dist/jingsou-1.5.0.crx",
+      "mode": "100644",
+      "sha": "2aa8d54ebf8ad591bcd54acafe9f31583e392999",
+      "size": 7971796
+    },
+    {
+      "path": "dist/jingsou-1.6.0-source.zip",
+      "mode": "100644",
+      "sha": "889f621025865457c5867b7372308e1c380e84d0",
+      "size": 7966644
+    },
+    {
+      "path": "dist/jingsou-1.6.0.crx",
+      "mode": "100644",
+      "sha": "1c4496eead4743522fdeedd3fe461ffd4f9309d1",
+      "size": 7972644
+    },
+    {
+      "path": "dist/jingsou-1.6.1-source.zip",
+      "mode": "100644",
+      "sha": "2671b09f004089638b8218b0dd416bb406b6256f",
+      "size": 7970573
+    },
+    {
+      "path": "dist/jingsou-1.6.1.crx",
+      "mode": "100644",
+      "sha": "bf22cdc25fbb3e3963c27259ad384786142823d0",
+      "size": 7976483
+    },
+    {
+      "path": "dist/jingsou-1.7.0-source.zip",
+      "mode": "100644",
+      "sha": "b6d0241f124edae1303733fbef9ed2a1e7430d60",
+      "size": 7976401
+    },
+    {
+      "path": "dist/jingsou-1.7.0.crx",
+      "mode": "100644",
+      "sha": "2868da1aa51d260f92f640c9d215d1dcb1805f3e",
+      "size": 7982184
+    },
+    {
+      "path": "dist/jingsou-1.9.0-source.zip",
+      "mode": "100644",
+      "sha": "e5831167f2300f7f00d4cee225fb704634b525a5",
+      "size": 7980739
+    },
+    {
+      "path": "dist/jingsou-1.9.0.crx",
+      "mode": "100644",
+      "sha": "3d18b0ca599138c7848cf4e0fc3066a184df7b2a",
+      "size": 7986332
+    },
+    {
+      "path": "dist/jingsou-latest-source.zip",
+      "mode": "100644",
+      "sha": "f096ed3ef5a9f4dd06a45421a26cfc0350d3d3ca",
+      "size": 7996951
+    },
+    {
+      "path": "dist/jingsou-latest.crx",
+      "mode": "100644",
+      "sha": "d44fc172b6cb3f8d7594518dba4f3729fdc181a7",
+      "size": 8049949
+    },
+    {
+      "path": "dist/LATEST.md",
+      "mode": "100644",
+      "sha": "3b9052f63dc18b0b73d3aada7265127bfb182231",
+      "size": 1042
+    },
+    {
+      "path": "docs/13-ISSUE-AUDIT-BASELINE-1.19.30.md",
+      "mode": "100644",
+      "sha": "612008f33905f333429e3c6c92a50e3348049c80",
+      "size": 4013
+    },
+    {
+      "path": "docs/AUDIT-1.10.0.md",
+      "mode": "100644",
+      "sha": "5bd7c5315633dbe798b6d1c77b048a136a44ea19",
+      "size": 414
+    },
+    {
+      "path": "docs/AUDIT-1.11.0.md",
+      "mode": "100644",
+      "sha": "ea6d61b109d22eeabdbae5e518a655abfe542634",
+      "size": 898
+    },
+    {
+      "path": "docs/AUDIT-1.12.0.md",
+      "mode": "100644",
+      "sha": "720e0c91f3c5433981ec22858ea098308ba7a184",
+      "size": 470
+    },
+    {
+      "path": "docs/AUDIT-1.13.0.md",
+      "mode": "100644",
+      "sha": "23f671193379df99f345b84b90f83796cfa15a01",
+      "size": 618
+    },
+    {
+      "path": "docs/AUDIT-1.14.0.md",
+      "mode": "100644",
+      "sha": "8363fe098bcde71f71988f2e7eca8da93d2af940",
+      "size": 795
+    },
+    {
+      "path": "docs/AUDIT-1.19.0-P0.md",
+      "mode": "100644",
+      "sha": "767f63da357e2792ac5390a9a308230d42cd8620",
+      "size": 14761
+    },
+    {
+      "path": "docs/AUDIT-1.19.28-ROUND4.md",
+      "mode": "100644",
+      "sha": "232d7195266e8fbf3745afd1e8a6d2ca5e336f4c",
+      "size": 2031
+    },
+    {
+      "path": "docs/AUDIT-1.19.3.md",
+      "mode": "100644",
+      "sha": "e1b5e8dfadcfc7dd092cb4be7df00e0f811ab09f",
+      "size": 1315
+    },
+    {
+      "path": "docs/AUDIT-1.19.4.md",
+      "mode": "100644",
+      "sha": "f224e5e5ba688b03d092b0480cf2f568b976a08c",
+      "size": 1298
+    },
+    {
+      "path": "docs/AUDIT-1.19.5.md",
+      "mode": "100644",
+      "sha": "3ff456c84d81bcd48c6259db6353447d7f3f8f39",
+      "size": 887
+    },
+    {
+      "path": "docs/AUDIT-1.19.6.md",
+      "mode": "100644",
+      "sha": "b7bbe290c7ebeb44069e8412bbfd6d962f4802d3",
+      "size": 638
+    },
+    {
+      "path": "docs/AUDIT-1.19.7.md",
+      "mode": "100644",
+      "sha": "57efb74180ce5b05325fae03c824d6f1cfd15276",
+      "size": 478
+    },
+    {
+      "path": "docs/AUDIT-1.19.8.md",
+      "mode": "100644",
+      "sha": "cd177af9c549dc85bbc9974d7475e86124a31eb5",
+      "size": 722
+    },
+    {
+      "path": "docs/AUDIT-1.6.1.md",
+      "mode": "100644",
+      "sha": "69f2443ee1fa882638ed392faf11bcf9848cb3af",
+      "size": 3183
+    },
+    {
+      "path": "docs/AUDIT-1.7.0.md",
+      "mode": "100644",
+      "sha": "12c6b9153172b50a8e047111e5740ac94c2297fc",
+      "size": 1547
+    },
+    {
+      "path": "docs/AUDIT-1.8.0.md",
+      "mode": "100644",
+      "sha": "c68b817eec0c67558e4290f55b5da45b06ebc42c",
+      "size": 1284
+    },
+    {
+      "path": "docs/AUDIT-1.9.0.md",
+      "mode": "100644",
+      "sha": "ea15437d0926f52de00645361fd823a60ea761cf",
+      "size": 1078
+    },
+    {
+      "path": "docs/AUDIT-13-ITEMS-TRACKER-1.19.30.md",
+      "mode": "100644",
+      "sha": "7d2e75fcf76a39fc17319235e8ddda64d0879542",
+      "size": 3937
+    },
+    {
+      "path": "docs/BING-UPLOAD-SBIIRP-1.19.30.md",
+      "mode": "100644",
+      "sha": "265ee0a4c2a5f6f35f2cf6ba8d10fb1dcec733cb",
+      "size": 2169
+    },
+    {
+      "path": "docs/BING-V117-V11930-DIFF-AND-REGRESSION.md",
+      "mode": "100644",
+      "sha": "28963576befc3dbe7c31b547297beb40ef0110e2",
+      "size": 2323
+    },
+    {
+      "path": "docs/BOOKMARK-IMPORT-GROUPS-1.19.30.md",
+      "mode": "100644",
+      "sha": "7603fff5709ac2bf974a4650bf12177e078e5965",
+      "size": 2053
+    },
+    {
+      "path": "docs/CHANGELOG.md",
+      "mode": "100644",
+      "sha": "08614ada2075634d7e6d495c97a00370c10c2eec",
+      "size": 10992
+    },
+    {
+      "path": "docs/DEVELOPMENT-RETROSPECTIVE.md",
+      "mode": "100644",
+      "sha": "d9060423477e1a978fdc316a58a5c00fe1e16aa8",
+      "size": 6954
+    },
+    {
+      "path": "docs/DEVELOPMENT-WORKFLOW.md",
+      "mode": "100644",
+      "sha": "7158b5c73c43802866c4258b9dc9e7cdd0b0a4c9",
+      "size": 4873
+    },
+    {
+      "path": "docs/DOWNLOAD-LEDGER-1.19.28.md",
+      "mode": "100644",
+      "sha": "5b22e6ac0ecf31cf4e755c0a451ae7341005538e",
+      "size": 2676
+    },
+    {
+      "path": "docs/DUAL-IMAGE-TEXT-CONSTRAINTS-1.19.30.md",
+      "mode": "100644",
+      "sha": "0b4961229ec68b6241fdcb0461d0b01403e81bd2",
+      "size": 3973
+    },
+    {
+      "path": "docs/EACH-CHANGE-REGRESSION-REPORT-TEMPLATE.md",
+      "mode": "100644",
+      "sha": "4c46b8d5389957112445392008d666cd02bf43c2",
+      "size": 4068
+    },
+    {
+      "path": "docs/FINAL-TEST-1.19.30.md",
+      "mode": "100644",
+      "sha": "4ddea3caab3ffc0062e88a516b6cd4bbec582c51",
+      "size": 3432
+    },
+    {
+      "path": "docs/GOOGLE-LENS-REGRESSION-1.19.30.md",
+      "mode": "100644",
+      "sha": "36c4886908b0cd9d17dce83f16374f33478b7041",
+      "size": 2673
+    },
+    {
+      "path": "docs/GOOGLE-SEARCH-GUIDE-PREFLIGHT-1.19.30.md",
+      "mode": "100644",
+      "sha": "c09169e1254c18d1cd3e76097833d481a679fb49",
+      "size": 3072
+    },
+    {
+      "path": "docs/INSTALL.md",
+      "mode": "100644",
+      "sha": "0ba87c7fd8e747ed6730e906150858f990d68b85",
+      "size": 787
+    },
+    {
+      "path": "docs/MAIN-INTEGRATION-1.19.31.md",
+      "mode": "100644",
+      "sha": "e8130b2cda54d68cf13ed09b81bfe403bcd0cc1f",
+      "size": 4469
+    },
+    {
+      "path": "docs/P0-ALL-ENGINES-CONTINUATION-1.19.30.md",
+      "mode": "100644",
+      "sha": "288ed7f712afabde81f092a993191797ce8f7d17",
+      "size": 3353
+    },
+    {
+      "path": "docs/P0-P6-ACCEPTANCE-1.19.30.md",
+      "mode": "100644",
+      "sha": "59c8c2e6b5d76c40625c72332806a987777df922",
+      "size": 4175
+    },
+    {
+      "path": "docs/P0-RESULT-COLLECTION-ROUND5.md",
+      "mode": "100644",
+      "sha": "bb84b88242e56832782e0e06627ff8d3a7325ffc",
+      "size": 2295
+    },
+    {
+      "path": "docs/PINTEREST-LENS-1.19.30.md",
+      "mode": "100644",
+      "sha": "93c318b9cc5351e009dfcc41317734eb864693c6",
+      "size": 2965
+    },
+    {
+      "path": "docs/PRIVACY.md",
+      "mode": "100644",
+      "sha": "d2afa61818ffa09b818a2511ab158ed69b42407e",
+      "size": 1168
+    },
+    {
+      "path": "docs/REAL-SEARCH-AB-TEST.md",
+      "mode": "100644",
+      "sha": "3e86e75a5c432258713d8ba306de7750fc2c3165",
+      "size": 4692
+    },
+    {
+      "path": "docs/REGRESSION-PROTECTION-CONTRACT-v1.20.3.md",
+      "mode": "100644",
+      "sha": "20c1c342443b6dc798ee0a8165d9d2d337c557b2",
+      "size": 4181
+    },
+    {
+      "path": "docs/RELEASE-NOTES-1.19.31-RC1.md",
+      "mode": "100644",
+      "sha": "6e0f32d8d4f9c3c2c152b0816c6ed2bf770748fe",
+      "size": 3626
+    },
+    {
+      "path": "docs/REMEDIATION-1.19.32.md",
+      "mode": "100644",
+      "sha": "4cefbccc2428366c97167c971b0429bb413d8eb4",
+      "size": 11906
+    },
+    {
+      "path": "docs/reports/v1.20.3-reverse-engine-custom-order.md",
+      "mode": "100644",
+      "sha": "ebea79360ba785d795aea0ecc3331a297fe79fb8",
+      "size": 3654
+    },
+    {
+      "path": "docs/reports/v1.20.3-six-inventory-iteration-2026-11-24.md",
+      "mode": "100644",
+      "sha": "f1af78063ab991a06a1f81f24d93b9d2aac8d981",
+      "size": 7660
+    },
+    {
+      "path": "docs/reports/v1.20.4-concurrency-keyword-second-six-inventories.md",
+      "mode": "100644",
+      "sha": "8640a0888d47fd835a3551b6db89ae7836d93170",
+      "size": 13366
+    },
+    {
+      "path": "docs/reports/v1.20.4-five-issues-six-inventories.md",
+      "mode": "100644",
+      "sha": "46371cbc5c16e8d668f573e2159a3354e8eab66e",
+      "size": 7122
+    },
+    {
+      "path": "docs/reports/v1.20.4-google-lens-regions-six-inventories.md",
+      "mode": "100644",
+      "sha": "af2a9f349adcc2638e758f62bd850fa572ce5837",
+      "size": 3197
+    },
+    {
+      "path": "docs/reports/v1.20.4-R3-current-bug-ledger.md",
+      "mode": "100644",
+      "sha": "0ca2b812a153d0e85fba427ad983f78e47c0100a",
+      "size": 8356
+    },
+    {
+      "path": "docs/reports/v1.20.4-R3-final-gate-review.md",
+      "mode": "100644",
+      "sha": "3da9205be4c35c22812d5c3d4033b93874e0262b",
+      "size": 7161
+    },
+    {
+      "path": "docs/reports/v1.20.4-R3-session-upload-implementation.md",
+      "mode": "100644",
+      "sha": "7e00981ec9e77662513fa0193b09f32c5e9ed6c3",
+      "size": 3906
+    },
+    {
+      "path": "docs/SEARCH-CONTINUATION-1.19.30.md",
+      "mode": "100644",
+      "sha": "c98558445c921f02aedd79f9a4b5ab7b3f9a5382",
+      "size": 8122
+    },
+    {
+      "path": "docs/TARGET-AWARE-VISUAL-TEXT-FUSION-1.19.30.md",
+      "mode": "100644",
+      "sha": "bf0e55663cf01546aec5d4f708cc3b9ccd59504c",
+      "size": 3904
+    },
+    {
+      "path": "docs/THIRD-PARTY-PROVENANCE-1.19.0.md",
+      "mode": "100644",
+      "sha": "a9a513056fa46f4a0a28837b835774c6beedc1bf",
+      "size": 4418
+    },
+    {
+      "path": "docs/USAGE.md",
+      "mode": "100644",
+      "sha": "120b48a641b670e69d963eb01990e17fd866984d",
+      "size": 1402
+    },
+    {
+      "path": "docs/V1.19.10-HD-ORIGINALS.md",
+      "mode": "100644",
+      "sha": "bb6fe5ce4a0d80d9962ba16605d59712547252b3",
+      "size": 2200
+    },
+    {
+      "path": "docs/V1.20-BUG-CHAIN.md",
+      "mode": "100644",
+      "sha": "6213b177f9817b7c83ce692735dbd00ed77f66e2",
+      "size": 3502
+    },
+    {
+      "path": "docs/V1.20-CROSS-ENGINE-RENDER-REVIEW.md",
+      "mode": "100644",
+      "sha": "d43b40ba94bfb26910dcc864e8ef2ef23b22a6e1",
+      "size": 5105
+    },
+    {
+      "path": "docs/V1.20-IMGSCOPE-SOURCE-COMPARISON.md",
+      "mode": "100644",
+      "sha": "00785206efea4125d4a3ac9a2eb2c08d6bfb8b1d",
+      "size": 10926
+    },
+    {
+      "path": "docs/V1.20-RC2-SHADOW-DOM-AND-INPUT-STATE-REVIEW.md",
+      "mode": "100644",
+      "sha": "77b3873b867c086316acca969c807e4ebbb393b4",
+      "size": 5600
+    },
+    {
+      "path": "docs/V1.20-RC2-YANDEX-PINTEREST-UPLOAD-REVIEW.md",
+      "mode": "100644",
+      "sha": "f4fb2878eec5ea0e07ae0778f4575e534ab3dc30",
+      "size": 6230
+    },
+    {
+      "path": "docs/V1.20-RC4-2-4-AB-EVIDENCE.md",
+      "mode": "100644",
+      "sha": "1ca6f2ad1f62319a9f3d45b4fb175bf66e700ba7",
+      "size": 5012
+    },
+    {
+      "path": "docs/V1.20-RC5-PERFORMANCE-REVIEW.md",
+      "mode": "100644",
+      "sha": "857e9feef09e5064956c97f5a6c7d40a9580858a",
+      "size": 4204
+    },
+    {
+      "path": "docs/V1.20-RC6-RELEASE-AUDIT.md",
+      "mode": "100644",
+      "sha": "a158e7ff66251d7148af98de696a67712979cccc",
+      "size": 5967
+    },
+    {
+      "path": "docs/V1.20-RC6-SELECTED-IMAGE-LARGE-HOTFIX.md",
+      "mode": "100644",
+      "sha": "4526624ddd49de5a622f3183297c303e3c9469fa",
+      "size": 3682
+    },
+    {
+      "path": "docs/V1.20-ROADMAP.md",
+      "mode": "100644",
+      "sha": "673a8f5c38b54548520360c5e3be59f302a01351",
+      "size": 24804
+    },
+    {
+      "path": "docs/V1.20-WEBSITE-GROUPS.md",
+      "mode": "100644",
+      "sha": "95c3b7fbfed28d04a8e924265717e8e6a2e426cc",
+      "size": 3068
+    },
+    {
+      "path": "docs/V1.20.0-RC1-TEST-PLAN.md",
+      "mode": "100644",
+      "sha": "844f60e519b92acdd27142ce9696cf60ac46e9b3",
+      "size": 6477
+    },
+    {
+      "path": "docs/V1.20.0-RC2-CHROME-REAL-BUG-TRIAGE.md",
+      "mode": "100644",
+      "sha": "e941b4b5a50769793508fb7e7b97b8ff1c6bb392",
+      "size": 6672
+    },
+    {
+      "path": "docs/V1.20.0-RC2-HD-PROGRESS-FIX.md",
+      "mode": "100644",
+      "sha": "fd1434d1e69c17cab0bbe1643b31df5cb1a03507",
+      "size": 4938
+    },
+    {
+      "path": "docs/V1.20.0-RC3-STAGED-ACCEPTANCE.md",
+      "mode": "100644",
+      "sha": "d5655c0f06cd35bba74a76411bf6bd16808b6ce2",
+      "size": 5589
+    },
+    {
+      "path": "docs/V1.20.0-RC4.1-HIRES-CANDIDATE-REVIEW.md",
+      "mode": "100644",
+      "sha": "6a4fcfa5c3b45cca3a3ac9caae382edf962db6ec",
+      "size": 4175
+    },
+    {
+      "path": "docs/VISUAL-ROBUSTNESS-ROUND2-1.19.30.md",
+      "mode": "100644",
+      "sha": "41c0d5a000d2ab0b4dbf9b316052c95c3ff79e43",
+      "size": 4803
+    },
+    {
+      "path": "download-ledger.js",
+      "mode": "100644",
+      "sha": "7492196235c884c1f0f091eb69dd14e5f176c68f",
+      "size": 5198
+    },
+    {
+      "path": "dual-search.js",
+      "mode": "100644",
+      "sha": "43dd00e8f1590e59773010a2113d2e62e32021a9",
+      "size": 1433
+    },
+    {
+      "path": "engines.js",
+      "mode": "100644",
+      "sha": "78defc587472f51031b37f67c4b9f43bb009f48d",
+      "size": 16338
+    },
+    {
+      "path": "f4-control.js",
+      "mode": "100644",
+      "sha": "b7f4ab00780f0518521e7fe3939663aec34890c5",
+      "size": 2990
+    },
+    {
+      "path": "gallery-actions.css",
+      "mode": "100644",
+      "sha": "1aae4b0e74e7284980f65b30ea6856d9fa7e8bb5",
+      "size": 510
+    },
+    {
+      "path": "gallery-classic.css",
+      "mode": "100644",
+      "sha": "f3d64ed6c0d9c7bef0a5ae4dfb11bd2738c3e773",
+      "size": 607
+    },
+    {
+      "path": "gallery-cross-engine.js",
+      "mode": "100644",
+      "sha": "e494508538bc936b141c331de7babec15ab5d54f",
+      "size": 4069
+    },
+    {
+      "path": "gallery-evidence-popover.js",
+      "mode": "100644",
+      "sha": "a35151a6d1e21923bcabc1ccfc66eda8bc9c8a55",
+      "size": 4326
+    },
+    {
+      "path": "gallery-evidence-status.js",
+      "mode": "100644",
+      "sha": "9c99b5387f4f35c5fabd1bc018a86e2b1f1a4ffd",
+      "size": 1520
+    },
+    {
+      "path": "gallery-fixes.css",
+      "mode": "100644",
+      "sha": "39adafd426b9684e3e84540a39f5231ec7e1dad9",
+      "size": 193
+    },
+    {
+      "path": "gallery-grid-reconcile.js",
+      "mode": "100644",
+      "sha": "2e629b9640a6fe12e47e5f25ae5eb9aaf65d6e2f",
+      "size": 3530
+    },
+    {
+      "path": "gallery-hd-progress.js",
+      "mode": "100644",
+      "sha": "117847e6a5fc010dc580d2548158a326eb500ff1",
+      "size": 2504
+    },
+    {
+      "path": "gallery-keyword-engine-selection.js",
+      "mode": "100644",
+      "sha": "03ad8c54f39b775774b7c75d1c691027eb924fc2",
+      "size": 2367
+    },
+    {
+      "path": "gallery-keyword-second-search.css",
+      "mode": "100644",
+      "sha": "f92765ace465ad179a5e88996289d09bcb9e6e2f",
+      "size": 6202
+    },
+    {
+      "path": "gallery-keyword-second-search.js",
+      "mode": "100644",
+      "sha": "183372b3a16a8a01242dd2364a8f2e5d22148ff4",
+      "size": 13862
+    },
+    {
+      "path": "gallery-quality.js",
+      "mode": "100644",
+      "sha": "74ba08d75c44e50f2bc8abae52b7842095704b46",
+      "size": 11022
+    },
+    {
+      "path": "gallery-refresh.css",
+      "mode": "100644",
+      "sha": "3ae934729b3880349daecb1e409a69c3b5fef2c4",
+      "size": 1776
+    },
+    {
+      "path": "gallery-selection.js",
+      "mode": "100644",
+      "sha": "7205fa144f4db902bfa22156c797341ec069b60a",
+      "size": 2083
+    },
+    {
+      "path": "gallery-sidebar-layout.css",
+      "mode": "100644",
+      "sha": "7a0121d36ab9ea1819198ef38efaaaf77eb29c06",
+      "size": 1726
+    },
+    {
+      "path": "gallery-sidebar-tooltip.js",
+      "mode": "100644",
+      "sha": "36abf51d89a13e4ba7dbbfadc02c485ad5b7ecdd",
+      "size": 3013
+    },
+    {
+      "path": "gallery-viewer.css",
+      "mode": "100644",
+      "sha": "4c43c0092b00845c28af524f167e45580af7983a",
+      "size": 428
+    },
+    {
+      "path": "gallery.css",
+      "mode": "100644",
+      "sha": "d18eaf75141f63e7790fe38176001b17aece09d9",
+      "size": 24070
+    },
+    {
+      "path": "gallery.html",
+      "mode": "100644",
+      "sha": "fc05a80e029da2bd2e2c245c0163df191f8155e8",
+      "size": 16725
+    },
+    {
+      "path": "gallery.js",
+      "mode": "100644",
+      "sha": "770f0027b03783cec8d7adf705b10692e0dc2d1c",
+      "size": 110916
+    },
+    {
+      "path": "group-management.css",
+      "mode": "100644",
+      "sha": "021f5905d02e03524d6b309786c69e54212e7532",
+      "size": 6518
+    },
+    {
+      "path": "group-management.html",
+      "mode": "100644",
+      "sha": "0521648995ea3b6ac56b271f64b8e83f8c1d5020",
+      "size": 13677
+    },
+    {
+      "path": "group-settings-transfer.js",
+      "mode": "100644",
+      "sha": "5023cee30bcb4292d01ba85f383da2ac8c895c77",
+      "size": 8090
+    },
+    {
+      "path": "icons/engines/ascii2d.png",
+      "mode": "100644",
+      "sha": "65eb9d37c8e5093aedad82a352e4ab925ac16870",
+      "size": 1014
+    },
+    {
+      "path": "icons/engines/baidu.png",
+      "mode": "100644",
+      "sha": "03861fdd68e14e7762d528e45b9f21e7745b2142",
+      "size": 26029
+    },
+    {
+      "path": "icons/engines/bing.png",
+      "mode": "100644",
+      "sha": "6847611ad1f27060c71d8c888ed900cbbfc64957",
+      "size": 6097
+    },
+    {
+      "path": "icons/engines/google.png",
+      "mode": "100644",
+      "sha": "5134c06769055b9a4a73521b0ddddf638e022939",
+      "size": 4270
+    },
+    {
+      "path": "icons/engines/iqdb.png",
+      "mode": "100644",
+      "sha": "7d67316080a6ccef18613f4e8a2f50ced16401d0",
+      "size": 5879
+    },
+    {
+      "path": "icons/engines/saucenao.png",
+      "mode": "100644",
+      "sha": "cf6a5e3c7bc8863eec6cc13076af6f7f5e0c8266",
+      "size": 7548
+    },
+    {
+      "path": "icons/engines/sogou.png",
+      "mode": "100644",
+      "sha": "e89822a0282b9b6399d9930e76655ea3c5499f39",
+      "size": 17073
+    },
+    {
+      "path": "icons/engines/tineye.png",
+      "mode": "100644",
+      "sha": "659b573b78a0d7b9ba1cb848c6d995aa0269ab27",
+      "size": 132280
+    },
+    {
+      "path": "icons/engines/yandex.png",
+      "mode": "100644",
+      "sha": "340514d75b77e431290e1cf0472200afe7d64b7e",
+      "size": 19436
+    },
+    {
+      "path": "icons/icon128.png",
+      "mode": "100644",
+      "sha": "0b187e6b99d75aded36e99d723adc61b9150abc8",
+      "size": 5885
+    },
+    {
+      "path": "icons/icon16.png",
+      "mode": "100644",
+      "sha": "34e0340578bb8edea2e0175b08c6bfdb5f1628c5",
+      "size": 815
+    },
+    {
+      "path": "icons/icon32.png",
+      "mode": "100644",
+      "sha": "d9fbfb929f72d4ec5360f71fc80c518bfc382c04",
+      "size": 1613
+    },
+    {
+      "path": "keyword-map.js",
+      "mode": "100644",
+      "sha": "6b2eccd591beebef39c46929716ddfdb542ce5b1",
+      "size": 2709
+    },
+    {
+      "path": "keyword-result-route-guard.js",
+      "mode": "100644",
+      "sha": "fd6166ca80677364e162061a1325ed0d9696640b",
+      "size": 2967
+    },
+    {
+      "path": "LICENSES/Apache-2.0.txt",
+      "mode": "100644",
+      "sha": "6b0b1270ff0ca8f03867efcd09ba6ddb6392b1e1",
+      "size": 11359
+    },
+    {
+      "path": "LICENSES/GPL-3.0.txt",
+      "mode": "100644",
+      "sha": "e5cf467a74f1aa7f2c5ec0edabe37c7268b05d36",
+      "size": 35795
+    },
+    {
+      "path": "manifest.json",
+      "mode": "100644",
+      "sha": "245191fb609d7bf8c42ec22ec19bfdac381552d3",
+      "size": 3969
+    },
+    {
+      "path": "metrics/ab-comparison.js",
+      "mode": "100644",
+      "sha": "92e3bd1b08509cec900e1394ea5a34de3e94e851",
+      "size": 4235
+    },
+    {
+      "path": "models/mobilenet/group1-shard1of2.bin",
+      "mode": "100644",
+      "sha": "d44aa5bcddbea82b929dd1147b671a1490c7bf4b",
+      "size": 4194304
+    },
+    {
+      "path": "models/mobilenet/group1-shard2of2.bin",
+      "mode": "100644",
+      "sha": "a669f55885595a632d085512d6745acdf1e808c3",
+      "size": 3648460
+    },
+    {
+      "path": "models/mobilenet/model.json",
+      "mode": "100644",
+      "sha": "ac895c90e07d90b5d4bb6cc489ffda16d30e2d31",
+      "size": 86292
+    },
+    {
+      "path": "offscreen.html",
+      "mode": "100644",
+      "sha": "f3a3e4187359f5e35bbfb47373bc5803c73c9a95",
+      "size": 74
+    },
+    {
+      "path": "offscreen.js",
+      "mode": "100644",
+      "sha": "7c93d6a79309e09cd74d7bc0cdfe74243249c9ca",
+      "size": 3958
+    },
+    {
+      "path": "options.css",
+      "mode": "100644",
+      "sha": "e74234ea13570487582f287617c1cf1c83e24dd6",
+      "size": 7332
+    },
+    {
+      "path": "options.html",
+      "mode": "100644",
+      "sha": "a788690add8db330f7f3c84c43cad45827c83606",
+      "size": 13287
+    },
+    {
+      "path": "options.js",
+      "mode": "100644",
+      "sha": "8b8312cfc58b9a652d5670647dd579e5b4cb9139",
+      "size": 54235
+    },
+    {
+      "path": "page-text-index.js",
+      "mode": "100644",
+      "sha": "a5224e1ea1420ac08d5d9347297965816fead8f8",
+      "size": 2532
+    },
+    {
+      "path": "popup-classic.css",
+      "mode": "100644",
+      "sha": "4f888af230815e31856941c24e89289eb61f05f0",
+      "size": 1473
+    },
+    {
+      "path": "popup-keyword-reference.css",
+      "mode": "100644",
+      "sha": "b54900d8cd5a7638f0339af9347861599c434084",
+      "size": 3131
+    },
+    {
+      "path": "popup.css",
+      "mode": "100644",
+      "sha": "a7ba79e226da39d36720aaf68b0a235b177a731a",
+      "size": 12903
+    },
+    {
+      "path": "popup.html",
+      "mode": "100644",
+      "sha": "2e2424adf7fb6b7af1c4abc0a0eaf4c79527a4cf",
+      "size": 17454
+    },
+    {
+      "path": "popup.js",
+      "mode": "100644",
+      "sha": "51abe85c82bc1d18c01ac9d5b41f2083810fd88a",
+      "size": 61301
+    },
+    {
+      "path": "quality-core.js",
+      "mode": "100644",
+      "sha": "c1e0a36435dfae4c603fa52716324ad3617baa30",
+      "size": 6984
+    },
+    {
+      "path": "quality-manager.js",
+      "mode": "100644",
+      "sha": "713e0417cdc3466b8e781f6784d209407ab2c577",
+      "size": 10933
+    },
+    {
+      "path": "README.en.md",
+      "mode": "100644",
+      "sha": "ba60feb56a340c07ff6a8e5561a03a958a7f0c11",
+      "size": 3120
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "sha": "06232f5d7d6204d8f4aac17e566afa1620cdf7cf",
+      "size": 12759
+    },
+    {
+      "path": "release-gate.js",
+      "mode": "100644",
+      "sha": "4edcf0771b77f9e09bdc9c767f08885505159bb9",
+      "size": 2507
+    },
+    {
+      "path": "reverse-engine-order.js",
+      "mode": "100644",
+      "sha": "c25898d908a1f58f2bd6c0b31f1310bf0f3b23d6",
+      "size": 1911
+    },
+    {
+      "path": "ROLLBACK.md",
+      "mode": "100644",
+      "sha": "1140b8c965de9b1ce3925deabfcc678b66e06985",
+      "size": 2008
+    },
+    {
+      "path": "scripts/audit.mjs",
+      "mode": "100644",
+      "sha": "f990d6a7dd1389eb45637f88e33bf207c161c8b1",
+      "size": 3525
+    },
+    {
+      "path": "scripts/build-test-package.py",
+      "mode": "100644",
+      "sha": "275521234c3677aacb7653beba686e9d61f0a6ea",
+      "size": 7717
+    },
+    {
+      "path": "scripts/compare-imgscope.mjs",
+      "mode": "100644",
+      "sha": "42343b0e1520cbaccad9deca29b4b8d92453841d",
+      "size": 1096
+    },
+    {
+      "path": "scripts/evaluate-release-gate.mjs",
+      "mode": "100644",
+      "sha": "604c110bccb6d12fe4dc3cf1f7e11b4cc6de9ce3",
+      "size": 859
+    },
+    {
+      "path": "scripts/f4-runtime-test.mjs",
+      "mode": "100644",
+      "sha": "74c24bd77e1c0e9fd60e99fbc4b7140f3f5723f6",
+      "size": 2549
+    },
+    {
+      "path": "scripts/generate_jingsou_icons.py",
+      "mode": "100644",
+      "sha": "d5e01452a1af960b4920595b4ee48df374cbb2cf",
+      "size": 2558
+    },
+    {
+      "path": "scripts/p0-permissions-test.mjs",
+      "mode": "100644",
+      "sha": "a3ce4f2ac64899eb4920a0fb34d11fc4fed6b51d",
+      "size": 5772
+    },
+    {
+      "path": "scripts/r3-build-provenance-test.py",
+      "mode": "100644",
+      "sha": "36e813c291303d42cc126e83cc354b94db5e8de2",
+      "size": 3054
+    },
+    {
+      "path": "scripts/require-regression-inventories-test.cjs",
+      "mode": "100644",
+      "sha": "ff413992f87bea0f43107d76b80df6263c561222",
+      "size": 1590
+    },
+    {
+      "path": "scripts/v1.19.10-hd-test.mjs",
+      "mode": "100644",
+      "sha": "f1c0cdf9056f5121986b5305b4454d516c8e4de0",
+      "size": 2968
+    },
+    {
+      "path": "scripts/v1.19.11-filter-test.mjs",
+      "mode": "100644",
+      "sha": "afb29de3d09975737069f5a5696ff74793f494ca",
+      "size": 2327
+    },
+    {
+      "path": "scripts/v1.19.12-bing-yandex-collector-test.mjs",
+      "mode": "100644",
+      "sha": "4283ab1320975bdcdcec6dd07ddcb59d5ce63932",
+      "size": 2501
+    },
+    {
+      "path": "scripts/v1.19.12-sogou-maxurl-test.mjs",
+      "mode": "100644",
+      "sha": "73501746558b67e9a249ed9a8896795fd0b36f16",
+      "size": 3779
+    },
+    {
+      "path": "scripts/v1.19.15-four-corner-test.mjs",
+      "mode": "100644",
+      "sha": "a196ee48cb78ac634d447b7c20099bccaf941688",
+      "size": 4067
+    },
+    {
+      "path": "scripts/v1.19.16-source-pages-test.mjs",
+      "mode": "100644",
+      "sha": "7d0e14196406cd50671428c42c95efc38cdd786a",
+      "size": 2809
+    },
+    {
+      "path": "scripts/v1.19.17-history-upload-test.mjs",
+      "mode": "100644",
+      "sha": "556314a2857bb9b5a698ac8705c469d7d8230254",
+      "size": 4906
+    },
+    {
+      "path": "scripts/v1.19.18-observability-test.mjs",
+      "mode": "100644",
+      "sha": "55f1906654f27493cefdb977016ddb9febce031b",
+      "size": 3630
+    },
+    {
+      "path": "scripts/v1.19.19-adapter-v2-test.mjs",
+      "mode": "100644",
+      "sha": "b8bab1fcb50e60271596e2b03752cba428a6da3a",
+      "size": 2996
+    },
+    {
+      "path": "scripts/v1.19.20-original-source-test.mjs",
+      "mode": "100644",
+      "sha": "1406e0b4459c841805c91c19e68796d537137dfa",
+      "size": 4334
+    },
+    {
+      "path": "scripts/v1.19.21-no-dedup-test.mjs",
+      "mode": "100644",
+      "sha": "bf8d6cfd0663664f89888fa5441fd8b4b0ea1173",
+      "size": 3450
+    },
+    {
+      "path": "scripts/v1.19.22-original-url-test.mjs",
+      "mode": "100644",
+      "sha": "4b1554fdb3e58c992bc5f18c0584ce00bb76a32c",
+      "size": 5180
+    },
+    {
+      "path": "scripts/v1.19.24-download-quality-test.mjs",
+      "mode": "100644",
+      "sha": "b50ecd74b30850bf51ac4480611adc9811f7a33b",
+      "size": 4257
+    },
+    {
+      "path": "scripts/v1.19.25-download-lifecycle-test.mjs",
+      "mode": "100644",
+      "sha": "a201bc37180ad0601e3d42a0148c7accfafe200d",
+      "size": 4346
+    },
+    {
+      "path": "scripts/v1.19.26-scoped-audit-test.mjs",
+      "mode": "100644",
+      "sha": "3b85563b87a345ec3e676a6eebe36ac6a0d60c59",
+      "size": 4184
+    },
+    {
+      "path": "scripts/v1.19.27-recovery-test.mjs",
+      "mode": "100644",
+      "sha": "b01f760be5abe146cfa1c3c9756713349dc7b6f2",
+      "size": 5148
+    },
+    {
+      "path": "scripts/v1.19.28-admission-test.mjs",
+      "mode": "100644",
+      "sha": "4debe9b7ee12add926eb3a4243a28486fef170b1",
+      "size": 3050
+    },
+    {
+      "path": "scripts/v1.19.28-ledger-test.mjs",
+      "mode": "100644",
+      "sha": "f0caa419918dd5b1559f5d8e77f8df454c3a9bc1",
+      "size": 1549
+    },
+    {
+      "path": "scripts/v1.19.28-quality-test.mjs",
+      "mode": "100644",
+      "sha": "ecb35c61214b7ecd316ccd3c35002dea53e0afe1",
+      "size": 2615
+    },
+    {
+      "path": "scripts/v1.19.28-retention-test.mjs",
+      "mode": "100644",
+      "sha": "1af5c31197039b99a682507322503dcab9ebc3f1",
+      "size": 2037
+    },
+    {
+      "path": "scripts/v1.19.30-audit-consistency-test.mjs",
+      "mode": "100644",
+      "sha": "fe12f794df15f3516127878e42c1a61aa0800afb",
+      "size": 1908
+    },
+    {
+      "path": "scripts/v1.19.30-bing-117-compatibility-test.mjs",
+      "mode": "100644",
+      "sha": "6ec6887857a9be03acaa2f489f8f4b667430e6e2",
+      "size": 3032
+    },
+    {
+      "path": "scripts/v1.19.30-bing-cdp-test.mjs",
+      "mode": "100644",
+      "sha": "d05c8008433cabf0329e53b4ea5f540e74792193",
+      "size": 4122
+    },
+    {
+      "path": "scripts/v1.19.30-bing-existing-results-test.mjs",
+      "mode": "100644",
+      "sha": "42fc9a1f0582ae1671a4d9bae22e0502bad43f11",
+      "size": 2936
+    },
+    {
+      "path": "scripts/v1.19.30-bing-upload-test.mjs",
+      "mode": "100644",
+      "sha": "417dea9963d472848554f65fb6f6b77921ec1342",
+      "size": 3304
+    },
+    {
+      "path": "scripts/v1.19.30-bookmark-import-test.mjs",
+      "mode": "100644",
+      "sha": "b61efd4d45d4bc867b96add6b1cad3ff7486e1a3",
+      "size": 1634
+    },
+    {
+      "path": "scripts/v1.19.30-constant-grid-test.mjs",
+      "mode": "100644",
+      "sha": "e1489924b029333ad7714fb9252ce5febc702306",
+      "size": 1886
+    },
+    {
+      "path": "scripts/v1.19.30-continuation-test.mjs",
+      "mode": "100644",
+      "sha": "a1f0544dcf06d5aa5a9ea21d78f32bba12edb28c",
+      "size": 5515
+    },
+    {
+      "path": "scripts/v1.19.30-custom-reverse-test.mjs",
+      "mode": "100644",
+      "sha": "cbbd61b7e070e65ab3e46677c50a9dc8e53f0ca9",
+      "size": 2884
+    },
+    {
+      "path": "scripts/v1.19.30-dual-constraint-test.mjs",
+      "mode": "100644",
+      "sha": "65c1d8cda0c490c06cf45c5b266cad5dfad2568a",
+      "size": 1694
+    },
+    {
+      "path": "scripts/v1.19.30-dynamic-test.mjs",
+      "mode": "100644",
+      "sha": "9c9965949b9823581ea68f079548ab3d7f4300dc",
+      "size": 2694
+    },
+    {
+      "path": "scripts/v1.19.30-existing-engine-hint-test.mjs",
+      "mode": "100644",
+      "sha": "5f0c55848a7fb27dced64a90e0d56ef6a3b10437",
+      "size": 4936
+    },
+    {
+      "path": "scripts/v1.19.30-frame-transition-test.mjs",
+      "mode": "100644",
+      "sha": "10db0e2318f97b0e19924c6d527098f6288968c8",
+      "size": 2067
+    },
+    {
+      "path": "scripts/v1.19.30-google-guide-test.mjs",
+      "mode": "100644",
+      "sha": "84777829633db4225ab984d111b84127b642d640",
+      "size": 2964
+    },
+    {
+      "path": "scripts/v1.19.30-google-lens-regression-test.mjs",
+      "mode": "100644",
+      "sha": "1231fe217e9cdce80d513bc50dbdbf1d5d6d0702",
+      "size": 4807
+    },
+    {
+      "path": "scripts/v1.19.30-maxurl-deeplink-test.mjs",
+      "mode": "100644",
+      "sha": "dd5ceaf633be022fc2188aa6c5ec75c17d2c91f4",
+      "size": 1348
+    },
+    {
+      "path": "scripts/v1.19.30-p5-p6-service-boundaries-test.mjs",
+      "mode": "100644",
+      "sha": "af4086503d5f7578b42faada8506455a3f2e64e0",
+      "size": 3070
+    },
+    {
+      "path": "scripts/v1.19.30-pinterest-existing-result-collection-test.mjs",
+      "mode": "100644",
+      "sha": "d523e2cfe1a843ffa0eae397e1742aab65dca6a2",
+      "size": 3043
+    },
+    {
+      "path": "scripts/v1.19.30-pinterest-lens-direct-upload-test.mjs",
+      "mode": "100644",
+      "sha": "9e7c3be6a467a1ea3a7508d757eb82f73d6a8077",
+      "size": 5995
+    },
+    {
+      "path": "scripts/v1.19.30-pinterest-lens-test.mjs",
+      "mode": "100644",
+      "sha": "b2e7d9a37eb6650cfc56ee9e98881c23e2fb5419",
+      "size": 2794
+    },
+    {
+      "path": "scripts/v1.19.30-pinterest-notice-position-test.mjs",
+      "mode": "100644",
+      "sha": "f5d23d93944011e5cd40a77c77734b648fd00cb6",
+      "size": 819
+    },
+    {
+      "path": "scripts/v1.19.30-real-route-regression-test.mjs",
+      "mode": "100644",
+      "sha": "d27d9e4495200ebd4eeb1de0cb1fefb55f50c1a6",
+      "size": 3327
+    },
+    {
+      "path": "scripts/v1.19.30-restart-recovery-test.mjs",
+      "mode": "100644",
+      "sha": "8bcb23779f108721013481994713202e7be9dbd6",
+      "size": 1929
+    },
+    {
+      "path": "scripts/v1.19.30-retention-retry-test.mjs",
+      "mode": "100644",
+      "sha": "2191e04c0ded1cf17aa41a119dea5a34cbf36535",
+      "size": 3975
+    },
+    {
+      "path": "scripts/v1.19.30-search-session-test.mjs",
+      "mode": "100644",
+      "sha": "d6b8e35f03b5123fdb1748252aafd13ef4d5fcaa",
+      "size": 6098
+    },
+    {
+      "path": "scripts/v1.19.30-site-regression-test.mjs",
+      "mode": "100644",
+      "sha": "ebc04d73bc1fe72ab306f7f1d47bdf3a5286831a",
+      "size": 2306
+    },
+    {
+      "path": "scripts/v1.19.30-source-hover-test.mjs",
+      "mode": "100644",
+      "sha": "505d4add18bdf21ae1e6a6e5e5a821445f8cad4c",
+      "size": 5134
+    },
+    {
+      "path": "scripts/v1.19.30-source-text-index-test.mjs",
+      "mode": "100644",
+      "sha": "87d1b0a26546e40178d5a9d19af72854f78306d9",
+      "size": 2591
+    },
+    {
+      "path": "scripts/v1.19.30-tab-id-and-build-provenance-test.mjs",
+      "mode": "100644",
+      "sha": "94624905b06e51abb4218075aab80fe9d2bc83d4",
+      "size": 1975
+    },
+    {
+      "path": "scripts/v1.19.30-target-visual-test.mjs",
+      "mode": "100644",
+      "sha": "c2ec34b1656f04e25e33bf0a03df3f5ff9b9c37e",
+      "size": 3589
+    },
+    {
+      "path": "scripts/v1.19.30-unified-pagination-test.mjs",
+      "mode": "100644",
+      "sha": "81e6a39889e30d7fcba6ba9bd5da37cbbda08105",
+      "size": 3948
+    },
+    {
+      "path": "scripts/v1.19.30-virtual-grid-test.mjs",
+      "mode": "100644",
+      "sha": "8e3c6b76a4bed01c771fe4403ac26a3d9003697a",
+      "size": 1897
+    },
+    {
+      "path": "scripts/v1.19.30-visual-metamorphic-test.mjs",
+      "mode": "100644",
+      "sha": "3ccc57fc3f3e64cf2ce4477dcb37dbc85d7649d0",
+      "size": 3916
+    },
+    {
+      "path": "scripts/v1.19.30-yandex-cbir-parser-test.mjs",
+      "mode": "100644",
+      "sha": "777b1db0b01ef6205632cab732ac902f3c219d55",
+      "size": 2856
+    },
+    {
+      "path": "scripts/v1.19.30-yandex-first-pass-collection-test.mjs",
+      "mode": "100644",
+      "sha": "b9ec0b1838cf8f7fd7fbf9307c33bb7397834979",
+      "size": 3125
+    },
+    {
+      "path": "scripts/v1.19.30-yandex-initial-publish-recovery-test.mjs",
+      "mode": "100644",
+      "sha": "fbd98b07d883999fc65fedd441e0008c16b87d5d",
+      "size": 3791
+    },
+    {
+      "path": "scripts/v1.19.30-yandex-selected-reupload-test.mjs",
+      "mode": "100644",
+      "sha": "76c49a0992fc529666ad783988a5f1d65e20d86b",
+      "size": 4203
+    },
+    {
+      "path": "scripts/v1.19.32-concurrency-test.mjs",
+      "mode": "100644",
+      "sha": "a5e97fde3e17f08c11aa3ab6e00c37fadb3800bc",
+      "size": 3138
+    },
+    {
+      "path": "scripts/v1.19.32-remediation-test.mjs",
+      "mode": "100644",
+      "sha": "4c104ba17b307716507ea16c9c9b91eb50d95cac",
+      "size": 13228
+    },
+    {
+      "path": "scripts/v1.19.32-ui-group-regression-test.mjs",
+      "mode": "100644",
+      "sha": "2541f775720157eb1a15af18f1e74a7270432819",
+      "size": 5382
+    },
+    {
+      "path": "scripts/v1.19.9-regression-test.mjs",
+      "mode": "100644",
+      "sha": "aa8ab422294611702b2dfb2c33f9eccd26ff55f4",
+      "size": 2941
+    },
+    {
+      "path": "scripts/v1.20-bugchain-export-test.mjs",
+      "mode": "100644",
+      "sha": "85cf644bd849593991ce155269e25b75d08ff22a",
+      "size": 7454
+    },
+    {
+      "path": "scripts/v1.20-cross-engine-grouping-test.mjs",
+      "mode": "100644",
+      "sha": "a9b2bfe3086fec80e5254ac910e94df0a5b7046c",
+      "size": 6122
+    },
+    {
+      "path": "scripts/v1.20-first-visible-metric-test.mjs",
+      "mode": "100644",
+      "sha": "b15335ec2cbb59cabf633cff00fba36a8ba64492",
+      "size": 3694
+    },
+    {
+      "path": "scripts/v1.20-gallery-browser-test.mjs",
+      "mode": "100644",
+      "sha": "1f9653d0fcb01ef0d9c8f26af412d762538b4496",
+      "size": 10545
+    },
+    {
+      "path": "scripts/v1.20-group-palette-browser-test.mjs",
+      "mode": "100644",
+      "sha": "7db33b550ee8d2acc59191c96f067cf7eb704e06",
+      "size": 7674
+    },
+    {
+      "path": "scripts/v1.20-imgscope-hit-rate-test.mjs",
+      "mode": "100644",
+      "sha": "dc434e177f9d8c4237c6270fbeda2fd7650fd09d",
+      "size": 5085
+    },
+    {
+      "path": "scripts/v1.20-imgscope-metadata-parity-test.mjs",
+      "mode": "100644",
+      "sha": "ff4088195e5cbaf3289451d004af0f3392d35346",
+      "size": 5048
+    },
+    {
+      "path": "scripts/v1.20-imgscope-progressive-parity-test.mjs",
+      "mode": "100644",
+      "sha": "9f6820c1b5508cb696d32eafd4f95b6733d3c18e",
+      "size": 5160
+    },
+    {
+      "path": "scripts/v1.20-observability-regression-test.mjs",
+      "mode": "100644",
+      "sha": "1b61a19434ae8b65c31ca59e76239e26f3a4429c",
+      "size": 6532
+    },
+    {
+      "path": "scripts/v1.20-original-candidate-fallback-test.mjs",
+      "mode": "100644",
+      "sha": "a46cde5c27dc53aa40dff48559e42cd32fe27bb6",
+      "size": 5640
+    },
+    {
+      "path": "scripts/v1.20-progressive-dom-browser-test.mjs",
+      "mode": "100644",
+      "sha": "513077c9bb1562498f50decf5840f1fa0f4bc392",
+      "size": 8113
+    },
+    {
+      "path": "scripts/v1.20-quality-performance-test.mjs",
+      "mode": "100644",
+      "sha": "b759b97cc9d534207aaa02f44eba84f48d3b2dcf",
+      "size": 15522
+    },
+    {
+      "path": "scripts/v1.20-rc-installed-extension-test.mjs",
+      "mode": "100644",
+      "sha": "351174d40457616b88d03342b172829f9ddd64c9",
+      "size": 10465
+    },
+    {
+      "path": "scripts/v1.20-rc-selected-source-test.mjs",
+      "mode": "100644",
+      "sha": "7190ce65064d448411a02721b0286915d350fc2b",
+      "size": 2580
+    },
+    {
+      "path": "scripts/v1.20-rc2-hd-progress-test.mjs",
+      "mode": "100644",
+      "sha": "e97c3fd8bd4dec812a951a4b89ccf6f8b32276fb",
+      "size": 4030
+    },
+    {
+      "path": "scripts/v1.20-rc2-region-upload-wait-test.mjs",
+      "mode": "100644",
+      "sha": "8fd8d1a65dd84016ea765ebd3dfe6171fd1cc0a6",
+      "size": 4120
+    },
+    {
+      "path": "scripts/v1.20-rc2-user-bugchain-regression.mjs",
+      "mode": "100644",
+      "sha": "81f28aabd80fae6a92af4c2f4b0adaf2d51cd973",
+      "size": 6508
+    },
+    {
+      "path": "scripts/v1.20-rc2-visual-entry-browser-test.mjs",
+      "mode": "100644",
+      "sha": "75721fa28397a6f612fa66987c0212fecda00f14",
+      "size": 11539
+    },
+    {
+      "path": "scripts/v1.20-rc3-1-entry-browser-test.mjs",
+      "mode": "100644",
+      "sha": "a8b2f9b5c4019cef4bb89de88a5b2a3d24dc2c32",
+      "size": 3837
+    },
+    {
+      "path": "scripts/v1.20-rc3-2-confirmation-test.mjs",
+      "mode": "100644",
+      "sha": "d5e5a692020972b71561ccce5f1a56beb100bf60",
+      "size": 3362
+    },
+    {
+      "path": "scripts/v1.20-rc3-3-safe-retry-test.mjs",
+      "mode": "100644",
+      "sha": "b1382e0579fd763a967e211f254aa0e004cf392a",
+      "size": 2947
+    },
+    {
+      "path": "scripts/v1.20-rc3-4-result-proof-test.mjs",
+      "mode": "100644",
+      "sha": "6199d89b41dfa2640158a69b891e342166e99efc",
+      "size": 3554
+    },
+    {
+      "path": "scripts/v1.20-rc3-5-bugchain-audit-test.mjs",
+      "mode": "100644",
+      "sha": "52ab1a6f76aebcfdbfe5bb017a996dbc8a41950e",
+      "size": 2294
+    },
+    {
+      "path": "scripts/v1.20-rc4-1-srcset-parser-test.mjs",
+      "mode": "100644",
+      "sha": "865ad58ecc18b2118446998dcbc2a04c2d055727",
+      "size": 3237
+    },
+    {
+      "path": "scripts/v1.20-rc4-2-cdn-probe-test.mjs",
+      "mode": "100644",
+      "sha": "1a502f85db8e02e131d5dc9b263a30e514616cb5",
+      "size": 3766
+    },
+    {
+      "path": "scripts/v1.20-rc4-3-download-byte-readback-test.mjs",
+      "mode": "100644",
+      "sha": "7e3ce34d171f43ae28d1fae30913e70232cec930",
+      "size": 3203
+    },
+    {
+      "path": "scripts/v1.20-rc4-4-ab-metrics-test.mjs",
+      "mode": "100644",
+      "sha": "eba0e278dca17402a2c2fdf08d53ce6187fba1f4",
+      "size": 2164
+    },
+    {
+      "path": "scripts/v1.20-rc5-1-direct-slots-test.mjs",
+      "mode": "100644",
+      "sha": "3192abdcfd294b706d89455acf34285f7126faab",
+      "size": 2717
+    },
+    {
+      "path": "scripts/v1.20-rc5-2-first-fold-test.mjs",
+      "mode": "100644",
+      "sha": "51111b7ee823a99ffb439182b93523607e26b418",
+      "size": 2826
+    },
+    {
+      "path": "scripts/v1.20-rc6-selected-image-large-test.mjs",
+      "mode": "100644",
+      "sha": "9aa0b28f11a333d37195091eaa225850785b8da6",
+      "size": 6846
+    },
+    {
+      "path": "scripts/v1.20-rc6-triage-gate-test.mjs",
+      "mode": "100644",
+      "sha": "9ccafd700d6efd50ae46f81214e1f03fd29c5c0b",
+      "size": 3482
+    },
+    {
+      "path": "scripts/v1.20-responsive-candidate-persistence-test.mjs",
+      "mode": "100644",
+      "sha": "ec3067a0b940a3d783f3a884b4de01c550af39fc",
+      "size": 3822
+    },
+    {
+      "path": "scripts/v1.20-site-group-test.mjs",
+      "mode": "100644",
+      "sha": "8663eb3b5679815ccbfbebc46431061a6242deb7",
+      "size": 4374
+    },
+    {
+      "path": "scripts/v1.20.1-selected-image-diagnostic-test.cjs",
+      "mode": "100644",
+      "sha": "a7e977215d0137ec4fdc0adaeda7703c5cfe9026",
+      "size": 4452
+    },
+    {
+      "path": "scripts/v1.20.2-evidence-popover-test.cjs",
+      "mode": "100644",
+      "sha": "8bfda5d0ac882be0cc79d6e18cf97fa2b5b80ac1",
+      "size": 2124
+    },
+    {
+      "path": "scripts/v1.20.2-evidence-source-test.cjs",
+      "mode": "100644",
+      "sha": "f014edcd69e0974d1e320752b899251e48dc6baf",
+      "size": 2064
+    },
+    {
+      "path": "scripts/v1.20.2-final-extension-smoke.mjs",
+      "mode": "100644",
+      "sha": "da6a9b985dcab1df56765814ce8ef585781aba87",
+      "size": 2484
+    },
+    {
+      "path": "scripts/v1.20.2-gallery-numeric-sort-test.cjs",
+      "mode": "100644",
+      "sha": "0ca7957d69577da7cbdff5adaf2490846f257a65",
+      "size": 3062
+    },
+    {
+      "path": "scripts/v1.20.2-gallery-toolbar-layout-test.cjs",
+      "mode": "100644",
+      "sha": "238837bd7344aff1a65805ae54af438701d48344",
+      "size": 862
+    },
+    {
+      "path": "scripts/v1.20.2-group-settings-test.cjs",
+      "mode": "100644",
+      "sha": "0bdb7f4a59398211d205ea921ef49517948db1a2",
+      "size": 4236
+    },
+    {
+      "path": "scripts/v1.20.2-original-dimensions-audit-test.cjs",
+      "mode": "100644",
+      "sha": "94c05b7e85927417ad7f5f9fa200e603968dd954",
+      "size": 3845
+    },
+    {
+      "path": "scripts/v1.20.2-sidebar-status-tooltip-test.cjs",
+      "mode": "100644",
+      "sha": "183f9e5f414ad431b48871eb5a5704a56343cc05",
+      "size": 1061
+    },
+    {
+      "path": "scripts/v1.20.3-group-lifecycle-runtime-test.cjs",
+      "mode": "100644",
+      "sha": "158a033d926fedee7f641f06866d14abe3f809e7",
+      "size": 3502
+    },
+    {
+      "path": "scripts/v1.20.3-popup-selection-runtime-test.cjs",
+      "mode": "100644",
+      "sha": "afc86512d9956cccdca0c0f560192de0c92cce03",
+      "size": 3323
+    },
+    {
+      "path": "scripts/v1.20.3-regression-backup-sync-test.cjs",
+      "mode": "100644",
+      "sha": "91c278d9e9c21cdf044cacef4f337b143f24cd85",
+      "size": 2773
+    },
+    {
+      "path": "scripts/v1.20.3-reverse-order-test.cjs",
+      "mode": "100644",
+      "sha": "24f3641f2ef591b62bf443186db0a13c2ee39372",
+      "size": 3248
+    },
+    {
+      "path": "scripts/v1.20.3-unified-browser-smoke.mjs",
+      "mode": "100644",
+      "sha": "9d1b05e7a82b7375529373d92e6fb91a4a72e279",
+      "size": 8058
+    },
+    {
+      "path": "scripts/v1.20.3-unified-search-groups-test.cjs",
+      "mode": "100644",
+      "sha": "15a530f94038efbc8a4e3e3f00d2540fbb120ae7",
+      "size": 3846
+    },
+    {
+      "path": "scripts/v1.20.4-concurrent-search-lanes-test.cjs",
+      "mode": "100644",
+      "sha": "84001517e2760b2288f0dd59a2a4edb83cb44467",
+      "size": 3495
+    },
+    {
+      "path": "scripts/v1.20.4-engine-icon-multiselect-test.cjs",
+      "mode": "100644",
+      "sha": "43af92c004dd100ae28b0be5ab847f8bf3439e4a",
+      "size": 5044
+    },
+    {
+      "path": "scripts/v1.20.4-five-issues-browser-smoke.mjs",
+      "mode": "100644",
+      "sha": "0167243b126e7fea772a24134dfcdc2ca432be22",
+      "size": 8232
+    },
+    {
+      "path": "scripts/v1.20.4-five-issues-regression-test.cjs",
+      "mode": "100644",
+      "sha": "21081725f473f778f1e767674ca270492c9ce1cc",
+      "size": 4137
+    },
+    {
+      "path": "scripts/v1.20.4-gallery-keyword-second-search-test.cjs",
+      "mode": "100644",
+      "sha": "6026a502e860f388b04498aef3aa5581bed995a1",
+      "size": 2638
+    },
+    {
+      "path": "scripts/v1.20.4-google-lens-regions-test.cjs",
+      "mode": "100644",
+      "sha": "3cf7fd2d3f4f2c3c2322a345e0206482c9bfac56",
+      "size": 2986
+    },
+    {
+      "path": "scripts/v1.20.4-keyword-live-edit-test.cjs",
+      "mode": "100644",
+      "sha": "6cc8f2aa717b06f8fe207df586f16012c3cf4e85",
+      "size": 3335
+    },
+    {
+      "path": "scripts/v1.20.4-keyword-route-pinterest-timeout-test.cjs",
+      "mode": "100644",
+      "sha": "a24f76c6a4713825c567b4e5938f997db0354b79",
+      "size": 2635
+    },
+    {
+      "path": "scripts/v1.20.4-R3-boundary-regression-test.cjs",
+      "mode": "100644",
+      "sha": "aae664706532e22537f6f1e454815e580fd1005a",
+      "size": 7477
+    },
+    {
+      "path": "scripts/v1.20.4-R3-result-route-gate-test.cjs",
+      "mode": "100644",
+      "sha": "a67143f91be46d2040a5c09a6038e60cec61b21f",
+      "size": 5344
+    },
+    {
+      "path": "scripts/v1.20.4-R3-session-upload-regression-test.cjs",
+      "mode": "100644",
+      "sha": "49edd2d06468025accaae58009ab949197002c7d",
+      "size": 6242
+    },
+    {
+      "path": "scripts/v1.20.4-R3-universal-upload-retry-test.cjs",
+      "mode": "100644",
+      "sha": "28cdd398bf2f3591b4fe4a20ca375de460db1085",
+      "size": 3735
+    },
+    {
+      "path": "scripts/v1.20.4-yandex-tr-entry-test.cjs",
+      "mode": "100644",
+      "sha": "5761831fdafddbd5a199527097552298e07549f5",
+      "size": 1934
+    },
+    {
+      "path": "search-continuation.js",
+      "mode": "100644",
+      "sha": "6993dd72acf9a1fd545980f7ec313c97ea7b3623",
+      "size": 9199
+    },
+    {
+      "path": "search-engine-capabilities.js",
+      "mode": "100644",
+      "sha": "1f136702b88c1eec92cf440f90e442e243192814",
+      "size": 961
+    },
+    {
+      "path": "search-guide.js",
+      "mode": "100644",
+      "sha": "129352d2734f7df921195d53e851df5bb1c7802d",
+      "size": 3801
+    },
+    {
+      "path": "search-result-readiness.js",
+      "mode": "100644",
+      "sha": "0de5a5a5cd3f948a5fa177525596b6302bf2ab86",
+      "size": 2568
+    },
+    {
+      "path": "search-target-policy.js",
+      "mode": "100644",
+      "sha": "c3922d386e747c69c105a296c13f29e1a33d8453",
+      "size": 1517
+    },
+    {
+      "path": "selected-image-preparer.js",
+      "mode": "100644",
+      "sha": "38f349c9fe53d1e61fa9d0a3ef876fe19dd392ad",
+      "size": 8908
+    },
+    {
+      "path": "selection.js",
+      "mode": "100644",
+      "sha": "03fe2221e229bf378726d6f428cc1484547306c5",
+      "size": 2215
+    },
+    {
+      "path": "SHA256SUMS",
+      "mode": "100644",
+      "sha": "9e184828ebb1a10d0f26bff233e2338db357a1c7",
+      "size": 6449
+    },
+    {
+      "path": "shortcut-listener.js",
+      "mode": "100644",
+      "sha": "e35bb1fdce3d8b40bc33ab42b510179c012005da",
+      "size": 247
+    },
+    {
+      "path": "site-template-candidates.js",
+      "mode": "100644",
+      "sha": "329e456d99ecdcd089fcd31599311903f4b059a4",
+      "size": 2844
+    },
+    {
+      "path": "task-db.js",
+      "mode": "100644",
+      "sha": "e8127b339412e669934ca6483f962e26b6d51697",
+      "size": 1325
+    },
+    {
+      "path": "tasks.css",
+      "mode": "100644",
+      "sha": "ed00b318b388ba6f6e81ca50de1afc8fe7ed4323",
+      "size": 1651
+    },
+    {
+      "path": "tasks.html",
+      "mode": "100644",
+      "sha": "fe0ff1939420dc4f4ba63a2bc57e0fb981581544",
+      "size": 725
+    },
+    {
+      "path": "tasks.js",
+      "mode": "100644",
+      "sha": "e0beb7f4f4489ea2c67d3d036c1b706ce56794c7",
+      "size": 3895
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "mode": "100644",
+      "sha": "9dfe7ad54a8dfb90a7db88bf3078152eead0ec9c",
+      "size": 2743
+    },
+    {
+      "path": "upload-adapter.js",
+      "mode": "100644",
+      "sha": "b7b08a28556c321de4dd2bc6608b1762992d5f8a",
+      "size": 199
+    },
+    {
+      "path": "vendor/mobilenet.min.js",
+      "mode": "100644",
+      "sha": "83a5518db5c714bf901f98136e3b8a2adc02e872",
+      "size": 33641
+    },
+    {
+      "path": "vendor/tf.min.js",
+      "mode": "100644",
+      "sha": "25f55985d4fbfc79fce40520012a1c2a3107a22c",
+      "size": 1469703
+    },
+    {
+      "path": "visual-score.js",
+      "mode": "100644",
+      "sha": "5aaca1933ee41dc4aa05fea746aa00bd1427a35c",
+      "size": 5662
+    }
+  ]
+}

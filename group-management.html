@@ -37,7 +37,7 @@
     <div id="groupImportReview" hidden>
       <p id="groupImportPreview" class="help" role="status"></p>
       <button id="mergeGroupSettings" type="button">合并导入（保留现有分组）</button>
-      <button id="replaceGroupSettings" type="button">替换关键词/设计分组（覆盖前自动备份）</button>
+      <button id="replaceGroupSettings" type="button">替换导入配置（覆盖前自动备份）</button>
       <button id="cancelGroupSettings" type="button">取消</button>
     </div>
     <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
@@ -47,7 +47,7 @@
     </div>
     <div class="site-palette" id="sitePaletteSection">
       <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
-      <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><button id="clearSitePaletteSearch" type="button" title="清空候选网站筛选">清空筛选</button><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部关键词与设计网站</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
+      <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><button id="clearSitePaletteSearch" type="button" title="清空候选网站筛选">清空筛选</button><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部搜索网站</option><option value="reverse">以图搜图</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
       <p class="help">拖动网站图标到下面分组，或者在图标旁选择目标分组并点击“加入”。内置网站只更改分组归属，不改动搜索接口和启用状态。</p>
       <div id="sitePalette" class="site-palette-grid" role="list" aria-label="可拖动的内置与自定义网站"></div>
       <p id="sitePaletteStatus" class="help" role="status" aria-live="polite"></p>

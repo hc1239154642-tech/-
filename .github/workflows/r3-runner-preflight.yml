@@ -1,0 +1,24 @@
+name: R3 runner preflight (no checkout)
+on:
+  push:
+    branches:
+      - fix/v1.20.4-keyword-second-search-gallery
+    paths:
+      - '.github/workflows/r3-runner-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Prove shell execution without dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'R3_RUNNER_STARTED\n'
+          printf 'commit=%s\n' "$GITHUB_SHA"
+          printf 'runner=%s\n' "$RUNNER_OS"
+          bash --version | head -n 1
+          printf 'R3_RUNNER_COMPLETED\n'

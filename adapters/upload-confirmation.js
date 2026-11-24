@@ -90,5 +90,30 @@ function retry({errorCode="",phase="",hasResults=false,attempt=0,taskCurrent=tru
    return {allowed:true,mode:"read-only",code,reason:"RETRY_EXISTING_RESULT_TAB"};
  return {allowed:false,mode:"none",code,reason:"UNVERIFIED_UPLOAD"};
 }
-return {make,classify,retry};
+// This is a separate policy from result-reading retry. Only a positively
+// identified failure BEFORE the file handoff is eligible for re-submission.
+function preHandoffRetry({engine,localUpload=false,errorCode="",attempt=0,taskCurrent=false,sameEntry=false,blocked=true}={}){
+ return engine?.category==="reverse"&&localUpload===true&&
+  errorCode==="PRE_HANDOFF_CONTROL_NOT_FOUND"&&attempt===0&&
+  taskCurrent===true&&sameEntry===true&&blocked===false;
+}
+function noHandoffEvidence(evidence){
+ return evidence?.phase==="FAILED"&&evidence.errorCode==="UPLOAD_CONTROL_NOT_FOUND"&&
+  Array.isArray(evidence.steps)&&evidence.steps.some(step=>step.stage==="FAILED")&&
+  evidence.steps.every(step=>["ENTRY_FOUND","FAILED"].includes(step.stage))&&
+  evidence.fileInputAccepted===false&&evidence.siteResultRoute===false;
+}
+async function runPreHandoffRetry(action,{engine,localUpload,inspect,onRetry=async()=>{}}={}){
+ try{return await action();}
+ catch(error){
+  if(error?.code!=="PRE_HANDOFF_CONTROL_NOT_FOUND"||engine?.category!=="reverse"||localUpload!==true)throw error;
+  const eligible=context=>preHandoffRetry({...context,engine,localUpload,errorCode:error.code,attempt:0});
+  if(!eligible(await inspect()))throw error;
+  await onRetry();
+  // Recheck after logging/backoff; never trust a stale tab or task.
+  if(!eligible(await inspect()))throw error;
+  return await action();
+ }
+}
+return {make,classify,retry,preHandoffRetry,noHandoffEvidence,runPreHandoffRetry};
 });

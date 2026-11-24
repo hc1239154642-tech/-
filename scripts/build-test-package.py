@@ -3,8 +3,8 @@
 import argparse, hashlib, json, pathlib, zipfile, os, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SKIP_DIRS = {".git", ".github", "dist", "scripts", "docs", "__pycache__", ".venv", "node_modules"}
-SKIP_FILES = {"ROLLBACK.md", "SHA256SUMS", "README.md", "README.en.md", ".DS_Store"}
+SKIP_DIRS = {".git", ".github", "dist", "build", "scripts", "docs", "__pycache__", ".venv", "node_modules"}
+SKIP_FILES = {"ROLLBACK.md", "SHA256SUMS", "README.md", "README.en.md", ".DS_Store", "BUILD-IDENTITY.json", "BUILD-REPORT.json"}
 EXTENSIONS = {".js", ".css", ".html", ".json", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".bin", ".txt", ".wasm"}
 
 def is_runtime_file(path):
@@ -27,42 +27,72 @@ def main():
     ap.add_argument("--output", required=True)
     ap.add_argument("--name", default="jingsou")
     args = ap.parse_args()
-    manifest = json.loads((ROOT / "manifest.json").read_text("utf-8"))
+    # A TEST package must come from a real commit, not a mutable local tree.
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    expected = os.getenv("EXPECTED_SOURCE_COMMIT", os.getenv("GITHUB_SHA", ""))
+    if expected and commit != expected:
+        raise RuntimeError("checked-out commit does not match expected source commit")
+    tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
+    if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit.lower())):
+        raise RuntimeError("build commit SHA missing; refuse ambiguous TEST-ONLY artifact")
+    listing = subprocess.check_output(["git", "ls-tree", "-r", "-z", "--full-tree", commit], cwd=ROOT)
+    tracked = {}
+    for record in listing.split(b"\0"):
+        if not record:
+            continue
+        metadata, raw_path = record.split(b"\t", 1)
+        mode, kind, blob = metadata.decode("ascii").split()
+        rel = raw_path.decode("utf-8")
+        candidate = ROOT / rel
+        if not is_runtime_file(candidate):
+            continue
+        if kind != "blob" or mode not in {"100644", "100755"}:
+            raise RuntimeError("non-regular runtime entry: " + rel)
+        tracked[rel] = blob
+    def committed_bytes(rel):
+        if rel not in tracked:
+            raise RuntimeError("missing committed runtime resource: " + rel)
+        content = subprocess.check_output(["git", "cat-file", "blob", tracked[rel]], cwd=ROOT)
+        if content.startswith(b"version https://git-lfs.github.com/spec/v1"):
+            raise RuntimeError("unresolved Git LFS runtime object: " + rel)
+        return content
+    manifest = json.loads(committed_bytes("manifest.json"))
     assert manifest["manifest_version"] == 3
     version = manifest["version"]
     out = pathlib.Path(args.output).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    included = sorted((p for p in ROOT.rglob("*") if p.is_file() and is_runtime_file(p)), key=lambda p: p.relative_to(ROOT).as_posix())
+    included = sorted(tracked)
     required = ["manifest.json", manifest["background"]["service_worker"]]
     for entry in manifest.get("content_scripts", []):
         required += entry.get("js", [])
+    required += list(manifest.get("icons", {}).values())
+    action = manifest.get("action", {})
+    if action.get("default_popup"):
+        required.append(action["default_popup"])
+    if isinstance(action.get("default_icon"), dict):
+        required += list(action["default_icon"].values())
+    elif isinstance(action.get("default_icon"), str):
+        required.append(action["default_icon"])
     for entry in required:
-        if not (ROOT / entry).is_file():
-            raise RuntimeError("missing manifest resource: " + entry)
-    try:
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        commit = os.getenv("GITHUB_SHA", "unknown")
-    if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit.lower())):
-        raise RuntimeError("build commit SHA missing; refuse ambiguous TEST-ONLY artifact")
+        if entry not in tracked:
+            raise RuntimeError("missing committed manifest resource: " + entry)
     channel = os.getenv("JINGSOU_RELEASE_CHANNEL", "test")
-    if channel not in {"test", "rc1", "rc2", "rc3", "rc4", "rc5", "rc6"}:
+    if channel not in {"test", "rc1", "rc2", "rc3", "rc4", "rc5", "rc6", "r3"}:
         raise RuntimeError("unknown release channel: " + channel)
-    manifest["version_name"] = version + ("-rc.6+test." if channel == "rc6" else "-rc.5+test." if channel == "rc5" else "-rc.4+test." if channel == "rc4" else "-rc.3+test." if channel == "rc3" else "-rc.2+test." if channel == "rc2" else "-rc.1+test." if channel == "rc1" else "+test.") + commit[:12]
+    manifest["version_name"] = version + ("-r3+test." if channel == "r3" else "-rc.6+test." if channel == "rc6" else "-rc.5+test." if channel == "rc5" else "-rc.4+test." if channel == "rc4" else "-rc.3+test." if channel == "rc3" else "-rc.2+test." if channel == "rc2" else "-rc.1+test." if channel == "rc1" else "+test.") + commit[:12]
     build_id = {
-        "version": version, "source_commit": commit,
+        "version": version, "source_commit": commit, "source_tree": tree,
         "version_name": manifest["version_name"], "release_channel": channel,
         "test_only": True
     }
-    release_name = f"{args.name}-{version}-test"
+    release_name = f"{args.name}-{version}" + ("-R3-test" if channel == "r3" else "-test")
     zip_path = out / (release_name + "-source.zip")
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
-        for path in included:
-            rel = path.relative_to(ROOT).as_posix()
+        for rel in included:
             info = zipfile.ZipInfo(rel, (2026, 11, 20, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            content = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8") if rel == "manifest.json" else path.read_bytes()
+            content = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8") if rel == "manifest.json" else committed_bytes(rel)
             bundle.writestr(info, content, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
         info=zipfile.ZipInfo("BUILD-IDENTITY.json", (2026, 11, 20, 0, 0, 0))
         info.compress_type=zipfile.ZIP_DEFLATED
@@ -70,6 +100,8 @@ def main():
         bundle.writestr(info, json.dumps(build_id, ensure_ascii=False, indent=2).encode("utf-8"), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with zipfile.ZipFile(zip_path) as bundle:
         actual = set(bundle.namelist())
+        if len(actual) != len(bundle.namelist()):
+            raise RuntimeError("duplicate paths in ZIP")
         if not set(required).issubset(actual):
             raise RuntimeError("required paths missing from generated ZIP")
         for entry in bundle.namelist():
@@ -85,6 +117,8 @@ def main():
             raise RuntimeError("ZIP checksum error: " + bad)
     report = {
         "source_commit": commit,
+        "source_tree": tree,
+        "source_policy": "committed Git blobs only; manifest version_name and BUILD-IDENTITY are generated",
         "source_ref": os.getenv("EXPECTED_SOURCE_REF", os.getenv("GITHUB_REF_NAME", "local")),
         "github_run_id": os.getenv("GITHUB_RUN_ID", ""),
         "build_identity": version + "+" + commit[:12],
