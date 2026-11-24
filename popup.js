@@ -107,7 +107,15 @@ function bindEvents() {
   $$(".group-toggle").forEach((button) => button.addEventListener("click", () => toggleSettingGroup(button)));
   $$(".group-master").forEach((master) => master.addEventListener("change", () => toggleSettingChildren(master)));
   $$(".setting-items input").forEach((input) => input.addEventListener("change", syncGroupMasters));
-  $$("[data-keyword]").forEach((button) => button.addEventListener("click", () => { $("#keyword").value = button.dataset.keyword; }));
+  $("[data-keyword]").forEach((button) => button.addEventListener("click", () => { $("#keyword").value = button.dataset.keyword; }));
+  $("[data-design-term]").forEach(button=>button.addEventListener("click",()=>{
+    const term=button.dataset.designTerm.trim();
+    const input=$("#keyword");
+    if(!input.value.includes(term))input.value=[input.value.trim(),term].filter(Boolean).join(" ");
+    clearGuidePlan();
+    switchTab("keyword");setKeywordSiteCategory("design");
+    input.focus();
+  }));
   $$("[data-strategy]").forEach((button) => button.addEventListener("click", () => applyRecognitionStrategy(button.dataset.strategy)));
 }
 
