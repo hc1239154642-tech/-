@@ -45,6 +45,8 @@ jobs:
           node --test scripts/v1.20.4-yandex-tr-entry-test.cjs
           node --test scripts/v1.20.4-concurrent-search-lanes-test.cjs
           node --test scripts/v1.20.4-gallery-keyword-second-search-test.cjs
+          node --test scripts/v1.20.4-keyword-route-pinterest-timeout-test.cjs
+          node --test scripts/v1.20.4-keyword-live-edit-test.cjs
       - name: Generate icons and pack test-only unpacked-extension ZIP
         env:
           JINGSOU_RELEASE_CHANNEL: test
