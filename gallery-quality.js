@@ -12,8 +12,8 @@ function probeFailureCategory(error){
  if(/INVALID_ORIGINAL_URL|UNSAFE_URL/.test(code))return "INVALID_URL";
  if(/NO_VALID_PIXELS|INVALID_DIMENSIONS/.test(code))return "INVALID_PIXELS";
  if(/TIMEOUT/.test(code))return "TIMEOUT";
- if(/\\b(?:HTTP_?404|HTTP_?410|EXPIRED_CDN)\\b/.test(code))return "EXPIRED_CDN";
- if(/\\b(?:HTTP_?401|HTTP_?403)\\b/.test(code))return "ACCESS_DENIED";
+ if(/\b(?:HTTP_?404|HTTP_?410|EXPIRED_CDN)\b/.test(code))return "EXPIRED_CDN";
+ if(/\b(?:HTTP_?401|HTTP_?403)\b/.test(code))return "ACCESS_DENIED";
  if(/IMAGE_LOAD_FAILED|BLOCKED|NETWORK|UNAVAILABLE|FAILED/.test(code))return "IMAGE_UNAVAILABLE";
  return "UNCLASSIFIED_FAILURE";
 }
