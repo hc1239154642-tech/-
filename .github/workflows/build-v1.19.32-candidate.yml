@@ -1,4 +1,4 @@
-name: JingSou v1.20.0 RC3 upload evidence and result correctness acceptance
+name: JingSou v1.20.0 RC4.1 high-resolution candidate tokenizer acceptance
 on:
   push:
     branches:
@@ -11,6 +11,7 @@ on:
       - adapters/upload-confirmation.js
       - adapters/result-confirmation.js
       - search-result-readiness.js
+      - scripts/v1.20-rc4-1-srcset-parser-test.mjs
       - scripts/v1.20-rc3-2-confirmation-test.mjs
       - scripts/v1.20-rc3-3-safe-retry-test.mjs
       - scripts/v1.20-rc3-4-result-proof-test.mjs
@@ -94,6 +95,7 @@ jobs:
           node scripts/v1.20-rc3-3-safe-retry-test.mjs
           node scripts/v1.20-rc3-4-result-proof-test.mjs
           node scripts/v1.20-rc3-5-bugchain-audit-test.mjs
+          node scripts/v1.20-rc4-1-srcset-parser-test.mjs
           node scripts/v1.20-bugchain-export-test.mjs
           node scripts/v1.20-responsive-candidate-persistence-test.mjs
           node scripts/v1.20-cross-engine-grouping-test.mjs
@@ -116,7 +118,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-progressive-dom-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc2-visual-entry-browser-test.mjs
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc3-1-entry-browser-test.mjs
-      - name: Generate owned icons and branch-only RC3 test manifest
+      - name: Generate owned icons and branch-only RC4.1 test manifest
         run: |
           set -euo pipefail
           python scripts/generate_jingsou_icons.py
@@ -129,20 +131,20 @@ jobs:
           assert m['version']=='1.19.31', 'source branch must remain rollback baseline'
           is_rc=os.environ.get('GITHUB_REF_NAME')=='feature/v1.20-progressive-quality-performance'
           m['version']='1.20.0' if is_rc else '1.19.32'
-          m['description']=('镜搜 v1.20.0 RC3：识图上传确认闭环、受控重试与真实结果判定（TEST-ONLY）'
+          m['description']=('镜搜 v1.20.0 RC4.1：识图上传闭环、高清原图候选 URL 解析与像素核验（TEST-ONLY）'
             if is_rc else '镜搜 v1.19.32：自适应多引擎搜索、高清原图核验与分组管理（实机待验收候选版）')
           p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           PY
       - name: Package with exact source SHA and actual replacement icon assets
         env:
-          JINGSOU_RELEASE_CHANNEL: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'rc3' || 'test' }}
+          JINGSOU_RELEASE_CHANNEL: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'rc4' || 'test' }}
         run: |
           set -euo pipefail
           python scripts/build-test-package.py --output build --name jingsou
           python - <<'PY'
           import json,hashlib,zipfile,struct,pathlib,subprocess
           import os
-          expected='1.20.0' if os.environ.get('JINGSOU_RELEASE_CHANNEL') in ('rc1','rc2','rc3') else '1.19.32'
+          expected='1.20.0' if os.environ.get('JINGSOU_RELEASE_CHANNEL') in ('rc1','rc2','rc3','rc4') else '1.19.32'
           zpath=pathlib.Path('build/jingsou-'+expected+'-test-source.zip')
           assert zpath.exists() and zpath.stat().st_size > 1000000
           with zipfile.ZipFile(zpath) as z:
@@ -187,7 +189,7 @@ jobs:
           PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" JINGSOU_UNPACKED_PATH="$RUNNER_TEMP/jingsou-candidate-unpacked" node scripts/v1.20-rc-installed-extension-test.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC3-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
+          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC4.1-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
           path: |
             build/jingsou-*-test-source.zip
             build/BUILD-REPORT.json
