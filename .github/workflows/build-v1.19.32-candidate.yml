@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/build-v1.19.32-candidate.yml
       - gallery-quality.js
+      - gallery-hd-progress.js
+      - scripts/v1.20-rc2-hd-progress-test.mjs
       - gallery-cross-engine.js
       - gallery-grid-reconcile.js
       - scripts/v1.20-progressive-dom-browser-test.mjs
@@ -73,6 +75,7 @@ jobs:
           node scripts/v1.20-quality-performance-test.mjs
           node scripts/v1.20-observability-regression-test.mjs
           node scripts/v1.20-original-candidate-fallback-test.mjs
+          node scripts/v1.20-rc2-hd-progress-test.mjs
           node scripts/v1.20-bugchain-export-test.mjs
           node scripts/v1.20-responsive-candidate-persistence-test.mjs
           node scripts/v1.20-cross-engine-grouping-test.mjs
