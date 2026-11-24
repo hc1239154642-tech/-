@@ -15,30 +15,42 @@ function decide({family,category,error,hasResults=false,taskCurrent=false,attemp
  const allowed=families.includes(family)&&category==="reverse"&&taskCurrent===true&&hasResults===false&&attempt===0&&(!localUpload||handoffPossible===true)&&transient.has(code);
  return {allowed,mode:allowed?"read-only":"none",code};
 }
-async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,validImage,blocked,clock=()=>Date.now(),delay=ms=>new Promise(r=>setTimeout(r,ms)),maxAttempts=7,budgetMs=10000}){
+async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,validImage,blocked,clock=()=>Date.now(),delay=ms=>new Promise(r=>setTimeout(r,ms)),maxAttempts=7,budgetMs=10000,schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}){
  const deadline=clock()+budgetMs;
  const checkBudget=()=>{if(clock()>=deadline)throw Error("AUTO_RECOVERY_EMPTY");};
+ // Race only read-only operations. A losing browser promise may still settle,
+ // but cannot resume this recovery or publish its result.
+ const bounded=async action=>{
+  checkBudget();
+  let timer;
+  try{
+   return await Promise.race([
+    new Promise((_,reject)=>{timer=schedule(()=>reject(Error("AUTO_RECOVERY_EMPTY")),Math.max(0,deadline-clock()));}),
+    Promise.resolve().then(()=>{checkBudget();return action();})
+   ]);
+  }finally{if(timer!==undefined)unschedule(timer);}
+ };
  const current=async()=>{
   checkBudget();
-  if(!await isCurrent())throw Error("TASK_CHANGED");
+  if(!await bounded(isCurrent))throw Error("TASK_CHANGED");
   checkBudget();
-  const t=await readTab(tabId);
+  const t=await bounded(()=>readTab(tabId));
   if(t?.id!==tabId||!t.url)throw Error("SEARCH_TAB_REMOVED");
   checkBudget();
-  if(!await isCurrent())throw Error("TASK_CHANGED");
+  if(!await bounded(isCurrent))throw Error("TASK_CHANGED");
   checkBudget();
   return t.url;
  };
  for(let i=0;i<Math.min(7,maxAttempts)&&clock()<deadline;i++){
   const expected=await current();
-  if(await blocked(tabId,expected))throw Error("ACCESS_BLOCKED");
+  if(await bounded(()=>blocked(tabId,expected)))throw Error("ACCESS_BLOCKED");
   checkBudget();
   if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
   if(route(engine.id,expected)){
    checkBudget();
    let images;
-   try{images=await collect(tabId,engine);}
-   catch(e){if(["CONTEXT_LOST","ACCESS_BLOCKED","UPLOAD_FAILURE"].includes(classify(e)))throw e;images=[];}
+   try{images=await bounded(()=>collect(tabId,engine));}
+   catch(e){if(["CONTEXT_LOST","ACCESS_BLOCKED","UPLOAD_FAILURE","AUTO_RECOVERY_EMPTY"].includes(classify(e)))throw e;images=[];}
    if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
    checkBudget();
    let verified=(Array.isArray(images)?images:[]).filter(x=>validImage(x)&&(!x.engineId||x.engineId===engine.id));
@@ -51,7 +63,7 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
     return {images:verified,resultUrl:expected};
    }
   }
-  if(i+1<Math.min(7,maxAttempts)&&clock()<deadline)await delay(Math.min(850,deadline-clock()));
+  if(i+1<Math.min(7,maxAttempts)&&clock()<deadline)await bounded(()=>delay(Math.min(850,deadline-clock())));
  }
  throw Error("AUTO_RECOVERY_EMPTY");
 }
