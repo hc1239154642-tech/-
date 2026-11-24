@@ -111,9 +111,22 @@ async function loadKeywordReference() {
   if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl)state.keywordRecognitionVersion++;
   state.keywordReferenceSource=keywordSearchSeed.previewUrl;
   clearGuidePlan();
-  $("#keywordReferenceImage").src = keywordSearchSeed.previewUrl;
-  $("#keywordReferenceImage").onerror = () => { $("#keywordReferenceMeta").textContent = "参考图地址无法预览，仍可手动输入关键词"; };
-  $("#keywordReferenceMeta").textContent = `${keywordSearchSeed.sourceEngine || "搜索结果"} · 已从结果页发送`;
+  const preview=$("#keywordReferenceImage");
+  preview.hidden=false;
+  preview.onerror=()=>{
+    // Do not show a broken <img> icon or imply image-text constraints can
+    // run when the reference itself could not be loaded.
+    preview.hidden=true;
+    if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl)return;
+    state.keywordReferenceSource="";
+    state.keywordRecognitionVersion++;
+    clearGuidePlan();
+    $("#keywordReferenceMeta").textContent="参考图片无法加载（图床防盗链或链接过期）；请重新选择或上传本地参考图";
+    updateDualPreview();
+  };
+  preview.onload=()=>{preview.hidden=false;};
+  $("#keywordReferenceMeta").textContent=`${keywordSearchSeed.sourceEngine || "搜索结果"} · 已从结果页发送`;
+  preview.src=keywordSearchSeed.previewUrl;
   $("#keywordReference").hidden = false;
   updateDualPreview();
   const suggestion = String(keywordSearchSeed.suggestedKeyword || "").trim();
@@ -129,6 +142,7 @@ async function clearKeywordReference() {
   $("#keywordImageFile").value="";
   $("#keywordReference").hidden = true;
   $("#keywordReferenceImage").removeAttribute("src");
+  $("#keywordReferenceImage").hidden=false;
   updateDualPreview();
 }
 
