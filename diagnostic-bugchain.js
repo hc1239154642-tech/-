@@ -35,7 +35,8 @@ function code(value){
  for(const [name,pattern] of patterns)if(pattern.test(str))return name;
  // Only accept self-identifying uppercase error codes; never emit raw prose,
  // paths, URLs, emails, search queries, authentication tokens or hostnames.
- if(/^[A-Z][A-Z0-9_]{2,60}$/.test(str))return str;
+ if(/^[A-Z][A-Z0-9_]{2,60}$/.test(str)&&
+   /^(?:OK|DEDUP_ALL|UNKNOWN|RESULT_PARSE_EMPTY|SITE_|PAGE_|UPLOAD_|IMAGE_|PERMISSION_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|NO_|INVALID_|TIMEOUT|FAILED|INTERRUPTED)/.test(str))return str;
  return str?"ERROR_MESSAGE_REDACTED":"";
 }
 function metrics(value){
@@ -50,8 +51,11 @@ function normalizeEvent(raw){
   createdAt:number(entry.createdAt,10000000000000),
   taskId:token(entry.taskId,80),
   engineId:token(entry.engineId,80),
-  stage:token(entry.stage,60).toUpperCase(),
-  status:token(entry.status,32).toLowerCase(),
+  stage:/^[A-Z][A-Z0-9_]{1,59}$/.test(String(entry.stage||""))
+    ?String(entry.stage):"UNKNOWN_STAGE",
+  status:["pending","searching","success","done","failed","partial",
+    "site-unreachable","verification-required","interrupted","cancelled"].includes(entry.status)
+    ?entry.status:"unknown",
   page:number(entry.page,10000),
   count:number(entry.count,100000),
   durationMs:number(entry.durationMs),
