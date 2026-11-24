@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "selected-image-preparer.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "selected-image-preparer.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -349,6 +349,12 @@ function recordEngineDiagnostic(entry) {
       }
       // No image URL, page URL, query, filename, or upload bytes are logged.
     }
+    // Separate v1.21 terminal-attempt evidence; retain legacy counters and
+    // adaptive scheduler inputs unchanged during M01.
+    safe.healthObservation=JingSouEngineHealth.observation({
+      ...safe,error:entry.error,diagnosis:entry.healthDiagnosis||entry.diagnosis,
+      status:entry.healthStatus||safe.status,count:entry.healthCount??safe.count
+    });
     logs.unshift(safe);
     const health = stored.engineHealth || {};
     const old = health[safe.engineId] || { engineName: safe.engineName, attempts: 0, successes: 0, totalDurationMs: 0, totalResults: 0, totalFirstResultMs: 0, firstResultSamples: 0 };
@@ -1388,7 +1394,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         stage,status:added>0?(engineStatuses[engine.id].status==="partial"?"partial":"success"):"no-results",
         durationMs:totalSearchMs,count:added,
         diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
-        searchStrategy,metrics:performanceMetrics });
+        searchStrategy,metrics:performanceMetrics,
+        healthStatus:engineStatuses[engine.id].status==="partial"?(added>0?"partial":"failed"):added>0?"success":"no-results",
+        healthDiagnosis:engineStatuses[engine.id].status==="partial"?continuation.stoppedReason:undefined });
       return {outcome:added>0?"positive":"neutral"};
     } catch (error) {
       // RC3.3: a result-reading retry MUST NOT submit a second upload.
@@ -1466,7 +1474,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed",
-        durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: error.message });
+        durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: error.message,
+        healthStatus:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
+        healthCount:retained?[...collected.values()].filter(item=>item.engineId===engine.id).length:0 });
       return {outcome:JingSouAdaptiveSearch.normalize({status:"failed",diagnosis,error:reason})};
     } finally {
       // Keep collected pages in their collapsed task group. The user can close
@@ -2420,7 +2430,9 @@ async function retryLiveEngine(engine, taskId, value) {
     void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_REPLACED",
       status:"done",page:result.visitedPages,count:added,durationMs:Date.now()-startedAt}]);
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: "success", durationMs: Date.now() - startedAt, count: added,
-      metrics:{parsed,merged:added,totalPages:result.visitedPages,totalSearchMs:Date.now()-startedAt} });
+      metrics:{parsed,merged:added,totalPages:result.visitedPages,totalSearchMs:Date.now()-startedAt},
+      healthStatus:statuses[engine.id].status==="partial"?"partial":"success",
+      healthDiagnosis:statuses[engine.id].status==="partial"?result.stoppedReason:undefined });
     return { count: added, total:seen.size };
   } catch (error) {
     const latest=await readGalleryTask(taskId);
@@ -2623,7 +2635,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         status:added>0?(statuses[engine.id].status==="partial"?"partial":"success"):"no-results",
         durationMs:Date.now()-startedAt,count:added,
         diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
-        metrics:{parsed,merged:added,totalPages:outcome.visitedPages}});
+        metrics:{parsed,merged:added,totalPages:outcome.visitedPages},
+        healthStatus:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","DYNAMIC_ADVANCE_FAILED"].includes(outcome.stoppedReason)?(added>0?"partial":"failed"):added>0?"success":"no-results",
+        healthDiagnosis:outcome.stoppedReason});
     } catch (error) {
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
