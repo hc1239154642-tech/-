@@ -1,0 +1,36 @@
+/* Full gallery-local keyword second search: not the 360px popup. */
+.gallery-keyword-dialog{border:1px solid #d4dfee;border-radius:12px;padding:0;
+ width:min(900px,calc(100vw - 32px));max-width:900px;max-height:calc(100vh - 32px);
+ box-shadow:0 24px 60px #11243b45;background:#fff;color:#1b2b40}
+.gallery-keyword-dialog::backdrop{background:#11243b94}
+.gallery-keyword-title{display:flex;align-items:center;justify-content:space-between;
+ border-bottom:1px solid #e1e6f0;padding:13px 16px;font-size:16px}
+.gallery-keyword-title button{border:0;background:transparent;color:#66768d;font-size:24px;cursor:pointer}
+.gallery-keyword-body{display:grid;grid-template-columns:minmax(220px,42%) minmax(0,1fr);
+ gap:16px;padding:16px;max-height:calc(100vh - 180px);overflow:auto}
+.gallery-keyword-reference{display:flex;flex-direction:column;gap:8px;min-width:0}
+.gallery-keyword-reference img{width:100%;height:auto;max-height:58vh;object-fit:contain;
+ background:#edf1f8;border:1px solid #dce3ef;border-radius:10px}
+.gallery-keyword-reference img[hidden]{display:none}
+.gallery-keyword-reference p{font-size:11px;line-height:1.5;color:#66778d;margin:0}
+.gallery-keyword-form{display:flex;flex-direction:column;min-width:0;gap:8px;font-size:12px}
+.gallery-keyword-form textarea{width:100%;min-height:100px;padding:10px;border-radius:8px;
+ border:1px solid #cfd8e7;font:inherit;resize:vertical}
+.gallery-keyword-engines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ align-content:start;gap:6px;max-height:250px;overflow-y:auto}
+.gallery-keyword-engine{display:flex;align-items:center;gap:6px;border:1px solid #e1e6ef;
+ padding:7px;border-radius:7px;min-width:0;cursor:pointer}
+.gallery-keyword-engine span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery-keyword-engine input{flex:none;accent-color:#536cf0}
+.gallery-keyword-footer{display:flex;gap:10px;align-items:center;justify-content:space-between;
+ padding:11px 16px;border-top:1px solid #e1e6f0}
+.gallery-keyword-footer>span{font-size:11px;color:#516783;line-height:1.4;flex:1}
+.gallery-keyword-footer button{background:#4f60ed;border:0;color:white;border-radius:7px;
+ padding:9px 14px;cursor:pointer;white-space:nowrap}
+.gallery-keyword-footer button:disabled{opacity:.5;cursor:default}
+@media(max-width:650px){
+ .gallery-keyword-body{grid-template-columns:1fr}
+ .gallery-keyword-reference img{max-height:24vh}
+ .gallery-keyword-engines{max-height:170px}
+ .gallery-keyword-footer{flex-wrap:wrap}
+}
