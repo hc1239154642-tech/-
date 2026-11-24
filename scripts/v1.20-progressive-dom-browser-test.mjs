@@ -30,7 +30,7 @@ try{
    const grid=document.createElement("div");
    grid.id="testReconcileGrid";
    document.body.append(grid);
-   const make=(id,source,size)=>({resultId:id,engineId:source,
+   const make=(id,source,size)=>({resultId:id,engineId:source,sourceEngine:source,
      url:"https://imgs.test/"+id+".jpg",width:size,height:400});
    const records=[make("one","bing-visual",800),make("two","yandex",900),
      make("three","google-lens",1000)];
