@@ -27,12 +27,12 @@ function classify(input){
  return "UNKNOWN";
 }
 function make({engineId="",startedAt=Date.now(),clock=()=>Date.now()}={}){
- const id=/^[a-zA-Z0-9_-]{1,80}$/.test(engineId)
+ const id=typeof engineId==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(engineId)
   ?engineId:"other";
  let phase="STARTED",evidence="",lastAt=startedAt;
  const steps=[],seen=new Set();
  let uploaded=false,attempted=false,accepted=false,route=false,results=0,failed=false;
- const stage=(kind,{count=0,code=""}={})=>{
+ const stage=(kind,{count=0,code="",siteAcknowledged=false}={})=>{
    if(!EVENTS.has(kind))throw new TypeError("UNKNOWN_UPLOAD_TRANSITION");
    if(phase==="RESULT_IMAGES"&&kind!=="RESULT_IMAGES")return snapshot();
    if(phase==="FAILED"||phase==="CANCELLED")return snapshot();
@@ -40,7 +40,7 @@ function make({engineId="",startedAt=Date.now(),clock=()=>Date.now()}={}){
    if(kind==="HANDOFF_ATTEMPTED"&&phase!=="INPUT_READY")throw Error("UPLOAD_CONTROL_NOT_READY");
    if(kind==="RESULT_IMAGES"&&(!route||!Number.isFinite(count)||count<=0))
      throw new Error("RESULT_EVIDENCE_INSUFFICIENT");
-   if(kind==="SITE_ACCEPTED"&&!uploaded&&!route)
+   if(kind==="SITE_ACCEPTED"&&(!attempted||siteAcknowledged!==true))
      throw new Error("UPLOAD_ACCEPTANCE_NOT_CONFIRMED");
    const t=clock();
    if(!seen.has(kind)){
@@ -110,7 +110,7 @@ function noHandoffEvidence(evidence){
 async function runPreHandoffRetry(action,{engine,localUpload,inspect,onRetry=async()=>{}}={}){
  try{return await action();}
  catch(error){
-  if(error?.code!=="PRE_HANDOFF_CONTROL_NOT_FOUND"||engine?.category!=="reverse"||localUpload!==true)throw error;
+  if(error?.evidence?.handoffAttempted===true||error?.code!=="PRE_HANDOFF_CONTROL_NOT_FOUND"||engine?.category!=="reverse"||localUpload!==true)throw error;
   const eligible=context=>preHandoffRetry({...context,engine,localUpload,errorCode:error.code,attempt:0});
   if(!eligible(await inspect()))throw error;
   await onRetry();
