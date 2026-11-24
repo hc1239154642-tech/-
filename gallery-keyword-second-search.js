@@ -92,7 +92,8 @@
        if(suppressBoxClick){event.preventDefault();suppressBoxClick=false;return;}
        if(event.shiftKey&&rangeAnchor){
          event.preventDefault();
-         choose(JingSouKeywordEngineSelection.range(visibleEngines().map(e=>e.id),rangeAnchor,engine.id),"select");
+         const ids=JingSouKeywordEngineSelection.range(visibleEngines().map(e=>e.id),rangeAnchor,engine.id);
+         setTimeout(()=>choose(ids,"select"),0); // After native checkbox default cancellation.
        }else{
          selectedIds=JingSouKeywordEngineSelection.select(selectedIds,[engine.id],input.checked?"select":"clear");
          rangeAnchor=engine.id;applyVisibleSelection();
@@ -226,7 +227,7 @@
      $(id).addEventListener("click",()=>choose(visibleEngines().map(e=>e.id),mode));
    }
    $("galleryKeywordEngines").addEventListener("pointerdown",startBoxSelection);
-   $("galleryKeywordDialog").addEventListener("close",()=>{loadVersion++;opened=false;reference="";sourceMeta=null;});
+   $("galleryKeywordDialog").addEventListener("close",()=>{loadVersion++;opened=false;reference="";sourceMeta=null;boxGesture=null;});
    $("galleryKeywordDialog").addEventListener("click",event=>{
      if(event.target===$("galleryKeywordDialog"))close();
    });
