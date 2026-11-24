@@ -3386,9 +3386,23 @@ if (typeof chrome!=="undefined" && chrome.downloads?.onChanged?.addListener)
 chrome.downloads.onChanged.addListener(delta=>{
   const patch=extractDownloadDelta(delta);
   if (!patch) return;
-  // Chrome fires this event for ALL browser downloads; updateDownloadAudit
-  // verifies that this ID belongs to an existing JingSou record.
-  void updateDownloadAudit(delta.id,patch).catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
+  // Completion events often omit size and MIME. Re-read the browser-owned
+  // DownloadsItem before persisting. The record's ID must already belong
+  // to JingSou; unrelated browser downloads are never added.
+  void (async()=>{
+    const evidence={...patch};
+    if(patch.status==="completed"||patch.status==="interrupted"){
+      try{
+        const [item]=await chrome.downloads.search({id:delta.id});
+        if(item?.id===delta.id){
+          evidence.bytesReceived=Math.max(0,Number(item.bytesReceived)||0);
+          evidence.totalBytes=Math.max(0,Number(item.totalBytes)||0);
+          evidence.reportedMime=String(item.mime||"").slice(0,100);
+        }
+      }catch{}
+    }
+    await updateDownloadAudit(delta.id,evidence);
+  })().catch(error=>console.warn("下载审计更新失败",String(error?.message||error)));
 });
 
 // Serialize admission per image identity while requests may overlap.
