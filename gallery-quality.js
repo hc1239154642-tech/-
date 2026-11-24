@@ -37,7 +37,7 @@ function candidates(image){
 }
 function verifiedOriginalMatches(image){
  const url=String(image?.verifiedOriginalUrl||"").trim();
- if(image?.originalVerified!==true||!url)return false;
+ if(image?.originalVerified!==true||!url||!positive(image.originalWidth)||!positive(image.originalHeight))return false;
  // Verification belongs to the CURRENT preferred URL, not an old variant
  // retained in originalCandidateUrls after an engine refresh.
  // Legacy dimensions without verifiedOriginalUrl cannot prove original quality.
@@ -140,6 +140,7 @@ function verificationPatch(image,checked){
  }
  if(checked?.status==="cancelled")return {};
  return {originalVerified:false,verifiedOriginalUrl:"",
+   originalVerificationCandidateKey:JSON.stringify(candidates(image)),
    originalVerificationFailure:dominantProbeFailure(checked?.failureCategories),
    originalVerificationStatus:checked?.status||"unverified",
    originalVerificationReason:String(checked?.reason||"原图未核验").slice(0,180)};
@@ -178,6 +179,10 @@ function selectAuditBatch(visible,selected,identify,{limit=30}={}){
  const hasSelection=images.some(image=>chosen.has(identify(image)));
  const untested=image=>{
    if(verifiedOriginalMatches(image))return false;
+   // A stale or incomplete positive audit cannot exclude the new preferred image.
+   if(image?.originalVerified===true)return true;
+   if(typeof image?.originalVerificationCandidateKey==="string"&&
+      image.originalVerificationCandidateKey!==JSON.stringify(candidates(image)))return true;
    return !["unverified","no-original","verified-below-threshold","verified-large"].includes(
      String(image?.originalVerificationStatus||""));
  };
