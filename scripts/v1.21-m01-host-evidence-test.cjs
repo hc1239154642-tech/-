@@ -25,3 +25,37 @@ test("synthetic schema fixture cannot claim release approval, unobserved region 
  r.cases.find(c=>c.regionCandidate).marketEvidence="UNKNOWN";
  v=H.validate(r,sha);assert.equal(v.status,"BLOCKED");assert.ok(v.issues.some(x=>x.startsWith("REGIONAL_EFFECT_UNVERIFIED:")));
 });
+
+function completeFixture(){
+ const r=H.template(sha);r.host={browser:"fixture",version:"fixture",os:"fixture",networkRegion:"fixture"};
+ for(const c of r.cases){c.status="PASS";c.evidenceRef="fixture-only";c.marketEvidence="OBSERVED";c.observedChecks=Object.fromEntries(c.checks.map(k=>[k,true]));}
+ return r;
+}
+test("every matrix row rejects mismatched identity and missing check inventory",()=>{
+ const r=completeFixture();
+ for(const c of r.cases){
+  for(const key of ["engineId","family","category","operation","regionCandidate","checks"]){
+   const previous=c[key];c[key]=key==="checks"?[]:key==="regionCandidate"?!previous:"wrong";
+   const v=H.validate(r,sha);
+   assert.equal(v.status,"BLOCKED");
+   assert.ok(v.issues.includes(key==="checks"?"CASE_CHECKS_MISMATCH:"+c.id:"CASE_IDENTITY_MISMATCH:"+c.id+":"+key));
+   assert.equal(v.releaseApproved,false);c[key]=previous;
+  }
+ }
+ assert.equal(H.validate(r,sha).status,"EVIDENCE_STRUCTURE_COMPLETE");
+});
+test("every matrix row accounts for an invalid status without treating it as passed",()=>{
+ const r=completeFixture();
+ for(const c of r.cases){
+  c.status="UNKNOWN";const v=H.validate(r,sha);
+  assert.equal(v.status,"BLOCKED");assert.equal(v.invalidStatusCount,1);
+  assert.equal(Object.values(v.counts).reduce((a,b)=>a+b,0)+v.invalidStatusCount,v.total);
+  assert.ok(v.issues.includes("INVALID_STATUS:"+c.id));c.status="PASS";
+ }
+});
+test("check inventory order is irrelevant, but duplicates and foreign checks fail",()=>{
+ const r=completeFixture(),c=r.cases[0],original=[...c.checks];
+ c.checks.reverse();assert.equal(H.validate(r,sha).status,"EVIDENCE_STRUCTURE_COMPLETE");
+ c.checks=[...original];c.checks[0]=c.checks[1];assert.equal(H.validate(r,sha).status,"BLOCKED");
+ c.checks=[...original];c.checks[0]="foreign";assert.equal(H.validate(r,sha).status,"BLOCKED");
+});
