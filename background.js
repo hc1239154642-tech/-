@@ -2504,6 +2504,37 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     // Responsive/lazy image variants are candidates, not proof of original quality.
     // Pick the largest advertised srcset entry, then verify its actual pixels later.
     const bestSrcsetUrl = (img) => responsiveImageUrls(img)[0] || "";
+    // srcset is NOT a comma-separated CSV. A URL may contain commas inside
+    // query strings or filenames (e.g. CDN crop/transform parameters). Scan
+    // URL tokens until whitespace, then read optional size descriptors.
+    const parseSrcsetEntries = (raw) => {
+      const text=String(raw||"").slice(0,36000),entries=[];
+      let pos=0,order=0;
+      while(pos<text.length&&entries.length<80){
+        while(pos<text.length&&/[\\s,]/.test(text[pos]))pos++;
+        if(pos>=text.length)break;
+        const start=pos;
+        while(pos<text.length&&!/\\s/.test(text[pos]))pos++;
+        let token=text.slice(start,pos);
+        const endedWithComma=/,+$/.test(token);
+        if(endedWithComma)token=token.replace(/,+$/,"");
+        let descriptor="";
+        if(!endedWithComma){
+          while(pos<text.length&&/\\s/.test(text[pos]))pos++;
+          const dStart=pos;
+          while(pos<text.length&&text[pos]!==",")pos++;
+          descriptor=text.slice(dStart,pos).trim();
+          if(pos<text.length)pos++;
+        }
+        if(!token||/^data:/i.test(token))continue;
+        const parsed=/^(\\d+(?:\\.\\d+)?)(w|x)$/i.exec(descriptor);
+        const n=parsed?Number(parsed[1]):0;
+        if(parsed&&(n<=0||!Number.isFinite(n)))continue;
+        const weight=parsed?(parsed[2].toLowerCase()==="w"?n:n*1000):0;
+        entries.push({value:token,weight,order:order++});
+      }
+      return entries;
+    };
     const responsiveImageUrls = (img) => {
       if(!img)return [];
       const sets=[img.getAttribute?.("data-srcset"),img.getAttribute?.("srcset")];
@@ -2511,17 +2542,13 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       for(const source of picture?.querySelectorAll?.("source[srcset],source[data-srcset]")||[])
         sets.push(source.getAttribute("data-srcset")||source.getAttribute("srcset"));
       const ranked=[];
-      for(const set of sets){
-        for(const [index,part] of String(set||"").split(",").entries()){
-          const bits=part.trim().split(/\s+/);
-          const url=imageUrl(bits[0]);
-          if(!url)continue;
-          const weight=Number.parseFloat(bits[1]||"");
-          ranked.push({url,weight:Number.isFinite(weight)?weight:index+1,index});
-        }
+      for(const set of sets)for(const entry of parseSrcsetEntries(set)){
+        const url=imageUrl(entry.value);
+        if(url)ranked.push({url,weight:entry.weight,index:ranked.length});
       }
       ranked.sort((a,b)=>b.weight-a.weight||b.index-a.index);
-      // Keep multiple distinct high-resolution candidates for later pixel checks.
+      // Spec width/x descriptors are promises by the site, not measured
+      // source pixels. Keep candidates, then verify the real bytes in gallery.
       return [...new Set(ranked.map(x=>x.url))].slice(0,8);
     };
     const bestImageCandidate = (img, ...preferred) => {
