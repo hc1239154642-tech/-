@@ -195,8 +195,14 @@ function recordEngineDiagnostic(entry) {
   diagnosticQueue = diagnosticQueue.then(async () => {
     const stored = await chrome.storage.local.get(["diagnosticLogs", "engineHealth"]);
     const logs = stored.diagnosticLogs || [];
-    const safe = { id: crypto.randomUUID(), createdAt: Date.now(), taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status: entry.status === "success" ? "success" : "failed", durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/g, "[base64 removed]").replace(/https?:\/\/[^\s?#]+[^\s]*/g, (url) => { try { const parsed = new URL(url); return `${parsed.origin}${parsed.pathname}`; } catch { return "[url removed]"; } }).slice(0, 500) };
+    const safe = { id: crypto.randomUUID(), createdAt: Date.now(), taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status: entry.status === "success" ? "success" : "failed", durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/gi, "[image data removed]").replace(/https?:\/\/[^\s"\x27<>]+/gi, "[url removed]").slice(0, 500) };
     safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
+    // Browser/strategy are coarse labels only; never store user-agent, search words,
+    // image URLs, account info, uploaded bytes or exact device identifiers.
+    const ua=String(navigator?.userAgent||"");
+    safe.browserFamily=/Edg\//.test(ua)?"Edge":/(Chrome|Chromium)\//.test(ua)?"Chrome":"unknown";
+    safe.searchStrategy=["adaptive-direct","upload-serial"].includes(entry.searchStrategy)
+      ?entry.searchStrategy:"unknown";
     if (entry.metrics && typeof entry.metrics === "object") {
       safe.metrics = {};
       for (const key of ["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex","parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages"]) {
@@ -922,6 +928,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     const startedAt = Date.now();
     let firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0;
     let firstBatchCollectionMs=0,lastBatchDurationMs=0;
+    const searchStrategy=engine.mode==="assist"?"upload-serial":"adaptive-direct";
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
@@ -976,9 +983,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         for(const image of yandexFirstImages)
           if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
         parsed+=yandexFirstImages.length;
-        firstResultMs=Date.now()-startedAt;
-        firstBatchParsed=yandexFirstImages.length;
-        firstBatchAdded=added;
+        if(added>0){
+          firstResultMs=Date.now()-startedAt;
+          firstBatchParsed=yandexFirstImages.length;
+          firstBatchAdded=added;
+        }
         engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
           stage:"YANDEX_FIRST_RESULTS_SAVED",count:added,parsed,firstResultMs,
           firstBatchParsed,firstBatchAdded,batchCount:1};
@@ -989,14 +998,16 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         maxPages:5,
         onPage:async info=>{
           parsed+=info.parsed;
+          const beforeAdded=added;
           for(const image of info.newImages){
             if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           }
           const elapsedMs=Date.now()-startedAt;
-          if(!firstResultMs){
+          // A parsed empty page, or an already-known image, is NOT the first result.
+          if(!firstResultMs&&added>beforeAdded){
             firstResultMs=elapsedMs;
             firstBatchParsed=info.parsed;
-            firstBatchAdded=info.added;
+            firstBatchAdded=added-beforeAdded;
             firstBatchCollectionMs=Number(info.elapsedMs)||0;
           }
           lastBatchDurationMs=Number(info.pageDurationMs)||0;
@@ -1021,7 +1032,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics };
       completed++;
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success",
-        durationMs: totalSearchMs, count: parsed, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: performanceMetrics });
+        durationMs: totalSearchMs, count: added, diagnosis: added ? "OK" : parsed ? "DEDUP_ALL" : "RESULT_PARSE_EMPTY",
+        searchStrategy, metrics: performanceMetrics });
       return {outcome:added>0?"positive":"neutral"};
     } catch (error) {
       // The user-proven Shift+right-click path can recover a late-rendering
@@ -1034,7 +1046,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             if(appendUnmergedResult(collected,image,engine.id,collected.size))recoveredAdded++;
           if(recovered.length){
             const totalSearchMs=Date.now()-startedAt;
-            if(!firstResultMs){firstResultMs=totalSearchMs;firstBatchParsed=recovered.length;firstBatchAdded=recoveredAdded;}
+            if(!firstResultMs&&recoveredAdded>0){firstResultMs=totalSearchMs;firstBatchParsed=recovered.length;firstBatchAdded=recoveredAdded;}
             const performanceMetrics={firstResultMs,firstBatchParsed,firstBatchAdded,
               firstBatchCollectionMs,lastBatchDurationMs,totalSearchMs,totalPages:1};
             engineStatuses[engine.id]={...engineStatuses[engine.id],
@@ -1048,7 +1060,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             completed++;
             await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
               stage:"YANDEX_AUTO_RECOVERED",status:"success",durationMs:totalSearchMs,
-              count:recovered.length,diagnosis:"AUTO_RECOVERED",metrics:performanceMetrics});
+              count:recoveredAdded,diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL",
+              searchStrategy,metrics:performanceMetrics});
             return {outcome:recoveredAdded>0?"positive":"neutral"};
           }
         }catch(recoveryError){
@@ -1076,7 +1089,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed",
-        durationMs: totalSearchMs, diagnosis, metrics:performanceMetrics, error: error.message });
+        durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: error.message });
       return {outcome:JingSouAdaptiveSearch.normalize({status:"failed",diagnosis,error:reason})};
     } finally {
       // Keep collected pages in their collapsed task group. The user can close
