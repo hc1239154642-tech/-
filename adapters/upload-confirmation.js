@@ -90,5 +90,22 @@ function retry({errorCode="",phase="",hasResults=false,attempt=0,taskCurrent=tru
    return {allowed:true,mode:"read-only",code,reason:"RETRY_EXISTING_RESULT_TAB"};
  return {allowed:false,mode:"none",code,reason:"UNVERIFIED_UPLOAD"};
 }
-return {make,classify,retry};
+// This is a separate policy from result-reading retry. Only a positively
+// identified failure BEFORE the file handoff is eligible for re-submission.
+function preHandoffRetry({engineId="",errorCode="",attempt=0,taskCurrent=false,sameEntry=false,blocked=false}={}){
+ const eligible=/^(?:google-lens(?:-[a-z]+)?|bing-visual)$/.test(engineId);
+ return eligible&&errorCode==="PRE_HANDOFF_CONTROL_NOT_FOUND"&&attempt===0&&taskCurrent===true&&sameEntry===true&&blocked===false;
+}
+async function runPreHandoffRetry(action,{engineId,inspect,onRetry=async()=>{}}={}){
+ try{return await action();}
+ catch(error){
+  if(error?.code!=="PRE_HANDOFF_CONTROL_NOT_FOUND")throw error;
+  if(!/^(?:google-lens(?:-[a-z]+)?|bing-visual)$/.test(engineId||""))throw error;
+  const context=await inspect();
+  if(!preHandoffRetry({engineId,errorCode:error.code,attempt:0,...context}))throw error;
+  await onRetry();
+  return await action();
+ }
+}
+return {make,classify,retry,preHandoffRetry,runPreHandoffRetry};
 });
