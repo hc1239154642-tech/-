@@ -61,7 +61,7 @@ function normalizeEvent(raw){
   engineId:token(entry.engineId,80),
   stage,
   status:["pending","searching","success","done","failed","partial",
-    "site-unreachable","verification-required","interrupted","cancelled"].includes(entry.status)
+    "site-unreachable","verification-required","interrupted","cancelled","no-results"].includes(entry.status)
     ?entry.status:"unknown",
   page:number(entry.page,10000),
   count:number(entry.count,100000),
