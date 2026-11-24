@@ -1,12 +1,13 @@
 const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
 let keywordGroups = [];
+let keywordBuiltinGroups = {};
 let localRules = [];
 let pendingBookmarkEntries = [];
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   // New installs default to compatibility upload; an explicit false is respected.
   $("#trustedVisualUpload").checked = data.trustedVisualUpload !== false;
@@ -14,6 +15,12 @@ async function init() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.keywordGroups) {
       keywordGroups = Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
+      render();
+    }
+    if (area === "local" && changes.keywordBuiltinGroups) {
+      keywordBuiltinGroups=changes.keywordBuiltinGroups.newValue&&
+        typeof changes.keywordBuiltinGroups.newValue==="object"?
+        changes.keywordBuiltinGroups.newValue:{};
       render();
     }
     if (area === "local" && changes.customEngines) {
@@ -35,6 +42,8 @@ async function init() {
   $("#fluxDownPort").value = data.fluxDownPort || 17800;
   customEngines = data.customEngines || [];
   keywordGroups = Array.isArray(data.keywordGroups)?data.keywordGroups:[];
+  keywordBuiltinGroups=data.keywordBuiltinGroups&&typeof data.keywordBuiltinGroups==="object"?
+    data.keywordBuiltinGroups:{};
   localRules = data.localRules || [];
   render(); renderRules(); bindSettings();
   if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {
@@ -43,6 +52,8 @@ async function init() {
 }
 
 function bindSettings() {
+  $("#sitePaletteSearch").addEventListener("input",renderSitePalette);
+  $("#sitePaletteCategory").addEventListener("change",renderSitePalette);
   ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   $("#authorizeF4").addEventListener("click", authorizeF4Permission);
@@ -483,13 +494,25 @@ function groupPathName(value){
  return path;
 }
 async function mutateKeywordGroups(mutator){
- // Same lock as updateCustomEngines: group membership and empty groups commit together.
+ // Same lock as updateCustomEngines: built-in assignments and custom records
+ // commit atomically; modifying a group NEVER overwrites the built-in catalog.
  await navigator.locks.request("jingsou-custom-engines",async()=>{
-  const data=await chrome.storage.local.get(["customEngines","keywordGroups"]);
-  const before={engines:Array.isArray(data.customEngines)?data.customEngines:[],groups:Array.isArray(data.keywordGroups)?data.keywordGroups:[]};
+  const data=await chrome.storage.local.get(["customEngines","keywordGroups","keywordBuiltinGroups"]);
+  const before={
+    engines:Array.isArray(data.customEngines)?data.customEngines:[],
+    groups:Array.isArray(data.keywordGroups)?data.keywordGroups:[],
+    builtinGroups:data.keywordBuiltinGroups&&typeof data.keywordBuiltinGroups==="object"?
+      data.keywordBuiltinGroups:{}
+  };
   const next=mutator(before);
-  await chrome.storage.local.set({customEngines:next.engines,keywordGroups:next.groups});
-  customEngines=next.engines;keywordGroups=next.groups;
+  const update={
+    customEngines:next.engines??before.engines,
+    keywordGroups:next.groups??before.groups,
+    keywordBuiltinGroups:next.builtinGroups??before.builtinGroups
+  };
+  await chrome.storage.local.set(update);
+  customEngines=update.customEngines;keywordGroups=update.keywordGroups;
+  keywordBuiltinGroups=update.keywordBuiltinGroups;
  });
  render();
 }
@@ -506,34 +529,156 @@ async function renameKeywordGroup(from,newName){
  await mutateKeywordGroups(({engines,groups})=>{
   if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))throw Error("目标分组已存在");
   return {groups:[...new Set(groups.map(x=>x===from?path:x))],
-    engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===from?{...x,groupPath:path}:x)};
+    engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===from?{...x,groupPath:path}:x),
+    builtinGroups:Object.fromEntries(Object.entries(keywordBuiltinGroups).map(([id,group])=>
+      [id,group===from?path:group]))};
  });
 }
 async function removeKeywordGroup(path){
- await mutateKeywordGroups(({engines,groups})=>({
+ await mutateKeywordGroups(({engines,groups,builtinGroups})=>({
    groups:groups.filter(x=>x!==path),
-   // Delete folder only; do not silently delete its websites.
+   // Delete group only; preserve custom and built-in sites.
    engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===path?
-     {...x,groupPath:""}:x)
+     {...x,groupPath:""}:x),
+   builtinGroups:Object.fromEntries(Object.entries(builtinGroups)
+     .filter(([,group])=>group!==path))
  }));
+}
+function isKeywordBuiltinId(id){
+ return ENGINE_CATALOG.some(engine=>engine.id===id&&engine.category!=="reverse"&&engine.template);
+}
+function availableKeywordGroups(){
+ return [...new Set([...keywordGroups,
+   ...customEngines.filter(x=>x.category!=="reverse").map(x=>x.groupPath),
+   ...Object.values(keywordBuiltinGroups)].filter(x=>x&&x!=="未分组"))];
 }
 async function moveKeywordEngine(engineId,path){
  await mutateKeywordGroups(({engines,groups})=>{
-  if(path!=="未分组"&&!groups.includes(path)&&!engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
+  if(!engines.some(x=>x.id===engineId&&x.category!=="reverse"))throw Error("找不到可移动的自定义网站");
+  if(path!=="未分组"&&!groups.includes(path)&&
+     !engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
     throw Error("目标分组不存在");
-  return {groups,engines:engines.map(x=>x.id===engineId&&x.category!=="reverse"?{...x,groupPath:path==="未分组"?"":path}:x)};
+  return {groups,engines:engines.map(x=>x.id===engineId&&x.category!=="reverse"?
+    {...x,groupPath:path==="未分组"?"":path}:x)};
  });
+}
+async function moveBuiltinKeywordEngine(engineId,path){
+ if(!isKeywordBuiltinId(engineId))throw Error("内置网站不存在");
+ await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
+  if(path!=="未分组"&&!groups.includes(path)&&
+     !engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
+    throw Error("目标分组不存在");
+  const changed={...builtinGroups};
+  if(path==="未分组")delete changed[engineId];else changed[engineId]=path;
+  return {engines,groups,builtinGroups:changed};
+ });
+}
+function moveAnyKeywordSite(engineId,path){
+ return isKeywordBuiltinId(engineId)?
+   moveBuiltinKeywordEngine(engineId,path):moveKeywordEngine(engineId,path);
 }
 $("#addKeywordGroup").addEventListener("click",async()=>{
  const name=prompt("新建关键词网站分组（可以用 / 表示层级）","");
  if(name===null)return;
- try{await createKeywordGroup(name);showStatus("分组已创建，可将网站拖入文件夹");}
+ try{
+  await createKeywordGroup(name);
+  $("#sitePaletteSection").scrollIntoView({block:"nearest",behavior:"smooth"});
+  $("#sitePaletteSearch").focus();
+  showStatus("分组已创建：从上方候选网站图标库拖入分组，或用“加入”按钮");
+}
  catch(error){showStatus(error.message);}
 });
+// Local icons only: avoid remote favicon requests or invalid chrome://favicon2.
+function siteIconPath(id){
+ const named={
+  "google-images":"google.png","bing-images":"bing.png",
+  "baidu-images":"baidu.png","sogou-images":"sogou.png",
+  "yandex-images":"yandex.png","tineye":"tineye.png"
+ };
+ const icon=named[id]||(/^(google-|yandex-)/.test(id)?
+   id.startsWith("google-")?"google.png":"yandex.png":"");
+ return icon?"icons/engines/"+icon:"";
+}
+function makeSiteIcon(engine){
+ const wrap=document.createElement("span");wrap.className="candidate-site-icon";
+ const fallback=()=>{
+  const mark=document.createElement("span");mark.className="site-icon-fallback";
+  mark.style.background=/^#[0-9a-f]{6}$/i.test(engine.color||"")?engine.color:"#64748b";
+  mark.textContent=String(engine.name||"?").slice(0,1);wrap.replaceChildren(mark);
+ };
+ const path=siteIconPath(engine.id);
+ if(path){
+  const img=document.createElement("img");
+  img.src=chrome.runtime.getURL(path);img.alt="";img.loading="lazy";
+  img.addEventListener("error",fallback,{once:true});wrap.append(img);
+ }else fallback();
+ return wrap;
+}
+function siteCandidateList(){
+ return [
+  ...ENGINE_CATALOG.filter(x=>x.category!=="reverse"&&x.template)
+    .map(x=>({...x,_builtin:true,groupPath:keywordBuiltinGroups[x.id]||""})),
+  ...customEngines.filter(x=>x.category!=="reverse")
+ ];
+}
+function renderSitePalette(){
+ const host=$("#sitePalette");if(!host)return;
+ const all=siteCandidateList();
+ const text=$("#sitePaletteSearch").value.trim().toLocaleLowerCase();
+ const category=$("#sitePaletteCategory").value;
+ const filtered=all.filter(engine=>
+   (category==="all"||engine.category===category)&&
+   (!text||engine.name.toLocaleLowerCase().includes(text))
+ );
+ $("#sitePaletteCount").textContent="（"+filtered.length+"/"+all.length+"）";
+ const groups=["未分组",...availableKeywordGroups()];
+ host.replaceChildren(...filtered.map(engine=>{
+  const item=document.createElement("div");item.className="site-candidate";
+  item.setAttribute("role","listitem");item.draggable=true;item.dataset.engineId=engine.id;
+  item.title="拖动到下面分组："+engine.name;
+  const icon=makeSiteIcon(engine);
+  const info=document.createElement("div");info.className="site-candidate-info";
+  const title=document.createElement("b");title.textContent=engine.name;
+  const desc=document.createElement("small");
+  desc.textContent=(engine._builtin?"内置":"自定义")+" · "+
+    (engine.category==="design"?"设计素材":"关键词找图")+
+    " · "+(engine.groupPath||"未分组");
+  info.append(title,desc);
+  const controls=document.createElement("div");controls.className="site-candidate-control";
+  const select=document.createElement("select");select.setAttribute("aria-label","为"+engine.name+"选择分组");
+  select.replaceChildren(...groups.map(path=>new Option(path,path)));
+  select.value=groups.includes(engine.groupPath)?engine.groupPath:"未分组";
+  const add=document.createElement("button");add.type="button";add.textContent="加入";
+  add.title="将网站放入所选分组";
+  add.addEventListener("click",async()=>{
+   add.disabled=true;
+   try{
+    await moveAnyKeywordSite(engine.id,select.value);
+    $("#sitePaletteStatus").textContent=engine.name+" 已移至「"+select.value+"」";
+   }catch(error){$("#sitePaletteStatus").textContent=String(error?.message||error);}
+   finally{add.disabled=false;}
+  });
+  controls.append(select,add);
+  item.addEventListener("dragstart",event=>{
+   event.dataTransfer.setData("application/x-jingsou-keyword-site",engine.id);
+   event.dataTransfer.effectAllowed="move";item.classList.add("dragging");
+  });
+  item.addEventListener("dragend",()=>item.classList.remove("dragging"));
+  item.append(icon,info,controls);return item;
+ }));
+ if(!filtered.length){
+  const empty=document.createElement("p");empty.className="help";
+  empty.textContent="没有匹配的网站，请更改分类或搜索词";host.append(empty);
+ }
+}
 function render() {
   const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
+  renderSitePalette();
   $("#customKeywordCount").textContent = `（${keywordSites.length}）`;
-  for (const [list, sites] of [["#customList", keywordSites], ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
+  const builtinKeywordSites=ENGINE_CATALOG.filter(engine=>engine.category!=="reverse"&&engine.template)
+    .map(engine=>({...engine,_builtin:true,groupPath:keywordBuiltinGroups[engine.id]||""}));
+  for (const [list, sites] of [["#customList", [...builtinKeywordSites,...keywordSites]],
+    ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
     const host=$(list);host.replaceChildren();
     const groups=new Map();
     if(list==="#customList"){
@@ -563,7 +708,7 @@ function render() {
           const id=event.dataTransfer?.getData("application/x-jingsou-keyword-site");
           if(!id)return;
           event.preventDefault();event.stopPropagation();
-          try{await moveKeywordEngine(id,path);showStatus("网站已移动到「"+path+"」");}
+          try{await moveAnyKeywordSite(id,path);showStatus("网站已移动到「"+path+"」");}
           catch(error){showStatus(error.message);}
         });
         const actions=document.createElement("div");actions.className="bookmark-group-actions";
@@ -584,17 +729,28 @@ function render() {
           });
           actions.append(rename,remove);
         }
-        const hint=document.createElement("small");hint.textContent="拖动下方网站卡片至其他分组";
+        const hint=document.createElement("small");hint.textContent="可从上方候选网站图标库拖入，也可移动组内网站";
         actions.append(hint);folder.append(actions);
       }
       if(!items.length){
         const hint=document.createElement("p");hint.className="help empty-folder";
-        hint.textContent="空分组 · 可拖入网站";folder.append(hint);
+        hint.textContent="空分组 · 把上方网站候选图标拖到此处，或点击“加入”";folder.append(hint);
       }
       folder.append(...items.map(engine=>{
-        const row=makeItem(engine.name,engine.template||engine.home,()=>
-          updateCustomEngines(saved=>saved.filter(value=>value.id!==engine.id)).catch(error=>showStatus(error.message)));
+        const row=engine._builtin?
+          document.createElement("div"):
+          makeItem(engine.name,engine.template||engine.home,()=>
+            updateCustomEngines(saved=>saved.filter(value=>value.id!==engine.id)).catch(error=>showStatus(error.message)));
+        if(engine._builtin){
+          row.className="custom-item built-in-site";
+          const info=document.createElement("span");
+          const title=document.createElement("b");title.textContent=engine.name;
+          const note=document.createElement("small");note.textContent="内置网站 · "+
+            (engine.category==="design"?"设计素材":"关键词找图");
+          info.append(title,note);row.append(info);
+        }
         if(list==="#customList"){
+          row.prepend(makeSiteIcon(engine));
           row.draggable=true;row.dataset.engineId=engine.id;
           row.title="拖动到其他网站分组";
           row.addEventListener("dragstart",event=>{
@@ -608,7 +764,7 @@ function render() {
             const next=prompt("把网站移动到哪个已存在分组？",engine.groupPath||"未分组");
             if(next===null)return;
             const target=next.trim()?groupPathName(next):"未分组";
-            try{await moveKeywordEngine(engine.id,target);}
+            try{await moveAnyKeywordSite(engine.id,target);}
             catch(error){showStatus(error.message);}
           });
           row.append(move);
@@ -618,12 +774,9 @@ function render() {
       host.append(folder);
     }
   }
-  if (!keywordSites.length) {
-    const empty = document.createElement("p");
-    empty.className = "help";
-    empty.textContent = "尚未添加自定义网址";
-    $("#customList").append(empty);
-  }
+  // Built-in sites are always available; a missing custom site never means
+  // the whole candidate library is empty.
+  if(!keywordSites.length)$("#customKeywordCount").title="未添加自定义网站；仍可分组内置网站";
   const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
   $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
   const reverseHost=$("#builtinReverseList");
