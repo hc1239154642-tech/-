@@ -45,10 +45,14 @@ def main():
         commit = os.getenv("GITHUB_SHA", "unknown")
     if not (len(commit) == 40 and all(c in "0123456789abcdef" for c in commit.lower())):
         raise RuntimeError("build commit SHA missing; refuse ambiguous TEST-ONLY artifact")
-    manifest["version_name"] = version + "+test." + commit[:12]
+    channel = os.getenv("JINGSOU_RELEASE_CHANNEL", "test")
+    if channel not in {"test", "rc1"}:
+        raise RuntimeError("unknown release channel: " + channel)
+    manifest["version_name"] = version + ("-rc.1+test." if channel == "rc1" else "+test.") + commit[:12]
     build_id = {
         "version": version, "source_commit": commit,
-        "version_name": manifest["version_name"], "test_only": True
+        "version_name": manifest["version_name"], "release_channel": channel,
+        "test_only": True
     }
     release_name = f"{args.name}-{version}-test"
     zip_path = out / (release_name + "-source.zip")
@@ -84,7 +88,7 @@ def main():
         "source_ref": os.getenv("EXPECTED_SOURCE_REF", os.getenv("GITHUB_REF_NAME", "local")),
         "github_run_id": os.getenv("GITHUB_RUN_ID", ""),
         "build_identity": version + "+" + commit[:12],
-        "status": "TEST-ONLY", "version": version, "archive": zip_path.name,
+        "status": "TEST-ONLY", "release_channel": channel, "version": version, "archive": zip_path.name,
         "sha256": digest(zip_path), "included_files": len(included) + 1,
         "manifest_verified": True,
         "warnings": [
