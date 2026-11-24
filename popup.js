@@ -31,6 +31,14 @@ async function init() {
         changes.customEngines.newValue:[];
       renderEngines();syncGroupMasters();
     }
+    // The group-import page updates enabled settings outside this popup.
+    // Keep checked engines in sync, without resetting the active category.
+    if(area==="local"&&changes.enabled){
+      const next=changes.enabled.newValue;
+      state.enabled=next&&typeof next==="object"?next:structuredClone(DEFAULT_ENABLED);
+      clearGuidePlan();
+      renderEngines();
+    }
     if (area === "local" && changes.searchHistory) {
       state.history = Array.isArray(changes.searchHistory.newValue) ? changes.searchHistory.newValue : [];
       if (state.view === "history") renderHistory();
