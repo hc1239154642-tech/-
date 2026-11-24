@@ -761,7 +761,7 @@ function renderSitePalette(){
 function render() {
   const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
   renderSitePalette();
-  $("#customKeywordCount").textContent = `（${keywordSites.length}）`;
+  $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 个网站）`;
   const builtinKeywordSites=ENGINE_CATALOG.filter(engine=>engine.category!=="reverse"&&engine.template)
     .map(engine=>({...engine,_builtin:true,groupPath:keywordBuiltinGroups[engine.id]||""}));
   for (const [list, sites] of [["#customList", [...builtinKeywordSites,...keywordSites]],
@@ -887,7 +887,7 @@ function render() {
   }
   // Built-in sites are always available; a missing custom site never means
   // the whole candidate library is empty.
-  if(!keywordSites.length)$("#customKeywordCount").title="未添加自定义网站；仍可分组内置网站";
+  $("#customKeywordCount").title="分组统计包含已建空分组；网站数量包含内置及自定义关键词/设计素材网站";
   const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
   $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
   const reverseHost=$("#builtinReverseList");
