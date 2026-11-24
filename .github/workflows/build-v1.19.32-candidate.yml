@@ -15,6 +15,7 @@ on:
       - scripts/v1.20-imgscope-metadata-parity-test.mjs
       - scripts/v1.20-imgscope-hit-rate-test.mjs
       - scripts/v1.20-rc-selected-source-test.mjs
+      - scripts/v1.20-rc2-user-bugchain-regression.mjs
       - scripts/v1.20-rc-installed-extension-test.mjs
       - scripts/build-test-package.py
       - gallery.css
@@ -80,6 +81,7 @@ jobs:
           node scripts/v1.20-imgscope-metadata-parity-test.mjs
           node scripts/v1.20-imgscope-hit-rate-test.mjs
           node scripts/v1.20-rc-selected-source-test.mjs
+          node scripts/v1.20-rc2-user-bugchain-regression.mjs
           node scripts/v1.20-site-group-test.mjs
           node scripts/p0-permissions-test.mjs
           node scripts/f4-runtime-test.mjs
