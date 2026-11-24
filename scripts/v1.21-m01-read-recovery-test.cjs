@@ -1,0 +1,52 @@
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const R=require("../adapters/read-recovery.js"),bg=fs.readFileSync("background.js","utf8");
+test("full automatic retry policy truth table: four providers, no repost and one bounded recovery",()=>{
+ let n=0;for(const family of ["google","bing","pinterest","yandex","generic","text"])
+ for(const category of ["reverse","keyword"])
+ for(const taskCurrent of [true,false])
+ for(const hasResults of [true,false])
+ for(const attempt of [0,1])
+ for(const localUpload of [true,false])
+ for(const handoffPossible of [true,false])
+ for(const error of ["RESULT_ROUTE_UNCONFIRMED","NO_RESULTS","LOGIN_REQUIRED","UPLOAD_HANDOFF_UNVERIFIED","TASK_CHANGED","UNKNOWN"]){
+  const allowed=["google","bing","pinterest","yandex"].includes(family)&&category==="reverse"&&taskCurrent&&!hasResults&&attempt===0&&(!localUpload||handoffPossible)&&["RESULT_ROUTE_UNCONFIRMED","NO_RESULTS"].includes(error);
+  const r=R.decide({family,category,taskCurrent,hasResults,attempt,localUpload,handoffPossible,error});
+  assert.equal(r.allowed,allowed);assert.equal(r.mode,allowed?"read-only":"none");n++;
+ }assert.equal(n,2304);
+});
+const good="https://fixture.test/result?a=1",other="https://fixture.test/result?a=2",image={url:"https://cdn.test/a.jpg",engineId:"bing-visual"};
+function fixture(overrides={}){
+ let now=0,url=good,alive=true,reads=0,collects=0,delays=0;
+ const f={tabId:1,engine:{id:"bing-visual"},isCurrent:()=>alive,readTab:async()=>{reads++;return {id:1,url};},route:(_id,u)=>u.startsWith("https://fixture.test/result"),blocked:async()=>false,collect:async()=>{collects++;return [image];},validImage:x=>x.url?.startsWith("https://"),clock:()=>now,delay:async ms=>{now+=ms;delays++;},...overrides};
+ const collect=f.collect;f.collect=async(...a)=>{if(overrides.collect)collects++;return collect(...a);};
+ return {run:()=>R.read(f),f,stats:()=>({reads,collects,delays,now}),change:()=>{url=other;},cancel:()=>{alive=false;},advance:ms=>{now+=ms;}};
+}
+test("read-only recovery returns original result URL and excludes wrong-engine image",async()=>{
+ const f=fixture({collect:async()=>[image,{...image,engineId:"other"},{url:"data:bad"}]});
+ assert.deepEqual(await f.run(),{images:[image],resultUrl:good});
+});
+test("access gate before read; cancellation and URL switch reject in-flight images",async()=>{
+ const b=fixture({blocked:async()=>true});await assert.rejects(b.run,/ACCESS_BLOCKED/);assert.equal(b.stats().collects,0);
+ const f=fixture();f.f.collect=async()=>{f.change();return [image];};await assert.rejects(f.run,/RESULT_CONTEXT_CHANGED/);
+ const c=fixture();c.f.collect=async()=>{c.cancel();return [image];};await assert.rejects(c.run,/TASK_CHANGED/);
+});
+test("bounded polling and expired evidence cannot publish",async()=>{
+ const f=fixture({collect:async()=>[],maxAttempts:99});await assert.rejects(f.run,/AUTO_RECOVERY_EMPTY/);assert.equal(f.stats().collects,7);assert.equal(f.stats().delays,6);
+ const d=fixture();d.f.collect=async()=>{d.advance(10001);return [image];};await assert.rejects(d.run,/AUTO_RECOVERY_EMPTY/);
+ const t=fixture({route:()=>false,budgetMs:1000});await assert.rejects(t.run,/AUTO_RECOVERY_EMPTY/);assert.equal(t.stats().collects,0);assert.equal(t.stats().now,1000);
+});
+test("session can reject unchanged baseline and enforce its original route",async()=>{
+ const f=fixture({session:{accept:async(_,u)=>{assert.equal(u,good);return [];}}});await assert.rejects(f.run,/AUTO_RECOVERY_EMPTY/);
+});
+test("error classes prefer block or context over transient; private query not interpreted",()=>{
+ assert.equal(R.classify("RESULT_ROUTE_UNCONFIRMED: LOGIN_REQUIRED"),"ACCESS_BLOCKED");
+ assert.equal(R.classify("PAGE_LOAD_TIMEOUT: TASK_CHANGED"),"CONTEXT_LOST");
+ assert.equal(R.classify("YANDEX_UPLOAD_NOT_CONFIRMED"),"UPLOAD_FAILURE");
+ assert.equal(R.classify("https://fixture.test/?error=RESULT_ROUTE_UNCONFIRMED"),"UNKNOWN");
+});
+test("live adapter only reads current viewport; no retry upload API",()=>{
+ const a=bg.indexOf("async function recoverCurrentResult("),b=bg.indexOf("// Lenso renders",a),s=bg.slice(a,b);
+ assert.ok(a>=0&&b>a);assert.ok(s.includes("primeScroll:false"));assert.ok(!/uploadSearchImage|tabs.update|handoffTrustedUpload/.test(s));
+ assert.ok(bg.includes('const {images:recovered,resultUrl}=await recoverCurrentResult'));
+ assert.ok(bg.includes('.url!==resultUrl||!isCurrent()'));
+});
