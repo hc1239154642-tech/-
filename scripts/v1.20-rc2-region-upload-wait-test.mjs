@@ -44,3 +44,27 @@ assert.ok(bg.includes('return {status:handoff}'));
 assert.ok(bg.includes('handoffStatus:uploadHandoff?.status||""'));
 assert.ok(bg.includes('const deadline=Date.now()+6500'));
 console.log("PASS Yandex regional upload: unconfirmed empty handoff fails in ~12s, confirmed/replaced and real CBIR results remain safe");
+
+const handoffStart=bg.indexOf("async function handoffTrustedUpload(tabId, engineId, path) {");
+const handoffEnd=bg.indexOf("\nasync function uploadSearchImage(",handoffStart);
+assert.ok(handoffStart>0&&handoffEnd>handoffStart);
+let trustedReads=0,fileSetCount=0;
+const trustedContext={
+ Date,Promise,Error,String,
+ JingSouVisualEntry:{scan:()=>({status:"input-ready"})},
+ openVisualUploadPicker:async()=>({opened:true,reason:"VISUAL_ENTRY_CLICKED"}),
+ chrome:{scripting:{executeScript:async({func,args})=>{
+   trustedReads++;
+   return [{result:func(...(args||[]))}];
+ }}},
+ executeReadAfterNavigation:async(_id,action)=>action(),
+ setTrustedFileInput:async()=>{fileSetCount++;return {status:"input-set"};}
+};
+const trustedHandoff=vm.runInNewContext(
+ bg.slice(handoffStart,handoffEnd)+"\nhandoffTrustedUpload",trustedContext);
+const trustedResult=await trustedHandoff(4,"yandex-kz","/safe/temporary/image.png");
+assert.equal(trustedResult.status,"input-set");
+assert.equal(trustedReads,1);
+assert.equal(fileSetCount,1);
+assert.ok(bg.includes('YANDEX_UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT'));
+console.log("PASS Yandex trusted upload: shadow-capable visual entry read, single file handoff and specific diagnostic code");
