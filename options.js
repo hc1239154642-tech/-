@@ -2,13 +2,39 @@ const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
 let keywordGroups = [];
 let keywordBuiltinGroups = {};
+let reverseEngineOrder = [];
 let localRules = [];
 let pendingBookmarkEntries = [];
 
 let pendingGroupSettings=null;
 const groupBuiltinIds=()=>ENGINE_CATALOG.filter(e=>e.category==="keyword"||e.category==="design").map(e=>e.id);
 function groupStatus(message){$("#groupSettingsStatus").textContent=message;}
-async function exportGroupConfiguration(snapshot=null,filename=null){
+// A started download is NOT a verified backup. For imports, wait until the
+// browser reports actual completion (or fail closed without changing storage).
+async function waitForGroupBackupCompletion(downloadId,timeoutMs=120000){
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const done=(error)=>{
+   if(settled)return;
+   settled=true;clearTimeout(timer);
+   chrome.downloads.onChanged.removeListener(listener);
+   if(error)reject(error);else resolve(downloadId);
+  };
+  const listener=(change)=>{
+   if(change.id!==downloadId||!change.state)return;
+   if(change.state.current==="complete")done();
+   else if(change.state.current==="interrupted")done(Error("备份下载被中断，导入已取消"));
+  };
+  const timer=setTimeout(()=>done(Error("备份文件保存超时，导入已取消")),timeoutMs);
+  chrome.downloads.onChanged.addListener(listener);
+  void chrome.downloads.search({id:downloadId}).then(items=>{
+   if(!items?.length)return done(Error("无法读取备份下载状态"));
+   if(items[0].state==="complete")done();
+   else if(items[0].state==="interrupted")done(Error("备份下载失败，导入已取消"));
+  }).catch(error=>done(error));
+ });
+}
+async function exportGroupConfiguration(snapshot=null,filename=null,requireComplete=false){
  const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled"]);
  const report=JingSouGroupTransfer.exportSettings(stored,groupBuiltinIds());
  const filenameSafe=filename||("镜搜-分组设置-"+new Date().toISOString().slice(0,10)+".json");
@@ -16,8 +42,9 @@ async function exportGroupConfiguration(snapshot=null,filename=null){
  try{
   const downloadId=await chrome.downloads.download({url,filename:filenameSafe,saveAs:true});
   if(typeof downloadId!=="number")throw Error("下载未创建");
+  if(requireComplete)await waitForGroupBackupCompletion(downloadId);
   return downloadId;
- }finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}
+ }finally{setTimeout(()=>URL.revokeObjectURL(url),requireComplete?0:30000);}
 }
 function bindGroupSettingsTransfer(){
  $("#exportGroupSettings").addEventListener("click",async()=>{
@@ -53,17 +80,23 @@ function bindGroupSettingsTransfer(){
      "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？"))return;
    $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
    try{
+    const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled"];
+    // Do not hold the cross-page group-storage lock while a Save As dialog
+    // awaits the user. A concurrent change after backup aborts the import.
+    const snapshot=await chrome.storage.local.get(keys);
+    await exportGroupConfiguration(snapshot,
+      "镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json",true);
     await navigator.locks.request("jingsou-custom-engines",async()=>{
-     const current=await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled"]);
-     // Safety: require a backup download request to succeed before applying import.
-     await exportGroupConfiguration(current,"镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json");
+     const current=await chrome.storage.local.get(keys);
+     if(JSON.stringify(current)!==JSON.stringify(snapshot))
+       throw Error("备份期间分组或勾选状态已变化，为防止丢失修改，已取消导入，请重新操作");
      const next=JingSouGroupTransfer.mergeSettings(current,pendingGroupSettings,{replace});
      await chrome.storage.local.set(next);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
     });
     pendingGroupSettings=null;$("#groupImportReview").hidden=true;render();
-    groupStatus("导入已保存到本地。已请求导入前备份；建议重开弹窗核查勾选状态。");
+    groupStatus("导入已保存。导入前备份已由浏览器确认保存完成；建议重开弹窗核对分组和网站勾选。");
    }catch(error){groupStatus("未完成导入："+String(error.message||error));}
    finally{$("#mergeGroupSettings").disabled=false;$("#replaceGroupSettings").disabled=false;}
   });
@@ -73,7 +106,7 @@ function bindGroupSettingsTransfer(){
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   // New installs default to compatibility upload; an explicit false is respected.
   $("#trustedVisualUpload").checked = data.trustedVisualUpload !== false;
@@ -93,6 +126,10 @@ async function init() {
       customEngines = changes.customEngines.newValue || [];
       render();
     }
+    if (area === "local" && changes.reverseEngineOrder) {
+      reverseEngineOrder=Array.isArray(changes.reverseEngineOrder.newValue)?changes.reverseEngineOrder.newValue:[];
+      renderReverseOrder();
+    }
     if (area === "local" && changes.shortcutEnabled) {
       void refreshF4Settings();
     }
@@ -110,6 +147,7 @@ async function init() {
   keywordGroups = Array.isArray(data.keywordGroups)?data.keywordGroups:[];
   keywordBuiltinGroups=data.keywordBuiltinGroups&&typeof data.keywordBuiltinGroups==="object"?
     data.keywordBuiltinGroups:{};
+  reverseEngineOrder=Array.isArray(data.reverseEngineOrder)?data.reverseEngineOrder:[];
   localRules = data.localRules || [];
   render(); renderRules(); bindSettings(); bindGroupSettingsTransfer();
   if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {
@@ -119,7 +157,16 @@ async function init() {
 
 function bindSettings() {
   $("#sitePaletteSearch").addEventListener("input",renderSitePalette);
+  $("#clearSitePaletteSearch")?.addEventListener("click",()=>{
+    $("#sitePaletteSearch").value="";
+    $("#sitePaletteCategory").value="all";
+    renderSitePalette();
+    $("#sitePaletteStatus").textContent="筛选已清空，已恢复全部可选网站";
+  });
   $("#sitePaletteCategory").addEventListener("change",renderSitePalette);
+  $("#resetReverseOrder").addEventListener("click",async()=>{
+    await saveReverseOrder([], "已恢复内置顺序，自定义网站排在其后");
+  });
   ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   $("#authorizeF4").addEventListener("click", authorizeF4Permission);
@@ -582,6 +629,20 @@ async function mutateKeywordGroups(mutator){
  });
  render();
 }
+const expandedManagedGroups=new Set();
+let lastManagedGroup="";
+function focusManagedGroup(path){
+  lastManagedGroup=path;
+  expandedManagedGroups.add(path);
+  const folder=[...document.querySelectorAll("#customList .bookmark-folder")]
+    .find(node=>node.dataset.groupPath===path);
+  if(!folder)return;
+  folder.open=true;
+  folder.classList.add("new-group-highlight");
+  folder.scrollIntoView({block:"center",behavior:"smooth"});
+  folder.querySelector("summary")?.focus({preventScroll:true});
+  setTimeout(()=>folder.classList.remove("new-group-highlight"),2500);
+}
 async function createKeywordGroup(name){
  const path=groupPathName(name);
  await mutateKeywordGroups(({engines,groups})=>{
@@ -648,10 +709,10 @@ $("#addKeywordGroup").addEventListener("click",async()=>{
  const name=prompt("新建关键词网站分组（可以用 / 表示层级）","");
  if(name===null)return;
  try{
-  await createKeywordGroup(name);
-  $("#sitePaletteSection").scrollIntoView({block:"nearest",behavior:"smooth"});
-  $("#sitePaletteSearch").focus();
-  showStatus("分组已创建：从上方候选网站图标库拖入分组，或用“加入”按钮");
+  const path=groupPathName(name);
+  await createKeywordGroup(path);
+  focusManagedGroup(path);
+  $("#groupSettingsStatus").textContent="已创建「"+path+"」分组管理栏；把候选网站图标拖到该分组条，或选择分组点击“加入”。";
 }
  catch(error){showStatus(error.message);}
 });
@@ -738,10 +799,66 @@ function renderSitePalette(){
   empty.textContent="没有匹配的网站，请更改分类或搜索词";host.append(empty);
  }
 }
+function reverseCatalog(){
+ return [...ENGINE_CATALOG,...customEngines].filter(engine=>engine.category==="reverse");
+}
+async function saveReverseOrder(next,message){
+ const engines=reverseCatalog();
+ const normalized=JingSouReverseOrder.normalize(next,engines);
+ // Serialize edits to avoid lost updates when two settings tabs are open.
+ await navigator.locks.request("jingsou-reverse-order",async()=>{
+   await chrome.storage.local.set({reverseEngineOrder:normalized});
+ });
+ reverseEngineOrder=normalized;
+ renderReverseOrder();
+ $("#reverseOrderStatus").textContent=message||"已保存以图搜图网站排序";
+}
+function renderReverseOrder(){
+ const host=$("#reverseOrderList");if(!host)return;
+ const engines=JingSouReverseOrder.arrange(reverseCatalog(),reverseEngineOrder);
+ host.replaceChildren(...engines.map((engine,i)=>{
+   const row=document.createElement("div");row.className="reverse-order-item";
+   row.dataset.engineId=engine.id;row.draggable=true;
+   row.title="拖动至目标网站前方调整顺序";
+   const grip=document.createElement("span");grip.className="reverse-order-grip";
+   grip.textContent="⠿";grip.setAttribute("aria-hidden","true");
+   const label=document.createElement("span");label.className="reverse-order-name";
+   label.textContent=engine.name;
+   const source=document.createElement("small");
+   source.textContent=engine.id.startsWith("custom-")?"自定义":"内置";
+   const up=document.createElement("button");up.type="button";up.textContent="↑";
+   up.setAttribute("aria-label","上移 "+engine.name);up.disabled=i===0;
+   up.addEventListener("click",()=>void saveReverseOrder(
+     JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,-1)));
+   const down=document.createElement("button");down.type="button";down.textContent="↓";
+   down.setAttribute("aria-label","下移 "+engine.name);down.disabled=i===engines.length-1;
+   down.addEventListener("click",()=>void saveReverseOrder(
+     JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,1)));
+   row.addEventListener("dragstart",event=>{
+     event.dataTransfer.setData("application/x-jingsou-reverse-order",engine.id);
+     event.dataTransfer.effectAllowed="move";row.classList.add("dragging");
+   });
+   row.addEventListener("dragend",()=>row.classList.remove("dragging"));
+   row.addEventListener("dragover",event=>{
+     if(!Array.from(event.dataTransfer?.types||[])
+       .includes("application/x-jingsou-reverse-order"))return;
+     event.preventDefault();event.dataTransfer.dropEffect="move";row.classList.add("drop-target");
+   });
+   row.addEventListener("dragleave",()=>row.classList.remove("drop-target"));
+   row.addEventListener("drop",event=>{
+     event.preventDefault();row.classList.remove("drop-target");
+     const moved=event.dataTransfer.getData("application/x-jingsou-reverse-order");
+     if(moved&&moved!==engine.id)void saveReverseOrder(
+       JingSouReverseOrder.move(reverseEngineOrder,reverseCatalog(),moved,engine.id));
+   });
+   row.append(grip,label,source,up,down);return row;
+ }));
+}
 function render() {
+  renderReverseOrder();
   const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
   renderSitePalette();
-  $("#customKeywordCount").textContent = `（${keywordSites.length}）`;
+  $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 个网站）`;
   const builtinKeywordSites=ENGINE_CATALOG.filter(engine=>engine.category!=="reverse"&&engine.template)
     .map(engine=>({...engine,_builtin:true,groupPath:keywordBuiltinGroups[engine.id]||""}));
   for (const [list, sites] of [["#customList", [...builtinKeywordSites,...keywordSites]],
@@ -759,13 +876,33 @@ function render() {
     if(list==="#customList"&&!groups.has("未分组"))groups.set("未分组",[]);
     for(const [path,items] of groups){
       const folder=document.createElement("details");folder.className="bookmark-folder";
-      folder.open=groups.size<=5;folder.dataset.groupPath=path;
-      const heading=document.createElement("summary");heading.textContent=path+"（"+items.length+"）";
+      folder.open=expandedManagedGroups.has(path)||
+        (path!=="未分组"&&groups.size<=5);folder.dataset.groupPath=path;
+      if(list==="#customList"){
+        const summaryLabel=path;
+        const groupSummaryId="jingsou-managed-group-"+groups.size+"-"+[...groups.keys()].indexOf(path);
+        folder.dataset.dropTarget="true";
+        folder.addEventListener("toggle",()=>{
+          if(folder.open)expandedManagedGroups.add(summaryLabel);
+          else expandedManagedGroups.delete(summaryLabel);
+        });
+      }
+      const heading=document.createElement("summary");
+      heading.tabIndex=0;
+      heading.textContent=path+"（"+items.length+"）";
+      heading.title="分组管理栏 · 可将搜索引擎图标拖放到这里";
       folder.append(heading);
       if(list==="#customList"){
+        folder.addEventListener("dragenter",event=>{
+          if(!event.dataTransfer||!Array.from(event.dataTransfer.types||[])
+             .includes("application/x-jingsou-keyword-site"))return;
+          event.preventDefault();folder.classList.add("drop-target");
+        });
         folder.addEventListener("dragover",event=>{
-          if(!event.dataTransfer?.types.includes("application/x-jingsou-keyword-site"))return;
-          event.preventDefault();event.dataTransfer.dropEffect="move";folder.classList.add("drop-target");
+          if(!event.dataTransfer||!Array.from(event.dataTransfer.types||[])
+             .includes("application/x-jingsou-keyword-site"))return;
+          event.preventDefault();event.dataTransfer.dropEffect="move";
+          folder.classList.add("drop-target");
         });
         folder.addEventListener("dragleave",event=>{
           if(!folder.contains(event.relatedTarget))folder.classList.remove("drop-target");
@@ -775,7 +912,7 @@ function render() {
           const id=event.dataTransfer?.getData("application/x-jingsou-keyword-site");
           if(!id)return;
           event.preventDefault();event.stopPropagation();
-          try{await moveAnyKeywordSite(id,path);showStatus("网站已移动到「"+path+"」");}
+          try{expandedManagedGroups.add(path);await moveAnyKeywordSite(id,path);focusManagedGroup(path);$("#groupSettingsStatus").textContent="网站已移动到「"+path+"」";}
           catch(error){showStatus(error.message);}
         });
         const actions=document.createElement("div");actions.className="bookmark-group-actions";
@@ -784,14 +921,14 @@ function render() {
           rename.addEventListener("click",async()=>{
             const next=prompt("修改分组名称",path);
             if(next===null)return;
-            try{await renameKeywordGroup(path,next);}
+            try{await renameKeywordGroup(path,next);expandedManagedGroups.delete(path);focusManagedGroup(groupPathName(next));}
             catch(error){showStatus(error.message);}
           });
           const remove=document.createElement("button");remove.type="button";remove.textContent="删除分组";
           remove.title="只删除分组，不删除其中网站；网站移入未分组";
           remove.addEventListener("click",async()=>{
             if(!confirm("删除分组「"+path+"」？其中的 "+items.length+" 个网站将移到「未分组」，不会删除网站。"))return;
-            try{await removeKeywordGroup(path);}
+            try{await removeKeywordGroup(path);expandedManagedGroups.delete(path);}
             catch(error){showStatus(error.message);}
           });
           actions.append(rename,remove);
@@ -801,9 +938,12 @@ function render() {
       }
       if(!items.length){
         const hint=document.createElement("p");hint.className="help empty-folder";
-        hint.textContent="空分组 · 把上方网站候选图标拖到此处，或点击“加入”";folder.append(hint);
+        hint.classList.add("group-drop-zone");
+        hint.textContent="拖入搜索引擎到此分组 · 或在候选网站图标旁选择本组点击加入";folder.append(hint);
       }
-      folder.append(...items.map(engine=>{
+      const siteTiles=document.createElement("div");
+      siteTiles.className="group-site-tiles";
+      siteTiles.append(...items.map(engine=>{
         const row=engine._builtin?
           document.createElement("div"):
           makeItem(engine.name,engine.template||engine.home,()=>
@@ -838,12 +978,13 @@ function render() {
         }
         return row;
       }));
+      folder.append(siteTiles);
       host.append(folder);
     }
   }
   // Built-in sites are always available; a missing custom site never means
   // the whole candidate library is empty.
-  if(!keywordSites.length)$("#customKeywordCount").title="未添加自定义网站；仍可分组内置网站";
+  $("#customKeywordCount").title="分组统计包含已建空分组；网站数量包含内置及自定义关键词/设计素材网站";
   const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
   $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
   const reverseHost=$("#builtinReverseList");
