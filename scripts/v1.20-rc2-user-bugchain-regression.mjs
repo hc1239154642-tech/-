@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
+import {createRequire} from "node:module";
+const require=createRequire(import.meta.url);
+const bugChain=require("../diagnostic-bugchain.js");
 
 const bg=readFileSync(new URL("../background.js",import.meta.url),"utf8");
 const gallery=readFileSync(new URL("../gallery.js",import.meta.url),"utf8");
@@ -63,6 +66,14 @@ assert.ok(bg.includes('stage: "RETRY", status: "failed"'));
 assert.ok(bg.includes('diagnosis: diagnosticCode'));
 assert.ok(bg.includes('errorCode:diagnosticCode'));
 console.log("PASS Yandex TR and retry: localized camera selector, bounded waiting and diagnosable retries");
+assert.equal(bugChain.code("PINTEREST_SITE_RESULT_ERROR"),"PINTEREST_SITE_RESULT_ERROR");
+assert.equal(bugChain.code("UPLOAD_CONTROL_NOT_FOUND"),"UPLOAD_CONTROL_NOT_FOUND");
+assert.equal(bugChain.code("UPLOAD_NOT_CONFIRMED"),"UPLOAD_NOT_CONFIRMED");
+assert.ok(bg.includes('PINTEREST_SITE_RESULT_ERROR: 站点页面显示暂时无法加载结果'));
+assert.ok(bg.includes('key.endsWith("Ms")?600000:100000'));
+assert.ok(bg.includes('?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND'));
+console.log("PASS site-error triage: Pinterest page outage and missing uploader retain distinct codes; >100s timing preserved");
+
 
 const transfer=vm.runInNewContext(
  extract(gallery,"async function sendToKeywordSearch() {","function updateSummary() {")+
