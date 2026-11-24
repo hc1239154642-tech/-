@@ -4,15 +4,22 @@
  */
 (function(root){
  "use strict";
- let opened=false,reference="",sourceMeta=null,engineCache=[],loadVersion=0;
+ let opened=false,reference="",sourceMeta=null,engineCache=[],loadVersion=0,session=0,sitesReady=false,referencePending=false,submitting=false;
  let selectedIds=new Set(),groupAssignments={},declaredGroups=[],activeGroup="",rangeAnchor=null;
- let boxGesture=null,suppressBoxClick=false;
+ let boxGesture=null,suppressBoxClick=false,cancelBox=null;
  const $=id=>document.getElementById(id);
+ function syncSubmit(){
+   $("galleryKeywordSubmit").disabled=!opened||!sitesReady||referencePending||submitting;
+ }
+ function resetSession(){
+   session++;loadVersion++;opened=false;sitesReady=false;referencePending=false;submitting=false;
+   reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();
+   cancelBox?.();syncSubmit();
+ }
  function close(){
-   loadVersion++;
    const dialog=$("galleryKeywordDialog");
+   resetSession();
    if(dialog?.open)dialog.close();
-   opened=false;
  }
  function removeReference(){
    // Remove only the draft's attachment; leave the source gallery untouched.
@@ -22,7 +29,7 @@
    img.removeAttribute("src");img.hidden=true;
    $("galleryKeywordImageNote").textContent="本轮参考图片已移除，接下来只提交关键词；图库原图与历史不变。";
    $("galleryKeywordRemoveImage").disabled=true;
-   $("galleryKeywordSubmit").disabled=false;
+   referencePending=false;syncSubmit();
    $("galleryKeywordStatus").textContent="纯关键词模式：输入或修改搜索词后启动搜索。";
  }
  function visibleEngines(){
@@ -93,7 +100,8 @@
        if(event.shiftKey&&rangeAnchor){
          event.preventDefault();
          const ids=JingSouKeywordEngineSelection.range(visibleEngines().map(e=>e.id),rangeAnchor,engine.id);
-         setTimeout(()=>choose(ids,"select"),0); // After native checkbox default cancellation.
+         const ticket=session,group=activeGroup;
+         setTimeout(()=>{if(opened&&session===ticket&&activeGroup===group)choose(ids,"select");},0);
        }else{
          selectedIds=JingSouKeywordEngineSelection.select(selectedIds,[engine.id],input.checked?"select":"clear");
          rangeAnchor=engine.id;applyVisibleSelection();
@@ -106,6 +114,7 @@
  function startBoxSelection(event){
    if(event.button!==0||(!event.altKey&&event.target.closest("label,input,button,select")))return;
    if(event.altKey)event.preventDefault();
+   cancelBox?.();
    const frame=$("galleryKeywordEngines"),rect=frame.getBoundingClientRect();
    const x=event.clientX,y=event.clientY;
    boxGesture={x,y,initial:new Set(selectedIds),rect,active:false,additive:event.ctrlKey||event.metaKey};
@@ -132,33 +141,38 @@
      selectedIds=JingSouKeywordEngineSelection.select(base,ids,"select");
      applyVisibleSelection();
    };
-   const up=()=>{
+   const up=ev=>{
      window.removeEventListener("pointermove",move);
      window.removeEventListener("pointerup",up);
      window.removeEventListener("pointercancel",up);
      const moved=boxGesture?.active;
-     boxGesture=null;$("galleryKeywordSelectionRect").hidden=true;
-     if(moved){suppressBoxClick=true;queueMicrotask(()=>{suppressBoxClick=false;});}
+     if(ev?.type==="pointercancel"&&boxGesture){selectedIds=boxGesture.initial;applyVisibleSelection();}
+     boxGesture=null;cancelBox=null;$("galleryKeywordSelectionRect").hidden=true;
+     if(moved&&ev?.type!=="pointercancel"){suppressBoxClick=true;setTimeout(()=>{suppressBoxClick=false;},0);}
    };
+   cancelBox=()=>up({type:"pointercancel"});
    window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);
    window.addEventListener("pointercancel",up);
  }
  async function open(image,{readImage,engines}={}){
    if(opened)return;
    if(!image||typeof readImage!=="function")throw Error("请选择一张结果图片");
-   opened=true;
-   const current=++loadVersion;
+   opened=true;sitesReady=false;referencePending=true;submitting=false;
+   reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();
+   $("galleryKeywordEngines").replaceChildren();
+   const ticket=++session,current=++loadVersion;
+   const alive=()=>opened&&ticket===session;
    const view=$("galleryKeywordImage");
    view.removeAttribute("src");view.hidden=true;
    $("galleryKeywordRemoveImage").disabled=false;
    $("galleryKeywordImageNote").textContent="参考图片只用于本地预览和搜索记录，不是视觉匹配依据。";
-   $("galleryKeywordSubmit").disabled=false;
+   syncSubmit();
    $("galleryKeywordQuery").value=String(image.alt||image.title||"").trim().slice(0,180);
    $("galleryKeywordStatus").textContent="参考图载入中；你也可以删除图片只使用关键词。";
    $("galleryKeywordDialog").showModal();
    try{
      const saved=await chrome.storage.local.get(["enabled","customEngines","keywordGroups","keywordBuiltinGroups"]);
-     if(!opened)return; // Removing a draft image must not cancel keyword site loading.
+     if(!alive())return; // Removing a draft image must not cancel keyword site loading.
      engineCache=[...(Array.isArray(engines)?engines:[]),
        ...(Array.isArray(saved.customEngines)?saved.customEngines:[])]
        .filter(e=>e.category==="keyword"||e.category==="design");
@@ -169,15 +183,17 @@
        ...(saved.enabled?.design||DEFAULT_ENABLED.design||[])].filter(id=>engineCache.some(e=>e.id===id)));
      rangeAnchor=null;activeGroup="";
      syncGroupFilter();
-     renderSites();
+     renderSites();sitesReady=true;syncSubmit();
    }catch(error){
-     if(!opened)return;
+     if(!alive())return;
      $("galleryKeywordStatus").textContent="搜索网站配置读取失败："+String(error?.message||error);
      return;
    }
+   if(!alive()||current!==loadVersion)return;
    const url=image.url||image.originalCandidateUrl||image.originalUrl;
    if(!url){
-     if(opened&&current===loadVersion)$("galleryKeywordStatus").textContent=
+     referencePending=false;syncSubmit();
+     if(alive()&&current===loadVersion)$("galleryKeywordStatus").textContent=
        "图片没有可读取的网址，可删除参考图直接按关键词搜索。";
      return;
    }
@@ -186,25 +202,26 @@
      if(!/^data:image\/(?:png|jpeg|webp|gif);/i.test(prepared))
        throw Error("未取得可供二搜的图片副本");
      const probe=new Image();probe.src=prepared;await probe.decode();
-     if(!opened||current!==loadVersion)return;
-     reference=prepared;
+     if(!alive()||current!==loadVersion)return;
+     reference=prepared;referencePending=false;syncSubmit();
      view.src=reference;view.hidden=false;
      sourceMeta={sourceEngine:image.sourceEngine||"图集结果",sourcePage:image.sourcePage||""};
      $("galleryKeywordStatus").textContent="参考图已加载；可修改关键词，或移除参考图只按文字搜索。";
    }catch(error){
-     if(!opened||current!==loadVersion)return;
-     reference="";view.removeAttribute("src");view.hidden=true;
+     if(!alive()||current!==loadVersion)return;
+     reference="";referencePending=false;syncSubmit();view.removeAttribute("src");view.hidden=true;
      $("galleryKeywordStatus").textContent="参考图载入失败："+String(error?.message||error)+
        "；仍可删除参考图，按关键词搜索。";
    }
  }
  async function submit(){
+   if(!opened||!sitesReady||referencePending||submitting)return;
+   const ticket=session;
    const q=$("galleryKeywordQuery").value.trim();
    if(!q)return void($("galleryKeywordStatus").textContent="请输入图片特征词或人工关键词");
    const choices=engineCache.filter(e=>selectedIds.has(e.id));
    if(!choices.length)return void($("galleryKeywordStatus").textContent="请勾选至少一个搜索网站");
-   const control=$("galleryKeywordSubmit");
-   control.disabled=true;
+   submitting=true;syncSubmit();
    $("galleryKeywordStatus").textContent="正在创建新的关键词实时搜索图集…";
    try{
      const answer=await chrome.runtime.sendMessage({type:"liveCollectSearches",
@@ -212,24 +229,26 @@
        groupTitle:reference?"关键词找图 · 上传参考图片":"关键词找图 · 纯关键词",
        sourceImage:reference||"",textConstraints:{manual:q,ai:""},
        keepTabs:false,background:true});
+     if(!opened||ticket!==session)return;
      $("galleryKeywordStatus").textContent=answer?.ok?
        "新的实时搜索图集已打开":"二搜任务失败："+String(answer?.error||"未知错误");
      if(answer?.ok)close();
-   }catch(error){$("galleryKeywordStatus").textContent="创建搜索失败："+String(error?.message||error);}
-   finally{control.disabled=false;}
+   }catch(error){if(opened&&ticket===session)$("galleryKeywordStatus").textContent="创建搜索失败："+String(error?.message||error);}
+   finally{if(opened&&ticket===session){submitting=false;syncSubmit();}}
  }
  document.addEventListener("DOMContentLoaded",()=>{
    $("galleryKeywordCancel").addEventListener("click",close);
    $("galleryKeywordRemoveImage").addEventListener("click",removeReference);
    $("galleryKeywordGroup").addEventListener("change",event=>{
-     activeGroup=event.target.value;rangeAnchor=null;renderSites();
+     cancelBox?.();activeGroup=event.target.value;rangeAnchor=null;renderSites();
    });
    for(const [id,mode] of [["galleryKeywordSelectGroup","select"],
      ["galleryKeywordInvertGroup","invert"],["galleryKeywordClearGroup","clear"]]){
      $(id).addEventListener("click",()=>choose(visibleEngines().map(e=>e.id),mode));
    }
    $("galleryKeywordEngines").addEventListener("pointerdown",startBoxSelection);
-   $("galleryKeywordDialog").addEventListener("close",()=>{loadVersion++;opened=false;reference="";sourceMeta=null;boxGesture=null;});
+   $("galleryKeywordDialog").addEventListener("cancel",event=>{event.preventDefault();close();});
+   $("galleryKeywordDialog").addEventListener("close",()=>{if(opened&&!$("galleryKeywordDialog").open)resetSession();});
    $("galleryKeywordDialog").addEventListener("click",event=>{
      if(event.target===$("galleryKeywordDialog"))close();
    });
