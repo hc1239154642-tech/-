@@ -3,21 +3,33 @@ on:
   push:
     branches:
       - feat/v1.21.0-alpha.2-m01-engine-adapters
+  pull_request:
+    branches:
+      - fix/v1.20.4-keyword-second-search-gallery
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify-source:
     runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || (github.head_ref == 'feat/v1.21.0-alpha.2-m01-engine-adapters' && github.event.pull_request.head.repo.full_name == github.repository)
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Record exact source and runtime
+        run: |
+          git rev-parse HEAD
+          node --version
+          python --version
       - name: All runtime JS syntax checks
         run: |
           set -euo pipefail
