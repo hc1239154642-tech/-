@@ -259,7 +259,7 @@ async function uploadSearchImage(tabId, engine, value) {
   const after = new URL((await requireCollectorTab(tabId)).url);
   if (after.origin === expected.origin || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname))) current = after;
   await chrome.scripting.executeScript({
-    target: {tabId}, files: ["adapters/upload-rules.js", "adapters/upload-runtime.js"]
+    target: {tabId}, files: ["adapters/upload-rules.js", "adapters/visual-entry.js", "adapters/upload-runtime.js"]
   });
   try {
     const [{result}] = await chrome.scripting.executeScript({
