@@ -33,7 +33,10 @@
    hide();
    if(typeof inspect==="function")inspect();
   });
-  panel.append(heading,grid,action);
+  const quality=document.createElement("div");
+  quality.className="evidence-popover-quality";
+  quality.setAttribute("role","status");
+  panel.append(heading,grid,quality,action);
   document.body.append(panel);
   document.addEventListener("pointerdown",event=>{
    if(!panel.hidden&&!panel.contains(event.target)&&!owner?.contains(event.target))hide();
@@ -77,6 +80,9 @@
    if(name==="来源")cell.title=String(evidence.sourceDetail||"");
    grid.append(cell);
   }
+  panel.querySelector(".evidence-popover-quality").textContent=
+    "原图质量｜"+String(evidence.originalQuality||"未核验")+
+    "（独立于视觉相似度评分）";
   const action=panel.querySelector(".evidence-popover-inspect");
   action.hidden=!evidence.canCheckSource;
   action.disabled=!evidence.canCheckSource;
