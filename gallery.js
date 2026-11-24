@@ -1167,7 +1167,15 @@ async function verifyHighResolutionSelection(){
  const visible=state.visible;
  const selected=visible.filter(image=>state.selected.has(resultSelectionId(image)));
  const targets=(selected.length?selected:visible).slice(0,12);
- if(!targets.length){status.textContent="没有可核验的图库图片";return;}
+ const progress=$("#highResolutionProgress");
+ const counts={total:targets.length,completed:0,large:0,below:0,noOriginal:0,
+   failed:0,attempted:0,recovered:0};
+ const show=(phase,message="")=>JingSouHDProgress.update(progress,{...counts,phase,message});
+ if(!targets.length){
+   status.textContent="没有可核验的图库图片";
+   show("empty","请先加载或筛选图片");
+   return;
+ }
  const taskId=state.taskId;
  const snapshots=targets.map(image=>({
    id:resultSelectionId(image),preview:image.url||"",
@@ -1175,35 +1183,44 @@ async function verifyHighResolutionSelection(){
    image:{...image,originalCandidateUrls:[...(image.originalCandidateUrls||[])],
      variants:[...(image.variants||[])]}
  }));
- highResolutionVerificationRunning=true;button.disabled=true;
- let pass=0,below=0,noOriginal=0,failed=0,completed=0,cancelled=false;
- let attemptedCandidates=0,recovered=0;
+ highResolutionVerificationRunning=true;
+ button.disabled=true;
+ button.textContent="核验中…";
+ show("running","最多3张图片并发，每张依次尝试最多3个原图候选");
+ status.textContent="正在核验 0/"+snapshots.length+" 张 · 0%；仅实测像素可证明原图≥4MP";
+ let cancelled=false;
  const results=new Map();
  try{
-   // Three images in parallel; each image tries at most three HTTPS sources
-   // sequentially. No unbounded retries or parallel requests to one image host.
    await JingSouGalleryQuality.mapLimit(snapshots,3,async shot=>{
      if(state.taskId!==taskId){cancelled=true;return;}
-     const checked=await JingSouGalleryQuality.verifyCandidates(
-       shot.image,url=>measureOriginalImage(url,8000),
-       {maxCandidates:3,isCancelled:()=>state.taskId!==taskId}
-     );
-     if(checked.status==="cancelled"){cancelled=true;return;}
-     attemptedCandidates+=checked.attempted;
+     let checked;
+     try{
+       checked=await JingSouGalleryQuality.verifyCandidates(
+         shot.image,url=>measureOriginalImage(url,8000),
+         {maxCandidates:3,isCancelled:()=>state.taskId!==taskId}
+       );
+     }catch(error){
+       checked={status:"unverified",attempted:0,failed:1,
+         reason:"该图片核验异常；未能读取原图像素"};
+     }
+     if(checked.status==="cancelled"||state.taskId!==taskId){cancelled=true;return;}
+     counts.attempted+=Number(checked.attempted)||0;
      results.set(shot.id,checked);
-     if(checked.status==="verified-large")pass++;
-     else if(checked.status==="verified-below-threshold")below++;
-     else if(checked.status==="no-original")noOriginal++;
-     else failed++;
-     if(checked.attempted>1&&checked.status.startsWith("verified-"))recovered++;
-     completed++;
-     status.textContent="高清核验 "+completed+"/"+snapshots.length+
-       " · ≥4MP "+pass+" · 不达标 "+below+" · 无独立原图 "+noOriginal+
-       " · 仍无法核验 "+failed+" · 候选尝试 "+attemptedCandidates+
-       " · 回退成功 "+recovered+" · 图片并发≤3";
+     if(checked.status==="verified-large")counts.large++;
+     else if(checked.status==="verified-below-threshold")counts.below++;
+     else if(checked.status==="no-original")counts.noOriginal++;
+     else counts.failed++;
+     if(checked.attempted>1&&checked.status.startsWith("verified-"))counts.recovered++;
+     counts.completed++;
+     const shown=show("running");
+     status.textContent="高清核验 "+counts.completed+"/"+counts.total+
+       " · "+shown.percent+"% · ≥4MP "+counts.large+
+       " · 未达4MP "+counts.below+" · 无法核验 "+counts.failed;
    });
    if(cancelled||state.taskId!==taskId){
-     status.textContent="任务已切换，停止旧图核验，未写入旧结果";return;
+     show("cancelled","任务切换；停止写入旧任务");
+     status.textContent="任务已切换，核验中止，未写入旧任务结果";
+     return;
    }
    const expected=new Map(snapshots.map(x=>[x.id,x]));
    const update=image=>{
@@ -1212,19 +1229,35 @@ async function verifyHighResolutionSelection(){
      if(JingSouGalleryQuality.chooseOriginalCandidate(image).url!==shot.candidate.url)return image;
      return {...image,...JingSouGalleryQuality.verificationPatch(image,checked)};
    };
-   // Re-read right before commit to avoid overwriting later collector results.
    const key=taskId?"galleryTask:"+taskId:"extractedImages";
    const latest=(await chrome.storage.local.get(key))[key];
-   if(latest&&(latest.taskId||"")===taskId){
-     const images=(latest.images||[]).map(update);
-     await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
-     state.images=images;render();
+   if(!latest||(latest.taskId||"")!==taskId||state.taskId!==taskId){
+     show("cancelled","任务已更新，本次核验结果未写入");
+     status.textContent="图库任务已经变化，核验结果未写入";
+     return;
    }
-   status.textContent="核验完成 "+completed+" 张：原图≥4MP "+pass+" · 原图未达标 "+below+
-     " · 无独立原图 "+noOriginal+" · 仍无法核验 "+failed+
-     " · 尝试候选 "+attemptedCandidates+" · 回退成功 "+recovered+
-     "。最多 3 张并发，每张最多 3 个候选；无法读取不代表图片质量低。";
- }finally{highResolutionVerificationRunning=false;button.disabled=false;}
+   const images=(latest.images||[]).map(update);
+   await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
+   if(state.taskId!==taskId){
+     show("cancelled","任务已切换，不使用旧任务结果");
+     status.textContent="任务切换，未更新当前页面";
+     return;
+   }
+   state.images=images;render();
+   show("done","未能读取的图片不等于低分辨率");
+   status.textContent="核验完成 "+counts.completed+"/"+counts.total+
+     " 张：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
+     " · 无独立原图 "+counts.noOriginal+" · 无法核验 "+counts.failed+
+     " · 尝试候选 "+counts.attempted+" · 回退成功 "+counts.recovered;
+ }catch(error){
+   show("error","核验未全部完成，请查看诊断日志");
+   status.textContent="高清核验异常，中断于 "+counts.completed+"/"+counts.total+
+     " 张；未完成部分不计成功";
+ }finally{
+   highResolutionVerificationRunning=false;
+   button.disabled=false;
+   button.textContent="高清核验";
+ }
 }
 
 function measureOriginalImage(url,timeoutMs=8000) {
