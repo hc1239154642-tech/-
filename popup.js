@@ -119,6 +119,7 @@ async function loadKeywordReference() {
     // run when the reference itself could not be loaded.
     preview.hidden=true;
     if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl)return;
+    $("#keywordReferenceDetails").hidden=true;
     state.keywordReferenceSource="";
     state.keywordRecognitionVersion++;
     clearGuidePlan();
@@ -128,7 +129,7 @@ async function loadKeywordReference() {
   preview.onload=()=>{preview.hidden=false;};
   $("#keywordReferenceMeta").textContent=`${keywordSearchSeed.sourceEngine || "搜索结果"} · 已从结果页发送`;
   preview.src=keywordSearchSeed.previewUrl;
-  $("#keywordReference").hidden = false;
+  $("#keywordReferenceDetails").hidden = false;
   updateDualPreview();
   const suggestion = String(keywordSearchSeed.suggestedKeyword || "").trim();
   if (suggestion && !$("#keyword").value.trim()) $("#keyword").value = suggestion;
@@ -141,9 +142,9 @@ async function clearKeywordReference() {
   state.keywordReferenceSource="";
   $("#dualAiKeywords").value="";
   $("#keywordImageFile").value="";
-  $("#keywordReference").hidden = true;
+  $("#keywordReferenceDetails").hidden = true;
   $("#keywordReferenceImage").removeAttribute("src");
-  $("#keywordReferenceImage").hidden=false;
+  $("#keywordReferenceImage").hidden=true;
   updateDualPreview();
 }
 
