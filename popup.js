@@ -1,4 +1,4 @@
-const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordBuiltinGroups: {}, history: [] };
+const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordBuiltinGroups: {}, history: [] };
 const historySelection = new Set();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -45,7 +45,11 @@ async function init() {
   applyFeatureSettings();
   syncGroupMasters();
   await loadKeywordReference();
-  if (new URLSearchParams(location.search).get("tab") === "keyword") switchTab("keyword");
+  const requestedTab=new URLSearchParams(location.search).get("tab");
+  if(requestedTab==="keyword"||requestedTab==="design"){
+    switchTab("keyword");
+    if(requestedTab==="design")setKeywordSiteCategory("design");
+  }
   const capture = await chrome.storage.local.get("pendingCapture");
   if (capture.pendingCapture?.dataUrl && Date.now() - capture.pendingCapture.createdAt < 10 * 60 * 1000) {
     setPreview(capture.pendingCapture.dataUrl, "area-screenshot.png");
@@ -61,7 +65,8 @@ async function init() {
 
 function bindEvents() {
   $$(".top-tab").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
-  $$(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+  $(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+  $("[data-site-category]").forEach(button=>button.addEventListener("click",()=>setKeywordSiteCategory(button.dataset.siteCategory)));
   $("#dropZone").addEventListener("click", () => $("#fileInput").click());
   $("#chooseFile").addEventListener("click", (event) => { event.stopPropagation(); $("#fileInput").click(); });
   $("#fileInput").addEventListener("change", (event) => loadFiles(event.target.files));
@@ -266,19 +271,48 @@ function switchView(view) {
 }
 
 function switchTab(tab) {
+  // Legacy ?tab=design deep links are mapped to the merged keyword workspace.
+  if(tab==="design"){tab="keyword";state.keywordSiteCategory="design";}
   state.tab = tab;
-  $$(".tab").forEach((button) => button.classList.toggle("active", button.dataset.tab === tab));
-  $$(".panel").forEach((panel) => panel.classList.remove("active"));
+  $$(".tab").forEach(button=>button.classList.toggle("active",button.dataset.tab===tab));
+  $$(".panel").forEach(panel=>panel.classList.remove("active"));
   $(`#${tab}Panel`).classList.add("active");
+  $("#keywordSiteFilters").hidden=tab!=="keyword";
+  syncKeywordSiteCategoryControls();
   renderEngines();
   $("#keywordGuideLauncher").hidden=tab!=="keyword";
   if(tab!=="keyword")closeSearchGuide();
 }
-
+function syncKeywordSiteCategoryControls(){
+  $$("[data-site-category]").forEach(button=>{
+    const active=button.dataset.siteCategory===state.keywordSiteCategory;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
+}
+function setKeywordSiteCategory(category){
+  if(!["all","keyword","design"].includes(category))return;
+  state.keywordSiteCategory=category;
+  syncKeywordSiteCategoryControls();
+  if(state.tab==="keyword"){
+    clearGuidePlan();
+    renderEngines();
+  }
+}
+function keywordSearchCatalog(){
+  return ENGINE_CATALOG.concat(state.customEngines).filter(engine=>
+    engine.category==="keyword"||engine.category==="design");
+}
+function engineListForCurrentTab(){
+  if(state.tab==="reverse")return ENGINE_CATALOG.concat(state.customEngines).filter(x=>x.category==="reverse");
+  return keywordSearchCatalog().filter(engine=>
+    state.keywordSiteCategory==="all"||engine.category===state.keywordSiteCategory);
+}
 function renderEngines() {
-  const custom = state.customEngines.filter((engine) => engine.category === state.tab);
-  const engines = ENGINE_CATALOG.filter((engine) => engine.category === state.tab).concat(custom);
-  const enabled = state.enabled[state.tab] || [];
+  const engines=engineListForCurrentTab();
+  const enabled = state.tab==="reverse"
+    ?new Set(state.enabled.reverse||[])
+    :new Set([...(state.enabled.keyword||[]),...(state.enabled.design||[])]);
   const engineHost=$("#engineList");
   engineHost.replaceChildren();
   const groups=new Map();
@@ -293,7 +327,7 @@ function renderEngines() {
     label.className = "engine";
     label.title = engine.name;
     const input = document.createElement("input");
-    input.type = "checkbox"; input.value = engine.id; input.checked = enabled.includes(engine.id);
+    input.type = "checkbox"; input.value = engine.id; input.checked = enabled.has(engine.id);
     const icon = engineIcon(engine.id);
     let visual;
     if (icon) { visual = document.createElement("img"); visual.src = icon; visual.alt = engine.name; visual.addEventListener("error", () => { const fallback = document.createElement("span"); fallback.className = "engine-fallback"; fallback.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; fallback.textContent = engine.name.slice(0, 1); visual.replaceWith(fallback); }); }
@@ -330,8 +364,24 @@ async function selectEngineGroup(engines){
  await saveSelection();
 }
 async function saveSelection() {
-  state.enabled[state.tab] = $$("#engineList input:checked").map(input => input.value);
-  await chrome.storage.local.set({ enabled: state.enabled });
+  const checked=new Set($("#engineList input:checked").map(input=>input.value));
+  if(state.tab==="reverse"){
+    state.enabled.reverse=[...checked];
+  }else{
+    // Persist old storage keys separately. Hidden categories are never deleted
+    // when a user edits only the other category.
+    const shown=new Set(engineListForCurrentTab().map(engine=>engine.id));
+    const all=keywordSearchCatalog();
+    for(const category of ["keyword","design"]){
+      const known=new Set(all.filter(engine=>engine.category===category).map(engine=>engine.id));
+      const previous=new Set(state.enabled[category]||[]);
+      for(const id of shown)if(known.has(id)){
+        if(checked.has(id))previous.add(id);else previous.delete(id);
+      }
+      state.enabled[category]=[...previous];
+    }
+  }
+  await chrome.storage.local.set({enabled:state.enabled});
 }
 
 async function toggleAll() {
@@ -646,7 +696,7 @@ async function submitSearch() {
       engines = engines.map((engine) => localUploadEngine(engine));
     }
   } else {
-    value = $(state.tab === "keyword" ? "#keyword" : "#designKeyword").value.trim();
+    value = $("#keyword").value.trim();
     if(state.tab==="keyword"&&state.guidePlan){
       if(state.guideSignature!==guideFingerprint()){
         clearGuidePlan();return setStatus("关键词、图片或网站已变化，请重新应用搜索优化");
@@ -678,7 +728,7 @@ async function submitSearch() {
   }
 
   if (state.tab === "reverse" && state.previewPersist) await state.previewPersist;
-  const groupTitle = state.tab === "reverse" ? "以图搜图" : state.tab === "keyword" ? (state.keywordReferenceSource ? "关键词找图 · 上传参考图片" : "关键词找图") : "设计素材";
+  const groupTitle = state.tab === "reverse" ? "以图搜图" : (state.keywordReferenceSource ? "关键词找图 · 上传参考图片" : state.keywordSiteCategory==="design" ? "关键词找图 · 设计素材" : "关键词找图");
   const searchSettings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
   const textConstraints=state.tab==="keyword" && (state.guidePlan?state.guidePlan.postSearchIndex:Boolean(state.keywordReferenceSource)) ? {
@@ -916,9 +966,16 @@ function applyRecognitionStrategy(name) {
 
 function useRecognized(target) {
   const value = [$("#recognizedZh").value.trim(), $("#recognizedEn").value.trim()].filter(Boolean).join(" ");
-  if (target === "keyword") { $("#dualAiKeywords").value = value; clearGuidePlan(); updateDualPreview(); }
-  else $("#designKeyword").value = value;
-  switchTab(target);
+  if(target==="design"){
+    $("#keyword").value=value;
+    clearGuidePlan();
+    switchTab("keyword");
+    setKeywordSiteCategory("design");
+  }else{
+    $("#dualAiKeywords").value=value;
+    clearGuidePlan();updateDualPreview();
+    switchTab("keyword");
+  }
 }
 
 async function copyImageToClipboard(dataUrl) {
