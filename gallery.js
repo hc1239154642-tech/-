@@ -4,6 +4,8 @@ const visualRecords=new Map();
 let visualReferenceIdentity="";
 let visualAnalysisInProgress=false;
 let selectionAnchorId=null;
+let visualFirstPending=false;
+let visualFirstRecorded=false;
 const $ = (selector) => document.querySelector(selector);
 init();
 
@@ -26,6 +28,7 @@ async function init() {
   state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
+  state.taskCreatedAt=Number(extractedImages.createdAt)||0;
   state.lazyPreview = lazyPreview !== false;
   $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
   $("#exportCurrentBugChain").addEventListener("click",exportCurrentBugChain);
@@ -950,6 +953,36 @@ function selectImageByClick(image,event){
     "Shift 已按可见行从左到右选择 "+changed.count+" 张（含首尾）· 共选择 "+state.selected.size+" 张";
 }
 
+function reportFirstVisibleImageReady(image,img){
+ if(visualFirstPending||visualFirstRecorded||!state.taskId||!state.taskCreatedAt||
+    document.visibilityState!=="visible")return;
+ const bounds=img.getBoundingClientRect();
+ if(!bounds.width||!bounds.height||bounds.bottom<=0||
+    bounds.top>=window.innerHeight||bounds.right<=0||bounds.left>=window.innerWidth)return;
+ visualFirstPending=true;
+ requestAnimationFrame(()=>requestAnimationFrame(async()=>{
+   visualFirstPending=false;
+   if(visualFirstRecorded||document.visibilityState!=="visible"||!img.isConnected||
+      !img.naturalWidth||!img.naturalHeight)return;
+   visualFirstRecorded=true;
+   try{
+     const result=await chrome.runtime.sendMessage({
+       type:"galleryFirstVisibleReady",taskId:state.taskId,
+       engineId:String(image.engineId||"unknown")
+     });
+     if(result?.ok&&!result.duplicate&&Number(result.firstVisibleReadyMs)>0){
+       const note=$("#visualReadyStatus");
+       note.hidden=false;
+       note.textContent="首张可见图加载就绪约 "+
+         result.firstVisibleReadyMs+"ms（从搜索任务创建起；非严格绘制耗时）";
+     }
+   }catch{
+     // Network/worker error is observable in the diagnostic chain, but must
+     // never prevent image rendering or make the photo appear invalid.
+   }
+ }));
+}
+
 function makeCard(image, index) {
   const card = document.createElement("div");
   card.className = "item";
@@ -965,6 +998,7 @@ function makeCard(image, index) {
   img.src = image.url || image.originalUrl; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
   img.addEventListener("error", () => card.classList.add("broken"));
   img.addEventListener("load", () => {
+    reportFirstVisibleImageReady(image,img);
     if (!image.width || !image.height) {
       const width=img.naturalWidth,height=img.naturalHeight;
       if(!width||!height)return;
