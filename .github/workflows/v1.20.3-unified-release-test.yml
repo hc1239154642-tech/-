@@ -1,0 +1,79 @@
+name: JingSou v1.20.3 integrated installable test package
+on:
+  push:
+    branches:
+      - fix/v1.20.3-unified-keyword-design-groups
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: All runtime JS syntax checks
+        run: |
+          set -euo pipefail
+          python -m json.tool manifest.json >/dev/null
+          find . -type f -name '*.js' -not -path './dist/*' -not -path './vendor/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Targeted version regression
+        run: |
+          set -euo pipefail
+          node --test scripts/v1.20.1-selected-image-diagnostic-test.cjs
+          node --test scripts/v1.20.2-group-settings-test.cjs
+          node --test scripts/v1.20.2-gallery-numeric-sort-test.cjs
+          node --test scripts/v1.20.2-gallery-toolbar-layout-test.cjs
+          node --test scripts/v1.20.2-original-dimensions-audit-test.cjs
+          node --test scripts/v1.20.2-sidebar-status-tooltip-test.cjs
+          node --test scripts/v1.20.2-evidence-source-test.cjs
+          node --test scripts/v1.20.2-evidence-popover-test.cjs
+          node --test scripts/v1.20.3-unified-search-groups-test.cjs
+      - name: Generate icons and pack test-only unpacked-extension ZIP
+        env:
+          JINGSOU_RELEASE_CHANNEL: test
+        run: |
+          python scripts/generate_jingsou_icons.py
+          python scripts/build-test-package.py --output build --name jingsou
+          python - <<'PY'
+          import zipfile,json,glob,hashlib
+          paths=glob.glob('build/*-source.zip')
+          assert len(paths)==1, paths
+          with zipfile.ZipFile(paths[0]) as z:
+              assert z.testzip() is None
+              manifest=json.loads(z.read('manifest.json'))
+              assert manifest['name']=='镜搜' and manifest['version']=='1.20.3'
+              for entry in ('group-management.html','group-settings-transfer.js','gallery-evidence-popover.js','gallery-evidence-status.js','selected-image-preparer.js','diagnostic-bugchain.js','gallery-sidebar-tooltip.js'):
+                  assert entry in z.namelist(),entry
+              report=json.load(open('build/BUILD-REPORT.json'))
+              assert hashlib.sha256(open(paths[0],'rb').read()).hexdigest()==report['sha256']
+          print('PASS: package manifest, sha256, CRC and required files')
+          PY
+      - name: Upload installable ZIP and test report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v1.20.3-integrated-TEST-ONLY
+          path: |
+            build/jingsou-1.20.3-test-source.zip
+            build/BUILD-REPORT.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Chromium MV3 installation smoke
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/jingsou-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/jingsou-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/jingsou-unpacked"
+          python - <<'PY'
+          import glob,zipfile,os
+          with zipfile.ZipFile(glob.glob('build/*-source.zip')[0]) as z:
+              z.extractall(os.path.join(os.environ['RUNNER_TEMP'],'jingsou-unpacked'))
+          PY
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" JINGSOU_UNPACKED_PATH="$RUNNER_TEMP/jingsou-unpacked" node scripts/v1.20.3-unified-browser-smoke.mjs
