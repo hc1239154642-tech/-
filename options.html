@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜设置</title><link rel="stylesheet" href="options.css"></head>
-<body><main><header><div class="logo">镜</div><div><h1>镜搜设置</h1><p>搜索行为、隐私与自定义网站</p></div></header>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜设置</title><link rel="stylesheet" href="options.css"><link rel="stylesheet" href="group-management.css"></head>
+<body data-page="settings"><main><header><div class="logo">镜</div><div><h1>镜搜设置</h1><p>搜索行为、采集与下载参数</p><a href="group-management.html" class="group-manager-entry">管理搜索网站与分组 · 导入/导出配置</a></div></header>
   <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
     <label class="row"><span><b>兼容上传（使用 Chrome 调试器）</b><small>适用于要求真实文件选择的站点，开启后 Chrome 会显示调试提示。</small></span><input id="trustedVisualUpload" type="checkbox"></label></section>
   <section><h2>图片采集</h2>
@@ -25,7 +25,7 @@
     <h3>云端规则订阅</h3><div class="cloud-row"><input id="cloudRulesUrl" type="url" placeholder="https://example.com/jingsou-rules.json"><button id="syncCloudRules" type="button">同步</button></div>
     <p class="help">没有默认云服务器。可以填写自己或社区维护的 HTTPS JSON 地址；需要定制时导出模板并提交给规则维护者。</p>
   </section>
-  <section><h2>自定义关键词网站</h2><p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
+  <section id="keywordSiteManager"><h2>关键词与设计素材网站管理</h2><p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
     <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><select id="customCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select><button>添加</button></form>
     <div class="template-auto-controls">
       <h3>从当前网站 / 已打开网站生成关键词搜索模板</h3>
@@ -78,7 +78,7 @@
     <div id="customList"></div>
     <details><summary>查看内置关键词与设计素材网站</summary><ul id="builtinKeywordList"></ul></details>
   </section>
-  <section><h2>自定义以图搜图</h2>
+  <section id="reverseSiteManager"><h2>以图搜图网站管理</h2>
     <form id="customReverseForm" class="rule-form">
       <label>网站名称 <input id="reverseName" required></label>
       <label>搜图方式 <select id="reverseMode"><option value="url">通过图片网址</option><option value="assist">上传图片文件</option></select></label>
