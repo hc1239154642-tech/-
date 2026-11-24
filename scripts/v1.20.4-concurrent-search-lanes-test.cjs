@@ -56,3 +56,23 @@ test("old adaptive URL engine scheduling remains bounded and error-isolated",asy
  assert.deepEqual(started,["A","B","C","D"]);
  assert.ok(peak>=1&&peak<=3);
 });
+
+test("one upload worker failure does not cancel later websites",async()=>{
+ const run=extractConcurrent();
+ const processed=[];
+ await run(["upload-a","upload-b","upload-c"],2,async id=>{
+   try{
+     processed.push(id);
+     if(id==="upload-a")throw Error("site failed");
+   }catch(error){
+     assert.equal(id,"upload-a");
+     assert.match(error.message,/site failed/);
+   }
+ });
+ assert.deepEqual(processed.sort(),["upload-a","upload-b","upload-c"]);
+ const block=src.slice(src.indexOf("  const uploadRun=runConcurrent("),
+   src.indexOf("  // Await both lanes",src.indexOf("  const uploadRun=runConcurrent(")));
+ assert.match(block,/catch\(error\)\{/);
+ assert.match(block,/stage:"UPLOAD_WORKER_FAILED"/);
+ assert.match(block,/UPLOAD_ENGINE_PROGRESS_FAILED/);
+});
