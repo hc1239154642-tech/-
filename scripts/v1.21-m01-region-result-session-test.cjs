@@ -103,7 +103,10 @@ test("wrapped actual collector callbacks reject stale intermediate and final bat
 test("live/retry/batch integration and regional Lens waits/permissions present",()=>{
  assert.equal((bg.match(/JingSouUploadResultSession\.wrap\(createSearchPageAPI\(\),uploadSession\)/g)||[]).length,3);
  assert.equal((bg.match(/uploadSession\?\.observe\(uploadHandoff\)/g)||[]).length,3);
- assert.equal((bg.match(/waitForPinterestLensResults\([^,\n]+, 25000,engine\)/g)||[]).length,4);
+ assert.equal((bg.match(/await waitForProviderReadiness\(/g)||[]).length,3);
+ assert.equal((bg.match(/waitForPinterestLensResults\([^,\n]+, 25000,engine\)/g)||[]).length,1);
+ const P=require("../adapters/provider-readiness.js");
+ for(const mode of ["live","retry","batch"])assert.equal(P.plan({engine:{id:"pinterest-lens",category:"reverse"},capability:{family:"pinterest",trustedUpload:false},local:true,mode}).timeoutMs,25000);
  assert.ok(bg.includes('uploadSession.accept(yandexFirstImages,yandexResultUrl)'));
  assert.ok(read("gallery.js").includes('const needsFile = /^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(engine.id)'));
 });
