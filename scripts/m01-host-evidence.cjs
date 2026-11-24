@@ -42,17 +42,22 @@ function validate(report,expectedSource){
  const wanted=new Set(expected.cases.map(c=>c.id));
  for(const row of rows)if(!wanted.has(row?.id))issues.push("UNEXPECTED_CASE:"+row?.id);
  const counts={PASS:0,FAIL:0,BLOCKED:0,NOT_RUN:0};
+ let invalidStatusCount=0;
  for(const c of expected.cases){
   const row=rows.find(r=>r?.id===c.id);
   if(!row){issues.push("MISSING_CASE:"+c.id);counts.NOT_RUN++;continue;}
-  if(!Object.hasOwn(counts,row.status)){issues.push("INVALID_STATUS:"+c.id);continue;}
+  for(const key of ["engineId","family","category","operation","regionCandidate"]){
+   if(row[key]!==c[key])issues.push("CASE_IDENTITY_MISMATCH:"+c.id+":"+key);
+  }
+  if(!Array.isArray(row.checks)||row.checks.length!==c.checks.length||new Set(row.checks).size!==c.checks.length||!c.checks.every(k=>row.checks.includes(k)))issues.push("CASE_CHECKS_MISMATCH:"+c.id);
+  if(typeof row.status!=="string"||!Object.hasOwn(counts,row.status)){issues.push("INVALID_STATUS:"+c.id);invalidStatusCount++;continue;}
   counts[row.status]++;
   if(row.status!=="PASS"){issues.push("UNPASSED:"+c.id);continue;}
   if(typeof row.evidenceRef!=="string"||!row.evidenceRef.trim()||!c.checks.every(k=>row.observedChecks?.[k]===true))
    issues.push("EVIDENCE_INCOMPLETE:"+c.id);
   if(c.regionCandidate&&row.marketEvidence!=="OBSERVED")issues.push("REGIONAL_EFFECT_UNVERIFIED:"+c.id);
  }
- return {status:issues.length?"BLOCKED":"EVIDENCE_STRUCTURE_COMPLETE",counts,total:expected.cases.length,issues,
+ return {status:issues.length?"BLOCKED":"EVIDENCE_STRUCTURE_COMPLETE",counts,invalidStatusCount,total:expected.cases.length,issues,
   independentReview:"NOT_VERIFIED_BY_THIS_SCRIPT",releaseApproved:false};
 }
 if(require.main===module){
