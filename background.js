@@ -1023,19 +1023,24 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
 }
 // Read-only retry on a late-rendered CBIR page, using exactly the manual
 // Shift+right-click finite, original-preserving collector.
-async function collectYandexAfterInitialFailure(tabId,engine,{attempts=7}={}){
+async function collectYandexAfterInitialFailure(tabId,engine,{attempts=7,isCurrent=()=>true}={}){
   let last="尚未进入 CBIR 结果页面";
   for(let i=0;i<attempts;i++){
+    if(!await isCurrent())throw Error("TASK_CHANGED: Yandex 补采已取消");
     const tab=await chrome.tabs.get(tabId).catch(()=>null);
     if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 搜索页已关闭");
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
       try{
         const images=await collectImagesWithStability(tabId,engine,{primeScroll:true});
-        if(images.length)return images;
-        last="结果页存在，但尚未解析到图片";
+        if(!await isCurrent())throw Error("TASK_CHANGED: Yandex 补采已取消");
+        const after=await chrome.tabs.get(tabId).catch(()=>null);
+        if(!after||after.url!==tab.url)throw Error("TASK_CHANGED: Yandex 结果页已变化");
+        const verified=images.filter(JingSouResultConfirmation.validImage);
+        if(verified.length)return verified;
+        last="结果页存在，但尚未解析到有效图片";
       }catch(error){
         last=String(error?.message||error).slice(0,120);
-        if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(last))throw error;
+        if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_CHANGED/.test(last))throw error;
       }
     }
     if(i+1<attempts)await new Promise(resolve=>setTimeout(resolve,850));
@@ -1393,12 +1398,14 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         errorCode:String(error?.message||error),
         phase:stage==="WAIT_YANDEX_CBIR"?"FILE_SET":stage,
         hasResults:[...collected.values()].some(item=>item.engineId===engine.id),
-        attempt:0,taskCurrent:true
+        attempt:0,taskCurrent:galleryTabs.get(galleryTab.id)===taskId
       });
       if(engine.id.startsWith("yandex")&&engine.category==="reverse"&&workerTab?.id&&
          retryPolicy.allowed&&retryPolicy.mode==="read-only"){
         try{
-          const recovered=await collectYandexAfterInitialFailure(workerTab.id,engine,{attempts:7});
+          const isCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
+          const recovered=await collectYandexAfterInitialFailure(workerTab.id,engine,{attempts:7,isCurrent});
+          if(!isCurrent())throw Error("TASK_CHANGED: Yandex 补采已取消");
           let recoveredAdded=0;
           for(const image of recovered)
             if(appendUnmergedResult(collected,image,engine.id,collected.size))recoveredAdded++;
@@ -1529,7 +1536,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   }
 }
 
-function isTrustedUploadEngine(engine) { return /^(google-lens|yandex|bing-visual|sogou-visual)/.test(engine?.id || ""); }
+function isTrustedUploadEngine(engine) { return JingSouEngineCapabilities.trustedUpload(engine); }
 
 async function waitForDownload(downloadId) {
   return new Promise((resolve, reject) => {
