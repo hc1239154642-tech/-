@@ -29,7 +29,7 @@ try{
     // This test targets actual Chromium CSS layout. Extension APIs and unrelated
     // page scripts are deliberately stubbed; the production HTML and CSS load unchanged.
     await page.route("**/*.js",route=>{
-      if(new URL(route.request().url()).pathname.endsWith("/diagnostics.js"))return route.continue();
+      if(["/diagnostics.js","/diagnostic-bugchain.js"].includes(new URL(route.request().url()).pathname))return route.continue();
       return route.fulfill({status:200,contentType:"application/javascript",body:""});
     });
     await page.goto("http://127.0.0.1:"+address.port+"/gallery.html",{waitUntil:"networkidle"});
@@ -99,6 +99,15 @@ try{
       browserFamily:"Chrome",searchStrategy:"adaptive-direct"}
   ];
   const mockData={
+    diagnosticTraceEvents:[
+      {taskId:"task-bing-visual",engineId:"bing-visual",createdAt:now-12000,
+       stage:"INIT",status:"pending",count:0},
+      {taskId:"task-bing-visual",engineId:"bing-visual",createdAt:now-11000,
+       stage:"PAGE_LOADED",status:"searching",count:0},
+      {taskId:"task-bing-visual",engineId:"bing-visual",createdAt:now-10000,
+       stage:"PAGE_COLLECTION_FAILED",status:"failed",count:0,
+       error:"https://private.invalid/a?token=secret"}
+    ],
     diagnosticLogs,
     engineHealth:{
       "bing-visual":{engineName:"Bing Visual",attempts:5,successes:5,totalDurationMs:25000,
@@ -108,8 +117,12 @@ try{
   };
   const diagnosticsPage=await browser.newPage({viewport:{width:1280,height:900}});
   await diagnosticsPage.addInitScript({content:
-    "window.chrome={storage:{local:{get:async()=>("+JSON.stringify(mockData)+"),set:async()=>{}}},downloads:{download:async()=>{}}};"
+    "window.__bugExports=[]; window.chrome={runtime:{getManifest:()=>({version:'1.19.32'})},"+
+    "storage:{local:{get:async()=>("+JSON.stringify(mockData)+"),set:async()=>{}}},"+
+    "downloads:{download:async(args)=>{window.__bugExports.push({name:args.filename,json:await(await fetch(args.url)).json()});return 1;}}};"
   });
+  const diagnosticErrors=[];
+  diagnosticsPage.on("pageerror",error=>diagnosticErrors.push(error.message));
   await diagnosticsPage.goto("http://127.0.0.1:"+address.port+"/diagnostics.html",{waitUntil:"networkidle"});
   const cards=await diagnosticsPage.locator("#performanceGrid .health").evaluateAll(nodes=>nodes.map(node=>node.innerText));
   assert.equal(cards.length,4,"diagnostics must separate same-engine browser and search-strategy samples");
@@ -129,6 +142,21 @@ try{
   const healthText=await diagnosticsPage.locator("#healthGrid").innerText();
   assert.ok(healthText.includes("首批平均 1200ms"),"engine health should show average first-result latency");
   console.log("PASS Chromium diagnostics latency panel: median/P90 and 5-sample sufficiency.");
+  assert.ok(await diagnosticsPage.locator("#bugChainList .bug-chain").count()>0,
+    "diagnostics must render grouped bug trace stages");
+  await diagnosticsPage.locator("#exportBugChain").click();
+  await diagnosticsPage.waitForFunction(()=>window.__bugExports.length===1);
+  const exported=await diagnosticsPage.evaluate(()=>window.__bugExports[0]);
+  assert.equal(exported.json.schema,"jingsou-bugchain-v1");
+  assert.equal(exported.json.summary.failures,1);
+  assert.ok(exported.name.includes("Bug链"));
+  assert.ok(!JSON.stringify(exported.json).includes("https://private.invalid"),
+    "export must never serialize URL query tokens");
+  await diagnosticsPage.locator("#bugTaskFilter").selectOption("task-bing-visual");
+  assert.ok(await diagnosticsPage.locator("#bugChainList .bug-chain").count()>=1,
+    "task filter must leave only selected task chains");
+  assert.deepEqual(diagnosticErrors,[],"diagnostic page must not throw runtime exceptions");
+  console.log("PASS Chromium bug-chain UI: grouped stages, task filter, JSON export and privacy.");
   await diagnosticsPage.close();
 }finally{
   await browser.close();
