@@ -952,34 +952,59 @@ function makeCard(image, index) {
   verifyButton.title = originalSize.textContent;
   originalSize.hidden = true;
   originalSize.setAttribute("role", "status");
-  verifyButton.addEventListener("click", async (event)=>{
+  verifyButton.addEventListener("click", async event=>{
     event.preventDefault();event.stopPropagation();
     if(verifyButton.disabled)return;
-    const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image);
+    const taskId=state.taskId,preview=image.url||"",
+      selectionId=resultSelectionId(image),
+      before=JingSouGalleryQuality.chooseOriginalCandidate(image);
     originalSize.hidden=false;
-    if(candidate.status!=="candidate"){
+    if(before.status!=="candidate"){
+      image.originalVerified=false;
+      image.verifiedOriginalUrl="";
       image.originalVerificationStatus="no-original";
-      image.originalVerificationReason=candidate.reason;
-      originalSize.textContent=candidate.reason;return;
+      image.originalVerificationReason=before.reason;
+      originalSize.textContent=before.reason;return;
     }
     verifyButton.disabled=true;
-    originalSize.textContent="正在核验独立原图候选…";
+    originalSize.textContent="正在依次核验原图候选（最多3个）…";
     try{
-      const size=await measureOriginalImage(candidate.url,8000);
-      const decision=JingSouGalleryQuality.verifiedDecision(size.width,size.height);
-      image.originalWidth=size.width;image.originalHeight=size.height;
-      image.originalVerified=true;image.verifiedOriginalUrl=candidate.url;
-      image.originalVerificationStatus=decision.status;
-      image.originalVerificationReason=decision.status==="verified-large"?"真实原图达4MP":"真实原图不足4MP";
-      originalSize.textContent="原图 "+size.width+" × "+size.height+" · "+
-        (decision.status==="verified-large"?"达4MP":"未达4MP");
-      verifyButton.setAttribute("aria-label","重新核验原图像素");
+      const checked=await JingSouGalleryQuality.verifyCandidates(image,
+        url=>measureOriginalImage(url,8000),
+        {maxCandidates:3,isCancelled:()=>state.taskId!==taskId});
+      if(checked.status==="cancelled"||state.taskId!==taskId){
+        originalSize.textContent="任务已切换，本次原图核验结果未写入";return;
+      }
+      if(JingSouGalleryQuality.chooseOriginalCandidate(image).url!==before.url){
+        originalSize.textContent="原图候选已变化，请重新核验";return;
+      }
+      // Commit only to the image with the same identity, preview and current
+      // preferred URL. Re-read the latest snapshot before writing.
+      const key=taskId?"galleryTask:"+taskId:"extractedImages";
+      const latest=(await chrome.storage.local.get(key))[key];
+      if(!latest||(latest.taskId||"")!==taskId){
+        originalSize.textContent="图库已更新，本次结果未写入";return;
+      }
+      let matched=0;
+      const images=(latest.images||[]).map(current=>{
+        if(resultSelectionId(current)!==selectionId||String(current.url||"")!==preview||
+          JingSouGalleryQuality.chooseOriginalCandidate(current).url!==before.url)return current;
+        matched++;
+        return {...current,...JingSouGalleryQuality.verificationPatch(current,checked)};
+      });
+      if(!matched){originalSize.textContent="图片已更新，本次结果未写入";return;}
+      await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
+      if(state.taskId!==taskId)return;
+      state.images=images;
+      render();
+      const label=checked.status==="verified-large"?"原图实际像素达4MP":
+        checked.status==="verified-below-threshold"?"已读取原图但未达4MP":
+        checked.status==="no-original"?"无可核验原图":"所有候选均未读取到有效像素";
+      $("#summary").textContent=label+" · 尝试 "+checked.attempted+
+        " 个候选 · 失败 "+checked.failed+" 个；未核验不代表低清晰度";
     }catch(error){
-      image.originalVerified=false;image.originalVerificationStatus="unverified";
-      image.originalVerificationReason=String(error.message||error);
-      originalSize.textContent="原图未核验："+image.originalVerificationReason;
+      originalSize.textContent="原图核验异常："+String(error?.message||error).slice(0,100);
     }finally{
-      verifyButton.title=originalSize.textContent;
       verifyButton.disabled=false;
     }
   });
