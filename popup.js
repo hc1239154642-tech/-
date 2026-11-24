@@ -113,6 +113,9 @@ async function loadKeywordReference() {
   state.keywordReferenceSource=keywordSearchSeed.previewUrl;
   clearGuidePlan();
   const preview=$("#keywordReferenceImage");
+  const addButton=$("#keywordAddImage");
+  addButton.classList.remove("has-image");
+  addButton.setAttribute("aria-label","上传参考图片");
   preview.hidden=false;
   preview.onerror=()=>{
     // Do not show a broken <img> icon or imply image-text constraints can
@@ -120,13 +123,20 @@ async function loadKeywordReference() {
     preview.hidden=true;
     if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl)return;
     $("#keywordReferenceDetails").hidden=true;
+    addButton.classList.remove("has-image");
+    addButton.setAttribute("aria-label","上传参考图片");
     state.keywordReferenceSource="";
     state.keywordRecognitionVersion++;
     clearGuidePlan();
     $("#keywordReferenceMeta").textContent="参考图片无法加载（图床防盗链或链接过期）；请重新选择或上传本地参考图";
     updateDualPreview();
   };
-  preview.onload=()=>{preview.hidden=false;};
+  preview.onload=()=>{
+    if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl)return;
+    preview.hidden=false;
+    addButton.classList.add("has-image");
+    addButton.setAttribute("aria-label","更换当前参考图片");
+  };
   $("#keywordReferenceMeta").textContent=`${keywordSearchSeed.sourceEngine || "搜索结果"} · 已从结果页发送`;
   preview.src=keywordSearchSeed.previewUrl;
   $("#keywordReferenceDetails").hidden = false;
@@ -145,6 +155,8 @@ async function clearKeywordReference() {
   $("#keywordReferenceDetails").hidden = true;
   $("#keywordReferenceImage").removeAttribute("src");
   $("#keywordReferenceImage").hidden=true;
+  $("#keywordAddImage").classList.remove("has-image");
+  $("#keywordAddImage").setAttribute("aria-label","上传参考图片");
   updateDualPreview();
 }
 
