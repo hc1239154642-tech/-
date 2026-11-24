@@ -1364,16 +1364,22 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   };
   const directEngines=engines.filter(engine=>engine.mode!=="assist");
   const uploadEngines=engines.filter(engine=>engine.mode==="assist");
-  // History is diagnostic evidence, not proof of a site's live availability.
-  // The default remains 2. Never parallelize debugger/file uploads.
+  // Independent bounded lanes: normal URL searches can proceed while local
+  // image upload sites are loading. Previously all direct jobs ran BEFORE
+  // serial (1-at-a-time) upload jobs, so one slow site stalled every next one.
+  // Only the actual browser file/picker handoff stays strictly serialized
+  // by queueSearchUpload and withUploadTabFocus (global cross-task lock).
+  const uploadWorkerLimit=2;
   const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs");
   const prior=JingSouAdaptiveSearch.evidence(diagnosticLogs,directEngines.map(x=>x.id));
   const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
-  resultData.scheduler={mode:"adaptive",initialDirectLimit:prior.directLimit,
-    currentDirectLimit:prior.directLimit,uploadLimit:1,reason:prior.reason,
-    completedDirect:0,totalDirect:directEngines.length};
+  resultData.scheduler={mode:"adaptive-two-lane",initialDirectLimit:prior.directLimit,
+    currentDirectLimit:prior.directLimit,uploadLimit:uploadWorkerLimit,
+    uploadHandoffLimit:1,reason:prior.reason,
+    completedDirect:0,totalDirect:directEngines.length,
+    completedUpload:0,totalUpload:uploadEngines.length};
   await publish(true);
-  await JingSouAdaptiveSearch.runProgressive(ordered,{
+  const directRun=JingSouAdaptiveSearch.runProgressive(ordered,{
     initialLimit:prior.directLimit,onWave:searchEngine,
     onProgress:async wave=>{
       resultData.scheduler={...resultData.scheduler,
@@ -1382,8 +1388,17 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       await publish(true);
     }
   });
-  // Even a healthy direct-search history cannot relax upload serialization.
-  await runConcurrent(uploadEngines,1,searchEngine);
+  const uploadRun=runConcurrent(uploadEngines,uploadWorkerLimit,async engine=>{
+    try{await searchEngine(engine);}
+    finally{
+      resultData.scheduler={...resultData.scheduler,
+        completedUpload:resultData.scheduler.completedUpload+1};
+      await publish(true);
+    }
+  });
+  // Await both lanes before publishing a final status. Error handling is
+  // per-engine inside searchEngine and must not cancel unrelated engines.
+  await Promise.all([directRun,uploadRun]);
   await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
   // Only collapse the finished collector group: premature collapse can
