@@ -17,27 +17,37 @@ function decide({family,category,error,hasResults=false,taskCurrent=false,attemp
 }
 async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,validImage,blocked,clock=()=>Date.now(),delay=ms=>new Promise(r=>setTimeout(r,ms)),maxAttempts=7,budgetMs=10000}){
  const deadline=clock()+budgetMs;
+ const checkBudget=()=>{if(clock()>=deadline)throw Error("AUTO_RECOVERY_EMPTY");};
  const current=async()=>{
+  checkBudget();
   if(!await isCurrent())throw Error("TASK_CHANGED");
+  checkBudget();
   const t=await readTab(tabId);
   if(t?.id!==tabId||!t.url)throw Error("SEARCH_TAB_REMOVED");
+  checkBudget();
   if(!await isCurrent())throw Error("TASK_CHANGED");
+  checkBudget();
   return t.url;
  };
  for(let i=0;i<Math.min(7,maxAttempts)&&clock()<deadline;i++){
   const expected=await current();
   if(await blocked(tabId,expected))throw Error("ACCESS_BLOCKED");
+  checkBudget();
   if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
   if(route(engine.id,expected)){
+   checkBudget();
    let images;
    try{images=await collect(tabId,engine);}
    catch(e){if(["CONTEXT_LOST","ACCESS_BLOCKED","UPLOAD_FAILURE"].includes(classify(e)))throw e;images=[];}
    if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
-   if(clock()>=deadline)break;
+   checkBudget();
    let verified=(Array.isArray(images)?images:[]).filter(x=>validImage(x)&&(!x.engineId||x.engineId===engine.id));
+   checkBudget();
    if(session)verified=await session.accept(verified,expected);
+   checkBudget();
    if(verified.length){
-    if(await current()!==expected||clock()>=deadline)throw Error("RESULT_CONTEXT_CHANGED");
+    if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+    checkBudget();
     return {images:verified,resultUrl:expected};
    }
   }
