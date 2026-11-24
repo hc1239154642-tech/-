@@ -172,6 +172,33 @@ async function prepareSelectedImageForUpload(rawUrl){
   if(!blob.size||blob.size>limit)throw Error("SELECTED_IMAGE_TOO_LARGE: 图片为空或超过 14MB");
   return {dataUrl:await blobToDataUrl(blob),size:blob.size,mime};
 }
+// Some visual-search forms defer their camera/upload input until the tab is
+// foregrounded. During LOCAL upload only, focus this exact tab and restore the
+// user's original gallery if it is still safe to do so. Never steal focus
+// from a tab the user has chosen while the upload was running.
+async function withUploadTabFocus(tabId,galleryTabId,action){
+  const tab=await chrome.tabs.get(tabId).catch(()=>null);
+  const gallery=await chrome.tabs.get(galleryTabId).catch(()=>null);
+  let focused=false;
+  if(tab?.id&&gallery?.id&&tab.windowId===gallery.windowId){
+    const [active]=await chrome.tabs.query({active:true,windowId:tab.windowId});
+    if(active?.id===gallery.id){
+      await chrome.tabs.update(tab.id,{active:true});
+      focused=true;
+      await new Promise(resolve=>setTimeout(resolve,320));
+    }
+  }
+  try{return await action();}
+  finally{
+    if(focused){
+      const [active]=await chrome.tabs.query({active:true,windowId:tab.windowId}).catch(()=>[]);
+      if(active?.id===tabId){
+        const exists=await chrome.tabs.get(galleryTabId).catch(()=>null);
+        if(exists)await chrome.tabs.update(galleryTabId,{active:true}).catch(()=>{});
+      }
+    }
+  }
+}
 let uploadHandoffQueue = Promise.resolve();
 function queueSearchUpload(upload) {
   const next = uploadHandoffQueue.catch(() => {}).then(upload);
@@ -182,7 +209,7 @@ function queueSearchUpload(upload) {
 async function handoffTrustedUpload(tabId, engineId, path) {
   await openVisualUploadPicker(tabId, engineId);
   if (engineId.startsWith("yandex")) {
-    const deadline = Date.now() + 25000;
+    const deadline = Date.now() + 18000;
     let ready = false;
     while (Date.now() < deadline && !ready) {
       const [{result}] = await executeReadAfterNavigation(tabId, () => chrome.scripting.executeScript({
@@ -1052,13 +1079,19 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       stage = pageLoadCompleted ? "PAGE_LOADED" : "PAGE_LOAD_TIMEOUT_CONTINUED";
       const uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
       const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/");
-      if (localUpload && !(trustedUploadFile && isTrustedUploadEngine(engine))) await queueSearchUpload(() => uploadSearchImage(workerTab.id,engine,input));
-      if (localUpload && trustedUploadFile && isTrustedUploadEngine(engine)) {
-        await queueSearchUpload(() => handoffTrustedUpload(workerTab.id, engine.id, trustedUploadFile.path));
+      // Multi-engine image search uploads are serialized, but a hidden visual
+      // picker may not initialize until this tab has briefly been foregrounded.
+      // Focus only while handing off the file; then return to the gallery.
+      const handoff=fn=>queueSearchUpload(()=>localUpload&&engines.length>1
+        ?withUploadTabFocus(workerTab.id,galleryTab.id,fn):fn());
+      if(localUpload&&!(trustedUploadFile&&isTrustedUploadEngine(engine)))
+        await handoff(()=>uploadSearchImage(workerTab.id,engine,input));
+      if(localUpload&&trustedUploadFile&&isTrustedUploadEngine(engine)){
+        await handoff(()=>handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path));
         stage = "FILE_INPUT_SET";
         // A file input accepting bytes is not proof the server has processed a visual search.
         if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,95000)).images||[];
+          yandexFirstImages=(await waitForYandexFirstResults(workerTab.id,engine,engine.id==="yandex-tr"?45000:95000)).images||[];
         else await waitForVisualSearchResults(workerTab.id,engine,45000,uploadStartUrl);
         stage = "RESULT_READY";
       } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
@@ -1378,7 +1411,7 @@ async function openVisualUploadPicker(tabId,engineId=""){
           return {opened:false,reason:"BING_VISUAL_SEARCH_TRIGGER_NOT_FOUND"};
         }
         if (id === "yandex-tr" || id === "yandex-kz") {
-          const camera = [...document.querySelectorAll("button.HeaderDesktopActions-CbirButton")].find(visible);
+          const camera = [...document.querySelectorAll("button.HeaderDesktopActions-CbirButton,button[class*=CbirButton i],button[aria-label*=görsel i],button[title*=görsel i],[role=button][aria-label*=görsel i]")].find(visible);
           if (camera && camera.getAttribute("aria-expanded") !== "true") {
             camera.click();
             return {opened:true};
@@ -2010,7 +2043,7 @@ async function retryLiveEngine(engine, taskId, value) {
     if (trustedUploadFile) {
       await queueSearchUpload(() => handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path));
       if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-          await waitForYandexFirstResults(tab.id,engine,95000);
+          await waitForYandexFirstResults(tab.id,engine,engine.id==="yandex-tr"?45000:95000);
         else await waitForVisualSearchResults(tab.id,engine,45000,uploadStartUrl);
     } else if(engine.id.startsWith("yandex")&&engine.category==="reverse"){
       await waitForYandexFirstResults(tab.id,engine,95000);
