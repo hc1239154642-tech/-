@@ -1704,7 +1704,15 @@ function applyLayout() {
   grid.classList.toggle("sorted-order",$("#resultSort").value!=="default");
 }
 
-function updateSelectionBar() { $("#selectedCount").textContent = `已选 ${state.selected.size} 张`; $("#selectionHint").textContent = state.selected.size ? "将优先下载可识别到的原始大图" : "选择图片后可批量下载"; }
+function updateSelectionBar() {
+  const info=JingSouCrossEngine.selectionSummary(state.visible,state.selected);
+  const hidden=info.folded+info.otherHidden;
+  $("#selectedCount").textContent="已选 "+info.total+" 张"+(hidden?"（隐藏 "+hidden+"）":"");
+  $("#selectionHint").textContent=info.total?
+    "将优先下载可识别到的原始大图"+(info.folded?" · 同源折叠已选 "+info.folded+" 张":"")+
+    (info.otherHidden?" · 其它隐藏已选 "+info.otherHidden+" 张":""):
+    "选择图片后可批量下载";
+}
 
 function resolutionLevel(image) {
   const dims=JingSouGalleryQuality.effectiveDimensions(image);
