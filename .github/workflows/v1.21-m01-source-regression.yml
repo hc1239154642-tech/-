@@ -62,7 +62,7 @@ jobs:
           JINGSOU_RELEASE_CHANNEL: test
         run: |
           set -euo pipefail
-          python scripts/build-test-package.py --output "${RUNNER_TEMP}/jingsou-test" --name jingsou-m08
+          python scripts/build-test-package.py --output "${RUNNER_TEMP}/jingsou-test" --name jingsou-m08 --module M08
       - uses: actions/upload-artifact@v4
         with:
           name: jingsou-m08-test-${{ github.event.pull_request.head.sha || github.sha }}
