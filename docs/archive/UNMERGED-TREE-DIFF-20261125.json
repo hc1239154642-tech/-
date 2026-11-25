@@ -1,0 +1,2896 @@
+{
+  "schema": "jingsou-tree-diff-v1",
+  "target": "a97962eed6b4e96f31aedd7c30d4857bd715152e",
+  "scope": "19 branches not found in target history; exact tree blob comparisons",
+  "rows": [
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.5",
+      "sha": "98b1ec297f778c0c07342aeb0f1b1dc0ff01e373",
+      "protected": false,
+      "files": 106,
+      "only": [],
+      "changed": [
+        "BUILD-IDENTITY.json",
+        "adapters/provider-readiness.js",
+        "adapters/read-recovery.js",
+        "adapters/recovery-guard.js",
+        "adapters/upload-confirmation.js",
+        "adapters/upload-rules.js",
+        "adapters/upload-runtime.js",
+        "adapters/visual-entry.js",
+        "background.js",
+        "diagnostic-bugchain.js",
+        "diagnostics.js",
+        "engine-health.js",
+        "gallery-sidebar-layout.css",
+        "gallery.js",
+        "manifest.json",
+        "options.js",
+        "search-continuation.js",
+        "search-result-readiness.js"
+      ],
+      "missing": [
+        ".github/workflows/package-r310.yml",
+        "docs/AUDIT-R3.10.md",
+        "docs/NAMING-CONTRACT.md"
+      ],
+      "identical": false
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.6",
+      "sha": "2b28a855a52e8fbd3d9a5a384678b305b7df9c19",
+      "protected": false,
+      "files": 106,
+      "only": [],
+      "changed": [
+        "BUILD-IDENTITY.json",
+        "adapters/provider-readiness.js",
+        "adapters/read-recovery.js",
+        "adapters/upload-confirmation.js",
+        "adapters/upload-rules.js",
+        "adapters/upload-runtime.js",
+        "adapters/visual-entry.js",
+        "background.js",
+        "diagnostic-bugchain.js",
+        "diagnostics.js",
+        "engine-health.js",
+        "gallery-sidebar-layout.css",
+        "gallery.js",
+        "manifest.json",
+        "options.js",
+        "search-continuation.js"
+      ],
+      "missing": [
+        ".github/workflows/package-r310.yml",
+        "docs/AUDIT-R3.10.md",
+        "docs/NAMING-CONTRACT.md"
+      ],
+      "identical": false
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.7",
+      "sha": "b71d576053ee75cb3a95de5b1d0142207322c936",
+      "protected": false,
+      "files": 106,
+      "only": [],
+      "changed": [
+        "BUILD-IDENTITY.json",
+        "adapters/provider-readiness.js",
+        "adapters/read-recovery.js",
+        "adapters/upload-confirmation.js",
+        "adapters/upload-rules.js",
+        "adapters/upload-runtime.js",
+        "adapters/visual-entry.js",
+        "background.js",
+        "diagnostic-bugchain.js",
+        "diagnostics.js",
+        "engine-health.js",
+        "gallery-sidebar-layout.css",
+        "gallery.js",
+        "manifest.json",
+        "options.js",
+        "search-continuation.js"
+      ],
+      "missing": [
+        ".github/workflows/package-r310.yml",
+        "docs/AUDIT-R3.10.md",
+        "docs/NAMING-CONTRACT.md"
+      ],
+      "identical": false
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.8",
+      "sha": "d0ab0049309be4156ed1f3dc49e5e2d7ae73bf60",
+      "protected": false,
+      "files": 106,
+      "only": [],
+      "changed": [
+        "BUILD-IDENTITY.json",
+        "adapters/provider-readiness.js",
+        "adapters/read-recovery.js",
+        "adapters/upload-confirmation.js",
+        "adapters/upload-rules.js",
+        "adapters/upload-runtime.js",
+        "adapters/visual-entry.js",
+        "background.js",
+        "diagnostic-bugchain.js",
+        "diagnostics.js",
+        "engine-health.js",
+        "gallery.js",
+        "manifest.json",
+        "options.js",
+        "search-continuation.js"
+      ],
+      "missing": [
+        ".github/workflows/package-r310.yml",
+        "docs/AUDIT-R3.10.md",
+        "docs/NAMING-CONTRACT.md"
+      ],
+      "identical": false
+    },
+    {
+      "name": "feat/v1.19.29-aria2-provider",
+      "sha": "21ca0aa056b032b2f172fc0c128de470eb47da44",
+      "protected": false,
+      "files": 209,
+      "only": [
+        {
+          "path": ".github/workflows/p0-test-package.yml",
+          "size": 3038,
+          "sha": "d648492a97f5787f3292085559b2cfc468f538f1"
+        },
+        {
+          "path": ".github/workflows/v1.19.10-hd.yml",
+          "size": 4253,
+          "sha": "a7bfa6b5dcc968686ac59dfc2d53923c56ed8964"
+        },
+        {
+          "path": ".github/workflows/v1.19.11-filter.yml",
+          "size": 4323,
+          "sha": "51997bedd0f52606410bf6e047375bd1a18f446b"
+        },
+        {
+          "path": ".github/workflows/v1.19.12-sogou-maxurl.yml",
+          "size": 4456,
+          "sha": "3fa96f659cb0d360bafe5a073ce936889aaf7520"
+        },
+        {
+          "path": ".github/workflows/v1.19.13-collector.yml",
+          "size": 4415,
+          "sha": "fc5d0a2079f92824fdeace059b7d45f8f6bb0bc6"
+        },
+        {
+          "path": ".github/workflows/v1.19.15-image-actions.yml",
+          "size": 4457,
+          "sha": "97a798ee8fff3f2f1051d16c2bf973b044e3edf8"
+        },
+        {
+          "path": ".github/workflows/v1.19.16-source-pages.yml",
+          "size": 4511,
+          "sha": "af3f27182ba0efe698ebe0ee3081d50368c9bb93"
+        },
+        {
+          "path": ".github/workflows/v1.19.17-history-upload.yml",
+          "size": 4560,
+          "sha": "352294c09373b941a4e82af1072eb5f15bbe9e80"
+        },
+        {
+          "path": ".github/workflows/v1.19.18-observability.yml",
+          "size": 4616,
+          "sha": "12fd005d8983b2fd92ed25b5d499da9fea5abea6"
+        },
+        {
+          "path": ".github/workflows/v1.19.19-adapters-v2.yml",
+          "size": 4534,
+          "sha": "f4999714b04c2cb934b3eaf2d7d269887926b51f"
+        },
+        {
+          "path": ".github/workflows/v1.19.20-original-source.yml",
+          "size": 4613,
+          "sha": "dc90e5c66b360d127220c8e90fa854bef4c1e75f"
+        },
+        {
+          "path": ".github/workflows/v1.19.21-no-dedup.yml",
+          "size": 4772,
+          "sha": "dd1f356c6add2fb49a098061b9508efd8f3db18e"
+        },
+        {
+          "path": ".github/workflows/v1.19.22-original-url.yml",
+          "size": 4860,
+          "sha": "ffb7f3c95ec9bc7acaa1165300a78174982e53c4"
+        },
+        {
+          "path": ".github/workflows/v1.19.23-original-url.yml",
+          "size": 4797,
+          "sha": "c8fa3b08fab7f8b63b7ff4f9193359edc2548574"
+        },
+        {
+          "path": ".github/workflows/v1.19.24-download-quality.yml",
+          "size": 4911,
+          "sha": "2e221f7b005c68ab2379d5387b5aad7dd14f95d9"
+        },
+        {
+          "path": ".github/workflows/v1.19.25-download-lifecycle.yml",
+          "size": 4981,
+          "sha": "0ab0e957ac6a74f5a5d42fe20eec0234a47a92da"
+        },
+        {
+          "path": ".github/workflows/v1.19.26-scoped-audit.yml",
+          "size": 5053,
+          "sha": "2be76e3f077b8e5194fa2810a5a66d97ed54f05e"
+        },
+        {
+          "path": ".github/workflows/v1.19.27-recovery.yml",
+          "size": 5043,
+          "sha": "325f9df25de5a5c4aead1773cba32c8ff882122d"
+        },
+        {
+          "path": ".github/workflows/v1.19.28-quality.yml",
+          "size": 1701,
+          "sha": "c7f037b9d01ba28cc16dc3ab66a0745b5a55a7c5"
+        },
+        {
+          "path": ".github/workflows/v1.19.29-aria2.yml",
+          "size": 888,
+          "sha": "f98d11988c40652eb59488d7376c71323470e643"
+        },
+        {
+          "path": ".github/workflows/v1.19.9-regression.yml",
+          "size": 4147,
+          "sha": "90e8a96251a5696e6be5afe2c3fc25657ae02b08"
+        },
+        {
+          "path": "README.en.md",
+          "size": 2665,
+          "sha": "f7580dc79ac4a5de13241d2ea07b98df528eb62a"
+        },
+        {
+          "path": "README.md",
+          "size": 13548,
+          "sha": "2eca46e46af0d94306509574d26d74e48758362d"
+        },
+        {
+          "path": "ROLLBACK.md",
+          "size": 2008,
+          "sha": "1140b8c965de9b1ce3925deabfcc678b66e06985"
+        },
+        {
+          "path": "SHA256SUMS",
+          "size": 6449,
+          "sha": "9e184828ebb1a10d0f26bff233e2338db357a1c7"
+        },
+        {
+          "path": "dist/LATEST.md",
+          "size": 1042,
+          "sha": "3b9052f63dc18b0b73d3aada7265127bfb182231"
+        },
+        {
+          "path": "dist/jingsou-0.6.2-audit-report.md",
+          "size": 3133,
+          "sha": "49b521067aff87733e34979aaaba799923998f6a"
+        },
+        {
+          "path": "dist/jingsou-0.6.2-source.zip",
+          "size": 7939360,
+          "sha": "9c5e9fe6aa3ac6982045ca52717b91cfd5e18416"
+        },
+        {
+          "path": "dist/jingsou-0.6.2.crx",
+          "size": 7944909,
+          "sha": "71ad5072e85543f2731166c0c281890da30a767f"
+        },
+        {
+          "path": "dist/jingsou-0.7.0-source.zip",
+          "size": 7949627,
+          "sha": "79759206001305f91b377a6aaeea5a6c74ac9de4"
+        },
+        {
+          "path": "dist/jingsou-0.7.0-test-report.md",
+          "size": 1127,
+          "sha": "f65e1be73fcd1b1c220308dded80388a32fe2ab2"
+        },
+        {
+          "path": "dist/jingsou-0.7.0.crx",
+          "size": 7954795,
+          "sha": "0efad72b8f7e06ecac6b9346ccb0c52a5ae2e34d"
+        },
+        {
+          "path": "dist/jingsou-0.7.1-source.zip",
+          "size": 7950954,
+          "sha": "98bc312752f76dbcfe8469ab2f60483a81c4cb64"
+        },
+        {
+          "path": "dist/jingsou-0.7.1-test-report.md",
+          "size": 1235,
+          "sha": "aedee135e018d08c7507c914fecce7bc3281a48f"
+        },
+        {
+          "path": "dist/jingsou-0.7.1.crx",
+          "size": 7956094,
+          "sha": "2ab30a780515666579d48d9d5a2580d3f3bbf91a"
+        },
+        {
+          "path": "dist/jingsou-0.8.0-source.zip",
+          "size": 7950996,
+          "sha": "2163e0181193f93ad8189b2bd292471e2ed50953"
+        },
+        {
+          "path": "dist/jingsou-0.8.0.crx",
+          "size": 7957192,
+          "sha": "1f9751adcf8bbb5a06c984e69f3bb52165053783"
+        },
+        {
+          "path": "dist/jingsou-0.8.1-source.zip",
+          "size": 7950997,
+          "sha": "403b8d1a6e6c22abcbe3302d4559a5564b4c27b4"
+        },
+        {
+          "path": "dist/jingsou-0.8.1.crx",
+          "size": 7957199,
+          "sha": "4bf1da8dd965344d3762557631d9eb8bf3917517"
+        },
+        {
+          "path": "dist/jingsou-0.9.0-source.zip",
+          "size": 7952366,
+          "sha": "6e39da5377060f24552a80d1db2d02fe70eb1001"
+        },
+        {
+          "path": "dist/jingsou-0.9.0.crx",
+          "size": 7958591,
+          "sha": "abcc36289fa56bd1f17832d05afd7b0b331567af"
+        },
+        {
+          "path": "dist/jingsou-0.9.1-source.zip",
+          "size": 7952656,
+          "sha": "896dc46655011b547973f98ef80bd8e503e60229"
+        },
+        {
+          "path": "dist/jingsou-0.9.1.crx",
+          "size": 7958871,
+          "sha": "d4f43749a012f1de4119a202ac763217a6389ba9"
+        },
+        {
+          "path": "dist/jingsou-1.0.0-source.zip",
+          "size": 7957585,
+          "sha": "fe53c99584d3aa14cd0172659dc612d0e4ed6b34"
+        },
+        {
+          "path": "dist/jingsou-1.0.0.crx",
+          "size": 7963695,
+          "sha": "4d89b1ce18b135d69ae95420dfdaa6d9fe363d29"
+        },
+        {
+          "path": "dist/jingsou-1.1.0-source.zip",
+          "size": 7959152,
+          "sha": "e863118163676c3e3c0ae43bbb4319cbb4585e5f"
+        },
+        {
+          "path": "dist/jingsou-1.1.0.crx",
+          "size": 7965262,
+          "sha": "ad5be54faf7bdd200e1eec7da557966d859567e5"
+        },
+        {
+          "path": "dist/jingsou-1.10.0-source.zip",
+          "size": 7982083,
+          "sha": "df5a02c747d7ced747f88c2dcb92beece3d7e12c"
+        },
+        {
+          "path": "dist/jingsou-1.10.0.crx",
+          "size": 7987612,
+          "sha": "459a67dbb5cb9fe355859bca81b8c3c7c531645b"
+        },
+        {
+          "path": "dist/jingsou-1.12.0-source.zip",
+          "size": 7986313,
+          "sha": "9b7f15e7d302b7580059eb9da8aa652d8355c65b"
+        },
+        {
+          "path": "dist/jingsou-1.12.0.crx",
+          "size": 7991776,
+          "sha": "2b80c78bc6b46ed8ba13418456a08d039785f197"
+        },
+        {
+          "path": "dist/jingsou-1.14.0-source.zip",
+          "size": 7989307,
+          "sha": "975b2005e65acb6e669a0b525fb757f9d82f0c03"
+        },
+        {
+          "path": "dist/jingsou-1.14.0.crx",
+          "size": 7994710,
+          "sha": "070ff27855fac02a8d45b7a1faf52c6a64e56767"
+        },
+        {
+          "path": "dist/jingsou-1.15.0-source.zip",
+          "size": 7990565,
+          "sha": "4b5d0bf3f11cab349293e5dcb1dd0b9c01ccf191"
+        },
+        {
+          "path": "dist/jingsou-1.15.0.crx",
+          "size": 7995936,
+          "sha": "6aeaf870ba08f7b247545d1770c9a83cf9f1792f"
+        },
+        {
+          "path": "dist/jingsou-1.15.1-source.zip",
+          "size": 7990611,
+          "sha": "a23344fb4eb4d13c568c0dbde4b73234b2fca3e6"
+        },
+        {
+          "path": "dist/jingsou-1.15.1.crx",
+          "size": 7995981,
+          "sha": "5ca867cd6ec076692f4b835ef0b1a0b44a7c6a20"
+        },
+        {
+          "path": "dist/jingsou-1.16.0-source.zip",
+          "size": 7990797,
+          "sha": "58ae3587f67d32331a0d18a6799c51397a57996c"
+        },
+        {
+          "path": "dist/jingsou-1.16.0.crx",
+          "size": 7996167,
+          "sha": "0ab2c9810effc8bb4a1cf3b65a9229b313afdba9"
+        },
+        {
+          "path": "dist/jingsou-1.16.1-source.zip",
+          "size": 8004345,
+          "sha": "9cbcdf79a73dd2d456596f7bacf4e00ba58d4c9e"
+        },
+        {
+          "path": "dist/jingsou-1.16.1.crx",
+          "size": 8008879,
+          "sha": "9ecf936df787e178fab67075c3130120c91fbc6c"
+        },
+        {
+          "path": "dist/jingsou-1.17.0-source.zip",
+          "size": 8005608,
+          "sha": "bfa90d2c32f54aa8fde04f75bd82f5e5e6092002"
+        },
+        {
+          "path": "dist/jingsou-1.17.0.crx",
+          "size": 8010112,
+          "sha": "a432ac2987a4fdb07eefcee803010fc85833bd98"
+        },
+        {
+          "path": "dist/jingsou-1.18.0-source.zip",
+          "size": 8006045,
+          "sha": "a110c9e60a8482182f0771c42ea59df25ededa77"
+        },
+        {
+          "path": "dist/jingsou-1.18.0.crx",
+          "size": 8010545,
+          "sha": "038d93c7e0c6defba297c4f639940343fb968e69"
+        },
+        {
+          "path": "dist/jingsou-1.19.0-source.zip",
+          "size": 8007162,
+          "sha": "4f42494283035c87755e11fa8f3a91d5f702d302"
+        },
+        {
+          "path": "dist/jingsou-1.19.0.crx",
+          "size": 8011628,
+          "sha": "9af5eb3a9a187c396285512a187da82ccf78e0f5"
+        },
+        {
+          "path": "dist/jingsou-1.19.3-source.zip",
+          "size": 8042539,
+          "sha": "3370ceb302cf4060d3a77293964a0792dd997b16"
+        },
+        {
+          "path": "dist/jingsou-1.19.3.crx",
+          "size": 8043340,
+          "sha": "c2ddca59a56247cc67e8ba88a6e5bc4d176cb964"
+        },
+        {
+          "path": "dist/jingsou-1.19.4-source.zip",
+          "size": 7994999,
+          "sha": "19c8c364efb70825e19e649794fd5232d53549e1"
+        },
+        {
+          "path": "dist/jingsou-1.19.4.crx",
+          "size": 8045679,
+          "sha": "f686461a2e8cfadc0080f90ea0f97f979eeefd5b"
+        },
+        {
+          "path": "dist/jingsou-1.19.5-source.zip",
+          "size": 7995606,
+          "sha": "a96aaa7edb88d7e6959ef790eeb07763bb41bb8a"
+        },
+        {
+          "path": "dist/jingsou-1.19.5.crx",
+          "size": 8047254,
+          "sha": "f447bf40dd3f2b772a7ac488c8c1bb6e55b4dfb8"
+        },
+        {
+          "path": "dist/jingsou-1.19.6-source.zip",
+          "size": 7996180,
+          "sha": "11f151c4bce98bd0dcb29c5cbb71ca8ea39d7701"
+        },
+        {
+          "path": "dist/jingsou-1.19.6.crx",
+          "size": 8048456,
+          "sha": "a7458829d6f7fc428f2b4236b5716108e26d9dda"
+        },
+        {
+          "path": "dist/jingsou-1.19.7-source.zip",
+          "size": 7996952,
+          "sha": "1e058326b6019d5abbe010e53b0e479f687aa605"
+        },
+        {
+          "path": "dist/jingsou-1.19.7.crx",
+          "size": 8049278,
+          "sha": "0b1eedf197a9c42d8fa166475e69815b6ddcb3a1"
+        },
+        {
+          "path": "dist/jingsou-1.19.8-source.zip",
+          "size": 7996951,
+          "sha": "f096ed3ef5a9f4dd06a45421a26cfc0350d3d3ca"
+        },
+        {
+          "path": "dist/jingsou-1.19.8.crx",
+          "size": 8049949,
+          "sha": "d44fc172b6cb3f8d7594518dba4f3729fdc181a7"
+        },
+        {
+          "path": "dist/jingsou-1.2.0-source.zip",
+          "size": 7960258,
+          "sha": "057d0641f56d2ffd91699a4148ca128a5a9430a1"
+        },
+        {
+          "path": "dist/jingsou-1.2.0.crx",
+          "size": 7966368,
+          "sha": "afe802ba9a4e916f4d574b77b68b2bf2f2125886"
+        },
+        {
+          "path": "dist/jingsou-1.3.0-source.zip",
+          "size": 7961186,
+          "sha": "1dd2e17e7c7dc2013d6aaa26f73c76c0c4b41bc8"
+        },
+        {
+          "path": "dist/jingsou-1.3.0.crx",
+          "size": 7967296,
+          "sha": "11072e74a4634a9bc12f194d38abb9f17759a904"
+        },
+        {
+          "path": "dist/jingsou-1.4.0-source.zip",
+          "size": 7962372,
+          "sha": "2b9b302d914337e9716df9ee83037e610a96c922"
+        },
+        {
+          "path": "dist/jingsou-1.4.0.crx",
+          "size": 7968482,
+          "sha": "669a2a8eedc3bc5aab5a14388dedcee24746ec4a"
+        },
+        {
+          "path": "dist/jingsou-1.5.0-source.zip",
+          "size": 7965783,
+          "sha": "8a99f324a166ee2987ab6e638a0af86c86d7cabc"
+        },
+        {
+          "path": "dist/jingsou-1.5.0.crx",
+          "size": 7971796,
+          "sha": "2aa8d54ebf8ad591bcd54acafe9f31583e392999"
+        },
+        {
+          "path": "dist/jingsou-1.6.0-source.zip",
+          "size": 7966644,
+          "sha": "889f621025865457c5867b7372308e1c380e84d0"
+        },
+        {
+          "path": "dist/jingsou-1.6.0.crx",
+          "size": 7972644,
+          "sha": "1c4496eead4743522fdeedd3fe461ffd4f9309d1"
+        },
+        {
+          "path": "dist/jingsou-1.6.1-source.zip",
+          "size": 7970573,
+          "sha": "2671b09f004089638b8218b0dd416bb406b6256f"
+        },
+        {
+          "path": "dist/jingsou-1.6.1.crx",
+          "size": 7976483,
+          "sha": "bf22cdc25fbb3e3963c27259ad384786142823d0"
+        },
+        {
+          "path": "dist/jingsou-1.7.0-source.zip",
+          "size": 7976401,
+          "sha": "b6d0241f124edae1303733fbef9ed2a1e7430d60"
+        },
+        {
+          "path": "dist/jingsou-1.7.0.crx",
+          "size": 7982184,
+          "sha": "2868da1aa51d260f92f640c9d215d1dcb1805f3e"
+        },
+        {
+          "path": "dist/jingsou-1.9.0-source.zip",
+          "size": 7980739,
+          "sha": "e5831167f2300f7f00d4cee225fb704634b525a5"
+        },
+        {
+          "path": "dist/jingsou-1.9.0.crx",
+          "size": 7986332,
+          "sha": "3d18b0ca599138c7848cf4e0fc3066a184df7b2a"
+        },
+        {
+          "path": "dist/jingsou-latest-source.zip",
+          "size": 7996951,
+          "sha": "f096ed3ef5a9f4dd06a45421a26cfc0350d3d3ca"
+        },
+        {
+          "path": "dist/jingsou-latest.crx",
+          "size": 8049949,
+          "sha": "d44fc172b6cb3f8d7594518dba4f3729fdc181a7"
+        },
+        {
+          "path": "docs/ARIA2-PROVIDER-1.19.29.md",
+          "size": 3375,
+          "sha": "be19dfe63b008090bfc3a8f20b142fad5cf03b03"
+        },
+        {
+          "path": "docs/AUDIT-1.10.0.md",
+          "size": 414,
+          "sha": "5bd7c5315633dbe798b6d1c77b048a136a44ea19"
+        },
+        {
+          "path": "docs/AUDIT-1.11.0.md",
+          "size": 898,
+          "sha": "ea6d61b109d22eeabdbae5e518a655abfe542634"
+        },
+        {
+          "path": "docs/AUDIT-1.12.0.md",
+          "size": 470,
+          "sha": "720e0c91f3c5433981ec22858ea098308ba7a184"
+        },
+        {
+          "path": "docs/AUDIT-1.13.0.md",
+          "size": 618,
+          "sha": "23f671193379df99f345b84b90f83796cfa15a01"
+        },
+        {
+          "path": "docs/AUDIT-1.14.0.md",
+          "size": 795,
+          "sha": "8363fe098bcde71f71988f2e7eca8da93d2af940"
+        },
+        {
+          "path": "docs/AUDIT-1.19.0-P0.md",
+          "size": 14761,
+          "sha": "767f63da357e2792ac5390a9a308230d42cd8620"
+        },
+        {
+          "path": "docs/AUDIT-1.19.3.md",
+          "size": 1315,
+          "sha": "e1b5e8dfadcfc7dd092cb4be7df00e0f811ab09f"
+        },
+        {
+          "path": "docs/AUDIT-1.19.4.md",
+          "size": 1298,
+          "sha": "f224e5e5ba688b03d092b0480cf2f568b976a08c"
+        },
+        {
+          "path": "docs/AUDIT-1.19.5.md",
+          "size": 887,
+          "sha": "3ff456c84d81bcd48c6259db6353447d7f3f8f39"
+        },
+        {
+          "path": "docs/AUDIT-1.19.6.md",
+          "size": 638,
+          "sha": "b7bbe290c7ebeb44069e8412bbfd6d962f4802d3"
+        },
+        {
+          "path": "docs/AUDIT-1.19.7.md",
+          "size": 478,
+          "sha": "57efb74180ce5b05325fae03c824d6f1cfd15276"
+        },
+        {
+          "path": "docs/AUDIT-1.19.8.md",
+          "size": 722,
+          "sha": "cd177af9c549dc85bbc9974d7475e86124a31eb5"
+        },
+        {
+          "path": "docs/AUDIT-1.6.1.md",
+          "size": 3183,
+          "sha": "69f2443ee1fa882638ed392faf11bcf9848cb3af"
+        },
+        {
+          "path": "docs/AUDIT-1.7.0.md",
+          "size": 1547,
+          "sha": "12c6b9153172b50a8e047111e5740ac94c2297fc"
+        },
+        {
+          "path": "docs/AUDIT-1.8.0.md",
+          "size": 1284,
+          "sha": "c68b817eec0c67558e4290f55b5da45b06ebc42c"
+        },
+        {
+          "path": "docs/AUDIT-1.9.0.md",
+          "size": 1078,
+          "sha": "ea15437d0926f52de00645361fd823a60ea761cf"
+        },
+        {
+          "path": "docs/INSTALL.md",
+          "size": 787,
+          "sha": "0ba87c7fd8e747ed6730e906150858f990d68b85"
+        },
+        {
+          "path": "docs/PRIVACY.md",
+          "size": 1168,
+          "sha": "d2afa61818ffa09b818a2511ab158ed69b42407e"
+        },
+        {
+          "path": "docs/THIRD-PARTY-PROVENANCE-1.19.0.md",
+          "size": 4418,
+          "sha": "a9a513056fa46f4a0a28837b835774c6beedc1bf"
+        },
+        {
+          "path": "docs/USAGE.md",
+          "size": 1402,
+          "sha": "120b48a641b670e69d963eb01990e17fd866984d"
+        },
+        {
+          "path": "docs/V1.19.10-HD-ORIGINALS.md",
+          "size": 2200,
+          "sha": "bb6fe5ce4a0d80d9962ba16605d59712547252b3"
+        },
+        {
+          "path": "native/aria2_bridge_prototype.py",
+          "size": 6957,
+          "sha": "0ca32d77266f12dbfb3aa412bac09381b2edc5ff"
+        },
+        {
+          "path": "providers/aria2-provider.js",
+          "size": 4254,
+          "sha": "883b5e7f2b53bc6c9d4bae8cfee7c86cc2291312"
+        },
+        {
+          "path": "scripts/audit.mjs",
+          "size": 3525,
+          "sha": "f990d6a7dd1389eb45637f88e33bf207c161c8b1"
+        },
+        {
+          "path": "scripts/build-test-package.py",
+          "size": 3794,
+          "sha": "bb18ef8fee205accda89361062f184bce5acb572"
+        },
+        {
+          "path": "scripts/f4-runtime-test.mjs",
+          "size": 2549,
+          "sha": "74c24bd77e1c0e9fd60e99fbc4b7140f3f5723f6"
+        },
+        {
+          "path": "scripts/p0-permissions-test.mjs",
+          "size": 5535,
+          "sha": "3815dc3594fe1848275019653704e33323bcb801"
+        },
+        {
+          "path": "scripts/v1.19.10-hd-test.mjs",
+          "size": 2968,
+          "sha": "f1c0cdf9056f5121986b5305b4454d516c8e4de0"
+        },
+        {
+          "path": "scripts/v1.19.11-filter-test.mjs",
+          "size": 2327,
+          "sha": "afb29de3d09975737069f5a5696ff74793f494ca"
+        },
+        {
+          "path": "scripts/v1.19.12-bing-yandex-collector-test.mjs",
+          "size": 2501,
+          "sha": "4283ab1320975bdcdcec6dd07ddcb59d5ce63932"
+        },
+        {
+          "path": "scripts/v1.19.12-sogou-maxurl-test.mjs",
+          "size": 3779,
+          "sha": "73501746558b67e9a249ed9a8896795fd0b36f16"
+        },
+        {
+          "path": "scripts/v1.19.15-four-corner-test.mjs",
+          "size": 4067,
+          "sha": "a196ee48cb78ac634d447b7c20099bccaf941688"
+        },
+        {
+          "path": "scripts/v1.19.16-source-pages-test.mjs",
+          "size": 2809,
+          "sha": "7d0e14196406cd50671428c42c95efc38cdd786a"
+        },
+        {
+          "path": "scripts/v1.19.17-history-upload-test.mjs",
+          "size": 4906,
+          "sha": "556314a2857bb9b5a698ac8705c469d7d8230254"
+        },
+        {
+          "path": "scripts/v1.19.18-observability-test.mjs",
+          "size": 3630,
+          "sha": "55f1906654f27493cefdb977016ddb9febce031b"
+        },
+        {
+          "path": "scripts/v1.19.19-adapter-v2-test.mjs",
+          "size": 2996,
+          "sha": "b8bab1fcb50e60271596e2b03752cba428a6da3a"
+        },
+        {
+          "path": "scripts/v1.19.20-original-source-test.mjs",
+          "size": 4334,
+          "sha": "1406e0b4459c841805c91c19e68796d537137dfa"
+        },
+        {
+          "path": "scripts/v1.19.21-no-dedup-test.mjs",
+          "size": 3450,
+          "sha": "bf8d6cfd0663664f89888fa5441fd8b4b0ea1173"
+        },
+        {
+          "path": "scripts/v1.19.22-original-url-test.mjs",
+          "size": 5180,
+          "sha": "4b1554fdb3e58c992bc5f18c0584ce00bb76a32c"
+        },
+        {
+          "path": "scripts/v1.19.24-download-quality-test.mjs",
+          "size": 4257,
+          "sha": "b50ecd74b30850bf51ac4480611adc9811f7a33b"
+        },
+        {
+          "path": "scripts/v1.19.25-download-lifecycle-test.mjs",
+          "size": 4346,
+          "sha": "a201bc37180ad0601e3d42a0148c7accfafe200d"
+        },
+        {
+          "path": "scripts/v1.19.26-scoped-audit-test.mjs",
+          "size": 4184,
+          "sha": "3b85563b87a345ec3e676a6eebe36ac6a0d60c59"
+        },
+        {
+          "path": "scripts/v1.19.27-recovery-test.mjs",
+          "size": 5148,
+          "sha": "b01f760be5abe146cfa1c3c9756713349dc7b6f2"
+        },
+        {
+          "path": "scripts/v1.19.28-admission-test.mjs",
+          "size": 2618,
+          "sha": "abbdb2599fd6efcbee67ecdc2e95e43a8400cfe2"
+        },
+        {
+          "path": "scripts/v1.19.28-quality-test.mjs",
+          "size": 2237,
+          "sha": "e93503717f0280f33e272716eeb3d1d6410fa6ab"
+        },
+        {
+          "path": "scripts/v1.19.29-aria2-provider-test.mjs",
+          "size": 2381,
+          "sha": "eb1b84cbc49b160490f3c6ef34101e89f812a684"
+        },
+        {
+          "path": "scripts/v1.19.29-bridge-test.py",
+          "size": 3469,
+          "sha": "f41e1b4383eefba291813e69068d8e3b5c437666"
+        },
+        {
+          "path": "scripts/v1.19.9-regression-test.mjs",
+          "size": 2941,
+          "sha": "aa8ab422294611702b2dfb2c33f9eccd26ff55f4"
+        }
+      ],
+      "changed": [
+        "adapters/result-rules.js",
+        "adapters/upload-rules.js",
+        "adapters/upload-runtime.js",
+        "background.js",
+        "diagnostics.css",
+        "diagnostics.html",
+        "diagnostics.js",
+        "engines.js",
+        "gallery-refresh.css",
+        "gallery.css",
+        "gallery.html",
+        "gallery.js",
+        "icons/icon128.png",
+        "icons/icon16.png",
+        "icons/icon32.png",
+        "keyword-map.js",
+        "manifest.json",
+        "options.css",
+        "options.html",
+        "options.js",
+        "popup-keyword-reference.css",
+        "popup.css",
+        "popup.html",
+        "popup.js",
+        "quality-core.js",
+        "quality-manager.js"
+      ],
+      "missing": [
+        ".github/workflows/package-r310.yml",
+        "BUILD-IDENTITY.json",
+        "adapters/provider-readiness.js",
+        "adapters/read-recovery.js",
+        "adapters/recovery-guard.js",
+        "adapters/result-confirmation.js",
+        "adapters/upload-confirmation.js",
+        "adapters/upload-result-session.js",
+        "adapters/visual-entry.js",
+        "adaptive-search-scheduler.js",
+        "bookmark-import.js",
+        "diagnostic-bugchain.js",
+        "diagnostic-rc6.js",
+        "docs/AUDIT-R3.10.md",
+        "docs/NAMING-CONTRACT.md",
+        "download-ledger.js",
+        "dual-search.js",
+        "engine-health.js",
+        "gallery-cross-engine.js",
+        "gallery-evidence-popover.js",
+        "gallery-evidence-status.js",
+        "gallery-grid-reconcile.js",
+        "gallery-hd-progress.js",
+        "gallery-keyword-engine-selection.js",
+        "gallery-keyword-second-search.css",
+        "gallery-keyword-second-search.js",
+        "gallery-quality.js",
+        "gallery-selection.js",
+        "gallery-sidebar-layout.css",
+        "gallery-sidebar-tooltip.js",
+        "group-management.css",
+        "group-management.html",
+        "group-settings-transfer.js",
+        "keyword-result-route-guard.js",
+        "metrics/ab-comparison.js",
+        "page-text-index.js",
+        "release-gate.js",
+        "reverse-engine-order.js",
+        "search-continuation.js",
+        "search-engine-capabilities.js",
+        "search-guide.js",
+        "search-result-readiness.js",
+        "search-target-policy.js",
+        "selected-image-preparer.js",
+        "site-template-candidates.js",
+        "visual-score.js"
+      ],
+      "identical": false
+    },
+    {
+      "name": "feature/v1.20-progressive-quality-performance",
+      "sha": "9a17caae366d45e000c479fda1f41bec8b5d961c",
+      "protected": false,
+      "files": 355,
+      "only": [
+        {
+          "path": ".github/workflows/build-v1.19.32-candidate.yml",
+          "size": 11867,
+          "sha": "3e23fce2304b5a76a5000f589c7d5d59b5f3c52c"
+        },
+        {
+          "path": ".github/workflows/main-integration-regression.yml",
+          "size": 3601,
+          "sha": "eb92808fe91d0affb4dfe1512b66766ab70dfe78"
+        },
+        {
+          "path": ".github/workflows/p0-test-package.yml",
+          "size": 3038,
+          "sha": "d648492a97f5787f3292085559b2cfc468f538f1"
+        },
+        {
+          "path": ".github/workflows/refresh-jingsou-icons.yml",
+          "size": 1849,
+          "sha": "340c5c5f907edf0965fe86a9056dccd432c93801"
+        },
+        {
+          "path": ".github/workflows/release-v1.19.31-main.yml",
+          "size": 4269,
+          "sha": "e1171f35a77d6a1a3f8ddbbfe1012fcc21cb16ec"
+        },
+        {
+          "path": ".github/workflows/release-v1.19.31-rc1.yml",
+          "size": 5194,
+          "sha": "320b263675bf1519c5b9997c4239c44409e60d2a"
+        },
+        {
+          "path": ".github/workflows/v1.19.10-hd.yml",
+          "size": 4253,
+          "sha": "a7bfa6b5dcc968686ac59dfc2d53923c56ed8964"
+        },
+        {
+          "path": ".github/workflows/v1.19.11-filter.yml",
+          "size": 4323,
+          "sha": "51997bedd0f52606410bf6e047375bd1a18f446b"
+        },
+        {
+          "path": ".github/workflows/v1.19.12-sogou-maxurl.yml",
+          "size": 4456,
+          "sha": "3fa96f659cb0d360bafe5a073ce936889aaf7520"
+        },
+        {
+          "path": ".github/workflows/v1.19.13-collector.yml",
+          "size": 4415,
+          "sha": "fc5d0a2079f92824fdeace059b7d45f8f6bb0bc6"
+        },
+        {
+          "path": ".github/workflows/v1.19.15-image-actions.yml",
+          "size": 4457,
+          "sha": "97a798ee8fff3f2f1051d16c2bf973b044e3edf8"
+        },
+        {
+          "path": ".github/workflows/v1.19.16-source-pages.yml",
+          "size": 4511,
+          "sha": "af3f27182ba0efe698ebe0ee3081d50368c9bb93"
+        },
+        {
+          "path": ".github/workflows/v1.19.17-history-upload.yml",
+          "size": 4560,
+          "sha": "352294c09373b941a4e82af1072eb5f15bbe9e80"
+        },
+        {
+          "path": ".github/workflows/v1.19.18-observability.yml",
+          "size": 4616,
+          "sha": "12fd005d8983b2fd92ed25b5d499da9fea5abea6"
+        },
+        {
+          "path": ".github/workflows/v1.19.19-adapters-v2.yml",
+          "size": 4534,
+          "sha": "f4999714b04c2cb934b3eaf2d7d269887926b51f"
+        },
+        {
+          "path": ".github/workflows/v1.19.20-original-source.yml",
+          "size": 4613,
+          "sha": "dc90e5c66b360d127220c8e90fa854bef4c1e75f"
+        },
+        {
+          "path": ".github/workflows/v1.19.21-no-dedup.yml",
+          "size": 4772,
+          "sha": "dd1f356c6add2fb49a098061b9508efd8f3db18e"
+        },
+        {
+          "path": ".github/workflows/v1.19.22-original-url.yml",
+          "size": 4860,
+          "sha": "ffb7f3c95ec9bc7acaa1165300a78174982e53c4"
+        },
+        {
+          "path": ".github/workflows/v1.19.23-original-url.yml",
+          "size": 4797,
+          "sha": "c8fa3b08fab7f8b63b7ff4f9193359edc2548574"
+        },
+        {
+          "path": ".github/workflows/v1.19.24-download-quality.yml",
+          "size": 4911,
+          "sha": "2e221f7b005c68ab2379d5387b5aad7dd14f95d9"
+        },
+        {
+          "path": ".github/workflows/v1.19.25-download-lifecycle.yml",
+          "size": 4981,
+          "sha": "0ab0e957ac6a74f5a5d42fe20eec0234a47a92da"
+        },
+        {
+          "path": ".github/workflows/v1.19.26-scoped-audit.yml",
+          "size": 5053,
+          "sha": "2be76e3f077b8e5194fa2810a5a66d97ed54f05e"
+        },
+        {
+          "path": ".github/workflows/v1.19.27-recovery.yml",
+          "size": 5043,
+          "sha": "325f9df25de5a5c4aead1773cba32c8ff882122d"
+        },
+        {
+          "path": ".github/workflows/v1.19.28-quality.yml",
+          "size": 1821,
+          "sha": "cab398bd926a4b698b552b9981e700498f652af6"
+        },
+        {
+          "path": ".github/workflows/v1.19.30-bookmark-groups.yml",
+          "size": 1863,
+          "sha": "24352251beede987fcee83f15771391459b90506"
+        },
+        {
+          "path": ".github/workflows/v1.19.30-continuation.yml",
+          "size": 5367,
+          "sha": "aee6b4ab8c4ed4399cc586bb6ce9d2b0d171e5e0"
+        },
+        {
+          "path": ".github/workflows/v1.19.9-regression.yml",
+          "size": 4147,
+          "sha": "90e8a96251a5696e6be5afe2c3fc25657ae02b08"
+        },
+        {
+          "path": "README.en.md",
+          "size": 3120,
+          "sha": "ba60feb56a340c07ff6a8e5561a03a958a7f0c11"
+        },
+        {
+          "path": "README.md",
+          "size": 12759,
+          "sha": "06232f5d7d6204d8f4aac17e566afa1620cdf7cf"
+        },
+        {
+          "path": "ROLLBACK.md",
+          "size": 2008,
+          "sha": "1140b8c965de9b1ce3925deabfcc678b66e06985"
+        },
+        {
+          "path": "SHA256SUMS",
+          "size": 6449,
+          "sha": "9e184828ebb1a10d0f26bff233e2338db357a1c7"
+        },
+        {
+          "path": "dist/LATEST.md",
+          "size": 1042,
+          "sha": "3b9052f63dc18b0b73d3aada7265127bfb182231"
+        },
+        {
+          "path": "dist/jingsou-0.6.2-audit-report.md",
+          "size": 3133,
+          "sha": "49b521067aff87733e34979aaaba799923998f6a"
+        },
+        {
+          "path": "dist/jingsou-0.6.2-source.zip",
+          "size": 7939360,
+          "sha": "9c5e9fe6aa3ac6982045ca52717b91cfd5e18416"
+        },
+        {
+          "path": "dist/jingsou-0.6.2.crx",
+          "size": 7944909,
+          "sha": "71ad5072e85543f2731166c0c281890da30a767f"
+        },
+        {
+          "path": "dist/jingsou-0.7.0-source.zip",
+          "size": 7949627,
+          "sha": "79759206001305f91b377a6aaeea5a6c74ac9de4"
+        },
+        {
+          "path": "dist/jingsou-0.7.0-test-report.md",
+          "size": 1127,
+          "sha": "f65e1be73fcd1b1c220308dded80388a32fe2ab2"
+        },
+        {
+          "path": "dist/jingsou-0.7.0.crx",
+          "size": 7954795,
+          "sha": "0efad72b8f7e06ecac6b9346ccb0c52a5ae2e34d"
+        },
+        {
+          "path": "dist/jingsou-0.7.1-source.zip",
+          "size": 7950954,
+          "sha": "98bc312752f76dbcfe8469ab2f60483a81c4cb64"
+        },
+        {
+          "path": "dist/jingsou-0.7.1-test-report.md",
+          "size": 1235,
+          "sha": "aedee135e018d08c7507c914fecce7bc3281a48f"
+        },
+        {
+          "path": "dist/jingsou-0.7.1.crx",
+          "size": 7956094,
+          "sha": "2ab30a780515666579d48d9d5a2580d3f3bbf91a"
+        },
+        {
+          "path": "dist/jingsou-0.8.0-source.zip",
+          "size": 7950996,
+          "sha": "2163e0181193f93ad8189b2bd292471e2ed50953"
+        },
+        {
+          "path": "dist/jingsou-0.8.0.crx",
+          "size": 7957192,
+          "sha": "1f9751adcf8bbb5a06c984e69f3bb52165053783"
+        },
+        {
+          "path": "dist/jingsou-0.8.1-source.zip",
+          "size": 7950997,
+          "sha": "403b8d1a6e6c22abcbe3302d4559a5564b4c27b4"
+        },
+        {
+          "path": "dist/jingsou-0.8.1.crx",
+          "size": 7957199,
+          "sha": "4bf1da8dd965344d3762557631d9eb8bf3917517"
+        },
+        {
+          "path": "dist/jingsou-0.9.0-source.zip",
+          "size": 7952366,
+          "sha": "6e39da5377060f24552a80d1db2d02fe70eb1001"
+        },
+        {
+          "path": "dist/jingsou-0.9.0.crx",
+          "size": 7958591,
+          "sha": "abcc36289fa56bd1f17832d05afd7b0b331567af"
+        },
+        {
+          "path": "dist/jingsou-0.9.1-source.zip",
+          "size": 7952656,
+          "sha": "896dc46655011b547973f98ef80bd8e503e60229"
+        },
+        {
+          "path": "dist/jingsou-0.9.1.crx",
+          "size": 7958871,
+          "sha": "d4f43749a012f1de4119a202ac763217a6389ba9"
+        },
+        {
+          "path": "dist/jingsou-1.0.0-source.zip",
+          "size": 7957585,
+          "sha": "fe53c99584d3aa14cd0172659dc612d0e4ed6b34"
+        },
+        {
+          "path": "dist/jingsou-1.0.0.crx",
+          "size": 7963695,
+          "sha": "4d89b1ce18b135d69ae95420dfdaa6d9fe363d29"
+        },
+        {
+          "path": "dist/jingsou-1.1.0-source.zip",
+          "size": 7959152,
+          "sha": "e863118163676c3e3c0ae43bbb4319cbb4585e5f"
+        },
+        {
+          "path": "dist/jingsou-1.1.0.crx",
+          "size": 7965262,
+          "sha": "ad5be54faf7bdd200e1eec7da557966d859567e5"
+        },
+        {
+          "path": "dist/jingsou-1.10.0-source.zip",
+          "size": 7982083,
+          "sha": "df5a02c747d7ced747f88c2dcb92beece3d7e12c"
+        },
+        {
+          "path": "dist/jingsou-1.10.0.crx",
+          "size": 7987612,
+          "sha": "459a67dbb5cb9fe355859bca81b8c3c7c531645b"
+        },
+        {
+          "path": "dist/jingsou-1.12.0-source.zip",
+          "size": 7986313,
+          "sha": "9b7f15e7d302b7580059eb9da8aa652d8355c65b"
+        },
+        {
+          "path": "dist/jingsou-1.12.0.crx",
+          "size": 7991776,
+          "sha": "2b80c78bc6b46ed8ba13418456a08d039785f197"
+        },
+        {
+          "path": "dist/jingsou-1.14.0-source.zip",
+          "size": 7989307,
+          "sha": "975b2005e65acb6e669a0b525fb757f9d82f0c03"
+        },
+        {
+          "path": "dist/jingsou-1.14.0.crx",
+          "size": 7994710,
+          "sha": "070ff27855fac02a8d45b7a1faf52c6a64e56767"
+        },
+        {
+          "path": "dist/jingsou-1.15.0-source.zip",
+          "size": 7990565,
+          "sha": "4b5d0bf3f11cab349293e5dcb1dd0b9c01ccf191"
+        },
+        {
+          "path": "dist/jingsou-1.15.0.crx",
+          "size": 7995936,
+          "sha": "6aeaf870ba08f7b247545d1770c9a83cf9f1792f"
+        },
+        {
+          "path": "dist/jingsou-1.15.1-source.zip",
+          "size": 7990611,
+          "sha": "a23344fb4eb4d13c568c0dbde4b73234b2fca3e6"
+        },
+        {
+          "path": "dist/jingsou-1.15.1.crx",
+          "size": 7995981,
+          "sha": "5ca867cd6ec076692f4b835ef0b1a0b44a7c6a20"
+        },
+        {
+          "path": "dist/jingsou-1.16.0-source.zip",
+          "size": 7990797,
+          "sha": "58ae3587f67d32331a0d18a6799c51397a57996c"
+        },
+        {
+          "path": "dist/jingsou-1.16.0.crx",
+          "size": 7996167,
+          "sha": "0ab2c9810effc8bb4a1cf3b65a9229b313afdba9"
+        },
+        {
+          "path": "dist/jingsou-1.16.1-source.zip",
+          "size": 8004345,
+          "sha": "9cbcdf79a73dd2d456596f7bacf4e00ba58d4c9e"
+        },
+        {
+          "path": "dist/jingsou-1.16.1.crx",
+          "size": 8008879,
+          "sha": "9ecf936df787e178fab67075c3130120c91fbc6c"
+        },
+        {
+          "path": "dist/jingsou-1.17.0-source.zip",
+          "size": 8005608,
+          "sha": "bfa90d2c32f54aa8fde04f75bd82f5e5e6092002"
+        },
+        {
+          "path": "dist/jingsou-1.17.0.crx",
+          "size": 8010112,
+          "sha": "a432ac2987a4fdb07eefcee803010fc85833bd98"
+        },
+        {
+          "path": "dist/jingsou-1.18.0-source.zip",
+          "size": 8006045,
+          "sha": "a110c9e60a8482182f0771c42ea59df25ededa77"
+        },
+        {
+          "path": "dist/jingsou-1.18.0.crx",
+          "size": 8010545,
+          "sha": "038d93c7e0c6defba297c4f639940343fb968e69"
+        },
+        {
+          "path": "dist/jingsou-1.19.0-source.zip",
+          "size": 8007162,
+          "sha": "4f42494283035c87755e11fa8f3a91d5f702d302"
+        },
+        {
+          "path": "dist/jingsou-1.19.0.crx",
+          "size": 8011628,
+          "sha": "9af5eb3a9a187c396285512a187da82ccf78e0f5"
+        },
+        {
+          "path": "dist/jingsou-1.19.3-source.zip",
+          "size": 8042539,
+          "sha": "3370ceb302cf4060d3a77293964a0792dd997b16"
+        },
+        {
+          "path": "dist/jingsou-1.19.3.crx",
+          "size": 8043340,
+          "sha": "c2ddca59a56247cc67e8ba88a6e5bc4d176cb964"
+        },
+        {
+          "path": "dist/jingsou-1.19.4-source.zip",
+          "size": 7994999,
+          "sha": "19c8c364efb70825e19e649794fd5232d53549e1"
+        },
+        {
+          "path": "dist/jingsou-1.19.4.crx",
+          "size": 8045679,
+          "sha": "f686461a2e8cfadc0080f90ea0f97f979eeefd5b"
+        },
+        {
+          "path": "dist/jingsou-1.19.5-source.zip",
+          "size": 7995606,
+          "sha": "a96aaa7edb88d7e6959ef790eeb07763bb41bb8a"
+        },
+        {
+          "path": "dist/jingsou-1.19.5.crx",
+          "size": 8047254,
+          "sha": "f447bf40dd3f2b772a7ac488c8c1bb6e55b4dfb8"
+        },
+        {
+          "path": "dist/jingsou-1.19.6-source.zip",
+          "size": 7996180,
+          "sha": "11f151c4bce98bd0dcb29c5cbb71ca8ea39d7701"
+        },
+        {
+          "path": "dist/jingsou-1.19.6.crx",
+          "size": 8048456,
+          "sha": "a7458829d6f7fc428f2b4236b5716108e26d9dda"
+        },
+        {
+          "path": "dist/jingsou-1.19.7-source.zip",
+          "size": 7996952,
+          "sha": "1e058326b6019d5abbe010e53b0e479f687aa605"
+        },
+        {
+          "path": "dist/jingsou-1.19.7.crx",
+          "size": 8049278,
+          "sha": "0b1eedf197a9c42d8fa166475e69815b6ddcb3a1"
+        },
+        {
+          "path": "dist/jingsou-1.19.8-source.zip",
+          "size": 7996951,
+          "sha": "f096ed3ef5a9f4dd06a45421a26cfc0350d3d3ca"
+        },
+        {
+          "path": "dist/jingsou-1.19.8.crx",
+          "size": 8049949,
+          "sha": "d44fc172b6cb3f8d7594518dba4f3729fdc181a7"
+        },
+        {
+          "path": "dist/jingsou-1.2.0-source.zip",
+          "size": 7960258,
+          "sha": "057d0641f56d2ffd91699a4148ca128a5a9430a1"
+        },
+        {
+          "path": "dist/jingsou-1.2.0.crx",
+          "size": 7966368,
+          "sha": "afe802ba9a4e916f4d574b77b68b2bf2f2125886"
+        },
+        {
+          "path": "dist/jingsou-1.3.0-source.zip",
+          "size": 7961186,
+          "sha": "1dd2e17e7c7dc2013d6aaa26f73c76c0c4b41bc8"
+        },
+        {
+          "path": "dist/jingsou-1.3.0.crx",
+          "size": 7967296,
+          "sha": "11072e74a4634a9bc12f194d38abb9f17759a904"
+        },
+        {
+          "path": "dist/jingsou-1.4.0-source.zip",
+          "size": 7962372,
+          "sha": "2b9b302d914337e9716df9ee83037e610a96c922"
+        },
+        {
+          "path": "dist/jingsou-1.4.0.crx",
+          "size": 7968482,
+          "sha": "669a2a8eedc3bc5aab5a14388dedcee24746ec4a"
+        },
+        {
+          "path": "dist/jingsou-1.5.0-source.zip",
+          "size": 7965783,
+          "sha": "8a99f324a166ee2987ab6e638a0af86c86d7cabc"
+        },
+        {
+          "path": "dist/jingsou-1.5.0.crx",
+          "size": 7971796,
+          "sha": "2aa8d54ebf8ad591bcd54acafe9f31583e392999"
+        },
+        {
+          "path": "dist/jingsou-1.6.0-source.zip",
+          "size": 7966644,
+          "sha": "889f621025865457c5867b7372308e1c380e84d0"
+        },
+        {
+          "path": "dist/jingsou-1.6.0.crx",
+          "size": 7972644,
+          "sha": "1c4496eead4743522fdeedd3fe461ffd4f9309d1"
+        },
+        {
+          "path": "dist/jingsou-1.6.1-source.zip",
+          "size": 7970573,
+          "sha": "2671b09f004089638b8218b0dd416bb406b6256f"
+        },
+        {
+          "path": "dist/jingsou-1.6.1.crx",
+          "size": 7976483,
+          "sha": "bf22cdc25fbb3e3963c27259ad384786142823d0"
+        },
+        {
+          "path": "dist/jingsou-1.7.0-source.zip",
+          "size": 7976401,
+          "sha": "b6d0241f124edae1303733fbef9ed2a1e7430d60"
+        },
+        {
+          "path": "dist/jingsou-1.7.0.crx",
+          "size": 7982184,
+          "sha": "2868da1aa51d260f92f640c9d215d1dcb1805f3e"
+        },
+        {
+          "path": "dist/jingsou-1.9.0-source.zip",
+          "size": 7980739,
+          "sha": "e5831167f2300f7f00d4cee225fb704634b525a5"
+        },
+        {
+          "path": "dist/jingsou-1.9.0.crx",
+          "size": 7986332,
+          "sha": "3d18b0ca599138c7848cf4e0fc3066a184df7b2a"
+        },
+        {
+          "path": "dist/jingsou-latest-source.zip",
+          "size": 7996951,
+          "sha": "f096ed3ef5a9f4dd06a45421a26cfc0350d3d3ca"
+        },
+        {
+          "path": "dist/jingsou-latest.crx",
+          "size": 8049949,
+          "sha": "d44fc172b6cb3f8d7594518dba4f3729fdc181a7"
+        },
+        {
+          "path": "docs/13-ISSUE-AUDIT-BASELINE-1.19.30.md",
+          "size": 4013,
+          "sha": "612008f33905f333429e3c6c92a50e3348049c80"
+        },
+        {
+          "path": "docs/AUDIT-1.10.0.md",
+          "size": 414,
+          "sha": "5bd7c5315633dbe798b6d1c77b048a136a44ea19"
+        },
+        {
+          "path": "docs/AUDIT-1.11.0.md",
+          "size": 898,
+          "sha": "ea6d61b109d22eeabdbae5e518a655abfe542634"
+        },
+        {
+          "path": "docs/AUDIT-1.12.0.md",
+          "size": 470,
+          "sha": "720e0c91f3c5433981ec22858ea098308ba7a184"
+        },
+        {
+          "path": "docs/AUDIT-1.13.0.md",
+          "size": 618,
+          "sha": "23f671193379df99f345b84b90f83796cfa15a01"
+        },
+        {
+          "path": "docs/AUDIT-1.14.0.md",
+          "size": 795,
+          "sha": "8363fe098bcde71f71988f2e7eca8da93d2af940"
+        },
+        {
+          "path": "docs/AUDIT-1.19.0-P0.md",
+          "size": 14761,
+          "sha": "767f63da357e2792ac5390a9a308230d42cd8620"
+        },
+        {
+          "path": "docs/AUDIT-1.19.28-ROUND4.md",
+          "size": 2031,
+          "sha": "232d7195266e8fbf3745afd1e8a6d2ca5e336f4c"
+        },
+        {
+          "path": "docs/AUDIT-1.19.3.md",
+          "size": 1315,
+          "sha": "e1b5e8dfadcfc7dd092cb4be7df00e0f811ab09f"
+        },
+        {
+          "path": "docs/AUDIT-1.19.4.md",
+          "size": 1298,
+          "sha": "f224e5e5ba688b03d092b0480cf2f568b976a08c"
+        },
+        {
+          "path": "docs/AUDIT-1.19.5.md",
+          "size": 887,
+          "sha": "3ff456c84d81bcd48c6259db6353447d7f3f8f39"
+        },
+        {
+          "path": "docs/AUDIT-1.19.6.md",
+          "size": 638,
+          "sha": "b7bbe290c7ebeb44069e8412bbfd6d962f4802d3"
+        },
+        {
+          "path": "docs/AUDIT-1.19.7.md",
+          "size": 478,
+          "sha": "57efb74180ce5b05325fae03c824d6f1cfd15276"
+        },
+        {
+          "path": "docs/AUDIT-1.19.8.md",
+          "size": 722,
+          "sha": "cd177af9c549dc85bbc9974d7475e86124a31eb5"
+        },
+        {
+          "path": "docs/AUDIT-1.6.1.md",
+          "size": 3183,
+          "sha": "69f2443ee1fa882638ed392faf11bcf9848cb3af"
+        },
+        {
+          "path": "docs/AUDIT-1.7.0.md",
+          "size": 1547,
+          "sha": "12c6b9153172b50a8e047111e5740ac94c2297fc"
+        },
+        {
+          "path": "docs/AUDIT-1.8.0.md",
+          "size": 1284,
+          "sha": "c68b817eec0c67558e4290f55b5da45b06ebc42c"
+        },
+        {
+          "path": "docs/AUDIT-1.9.0.md",
+          "size": 1078,
+          "sha": "ea15437d0926f52de00645361fd823a60ea761cf"
+        },
+        {
+          "path": "docs/AUDIT-13-ITEMS-TRACKER-1.19.30.md",
+          "size": 3937,
+          "sha": "7d2e75fcf76a39fc17319235e8ddda64d0879542"
+        },
+        {
+          "path": "docs/BING-UPLOAD-SBIIRP-1.19.30.md",
+          "size": 2169,
+          "sha": "265ee0a4c2a5f6f35f2cf6ba8d10fb1dcec733cb"
+        },
+        {
+          "path": "docs/BING-V117-V11930-DIFF-AND-REGRESSION.md",
+          "size": 2323,
+          "sha": "28963576befc3dbe7c31b547297beb40ef0110e2"
+        },
+        {
+          "path": "docs/BOOKMARK-IMPORT-GROUPS-1.19.30.md",
+          "size": 2053,
+          "sha": "7603fff5709ac2bf974a4650bf12177e078e5965"
+        },
+        {
+          "path": "docs/CHANGELOG.md",
+          "size": 10992,
+          "sha": "08614ada2075634d7e6d495c97a00370c10c2eec"
+        },
+        {
+          "path": "docs/DEVELOPMENT-RETROSPECTIVE.md",
+          "size": 6954,
+          "sha": "d9060423477e1a978fdc316a58a5c00fe1e16aa8"
+        },
+        {
+          "path": "docs/DEVELOPMENT-WORKFLOW.md",
+          "size": 4873,
+          "sha": "7158b5c73c43802866c4258b9dc9e7cdd0b0a4c9"
+        },
+        {
+          "path": "docs/DOWNLOAD-LEDGER-1.19.28.md",
+          "size": 2676,
+          "sha": "5b22e6ac0ecf31cf4e755c0a451ae7341005538e"
+        },
+        {
+          "path": "docs/DUAL-IMAGE-TEXT-CONSTRAINTS-1.19.30.md",
+          "size": 3973,
+          "sha": "0b4961229ec68b6241fdcb0461d0b01403e81bd2"
+        },
+        {
+          "path": "docs/FINAL-TEST-1.19.30.md",
+          "size": 3432,
+          "sha": "4ddea3caab3ffc0062e88a516b6cd4bbec582c51"
+        },
+        {
+          "path": "docs/GOOGLE-LENS-REGRESSION-1.19.30.md",
+          "size": 2673,
+          "sha": "36c4886908b0cd9d17dce83f16374f33478b7041"
+        },
+        {
+          "path": "docs/GOOGLE-SEARCH-GUIDE-PREFLIGHT-1.19.30.md",
+          "size": 3072,
+          "sha": "c09169e1254c18d1cd3e76097833d481a679fb49"
+        },
+        {
+          "path": "docs/INSTALL.md",
+          "size": 787,
+          "sha": "0ba87c7fd8e747ed6730e906150858f990d68b85"
+        },
+        {
+          "path": "docs/MAIN-INTEGRATION-1.19.31.md",
+          "size": 4469,
+          "sha": "e8130b2cda54d68cf13ed09b81bfe403bcd0cc1f"
+        },
+        {
+          "path": "docs/P0-ALL-ENGINES-CONTINUATION-1.19.30.md",
+          "size": 3353,
+          "sha": "288ed7f712afabde81f092a993191797ce8f7d17"
+        },
+        {
+          "path": "docs/P0-P6-ACCEPTANCE-1.19.30.md",
+          "size": 4175,
+          "sha": "59c8c2e6b5d76c40625c72332806a987777df922"
+        },
+        {
+          "path": "docs/P0-RESULT-COLLECTION-ROUND5.md",
+          "size": 2295,
+          "sha": "bb84b88242e56832782e0e06627ff8d3a7325ffc"
+        },
+        {
+          "path": "docs/PINTEREST-LENS-1.19.30.md",
+          "size": 2965,
+          "sha": "93c318b9cc5351e009dfcc41317734eb864693c6"
+        },
+        {
+          "path": "docs/PRIVACY.md",
+          "size": 1168,
+          "sha": "d2afa61818ffa09b818a2511ab158ed69b42407e"
+        },
+        {
+          "path": "docs/REAL-SEARCH-AB-TEST.md",
+          "size": 4692,
+          "sha": "3e86e75a5c432258713d8ba306de7750fc2c3165"
+        },
+        {
+          "path": "docs/RELEASE-NOTES-1.19.31-RC1.md",
+          "size": 3626,
+          "sha": "6e0f32d8d4f9c3c2c152b0816c6ed2bf770748fe"
+        },
+        {
+          "path": "docs/REMEDIATION-1.19.32.md",
+          "size": 11906,
+          "sha": "4cefbccc2428366c97167c971b0429bb413d8eb4"
+        },
+        {
+          "path": "docs/SEARCH-CONTINUATION-1.19.30.md",
+          "size": 8122,
+          "sha": "c98558445c921f02aedd79f9a4b5ab7b3f9a5382"
+        },
+        {
+          "path": "docs/TARGET-AWARE-VISUAL-TEXT-FUSION-1.19.30.md",
+          "size": 3904,
+          "sha": "bf0e55663cf01546aec5d4f708cc3b9ccd59504c"
+        },
+        {
+          "path": "docs/THIRD-PARTY-PROVENANCE-1.19.0.md",
+          "size": 4418,
+          "sha": "a9a513056fa46f4a0a28837b835774c6beedc1bf"
+        },
+        {
+          "path": "docs/USAGE.md",
+          "size": 1402,
+          "sha": "120b48a641b670e69d963eb01990e17fd866984d"
+        },
+        {
+          "path": "docs/V1.19.10-HD-ORIGINALS.md",
+          "size": 2200,
+          "sha": "bb6fe5ce4a0d80d9962ba16605d59712547252b3"
+        },
+        {
+          "path": "docs/V1.20-BUG-CHAIN.md",
+          "size": 3502,
+          "sha": "6213b177f9817b7c83ce692735dbd00ed77f66e2"
+        },
+        {
+          "path": "docs/V1.20-CROSS-ENGINE-RENDER-REVIEW.md",
+          "size": 5105,
+          "sha": "d43b40ba94bfb26910dcc864e8ef2ef23b22a6e1"
+        },
+        {
+          "path": "docs/V1.20-IMGSCOPE-SOURCE-COMPARISON.md",
+          "size": 10926,
+          "sha": "00785206efea4125d4a3ac9a2eb2c08d6bfb8b1d"
+        },
+        {
+          "path": "docs/V1.20-RC2-SHADOW-DOM-AND-INPUT-STATE-REVIEW.md",
+          "size": 5600,
+          "sha": "77b3873b867c086316acca969c807e4ebbb393b4"
+        },
+        {
+          "path": "docs/V1.20-RC2-YANDEX-PINTEREST-UPLOAD-REVIEW.md",
+          "size": 6230,
+          "sha": "f4fb2878eec5ea0e07ae0778f4575e534ab3dc30"
+        },
+        {
+          "path": "docs/V1.20-RC4-2-4-AB-EVIDENCE.md",
+          "size": 5012,
+          "sha": "1ca6f2ad1f62319a9f3d45b4fb175bf66e700ba7"
+        },
+        {
+          "path": "docs/V1.20-RC5-PERFORMANCE-REVIEW.md",
+          "size": 4204,
+          "sha": "857e9feef09e5064956c97f5a6c7d40a9580858a"
+        },
+        {
+          "path": "docs/V1.20-RC6-RELEASE-AUDIT.md",
+          "size": 5967,
+          "sha": "a158e7ff66251d7148af98de696a67712979cccc"
+        },
+        {
+          "path": "docs/V1.20-RC6-SELECTED-IMAGE-LARGE-HOTFIX.md",
+          "size": 5050,
+          "sha": "44615609c1d6cf40ddfd626742aa21e2384c7627"
+        },
+        {
+          "path": "docs/V1.20-ROADMAP.md",
+          "size": 24804,
+          "sha": "673a8f5c38b54548520360c5e3be59f302a01351"
+        },
+        {
+          "path": "docs/V1.20-WEBSITE-GROUPS.md",
+          "size": 3068,
+          "sha": "95c3b7fbfed28d04a8e924265717e8e6a2e426cc"
+        },
+        {
+          "path": "docs/V1.20.0-RC1-TEST-PLAN.md",
+          "size": 6477,
+          "sha": "844f60e519b92acdd27142ce9696cf60ac46e9b3"
+        },
+        {
+          "path": "docs/V1.20.0-RC2-CHROME-REAL-BUG-TRIAGE.md",
+          "size": 6672,
+          "sha": "e941b4b5a50769793508fb7e7b97b8ff1c6bb392"
+        },
+        {
+          "path": "docs/V1.20.0-RC2-HD-PROGRESS-FIX.md",
+          "size": 4938,
+          "sha": "fd1434d1e69c17cab0bbe1643b31df5cb1a03507"
+        },
+        {
+          "path": "docs/V1.20.0-RC3-STAGED-ACCEPTANCE.md",
+          "size": 5589,
+          "sha": "d5655c0f06cd35bba74a76411bf6bd16808b6ce2"
+        },
+        {
+          "path": "docs/V1.20.0-RC4.1-HIRES-CANDIDATE-REVIEW.md",
+          "size": 4175,
+          "sha": "6a4fcfa5c3b45cca3a3ac9caae382edf962db6ec"
+        },
+        {
+          "path": "docs/VISUAL-ROBUSTNESS-ROUND2-1.19.30.md",
+          "size": 4803,
+          "sha": "41c0d5a000d2ab0b4dbf9b316052c95c3ff79e43"
+        },
+        {
+          "path": "scripts/audit.mjs",
+          "size": 3525,
+          "sha": "f990d6a7dd1389eb45637f88e33bf207c161c8b1"
+        },
+        {
+          "path": "scripts/build-test-package.py",
+          "size": 5797,
+          "sha": "334411ab1f90135639ade4016dc7b9bf27c8cefa"
+        },
+        {
+          "path": "scripts/compare-imgscope.mjs",
+          "size": 1096,
+          "sha": "42343b0e1520cbaccad9deca29b4b8d92453841d"
+        },
+        {
+          "path": "scripts/evaluate-release-gate.mjs",
+          "size": 859,
+          "sha": "604c110bccb6d12fe4dc3cf1f7e11b4cc6de9ce3"
+        },
+        {
+          "path": "scripts/f4-runtime-test.mjs",
+          "size": 2549,
+          "sha": "74c24bd77e1c0e9fd60e99fbc4b7140f3f5723f6"
+        },
+        {
+          "path": "scripts/generate_jingsou_icons.py",
+          "size": 2558,
+          "sha": "d5e01452a1af960b4920595b4ee48df374cbb2cf"
+        },
+        {
+          "path": "scripts/p0-permissions-test.mjs",
+          "size": 5772,
+          "sha": "a3ce4f2ac64899eb4920a0fb34d11fc4fed6b51d"
+        },
+        {
+          "path": "scripts/v1.19.10-hd-test.mjs",
+          "size": 2968,
+          "sha": "f1c0cdf9056f5121986b5305b4454d516c8e4de0"
+        },
+        {
+          "path": "scripts/v1.19.11-filter-test.mjs",
+          "size": 2327,
+          "sha": "afb29de3d09975737069f5a5696ff74793f494ca"
+        },
+        {
+          "path": "scripts/v1.19.12-bing-yandex-collector-test.mjs",
+          "size": 2501,
+          "sha": "4283ab1320975bdcdcec6dd07ddcb59d5ce63932"
+        },
+        {
+          "path": "scripts/v1.19.12-sogou-maxurl-test.mjs",
+          "size": 3779,
+          "sha": "73501746558b67e9a249ed9a8896795fd0b36f16"
+        },
+        {
+          "path": "scripts/v1.19.15-four-corner-test.mjs",
+          "size": 4067,
+          "sha": "a196ee48cb78ac634d447b7c20099bccaf941688"
+        },
+        {
+          "path": "scripts/v1.19.16-source-pages-test.mjs",
+          "size": 2809,
+          "sha": "7d0e14196406cd50671428c42c95efc38cdd786a"
+        },
+        {
+          "path": "scripts/v1.19.17-history-upload-test.mjs",
+          "size": 4906,
+          "sha": "556314a2857bb9b5a698ac8705c469d7d8230254"
+        },
+        {
+          "path": "scripts/v1.19.18-observability-test.mjs",
+          "size": 3630,
+          "sha": "55f1906654f27493cefdb977016ddb9febce031b"
+        },
+        {
+          "path": "scripts/v1.19.19-adapter-v2-test.mjs",
+          "size": 2996,
+          "sha": "b8bab1fcb50e60271596e2b03752cba428a6da3a"
+        },
+        {
+          "path": "scripts/v1.19.20-original-source-test.mjs",
+          "size": 4334,
+          "sha": "1406e0b4459c841805c91c19e68796d537137dfa"
+        },
+        {
+          "path": "scripts/v1.19.21-no-dedup-test.mjs",
+          "size": 3450,
+          "sha": "bf8d6cfd0663664f89888fa5441fd8b4b0ea1173"
+        },
+        {
+          "path": "scripts/v1.19.22-original-url-test.mjs",
+          "size": 5180,
+          "sha": "4b1554fdb3e58c992bc5f18c0584ce00bb76a32c"
+        },
+        {
+          "path": "scripts/v1.19.24-download-quality-test.mjs",
+          "size": 4257,
+          "sha": "b50ecd74b30850bf51ac4480611adc9811f7a33b"
+        },
+        {
+          "path": "scripts/v1.19.25-download-lifecycle-test.mjs",
+          "size": 4346,
+          "sha": "a201bc37180ad0601e3d42a0148c7accfafe200d"
+        },
+        {
+          "path": "scripts/v1.19.26-scoped-audit-test.mjs",
+          "size": 4184,
+          "sha": "3b85563b87a345ec3e676a6eebe36ac6a0d60c59"
+        },
+        {
+          "path": "scripts/v1.19.27-recovery-test.mjs",
+          "size": 5148,
+          "sha": "b01f760be5abe146cfa1c3c9756713349dc7b6f2"
+        },
+        {
+          "path": "scripts/v1.19.28-admission-test.mjs",
+          "size": 3050,
+          "sha": "4debe9b7ee12add926eb3a4243a28486fef170b1"
+        },
+        {
+          "path": "scripts/v1.19.28-ledger-test.mjs",
+          "size": 1549,
+          "sha": "f0caa419918dd5b1559f5d8e77f8df454c3a9bc1"
+        },
+        {
+          "path": "scripts/v1.19.28-quality-test.mjs",
+          "size": 2615,
+          "sha": "ecb35c61214b7ecd316ccd3c35002dea53e0afe1"
+        },
+        {
+          "path": "scripts/v1.19.28-retention-test.mjs",
+          "size": 2037,
+          "sha": "1af5c31197039b99a682507322503dcab9ebc3f1"
+        },
+        {
+          "path": "scripts/v1.19.30-audit-consistency-test.mjs",
+          "size": 1908,
+          "sha": "fe12f794df15f3516127878e42c1a61aa0800afb"
+        },
+        {
+          "path": "scripts/v1.19.30-bing-117-compatibility-test.mjs",
+          "size": 3032,
+          "sha": "6ec6887857a9be03acaa2f489f8f4b667430e6e2"
+        },
+        {
+          "path": "scripts/v1.19.30-bing-cdp-test.mjs",
+          "size": 4122,
+          "sha": "d05c8008433cabf0329e53b4ea5f540e74792193"
+        },
+        {
+          "path": "scripts/v1.19.30-bing-existing-results-test.mjs",
+          "size": 2936,
+          "sha": "42fc9a1f0582ae1671a4d9bae22e0502bad43f11"
+        },
+        {
+          "path": "scripts/v1.19.30-bing-upload-test.mjs",
+          "size": 3304,
+          "sha": "417dea9963d472848554f65fb6f6b77921ec1342"
+        },
+        {
+          "path": "scripts/v1.19.30-bookmark-import-test.mjs",
+          "size": 1634,
+          "sha": "b61efd4d45d4bc867b96add6b1cad3ff7486e1a3"
+        },
+        {
+          "path": "scripts/v1.19.30-constant-grid-test.mjs",
+          "size": 1886,
+          "sha": "e1489924b029333ad7714fb9252ce5febc702306"
+        },
+        {
+          "path": "scripts/v1.19.30-continuation-test.mjs",
+          "size": 5515,
+          "sha": "a1f0544dcf06d5aa5a9ea21d78f32bba12edb28c"
+        },
+        {
+          "path": "scripts/v1.19.30-custom-reverse-test.mjs",
+          "size": 2884,
+          "sha": "cbbd61b7e070e65ab3e46677c50a9dc8e53f0ca9"
+        },
+        {
+          "path": "scripts/v1.19.30-dual-constraint-test.mjs",
+          "size": 1694,
+          "sha": "65c1d8cda0c490c06cf45c5b266cad5dfad2568a"
+        },
+        {
+          "path": "scripts/v1.19.30-dynamic-test.mjs",
+          "size": 2694,
+          "sha": "9c9965949b9823581ea68f079548ab3d7f4300dc"
+        },
+        {
+          "path": "scripts/v1.19.30-existing-engine-hint-test.mjs",
+          "size": 4936,
+          "sha": "5f0c55848a7fb27dced64a90e0d56ef6a3b10437"
+        },
+        {
+          "path": "scripts/v1.19.30-frame-transition-test.mjs",
+          "size": 2067,
+          "sha": "10db0e2318f97b0e19924c6d527098f6288968c8"
+        },
+        {
+          "path": "scripts/v1.19.30-google-guide-test.mjs",
+          "size": 2964,
+          "sha": "84777829633db4225ab984d111b84127b642d640"
+        },
+        {
+          "path": "scripts/v1.19.30-google-lens-regression-test.mjs",
+          "size": 4807,
+          "sha": "1231fe217e9cdce80d513bc50dbdbf1d5d6d0702"
+        },
+        {
+          "path": "scripts/v1.19.30-maxurl-deeplink-test.mjs",
+          "size": 1348,
+          "sha": "dd5ceaf633be022fc2188aa6c5ec75c17d2c91f4"
+        },
+        {
+          "path": "scripts/v1.19.30-p5-p6-service-boundaries-test.mjs",
+          "size": 3070,
+          "sha": "af4086503d5f7578b42faada8506455a3f2e64e0"
+        },
+        {
+          "path": "scripts/v1.19.30-pinterest-existing-result-collection-test.mjs",
+          "size": 3043,
+          "sha": "d523e2cfe1a843ffa0eae397e1742aab65dca6a2"
+        },
+        {
+          "path": "scripts/v1.19.30-pinterest-lens-direct-upload-test.mjs",
+          "size": 5995,
+          "sha": "9e7c3be6a467a1ea3a7508d757eb82f73d6a8077"
+        },
+        {
+          "path": "scripts/v1.19.30-pinterest-lens-test.mjs",
+          "size": 2794,
+          "sha": "b2e7d9a37eb6650cfc56ee9e98881c23e2fb5419"
+        },
+        {
+          "path": "scripts/v1.19.30-pinterest-notice-position-test.mjs",
+          "size": 819,
+          "sha": "f5d23d93944011e5cd40a77c77734b648fd00cb6"
+        },
+        {
+          "path": "scripts/v1.19.30-real-route-regression-test.mjs",
+          "size": 3327,
+          "sha": "d27d9e4495200ebd4eeb1de0cb1fefb55f50c1a6"
+        },
+        {
+          "path": "scripts/v1.19.30-restart-recovery-test.mjs",
+          "size": 1929,
+          "sha": "8bcb23779f108721013481994713202e7be9dbd6"
+        },
+        {
+          "path": "scripts/v1.19.30-retention-retry-test.mjs",
+          "size": 3975,
+          "sha": "2191e04c0ded1cf17aa41a119dea5a34cbf36535"
+        },
+        {
+          "path": "scripts/v1.19.30-search-session-test.mjs",
+          "size": 6098,
+          "sha": "d6b8e35f03b5123fdb1748252aafd13ef4d5fcaa"
+        },
+        {
+          "path": "scripts/v1.19.30-site-regression-test.mjs",
+          "size": 2306,
+          "sha": "ebc04d73bc1fe72ab306f7f1d47bdf3a5286831a"
+        },
+        {
+          "path": "scripts/v1.19.30-source-hover-test.mjs",
+          "size": 5134,
+          "sha": "505d4add18bdf21ae1e6a6e5e5a821445f8cad4c"
+        },
+        {
+          "path": "scripts/v1.19.30-source-text-index-test.mjs",
+          "size": 2591,
+          "sha": "87d1b0a26546e40178d5a9d19af72854f78306d9"
+        },
+        {
+          "path": "scripts/v1.19.30-tab-id-and-build-provenance-test.mjs",
+          "size": 1975,
+          "sha": "94624905b06e51abb4218075aab80fe9d2bc83d4"
+        },
+        {
+          "path": "scripts/v1.19.30-target-visual-test.mjs",
+          "size": 3589,
+          "sha": "c2ec34b1656f04e25e33bf0a03df3f5ff9b9c37e"
+        },
+        {
+          "path": "scripts/v1.19.30-unified-pagination-test.mjs",
+          "size": 3948,
+          "sha": "81e6a39889e30d7fcba6ba9bd5da37cbbda08105"
+        },
+        {
+          "path": "scripts/v1.19.30-virtual-grid-test.mjs",
+          "size": 1897,
+          "sha": "8e3c6b76a4bed01c771fe4403ac26a3d9003697a"
+        },
+        {
+          "path": "scripts/v1.19.30-visual-metamorphic-test.mjs",
+          "size": 3916,
+          "sha": "3ccc57fc3f3e64cf2ce4477dcb37dbc85d7649d0"
+        },
+        {
+          "path": "scripts/v1.19.30-yandex-cbir-parser-test.mjs",
+          "size": 2856,
+          "sha": "777b1db0b01ef6205632cab732ac902f3c219d55"
+        },
+        {
+          "path": "scripts/v1.19.30-yandex-first-pass-collection-test.mjs",
+          "size": 3125,
+          "sha": "b9ec0b1838cf8f7fd7fbf9307c33bb7397834979"
+        },
+        {
+          "path": "scripts/v1.19.30-yandex-initial-publish-recovery-test.mjs",
+          "size": 3791,
+          "sha": "fbd98b07d883999fc65fedd441e0008c16b87d5d"
+        },
+        {
+          "path": "scripts/v1.19.30-yandex-selected-reupload-test.mjs",
+          "size": 4203,
+          "sha": "76c49a0992fc529666ad783988a5f1d65e20d86b"
+        },
+        {
+          "path": "scripts/v1.19.32-concurrency-test.mjs",
+          "size": 3138,
+          "sha": "a5e97fde3e17f08c11aa3ab6e00c37fadb3800bc"
+        },
+        {
+          "path": "scripts/v1.19.32-remediation-test.mjs",
+          "size": 13228,
+          "sha": "4c104ba17b307716507ea16c9c9b91eb50d95cac"
+        },
+        {
+          "path": "scripts/v1.19.32-ui-group-regression-test.mjs",
+          "size": 5382,
+          "sha": "2541f775720157eb1a15af18f1e74a7270432819"
+        },
+        {
+          "path": "scripts/v1.19.9-regression-test.mjs",
+          "size": 2941,
+          "sha": "aa8ab422294611702b2dfb2c33f9eccd26ff55f4"
+        },
+        {
+          "path": "scripts/v1.20-bugchain-export-test.mjs",
+          "size": 7454,
+          "sha": "85cf644bd849593991ce155269e25b75d08ff22a"
+        },
+        {
+          "path": "scripts/v1.20-cross-engine-grouping-test.mjs",
+          "size": 6122,
+          "sha": "a9b2bfe3086fec80e5254ac910e94df0a5b7046c"
+        },
+        {
+          "path": "scripts/v1.20-first-visible-metric-test.mjs",
+          "size": 3694,
+          "sha": "b15335ec2cbb59cabf633cff00fba36a8ba64492"
+        },
+        {
+          "path": "scripts/v1.20-gallery-browser-test.mjs",
+          "size": 10545,
+          "sha": "1f9653d0fcb01ef0d9c8f26af412d762538b4496"
+        },
+        {
+          "path": "scripts/v1.20-group-palette-browser-test.mjs",
+          "size": 7674,
+          "sha": "7db33b550ee8d2acc59191c96f067cf7eb704e06"
+        },
+        {
+          "path": "scripts/v1.20-imgscope-hit-rate-test.mjs",
+          "size": 5085,
+          "sha": "dc434e177f9d8c4237c6270fbeda2fd7650fd09d"
+        },
+        {
+          "path": "scripts/v1.20-imgscope-metadata-parity-test.mjs",
+          "size": 5048,
+          "sha": "ff4088195e5cbaf3289451d004af0f3392d35346"
+        },
+        {
+          "path": "scripts/v1.20-imgscope-progressive-parity-test.mjs",
+          "size": 5160,
+          "sha": "9f6820c1b5508cb696d32eafd4f95b6733d3c18e"
+        },
+        {
+          "path": "scripts/v1.20-observability-regression-test.mjs",
+          "size": 6532,
+          "sha": "1b61a19434ae8b65c31ca59e76239e26f3a4429c"
+        },
+        {
+          "path": "scripts/v1.20-original-candidate-fallback-test.mjs",
+          "size": 5640,
+          "sha": "a46cde5c27dc53aa40dff48559e42cd32fe27bb6"
+        },
+        {
+          "path": "scripts/v1.20-progressive-dom-browser-test.mjs",
+          "size": 8113,
+          "sha": "513077c9bb1562498f50decf5840f1fa0f4bc392"
+        },
+        {
+          "path": "scripts/v1.20-quality-performance-test.mjs",
+          "size": 15522,
+          "sha": "b759b97cc9d534207aaa02f44eba84f48d3b2dcf"
+        },
+        {
+          "path": "scripts/v1.20-rc-installed-extension-test.mjs",
+          "size": 10465,
+          "sha": "351174d40457616b88d03342b172829f9ddd64c9"
+        },
+        {
+          "path": "scripts/v1.20-rc-selected-source-test.mjs",
+          "size": 2580,
+          "sha": "7190ce65064d448411a02721b0286915d350fc2b"
+        },
+        {
+          "path": "scripts/v1.20-rc2-hd-progress-test.mjs",
+          "size": 4030,
+          "sha": "e97c3fd8bd4dec812a951a4b89ccf6f8b32276fb"
+        },
+        {
+          "path": "scripts/v1.20-rc2-region-upload-wait-test.mjs",
+          "size": 4120,
+          "sha": "8fd8d1a65dd84016ea765ebd3dfe6171fd1cc0a6"
+        },
+        {
+          "path": "scripts/v1.20-rc2-user-bugchain-regression.mjs",
+          "size": 6508,
+          "sha": "81f28aabd80fae6a92af4c2f4b0adaf2d51cd973"
+        },
+        {
+          "path": "scripts/v1.20-rc2-visual-entry-browser-test.mjs",
+          "size": 11539,
+          "sha": "75721fa28397a6f612fa66987c0212fecda00f14"
+        },
+        {
+          "path": "scripts/v1.20-rc3-1-entry-browser-test.mjs",
+          "size": 3837,
+          "sha": "a8b2f9b5c4019cef4bb89de88a5b2a3d24dc2c32"
+        },
+        {
+          "path": "scripts/v1.20-rc3-2-confirmation-test.mjs",
+          "size": 3362,
+          "sha": "d5e5a692020972b71561ccce5f1a56beb100bf60"
+        },
+        {
+          "path": "scripts/v1.20-rc3-3-safe-retry-test.mjs",
+          "size": 2947,
+          "sha": "b1382e0579fd763a967e211f254aa0e004cf392a"
+        },
+        {
+          "path": "scripts/v1.20-rc3-4-result-proof-test.mjs",
+          "size": 3554,
+          "sha": "6199d89b41dfa2640158a69b891e342166e99efc"
+        },
+        {
+          "path": "scripts/v1.20-rc3-5-bugchain-audit-test.mjs",
+          "size": 2294,
+          "sha": "52ab1a6f76aebcfdbfe5bb017a996dbc8a41950e"
+        },
+        {
+          "path": "scripts/v1.20-rc4-1-srcset-parser-test.mjs",
+          "size": 3237,
+          "sha": "865ad58ecc18b2118446998dcbc2a04c2d055727"
+        },
+        {
+          "path": "scripts/v1.20-rc4-2-cdn-probe-test.mjs",
+          "size": 3766,
+          "sha": "1a502f85db8e02e131d5dc9b263a30e514616cb5"
+        },
+        {
+          "path": "scripts/v1.20-rc4-3-download-byte-readback-test.mjs",
+          "size": 3203,
+          "sha": "7e3ce34d171f43ae28d1fae30913e70232cec930"
+        },
+        {
+          "path": "scripts/v1.20-rc4-4-ab-metrics-test.mjs",
+          "size": 2164,
+          "sha": "eba0e278dca17402a2c2fdf08d53ce6187fba1f4"
+        },
+        {
+          "path": "scripts/v1.20-rc5-1-direct-slots-test.mjs",
+          "size": 2717,
+          "sha": "3192abdcfd294b706d89455acf34285f7126faab"
+        },
+        {
+          "path": "scripts/v1.20-rc5-2-first-fold-test.mjs",
+          "size": 2826,
+          "sha": "51111b7ee823a99ffb439182b93523607e26b418"
+        },
+        {
+          "path": "scripts/v1.20-rc6-selected-image-large-test.mjs",
+          "size": 6846,
+          "sha": "9aa0b28f11a333d37195091eaa225850785b8da6"
+        },
+        {
+          "path": "scripts/v1.20-rc6-triage-gate-test.mjs",
+          "size": 3482,
+          "sha": "9ccafd700d6efd50ae46f81214e1f03fd29c5c0b"
+        },
+        {
+          "path": "scripts/v1.20-responsive-candidate-persistence-test.mjs",
+          "size": 3822,
+          "sha": "ec3067a0b940a3d783f3a884b4de01c550af39fc"
+        },
+        {
+          "path": "scripts/v1.20-site-group-test.mjs",
+          "size": 4374,
+          "sha": "8663eb3b5679815ccbfbebc46431061a6242deb7"
+        }
+      ],
+      "changed": [
+        "adapters/result-confirmation.js",
+        "adapters/result-rules.js",
+        "adapters/upload-confirmation.js",
+        "adapters/upload-rules.js",
+        "adapters/upload-runtime.js",
+        "adapters/visual-entry.js",
+        "adaptive-search-scheduler.js",
+        "background.js",
+        "diagnostic-bugchain.js",
+        "diagnostic-rc6.js",
+        "diagnostics.html",
+        "diagnostics.js",
+        "dual-search.js",
+        "engines.js",
+        "gallery-cross-engine.js",
+        "gallery-grid-reconcile.js",
+        "gallery-hd-progress.js",
+        "gallery-quality.js",
+        "gallery-refresh.css",
+        "gallery-sidebar-layout.css",
+        "gallery.css",
+        "gallery.html",
+        "gallery.js",
+        "keyword-map.js",
+        "manifest.json",
+        "options.html",
+        "options.js",
+        "popup-keyword-reference.css",
+        "popup.css",
+        "popup.html",
+        "popup.js",
+        "quality-core.js",
+        "search-continuation.js",
+        "search-engine-capabilities.js",
+        "search-result-readiness.js",
+        "selected-image-preparer.js"
+      ],
+      "missing": [
+        ".github/workflows/package-r310.yml",
+        "BUILD-IDENTITY.json",
+        "adapters/provider-readiness.js",
+        "adapters/read-recovery.js",
+        "adapters/recovery-guard.js",
+        "adapters/upload-result-session.js",
+        "docs/AUDIT-R3.10.md",
+        "docs/NAMING-CONTRACT.md",
+        "engine-health.js",
+        "gallery-evidence-popover.js",
+        "gallery-evidence-status.js",
+        "gallery-keyword-engine-selection.js",
+        "gallery-keyword-second-search.css",
+        "gallery-keyword-second-search.js",
+        "gallery-sidebar-tooltip.js",
+        "group-management.css",
+        "group-management.html",
+        "group-settings-transfer.js",
+        "keyword-result-route-guard.js",
+        "reverse-engine-order.js"
+      ],
+      "identical": false
+    },
+    {
+      "name": "fix/lens-yandex-result-flow-1.19.1",
+      "sha": "d579333baee6be4bcac0bf1ab0e3f3468f387484",
+      "protected": false,
+      "files": 154,
+      "only": [
+        {
+          "path": ".github/workflows/p0-test-package.yml",
+          "size": 4919,
+          "sha": "3c6f2374a2b2b58249ee2e0736de8c143bd1ede4"
+        },
+        {
+          "path": "README.en.md",
+          "size": 3073,
+          "sha": "4efdbcc9d8b51b9955809418473c56f211504808"
+        },
+        {
+          "path": "README.md",
+          "size": 13736,
+          "sha": "a67751212fe21560f8743f7c0534905be9ae8986"
+        },
+        {
+          "path": "ROLLBACK.md",
+          "size": 2008,
+          "sha": "1140b8c965de9b1ce3925deabfcc678b66e06985"
+        },
+        {
+          "path": "SHA256SUMS",
+          "size": 6449,
+          "sha": "3085566e717335571bf1069f63695f2ea77ef66b"
+        },
+        {
+          "path": "dist/LATEST.md",
+          "size": 952,
+          "sha": "297702bd965c8aaf50d6b4b9afea4662c6afa9e9"
+        },
+        {
+          "path": "dist/jingsou-0.6.2-audit-report.md",
+          "size": 3133,
+          "sha": "49b521067aff87733e34979aaaba799923998f6a"
+        },
+        {
+          "path": "dist/jingsou-0.6.2-source.zip",
+          "size": 7939360,
+          "sha": "9c5e9fe6aa3ac6982045ca52717b91cfd5e18416"
+        },
+        {
+          "path": "dist/jingsou-0.6.2.crx",
+          "size": 7944909,
+          "sha": "71ad5072e85543f2731166c0c281890da30a767f"
+        },
+        {
+          "path": "dist/jingsou-0.7.0-source.zip",
+          "size": 7949627,
+          "sha": "79759206001305f91b377a6aaeea5a6c74ac9de4"
+        },
+        {
+          "path": "dist/jingsou-0.7.0-test-report.md",
+          "size": 1127,
+          "sha": "f65e1be73fcd1b1c220308dded80388a32fe2ab2"
+        },
+        {
+          "path": "dist/jingsou-0.7.0.crx",
+          "size": 7954795,
+          "sha": "0efad72b8f7e06ecac6b9346ccb0c52a5ae2e34d"
+        },
+        {
+          "path": "dist/jingsou-0.7.1-source.zip",
+          "size": 7950954,
+          "sha": "98bc312752f76dbcfe8469ab2f60483a81c4cb64"
+        },
+        {
+          "path": "dist/jingsou-0.7.1-test-report.md",
+          "size": 1235,
+          "sha": "aedee135e018d08c7507c914fecce7bc3281a48f"
+        },
+        {
+          "path": "dist/jingsou-0.7.1.crx",
+          "size": 7956094,
+          "sha": "2ab30a780515666579d48d9d5a2580d3f3bbf91a"
+        },
+        {
+          "path": "dist/jingsou-0.8.0-source.zip",
+          "size": 7950996,
+          "sha": "2163e0181193f93ad8189b2bd292471e2ed50953"
+        },
+        {
+          "path": "dist/jingsou-0.8.0.crx",
+          "size": 7957192,
+          "sha": "1f9751adcf8bbb5a06c984e69f3bb52165053783"
+        },
+        {
+          "path": "dist/jingsou-0.8.1-source.zip",
+          "size": 7950997,
+          "sha": "403b8d1a6e6c22abcbe3302d4559a5564b4c27b4"
+        },
+        {
+          "path": "dist/jingsou-0.8.1.crx",
+          "size": 7957199,
+          "sha": "4bf1da8dd965344d3762557631d9eb8bf3917517"
+        },
+        {
+          "path": "dist/jingsou-0.9.0-source.zip",
+          "size": 7952366,
+          "sha": "6e39da5377060f24552a80d1db2d02fe70eb1001"
+        },
+        {
+          "path": "dist/jingsou-0.9.0.crx",
+          "size": 7958591,
+          "sha": "abcc36289fa56bd1f17832d05afd7b0b331567af"
+        },
+        {
+          "path": "dist/jingsou-0.9.1-source.zip",
+          "size": 7952656,
+          "sha": "896dc46655011b547973f98ef80bd8e503e60229"
+        },
+        {
+          "path": "dist/jingsou-0.9.1.crx",
+          "size": 7958871,
+          "sha": "d4f43749a012f1de4119a202ac763217a6389ba9"
+        },
+        {
+          "path": "dist/jingsou-1.0.0-source.zip",
+          "size": 7957585,
+          "sha": "fe53c99584d3aa14cd0172659dc612d0e4ed6b34"
+        },
+        {
+          "path": "dist/jingsou-1.0.0.crx",
+          "size": 7963695,
+          "sha": "4d89b1ce18b135d69ae95420dfdaa6d9fe363d29"
+        },
+        {
+          "path": "dist/jingsou-1.1.0-source.zip",
+          "size": 7959152,
+          "sha": "e863118163676c3e3c0ae43bbb4319cbb4585e5f"
+        },
+        {
+          "path": "dist/jingsou-1.1.0.crx",
+          "size": 7965262,
+          "sha": "ad5be54faf7bdd200e1eec7da557966d859567e5"
+        },
+        {
+          "path": "dist/jingsou-1.10.0-source.zip",
+          "size": 7982083,
+          "sha": "df5a02c747d7ced747f88c2dcb92beece3d7e12c"
+        },
+        {
+          "path": "dist/jingsou-1.10.0.crx",
+          "size": 7987612,
+          "sha": "459a67dbb5cb9fe355859bca81b8c3c7c531645b"
+        },
+        {
+          "path": "dist/jingsou-1.12.0-source.zip",
+          "size": 7986313,
+          "sha": "9b7f15e7d302b7580059eb9da8aa652d8355c65b"
+        },
+        {
+          "path": "dist/jingsou-1.12.0.crx",
+          "size": 7991776,
+          "sha": "2b80c78bc6b46ed8ba13418456a08d039785f197"
+        },
+        {
+          "path": "dist/jingsou-1.14.0-source.zip",
+          "size": 7989307,
+          "sha": "975b2005e65acb6e669a0b525fb757f9d82f0c03"
+        },
+        {
+          "path": "dist/jingsou-1.14.0.crx",
+          "size": 7994710,
+          "sha": "070ff27855fac02a8d45b7a1faf52c6a64e56767"
+        },
+        {
+          "path": "dist/jingsou-1.15.0-source.zip",
+          "size": 7990565,
+          "sha": "4b5d0bf3f11cab349293e5dcb1dd0b9c01ccf191"
+        },
+        {
+          "path": "dist/jingsou-1.15.0.crx",
+          "size": 7995936,
+          "sha": "6aeaf870ba08f7b247545d1770c9a83cf9f1792f"
+        },
+        {
+          "path": "dist/jingsou-1.15.1-source.zip",
+          "size": 7990611,
+          "sha": "a23344fb4eb4d13c568c0dbde4b73234b2fca3e6"
+        },
+        {
+          "path": "dist/jingsou-1.15.1.crx",
+          "size": 7995981,
+          "sha": "5ca867cd6ec076692f4b835ef0b1a0b44a7c6a20"
+        },
+        {
+          "path": "dist/jingsou-1.16.0-source.zip",
+          "size": 7990797,
+          "sha": "58ae3587f67d32331a0d18a6799c51397a57996c"
+        },
+        {
+          "path": "dist/jingsou-1.16.0.crx",
+          "size": 7996167,
+          "sha": "0ab2c9810effc8bb4a1cf3b65a9229b313afdba9"
+        },
+        {
+          "path": "dist/jingsou-1.16.1-source.zip",
+          "size": 8004345,
+          "sha": "9cbcdf79a73dd2d456596f7bacf4e00ba58d4c9e"
+        },
+        {
+          "path": "dist/jingsou-1.16.1.crx",
+          "size": 8008879,
+          "sha": "9ecf936df787e178fab67075c3130120c91fbc6c"
+        },
+        {
+          "path": "dist/jingsou-1.17.0-source.zip",
+          "size": 8005608,
+          "sha": "bfa90d2c32f54aa8fde04f75bd82f5e5e6092002"
+        },
+        {
+          "path": "dist/jingsou-1.17.0.crx",
+          "size": 8010112,
+          "sha": "a432ac2987a4fdb07eefcee803010fc85833bd98"
+        },
+        {
+          "path": "dist/jingsou-1.18.0-source.zip",
+          "size": 8006045,
+          "sha": "a110c9e60a8482182f0771c42ea59df25ededa77"
+        },
+        {
+          "path": "dist/jingsou-1.18.0.crx",
+          "size": 8010545,
+          "sha": "038d93c7e0c6defba297c4f639940343fb968e69"
+        },
+        {
+          "path": "dist/jingsou-1.19.0-source.zip",
+          "size": 8007162,
+          "sha": "4f42494283035c87755e11fa8f3a91d5f702d302"
+        },
+        {
+          "path": "dist/jingsou-1.19.0.crx",
+          "size": 8011628,
+          "sha": "9af5eb3a9a187c396285512a187da82ccf78e0f5"
+        },
+        {
+          "path": "dist/jingsou-1.2.0-source.zip",
+          "size": 7960258,
+          "sha": "057d0641f56d2ffd91699a4148ca128a5a9430a1"
+        },
+        {
+          "path": "dist/jingsou-1.2.0.crx",
+          "size": 7966368,
+          "sha": "afe802ba9a4e916f4d574b77b68b2bf2f2125886"
+        },
+        {
+          "path": "dist/jingsou-1.3.0-source.zip",
+          "size": 7961186,
+          "sha": "1dd2e17e7c7dc2013d6aaa26f73c76c0c4b41bc8"
+        },
+        {
+          "path": "dist/jingsou-1.3.0.crx",
+          "size": 7967296,
+          "sha": "11072e74a4634a9bc12f194d38abb9f17759a904"
+        },
+        {
+          "path": "dist/jingsou-1.4.0-source.zip",
+          "size": 7962372,
+          "sha": "2b9b302d914337e9716df9ee83037e610a96c922"
+        },
+        {
+          "path": "dist/jingsou-1.4.0.crx",
+          "size": 7968482,
+          "sha": "669a2a8eedc3bc5aab5a14388dedcee24746ec4a"
+        },
+        {
+          "path": "dist/jingsou-1.5.0-source.zip",
+          "size": 7965783,
+          "sha": "8a99f324a166ee2987ab6e638a0af86c86d7cabc"
+        },
+        {
+          "path": "dist/jingsou-1.5.0.crx",
+          "size": 7971796,
+          "sha": "2aa8d54ebf8ad591bcd54acafe9f31583e392999"
+        },
+        {
+          "path": "dist/jingsou-1.6.0-source.zip",
+          "size": 7966644,
+          "sha": "889f621025865457c5867b7372308e1c380e84d0"
+        },
+        {
+          "path": "dist/jingsou-1.6.0.crx",
+          "size": 7972644,
+          "sha": "1c4496eead4743522fdeedd3fe461ffd4f9309d1"
+        },
+        {
+          "path": "dist/jingsou-1.6.1-source.zip",
+          "size": 7970573,
+          "sha": "2671b09f004089638b8218b0dd416bb406b6256f"
+        },
+        {
+          "path": "dist/jingsou-1.6.1.crx",
+          "size": 7976483,
+          "sha": "bf22cdc25fbb3e3963c27259ad384786142823d0"
+        },
+        {
+          "path": "dist/jingsou-1.7.0-source.zip",
+          "size": 7976401,
+          "sha": "b6d0241f124edae1303733fbef9ed2a1e7430d60"
+        },
+        {
+          "path": "dist/jingsou-1.7.0.crx",
+          "size": 7982184,
+          "sha": "2868da1aa51d260f92f640c9d215d1dcb1805f3e"
+        },
+        {
+          "path": "dist/jingsou-1.9.0-source.zip",
+          "size": 7980739,
+          "sha": "e5831167f2300f7f00d4cee225fb704634b525a5"
+        },
+        {
+          "path": "dist/jingsou-1.9.0.crx",
+          "size": 7986332,
+          "sha": "3d18b0ca599138c7848cf4e0fc3066a184df7b2a"
+        },
+        {
+          "path": "dist/jingsou-latest-source.zip",
+          "size": 8007162,
+          "sha": "4f42494283035c87755e11fa8f3a91d5f702d302"
+        },
+        {
+          "path": "dist/jingsou-latest.crx",
+          "size": 8011628,
+          "sha": "9af5eb3a9a187c396285512a187da82ccf78e0f5"
+        },
+        {
+          "path": "docs/AI-KEYWORD-TRANSLATION-AUDIT.md",
+          "size": 2394,
+          "sha": "03bf20b4c8f705310f9385410151135df76d8f6a"
+        },
+        {
+          "path": "docs/AUDIT-1.10.0.md",
+          "size": 414,
+          "sha": "5bd7c5315633dbe798b6d1c77b048a136a44ea19"
+        },
+        {
+          "path": "docs/AUDIT-1.11.0.md",
+          "size": 898,
+          "sha": "ea6d61b109d22eeabdbae5e518a655abfe542634"
+        },
+        {
+          "path": "docs/AUDIT-1.12.0.md",
+          "size": 470,
+          "sha": "720e0c91f3c5433981ec22858ea098308ba7a184"
+        },
+        {
+          "path": "docs/AUDIT-1.13.0.md",
+          "size": 618,
+          "sha": "23f671193379df99f345b84b90f83796cfa15a01"
+        },
+        {
+          "path": "docs/AUDIT-1.14.0.md",
+          "size": 795,
+          "sha": "8363fe098bcde71f71988f2e7eca8da93d2af940"
+        },
+        {
+          "path": "docs/AUDIT-1.19.0-P0.md",
+          "size": 14761,
+          "sha": "767f63da357e2792ac5390a9a308230d42cd8620"
+        },
+        {
+          "path": "docs/AUDIT-1.6.1.md",
+          "size": 3183,
+          "sha": "69f2443ee1fa882638ed392faf11bcf9848cb3af"
+        },
+        {
+          "path": "docs/AUDIT-1.7.0.md",
+          "size": 1547,
+          "sha": "12c6b9153172b50a8e047111e5740ac94c2297fc"
+        },
+        {
+          "path": "docs/AUDIT-1.8.0.md",
+          "size": 1284,
+          "sha": "c68b817eec0c67558e4290f55b5da45b06ebc42c"
+        },
+        {
+          "path": "docs/AUDIT-1.9.0.md",
+          "size": 1078,
+          "sha": "ea15437d0926f52de00645361fd823a60ea761cf"
+        },
+        {
+          "path": "docs/BACKGROUND-SEARCH-TABS.md",
+          "size": 1582,
+          "sha": "10b9ec27e1712553e225d38104926e170848e8fb"
+        },
+        {
+          "path": "docs/INSTALL.md",
+          "size": 787,
+          "sha": "0ba87c7fd8e747ed6730e906150858f990d68b85"
+        },
+        {
+          "path": "docs/LENS-YANDEX-RESULT-FIX.md",
+          "size": 2679,
+          "sha": "b7c47f199d211ad574bf09df461e294580534a1b"
+        },
+        {
+          "path": "docs/PRIVACY.md",
+          "size": 1168,
+          "sha": "d2afa61818ffa09b818a2511ab158ed69b42407e"
+        },
+        {
+          "path": "docs/SEARCH-RESULT-DECORATION-FILTER.md",
+          "size": 1659,
+          "sha": "b33217ba47d26e129cea31663ed5e2899b87ec2d"
+        },
+        {
+          "path": "docs/THIRD-PARTY-PROVENANCE-1.19.0.md",
+          "size": 4418,
+          "sha": "a9a513056fa46f4a0a28837b835774c6beedc1bf"
+        },
+        {
+          "path": "docs/USAGE.md",
+          "size": 1402,
+          "sha": "120b48a641b670e69d963eb01990e17fd866984d"
+        },
+        {
+          "path": "scripts/assisted-upload-gate-test.mjs",
+          "size": 2097,
+          "sha": "161c2c48645ee6a663803527b38dfaaac6baf005"
+        },
+        {
+          "path": "scripts/audit.mjs",
+          "size": 3525,
+          "sha": "f990d6a7dd1389eb45637f88e33bf207c161c8b1"
+        },
+        {
+          "path": "scripts/background-search-tabs-test.mjs",
+          "size": 2265,
+          "sha": "3f5909a4837ced028c7511ad08d78155113a47b8"
+        },
+        {
+          "path": "scripts/build-test-package.py",
+          "size": 3794,
+          "sha": "bb18ef8fee205accda89361062f184bce5acb572"
+        },
+        {
+          "path": "scripts/f4-runtime-test.mjs",
+          "size": 2549,
+          "sha": "74c24bd77e1c0e9fd60e99fbc4b7140f3f5723f6"
+        },
+        {
+          "path": "scripts/google-homepage-upload-test.mjs",
+          "size": 2534,
+          "sha": "adb51d4840c5ce442219ea6245197d37f5530989"
+        },
+        {
+          "path": "scripts/keyword-translation-test.mjs",
+          "size": 2207,
+          "sha": "32d328c6c12211570bc8d799b06dd4dcc0a99f39"
+        },
+        {
+          "path": "scripts/lens-yandex-runtime-test.mjs",
+          "size": 3012,
+          "sha": "7aa45e55987813340e92f5f0eda13feacff74805"
+        },
+        {
+          "path": "scripts/p0-permissions-test.mjs",
+          "size": 5518,
+          "sha": "95c8f122c0f7755073d1a6a384757bd5632813f9"
+        },
+        {
+          "path": "scripts/search-decoration-filter-test.mjs",
+          "size": 2645,
+          "sha": "8997186ff93b4725e0ad19d577bcfb00c4f5b553"
+        }
+      ],
+      "changed": [
+        "adapters/result-rules.js",
+        "adapters/upload-rules.js",
+        "adapters/upload-runtime.js",
+        "background.js",
+        "diagnostics.css",
+        "diagnostics.html",
+        "diagnostics.js",
+        "engines.js",
+        "gallery-refresh.css",
+        "gallery.css",
+        "gallery.html",
+        "gallery.js",
+        "icons/icon128.png",
+        "icons/icon16.png",
+        "icons/icon32.png",
+        "keyword-map.js",
+        "manifest.json",
+        "options.css",
+        "options.html",
+        "options.js",
+        "popup-keyword-reference.css",
+        "popup.css",
+        "popup.html",
+        "popup.js"
+      ],
+      "missing": [
+        ".github/workflows/package-r310.yml",
+        "BUILD-IDENTITY.json",
+        "adapters/provider-readiness.js",
+        "adapters/read-recovery.js",
+        "adapters/recovery-guard.js",
+        "adapters/result-confirmation.js",
+        "adapters/upload-confirmation.js",
+        "adapters/upload-result-session.js",
+        "adapters/visual-entry.js",
+        "adaptive-search-scheduler.js",
+        "bookmark-import.js",
+        "diagnostic-bugchain.js",
+        "diagnostic-rc6.js",
+        "docs/AUDIT-R3.10.md",
+        "docs/NAMING-CONTRACT.md",
+        "download-ledger.js",
+        "dual-search.js",
+        "engine-health.js",
+        "gallery-cross-engine.js",
+        "gallery-evidence-popover.js",
+        "gallery-evidence-status.js",
+        "gallery-grid-reconcile.js",
+        "gallery-hd-progress.js",
+        "gallery-keyword-engine-selection.js",
+        "gallery-keyword-second-search.css",
+        "gallery-keyword-second-search.js",
+        "gallery-quality.js",
+        "gallery-selection.js",
+        "gallery-sidebar-layout.css",
+        "gallery-sidebar-tooltip.js",
+        "group-management.css",
+        "group-management.html",
+        "group-settings-transfer.js",
+        "keyword-result-route-guard.js",
+        "metrics/ab-comparison.js",
+        "page-text-index.js",
+        "quality-core.js",
+        "quality-manager.js",
+        "release-gate.js",
+        "reverse-engine-order.js",
+        "search-continuation.js",
+        "search-engine-capabilities.js",
+        "search-guide.js",
+        "search-result-readiness.js",
+        "search-target-policy.js",
+        "selected-image-preparer.js",
+        "site-template-candidates.js",
+        "visual-score.js"
+      ],
+      "identical": false
+    }
+  ]
+}
