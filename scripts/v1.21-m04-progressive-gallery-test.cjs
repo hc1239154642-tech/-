@@ -74,3 +74,60 @@ test("M04 source index retains original task identity and live publisher retains
  assert.ok(bg.includes("JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image)"));
  assert.ok(g.includes('if(state.taskId!==taskId){status.textContent+="；任务已切换，未写入";return;}'));
 });
+
+test("M04 progressive multi-page matrix",{timeout:10000},async()=>{
+ for(const pageCount of [1,2,3,5,8])for(const batchSize of [1,3,10,30])for(const stopAt of [0,1,2,5,99])for(const streaming of [false,true]){
+  let page=1,stopped=false,oldCallback,emissions=0;const seen=new Set();
+  const adapter=api({
+   collect:async(_t,_e,{onIntermediate})=>{
+    if(oldCallback)await oldCallback([{url:"https://image.test/late.jpg"}]);
+    oldCallback=onIntermediate;
+    const rows=Array.from({length:batchSize},(_,i)=>({url:"https://image.test/"+page+"-"+i+".jpg"}));
+    if(streaming)await onIntermediate(rows.slice(0,1));
+    return rows;
+   },
+   advanceDynamic:async()=>{if(page>=pageCount)return {advanced:false,reason:"SCROLL_AT_END"};page++;return {advanced:true,mode:"infinite-scroll"};}
+  });
+  stopped=stopAt===0;
+  const result=await A.collect(1,{id:"a"},adapter,{unlimited:true,isStopped:()=>stopped,onPage:async info=>{
+    for(const image of info.newImages){assert.ok(!seen.has(image.url));seen.add(image.url);}
+    emissions++;
+    if(info.page===stopAt&&!info.intermediate)stopped=true;
+  }});
+  const expected=Math.min(pageCount,stopAt)*batchSize;
+  assert.equal(result.images.length,expected);assert.equal(seen.size,expected);
+  assert.equal(result.visitedPages,Math.min(pageCount,stopAt));
+  assert.equal(result.stoppedReason,stopAt<=pageCount?"USER_STOPPED":"SCROLL_AT_END");
+  const before=emissions;
+  if(oldCallback)await oldCallback([{url:"https://image.test/late.jpg"}]);
+  assert.equal(emissions,before);assert.equal(result.images.length,expected);
+ }
+});
+test("M04 fake DOM progressive append, reorder, selection and filter preserve card identity",{timeout:10000},()=>{
+ const G=require("../gallery-grid-reconcile.js");
+ class Grid{
+  children=[];
+  get lastElementChild(){return this.children.at(-1);}
+  insertBefore(card,reference){
+   const old=this.children.indexOf(card);if(old>=0)this.children.splice(old,1);
+   const next=reference===null?this.children.length:this.children.indexOf(reference);
+   this.children.splice(next<0?this.children.length:next,0,card);card.parent=this;
+  }
+ }
+ const create=(image)=>({dataset:{},check:{checked:false},classList:{toggle(){}},querySelector(){return this.check;},remove(){const i=this.parent.children.indexOf(this);if(i>=0)this.parent.children.splice(i,1);},imageId:image.resultId});
+ const id=x=>x.resultId;
+ for(const n of [1,5,20,60])for(const extra of [1,5,20])for(const reverse of [false,true])for(const filter of [false,true]){
+  const grid=new Grid(),initial=Array.from({length:n},(_,i)=>({resultId:String(i),url:"https://image.test/"+i+".jpg",sourceEngine:"Bing"})),selected=new Set(["0"]);
+  G.render(grid,initial,create,id,selected);
+  const original=new Map(grid.children.map(x=>[x.imageId,x]));
+  const all=[...initial,...Array.from({length:extra},(_,i)=>({resultId:"new"+i,url:"https://image.test/new"+i+".jpg",sourceEngine:"Bing"}))];
+  const append=G.render(grid,all,create,id,selected);
+  assert.equal(append.created,extra);assert.equal(append.reused,n);
+  let next=reverse?all.slice().reverse():all;
+  if(filter)next=next.filter((_,i)=>i%2===0);
+  const update=G.render(grid,next,create,id,selected);
+  assert.equal(update.created,0);assert.equal(grid.children.length,next.length);
+  for(let i=0;i<next.length;i++){const key=next[i].resultId;assert.equal(grid.children[i].imageId,key);if(original.has(key))assert.equal(grid.children[i],original.get(key));assert.equal(grid.children[i].check.checked,selected.has(key));}
+  G.render(grid,[],create,id,selected);assert.equal(grid.children.length,0);
+ }
+});
