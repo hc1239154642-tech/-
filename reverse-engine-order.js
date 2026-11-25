@@ -44,5 +44,28 @@
   return result;
  }
  function same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
- return {KEY,normalize,arrange,move,shift,same};
+function selectedRange(order,engines,anchor,target){
+ const list=normalize(order,engines),a=list.indexOf(anchor),b=list.indexOf(target);
+ return b<0?[]:a<0?[target]:list.slice(Math.min(a,b),Math.max(a,b)+1);
+}
+function moveSelected(order,engines,selection,target,side="before"){
+ const list=normalize(order,engines),chosen=new Set(selection||[]);
+ const block=list.filter(id=>chosen.has(id)),rest=list.filter(id=>!chosen.has(id));
+ if(!block.length||!["before","after","top","bottom"].includes(side))return list;
+ if(side==="top")return [...block,...rest];
+ if(side==="bottom")return [...rest,...block];
+ const pos=rest.indexOf(target);
+ if(pos<0)return list;
+ rest.splice(pos+(side==="after"?1:0),0,...block);return rest;
+}
+function shiftSelected(order,engines,selection,direction){
+ const list=normalize(order,engines),chosen=new Set(selection||[]);
+ if(direction===-1){
+  for(let i=1;i<list.length;i++)if(chosen.has(list[i])&&!chosen.has(list[i-1]))[list[i-1],list[i]]=[list[i],list[i-1]];
+ }else if(direction===1){
+  for(let i=list.length-2;i>=0;i--)if(chosen.has(list[i])&&!chosen.has(list[i+1]))[list[i],list[i+1]]=[list[i+1],list[i]];
+ }
+ return list;
+}
+ return {KEY,normalize,arrange,move,shift,same,selectedRange,moveSelected,shiftSelected};
 });
