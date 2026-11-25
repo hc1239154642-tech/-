@@ -2448,7 +2448,8 @@ async function retryLiveEngine(engine, taskId, value,lease) {
   void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_STARTED",
     status:"searching",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
     searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
-  let originalGroupId,committed=false;
+  let originalGroupId,committed=false,groupConfirmed=false,retainedRetryPage=false;
+  const preserveRetryPage=engine.category==="reverse";
   try {
     await writeGalleryTask({ ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() });
     const recovered=await recoverCollectorGroup(taskId,data.engineTabs,engine.id);
@@ -2467,6 +2468,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
       if(placed?.groupId!==originalGroupId)
         throw Error("ORIGINAL_TASK_GROUP_CHANGED");
     }
+    groupConfirmed=true;
     const pageReady=await waitForTabReady(tab.id, 25000);
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&!pageReady)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
     if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
@@ -2539,10 +2541,21 @@ async function retryLiveEngine(engine, taskId, value,lease) {
   } catch (error) {
     const latest=await readGalleryTask(taskId);
     if(!committed&&latest?.taskId===taskId){
+      const count=(latest.images||[]).filter(image=>image.engineId===engine.id).length;
+      const retained=preserveRetryPage&&Number.isInteger(tab?.id)?await chrome.tabs.get(tab.id).catch(()=>null):null;
+      retainedRetryPage=retained?.id===tab?.id&&Number.isInteger(retained?.id);
+      // Keep old image records and their binding if they exist. For a failed
+      // engine with zero results, remember its new page for manual recovery,
+      // only if the original group, lease and ownership are still confirmed.
+      const bindRetained=retainedRetryPage&&groupConfirmed&&originalGroupId!==undefined&&
+        retained.groupId===originalGroupId&&retained.windowId===tab.windowId&&lease.current()&&
+        !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
       statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",
-        error: error.message || "重试失败",partialResultsPreserved:true };
+        error: error.message || "重试失败",partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
       await writeGalleryTask({
-        ...latest,running:false,engineStatuses:{...latest.engineStatuses,[engine.id]:{...statuses[engine.id],count:(latest.images||[]).filter(image=>image.engineId===engine.id).length}},
+        ...latest,running:false,
+        engineTabs:bindRetained?{...latest.engineTabs,[engine.id]:retained.id}:latest.engineTabs,
+        engineStatuses:{...latest.engineStatuses,[engine.id]:{...statuses[engine.id],count}},
         // Staged results never touched the gallery, so preserve current images verbatim.
         updatedAt:Date.now() });
     }
@@ -2559,18 +2572,20 @@ async function retryLiveEngine(engine, taskId, value,lease) {
       durationMs:Date.now()-startedAt,errorCode:diagnosticCode,
       searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
+    if(retainedRetryPage)throw Error((error.message||"重试失败")+"；重搜网页已保留，可在原群组手动处理后续采");
     throw error;
   } finally {
-    // One retry does not create a second lasting group. If it failed, discard
-    // the newly created page while retaining the previous engine page.
-    if(tab?.id){
+    // Reverse-search pages are user-visible recovery surfaces, not disposable
+    // workers. Never close a failed retry page, even if its task changed.
+    // Keep legacy keyword retry cleanup unchanged.
+    if(tab?.id&&!preserveRetryPage){
       const current=await readGalleryTask(taskId).catch(()=>null);
       const accepted=current?.engineTabs?.[engine.id]===tab.id;
       if(!accepted)await chrome.tabs.remove(tab.id).catch(()=>{});
     }
     const groupId=collectorGroups.get(taskId);
     if(groupId!==undefined){
-      await chrome.tabGroups.update(groupId,{collapsed:true}).catch(()=>{});
+      if(!preserveRetryPage)await chrome.tabGroups.update(groupId,{collapsed:true}).catch(()=>{});
       collectorGroups.delete(taskId);
     }
     collectorWindows.delete(taskId);
