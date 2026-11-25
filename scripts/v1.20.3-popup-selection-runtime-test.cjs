@@ -32,11 +32,11 @@ async function evaluateSelection(category,filter,initial,chosen){
   catalog.filter(e=>filter==="all"||e.category===filter);
  let saved;
  const $$=selector=>selector==="#engineList input:checked"?
-  chosen.map(value=>({value})):[];
- const chrome={storage:{local:{set:async value=>{saved=value;}}}};
+  chosen.map(value=>({value})):selector==="#engineList input[type=checkbox]"?shown.map(e=>({value:e.id})):[];
+ const chrome={storage:{local:{get:async()=>({enabled:initial,customEngines:[]}),set:async value=>{saved=value;}}}};
  const runner=new Function("state","$$","chrome","engineListForCurrentTab",
-  "keywordSearchCatalog",source+"\nreturn saveSelection;");
- await runner(state,$$,chrome,()=>shown,()=>catalog)();
+  "keywordSearchCatalog","navigator","ENGINE_CATALOG","DEFAULT_ENABLED","renderEngines","updatePopupEngineCount","setStatus","structuredClone",source+"\nreturn saveSelection;");
+ await runner(state,$$,chrome,()=>shown,()=>catalog,{locks:{request:async(_,fn)=>fn()}},engines,initial,()=>{},()=>{},()=>{},structuredClone)();
  return saved.enabled;
 }
 test("design-only filter never clears keyword or reverse settings",async()=>{
