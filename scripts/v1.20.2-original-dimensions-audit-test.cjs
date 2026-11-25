@@ -155,3 +155,23 @@ test("M03 file proof rejects unknown formats and non-integer pixels or byte coun
  }
  assert.equal(core.transferProof({...base,totalBytes:0},100).matched,true);
 });
+
+test("M03 exhaustive fallback and cancellation matrix",{timeout:10000},async()=>{
+ for(const size of [0,1,2,3,4,6])for(const maxCandidates of [1,2,3,99])for(const scenario of ["all-fail","all-small","first-large","last-large"])for(const cancelAfter of [0,1,2,99]){
+  const image={url:"https://example.org/thumb.jpg",originalCandidateUrls:Array.from({length:size},(_,i)=>"https://example.org/"+i+".jpg")};
+  let reads=0;
+  const cap=Math.min(size,maxCandidates,3);
+  const result=await quality.verifyCandidates(image,async()=>{
+   reads++;
+   if(scenario==="all-fail")throw Error("HTTP_403");
+   return {width:scenario==="first-large"||(scenario==="last-large"&&reads===cap)?3000:1000,height:2000};
+  },{maxCandidates,isCancelled:()=>reads>=cancelAfter});
+  assert.ok(reads<=cap&&reads<=cancelAfter);
+  if(cancelAfter===0||reads>=cancelAfter)assert.equal(result.status,"cancelled");
+  else if(!size)assert.equal(result.status,"no-original");
+  else if(scenario==="all-fail")assert.equal(result.status,"unverified");
+  else if(scenario==="all-small")assert.equal(result.status,"verified-below-threshold");
+  else assert.equal(result.status,"verified-large");
+  if(result.status.startsWith("verified-"))assert.ok(quality.candidates(image).includes(result.url));
+ }
+});
