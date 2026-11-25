@@ -169,7 +169,10 @@ function bindSettings() {
   });
   $("#sitePaletteCategory").addEventListener("change",renderSitePalette);
   $("#resetReverseOrder").addEventListener("click",async()=>{
-    await saveReverseOrder([], "已恢复内置顺序，自定义网站排在其后");
+    if(reverseSortBusy)return;
+    reverseSortBusy=true;updateReverseSortSelection();
+    try{await saveReverseOrder([], "已恢复内置顺序，自定义网站排在其后");}
+    finally{reverseSortBusy=false;updateReverseSortSelection();}
   });
   ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
@@ -852,46 +855,141 @@ async function saveReverseOrder(next,message){
  renderReverseOrder();
  $("#reverseOrderStatus").textContent=message||"已保存以图搜图网站排序";
 }
+// Selection belongs to this ordering UI, never to search enabled settings.
+const reverseSortSelected=new Set();
+let reverseSortAnchor=null,reverseSortDrag=null,reverseSortBusy=false;
+const REVERSE_SORT_MIME="application/x-jingsou-reverse-order";
+function reverseSortIds(){return JingSouReverseOrder.normalize(reverseEngineOrder,reverseCatalog());}
+function updateReverseSortSelection(){
+ const host=$("#reverseOrderList");if(!host)return;
+ const all=reverseSortIds(),known=new Set(all);
+ for(const id of reverseSortSelected)if(!known.has(id))reverseSortSelected.delete(id);
+ if(!known.has(reverseSortAnchor))reverseSortAnchor=null;
+ for(const row of host.querySelectorAll(".reverse-order-item")){
+  const chosen=reverseSortSelected.has(row.dataset.engineId);
+  row.classList.toggle("is-selected",chosen);
+  row.querySelector(".reverse-order-check").checked=chosen;
+ }
+ $("#reverseSortCount").textContent="已选 "+reverseSortSelected.size+" / "+all.length+" 项";
+ for(const button of $("#reverseSortToolbar").querySelectorAll("button")){
+  const action=button.dataset.sortAction;
+  button.disabled=reverseSortBusy||!all.length||
+   (["clear","top","bottom","up","down"].includes(action)&&!reverseSortSelected.size);
+ }
+ $("#resetReverseOrder").disabled=reverseSortBusy;
+}
+function chooseReverseSort(id,extend){
+ if(reverseSortBusy)return;
+ if(extend&&reverseSortAnchor){
+  for(const item of JingSouReverseOrder.selectedRange(reverseEngineOrder,reverseCatalog(),reverseSortAnchor,id))reverseSortSelected.add(item);
+ }else{
+  if(reverseSortSelected.has(id))reverseSortSelected.delete(id);else reverseSortSelected.add(id);
+  reverseSortAnchor=id;
+ }
+ updateReverseSortSelection();
+}
+async function applyReverseSort(next){
+ if(reverseSortBusy)return;
+ if(JingSouReverseOrder.same(reverseSortIds(),next))return;
+ reverseSortBusy=true;updateReverseSortSelection();
+ try{await saveReverseOrder(next);}finally{reverseSortBusy=false;updateReverseSortSelection();}
+}
+function reverseSortAction(action){
+ if(reverseSortBusy)return;
+ const all=reverseSortIds(),model=JingSouReverseOrder;
+ if(action==="all"||action==="invert"||action==="clear"){
+  const previous=new Set(reverseSortSelected);
+  reverseSortSelected.clear();reverseSortAnchor=null;
+  if(action==="all")all.forEach(id=>reverseSortSelected.add(id));
+  if(action==="invert")all.filter(id=>!previous.has(id)).forEach(id=>reverseSortSelected.add(id));
+  updateReverseSortSelection();return;
+ }
+ if(!reverseSortSelected.size)return;
+ if(action==="top"||action==="bottom")void applyReverseSort(model.moveSelected(reverseEngineOrder,reverseCatalog(),reverseSortSelected,null,action));
+ if(action==="up"||action==="down")void applyReverseSort(model.shiftSelected(reverseEngineOrder,reverseCatalog(),reverseSortSelected,action==="up"?-1:1));
+}
+function clearReverseSortDrag(){
+ reverseSortDrag=null;
+ const host=$("#reverseOrderList");if(!host)return;
+ for(const row of host.querySelectorAll(".dragging,.drop-before,.drop-after"))row.classList.remove("dragging","drop-before","drop-after");
+}
 function renderReverseOrder(){
  const host=$("#reverseOrderList");if(!host)return;
+ clearReverseSortDrag();
+ const scroll=host.scrollTop;
+ const active=document.activeElement;
+ const focusRow=host.contains(active)?active.closest(".reverse-order-item"):null;
+ const focusId=focusRow?.dataset.engineId,focusAction=active?.dataset.sortAction;
  const engines=JingSouReverseOrder.arrange(reverseCatalog(),reverseEngineOrder);
+ const toolbar=$("#reverseSortToolbar");
+ for(const button of toolbar.querySelectorAll("button"))button.onclick=()=>reverseSortAction(button.dataset.sortAction);
+ const manager=host.closest(".reverse-order-manager");
+ manager.onkeydown=event=>{
+  if(event.target.matches("input:not([type=checkbox]),textarea,select,[contenteditable=true]"))return;
+  let action="";
+  if((event.ctrlKey||event.metaKey)&&!event.altKey&&event.key.toLowerCase()==="a")action="all";
+  else if(event.key==="Escape")action="clear";
+  else if(event.altKey&&!event.ctrlKey&&!event.metaKey)action=({ArrowUp:"up",ArrowDown:"down",Home:"top",End:"bottom"})[event.key]||"";
+  if(action){event.preventDefault();reverseSortAction(action);}
+ };
  host.replaceChildren(...engines.map((engine,i)=>{
    const row=document.createElement("div");row.className="reverse-order-item";
    row.dataset.engineId=engine.id;row.draggable=true;
-   row.title="拖动至目标网站前方调整顺序";
-   const grip=document.createElement("span");grip.className="reverse-order-grip";
-   grip.textContent="⠿";grip.setAttribute("aria-hidden","true");
-   const label=document.createElement("span");label.className="reverse-order-name";
-   label.textContent=engine.name;
-   const source=document.createElement("small");
-   source.textContent=engine.id.startsWith("custom-")?"自定义":"内置";
-   const up=document.createElement("button");up.type="button";up.textContent="↑";
-   up.setAttribute("aria-label","上移 "+engine.name);up.disabled=i===0;
-   up.addEventListener("click",()=>void saveReverseOrder(
-     JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,-1)));
-   const down=document.createElement("button");down.type="button";down.textContent="↓";
-   down.setAttribute("aria-label","下移 "+engine.name);down.disabled=i===engines.length-1;
-   down.addEventListener("click",()=>void saveReverseOrder(
-     JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,1)));
+   row.title="单击勾选 · Shift 连选 · 拖动选中项批量排序";
+   const grip=document.createElement("span");grip.className="reverse-order-grip";grip.textContent="⠿";grip.setAttribute("aria-hidden","true");
+   const check=document.createElement("input");check.type="checkbox";check.className="reverse-order-check";check.dataset.sortAction="check";
+   check.setAttribute("aria-label","选择排序 "+engine.name);
+   check.addEventListener("click",event=>{event.stopPropagation();chooseReverseSort(engine.id,event.shiftKey);});
+   const number=document.createElement("span");number.className="reverse-order-index";number.textContent=String(i+1).padStart(2,"0");
+   const label=document.createElement("span");label.className="reverse-order-name";label.textContent=engine.name;
+   const source=document.createElement("small");source.textContent=engine.id.startsWith("custom-")?"自定义":"内置";
+   const up=document.createElement("button");up.type="button";up.textContent="↑";up.dataset.sortAction="single-up";
+   up.setAttribute("aria-label","上移 "+engine.name);up.disabled=i===0||reverseSortBusy;
+   up.addEventListener("click",()=>void applyReverseSort(JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,-1)));
+   const down=document.createElement("button");down.type="button";down.textContent="↓";down.dataset.sortAction="single-down";
+   down.setAttribute("aria-label","下移 "+engine.name);down.disabled=i===engines.length-1||reverseSortBusy;
+   down.addEventListener("click",()=>void applyReverseSort(JingSouReverseOrder.shift(reverseEngineOrder,reverseCatalog(),engine.id,1)));
+   row.addEventListener("click",event=>{
+    if(event.target.closest("button,input"))return;
+    chooseReverseSort(engine.id,event.shiftKey);
+   });
    row.addEventListener("dragstart",event=>{
-     event.dataTransfer.setData("application/x-jingsou-reverse-order",engine.id);
-     event.dataTransfer.effectAllowed="move";row.classList.add("dragging");
+    if(reverseSortBusy||event.target.closest("button,input")){event.preventDefault();return;}
+    if(!reverseSortSelected.has(engine.id)){reverseSortSelected.clear();reverseSortSelected.add(engine.id);reverseSortAnchor=engine.id;}
+    reverseSortDrag={source:engine.id,order:reverseSortIds(),ids:[...reverseSortSelected]};
+    event.dataTransfer.setData(REVERSE_SORT_MIME,engine.id);
+    event.dataTransfer.effectAllowed="move";updateReverseSortSelection();
+    for(const el of host.querySelectorAll(".is-selected"))el.classList.add("dragging");
    });
-   row.addEventListener("dragend",()=>row.classList.remove("dragging"));
+   row.addEventListener("dragend",clearReverseSortDrag);
    row.addEventListener("dragover",event=>{
-     if(!Array.from(event.dataTransfer?.types||[])
-       .includes("application/x-jingsou-reverse-order"))return;
-     event.preventDefault();event.dataTransfer.dropEffect="move";row.classList.add("drop-target");
+    if(!reverseSortDrag||reverseSortDrag.ids.includes(engine.id)||!Array.from(event.dataTransfer?.types||[]).includes(REVERSE_SORT_MIME))return;
+    event.preventDefault();event.dataTransfer.dropEffect="move";
+    const box=row.getBoundingClientRect(),after=event.clientY>=box.top+box.height/2;
+    row.classList.toggle("drop-before",!after);row.classList.toggle("drop-after",after);
    });
-   row.addEventListener("dragleave",()=>row.classList.remove("drop-target"));
+   row.addEventListener("dragleave",event=>{if(!row.contains(event.relatedTarget))row.classList.remove("drop-before","drop-after");});
    row.addEventListener("drop",event=>{
-     event.preventDefault();row.classList.remove("drop-target");
-     const moved=event.dataTransfer.getData("application/x-jingsou-reverse-order");
-     if(moved&&moved!==engine.id)void saveReverseOrder(
-       JingSouReverseOrder.move(reverseEngineOrder,reverseCatalog(),moved,engine.id));
+    event.preventDefault();
+    const drag=reverseSortDrag,moved=event.dataTransfer.getData(REVERSE_SORT_MIME);
+    const box=row.getBoundingClientRect(),side=event.clientY>=box.top+box.height/2?"after":"before";
+    clearReverseSortDrag();
+    if(!drag||drag.source!==moved||drag.ids.includes(engine.id)||!JingSouReverseOrder.same(drag.order,reverseSortIds()))return;
+    const next=drag.ids.length===1&&side==="before"?
+      JingSouReverseOrder.move(reverseEngineOrder,reverseCatalog(),moved,engine.id):
+      JingSouReverseOrder.moveSelected(reverseEngineOrder,reverseCatalog(),drag.ids,engine.id,side);
+    void applyReverseSort(next);
    });
-   row.append(grip,label,source,up,down);return row;
+   row.append(grip,check,number,label,source,up,down);return row;
  }));
+ updateReverseSortSelection();
+ host.scrollTop=scroll;
+ if(focusId){
+  const row=[...host.children].find(x=>x.dataset.engineId===focusId);
+  const target=row&&[...row.querySelectorAll("[data-sort-action]")].find(x=>x.dataset.sortAction===focusAction);
+  if(target&&!target.disabled)target.focus({preventScroll:true});
+  else if(row)row.querySelector(".reverse-order-check")?.focus({preventScroll:true});
+ }
 }
 function render() {
   renderReverseOrder();
