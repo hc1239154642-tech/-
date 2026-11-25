@@ -103,8 +103,8 @@
       <button type="button" id="saveReverseCandidates" disabled>保存勾选且有效的图片网址模板</button>
     </div>
     <div class="reverse-order-manager">
-      <div class="reverse-order-heading"><h3>以图搜图网站排序</h3><button type="button" id="resetReverseOrder">恢复默认顺序</button></div>
-      <p class="help">单击勾选 · Shift 连选 · 拖动已选网站整组排序（上半区插前、下半区插后）。Ctrl+A 全选；Esc 清空；Alt+↑/↓/Home/End 批量移动。此处选择仅用于排序，不影响搜索勾选。</p>
+      <div class="reverse-order-heading"><h3>以图搜图网站排序</h3><div class="reverse-order-view-controls"><label for="reverseOrderLayout">显示模式</label><select id="reverseOrderLayout" aria-label="排序显示模式"><option value="single">单列</option><option value="double" selected>双列</option><option value="triple">三列</option><option value="quad">四列</option><option value="auto">自适应多列</option></select><button type="button" id="reverseOrderExpand" aria-pressed="false">扩大列表</button><button type="button" id="resetReverseOrder">恢复默认顺序</button></div></div>
+      <p class="help">单击勾选 · Shift 连选 · 按编号从左到右、从上到下排序 · 拖动已选网站整组移动（单列上/下半区，多列左/右半区，分别插前/后）。Ctrl+A 全选；Esc 清空；Alt+↑/↓/Home/End 批量移动。此处选择仅用于排序，不影响搜索勾选。</p>
       <div id="reverseSortToolbar" class="reverse-sort-toolbar" role="group" aria-label="批量排序">
         <span id="reverseSortCount" role="status" aria-live="polite">已选 0 项</span>
         <button type="button" data-sort-action="all">全选</button><button type="button" data-sort-action="invert">反选</button><button type="button" data-sort-action="clear">清空</button>
