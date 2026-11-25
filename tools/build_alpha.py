@@ -7,10 +7,11 @@ def git(*a):return subprocess.check_output(['git',*a])
 sha=git('rev-parse',args.commit+'^{commit}').decode().strip();tree=git('rev-parse',sha+'^{tree}').decode().strip()
 files={}
 for name in git('ls-tree','-r','--name-only','-z',sha).decode().split('\0'):
- if not name or name.startswith(('docs/','tests/','tools/','.github/','research/')) or name=='BUILD-IDENTITY.json':continue
+ if name.startswith('research/') and name not in ('research/history.html','research/history-store.js','research/history-ui.js'):continue
+ if not name or name.startswith(('docs/','tests/','tools/','.github/',)) or name=='BUILD-IDENTITY.json':continue
  files[name]=git('show',sha+':'+name)
 m=json.loads(files['manifest.json']);assert re.fullmatch(r'\d+(\.\d+){0,3}',m['version']) and all(0<=int(x)<=65535 for x in m['version'].split('.'))
-required=[m['background']['service_worker'],m['action']['default_popup'],m['options_page'],*m['icons'].values(),*m['action']['default_icon'].values(),'THIRD_PARTY_NOTICES.md','LICENSES/Apache-2.0.txt','LICENSES/GPL-3.0.txt','resource/hub.html']
+required=[m['background']['service_worker'],m['action']['default_popup'],m['options_page'],*m['icons'].values(),*m['action']['default_icon'].values(),'THIRD_PARTY_NOTICES.md','LICENSES/Apache-2.0.txt','LICENSES/GPL-3.0.txt','resource/hub.html','research/history.html','research/history-store.js','research/history-ui.js','resource/history-bridge.js']
 for c in m.get('content_scripts',[]):required+=c.get('js',[])+c.get('css',[])
 class Refs(HTMLParser):
  def __init__(self,name):super().__init__();self.name=name
