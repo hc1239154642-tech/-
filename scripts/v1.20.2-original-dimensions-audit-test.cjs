@@ -95,3 +95,40 @@ test("M03 full candidate identity detects changed fallback even with unchanged p
  assert.ok(js.includes("candidateKey(image)!==shot.candidateKey"));
  assert.ok(js.includes('if(!applied){show("cancelled"'));
 });
+
+test("M03 reopens no-original records when a new safe candidate appears",()=>{
+ const old={id:"a",url:"https://example.org/thumb.jpg",originalVerificationStatus:"no-original"};
+ assert.equal(quality.selectAuditBatch([old],[],id).targets.length,0);
+ const changed={...old,originalCandidateUrl:"https://example.org/full.jpg"};
+ assert.equal(quality.selectAuditBatch([changed],[],id).targets.length,1);
+ const failed={...changed,...quality.verificationPatch(changed,{status:"unverified",reason:"fixture"})};
+ assert.equal(quality.selectAuditBatch([failed],[],id).targets.length,0);
+ assert.equal(quality.selectAuditBatch([{...failed,variants:["https://example.org/another.jpg"]}],[],id).targets.length,1);
+});
+test("M03 pool never exceeds three reads even with hostile or oversized limits",async()=>{
+ for(const limit of [Infinity,-Infinity,NaN,0,-1,1,2,3,10,100,"100"]){
+  let active=0,peak=0;const inputs=Array.from({length:12},(_,i)=>i);
+  const result=await quality.mapLimit(inputs,limit,async i=>{peak=Math.max(peak,++active);await Promise.resolve();active--;return i;});
+  assert.ok(peak>=1&&peak<=3);assert.deepEqual(result,inputs);
+ }
+});
+test("M03 fallback reads are bounded and cancelled work never loads candidates",async()=>{
+ const image={url:"https://example.org/t.jpg",originalCandidateUrls:Array.from({length:6},(_,i)=>"https://example.org/"+i+".jpg")};
+ let reads=0;const checked=await quality.verifyCandidates(image,async()=>{reads++;if(reads===1)throw Error("HTTP_403");return {width:reads===2?1000:3000,height:2000};},{maxCandidates:99});
+ assert.equal(reads,3);assert.equal(checked.status,"verified-large");assert.equal(checked.failed,1);
+ assert.equal(checked.failureCategories.ACCESS_DENIED,1);
+ const cancelled=await quality.verifyCandidates(image,async()=>{throw Error("must not load");},{isCancelled:()=>true});
+ assert.equal(cancelled.status,"cancelled");assert.equal(cancelled.attempted,0);
+ const empty=await quality.verifyCandidates({},async()=>{}, {isCancelled:()=>true});assert.equal(empty.status,"cancelled");
+});
+test("M03 single no-original follows persistent audit path and progress is bounded",()=>{
+ const js=fs.readFileSync("gallery.js","utf8");
+ assert.ok(!js.includes('if(before.status!=="candidate"){'));
+ assert.ok(js.includes('已写入 "+applied+" 张'));
+ const P=require("../gallery-hd-progress.js");
+ const bad=P.normalize({phase:"done",total:10,completed:3,large:12,recovered:20});
+ assert.equal(bad.phase,"error");assert.equal(bad.large,3);assert.equal(bad.recovered,3);
+ assert.equal(P.normalize({phase:"done",total:0}).phase,"empty");
+ const good=P.normalize({phase:"done",total:4,completed:4,large:1,below:1,noOriginal:1,failed:1,attempted:7,recovered:2});
+ assert.equal(good.phase,"done");assert.equal(good.percent,100);assert.equal(good.attempted,7);assert.equal(good.recovered,2);
+});
