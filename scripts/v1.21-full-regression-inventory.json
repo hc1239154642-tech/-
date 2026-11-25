@@ -38,6 +38,7 @@
     "node --test scripts/v1.21-m01-result-evidence-test.cjs",
     "node --test scripts/v1.21-m01-host-evidence-test.cjs",
     "node --test scripts/v1.21-m02-scheduler-test.cjs",
+    "node --test scripts/v1.21-m03-m05-evidence-contract-test.cjs",
     "node --test scripts/v1.21-m04-progressive-gallery-test.cjs",
     "node scripts/v1.19.30-continuation-test.mjs",
     "node --test scripts/v1.21-m05-cross-engine-test.cjs",
