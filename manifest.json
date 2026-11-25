@@ -149,5 +149,6 @@
     "32": "icons/icon32.png",
     "128": "icons/icon128.png"
   },
-  "options_page": "options.html"
+  "options_page": "options.html",
+  "version_name": "1.20.4-M06-test.d4d1934c0b2d"
 }
