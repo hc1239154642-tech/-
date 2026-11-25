@@ -127,3 +127,13 @@ test("wrapped readiness never starts after cancellation and rejects a cancelled 
  api=S.wrap({ready:async()=>{calls++;f.stop();return true;}},f.s);
  await assert.rejects(()=>api.ready(9),/TASK_CHANGED/);assert.equal(calls,1);
 });
+
+test("dynamic advance rejects a cancelled or changed context after its asynchronous action",async()=>{
+ for(const mode of ["cancel","removed","navigate","unrelated","ok"]){
+  const f=fixture();f.s.observe({status:"input-set"});let calls=0;
+  const api=S.wrap({advanceDynamic:async()=>{calls++;if(mode==="cancel")f.stop();if(mode==="removed")f.remove();if(mode==="navigate")f.change(next);if(mode==="unrelated")f.change("https://example.test/");return {advanced:true,mode:"load-more"};}},f.s);
+  if(mode==="ok")assert.deepEqual(await api.advanceDynamic(9,{id:fresh.engineId}),{advanced:true,mode:"load-more"});
+  else await assert.rejects(()=>api.advanceDynamic(9,{id:fresh.engineId}),/TASK_CHANGED|SEARCH_TAB_REMOVED|RESULT_CONTEXT_CHANGED|RESULT_ROUTE_UNCONFIRMED/);
+  assert.equal(calls,1);
+ }
+});
