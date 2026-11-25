@@ -49,10 +49,9 @@ async function popupSave(tab,shown,checked,enabled){
  const state={tab,enabled:structuredClone(enabled)};
  const $$=sel=>sel==="#engineList input:checked"?checked.map(value=>({value})):
    sel==="#engineList input[type=checkbox]"?shown.map(value=>({value})):[];
- const chrome={storage:{local:{set:async v=>{persisted=v.enabled;}}}};
- const run=new Function("state","$$","chrome","keywordSearchCatalog","updatePopupEngineCount",
-  fragment+"\nreturn saveSelection;")(state,$$,chrome,
-  ()=>catalog.filter(e=>["keyword","design"].includes(e.category)),()=>{});
+ const chrome={storage:{local:{get:async()=>({enabled,customEngines:[]}),set:async v=>{persisted=v.enabled;}}}};
+ const run=new Function("state","$$","chrome","engineListForCurrentTab","updatePopupEngineCount","navigator","ENGINE_CATALOG","DEFAULT_ENABLED","renderEngines","setStatus","structuredClone",
+  fragment+"\nreturn saveSelection;")(state,$$,chrome,()=>catalog.filter(e=>shown.includes(e.id)),()=>{}, {locks:{request:async(_,fn)=>fn()}},catalog,enabled,()=>{},()=>{},structuredClone);
  await run();
  return persisted;
 }
