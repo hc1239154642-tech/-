@@ -1834,11 +1834,11 @@ async function executeReadAfterNavigation(tabId,operation,{attempts=5,delayMs=38
 }
 async function openVisualUploadPicker(tabId,engineId=""){
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))engineId="bing-visual";
-  if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId))engineId="pinterest-lens";
-  // v1.20: site-specific Yandex regional and Pinterest Lens entry detection.
+  if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
+  // Site-specific Yandex regional entry detection.
   // Do not click ordinary search/create-Pin controls, or wait 8 generic loops
   // after a missing camera. The page runtime can still do its own bounded pass.
-  if(engineId.startsWith("yandex")||engineId==="pinterest-lens"){
+  if(engineId.startsWith("yandex")){
     const deadline=Date.now()+6500;
     let injected=false;
     while(Date.now()<deadline){
