@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Create a TEST-ONLY Chrome/Edge extension source ZIP from the checked-out tree."""
-import argparse, hashlib, json, pathlib, zipfile, os, subprocess
+import argparse, hashlib, json, pathlib, zipfile, os, subprocess, re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".github", "dist", "build", "scripts", "docs", "__pycache__", ".venv", "node_modules"}
@@ -28,7 +28,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--output", required=True)
     ap.add_argument("--name", default="jingsou")
+    ap.add_argument("--module", default="", help="M01-M08 node identity, required for per-module test delivery")
     args = ap.parse_args()
+    module = str(args.module or "").upper()
+    if module and not re.fullmatch(r"M0[1-8]", module):
+        raise RuntimeError("invalid M module identity")
+    if module and not re.search(r"(?i)m0[1-8]", args.name):
+        raise RuntimeError("module identity must match package name")
+    if module and module.lower() not in args.name.lower():
+        raise RuntimeError("module identity does not match package name")
     # A TEST package must come from a real commit, not a mutable local tree.
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     expected = os.getenv("EXPECTED_SOURCE_COMMIT", os.getenv("GITHUB_SHA", ""))
@@ -100,7 +108,7 @@ def main():
     build_id = {
         "version": version, "source_commit": commit, "source_tree": tree,
         "version_name": manifest["version_name"], "release_channel": channel,
-        "test_only": True
+        "test_only": True, "module": module or None
     }
     release_name = f"{args.name}-{version}" + ("-R3-test" if channel == "r3" else "-test")
     zip_path = out / (release_name + "-source.zip")
@@ -135,6 +143,7 @@ def main():
     report = {
         "source_commit": commit,
         "source_tree": tree,
+        "module": module or None,
         "source_policy": "committed Git blobs only; manifest version_name and BUILD-IDENTITY are generated",
         "source_ref": os.getenv("EXPECTED_SOURCE_REF", os.getenv("GITHUB_REF_NAME", "local")),
         "github_run_id": os.getenv("GITHUB_RUN_ID", ""),
