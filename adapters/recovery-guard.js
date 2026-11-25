@@ -8,15 +8,16 @@
  "use strict";
  function make(){
   const tasks=new Map(),tabs=new Map();
-  async function run(taskId,kind,action){
+  async function run(taskId,kind,action,engineId=null){
    if(typeof taskId!=="string"||!taskId.trim())throw Error("SEARCH_TASK_CHANGED");
-   if(tasks.has(taskId))throw Error("GALLERY_OPERATION_BUSY: 图库正在重搜或续采");
-   const token=Symbol(kind);tasks.set(taskId,token);
+   const key=JSON.stringify([taskId,engineId]);
+   if([...tasks.values()].some(x=>x.taskId===taskId&&(engineId===null||x.engineId===null||x.engineId===engineId)))throw Error("GALLERY_OPERATION_BUSY: 此搜索引擎正在重搜或续采");
+   const token=Symbol(kind),record={token,taskId,engineId};tasks.set(key,record);
    let tabId=null;
    const lease={
-    current:()=>tasks.get(taskId)===token,
+    current:()=>tasks.get(key)?.token===token,
     bind(id){
-     if(tasks.get(taskId)!==token||!Number.isInteger(id))throw Error("SEARCH_TASK_CHANGED");
+     if(tasks.get(key)?.token!==token||!Number.isInteger(id))throw Error("SEARCH_TASK_CHANGED");
      if(tabId!==null&&tabId!==id)throw Error("ENGINE_RESULT_TAB_MISMATCH");
      if(tabs.has(id)&&tabs.get(id)!==token)throw Error("RESULT_TAB_BUSY");
      tabs.set(id,token);tabId=id;
@@ -24,9 +25,9 @@
    };
    try{return await action(lease);}
    finally{if(tabId!==null&&tabs.get(tabId)===token)tabs.delete(tabId);
-    if(tasks.get(taskId)===token)tasks.delete(taskId);}
+    if(tasks.get(key)?.token===token)tasks.delete(key);}
   }
-  return {run};
+  return {run,busy:taskId=>[...tasks.values()].some(x=>x.taskId===taskId)};
  }
  function choose(candidates,trackedId,chosenId,otherIds=[]){
   const occupied=new Set(otherIds.filter(Number.isInteger));
