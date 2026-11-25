@@ -1,0 +1,13 @@
+{
+  "source_commit": "46dcea722cf0f393f6c3d197822c40a35c1e4201",
+  "source_tree": "010fb6b567730dba98708706bae195aa25185ba0",
+  "channel": "R3.5 DEV TEST-ONLY",
+  "manifest_version": "1.21.0.5",
+  "version_name": "v1.21 M01-M08 R3.5",
+  "preferred_filename": "JingSou-v1.21-M01-M08-R3.5.zip",
+  "runtime_source_files": 105,
+  "runtime_source_bytes": 10643166,
+  "regression": "58 mock live/batch search cases passed; full 56-command inventory NOT_RUN",
+  "host": "NOT_RUN",
+  "policy": "Exact original Git blobs; GitHub-generated version-named branch archive (repository-name prefix possible); extract and load unpacked."
+}
