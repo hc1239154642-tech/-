@@ -590,7 +590,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message.type === "liveCollectSearches") {
     validateSearchRequest(message.engines)
-      .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage, message.keepTabs === true, message.background !== false, message.customIds || [], message.uploadValue, message.textConstraints))
+      .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage, message.keepTabs === true, message.background !== false, message.customIds || [], message.uploadValue, message.textConstraints, {
+        ackOnOpen:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))
+      }))
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -1155,14 +1157,26 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
   throw Error("PINTEREST_LENS_RESULT_TIMEOUT: " + lastReason + "；不采集首页或普通推荐图片");
 }
 const activeLiveSearches = new Map();
-function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null) {
+function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, options = {}) {
   engines = [...new Map((engines || []).map(engine => [engine.id, engine])).values()];
   const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || "", sourceImage || "", textConstraints?.ai || ""]);
-  if (activeLiveSearches.has(key)) return activeLiveSearches.get(key);
-  const running = runLiveSearch(engines, value, groupTitle, sourceImage, keepTabs, background, customIds, uploadValue, textConstraints)
+  const prior=activeLiveSearches.get(key);
+  if(prior)return options.ackOnOpen?prior.opened:prior.running;
+  let resolveOpened,rejectOpened,acknowledged=false;
+  const opened=new Promise((resolve,reject)=>{resolveOpened=resolve;rejectOpened=reject;});
+  // The original full-result contract and early-open contract are independent.
+  // Attach handlers even when only one of them is consumed.
+  void opened.catch(()=>{});
+  const running = runLiveSearch(engines, value, groupTitle, sourceImage, keepTabs, background, customIds, uploadValue, textConstraints, info=>{
+    if(!acknowledged){acknowledged=true;resolveOpened(info);}
+  }).then(result=>{
+    if(!acknowledged)rejectOpened(Error("GALLERY_OPEN_NOT_CONFIRMED"));
+    return result;
+  },error=>{if(!acknowledged)rejectOpened(error);throw error;})
     .finally(() => activeLiveSearches.delete(key));
-  activeLiveSearches.set(key, running);
-  return running;
+  void running.catch(()=>{});
+  activeLiveSearches.set(key,{opened,running});
+  return options.ackOnOpen?opened:running;
 }
 async function ensureKeywordResultRoute(tabId,engine,query){
   if(!["keyword","design"].includes(engine.category))return;
@@ -1220,7 +1234,7 @@ async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent){
   }),{engine,localUpload:true,inspect,onRetry:()=>new Promise(resolve=>setTimeout(resolve,650))});
 }
 
-async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null) {
+async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, onOpened = ()=>{}) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const engineValue = engine => engine.mode === "assist" || engine.id.startsWith("yandex") && engine.category === "reverse" ? uploadValue : value;
   engines = engines.map(engine => asLocalUploadEngine(engine, engineValue(engine)));
@@ -1229,6 +1243,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
   const trustedUpload = trustedVisualUpload !== false && engines.some(engine => isTrustedUploadEngine(engine) && String(engineValue(engine)).startsWith("data:image/"));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(uploadValue) : null;
+  let openedGallery=null,terminalFailure=false;
   try {
   const collected = new Map();
   const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
@@ -1236,8 +1251,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   resultData.engineTabs = {};
   await writeGalleryTask(resultData, true);
   const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
-  if (galleryTab.id) galleryTabs.set(galleryTab.id, taskId);
+  if(!Number.isInteger(galleryTab?.id))throw Error("GALLERY_OPEN_NOT_CONFIRMED");
+  galleryTabs.set(galleryTab.id, taskId);
   collectorWindows.set(taskId, galleryTab.windowId);
+  openedGallery=galleryTab.id;
+  onOpened({taskId,galleryTabId:galleryTab.id,opened:true,running:true});
   // Custom engines must share the resource budget; do not launch them in a
   // separate unbounded parallel lane while built-in engines are uploading.
   const runCustomSearch = () => customIds.length ?
@@ -1249,6 +1267,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const traceFingerprints=new Map();
   const engineModes=new Map(engines.map(engine=>[engine.id,engine.mode]));
   const publish = (running) => {
+    if(terminalFailure)return Promise.resolve(false);
     const at=Date.now(),changes=[];
     for(const [engineId,status] of Object.entries(engineStatuses)){
       const current=status||{},signature=[
@@ -1581,6 +1600,23 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   }
   if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
   return { taskId, count: collected.size, engines: completed, custom: customResult };
+  } catch(error){
+    terminalFailure=true;
+    if(openedGallery!==null){
+      const failed=livePublishQueue.catch(()=>{}).then(async()=>{
+        if(galleryTabs.get(openedGallery)!==taskId)return;
+        const latest=await readGalleryTask(taskId);
+        if(latest?.taskId!==taskId)return;
+        const statuses=Object.fromEntries(Object.entries(latest.engineStatuses||{}).map(([id,status])=>[
+          id,["pending","searching","continuing"].includes(status.status)?
+            {...status,status:status.count>0?"partial":"failed",stage:"LIVE_SEARCH_INTERRUPTED",diagnosis:"LIVE_SEARCH_INTERRUPTED"}:status
+        ]));
+        await writeGalleryTask({...latest,engineStatuses:statuses,running:false,updatedAt:Date.now(),taskFailure:"LIVE_SEARCH_INTERRUPTED"});
+      });
+      livePublishQueue=failed;
+      await failed.catch(()=>{});
+    }
+    throw error;
   } finally {
     collectorWindows.delete(taskId);
     if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
