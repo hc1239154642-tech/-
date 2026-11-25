@@ -13,7 +13,7 @@ function open(factory){return new Promise((resolve,reject)=>{let r;try{r=factory
 // Count and append within the SAME readwrite transaction, preventing competing tabs
 // from both consuming the last capacity. add (not put) refuses duplicate task IDs.
 // All mutation preconditions are evaluated inside the same transaction as writes.
-function auditedWrite(db,catalog,mutate){return new Promise((resolve,reject)=>{let tx,reason,result;try{tx=db.transaction(['tasks','items','annotations'],'readwrite');}catch(e){reject(e);return;}tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(reason||tx.error||Error('History write aborted'));const fail=e=>{reason=e;try{tx.abort();}catch{reject(e);}};try{const stores=Object.fromEntries(['tasks','items','annotations'].map(n=>[n,tx.objectStore(n)])),data={};let pending=3;for(const [name,store] of Object.entries(stores)){const q=store.getAll(undefined,LIMIT+1);q.onsuccess=()=>{if(reason)return;try{data[name]=q.result;if(--pending===0){const valid=audit(data.tasks,data.items,data.annotations,catalog);result=mutate(stores,valid);}}catch(e){fail(e);}};}}catch(e){fail(e);}});}
+function auditedWrite(db,catalog,mutate,validate=audit){return new Promise((resolve,reject)=>{let tx,reason,result;try{tx=db.transaction(['tasks','items','annotations'],'readwrite');}catch(e){reject(e);return;}tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(reason||tx.error||Error('History write aborted'));const fail=e=>{reason=e;try{tx.abort();}catch{reject(e);}};try{const stores=Object.fromEntries(['tasks','items','annotations'].map(n=>[n,tx.objectStore(n)])),data={};let pending=3;for(const [name,store] of Object.entries(stores)){const q=store.getAll(undefined,LIMIT+1);q.onsuccess=()=>{if(reason)return;try{data[name]=q.result;if(--pending===0){const valid=validate(data.tasks,data.items,data.annotations,catalog);result=mutate(stores,valid);}}catch(e){fail(e);}};}}catch(e){fail(e);}});}
 function append(db,id,raw,catalog){let data;try{data=prepare(id,raw,catalog);}catch(e){return Promise.reject(e);}return auditedWrite(db,catalog,(stores,valid)=>{capacity(valid.count,data.items.length);if(valid.tasks.some(t=>t.id===id))throw Error('Duplicate history task');stores.tasks.add(data.task);for(const row of data.items)stores.items.add(row);return {id,count:data.items.length};});}
 // Idempotent archival: compare existing task content inside the same audited
 // transaction. A repeated snapshot is a no-op, never an overwrite.
@@ -107,11 +107,34 @@ function audit(tasks,items,annotations,catalog){
  const seen=new Set(),valid=[];for(const a of annotations){const x=storedAnnotation(a);const original={...a,revision:a.revision===undefined?0:a.revision};if(!equal(original,x))throw Error('Noncanonical stored annotation');if(!known.has(x.key)||seen.has(x.key))throw Error('Orphan or duplicate annotation');seen.add(x.key);valid.push(x);}
  return {tasks:normalized,annotations:valid,count:total};
 }
+// Repair only provably reconstructible derived rows. Never delete, overwrite
+// conflicting values, normalize primary snapshots or discard annotations.
+function planDerivedRepair(tasks,items,annotations,catalog){
+ if(!Array.isArray(tasks)||!Array.isArray(items)||!Array.isArray(annotations)||tasks.length>LIMIT||items.length>LIMIT||annotations.length>LIMIT)throw Error('History repair capacity or data invalid');
+ const expected=[],byKey=new Map();let total=0;
+ for(const t of tasks){const p=prepare(t?.id,t?.snapshot,catalog);total=capacity(total,p.items.length);for(const item of p.items){expected.push(item);byKey.set(JSON.stringify([item.taskId,item.ordinal]),item);}}
+ // Strict audit of primary data and annotations against the authoritative index.
+ audit(tasks,expected,annotations,catalog);
+ const seen=new Set(),complete=[];
+ for(const item of items){if(!item||Object.getPrototypeOf(item)!==Object.prototype)throw Error('History repair invalid item');const key=JSON.stringify([item.taskId,item.ordinal]),target=byKey.get(key);if(!target||seen.has(key))throw Error('History repair orphan or duplicate item');seen.add(key);
+  if(equal(item,target))continue;
+  if(!Object.keys(item).every(k=>Object.hasOwn(target,k)&&equal(item[k],target[k])))throw Error('History repair conflicting item; original retained');
+  complete.push(target);
+ }
+ const missing=expected.filter(item=>!seen.has(JSON.stringify([item.taskId,item.ordinal])));
+ return {missing,complete};
+}
+async function repairDerived(db,catalog){
+ const result=await auditedWrite(db,catalog,(stores,plan)=>{for(const item of plan.missing)stores.items.add(item);for(const item of plan.complete)stores.items.put(item);return {added:plan.missing.length,completed:plan.complete.length};},planDerivedRepair);
+ try{const data=await auditedRead(db,catalog);return {...result,data};}catch(e){throw Error('History repair commit/readback not confirmed: '+e.message);}
+}
+function repairableIndexError(e){return e?.message==='History item index incomplete'||e?.message==='History item index mismatch';}
+async function recoverRead(db,catalog){try{return {data:await auditedRead(db,catalog),added:0,completed:0};}catch(e){if(!repairableIndexError(e))throw e;return repairDerived(db,catalog);}}
 function backup(data,catalog){if(!data||data.format!=='jingsou-history'||data.version!==1||!Array.isArray(data.tasks)||data.tasks.length>LIMIT)throw Error('Invalid history backup');const items=[];for(const t of data.tasks){const p=prepare(t?.id,t?.snapshot,catalog);capacity(items.length,p.items.length);items.push(...p.items);}return audit(data.tasks,items,data.annotations,catalog);}
 function auditedRead(db,catalog){return new Promise((resolve,reject)=>{let tx,reason;const result={};try{tx=db.transaction(['tasks','items','annotations'],'readonly');for(const name of ['tasks','items','annotations']){const q=tx.objectStore(name).getAll(undefined,LIMIT+1);q.onsuccess=()=>{result[name]=q.result;};}}catch(e){try{tx?.abort();}catch{}reject(e);return;}tx.onabort=()=>reject(tx.error||Error('History audit read aborted'));tx.oncomplete=()=>{try{resolve(audit(result.tasks,result.items,result.annotations,catalog));}catch(e){reject(e);}};});}
 function exportBackup(data,catalog){const raw={format:'jingsou-history',version:1,tasks:data.tasks,annotations:data.annotations};const a=backup(raw,catalog);return {...raw,tasks:a.tasks,annotations:a.annotations};}
 // Recovery is deliberately empty-target only. All three stores participate in
 // one transaction; a collision or any write failure aborts the entire restore.
 function restoreEmpty(db,raw,catalog){let data,items=[];try{data=backup(raw,catalog);for(const t of data.tasks)items.push(...prepare(t.id,t.snapshot,catalog).items);}catch(e){return Promise.reject(e);}return new Promise((resolve,reject)=>{let tx,reason;try{tx=db.transaction(['tasks','items','annotations'],'readwrite');}catch(e){reject(e);return;}tx.onabort=()=>reject(reason||tx.error||Error('History restore aborted'));tx.oncomplete=()=>resolve({tasks:data.tasks.length,count:data.count,annotations:data.annotations.length});const names=['tasks','items','annotations'],stores=names.map(n=>tx.objectStore(n));let remaining=3;const fail=e=>{reason=e;try{tx.abort();}catch{reject(e);}};try{for(const store of stores){const q=store.count();q.onsuccess=()=>{if(reason)return;try{if(q.result!==0)throw Error('History restore requires an empty database');if(--remaining===0){for(const t of data.tasks)stores[0].add(t);for(const i of items)stores[1].add(i);for(const a of data.annotations)stores[2].add(a);}}catch(e){fail(e);}};}}catch(e){fail(e);}});}
-const api={archiveSnapshot,batchAnnotations,planProjectMove,moveProject,projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),LIMIT,prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
+const api={repairDerived,planDerivedRepair,recoverRead,repairableIndexError,archiveSnapshot,batchAnnotations,planProjectMove,moveProject,projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),LIMIT,prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
 })(globalThis);
