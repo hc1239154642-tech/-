@@ -854,6 +854,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
         const outcome=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
         maxPages:5,onPage:async info=>{
           for(const image of info.newImages)appendUnmergedResult(collected,image,engine.id,collected.size);
+          if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
         }
       });
       if(outcome.visitedPages)completed++;
@@ -1380,6 +1381,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           for(const image of info.newImages){
             if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           }
+          if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
           const elapsedMs=Date.now()-startedAt;
           // A parsed empty page, or an already-known image, is NOT the first result.
           if(!firstResultMs&&added>beforeAdded){
@@ -2260,7 +2262,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
           if(control.stopped)return;
           await verify();
           const result = await save({
-            images:info.newImages, visitedPages:info.page, pages:[info], parsed:info.total, priorAdded:totalAdded
+            images:info.newImages, updatedImages:info.updatedImages, visitedPages:info.page, pages:[info], parsed:info.total, priorAdded:totalAdded
           }, true);
           totalAdded = result.added;
           void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_PAGE",
@@ -2317,12 +2319,15 @@ async function appendExistingEngineResults(taskId, engine, tabId, outcome, conti
   const seen=new Set([...prior.values()].filter(item=>item.engineId===engineId)
     .map(item=>JingSouSearchContinuation.identity(item)));
   let added=outcome.priorAdded || 0;
+  const updates=[...(outcome.updatedImages||[])];
   for(const image of images){
     const identity=JingSouSearchContinuation.identity(image);
-    if(!identity||seen.has(identity))continue;
+    if(!identity)continue;
+    if(seen.has(identity)){updates.push(image);continue;}
     seen.add(identity);
     if(appendUnmergedResult(prior,image,engineId,prior.size))added++;
   }
+  if(updates.length)applyContinuationProvenance(prior,updates,engineId);
   const statuses={...(latest.engineStatuses||{}),[engineId]:{
     ...latest.engineStatuses?.[engineId],name:engine.name,
     status:progress?"continuing":partial?"partial":"done",stage:"EXISTING_RESULT_COLLECTED",
@@ -2436,6 +2441,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
           seen.add(key);
           if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;
         }
+        if(info.updatedImages?.length)applyContinuationProvenance(staged,info.updatedImages,engine.id);
         const live=await readGalleryTask(taskId);
         if(live?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
         statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
@@ -2654,6 +2660,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
           if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+          if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
           statuses[engine.id]={...statuses[engine.id],status:"searching",
             page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed};
           await onProgress(statuses,collected.values());
@@ -3517,6 +3524,29 @@ function appendUnmergedResult(map,image,engineId,index) {
   map.set(key,{...image,resultId:key,engineId:engineId||image.engineId||"",
     sourcePage:validPages[0]||"",sourcePages:validPages,variants:imageVariants(image)});
   return true;
+}
+
+// Metadata-only continuation updates never insert a card or change its ID.
+// Scope by engine and exact collector identity; keep all prior audit fields.
+function applyContinuationProvenance(map, updates, engineId){
+  if(!Array.isArray(updates)||!updates.length)return 0;
+  const byIdentity=new Map();
+  for(const item of updates){
+    const key=JingSouSearchContinuation.identity(item);
+    if(key)byIdentity.set(key,item);
+  }
+  let changed=0;
+  for(const [id,current] of map){
+    if(current.engineId!==engineId)continue;
+    const next=byIdentity.get(JingSouSearchContinuation.identity(current));
+    if(!next)continue;
+    const merged=JingSouSearchContinuation.joinProvenance(current,next);
+    if(merged===current)continue;
+    const validPages=imageSourcePages(merged);
+    map.set(id,{...merged,sourcePage:validPages[0]||"",sourcePages:validPages});
+    changed++;
+  }
+  return changed;
 }
 
 function mergeImageIntoMap(map, image) {
