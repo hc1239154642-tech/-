@@ -110,3 +110,54 @@ with tempfile.TemporaryDirectory(prefix="jingsou-build-provenance-") as director
     rejected=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
     assert rejected.returncode!=0 and "missing committed manifest resource: models/mobilenet/weights-2.bin" in rejected.stderr
     print("PASS: compact legal notices and model shards preserved; missing shard rejects build")
+
+
+    # Manifest references beyond popup/options must also survive compact packaging.
+    (model_dir/"weights-2.bin").write_bytes(b"model-weight-two")
+    git("add","models");git("commit","-qm","restore model shard for runtime closure fixtures")
+    declared=[
+      ("side_panel",{"default_path":"missing-sidepanel.html"},"missing-sidepanel.html"),
+      ("devtools_page","missing-devtools.html","missing-devtools.html"),
+      ("chrome_url_overrides",{"newtab":"missing-newtab.html"},"missing-newtab.html"),
+      ("sandbox",{"pages":["missing-sandbox.html"]},"missing-sandbox.html"),
+      ("web_accessible_resources",[{"resources":["missing-injected.js"],"matches":["https://example.test/*"]}],"missing-injected.js"),
+    ]
+    for field,value,resource in declared:
+        local_manifest=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+        local_manifest[field]=value
+        (root/"manifest.json").write_text(json.dumps(local_manifest),encoding="utf-8")
+        git("add","manifest.json");git("commit","-qm","missing extra entrypoint fixture")
+        failure=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+        assert failure.returncode!=0 and resource in failure.stderr,(field,failure.stderr)
+        (root/resource).write_text("runtime resource",encoding="utf-8")
+        git("add",resource);git("commit","-qm","restore extra entrypoint fixture")
+        passed=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+        assert passed.returncode==0,(field,passed.stderr)
+        with zipfile.ZipFile(path) as bundle:
+            assert resource in bundle.namelist()
+        local_manifest.pop(field,None)
+        (root/"manifest.json").write_text(json.dumps(local_manifest),encoding="utf-8")
+        git("add","manifest.json");git("commit","-qm","remove extra entrypoint fixture")
+    print("PASS: side panel, devtools, new tab, sandbox and web accessible resources")
+
+    # Literal HTML/CSS links and local model fonts may not be silently stripped.
+    popup=root/"popup.html"
+    popup.write_text('<html><link href="theme.css"><script src="missing-ui.js"></script></html>',encoding="utf-8")
+    (root/"theme.css").write_text('body{font-family:url("fonts/brand.woff2")}',encoding="utf-8")
+    git("add","popup.html","theme.css");git("commit","-qm","missing HTML runtime dependency")
+    failed_html=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+    assert failed_html.returncode!=0 and "missing-ui.js" in failed_html.stderr,failed_html.stderr
+    (root/"missing-ui.js").write_text("/* required runtime */",encoding="utf-8")
+    git("add","missing-ui.js");git("commit","-qm","restore HTML runtime dependency")
+    failed_css=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+    assert failed_css.returncode!=0 and "fonts/brand.woff2" in failed_css.stderr,failed_css.stderr
+    (root/"fonts").mkdir(exist_ok=True)
+    (root/"fonts"/"brand.woff2").write_bytes(b"test-font-data")
+    git("add","fonts");git("commit","-qm","restore CSS font dependency")
+    good=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+    assert good.returncode==0,good.stderr
+    with zipfile.ZipFile(path) as bundle:
+        assert bundle.testzip() is None
+        assert "missing-ui.js" in bundle.namelist()
+        assert "fonts/brand.woff2" in bundle.namelist()
+    print("PASS: HTML scripts, CSS font URLs and ZIP runtime closure")
