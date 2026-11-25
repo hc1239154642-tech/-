@@ -10,6 +10,8 @@
 const MAX_DIRECT=3, MIN_DIRECT=1, DEFAULT_DIRECT=2, UPLOAD_LIMIT=1;
 const HISTORY_MS=14*24*60*60*1000;
 function clamp(value,min,max){return Math.min(max,Math.max(min,value));}
+// M02.1: malformed or fractional concurrency settings must never stall the pool.
+function initialConcurrency(value){return typeof value==="number"&&Number.isFinite(value)?clamp(Math.floor(value),MIN_DIRECT,MAX_DIRECT):DEFAULT_DIRECT;}
 function normalize(entry){
  const count=Math.max(0,Number(entry?.count)||0);
  const diagnosis=String(entry?.diagnosis||"");
@@ -78,7 +80,7 @@ function nextLimit(current,results,{max=MAX_DIRECT,min=MIN_DIRECT}={}){
 }
 async function runWaves(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProgress}={}){
  const jobs=Array.isArray(engines)?engines:[];
- const completed=[];let cursor=0,limit=clamp(initialLimit,MIN_DIRECT,MAX_DIRECT);
+ const completed=[];let cursor=0,limit=initialConcurrency(initialLimit);
  while(cursor<jobs.length){
   const batch=jobs.slice(cursor,cursor+limit);cursor+=batch.length;
   // Individual worker errors are isolated; other engines continue.
@@ -106,7 +108,7 @@ async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProg
  const jobs=Array.isArray(engines)?engines:[];
  if(typeof onWave!=="function")throw new TypeError("onWave is required");
  const completed=[];let cursor=0,active=0;
- let limit=clamp(initialLimit,MIN_DIRECT,MAX_DIRECT);
+ let limit=initialConcurrency(initialLimit);
  let maxObservedConcurrency=0;
  return await new Promise(resolve=>{
   const pump=()=>{
