@@ -53,6 +53,7 @@
     "python scripts/r3-build-provenance-test.py",
     "node --test scripts/v1.21-managed-site-card-dedup-test.cjs",
     "node --test scripts/v1.21-popup-managed-group-application-test.cjs",
-    "node --test scripts/v1.21-reverse-batch-order-test.cjs"
+    "node --test scripts/v1.21-reverse-batch-order-test.cjs",
+    "node --test scripts/v1.21-reverse-order-layout-test.cjs"
   ]
 }
