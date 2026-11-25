@@ -6,6 +6,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".github", "dist", "build", "scripts", "docs", "__pycache__", ".venv", "node_modules"}
 SKIP_FILES = {"ROLLBACK.md", "SHA256SUMS", "README.md", "README.en.md", ".DS_Store", "BUILD-IDENTITY.json", "BUILD-REPORT.json"}
 EXTENSIONS = {".js", ".css", ".html", ".json", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".bin", ".txt", ".wasm"}
+LEGAL_BASENAMES = {"license", "license.md", "license.txt", "licence", "licence.md",
+                   "copying", "copying.md", "notice", "notice.md", "third_party_notices.md"}
 
 def is_runtime_file(path):
     relative = path.relative_to(ROOT)
@@ -13,7 +15,7 @@ def is_runtime_file(path):
         return False
     if relative.parts[0].startswith("."):
         return False
-    return path.suffix.lower() in EXTENSIONS or path.name in {"THIRD_PARTY_NOTICES.md"}
+    return path.suffix.lower() in EXTENSIONS or path.name.lower() in LEGAL_BASENAMES
 
 def digest(path):
     h = hashlib.sha256()
@@ -78,6 +80,16 @@ def main():
         required += list(action["default_icon"].values())
     elif isinstance(action.get("default_icon"), str):
         required.append(action["default_icon"])
+    # License notices and AI model assets are runtime payload, never development baggage.
+    # Include ALL local shards referenced by committed model manifests, or fail closed.
+    model_manifests = [name for name in included if name.endswith("/model.json")]
+    for model_path in model_manifests:
+        model_data = json.loads(committed_bytes(model_path))
+        for group in model_data.get("weightsManifest", []):
+            for shard in group.get("paths", []):
+                if not isinstance(shard, str) or shard.startswith(("/", "\\\\")) or ".." in pathlib.PurePosixPath(shard).parts:
+                    raise RuntimeError("unsafe AI model shard path: " + str(shard))
+                required.append(str(pathlib.PurePosixPath(model_path).parent / shard))
     for entry in required:
         if entry not in tracked:
             raise RuntimeError("missing committed manifest resource: " + entry)
@@ -130,6 +142,8 @@ def main():
         "status": "TEST-ONLY", "release_channel": channel, "version": version, "archive": zip_path.name,
         "sha256": digest(zip_path), "included_files": len(included) + 1,
         "manifest_verified": True,
+        "ai_model_manifests_checked": len(model_manifests),
+        "license_notice_files": [name for name in included if pathlib.PurePosixPath(name).name.lower() in LEGAL_BASENAMES],
         "warnings": [
             "Chrome/Edge real-device compatibility not certified",
             "NooBox GPL-derived logos require license clearance before public release",
