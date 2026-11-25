@@ -95,3 +95,15 @@ test("successful read clears every scheduled deadline timer",async()=>{
  const f=fixture({schedule:()=>{active++;return active;},unschedule:()=>{active--;}});
  assert.deepEqual(await f.run(),{images:[image],resultUrl:good});assert.equal(active,0);
 });
+
+ test("access probe distinguishes lost task, changed URL and removed tab from actual access denial",async()=>{
+  for(const [mode,code] of [["cancel","TASK_CHANGED"],["navigate","RESULT_CONTEXT_CHANGED"],["removed","SEARCH_TAB_REMOVED"],["blocked","ACCESS_BLOCKED"]]){
+   let alive=true,url=good,removed=false,collects=0;
+   await assert.rejects(()=>R.read({tabId:1,engine:{id:"bing-visual"},isCurrent:()=>alive,
+    readTab:async()=>removed?null:{id:1,url},route:()=>true,validImage:()=>true,
+    collect:async()=>{collects++;return [image];},blocked:async()=>{
+     if(mode==="cancel")alive=false;if(mode==="navigate")url=other;if(mode==="removed")removed=true;return true;
+    },clock:()=>0}),new RegExp(code));
+   assert.equal(collects,0);
+  }
+ });
