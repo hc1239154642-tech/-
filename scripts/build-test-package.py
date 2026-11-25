@@ -114,7 +114,7 @@ def main():
             refs = re.findall(r"<(?:script|link)\b[^>]*?\b(?:src|href)\s*=\s*['\"]([^'\"]+)['\"]", source, re.I)
         elif rel.endswith(".css"):
             source = committed_bytes(rel).decode("utf-8", errors="replace")
-            refs = re.findall(r"url\(\s*['\"]?([^)'\"]+)", source, re.I)
+            refs = re.findall(r"url\(\s*['\"]?([^)'\"\s]+)", source, re.I)
         else:
             continue
         for raw in refs:
