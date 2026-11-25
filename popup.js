@@ -104,7 +104,7 @@ function bindEvents() {
   $("#gatherAllPages").addEventListener("click", gatherAllPages);
   $("#collectSearchResults").addEventListener("click", collectSearchResults);
   $("#sendUploadToKeyword").addEventListener("click", sendUploadToKeywordSearch);
-  $("#recognizeImage").addEventListener("click", recognizeImage);
+  $("#recognizeImage").addEventListener("click", () => recognizeImage());
   $("#useForKeyword").addEventListener("click", () => useRecognized("keyword"));
   $("#useForDesign").addEventListener("click", () => useRecognized("design"));
   $("#searchButton").addEventListener("click", runSearch);
@@ -135,7 +135,7 @@ function bindEvents() {
   $$("[data-design-term]").forEach(button=>button.addEventListener("click",()=>{
     const term=button.dataset.designTerm.trim();
     const input=$("#keyword");
-    if(!input.value.includes(term))input.value=[input.value.trim(),term].filter(Boolean).join(" ");
+    input.value=JingSouDesignKeywords.appendDesignTerm(input.value,term);
     clearGuidePlan();
     switchTab("keyword");setKeywordSiteCategory("design");
     input.focus();
