@@ -13,30 +13,33 @@ function clamp(value,min,max){return Math.min(max,Math.max(min,value));}
 // M02.1: malformed or fractional concurrency settings must never stall the pool.
 function initialConcurrency(value){return typeof value==="number"&&Number.isFinite(value)?clamp(Math.floor(value),MIN_DIRECT,MAX_DIRECT):DEFAULT_DIRECT;}
 function normalize(entry){
- const count=Math.max(0,Number(entry?.count)||0);
+ const count=typeof entry?.count==="number"&&Number.isFinite(entry.count)?Math.max(0,entry.count):0;
  const diagnosis=String(entry?.diagnosis||"");
  const error=String(entry?.error||"");
  const status=String(entry?.status||"").toLowerCase();
- const text=(diagnosis+" "+error).toLowerCase();
+ const text=(diagnosis+" "+error).replace(/https?:\/\/[^\s"\x27<>]+/gi," ").replace(/data:image\/[^\s"\x27<>]+/gi," ").toLowerCase();
  const human=/captcha|verification.required|human verification|login|登录|验证码|site_requires_verification/.test(text);
  const congestion=/timeout|timed out|throttl|rate.limit|429|503|502|page.load.timeout|err_.|network|unreachable|search_tab_removed|upload_not_confirmed|upload_failed|result_parse_empty|site_unreachable/i.test(text);
- if(/\b(?:TASK_CHANGED|SEARCH_TASK_CHANGED|TASK_INTERRUPTED|UPLOAD_CANCELLED|USER_STOPPED|RESULT_CONTEXT_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED)\b/i.test(diagnosis)||status==="cancelled"||status==="interrupted")return "neutral";
- if(human||diagnosis==="ACCESS_BLOCKED")return "site-blocked";
+ if(/\b(?:TASK_CHANGED|SEARCH_TASK_CHANGED|TASK_INTERRUPTED|UPLOAD_CANCELLED|USER_STOPPED|RESULT_CONTEXT_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED)\b/i.test(text)||status==="cancelled"||status==="interrupted")return "neutral";
+ if(human||/\b(?:ACCESS_BLOCKED|ACCESS_DENIED|PERMISSION_REQUIRED)\b/i.test(text)||status==="verification-required")return "site-blocked";
  if(status==="success"&&count>0)return "positive";
  if(status==="success"||status==="no-results"||status==="partial")return "neutral"; // a completed or partial run is not verified full success
- if(status==="failed"&&congestion)return "congestion";
+ if((status==="failed"&&congestion)||status==="site-unreachable")return "congestion";
  return "other-failure";
 }
-function usableLogs(logs,now=Date.now()){
+function usableLogs(logs,now=Date.now(),allowed=null){
+ const seen=new Set();
  return (Array.isArray(logs)?logs:[])
-  .filter(e=>e&&typeof e.engineId==="string"&&
-    Number(e.createdAt)<=now&&Number(e.createdAt)>=now-HISTORY_MS)
-  .sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))
+  .filter(e=>e&&typeof e.engineId==="string"&&(!allowed||allowed.has(e.engineId))&&
+    typeof e.createdAt==="number"&&Number.isFinite(e.createdAt)&&e.createdAt<=now&&e.createdAt>=now-HISTORY_MS&&
+    ["success","no-results","partial","failed","cancelled","interrupted","verification-required","site-unreachable"].includes(e.status))
+  .sort((a,b)=>b.createdAt-a.createdAt)
+  .filter(e=>{if(typeof e.id!=="string"||!e.id)return true;if(seen.has(e.id))return false;seen.add(e.id);return true;})
   .slice(0,120);
 }
 function evidence(logs,engineIds,now=Date.now()){
  const allowed=new Set(engineIds),perEngine=new Map();
- for(const entry of usableLogs(logs,now)){
+ for(const entry of usableLogs(logs,now,allowed)){
   if(!allowed.has(entry.engineId))continue;
   const set=perEngine.get(entry.engineId)||[];
   if(set.length>=6)continue;
@@ -109,7 +112,8 @@ async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProg
  if(typeof onWave!=="function")throw new TypeError("onWave is required");
  const completed=[];let cursor=0,active=0;
  let limit=initialConcurrency(initialLimit);
- let maxObservedConcurrency=0;
+ let maxObservedConcurrency=0,positiveStreak=0;
+ let progressQueue=Promise.resolve(),finishing=false;
  return await new Promise(resolve=>{
   const pump=()=>{
    while(active<limit&&cursor<jobs.length){
@@ -127,22 +131,24 @@ async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProg
       }
       completed.push(outcome);
       const before=limit;
-      const recent=completed.slice(-Math.max(2,limit)).map(x=>x.outcome);
-      limit=nextLimit(limit,recent);
-      try{
-        if(onProgress)await onProgress({completed:completed.length,total:jobs.length,
-          previousLimit:before,nextLimit:limit,results:[outcome]});
-      }catch(error){
-        // A display/storage update can fail independently of an engine result.
-        // Continue remaining engines; the caller audits first-result delivery.
-        console.warn("DIRECT_ENGINE_PROGRESS_FAILED",String(error?.code||"storage-failure").slice(0,50));
-      }
+      // Each completion affects the controller once; reset success credit on
+      // any non-positive result. Old congestion must not be replayed.
+      if(outcome.outcome==="congestion"){limit=nextLimit(limit,["congestion"]);positiveStreak=0;}
+      else if(outcome.outcome==="positive"){
+        positiveStreak++;
+        if(positiveStreak>=Math.max(2,limit)){limit=nextLimit(limit,Array(positiveStreak).fill("positive"));positiveStreak=0;}
+      }else positiveStreak=0;
+      const progress={completed:completed.length,total:jobs.length,previousLimit:before,nextLimit:limit,results:[outcome]};
+      if(onProgress)progressQueue=progressQueue.then(()=>onProgress(progress)).catch(()=>{console.warn("DIRECT_ENGINE_PROGRESS_FAILED");});
+      // Progress delivery is serialized independently of network slots.
       active--;
       pump();
     })();
    }
-   if(!active&&cursor>=jobs.length)
-     resolve({completed,finalLimit:limit,maxObservedConcurrency});
+   if(!active&&cursor>=jobs.length&&!finishing){
+     finishing=true;
+     void progressQueue.then(()=>resolve({completed,finalLimit:limit,maxObservedConcurrency}));
+   }
   };
   pump();
  });
