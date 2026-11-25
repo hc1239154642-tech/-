@@ -259,7 +259,7 @@ async function handoffTrustedUpload(tabId, engineId, path, taskId="",isCurrent=(
   });
 }
 
-async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>true) {
+async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>true,blankReloaded=false) {
   if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
   const tab = await requireCollectorTab(tabId);
   let current = new URL(tab.url);
@@ -308,6 +308,17 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
         count:0,durationMs:evidence.elapsedMs,
         errorCode:evidence.errorCode||""}]);
     if(!uploaded){
+      // A blank Baidu entry may be a transient page-load failure. Refresh only
+      // this verified page once, before any file handoff; never replay a POST.
+      if(engine.id==="baidu"&&!blankReloaded&&evidence?.phase==="FAILED"&&
+          evidence.errorCode==="UPLOAD_PAGE_BLANK"&&evidence.handoffAttempted===false&&
+          Array.isArray(evidence.steps)&&evidence.steps.every(x=>x.stage==="FAILED")){
+        await assertUploadTarget(tabId,tab.url,isCurrent);
+        await chrome.tabs.reload(tabId);
+        await waitForTabReady(tabId,25000);
+        await assertUploadTarget(tabId,tab.url,isCurrent);
+        return uploadSearchImage(tabId,engine,value,taskId,isCurrent,true);
+      }
       const error=Error((["SITE_REJECTED_UPLOAD","PINTEREST_SITE_RESULT_ERROR","UPLOAD_PAGE_BLANK"].includes(evidence?.errorCode)?evidence.errorCode:evidence?.handoffAttempted?"UPLOAD_HANDOFF_UNVERIFIED":evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
       if(JingSouUploadConfirmation.noHandoffEvidence(evidence))error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";
       throw error;
