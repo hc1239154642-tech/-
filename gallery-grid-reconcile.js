@@ -32,7 +32,7 @@ function signature(image,index){
    Number(image?.visualSimilarity)||0,Number(image?.combinedRelevance)||0,
    Number(image?.textMatchScore)||0,
    Number(image?._sameSourceCount)||1,Number(image?._sameSourceEngines)||1,
-   image?._fusionEvidence||null,image?._pixelFold===true,list(image?._sameSourceResultIds),
+   image?._nearPreview||null,image?._fusionEvidence||null,image?._pixelFold===true,list(image?._sameSourceResultIds),
    // A card without a title uses its visual position in the default label.
    (!image?.sourceEngine&&!image?.alt)?index:0
  ];

@@ -635,19 +635,21 @@ async function checkPixelDuplicates(){
   if(origins.length&&!await chrome.permissions.request({origins}))throw Error("未授权读取图片；未修改原始数据");
   for(const target of targets){
    if(!current())throw Error("图库已更新，旧核验取消");
-   let fingerprint="";
+   let fingerprint="",near=null;
    try{
     if(!origins.includes(imageOrigin(target.url)))throw Error("UNSUPPORTED_URL");
     fingerprint=await pixelDescriptor(target.url,async bitmap=>{
      if(!JingSouPixelsV3.validDimensions(bitmap.width,bitmap.height))throw Error("PIXEL_LIMIT");
      const canvas=document.createElement("canvas");canvas.width=bitmap.width;canvas.height=bitmap.height;
      const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw Error("CANVAS_UNAVAILABLE");
-     ctx.drawImage(bitmap,0,0);return JingSouPixelsV3.fingerprint(bitmap.width,bitmap.height,ctx.getImageData(0,0,bitmap.width,bitmap.height).data,crypto.subtle);
+     ctx.drawImage(bitmap,0,0);const data=ctx.getImageData(0,0,bitmap.width,bitmap.height).data;
+     return {fingerprint:await JingSouPixelsV3.fingerprint(bitmap.width,bitmap.height,data,crypto.subtle),near:typeof JingSouNearV3!=="undefined"?JingSouNearV3.describe(bitmap.width,bitmap.height,data):null};
     });
-   }catch{}
+    if(typeof fingerprint==="object"&&fingerprint){near=fingerprint.near;fingerprint=fingerprint.fingerprint;}
+   }catch{fingerprint="";near=null;}
    if(!current())throw Error("图库已更新，旧核验取消");
    if(fingerprint)success++;else failed++;
-   pending.set(target.key,{url:target.url,taskId,fingerprint});
+   pending.set(target.key,{url:target.url,taskId,fingerprint,near});
    status.textContent=`本批像素核验：${success} 成功、${failed} 未核验`;
   }
   if(!current())throw Error("图库已更新，旧核验取消");
@@ -1089,6 +1091,10 @@ function render() {
     const pixels=JingSouPixelsV3.view(state.visible,pixelRecords,state.taskId);state.visible=pixels.images;
     groupStatus.hidden=false;groupStatus.textContent=`解码预览帧归并：${pixels.raw} 张 → ${pixels.unique} 张；其中 ${pixels.checked} 张有本次像素证据。原图、引擎及选择均保留；取消归并可查看全部。`;
   }
+  if(typeof JingSouNearV3!=="undefined"&&$("#nearPreviewView")?.checked){
+    const near=JingSouNearV3.annotate(state.visible,pixelRecords,state.taskId,state.images);state.visible=near.images;
+    $("#nearPreviewStatus").textContent=`近似候选 ${near.pairs} 对；${near.checked} 张有有效特征。仅提示，不归并。`;
+  }else if($("#nearPreviewStatus"))$("#nearPreviewStatus").textContent="";
   const diagnosis = Object.entries(state.engineStatuses)
     .filter(([,value]) => value?.diagnosis && value.diagnosis !== "OK")
     .map(([id,value]) => (value.name || id) + ": " + value.diagnosis);
@@ -1367,6 +1373,7 @@ function makeCard(image, index) {
     hint.title=image._pixelFold?"解码预览帧像素相同，不证明原图一致。取消归并查看各引擎独立卡片。":"仅依据可对应的相同 URL 归并；不是像素相似度判断。切换为全部结果可查看每个搜索引擎的独立卡片。";
     info.append(hint);
   }
+  if(image._nearPreview){const hint=document.createElement("span");hint.className="same-source-badge";hint.textContent="近似预览候选 "+image._nearPreview.count+" 张";hint.title="粗粒度颜色与边缘相近，需人工比较；不证明相同原图";info.append(hint);}
   if(image._fusionEvidence){const hint=document.createElement("span");hint.className="same-source-badge";hint.textContent=JingSouFusionV3.label(image._fusionEvidence);info.append(hint);}
   const fileInfo = document.createElement("span");
   const knownBytes = Number(image.originalBytes || image.bytes);
