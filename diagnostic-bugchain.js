@@ -11,7 +11,7 @@ const LIMIT_EVENTS=1000,LIMIT_LOGS=500;
 const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
  "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
- "sourceBytes","uploadBytes","uploadWidth","uploadHeight","normalized","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","queueWaitMs"];
+ "sourceBytes","uploadBytes","uploadWidth","uploadHeight","normalized","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks"];
 function localMinuteStamp(date=new Date()){
  const pad=n=>String(n).padStart(2,"0");
  return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
@@ -70,7 +70,7 @@ function code(value){
  const str=String(value||"").toUpperCase();
  const patterns=[
  ["UPLOAD_CONTROL_NOT_FOUND",/PRE_HANDOFF_CONTROL_NOT_FOUND/],
- ...["PINTEREST_UPLOAD_IN_PROGRESS","YANDEX_RESULT_MEDIA_TIMEOUT","RESULT_ROUTE_OR_MEDIA_TIMEOUT","RETRY_FAILED","AUTO_RECOVERED","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","SEARCH_TAB_REMOVED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID"].map(x=>[x,new RegExp(x)]),
+ ...["PINTEREST_UPLOAD_IN_PROGRESS","PINTEREST_PANEL_INPUT_TIMEOUT","PINTEREST_ENTRY_CLICK_UNVERIFIED","YANDEX_RESULT_MEDIA_TIMEOUT","RESULT_ROUTE_OR_MEDIA_TIMEOUT","RETRY_FAILED","AUTO_RECOVERED","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","SEARCH_TAB_REMOVED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID"].map(x=>[x,new RegExp(x)]),
  ["SITE_REQUIRES_VERIFICATION",/CAPTCHA|RECAPTCHA|HUMAN.VERIFICATION|SITE_REQUIRES_VERIFICATION/],
  ["PINTEREST_SITE_RESULT_ERROR",/PINTEREST_SITE_RESULT_ERROR/],
  ["PINTEREST_NAVIGATION_TIMEOUT",/PINTEREST_NAVIGATION_TIMEOUT/],
