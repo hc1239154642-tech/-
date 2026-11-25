@@ -18,6 +18,13 @@ on:
 permissions:
   contents: read
 jobs:
+  runner-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner started
+        run: |
+          printf 'RUNNER_STARTED=1\\nRUN_ID=%s\\nSOURCE_SHA=%s\\n' "$GITHUB_RUN_ID" "$GITHUB_SHA"
   verify-source:
     runs-on: ubuntu-24.04
     if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/v1.21.0-alpha.2-m01-engine-adapters' || startsWith(github.head_ref, 'feat/v1.21-m0')))
