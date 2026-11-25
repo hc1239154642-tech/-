@@ -22,20 +22,12 @@ async function init() {
   $("#quickLazy").checked = saved.lazyPreview !== false;
   $("#quickF4").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if(area==="local"&&changes.keywordGroups){
-      state.keywordGroups=Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
-      renderEngines();
-    }
-    if(area==="local"&&changes.keywordBuiltinGroups){
-      state.keywordBuiltinGroups=changes.keywordBuiltinGroups.newValue&&
-        typeof changes.keywordBuiltinGroups.newValue==="object"?
-        changes.keywordBuiltinGroups.newValue:{};
-      renderEngines();syncGroupMasters();
-    }
-    if(area==="local"&&changes.customEngines){
-      state.customEngines=Array.isArray(changes.customEngines.newValue)?
-        changes.customEngines.newValue:[];
-      renderEngines();syncGroupMasters();
+    if(area==="local"&&(changes.keywordGroups||changes.keywordBuiltinGroups||changes.customEngines)){
+      if(changes.keywordGroups)state.keywordGroups=Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
+      if(changes.keywordBuiltinGroups)state.keywordBuiltinGroups=changes.keywordBuiltinGroups.newValue&&
+        typeof changes.keywordBuiltinGroups.newValue==="object"?changes.keywordBuiltinGroups.newValue:{};
+      if(changes.customEngines)state.customEngines=Array.isArray(changes.customEngines.newValue)?changes.customEngines.newValue:[];
+      clearGuidePlan();renderEngines();syncGroupMasters();
     }
     // The group-import page updates enabled settings outside this popup.
     // Keep checked engines in sync, without resetting the active category.
@@ -345,6 +337,18 @@ function engineListForCurrentTab(){
   return keywordSearchCatalog().filter(engine=>
     state.keywordSiteCategory==="all"||engine.category===state.keywordSiteCategory);
 }
+function popupManagedGroups(engines,declared,assignments,catalog){
+ const groups=new Map();
+ for(const name of Array.isArray(declared)?declared:[]){
+  if(typeof name==="string"&&name.trim())groups.set(name,[]);
+ }
+ for(const engine of engines){
+  const name=jingsouManagedSiteGroup(engine,assignments,catalog)||"内置网站 / 未分组";
+  if(!groups.has(name))groups.set(name,[]);
+  groups.get(name).push(engine);
+ }
+ return groups;
+}
 let cancelPopupEngineBox=null;
 function renderEngines() {
   cancelPopupEngineBox?.();
@@ -355,8 +359,8 @@ function renderEngines() {
   const engineHost=$("#engineList");
   engineHost.replaceChildren();
   const groupPick=$("#popupEngineGroup"),prev=state.engineGroup;
-  const groupNames=new Set(state.tab==="keyword"?state.keywordGroups:[]);
-  for(const engine of engines)groupNames.add(engine.groupPath||state.keywordBuiltinGroups[engine.id]||"内置网站 / 未分组");
+  const allGroups=popupManagedGroups(engines,state.keywordGroups,state.keywordBuiltinGroups,ENGINE_CATALOG);
+  const groupNames=new Set(allGroups.keys());
   groupPick.replaceChildren();
   const allOpt=document.createElement("option");allOpt.value="";allOpt.textContent="全部分组";groupPick.append(allOpt);
   for(const name of groupNames){
@@ -365,14 +369,8 @@ function renderEngines() {
   }
   state.engineGroup=groupNames.has(prev)?prev:"";
   groupPick.value=state.engineGroup;
-  const groups=new Map();
-  for(const engine of engines){
-    const savedGroup=engine.groupPath || state.keywordBuiltinGroups[engine.id];
-    const group=savedGroup || "内置网站 / 未分组";
-    if(state.engineGroup&&group!==state.engineGroup)continue;
-    if(!groups.has(group))groups.set(group,[]);
-    groups.get(group).push(engine);
-  }
+  const groups=new Map([...allGroups].filter(([name,items])=>
+    state.engineGroup?name===state.engineGroup:items.length>0));
   function makeEngine(engine){
     const label = document.createElement("label");
     label.className = "engine";
@@ -406,19 +404,20 @@ function renderEngines() {
   for(const [group,items] of groups){
     const details=document.createElement("details");
     details.className="engine-folder";
-    details.open=groups.size<=3||group==="内置网站 / 未分组";
+    details.open=!!state.engineGroup||groups.size<=3||group==="内置网站 / 未分组";
     const summary=document.createElement("summary");
     summary.textContent=group+"（"+items.length+"）";
     const actions=document.createElement("div");actions.className="engine-folder-actions";
     const select=document.createElement("button");select.type="button";select.className="secondary";
-    select.textContent="仅选本组";
+    select.textContent="仅选本组";select.disabled=!items.length;
     select.addEventListener("click",async()=>{await selectEngineGroup(items);setStatus("已选「"+group+"」"+items.length+" 个网站");});
     const search=document.createElement("button");search.type="button";search.className="secondary";
-    search.textContent="搜索本组";
+    search.textContent="搜索本组";search.disabled=!items.length;
     search.addEventListener("click",()=>{clearGuidePlan();void runSearch(items.map(engine=>engine.id));});
     actions.append(select,search);
     const grid=document.createElement("div");grid.className="engine-folder-items";
     grid.append(...items.map(makeEngine));
+    if(!items.length){const empty=document.createElement("small");empty.textContent="本组没有当前搜索模式可用的网站";grid.append(empty);}
     details.append(summary,actions,grid);engineHost.append(details);
   }
   updatePopupEngineCount();
@@ -713,7 +712,7 @@ function closeSearchGuide(){
  $("#openSearchGuide").focus();
 }
 function guideTargetCatalog(){
- return engineListForCurrentTab().map(engine=>({...engine,groupPath:engine.groupPath||state.keywordBuiltinGroups[engine.id]||""}));
+ return engineListForCurrentTab().map(engine=>({...engine,groupPath:jingsouManagedSiteGroup(engine,state.keywordBuiltinGroups,ENGINE_CATALOG)}));
 }
 function populateGuideTargetGroups(){
  const selector=$("#guideTargetGroup"),previous=selector.value;
