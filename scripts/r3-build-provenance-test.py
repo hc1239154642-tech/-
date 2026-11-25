@@ -87,6 +87,23 @@ with tempfile.TemporaryDirectory(prefix="jingsou-build-provenance-") as director
                       "models/mobilenet/weights-1.bin","models/mobilenet/weights-2.bin"):
             assert asset in bundle.namelist(),asset
         assert not any(x.startswith(("scripts/","docs/","dist/")) for x in bundle.namelist())
+    # M-node identity must agree with the runtime ZIP name and inside identity.
+    current=git("rev-parse","HEAD")
+    module_cmd=[sys.executable,str(root/"scripts/build-test-package.py"),"--output",
+                str(root/"build"),"--name","jingsou-m08","--module","M08"]
+    module_env={**env,"EXPECTED_SOURCE_COMMIT":current}
+    module_ok=subprocess.run(module_cmd,cwd=root,env=module_env,capture_output=True,text=True)
+    assert module_ok.returncode==0,module_ok.stderr
+    module_zip=root/"build"/"jingsou-m08-1.20.4-R3-test-source.zip"
+    with zipfile.ZipFile(module_zip) as bundle:
+        identity=json.loads(bundle.read("BUILD-IDENTITY.json"))
+        assert identity["module"]=="M08"
+        assert identity["source_commit"]==current
+    mismatch=subprocess.run(module_cmd[:-1]+["M07"],cwd=root,env=module_env,capture_output=True,text=True)
+    assert mismatch.returncode!=0 and "module identity does not match" in mismatch.stderr
+    invalid=subprocess.run(module_cmd[:-1]+["M09"],cwd=root,env=module_env,capture_output=True,text=True)
+    assert invalid.returncode!=0 and "invalid M module" in invalid.stderr
+    print("PASS: module-scoped TEST identity, source SHA, mismatch and unknown module rejection")
     (model_dir/"weights-2.bin").unlink()
     git("add","-u","models")
     git("commit","-qm","remove required model shard")
