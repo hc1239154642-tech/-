@@ -950,12 +950,13 @@ async function advanceSearchResultContent(tabId,engine){
     let mode="infinite-scroll",moved=false;
     // Restrict to explicit load-more labels on buttons. Never click arbitrary links,
     // login, consent dialogs, or upload controls.
-    const more=[...document.querySelectorAll("button,[role=button]")].slice(0,400).find(el=>{
+    const lens=engineId.startsWith("google-lens");
+    const more=[...document.querySelectorAll("button,[role=button]")].slice(0,lens?1200:400).find(el=>{
       if(!visible(el))return false;
       const label=(el.getAttribute("aria-label")||el.innerText||el.textContent||"").trim().slice(0,90);
-      return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще)$/i.test(label);
+      return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|查看更多结果|显示更多结果|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще)$/i.test(label);
     });
-    if(more){more.click();mode="load-more";moved=true;}
+    if(more&&(!lens||root.scrollTop>=root.scrollHeight-root.clientHeight-8)){more.click();mode="load-more";moved=true;}
     else {
       // Trigger one bounded scroll step in the existing document. No synthetic
       // navigation or guessed page query parameters.
@@ -964,8 +965,8 @@ async function advanceSearchResultContent(tabId,engine){
       // one viewport from the top (the former could never reach a tall list).
       const viewport=root.clientHeight||innerHeight;
       const end=Math.max(0,root.scrollHeight-viewport);
-      const destination=pinterest
-        ? beforeY+Math.max(1,Math.round(viewport*0.8))
+      const destination=pinterest||lens
+        ? beforeY+Math.max(1,Math.round(viewport*0.72))
         : Math.max(beforeY+viewport,end-Math.max(100,viewport*0.35));
       root.scrollTop=Math.min(end,destination);
       moved=root.scrollTop>beforeY;
@@ -1016,6 +1017,7 @@ function createSearchPageAPI(){
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
     collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{
       primeScroll:context?.mode==="first"||context?.mode==="next-link",
+      resumeSweep:engine.id.startsWith("google-lens")&&["load-more","infinite-scroll"].includes(context?.mode),
       onIntermediate:context?.onIntermediate
     }),
     pagination:inspectResultPagination,
@@ -3111,6 +3113,12 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
     const googleResults = /^(?:lens\.google\.com|(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au))$/i.test(location.hostname) &&
       /^\/(?:v3\/)?(?:search|images)(?:\/|$)/i.test(location.pathname);
     const googlePreviews = new Set();
+    const googlePreview = img => {
+      const displayed=imageUrl(img.currentSrc||img.getAttribute("src"));
+      const real=url=>Boolean(url)&&!/(?:transparent|placeholder|spacer|blank)[._-]|^data:image\/svg/i.test(url)&&(!url.startsWith("data:")||url.length>180);
+      if(img.naturalWidth>1&&img.naturalHeight>1&&real(displayed))return displayed;
+      return [img.getAttribute("data-src"),img.getAttribute("data-lazy-src"),img.getAttribute("data-original"),bestSrcsetUrl(img)].map(imageUrl).find(real)||"";
+    };
     if (googleResults) {
       const googleLink = (raw, imageLinks) => {
         try {
@@ -3129,7 +3137,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
         } catch { return ""; }
       };
       for (const img of [...document.querySelectorAll("img")].slice(0, 500)) {
-        const preview = img.currentSrc || img.src;
+        const preview = googlePreview(img);
         const ownLink = img.closest("a[href]");
         const card = img.closest("[data-docid],[data-ri],[data-result-index],[data-lpage],article");
         const cardLinks = card?.querySelectorAll("img").length === 1 ? card.querySelectorAll("a[href]") : [];
@@ -3139,7 +3147,8 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
           try { return new URL(link.href, location.href); } catch { return null; }
         }).find(link => link && /(^|\.)google\.[a-z.]+$/i.test(link.hostname) &&
           (link.searchParams.has("imgrefurl") || link.searchParams.has("imgurl")));
-        const original = bestImageCandidate(img,wrapped?.searchParams.get("imgurl")) || preview;
+        if(!preview)continue;
+        const original = imageUrl(wrapped?.searchParams.get("imgurl"))||imageUrl(img.getAttribute("data-original"))||bestSrcsetUrl(img)||preview;
         const imageLinks = [absolute(preview), absolute(original)];
         const source = [wrapped?.searchParams.get("imgrefurl"), img.getAttribute("data-lpage"),
           card?.getAttribute("data-lpage"), ...distinctLinks.map(link => link.href)]
@@ -3217,7 +3226,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true}={}) {
       (/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId) && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
       (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
-    if (rule.parser!=="pinterest-keyword" && !/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width=img.naturalWidth||img.width||Number(img.getAttribute("width"))||0, height=img.naturalHeight||img.height||Number(img.getAttribute("height"))||0; const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||img.getAttribute("data-lazy-src")||bestSrcsetUrl(img)||img.src; const original=bestImageCandidate(img)||preview; const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview)); if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal) return; const link=img.closest("a[href]"); if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(preview||original, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600),img); });
+    if (rule.parser!=="pinterest-keyword" && !/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width=img.naturalWidth||img.width||Number(img.getAttribute("width"))||0, height=img.naturalHeight||img.height||Number(img.getAttribute("height"))||0; const preview=googleResults?googlePreview(img):img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||img.getAttribute("data-lazy-src")||bestSrcsetUrl(img)||img.src; if(!preview)return; const original=(googleResults?(imageUrl(img.getAttribute("data-original"))||bestSrcsetUrl(img)):bestImageCandidate(img))||preview; const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview)); if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal) return; const link=img.closest("a[href]"); if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(preview||original, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600),img); });
     // Preserve the scroll position for incremental loads: returning to the top
     // on every sampling pass previously prevented scrolling past first-page items.
     if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
@@ -3273,11 +3282,74 @@ function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCo
   return "OK";
 }
 
+async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeSweep=false,onIntermediate=null}={}){
+  const expected=(await requireCollectorTab(tabId)).url;
+  const verify=async()=>{
+    if(!JingSouResultReadiness.resultRoute(engine.id,expected)||(await requireCollectorTab(tabId)).url!==expected)
+      throw Error("RESULT_CONTEXT_CHANGED");
+  };
+  const found=new Map(),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const take=async()=>{
+    await verify();
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+    await verify();
+    const fresh=[];
+    for(const image of images){
+      const key=JingSouSearchContinuation.identity(image);
+      if(key&&!found.has(key)){found.set(key,image);fresh.push(image);}
+    }
+    if(fresh.length&&onIntermediate)await onIntermediate(fresh);
+    return fresh.length;
+  };
+  const move=async rewind=>{
+    await verify();
+    const [{result}]=await chrome.scripting.executeScript({
+      target:{tabId},args:[rewind,expected],func:(rewind,url)=>{
+        if(location.href!==url)throw Error("RESULT_CONTEXT_CHANGED");
+        const doc=document.scrollingElement||document.documentElement;
+        const candidates=[...new Set([doc,...document.querySelectorAll("main,[role=main],[style*='overflow'],[class*='scroll']")])];
+        const score=node=>{
+          const count=[...node.querySelectorAll("img")].filter(img=>{
+            const r=img.getBoundingClientRect();return r.width>=90&&r.height>=70;
+          }).length;
+          return count*100000+Math.min(99999,node.scrollHeight-node.clientHeight);
+        };
+        const root=candidates.filter(Boolean).filter(node=>node.scrollHeight>node.clientHeight+80&&
+          (node===doc||/auto|scroll/.test(getComputedStyle(node).overflowY))).sort((a,b)=>score(b)-score(a))[0];
+        if(!root)return {moved:false,atEnd:true};
+        const before=root.scrollTop,viewport=root.clientHeight||innerHeight||700;
+        root.scrollTop=rewind?0:Math.min(root.scrollHeight-viewport,before+Math.max(1,Math.round(viewport*.72)));
+        root.dispatchEvent(new Event("scroll",{bubbles:true}));
+        return {moved:Math.abs(root.scrollTop-before)>1,atEnd:root.scrollTop>=root.scrollHeight-viewport-3};
+      }});
+    await verify();
+    return result||{moved:false,atEnd:true};
+  };
+  await take();
+  if(primeScroll||resumeSweep){
+    if(primeScroll&&(await move(true)).moved){await wait(850);await take();}
+    let stalled=0;
+    for(let step=0;step<32;step++){
+      const movement=await move(false);
+      await wait(850);
+      let added=await take();
+      // A stable scroll offset or DOM count does not prove lazy images are loaded.
+      if(!added||movement.atEnd){await wait(1100);added+=await take();}
+      stalled=added?0:stalled+1;
+      if(stalled>=3&&(!movement.moved||movement.atEnd))break;
+    }
+    await wait(1400);await take();
+  }
+  if(!found.size)throw Error(engine.name+" 结果页未采集到图片");
+  return [...found.values()];
+}
+
 // Google Lens may virtualize previous screens. Preserve each slice before
 // scrolling it out of the DOM, rather than jumping to the bottom first.
-async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,onIntermediate=null}={}){
+async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep=false,onIntermediate=null}={}){
   const isLens=engine.id.startsWith("google-lens");
-  const sweepLimit=isLens?32:14;
+  if(isLens)return collectLensViewportBatches(tabId,engine,{primeScroll,resumeSweep,onIntermediate});
+  const sweepLimit=14;
   const found=new Map();
   const take=async()=>{
     const images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
@@ -3328,11 +3400,11 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,onIntermedi
   return [...found.values()];
 }
 
-async function collectImagesWithStability(tabId, engine, {primeScroll=true,onIntermediate=null}={}) {
+async function collectImagesWithStability(tabId, engine, {primeScroll=true,resumeSweep=false,onIntermediate=null}={}) {
   // Dynamic result sites can virtualize away earlier cards.
   // Reuse the tested viewport collector, with a shorter limit for non-Lens.
   if(/^(google-lens|bing-visual|yandex|lenso|pinterest-lens)/.test(engine.id))
-    return collectGoogleLensSweep(tabId,engine,{primeScroll,onIntermediate});
+    return collectGoogleLensSweep(tabId,engine,{primeScroll,resumeSweep,onIntermediate});
   // Virtualized result grids can remove previously seen DOM cards while scrolling.
   // Union the three bounded sampling passes, rather than keeping only one snapshot.
   const accumulated=new Map();
