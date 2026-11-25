@@ -1,0 +1,85 @@
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const G=require("../adapters/recovery-guard.js");
+const bg=fs.readFileSync("background.js","utf8");
+function concurrencyFixture(bg,G,{initial=true,local=true,fail=[],ambiguous=false}={}){
+ const cut=(a,b)=>{const i=bg.indexOf(a),j=bg.indexOf(b,i+1);if(i<0||j<=i)throw Error("source boundary "+a);return bg.slice(i,j)};
+ const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+ const image=(id,version)=>({engineId:id,resultId:id+"-"+version,url:"https://img.test/"+id+"-"+version+".jpg"});
+ const A="google-lens",B="bing-visual",C="yandex-tr",ids=[A,B,C];
+ const original=ids.map(id=>image(id,"old")),fresh=ids.map(id=>image(id,"new"));
+ const base={taskId:"task",running:initial,initialSearchRunning:initial,images:original,engineTabs:{[A]:1,[B]:2,[C]:3},
+  engineStatuses:{[A]:{status:"failed"},[B]:{status:"failed"},[C]:{status:initial?"searching":"done"}}};
+ let data={"galleryTask:task":clone(base),extractedImages:clone(base)};
+ const tabs={1:{id:1,groupId:5,windowId:1,url:"https://site.test/a-old"},2:{id:2,groupId:ambiguous?6:5,windowId:1,url:"https://site.test/b-old"},3:{id:3,groupId:5,windowId:1,url:"https://site.test/c-old"}};
+ const noop=async()=>{},removed=[],created=[],uploads=[],groupChanges=[],entered=new Set(),release={};
+ let both;const bothEntered=new Promise(r=>both=r);
+ const gates=Object.fromEntries([A,B].map(id=>[id,new Promise(r=>release[id]=r)]));
+ const chrome={storage:{local:{get:async keys=>{await Promise.resolve();return Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])]))},
+  set:async values=>{await Promise.resolve();Object.assign(data,clone(values));},remove:noop}},
+  tabs:{get:async id=>clone(tabs[id]),remove:async id=>{removed.push(id);delete tabs[id];},onRemoved:{addListener(){}}},
+  tabGroups:{get:async id=>[5,6].includes(id)?{id,windowId:1}:null,update:async(id,patch)=>groupChanges.push([id,patch])},
+  downloads:{download:()=>{throw Error("UNEXPECTED_DOWNLOAD")}}};
+ const collectorGroups=new Map(),collectorWindows=new Map();
+ const deps={chrome,JingSouRecoveryGuard:G,structuredClone:clone,JingSouGalleryQuality:{retainAudit:(x)=>x},
+  collectorGroups,collectorWindows,asLocalUploadEngine:e=>e,recordBugTraceBatch:()=>{},
+  JingSouEngineCapabilities:{preflight:()=>({ok:true})},
+  buildEngineUrl:e=>"https://site.test/"+e.id,
+  createCollectorTab:async(url,task)=>{const id=10+created.length;const tab={id,groupId:collectorGroups.get(task),windowId:1,url};created.push(tab);tabs[id]=tab;return {tab,isolated:false};},
+  waitForTabReady:async()=>true,ensureKeywordResultRoute:noop,withUploadTabFocus:(_t,_g,fn)=>fn(),
+  runGuardedUpload:(_t,_e,_u,fn)=>fn(),createUploadResultSession:async()=>({observe(){},assertPublish:noop,snapshot:()=>({})}),
+  uploadSearchImage:async(_t,e,v)=>{uploads.push([e.id,v]);return {status:"input-set"}},
+  waitForProviderReadiness:async()=>({}),JingSouUploadResultSession:{wrap:x=>x},createSearchPageAPI:()=>({}),
+  JingSouSearchContinuation:{identity:x=>x.url,collect:async(_t,e,_api,o)=>{
+   await o.onPage({parsed:1,newImages:[image(e.id,"new")],page:1,maxPages:5,mode:"first"});
+   entered.add(e.id);if(entered.size===2)both();await gates[e.id];
+   if(fail.includes(e.id))throw Error("RESULT_PARSE_EMPTY");
+   return {visitedPages:1,stoppedReason:"NO_NEXT_PAGE"};
+  }},
+  appendUnmergedResult:(m,x)=>{m.set(x.resultId,x);return true},recordEngineDiagnostic:noop,releaseCollectorTab:noop
+ };
+ const source=cut("let livePublishQueue=Promise.resolve();","// Explicit recovery:")+"\nconst recoveryGuard=JingSouRecoveryGuard.make();\n"+cut("async function retryGalleryEngineOnce(","\nasync function batchSearch(");
+ const fn=new Function(...Object.keys(deps),source+"\nreturn {galleryTabs,retryGalleryEngineOnce,publishLiveResults,recoverCollectorGroup};")(...Object.values(deps));
+ fn.galleryTabs.set(99,"task");
+ const value=local?"data:image/png;base64,AA==":"https://img.test/reference.jpg";
+ const run=id=>fn.retryGalleryEngineOnce({id,name:id,category:"reverse",mode:local?"assist":"url"},"task",value);
+ const publish=()=>fn.publishLiveResults(base,new Map([original[0],original[1],fresh[2]].map(x=>[x.resultId,x])),{...base.engineStatuses,[C]:{status:"done"}},false);
+ return {A,B,C,run,bothEntered,release,publish,get:()=>clone(data["galleryTask:task"]),removed,created,uploads,groupChanges,group:()=>fn.recoverCollectorGroup("task",base.engineTabs,A)};
+}
+async function concurrencyCases(bg,G){
+ const check=(v,m)=>{if(!v)throw Error(m)};
+ let count=0;
+ for(const initial of [false,true])for(const local of [false,true])for(const reverse of [false,true])for(const mask of [0,1,2,3]){
+  const fail=[...(mask&1?["google-lens"]:[]),...(mask&2?["bing-visual"]:[])];
+  const f=concurrencyFixture(bg,G,{initial,local,fail});
+  const settle=p=>p.then(v=>({v}),e=>({error:e.message}));
+  const a=settle(f.run(f.A)),b=settle(f.run(f.B));
+  await Promise.race([f.bothEntered,a.then(x=>{throw Error("A ended before both entered "+JSON.stringify(x))}),b.then(x=>{throw Error("B ended before both entered "+JSON.stringify(x))})]);
+  check(f.get().running,"running lost before commit");
+  const duplicate=await settle(f.run(f.A));check(/GALLERY_OPERATION_BUSY/.test(duplicate.error||""),"same-engine duplicate allowed");
+  await f.publish();
+  check(f.get().running&&f.get().initialSearchRunning===false,"initial completion overwrote active retries");
+  check(f.get().images.some(x=>x.resultId===f.C+"-new"),"initial engine missing");
+  const first=reverse?f.B:f.A,second=reverse?f.A:f.B;
+  f.release[first]();const x=await(first===f.A?a:b);
+  check(Boolean(x.error)===fail.includes(first),"first outcome");
+  check(f.get().running,"other retry running lost");
+  f.release[second]();const y=await(second===f.A?a:b);
+  check(Boolean(y.error)===fail.includes(second),"second outcome");
+  await f.publish();const result=f.get();
+  check(result.running===false,"running stuck");
+  for(const id of [f.A,f.B]){
+   const expected=id+(fail.includes(id)?"-old":"-new");
+   check(result.images.filter(x=>x.engineId===id).map(x=>x.resultId).join()===expected,"overwritten engine "+id);
+   check(result.engineStatuses[id].status===(fail.includes(id)?"failed":"done"),"overwritten status "+id);
+  }
+  check(result.images.some(x=>x.resultId===f.C+"-new"),"other engine lost");
+  check(f.created.length===2&&f.created.every(x=>x.groupId===5),"new group created");
+  check(f.removed.length===2-fail.length&&!f.removed.includes(3),"incorrect old tab cleanup");
+  check(f.uploads.length===(local?2:0)&&f.uploads.every(x=>x[1]==="data:image/png;base64,AA=="),"memory handoff");
+  check(!f.groupChanges.some(([,x])=>x.collapsed===true),"group collapsed");count++;
+ }
+ const f=concurrencyFixture(bg,G,{ambiguous:true});
+ let denied=false;try{await f.group()}catch(e){denied=/ORIGINAL_TASK_GROUP_AMBIGUOUS/.test(e.message)}
+ check(denied&&!f.created.length,"ambiguous group accepted");return count+1;
+}
+test("R3.6 concurrent retries preserve gallery and original group across initial publication, mixed failures and completion order",async()=>assert.equal(await concurrencyCases(bg,G),33));
