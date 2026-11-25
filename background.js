@@ -2690,14 +2690,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null) {
 // Never guess by tab title: only a tab id saved against this exact task is trusted.
 async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId) {
   const known=collectorGroups.get(taskId);
-  if(Number.isInteger(known)&&known>=0){
-    const group=await chrome.tabGroups.get(known).catch(()=>null);
-    if(group){
-      if(Number.isInteger(group.windowId))collectorWindows.set(taskId,group.windowId);
-      await chrome.tabGroups.update(known,{collapsed:false}).catch(()=>{});
-      return {groupId:known,windowId:group.windowId};
-    }
-  }
+  const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
   const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{})].filter(Number.isInteger);
   const groups=new Map();
   for(const id of [...new Set(ids)]){
@@ -2707,7 +2700,10 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId) {
       if(group)groups.set(tab.groupId,tab.windowId);
     }
   }
+  if(knownGroup && groups.size && (!groups.has(known)||groups.get(known)!==knownGroup.windowId))
+    throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 缓存群组与原任务标签页不一致，请先核对");
   if(groups.size>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同群组，请先核对");
+  if(!groups.size&&knownGroup)groups.set(known,knownGroup.windowId);
   if(groups.size===1){
     const [groupId,windowId]=groups.entries().next().value;
     collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,windowId);
@@ -2715,6 +2711,28 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId) {
     return {groupId,windowId};
   }
   return null;
+}
+
+// Retry is strictly bound to an existing group; never create a replacement group.
+async function createRetryCollectorTab(url, original){
+  if(!original||!Number.isInteger(original.groupId)||original.groupId<0||!Number.isInteger(original.windowId))
+    throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 原搜索群组已关闭，未创建新群组");
+  const group=await chrome.tabGroups.get(original.groupId).catch(()=>null);
+  if(!group||group.windowId!==original.windowId)throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+  const tab=await chrome.tabs.create({url,active:false,windowId:original.windowId});
+  if(!tab?.id)throw Error("无法创建后台搜索页面");
+  try{
+    await chrome.tabs.group({tabIds:tab.id,groupId:original.groupId});
+    const placed=await chrome.tabs.get(tab.id);
+    if(placed?.groupId!==original.groupId||placed.windowId!==original.windowId)throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+    return {tab:placed,isolated:false};
+  }catch(error){
+    // Do not close a tab that the user moved or navigated while grouping.
+    const current=await chrome.tabs.get(tab.id).catch(()=>null);
+    if(current&&current.windowId===tab.windowId&&current.url===tab.url&&current.pendingUrl===tab.pendingUrl&&current.groupId===tab.groupId)
+      await chrome.tabs.remove(tab.id).catch(()=>{});
+    throw error;
+  }
 }
 
 async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
@@ -2742,7 +2760,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   const rotationInfo=safeRotationMetrics(rotation);
   if(rotationInfo)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:rotationInfo}]);
   const sourceOverrides=current=>{const next={...current.engineSourceOverrides};if(rotationInfo&&localImage)next[engine.id]={dataUrl:value,rotationInfo};return next;};
-  let originalGroupId,committed=false,groupConfirmed=false,retainedRetryPage=false,retryEntryUrl="";
+  let originalGroupId,originalWindowId,committed=false,groupConfirmed=false,retainedRetryPage=false,retryEntryUrl="";
   const preserveRetryPage=engine.category==="reverse";
   const staged=new Map();let uploadSession=null,added=0,parsed=0,partialSaved=0;
   try {
@@ -2752,10 +2770,10 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
       await writeGalleryTask({...latest,running:true,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},updatedAt:Date.now()});
     });
     const recovered=await recoverCollectorGroup(taskId,data.engineTabs,engine.id);
-    originalGroupId=recovered?.groupId;
+    originalGroupId=recovered?.groupId;originalWindowId=recovered?.windowId;
     const webCheck=JingSouEngineCapabilities.preflight(engine,value);
     if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
-    const created = await createCollectorTab(buildEngineUrl(engine, value), taskId || crypto.randomUUID(), `${data.pageTitle || "镜搜"} · 重试`);
+    const created = await createRetryCollectorTab(buildEngineUrl(engine, value), recovered);
     tab = created.tab;
     isolated = created.isolated;
     if (!tab?.id) throw new Error("无法创建后台搜索页面");
@@ -2825,6 +2843,12 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
       const current=await readGalleryTask(taskId);
       if(current?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       if(uploadSession)await uploadSession.assertPublish();
+      const placed=await chrome.tabs.get(tab.id).catch(()=>null);
+      if(!placed||placed.groupId!==originalGroupId||placed.windowId!==originalWindowId||
+         Object.entries(current.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===tab.id))throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+      if(statuses[engine.id].status==="partial"&&(current.images||[]).some(image=>image.engineId===engine.id))
+        throw Error("RETRY_PARTIAL_OLD_ENGINE_PRESERVED: 续采未完整成功，保留旧引擎结果");
+      if(!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const states={...current.engineStatuses,[engine.id]:statuses[engine.id]};
       await writeGalleryTask({...current,engineSourceOverrides:sourceOverrides(current),images:[...(current.images||[]).filter(image=>image.engineId!==engine.id),...staged.values()],
         running:stillRunning(current,states),engineTabs:{...current.engineTabs,[engine.id]:tab.id},engineStatuses:states,updatedAt:Date.now()});
