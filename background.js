@@ -1085,12 +1085,12 @@ function createSearchPageAPI(){
 // Yandex CBIR result cards appear asynchronously after the browser reports
 // document load. This waits for the same real image parser used by manual
 // Shift+right-click, without interpreting the upload homepage as a result.
-async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffStatus="",session=null,onEvidence=()=>{}}={}){
+async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffStatus="",session=null,onEvidence=()=>{},onLanding=null}={}){
   if(!engine?.id?.startsWith("yandex")||engine.category!=="reverse")
     throw Error("YANDEX_INVALID_ENGINE");
   const startedAt=Date.now(),deadline=startedAt+timeoutMs;
   let last="等待 Yandex CBIR 结果页";
-  let sawResultRoute=false;
+  let sawResultRoute=false,landingSince=0;
   while(Date.now()<deadline){
     if(session)await session.current();
     const tab=await chrome.tabs.get(tabId).catch(()=>null);
@@ -1113,7 +1113,13 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
         if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;
         last="CBIR 结果页渲染中："+String(error?.message||error).slice(0,100);
       }
-    }else last="尚未进入 Yandex CBIR 结果地址";
+    }else {
+      last="尚未进入 Yandex CBIR 结果地址";
+      if(onLanding&&Date.now()-startedAt>=12000&&await onLanding()){
+        if(!landingSince){landingSince=Date.now();onEvidence("YANDEX_TR_LANDING_DETECTED",{});}
+        if(Date.now()-landingSince>=4000)throw Error("YANDEX_TR_LANDING_STUCK: 官方示意图持续显示，未进入结果页");
+      }else landingSince=0;
+    }
     // Only a rejected/empty trusted upload can fast-fail. A changed route,
     // replaced input or confirmed file acceptance continues normal waiting.
     if(handoffStatus==="input-empty-unverified"&&!sawResultRoute&&
@@ -1124,13 +1130,71 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
   if(sawResultRoute){const snap=await inspectCollectorSnapshot(tabId,engine);onEvidence("YANDEX_RESULT_MEDIA_PENDING",snap||{});}
   throw Error((sawResultRoute?"YANDEX_RESULT_MEDIA_TIMEOUT":"YANDEX_FIRST_RESULTS_TIMEOUT")+": "+last);
 }
+// R3.10: explicit Turkish landing artwork is a non-result surface.
+// This exception to read-only recovery is limited to one new handoff.
+async function inspectYandexTrLanding(tabId,isCurrent){
+  if(!await isCurrent())throw Error("TASK_CHANGED");
+  const tab=await requireCollectorTab(tabId),u=new URL(tab.url);
+  if(u.protocol!=="https:"||!["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)||
+    u.pathname!=="/gorsel/search"||u.searchParams.get("rpt")!=="imageview"||
+    JingSouResultReadiness.resultRoute("yandex-tr",tab.url))return null;
+  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
+    const svg=document.querySelector("svg.CbirLandingPage-Image");
+    const text=(document.body?.innerText||"").slice(0,12000);
+    const visible=svg&&svg.getBoundingClientRect().width>0&&svg.getBoundingClientRect().height>0&&getComputedStyle(svg).visibility!=="hidden"&&getComputedStyle(svg).display!=="none";
+    const busy=Boolean(document.querySelector('[aria-busy="true"],[role="progressbar"]'))||/yükleniyor|yükleme devam ediyor|uploading|正在上传|正在上傳/i.test(text);
+    const blocked=Boolean(document.querySelector('iframe[src*="captcha"],input[type="password"],[id*="captcha" i]'))||/captcha|verify you are human|access denied|robot olmadığınızı|insan olduğunuzu|人机验证/i.test(text);
+    return {landing:Boolean(visible),busy,blocked,complete:document.readyState==="complete"};
+  }}).catch(()=>[{}]);
+  if(!await isCurrent()||(await requireCollectorTab(tabId)).url!==tab.url)throw Error("RESULT_CONTEXT_CHANGED");
+  return result?.landing&&result.complete&&!result.busy&&!result.blocked?tab.url:null;
+}
+async function readinessWithYandexTrRetry(tabId,engine,ctx,{taskId,value,isCurrent,withFocus=fn=>fn()}){
+  let session=ctx.session;
+  let retried=false;
+  const run=async()=>{
+    const result=await waitForProviderReadiness(tabId,engine,{...ctx,session,
+      onLanding:engine.id==="yandex-tr"&&ctx.local?async()=>{
+        if(!session||!ctx.uploadHandoff||!await isCurrent())return false;
+        return await inspectYandexTrLanding(tabId,isCurrent);
+      }:null});
+    if(retried)ctx.onEvidence?.("YANDEX_TR_REUPLOAD_SUCCESS",{});
+    return {readiness:result,session};
+  };
+  try{return await run();}
+  catch(error){
+    if(engine.id!=="yandex-tr"||!ctx.local||!/^YANDEX_TR_LANDING_STUCK/.test(String(error?.message))||!session||!/^data:image\//i.test(value))throw error;
+    const first=await inspectYandexTrLanding(tabId,isCurrent);
+    if(!first)throw error;
+    await new Promise(resolve=>setTimeout(resolve,1200));
+    if(await inspectYandexTrLanding(tabId,isCurrent)!==first)throw error;
+    retried=true;
+    ctx.onEvidence?.("YANDEX_TR_REUPLOAD_STARTED",{});
+    try{
+      // Exactly one extra actual handoff, no nested pre-handoff retry.
+      const next=await queueSearchUpload(()=>withFocus(async()=>{
+        if(await inspectYandexTrLanding(tabId,isCurrent)!==first)throw Error("RESULT_CONTEXT_CHANGED");
+        await assertUploadTarget(tabId,first,isCurrent);
+        session=await createUploadResultSession(taskId,tabId,engine,first,isCurrent);
+        return uploadSearchImage(tabId,engine,value,taskId,isCurrent);
+      }));
+      session?.observe(next);
+      ctx={...ctx,uploadStartUrl:first,uploadHandoff:next};
+      return await run();
+    }catch(nextError){
+      ctx.onEvidence?.("YANDEX_TR_REUPLOAD_FAILED",{});
+      throw nextError;
+    }
+  }
+}
+
 // Read-only retry on a late-rendered CBIR page, using exactly the manual
 // Shift+right-click finite, original-preserving collector.
-async function waitForProviderReadiness(tabId,engine,{local,trusted,uploadStartUrl,uploadHandoff,mode,onStage,session=null,onEvidence=()=>{}}){
+async function waitForProviderReadiness(tabId,engine,{local,trusted,uploadStartUrl,uploadHandoff,mode,onStage,session=null,onEvidence=()=>{},onLanding=null}){
   return JingSouProviderReadiness.run({engine,capability:JingSouEngineCapabilities.describe(engine),
     local,trusted,handoffStatus:uploadHandoff?.status||"",mode},{
     onStage,
-    yandex:(ms,options)=>waitForYandexFirstResults(tabId,engine,ms,{...options,session,onEvidence}),
+    yandex:(ms,options)=>waitForYandexFirstResults(tabId,engine,ms,{...options,session,onEvidence,onLanding}),
     visual:ms=>waitForVisualSearchResults(tabId,engine,ms,uploadStartUrl),
     pinterest:ms=>waitForPinterestLensResults(tabId,ms,engine,session),
     route:()=>waitForRecognizedResultRoute(tabId,engine,JingSouResultReadiness.waitMs(engine.id)),
@@ -1434,7 +1498,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           });
         uploadSession?.observe(uploadHandoff);
       }
-      const ready=await waitForProviderReadiness(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}});
+      const checked=await readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:()=>galleryTabs.get(galleryTab.id)===taskId,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
+      uploadSession=checked.session;const ready=checked.readiness;
       if(ready.first){yandexFirstImages=ready.first.images||[];yandexResultUrl=ready.first.resultUrl;}
       let added=0,parsed=0;
       // The first CBIR readiness probe has already parsed result images:
@@ -2594,7 +2659,8 @@ async function retryLiveEngine(engine, taskId, value,lease) {
       async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
         return (lease.withUploadFocus|| (action=>action()))(()=>uploadSearchImage(tab.id,engine,value,taskId,isCurrent));},isCurrent);
     uploadSession?.observe(uploadHandoff);
-    const readiness= await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])});
+    const checked=await readinessWithYandexTrRetry(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent,withFocus:lease.withUploadFocus||(fn=>fn())});
+    uploadSession=checked.session;const readiness=checked.readiness;
     // Stage the new engine results separately. Do NOT overwrite the old engine
     // data until the new search really returned images and its task is current.
     const staged=new Map();
@@ -2842,7 +2908,8 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
           return uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
       uploadSession?.observe(uploadHandoff);
-      const readiness= await waitForProviderReadiness(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])});
+      const checked=await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent});
+      uploadSession=checked.session;const readiness=checked.readiness;
       let added=0,parsed=0;
       if(readiness.first?.images?.length){
         if(uploadSession)await uploadSession.assertPublish();
