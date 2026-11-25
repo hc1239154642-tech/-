@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "2.0.0.15",
+  "version": "3.0.0.1",
   "description": "镜搜资源库 Alpha9 历史库隔离集成测试版，保留 R3.13 搜索核心",
   "permissions": [
     "activeTab",

@@ -1,0 +1,18 @@
+/* Local, review-only adaptive rule history. No executable remote rules. */
+(function(root){'use strict';
+const MAX=500,KEY='resourceAdaptiveV1';
+function origin(url){const u=new URL(url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('无效网站');return u.origin;}
+function fingerprint(raw){const r=raw||{};const tags=String(r.card||'').match(/^[a-z][a-z0-9-]*/i);return {tag:tags?tags[0].toLowerCase():'unknown',title:String(r.title||'').split(/[.#\s:[>]/)[0].toLowerCase(),cover:!!r.cover};}
+function signature(r){return JSON.stringify(r);}
+function normalizedRule(raw){const r=root.ResourceCollector?root.ResourceCollector.rule(raw):require('./collector.js').rule(raw);return r;}
+function cleanEntry(e){if(!e||typeof e.id!=='string'||!/^r[1-9]\d*$/.test(e.id)||!['accepted','rejected','corrected'].includes(e.decision)||!Number.isSafeInteger(e.rev)||e.rev<1)throw Error('经验记录无效');const site=origin(e.site);if(site!==e.site)throw Error('网站身份无效');const candidate=normalizedRule(e.candidate),rule=normalizedRule(e.rule);if(e.decision!=='corrected'&&signature(candidate)!==signature(rule))throw Error('判定与规则不一致');if(e.decision==='corrected'&&signature(candidate)===signature(rule))throw Error('修正前后相同');return {id:e.id,site,rev:e.rev,decision:e.decision,candidate,rule};}
+function validate(db){if(!db||db.version!==1||!Array.isArray(db.entries)||db.entries.length>MAX)throw Error('经验库损坏');const entries=db.entries.map(cleanEntry);for(let i=0;i<entries.length;i++)if(entries[i].rev!==i+1||entries[i].id!=='r'+(i+1))throw Error('经验版本不连续');return {version:1,entries};}
+function append(db,{site,candidate,rule,decision}){const next=validate(db);if(next.entries.length>=MAX)throw Error('经验库已满，请先备份；不自动删除历史');const rev=next.entries.length+1;next.entries.push(cleanEntry({id:'r'+rev,rev,site:origin(site),candidate,rule,decision}));return next;}
+function similarity(a,b){const x=fingerprint(a),y=fingerprint(b);return (x.tag===y.tag&&x.tag!=='unknown'?4:0)+(x.title&&x.title===y.title?2:0)+(x.cover===y.cover?1:0);}
+// An explicit correction is negative evidence for the old rule and positive
+// evidence for the new rule; later decisions supersede either exact rule.
+function evidence(entries){const latest=new Map();for(const e of entries){const set=(rule,positive)=>latest.set(signature([e.site,rule]),{site:e.site,rule,positive,rev:e.rev});set(e.candidate,e.decision==='accepted');if(e.decision==='corrected')set(e.rule,true);}return latest;}
+function rank(db,url,candidates){const site=origin(url),entries=validate(db).entries;if(!Array.isArray(candidates)||candidates.length>8)throw Error('候选数量无效');const latest=evidence(entries);return candidates.map((c,index)=>{const rule=normalizedRule(c.rule),exact=latest.get(signature([site,rule]));const local=exact?.positive?20:0,negative=exact&&!exact.positive?20:0;const donors=new Set();for(const e of latest.values())if(e.site!==site&&e.positive&&similarity(rule,e.rule)>=7)donors.add(e.site);const transfer=Math.min(5,donors.size);return {...c,rule,index,score:local+transfer-negative,local,transfer,negative};}).sort((a,b)=>b.score-a.score||a.index-b.index);}
+async function record(storage,locks,input){if(!locks||typeof locks.request!=='function')throw Error('经验库锁不可用');return locks.request(KEY,async()=>{const current=(await storage.get(KEY))[KEY];const base=current===undefined?{version:1,entries:[]}:validate(current);const next=append(base,input);await storage.set({[KEY]:next});const actual=validate((await storage.get(KEY))[KEY]);if(signature(actual)!==signature(next))throw Error('经验库写入回读不一致');return actual;});}
+const api={KEY,MAX,origin,fingerprint,validate,append,rank,record};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+})(globalThis);
