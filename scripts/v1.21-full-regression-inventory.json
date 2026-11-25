@@ -46,6 +46,7 @@
     "node --test scripts/v1.21-m06-second-search-test.cjs",
     "node --test scripts/v1.21-m07-configuration-test.cjs",
     "node --test scripts/v1.21-m08-landscape-test.cjs",
+    "node --test scripts/v1.21-m06-m08-integration-test.cjs",
     "node --test scripts/v1.21-m01-m08-integration-test.cjs",
     "node scripts/v1.19.30-dual-constraint-test.mjs",
     "node scripts/v1.19.30-google-guide-test.mjs",
