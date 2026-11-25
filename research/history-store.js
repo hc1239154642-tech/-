@@ -3,6 +3,7 @@
 const LIMIT=10000, DB='jingsou-resource-history-v1';
 function prepare(id,raw,catalog){
  if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(id))throw Error('Invalid task identity');
+ if(Array.isArray(raw?.errors)&&Array.from(raw.errors).some(x=>typeof x!=='string'))throw Error('Invalid snapshot errors');
  const snapshot=catalog.restore(raw);if(!snapshot)throw Error('Invalid snapshot');
  const items=[];for(const b of snapshot.batches){for(const x of b.items){items.push({...x,taskId:id,ordinal:items.length,siteId:b.siteId,site:b.site});}}
  return {task:{id,query:snapshot.query,createdAt:snapshot.createdAt,count:items.length,snapshot},items};
@@ -30,7 +31,7 @@ function annotation(key,raw){if(typeof key!=='string'||!key||key.length>8300||!r
  return {key,favorite:raw.favorite,tags:labels(raw.tags),projects:labels(raw.projects)};}
 // Compare-and-set in one transaction: stale UI cannot overwrite another tab's annotations.
 function storedAnnotation(raw){const a=annotation(raw?.key,raw);const revision=raw.revision===undefined?0:raw.revision;if(!Number.isSafeInteger(revision)||revision<0||revision>=Number.MAX_SAFE_INTEGER)throw Error('Invalid annotation revision');return {...a,revision};}
-function annotate(db,key,raw,expected,catalog){let next,prior;try{next=annotation(key,raw);prior=expected==null?null:storedAnnotation(expected);}catch(e){return Promise.reject(e);}return auditedWrite(db,catalog,(stores,valid)=>{if(!valid.tasks.some(t=>catalog.aggregate(t.snapshot.batches).some(r=>r.key===key)))throw Error('Orphan annotation');const current=valid.annotations.find(a=>a.key===key)??null;if(!equal(current,prior))throw Error('Annotation conflict');if(current?.revision>=Number.MAX_SAFE_INTEGER-1)throw Error('Annotation revision exhausted');next={...next,revision:(current?.revision??0)+1};stores.annotations.put(next);return next;});}
+function annotate(db,key,raw,expected,catalog){let next,prior;try{next=annotation(key,raw);prior=expected===null?null:storedAnnotation(expected);}catch(e){return Promise.reject(e);}return auditedWrite(db,catalog,(stores,valid)=>{if(!valid.tasks.some(t=>catalog.aggregate(t.snapshot.batches).some(r=>r.key===key)))throw Error('Orphan annotation');const current=valid.annotations.find(a=>a.key===key)??null;if(!equal(current,prior))throw Error('Annotation conflict');if(current?.revision>=Number.MAX_SAFE_INTEGER-1)throw Error('Annotation revision exhausted');next={...next,revision:(current?.revision??0)+1};stores.annotations.put(next);return next;});}
 // Explicit key/expected pairs bind a batch edit to the previewed revisions.
 // All changes commit together, including the creation of new annotations.
 function batchAnnotations(db,entries,patch,catalog){
@@ -83,7 +84,7 @@ function planProjectMove(values,source,destination){
  const byKey=(a,b)=>a.key<b.key?-1:a.key>b.key?1:0;
  return {source,destination:target,before:before.sort(byKey),after:after.sort(byKey)};
 }
-function moveProject(db,plan,catalog){return auditedWrite(db,catalog,(stores,valid)=>{
+function moveProject(db,plan,catalog){try{plan=structuredClone(plan);}catch(e){return Promise.reject(e);}return auditedWrite(db,catalog,(stores,valid)=>{
  const actual=planProjectMove(valid.annotations,plan?.source,plan?.destination);
  if(!equal(actual,plan))throw Error('Project move conflict; refresh preview');
  for(const a of actual.after)stores.annotations.put(a);
@@ -97,10 +98,10 @@ function equal(a,b){if(Object.is(a,b))return true;if(!a||!b||typeof a!=='object'
 function audit(tasks,items,annotations,catalog){
  if(!Array.isArray(tasks)||!Array.isArray(items)||!Array.isArray(annotations)||tasks.length>LIMIT||items.length>LIMIT||annotations.length>LIMIT)throw Error('History audit capacity or data invalid');
  const expected=new Map(),known=new Set(),taskIds=new Set(),normalized=[];let total=0;
- for(const t of tasks){if(!t||taskIds.has(t.id))throw Error('Duplicate history task');taskIds.add(t.id);const p=prepare(t.id,t.snapshot,catalog);if(t.query!==p.task.query||t.createdAt!==p.task.createdAt||t.count!==p.task.count)throw Error('History task metadata mismatch');total=capacity(total,p.items.length);normalized.push(p.task);for(const item of p.items)expected.set(JSON.stringify([item.taskId,item.ordinal]),item);for(const row of catalog.aggregate(p.task.snapshot.batches))known.add(row.key);}
+ for(const t of tasks){if(!t||taskIds.has(t.id))throw Error('Duplicate history task');taskIds.add(t.id);const p=prepare(t.id,t.snapshot,catalog);if(!equal(t,p.task))throw Error('History task metadata or snapshot mismatch');total=capacity(total,p.items.length);normalized.push(p.task);for(const item of p.items)expected.set(JSON.stringify([item.taskId,item.ordinal]),item);for(const row of catalog.aggregate(p.task.snapshot.batches))known.add(row.key);}
  for(const item of items){if(!item)throw Error('Invalid history item');const key=JSON.stringify([item.taskId,item.ordinal]);if(!expected.has(key)||!equal(item,expected.get(key)))throw Error('History item index mismatch');expected.delete(key);}
  if(expected.size)throw Error('History item index incomplete');
- const seen=new Set(),valid=[];for(const a of annotations){const x=storedAnnotation(a);if(!known.has(x.key)||seen.has(x.key))throw Error('Orphan or duplicate annotation');seen.add(x.key);valid.push(x);}
+ const seen=new Set(),valid=[];for(const a of annotations){const x=storedAnnotation(a);const original={...a,revision:a.revision===undefined?0:a.revision};if(!equal(original,x))throw Error('Noncanonical stored annotation');if(!known.has(x.key)||seen.has(x.key))throw Error('Orphan or duplicate annotation');seen.add(x.key);valid.push(x);}
  return {tasks:normalized,annotations:valid,count:total};
 }
 function backup(data,catalog){if(!data||data.format!=='jingsou-history'||data.version!==1||!Array.isArray(data.tasks)||data.tasks.length>LIMIT)throw Error('Invalid history backup');const items=[];for(const t of data.tasks){const p=prepare(t?.id,t?.snapshot,catalog);capacity(items.length,p.items.length);items.push(...p.items);}return audit(data.tasks,items,data.annotations,catalog);}
