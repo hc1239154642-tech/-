@@ -71,7 +71,7 @@
   }
   return found;
  };
- const descendants=root=>queryDeep(root,"button,[role='button'],a[role='button'],label[for],span[role='button']");
+ const descendants=root=>queryDeep(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
  const inputCandidates=(root,engine)=>{
   const files=queryDeep(root,"input[type='file']");
   const relevant=files.map(node=>{
@@ -135,8 +135,8 @@
  }
 
  const SPECIFIC={
-  google:{input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
-  bing:{input:"#newNavUploaderInput,input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='以图搜图'],[title*='视觉搜索']",evidence:/sbi|visual.?search|newnavuploader|image.?search/i},
+  google:{input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
+  bing:{input:"#newNavUploaderInput,input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索']",evidence:/sbi|visual.?search|newnavuploader|image.?search/i},
   baidu:{input:"input[type=file][name='image'],input[type=file][name='file'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='上传图片'],[title*='上传图片'],[class*='upload-btn' i]",evidence:/upload|image.?search|image.?file|识图|上传图片/i},
   sogou:{input:"input[type=file][name='pic'],input[type=file][name='image'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='以图搜图'],[title*='以图搜图'],[class*='camera' i],[class*='pic-upload' i]",evidence:/upload|camera|image.?search|pic.?search|识图/i}
  };
