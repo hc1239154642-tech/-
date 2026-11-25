@@ -50,6 +50,8 @@
     "node --test scripts/v1.21-m01-m08-integration-test.cjs",
     "node scripts/v1.19.30-dual-constraint-test.mjs",
     "node scripts/v1.19.30-google-guide-test.mjs",
-    "python scripts/r3-build-provenance-test.py"
+    "python scripts/r3-build-provenance-test.py",
+    "node --test scripts/v1.21-managed-site-card-dedup-test.cjs",
+    "node --test scripts/v1.21-popup-managed-group-application-test.cjs"
   ]
 }
