@@ -249,7 +249,23 @@
   if(surface.status==="button-ready"&&["red","camera"].includes(surface.entry))return {state:surface.entry,action:"click"};
   return {state,action:"wait"};
  }
+ function kzSurface(root=document){
+  const loc=root.location||globalThis.location;
+  if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||!["/","/images/","/images"].includes(loc.pathname))return {status:"unsupported"};
+  const raw=[...new Set(queryDeep(root,"input[type='file']"))];
+  const exact=raw.filter(n=>n.matches?.("input[type='file']#image-search.image-search__picker"));
+  const eligible=exact.filter(n=>!n.disabled&&n.isConnected!==false&&!n.hasAttribute?.("capture")&&!n.closest?.("[inert]")&&!/video|audio|pdf/i.test(n.getAttribute?.("accept")||""));
+  const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0};
+  if(exact.length>1)return {status:"ambiguous",metrics};
+  if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],metrics};
+  if(exact.length)return {status:"not-found",metrics};
+  const icons=queryDeep(root,"svg.search3__svg_camera").filter(present);
+  const targets=[...new Set(icons.map(n=>n.closest?.("button,[role='button'],label[for='image-search'],a[href],[tabindex='0']")).filter(n=>present(n)&&!NEGATIVE.test(evidence(n))))];
+  if(icons.length)return targets.length===1?{status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}}:{status:targets.length>1?"ambiguous":"not-found",metrics};
+  return {status:"not-found",metrics};
+ }
  function scan(engineId,root=document){
+  if(engineId==="yandex-kz")return kzSurface(root);
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
   if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);
@@ -268,6 +284,7 @@
   return {status:"not-found"};
  }
  function open(engineId,root=document){
+  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
   if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);
   if(hit.status==="input-ready")return {opened:true,reason:"UPLOAD_INPUT_READY"};
@@ -282,5 +299,5 @@
   clickedControls.add(hit.button);
   return {opened:true,reason:"VISUAL_ENTRY_CLICKED"};
  }
- return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision};
+ return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision,kzSurface};
 });
