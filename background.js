@@ -1264,7 +1264,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         errorCode:current.diagnosis||current.error||""});
     }
     if(changes.length)void recordBugTraceBatch(changes);
-    publishQueue = publishQueue.then(() => publishLiveResults(resultData, collected, engineStatuses, running));
+    publishQueue = publishQueue.catch(()=>{}).then(() => publishLiveResults(resultData, collected, engineStatuses, running));
     return publishQueue;
   };
   const searchEngine = async (engine) => {
@@ -1566,7 +1566,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // Await both lanes before publishing a final status. Error handling is
   // per-engine inside searchEngine and must not cancel unrelated engines.
   await Promise.all([directRun,uploadRun]);
-  await publishQueue;
+  await publishQueue.catch(error=>console.warn("GALLERY_PROGRESS_WRITE_FAILED",String(error?.code||"storage-failure")));
   if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
   await publishLiveResults(resultData, collected, engineStatuses, false);
   // Only collapse the finished collector group: premature collapse can
@@ -2114,14 +2114,27 @@ if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
   const taskId = galleryTabs.get(tabId);
   if (!taskId) return;
   galleryTabs.delete(tabId);
-  const remove = livePublishQueue.catch(() => {}).then(() => chrome.storage.local.remove(galleryStorageKey(taskId)));
+  const remove = livePublishQueue.catch(() => {}).then(() => {
+    galleryWriteQueue=galleryWriteQueue.catch(()=>{}).then(async()=>{
+      // Do not remove a replacement gallery or another task\u0027s active alias.
+      if([...galleryTabs.values()].includes(taskId))return;
+      const current=(await chrome.storage.local.get("extractedImages")).extractedImages;
+      const keys=[galleryStorageKey(taskId)];
+      if(current?.taskId===taskId)keys.push("extractedImages");
+      await chrome.storage.local.remove(keys);
+    });
+    return galleryWriteQueue;
+  });
   livePublishQueue = remove;
 });
 
 async function publishLiveResults(base, collected, engineStatuses, running) {
   livePublishQueue=livePublishQueue.catch(()=>{}).then(async()=>{
+    // A closed gallery must not be resurrected by the legacy extractedImages alias.
+    const current=()=>[...galleryTabs.values()].includes(base.taskId);
+    if(!current())return false;
     const existing = await readGalleryTask(base.taskId);
-    if (!existing) return false;
+    if (!existing||!current()) return false;
     const merged = new Map(collected);
     const statuses = structuredClone(engineStatuses);
     const continued = new Set();
