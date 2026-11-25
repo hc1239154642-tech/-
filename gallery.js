@@ -918,7 +918,10 @@ function render() {
   if (sort !== "default") {
     const factor = sort.endsWith("desc") ? -1 : 1;
     const metric = sort.startsWith("bytes")
-      ? (image) => Number(image.originalBytes || image.bytes) || 0
+      ? (image) => {
+          const valid=value=>{const n=Number(value);return Number.isSafeInteger(n)&&n>0?n:0;};
+          return valid(image.originalBytes)||valid(image.bytes);
+        }
       : (image) => {
           const d=JingSouGalleryQuality.effectiveDimensions(image);
           return d.width*d.height;
