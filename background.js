@@ -134,7 +134,11 @@ async function releaseCollectorTab(_isolated) {}
 function uploadHome(engine) {
   // Match the user-verified v1.19.2 entry points. These home pages expose
   // the visual-search controls that lead to the actual result routes.
-  if (engine.id.startsWith("google-lens")) return "https://www.google.com/";
+  if (engine.id.startsWith("google-lens")) {
+    const home=new URL("https://www.google.com/");
+    try{const template=new URL(engine.template);for(const key of ["hl","gl"]){const value=template.searchParams.get(key);if(value)home.searchParams.set(key,value);}}catch{}
+    return home.href;
+  }
   // Turkish Yandex's ordinary /gorsel/ homepage may expose only text image
   // search. Its public CBIR entry displays the explicit "Görsel yükle"
   // button; use that landing route for LOCAL uploads only.
@@ -145,7 +149,7 @@ function uploadHome(engine) {
 }
 
 function asLocalUploadEngine(engine, value) {
-  return String(value).startsWith("data:image/") && engine.category === "reverse" && engine.mode === "url"
+  return String(value).startsWith("data:image/") && engine.category === "reverse" && (engine.mode === "url"||engine.id==="yandex-tr"||engine.id.startsWith("google-lens"))
     ? { ...engine, mode: "assist", home: uploadHome(engine) }
     : engine;
 }
@@ -260,7 +264,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   const tab = await requireCollectorTab(tabId);
   let current = new URL(tab.url);
   const expected = new URL(uploadHome(engine));
-  const knownRedirect = engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
+  const knownRedirect = engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
     /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && current.protocol==="https:" && current.hostname==="www.pinterest.com" ||
     engine.id === "lenso" && /^(?:www\.)?lenso\.ai$/.test(current.hostname) ||
     engine.id.startsWith("google-lens") && current.hostname === "lens.google.com";
@@ -276,13 +280,12 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     throw Error("集简搜图需要登录，请在已打开的集简标签页登录后重试");
   // Yandex non-trusted uploads let the injected runtime own the single camera click;
   // trusted uploads use handoffTrustedUpload() and its own picker step.
-  if ((isTrustedUploadEngine(engine)&&!engine.id.startsWith("yandex")) ||
-      ["3d66-image","znzmo-visual"].includes(engine.id))
+  if (["3d66-image","znzmo-visual"].includes(engine.id))
     await openVisualUploadPicker(tabId,engine.id).catch(() => {});
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&await pinterestSiteErrorVisible(tabId))
     throw Error("PINTEREST_SITE_RESULT_ERROR: Pinterest 页面报告暂时无法显示内容");
   const after = new URL((await requireCollectorTab(tabId)).url);
-  if (after.origin === expected.origin || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname)) || (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&after.origin==="https://www.pinterest.com")) current = after;
+  if (after.origin === expected.origin || (engine.id==="sogou-visual"&&after.protocol==="https:"&&["pic.sogou.com","image.sogou.com"].includes(after.hostname)) || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname)) || (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&after.origin==="https://www.pinterest.com")) current = after;
   await chrome.scripting.executeScript({
     target: {tabId}, files: ["adapters/upload-rules.js", "adapters/visual-entry.js", "adapters/upload-confirmation.js", "adapters/upload-runtime.js"]
   });
@@ -1001,7 +1004,7 @@ async function requireCollectorTab(tabId){
   return tab;
 }
 async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent){
-  if(!["google","bing","yandex","pinterest"].includes(JingSouEngineCapabilities.describe(engine).family))return null;
+  if(!["google","bing","yandex","pinterest","sogou"].includes(JingSouEngineCapabilities.describe(engine).family)&&engine.id!=="baidu")return null;
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   // On same-address SPA entries, snapshot old visible results BEFORE upload.
   const baseline=JingSouResultReadiness.resultRoute(engine.id,entryUrl)?
@@ -1334,7 +1337,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // Multi-engine image search uploads are serialized, but a hidden visual
       // picker may not initialize until this tab has briefly been foregrounded.
       // Focus only while handing off the file; then return to the gallery.
-      const handoff=fn=>queueSearchUpload(()=>localUpload&&engines.length>1
+      const handoff=fn=>queueSearchUpload(()=>localUpload
         ?withUploadTabFocus(workerTab.id,galleryTab.id,fn):fn());
       const trusted=false;
       let uploadHandoff=null;
@@ -2232,7 +2235,7 @@ function isExistingEngineResultRoute(engine,raw){
     return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.id==="tineye")return /\/search\/[a-z0-9]+/i.test(path)||path==="/search"&&q.has("url");
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(engine.id==="baidu")return /\/(?:pcpage\/result|search\/index|search\/detail)/.test(path);
+  if(engine.id==="baidu")return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.category==="keyword"){
     // Match a real query-bearing result route, not the engine homepage.
     const searchTerms=["q","query","text","word","keyword","p","search"];
