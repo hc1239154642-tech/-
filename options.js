@@ -114,7 +114,8 @@ async function init() {
   const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   // New installs default to compatibility upload; an explicit false is respected.
-  $("#trustedVisualUpload").checked = data.trustedVisualUpload !== false;
+  $("#trustedVisualUpload").checked = false;
+  $("#trustedVisualUpload").disabled = true;
   await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.keywordGroups) {
@@ -181,7 +182,7 @@ function bindSettings() {
     try{await saveReverseOrder([], "已恢复内置顺序，自定义网站排在其后");}
     finally{reverseSortBusy=false;updateReverseSortSelection();}
   });
-  ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
+  ["openInBackground", "lazyPreview"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
   $("#authorizeF4").addEventListener("click", authorizeF4Permission);
   ["gatherDelay", "maxGatherPages"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
