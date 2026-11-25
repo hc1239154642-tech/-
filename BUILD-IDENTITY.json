@@ -1,0 +1,11 @@
+{
+  "source_commit": "7d936300c3f2edaeb1ee8399c554c8c9eeda1d57",
+  "source_tree": "6d8cfb823c1593f17a19a432d1c5391d9e0ca370",
+  "channel": "R3.3 DEV TEST-ONLY",
+  "manifest_version": "1.20.4",
+  "runtime_source_files": 105,
+  "runtime_source_bytes": 10643263,
+  "regression": "36 mock Lens coverage cases passed; full 55-command inventory NOT_RUN",
+  "host": "NOT_RUN",
+  "policy": "Exact original Git blobs; GitHub-generated archive; extract and load unpacked."
+}
