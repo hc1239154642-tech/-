@@ -42,7 +42,7 @@
       const rect = control.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
       control.click();
-      return true;
+      return control;
     }
     return false;
   }
@@ -146,19 +146,19 @@
         return true;
       }
 
-      let lastLensOpen=0,lensActivated=false,searchNewActivated=false;
+      let lastLensOpen=0,lensActivated=false,searchNewActivated=false,searchNewControl=null;
       let sawLensControl=false,attemptedLensInput=false,kazakhPickerOpened=false;
       const startedAt=Date.now();
       let visualButtonActivated=false;
       while(Date.now()<deadline){
         if(pinterest&&!searchNewActivated&&/出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test((document.body?.innerText||"").slice(0,3500))){
-          if(clickPinterestSearchNewImage()){searchNewActivated=true;mark("ENTRY_FOUND");await wait(750);continue;}
+          if((searchNewControl=clickPinterestSearchNewImage())){searchNewActivated=true;mark("ENTRY_FOUND");await wait(750);continue;}
           mark("FAILED",{code:"PINTEREST_SITE_RESULT_ERROR"});banner("Pinterest 当前显示站点错误；请检查登录或手动刷新。",true);return false;
         }
         const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
         if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
-        if(locator?.status==="button-ready"&&!visualButtonActivated&&!(pinterest&&searchNewActivated)){
+        if(locator?.status==="button-ready"&&!visualButtonActivated&&!(pinterest&&searchNewActivated&&locator.button===searchNewControl)){
           const opened=globalThis.JingSouVisualEntry.open(target);
           visualButtonActivated=Boolean(opened?.opened);
           if(visualButtonActivated){mark("ENTRY_FOUND");await wait(260);continue;}
@@ -180,7 +180,7 @@
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;
         }
-        if(pinterest&&locator?.status!=="input-ready"&&!visualButtonActivated&&!searchNewActivated&&clickPinterestSearchNewImage()){
+        if(pinterest&&locator?.status!=="input-ready"&&!visualButtonActivated&&!searchNewActivated&&(searchNewControl=clickPinterestSearchNewImage())){
           searchNewActivated=true;
           await wait(500);
           continue;
