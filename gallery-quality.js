@@ -139,6 +139,7 @@ function verificationPatch(image,checked){
    if(!existing.includes(checked.url)||!measuredPixels(checked.width,checked.height))return {};
    const ordered=[checked.url,...existing.filter(url=>url!==checked.url)];
    return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
+     originalVerificationInputKey:candidateKey(image),
      originalWidth:checked.width,originalHeight:checked.height,
      originalVerified:true,verifiedOriginalUrl:checked.url,
      originalVerificationStatus:checked.status,
@@ -146,13 +147,34 @@ function verificationPatch(image,checked){
      originalVerificationReason:checked.reason};
  }
  if(checked?.status==="cancelled")return {};
- return {originalVerified:false,verifiedOriginalUrl:"",
+ return {originalVerified:false,verifiedOriginalUrl:"",originalVerificationInputKey:"",
    originalVerificationCandidateKey:candidateKey(image),
    originalVerificationFailure:dominantProbeFailure(checked?.failureCategories),
    originalVerificationStatus:checked?.status||"unverified",
    originalVerificationReason:String(checked?.reason||"原图未核验").slice(0,180)};
 }
 
+// A progressive refresh must not erase already saved audit evidence for the
+// same card. The input candidate fingerprint also covers promoted fallbacks.
+function retainAudit(fresh,saved){
+ if(!fresh?.resultId||fresh.resultId!==saved?.resultId||fresh.url!==saved.url||fresh.engineId!==saved.engineId)return fresh;
+ const freshKey=candidateKey(fresh),savedKey=candidateKey(saved);
+ if(freshKey!==savedKey&&freshKey!==saved.originalVerificationInputKey)return fresh;
+ if(verifiedOriginalMatches(saved)){
+   const patch=verificationPatch(fresh,{status:verifiedDecision(saved.originalWidth,saved.originalHeight).status,
+     url:saved.verifiedOriginalUrl,width:saved.originalWidth,height:saved.originalHeight,
+     reason:saved.originalVerificationReason});
+   if(!patch.originalVerified)return fresh;
+   return {...fresh,...patch,originalVerificationFailure:saved.originalVerificationFailure||""};
+ }
+ if(!verifiedOriginalMatches(fresh)&&["unverified","no-original"].includes(saved.originalVerificationStatus)&&
+    freshKey===savedKey&&(saved.originalVerificationCandidateKey===freshKey||
+      saved.originalVerificationCandidateKey===JSON.stringify(candidates(fresh)))){
+   return {...fresh,...verificationPatch(fresh,{status:saved.originalVerificationStatus,reason:saved.originalVerificationReason}),
+     originalVerificationFailure:saved.originalVerificationFailure||""};
+ }
+ return fresh;
+}
 // Bounded async pool: preserve input order while limiting simultaneous remote reads.
 async function mapLimit(items,limit,worker){
  const list=Array.isArray(items)?items:[];
@@ -204,5 +226,5 @@ function selectAuditBatch(visible,selected,identify,{limit=30}={}){
  return {targets:auditTargets.slice(0,cap),remaining:Math.max(0,auditTargets.length-cap),
    eligible:auditTargets.length,selected:hasSelection};
 }
-return {candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
