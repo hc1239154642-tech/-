@@ -116,6 +116,7 @@
       <div class="guide-heading"><h2 id="guideDialogTitle">搜索前优化 · 二次输入</h2><button id="guideClose" type="button" aria-label="关闭工具面板">×</button></div>
       <p class="guide-help">从 Google 高效搜索技巧中选择检索条件。确认后才会应用，不会自动替你搜索。</p>
       <label>二次输入 / 调整待搜索关键词<textarea id="guideKeywords" rows="3"></textarea></label>
+      <div class="guide-grid"><label>V3 检索意图建议<select id="guideIntent"><option value="">不改变原关键词</option></select></label><button id="guideIntentApply" type="button" class="secondary" disabled>采用建议（仅修改草稿）</button></div><p id="guideIntentStatus" class="guide-help" role="status"></p>
       <label>搜索目标分组<select id="guideTargetGroup"><option value="">当前勾选的搜索网站</option></select></label><p id="guideTargetCapabilities" class="guide-help" role="status"></p>
       <label class="guide-inline"><input id="guideUseAi" type="checkbox" checked> 合并图片 AI 关键词（可在主面板编辑）</label>
       <label class="guide-inline"><input id="guidePageIndex" type="checkbox" checked> 搜索后使用标题/正文索引筛选（来源网页深度索引需手动授权）</label>
@@ -158,5 +159,5 @@
       <div class="guide-actions"><button id="guideReset" type="button" class="secondary">清除高级条件</button><button id="guideCancel" type="button" class="secondary">取消</button><button id="guideApply" type="button" class="primary">应用到搜索</button></div>
     </div>
   </section>
-  <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="dual-search.js"></script><script src="search-guide.js"></script><script src="engines.js"></script><script src="reverse-engine-order.js"></script><script src="gallery-keyword-engine-selection.js"></script><script src="search-target-policy.js"></script><script src="f4-control.js"></script><script src="image-rotation.js"></script><script src="popup.js"></script>
+  <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="dual-search.js"></script><script src="search-guide.js"></script><script src="search-strategy-v3.js"></script><script src="engines.js"></script><script src="reverse-engine-order.js"></script><script src="gallery-keyword-engine-selection.js"></script><script src="search-target-policy.js"></script><script src="f4-control.js"></script><script src="image-rotation.js"></script><script src="popup.js"></script>
 </body></html>

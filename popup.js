@@ -696,6 +696,12 @@ function bindSearchGuide(){
    $("#guideMode").value="basic";refreshGuide();
  });
  $("#guideApply").addEventListener("click",applySearchGuide);
+ $("#guideIntent").addEventListener("change",()=>{$("#guideIntentApply").disabled=!$("#guideIntent").value;});
+ $("#guideIntentApply").addEventListener("click",()=>{
+   const draft=JingSouStrategyV3.choose($("#guideKeywords").value,$("#guideIntent").value,guideOptions());
+   if(draft!==null)$("#guideKeywords").value=draft;
+   $("#guideIntent").value="";refreshGuide();
+ });
  $("#guideTargetGroup").addEventListener("change",refreshGuide);
  $("#guideSitePreset").addEventListener("change",()=>{
    const site=$("#guideSitePreset").value;
@@ -765,12 +771,23 @@ function guideOptions(){
    title:get("guideTitle"),intext:get("guideIntext"),inurl:get("guideInurl"),
    alternatives:get("guideAlternatives"),exclude:get("guideExclude")};
 }
+function refreshGuideIntents(){
+ const select=$("#guideIntent"),previous=select.value;
+ const suggestions=JingSouStrategyV3.suggestions($("#guideKeywords").value,guideOptions());
+ select.replaceChildren();
+ const none=document.createElement("option");none.value="";none.textContent="不改变原关键词";select.append(none);
+ for(const item of suggestions){const option=document.createElement("option");option.value=item.id;option.textContent=item.label+" · "+item.query;select.append(option);}
+ select.value=suggestions.some(x=>x.id===previous)?previous:"";
+ $("#guideIntentApply").disabled=!select.value;
+ $("#guideIntentStatus").textContent=suggestions.length?"本地景观建筑检索意图建议：手动采用，不会自动搜索。":"当前关键词不适用简单意图扩展，保留原查询。";
+}
 function refreshGuide(){
  const targets=guideTargets();
  const mode=$("#guideMode"),option=mode.querySelector('option[value="google"]');
  if(option)option.disabled=!targets.googleOnly;
  if(!targets.googleOnly&&mode.value==="google")mode.value="basic";
  $("#guideGoogleOptions").hidden=mode.value!=="google";
+ refreshGuideIntents();
  $("#guideSitePreset").disabled=!targets.googleOnly;
  $("#guideTargetCapabilities").textContent=targets.count?
   "目标 "+targets.count+" 站 · Google 高级语法："+(targets.googleOnly?"可用":"不兼容")+

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "3.0.0.3",
-  "description": "镜搜 V3 自适应经验与搜索调度研发测试版，保留 V2 历史库功能",
+  "version": "3.0.0.6",
+  "description": "镜搜 V3 证据融合与检索策略研发测试版，保留 V2 历史库功能",
   "permissions": [
     "activeTab",
     "contextMenus",
