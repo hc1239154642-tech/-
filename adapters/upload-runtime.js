@@ -166,15 +166,16 @@
           const text=String(document.body?.innerText||"").slice(0,12000);
           if(/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(text)){mark("FAILED",{code:"PINTEREST_UPLOAD_IN_PROGRESS"});banner("Pinterest 已有图片正在上传；不重复提交。",true);return false;}
           const oldError=/出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test(text);
-          if(oldError&&!searchNewActivated){
+          if(oldError&&!searchNewActivated&&locator?.status!=="input-ready"){
             if((searchNewControl=clickPinterestSearchNewImage())){searchNewActivated=true;mark("ENTRY_FOUND");await wait(750);continue;}
             // Do not inject into an old error page while its recovery control loads.
             await wait(500);continue;
           }
         }
-        // Re-scan on the next iteration after recovery; never inject while
-        // the old recovery button is still present and the error is visible.
-        if(pinterest&&searchNewActivated&&searchNewControl?.isConnected&&
+        // R3.10 field feedback: the background error survives opening the
+        // Lens upload panel. A uniquely identified active Lens input takes
+        // precedence over that stale error; ambiguous controls never upload.
+        if(pinterest&&searchNewActivated&&locator?.status!=="input-ready"&&searchNewControl?.isConnected&&
            searchNewControl.getClientRects().length&&
            /出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test(String(document.body?.innerText||"").slice(0,12000))){
           await wait(500);continue;
