@@ -145,6 +145,10 @@
       const startedAt=Date.now();
       let visualButtonActivated=false;
       while(Date.now()<deadline){
+        if(pinterest&&!searchNewActivated&&/出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test((document.body?.innerText||"").slice(0,3500))){
+          if(clickPinterestSearchNewImage()){searchNewActivated=true;mark("ENTRY_FOUND");await wait(750);continue;}
+          mark("FAILED",{code:"PINTEREST_SITE_RESULT_ERROR"});banner("Pinterest 当前显示站点错误；请检查登录或手动刷新。",true);return false;
+        }
         const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
         if(locator?.status==="button-ready"&&!visualButtonActivated){
@@ -158,8 +162,9 @@
         if(scopedVisual&&
            !locator?.input&&!visualButtonActivated&&!searchNewActivated&&
            !sawLensControl&&idle>=11000){
-          mark("FAILED",{code:"UPLOAD_CONTROL_NOT_FOUND"});
-          banner("未找到识图入口；没有进行图片上传。",true);
+          const empty=!(document.body?.innerText||"").trim()&&!(document.querySelectorAll?.("input,button,img")||[]).length;
+          mark("FAILED",{code:empty?"UPLOAD_PAGE_BLANK":"UPLOAD_CONTROL_NOT_FOUND"});
+          banner(empty?"搜索网站页面空白，未提交图片。":"未找到识图入口；没有进行图片上传。",true);
           return false;
         }
         if(scopedVisual&&
@@ -209,7 +214,12 @@
           mark("INPUT_READY");
           if(apply(input,file,mark)){
             mark("FILE_SET");
-            banner(pinterest?"镜搜已填入 Lens 图片，等待视觉搜索结果…":"镜搜已自动填入图片，正在等待网站处理…",true);
+            if(target==="sogou-visual"){
+              await wait(350);
+              const txt=document.body?.innerText||"";
+              if(/上传失败.{0,18}请检查网络|请检查网络后重试|图片上传失败|图片上传出错/i.test(txt.slice(0,6000)+" "+txt.slice(-6000))){mark("FAILED",{code:"SITE_REJECTED_UPLOAD"});banner("搜狗网站拒绝了上传；请手动检查网络或图片格式。",true);return false;}
+            }
+            banner(pinterest?"镜搜已填入 Lens 图片，等待视觉搜索结果…":"镜搜已填入文件控件，尚未确认网站接收图片…",true);
             return true;
           }
           mark("HANDOFF_UNVERIFIED");
