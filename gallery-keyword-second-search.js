@@ -183,9 +183,10 @@
    try{
      const saved=await chrome.storage.local.get(["enabled","customEngines","keywordGroups","keywordBuiltinGroups"]);
      if(!alive())return; // Removing a draft image must not cancel keyword site loading.
-     engineCache=JingSouKeywordEngineSelection.prepareCatalog(engines,saved.customEngines);
      groupAssignments=saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?
        saved.keywordBuiltinGroups:{};
+     engineCache=JingSouKeywordEngineSelection.prepareCatalog(engines,saved.customEngines)
+       .map(engine=>({...engine,groupPath:jingsouManagedSiteGroup(engine,groupAssignments,engines)}));
      declaredGroups=Array.isArray(saved.keywordGroups)?saved.keywordGroups:[];
      selectedIds=JingSouKeywordEngineSelection.enabledForCatalog(engineCache,saved.enabled,DEFAULT_ENABLED);
      rangeAnchor=null;activeGroup="";
