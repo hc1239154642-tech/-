@@ -1050,7 +1050,7 @@ async function exportCurrentBugChain(){
    }));
    try{
      await chrome.downloads.download({url,filename,saveAs:true,conflictAction:"uniquify"});
-     summary.textContent="Bug 链导出请求已提交 · "+report.summary.engineChains+
+     summary.textContent="Bug 链已请求保存："+filename+" · "+report.summary.engineChains+
        " 条引擎链 · "+report.summary.failures+" 条含故障";
    }finally{
      setTimeout(()=>URL.revokeObjectURL(url),30000);
