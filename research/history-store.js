@@ -42,6 +42,32 @@ function projectTree(values){
  }
  const finish=map=>Array.from(map.values(),n=>({name:n.name,path:n.path,count:n.keys.size,children:finish(n.children)}));return finish(root);
 }
+// Project moves operate on exact stored paths, including descendants. Preview is
+// read-only; commit recomputes it inside the audited write transaction.
+function planProjectMove(values,source,destination){
+ if(!Array.isArray(values)||values.length>LIMIT||typeof source!=='string'||!source||source.length>128||typeof destination!=='string')throw Error('Invalid project move');
+ const target=destination.trim().normalize('NFC');
+ if(!target||target.length>128||target.split('/').some(p=>!p||p!==p.trim()||p==='.'||p==='..')||target===source||target.startsWith(source+'/'))throw Error('Invalid project destination');
+ const within=(p,base)=>p===base||p.startsWith(base+'/');
+ const seen=new Set(),before=[],after=[];
+ for(const raw of values){const a=storedAnnotation(raw);if(seen.has(a.key))throw Error('Duplicate annotation');seen.add(a.key);
+  if(a.projects.some(p=>within(p,target)))throw Error('Destination already exists');
+  if(!a.projects.some(p=>within(p,source)))continue;
+  if(a.revision>=Number.MAX_SAFE_INTEGER-1)throw Error('Annotation revision exhausted');
+  const paths=a.projects.map(p=>within(p,source)?target+p.slice(source.length):p);
+  const next=annotation(a.key,{...a,projects:paths});if(next.projects.length!==a.projects.length||!paths.every((p,i)=>p===next.projects[i]))throw Error('Project move changes path identity');
+  before.push(a);after.push({...next,revision:a.revision+1});
+ }
+ if(!before.length)throw Error('Project source does not exist');
+ const byKey=(a,b)=>a.key<b.key?-1:a.key>b.key?1:0;
+ return {source,destination:target,before:before.sort(byKey),after:after.sort(byKey)};
+}
+function moveProject(db,plan,catalog){return auditedWrite(db,catalog,(stores,valid)=>{
+ const actual=planProjectMove(valid.annotations,plan?.source,plan?.destination);
+ if(!equal(actual,plan))throw Error('Project move conflict; refresh preview');
+ for(const a of actual.after)stores.annotations.put(a);
+ return {count:actual.after.length,destination:actual.destination};
+});}
 // The tasks store is authoritative. Check the redundant item index and annotations
 // in one consistent snapshot before exporting or exposing audited data.
 // Compare the structured-clone data directly; JSON stringification conflates
@@ -62,5 +88,5 @@ function exportBackup(data,catalog){const raw={format:'jingsou-history',version:
 // Recovery is deliberately empty-target only. All three stores participate in
 // one transaction; a collision or any write failure aborts the entire restore.
 function restoreEmpty(db,raw,catalog){let data,items=[];try{data=backup(raw,catalog);for(const t of data.tasks)items.push(...prepare(t.id,t.snapshot,catalog).items);}catch(e){return Promise.reject(e);}return new Promise((resolve,reject)=>{let tx,reason;try{tx=db.transaction(['tasks','items','annotations'],'readwrite');}catch(e){reject(e);return;}tx.onabort=()=>reject(reason||tx.error||Error('History restore aborted'));tx.oncomplete=()=>resolve({tasks:data.tasks.length,count:data.count,annotations:data.annotations.length});const names=['tasks','items','annotations'],stores=names.map(n=>tx.objectStore(n));let remaining=3;const fail=e=>{reason=e;try{tx.abort();}catch{reject(e);}};try{for(const store of stores){const q=store.count();q.onsuccess=()=>{if(reason)return;try{if(q.result!==0)throw Error('History restore requires an empty database');if(--remaining===0){for(const t of data.tasks)stores[0].add(t);for(const i of items)stores[1].add(i);for(const a of data.annotations)stores[2].add(a);}}catch(e){fail(e);}};}}catch(e){fail(e);}});}
-const api={projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),LIMIT,prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
+const api={planProjectMove,moveProject,projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),LIMIT,prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
 })(globalThis);
