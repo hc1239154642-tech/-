@@ -12,7 +12,7 @@ with sync_playwright() as p:
   page.close();page=b.new_page()
   page.set_content(html)
   page.evaluate('''s=>{window.fixture={resourceHubAlphaV1:s};window.fail=false;window.empty=false;window.denyWrite=false;window.confirm=()=>true;Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()},configurable:true});window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>{if(denyWrite)throw Error('disk full');Object.assign(fixture,structuredClone(o))}}},permissions:{request:async()=>true},tabs:{query:async()=>[{id:1,url:'https://example.org/?q=book',status:'complete'}],get:async()=>({url:'https://example.org/?q=book',status:'complete'})},scripting:{executeScript:async()=>{if(fail)throw Error('timeout');return [{frameId:0,result:empty?[]:[{title:'Book',url:'https://example.org/item'}]}]}}};}''',saved)
-  for f in ['core.js','collector.js','catalog.js','hub.js']:page.add_script_tag(content=(root/f).read_text())
+  for f in ['core.js','collector.js','catalog.js','../research/history-store.js','history-outbox.js','hub.js']:page.add_script_tag(content=(root/f).read_text())
   if invalid:page.wait_for_function("document.querySelector('#status').textContent.includes('已禁止写入')")
   else:page.wait_for_selector('#tree input')
  def collect():

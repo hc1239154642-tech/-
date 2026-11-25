@@ -8,7 +8,7 @@ new={'tree':[{'id':'0','title':'New','url':'https://new.example/','disabled':Fal
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.set_content(html)
  page.evaluate('''s=>{window.fixture={resourceHubAlphaV1:s};window.deny=false;window.approve=true;window.confirm=()=>approve;Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()}});window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>{if(deny)throw Error('disk full');Object.assign(fixture,structuredClone(o));}}}};window.exported=null;URL.createObjectURL=b=>{b.text().then(t=>window.exported=JSON.parse(t));return 'blob:mock'};URL.revokeObjectURL=()=>{};HTMLAnchorElement.prototype.click=function(){};}''',old)
- for f in ['core.js','collector.js','catalog.js','hub.js']:page.add_script_tag(content=(root/f).read_text())
+ for f in ['core.js','collector.js','catalog.js','../research/history-store.js','history-outbox.js','hub.js']:page.add_script_tag(content=(root/f).read_text())
  page.wait_for_selector('#tree input');page.click('#exportArchive');page.wait_for_function('exported!==null');assert page.evaluate('exported.data')==old
  def upload(data,expected):
   page.locator('#importArchive').set_input_files({'name':'backup.json','mimeType':'application/json','buffer':json.dumps(data).encode()});page.wait_for_function('(t)=>document.querySelector("#status").textContent.includes(t)',arg=expected)
