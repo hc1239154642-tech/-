@@ -1145,18 +1145,8 @@ function makeCard(image, index) {
       });
     const taskId=state.taskId,preview=image.url||"",
       selectionId=resultSelectionId(image),
-      before=JingSouGalleryQuality.chooseOriginalCandidate(image),
       beforeKey=JingSouGalleryQuality.candidateKey(image);
     originalSize.hidden=false;
-    if(before.status!=="candidate"){
-      image.originalVerified=false;
-      image.verifiedOriginalUrl="";
-      image.originalVerificationStatus="no-original";
-      image.originalVerificationReason=before.reason;
-      originalSize.textContent=before.reason;
-      singleProgress("done",1,{status:"no-original"},before.reason);
-      return;
-    }
     verifyButton.disabled=true;
     highResolutionCardVerificationRunning=true;
     singleProgress("running",0,null,"单张核验：最多3个原图候选");
@@ -1392,7 +1382,7 @@ async function verifyHighResolutionSelection(){
    }
    state.images=images;render();
    show("done","写入 "+applied+"/"+counts.completed+" 张；未能读取的图片不等于低分辨率");
-   status.textContent="本批核验完成 "+counts.completed+"/"+counts.total+
+   status.textContent="本批核验完成 "+counts.completed+"/"+counts.total+" · 已写入 "+applied+" 张"+
      " 张"+(batch.remaining?" · 尚有 "+batch.remaining+" 张未处理，请再次点击继续":"")+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
      " · 无独立原图 "+counts.noOriginal+" · 无法核验 "+counts.failed+
      " · 尝试候选 "+counts.attempted+" · 回退成功 "+counts.recovered;
