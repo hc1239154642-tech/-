@@ -12,6 +12,7 @@ on:
       - feat/v1.21-m08-landscape-materials
   pull_request:
     branches:
+      - main
       - fix/v1.20.4-keyword-second-search-gallery
   workflow_dispatch:
 permissions:
@@ -19,7 +20,7 @@ permissions:
 jobs:
   verify-source:
     runs-on: ubuntu-24.04
-    if: github.event_name != 'pull_request' || (github.head_ref == 'feat/v1.21.0-alpha.2-m01-engine-adapters' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/v1.21.0-alpha.2-m01-engine-adapters' || startsWith(github.head_ref, 'feat/v1.21-m0')))
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
