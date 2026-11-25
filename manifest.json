@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "3.0.0.6",
-  "description": "镜搜 V3 证据融合与检索策略研发测试版，保留 V2 历史库功能",
+  "version": "3.0.0.9",
+  "description": "镜搜 V3 预览像素归并与检索反馈研发测试版，保留 V2 历史库功能",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -159,5 +159,5 @@
     "128": "icons/icon128.png"
   },
   "options_page": "options.html",
-  "version_name": "3.0 Alpha6 DEV-TEST"
+  "version_name": "3.0 Alpha9 DEV-TEST"
 }

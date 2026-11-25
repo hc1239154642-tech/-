@@ -2,6 +2,8 @@ const state = { images: [], visible: [], sameSourceView:false, selected: new Set
 let engineClickTimer = null;
 const visualRecords=new Map();
 let visualReferenceIdentity="";
+const pixelRecords=new Map();
+let pixelEpoch=0,pixelBusy=false;
 let visualAnalysisInProgress=false;
 let galleryKeywordOmitReference=false;
 let galleryKeywordCurrentTask="";
@@ -73,7 +75,14 @@ async function init() {
   $("#applyFilter").addEventListener("click", () => { render(); toggleFilter(false); });
   $("#resetFilter").addEventListener("click", resetFilters);
   $("#resultSort").addEventListener("change", render);
+  $("#pixelView").addEventListener("change",event=>{state.pixelView=event.target.checked;if(state.pixelView){state.sameSourceView=false;$("#sameSourceView").checked=false;}render();});
+  $("#checkPixelDuplicates").addEventListener("click",()=>void checkPixelDuplicates());
+  $("#resetPixelEvidence").addEventListener("click",()=>{invalidatePixelEvidence();render();});
+  $("#refreshSearchFeedback").addEventListener("click",refreshSearchFeedback);
+  $("#applySearchFeedback").addEventListener("click",applySearchFeedback);
+  $("#galleryLiveKeyword").addEventListener("input",clearSearchFeedback);
   $("#sameSourceView").addEventListener("change",event=>{
+    if(event.target.checked){state.pixelView=false;$("#pixelView").checked=false;}
     state.sameSourceView=event.target.checked;
     render();
   });
@@ -344,6 +353,8 @@ function handleStorageUpdate(changes, areaName) {
   const requestedTask = new URLSearchParams(location.search).get("task");
   const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
+  invalidatePixelEvidence();
+  clearSearchFeedback();
   state.images = next.images || [];
   // Retain visual evidence only for the same task, selection key and exact URL.
   const currentVisualKeys=new Map(state.images.map(x=>[resultSelectionId(x),String(x.url||x.originalUrl||"")]));
@@ -352,6 +363,8 @@ function handleStorageUpdate(changes, areaName) {
   if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
   state.rotationOriginal=next.rotationOriginal||"";state.initialRotation=next.rotationInfo||null;state.engineSourceOverrides=next.engineSourceOverrides||{};
   state.searchValue = next.searchValue || state.searchValue;
+  if(Object.prototype.hasOwnProperty.call(next,"textConstraints"))state.textConstraints=next.textConstraints;
+  else if(next.taskId&&next.taskId!==state.taskId)state.textConstraints=null;
   if(next.taskId&&next.taskId!==galleryKeywordCurrentTask)
     setupGalleryKeywordBar(next.taskId,next.searchValue||"",next.engineCategory||state.engineCategory);
   state.engineStatuses = next.engineStatuses || {};
@@ -547,7 +560,7 @@ async function indexPublisherPages(onlyUrls=null){
       });
       await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
       if(state.taskId!==taskId)return;
-      state.images=images;render();
+      invalidatePixelEvidence();clearSearchFeedback();state.images=images;render();
       status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；可按来源标题和正文匹配（非视觉相似度）。";
     }
   }catch(error){status.textContent="索引中断："+String(error.message||error);}
@@ -564,7 +577,7 @@ function imageOrigin(url){
   return u.origin+"/*";
  }catch{return "";}
 }
-async function pixelDescriptor(raw){
+async function pixelDescriptor(raw,decodeFrame){
  const u=String(raw||"");
  if(!u.startsWith("data:image/")&&!imageOrigin(u))throw Error("INVALID_IMAGE_URL");
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500);
@@ -586,8 +599,13 @@ async function pixelDescriptor(raw){
   }finally{await reader.cancel().catch(()=>{});}
   if(!bytes)throw Error("EMPTY_IMAGE");
   const blob=new Blob(chunks,{type:response.headers.get("content-type")||"image/jpeg"});
+  if(typeof decodeFrame==="function"){
+   const dimensions=JingSouPixelsV3.rasterSize(new Uint8Array(await blob.arrayBuffer()));
+   if(!dimensions||!JingSouPixelsV3.validDimensions(...dimensions))throw Error("UNSUPPORTED_OR_OVERSIZE_RASTER");
+  }
   const bitmap=await createImageBitmap(blob);
   try{
+   if(typeof decodeFrame==="function")return await decodeFrame(bitmap);
    const canvas=document.createElement("canvas");canvas.width=36;canvas.height=32;
    const ctx=canvas.getContext("2d",{willReadFrequently:true});
    if(!ctx)throw Error("CANVAS_UNAVAILABLE");
@@ -600,6 +618,46 @@ async function pixelDescriptor(raw){
   }finally{bitmap.close();}
  }finally{clearTimeout(timer);}
 }
+function invalidatePixelEvidence(){
+ pixelEpoch++;pixelRecords.clear();
+ $("#pixelStatus").textContent="像素核验证据已清除；请重新核验。";
+}
+async function checkPixelDuplicates(){
+ if(pixelBusy)return;
+ const button=$("#checkPixelDuplicates"),status=$("#pixelStatus"),epoch=pixelEpoch,taskId=state.taskId;
+ const targets=JingSouPixelsV3.plan(state.images,state.selected,pixelRecords);
+ if(!targets.length){status.textContent="没有新的可核验卡片；可清除证据重新核验（最多240条）。";return;}
+ pixelBusy=true;button.disabled=true;
+ const current=()=>epoch===pixelEpoch&&taskId===state.taskId;
+ const pending=new Map();let success=0,failed=0;
+ try{
+  const origins=[...new Set(targets.map(x=>imageOrigin(x.url)).filter(Boolean))];
+  if(origins.length&&!await chrome.permissions.request({origins}))throw Error("未授权读取图片；未修改原始数据");
+  for(const target of targets){
+   if(!current())throw Error("图库已更新，旧核验取消");
+   let fingerprint="";
+   try{
+    if(!origins.includes(imageOrigin(target.url)))throw Error("UNSUPPORTED_URL");
+    fingerprint=await pixelDescriptor(target.url,async bitmap=>{
+     if(!JingSouPixelsV3.validDimensions(bitmap.width,bitmap.height))throw Error("PIXEL_LIMIT");
+     const canvas=document.createElement("canvas");canvas.width=bitmap.width;canvas.height=bitmap.height;
+     const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw Error("CANVAS_UNAVAILABLE");
+     ctx.drawImage(bitmap,0,0);return JingSouPixelsV3.fingerprint(bitmap.width,bitmap.height,ctx.getImageData(0,0,bitmap.width,bitmap.height).data,crypto.subtle);
+    });
+   }catch{}
+   if(!current())throw Error("图库已更新，旧核验取消");
+   if(fingerprint)success++;else failed++;
+   pending.set(target.key,{url:target.url,taskId,fingerprint});
+   status.textContent=`本批像素核验：${success} 成功、${failed} 未核验`;
+  }
+  if(!current())throw Error("图库已更新，旧核验取消");
+  for(const [key,record] of pending)pixelRecords.set(key,record);
+  status.textContent=`本批 ${success} 成功、${failed} 未核验；本会话已尝试 ${pixelRecords.size} 张。仅核验解码预览帧，不代表原图一致。`;
+  render();
+ }catch(error){status.textContent=String(error.message||error);}
+ finally{pixelBusy=false;button.disabled=false;}
+}
+
 async function calculateVisualSimilarity(){
  if(visualAnalysisInProgress)return;
  visualAnalysisInProgress=true;
@@ -996,10 +1054,10 @@ function render() {
   // exact URL evidence after safe normalization and never mutates state.images.
   const sort = $("#resultSort").value;
   const fused=sort==="evidence"?JingSouFusionV3.view(state.visible,{
-    fold:state.sameSourceView,query:keyword,records:visualRecords,taskId:state.taskId,
+    fold:state.sameSourceView&&!state.pixelView,query:keyword,records:visualRecords,taskId:state.taskId,
     weight:Number($("#visualWeight").value),scoreText:JingSouPageTextIndex.score,
     quality:JingSouGalleryQuality,requireAll:$("#keywordAllTerms").checked}):null;
-  const duplicateView=fused||(state.sameSourceView?JingSouCrossEngine.view(state.visible):null);
+  const duplicateView=fused||(state.sameSourceView&&!state.pixelView?JingSouCrossEngine.view(state.visible):null);
   if(duplicateView)state.visible=duplicateView.images;
   const groupStatus=$("#sameSourceStatus");
   groupStatus.hidden=!state.sameSourceView&&!fused;
@@ -1026,6 +1084,10 @@ function render() {
         if (av && !bv) return -1;
         return (av - bv) * factor || a.index - b.index;
       }).map((entry) => entry.image);
+  }
+  if(state.pixelView){
+    const pixels=JingSouPixelsV3.view(state.visible,pixelRecords,state.taskId);state.visible=pixels.images;
+    groupStatus.hidden=false;groupStatus.textContent=`解码预览帧归并：${pixels.raw} 张 → ${pixels.unique} 张；其中 ${pixels.checked} 张有本次像素证据。原图、引擎及选择均保留；取消归并可查看全部。`;
   }
   const diagnosis = Object.entries(state.engineStatuses)
     .filter(([,value]) => value?.diagnosis && value.diagnosis !== "OK")
@@ -1280,7 +1342,7 @@ function makeCard(image, index) {
         singleProgress("cancelled",0,checked,"任务已切换");
         return;
       }
-      state.images=images;
+      invalidatePixelEvidence();clearSearchFeedback();state.images=images;
       render();
       const label=checked.status==="verified-large"?"原图实际像素达4MP":
         checked.status==="verified-below-threshold"?"已读取原图但未达4MP":
@@ -1301,8 +1363,8 @@ function makeCard(image, index) {
     const hint=document.createElement("span");
     hint.className="same-source-badge";
     const engines=Number(image._sameSourceEngines)||1;
-    hint.textContent="同源 "+image._sameSourceCount+" 张 · "+engines+" 引擎";
-    hint.title="仅依据可对应的相同 URL 归并；不是像素相似度判断。切换为全部结果可查看每个搜索引擎的独立卡片。";
+    hint.textContent=(image._pixelFold?"预览帧相同 ":"同源 ")+image._sameSourceCount+" 张 · "+engines+" 引擎";
+    hint.title=image._pixelFold?"解码预览帧像素相同，不证明原图一致。取消归并查看各引擎独立卡片。":"仅依据可对应的相同 URL 归并；不是像素相似度判断。切换为全部结果可查看每个搜索引擎的独立卡片。";
     info.append(hint);
   }
   if(image._fusionEvidence){const hint=document.createElement("span");hint.className="same-source-badge";hint.textContent=JingSouFusionV3.label(image._fusionEvidence);info.append(hint);}
@@ -1468,7 +1530,7 @@ async function verifyHighResolutionSelection(){
      status.textContent="任务切换，未更新当前页面";
      return;
    }
-   state.images=images;render();
+   invalidatePixelEvidence();clearSearchFeedback();state.images=images;render();
    show("done","写入 "+applied+"/"+counts.completed+" 张；未能读取的图片不等于低分辨率");
    status.textContent="本批核验完成 "+counts.completed+"/"+counts.total+" · 已写入 "+applied+" 张"+
      " 张"+(batch.remaining?" · 尚有 "+batch.remaining+" 张未处理，请再次点击继续":"")+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
@@ -1791,7 +1853,7 @@ function updateSelectionBar() {
   const hidden=info.folded+info.otherHidden;
   $("#selectedCount").textContent="已选 "+info.total+" 张"+(hidden?"（隐藏 "+hidden+"）":"");
   $("#selectionHint").textContent=info.total?
-    "将优先下载可识别到的原始大图"+(info.folded?" · 同源折叠已选 "+info.folded+" 张":"")+
+    "将优先下载可识别到的原始大图"+(info.folded?" · 归并隐藏已选 "+info.folded+" 张":"")+
     (info.otherHidden?" · 其它隐藏已选 "+info.otherHidden+" 张":""):
     "选择图片后可批量下载";
 }
@@ -2071,6 +2133,29 @@ async function searchImageMaxUrlFor(image) {
     "链接并已发送到 Image Max URL 自动查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
 }
 
+let feedbackDraft=null;
+function clearSearchFeedback(){
+ feedbackDraft=null;$("#searchFeedbackIntent").replaceChildren();$("#applySearchFeedback").disabled=true;
+ $("#searchFeedbackStatus").textContent="根据当前原始资源与引擎状态生成建议；不会自动搜索。";
+}
+function refreshSearchFeedback(){
+ clearSearchFeedback();
+ const draft=$("#galleryLiveKeyword").value,report=JingSouFeedbackV3.summarize({images:state.images,statuses:state.engineStatuses,running:state.running});
+ // Advanced constraints cannot be reconstructed from a changed live draft.
+ const constraints=state.textConstraints||{};
+ const constrained=Object.keys(constraints).some(k=>!["manual","ai","mode"].includes(k)&&Boolean(constraints[k]))||Boolean(constraints.ai)||(constraints.mode&&constraints.mode!=="source-text-index");
+ const choices=JingSouFeedbackV3.proposals(draft,report,JingSouStrategyV3,{constrained});
+ feedbackDraft={taskId:state.taskId,draft,choices};
+ for(const item of choices){const option=document.createElement("option");option.value=item.id;option.textContent=item.label+" · "+item.query;$("#searchFeedbackIntent").append(option);}
+ $("#applySearchFeedback").disabled=!choices.length;
+ $("#searchFeedbackStatus").textContent=`原始资源 ${report.raw} 张；失败/部分成功 ${report.failed} 站；完成但空结果 ${report.empty} 站。${report.reason}。`+(choices.length?"可采用建议后手动发起新搜索。":"当前不生成关键词改写建议。");
+}
+function applySearchFeedback(){
+ const current=feedbackDraft,input=$("#galleryLiveKeyword");
+ if(!current||current.taskId!==state.taskId||current.draft!==input.value){clearSearchFeedback();return;}
+ const chosen=current.choices.find(x=>x.id===$("#searchFeedbackIntent").value);if(!chosen)return;
+ input.value=chosen.query;clearSearchFeedback();$("#galleryLiveKeywordStatus").textContent="已采用建议，仅修改草稿；请确认后点击按新关键词搜索。";
+}
 function setupGalleryKeywordBar(taskId,query,category){
   const current=String(category||"");
   const applicable=current==="keyword"||current==="design";
@@ -2078,6 +2163,7 @@ function setupGalleryKeywordBar(taskId,query,category){
   if(!applicable)return;
   if(galleryKeywordCurrentTask===taskId)return; // Never clobber a typed edit on progressive updates.
   galleryKeywordCurrentTask=taskId;
+  clearSearchFeedback();
   galleryKeywordOmitReference=false;
   $("#galleryLiveKeyword").value=String(query||"").slice(0,350);
   $("#galleryLiveRemoveImage").disabled=!Boolean(state.sourceImage);
