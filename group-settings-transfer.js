@@ -144,8 +144,18 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={})
    (replace?incoming.reverseEngineOrder:
      unique([...(current.reverseEngineOrder||[]),...incoming.reverseEngineOrder])):
    (current.reverseEngineOrder||[]);
- return {customEngines:[...reverse,...customEngines],keywordBuiltinGroups,
-  keywordGroups,enabled,reverseEngineOrder};
+ const finalEngines=[...reverse,...customEngines];
+ // Only clean known custom IDs; unknown built-ins must remain compatible
+ // with backups from other versions. Legacy imports never change reverse.
+ const knownCustomIds=new Set([...prior,...incoming.customEngines].map(e=>e.id));
+ const finalCategory=new Map(finalEngines.map(e=>[e.id,e.category]));
+ const matchesCategory=(id,category)=>!knownCustomIds.has(id)||finalCategory.get(id)===category;
+ for(const category of CATEGORIES){
+  if(category==="reverse"&&!extended)continue;
+  enabled[category]=(enabled[category]||[]).filter(id=>matchesCategory(id,category));
+ }
+ return {customEngines:finalEngines,keywordBuiltinGroups,
+  keywordGroups,enabled,reverseEngineOrder:extended?reverseEngineOrder.filter(id=>matchesCategory(id,"reverse")):reverseEngineOrder};
 }
 return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,normalize,exportSettings,mergeSettings};
 });
