@@ -42,14 +42,14 @@
   return [
    node.getAttribute?.("aria-label"),node.getAttribute?.("title"),
    node.getAttribute?.("data-testid"),node.getAttribute?.("data-test-id"),
-   node.getAttribute?.("data-tooltip"),node.getAttribute?.("id"),
+   node.getAttribute?.("data-tooltip"),node.getAttribute?.("id"),node.getAttribute?.("name"),
    node.getAttribute?.("class"),
    node.textContent?.trim().slice(0,100)
   ].filter(Boolean).join(" ").slice(0,430);
  };
  // Traverse open Web Component shadow roots without inspecting arbitrary iframes,
  // performing unbounded tree walks, or assuming every upload input is Lens.
- const queryDeep=(root,selector)=>{
+ const queryDeep=(root,selector,frames=false)=>{
   const queue=[root],seen=new Set(),found=[];
   while(queue.length&&seen.size<16){
    const scope=queue.shift();
@@ -63,6 +63,9 @@
     if(matched++>=limit)break;
     found.push(node);
    }}catch{}
+   if(frames)for(const frame of scope.querySelectorAll?.("iframe")||[]){
+    try{const doc=frame.contentDocument;if(doc&&doc.location?.origin&&doc.location.origin===root.location?.origin&&!seen.has(doc))queue.push(doc);}catch{}
+   }
    let scanned=0;
    for(const node of scope.querySelectorAll?.("*")||[]){
     if(++scanned>2500)break;
@@ -135,33 +138,38 @@
  }
 
  const SPECIFIC={
-  google:{input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
-  bing:{input:"#newNavUploaderInput,input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索']",evidence:/sbi|visual.?search|newnavuploader|image.?search/i},
+  google:{panel:"[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
+  bing:{panel:"#sbi_b,#sbi_bq,#sbi_upload,[id*=sbi i],[class*=sbi i],[data-testid*=visualsearch i],[class*=visual-search i]",input:"#newNavUploaderInput,#sbi_file,input[type=file][name*='sbi' i],input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索'],[title*='visual search' i],[title*='search by image' i]",evidence:/sbi|visual.?search|newnavuploader|image.?search/i},
   baidu:{input:"input[type=file][name='image'],input[type=file][name='file'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='上传图片'],[title*='上传图片'],[class*='upload-btn' i]",evidence:/upload|image.?search|image.?file|识图|上传图片/i},
   sogou:{input:"input[type=file][name='pic'],input[type=file][name='image'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='以图搜图'],[title*='以图搜图'],[class*='camera' i],[class*='pic-upload' i]",evidence:/upload|camera|image.?search|pic.?search|识图/i}
  };
  function scanSpecific(type,root){
-  const spec=SPECIFIC[type];
-  const files=queryDeep(root,"input[type='file']").filter(n=>{
-    const label=[evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" ");
+  const spec=SPECIFIC[type],frames=type==="google"||type==="bing";
+  const denied=/avatar|profile|account|portrait|selfie|user.?photo|(?:^|[^a-z])face(?:[^a-z]|$)|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin/i;
+  const rawFiles=[...new Set(queryDeep(root,"input[type='file']",frames))];
+  const files=rawFiles.filter(n=>{
+    const parts=[evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" ");
     const accept=normalize(n.getAttribute?.("accept")||"");
-    return !n.disabled&&!n.hasAttribute?.("capture")&&!NEGATIVE.test(label)&&!/video|audio|pdf/.test(accept);
+    return !n.disabled&&!n.hasAttribute?.("capture")&&!denied.test(parts)&&!/video|audio|pdf/.test(accept);
   });
   const ranked=files.map(n=>{
    const details=[evidence(n),n.parentElement?.className,n.parentElement?.id].join(" ");
    const explicit=n.matches?.(spec.input)===true;
-   const accepts=/image\/|\.(?:jpe?g|png|webp|gif|bmp)/i.test(n.getAttribute?.("accept")||"");
-   return {n,score:(explicit?16:0)+(spec.evidence.test(details)?8:0)+(accepts?5:0)+(n.closest?.("[role=dialog],[role=search]")?3:0)};
+   const accepts=/image\/|\.(?:jpe?g|png|webp|gif|bmp|avif)/i.test(n.getAttribute?.("accept")||"");
+   const label=[...(n.labels||[])].some(l=>/^(?:上传图像|上传图片|上傳圖片|上傳圖像|upload (?:an? )?(?:image|picture)|choose (?:an? )?image|select (?:an? )?image)$/i.test(normalize(l.textContent)));
+   const panel=Boolean(spec.panel&&n.closest?.(spec.panel));
+   return {n,score:(explicit?20:0)+(spec.evidence.test(details)?8:0)+(accepts?5:0)+(panel&&accepts?10:0)+(panel&&label?12:0)};
   }).sort((a,b)=>b.score-a.score);
-  // A single image input on the dedicated Baidu/Sogou image home is safe
-  // only with explicit image acceptance, and no competing upload controls.
   const sole=(type==="baidu"||type==="sogou")&&files.length===1&&
     /image\/|\.(?:jpe?g|png|webp|gif|bmp)/i.test(files[0].getAttribute?.("accept")||"");
+  const metrics={fileInputs:rawFiles.length,eligibleInputs:files.length,rankedInputs:ranked.filter(x=>x.score>=13).length};
   if(ranked[0]&&(ranked[0].score>=13||sole)&&(!ranked[1]||ranked[0].score>ranked[1].score))
-   return {status:"input-ready",input:ranked[0].n};
-  const controls=queryDeep(root,spec.button).filter(n=>present(n)&&!NEGATIVE.test(evidence(n)));
-  const button=controls.find(n=>n.matches?.("button,[role=button],a,label,[tabindex]"))||controls[0];
-  return button?{status:"button-ready",button}:{status:ranked.length>1&&ranked[0].score===ranked[1].score?"ambiguous":"not-found"};
+   return {status:"input-ready",input:ranked[0].n,metrics};
+  if(ranked.length>1&&ranked[0].score>=13&&ranked[0].score===ranked[1].score)return {status:"ambiguous",metrics};
+  const controls=[...new Set(queryDeep(root,spec.button,frames))].filter(n=>present(n)&&!denied.test(evidence(n)));
+  const targets=[...new Set(controls.map(n=>n.closest?.("button,[role=button],a,label,[tabindex]")||n))].filter(present);
+  const button=targets[0];
+  return button?{status:"button-ready",button,metrics:{...metrics,entryControls:targets.length}}:{status:"not-found",metrics:{...metrics,entryControls:0}};
  }
  function scan(engineId,root=document){
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
