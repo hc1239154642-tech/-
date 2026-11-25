@@ -8,6 +8,24 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  const DEFAULT_GROUP="未分组";
+ function prepareCatalog(builtins,custom,categories=["keyword","design"]){
+  const valid=e=>e&&typeof e.id==="string"&&e.id.trim()&&typeof e.name==="string"&&e.name.trim()&&["reverse","keyword","design"].includes(e.category);
+  const seen=new Set(),result=[];
+  for(const list of [builtins,custom]){
+   for(const e of Array.isArray(list)?list:[]){
+    if(!valid(e)||seen.has(e.id))continue;
+    seen.add(e.id);
+    if(categories.includes(e.category))result.push(e);
+   }
+  }
+  return result;
+ }
+ function enabledForCatalog(catalog,saved,defaults){
+  return new Set(catalog.filter(e=>{
+   const ids=Array.isArray(saved?.[e.category])?saved[e.category]:defaults?.[e.category];
+   return Array.isArray(ids)&&ids.includes(e.id);
+  }).map(e=>e.id));
+ }
  function groupOf(engine,builtinGroups){
   const assigned=engine?.groupPath||builtinGroups?.[engine?.id];
   return typeof assigned==="string"&&assigned.trim()?assigned.trim():DEFAULT_GROUP;
@@ -51,5 +69,5 @@
   const from=ids.indexOf(anchor),to=ids.indexOf(target);
   return from<0||to<0?[target]:ids.slice(Math.min(from,to),Math.max(from,to)+1);
  }
- return {DEFAULT_GROUP,groupOf,groups,visible,select,range,intersect,boxIds};
+ return {DEFAULT_GROUP,prepareCatalog,enabledForCatalog,groupOf,groups,visible,select,range,intersect,boxIds};
 });
