@@ -393,7 +393,7 @@ function recordEngineDiagnostic(entry) {
     // image URLs, account info, uploaded bytes or exact device identifiers.
     const ua=String(navigator?.userAgent||"");
     safe.browserFamily=/Edg\//.test(ua)?"Edge":/(Chrome|Chromium)\//.test(ua)?"Chrome":"unknown";
-    safe.searchStrategy=["adaptive-direct","upload-serial"].includes(entry.searchStrategy)
+    safe.searchStrategy=["adaptive-direct","upload-serial","retry-memory-upload"].includes(entry.searchStrategy)
       ?entry.searchStrategy:"unknown";
     if (entry.metrics && typeof entry.metrics === "object") {
       safe.metrics = {};
@@ -1050,11 +1050,25 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   // On same-address SPA entries, snapshot old visible results BEFORE upload.
   const priorRoute=JingSouResultReadiness.resultRoute(engine.id,entryUrl);
-  const errorSurface=priorRoute&&/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&await pinterestSiteErrorVisible(tabId);
+  // A positively identified empty Lens entry is not an old result gallery.
+  // Do not skip baseline on a real result surface or a failed DOM probe.
+  let emptyLens=false;
+  if(priorRoute&&/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)){
+    try{
+      const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
+        const text=String(document.body?.innerText||"").slice(0,12000);
+        const entry=Boolean(document.querySelector('input[type="file"][data-test-id="lens-file-upload"],input#lens-file-upload'))||
+          /上传图片进行搜索|上傳圖片進行搜尋|upload (?:an? )?image to search|出了点问题|我们暂时无法显示任何结果|something went wrong|can't show any results/i.test(text);
+        const cards=Boolean(document.querySelector('[data-test-id="pin"],[data-test-id="pinWrapper"],a[href*="/pin/"]'));
+        return entry&&!cards;
+      }});
+      emptyLens=result===true;
+    }catch{}
+  }
   let baseline=[];
-  if(priorRoute){
+  if(priorRoute&&!emptyLens){
     try{baseline=await collectImagesFromTab(tabId,engine,{primeScroll:false});}
-    catch{if(!errorSurface)throw Error("UPLOAD_BASELINE_READ_FAILED: 旧结果页未能安全读取，停止上传");}
+    catch{throw Error("UPLOAD_BASELINE_READ_FAILED: 旧结果页未能安全读取，停止上传");}
   }
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   return JingSouUploadResultSession.make({taskId,tabId,engineId:engine.id,entryUrl,baseline,
@@ -1356,8 +1370,9 @@ async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
 async function assertUploadTarget(tabId,entryUrl,isCurrent){
   if(!await isCurrent())throw Error("TASK_CHANGED: 上传排队任务已取消");
   const tab=await chrome.tabs.get(tabId).catch(()=>null);
-  if(!tab||tab.id!==tabId||!entryUrl||tab.url!==entryUrl||!/^https:\/\//i.test(entryUrl))
-    throw Error("UPLOAD_CANCELLED: 上传目标页面已变化");
+  if(!tab||tab.id!==tabId)throw Error("SEARCH_TAB_REMOVED: 上传标签页已关闭");
+  if(!entryUrl||tab.url!==entryUrl||!/^https:\/\//i.test(entryUrl))
+    throw Error("UPLOAD_TARGET_CHANGED: 上传目标页面已变化");
   if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
 }
 async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent){
