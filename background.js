@@ -591,7 +591,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "liveCollectSearches") {
     validateSearchRequest(message.engines)
       .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage, message.keepTabs === true, message.background !== false, message.customIds || [], message.uploadValue, message.textConstraints, {
-        ackOnOpen:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))
+        ackOnOpen:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html")),
+        launchKey:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))&&typeof message.requestId==="string"&&/^[0-9a-f-]{36}$/i.test(message.requestId)?String(_sender.tab?.id||_sender.url)+":"+message.requestId:""
       }))
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
@@ -1159,7 +1160,7 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
 const activeLiveSearches = new Map();
 function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, options = {}) {
   engines = [...new Map((engines || []).map(engine => [engine.id, engine])).values()];
-  const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || "", sourceImage || "", textConstraints?.ai || ""]);
+  const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || "", sourceImage || "", textConstraints?.ai || "",options.launchKey||""]);
   const prior=activeLiveSearches.get(key);
   if(prior)return options.ackOnOpen?prior.opened:prior.running;
   let resolveOpened,rejectOpened,acknowledged=false;
@@ -1243,13 +1244,13 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
   const trustedUpload = trustedVisualUpload !== false && engines.some(engine => isTrustedUploadEngine(engine) && String(engineValue(engine)).startsWith("data:image/"));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(uploadValue) : null;
-  let openedGallery=null,terminalFailure=false;
+  let openedGallery=null,terminalFailure=false,previousActive=null;
   try {
   const collected = new Map();
   const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", textConstraints: textConstraints && typeof textConstraints.manual==="string" ? {manual:textConstraints.manual.slice(0,350),ai:String(textConstraints.ai||"").slice(0,350),mode:"source-text-index"} : null, images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
   resultData.engineTabs = {};
-  await writeGalleryTask(resultData, true);
+  previousActive=await writeGalleryTask(resultData, true);
   const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   if(!Number.isInteger(galleryTab?.id))throw Error("GALLERY_OPEN_NOT_CONFIRMED");
   galleryTabs.set(galleryTab.id, taskId);
@@ -1615,7 +1616,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       });
       livePublishQueue=failed;
       await failed.catch(()=>{});
-    }
+    }else await rollbackPendingGallery(taskId,previousActive).catch(()=>{});
     throw error;
   } finally {
     collectorWindows.delete(taskId);
@@ -2144,6 +2145,20 @@ function writeGalleryTask(snapshot, activate = false) {
     const values = {[key]: snapshot};
     if (activate || current?.taskId === snapshot.taskId) values.extractedImages = snapshot;
     await chrome.storage.local.set(values);
+    return current;
+  });
+  return galleryWriteQueue;
+}
+function rollbackPendingGallery(taskId,previousActive){
+  galleryWriteQueue=galleryWriteQueue.catch(()=>{}).then(async()=>{
+    const key=galleryStorageKey(taskId),current=(await chrome.storage.local.get("extractedImages")).extractedImages;
+    if(current?.taskId===taskId){
+      const previous=previousActive?.taskId?
+        (await chrome.storage.local.get(galleryStorageKey(previousActive.taskId)))[galleryStorageKey(previousActive.taskId)]:previousActive;
+      if(previous)await chrome.storage.local.set({extractedImages:previous});
+      else await chrome.storage.local.remove("extractedImages");
+    }
+    await chrome.storage.local.remove(key);
   });
   return galleryWriteQueue;
 }
