@@ -1145,7 +1145,8 @@ function makeCard(image, index) {
       });
     const taskId=state.taskId,preview=image.url||"",
       selectionId=resultSelectionId(image),
-      before=JingSouGalleryQuality.chooseOriginalCandidate(image);
+      before=JingSouGalleryQuality.chooseOriginalCandidate(image),
+      beforeKey=JingSouGalleryQuality.candidateKey(image);
     originalSize.hidden=false;
     if(before.status!=="candidate"){
       image.originalVerified=false;
@@ -1169,7 +1170,7 @@ function makeCard(image, index) {
         singleProgress("cancelled",0,checked,"任务已切换");
         return;
       }
-      if(JingSouGalleryQuality.chooseOriginalCandidate(image).url!==before.url){
+      if(JingSouGalleryQuality.candidateKey(image)!==beforeKey){
         originalSize.textContent="原图候选已变化，请重新核验";
         singleProgress("cancelled",0,checked,"原图候选已变化");
         return;
@@ -1178,7 +1179,7 @@ function makeCard(image, index) {
       // preferred URL. Re-read the latest snapshot before writing.
       const key=taskId?"galleryTask:"+taskId:"extractedImages";
       const latest=(await chrome.storage.local.get(key))[key];
-      if(!latest||(latest.taskId||"")!==taskId){
+      if(!latest||(latest.taskId||"")!==taskId||state.taskId!==taskId){
         originalSize.textContent="图库已更新，本次结果未写入";
         singleProgress("cancelled",0,checked,"图库已更新");
         return;
@@ -1186,9 +1187,11 @@ function makeCard(image, index) {
       let matched=0;
       const images=(latest.images||[]).map(current=>{
         if(resultSelectionId(current)!==selectionId||String(current.url||"")!==preview||
-          JingSouGalleryQuality.chooseOriginalCandidate(current).url!==before.url)return current;
+          JingSouGalleryQuality.candidateKey(current)!==beforeKey)return current;
+        const patch=JingSouGalleryQuality.verificationPatch(current,checked);
+        if(!Object.keys(patch).length)return current;
         matched++;
-        return {...current,...JingSouGalleryQuality.verificationPatch(current,checked)};
+        return {...current,...patch};
       });
       if(!matched){
         originalSize.textContent="图片已更新，本次结果未写入";
@@ -1318,7 +1321,7 @@ async function verifyHighResolutionSelection(){
  const taskId=state.taskId;
  const snapshots=targets.map(image=>({
    id:resultSelectionId(image),preview:image.url||"",
-   candidate:JingSouGalleryQuality.chooseOriginalCandidate(image),
+   candidateKey:JingSouGalleryQuality.candidateKey(image),
    image:{...image,originalCandidateUrls:[...(image.originalCandidateUrls||[])],
      variants:[...(image.variants||[])]}
  }));
@@ -1362,11 +1365,15 @@ async function verifyHighResolutionSelection(){
      return;
    }
    const expected=new Map(snapshots.map(x=>[x.id,x]));
+   let applied=0;
    const update=image=>{
      const id=resultSelectionId(image),shot=expected.get(id),checked=results.get(id);
      if(!shot||!checked||String(image.url||"")!==shot.preview)return image;
-     if(JingSouGalleryQuality.chooseOriginalCandidate(image).url!==shot.candidate.url)return image;
-     return {...image,...JingSouGalleryQuality.verificationPatch(image,checked)};
+     if(JingSouGalleryQuality.candidateKey(image)!==shot.candidateKey)return image;
+     const patch=JingSouGalleryQuality.verificationPatch(image,checked);
+     if(!Object.keys(patch).length)return image;
+     applied++;
+     return {...image,...patch};
    };
    const key=taskId?"galleryTask:"+taskId:"extractedImages";
    const latest=(await chrome.storage.local.get(key))[key];
@@ -1376,6 +1383,7 @@ async function verifyHighResolutionSelection(){
      return;
    }
    const images=(latest.images||[]).map(update);
+   if(!applied){show("cancelled","候选已变化，本次结果未写入");status.textContent="图片已更新，请重新核验";return;}
    await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
    if(state.taskId!==taskId){
      show("cancelled","任务已切换，不使用旧任务结果");
@@ -1383,7 +1391,7 @@ async function verifyHighResolutionSelection(){
      return;
    }
    state.images=images;render();
-   show("done","未能读取的图片不等于低分辨率");
+   show("done","写入 "+applied+"/"+counts.completed+" 张；未能读取的图片不等于低分辨率");
    status.textContent="本批核验完成 "+counts.completed+"/"+counts.total+
      " 张"+(batch.remaining?" · 尚有 "+batch.remaining+" 张未处理，请再次点击继续":"")+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
      " · 无独立原图 "+counts.noOriginal+" · 无法核验 "+counts.failed+
