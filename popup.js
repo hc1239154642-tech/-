@@ -484,42 +484,46 @@ function currentSearchEngines(explicitIds=null){
 }
 async function selectEngineGroup(engines){
  const ids=new Set(engines.map(engine=>engine.id));
- const scope=engineListForCurrentTab();
- for(const category of ["reverse","keyword","design"]){
-  const target=scope.filter(engine=>engine.category===category);
-  if(!target.length)continue;
-  const next=new Set(state.enabled[category]||[]);
-  for(const engine of target){if(ids.has(engine.id))next.add(engine.id);else next.delete(engine.id);}
-  state.enabled[category]=[...next];
- }
+ const scope=engineListForCurrentTab().map(engine=>({id:engine.id,category:engine.category}));
  clearGuidePlan();
- renderEngines();
- await chrome.storage.local.set({enabled:state.enabled});
+ await persistSelectionScope(scope,ids);
 }
 async function saveSelection() {
   const checked=new Set($$("#engineList input:checked").map(input=>input.value));
   const shown=new Set($$("#engineList input[type=checkbox]").map(x=>x.value));
-  if(state.tab==="reverse"){
-    const previous=new Set(state.enabled.reverse||[]);
-    for(const id of shown){
-      if(checked.has(id))previous.add(id);else previous.delete(id);
-    }
-    state.enabled.reverse=[...previous];
-  }else{
-    // Persist old storage keys separately. Hidden categories are never deleted
-    // when a user edits only the other category.
-    const all=keywordSearchCatalog();
-    for(const category of ["keyword","design"]){
-      const known=new Set(all.filter(engine=>engine.category===category).map(engine=>engine.id));
-      const previous=new Set(state.enabled[category]||[]);
-      for(const id of shown)if(known.has(id)){
-        if(checked.has(id))previous.add(id);else previous.delete(id);
-      }
-      state.enabled[category]=[...previous];
-    }
-  }
-  await chrome.storage.local.set({enabled:state.enabled});
-  updatePopupEngineCount();
+  const scope=engineListForCurrentTab().filter(engine=>shown.has(engine.id))
+    .map(engine=>({id:engine.id,category:engine.category}));
+  await persistSelectionScope(scope,checked);
+}
+async function persistSelectionScope(scope,checked){
+ const edits=scope.filter(e=>Boolean((state.enabled[e.category]||[]).includes(e.id))!==checked.has(e.id))
+   .map(e=>({...e,enabled:checked.has(e.id)}));
+ if(!edits.length)return;
+ for(const e of edits){
+  const ids=new Set(state.enabled[e.category]||[]);
+  if(e.enabled)ids.add(e.id);else ids.delete(e.id);
+  state.enabled[e.category]=[...ids];
+ }
+ try{
+  await navigator.locks.request("jingsou-custom-engines",async()=>{
+   const saved=await chrome.storage.local.get(["enabled","customEngines"]);
+   const live=new Map([...ENGINE_CATALOG,...(Array.isArray(saved.customEngines)?saved.customEngines:[])].map(e=>[e.id,e.category]));
+   const next=structuredClone(saved.enabled||DEFAULT_ENABLED);
+   for(const e of edits){
+    if(live.get(e.id)!==e.category)continue;
+    const ids=new Set(next[e.category]||[]);
+    if(e.enabled)ids.add(e.id);else ids.delete(e.id);
+    next[e.category]=[...ids];
+   }
+   await chrome.storage.local.set({enabled:next});
+   state.enabled=next;
+  });
+  renderEngines();updatePopupEngineCount();
+ }catch(error){
+  const saved=await chrome.storage.local.get("enabled").catch(()=>({}));
+  state.enabled=saved.enabled||structuredClone(DEFAULT_ENABLED);
+  renderEngines();setStatus("保存网站勾选失败："+String(error.message||error));
+ }
 }
 
 async function toggleAll(){
