@@ -110,7 +110,7 @@
     async start(pending){
       if (!pending?.dataUrl || location.origin !== pending.origin) return false;
       const originalId=pending.engineId;
-      const target=/^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(originalId)?"pinterest-lens":/^bing-visual-(?:us|uk|de|fr|jp|ca|au|hk)$/.test(originalId)?"bing-visual":originalId;
+      const target=/^google-lens-(?:hk|jp|uk|de|fr|ca|au)$/.test(originalId)?"google-lens":/^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(originalId)?"pinterest-lens":/^bing-visual-(?:us|uk|de|fr|jp|ca|au|hk)$/.test(originalId)?"bing-visual":originalId;
       const confirmation=globalThis.JingSouUploadConfirmation?.make({engineId:originalId});
       const mark=(stage,data={})=>{
         if(!confirmation)return;
@@ -120,6 +120,7 @@
       const rules = globalThis.JingSouUploadRules;
       const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
       const pinterest = target === "pinterest-lens";
+      const scopedVisual=pinterest||target.startsWith("yandex")||["google-lens","bing-visual","baidu","sogou-visual"].includes(target);
       if (pinterest && /\/(?:login|signup)(?:\/|$)/i.test(location.pathname)) {
         banner("Pinterest Lens 需要登录后使用。",true);
         throw Error("请先在 Pinterest 登录");
@@ -144,8 +145,7 @@
       const startedAt=Date.now();
       let visualButtonActivated=false;
       while(Date.now()<deadline){
-        const locator=target.startsWith("yandex")||pinterest
-          ?globalThis.JingSouVisualEntry?.scan(target):null;
+        const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
         if(locator?.status==="button-ready"&&!visualButtonActivated){
           const opened=globalThis.JingSouVisualEntry.open(target);
@@ -155,14 +155,14 @@
         // A missing visual entry is a diagnosable failure, not a reason to
         // sleep through an entire 30/45s upload timeout.
         const idle=Date.now()-startedAt;
-        if((target.startsWith("yandex")||pinterest)&&
+        if(scopedVisual&&
            !locator?.input&&!visualButtonActivated&&!searchNewActivated&&
            !sawLensControl&&idle>=11000){
           mark("FAILED",{code:"UPLOAD_CONTROL_NOT_FOUND"});
           banner("未找到识图入口；没有进行图片上传。",true);
           return false;
         }
-        if((target.startsWith("yandex")||pinterest)&&
+        if(scopedVisual&&
            visualButtonActivated&&!locator?.input&&idle>=18000){
           mark("FAILED",{code:"UPLOAD_CONTROL_NOT_FOUND"});
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
@@ -195,7 +195,7 @@
               ? ["[role=dialog] input[type=file]:not([disabled])","[class*=upload i] input[type=file]:not([disabled],[capture])","input[type=file][accept*=image i]:not([disabled],[capture])","input[type=file][accept*='.jpg' i]:not([disabled],[capture])"]
               : rule.selectors;
         const input=pinterest?directLensInput:
-          target.startsWith("yandex")?locator?.status==="input-ready"?locator.input:null:
+          scopedVisual?locator?.status==="input-ready"?locator.input:null:
           find(document,scopedSelectors);
         if (!input && target === "yandex-kz" && !kazakhPickerOpened) {
           const control = [...document.querySelectorAll("[role=dialog] button,[role=dialog] label,[class*=Cbir i] button")].find(node =>
