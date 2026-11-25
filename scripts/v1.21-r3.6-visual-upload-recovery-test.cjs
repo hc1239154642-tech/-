@@ -47,3 +47,42 @@ async function testRuntime(files){
 }
 test("R3.6 scoped visual entries reject unrelated or ambiguous uploads",()=>assert.equal(testEntry(files),76));
 test("R3.6 runtime distinguishes file handoff, site rejection, blank page and explicit Pinterest new image",async()=>assert.equal(await testRuntime(files),9));
+
+function blankReloadFixture(bg,{mode="recover",id="baidu"}={}){
+ const a=bg.indexOf("async function uploadSearchImage("),b=bg.indexOf("// Route categories contain",a);
+ if(a<0||b<=a)throw Error("source boundary");
+ const url="https://graph.baidu.com/pcpage/index?tpl_from=pc",dataUrl="data:image/png;base64,AA==";
+ let current=url,valid=true,reloads=0,attempts=0,injections=0;
+ const blank={phase:"FAILED",errorCode:"UPLOAD_PAGE_BLANK",handoffAttempted:false,steps:[{stage:"FAILED"}]};
+ class FixtureURL{
+  constructor(raw){const m=/^(https?):\/\/([^/?#]+)([^?#]*)/.exec(raw);if(!m)throw Error("bad url");this.protocol=m[1]+":";this.hostname=m[2];this.origin=this.protocol+"//"+this.hostname;this.pathname=m[3]||"/";this.href=raw;}
+ }
+ const chrome={tabs:{reload:async()=>{reloads++;if(mode==="navigated")current="https://other.test/";if(mode==="cancelled")valid=false;}},
+ scripting:{executeScript:async req=>{
+  if(req.files){injections++;return [];}
+  attempts++;
+  const evidence=mode==="attempted"?{...blank,handoffAttempted:true}:mode==="not-blank"?{...blank,errorCode:"SITE_REJECTED_UPLOAD",handoffAttempted:true}:mode==="recover"&&attempts>1?{phase:"FILE_SET",handoffAttempted:true,steps:[{stage:"FILE_SET"}]}:blank;
+  return [{result:{uploaded:evidence.phase==="FILE_SET",evidence}}];
+ }}};
+ const deps={URL:FixtureURL,chrome,requireCollectorTab:async()=>({id:10,url:current}),uploadHome:()=>url,
+  isYandexSearchHost:()=>false,recordBugTraceBatch:()=>{},JingSouUploadConfirmation:{noHandoffEvidence:()=>false},
+  isTransientFrameRemoved:()=>false,assertUploadTarget:async(_id,expected,isCurrent)=>{if(current!==expected||!await isCurrent())throw Error("UPLOAD_CANCELLED");},
+  waitForTabReady:async()=>true};
+ const fn=new Function(...Object.keys(deps),bg.slice(a,b)+"\nreturn uploadSearchImage;")(...Object.values(deps));
+ return {run:()=>fn(10,{id,category:"reverse",name:id},dataUrl,"task",()=>valid),result:()=>({reloads,attempts,injections})};
+}
+async function testBlankReload(bg){
+ let n=0;
+ for(const mode of ["recover","persist","attempted","not-blank","navigated","cancelled"]){
+  const f=blankReloadFixture(bg,{mode});let success=false,error="";
+  try{const r=await f.run();success=r.status==="input-set"}catch(e){error=e.message}
+  const r=f.result();
+  if(success!==(mode==="recover"))throw Error("unexpected outcome "+mode+" "+error);
+  if(r.reloads!==(["attempted","not-blank"].includes(mode)?0:1))throw Error("unexpected reload "+mode);
+  if(r.attempts!==(["recover","persist"].includes(mode)?2:1))throw Error("unexpected upload attempt "+mode);
+  n++;
+ }
+ const f=blankReloadFixture(bg,{mode:"persist",id:"bing-visual"});try{await f.run()}catch{}
+ if(f.result().reloads!==0)throw Error("unrelated provider reloaded");return n+1;
+}
+test("R3.6 blank Baidu reload is bounded and forbidden after ambiguous handoff or context change",async()=>assert.equal(await testBlankReload(files["background.js"]),7));
