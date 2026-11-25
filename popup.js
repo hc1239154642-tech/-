@@ -146,7 +146,10 @@ function bindEvents() {
 async function loadKeywordReference() {
   const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
   if (!keywordSearchSeed?.previewUrl || Date.now() - Number(keywordSearchSeed.createdAt || 0) > 24 * 60 * 60 * 1000) return;
-  if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl)state.keywordRecognitionVersion++;
+  if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl){
+    state.keywordRecognitionVersion++;
+    $("#dualAiKeywords").value="";
+  }
   state.keywordReferenceSource=keywordSearchSeed.previewUrl;
   clearGuidePlan();
   const preview=$("#keywordReferenceImage");
@@ -165,6 +168,7 @@ async function loadKeywordReference() {
     addButton.setAttribute("aria-label","上传参考图片");
     state.keywordReferenceSource="";
     state.keywordRecognitionVersion++;
+    $("#dualAiKeywords").value="";
     clearGuidePlan();
     $("#keywordReferenceMeta").textContent="参考图片无法加载（图床防盗链或链接过期）；请重新选择或上传本地参考图";
     updateDualPreview();
@@ -184,10 +188,10 @@ async function loadKeywordReference() {
 }
 
 async function clearKeywordReference() {
-  await chrome.storage.local.remove("keywordSearchSeed");
   state.keywordRecognitionVersion++;
   clearGuidePlan();
   state.keywordReferenceSource="";
+  await chrome.storage.local.remove("keywordSearchSeed");
   $("#dualAiKeywords").value="";
   $("#keywordImageFile").value="";
   $("#keywordReferenceDetails").hidden = true;
@@ -199,12 +203,13 @@ async function clearKeywordReference() {
 }
 
 async function recognizeKeywordReference() {
+  const version=state.keywordRecognitionVersion;
   const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
   const source = keywordSearchSeed?.previewUrl || "";
+  if(version!==state.keywordRecognitionVersion||source!==state.keywordReferenceSource)return;
   if (!source.startsWith("data:image/")) {
     return setStatus("参考图不是本地图片副本，无法安全进行本地识别；请从“发送当前图到关键词二搜”进入后再试");
   }
-  const version=state.keywordRecognitionVersion;
   const found=await recognizeImage(source, $("#recognizeKeywordReference"));
   if(!found||version!==state.keywordRecognitionVersion)return;
   const value=[found.zh,found.en].filter(Boolean).join(" ");
@@ -1026,22 +1031,32 @@ async function configureQuickF4(event) {
 }
 
 let localModel;
-let recognitionStrategies = {};
+let recognitionStrategies = {}, recognitionRun=0;
 async function recognizeImage(sourceDataUrl = state.dataUrl, triggerButton = $("#recognizeImage")) {
-  if (!sourceDataUrl) return setStatus("请先上传、粘贴或截取一张图片");
+  if (typeof sourceDataUrl!=="string"||!sourceDataUrl.startsWith("data:image/")) return setStatus("请先上传、粘贴或截取一张本地图片");
   const button = triggerButton;
+  if(button.disabled)return;
+  const run=++recognitionRun,version=state.keywordRecognitionVersion;
+  const isCurrent=()=>run===recognitionRun&&(button.id==="recognizeKeywordReference"?
+    version===state.keywordRecognitionVersion&&sourceDataUrl===state.keywordReferenceSource:sourceDataUrl===state.dataUrl);
+  recognitionStrategies={};
+  $("#recognitionResult").hidden=true;
   button.disabled = true;
   button.textContent = localModel ? "正在本地识别…" : "首次加载本地模型…";
   setStatus("图片只在本机分析，不会上传到识别服务器");
   try {
     if (!localModel) localModel = await mobilenet.load({ version: 2, alpha: 0.5, modelUrl: chrome.runtime.getURL("models/mobilenet/model.json"), inputRange: [0, 1] });
+    if(!isCurrent())return;
     const image = new Image();
     image.src = sourceDataUrl;
     await image.decode();
+    if(!isCurrent())return;
     const predictions = await localModel.classify(image, 5);
+    if(!isCurrent())return;
     const visual = analyzeVisual(image);
     const keywords = buildBilingualKeywords(predictions, visual);
     const ocr = await recognizeTextLocally(image);
+    if(!isCurrent())return;
     const ocrWords = ocr.split(/\s+/).filter((word) => word.length > 1).slice(0, 8);
     recognitionStrategies = buildRecognitionStrategies(keywords, visual, ocrWords);
     $("#recognizedZh").value = keywords.zh.join("、");
@@ -1052,7 +1067,7 @@ async function recognizeImage(sourceDataUrl = state.dataUrl, triggerButton = $("
     return {zh:keywords.zh.join("、"),en:keywords.en.join(", ")};
   } catch (error) {
     console.error(error);
-    setStatus("本地识别失败，请重新加载扩展后再试");
+    if(isCurrent())setStatus("本地识别失败，请重新加载扩展后再试");
   } finally {
     button.disabled = false;
     button.textContent = button.id === "recognizeKeywordReference" ? "AI 生成关键词" : "本地识别并生成中英文关键词";
@@ -1067,7 +1082,8 @@ function analyzeVisual(image) {
   const pixels = context.getImageData(0, 0, 32, 32).data;
   let red = 0, green = 0, blue = 0, count = 0;
   for (let index = 0; index < pixels.length; index += 16) { if (pixels[index + 3] < 128) continue; red += pixels[index]; green += pixels[index + 1]; blue += pixels[index + 2]; count++; }
-  red /= count || 1; green /= count || 1; blue /= count || 1;
+  if(!count){const ratio=image.naturalWidth/image.naturalHeight;return {color:"neutral",aspect:ratio>1.25?"landscape":ratio<0.8?"portrait":"square",lighting:"unknown"};}
+  red /= count; green /= count; blue /= count;
   const max = Math.max(red, green, blue), min = Math.min(red, green, blue);
   let color = "neutral";
   if (max - min < 22) color = max > 205 ? "white" : max < 55 ? "black" : "gray";
@@ -1082,12 +1098,13 @@ function analyzeVisual(image) {
 
 async function recognizeTextLocally(image) {
   if (!("TextDetector" in globalThis)) return "";
-  try { const detector = new TextDetector(); const bitmap = await createImageBitmap(image); const results = await detector.detect(bitmap); bitmap.close(); return results.map((item) => item.rawValue || "").filter(Boolean).join(" ").slice(0, 500); } catch { return ""; }
+  let bitmap;
+  try { const detector = new TextDetector(); bitmap = await createImageBitmap(image); const results = await detector.detect(bitmap); return results.map((item) => item.rawValue || "").filter(Boolean).join(" ").slice(0, 500); } catch { return ""; } finally { bitmap?.close(); }
 }
 
 function buildRecognitionStrategies(keywords, visual, ocrWords) {
   const subjectEn = keywords.en.slice(0, 3), subjectZh = keywords.zh.slice(0, 3);
-  const lighting = visual.lighting === "bright" ? ["明亮", "bright lighting"] : visual.lighting === "dark" ? ["暗色", "dark mood"] : ["自然光", "natural lighting"];
+  const lighting = visual.lighting === "bright" ? ["明亮", "bright lighting"] : visual.lighting === "dark" ? ["暗色", "dark mood"] : visual.lighting==="balanced"?["均衡明暗", "balanced brightness"]:[];
   return {
     exact: { zh: [...subjectZh, ...ocrWords], en: [...subjectEn, ...ocrWords] },
     style: { zh: [...subjectZh, COLOR_ZH[visual.color], lighting[0], "相似风格"], en: [...subjectEn, visual.color, lighting[1], "similar style"] },
