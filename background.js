@@ -451,7 +451,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     // F4 activation click is still required for optional wildcard origins.
     const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled"]);
     const initial={};
-    if(typeof defaults.trustedVisualUpload!=="boolean")initial.trustedVisualUpload=true;
+    if(defaults.trustedVisualUpload!==false)initial.trustedVisualUpload=false;
     if(typeof defaults.shortcutEnabled!=="boolean")initial.shortcutEnabled=true;
     if(Object.keys(initial).length)await chrome.storage.local.set(initial);
   }
@@ -1247,9 +1247,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   engines = engines.map(engine => asLocalUploadEngine(engine, engineValue(engine)));
   const taskId = crypto.randomUUID();
   await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse",{sourceImage});
-  const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
-  const trustedUpload = trustedVisualUpload !== false && engines.some(engine => isTrustedUploadEngine(engine) && String(engineValue(engine)).startsWith("data:image/"));
-  const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(uploadValue) : null;
+  // Search input is not a download request. Use the in-memory file upload
+  // path even when a legacy profile has trustedVisualUpload=true.
   let openedGallery=null,terminalFailure=false,previousActive=null;
   try {
   const collected = new Map();
@@ -1336,7 +1335,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // Focus only while handing off the file; then return to the gallery.
       const handoff=fn=>queueSearchUpload(()=>localUpload&&engines.length>1
         ?withUploadTabFocus(workerTab.id,galleryTab.id,fn):fn());
-      const trusted=Boolean(trustedUploadFile&&isTrustedUploadEngine(engine));
+      const trusted=false;
       let uploadHandoff=null;
       if(localUpload){
         const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
@@ -1354,8 +1353,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             }
             uploadSession=await createUploadResultSession(taskId,workerTab.id,engine,uploadStartUrl,taskCurrent);
             attempt++;
-            return trusted?handoffTrustedUpload(workerTab.id,engine.id,trustedUploadFile.path,taskId,()=>galleryTabs.get(galleryTab.id)===taskId):
-              uploadSearchImage(workerTab.id,engine,input,taskId,()=>galleryTabs.get(galleryTab.id)===taskId);
+            return uploadSearchImage(workerTab.id,engine,input,taskId,()=>galleryTabs.get(galleryTab.id)===taskId);
           }),{
             engine,localUpload,inspect:inspectRetry,
             onRetry:async()=>{
@@ -1626,7 +1624,6 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     throw error;
   } finally {
     collectorWindows.delete(taskId);
-    if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
   }
 }
 
@@ -1658,25 +1655,9 @@ async function waitForDownload(downloadId) {
   });
 }
 
-async function createTrustedUploadFile(dataUrl) {
-  const mime = String(dataUrl).match(/^data:image\/([^;,]+)/i)?.[1] || "png";
-  const extension = mime === "jpeg" ? "jpg" : mime.replace(/[^a-z0-9]/gi, "") || "png";
-  const id = await chrome.downloads.download({ url: dataUrl, filename: `镜搜临时上传/jingsou-${crypto.randomUUID()}.${extension}`, conflictAction: "uniquify", saveAs: false });
-  try {
-    await waitForDownload(id);
-    const [item] = await chrome.downloads.search({ id });
-    if (!item?.filename) throw new Error("无法创建浏览器上传临时文件");
-    return { id, path: item.filename };
-  } catch (error) {
-    try { await chrome.downloads.cancel(id); } catch {}
-    await removeTrustedUploadFile(id);
-    throw error;
-  }
-}
-
-async function removeTrustedUploadFile(downloadId) {
-  try { await chrome.downloads.removeFile(downloadId); } catch (error) { console.warn("无法清理临时上传文件", error); }
-  try { await chrome.downloads.erase({ id: downloadId }); } catch {}
+// R3.5: deprecated disk-backed search upload. Search must never download input.
+async function createTrustedUploadFile(_dataUrl) {
+  throw Error("AUTO_DOWNLOAD_DISABLED: 搜索不会自动下载参考图片，请在网页手动上传");
 }
 
 // Main frame is replaced during a real visual-search upload/redirect.
@@ -2689,7 +2670,6 @@ async function cleanupExpiredBatchTasks(days = 30) {
 }
 
 async function collectBatchImage(engines, value, onProgress, taskId = "") {
-  const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
   const collected = new Map();
   const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const worker = async (engine) => {
@@ -2697,14 +2677,11 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
     let isolated = false;
     engine = asLocalUploadEngine(engine, value);
     const local = engine.category === "reverse" && String(value).startsWith("data:image/");
-    const trusted = trustedVisualUpload !== false && local && isTrustedUploadEngine(engine);
-    let trustedUploadFile = null;
-    const startedAt = Date.now();
+     const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await onProgress(statuses, collected.values());
     try {
-      if (trusted) trustedUploadFile = await createTrustedUploadFile(value);
-      const webCheck=JingSouEngineCapabilities.preflight(engine,value);
+       const webCheck=JingSouEngineCapabilities.preflight(engine,value);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
       const created = await createCollectorTab(buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
       tab = created.tab;
@@ -2718,10 +2695,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       let uploadSession=null,uploadHandoff;
       if(local)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
         async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
-          return trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
-            uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
+          return uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
       uploadSession?.observe(uploadHandoff);
-      await waitForProviderReadiness(tab.id,engine,{local,trusted:Boolean(trustedUploadFile),uploadStartUrl,uploadHandoff,mode:"batch"});
+      await waitForProviderReadiness(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch"});
       let added=0,parsed=0;
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
         maxPages:5,onPage:async info=>{
@@ -2750,8 +2726,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
     } finally {
       // Batch pages stay in the collapsed task group; close the group to clear.
       await releaseCollectorTab(isolated);
-      if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
-      await onProgress(statuses, collected.values());
+       await onProgress(statuses, collected.values());
     }
   };
   await runConcurrent(engines, 3, worker);
