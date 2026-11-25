@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "2.0.0.10",
+  "version": "2.0.0.11",
   "description": "镜搜资源库 Alpha9 历史库隔离集成测试版，保留 R3.13 搜索核心",
   "permissions": [
     "activeTab",
@@ -159,5 +159,5 @@
     "128": "icons/icon128.png"
   },
   "options_page": "options.html",
-  "version_name": "V2.0 Alpha9 Patch1 TEST"
+  "version_name": "2.0 Alpha9 Patch2 History TEST"
 }

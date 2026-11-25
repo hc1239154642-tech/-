@@ -15,6 +15,16 @@ with sync_playwright() as p:
  page.wait_for_selector('#tree input');ck(not page.locator('#autoHistory').is_checked());ck(page.locator('#archiveHistory').is_disabled());ck(page.locator('a[href="../research/history.html"]').count()==1)
  page.click('#all');page.fill('#keyword','book');page.click('#collect');page.wait_for_function("document.querySelector('#status').textContent.includes('已保存本次结果')");ck(page.evaluate('archiveCalls.length')==0);ck(not page.locator('#archiveHistory').is_disabled())
  page.click('#archiveHistory');page.wait_for_function("document.querySelector('#historyStatus').textContent.includes('归档已确认')");ck(page.evaluate('archiveCalls.length')==1);ck(page.evaluate('JSON.stringify(archiveCalls[0].raw)===JSON.stringify(archiveCalls[0].saved)'))
+ # A malformed collection result must not replace the prior snapshot or enter history.
+ page.check('#autoHistory');page.evaluate('window.originalScript=chrome.scripting.executeScript;window.primaryBefore=JSON.stringify(fixture.resourceHubAlphaV1)')
+ for field in ['title','url']:
+  page.evaluate('''field=>{chrome.scripting.executeScript=async()=>[{frameId:0,result:[{title:field==='title'?' '.repeat(512)+'X':'Book',url:field==='url'?'https://a.example/'+'界'.repeat(1000):'https://a.example/item'}]}]}''',field)
+  page.click('#collect');page.wait_for_function("document.querySelector('#status').textContent.includes('未确认完成')||document.querySelector('#status').textContent.includes('未替换旧结果')")
+  ck(page.evaluate('JSON.stringify(fixture.resourceHubAlphaV1)===primaryBefore'));ck(page.evaluate('archiveCalls.length')==1)
+  if page.evaluate('fixture.resourceHubAlphaV1Pending!=null'):
+   page.click('#discardTask');page.wait_for_function("document.querySelector('#status').textContent.includes('已放弃')")
+  ck(page.evaluate('fixture.resourceHubAlphaV1Pending==null'))
+ page.evaluate('chrome.scripting.executeScript=originalScript')
  page.check('#autoHistory');page.evaluate('failArchive=true');page.click('#collect');page.wait_for_function("document.querySelector('#historyStatus').textContent.includes('history disk full')");ck(page.evaluate('archiveCalls.length')==2);ck(page.evaluate('fixture.resourceHubAlphaV1.collection.batches.length')==1);page.wait_for_function("document.querySelector('#status').textContent.includes('已保存本次结果')")
  page.evaluate('failArchive=false');page.click('#archiveHistory');page.wait_for_function("document.querySelector('#historyStatus').textContent.includes('已存在相同快照')");ck(page.evaluate('archiveCalls.length')==3)
  page.evaluate('failCollect=true');page.click('#collect');page.wait_for_function("document.querySelector('#status').textContent.includes('未替换旧结果')");ck(page.evaluate('archiveCalls.length')==3)

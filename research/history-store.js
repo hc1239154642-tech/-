@@ -4,7 +4,7 @@ const LIMIT=10000, DB='jingsou-resource-history-v1';
 function prepare(id,raw,catalog){
  if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(id))throw Error('Invalid task identity');
  if(Array.isArray(raw?.errors)&&Array.from(raw.errors).some(x=>typeof x!=='string'))throw Error('Invalid snapshot errors');
- const snapshot=catalog.restore(raw);if(!snapshot)throw Error('Invalid snapshot');
+ const snapshot=catalog.restore(raw);if(!snapshot||!equal(snapshot,catalog.restore(snapshot)))throw Error('Invalid snapshot: unstable normalization');
  const items=[];for(const b of snapshot.batches){for(const x of b.items){items.push({...x,taskId:id,ordinal:items.length,siteId:b.siteId,site:b.site});}}
  return {task:{id,query:snapshot.query,createdAt:snapshot.createdAt,count:items.length,snapshot},items};
 }
