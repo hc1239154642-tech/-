@@ -1,14 +1,16 @@
 /* Data-only resource extraction. No arbitrary code or auto-download. */
 (function(root){'use strict';
+const metadataFields=['author','publisher','year','artist','album','duration','format','pages','edition','editable','license'];
 const selectorFields=['card','title','link','cover','identifier'];
 function rule(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('缺少采集规则');
  const r={};for(const k of selectorFields){const v=raw[k],optional=['cover','identifier'].includes(k);if(!(optional&&(v===undefined||v===''))&&(typeof v!=='string'||!v.trim()||v.length>512))throw Error('无效选择器: '+k);if(v||k!=='identifier')r[k]=v||'';}
  if(raw.type!==undefined&&raw.type!==''){if(!['book','film','music','ppt','paper','model','software','image','other'].includes(raw.type))throw Error('无效资源类型');r.type=raw.type;}
+ if(raw.metadata!==undefined){if(!raw.metadata||typeof raw.metadata!=='object'||Array.isArray(raw.metadata))throw Error('无效元数据规则');const m={};for(const [k,v] of Object.entries(raw.metadata)){if(!metadataFields.includes(k)||typeof v!=='string'||!v.trim()||v.length>512)throw Error('无效元数据选择器: '+k);m[k]=v;}if(Object.keys(m).length)r.metadata=m;}
  if(raw.pagination!==undefined){const p=raw.pagination;if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.param!=='string'||!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(p.param)||!Number.isInteger(p.pages)||p.pages<2||p.pages>3)throw Error('无效分页配置：2至3页及明确参数名');r.pagination={param:p.param,pages:p.pages};}
  return r;
 }
-function validateSelectors(r,doc){for(const k of selectorFields){if(r[k])doc.createDocumentFragment().querySelector(r[k]);}return r;}
+function validateSelectors(r,doc){for(const k of selectorFields){if(r[k])doc.createDocumentFragment().querySelector(r[k]);}for(const v of Object.values(r.metadata||{}))doc.createDocumentFragment().querySelector(v);return r;}
 // Explicit numeric query pagination only. Never infer or click an arbitrary next link.
 function pageUrls(rawUrl,raw,template){
  const r=rule(raw),u=new URL(rawUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('无效分页来源');
@@ -23,13 +25,13 @@ function pageUrls(rawUrl,raw,template){
  const out=[u.href];for(let i=1;i<pages;i++){const next=new URL(u.href),copy=segments.slice();copy[index]=part.slice(0,eq+1)+String(start+i);next.search='?'+copy.join('&');if(next.origin!==u.origin||next.pathname!==u.pathname||next.hash!==u.hash)throw Error('分页改变页面身份');out.push(next.href);}return out;
 }
 // Serialized into isolated world; must not capture external variables.
-function extract(expected,raw){if(location.href!==expected)throw Error('页面上下文变化');const base=new URL(expected),out=[];const resolve=v=>{if(typeof v!=='string'||!v.trim())return null;try{const attr=document.querySelector('base[href]')?.getAttribute('href'),resolutionBase=attr?new URL(attr,base):base,u=new URL(v,resolutionBase);return ['https:','http:'].includes(u.protocol)&&u.origin===base.origin&&!u.username&&!u.password?u.href:null;}catch{return null;}};const cards=document.querySelectorAll(raw.card);for(let i=0;i<Math.min(cards.length,200);i++){const c=cards[i],title=(c.querySelector(raw.title)?.textContent||'').trim().slice(0,512),url=resolve(c.querySelector(raw.link)?.getAttribute('href'));if(title&&url)out.push({title,url,cover:raw.cover?resolve(c.querySelector(raw.cover)?.getAttribute('src')):null,type:raw.type||'other',identifier:raw.identifier?(c.querySelector(raw.identifier)?.textContent||'').trim().slice(0,256):''});}return out;}
+function extract(expected,raw){if(location.href!==expected)throw Error('页面上下文变化');const base=new URL(expected),out=[];const resolve=v=>{if(typeof v!=='string'||!v.trim())return null;try{const attr=document.querySelector('base[href]')?.getAttribute('href'),resolutionBase=attr?new URL(attr,base):base,u=new URL(v,resolutionBase);return ['https:','http:'].includes(u.protocol)&&u.origin===base.origin&&!u.username&&!u.password?u.href:null;}catch{return null;}};const cards=document.querySelectorAll(raw.card);for(let i=0;i<Math.min(cards.length,200);i++){const c=cards[i],title=(c.querySelector(raw.title)?.textContent||'').trim().slice(0,512),url=resolve(c.querySelector(raw.link)?.getAttribute('href'));if(title&&url)out.push({title,url,cover:raw.cover?resolve(c.querySelector(raw.cover)?.getAttribute('src')):null,type:raw.type||'other',identifier:raw.identifier?(c.querySelector(raw.identifier)?.textContent||'').trim().slice(0,256):'',...(raw.metadata?{metadata:Object.fromEntries(Object.entries(raw.metadata).map(([k,v])=>[k,(c.querySelector(v)?.textContent||'').trim().slice(0,256)]).filter(([,v])=>v))}:{})});}return out;}
 // Bounded opt-in scrolling, never clicks links or navigates; stop on URL change.
 async function extractScrolling(expected,raw,steps=4,delay=400){
  if(!Number.isInteger(steps)||steps<1||steps>8||!Number.isInteger(delay)||delay<100||delay>1500)throw Error('无效滚动采集参数');
  const base=new URL(expected),items=new Map();let stale=0;const startX=scrollX,startY=scrollY;
  const resolve=v=>{if(typeof v!=='string'||!v.trim())return null;try{const attr=document.querySelector('base[href]')?.getAttribute('href'),resolutionBase=attr?new URL(attr,base):base,u=new URL(v,resolutionBase);return ['https:','http:'].includes(u.protocol)&&u.origin===base.origin&&!u.username&&!u.password?u.href:null;}catch{return null;}};
- function scan(){if(location.href!==expected)throw Error('页面上下文变化');let count=0;const cards=document.querySelectorAll(raw.card);for(let i=0;i<Math.min(cards.length,200)&&items.size<200;i++){const c=cards[i],title=(c.querySelector(raw.title)?.textContent||'').trim().slice(0,512),url=resolve(c.querySelector(raw.link)?.getAttribute('href'));if(!title||!url)continue;const type=raw.type||'other',identifier=raw.identifier?(c.querySelector(raw.identifier)?.textContent||'').trim().slice(0,256):'',key=JSON.stringify([url,type,identifier]);if(items.has(key))continue;items.set(key,{title,url,cover:raw.cover?resolve(c.querySelector(raw.cover)?.getAttribute('src')):null,type,identifier});count++;}return count;}
+ function scan(){if(location.href!==expected)throw Error('页面上下文变化');let count=0;const cards=document.querySelectorAll(raw.card);for(let i=0;i<Math.min(cards.length,200)&&items.size<200;i++){const c=cards[i],title=(c.querySelector(raw.title)?.textContent||'').trim().slice(0,512),url=resolve(c.querySelector(raw.link)?.getAttribute('href'));if(!title||!url)continue;const type=raw.type||'other',identifier=raw.identifier?(c.querySelector(raw.identifier)?.textContent||'').trim().slice(0,256):'',key=JSON.stringify([url,type,identifier]);if(items.has(key))continue;items.set(key,{title,url,cover:raw.cover?resolve(c.querySelector(raw.cover)?.getAttribute('src')):null,type,identifier,...(raw.metadata?{metadata:Object.fromEntries(Object.entries(raw.metadata).map(([k,v])=>[k,(c.querySelector(v)?.textContent||'').trim().slice(0,256)]).filter(([,v])=>v))}:{})});count++;}return count;}
  try{scan();for(let i=0;i<steps&&items.size<200&&stale<2;i++){if(location.href!==expected)throw Error('页面上下文变化');scrollBy(0,Math.max(300,innerHeight*0.85));await new Promise(r=>setTimeout(r,delay));stale=scan()?0:stale+1;}return [...items.values()];}finally{if(location.href===expected)scrollTo(startX,startY);}
 }
 function merge(batches){const map=new Map();for(const b of batches){for(const item of b.items){const u=new URL(item.url);const key=u.href;let entry=map.get(key);if(!entry){entry={title:item.title,url:key,cover:item.cover,sources:[]};map.set(key,entry);}if(!entry.sources.includes(b.site))entry.sources.push(b.site);}}return [...map.values()];}
@@ -57,5 +59,35 @@ function discover(expected){
  }
  return out;
 }
-const api={rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+// Distinct query pages must each expose at least two valid detail URLs and a changed result set.
+function verifyExtraction(urls,samples){
+ if(!Array.isArray(urls)||urls.length!==2||!Array.isArray(samples)||samples.length!==2)throw Error('需要两个页面样本');
+ const pages=urls.map(x=>new URL(x));if(pages.some(p=>!['http:','https:'].includes(p.protocol)||p.username||p.password)||pages[0].origin!==pages[1].origin||pages[0].href===pages[1].href)throw Error('样本页面身份无效');
+ const sets=samples.map((rows,i)=>{if(!Array.isArray(rows)||rows.length>200)throw Error('样本数量无效');const set=new Set();for(const row of rows){if(!row||typeof row.title!=='string'||!row.title.trim())throw Error('样本标题无效');const u=new URL(row.url);if(u.origin!==pages[i].origin||u.username||u.password||!['http:','https:'].includes(u.protocol)||pages.some(p=>p.href===u.href))throw Error('样本详情地址无效');set.add(u.href);}if(set.size<2)throw Error('每个样本至少需要两条不同资源');return set;});
+ if(sets[0].size===sets[1].size&&[...sets[0]].every(x=>sets[1].has(x)))throw Error('两个关键词返回相同资源集合，需人工复核');return sets.map(s=>({count:s.size}));
+}
+// User-initiated candidate card picker. The temporary overlay does not write site data,
+// click a link, or modify existing elements. Only an index into prevalidated candidates is returned.
+function pickCandidate(expected,selectors,timeout=30000){
+ if(location.href!==expected||!Array.isArray(selectors)||selectors.length<1||selectors.length>8||!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error('点选上下文或参数无效');
+ if(new Set(selectors).size!==selectors.length||selectors.some(s=>typeof s!=='string'||!s.trim()||s.length>512||document.querySelectorAll(s).length<2||document.querySelectorAll(s).length>200))throw Error('候选结构不可靠');
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');overlay.setAttribute('data-jingsou-resource-picker','');overlay.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;';
+  const shadow=overlay.attachShadow({mode:'closed'}),tip=document.createElement('div'),outline=document.createElement('div');
+  tip.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);max-width:90vw;padding:10px 16px;background:#15263c;color:white;border-radius:6px;font:14px system-ui;box-shadow:0 2px 10px #0006;';
+  outline.style.cssText='position:fixed;display:none;box-sizing:border-box;border:3px solid #2778ff;background:#2778ff12;pointer-events:none;';
+  const prompt='镜搜：点击候选资源卡片；Esc 取消（30秒内）。';tip.textContent=prompt;shadow.append(outline,tip);
+  let done=false,timer,watch;
+  const events=['pointerdown','pointerup','mousedown','mouseup','click','auxclick','contextmenu'];
+  const finish=(status,index)=>{if(done)return;done=true;clearTimeout(timer);clearInterval(watch);for(const name of events)window.removeEventListener(name,block,true);window.removeEventListener('pointermove',move,true);window.removeEventListener('keydown',key,true);window.removeEventListener('pagehide',changed,true);overlay.remove();resolve(index===undefined?{status}:{status,index});};
+  function changed(){finish('context-changed');}
+  function match(target){if(!(target instanceof Element)||target.closest('nav,header,footer,aside,form,[hidden]'))return null;for(let e=target;e&&e!==document.body;e=e.parentElement){const hits=[];for(let i=0;i<selectors.length;i++)if(e.matches(selectors[i]))hits.push(i);if(hits.length===1)return {el:e,index:hits[0]};if(hits.length>1)return null;}return null;}
+  function move(ev){if(location.href!==expected)return changed();const m=match(ev.target);if(!m){outline.style.display='none';tip.textContent=prompt;return;}const r=m.el.getBoundingClientRect();Object.assign(outline.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});tip.textContent='镜搜：点击选中此卡片结构；Esc 取消。';}
+  function block(ev){if(!ev.isTrusted)return;ev.preventDefault();ev.stopImmediatePropagation();if(location.href!==expected)return changed();if(ev.type!=='click'||ev.button!==0)return;const m=match(ev.target);if(!m){tip.textContent='未命中唯一候选卡片，请选择其他资源。Esc 取消。';return;}const count=document.querySelectorAll(selectors[m.index]).length;if(count<2||count>200){tip.textContent='候选结构已变化，请取消后重新学习。';return;}finish('selected',m.index);}
+  function key(ev){if(ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();finish('cancelled');}}
+  for(const name of events)window.addEventListener(name,block,true);window.addEventListener('pointermove',move,true);window.addEventListener('keydown',key,true);window.addEventListener('pagehide',changed,true);
+  document.documentElement.append(overlay);timer=setTimeout(()=>finish('timeout'),timeout);watch=setInterval(()=>{if(location.href!==expected||!overlay.isConnected)changed();},200);
+ });
+}
+const api={metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

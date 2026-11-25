@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "2.0.0.6",
+  "version": "2.0.0.7",
   "description": "镜搜资源库 Alpha 测试版，保留 R3.13 搜索核心",
   "permissions": [
     "activeTab",
