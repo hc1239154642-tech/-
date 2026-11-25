@@ -1,0 +1,68 @@
+name: JingSou R3.10 test package
+on:
+  push:
+    branches: [JingSou-v1.21-M01-M08-R3.10]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax and Pinterest state machine checks
+        run: |
+          find . -name '*.js' -not -path './.git/*' -not -path './vendor/*' -print0 | xargs -0 -n1 node --check
+          node - <<'JS'
+          const assert=require('node:assert/strict');
+          const {pinterestDecision:d}=require('./adapters/visual-entry.js');
+          let n=0;
+          for(const entry of ['red','camera']){
+            const first=d('idle',{status:'button-ready',entry});
+            assert.equal(first.action,'click');
+            for(const other of ['red','camera']){
+              assert.equal(d(first.state,{status:'button-ready',entry:other}).action,'wait');
+              n++;
+            }
+            assert.equal(d(first.state,{status:'input-ready'}).action,'upload');n++;
+          }
+          assert.equal(d('idle',{status:'input-ready'}).action,'upload');n++;
+          assert.equal(d('panel',{status:'button-ready',entry:'red'}).action,'wait');n++;
+          for(const status of ['busy','login','unsupported','ambiguous','error-wait']){
+            assert.notEqual(d('idle',{status}).action,'click');n++;
+          }
+          const bug=require('./diagnostic-bugchain.js');
+          assert.equal(bug.exportFilename(new Date(2026,0,2,3,4)),'2026-01-02-03-04.json');
+          console.log(n+' transition assertions and filename check passed');
+          JS
+      - name: Assemble verified ZIP
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, zipfile, hashlib
+          name='JingSou-v1.21-M01-M08-R3.10.zip'
+          manifest=json.loads(pathlib.Path('manifest.json').read_text())
+          assert manifest['version']=='1.21.0.10'
+          paths=[p for p in subprocess.check_output(['git','ls-files','-z']).decode().split('\0') if p and not p.startswith('.github/') and not p.endswith('.zip') and p!='BUILD-IDENTITY.json']
+          identity={'source_commit':os.environ['GITHUB_SHA'],'source_tree':subprocess.check_output(['git','rev-parse','HEAD^{tree}']).decode().strip(),'manifest_version':manifest['version'],'preferred_filename':name,'channel':'TEST','host':'NOT_RUN','checks':'syntax, state transitions, filename mock; live browser not tested'}
+          with zipfile.ZipFile(name,'w',zipfile.ZIP_DEFLATED) as z:
+              for p in paths:z.write(p,p)
+              z.writestr('BUILD-IDENTITY.json',json.dumps(identity,indent=2))
+          with zipfile.ZipFile(name) as z:
+              assert z.testzip() is None
+              assert 'manifest.json' in z.namelist()
+              assert all(p in z.namelist() for p in paths)
+          pathlib.Path(name+'.sha256').write_text(hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()+'  '+name+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JingSou-v1.21-M01-M08-R3.10
+          path: |
+            JingSou-v1.21-M01-M08-R3.10.zip
+            JingSou-v1.21-M01-M08-R3.10.zip.sha256
+      - name: Publish test asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=JingSou-v1.21-M01-M08-R3.10-test
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "JingSou R3.10 TEST" --notes "Test package; browser acceptance pending. ZIP contains exact build identity."
+          gh release upload "$TAG" JingSou-v1.21-M01-M08-R3.10.zip JingSou-v1.21-M01-M08-R3.10.zip.sha256 --clobber
