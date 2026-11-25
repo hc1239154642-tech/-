@@ -29,3 +29,14 @@ test("M07 actual options import binds approved file and reverse order uses share
  assert.ok(part.includes('navigator.locks.request("jingsou-custom-engines"'));
  assert.ok(part.includes("JingSouReverseOrder.same(expected,actual)"));
 });
+
+test("M07 popup edits latest storage rather than overwriting concurrent unrelated selection",async()=>{
+ const src=require("node:fs").readFileSync("popup.js","utf8"),start=src.indexOf("async function saveSelection() {"),end=src.indexOf("\nasync function toggleAll()",start);
+ const catalog=[{id:"a",category:"reverse"},{id:"b",category:"keyword"},{id:"c",category:"design"}];
+ const state={enabled:{reverse:["a"],keyword:[],design:[]}};
+ let saved={reverse:["a"],keyword:["b"],design:["c"]},writes=0,lock;
+ const chrome={storage:{local:{get:async()=>({enabled:structuredClone(saved),customEngines:[]}),set:async patch=>{writes++;saved=structuredClone(patch.enabled);}}}};
+ const run=new Function("state","$$","chrome","engineListForCurrentTab","navigator","ENGINE_CATALOG","DEFAULT_ENABLED","renderEngines","updatePopupEngineCount","setStatus","structuredClone",src.slice(start,end)+";return saveSelection;")(state,sel=>sel.endsWith(":checked")?[]:[{value:"a"}],chrome,()=>[catalog[0]],{locks:{request:async(name,fn)=>{lock=name;await fn();}}},catalog,{},()=>{},()=>{},()=>{},structuredClone);
+ await run();
+ assert.deepEqual(saved,{reverse:[],keyword:["b"],design:["c"]});assert.equal(writes,1);assert.equal(lock,"jingsou-custom-engines");
+});
