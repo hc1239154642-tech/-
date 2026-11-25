@@ -2,6 +2,8 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const options=fs.readFileSync("options.js","utf8");
+const engineSource=fs.readFileSync("engines.js","utf8");
+const key=new Function(engineSource.slice(0,engineSource.indexOf("const DEFAULT_ENABLED"))+"\nreturn jingsouManagedSiteKey;")();
 const start=options.indexOf("function groupPathName(");
 const end=options.indexOf('$("#addKeywordGroup").addEventListener',start);
 assert.ok(start>=0&&end>start,"group lifecycle source missing");
@@ -18,11 +20,11 @@ function instance(){
  const navigator={locks:{request:async(_,fn)=>fn()}};
  const catalog=[{id:"google-images",category:"keyword",
    template:"https://example.com/search?q={query}"}];
- const api=new Function("chrome","navigator","ENGINE_CATALOG","render","document","setTimeout","$",
+ const api=new Function("chrome","navigator","ENGINE_CATALOG","render","document","setTimeout","$","managedSitePairKey",
    'let customEngines='+JSON.stringify(saved.customEngines)+';'+
    'let keywordGroups=[];let keywordBuiltinGroups={};'+actual+
    ';return {createKeywordGroup,moveAnyKeywordSite,renameKeywordGroup,removeKeywordGroup};'
- )(chrome,navigator,catalog,()=>renders++,{querySelectorAll:()=>[]},setTimeout,()=>null);
+ )(chrome,navigator,catalog,()=>renders++,{querySelectorAll:()=>[]},setTimeout,()=>null,key);
  return {api,get state(){return saved},get renders(){return renders}};
 }
 test("new group persists and duplicate group fails without data loss",async()=>{
