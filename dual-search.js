@@ -8,7 +8,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 function normalized(value){
- return String(value||"").replace(/[\r\n；;|]+/g," ").replace(/\s+/g," ").trim();
+ return String(value||"").replace(/[\r\n；;|｜]+/g," ").replace(/\s+/g," ").trim();
 }
 function combine({manual="",ai="",hasImage=false,requireBoth=true}={}){
  const manualText=normalized(manual),aiText=normalized(ai);
@@ -24,5 +24,14 @@ function combine({manual="",ai="",hasImage=false,requireBoth=true}={}){
    mode:hasImage?(aiText&&manualText?"image-derived-text-plus-manual":"image-reference-plus-page-text-index"):"manual-keyword",
    nativeImageText:false};
 }
-return {normalized,combine};
+function splitManual(value){return String(value||"").split(/[\r\n；;|｜]+/).map(x=>x.trim()).filter(Boolean);}
+function planBatch({manual="",ai="",hasImage=false,requireBoth=true}={}){
+ const parts=splitManual(manual);
+ // The historical batch API does not retain each reference image / page-text
+ // constraint. Fail closed instead of silently launching a different search.
+ if(hasImage&&parts.length>1)throw Error("含参考图的图文约束暂不支持批量关键词，请逐条搜索");
+ const queries=(parts.length?parts:[""]).map(part=>combine({manual:part,ai,hasImage,requireBoth}).query);
+ return {queries,batch:queries.length>1};
+}
+return {normalized,combine,splitManual,planBatch};
 });
