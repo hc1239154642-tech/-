@@ -28,6 +28,7 @@ function resultRoute(engineId,raw){
  if(engineId==="znzmo-visual")return h==="su.znzmo.com"&&/\/(?:image-search|imagesearch|search-by-image|tusou)\/(?:result|results)(?:\/|$)/.test(p);
  if(engineId==="jjkjnet-visual")return h==="www.jjkjnet.com"&&/\/sotu(?:_result|result|search)(?:[./]|$)/.test(p);
  if(engineId==="3d66-image")return h==="www.3d66.com"&&/^\/sotu\/search_result\/index(?:\/|$)/.test(p)&&present("file_img");
+ if(engineId==="baidu")return h==="graph.baidu.com"&&/^\/(?:pcpage\/result|search\/index|search\/detail)(?:\/|$)/.test(p);
  if(engineId==="sogou-visual")return (h==="pic.sogou.com"||h==="image.sogou.com")&&/^\/ris(?:\/|$)/.test(p);
  return false;
 }
