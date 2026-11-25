@@ -132,7 +132,9 @@ async function init() {
       render();
     }
     if(area==="local"&&changes.reverseOrderLayout){
-      reverseOrderLayout=JingSouReverseOrder.normalizeLayout(changes.reverseOrderLayout.newValue);applyReverseOrderLayout();
+      const nextLayout=JingSouReverseOrder.normalizeLayout(changes.reverseOrderLayout.newValue);
+      if(nextLayout!==reverseOrderLayout&&reverseSortDrag)clearReverseSortDrag();
+      reverseOrderLayout=nextLayout;applyReverseOrderLayout();
     }
     if (area === "local" && changes.reverseEngineOrder) {
       reverseEngineOrder=Array.isArray(changes.reverseEngineOrder.newValue)?changes.reverseEngineOrder.newValue:[];
@@ -978,6 +980,15 @@ function renderReverseOrder(){
  bindReverseOrderLayout();
  for(const button of toolbar.querySelectorAll("button"))button.onclick=()=>reverseSortAction(button.dataset.sortAction);
  const manager=host.closest(".reverse-order-manager");
+ // Native dragover events scroll the bounded list, not the entire settings page.
+ host.ondragover=event=>{
+  if(!reverseSortDrag||!Array.from(event.dataTransfer?.types||[]).includes(REVERSE_SORT_MIME))return;
+  const box=host.getBoundingClientRect(),edge=Math.min(56,box.height/4);
+  if(edge<=0)return;
+  const delta=event.clientY<box.top+edge?-Math.ceil(24*(box.top+edge-event.clientY)/edge):
+   event.clientY>box.bottom-edge?Math.ceil(24*(event.clientY-box.bottom+edge)/edge):0;
+  if(delta)host.scrollTop+=Math.max(-24,Math.min(24,delta));
+ };
  manager.onkeydown=event=>{
   if(event.target.matches("input:not([type=checkbox]),textarea,select,[contenteditable=true]"))return;
   let action="";
