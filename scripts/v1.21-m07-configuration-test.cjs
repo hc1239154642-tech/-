@@ -11,3 +11,21 @@ test("M07 merge capacity preserves existing settings and rejects unexportable un
   assert.ok(G.mergeSettings(prior,inc,{replace:true}));assert.equal(JSON.stringify(prior),before);assert.equal(JSON.stringify(inc),incoming);
  }
 });
+
+test("M07 pretty JSON UTF-8 byte length rejects oversized merged backup",()=>{
+ assert.equal(G.backupByteLength("汉😀"),9);
+ const baseData=base(),make=(start,n)=>Array.from({length:n},(_,i)=>({id:"custom-"+(start+i),category:"design",name:"汉".repeat(120),template:"https://example.org/"+"汉".repeat(1900)+"{query}"}));
+ const a={...baseData,customEngines:make(0,100)},b={...baseData,includesReverse:true,customEngines:make(100,100)};
+ assert.ok(G.backupByteLength(a)<G.MAX_FILE_BYTES&&G.backupByteLength(b)<G.MAX_FILE_BYTES);
+ assert.throws(()=>G.mergeSettings(a,b),/MERGED_BACKUP_FILE_LIMIT/);
+ assert.ok(G.mergeSettings(a,b,{replace:true}));
+});
+test("M07 actual options import binds approved file and reverse order uses shared lock",()=>{
+ const s=require("node:fs").readFileSync("options.js","utf8");
+ assert.ok(s.includes("const approvedImport=pendingGroupSettings"));
+ assert.ok(s.includes("if(pendingGroupSettings!==approvedImport)throw Error"));
+ assert.ok(s.includes("mergeSettings(current,approvedImport,"));
+ const part=s.slice(s.indexOf("async function saveReverseOrder("),s.indexOf("function renderReverseOrder("));
+ assert.ok(part.includes('navigator.locks.request("jingsou-custom-engines"'));
+ assert.ok(part.includes("JingSouReverseOrder.same(expected,actual)"));
+});
