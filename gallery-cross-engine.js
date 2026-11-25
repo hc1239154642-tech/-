@@ -98,5 +98,21 @@
      _sameSourceResultIds:entry.items.map(item=>item?.resultId||item?.url||"")
    }))};
  }
- return {safeUrl,identity,verified,evidenceScore,chooseRepresentative,group,view};
+ function selectionSummary(images,selected){
+   const visible=new Set(),members=new Set();
+   for(const item of Array.isArray(images)?images:[]){
+     const id=item?.resultId||item?.url||"";
+     if(id)visible.add(id);
+     for(const member of Array.isArray(item?._sameSourceResultIds)?item._sameSourceResultIds:[])if(member)members.add(member);
+   }
+   const chosen=new Set(selected||[]);
+   let visibleCount=0,folded=0,otherHidden=0;
+   for(const id of chosen){
+     if(visible.has(id))visibleCount++;
+     else if(members.has(id))folded++;
+     else otherHidden++;
+   }
+   return {total:chosen.size,visible:visibleCount,folded,otherHidden};
+ }
+ return {safeUrl,identity,verified,evidenceScore,chooseRepresentative,group,view,selectionSummary};
 });
