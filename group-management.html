@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜 · 分组管理</title><link rel="stylesheet" href="options.css"><link rel="stylesheet" href="group-management.css"></head>
+<body data-page="groups"><main><header><div class="logo">镜</div><div><h1>分组管理</h1><p>网站分类、分组归属、自定义搜索网站与配置备份</p><a href="options.html" class="group-manager-entry">返回插件设置</a></div></header>
+  <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
+    <label class="row"><span><b>搜索图片不自动下载</b><small>内存上传已启用。旧版磁盘临时上传已停用；网站拒绝内存上传时，请在保留的搜索网页手动操作。图库主动下载不受影响。</small></span><input id="trustedVisualUpload" type="checkbox" disabled></label></section>
+  <section><h2>图片采集</h2>
+    <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。首次使用需单独点击“授权启用 F4”批准网页访问权限；未经授权不代表已经生效。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>授权启用 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
+    <label class="row"><span><b>缩略图懒加载</b><small>图片很多或电脑较卡时建议开启</small></span><input id="lazyPreview" type="checkbox"></label>
+    <div class="setting-grid"><label>分页抓取延时（毫秒）<input id="gatherDelay" type="number" min="0" max="30000"></label><label>最多抓取页数<input id="maxGatherPages" type="number" min="1" max="200"></label><label>下载格式<select id="downloadFormat"><option value="original">保留原格式</option><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></label><label>同时下载数量<input id="downloadConcurrency" type="number" min="1" max="16"></label><label>下载目录<input id="downloadFolder" type="text" placeholder="镜搜图片"></label><label>文件名模板<input id="downloadNameTemplate" type="text" placeholder="{index}-{engine}-{name}"></label></div>
+  </section>
+  <section><h2>下载器</h2>
+    <button type="button" id="detectDownloadManagers">检测已安装的下载扩展</button>
+    <p id="downloadManagerStatus" class="help" role="status">使用浏览器下载。第三方扩展可按自身规则接管，也可从图库导出链接清单。</p>
+    <form id="fluxDownForm">
+      <label>FluxDown 本地管理 API 密钥 <input id="fluxDownToken" type="password" autocomplete="off" required></label>
+      <label>本地 API 端口 <input id="fluxDownPort" type="number" min="1" max="65535" value="17800" required></label>
+      <button>保存并测试连接</button>
+      <p class="help" id="fluxDownStatus" role="status">在 FluxDown 开启管理 API。默认使用本机 127.0.0.1:17800，密钥保存在此扩展中。</p>
+    </form>
+  </section>
+  <section><h2>站点采集规则</h2><p class="help">特殊网站可指定图片选择器、原图属性和下一页选择器。规则不执行任意 JavaScript。</p>
+    <form id="ruleForm" class="rule-form"><input id="ruleName" placeholder="规则名称" required><input id="ruleMatch" placeholder="域名，如 *.example.com" required><input id="ruleImageSelector" placeholder="图片 CSS 选择器，如 .gallery img" required><input id="ruleImageAttribute" placeholder="原图属性，如 data-original"><input id="ruleNextSelector" placeholder="下一页选择器，如 a.next"><button>保存本地规则</button></form>
+    <div class="rule-actions"><button id="makeRuleTemplate" type="button">为当前站点生成模板</button><button id="importRules" type="button">导入规则</button><button id="exportRules" type="button">导出规则</button><input id="ruleFile" type="file" accept="application/json,.json" hidden></div>
+    <div id="ruleList"></div>
+    <h3>云端规则订阅</h3><div class="cloud-row"><input id="cloudRulesUrl" type="url" placeholder="https://example.com/jingsou-rules.json"><button id="syncCloudRules" type="button">同步</button></div>
+    <p class="help">没有默认云服务器。可以填写自己或社区维护的 HTTPS JSON 地址；需要定制时导出模板并提交给规则维护者。</p>
+  </section>
+  <section id="keywordSiteManager"><h2>关键词与设计素材网站管理</h2>
+    <h3 class="group-site-header">已创建的分组与网站 <span id="customKeywordCount"></span></h3>
+    <div class="group-management" id="groupSettingsManager">
+      <button id="addKeywordGroup" type="button">＋ 新建分组</button>
+      <button id="exportGroupSettings" type="button">导出完整网站配置</button>
+      <button id="importGroupSettings" type="button">导入网站配置</button>
+      <input id="groupSettingsFile" type="file" accept=".json,application/json" hidden>
+      <span>包含关键词/设计网站分组、内置网站归属、自定义搜索网站和已选网站；不含历史、图片、账户信息。</span>
+    </div>
+    <div id="groupImportReview" hidden>
+      <p id="groupImportPreview" class="help" role="status"></p>
+      <button id="mergeGroupSettings" type="button">合并导入（保留现有分组）</button>
+      <button id="replaceGroupSettings" type="button">替换导入配置（覆盖前自动备份）</button>
+      <button id="cancelGroupSettings" type="button">取消</button>
+    </div>
+    <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
+    <div class="group-drop-section">
+      <div class="group-drop-heading"><strong>我的分组管理栏</strong><span>新建后立即显示分组条；把下方网站图标拖到分组名称或空白投放区</span></div>
+      <div id="customList" aria-label="可拖入搜索引擎的已建分组列表"></div>
+    </div>
+    <div class="site-palette" id="sitePaletteSection">
+      <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
+      <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><button id="clearSitePaletteSearch" type="button" title="清空候选网站筛选">清空筛选</button><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部搜索网站</option><option value="reverse">以图搜图</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
+      <p class="help">拖动网站图标到下面分组，或者在图标旁选择目标分组并点击“加入”。内置网站只更改分组归属，不改动搜索接口和启用状态。</p>
+      <div id="sitePalette" class="site-palette-grid" role="list" aria-label="可拖动的内置与自定义网站"></div>
+      <p id="sitePaletteStatus" class="help" role="status" aria-live="polite"></p>
+    </div>
+
+
+<p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
+    <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><select id="customCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select><button>添加</button></form>
+    <div class="template-auto-controls">
+      <h3>从当前网站 / 已打开网站生成关键词搜索模板</h3>
+      <p class="help">请先在网站实际输入关键词并执行一次搜索，再返回本页提取地址。未发现查询参数的站点不会被猜测成有效模板。批量生成仅预览，不自动保存。</p>
+      <button type="button" id="inferKeywordCurrent">识别当前网站</button>
+      <button type="button" id="inferKeywordTabs">批量识别已打开网站（最多30个）</button>
+      <p id="keywordTemplateStatus" class="help" role="status"></p>
+      <div id="keywordTemplateCandidates" class="template-candidate-list"></div>
+      <button type="button" id="saveKeywordCandidates" disabled>保存勾选且有效的关键词模板</button>
+    </div>
+    <form id="customBatchForm">
+      <label for="customBatchTemplates">批量添加</label>
+      <p class="help" id="customBatchHelp">每行一个网址模板，也可用制表符分隔名称和网址。全部使用上方选中的分类。</p>
+      <textarea id="customBatchTemplates" rows="4" required aria-describedby="customBatchHelp" placeholder="https://example.com/search?q={query}"></textarea>
+      <button>批量添加</button>
+    </form>
+    <div class="bookmark-import">
+      <h3>从 HTML 书签导入分组</h3>
+      <p class="help">支持 Chrome / Edge 导出的 HTML 书签，保留文件夹路径。网站首页没有搜索参数时不会自动猜测，需手动填写含 {query} 的搜索网址。文件仅在本地解析。</p>
+      <label>导入分类 <select id="bookmarkCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></label>
+      <input id="bookmarkFile" type="file" accept=".html,.htm,text/html">
+      <p id="bookmarkStatus" class="help" role="status"></p>
+      <div id="bookmarkPreview" class="bookmark-preview"></div>
+      <button id="saveBookmarkSites" type="button" disabled>保存选中且模板有效的网站</button>
+    </div>
+    <p id="customKeywordStatus" role="status"></p>
+    <details><summary>查看内置关键词与设计素材网站</summary><ul id="builtinKeywordList"></ul></details>
+  </section>
+  <section id="reverseSiteManager"><h2>以图搜图网站管理</h2>
+    <form id="customReverseForm" class="rule-form">
+      <label>网站名称 <input id="reverseName" required></label>
+      <label>搜图方式 <select id="reverseMode"><option value="url">通过图片网址</option><option value="assist">上传图片文件</option></select></label>
+      <label>搜图网站地址 <input id="reverseAddress" required placeholder="https://example.com/search?image={imageUrl}"></label>
+      <label id="reverseExampleField">示例中的图片网址 <input id="reverseExample" type="url" placeholder="从搜索结果网址识别参数时填写"></label>
+      <label id="reverseSelectorField" hidden>上传控件选择器 <input id="reverseSelector" placeholder="留空时匹配唯一图片文件控件"></label>
+      <button>添加以图搜图网站</button>
+    </form>
+    <p class="help">网址方式可填带 {imageUrl} 的模板，或填搜索结果网址与对应的示例图片网址。上传方式请填写上传页地址。</p>
+    <div class="template-auto-controls">
+      <h3>从当前网站 / 已打开网站生成以图搜图模板</h3>
+      <p class="help">图片网址模式仅在地址中确实包含图片 URL 参数时自动生成；文件上传模式不能从网址证明有可用的上传控件，只会生成待确认候选。批量保存前需勾选并逐项核对。</p>
+      <button type="button" id="inferReverseCurrent">识别当前网站</button>
+      <button type="button" id="inferReverseTabs">批量识别已打开网站（最多30个）</button>
+      <p id="reverseTemplateStatus" class="help" role="status"></p>
+      <div id="reverseTemplateCandidates" class="template-candidate-list"></div>
+      <button type="button" id="saveReverseCandidates" disabled>保存勾选且有效的图片网址模板</button>
+    </div>
+    <div class="reverse-order-manager">
+      <div class="reverse-order-heading"><h3>以图搜图网站排序与显示管理</h3><div class="reverse-order-view-controls"><label for="reverseOrderLayout">显示模式</label><select id="reverseOrderLayout" aria-label="排序显示模式"><option value="single">单列</option><option value="double" selected>双列</option><option value="triple">三列</option><option value="quad">四列</option><option value="auto">自适应多列</option></select><button type="button" id="reverseOrderExpand" aria-pressed="false">扩大列表</button><button type="button" id="resetReverseOrder">恢复默认顺序</button></div></div>
+      <p class="help">单击勾选 · Shift 连选 · 按编号从左到右、从上到下排序 · 拖动已选网站整组移动（单列上/下半区，多列左/右半区，分别插前/后）。Ctrl+A 全选；Esc 清空；Alt+↑/↓/Home/End 批量移动。复选框用于排序和批量管理，不改变搜索勾选。隐藏将同步至对应地区的关键词搜索；隐藏不删除配置或历史结果。</p>
+      <div id="reverseSortToolbar" class="reverse-sort-toolbar" role="group" aria-label="批量排序">
+        <span id="reverseSortCount" role="status" aria-live="polite">已选 0 项</span>
+        <button type="button" data-sort-action="all">全选</button><button type="button" data-sort-action="invert">反选</button><button type="button" data-sort-action="clear">清空</button>
+        <span class="reverse-sort-separator" aria-hidden="true"></span>
+        <button type="button" data-sort-action="top">⇈ 置顶</button><button type="button" data-sort-action="up">↑ 上移</button><button type="button" data-sort-action="down">↓ 下移</button><button type="button" data-sort-action="bottom">⇊ 置底</button>
+      </div>
+      <div class="reverse-sort-toolbar visibility-toolbar" role="group" aria-label="显示隐藏管理">
+        <button type="button" id="hideSelectedEngines">隐藏所选</button><button type="button" id="showSelectedEngines">显示所选</button><button type="button" id="onlySelectedEngines" title="仅显示本列表所选网站及对应关键词网站">仅显示所选</button><button type="button" id="showAllManagedEngines" title="恢复所有搜索网站的显示">全部显示</button>
+        <label for="reverseVisibilityFilter">查看</label><select id="reverseVisibilityFilter"><option value="all">全部</option><option value="visible">已显示</option><option value="hidden">已隐藏</option></select>
+        <input id="reverseVisibilitySearch" type="search" placeholder="按品牌／地区筛选" aria-label="按品牌或地区筛选"><span id="reverseVisibilityCount" role="status"></span>
+      </div>
+      <div id="reverseOrderList" class="reverse-order-list" aria-label="以图搜图网站自定义顺序"></div>
+      <p id="reverseOrderStatus" class="help" role="status" aria-live="polite"></p>
+    </div>
+    <div id="customReverseList"></div>
+    <details id="builtinReverseDetails" class="builtin-reverse-details">
+      <summary>查看内置以图搜图网站（只读） <span id="builtinReverseCount"></span></summary>
+      <p class="help">内置网站由镜搜程序维护，此处展示搜索方式与地址，不能在本页删除或覆盖。具体能否上传或返回结果仍以真实网站验证为准。</p>
+      <div id="builtinReverseList"></div>
+    </details>
+  </section>
+  <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
+  <section><h2>开源声明</h2><p>本项目参考 NooBox。经核对上游仓库为 GPL-3.0，部分引擎图标与其文件一致，相关来源及授权状态详见第三方声明。正式发布前尚需完成授权审核。</p></section>
+  <p id="status"></p>
+</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="reverse-engine-order.js"></script><script src="options.js"></script></body></html>

@@ -1,0 +1,8 @@
+.search-console{height:auto;min-height:372px;grid-template-columns:232px 1fr}
+.source-pane{height:372px}.source-pane>img{height:350px}
+.engine-strip{height:auto;min-height:62px;display:flex;flex-wrap:wrap;align-content:flex-start;overflow:visible}
+.engine-tile{height:61px}
+.engine-tile{padding:0;border:0;border-right:1px solid var(--line);cursor:pointer;font:inherit}
+.engine-tile:hover,.engine-tile:focus-visible{opacity:1;background:#f5faff;outline:2px solid var(--brand);outline-offset:-2px}
+.engine-tile:active{background:#e7f4ff}
+.filter-toolbar button:hover{border-color:var(--brand);color:#087dec}
