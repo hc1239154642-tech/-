@@ -1427,6 +1427,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // RC3.3: a result-reading retry MUST NOT submit a second upload.
       // Authentication, missing upload input, or unconfirmed file transfers
       // cannot be "fixed" by collecting arbitrary public image thumbnails.
+      let recoveryDiagnosis="";
       const retryPolicy=JingSouReadRecovery.decide({
         family:JingSouEngineCapabilities.describe(engine).family,category:engine.category,error,
         localUpload:String(input).startsWith("data:image/"),handoffPossible:uploadSession?.snapshot().handoffMayHaveOccurred===true,
@@ -1463,6 +1464,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             return {outcome:recoveredAdded>0?"positive":"neutral"};
           }
         }catch(recoveryError){
+          const code=JingSouReadRecovery.classify(recoveryError);
+          const specific=JingSouEngineHealth.failureCode({error:recoveryError});
+          if(code!=="UNKNOWN")recoveryDiagnosis=specific!=="UNKNOWN"?specific:code==="CONTEXT_LOST"?"RESULT_CONTEXT_CHANGED":code==="UPLOAD_FAILURE"?"UPLOAD_FAILED":code;
           void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"AUTO_READ_RECOVERY_FAILED",status:"failed",errorCode:JingSouReadRecovery.classify(recoveryError)}]);
         }
       }else if(["google","bing","pinterest","yandex"].includes(JingSouEngineCapabilities.describe(engine).family)){
@@ -1470,10 +1474,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           stage:"AUTO_RETRY_SKIPPED",status:"failed",count:0,
           durationMs:Date.now()-startedAt,errorCode:retryPolicy.code}]);
       }
-      const reason=String(error?.message||error||"");
+      const reason=recoveryDiagnosis||String(error?.message||error||"");
       // Separate site-displayed errors and missing upload controls from
       // genuine no-result parsing. Diagnose only by finite allowlisted codes.
-      const diagnosis=/PRE_HANDOFF_CONTROL_NOT_FOUND/.test(reason)?"UPLOAD_CONTROL_NOT_FOUND":/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
+      const diagnosis=recoveryDiagnosis||(/PRE_HANDOFF_CONTROL_NOT_FOUND/.test(reason)?"UPLOAD_CONTROL_NOT_FOUND":/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
         ?"KEYWORD_QUERY_NOT_SUBMITTED":/PINTEREST_NAVIGATION_TIMEOUT/.test(reason)
         ?"PINTEREST_NAVIGATION_TIMEOUT":/PINTEREST_LENS_RESULT_TIMEOUT/.test(reason)?"PINTEREST_LENS_RESULT_TIMEOUT":/PINTEREST_SITE_RESULT_ERROR/.test(reason)
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
@@ -1484,7 +1488,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         ?identifyCollectionFailure(snapshot,0,0,0)
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
         :stage==="RESULT_READY"?"RESULT_PARSE_EMPTY"
-        :stage==="PAGE_LOADED"?"UPLOAD_FAILED":"TASK_FAILED";
+        :stage==="PAGE_LOADED"?"UPLOAD_FAILED":"TASK_FAILED");
       const needsHuman=engine.id==="tineye"&&/SITE_REQUIRES_VERIFICATION|captcha|human verification/i.test(reason);
       const unreachable=engine.id==="yandex-ge"&&/ERR_|NET::|network|unreachable|timed out|timeout|无法访问|cannot access|SEARCH_TAB_REMOVED/i.test(reason);
       const retained=[...collected.values()].some(item=>item.engineId===engine.id);
@@ -1499,7 +1503,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed",
-        durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: error.message,
+        durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: reason,
         healthStatus:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
         healthCount:retained?[...collected.values()].filter(item=>item.engineId===engine.id).length:0 });
       return {outcome:JingSouAdaptiveSearch.normalize({status:"failed",diagnosis,error:reason})};
