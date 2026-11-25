@@ -1,0 +1,22 @@
+{
+  "source_commit": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+  "source_tree": "d0c0107391e515649e7b61199f0f49e4fbf37bd7",
+  "baseline_runtime_commit": "2b28a855a52e8fbd3d9a5a384678b305b7df9c19",
+  "channel": "R3.7 DEV TEST-ONLY",
+  "manifest_version": "1.21.0.7",
+  "version_name": "v1.21 M01-M08 R3.7",
+  "preferred_filename": "JingSou-v1.21-M01-M08-R3.7.zip",
+  "runtime_source_files": 105,
+  "runtime_source_bytes": 10661183,
+  "changed_runtime_files": [
+    "adapters/upload-confirmation.js",
+    "adapters/upload-runtime.js",
+    "adapters/visual-entry.js",
+    "background.js",
+    "diagnostic-bugchain.js",
+    "manifest.json"
+  ],
+  "regression": "48 new mock scenarios passed; 238 previous mock scenarios rerun; full 59-command suite NOT_RUN",
+  "host": "NOT_RUN",
+  "policy": "Exact source Git blobs; GitHub-generated version-named branch archive; no historical packages. Extract and load unpacked. No official CRX."
+}
