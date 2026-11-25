@@ -31,6 +31,27 @@ function annotation(key,raw){if(typeof key!=='string'||!key||key.length>8300||!r
 // Compare-and-set in one transaction: stale UI cannot overwrite another tab's annotations.
 function storedAnnotation(raw){const a=annotation(raw?.key,raw);const revision=raw.revision===undefined?0:raw.revision;if(!Number.isSafeInteger(revision)||revision<0||revision>=Number.MAX_SAFE_INTEGER)throw Error('Invalid annotation revision');return {...a,revision};}
 function annotate(db,key,raw,expected,catalog){let next,prior;try{next=annotation(key,raw);prior=expected==null?null:storedAnnotation(expected);}catch(e){return Promise.reject(e);}return auditedWrite(db,catalog,(stores,valid)=>{if(!valid.tasks.some(t=>catalog.aggregate(t.snapshot.batches).some(r=>r.key===key)))throw Error('Orphan annotation');const current=valid.annotations.find(a=>a.key===key)??null;if(!equal(current,prior))throw Error('Annotation conflict');if(current?.revision>=Number.MAX_SAFE_INTEGER-1)throw Error('Annotation revision exhausted');next={...next,revision:(current?.revision??0)+1};stores.annotations.put(next);return next;});}
+// Explicit key/expected pairs bind a batch edit to the previewed revisions.
+// All changes commit together, including the creation of new annotations.
+function batchAnnotations(db,entries,patch,catalog){
+ let list,change;try{
+ if(!Array.isArray(entries)||!entries.length||entries.length>100||!patch||typeof patch!=='object')throw Error('Invalid batch annotation');
+ const allowed=['favorite','addTags','removeTags','addProjects','removeProjects'];
+ if(!Object.keys(patch).length||Object.keys(patch).some(k=>!allowed.includes(k)))throw Error('Invalid batch patch');
+ if(Object.hasOwn(patch,'favorite')&&typeof patch.favorite!=='boolean')throw Error('Invalid batch favorite');
+ const normalize=(v)=>annotation('batch',{favorite:false,tags:v,projects:[]}).tags;
+ change={...patch};for(const k of allowed.slice(1))if(Object.hasOwn(patch,k))change[k]=normalize(patch[k]);
+ for(const [a,b] of [['addTags','removeTags'],['addProjects','removeProjects']])if((change[a]||[]).some(v=>(change[b]||[]).includes(v)))throw Error('Contradictory batch patch');
+ const seen=new Set();list=Array.from(entries,e=>{const key=e?.key;annotation(key,{favorite:false,tags:[],projects:[]});if(seen.has(key))throw Error('Duplicate batch key');seen.add(key);if(!Object.hasOwn(e,'expected'))throw Error('Missing batch revision');const expected=e.expected===null?null:storedAnnotation(e.expected);if(expected&&expected.key!==key)throw Error('Batch key mismatch');return {key,expected};});
+ }catch(e){return Promise.reject(e);}
+ return auditedWrite(db,catalog,(stores,valid)=>{
+ const known=new Set();for(const t of valid.tasks)for(const r of catalog.aggregate(t.snapshot.batches))known.add(r.key);
+ const existing=new Map(valid.annotations.map(a=>[a.key,a])),next=[];
+ const merge=(old,add,remove)=>[...new Set([...old,...(add||[])])].filter(v=>!(remove||[]).includes(v));
+ for(const {key,expected} of list){if(!known.has(key))throw Error('Orphan batch annotation');const current=existing.get(key)??null;if(!equal(current,expected))throw Error('Batch annotation conflict');const old=current||{favorite:false,tags:[],projects:[]};const updated=annotation(key,{favorite:change.favorite??old.favorite,tags:merge(old.tags,change.addTags,change.removeTags),projects:merge(old.projects,change.addProjects,change.removeProjects)});if(equal(updated,{key,favorite:old.favorite,tags:old.tags,projects:old.projects}))continue;if(old.revision>=Number.MAX_SAFE_INTEGER-1)throw Error('Annotation revision exhausted');next.push({...updated,revision:(old.revision??0)+1});}
+ for(const row of next)stores.annotations.put(row);return {count:next.length,annotations:next};
+ });
+}
 function filterAnnotations(rows,map,options={}){const norm=v=>String(v??'').normalize('NFC').trim();const tag=norm(options.tag),project=typeof options.projectExact==='string'?options.projectExact:norm(options.project);return rows.filter(r=>{const a=map.get(r.key);return (!options.favorite||a?.favorite===true)&&(!tag||a?.tags.includes(tag))&&(!project||a?.projects.some(p=>p===project||p.startsWith(project+'/')));});}
 // Read-only project navigation derived from annotations. Preserve exact stored paths;
 // parent counts are unique resources (not the sum of child counts).
@@ -88,5 +109,5 @@ function exportBackup(data,catalog){const raw={format:'jingsou-history',version:
 // Recovery is deliberately empty-target only. All three stores participate in
 // one transaction; a collision or any write failure aborts the entire restore.
 function restoreEmpty(db,raw,catalog){let data,items=[];try{data=backup(raw,catalog);for(const t of data.tasks)items.push(...prepare(t.id,t.snapshot,catalog).items);}catch(e){return Promise.reject(e);}return new Promise((resolve,reject)=>{let tx,reason;try{tx=db.transaction(['tasks','items','annotations'],'readwrite');}catch(e){reject(e);return;}tx.onabort=()=>reject(reason||tx.error||Error('History restore aborted'));tx.oncomplete=()=>resolve({tasks:data.tasks.length,count:data.count,annotations:data.annotations.length});const names=['tasks','items','annotations'],stores=names.map(n=>tx.objectStore(n));let remaining=3;const fail=e=>{reason=e;try{tx.abort();}catch{reject(e);}};try{for(const store of stores){const q=store.count();q.onsuccess=()=>{if(reason)return;try{if(q.result!==0)throw Error('History restore requires an empty database');if(--remaining===0){for(const t of data.tasks)stores[0].add(t);for(const i of items)stores[1].add(i);for(const a of data.annotations)stores[2].add(a);}}catch(e){fail(e);}};}}catch(e){fail(e);}});}
-const api={planProjectMove,moveProject,projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),LIMIT,prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
+const api={batchAnnotations,planProjectMove,moveProject,projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),LIMIT,prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
 })(globalThis);
