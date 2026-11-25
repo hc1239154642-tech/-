@@ -46,7 +46,7 @@ test("M04 actual background ignores closed gallery and removes only its own alia
  let data={"galleryTask:a":{taskId:"a",images:[]},extractedImages:{taskId:"a",images:[]}},listener,sets=0;
  const storage={get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,data[k]])),set:async values=>{sets++;Object.assign(data,values);},remove:async keys=>{for(const k of Array.isArray(keys)?keys:[keys])delete data[k];}};
  const chrome={storage:{local:storage},tabs:{onRemoved:{addListener:fn=>listener=fn}}};
- const run=new Function("chrome","structuredClone",src.slice(start,end)+";return {galleryTabs,publishLiveResults,settled:()=>livePublishQueue};")(chrome,x=>JSON.parse(JSON.stringify(x)));
+ const run=new Function("chrome","structuredClone","JingSouGalleryQuality",src.slice(start,end)+";return {galleryTabs,publishLiveResults,settled:()=>livePublishQueue};")(chrome,x=>JSON.parse(JSON.stringify(x)),require("../gallery-quality.js"));
  run.galleryTabs.set(1,"a");assert.equal(await run.publishLiveResults({taskId:"a"},new Map(),{},true),true);
  listener(1);await run.settled();
  assert.equal(data.extractedImages,undefined);assert.equal(data["galleryTask:a"],undefined);
@@ -54,4 +54,23 @@ test("M04 actual background ignores closed gallery and removes only its own alia
  data={"galleryTask:a":{taskId:"a",images:[]},extractedImages:{taskId:"b",images:[]}};
  run.galleryTabs.set(2,"a");listener(2);await run.settled();
  assert.equal(data.extractedImages.taskId,"b");
+});
+
+test("M04 live refresh retains valid fallback verification but rejects changed card or candidate context",()=>{
+ const Q=require("../gallery-quality.js");
+ const a={resultId:"a",engineId:"bing",url:"https://example.org/t.jpg",originalCandidateUrl:"https://example.org/a.jpg",originalCandidateUrls:["https://example.org/b.jpg"],width:100,height:100};
+ const old={...a,...Q.verificationPatch(a,{status:"verified-large",url:a.originalCandidateUrls[0],width:4000,height:3000,reason:"fixture"})};
+ assert.equal(Q.verifiedOriginalMatches(old),true);
+ const kept=Q.retainAudit({...a,title:"new title"},old);
+ assert.equal(kept.originalVerified,true);assert.equal(kept.verifiedOriginalUrl,a.originalCandidateUrls[0]);assert.equal(kept.title,"new title");
+ for(const changed of [{resultId:"b"},{engineId:"other"},{url:"https://example.org/changed.jpg"},{originalCandidateUrls:["https://example.org/c.jpg"]},{originalCandidateUrl:"https://example.org/new.jpg"}]){
+  const fresh={...a,...changed};assert.equal(Q.retainAudit(fresh,old),fresh);
+ }
+ const failed={...a,...Q.verificationPatch(a,{status:"unverified",reason:"blocked"})};
+ assert.equal(Q.retainAudit(a,failed).originalVerificationStatus,"unverified");
+});
+test("M04 source index retains original task identity and live publisher retains audits",()=>{
+ const fs=require("node:fs"),bg=fs.readFileSync("background.js","utf8"),g=fs.readFileSync("gallery.js","utf8");
+ assert.ok(bg.includes("JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image)"));
+ assert.ok(g.includes('if(state.taskId!==taskId){status.textContent+="；任务已切换，未写入";return;}'));
 });
