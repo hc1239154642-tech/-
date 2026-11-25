@@ -107,3 +107,28 @@ test("successful read clears every scheduled deadline timer",async()=>{
    assert.equal(collects,0);
   }
  });
+
+test("live recovery final diagnostic reaches gallery, health and scheduler; unknown falls back",async()=>{
+ const H=require("../engine-health.js"),A=require("../adaptive-search-scheduler.js");
+ const a=bg.indexOf("let recoveryDiagnosis="),b=bg.indexOf("} finally {",a);
+ assert.ok(a>=0&&b>a);
+ const code=bg.slice(a,b);
+ const run=new Function("message","JingSouEngineHealth","JingSouAdaptiveSearch","JingSouReadRecovery",`return (async()=>{
+ const engine={id:"bing-visual",name:"Bing",category:"reverse"},error=Error("RESULT_ROUTE_UNCONFIRMED"),input="https://fixture.test/a.jpg",uploadSession=null,collected=new Map(),galleryTabs=new Map([[1,"t"]]),galleryTab={id:1},taskId="t",workerTab={id:2},startedAt=Date.now(),stage="COLLECTING",snapshot={},engineStatuses={},firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0,firstBatchCollectionMs=0,lastBatchDurationMs=0,searchStrategy="adaptive-direct";
+ const logs=[],JingSouEngineCapabilities={describe:()=>({family:"bing"})},recoverCurrentResult=async()=>{throw Error(message)},recordBugTraceBatch=async()=>{},recordEngineDiagnostic=async row=>logs.push(row),identifyCollectionFailure=()=>"RESULT_PARSE_EMPTY",console={warn(){}};
+ const outcome=await(async()=>{${code}})();
+ return {status:engineStatuses[engine.id],log:logs[0],health:JingSouEngineHealth.observation({...logs[0],status:logs[0].healthStatus}),outcome};
+ })();`);
+ for(const [message,diagnosis,health,schedule] of [
+ ["TASK_CHANGED","TASK_CHANGED","cancelled","neutral"],
+ ["RESULT_CONTEXT_CHANGED","RESULT_CONTEXT_CHANGED","cancelled","neutral"],
+ ["SEARCH_TAB_REMOVED","SEARCH_TAB_REMOVED","cancelled","neutral"],
+ ["ACCESS_BLOCKED","ACCESS_BLOCKED","blocked","site-blocked"],
+ ["AUTO_RECOVERY_EMPTY","AUTO_RECOVERY_EMPTY","failed","other-failure"],
+ ["UNKNOWN_PRIVATE_ERROR","RESULT_ROUTE_UNCONFIRMED","failed","other-failure"]]){
+  const result=await run(message,H,A,R);
+  assert.equal(result.status.diagnosis,diagnosis);assert.equal(result.log.diagnosis,diagnosis);
+  assert.equal(result.health.code,diagnosis);assert.equal(result.health.outcome,health);
+  assert.equal(result.outcome.outcome,schedule);
+ }
+});
