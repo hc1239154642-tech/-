@@ -20,13 +20,6 @@
   /пошук па (?:выяве|фота)|загрузіць выяву/i,
   /căutare după imagine|caută după imagine|încarcă imaginea/i
  ];
- const PINTEREST_LABELS=[
-  /(?:pinterest )?lens|visual search|search (?:by|with|using) (?:an? )?image|(?:camera|search (?:for )?(?:a )?new image)/i,
-  /以图搜图|识图|圖片搜尋|搜索新图片|搜尋新圖片|镜头搜索/i,
-  /поиск по (?:фото|картинке)|визуальный поиск/i,
-  /görselle ara|görsel arama|kamerayla ara/i,
-  /visuelle suche|bildersuche|nach bild suchen|recherche visuelle|rechercher par image|画像で検索|画像検索|ビジュアル検索/i
- ];
  const NEGATIVE=/avatar|profile|account|portrait|user.?photo|face|selfie|video|audio|voice|microphone|create.?pin|pin.?create|new.?pin|создать пин|pinterest.?ads/i;
  const clickedControls=new WeakSet();
  const normalize=s=>String(s||"").toLowerCase().normalize("NFKC").replace(/[’‘ʼʻʹ]/g,"'").replace(/\s+/g," ").trim().slice(0,220);
@@ -108,42 +101,21 @@
   return relevant[0]?.score>=(engine==="pinterest"?12:8)?relevant[0].node:null;
  };
  function chooseControl(root,engine){
-  const labels=engine==="pinterest"?PINTEREST_LABELS:YANDEX_LABELS;
+  if(engine==="pinterest")return pinterestSurface(root).button||null;
+  const labels=YANDEX_LABELS;
   let ranked=[];
   for(const node of descendants(root)){
    if(!present(node))continue;
    const str=evidence(node),normalized=normalize(str);
    if(NEGATIVE.test(str))continue;
    let score=0;
-   if(engine==="pinterest"){
-     // The generic search wrapper can contain Lens descendants and receive
-     // a click that opens keyword suggestions instead. Only accept a real
-     // interactive control with its own Lens identity or the observed icon.
-     if(!node.matches?.("button,[role='button'],a[role='button'],label[for='lens-file-upload']"))continue;
-     if(node.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']"))continue;
-     const own=[node.getAttribute?.("aria-label"),node.getAttribute?.("title"),node.getAttribute?.("data-test-id"),node.getAttribute?.("data-testid")].filter(Boolean).join(" ");
-     const recovery=/^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image)$/i.test(normalize(node.textContent));
-     const camera=[...(node.querySelectorAll?.("svg[viewBox='0 0 24 24'] path")||[])].some(p=>String(p.getAttribute("d")||"").startsWith("M2 19c0 1.1.9 2 2 2h11v2H4"));
-     const explicit=/lens|visual.?search|image.?search|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i.test(own);
-     if(!recovery&&!camera&&!explicit)continue;
-     if(camera)score+=30;
-     if(recovery)score+=20;
-     if(explicit)score+=14;
-     if(/lens/i.test(str)&&/button|lens|search/i.test(str))score+=14;
-     if(/visual.?search|image.?search/i.test(str))score+=11;
-     if(/(?:search|camera)/i.test(str)&&
-        node.closest?.("[data-test-id*='search' i],[data-testid*='search' i],header,[role='search']"))score+=5;
-     if(node.matches?.("[data-test-id*='lens' i],[data-testid*='lens' i]"))score+=12;
-     if(node.querySelector?.("[data-test-id*='lens' i],[data-testid*='lens' i],svg[aria-label*='lens' i]"))score+=14;
-     if(node.closest?.("[data-test-id*='create' i],[data-testid*='create' i]"))score=-100;
-   }else{
+
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
      if(/cbir|searchbyimage|search-by-image|camera/i.test(str))score+=9;
      if(node.matches?.("button.CbirPanel-FileControlsButton")&&/dosya seç/i.test(normalized))score+=16;
      if(node.querySelector?.("svg.search3__svg_camera"))score+=16;
      if(/görsel yükle|fotoğrafla aramayı kullanarak|görselle ara/i.test(normalized))score+=9;
      if(node.closest?.("[class*='search' i],header,[role='search']"))score+=3;
-   }
    if(labels.some(re=>re.test(normalized)))score+=9;
    if(score<8)continue;
    ranked.push({node,score});
@@ -229,7 +201,56 @@
    if(type==="lenso")return {status:"not-found",metrics};
    return null;
  }
+ // Single authoritative, read-only Pinterest surface detector. The runtime
+ // owns the only click state; the generic open() API cannot click Pinterest.
+ const pinterestId=id=>/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(id);
+ function pinterestSurface(root=document){
+  const loc=root.location||globalThis.location;
+  if(!loc||loc.protocol!=="https:"||!/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(loc.hostname))return {status:"unsupported"};
+  if(/^\/(?:[a-z]{2}\/)?(?:login|signup)(?:\/|$)/i.test(loc.pathname))return {status:"login"};
+  if(!/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)/i.test(loc.pathname))return {status:"unsupported"};
+  const text=String(root.body?.innerText||"").slice(0,20000);
+  const busy=/正在上传图片|正在上傳圖片|uploading (?:an? |your )?(?:image|photo)|画像をアップロード中|bild wird hochgeladen|téléchargement de l.image/i.test(text);
+  if(busy)return {status:"busy"};
+  const exact=exactHostInput("pinterest",root);
+  if(exact?.status==="ambiguous")return exact;
+  if(exact?.status==="input-ready"){
+    const n=exact.input;
+    if(n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true']")&&present(n)){
+      if(n.files?.length)return {status:"busy",metrics:exact.metrics};
+      return exact;
+    }
+  }
+  const metrics=exact?.metrics||{fileInputs:queryDeep(root,"input[type='file']").length,eligibleInputs:0,rankedInputs:0,entryControls:0};
+  const panel=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i.test(text);
+  if(panel)return {status:"panel-open",metrics};
+  const recovery=/^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image|neues bild suchen|rechercher une nouvelle image|新しい画像を検索)$/i;
+  const nodes=[...new Set(queryDeep(root,"button,[role='button']"))].filter(n=>present(n)&&n.isConnected!==false&&!n.closest?.("[hidden],[inert],[aria-hidden='true'],[data-test-id*='create' i]")&&!NEGATIVE.test(evidence(n))&&!n.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']"));
+  const red=nodes.filter(n=>[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.textContent].some(t=>recovery.test(normalize(t))));
+  const error=/出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load|ein fehler ist aufgetreten|une erreur est survenue|問題が発生/i.test(text);
+  if(error||red.length){
+    return red.length===1?{status:"button-ready",entry:"red",button:red[0],metrics:{...metrics,entryControls:1}}:{status:red.length>1?"ambiguous":"error-wait",metrics:{...metrics,entryControls:red.length}};
+  }
+  const camera=nodes.filter(n=>{
+    const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-test-id"),n.getAttribute?.("data-testid")].filter(Boolean).join(" ");
+    return [...(n.querySelectorAll?.("svg[viewBox='0 0 24 24'] path")||[])].some(p=>String(p.getAttribute("d")||"").startsWith("M2 19c0 1.1.9 2 2 2h11v2H4"))||
+      /lens|visual.?search|image.?search|search (?:by|with|using) (?:an? )?image|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i.test(own);
+  });
+  if(camera.length===1&&camera[0].getAttribute?.("aria-expanded")==="true")return {status:"panel-open",metrics};
+  return camera.length===1?{status:"button-ready",entry:"camera",button:camera[0],metrics:{...metrics,entryControls:1}}:{status:camera.length>1?"ambiguous":"not-found",metrics:{...metrics,entryControls:camera.length}};
+ }
+ // Pure transition function: one entry click maximum per upload operation.
+ function pinterestDecision(state,surface){
+  if(state==="submitted"||state==="stopped")return {state,action:"stop"};
+  if(surface.status==="busy"||surface.status==="login"||surface.status==="unsupported")return {state:"stopped",action:"stop"};
+  if(surface.status==="input-ready")return {state:"submitted",action:"upload"};
+  if(state!=="idle")return {state,action:"wait"};
+  if(surface.status==="panel-open")return {state:"panel",action:"wait"};
+  if(surface.status==="button-ready"&&["red","camera"].includes(surface.entry))return {state:surface.entry,action:"click"};
+  return {state,action:"wait"};
+ }
  function scan(engineId,root=document){
+  if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
   if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);
   if(engineId==="lenso"||engineId==="3d66-image")return exactHostInput(engineId==="lenso"?"lenso":"3d66",root);
@@ -247,6 +268,7 @@
   return {status:"not-found"};
  }
  function open(engineId,root=document){
+  if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);
   if(hit.status==="input-ready")return {opened:true,reason:"UPLOAD_INPUT_READY"};
   if(hit.status!=="button-ready")return {opened:false,reason:hit.status==="login"?"LOGIN_REQUIRED":"VISUAL_ENTRY_NOT_FOUND"};
@@ -260,5 +282,5 @@
   clickedControls.add(hit.button);
   return {opened:true,reason:"VISUAL_ENTRY_CLICKED"};
  }
- return {scan,open,chooseControl,inputCandidates};
+ return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision};
 });
