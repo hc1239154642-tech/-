@@ -70,6 +70,7 @@ function code(value){
  for(const [name,pattern] of patterns)if(pattern.test(str))return name;
  // Only accept self-identifying uppercase error codes; never emit raw prose,
  // paths, URLs, emails, search queries, authentication tokens or hostnames.
+ if(str==="OK")return "OK";
  if(/^[A-Z][A-Z0-9_]{2,60}$/.test(str)&&
    /^(?:OK|DEDUP_ALL|UNKNOWN|RESULT_PARSE_EMPTY|SITE_|PAGE_|UPLOAD_|IMAGE_|PERMISSION_|TASK_|SEARCH_|RESULT_|NETWORK_|FETCH_|COLLECT_|NO_|INVALID_|TIMEOUT|FAILED|INTERRUPTED)/.test(str))return str;
  return str?"ERROR_MESSAGE_REDACTED":"";

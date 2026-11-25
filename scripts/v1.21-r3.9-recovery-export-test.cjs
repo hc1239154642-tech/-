@@ -19,6 +19,7 @@ async function run(files){
    check(bug.code(code)===code,"export "+code);check(confirm.classify(Error(code))===code,"confirmation "+code);
  }
  check(confirm.classify(Object.assign(Error("x"),{code:"PRE_HANDOFF_CONTROL_NOT_FOUND"}))==="UPLOAD_CONTROL_NOT_FOUND","pre-handoff code");
+ check(bug.code("OK")==="OK","success code is not redacted");
  check(bug.code("https://private.invalid/token my search")==="ERROR_MESSAGE_REDACTED","privacy");
  const event=(stage,status,errorCode,createdAt)=>({taskId:"t",engineId:"pinterest-lens",stage,status,errorCode,createdAt});
  const chain=bug.buildReport({events:[event("AUTO_RETRY_SKIPPED","failed","UNKNOWN",1),event("PAGE_LOAD_TIMEOUT_CONTINUED","failed","PINTEREST_NAVIGATION_TIMEOUT",2),event("CONTINUATION_DONE","done","",3)]});
@@ -86,5 +87,5 @@ async function run(files){
 }
 test("R3.9 exact local export names and bounded read/upload state fixtures",async()=>{
  const paths=["background.js","diagnostic-bugchain.js","adapters/upload-runtime.js","adapters/upload-confirmation.js","adapters/provider-readiness.js","adapters/read-recovery.js","options.js","gallery.js","diagnostics.js","adapters/visual-entry.js","adapters/upload-rules.js"];
- assert.ok(await run(Object.fromEntries(paths.map(p=>[p,fs.readFileSync(p,"utf8")])))===73);
+ assert.ok(await run(Object.fromEntries(paths.map(p=>[p,fs.readFileSync(p,"utf8")])))===74);
 });
