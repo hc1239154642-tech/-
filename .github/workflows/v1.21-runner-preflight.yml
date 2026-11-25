@@ -1,0 +1,42 @@
+name: JingSou CI runner preflight (diagnostic only)
+on:
+  push:
+    branches:
+      - feat/v1.21-m08-landscape-materials
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner-preflight:
+    name: Runner startup / permissions probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify runner reached first step
+        run: |
+          echo "RUNNER_STARTED=1"
+          echo "GitHub Actions run: ${GITHUB_RUN_ID}"
+          echo "Ref: ${GITHUB_REF_NAME}"
+          echo "SHA: ${GITHUB_SHA}"
+          echo "Runner OS: ${RUNNER_OS}"
+      - name: Verify checkout independently of other setup actions
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify toolchain and Git source
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          node --version
+          python3 --version
+          git status --porcelain
+      - name: Produce minimal runner receipt
+        run: |
+          mkdir -p "${RUNNER_TEMP}/jingsou-preflight"
+          printf 'run=%s\nsha=%s\nref=%s\nrunner_started=1\n' "${GITHUB_RUN_ID}" "${GITHUB_SHA}" "${GITHUB_REF_NAME}" > "${RUNNER_TEMP}/jingsou-preflight/runner.txt"
+      - name: Upload runner receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-runner-preflight-${{ github.run_id }}
+          path: ${{ runner.temp }}/jingsou-preflight/
+          if-no-files-found: error
