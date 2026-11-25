@@ -1,9 +1,10 @@
-name: JingSou v1.21 M01–M02 source regression (not a release)
+name: JingSou v1.21 M01–M03 source regression (not a release)
 on:
   push:
     branches:
       - feat/v1.21.0-alpha.2-m01-engine-adapters
       - feat/v1.21-m02-adaptive-scheduler
+      - feat/v1.21-m03-original-image-quality
   pull_request:
     branches:
       - fix/v1.20.4-keyword-second-search-gallery
