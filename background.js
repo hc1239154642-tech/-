@@ -877,7 +877,7 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     const entry=(await chrome.tabs.get(tabId)).url||"";
     const isCurrent=async()=>!taskId||Boolean(await readGalleryTask(taskId));
     await runGuardedUpload(tabId,engine,entry,()=>uploadSearchImage(tabId,engine,value,taskId,isCurrent),isCurrent);
-    if (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)) await waitForPinterestLensResults(tabId, 25000,engine);
+    if (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)) await waitForPinterestLensResults(tabId, 60000,engine);
     if (engine.id.startsWith("yandex")&&engine.category==="reverse") await waitForYandexFirstResults(tabId,engine,engine.id==="yandex-tr"?45000:95000);
     if (["3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)) await waitForRecognizedResultRoute(tabId,engine,60000);
   }));
@@ -1573,7 +1573,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const reason=recoveryDiagnosis||String(error?.message||error||"");
       // Separate site-displayed errors and missing upload controls from
       // genuine no-result parsing. Diagnose only by finite allowlisted codes.
-      const diagnosis=recoveryDiagnosis||(/PRE_HANDOFF_CONTROL_NOT_FOUND/.test(reason)?"UPLOAD_CONTROL_NOT_FOUND":/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
+      const exactDiagnosis=JingSouUploadConfirmation.classify(error);
+      const diagnosis=recoveryDiagnosis||(exactDiagnosis!=="UNKNOWN"?exactDiagnosis:/PRE_HANDOFF_CONTROL_NOT_FOUND/.test(reason)?"UPLOAD_CONTROL_NOT_FOUND":/KEYWORD_QUERY_ROUTE_NOT_READY|KEYWORD_RETRY_NAVIGATION_TIMEOUT/.test(reason)
         ?"KEYWORD_QUERY_NOT_SUBMITTED":/PINTEREST_NAVIGATION_TIMEOUT/.test(reason)
         ?"PINTEREST_NAVIGATION_TIMEOUT":/PINTEREST_LENS_RESULT_TIMEOUT/.test(reason)?"PINTEREST_LENS_RESULT_TIMEOUT":/PINTEREST_SITE_RESULT_ERROR/.test(reason)
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
@@ -2593,12 +2594,18 @@ async function retryLiveEngine(engine, taskId, value,lease) {
       async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
         return (lease.withUploadFocus|| (action=>action()))(()=>uploadSearchImage(tab.id,engine,value,taskId,isCurrent));},isCurrent);
     uploadSession?.observe(uploadHandoff);
-    await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])});
+    const readiness= await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])});
     // Stage the new engine results separately. Do NOT overwrite the old engine
     // data until the new search really returned images and its task is current.
     const staged=new Map();
     const seen=new Set();
     let added=0,parsed=0;
+    if(readiness.first?.images?.length){
+      if(uploadSession)await uploadSession.assertPublish();
+      if(!await isCurrent())throw Error("TASK_CHANGED");
+      for(const image of readiness.first.images){const key=JingSouSearchContinuation.identity(image);if(!key||seen.has(key))continue;seen.add(key);if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;}
+      parsed+=readiness.first.images.length;
+    }
     const result=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
       maxPages:5,
       onPage:async info=>{
@@ -2668,7 +2675,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
         retained.groupId===originalGroupId&&retained.windowId===tab.windowId&&lease.current()&&
         !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
       statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",
-        error: error.message || "重试失败",partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
+        error: error.message || "重试失败",diagnosis:JingSouUploadConfirmation.classify(error),partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
       await writeGalleryTask({
         ...latest,running:stillRunning(latest,{...latest.engineStatuses,[engine.id]:statuses[engine.id]}),
         engineTabs:bindRetained?{...latest.engineTabs,[engine.id]:retained.id}:latest.engineTabs,
@@ -2835,8 +2842,15 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
           return uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
       uploadSession?.observe(uploadHandoff);
-      await waitForProviderReadiness(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])});
+      const readiness= await waitForProviderReadiness(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])});
       let added=0,parsed=0;
+      if(readiness.first?.images?.length){
+        if(uploadSession)await uploadSession.assertPublish();
+        if(!await isCurrent())throw Error("TASK_CHANGED");
+        for(const image of readiness.first.images)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
+        parsed+=readiness.first.images.length;
+        statuses[engine.id]={...statuses[engine.id],count:added,parsed};await onProgress(statuses,collected.values());
+      }
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
         maxPages:5,onPage:async info=>{
           if(uploadSession)await uploadSession.assertPublish();

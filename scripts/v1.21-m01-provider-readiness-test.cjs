@@ -10,7 +10,7 @@ test("all catalog entries across 3 flows, local/direct and trusted/untrusted pre
   assert.ok(["visual","yandex","pinterest","route","delay"].includes(p.kind));
   if(e.category!=="reverse")assert.equal(p.kind,"delay",e.id);
   if(p.kind==="visual")assert.ok(local&&C.trustedUpload(e));
-  if(p.kind==="pinterest")assert.equal(p.timeoutMs,25000);
+  if(p.kind==="pinterest")assert.equal(p.timeoutMs,60000);
   if(p.kind==="delay")assert.equal(p.delayMs,{live:1800,retry:1400,batch:1300}[mode]);
   n++;
  }assert.equal(n,catalog.length*12);
@@ -27,7 +27,7 @@ test("all four provider families and legacy route-only sites preserve timeouts",
    assert.equal(P.plan(ctx(e,mode,false,false)).timeoutMs,95000);
   }
   for(const e of catalog.filter(x=>C.describe(x).family==="pinterest")){
-   assert.equal(P.plan(ctx(e,mode)).timeoutMs,25000);
+   assert.equal(P.plan(ctx(e,mode)).timeoutMs,60000);
    assert.equal(P.plan(ctx(e,mode,false)).kind,"delay");
   }
   for(const id of ["lenso","3d66-image","znzmo-visual","jjkjnet-visual"]){
@@ -62,7 +62,7 @@ test("unknown or keyword identities do not gain a privileged readiness path",()=
 test("shared live/retry/batch backend integration preserves standalone route",()=>{
  assert.equal((bg.match(/await waitForProviderReadiness\(/g)||[]).length,3);
  for(const mode of ["live","retry","batch"])assert.ok(bg.includes('mode:"'+mode+'"'));
- assert.ok(bg.includes("pinterest:ms=>waitForPinterestLensResults(tabId,ms,engine)"));
+ assert.ok(bg.includes("pinterest:ms=>waitForPinterestLensResults(tabId,ms,engine,session)"));
  assert.ok(bg.includes("if(ready.first){yandexFirstImages=ready.first.images||[];yandexResultUrl=ready.first.resultUrl;}"));
- assert.ok(bg.includes("waitForPinterestLensResults(tabId, 25000,engine)"));
+ assert.ok(bg.includes("waitForPinterestLensResults(tabId, 60000,engine)"));
 });
