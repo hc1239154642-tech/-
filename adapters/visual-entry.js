@@ -143,7 +143,7 @@
  function scanSpecific(type,root){
   const spec=SPECIFIC[type];
   const files=queryDeep(root,"input[type='file']").filter(n=>{
-    const label=evidence(n)+" "+evidence(n.parentElement);
+    const label=[evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" ");
     const accept=normalize(n.getAttribute?.("accept")||"");
     return !n.disabled&&!n.hasAttribute?.("capture")&&!NEGATIVE.test(label)&&!/video|audio|pdf/.test(accept);
   });
