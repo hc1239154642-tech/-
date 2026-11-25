@@ -161,3 +161,17 @@ with tempfile.TemporaryDirectory(prefix="jingsou-build-provenance-") as director
         assert "missing-ui.js" in bundle.namelist()
         assert "fonts/brand.woff2" in bundle.namelist()
     print("PASS: HTML scripts, CSS font URLs and ZIP runtime closure")
+
+    # Keep third-party license files nested in a legal directory, as well as
+    # common standalone model formats, without bundling developer assets.
+    (root/"licenses").mkdir(exist_ok=True)
+    (root/"licenses"/"vendor-gpl.md").write_text("Fixture third-party legal notice",encoding="utf-8")
+    (root/"models"/"mobilenet"/"classifier.onnx").write_bytes(b"fixture-onnx")
+    git("add","licenses","models")
+    git("commit","-qm","additional legal and model formats")
+    good=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+    assert good.returncode==0,good.stderr
+    with zipfile.ZipFile(path) as bundle:
+        assert "licenses/vendor-gpl.md" in bundle.namelist()
+        assert "models/mobilenet/classifier.onnx" in bundle.namelist()
+    print("PASS: nested third-party license and ONNX model assets included")
