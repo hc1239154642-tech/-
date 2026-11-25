@@ -868,7 +868,12 @@ function updateReverseSortSelection(){
  for(const row of host.querySelectorAll(".reverse-order-item")){
   const chosen=reverseSortSelected.has(row.dataset.engineId);
   row.classList.toggle("is-selected",chosen);
-  row.querySelector(".reverse-order-check").checked=chosen;
+  const checkbox=row.querySelector(".reverse-order-check");
+  checkbox.checked=chosen;checkbox.disabled=reverseSortBusy;
+  row.draggable=!reverseSortBusy;
+  const index=all.indexOf(row.dataset.engineId);
+  row.querySelector('[data-sort-action="single-up"]').disabled=reverseSortBusy||index<=0;
+  row.querySelector('[data-sort-action="single-down"]').disabled=reverseSortBusy||index<0||index===all.length-1;
  }
  $("#reverseSortCount").textContent="已选 "+reverseSortSelected.size+" / "+all.length+" 项";
  for(const button of $("#reverseSortToolbar").querySelectorAll("button")){
@@ -891,8 +896,18 @@ function chooseReverseSort(id,extend){
 async function applyReverseSort(next){
  if(reverseSortBusy)return;
  if(JingSouReverseOrder.same(reverseSortIds(),next))return;
+ const active=document.activeElement,host=$("#reverseOrderList");
+ const focused=host.contains(active)?active.closest(".reverse-order-item"):null;
+ const focusId=focused?.dataset.engineId,focusAction=active?.dataset.sortAction;
  reverseSortBusy=true;updateReverseSortSelection();
- try{await saveReverseOrder(next);}finally{reverseSortBusy=false;updateReverseSortSelection();}
+ try{await saveReverseOrder(next);}finally{
+  reverseSortBusy=false;updateReverseSortSelection();
+  if(focusId){
+   const row=[...host.children].find(x=>x.dataset.engineId===focusId);
+   const target=row&&[...row.querySelectorAll("[data-sort-action]")].find(x=>x.dataset.sortAction===focusAction);
+   (target&&!target.disabled?target:row?.querySelector(".reverse-order-check"))?.focus({preventScroll:true});
+  }
+ }
 }
 function reverseSortAction(action){
  if(reverseSortBusy)return;
