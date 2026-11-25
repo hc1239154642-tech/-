@@ -56,15 +56,30 @@ jobs:
           name: jingsou-m01-m08-regression-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/jingsou-regression/
           if-no-files-found: warn
+      - name: Determine frozen M-node package identity
+        id: module
+        shell: bash
+        env:
+          SOURCE_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$SOURCE_BRANCH" in
+            feat/v1.21.0-alpha.2-m01-*) MODULE=M01 ;;
+            feat/v1.21-m0[2-8]-*) MODULE="$(echo "$SOURCE_BRANCH" | sed -nE 's@^feat/v1.21-(m0[2-8])-.*@\\U\\1@p')" ;;
+            *) echo "Unrecognized M-node branch: $SOURCE_BRANCH" >&2; exit 1 ;;
+          esac
+          case "$MODULE" in M01|M02|M03|M04|M05|M06|M07|M08) ;; *) exit 1 ;; esac
+          echo "module=$MODULE" >> "$GITHUB_OUTPUT"
+          echo "package_name=jingsou-${MODULE,,}" >> "$GITHUB_OUTPUT"
       - name: Build exact-source TEST-ONLY candidate
         env:
           EXPECTED_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           JINGSOU_RELEASE_CHANNEL: test
         run: |
           set -euo pipefail
-          python scripts/build-test-package.py --output "${RUNNER_TEMP}/jingsou-test" --name jingsou-m08 --module M08
+          python scripts/build-test-package.py --output "${RUNNER_TEMP}/jingsou-test" --name "${{ steps.module.outputs.package_name }}" --module "${{ steps.module.outputs.module }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: jingsou-m08-test-${{ github.event.pull_request.head.sha || github.sha }}
+          name: jingsou-${{ steps.module.outputs.module }}-test-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/jingsou-test/
           if-no-files-found: error
