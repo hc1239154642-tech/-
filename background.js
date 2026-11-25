@@ -2448,7 +2448,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
   void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_STARTED",
     status:"searching",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
     searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
-  let originalGroupId,committed=false,groupConfirmed=false,retainedRetryPage=false;
+  let originalGroupId,committed=false,groupConfirmed=false,retainedRetryPage=false,retryEntryUrl="";
   const preserveRetryPage=engine.category==="reverse";
   try {
     await writeGalleryTask({ ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() });
@@ -2473,6 +2473,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&!pageReady)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
     if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
+    retryEntryUrl=uploadStartUrl;
     const isCurrent=async()=>lease.current()&&(await readGalleryTask(taskId))?.taskId===taskId;
     let uploadHandoff;
     let uploadSession=null;
@@ -2547,7 +2548,8 @@ async function retryLiveEngine(engine, taskId, value,lease) {
       // Keep old image records and their binding if they exist. For a failed
       // engine with zero results, remember its new page for manual recovery,
       // only if the original group, lease and ownership are still confirmed.
-      const bindRetained=retainedRetryPage&&groupConfirmed&&originalGroupId!==undefined&&
+      const samePage=Boolean(retained?.url&&(retained.url===retryEntryUrl||retained.url===tab?.url));
+      const bindRetained=retainedRetryPage&&samePage&&groupConfirmed&&originalGroupId!==undefined&&
         retained.groupId===originalGroupId&&retained.windowId===tab.windowId&&lease.current()&&
         !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
       statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",
@@ -2572,7 +2574,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
       durationMs:Date.now()-startedAt,errorCode:diagnosticCode,
       searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
-    if(retainedRetryPage)throw Error((error.message||"重试失败")+"；重搜网页已保留，可在原群组手动处理后续采");
+    if(retainedRetryPage)throw Error((error.message||"重试失败")+"；重搜网页已保留，可在浏览器中手动处理后续采");
     throw error;
   } finally {
     // Reverse-search pages are user-visible recovery surfaces, not disposable
