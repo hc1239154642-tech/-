@@ -1044,19 +1044,12 @@ async function exportCurrentBugChain(){
      summary.textContent="本任务还没有诊断链；完成一次搜索后再导出";
      return;
    }
-   const filename=JingSouBugChain.exportFilename();
-   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{
-     type:"application/json;charset=utf-8"
-   }));
-   try{
-     await chrome.downloads.download({url,filename,saveAs:true,conflictAction:"uniquify"});
-     summary.textContent="Bug 链已请求保存："+filename+" · "+report.summary.engineChains+
-       " 条引擎链 · "+report.summary.failures+" 条含故障";
-   }finally{
-     setTimeout(()=>URL.revokeObjectURL(url),30000);
-   }
+   const saved=await JingSouBugChain.saveReport(report);
+   summary.textContent=saved.matched
+     ?"Bug 链已保存并核对文件名："+saved.actual+" · "+report.summary.engineChains+" 条引擎链 · "+report.summary.failures+" 条含故障"
+     :"Bug 链已保存，但实际文件名不符合约定："+saved.actual+"；应为 "+saved.expected+"。请检查浏览器或下载管理扩展。";
  }catch(error){
-   summary.textContent="Bug 链下载请求失败；可打开诊断中心重试";
+   summary.textContent="Bug 链保存或文件名核验未完成；请检查浏览器下载记录，不要盲目重复导出。";
  }finally{button.disabled=false;}
 }
 function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
