@@ -48,6 +48,48 @@
       "count": 100,
       "first": "3797bcf46ea7e835070d9ad494380a4fddd40875",
       "last": "466e964a6e3df8fac55cee48aa2fd86c4284531e"
+    },
+    {
+      "page": 9,
+      "count": 100,
+      "first": "da257057eae3abf973b7a282191aa66e510ab46e",
+      "last": "dec298d193bd6f80ca9e5e98919f66f72dbabb6e"
+    },
+    {
+      "page": 10,
+      "count": 100,
+      "first": "f595a62fc2b289ae350b22099c49abe206c3bba5",
+      "last": "d33c197e31ab7293bc7e729acdc7b38ac0ff5a96"
+    },
+    {
+      "page": 11,
+      "count": 100,
+      "first": "5c4904f0ce66d14c068515b62d1946f68faeb428",
+      "last": "c6e96c6f94a4d67855b949ed9195ba1cbdb48a96"
+    },
+    {
+      "page": 12,
+      "count": 100,
+      "first": "1ecd0a5a198bbe196f29dd73bb1b7c300276c6ee",
+      "last": "f0bce13552cdc50626c20d4a08f266ceba7d1c99"
+    },
+    {
+      "page": 13,
+      "count": 100,
+      "first": "ba8eff524dd1ea5047b5092eb41ecec1d8bf0b28",
+      "last": "7c5bbc95413ad086bd7fb0aa5f3beeea8e805c92"
+    },
+    {
+      "page": 14,
+      "count": 100,
+      "first": "45ab7c9ba773d5f14bff2776552711cade7c6b2a",
+      "last": "6a77f0c32618e5339f9cebe4dc5ab797ec9c2a8f"
+    },
+    {
+      "page": 15,
+      "count": 100,
+      "first": "8ad904443c7217bc6b80f680bc2412fb1c83fe90",
+      "last": "b0fef578ff2350265c6c52845754cb4d4f075f57"
     }
   ],
   "matched": [
@@ -62,6 +104,26 @@
     {
       "name": "dev/v1.21-m01-m08-r3-test-only",
       "sha": "118f83ccf66aec8593a7fe555a523efabe763625"
+    },
+    {
+      "name": "feat/v1.19.28-download-quality",
+      "sha": "abc3a156153128241d233ec7fe3b7d3537d33ad2"
+    },
+    {
+      "name": "feat/v1.19.30-google-query-preflight-panel",
+      "sha": "241d008a45b652ea98586741b9263161cbf823e2"
+    },
+    {
+      "name": "feat/v1.19.30-image-text-dual-constraints",
+      "sha": "782a11c3140f2675355b4cb698abf957d696de9e"
+    },
+    {
+      "name": "feat/v1.19.30-search-continuation",
+      "sha": "4c8e7910099eaabdaebe11ccf20b1320b1e077f9"
+    },
+    {
+      "name": "feat/v1.19.30-target-aware-visual-ranking",
+      "sha": "6528cb565524160eb57122e8960bea68beb786fd"
     },
     {
       "name": "feat/v1.20.2-evidence-source-status",
@@ -116,6 +178,90 @@
       "sha": "a8d667fde6c04e76e0915a14bea20e9101a70880"
     },
     {
+      "name": "fix/pinterest-lens-gallery",
+      "sha": "c5d30c250c6dfe8845e35dfba36fdac579cad161"
+    },
+    {
+      "name": "fix/v1.19.10-hd-originals",
+      "sha": "8b3c6972e1526a1a781bf284cb2e03e21672b9d5"
+    },
+    {
+      "name": "fix/v1.19.11-default-filter-100",
+      "sha": "b94952c260c5f62b6896574f2c49d4bfb752a55c"
+    },
+    {
+      "name": "fix/v1.19.12-maxurl-source-recovery",
+      "sha": "8fdc741d0c65058742ea8cc53a0227502bb66ccf"
+    },
+    {
+      "name": "fix/v1.19.13-bing-yandex-collector",
+      "sha": "7c4f302c6be6743d5bc51a3713a6ee521572a493"
+    },
+    {
+      "name": "fix/v1.19.14-image-hover-links",
+      "sha": "db8865b1723f85ca023c758d2f0c4796a96ea441"
+    },
+    {
+      "name": "fix/v1.19.15-four-corner-image-actions",
+      "sha": "cb5fe8cf8f6e311159ecb45bbbed4ae886e66c5b"
+    },
+    {
+      "name": "fix/v1.19.16-preserve-source-pages",
+      "sha": "1964251654aeee094877ce6919f816a34bd7e7e1"
+    },
+    {
+      "name": "fix/v1.19.17-search-history-persistence",
+      "sha": "4b226508ec8f055a2b629dbde72e6395516db853"
+    },
+    {
+      "name": "fix/v1.19.18-p0-observability",
+      "sha": "078dc29a2bcba3ae4107e54e2c819d15047957b0"
+    },
+    {
+      "name": "fix/v1.19.19-adapters-v2",
+      "sha": "6217fe06468844c7593bea622151ca4b698f9fb7"
+    },
+    {
+      "name": "fix/v1.19.20-original-source-v2",
+      "sha": "036b16fc51a3096c2f20e6be5992c0466f8f7266"
+    },
+    {
+      "name": "fix/v1.19.21-no-auto-dedup-gallery",
+      "sha": "393b9650c8039552f8ac4e027df6987fc8ead771"
+    },
+    {
+      "name": "fix/v1.19.22-original-url-extractor",
+      "sha": "b5a77426e6768bf2546ab7e11c1315ca3f6a463d"
+    },
+    {
+      "name": "fix/v1.19.23-original-url-provenance",
+      "sha": "20d22740c9cf0fdf17b5d2f67ca629ccf0161149"
+    },
+    {
+      "name": "fix/v1.19.24-download-quality-audit",
+      "sha": "bd95098286e4501a6eb5be9163ca586098477dee"
+    },
+    {
+      "name": "fix/v1.19.25-download-lifecycle",
+      "sha": "69c10a2a8762a7604348e5ea95680081bf00ad7d"
+    },
+    {
+      "name": "fix/v1.19.26-scoped-download-audit",
+      "sha": "be1115522f7d9361b92033497540a5d1aeb06380"
+    },
+    {
+      "name": "fix/v1.19.27-explicit-download-recovery",
+      "sha": "9130e5294476bb310ae460e5c96dee7e00307fd7"
+    },
+    {
+      "name": "fix/v1.19.30-continuation-error-isolation",
+      "sha": "8e587be22fac19020df820fd4afd8f9697cf8464"
+    },
+    {
+      "name": "fix/v1.19.32-groups-guide-history",
+      "sha": "6306b69e1adf1c793f6e9a7982c28cd64d563042"
+    },
+    {
       "name": "fix/v1.20.2-original-dimensions-audit",
       "sha": "6617cdaf30077e7b4c230e641bc897f97b7cd409"
     },
@@ -128,8 +274,32 @@
       "sha": "496247b405a90b59c73fb98e56a1e4a602bf5d67"
     },
     {
+      "name": "integration/v1.19.30-main",
+      "sha": "7fba80793786ffecb6033722806bf0622ed31976"
+    },
+    {
+      "name": "integration/v1.19.31-main",
+      "sha": "c223dbad2237c1e88db633ca0ca29d8b57d2cf29"
+    },
+    {
+      "name": "main",
+      "sha": "d282994ff41e65a0e038bbf3ceda89a534525dbb"
+    },
+    {
+      "name": "release/v1.19.31-rc1",
+      "sha": "58e049c4c6d82dccbc04be1a3d87db35b811b8d2"
+    },
+    {
       "name": "release/v1.20.2-integrated-test",
       "sha": "21633b4223d5e9455bfb966023b556b660aeb7a5"
+    },
+    {
+      "name": "review/v1.19.27-base",
+      "sha": "9130e5294476bb310ae460e5c96dee7e00307fd7"
+    },
+    {
+      "name": "test/v1.19.30-visual-robustness-round2",
+      "sha": "20aefdf1519afbf40551ac9f2f1212641ca6ca5a"
     },
     {
       "name": "test-package/m01-source-a8d667fde6c0",
