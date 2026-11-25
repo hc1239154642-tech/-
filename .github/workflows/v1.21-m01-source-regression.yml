@@ -1,4 +1,4 @@
-name: JingSou v1.21 M01–M07 source regression (not a release)
+name: JingSou v1.21 M01–M08 source regression (not a release)
 on:
   push:
     branches:
@@ -9,6 +9,7 @@ on:
       - feat/v1.21-m05-cross-engine-aggregation
       - feat/v1.21-m06-second-search-loop
       - feat/v1.21-m07-engine-configuration
+      - feat/v1.21-m08-landscape-materials
   pull_request:
     branches:
       - fix/v1.20.4-keyword-second-search-gallery
@@ -86,6 +87,9 @@ jobs:
           node scripts/v1.20-cross-engine-grouping-test.mjs
           node --test scripts/v1.21-m06-second-search-test.cjs
           node --test scripts/v1.21-m07-configuration-test.cjs
+          node --test scripts/v1.21-m08-landscape-test.cjs
+          node scripts/v1.19.30-dual-constraint-test.mjs
+          node scripts/v1.19.30-google-guide-test.mjs
           python scripts/r3-build-provenance-test.py
       - name: Build exact-source TEST-ONLY candidate
         env:
@@ -93,9 +97,9 @@ jobs:
           JINGSOU_RELEASE_CHANNEL: test
         run: |
           set -euo pipefail
-          python scripts/build-test-package.py --output "${RUNNER_TEMP}/jingsou-test" --name jingsou-m07
+          python scripts/build-test-package.py --output "${RUNNER_TEMP}/jingsou-test" --name jingsou-m08
       - uses: actions/upload-artifact@v4
         with:
-          name: jingsou-m07-test-${{ github.event.pull_request.head.sha || github.sha }}
+          name: jingsou-m08-test-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/jingsou-test/
           if-no-files-found: error
