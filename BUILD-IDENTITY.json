@@ -1,0 +1,11 @@
+{
+  "source_commit": "182e8311565a36a9580216e860e2a8378d995ca6",
+  "source_tree": "bf5f6592afa457274e80d6a0025cc78736019654",
+  "channel": "R3.1 DEV TEST-ONLY",
+  "manifest_version": "1.20.4",
+  "runtime_source_files": 105,
+  "runtime_source_bytes": 10637805,
+  "policy": "Exact original Git blobs; no build or regression execution claimed. GitHub auto-generated archive; extract then load unpacked.",
+  "regression": "NOT_RUN full suite",
+  "host": "NOT_RUN"
+}
