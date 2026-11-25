@@ -41,3 +41,29 @@ test("M02 progressive success credit resets and failures remain isolated",async(
  assert.equal(result.completed.length,8);assert.equal(result.completed.filter(x=>x.outcome==="other-failure").length,1);
  assert.deepEqual(limits,[1,2,2,2,3,3,3,3]);assert.ok(result.maxObservedConcurrency<=3);
 });
+
+test("M02 same domain is serial while other domains proceed; no engine omitted",async()=>{
+ let release;const gate=new Promise(r=>release=r),started=[],active=new Set();
+ const jobs=[{id:"a",host:"one"},{id:"b",host:"one"},{id:"c",host:"two"},{id:"d",host:"three"}];
+ const job=A.runProgressive(jobs,{initialLimit:3,domainKey:e=>e.host,onWave:async e=>{
+  assert.ok(!active.has(e.host));active.add(e.host);started.push(e.id);
+  if(e.id==="a")await gate;active.delete(e.host);return {outcome:"neutral"};
+ }});
+ for(let i=0;i<20;i++)await Promise.resolve();
+ try{assert.deepEqual(started,["a","c","d"]);}finally{release();}
+ const result=await job;assert.deepEqual(started,["a","c","d","b"]);assert.equal(result.completed.length,4);assert.deepEqual(result.skipped,[]);
+});
+test("M02 cancel queued work and wait for in-flight worker before completing",async()=>{
+ let current=true,release;const gate=new Promise(r=>release=r),started=[];
+ const job=A.runProgressive(["a","b","c","d"].map(id=>({id})),{initialLimit:2,isCurrent:()=>current,onWave:async e=>{started.push(e.id);await gate;return {outcome:"neutral"};}});
+ current=false;release();const result=await job;
+ assert.deepEqual(started,["a","b"]);assert.deepEqual(result.skipped,["c","d"]);assert.equal(result.completed.length,2);assert.equal(result.stopped,true);
+ const cancelled=await A.runProgressive([{id:"x"}],{isCurrent:()=>false,onWave:async()=>{throw Error("must not start")}});
+ assert.deepEqual(cancelled.skipped,["x"]);assert.equal(cancelled.completed.length,0);
+});
+test("M02 actual background wires per-task direct domain and both lane cancellation guards",()=>{
+ const bg=require("node:fs").readFileSync("background.js","utf8");
+ assert.ok(bg.includes("domainKey:directDomain,isCurrent:taskCurrent"));
+ assert.ok(bg.includes("if(!taskCurrent())return;\n    try{await searchEngine(engine);}"));
+ assert.ok(bg.includes("if(!taskCurrent()){collectorGroups.delete(taskId);return"));
+});
