@@ -107,17 +107,22 @@ async function runWaves(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProgress}=
 // RC5.1: bounded sliding window. A slow first engine must not block the
 // third engine after a fast second engine has finished. Upload concurrency is
 // unaffected; only the direct-search pool uses this function.
-async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProgress}={}){
+async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProgress,domainKey=()=>null,isCurrent=()=>true}={}){
  const jobs=Array.isArray(engines)?engines:[];
  if(typeof onWave!=="function")throw new TypeError("onWave is required");
- const completed=[];let cursor=0,active=0;
+ const completed=[],skipped=[],pending=jobs.map(engine=>({engine,key:domainKey(engine)||null}));
+ const domains=new Set();let active=0;
  let limit=initialConcurrency(initialLimit);
  let maxObservedConcurrency=0,positiveStreak=0;
  let progressQueue=Promise.resolve(),finishing=false;
  return await new Promise(resolve=>{
   const pump=()=>{
-   while(active<limit&&cursor<jobs.length){
-    const engine=jobs[cursor++];
+   if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine.id));
+   while(active<limit&&pending.length&&isCurrent()){
+    const index=pending.findIndex(x=>!x.key||!domains.has(x.key));
+    if(index<0)break;
+    const {engine,key}=pending.splice(index,1)[0];
+    if(key)domains.add(key);
     active++;
     maxObservedConcurrency=Math.max(maxObservedConcurrency,active);
     void (async()=>{
@@ -141,13 +146,15 @@ async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProg
       const progress={completed:completed.length,total:jobs.length,previousLimit:before,nextLimit:limit,results:[outcome]};
       if(onProgress)progressQueue=progressQueue.then(()=>onProgress(progress)).catch(()=>{console.warn("DIRECT_ENGINE_PROGRESS_FAILED");});
       // Progress delivery is serialized independently of network slots.
+      if(key)domains.delete(key);
       active--;
       pump();
     })();
    }
-   if(!active&&cursor>=jobs.length&&!finishing){
+   if(!isCurrent())skipped.push(...pending.splice(0).map(x=>x.engine.id));
+   if(!active&&!pending.length&&!finishing){
      finishing=true;
-     void progressQueue.then(()=>resolve({completed,finalLimit:limit,maxObservedConcurrency}));
+     void progressQueue.then(()=>resolve({completed,finalLimit:limit,maxObservedConcurrency,skipped,stopped:skipped.length>0||!isCurrent()}));
    }
   };
   pump();
