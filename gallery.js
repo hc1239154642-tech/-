@@ -345,6 +345,9 @@ function handleStorageUpdate(changes, areaName) {
   const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   state.images = next.images || [];
+  // Retain visual evidence only for the same task, selection key and exact URL.
+  const currentVisualKeys=new Map(state.images.map(x=>[resultSelectionId(x),String(x.url||x.originalUrl||"")]));
+  for(const [key,record] of visualRecords)if(record.taskId!==(next.taskId||state.taskId)||record.url!==currentVisualKeys.get(key))visualRecords.delete(key);
   if(Object.prototype.hasOwnProperty.call(next,"sourceImage"))state.sourceImage=String(next.sourceImage||"");
   if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
   state.rotationOriginal=next.rotationOriginal||"";state.initialRotation=next.rotationInfo||null;state.engineSourceOverrides=next.engineSourceOverrides||{};
@@ -634,7 +637,7 @@ async function calculateVisualSimilarity(){
     if(!state.images.some(item=>resultSelectionId(item)===key&&String(item.url||item.originalUrl||"")===url)){
       failed++;continue;
     }
-    pending.set(key,JingSouVisualScore.similarity(reference,descriptor));success++;
+    pending.set(key,{...JingSouVisualScore.similarity(reference,descriptor),url,taskId});success++;
    }catch(error){
     if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
     failed++;
@@ -988,15 +991,20 @@ function render() {
   }
   // Non-destructive cross-engine grouping is an opt-in view. It only groups
   // exact URL evidence after safe normalization and never mutates state.images.
-  const duplicateView=state.sameSourceView?JingSouCrossEngine.view(state.visible):null;
+  const sort = $("#resultSort").value;
+  const fused=sort==="evidence"?JingSouFusionV3.view(state.visible,{
+    fold:state.sameSourceView,query:keyword,records:visualRecords,taskId:state.taskId,
+    weight:Number($("#visualWeight").value),scoreText:JingSouPageTextIndex.score,
+    quality:JingSouGalleryQuality,requireAll:$("#keywordAllTerms").checked}):null;
+  const duplicateView=fused||(state.sameSourceView?JingSouCrossEngine.view(state.visible):null);
   if(duplicateView)state.visible=duplicateView.images;
   const groupStatus=$("#sameSourceStatus");
-  groupStatus.hidden=!state.sameSourceView;
+  groupStatus.hidden=!state.sameSourceView&&!fused;
   if(duplicateView)groupStatus.textContent=
     "同源视图：原始匹配 "+duplicateView.raw+" 张 → 显示 "+duplicateView.unique+
     " 张；归并 "+duplicateView.collapsed+" 张。仅按相同图片地址归并，不是视觉相似判断；原始图片、引擎及已选项目都保留。";
-  const sort = $("#resultSort").value;
-  if (sort !== "default") {
+  if(fused)groupStatus.textContent="V3 证据排序：原始匹配 "+fused.raw+" 张 → 显示 "+fused.unique+" 张；仅严格相同地址归并，证据只属于对应卡片。联合证据优先，缺项不补分。请输入来源文字、主动核验视觉；筛选条件保持有效。";
+  if (sort !== "default" && sort !== "evidence") {
     const factor = sort.endsWith("desc") ? -1 : 1;
     const metric = sort.startsWith("bytes")
       ? (image) => {
@@ -1294,6 +1302,7 @@ function makeCard(image, index) {
     hint.title="仅依据可对应的相同 URL 归并；不是像素相似度判断。切换为全部结果可查看每个搜索引擎的独立卡片。";
     info.append(hint);
   }
+  if(image._fusionEvidence){const hint=document.createElement("span");hint.className="same-source-badge";hint.textContent=JingSouFusionV3.label(image._fusionEvidence);info.append(hint);}
   const fileInfo = document.createElement("span");
   const knownBytes = Number(image.originalBytes || image.bytes);
   fileInfo.textContent = knownBytes > 0 ? `大小：${(knownBytes / 1048576).toFixed(2)} MB` : "大小：未知";
