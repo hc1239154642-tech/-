@@ -676,6 +676,7 @@ async function galleryEngineValue(engine) {
 }
 
 async function readGalleryImage(value, engineName = "") {
+  const taskId=state.taskId;
   const inline = value.startsWith("data:image/");
   if (!inline) {
   const url = new URL(value);
@@ -685,8 +686,10 @@ async function readGalleryImage(value, engineName = "") {
   const granted = await chrome.permissions.request({origins:[url.origin + "/*"]});
   if (!granted) throw new Error("未授权读取图片来源");
   }
+  if(state.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
   $("#summary").textContent = engineName ? "正在读取图片，准备上传到 " + engineName + "…" : "正在读取选中的图片…";
-  const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",...(inline?{dataUrl:value}:{url:value}),taskId:state.taskId,engineId:"gallery-selected"});
+  const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",...(inline?{dataUrl:value}:{url:value}),taskId,engineId:"gallery-selected"});
+  if(state.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
   if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取搜图所需的图片文件");
   if(response.normalized){
     $("#summary").textContent="已为识图生成较小的 JPEG 上传副本（"+Math.round(response.sourceBytes/1048576*10)/10+
@@ -804,16 +807,31 @@ async function collectExistingEngineFromGallery(engine, continuePages = false){
   }finally{engineResultCollecting.delete(engine.id);}
 }
 
+// Retry uses the original group's input. A selected result is only used by
+// the separate explicit "search selected image" action.
+async function galleryRetryValue(engine,taskId){
+  if(state.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+  if(state.engineCategory!=="reverse")return state.searchValue;
+  const source=String(state.sourceImage||""),original=String(state.searchValue||"");
+  const needsFile=engine.mode==="assist"||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||
+    ["3d66-image","yandex-kz","znzmo-visual","jjkjnet-visual"].includes(engine.id);
+  const value=needsFile&&source.startsWith("data:image/")?source:(original||source);
+  if(!value||!needsFile||value.startsWith("data:image/"))return value;
+  return await readGalleryImage(value,engine.name);
+}
 async function retryEngine(engine) {
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
+  const taskId=state.taskId;
   try {
-    const value = await galleryEngineValue(engine);
-    if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于重新搜索的图片" : "没有可用于重新搜索的关键词");
+    if(!taskId)throw Error("当前图库没有有效任务");
+    const value = await galleryRetryValue(engine,taskId);
+    if(state.taskId!==taskId)return;
+    if (!value) return alert(state.engineCategory === "reverse" ? "原搜索任务没有可用参考图片，请使用所选图片重新搜索" : "没有可用于重新搜索的关键词");
     $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
-    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId: state.taskId, value });
-    $("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
+    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId, value });
+    if(state.taskId===taskId)$("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
   } catch (error) {
-    $("#summary").textContent = error.message || "重新搜索失败";
+    if(state.taskId===taskId)$("#summary").textContent = error.message || "重新搜索失败";
   }
 }
 
@@ -2010,6 +2028,8 @@ async function submitGalleryLiveKeyword(){
   if(!query){status.textContent="请输入搜索关键词后再执行";input.focus();return;}
   if(button.disabled)return;
   const currentTask=state.taskId;
+  const source=galleryKeywordOmitReference?"":String(state.sourceImage||"");
+  const requestId=crypto.randomUUID();
   button.disabled=true;
   status.textContent="正在使用新关键词创建独立搜索图集…";
   try{
@@ -2024,15 +2044,14 @@ async function submitGalleryLiveKeyword(){
     const chosen=catalog.filter(engine=>previous.size?
       previous.has(engine.id):enabled.has(engine.id));
     if(!chosen.length)throw Error("没有可继续搜索的关键词网站，请先在网站管理中启用");
-    const source=galleryKeywordOmitReference?"":String(state.sourceImage||"");
     const result=await chrome.runtime.sendMessage({
       type:"liveCollectSearches",engines:chosen,value:query,
       groupTitle:source?"关键词找图 · 更新关键词":"关键词找图 · 纯关键词",
       sourceImage:source,textConstraints:{manual:query,ai:""},
-      background:true,keepTabs:false
+      background:true,keepTabs:false,ackOnOpen:true,requestId
     });
-    if(!result?.ok)throw Error(result?.error||"创建搜索任务失败");
-    status.textContent="已创建新关键词搜索图集；原图库未改变。";
+    if(!result?.ok||result.opened!==true||!Number.isInteger(result.galleryTabId)||typeof result.taskId!=="string")throw Error(result?.error||"未收到目标图集创建回执");
+    if(currentTask===state.taskId)status.textContent="已创建新关键词搜索图集；原图库未改变。";
   }catch(error){
     status.textContent="重新搜索失败："+String(error?.message||error);
   }finally{button.disabled=false;}
