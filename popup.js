@@ -252,8 +252,8 @@ function updateDualPreview(){
     return;
   }
   try{
-    const plan=JingSouDualSearch.combine({manual,ai,hasImage:true,requireBoth:$("#dualRequireBoth").checked});
-    status.textContent="组合搜索词："+plan.query+"（图片特征转文字约束；非第三方原生图文相似度搜索）";
+    const plan=JingSouDualSearch.planBatch({manual,ai,hasImage:true,requireBoth:$("#dualRequireBoth").checked});
+    status.textContent="组合搜索词："+plan.queries[0]+"（图片特征转文字约束；非第三方原生图文相似度搜索）";
   }catch(error){status.textContent="待补充："+error.message;}
 }
 
@@ -652,7 +652,7 @@ function clearGuidePlan(){
 }
 function currentKeywordPlan(useAi=true){
  const manual=$("#keyword").value.trim(),ai=useAi?$("#dualAiKeywords").value.trim():"",hasImage=Boolean(state.keywordReferenceSource);
- if(hasImage||ai)return JingSouDualSearch.combine({manual,ai,hasImage,requireBoth:$("#dualRequireBoth").checked}).query;
+ if(hasImage||ai){const plan=JingSouDualSearch.planBatch({manual,ai,hasImage,requireBoth:$("#dualRequireBoth").checked});if(plan.batch)throw Error("搜索优化面板请逐条处理批量关键词");return plan.queries[0];}
  if(!manual)throw Error("请先输入关键词，或在优化面板里二次输入");
  return manual;
 }
@@ -792,7 +792,7 @@ async function submitSearch(explicitIds=null) {
   if (!engines.length) return setStatus("请至少选择一个搜索网站");
   let value = "";
   let customIds = [];
-  let uploadValue;
+  let uploadValue,keywordBatch=null;
 
   if (state.tab === "reverse") {
     const url = $("#imageUrl").value.trim();
@@ -853,13 +853,13 @@ async function submitSearch(explicitIds=null) {
     }else if(state.tab==="keyword"){
       const hasImage=Boolean(state.keywordReferenceSource),ai=$("#dualAiKeywords").value.trim();
       if(hasImage||ai){
-        try{value=JingSouDualSearch.combine({manual:value,ai,hasImage,requireBoth:$("#dualRequireBoth").checked}).query;}
+        try{keywordBatch=JingSouDualSearch.planBatch({manual:value,ai,hasImage,requireBoth:$("#dualRequireBoth").checked});value=keywordBatch.queries[0];}
         catch(error){return setStatus(error.message);}
       }
     }
     if(!value)return setStatus("请填写关键词，或在优化面板中二次输入");
     if (state.tab === "keyword" && !state.guidePlan) {
-      const keywords = value.split(/[\n；;|]+/).map((item) => item.trim()).filter(Boolean);
+      const keywords = keywordBatch?.queries||JingSouDualSearch.splitManual(value);
       if (keywords.length > 1) {
         setStatus(`正在创建 ${keywords.length} 个关键词的批量任务…`);
         const response = await chrome.runtime.sendMessage({ type: "batchKeywordSearch", engines, keywords, groupTitle: "批量关键词找图" });
