@@ -66,9 +66,9 @@ function renderCollector(){
 function uniqueResultTab(tabs,url){const candidates=tabs.filter(t=>t.url===url||t.pendingUrl===url);if(candidates.length!==1||candidates[0].url!==url||candidates[0].status!=='complete'||candidates[0].pendingUrl&&candidates[0].pendingUrl!==url)throw Error('搜索页不存在、未完成或不唯一');return candidates[0];}
 async function readResultTab(tab,url,rule,scrolling){
  const result=await chrome.scripting.executeScript({target:{tabId:tab.id},func:scrolling?ResourceCollector.extractScrolling:ResourceCollector.extract,args:[url,rule]});
- const current=await chrome.tabs.get(tab.id);if(current.url!==url||current.pendingUrl&&current.pendingUrl!==url||!Array.isArray(result)||result.length!==1||result[0].frameId!==0)throw Error('页面上下文变化');
+ const current=await chrome.tabs.get(tab.id);if(current.url!==url||current.status!=='complete'||current.pendingUrl&&current.pendingUrl!==url||!Array.isArray(result)||result.length!==1||result[0].frameId!==0)throw Error('页面上下文变化');
  // On hosts that expose documentId, verify the same document still exists, not just the tab address.
- if(result[0].documentId){const verify=await chrome.scripting.executeScript({target:{tabId:tab.id,documentIds:[result[0].documentId]},func:()=>location.href});if(!Array.isArray(verify)||verify.length!==1||verify[0].documentId!==result[0].documentId||verify[0].frameId!==0||verify[0].result!==url)throw Error('采集文档已变化');}
+ if(result[0].documentId){const verify=await chrome.scripting.executeScript({target:{tabId:tab.id,documentIds:[result[0].documentId]},func:()=>location.href});if(!Array.isArray(verify)||verify.length!==1||verify[0].documentId!==result[0].documentId||verify[0].frameId!==0||verify[0].result!==url)throw Error('采集文档已变化');const last=await chrome.tabs.get(tab.id);if(last.url!==url||last.status!=='complete'||last.pendingUrl&&last.pendingUrl!==url)throw Error('采集文档已变化');}
  if(!Array.isArray(result[0].result)||result[0].result.length>200)throw Error('采集结果无效');
  const items=result[0].result.filter(x=>x&&typeof x.title==='string'&&x.title.trim()&&ResourceHub.safeUrl(x.url)&&new URL(x.url).origin===new URL(url).origin);
  if(!items.length)throw Error('没有可验证资源；可能是空结果、加载未完成或规则失效');return items;
