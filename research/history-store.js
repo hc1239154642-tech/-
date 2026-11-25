@@ -31,7 +31,17 @@ function annotation(key,raw){if(typeof key!=='string'||!key||key.length>8300||!r
 // Compare-and-set in one transaction: stale UI cannot overwrite another tab's annotations.
 function storedAnnotation(raw){const a=annotation(raw?.key,raw);const revision=raw.revision===undefined?0:raw.revision;if(!Number.isSafeInteger(revision)||revision<0||revision>=Number.MAX_SAFE_INTEGER)throw Error('Invalid annotation revision');return {...a,revision};}
 function annotate(db,key,raw,expected,catalog){let next,prior;try{next=annotation(key,raw);prior=expected==null?null:storedAnnotation(expected);}catch(e){return Promise.reject(e);}return auditedWrite(db,catalog,(stores,valid)=>{if(!valid.tasks.some(t=>catalog.aggregate(t.snapshot.batches).some(r=>r.key===key)))throw Error('Orphan annotation');const current=valid.annotations.find(a=>a.key===key)??null;if(!equal(current,prior))throw Error('Annotation conflict');if(current?.revision>=Number.MAX_SAFE_INTEGER-1)throw Error('Annotation revision exhausted');next={...next,revision:(current?.revision??0)+1};stores.annotations.put(next);return next;});}
-function filterAnnotations(rows,map,options={}){const norm=v=>String(v??'').normalize('NFC').trim();const tag=norm(options.tag),project=norm(options.project);return rows.filter(r=>{const a=map.get(r.key);return (!options.favorite||a?.favorite===true)&&(!tag||a?.tags.includes(tag))&&(!project||a?.projects.some(p=>p===project||p.startsWith(project+'/')));});}
+function filterAnnotations(rows,map,options={}){const norm=v=>String(v??'').normalize('NFC').trim();const tag=norm(options.tag),project=typeof options.projectExact==='string'?options.projectExact:norm(options.project);return rows.filter(r=>{const a=map.get(r.key);return (!options.favorite||a?.favorite===true)&&(!tag||a?.tags.includes(tag))&&(!project||a?.projects.some(p=>p===project||p.startsWith(project+'/')));});}
+// Read-only project navigation derived from annotations. Preserve exact stored paths;
+// parent counts are unique resources (not the sum of child counts).
+function projectTree(values){
+ if(!Array.isArray(values)||values.length>LIMIT)throw Error('Invalid project annotations');
+ const root=new Map(),seen=new Set();
+ for(const raw of values){const a=storedAnnotation(raw);if(seen.has(a.key))throw Error('Duplicate annotation');seen.add(a.key);
+  for(const path of a.projects){let level=root,prefix='';const parts=path.split('/');for(let i=0;i<parts.length;i++){const part=parts[i];prefix=i?prefix+'/'+part:part;let node=level.get(part);if(!node){node={name:part||'（空层级）',path:prefix,keys:new Set(),children:new Map()};level.set(part,node);}node.keys.add(a.key);level=node.children;}}
+ }
+ const finish=map=>Array.from(map.values(),n=>({name:n.name,path:n.path,count:n.keys.size,children:finish(n.children)}));return finish(root);
+}
 // The tasks store is authoritative. Check the redundant item index and annotations
 // in one consistent snapshot before exporting or exposing audited data.
 // Compare the structured-clone data directly; JSON stringification conflates
@@ -52,5 +62,5 @@ function exportBackup(data,catalog){const raw={format:'jingsou-history',version:
 // Recovery is deliberately empty-target only. All three stores participate in
 // one transaction; a collision or any write failure aborts the entire restore.
 function restoreEmpty(db,raw,catalog){let data,items=[];try{data=backup(raw,catalog);for(const t of data.tasks)items.push(...prepare(t.id,t.snapshot,catalog).items);}catch(e){return Promise.reject(e);}return new Promise((resolve,reject)=>{let tx,reason;try{tx=db.transaction(['tasks','items','annotations'],'readwrite');}catch(e){reject(e);return;}tx.onabort=()=>reject(reason||tx.error||Error('History restore aborted'));tx.oncomplete=()=>resolve({tasks:data.tasks.length,count:data.count,annotations:data.annotations.length});const names=['tasks','items','annotations'],stores=names.map(n=>tx.objectStore(n));let remaining=3;const fail=e=>{reason=e;try{tx.abort();}catch{reject(e);}};try{for(const store of stores){const q=store.count();q.onsuccess=()=>{if(reason)return;try{if(q.result!==0)throw Error('History restore requires an empty database');if(--remaining===0){for(const t of data.tasks)stores[0].add(t);for(const i of items)stores[1].add(i);for(const a of data.annotations)stores[2].add(a);}}catch(e){fail(e);}};}}catch(e){fail(e);}});}
-const api={audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),LIMIT,prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
+const api={projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),LIMIT,prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
 })(globalThis);
