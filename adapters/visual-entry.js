@@ -116,6 +116,19 @@
    if(NEGATIVE.test(str))continue;
    let score=0;
    if(engine==="pinterest"){
+     // The generic search wrapper can contain Lens descendants and receive
+     // a click that opens keyword suggestions instead. Only accept a real
+     // interactive control with its own Lens identity or the observed icon.
+     if(!node.matches?.("button,[role='button'],a[role='button'],label[for='lens-file-upload']"))continue;
+     if(node.querySelector?.("input:not([type='file']),textarea,[contenteditable='true']"))continue;
+     const own=[node.getAttribute?.("aria-label"),node.getAttribute?.("title"),node.getAttribute?.("data-test-id"),node.getAttribute?.("data-testid")].filter(Boolean).join(" ");
+     const recovery=/^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image)$/i.test(normalize(node.textContent));
+     const camera=[...(node.querySelectorAll?.("svg[viewBox='0 0 24 24'] path")||[])].some(p=>String(p.getAttribute("d")||"").startsWith("M2 19c0 1.1.9 2 2 2h11v2H4"));
+     const explicit=/lens|visual.?search|image.?search|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i.test(own);
+     if(!recovery&&!camera&&!explicit)continue;
+     if(camera)score+=30;
+     if(recovery)score+=20;
+     if(explicit)score+=14;
      if(/lens/i.test(str)&&/button|lens|search/i.test(str))score+=14;
      if(/visual.?search|image.?search/i.test(str))score+=11;
      if(/(?:search|camera)/i.test(str)&&
