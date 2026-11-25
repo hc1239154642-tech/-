@@ -56,8 +56,10 @@ function candidateUrls(image){
 function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
   const originalCandidateUrls=[...new Set([...candidateUrls(existing),...candidateUrls(incoming)])];
-  return {...existing,sourcePage:existing.sourcePage||sourcePages[0]||"",
-    sourcePages,originalCandidateUrls};
+  const sourcePage=existing.sourcePage||sourcePages[0]||"";
+  const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+  if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&same(existing.originalCandidateUrls,originalCandidateUrls))return existing;
+  return {...existing,sourcePage,sourcePages,originalCandidateUrls};
 }
 function mergePageResults(all,pageImages,page,engineId){
   const items=Array.isArray(all)?all:[];
@@ -104,29 +106,33 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     }
     if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
     visited.add(url);
-    let images,interimAdded=0,interimParsed=0,acceptIntermediate=true;
+    let images,interimAdded=0,interimParsed=0,interimTouched=false,acceptIntermediate=true;
     const preservePartial=()=>{
-      if(!interimAdded)return;
+      if(!interimAdded&&!interimTouched)return;
       pages.push({page,parsed:interimParsed,added:interimAdded,mode,partial:true,
         pageDurationMs:Math.max(0,Date.now()-pageStartedAt),elapsedMs:Math.max(0,Date.now()-startedAt)});
     };
     const ingest=(batch,undo=null)=>{
-      let added=0;const newImages=[];
+      let added=0;const newIndices=new Set(),updatedIndices=new Set();
       for(const item of batch||[]){
         if(!item?.url&&!item?.originalUrl)continue;
         const key=identity(item);if(!key)continue;
         if(seen.has(key)){
           const index=seen.get(key);
-          if(undo&&index<undo.length&&!undo.previous.has(index))undo.previous.set(index,items[index]);
-          items[index]=joinProvenance(items[index],item);
+          const prior=items[index],merged=joinProvenance(prior,item);
+          if(merged!==prior){
+            if(undo&&index<undo.length&&!undo.previous.has(index))undo.previous.set(index,prior);
+            items[index]=merged;
+            if(!newIndices.has(index))updatedIndices.add(index);
+          }
           continue;
         }
         seen.set(key,items.length);
         const found={...item,searchPageNumber:page,searchBatchMode:mode,
           sourcePages:knownSources(item),originalCandidateUrls:candidateUrls(item)};
-        items.push(found);newImages.push(found);added++;
+        newIndices.add(items.length);items.push(found);added++;
       }
-      return {added,newImages};
+      return {added,newImages:[...newIndices].map(i=>items[i]),updatedImages:[...updatedIndices].map(i=>items[i])};
     };
     // Publish the first genuinely visible image records before a long lazy
     // scroll sweep ends. The collector calls this only for bounded DOM batches.
@@ -135,11 +141,12 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       const update=ingest(batch);
       interimAdded+=update.added;
       interimParsed+=batch.length;
-      if(update.added&&onPage&&!isStopped()){
+      if(update.updatedImages.length)interimTouched=true;
+      if((update.added||update.updatedImages.length)&&onPage&&!isStopped()){
         const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
         await onPage({page,parsed:batch.length,added:update.added,
           total:items.length,maxPages:unlimited?null:limit,
-          newImages:update.newImages,mode:mode==="first"?"early-visible":mode,
+          newImages:update.newImages,updatedImages:update.updatedImages,mode:mode==="first"?"early-visible":mode,
           intermediate:true,pageDurationMs,
           elapsedMs:Math.max(0,Date.now()-startedAt)});
       }
@@ -170,7 +177,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(onPage)await onPage({page,
       parsed:Math.max(finalUpdate.added,images.length-interimParsed),
       added:finalUpdate.added,total:items.length,
-      maxPages:unlimited?null:limit,newImages:finalUpdate.newImages,
+      maxPages:unlimited?null:limit,newImages:finalUpdate.newImages,updatedImages:finalUpdate.updatedImages,
       mode,intermediate:false,pageDurationMs,elapsedMs});
     // DOM still exposing exactly the old results after a dynamic advance
     // means the control did not load new results; never loop indefinitely.
@@ -215,5 +222,5 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   return {images:items,pages,stoppedReason,visitedPages:pages.length};
 }
 
-return {MAX_PAGES,boundedPages,nextPage,identity,mergePageResults,collect};
+return {MAX_PAGES,boundedPages,nextPage,identity,joinProvenance,mergePageResults,collect};
 });
