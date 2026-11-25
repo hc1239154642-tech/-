@@ -9,6 +9,12 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const MAX_PAGES=5;
+function stopFor(error,isStopped,fallback){
+ if(isStopped())return "USER_STOPPED";
+ const code=String(error?.code||error?.message||error||"");
+ if(/\b(?:RESULT_CONTEXT_CHANGED|SEARCH_TASK_CHANGED|TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_INTERRUPTED)\b/.test(code))return "RESULT_CONTEXT_CHANGED";
+ return fallback;
+}
 function boundedPages(value){
   const n=Number(value);
   return Number.isInteger(n)?Math.max(1,Math.min(5,n)):5;
@@ -87,7 +93,9 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   for(let page=1;page<=limit;page++){
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     const pageStartedAt=Date.now();
-    const url=await api.currentUrl(tabId);
+    let url;
+    try{url=await api.currentUrl(tabId);}catch(error){stoppedReason=stopFor(error,isStopped,"PAGE_URL_UNAVAILABLE");break;}
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
     let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
     if(page===1){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
@@ -96,7 +104,12 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     }
     if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
     visited.add(url);
-    let images,interimAdded=0,interimParsed=0;
+    let images,interimAdded=0,interimParsed=0,acceptIntermediate=true;
+    const preservePartial=()=>{
+      if(!interimAdded)return;
+      pages.push({page,parsed:interimParsed,added:interimAdded,mode,partial:true,
+        pageDurationMs:Math.max(0,Date.now()-pageStartedAt),elapsedMs:Math.max(0,Date.now()-startedAt)});
+    };
     const ingest=batch=>{
       let added=0;const newImages=[];
       for(const item of batch||[]){
@@ -117,7 +130,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     // Publish the first genuinely visible image records before a long lazy
     // scroll sweep ends. The collector calls this only for bounded DOM batches.
     const onIntermediate=async batch=>{
-      if(isStopped()||!Array.isArray(batch)||!batch.length)return;
+      if(!acceptIntermediate||isStopped()||!Array.isArray(batch)||!batch.length)return;
       const update=ingest(batch);
       interimAdded+=update.added;
       interimParsed+=batch.length;
@@ -134,23 +147,19 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       images=await api.collect(tabId,engine,{page,mode,onIntermediate});
       if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
     }catch(error){
-      if(interimAdded){
-        const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
-        pages.push({page,parsed:interimParsed,added:interimAdded,
-          mode,pageDurationMs,elapsedMs:Math.max(0,Date.now()-startedAt),
-          partial:true});
-        stoppedReason="PAGE_COLLECTION_FAILED";break;
-      }
-      if(page===1)throw error;
-      stoppedReason="PAGE_COLLECTION_FAILED";break;
-    }
-    if(isStopped()){stoppedReason="USER_STOPPED";break;}
+      stoppedReason=stopFor(error,isStopped,"PAGE_COLLECTION_FAILED");
+      preservePartial();
+      if(page===1&&!interimAdded&&stoppedReason==="PAGE_COLLECTION_FAILED")throw error;
+      break;
+    }finally{acceptIntermediate=false;}
+    if(isStopped()){preservePartial();stoppedReason="USER_STOPPED";break;}
+    const priorItems=items.slice();
     const finalUpdate=ingest(images);
     if(isStopped()){
       // Previously published intermediate slices are intentionally preserved.
       // This unpublished final delta is removed before returning.
-      if(finalUpdate.added)items.splice(items.length-finalUpdate.added,finalUpdate.added);
-      stoppedReason="USER_STOPPED";break;
+      items.splice(0,items.length,...priorItems);
+      preservePartial();stoppedReason="USER_STOPPED";break;
     }
     const pageAdded=interimAdded+finalUpdate.added;
     const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
@@ -167,18 +176,22 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(pendingDynamic&&!pageAdded){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
     if(page>=limit)break;
     let candidates=[];
-    try{candidates=await api.pagination(tabId);}catch{}
+    try{candidates=await api.pagination(tabId);}catch(error){
+      const reason=stopFor(error,isStopped,"");if(reason){stoppedReason=reason;break;}
+    }
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     const next=nextPage(url,candidates,[...visited]);
     if(next){
       try{
         await api.navigate(tabId,next);
+        if(isStopped()){stoppedReason="USER_STOPPED";break;}
         await api.ready(tabId);
-      }catch{
-        stoppedReason="PAGE_NAVIGATION_FAILED";break;
+        if(isStopped()){stoppedReason="USER_STOPPED";break;}
+        if(api.delay)await api.delay(page);
+      }catch(error){
+        stoppedReason=stopFor(error,isStopped,"PAGE_NAVIGATION_FAILED");break;
       }
       pendingDynamic=false;mode="next-link";
-      if(api.delay)await api.delay(page);
       continue;
     }
     // Only perform bounded, page-local interactions: a visible "load more"
@@ -187,14 +200,15 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(!api.advanceDynamic){stoppedReason="NO_NEXT_PAGE";break;}
     let advance;
     try{advance=await api.advanceDynamic(tabId,engine,{page,url});}
-    catch{stoppedReason="DYNAMIC_ADVANCE_FAILED";break;}
+    catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(!advance?.advanced){
       stoppedReason=advance?.reason||"NO_MORE_RESULTS";
       break;
     }
     pendingDynamic=true;
     mode=advance.mode==="load-more"?"load-more":"infinite-scroll";
-    if(api.delay)await api.delay(page);
+    try{if(api.delay)await api.delay(page);}catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
   }
   return {images:items,pages,stoppedReason,visitedPages:pages.length};
 }
