@@ -92,6 +92,8 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
   let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="";
+  let emptyDynamicBatches=0;
+  const delayedLens=typeof engine?.id==="string"&&engine.id.startsWith("google-lens");
   for(let page=1;page<=limit;page++){
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     const pageStartedAt=Date.now();
@@ -182,7 +184,8 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     // DOM still exposing exactly the old results after a dynamic advance
     // means the control did not load new results; never loop indefinitely.
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
-    if(pendingDynamic&&!pageAdded){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
+    emptyDynamicBatches=pendingDynamic&&!pageAdded?emptyDynamicBatches+1:0;
+    if(emptyDynamicBatches>=(delayedLens?3:1)){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
     if(page>=limit)break;
     let candidates=[];
     try{candidates=await api.pagination(tabId);}catch(error){
