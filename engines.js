@@ -111,6 +111,30 @@ const ENGINE_CATALOG = [
   { id: "znzmo-picture", name: "知末 图片", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/picture.html?keyword={query}" }
 ];
 
+function jingsouManagedSiteKey(engine) {
+ if(!engine._builtin)return null;
+ const id=engine.id;
+ let m;
+ if((m=/^google-lens(?:-(hk|jp|uk|de|fr|ca|au))?$/.exec(id)))return "google:"+(m[1]||"default");
+ if((m=/^google(?:-(hk|jp|uk|de|fr|ca|au))?-images$/.exec(id)))return "google:"+(m[1]||"default");
+ if((m=/^yandex(?:-(ru|tr|kz|by|uz|az|ge|md|am))?(?:-images)?$/.exec(id)))return "yandex:"+(m[1]||"default");
+ if((m=/^bing-(?:visual|images)(?:-(us|uk|de|fr|jp|ca|au|hk))?$/.exec(id)))return "bing:"+(m[1]||"default");
+ if((m=/^pinterest(?:-lens)?(?:-(us|uk|de|fr|jp))?$/.exec(id)))return "pinterest:"+(m[1]||"default");
+ const exact={"baidu":"baidu","baidu-images":"baidu","sogou-visual":"sogou","sogou-images":"sogou","3d66-image":"3d66","3d66":"3d66","jjkjnet-visual":"jjkjnet","jjkjnet":"jjkjnet","znzmo-visual":"znzmo-su","znzmo-su":"znzmo-su"};
+ return Object.prototype.hasOwnProperty.call(exact,id)?exact[id]:null;
+}
+
+function jingsouManagedSiteGroup(engine,assignments,catalog=ENGINE_CATALOG){
+ const own=engine.groupPath||assignments?.[engine.id]||"";
+ const actual=catalog.find(x=>x.id===engine.id);
+ if(!actual||actual.category!==engine.category)return own;
+ const key=jingsouManagedSiteKey({...actual,_builtin:true});
+ if(!key)return own;
+ const peers=catalog.filter(x=>jingsouManagedSiteKey({...x,_builtin:true})===key);
+ const preferred=peers.find(x=>x.category!=="reverse")||peers[0];
+ return assignments?.[preferred.id]||peers.map(x=>assignments?.[x.id]).find(Boolean)||own;
+}
+
 const DEFAULT_ENABLED = {
   reverse: ["google-lens", "google-lens-hk", "google-lens-jp", "google-lens-uk", "google-lens-de", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "yandex-by", "yandex-uz", "yandex-az", "yandex-md", "yandex-am", "tineye", "baidu", "lenso", "pinterest-lens", "lianty", "3d66-image", "sogou-visual"],
   keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
