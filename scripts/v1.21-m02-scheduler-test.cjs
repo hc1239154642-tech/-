@@ -6,3 +6,38 @@ test("invalid initial limits never stall or skip engines",{timeout:5000},async()
   assert.equal(x.completed.length,3);assert.ok(Number.isInteger(x.finalLimit)&&x.finalLimit>=1&&x.finalLimit<=3);
  }
 });
+
+test("M02 history: duplicate IDs and unrelated prefixes cannot distort evidence",()=>{
+ const now=1700000000000,dup={id:"one",engineId:"a",createdAt:now,status:"failed",diagnosis:"PAGE_LOAD_TIMEOUT"};
+ assert.equal(A.evidence([dup,dup],["a"],now).directLimit,2);
+ const rows=Array.from({length:120},(_,i)=>({id:"x"+i,engineId:"unrelated",createdAt:now,status:"success",count:1}));
+ rows.push({id:"target",engineId:"a",createdAt:now-1,status:"success",count:1});
+ assert.equal(A.evidence(rows,["a"],now).reports[0].positive,1);
+ for(const bad of [null,"1700000000000",Infinity,NaN,now+1,now-15*86400000]){
+  assert.equal(A.evidence([{...dup,createdAt:bad}],["a"],now).reports[0].events.length,0);
+ }
+});
+test("M02 evidence classification: finite counts, cancellation, access and URL noise",()=>{
+ for(const count of [Infinity,NaN,"5",-1,0])assert.equal(A.normalize({status:"success",count}),"neutral");
+ assert.equal(A.normalize({status:"failed",error:"SEARCH_TAB_REMOVED"}),"neutral");
+ assert.equal(A.normalize({status:"failed",error:"ACCESS_BLOCKED"}),"site-blocked");
+ assert.equal(A.normalize({status:"failed",error:"https://example.test/timeout"}),"other-failure");
+});
+test("M02 one congestion event lowers concurrency only once",async()=>{
+ const limits=[];
+ await A.runProgressive(["a","b","c","d"].map(id=>({id})),{initialLimit:3,onWave:async e=>({outcome:e.id==="a"?"congestion":"neutral"}),onProgress:p=>limits.push(p.nextLimit)});
+ assert.deepEqual(limits,[2,2,2,2]);
+});
+test("M02 progress callback cannot hold network slots; notifications remain ordered",async()=>{
+ let release;const gate=new Promise(r=>release=r),started=[],notifications=[];
+ const job=A.runProgressive(["a","b","c"].map(id=>({id})),{initialLimit:2,onWave:async e=>{started.push(e.id);return {outcome:"neutral"}},onProgress:async p=>{notifications.push(p.completed);await gate;}});
+ for(let i=0;i<20;i++)await Promise.resolve();
+ try{assert.deepEqual(started,["a","b","c"]);assert.deepEqual(notifications,[1]);}finally{release();}
+ const result=await job;assert.equal(result.completed.length,3);assert.deepEqual(notifications,[1,2,3]);
+});
+test("M02 progressive success credit resets and failures remain isolated",async()=>{
+ const limits=[],jobs=Array.from({length:8},(_,i)=>({id:String(i)}));
+ const result=await A.runProgressive(jobs,{initialLimit:1,onWave:async e=>{if(e.id==="2")throw Error("fixture");return {outcome:"positive"}},onProgress:p=>limits.push(p.nextLimit)});
+ assert.equal(result.completed.length,8);assert.equal(result.completed.filter(x=>x.outcome==="other-failure").length,1);
+ assert.deepEqual(limits,[1,2,2,2,3,3,3,3]);assert.ok(result.maxObservedConcurrency<=3);
+});
