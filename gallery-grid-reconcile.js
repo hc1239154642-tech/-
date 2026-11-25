@@ -7,6 +7,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const rendered=new WeakMap();
+const list=value=>Array.isArray(value)?value:[];
 function signature(image,index){
  const original=String(image?.url||image?.originalUrl||"");
  // Reusing data: nodes based on truncated base64 would risk collision.
@@ -18,14 +19,15 @@ function signature(image,index){
    Number(image?.originalWidth)||0,Number(image?.originalHeight)||0,
    Number(image?.originalBytes)||0,Number(image?.bytes)||0,
    image?.originalVerificationStatus||"",image?.originalVerificationReason||"",
+   image?.originalVerificationFailure||"",image?.originalVerificationCandidateKey||"",
    image?.originalLinkStatus||"",image?.originalSource||"",image?.sourceEngine||"",
    image?.engineId||"",image?.alt||"",image?.title||"",
-   image?.sourcePage||"",...(image?.sourcePages||[]),
-   ...(image?.sourceEngines||[]),
-   ...(image?.originalCandidateUrls||[]),
-   ...(image?.variants||[]).map(item=>[item?.url,item?.width,item?.height,item?.bytes]),
+   image?.sourcePage||"",list(image?.sourcePages),
+   list(image?.sourceEngines),
+   list(image?.originalCandidateUrls),
+   list(image?.variants).map(item=>typeof item==="string"?["url",item]:["object",item?.url,item?.width,item?.height,item?.bytes]),
    image?.sourcePageTitle||"",image?.sourcePageTitles||{},
-   ...(image?.sourcePageIndexedUrls||[]),
+   list(image?.sourcePageIndexedUrls),
    image?.sourceText||"",
    Number(image?.visualSimilarity)||0,Number(image?.combinedRelevance)||0,
    Number(image?.textMatchScore)||0,
