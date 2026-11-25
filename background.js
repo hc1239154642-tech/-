@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -2145,6 +2145,7 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
     }
     for (const image of existing.images || []) {
       if (continued.has(image.engineId)) merged.set(image.resultId, image);
+      else if(merged.has(image.resultId))merged.set(image.resultId,JingSouGalleryQuality.retainAudit(merged.get(image.resultId),image));
     }
     await writeGalleryTask({ ...base, images: [...merged.values()],
       engineStatuses: statuses, running, updatedAt: Date.now() });
