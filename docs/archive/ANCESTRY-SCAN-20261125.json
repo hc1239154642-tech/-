@@ -1,0 +1,176 @@
+{
+  "tip": "a97962eed6b4e96f31aedd7c30d4857bd715152e",
+  "pages": [
+    {
+      "page": 1,
+      "count": 100,
+      "first": "a97962eed6b4e96f31aedd7c30d4857bd715152e",
+      "last": "e076cffb711f1d8cef4e8a36d84f29192e497ea9"
+    },
+    {
+      "page": 2,
+      "count": 100,
+      "first": "9636d60082e0d36c5e00b5fe5df67cefe8074d48",
+      "last": "a18fc035f97444706379688b8feeec47ea401ad8"
+    },
+    {
+      "page": 3,
+      "count": 100,
+      "first": "a5552215e02a6ea3546593389bf3c1a56e0f1204",
+      "last": "9ca481b13e1d5a391ac6bed44080e4e9aa637e5c"
+    },
+    {
+      "page": 4,
+      "count": 100,
+      "first": "31efd0a1c04d2e04e5d61fd6f6e429df08447b8a",
+      "last": "36b5e557909a7dad94880e26deb6190579aa2472"
+    },
+    {
+      "page": 5,
+      "count": 100,
+      "first": "288ad7d3bf28173c07eee08b5906bf7f91cd1f61",
+      "last": "1ed45dc9fe995a650c1f46ebeb4893a6c50a02ad"
+    },
+    {
+      "page": 6,
+      "count": 100,
+      "first": "dcfb37623bad95db24cb2e3db5d3740e2f8e3f4a",
+      "last": "1e03daeabcf3c8eb9cb319d2e6911523cd715322"
+    },
+    {
+      "page": 7,
+      "count": 100,
+      "first": "2bb573b0f8b2212a6289eb028e6fa418abd2a310",
+      "last": "a026184d912be665a180a13aacdeb9f50da4ea34"
+    },
+    {
+      "page": 8,
+      "count": 100,
+      "first": "3797bcf46ea7e835070d9ad494380a4fddd40875",
+      "last": "466e964a6e3df8fac55cee48aa2fd86c4284531e"
+    }
+  ],
+  "matched": [
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.9",
+      "sha": "fa8ad777ed9a77e4dc00d9434b725e5d32c5b454"
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.10",
+      "sha": "a97962eed6b4e96f31aedd7c30d4857bd715152e"
+    },
+    {
+      "name": "dev/v1.21-m01-m08-r3-test-only",
+      "sha": "118f83ccf66aec8593a7fe555a523efabe763625"
+    },
+    {
+      "name": "feat/v1.20.2-evidence-source-status",
+      "sha": "499dd3f6aa5e70bc2f8dd02233afee3d9d904222"
+    },
+    {
+      "name": "feat/v1.20.2-group-settings-portability",
+      "sha": "2932015ee79ab62d29eedb0ff816a53f205529c3"
+    },
+    {
+      "name": "feat/v1.20.4-google-lens-regions",
+      "sha": "f082fe0fcc216d4bbffe933475e20a3c3ad14eab"
+    },
+    {
+      "name": "feat/v1.21-m02-adaptive-scheduler",
+      "sha": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1"
+    },
+    {
+      "name": "feat/v1.21-m03-original-image-quality",
+      "sha": "a70e37945c23b70c0b344df0f65d6ff72cac0aa7"
+    },
+    {
+      "name": "feat/v1.21-m04-progressive-gallery",
+      "sha": "e0a545de85aa3bf4b61a9c92000284c110107fd1"
+    },
+    {
+      "name": "feat/v1.21-m05-cross-engine-aggregation",
+      "sha": "196073665e427c50c90091fe7334db9e5743e579"
+    },
+    {
+      "name": "feat/v1.21-m06-second-search-loop",
+      "sha": "d4d1934c0b2dd3bfb307a6b0771241fbae5589ed"
+    },
+    {
+      "name": "feat/v1.21-m07-engine-configuration",
+      "sha": "8a376120313d3f6fc8dac98e98a8cef1f4d208e7"
+    },
+    {
+      "name": "feat/v1.21-m08-landscape-materials",
+      "sha": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6"
+    },
+    {
+      "name": "feat/v1.21-r3.8-real-dom",
+      "sha": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f"
+    },
+    {
+      "name": "feat/v1.21-r3.9-result-recovery",
+      "sha": "388ce65c2f2681fb2ec4b50376abecff9c313424"
+    },
+    {
+      "name": "feat/v1.21.0-alpha.2-m01-engine-adapters",
+      "sha": "a8d667fde6c04e76e0915a14bea20e9101a70880"
+    },
+    {
+      "name": "fix/v1.20.2-original-dimensions-audit",
+      "sha": "6617cdaf30077e7b4c230e641bc897f97b7cd409"
+    },
+    {
+      "name": "fix/v1.20.3-unified-keyword-design-groups",
+      "sha": "ee2274ebdb18ba7142478c67ab61ffeffa11a672"
+    },
+    {
+      "name": "fix/v1.20.4-hd-evidence-export-audit",
+      "sha": "496247b405a90b59c73fb98e56a1e4a602bf5d67"
+    },
+    {
+      "name": "release/v1.20.2-integrated-test",
+      "sha": "21633b4223d5e9455bfb966023b556b660aeb7a5"
+    },
+    {
+      "name": "test-package/m01-source-a8d667fde6c0",
+      "sha": "a8d667fde6c04e76e0915a14bea20e9101a70880"
+    },
+    {
+      "name": "test-package/m02-source-f56a997dce3a",
+      "sha": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1"
+    },
+    {
+      "name": "test-package/m03-source-a70e37945c23",
+      "sha": "a70e37945c23b70c0b344df0f65d6ff72cac0aa7"
+    },
+    {
+      "name": "test-package/m04-source-e0a545de85aa",
+      "sha": "e0a545de85aa3bf4b61a9c92000284c110107fd1"
+    },
+    {
+      "name": "test-package/m05-source-196073665e42",
+      "sha": "196073665e427c50c90091fe7334db9e5743e579"
+    },
+    {
+      "name": "test-package/m06-source-d4d1934c0b2d",
+      "sha": "d4d1934c0b2dd3bfb307a6b0771241fbae5589ed"
+    },
+    {
+      "name": "test-package/m07-source-8a376120313d",
+      "sha": "8a376120313d3f6fc8dac98e98a8cef1f4d208e7"
+    },
+    {
+      "name": "test-package/m08-integrated-4abc9315e216",
+      "sha": "4abc9315e2168488e4d75172b18123103b57c8bb"
+    },
+    {
+      "name": "test-package/m08-integration-r2-8b0d909",
+      "sha": "8b0d90951b9de76ef7ad7d27f438274812a39e33"
+    },
+    {
+      "name": "test-package/m08-integration-r3-118f83c",
+      "sha": "118f83ccf66aec8593a7fe555a523efabe763625"
+    }
+  ],
+  "note": "Positive ancestry matches only; unfinished pagination does not establish divergence."
+}
