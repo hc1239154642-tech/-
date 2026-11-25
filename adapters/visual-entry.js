@@ -133,7 +133,39 @@
   ranked.sort((a,b)=>b.score-a.score);
   return ranked[0]?.node||null;
  }
+
+ const SPECIFIC={
+  google:{input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
+  bing:{input:"#newNavUploaderInput,input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='以图搜图'],[title*='视觉搜索']",evidence:/sbi|visual.?search|newnavuploader|image.?search/i},
+  baidu:{input:"input[type=file][name='image'],input[type=file][name='file'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='上传图片'],[title*='上传图片'],[class*='upload-btn' i]",evidence:/upload|image.?search|image.?file|识图|上传图片/i},
+  sogou:{input:"input[type=file][name='pic'],input[type=file][name='image'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='以图搜图'],[title*='以图搜图'],[class*='camera' i],[class*='pic-upload' i]",evidence:/upload|camera|image.?search|pic.?search|识图/i}
+ };
+ function scanSpecific(type,root){
+  const spec=SPECIFIC[type];
+  const files=queryDeep(root,"input[type='file']").filter(n=>{
+    const label=evidence(n)+" "+evidence(n.parentElement);
+    const accept=normalize(n.getAttribute?.("accept")||"");
+    return !n.disabled&&!n.hasAttribute?.("capture")&&!NEGATIVE.test(label)&&!/video|audio|pdf/.test(accept);
+  });
+  const ranked=files.map(n=>{
+   const details=[evidence(n),n.parentElement?.className,n.parentElement?.id].join(" ");
+   const explicit=n.matches?.(spec.input)===true;
+   const accepts=/image\/|\.(?:jpe?g|png|webp|gif|bmp)/i.test(n.getAttribute?.("accept")||"");
+   return {n,score:(explicit?16:0)+(spec.evidence.test(details)?8:0)+(accepts?5:0)+(n.closest?.("[role=dialog],[role=search]")?3:0)};
+  }).sort((a,b)=>b.score-a.score);
+  // A single image input on the dedicated Baidu/Sogou image home is safe
+  // only with explicit image acceptance, and no competing upload controls.
+  const sole=(type==="baidu"||type==="sogou")&&files.length===1&&
+    /image\/|\.(?:jpe?g|png|webp|gif|bmp)/i.test(files[0].getAttribute?.("accept")||"");
+  if(ranked[0]&&(ranked[0].score>=13||sole)&&(!ranked[1]||ranked[0].score>ranked[1].score))
+   return {status:"input-ready",input:ranked[0].n};
+  const controls=queryDeep(root,spec.button).filter(n=>present(n)&&!NEGATIVE.test(evidence(n)));
+  const button=controls.find(n=>n.matches?.("button,[role=button],a,label,[tabindex]"))||controls[0];
+  return button?{status:"button-ready",button}:{status:ranked.length>1&&ranked[0].score===ranked[1].score?"ambiguous":"not-found"};
+ }
  function scan(engineId,root=document){
+  const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
+  if(specific)return scanSpecific(specific,root);
   const type=/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId)?"pinterest":
     String(engineId||"").startsWith("yandex")?"yandex":null;
   if(!type)return {status:"unsupported"};
