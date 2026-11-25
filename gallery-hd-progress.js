@@ -12,12 +12,16 @@
  function normalize(data={}){
   const total=safeInteger(data.total);
   const completed=Math.min(total,safeInteger(data.completed));
-  const phase=phases.includes(data.phase)?data.phase:"running";
+  let phase=phases.includes(data.phase)?data.phase:"running";
+  if(phase==="done"&&completed<total)phase="error";
+  if(phase==="done"&&!total)phase="empty";
+  let remaining=completed;
+  const count=value=>{const n=Math.min(remaining,safeInteger(value));remaining-=n;return n;};
+  const large=count(data.large),below=count(data.below),noOriginal=count(data.noOriginal),failed=count(data.failed);
   const percent=total?Math.round(completed*100/total):0;
   return {phase,total,completed,percent,
-   large:safeInteger(data.large),below:safeInteger(data.below),
-   noOriginal:safeInteger(data.noOriginal),failed:safeInteger(data.failed),
-   attempted:safeInteger(data.attempted),recovered:safeInteger(data.recovered),
+   large,below,noOriginal,failed,
+   attempted:safeInteger(data.attempted),recovered:Math.min(large+below,safeInteger(data.recovered)),
    label:phase==="done"?"核验完成":phase==="cancelled"?"核验已中止":
      phase==="error"?"核验异常":phase==="empty"?"无可核验图片":"正在核验",
    message:typeof data.message==="string"?data.message.slice(0,180):""
