@@ -11,12 +11,14 @@
     // From the assignment onward, an exception is ambiguous: the site may
     // already have accepted or reacted to the file. Never replay this write.
     mark("INPUT_READY");
-    const dt=new DataTransfer();dt.items.add(file);
+    const realm=input.ownerDocument?.defaultView||globalThis;
+    const Transfer=realm.DataTransfer||DataTransfer, Ev=realm.Event||Event;
+    const dt=new Transfer();dt.items.add(file);
     mark("HANDOFF_ATTEMPTED");
     try{
       input.files=dt.files;
       if (!input.files?.length) return false;
-      for(const type of ["input","change"])input.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
+      for(const type of ["input","change"])input.dispatchEvent(new Ev(type,{bubbles:true,composed:true}));
       return true;
     }catch{return false;}
   };
@@ -117,6 +119,7 @@
         globalThis.JingSouUploadRuntime.lastEvidence=confirmation.mark(stage,data);
       };
       globalThis.JingSouUploadRuntime.lastEvidence=confirmation?.snapshot()||null;
+      globalThis.JingSouUploadRuntime.metrics={};
       const rules = globalThis.JingSouUploadRules;
       const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
       const pinterest = target === "pinterest-lens";
@@ -126,7 +129,10 @@
         throw Error("请先在 Pinterest 登录");
       }
       banner(pinterest?"正在查找 Pinterest Lens 图片搜索入口…":"镜搜正在等待图片上传入口…");
-      const blob=await(await fetch(pending.dataUrl)).blob();
+      let blob;
+      try{blob=await(await fetch(pending.dataUrl)).blob();}catch{mark("FAILED",{code:"UPLOAD_SOURCE_DECODE_FAILED"});return false;}
+      if(blob.size===0||!/^image\//i.test(blob.type||"")){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});return false;}
+      globalThis.JingSouUploadRuntime.metrics={uploadBytes:Number(blob.size)||0,fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0};
       const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/bmp":"bmp","image/avif":"avif"}[blob.type] || "png";
       const file=new File([blob],pending.fileName||"jingsou-image."+extension,{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
@@ -150,6 +156,7 @@
           mark("FAILED",{code:"PINTEREST_SITE_RESULT_ERROR"});banner("Pinterest 当前显示站点错误；请检查登录或手动刷新。",true);return false;
         }
         const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
+        if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
         if(locator?.status==="button-ready"&&!visualButtonActivated&&!(pinterest&&searchNewActivated)){
           const opened=globalThis.JingSouVisualEntry.open(target);
@@ -163,13 +170,13 @@
            !locator?.input&&!visualButtonActivated&&!searchNewActivated&&
            !sawLensControl&&idle>=11000){
           const empty=!(document.body?.innerText||"").trim()&&!(document.querySelectorAll?.("input,button,img")||[]).length;
-          mark("FAILED",{code:empty?"UPLOAD_PAGE_BLANK":"UPLOAD_CONTROL_NOT_FOUND"});
+          mark("FAILED",{code:empty?"UPLOAD_PAGE_BLANK":locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
           banner(empty?"搜索网站页面空白，未提交图片。":"未找到识图入口；没有进行图片上传。",true);
           return false;
         }
         if(scopedVisual&&
            visualButtonActivated&&!locator?.input&&idle>=18000){
-          mark("FAILED",{code:"UPLOAD_CONTROL_NOT_FOUND"});
+          mark("FAILED",{code:locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;
         }
