@@ -61,7 +61,7 @@ assert.ok(html.includes('<script src="gallery-hd-progress.js"></script>'));
 assert.ok(css.includes(".hd-progress[hidden]{display:none!important}"));
 assert.ok(css.includes(".hd-progress progress{display:block;width:100%"));
 assert.ok(controller.includes('const shown=show("running");'));
-assert.ok(controller.includes('show("done","未能读取的图片不等于低分辨率")'));
+assert.ok(controller.includes('show("done","写入 "+applied+"/"+counts.completed+" 张；未能读取的图片不等于低分辨率")'));
 assert.ok(controller.includes('show("cancelled","任务切换；停止写入旧任务")'));
 assert.ok(controller.includes('show("error","核验未全部完成，请查看诊断日志")'));
 assert.ok(controller.includes("highResolutionVerificationRunning=true"));
