@@ -1,0 +1,14 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import re
+root=Path(__file__).resolve().parents[1]/'resource'
+html=re.sub(r'<script[^>]*></script>|<link[^>]*>','',(root/'hub.html').read_text())
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.set_content(html)
+ page.evaluate('''()=>{window.writes=0;window.mode='ok';window.targets=[];window.fixture={resourceHubAlphaV1:{tree:[{title:'A',url:'https://example.org/'}],rules:{0:'https://example.org/search?q={query}'},collectRules:{}}};Object.defineProperty(navigator,'locks',{value:{request:async(k,f)=>f()}});const url='https://example.org/search?q=a',tab={id:1,url,status:'complete',windowId:1};const items=[{title:'A',url:'https://example.org/a'},{title:'B',url:'https://example.org/b'}];window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>{writes++;Object.assign(fixture,o)}}},permissions:{request:async()=>true},tabs:{query:async()=>[tab],get:async()=>tab,update:async()=>tab},windows:{update:async()=>({id:1})},scripting:{executeScript:async o=>{targets.push({name:o.func.name,docs:o.target.documentIds||[]});let result,documentId='doc';if(o.func.name==='diagnose')result={cards:2,fields:{title:{missing:0,ambiguous:0,invalid:0}},status:'structure-ok'};else if(o.func.name==='discover')result=[{rule:{card:'article.a',title:'h2',link:'a'},count:2,samples:items}];else if(o.func.name==='pickCandidate'){result=mode==='cancel'?{status:'cancelled'}:{status:'selected',selector:'h2'};if(mode==='different')documentId='new';}else if(o.func.name==='extract'){result=items;if(mode==='extractDifferent')documentId='new';}else result=url;return [{frameId:0,documentId,result}]}}}}''')
+ for f in ['core.js','collector.js','catalog.js','hub.js']:page.add_script_tag(content=(root/f).read_text())
+ page.wait_for_selector('#tree input');page.locator('#tree input').first.check();page.fill('#keyword','a');page.fill('input[placeholder=card]','article.a');page.fill('input[placeholder=link]','a');btn=page.get_by_role('button',name='网页独立字段点选（不保存）');btn.click();page.wait_for_function("document.querySelector('#status').textContent.includes('已填入字段候选')");assert page.locator('input[placeholder=title]').input_value()=='h2';assert page.evaluate('writes')==0
+ page.get_by_role('button',name='规则结构诊断（只读）').click();page.wait_for_function("document.querySelector('#status').textContent.includes('诊断完成')");assert 'structure-ok' in page.locator('.rule-preview').inner_text();assert page.evaluate('writes')==0
+ for mode in ['cancel','different']:
+  page.evaluate('(m)=>window.mode=m',mode);btn.click();page.wait_for_function("document.querySelector('#status').textContent.includes('字段操作失败')");assert page.evaluate('writes')==0
+ print('6 field hub checks PASS (mock Chrome APIs)');b.close()
