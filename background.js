@@ -2434,23 +2434,21 @@ async function retryLiveEngine(engine, taskId, value,lease) {
   statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
   engine = asLocalUploadEngine(engine, value);
   const localImage = engine.category==="reverse"&&String(value).startsWith("data:image/");
-  const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
-  const trustedRetry = trustedVisualUpload !== false && localImage && isTrustedUploadEngine(engine);
+  // Gallery retry reuses the original input in memory, never a downloaded file.
+  // A provider refusing synthetic input fails visibly; no silent disk fallback.
   let tab;
   let isolated = false;
-  let trustedUploadFile = null;
   const startedAt = Date.now();
   void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_STARTED",
     status:"searching",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
-    searchStrategy:engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
+    searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
   let originalGroupId,committed=false;
   try {
     await writeGalleryTask({ ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() });
     const recovered=await recoverCollectorGroup(taskId,data.engineTabs,engine.id);
     originalGroupId=recovered?.groupId;
-    if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
-      const webCheck=JingSouEngineCapabilities.preflight(engine,value);
-      if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
+    const webCheck=JingSouEngineCapabilities.preflight(engine,value);
+    if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
     const created = await createCollectorTab(buildEngineUrl(engine, value), taskId || crypto.randomUUID(), `${data.pageTitle || "镜搜"} · 重试`);
     tab = created.tab;
     isolated = created.isolated;
@@ -2472,10 +2470,9 @@ async function retryLiveEngine(engine, taskId, value,lease) {
     let uploadSession=null;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
       async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
-        return trustedUploadFile?handoffTrustedUpload(tab.id,engine.id,trustedUploadFile.path,taskId,isCurrent):
-          uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
+        return uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
     uploadSession?.observe(uploadHandoff);
-    await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:Boolean(trustedUploadFile),uploadStartUrl,uploadHandoff,mode:"retry"});
+    await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry"});
     // Stage the new engine results separately. Do NOT overwrite the old engine
     // data until the new search really returned images and its task is current.
     const staged=new Map();
@@ -2554,8 +2551,8 @@ async function retryLiveEngine(engine, taskId, value,lease) {
     void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_ROLLED_BACK",
       status:"failed",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
       durationMs:Date.now()-startedAt,errorCode:diagnosticCode,
-      searchStrategy:engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
-    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
+      searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
     throw error;
   } finally {
     // One retry does not create a second lasting group. If it failed, discard
@@ -2572,10 +2569,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
     }
     collectorWindows.delete(taskId);
     await releaseCollectorTab(isolated);
-    if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
-    if (localImage && !trustedRetry) {
-
-    }
+    // This retry path creates no temporary download.
   }
 }
 
