@@ -1,0 +1,27 @@
+{
+  "source_commit": "388ce65c2f2681fb2ec4b50376abecff9c313424",
+  "source_tree": "1ffbf51abd5b3077179eedb556da8ff4b26c6e61",
+  "baseline_runtime_commit": "d0ab0049309be4156ed1f3dc49e5e2d7ae73bf60",
+  "channel": "R3.9 DEV TEST-ONLY",
+  "manifest_version": "1.21.0.9",
+  "version_name": "v1.21 M01-M08 R3.9",
+  "preferred_filename": "JingSou-v1.21-M01-M08-R3.9.zip",
+  "runtime_source_files": 105,
+  "runtime_source_bytes": 10672339,
+  "changed_runtime_files": [
+    "adapters/provider-readiness.js",
+    "adapters/read-recovery.js",
+    "adapters/upload-confirmation.js",
+    "adapters/upload-runtime.js",
+    "background.js",
+    "diagnostic-bugchain.js",
+    "diagnostics.js",
+    "gallery.js",
+    "manifest.json",
+    "options.js",
+    "search-continuation.js"
+  ],
+  "regression": "74 new mock assertions; 119 R3.8 mock cases rerun on final source; 49 R3.7 mock cases passed before final short OK fix; full suite NOT_RUN",
+  "host": "NOT_RUN",
+  "policy": "Exact source Git blobs; GitHub-generated version-named branch archive; no historical packages. Extract and load unpacked. No official CRX."
+}
