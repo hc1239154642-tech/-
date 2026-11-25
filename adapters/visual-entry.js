@@ -126,6 +126,7 @@
    }else{
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
      if(/cbir|searchbyimage|search-by-image|camera/i.test(str))score+=9;
+     if(node.matches?.("button.CbirPanel-FileControlsButton")&&/dosya seç/i.test(normalized))score+=16;
      if(node.querySelector?.("svg.search3__svg_camera"))score+=16;
      if(/görsel yükle|fotoğrafla aramayı kullanarak|görselle ara/i.test(normalized))score+=9;
      if(node.closest?.("[class*='search' i],header,[role='search']"))score+=3;
@@ -194,7 +195,16 @@
       !NEGATIVE.test([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
       !/video|audio|pdf/i.test(attr(n,"accept")));
    const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0};
-   if(exact.length>1)return {status:"ambiguous",metrics};
+   if(exact.length>1){
+     // R3.10: only disambiguate Pinterest duplicate exact identities when
+     // one eligible active control remains. Transparent overlays are valid.
+     if(type==="pinterest"){
+       const active=eligible.filter(n=>n.isConnected!==false&&
+         !n.closest?.("[hidden],[inert],[aria-hidden='true']")&&present(n));
+       if(active.length===1)return {status:"input-ready",input:active[0],metrics};
+     }
+     return {status:"ambiguous",metrics};
+   }
    if(eligible.length===1)return {status:"input-ready",input:eligible[0],metrics};
    if(exact.length)return {status:"not-found",metrics};
    // Preserve the old ordinary 3D66 result panel fallback; never select AI.
