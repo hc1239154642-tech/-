@@ -1,0 +1,25 @@
+{
+  "source_commit": "7b395f9408a469d9cf947ea3a0949f1fd8cbf7c7",
+  "source_tree": "64b85b71ef1ad1a6d3cb69d2646a85a4b5b9599e",
+  "baseline_runtime_commit": "98b1ec297f778c0c07342aeb0f1b1dc0ff01e373",
+  "channel": "R3.6 DEV TEST-ONLY",
+  "manifest_version": "1.21.0.6",
+  "version_name": "v1.21 M01-M08 R3.6",
+  "preferred_filename": "JingSou-v1.21-M01-M08-R3.6.zip",
+  "runtime_source_files": 105,
+  "runtime_source_bytes": 10655268,
+  "changed_runtime_files": [
+    "adapters/provider-readiness.js",
+    "adapters/recovery-guard.js",
+    "adapters/upload-confirmation.js",
+    "adapters/upload-runtime.js",
+    "adapters/visual-entry.js",
+    "background.js",
+    "gallery.js",
+    "manifest.json",
+    "search-result-readiness.js"
+  ],
+  "regression": "125 new mock scenarios passed (33 concurrency + 76 scoped entries + 9 upload runtime + 7 Baidu reload); 58 prior no-download and 55 prior retry scenarios passed; full 58-command suite NOT_RUN",
+  "host": "NOT_RUN",
+  "policy": "Exact source Git blobs; GitHub-generated version-named branch archive; no historical packages. Extract and load unpacked. No official CRX."
+}
