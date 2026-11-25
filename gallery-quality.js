@@ -4,7 +4,7 @@
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouGalleryQuality=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const MIN_LARGE_PIXELS=4000000;
-function positive(v){const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:0;}
+function positive(v){if(typeof v!=="number"&&!(typeof v==="string"&&/^\d+$/.test(v.trim())))return 0;const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:0;}
 function measuredPixels(w,h){return Number.isSafeInteger(w)&&w>0&&Number.isSafeInteger(h)&&h>0&&Number.isSafeInteger(w*h)?w*h:0;}
 function probeFailureCategory(error){
  // Browser image loading hides HTTP response codes. Never fabricate a 403/404:
@@ -50,7 +50,9 @@ function effectiveDimensions(image){
  const originalWidth=positive(image?.originalWidth),originalHeight=positive(image?.originalHeight);
  if(originalVerified&&verifiedOriginalMatches(image)&&originalWidth&&originalHeight)
    return {width:originalWidth,height:originalHeight,source:"verified-original"};
- return {width:positive(image?.width),height:positive(image?.height),source:"preview"};
+ const width=positive(image?.width),height=positive(image?.height);
+ if(width&&height&&!measuredPixels(width,height))return {width:0,height:0,source:"preview"};
+ return {width,height,source:"preview"};
 }
 function classify(image,minPixels=MIN_LARGE_PIXELS){
  const previewPixels=measuredPixels(positive(image?.width),positive(image?.height));
