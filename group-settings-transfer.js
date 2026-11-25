@@ -116,6 +116,8 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={})
  const prior=Array.isArray(current.customEngines)?current.customEngines:[];
  const extended=incoming.includesReverse===true;
  const reverse=extended?[]:prior.filter(x=>x.category==="reverse");
+ const protectedIds=new Set(reverse.map(e=>e.id));
+ if(incoming.customEngines.some(e=>protectedIds.has(e.id)))throw Error("LEGACY_REVERSE_ENGINE_ID_COLLISION");
  const currentMutable=extended?prior:prior.filter(x=>x.category!=="reverse");
  const customEngines=replace?[...incoming.customEngines]:[...currentMutable];
  if(!replace){
