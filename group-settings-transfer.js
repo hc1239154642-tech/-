@@ -154,8 +154,16 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={})
   if(category==="reverse"&&!extended)continue;
   enabled[category]=(enabled[category]||[]).filter(id=>matchesCategory(id,category));
  }
- return {customEngines:finalEngines,keywordBuiltinGroups,
+ const result={customEngines:finalEngines,keywordBuiltinGroups,
   keywordGroups,enabled,reverseEngineOrder:extended?reverseEngineOrder.filter(id=>matchesCategory(id,"reverse")):reverseEngineOrder};
+ // Reject an import transaction that would make the next backup invalid.
+ // Do not silently truncate existing groups or selected websites.
+ if(result.keywordGroups.length>300)throw Error("MERGED_GROUP_LIMIT");
+ if(Object.keys(result.keywordBuiltinGroups).length>500)throw Error("MERGED_BUILTIN_GROUP_LIMIT");
+ if(result.customEngines.length>300)throw Error("MERGED_CUSTOM_ENGINE_LIMIT");
+ if(CATEGORIES.some(category=>(result.enabled[category]||[]).length>600))throw Error("MERGED_ENABLED_LIMIT");
+ if(result.reverseEngineOrder.length>500)throw Error("MERGED_REVERSE_ORDER_LIMIT");
+ return result;
 }
 return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,normalize,exportSettings,mergeSettings};
 });
