@@ -64,3 +64,18 @@ test('M05 actual background merges only same-engine provenance without replacing
  assert.equal(apply(map,[{...second,originalUrl:'https://img.test/other.jpg'}],'bing'),0);
  assert.equal((bg.match(/applyContinuationProvenance\(/g)||[]).length,6);
 });
+
+test('M05 selected underlying cards remain independent when representative changes',()=>{
+ const visible=[{resultId:'new',_sameSourceResultIds:['old','new','third']},{resultId:'other'}];
+ const selected=new Set(['old','other','outside']);
+ const info=A.selectionSummary(visible,selected);
+ assert.deepEqual(info,{total:3,visible:1,folded:1,otherHidden:1});
+ assert.deepEqual([...selected],['old','other','outside']);
+ const restored=A.selectionSummary([{resultId:'old'},{resultId:'new'},{resultId:'other'}],selected);
+ assert.deepEqual(restored,{total:3,visible:2,folded:0,otherHidden:1});
+ const bg=require('node:fs').readFileSync('gallery.js','utf8');
+ const a=bg.indexOf('function updateSelectionBar()'),z=bg.indexOf('function resolutionLevel',a);
+ const elements={};
+ const update=new Function('state','$','JingSouCrossEngine',bg.slice(a,z)+';return updateSelectionBar;')({visible,selected},key=>elements[key]??(elements[key]={}),A);
+ update();assert.match(elements['#selectedCount'].textContent,/隐藏 2/);assert.match(elements['#selectionHint'].textContent,/同源折叠已选 1 张/);
+});
