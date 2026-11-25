@@ -267,9 +267,9 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   const knownRedirect = engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
     /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && current.protocol==="https:" && current.hostname==="www.pinterest.com" ||
     engine.id === "lenso" && /^(?:www\.)?lenso\.ai$/.test(current.hostname) ||
-    engine.id.startsWith("google-lens") && current.hostname === "lens.google.com";
+    engine.id.startsWith("google-lens") && /^(?:lens\.google\.com|(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au))$/.test(current.hostname);
   if (current.protocol !== "https:" || (current.origin !== expected.origin && !knownRedirect))
-    throw Error("上传页已跳转至其他网站，请检查登录或网络状态");
+    throw Error("UPLOAD_TARGET_HOST_MISMATCH: 上传页已跳转至未确认网站，请检查登录或网络状态");
   if (engine.id === "3d66-image" && !/^data:image\/(?:png|jpeg);/i.test(value)) {
     await ensureOffscreenDocument();
     const converted = await chrome.runtime.sendMessage({target:"offscreen",type:"convertImage",url:value,format:"png"});
@@ -285,17 +285,25 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   // Scoped runtime may open the explicit New Image action once, before file handoff.
   const after = new URL((await requireCollectorTab(tabId)).url);
   if (after.origin === expected.origin || (engine.id==="sogou-visual"&&after.protocol==="https:"&&["pic.sogou.com","image.sogou.com"].includes(after.hostname)) || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname)) || (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&after.origin==="https://www.pinterest.com")) current = after;
-  await chrome.scripting.executeScript({
+  try{await chrome.scripting.executeScript({
     target: {tabId}, files: ["adapters/upload-rules.js", "adapters/visual-entry.js", "adapters/upload-confirmation.js", "adapters/upload-runtime.js"]
-  });
+  });}catch(error){
+    if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_INJECTION",status:"failed",errorCode:"UPLOAD_SCRIPT_INJECTION_FAILED"}]);
+    throw Error("UPLOAD_SCRIPT_INJECTION_FAILED: 无法注入搜索上传适配器");
+  }
   if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
   if(new URL((await requireCollectorTab(tabId)).url).origin!==current.origin)throw Error("UPLOAD_CANCELLED: 上传目标已变化");
   try {
     const [{result}] = await chrome.scripting.executeScript({
       target: {tabId}, args: [{engineId: engine.id, origin: current.origin, dataUrl: value}],
       func: async pending=>{
-        const uploaded=await globalThis.JingSouUploadRuntime.start(pending);
-        return {uploaded,evidence:globalThis.JingSouUploadRuntime.lastEvidence||null};
+        const runtime=globalThis.JingSouUploadRuntime;
+        try{
+          const uploaded=await runtime.start(pending);
+          return {uploaded,evidence:runtime.lastEvidence||null,metrics:runtime.metrics||{}};
+        }catch{
+          return {uploaded:false,evidence:runtime?.lastEvidence||null,metrics:runtime?.metrics||{},runtimeError:"UPLOAD_RUNTIME_EXCEPTION"};
+        }
       }
     });
     const uploaded=result?.uploaded===true||result===true;
@@ -306,7 +314,8 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
           evidence.phase==="FAILED"?"UPLOAD_FAILED":"UPLOAD_HANDOFF_UNVERIFIED",
         status:uploaded?"searching":"failed",
         count:0,durationMs:evidence.elapsedMs,
-        errorCode:evidence.errorCode||""}]);
+        errorCode:result?.runtimeError||evidence.errorCode||"",metrics:{...result?.metrics,handoffAttempted:evidence.handoffAttempted?1:0,fileInputAccepted:evidence.fileInputAccepted?1:0}}]);
+    if(result?.runtimeError){const err=Error(result.runtimeError);err.evidence=evidence;throw err;}
     if(!uploaded){
       // A blank Baidu entry may be a transient page-load failure. Refresh only
       // this verified page once, before any file handoff; never replay a POST.
@@ -320,6 +329,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
         return uploadSearchImage(tabId,engine,value,taskId,isCurrent,true);
       }
       const error=Error((["SITE_REJECTED_UPLOAD","PINTEREST_SITE_RESULT_ERROR","UPLOAD_PAGE_BLANK"].includes(evidence?.errorCode)?evidence.errorCode:evidence?.handoffAttempted?"UPLOAD_HANDOFF_UNVERIFIED":evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
+      error.evidence=evidence;
       if(JingSouUploadConfirmation.noHandoffEvidence(evidence))error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";
       throw error;
     }
@@ -1020,8 +1030,13 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
   if(!["google","bing","yandex","pinterest","sogou"].includes(JingSouEngineCapabilities.describe(engine).family)&&engine.id!=="baidu")return null;
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   // On same-address SPA entries, snapshot old visible results BEFORE upload.
-  const baseline=JingSouResultReadiness.resultRoute(engine.id,entryUrl)?
-    await collectImagesFromTab(tabId,engine,{primeScroll:false}):[];
+  const priorRoute=JingSouResultReadiness.resultRoute(engine.id,entryUrl);
+  const errorSurface=priorRoute&&/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&await pinterestSiteErrorVisible(tabId);
+  let baseline=[];
+  if(priorRoute&&!errorSurface){
+    try{baseline=await collectImagesFromTab(tabId,engine,{primeScroll:false});}
+    catch{throw Error("UPLOAD_BASELINE_READ_FAILED: 旧结果页未能安全读取，停止上传");}
+  }
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   return JingSouUploadResultSession.make({taskId,tabId,engineId:engine.id,entryUrl,baseline,
     isCurrent,readTab:requireCollectorTab,identity:JingSouSearchContinuation.identity,
