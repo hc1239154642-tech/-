@@ -17,6 +17,48 @@ function localMinuteStamp(date=new Date()){
  return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
 }
 function exportFilename(date=new Date()){return localMinuteStamp(date)+".json";}
+/* N-003: verify the browser's actual saved basename, not the requested name.
+ * No Blob UUID: use a local data URL for these bounded, sanitized reports.
+ * The optional Blob fallback handles oversized reports without truncation.
+ */
+function savedName(item){return String(item?.filename||"").split(/[\\/]/).pop();}
+function matchesSavedName(expected,actual){
+  return actual===expected||(
+    /^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}\.json$/.test(expected)&&
+    actual.startsWith(expected.slice(0,-5))&&/^ \([1-9]\d*\)\.json$/.test(actual.slice(expected.length-5))
+  );
+}
+async function saveReport(report,{date=new Date(),downloads=globalThis.chrome?.downloads,timeoutMs=120000}={}){
+  const filename=exportFilename(date);
+  if(!downloads?.download||!downloads?.search||!downloads?.onChanged)throw Error("BUG_EXPORT_API_UNAVAILABLE");
+  const json=JSON.stringify(report,null,2);
+  const bytes=new TextEncoder().encode(json);
+  let binary="";
+  for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+  const encoded="data:application/json;charset=utf-8;base64,"+btoa(binary);
+  let objectUrl=null;
+  const url=encoded.length<1800000?encoded:(objectUrl=URL.createObjectURL(new Blob([json],{type:"application/json;charset=utf-8"})));
+  try{
+    const id=await downloads.download({url,filename,saveAs:true,conflictAction:"uniquify"});
+    if(!Number.isInteger(id))throw Error("BUG_EXPORT_DOWNLOAD_NOT_CREATED");
+    const item=await new Promise((resolve,reject)=>{
+      let done=false,timer;
+      const finish=(err,value)=>{if(done)return;done=true;clearTimeout(timer);downloads.onChanged.removeListener(listener);if(err)reject(err);else resolve(value);};
+      const check=async()=>{try{
+        const [item]=await downloads.search({id});
+        if(!item)return;
+        if(item.state==="complete")finish(null,item);
+        else if(item.state==="interrupted")finish(Error("BUG_EXPORT_INTERRUPTED"));
+      }catch{finish(Error("BUG_EXPORT_READBACK_FAILED"));}};
+      const listener=change=>{if(change.id===id&&(change.state||change.filename))void check();};
+      downloads.onChanged.addListener(listener);
+      timer=setTimeout(()=>finish(Error("BUG_EXPORT_CONFIRM_TIMEOUT")),timeoutMs);
+      void check();
+    });
+    const actual=savedName(item);
+    return {id,expected:filename,actual,matched:matchesSavedName(filename,actual)};
+  }finally{if(objectUrl)URL.revokeObjectURL(objectUrl);}
+}
 function number(value,max=100000000){
  const n=Number(value);
  return Number.isFinite(n)&&n>=0?Math.min(max,Math.round(n)):0;
@@ -175,6 +217,6 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   health:only?{}:normalizeHealth(health)
  };
 }
-return {LIMIT_EVENTS,LIMIT_LOGS,numericKeys,localMinuteStamp,exportFilename,number,token,code,metrics,normalizeEvent,
+return {LIMIT_EVENTS,LIMIT_LOGS,numericKeys,localMinuteStamp,exportFilename,savedName,matchesSavedName,saveReport,number,token,code,metrics,normalizeEvent,
  normalizeLog,normalizeHealth,buildReport};
 });
