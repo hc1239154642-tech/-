@@ -182,7 +182,29 @@
         banner("Pinterest Lens 上传入口未就绪："+code,true);
         return false;
       }
-      let sawLensControl=false,attemptedLensInput=false,kazakhPickerOpened=false;
+      if(target==="yandex-kz"){
+        let clicked=false,last="not-found";
+        while(Date.now()<deadline){
+          const hit=globalThis.JingSouVisualEntry.kzSurface();
+          last=hit.status;
+          if(hit.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,hit.metrics);
+          if(hit.status==="unsupported"||hit.status==="busy"){
+            mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;
+          }
+          if(hit.status==="input-ready"){
+            if(apply(hit.input,file,mark)){mark("FILE_SET");return true;}
+            mark("HANDOFF_UNVERIFIED");return false;
+          }
+          if(hit.status==="button-ready"&&!clicked){
+            clicked=true;mark("ENTRY_FOUND");
+            try{hit.button.click();}catch{mark("FAILED",{code:"UPLOAD_ENTRY_CLICK_UNVERIFIED"});return false;}
+          }
+          await wait(500);
+        }
+        mark("FAILED",{code:clicked?"UPLOAD_PANEL_INPUT_TIMEOUT":last==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
+        return false;
+      }
+      let sawLensControl=false,attemptedLensInput=false;
       const startedAt=Date.now();
       let visualButtonActivated=false;
       while(Date.now()<deadline){
@@ -223,13 +245,6 @@
               : rule.selectors;
         const input=scopedVisual?locator?.status==="input-ready"?locator.input:null:
           find(document,scopedSelectors);
-        if (!input && target === "yandex-kz" && !kazakhPickerOpened) {
-          const control = [...document.querySelectorAll("[role=dialog] button,[role=dialog] label,[class*=Cbir i] button")].find(node =>
-            /^(?:выбрать файл|загрузить изображение|загрузить фото|суретті жүктеу|файлды таңдау|choose file|upload image)$/i.test(
-              (node.getAttribute("aria-label") || node.textContent || "").trim()
-            ) && node.getClientRects().length);
-          if (control) { control.click(); kazakhPickerOpened = true; }
-        }
         if(input){
           attemptedLensInput=true;
           mark("INPUT_READY");
