@@ -4,7 +4,7 @@ const bg=fs.readFileSync("background.js","utf8");
 const a=bg.indexOf("async function retryLiveEngine("),b=bg.indexOf("\nasync function batchSearch(",a);
 assert.ok(a>=0&&b>a);
 const src=bg.slice(a,b);
-function fixture(src,{local=true,failAt="",trusted=true,groupChanged=false,oldResults=true,noGroup=false,closeTab=false}={}){
+function fixture(src,{local=true,failAt="",trusted=true,groupChanged=false,oldResults=true,noGroup=false,closeTab=false,navigated=false}={}){
  const engine={id:"google-lens",name:"Google",category:"reverse",mode:local?"assist":"url"};
  const value=local?"data:image/png;base64,AA==":"https://image.test/original.png";
  const other={engineId:"bing-visual",resultId:"other",url:"https://image.test/other.png"},old={engineId:engine.id,resultId:"old",url:"https://image.test/old.png"},fresh={engineId:engine.id,resultId:"new",url:"https://image.test/new.png"};
@@ -22,7 +22,7 @@ function fixture(src,{local=true,failAt="",trusted=true,groupChanged=false,oldRe
   ensureKeywordResultRoute:async()=>{},runGuardedUpload:async(_id,_e,_url,action)=>action(),
   createUploadResultSession:async()=>({observe(){},assertPublish:async()=>{},snapshot:()=>({fixture:true})}),
   uploadSearchImage:async(_id,_e,input)=>{calls.memory++;if(input!==value)throw Error("ORIGINAL_INPUT_CHANGED");if(failAt==="upload")throw Error("UPLOAD_FAILED");return {status:"input-set"}},
-  waitForProviderReadiness:async(_id,_e,opts)=>{calls.ready++;if(opts.trusted!==false)throw Error("TRUSTED_MODE_UNEXPECTED");if(failAt==="ready"){if(closeTab)delete tabs[2];throw Error("UPLOAD_NOT_CONFIRMED");}return {first:null}},
+  waitForProviderReadiness:async(_id,_e,opts)=>{calls.ready++;if(opts.trusted!==false)throw Error("TRUSTED_MODE_UNEXPECTED");if(failAt==="ready"){if(closeTab)delete tabs[2];else if(navigated)tabs[2]={...tabs[2],url:"https://unrelated.test/"};throw Error("UPLOAD_NOT_CONFIRMED");}return {first:null}},
   JingSouUploadResultSession:{wrap:x=>x},createSearchPageAPI:()=>({}),
   JingSouSearchContinuation:{identity:x=>x.url,collect:async(_id,_e,_api,opts)=>{calls.collect++;if(failAt==="collect")throw Error("RESULT_PARSE_EMPTY");if(failAt==="empty")return {visitedPages:1,stoppedReason:"NO_NEXT_PAGE"};await opts.onPage({parsed:1,newImages:[fresh],page:1,maxPages:5,mode:"first"});return {visitedPages:1,stoppedReason:"NO_NEXT_PAGE"}}},
   appendUnmergedResult:(m,x)=>{m.set(x.resultId,x);return true},recordEngineDiagnostic:async()=>{},
@@ -78,3 +78,9 @@ async function retentionCases(src){
  return count;
 }
 test("failed reverse retry preserves page and only rebinds verified zero-result engine",async()=>assert.equal(await retentionCases(src),10));
+
+test("navigated retry tab stays open without rebinding",async()=>{
+ const f=fixture(src,{oldResults:false,failAt:"ready",navigated:true});
+ await assert.rejects(f.run,/重搜网页已保留/);
+ assert.deepEqual(f.removed,[]);assert.equal(f.state().engineTabs["google-lens"],1);
+});
