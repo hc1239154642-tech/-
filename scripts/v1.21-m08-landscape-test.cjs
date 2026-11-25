@@ -49,3 +49,16 @@ test("M08 reference change clears stale image-derived terms and OCR resources cl
  assert.ok(src.includes("source!==state.keywordReferenceSource"));
  assert.ok(src.includes("finally { bitmap?.close(); }"));
 });
+
+test("M08 actual batch parser supports advertised full-width separators and keeps AI term per query",()=>{
+ const D=require("../dual-search.js");
+ for(const sep of ["\n","\r\n","；",";","|","｜"]){
+  const manual=["庭院","道路","水景"].join(sep);
+  assert.deepEqual(D.splitManual(manual),["庭院","道路","水景"]);
+  assert.deepEqual(D.planBatch({manual,ai:"景观总平面"}).queries,["庭院 景观总平面","道路 景观总平面","水景 景观总平面"]);
+  assert.throws(()=>D.planBatch({manual,hasImage:true,ai:"植物"}),/暂不支持批量关键词/);
+ }
+ assert.deepEqual(D.planBatch({manual:"庭院",hasImage:true,ai:"植物"}).queries,["庭院 植物"]);
+ assert.deepEqual(D.planBatch({ai:"庭院",hasImage:false}).queries,["庭院"]);
+ const js=fs.readFileSync("popup.js","utf8");assert.ok(js.includes("keywordBatch?.queries||JingSouDualSearch.splitManual(value)"));
+});
