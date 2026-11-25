@@ -12,9 +12,12 @@
    $("galleryKeywordSubmit").disabled=!opened||!sitesReady||referencePending||submitting;
    $("galleryKeywordRemoveImage").disabled=submitting||(!referencePending&&!reference);
    $("galleryKeywordQuery").disabled=submitting;
+   $("galleryKeywordGroup").disabled=submitting;
+   for(const id of ["galleryKeywordSelectGroup","galleryKeywordInvertGroup","galleryKeywordClearGroup"])$(id).disabled=submitting;
+   for(const input of $("galleryKeywordEngines").querySelectorAll("input[type=checkbox]"))input.disabled=submitting;
  }
  function resetSession(){
-   cancelBox?.();
+   cancelBox?.();suppressBoxClick=false;
    session++;loadVersion++;opened=false;sitesReady=false;referencePending=false;submitting=false;
    reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();draftId="";
    syncSubmit();
@@ -52,6 +55,7 @@
    updateSelectionStatus();
  }
  function choose(ids,mode){
+   if(!opened||submitting)return;
    selectedIds=JingSouKeywordEngineSelection.select(selectedIds,ids,mode);
    applyVisibleSelection();
  }
@@ -100,6 +104,7 @@
      input.addEventListener("click",event=>{
        // A shifted click selects the entire contiguous VISIBLE range,
        // while ordinary clicks keep native checkbox behavior.
+       if(!opened||submitting){event.preventDefault();return;}
        if(suppressBoxClick){event.preventDefault();suppressBoxClick=false;return;}
        if(event.shiftKey&&rangeAnchor){
          event.preventDefault();
@@ -116,14 +121,14 @@
    updateSelectionStatus();
  }
  function startBoxSelection(event){
-   if(event.button!==0||(!event.altKey&&event.target.closest("label,input,button,select")))return;
+   if(!opened||submitting||event.button!==0||(!event.altKey&&event.target.closest("label,input,button,select")))return;
    if(event.altKey)event.preventDefault();
    cancelBox?.();
    const frame=$("galleryKeywordEngines"),rect=frame.getBoundingClientRect();
-   const x=event.clientX,y=event.clientY;
+   const x=event.clientX,y=event.clientY,pointerId=event.pointerId,ticket=session;
    boxGesture={x,y,initial:new Set(selectedIds),rect,active:false,additive:event.ctrlKey||event.metaKey};
    const move=ev=>{
-     if(!boxGesture)return;
+     if(!boxGesture||session!==ticket||ev.pointerId!==pointerId||submitting)return;
      const dx=ev.clientX-x,dy=ev.clientY-y;
      if(Math.hypot(dx,dy)<5)return;
      boxGesture.active=true;
@@ -146,15 +151,16 @@
      applyVisibleSelection();
    };
    const up=ev=>{
+     if(ev?.pointerId!==pointerId)return;
      window.removeEventListener("pointermove",move);
      window.removeEventListener("pointerup",up);
      window.removeEventListener("pointercancel",up);
      const moved=boxGesture?.active;
      if(ev?.type==="pointercancel"&&boxGesture){selectedIds=boxGesture.initial;applyVisibleSelection();}
      boxGesture=null;cancelBox=null;$("galleryKeywordSelectionRect").hidden=true;
-     if(moved&&ev?.type!=="pointercancel"){suppressBoxClick=true;setTimeout(()=>{suppressBoxClick=false;},0);}
+     if(moved&&ev?.type!=="pointercancel"){suppressBoxClick=true;setTimeout(()=>{if(session===ticket)suppressBoxClick=false;},0);}
    };
-   cancelBox=()=>up({type:"pointercancel"});
+   cancelBox=()=>up({type:"pointercancel",pointerId});
    window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);
    window.addEventListener("pointercancel",up);
  }
@@ -177,14 +183,11 @@
    try{
      const saved=await chrome.storage.local.get(["enabled","customEngines","keywordGroups","keywordBuiltinGroups"]);
      if(!alive())return; // Removing a draft image must not cancel keyword site loading.
-     engineCache=[...(Array.isArray(engines)?engines:[]),
-       ...(Array.isArray(saved.customEngines)?saved.customEngines:[])]
-       .filter(e=>e.category==="keyword"||e.category==="design");
+     engineCache=JingSouKeywordEngineSelection.prepareCatalog(engines,saved.customEngines);
      groupAssignments=saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?
        saved.keywordBuiltinGroups:{};
      declaredGroups=Array.isArray(saved.keywordGroups)?saved.keywordGroups:[];
-     selectedIds=new Set([...(saved.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
-       ...(saved.enabled?.design||DEFAULT_ENABLED.design||[])].filter(id=>engineCache.some(e=>e.id===id)));
+     selectedIds=JingSouKeywordEngineSelection.enabledForCatalog(engineCache,saved.enabled,DEFAULT_ENABLED);
      rangeAnchor=null;activeGroup="";
      syncGroupFilter();
      renderSites();sitesReady=true;syncSubmit();
@@ -198,7 +201,7 @@
    if(!url){
      referencePending=false;syncSubmit();
      if(alive()&&current===loadVersion)$("galleryKeywordStatus").textContent=
-       "图片没有可读取的网址，可删除参考图直接按关键词搜索。";
+       "图片没有可读取的网址，本轮无参考图，可直接按关键词搜索。";
      return;
    }
    try{
@@ -215,7 +218,7 @@
      if(!alive()||current!==loadVersion)return;
      reference="";referencePending=false;syncSubmit();view.removeAttribute("src");view.hidden=true;
      $("galleryKeywordStatus").textContent="参考图载入失败："+String(error?.message||error)+
-       "；仍可删除参考图，按关键词搜索。";
+       "；本轮无参考图，可直接按关键词搜索。";
    }
  }
  async function submit(){
@@ -225,7 +228,7 @@
    if(!q)return void($("galleryKeywordStatus").textContent="请输入图片特征词或人工关键词");
    const choices=engineCache.filter(e=>selectedIds.has(e.id));
    if(!choices.length)return void($("galleryKeywordStatus").textContent="请勾选至少一个搜索网站");
-   submitting=true;syncSubmit();
+   cancelBox?.();submitting=true;syncSubmit();
    $("galleryKeywordStatus").textContent="正在创建新的关键词实时搜索图集…";
    try{
      const answer=await chrome.runtime.sendMessage({type:"liveCollectSearches",
@@ -245,6 +248,7 @@
    $("galleryKeywordCancel").addEventListener("click",close);
    $("galleryKeywordRemoveImage").addEventListener("click",removeReference);
    $("galleryKeywordGroup").addEventListener("change",event=>{
+     if(!opened||submitting){event.target.value=activeGroup;return;}
      cancelBox?.();activeGroup=event.target.value;rangeAnchor=null;renderSites();
    });
    for(const [id,mode] of [["galleryKeywordSelectGroup","select"],
