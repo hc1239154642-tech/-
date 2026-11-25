@@ -2038,7 +2038,12 @@ async function submitGalleryLiveKeyword(){
   }finally{button.disabled=false;}
 }
 async function sendToKeywordSearch() {
-  const image=state.images.find(item=>state.selected.has(resultSelectionId(item)))||
+  const selected=state.images.filter(item=>state.selected.has(resultSelectionId(item)));
+  if(selected.length>1){
+    $("#summary").textContent="请只选择一张参考图片进行关键词二搜，避免误用其它已选图片";
+    return;
+  }
+  const image=selected[0]||
     state.visible[0]||state.images[0]||
     (state.sourceImage?{url:state.sourceImage,originalUrl:state.sourceImage,
       sourceEngine:"当前上传图片"}:null);
@@ -2063,7 +2068,7 @@ async function sendToKeywordSearch() {
       throw lastError||Error("没有可读取的同一张参考图片");
     };
     await JingSouGalleryKeywordSecond.open(image,{readImage,engines:ENGINE_CATALOG});
-    $("#summary").textContent="已打开图集内关键词二搜，参考图片经过本地载入核验";
+    $("#summary").textContent="图集内关键词二搜：参考图片载入状态见弹窗，可按纯关键词搜索。";
   }catch(error){
     $("#summary").textContent="关键词二搜无法读取参考图片："+String(error?.message||error);
   }
