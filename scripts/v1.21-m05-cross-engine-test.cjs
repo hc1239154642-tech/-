@@ -30,3 +30,37 @@ test('large non-destructive group view keeps every source member',()=>{
  const view=A.view(records);assert.equal(view.raw,n);assert.equal(view.unique,Math.min(n,unique));assert.equal(view.groups.flatMap(g=>g.items).length,n);assert.equal(new Set(view.images.flatMap(x=>x._sameSourceResultIds)).size,n);
  }
 });
+
+test('M05 metadata-only duplicates reach progressive consumer and do not increment new-image count',async()=>{
+ const C=require('../search-continuation.js'),events=[];
+ const original='https://img.test/full.jpg';
+ const first={url:'https://img.test/a.jpg',originalUrl:original,sourcePage:'https://publisher.test/a'};
+ const second={url:'https://img.test/b.jpg',originalUrl:original,sourcePage:'https://publisher.test/b'};
+ const third={url:'https://img.test/c.jpg',originalUrl:original,sourcePage:'https://publisher.test/c'};
+ const result=await C.collect(1,{id:'bing'},{
+  currentUrl:async()=> 'https://engine.test/images',
+  collect:async(_t,_e,{onIntermediate})=>{await onIntermediate([first]);await onIntermediate([second]);await onIntermediate([second]);return [first,second,third];},
+  pagination:async()=>[]
+ },{maxPages:1,onPage:async info=>events.push(info)});
+ assert.equal(events.length,3);assert.deepEqual(events.map(e=>e.added),[1,0,0]);
+ assert.deepEqual(events.map(e=>e.updatedImages.length),[0,1,1]);
+ assert.equal(result.images.length,1);assert.deepEqual(result.images[0].sourcePages,[first.sourcePage,second.sourcePage,third.sourcePage]);
+});
+test('M05 actual background merges only same-engine provenance without replacing ID or audit',()=>{
+ const C=require('../search-continuation.js'),bg=require('node:fs').readFileSync('background.js','utf8');
+ const a=bg.indexOf('function applyContinuationProvenance('),z=bg.indexOf('function mergeImageIntoMap(',a);
+ assert.ok(a>=0&&z>a);
+ const apply=new Function('JingSouSearchContinuation','imageSourcePages',bg.slice(a,z)+';return applyContinuationProvenance;')(C,x=>x.sourcePages);
+ const original='https://img.test/full.jpg',first={resultId:'bing:0',engineId:'bing',url:'https://img.test/a.jpg',originalUrl:original,sourcePage:'https://publisher.test/a',originalVerified:true,verifiedOriginalUrl:original,originalWidth:4000,originalHeight:3000};
+ const other={...first,resultId:'yandex:0',engineId:'yandex'};
+ const map=new Map([[first.resultId,first],[other.resultId,other]]);
+ const second={url:'https://img.test/b.jpg',originalUrl:original,sourcePage:'https://publisher.test/b'};
+ assert.equal(apply(map,[second],'bing'),1);
+ assert.equal(map.size,2);assert.equal(map.get(other.resultId),other);
+ const merged=map.get(first.resultId);
+ assert.equal(merged.resultId,first.resultId);assert.equal(merged.originalVerified,true);assert.equal(merged.originalWidth,4000);
+ assert.deepEqual(merged.sourcePages,[first.sourcePage,second.sourcePage]);
+ assert.equal(apply(map,[second],'bing'),0);
+ assert.equal(apply(map,[{...second,originalUrl:'https://img.test/other.jpg'}],'bing'),0);
+ assert.equal((bg.match(/applyContinuationProvenance\(/g)||[]).length,6);
+});
