@@ -67,3 +67,16 @@ test("M02 actual background wires per-task direct domain and both lane cancellat
  assert.ok(bg.includes("if(!taskCurrent())return;\n    try{await searchEngine(engine);}"));
  assert.ok(bg.includes("if(!taskCurrent()){collectorGroups.delete(taskId);return"));
 });
+
+test("M02 stress matrix preserves all jobs and domain/global limits",{timeout:10000},async()=>{
+ for(const size of [0,1,2,3,5,10,30,66,104])for(const hosts of [1,2,5])for(const limit of [1,2,3])for(const mode of ["neutral","positive","mixed"]){
+  const jobs=Array.from({length:size},(_,i)=>({id:String(i),host:String(i%hosts)}));
+  let active=0,peak=0;const domains=new Set(),seen=[];
+  const result=await A.runProgressive(jobs,{initialLimit:limit,domainKey:e=>e.host,onWave:async e=>{
+   assert.ok(!domains.has(e.host));domains.add(e.host);peak=Math.max(peak,++active);seen.push(e.id);await Promise.resolve();domains.delete(e.host);active--;
+   return {outcome:mode==="mixed"?(Number(e.id)%5===0?"congestion":"positive"):mode};
+  }});
+  assert.equal(result.completed.length,size);assert.equal(new Set(seen).size,size);assert.ok(peak<=3);
+  assert.ok(result.completed.every(x=>!x.error));
+ }
+});
