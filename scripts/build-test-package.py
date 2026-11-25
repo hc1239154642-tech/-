@@ -65,6 +65,11 @@ def main():
     required = ["manifest.json", manifest["background"]["service_worker"]]
     for entry in manifest.get("content_scripts", []):
         required += entry.get("js", [])
+        required += entry.get("css", [])
+    if manifest.get("options_page"):
+        required.append(manifest["options_page"])
+    if manifest.get("options_ui", {}).get("page"):
+        required.append(manifest["options_ui"]["page"])
     required += list(manifest.get("icons", {}).values())
     action = manifest.get("action", {})
     if action.get("default_popup"):
