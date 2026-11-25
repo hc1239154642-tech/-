@@ -24,16 +24,13 @@ test("keyword panel integrates design-site filters and material shortcuts",()=>{
  assert.match(popup,/state\.keywordSiteCategory==="all"/);
 });
 test("legacy keyword and design enabled keys remain separately preserved",()=>{
- assert.match(popup,/for\(const category of \["keyword","design"\]\)/);
- assert.match(popup,/const previous=new Set\(state\.enabled\[category\]\|\|\[\]\)/);
- assert.match(popup,/state\.enabled\[category\]=\[\.\.\.previous\]/);
+ assert.match(popup,/state\.enabled\[e\.category\]=\[\.\.\.ids\]/);
  const start=popup.indexOf("async function saveSelection() {"),end=popup.indexOf("\nasync function toggleAll()",start);
  assert.ok(start>=0&&end>start);
  const body=popup.slice(start,end);
- assert.match(body,/const previous=new Set\(state\.enabled\.reverse\|\|\[\]\)/);
- assert.match(body,/for\(const id of shown\)/);
- assert.match(body,/if\(checked\.has\(id\)\)previous\.add\(id\);else previous\.delete\(id\)/);
- assert.match(body,/state\.enabled\.reverse=\[\.\.\.previous\]/);
+ assert.match(body,/engineListForCurrentTab\(\)\.filter\(engine=>shown\.has\(engine\.id\)\)/);
+ assert.match(body,/const next=structuredClone\(saved\.enabled\|\|DEFAULT_ENABLED\)/);
+ assert.match(body,/live\.get\(e\.id\)!==e\.category/);
 });
 test("recognized design terms use same keyword search, not old design tab",()=>{
  assert.match(popup,/if\(target==="design"\)/);
