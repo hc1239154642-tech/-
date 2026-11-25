@@ -110,13 +110,14 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       pages.push({page,parsed:interimParsed,added:interimAdded,mode,partial:true,
         pageDurationMs:Math.max(0,Date.now()-pageStartedAt),elapsedMs:Math.max(0,Date.now()-startedAt)});
     };
-    const ingest=batch=>{
+    const ingest=(batch,undo=null)=>{
       let added=0;const newImages=[];
       for(const item of batch||[]){
         if(!item?.url&&!item?.originalUrl)continue;
         const key=identity(item);if(!key)continue;
         if(seen.has(key)){
           const index=seen.get(key);
+          if(undo&&index<undo.length&&!undo.previous.has(index))undo.previous.set(index,items[index]);
           items[index]=joinProvenance(items[index],item);
           continue;
         }
@@ -153,12 +154,13 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       break;
     }finally{acceptIntermediate=false;}
     if(isStopped()){preservePartial();stoppedReason="USER_STOPPED";break;}
-    const priorItems=items.slice();
-    const finalUpdate=ingest(images);
+    const undo={length:items.length,previous:new Map()};
+    const finalUpdate=ingest(images,undo);
     if(isStopped()){
       // Previously published intermediate slices are intentionally preserved.
       // This unpublished final delta is removed before returning.
-      items.splice(0,items.length,...priorItems);
+      items.length=undo.length;
+      for(const [index,record] of undo.previous)items[index]=record;
       preservePartial();stoppedReason="USER_STOPPED";break;
     }
     const pageAdded=interimAdded+finalUpdate.added;
