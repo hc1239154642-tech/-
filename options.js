@@ -750,18 +750,7 @@ function makeSiteIcon(engine){
  }else fallback();
  return wrap;
 }
-function managedSitePairKey(engine) {
- if(!engine._builtin)return null;
- const id=engine.id;
- let m;
- if((m=/^google-lens(?:-(hk|jp|uk|de|fr|ca|au))?$/.exec(id)))return "google:"+(m[1]||"default");
- if((m=/^google(?:-(hk|jp|uk|de|fr|ca|au))?-images$/.exec(id)))return "google:"+(m[1]||"default");
- if((m=/^yandex(?:-(ru|tr|kz|by|uz|az|ge|md|am))?(?:-images)?$/.exec(id)))return "yandex:"+(m[1]||"default");
- if((m=/^bing-(?:visual|images)(?:-(us|uk|de|fr|jp|ca|au|hk))?$/.exec(id)))return "bing:"+(m[1]||"default");
- if((m=/^pinterest(?:-lens)?(?:-(us|uk|de|fr|jp))?$/.exec(id)))return "pinterest:"+(m[1]||"default");
- const exact={"baidu":"baidu","baidu-images":"baidu","sogou-visual":"sogou","sogou-images":"sogou","3d66-image":"3d66","3d66":"3d66","jjkjnet-visual":"jjkjnet","jjkjnet":"jjkjnet","znzmo-visual":"znzmo-su","znzmo-su":"znzmo-su"};
- return Object.prototype.hasOwnProperty.call(exact,id)?exact[id]:null;
-}
+function managedSitePairKey(engine){return jingsouManagedSiteKey(engine);}
 function managedSiteCards(sites) {
  const groups=new Map(),cards=[];
  for(const engine of sites){
