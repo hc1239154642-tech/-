@@ -15,12 +15,11 @@
      // A signed URL's query parameters are part of its identity; never delete
      // auth, width, crop or quality params, nor change their ordering.
      url.hash="";
-     const signed=[...url.searchParams.keys()].some(name=>
-       /^(?:x-amz-|x-goog-)|(?:signature|sig|token|expires|expire|policy|key-pair-id|auth)/i.test(name));
-     if(!signed)for(const key of ["utm_source","utm_medium","utm_campaign",
-       "utm_content","utm_term"]){
-       url.searchParams.delete(key);
-     }
+     // Only strip a query composed entirely of recognized tracking keys.
+     // Mixed/unknown queries may be signed or select different image bytes.
+     const keys=[...url.searchParams.keys()];
+     const tracking=new Set(["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]);
+     if(keys.length&&keys.every(key=>tracking.has(key)))url.search="";
      return url.href;
    }catch{return "";}
  }
@@ -31,23 +30,30 @@
    const original=safeUrl(image.originalUrl);
    // If an independently proposed original exists, never use the shared
    // thumbnail as proof that two otherwise different originals are identical.
+   if(image.originalCandidateUrl&&String(image.originalCandidateUrl).trim()!==String(image.url||"").trim()&&!explicit)return "";
    if(explicit&&explicit!==preview)return "original:"+explicit;
+   if(image.originalUrl&&String(image.originalUrl).trim()!==String(image.url||"").trim()&&!original)return "";
    if(original&&original!==preview)return "original:"+original;
    return preview?"preview:"+preview:"";
  }
- function verified(image){
-   const current=safeUrl(image?.originalCandidateUrl);
-   return Boolean(image?.originalVerified===true&&current&&
-      current===safeUrl(image?.verifiedOriginalUrl)&&
-      Number(image.originalWidth)>0&&Number(image.originalHeight)>0);
+ function pixels(width,height){
+   return Number.isSafeInteger(width)&&width>0&&Number.isSafeInteger(height)&&height>0&&Number.isSafeInteger(width*height)?width*height:0;
  }
+ function verified(image){
+   const current=String(image?.originalCandidateUrl||"").trim();
+   let url;try{url=new URL(current);}catch{return false;}
+   if(url.protocol!=="https:"||url.username||url.password||/^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(url.hostname))return false;
+   return Boolean(image?.originalVerified===true&&safeUrl(current)&&
+      current!==String(image?.url||"").trim()&&current===String(image?.verifiedOriginalUrl||"").trim()&&
+      pixels(image.originalWidth,image.originalHeight));
+ }
+ function previewDimension(value){return typeof value==="string"&&/^\d+$/.test(value.trim())?Number(value):value;}
  function evidenceScore(image){
-   const px=verified(image)?
-      Number(image.originalWidth)*Number(image.originalHeight):0;
-   const preview=(Number(image?.width)||0)*(Number(image?.height)||0);
-   // Prefer proven real pixels, then preview size; never turn URL guessing
-   // into original pixel evidence.
-   return {verified:verified(image),pixels:px,preview};
+   const proven=verified(image);
+   // Prefer proven real pixels, then valid preview size; URL normalization
+   // for grouping is deliberately never used as proof of measured pixels.
+   return {verified:proven,pixels:proven?pixels(image.originalWidth,image.originalHeight):0,
+     preview:pixels(previewDimension(image?.width),previewDimension(image?.height))};
  }
  function chooseRepresentative(items){
    let best=items[0],bestScore=evidenceScore(best);
