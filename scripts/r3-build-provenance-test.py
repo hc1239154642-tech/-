@@ -45,3 +45,27 @@ with tempfile.TemporaryDirectory(prefix="jingsou-build-provenance-") as director
     bad=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
     assert bad.returncode!=0 and "missing committed manifest resource" in bad.stderr
     print("PASS: deterministic bytes, source identity, dirty/untracked exclusion, missing resource and mismatched commit rejection")
+
+    # Every explicitly declared options page and content CSS must exist.
+    for extra, missing in [
+        ({"options_page":"missing.html"}, "missing.html"),
+        ({"options_ui":{"page":"missing.html"}}, "missing.html"),
+        ({"content_scripts":[{"matches":["https://example.test/*"],"css":["missing.css"]}]}, "missing.css"),
+    ]:
+        manifest.pop("icons",None)
+        for key in ("options_page","options_ui","content_scripts"):
+            manifest.pop(key,None)
+        manifest.update(extra)
+        resource=root/missing
+        if resource.exists():
+            resource.unlink()
+        (root/"manifest.json").write_text(json.dumps(manifest),encoding="utf-8")
+        git("add","-A","manifest.json",missing) if subprocess.run(["git","ls-files","--error-unmatch",missing],cwd=root,capture_output=True).returncode==0 else git("add","manifest.json")
+        git("commit","-qm","missing declared resource")
+        bad=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+        assert bad.returncode!=0 and "missing committed manifest resource: "+missing in bad.stderr
+        resource.write_text("fixture",encoding="utf-8")
+        git("add",missing);git("commit","-qm","restore declared resource")
+        good=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+        assert good.returncode==0,good.stderr
+    print("PASS: options_page, options_ui.page and content CSS missing/present cases")

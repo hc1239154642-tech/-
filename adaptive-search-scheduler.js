@@ -18,7 +18,8 @@ function normalize(entry){
  const text=(diagnosis+" "+error).toLowerCase();
  const human=/captcha|verification.required|human verification|login|登录|验证码|site_requires_verification/.test(text);
  const congestion=/timeout|timed out|throttl|rate.limit|429|503|502|page.load.timeout|err_.|network|unreachable|search_tab_removed|upload_not_confirmed|upload_failed|result_parse_empty|site_unreachable/i.test(text);
- if(human)return "site-blocked";
+ if(/\b(?:TASK_CHANGED|SEARCH_TASK_CHANGED|TASK_INTERRUPTED|UPLOAD_CANCELLED|USER_STOPPED|RESULT_CONTEXT_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED)\b/i.test(diagnosis)||status==="cancelled"||status==="interrupted")return "neutral";
+ if(human||diagnosis==="ACCESS_BLOCKED")return "site-blocked";
  if(status==="success"&&count>0)return "positive";
  if(status==="success"||status==="no-results"||status==="partial")return "neutral"; // a completed or partial run is not verified full success
  if(status==="failed"&&congestion)return "congestion";

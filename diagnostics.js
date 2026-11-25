@@ -17,9 +17,26 @@ async function refresh() {
  logs=Array.isArray(stored.diagnosticLogs)?stored.diagnosticLogs:[];
  health=stored.engineHealth||{};
  traces=Array.isArray(stored.diagnosticTraceEvents)?stored.diagnosticTraceEvents:[];
- renderHealth();renderPerformance();renderTaskPicker();renderBugChains();renderLogs();
+ renderHealth();renderRecentHealth();renderPerformance();renderTaskPicker();renderBugChains();renderLogs();
 }
 function renderHealth() { const values = Object.entries(health).sort((a,b) => (b[1].attempts || 0) - (a[1].attempts || 0)); $("#healthGrid").replaceChildren(...(values.length ? values.map(([id,item]) => { const rate = item.attempts ? Math.round(item.successes / item.attempts * 100) : 0; const card=document.createElement("div"); card.className="health"; const title=document.createElement("b"); title.textContent=item.engineName || id; const info=document.createElement("span"); const firstResultInfo=item.firstResultSamples?` · 首批平均 ${Math.round((item.totalFirstResultMs||0)/item.firstResultSamples)}ms`:""; info.textContent=`实际图片命中率 ${rate}% · ${item.successes || 0}/${item.attempts || 0} · 平均 ${Math.round((item.totalDurationMs || 0)/(item.attempts || 1))}ms · 平均新增 ${Math.round((item.totalResults || 0)/(item.attempts || 1))} 张${firstResultInfo}`+(item.legacyBeforeHitPolicy?.attempts?" · 旧口径统计已分离":""); const last=document.createElement("span"); last.textContent=item.lastStatus==="failed"?`最近失败：${item.lastError||"未知"}`:item.lastStatus==="partial"?"最近部分采集完成":item.lastStatus==="no-results"?"最近完成但无实际新增图片":`最近真实命中：${item.lastSuccessAt?new Date(item.lastSuccessAt).toLocaleString():"无"}`; const bar=document.createElement("div"); bar.className="bar"; const fill=document.createElement("i"); fill.style.width=`${rate}%`; bar.append(fill); card.append(title,info,last,bar); return card; }) : [empty("暂无引擎健康数据")])); }
+function renderRecentHealth(){
+ const rows=JingSouEngineHealth.summarize(logs);
+ const stateLabels={"insufficient":"样本不足","blocked-observed":"观察到访问限制","degraded-observed":"观察到多次失败","healthy-observed":"样本内全部命中","mixed-observed":"结果混合"};
+ const failureLabels={cancelled:"任务取消或上下文变化",blocked:"登录／验证／权限限制",navigation:"导航或网络",upload:"上传交接",result:"结果等待",collection:"结果采集",unknown:"未分类"};
+ const cards=rows.map(item=>{
+  const card=document.createElement("div");card.className="health";
+  const title=document.createElement("b");title.textContent=health[item.engineId]?.engineName||item.engineId;
+  const status=document.createElement("span");status.textContent=stateLabels[item.state]+" · "+item.attempts+" 次终态记录";
+  const count=document.createElement("span");const c=item.counts;
+  count.textContent="完整命中 "+c.success+" · 部分 "+c.partial+" · 无新增 "+c.empty+" · 失败 "+c.failed+" · 受限 "+c.blocked+" · 取消 "+c.cancelled;
+  const timing=document.createElement("span");
+  timing.textContent="完整命中占全部记录 "+Math.round(item.fullHitRate*100)+"% · 平均耗时 "+item.avgDurationMs+"ms"+(item.firstSamples?" · 首批平均 "+item.avgFirstResultMs+"ms（"+item.firstSamples+"次）":" · 无首批耗时证据");
+  const failure=document.createElement("span");failure.textContent=Object.entries(item.failures).map(([k,n])=>(failureLabels[k]||"未分类")+" "+n).join(" · ")||"无已记录失败分类";
+  card.append(title,status,count,timing,failure);return card;
+ });
+ $("#recentHealthGrid").replaceChildren(...(cards.length?cards:[empty("暂无新口径终态记录；旧日志保留，不自动转换为本轮统计。")]));
+}
 function renderPerformance(){
  const cutoff=Date.now()-30*24*60*60*1000;
  const grouped=new Map();
@@ -160,7 +177,7 @@ async function copyLogs(){
 function exportLogs(){
  const report=bugReport();
  const data={schema:"jingsou-diagnostics-sanitized-v1",exportedAt:new Date().toISOString(),
-   health:report.health,logs:logs.slice(0,500).map(JingSouBugChain.normalizeLog)};
+   health:report.health,recentHealth:JingSouEngineHealth.summarize(logs),logs:logs.slice(0,500).map(JingSouBugChain.normalizeLog)};
  downloadDiagnosticFile(data,"镜搜诊断脱敏-"+new Date().toISOString().slice(0,10)+".json")
    .catch(()=>{ $("#bugExportStatus").textContent="诊断 JSON 下载请求失败";});
 }

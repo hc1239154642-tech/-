@@ -12,10 +12,30 @@
      official:"https://www.lianty.com/"
    }
  };
+ // Only exact catalog IDs in the reverse category may enter the
+ // privileged file-input path. A custom site or text engine must not inherit
+ // privileges merely because its name starts with a provider's name.
+ const FAMILY_IDS=Object.freeze({
+   google:Object.freeze(["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"]),
+   bing:Object.freeze(["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"]),
+   yandex:Object.freeze(["yandex","yandex-ru","yandex-tr","yandex-kz","yandex-by","yandex-uz","yandex-az","yandex-ge","yandex-md","yandex-am"]),
+   pinterest:Object.freeze(["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"]),
+   sogou:Object.freeze(["sogou-visual"]),
+   lenso:Object.freeze(["lenso"])
+ });
+ function describe(engine){
+   const id=typeof engine?.id==="string"?engine.id:"";
+   if(engine?.category!=="reverse")
+     return {family:"text",trustedUpload:false,kind:"text"};
+   const family=Object.keys(FAMILY_IDS).find(key=>FAMILY_IDS[key].includes(id))||"generic";
+   return {family,trustedUpload:["google","bing","yandex","sogou"].includes(family),
+     kind:id==="lianty"?"desktop-required":id.startsWith("custom-")?"custom":"reverse"};
+ }
+ function trustedUpload(engine){return describe(engine).trustedUpload;}
  function preflight(engine,value){
    if(!engine||engine.category!=="reverse")return {ok:true};
    const blocked=BLOCKED_WEB_UPLOAD[engine.id];
    return blocked?{ok:false,...blocked}:{ok:true};
  }
- return {preflight,BLOCKED_WEB_UPLOAD};
+ return {preflight,describe,trustedUpload,FAMILY_IDS,BLOCKED_WEB_UPLOAD};
 });

@@ -666,7 +666,7 @@ async function galleryEngineValue(engine) {
   const source = state.images.find((image) => state.selected.has(resultSelectionId(image))) ||
     (state.sourceImage ? { url: state.sourceImage, originalUrl: state.sourceImage } : state.images[0]);
   const value = $("#preferOriginal").checked ? source?.originalUrl || source?.url : source?.url;
-  const needsFile = ["pinterest-lens","3d66-image","yandex-kz","znzmo-visual","jjkjnet-visual"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
+  const needsFile = /^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(engine.id) || ["pinterest-lens","3d66-image","yandex-kz","znzmo-visual","jjkjnet-visual"].includes(engine.id) || (isCustomReverseEngine(engine) && engine.mode === "assist");
   if (!value || !needsFile) return value;
 
   return await readGalleryImage(value, engine.name);
@@ -776,7 +776,7 @@ async function collectExistingEngineFromGallery(engine, continuePages = false){
     if(result?.needsSelection){
       const options=result.candidates.map((entry,index)=>
         (index+1)+". "+entry.title+" · "+entry.label);
-      const selected=window.prompt("发现多个 "+engine.name+" 结果页，请输入目标序号：\n"+options.join("\n"),"1");
+      const selected=window.prompt("请选择要归入当前图库的 "+engine.name+" 结果页（即使只有一个也需确认）：\n"+options.join("\n"),"1");
       if(selected===null){
         $("#summary").textContent="已取消选择结果页，原图库不变";
         return;
@@ -815,6 +815,7 @@ async function retryEngine(engine) {
 }
 
 function galleryEngineIcon(id) {
+  if (/^bing-(?:visual|images)(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(id)) return "icons/engines/bing.png";
   const icons = { "google-lens":"google.png", "bing-visual":"bing.png", "sogou-visual":"sogou.png", baidu:"baidu.png", yandex:"yandex.png", "yandex-ru":"yandex.png", "yandex-tr":"yandex.png", "yandex-kz":"yandex.png", "yandex-by":"yandex.png", "yandex-uz":"yandex.png", "yandex-az":"yandex.png", "yandex-ge":"yandex.png", "yandex-md":"yandex.png", "yandex-am":"yandex.png", tineye:"tineye.png", saucenao:"saucenao.png", ascii2d:"ascii2d.png", iqdb:"iqdb.png" };
   if (id.startsWith("google-")) return "icons/engines/google.png";
   if (id.startsWith("yandex-")) return "icons/engines/yandex.png";

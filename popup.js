@@ -885,6 +885,7 @@ function localUploadEngine(engine) {
 
 function engineIcon(id) {
   const names = { "google-lens":"google.png", "google-images":"google.png", "google-hk-images":"google.png", "google-jp-images":"google.png", "google-uk-images":"google.png", "google-de-images":"google.png", "google-fr-images":"google.png", "google-ca-images":"google.png", "google-au-images":"google.png", "baidu":"baidu.png", "baidu-images":"baidu.png", "bing-visual":"bing.png", "bing-images":"bing.png", "sogou-visual":"sogou.png", "sogou-images":"sogou.png", yandex:"yandex.png", "yandex-ru":"yandex.png", "yandex-tr":"yandex.png", "yandex-kz":"yandex.png", "yandex-by":"yandex.png", "yandex-uz":"yandex.png", "yandex-az":"yandex.png", "yandex-ge":"yandex.png", "yandex-md":"yandex.png", "yandex-am":"yandex.png", tineye:"tineye.png", saucenao:"saucenao.png", ascii2d:"ascii2d.png", iqdb:"iqdb.png" };
+  if (/^bing-(?:visual|images)-(?:us|uk|de|fr|jp|ca|au|hk)$/.test(id)) return "icons/engines/bing.png";
   if (names[id]) return `icons/engines/${names[id]}`;
   if (id.startsWith("google-")) return "icons/engines/google.png";
   if (id.startsWith("yandex-")) return "icons/engines/yandex.png";

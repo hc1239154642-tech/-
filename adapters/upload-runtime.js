@@ -7,9 +7,14 @@
     }
     return null;
   };
-  const apply=(input,file)=>{
+  const apply=(input,file,mark)=>{
+    // From the assignment onward, an exception is ambiguous: the site may
+    // already have accepted or reacted to the file. Never replay this write.
+    mark("INPUT_READY");
+    const dt=new DataTransfer();dt.items.add(file);
+    mark("HANDOFF_ATTEMPTED");
     try{
-      const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;
+      input.files=dt.files;
       if (!input.files?.length) return false;
       for(const type of ["input","change"])input.dispatchEvent(new Event(type,{bubbles:true,composed:true}));
       return true;
@@ -26,7 +31,7 @@
   };
   function clickPinterestSearchNewImage(){
     if (!/^\/(?:[a-z]{2}\/)?lens-search(?:\/|$)/i.test(location.pathname)) return false;
-    const labels = /^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image)$/i;
+    const labels = /^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image|neues bild suchen|rechercher une nouvelle image|新しい画像を検索)$/i;
     const controls = document.querySelectorAll("button,[role='button'],label[for='lens-file-upload']");
     for (const control of controls) {
       const names = [control.getAttribute("aria-label"), control.getAttribute("title"), control.textContent];
@@ -45,7 +50,7 @@
     // button might create a Pin and MUST NOT be used for image search.
     return globalThis.JingSouVisualEntry?.open("pinterest-lens")?.opened===true;
   }
-  async function uploadToJjkjnet(file, deadline) {
+  async function uploadToJjkjnet(file, deadline, mark) {
     const selector = 'input[type=file]:not([disabled],[capture])';
     const fileInputs = () => {
       const inputs = [...document.querySelectorAll(selector)];
@@ -79,14 +84,20 @@
         const linked = entry.querySelector(selector);
         const added = fileInputs().filter(input => !existing.has(input));
         const candidates = linked ? [linked] : nearby.length ? nearby : added;
-        if (candidates.length === 1 && apply(candidates[0],file)) return "file";
+        if(candidates.length===1){
+          if(apply(candidates[0],file,mark)){mark("FILE_SET");return "file";}
+          mark("HANDOFF_UNVERIFIED");
+          return "unverified";
+        }
 
         if (dropField && Date.now() >= dropAt) {
           const transfer = new DataTransfer();
           transfer.items.add(file);
+          mark("INPUT_READY");mark("HANDOFF_ATTEMPTED");
           for (const type of ["dragenter","dragover","drop"]) {
             dropField.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,composed:true,dataTransfer:transfer}));
           }
+          mark("HANDOFF_UNVERIFIED");
           return "drop";
         }
       }
@@ -98,8 +109,9 @@
   globalThis.JingSouUploadRuntime={
     async start(pending){
       if (!pending?.dataUrl || location.origin !== pending.origin) return false;
-      const target = pending.engineId;
-      const confirmation=globalThis.JingSouUploadConfirmation?.make({engineId:target});
+      const originalId=pending.engineId;
+      const target=/^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(originalId)?"pinterest-lens":/^bing-visual-(?:us|uk|de|fr|jp|ca|au|hk)$/.test(originalId)?"bing-visual":originalId;
+      const confirmation=globalThis.JingSouUploadConfirmation?.make({engineId:originalId});
       const mark=(stage,data={})=>{
         if(!confirmation)return;
         globalThis.JingSouUploadRuntime.lastEvidence=confirmation.mark(stage,data);
@@ -120,7 +132,8 @@
       if (target === "jjkjnet-visual") {
         if (location.hostname !== "www.jjkjnet.com" || !/^\/home\/index\/sotu(?:[/.]|$)/i.test(location.pathname))
           throw Error("请在集简登录后打开「上传搜图」页面");
-        const method = await uploadToJjkjnet(file, deadline);
+        const method = await uploadToJjkjnet(file, deadline, mark);
+        if(method==="unverified"){banner("文件交接状态未确认，请勿重复上传。",true);return false;}
         banner(method === "drop" ? "镜搜已将图片拖入集简搜图框，正在等待结果…" :
           "镜搜已将图片填入集简上传控件，正在等待结果…", true);
         return true;
@@ -194,11 +207,14 @@
         if(input){
           attemptedLensInput=true;
           mark("INPUT_READY");
-          if(apply(input,file)){
+          if(apply(input,file,mark)){
             mark("FILE_SET");
             banner(pinterest?"镜搜已填入 Lens 图片，等待视觉搜索结果…":"镜搜已自动填入图片，正在等待网站处理…",true);
             return true;
           }
+          mark("HANDOFF_UNVERIFIED");
+          banner("文件交接状态未确认，已停止自动上传。",true);
+          return false;
         }
         await wait(500);
       }

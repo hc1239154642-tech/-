@@ -3,30 +3,31 @@
 "use strict";
 function resultRoute(engineId,raw){
  let u;try{u=new URL(raw);}catch{return false;}
- if(u.protocol!=="https:")return false;
+ if(typeof engineId!=="string"||u.protocol!=="https:"||u.username||u.password||u.port)return false;
  const h=u.hostname.toLowerCase(),p=u.pathname.toLowerCase(),q=u.searchParams;
- if(engineId==="bing-visual")return h==="www.bing.com"&&(
-   p==="/search"&&q.has("bcid")&&/^(?:SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")||
-   p==="/images/searchbyimage"||
-   p==="/images/search"&&(q.has("insightsToken")||q.has("imgurl")||q.get("cbir")==="sbi"));
- if(engineId.startsWith("google-lens")){
+ const present=key=>Boolean(q.get(key)?.trim());
+ const bingMarker=present("insightsToken")||present("imgurl")||q.get("cbir")==="sbi"||q.get("iss")==="sbi";
+ if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))return h==="www.bing.com"&&(
+   p==="/search"&&present("bcid")&&/^(?:SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")||
+   (p==="/images/searchbyimage"||p==="/images/search")&&bingMarker);
+ if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)){
    const lensHost=h==="lens.google.com";
    const googleHost=/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(h);
    return lensHost&&/^\/(?:v3\/)?search(?:\/|$)/.test(p)||
      googleHost&&p==="/search"&&
-       (Boolean(q.get("vsrid"))||Boolean(q.get("lns_surface"))||q.get("udm")==="26");
+       (present("vsrid")||present("lns_surface")||q.get("udm")==="26");
  }
- if(engineId.startsWith("yandex"))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
-   /^\/(?:images|gorsel)\/search(?:\/|$)/.test(p)&&(["cbir_id","cbir_url","img_url"].some(k=>Boolean(q.get(k)))||q.get("rpt")==="imageview"&&Boolean(q.get("url")));
+ if(/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engineId))return (h==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(h))&&
+   /^\/(?:images|gorsel)\/search(?:\/|$)/.test(p)&&(["cbir_id","cbir_url","img_url"].some(present)||q.get("rpt")==="imageview"&&present("url"));
  // A generic Pinterest /search page is a keyword/feed surface, not Lens.
- if(engineId==="pinterest-lens")return (h==="www.pinterest.com"||h==="in.pinterest.com")&&
+ if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId))return /^(?:www|in|uk|de|fr|jp)\.pinterest\.com$/.test(h)&&
    (/^\/(?:[a-z]{2}\/)?(?:lens-search|visual-search|lens)(?:\/|$)/i.test(p)||
      /^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(p)&&
-       (q.has("lens")||q.has("image_id")||q.has("visual_search")));
+       (present("lens")||present("image_id")||present("visual_search")));
  if(engineId==="lenso")return (h==="lenso.ai"||h==="www.lenso.ai")&&/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(p);
  if(engineId==="znzmo-visual")return h==="su.znzmo.com"&&/\/(?:image-search|imagesearch|search-by-image|tusou)\/(?:result|results)(?:\/|$)/.test(p);
  if(engineId==="jjkjnet-visual")return h==="www.jjkjnet.com"&&/\/sotu(?:_result|result|search)(?:[./]|$)/.test(p);
- if(engineId==="3d66-image")return h==="www.3d66.com"&&/^\/sotu\/search_result\/index(?:\/|$)/.test(p)&&q.has("file_img");
+ if(engineId==="3d66-image")return h==="www.3d66.com"&&/^\/sotu\/search_result\/index(?:\/|$)/.test(p)&&present("file_img");
  if(engineId==="sogou-visual")return (h==="pic.sogou.com"||h==="image.sogou.com")&&/^\/ris(?:\/|$)/.test(p);
  return false;
 }

@@ -65,3 +65,42 @@ test("legacy v1 group-only import still preserves existing reverse websites and 
  assert.deepEqual(next.enabled.reverse,["google-lens"]);
  assert.deepEqual(next.keywordGroups,["迁移旧组"]);
 });
+
+test("legacy imports cannot collide with protected reverse engine IDs in merge or replace",()=>{
+ const prior={...stored,reverseEngineOrder:["custom-reverse-1"],enabled:{...stored.enabled,reverse:["custom-reverse-1"]}};
+ const incoming={keywordGroups:["迁移旧组"],keywordBuiltinGroups:{},customEngines:[{...custom,id:"custom-reverse-1"}],enabled:{keyword:[],design:["custom-reverse-1"],reverse:[]}};
+ const before=JSON.stringify(prior),backup=JSON.stringify(incoming);
+ for(const replace of [false,true]){
+  assert.throws(()=>group.mergeSettings(prior,incoming,{replace}),/LEGACY_REVERSE_ENGINE_ID_COLLISION/);
+  assert.equal(JSON.stringify(prior),before);assert.equal(JSON.stringify(incoming),backup);
+  const safe={...incoming,customEngines:[custom],enabled:{...incoming.enabled,design:[custom.id]}};
+  const next=group.mergeSettings(prior,safe,{replace});
+  assert.equal(new Set(next.customEngines.map(e=>e.id)).size,next.customEngines.length);
+  assert.deepEqual(next.enabled.reverse,prior.enabled.reverse);
+  assert.deepEqual(next.reverseEngineOrder,prior.reverseEngineOrder);
+ }
+});
+
+test("v2 category migration removes stale custom selections and reverse ordering",()=>{
+ const categories=["reverse","keyword","design"];
+ for(const from of categories)for(const to of categories)for(const replace of [false,true]){
+  const make=category=>category==="reverse"?{id:"custom-move",category,mode:"assist",home:"https://example.test",name:"old"}:{...custom,id:"custom-move",category};
+  const prior={customEngines:[make(from)],enabled:{reverse:[],keyword:[],design:[]},reverseEngineOrder:[],keywordGroups:[],keywordBuiltinGroups:{}};
+  prior.enabled[from]=["custom-move"];if(from==="reverse")prior.reverseEngineOrder=["custom-move"];
+  const incoming={includesReverse:true,customEngines:[make(to)],enabled:{reverse:[],keyword:[],design:[]},reverseEngineOrder:[],keywordGroups:[],keywordBuiltinGroups:{}};
+  incoming.enabled[to]=["custom-move"];if(to==="reverse")incoming.reverseEngineOrder=["custom-move"];
+  const before=JSON.stringify(prior),backup=JSON.stringify(incoming);
+  const next=group.mergeSettings(prior,incoming,{replace});
+  assert.equal(next.customEngines.length,1);assert.equal(next.customEngines[0].category,to);
+  for(const category of categories)assert.equal(next.enabled[category].includes("custom-move"),category===to);
+  assert.equal(next.reverseEngineOrder.includes("custom-move"),to==="reverse");
+  assert.equal(JSON.stringify(prior),before);assert.equal(JSON.stringify(incoming),backup);
+ }
+});
+test("known removed custom IDs are pruned on replace but unknown built-in IDs preserved",()=>{
+ const prior={...stored,reverseEngineOrder:["custom-reverse-1","future-builtin"]};
+ const incoming={includesReverse:true,customEngines:[],keywordGroups:[],keywordBuiltinGroups:{},enabled:{keyword:["custom-123","future-text"],design:["custom-123"],reverse:["custom-reverse-1","future-builtin"]},reverseEngineOrder:["custom-reverse-1","future-builtin"]};
+ const next=group.mergeSettings(prior,incoming,{replace:true});
+ assert.deepEqual(next.enabled.keyword,["future-text"]);assert.deepEqual(next.enabled.design,[]);
+ assert.deepEqual(next.enabled.reverse,["future-builtin"]);assert.deepEqual(next.reverseEngineOrder,["future-builtin"]);
+});

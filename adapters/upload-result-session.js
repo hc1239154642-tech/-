@@ -1,0 +1,79 @@
+/* M01.3B: bind local-upload result evidence to one task, engine and tab.
+ * Raw URLs and baseline card identities remain in memory, never in snapshots.
+ * A recognized result route plus novel valid cards is not server acknowledgement.
+ */
+(function(root,factory){
+ const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;
+ if(root)root.JingSouUploadResultSession=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+ "use strict";
+ function make({taskId,engineId,tabId,entryUrl,baseline=[],identity,validImage,resultRoute,isCurrent,readTab}){
+  if(!taskId||!engineId||!Number.isInteger(tabId)||!entryUrl)throw Error("UPLOAD_SESSION_INVALID");
+  const known=new Set(baseline.filter(validImage).map(identity).filter(Boolean));
+  function bind(id,engine){
+   if(id!==tabId||engine&&engine.id!==engineId)throw Error("UPLOAD_SESSION_BINDING_MISMATCH");
+  }
+  const seen=new Set();let attempted=false,writeAttemptEvidence=false,handoff="not-started",lastRoute="",routeObserved=false;
+  async function current(){
+   if(!await isCurrent())throw Error("TASK_CHANGED: upload result session ended");
+   const tab=await readTab(tabId);
+   if(tab?.id!==tabId||!tab.url)throw Error("SEARCH_TAB_REMOVED");
+   if(!await isCurrent())throw Error("TASK_CHANGED: upload result session ended");
+   return tab.url;
+  }
+  function observe(value){
+   if(attempted)throw Error("DUPLICATE_UPLOAD_SESSION");
+   if(!value||!["input-set","input-replaced","input-empty-unverified","unverified"].includes(value.status))
+    throw Error("UPLOAD_HANDOFF_UNVERIFIED");
+   attempted=true;writeAttemptEvidence=value.evidence?.handoffAttempted===true;handoff=value.status;
+  }
+  async function route(){
+   if(!attempted)throw Error("UPLOAD_SESSION_NOT_STARTED");
+   const url=await current();
+   if(!resultRoute(engineId,url))throw Error("RESULT_ROUTE_UNCONFIRMED");
+   return url;
+  }
+  async function accept(images,expectedUrl){
+   const url=await route();
+   if(url!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+   const batchKeys=new Set();
+   const filtered=(Array.isArray(images)?images:[]).filter(image=>{
+    if(!validImage(image)||image.engineId&&image.engineId!==engineId)return false;
+    const key=identity(image);
+    if(!key||known.has(key)||batchKeys.has(key))return false;
+    batchKeys.add(key);return true;
+   });
+   for(const image of filtered)seen.add(identity(image));
+   lastRoute=url;routeObserved=true;
+   return filtered;
+  }
+  async function assertPublish(){
+   const url=await route();
+   if(!lastRoute||lastRoute!==url)throw Error("RESULT_CONTEXT_CHANGED");
+  }
+  function snapshot(){return {handoffMayHaveOccurred:attempted,writeAttemptEvidence,handoffStatus:handoff,
+   siteAcknowledged:null,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
+   resultEvidenceConfirmed:routeObserved&&seen.size>0};}
+  return {bind,current,observe,route,accept,assertPublish,snapshot};
+ }
+ function wrap(api,session){
+  if(!session)return api;
+  return {...api,
+   currentUrl:async tabId=>{session.bind(tabId);return session.route();},
+   collect:async(tabId,engine,context)=>{
+    session.bind(tabId,engine);
+    const expected=await session.route();
+    const images=await api.collect(tabId,engine,{...context,onIntermediate:async batch=>{
+      const filtered=await session.accept(batch,expected);
+      if(filtered.length)await context?.onIntermediate?.(filtered);
+    }});
+    return session.accept(images,expected);
+   },
+   pagination:async(tabId,...args)=>{session.bind(tabId);const before=await session.route();const result=await api.pagination(tabId,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
+   advanceDynamic:async(tabId,engine,...args)=>{session.bind(tabId,engine);const before=await session.route();const result=await api.advanceDynamic(tabId,engine,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
+   navigate:async(tabId,url)=>{session.bind(tabId);const before=new URL(await session.route()),next=new URL(url);if(before.origin!==next.origin||before.pathname!==next.pathname)throw Error("RESULT_CONTEXT_CHANGED");return api.navigate(tabId,url);},
+   ready:async(tabId)=>{session.bind(tabId);await session.current();const result=await api.ready(tabId);await session.current();return result;}
+  };
+ }
+ return {make,wrap};
+});

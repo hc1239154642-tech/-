@@ -43,6 +43,7 @@ test("live search verifies keyword query after page navigation and before collec
  assert.match(source,/await chrome\.tabs\.update\(tabId,\{url:target,active:false\}\)/);
  assert.match(source,/KEYWORD_QUERY_NOT_SUBMITTED/);
  assert.match(source,/PINTEREST_NAVIGATION_TIMEOUT/);
- assert.match(source,/await waitForPinterestLensResults\(workerTab\.id, 25000\)/);
- assert.match(source,/engine\.category==="reverse" && String\(input\)\.startsWith\("data:image\/"\)/);
+ assert.match(source,/await waitForProviderReadiness\(workerTab\.id,engine,\{/);
+ assert.match(source,/pinterest:ms=>waitForPinterestLensResults\(tabId,ms,engine\)/);
+ assert.match(source,/engine\.category\s*===\s*"reverse"\s*&&\s*String\(input\)\.startsWith\("data:image\/"\)/);
 });
