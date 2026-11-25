@@ -24,7 +24,7 @@ test("gallery-native workspace has visible preview, search field and selected en
  assert.ok(html.includes('href="gallery-keyword-second-search.css"'));
  assert.match(dialog,/await probe\.decode\(\)/);
  assert.match(dialog,/view\.src=reference;view\.hidden=false/);
- assert.match(dialog,/e\.category==="keyword"\|\|e\.category==="design"/);
+ assert.match(dialog,/JingSouKeywordEngineSelection\.prepareCatalog\(engines,saved\.customEngines\)/);
  assert.match(dialog,/type:"liveCollectSearches"/);
  assert.match(dialog,/sourceImage:reference/);
 });
