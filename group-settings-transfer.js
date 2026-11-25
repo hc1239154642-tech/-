@@ -12,6 +12,11 @@ const SCHEMA="jingsou-site-settings-v2";
 const LEGACY_SCHEMA="jingsou-group-settings-v1";
 const CATEGORIES=["keyword","design","reverse"];
 const MAX_FILE_BYTES=1024*1024;
+function backupByteLength(report){
+ let bytes=0;
+ for(const ch of JSON.stringify(report,null,2)){const n=ch.codePointAt(0);bytes+=n<=0x7f?1:n<=0x7ff?2:n<=0xffff?3:4;}
+ return bytes;
+}
 function plain(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;}
 function label(value,max=300){if(typeof value!=="string")throw Error("INVALID_GROUP_LABEL");
  const result=value.trim();if(!result||result.length>max||/[\x00-\x1f\x7f]/.test(result))throw Error("INVALID_GROUP_LABEL");return result;}
@@ -108,7 +113,9 @@ function exportSettings(stored,builtinIds=[]){
    enabled:stored.enabled||{}
   }
  };
- return {...raw,data:normalize(raw,builtinIds)};
+ const report={...raw,data:normalize(raw,builtinIds)};
+ if(backupByteLength(report)>MAX_FILE_BYTES)throw Error("BACKUP_FILE_LIMIT");
+ return report;
 }
 function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={}){
  // Legacy v1 imports must preserve existing reverse engines and their order.
@@ -163,7 +170,8 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={})
  if(result.customEngines.length>300)throw Error("MERGED_CUSTOM_ENGINE_LIMIT");
  if(CATEGORIES.some(category=>(result.enabled[category]||[]).length>600))throw Error("MERGED_ENABLED_LIMIT");
  if(result.reverseEngineOrder.length>500)throw Error("MERGED_REVERSE_ORDER_LIMIT");
+ if(backupByteLength({schema:SCHEMA,createdAt:new Date().toISOString(),data:{...result,includesReverse:true}})>MAX_FILE_BYTES)throw Error("MERGED_BACKUP_FILE_LIMIT");
  return result;
 }
-return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,normalize,exportSettings,mergeSettings};
+return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,backupByteLength,normalize,exportSettings,mergeSettings};
 });
