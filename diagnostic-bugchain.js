@@ -194,13 +194,34 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const boundary=ordered.reduce((n,e,i)=>["RETRY_STARTED","CONTINUATION_STARTED"].includes(e.stage)?i:n,0);
   const current=ordered.slice(boundary);
   const currentFailures=failures.filter(e=>current.includes(e));
+  // A stage event and its terminal diagnostic are two observations of
+  // the same failure. Keep both in the timeline; count paired records once.
+  // This is an estimate, not a count of independently verified incidents.
+  function countDistinct(input){
+    const rows=[...input].sort((a,b)=>Number(a.kind==="diagnostic")-Number(b.kind==="diagnostic"));
+    const used=new Set();
+    let count=0;
+    for(let i=0;i<rows.length;i++){
+      if(used.has(i))continue;
+      count++;
+      const a=rows[i];
+      if(a.kind==="diagnostic")continue;
+      for(let j=0;j<rows.length;j++){
+        const b=rows[j];
+        if(!used.has(j)&&b.kind==="diagnostic"&&a.stage===b.stage&&a.errorCode===b.errorCode&&a.status===b.status&&Math.abs(a.createdAt-b.createdAt)<=1000&&Math.abs(a.durationMs-b.durationMs)<=1000){
+          used.add(j);break;
+        }
+      }
+    }
+    return count;
+  }
   const rootFailure=currentFailures.find(e=>!["AUTO_RETRY_SKIPPED","AUTO_READ_RECOVERY_FAILED"].includes(e.stage)&&!["","UNKNOWN","ERROR_MESSAGE_REDACTED","RETRY_FAILED","AUTO_RECOVERY_EMPTY"].includes(e.errorCode))||currentFailures[0];
   const retainedCount=current.reduce((n,e)=>["RESULT_IMAGES_CONFIRMED","CONTINUATION_PAGE","CONTINUATION_FAILED","CONTINUATION_DONE","MERGED"].includes(e.stage)?Math.max(n,e.count):n,0);
   const finalStatus=last?.status==="failed"&&last.stage==="CONTINUATION_FAILED"&&retainedCount>0?"partial":last?.status||"unknown";
   return {taskId:chain.taskId,engineId:chain.engineId,
    firstAt:ordered[0]?.createdAt||0,lastAt:last?.createdAt||0,
    finalStatus,eventCount:ordered.length,
-   latestOperationFailureRecords:currentFailures.length,retainedCount,
+   latestOperationFailureRecords:currentFailures.length,estimatedDistinctFailureRecords:countDistinct(failures),estimatedLatestDistinctFailureRecords:countDistinct(currentFailures),retainedCount,
    failureCount:failures.length,
    failureStage:rootFailure?.stage||"",
    errorCode:rootFailure?.errorCode||"",
