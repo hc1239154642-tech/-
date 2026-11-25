@@ -59,6 +59,7 @@
     "node --test scripts/v1.21-lens-collection-coverage-test.cjs",
     "node --test scripts/v1.21-search-no-auto-download-test.cjs",
     "node --test scripts/v1.21-r3.6-concurrent-engine-recovery-test.cjs",
-    "node --test scripts/v1.21-r3.6-visual-upload-recovery-test.cjs"
+    "node --test scripts/v1.21-r3.6-visual-upload-recovery-test.cjs",
+    "node --test scripts/v1.21-r3.7-upload-evidence-test.cjs"
   ]
 }
