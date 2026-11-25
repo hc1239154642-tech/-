@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.21.0.7",
-  "description": "镜搜 JingSou v1.21 M01-M08 R3.7 TEST：上传控件与诊断证据整改",
+  "version": "1.21.0.8",
+  "description": "镜搜 JingSou v1.21 M01-M08 R3.8 TEST：真实DOM与图库地区标识整改",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -158,5 +158,5 @@
     "128": "icons/icon128.png"
   },
   "options_page": "options.html",
-  "version_name": "v1.21 M01-M08 R3.7"
+  "version_name": "v1.21 M01-M08 R3.8"
 }

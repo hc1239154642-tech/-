@@ -126,6 +126,7 @@
    }else{
      if(node.matches?.("[class*='CbirButton' i],[class*='SearchByImage' i],[data-testid*='cbir' i],[data-testid*='image-search' i],[data-test-id*='cbir' i]"))score+=16;
      if(/cbir|searchbyimage|search-by-image|camera/i.test(str))score+=9;
+     if(node.querySelector?.("svg.search3__svg_camera"))score+=16;
      if(/görsel yükle|fotoğrafla aramayı kullanarak|görselle ara/i.test(normalized))score+=9;
      if(node.closest?.("[class*='search' i],header,[role='search']"))score+=3;
    }
@@ -138,8 +139,8 @@
  }
 
  const SPECIFIC={
-  google:{panel:"[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
-  bing:{panel:"#sbi_b,#sbi_bq,#sbi_upload,[id*=sbi i],[class*=sbi i],[data-testid*=visualsearch i],[class*=visual-search i]",input:"#newNavUploaderInput,#sbi_file,input[type=file][name*='sbi' i],input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索'],[title*='visual search' i],[title*='search by image' i]",evidence:/sbi|visual.?search|newnavuploader|image.?search/i},
+  google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
+  bing:{panel:"#sbi_b,#sbi_bq,#sbi_upload,#sb_brtext,[id^=sb_img i],[id*=sbi i],[class*=sbi i],[data-testid*=visualsearch i],[class*=visual-search i]",input:"#sb_fileinput,#sbi_file,input[type=file][name*='sbi' i],input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,#sb_brtext,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索'],[title*='visual search' i],[title*='search by image' i]",evidence:/sbi|sb_fileinput|visual.?search|image.?search/i},
   baidu:{input:"input[type=file][name='image'],input[type=file][name='file'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='上传图片'],[title*='上传图片'],[class*='upload-btn' i]",evidence:/upload|image.?search|image.?file|识图|上传图片/i},
   sogou:{input:"input[type=file][name='pic'],input[type=file][name='image'],input[type=file][id*='upload' i]",button:"[aria-label*='识图'],[title*='识图'],[aria-label*='以图搜图'],[title*='以图搜图'],[class*='camera' i],[class*='pic-upload' i]",evidence:/upload|camera|image.?search|pic.?search|识图/i}
  };
@@ -171,14 +172,51 @@
   const button=targets[0];
   return button?{status:"button-ready",button,metrics:{...metrics,entryControls:targets.length}}:{status:"not-found",metrics:{...metrics,entryControls:0}};
  }
+
+ // R3.8: real-host DOM fixtures, independent of translated text and CSS visibility.
+ // Exact identity must be unique; disabled/capture/profile inputs never win.
+ function exactHostInput(type,root){
+   const raw=[...new Set(queryDeep(root,"input[type='file']",type==="google"||type==="bing"))];
+   const attr=(n,k)=>String(n.getAttribute?.(k)||"");
+   const cls=(n,k)=>attr(n,"class").split(/\s+/).includes(k);
+   const matches=n=>{
+     const id=attr(n,"id"),name=attr(n,"name");
+     if(type==="google")return name==="encoded_image";
+     if(type==="bing")return id==="sb_fileinput";
+     if(type==="pinterest")return id==="lens-file-upload"||attr(n,"data-test-id")==="lens-file-upload";
+     if(type==="yandex")return id==="image-search"||cls(n,"image-search__picker")||cls(n,"CbirCore-FileInput");
+     if(type==="lenso")return cls(n,"upload-input");
+     if(type==="3d66")return id==="newNavUploaderInput";
+     return false;
+   };
+   const exact=raw.filter(matches);
+   const eligible=exact.filter(n=>!n.disabled&&!n.hasAttribute?.("capture")&&
+      !NEGATIVE.test([evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute?.("aria-label")].join(" "))&&
+      !/video|audio|pdf/i.test(attr(n,"accept")));
+   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0};
+   if(exact.length>1)return {status:"ambiguous",metrics};
+   if(eligible.length===1)return {status:"input-ready",input:eligible[0],metrics};
+   if(exact.length)return {status:"not-found",metrics};
+   // Preserve the old ordinary 3D66 result panel fallback; never select AI.
+   if(type==="3d66"){
+     const scoped=raw.filter(n=>n.closest?.(".related-search-upload")&&attr(n,"id")!=="aiNavUploaderInput"&&!cls(n,"ai-upload-input")&&!n.disabled&&!n.hasAttribute?.("capture")&&!NEGATIVE.test(evidence(n)));
+     if(scoped.length===1)return {status:"input-ready",input:scoped[0],metrics:{...metrics,eligibleInputs:1,rankedInputs:1}};
+     return {status:scoped.length>1?"ambiguous":"not-found",metrics};
+   }
+   if(type==="lenso")return {status:"not-found",metrics};
+   return null;
+ }
  function scan(engineId,root=document){
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
-  if(specific)return scanSpecific(specific,root);
+  if(specific)return exactHostInput(specific,root)||scanSpecific(specific,root);
+  if(engineId==="lenso"||engineId==="3d66-image")return exactHostInput(engineId==="lenso"?"lenso":"3d66",root);
   const type=/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId)?"pinterest":
     String(engineId||"").startsWith("yandex")?"yandex":null;
   if(!type)return {status:"unsupported"};
   if(type==="pinterest"&&/\/(?:login|signup)(?:\/|$)/i.test(location.pathname))
    return {status:"login"};
+  const exact=exactHostInput(type,root);
+  if(exact)return exact;
   const upload=inputCandidates(root,type);
   if(upload)return {status:"input-ready",input:upload};
   const button=chooseControl(root,type);

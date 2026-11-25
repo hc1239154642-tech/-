@@ -123,7 +123,8 @@
       const rules = globalThis.JingSouUploadRules;
       const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
       const pinterest = target === "pinterest-lens";
-      const scopedVisual=pinterest||target.startsWith("yandex")||["google-lens","bing-visual","baidu","sogou-visual"].includes(target);
+      const shortWaitVisual=pinterest||target.startsWith("yandex")||["google-lens","bing-visual","baidu","sogou-visual"].includes(target);
+      const scopedVisual=shortWaitVisual||["lenso","3d66-image"].includes(target);
       if (pinterest && /\/(?:login|signup)(?:\/|$)/i.test(location.pathname)) {
         banner("Pinterest Lens 需要登录后使用。",true);
         throw Error("请先在 Pinterest 登录");
@@ -133,6 +134,15 @@
       try{blob=await(await fetch(pending.dataUrl)).blob();}catch{mark("FAILED",{code:"UPLOAD_SOURCE_DECODE_FAILED"});return false;}
       if(blob.size===0||!/^image\//i.test(blob.type||"")){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});return false;}
       globalThis.JingSouUploadRuntime.metrics={uploadBytes:Number(blob.size)||0,fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0};
+      // Lenso public upload panel: 10 MB maximum; reject only clearly oversized files.
+      // The site is authoritative for the decimal/binary MB boundary and extra formats.
+      if(target==="lenso"){
+        if(blob.size>10*1024*1024){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});banner("Lenso 图片超过 10 MB，请缩小后重试。",true);return false;}
+        if(typeof createImageBitmap==="function"){
+          let bitmap;
+          try{bitmap=await createImageBitmap(blob);if(bitmap.width<200||bitmap.height<200){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});banner("Lenso 图片最小尺寸为 200 × 200 像素。",true);return false;}}catch{}finally{bitmap?.close?.();}
+        }
+      }
       const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/bmp":"bmp","image/avif":"avif"}[blob.type] || "png";
       const file=new File([blob],pending.fileName||"jingsou-image."+extension,{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
@@ -166,7 +176,7 @@
         // A missing visual entry is a diagnosable failure, not a reason to
         // sleep through an entire 30/45s upload timeout.
         const idle=Date.now()-startedAt;
-        if(scopedVisual&&
+        if(shortWaitVisual&&
            !locator?.input&&!visualButtonActivated&&!searchNewActivated&&
            !sawLensControl&&idle>=11000){
           const empty=!(document.body?.innerText||"").trim()&&!(document.querySelectorAll?.("input,button,img")||[]).length;
@@ -174,7 +184,7 @@
           banner(empty?"搜索网站页面空白，未提交图片。":"未找到识图入口；没有进行图片上传。",true);
           return false;
         }
-        if(scopedVisual&&
+        if(shortWaitVisual&&
            visualButtonActivated&&!locator?.input&&idle>=18000){
           mark("FAILED",{code:locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
@@ -187,11 +197,7 @@
         }
         // The signed-in /lens-search/ page already exposes a real Lens input.
         // opacity:0 does not make it invalid. Never upload into Create Pin.
-        const directLensInput=pinterest?(locator?.status==="input-ready"?locator.input:null)
-          ||find(document,[
-            "#lens-file-upload[data-test-id='lens-file-upload'][type='file']",
-            "input[data-test-id='lens-file-upload'][type='file']"
-          ]):null;
+        const directLensInput=pinterest&&locator?.status==="input-ready"?locator.input:null;
         if(directLensInput)sawLensControl=true;
         if(pinterest&&!directLensInput&&!lensActivated&&!visualButtonActivated&&!searchNewActivated&&Date.now()-lastLensOpen>1800){
           lensActivated=openPinterestLens();lastLensOpen=Date.now();
@@ -235,7 +241,7 @@
         }
         await wait(500);
       }
-      mark("FAILED",{code:attemptedLensInput?"UPLOAD_INPUT_EMPTY":"UPLOAD_CONTROL_NOT_FOUND"});
+      mark("FAILED",{code:attemptedLensInput?"UPLOAD_INPUT_EMPTY":scopedVisual&&globalThis.JingSouVisualEntry?.scan(target)?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
       banner(pinterest?(sawLensControl||attemptedLensInput
         ?"Pinterest Lens 上传控件存在，但文件未被接受。"
         :"未找到 Pinterest Lens 专用上传控件；请确认已登录并打开 /lens-search/ 页面。")

@@ -50,3 +50,9 @@
  #highResolutionStatus,#highResolutionProgressDetails):focus-visible{
  outline:2px solid #5865ed;outline-offset:2px;border-radius:3px;
 }
+
+/* R3.8: compact regional identity; tooltip stays native, no extra toolbar height. */
+#engineStrip .engine-tile[data-region]::before{content:attr(data-region);position:absolute;top:3px;right:4px;font:600 10px/1.2 system-ui,sans-serif;color:#49546a;background:#fff;border-radius:3px;padding:1px 2px;pointer-events:none;z-index:1}
+#engineStrip .engine-tile[data-status="partial"]::after{background:#eab308}
+#engineStrip .engine-tile:is([data-status="pending"],[data-status="continuing"])::after{background:#168bff}
+#engineStrip .engine-tile:is([data-status="site-unreachable"],[data-status="verification-required"],[data-status="interrupted"])::after{background:#e5484d}

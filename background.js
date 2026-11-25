@@ -135,7 +135,7 @@ function uploadHome(engine) {
   // Match the user-verified v1.19.2 entry points. These home pages expose
   // the visual-search controls that lead to the actual result routes.
   if (engine.id.startsWith("google-lens")) {
-    const home=new URL("https://www.google.com/");
+    const home=new URL(/^google-lens-(?:hk|uk|jp)$/.test(engine.id)?"https://www.google.com.hk/":"https://www.google.com/");
     try{const template=new URL(engine.template);for(const key of ["hl","gl"]){const value=template.searchParams.get(key);if(value)home.searchParams.set(key,value);}}catch{}
     return home.href;
   }
@@ -143,6 +143,7 @@ function uploadHome(engine) {
   // search. Its public CBIR entry displays the explicit "Görsel yükle"
   // button; use that landing route for LOCAL uploads only.
   if (engine.id==="yandex-tr") return "https://yandex.com.tr/gorsel/search?rpt=imageview";
+  if (engine.id==="yandex-kz") return "https://yandex.kz/";
   if (engine.id.startsWith("yandex")) return engine.home || new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
   if (/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)) return engine.home || "https://www.bing.com/images";
   return engine.home || String(engine.template || "").split("?")[0];
@@ -1808,7 +1809,7 @@ async function openVisualUploadPicker(tabId,engineId=""){
           return {opened:Boolean(document.querySelector("#newNavUploaderInput")),reason:"3D66_CAMERA_NOT_FOUND"};
         }
         if(id==="bing-visual"){
-          const readyInput=document.querySelector("#newNavUploaderInput, input[type=file][id*=sbi i], input[type=file][id*=upload i][accept*=image i]");
+          const readyInput=document.querySelector("#sb_fileinput[type=file], input[type=file][id*=sbi i], input[type=file][id*=upload i][accept*=image i]");
           if(readyInput)return {opened:true,reason:"BING_UPLOADER_ALREADY_VISIBLE"};
           // An unrelated input[type=file] on Bing must not suppress opening
           // the camera / visual-search uploader.

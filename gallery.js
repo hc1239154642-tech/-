@@ -382,6 +382,23 @@ function renderReferencePreview(){
   preview.src=display;
   if(preview.complete&&preview.naturalWidth>0)preview.onload();
 }
+// R3.8: identity comes from the configured engine ID, not detected page language.
+function galleryRegionIdentity(engine){
+  const id=String(engine?.id||"");
+  let region="",m;
+  if((m=/^google-(?:lens(?:-([a-z]{2}))?|(?:([a-z]{2})-)?images)$/.exec(id)))region=m[1]||m[2]||"int";
+  else if((m=/^bing-(?:visual|images)(?:-([a-z]{2}))?$/.exec(id)))region=m[1]||"int";
+  else if((m=/^yandex(?:-([a-z]{2}))?(?:-images)?$/.exec(id)))region=m[1]||"int";
+  else if((m=/^pinterest-lens(?:-([a-z]{2}))?$/.exec(id)))region=m[1]||"in";
+  if(region==="uk"&&!id.startsWith("pinterest"))region="gb";
+  let host="",localHost="";
+  try{host=new URL(engine.home||engine.template).hostname;}catch{}
+  if(/^google-lens-(?:hk|uk|jp)$/.test(id))localHost="www.google.com.hk";
+  else if(/^google-lens(?:-|$)/.test(id))localHost="www.google.com";
+  else if(id==="yandex-kz")localHost="yandex.kz";
+  return {region:region.toUpperCase(),host,localHost};
+}
+
 async function renderSourceConsole() {
   renderReferencePreview();
   const settings = await chrome.storage.local.get(["enabled", "customEngines", "reverseEngineOrder"]);
@@ -404,6 +421,10 @@ async function renderSourceConsole() {
     if (icon) { const image = document.createElement("img"); image.src = icon; image.alt = engine.name; button.append(image); }
     else { const fallback = document.createElement("span"); fallback.textContent = engine.name.slice(0, 1); button.append(fallback); }
     button.dataset.engineId = engine.id;
+    const identity=galleryRegionIdentity(engine);
+    if(identity.region)button.dataset.region=identity.region;
+    button.dataset.baseTitle=[engine.name,identity.region?"地区配置："+identity.region:"",identity.host?"配置域名："+identity.host:"",identity.localHost&&identity.localHost!==identity.host?"本地上传入口："+identity.localHost:"",button.title.slice(engine.name.length).replace(/^ · /,"")].filter(Boolean).join(" | ");
+    button.title=button.dataset.baseTitle;
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
     button.addEventListener("click", event => {
       clearTimeout(engineClickTimer);
@@ -619,10 +640,12 @@ function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
     const status = state.engineStatuses[button.dataset.engineId];
     button.dataset.status = status?.status || "idle";
+    button.title=button.dataset.baseTitle||button.title.split(" | 状态：")[0];
     if (status) {
       const firstResult=status.firstResultMs>0?` · 首批 ${(status.firstResultMs/1000).toFixed(1)}s`:"";
       button.title = button.title.split(" | 状态：")[0] + ` | 状态：${statusLabel(status)}${firstResult}${status.page ? ` · 已采第 ${status.page}${status.maxPages ? "/" + status.maxPages : ""} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}`;
-    }
+    }else button.title+=" | 状态：尚未搜索";
+    button.setAttribute("aria-label",button.title);
   });
 }
 
