@@ -425,6 +425,7 @@ async function renderSourceConsole() {
 // Never request cookies, follow redirects, bypass login, or visit unlisted links.
 async function indexPublisherPages(onlyUrls=null){
   const button=$("#indexPublisherPages"),status=$("#publisherIndexStatus");
+  const taskId=state.taskId;
   if(button.disabled)return;
   const sources=Array.isArray(onlyUrls)?onlyUrls:state.images.map(getImageSourcePage);
   const urls=[...new Set(sources.filter(Boolean))].filter(raw=>{
@@ -478,9 +479,10 @@ async function indexPublisherPages(onlyUrls=null){
       status.textContent="已索引 "+indexed+" 页，跳过 "+skipped+" 页（最多 12 个来源）";
     }
     if(records.size){
-      const key=state.taskId?"galleryTask:"+state.taskId:"extractedImages";
+      if(state.taskId!==taskId){status.textContent+="；任务已切换，未写入";return;}
+      const key=taskId?"galleryTask:"+taskId:"extractedImages";
       const latest=(await chrome.storage.local.get(key))[key];
-      if(!latest){status.textContent+="；任务已不存在，未写入";return;}
+      if(!latest||(latest.taskId||"")!==taskId||state.taskId!==taskId){status.textContent+="；任务已变化，未写入";return;}
       const images=(latest.images||[]).map(image=>{
         const pages=[image.sourcePage,...(image.sourcePages||[])];
         const matched=pages.filter(page=>records.has(page));
@@ -497,6 +499,7 @@ async function indexPublisherPages(onlyUrls=null){
           sourceText:[...new Set(texts.filter(Boolean))].join(" ").slice(0,1800)};
       });
       await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
+      if(state.taskId!==taskId)return;
       state.images=images;render();
       status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；可按来源标题和正文匹配（非视觉相似度）。";
     }
