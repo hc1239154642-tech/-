@@ -166,9 +166,18 @@
           const text=String(document.body?.innerText||"").slice(0,12000);
           if(/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(text)){mark("FAILED",{code:"PINTEREST_UPLOAD_IN_PROGRESS"});banner("Pinterest 已有图片正在上传；不重复提交。",true);return false;}
           const oldError=/出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test(text);
-          if(oldError&&locator?.status!=="input-ready"&&!searchNewActivated){
+          if(oldError&&!searchNewActivated){
             if((searchNewControl=clickPinterestSearchNewImage())){searchNewActivated=true;mark("ENTRY_FOUND");await wait(750);continue;}
+            // Do not inject into an old error page while its recovery control loads.
+            await wait(500);continue;
           }
+        }
+        // Re-scan on the next iteration after recovery; never inject while
+        // the old recovery button is still present and the error is visible.
+        if(pinterest&&searchNewActivated&&searchNewControl?.isConnected&&
+           searchNewControl.getClientRects().length&&
+           /出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test(String(document.body?.innerText||"").slice(0,12000))){
+          await wait(500);continue;
         }
         if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
