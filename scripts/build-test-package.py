@@ -5,7 +5,7 @@ import argparse, hashlib, json, pathlib, zipfile, os, subprocess, re, fnmatch, p
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".github", "dist", "build", "scripts", "tests", "test", "docs", "fixtures", "__pycache__", ".venv", "node_modules"}
 SKIP_FILES = {"ROLLBACK.md", "SHA256SUMS", "README.md", "README.en.md", ".DS_Store", "BUILD-IDENTITY.json", "BUILD-REPORT.json"}
-EXTENSIONS = {".js", ".css", ".html", ".json", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".bin", ".txt", ".wasm"}
+EXTENSIONS = {".js", ".css", ".html", ".json", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".bin", ".txt", ".wasm", ".onnx", ".tflite", ".safetensors", ".model", ".weights", ".data", ".pb"}
 LEGAL_BASENAMES = {"license", "license.md", "license.txt", "licence", "licence.md",
                    "copying", "copying.md", "notice", "notice.md", "third_party_notices.md"}
 
@@ -15,7 +15,9 @@ def is_runtime_file(path):
         return False
     if relative.parts[0].startswith("."):
         return False
-    return path.suffix.lower() in EXTENSIONS or path.name.lower() in LEGAL_BASENAMES
+    in_legal_dir = any(part.lower() in {"licenses", "license", "legal"} for part in relative.parts[:-1])
+    return (path.suffix.lower() in EXTENSIONS or path.name.lower() in LEGAL_BASENAMES
+            or (in_legal_dir and path.suffix.lower() in {".md", ".markdown", ".rst"}))
 
 def digest(path):
     h = hashlib.sha256()
