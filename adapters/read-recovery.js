@@ -43,9 +43,10 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
  };
  for(let i=0;i<Math.min(7,maxAttempts)&&clock()<deadline;i++){
   const expected=await current();
-  if(await bounded(()=>blocked(tabId,expected)))throw Error("ACCESS_BLOCKED");
+  const denied=await bounded(()=>blocked(tabId,expected));
   checkBudget();
   if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+  if(denied)throw Error("ACCESS_BLOCKED");
   if(route(engine.id,expected)){
    checkBudget();
    let images;
