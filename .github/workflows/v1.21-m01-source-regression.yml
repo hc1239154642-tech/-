@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           case "$SOURCE_BRANCH" in
             feat/v1.21.0-alpha.2-m01-*) MODULE=M01 ;;
-            feat/v1.21-m0[2-8]-*) MODULE="$(echo "$SOURCE_BRANCH" | sed -nE 's@^feat/v1.21-(m0[2-8])-.*@\\U\\1@p')" ;;
+            feat/v1.21-m0[2-8]-*) NODE="${SOURCE_BRANCH#feat/v1.21-m}"; MODULE="M${NODE%%-*}" ;;
             *) echo "Unrecognized M-node branch: $SOURCE_BRANCH" >&2; exit 1 ;;
           esac
           case "$MODULE" in M01|M02|M03|M04|M05|M06|M07|M08) ;; *) exit 1 ;; esac
