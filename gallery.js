@@ -700,6 +700,15 @@ async function readGalleryImage(value, engineName = "") {
 
 async function openEnginePage(engine) {
   try {
+    if(state.taskId&&!isCustomReverseEngine(engine)&&["reverse","keyword"].includes(engine.category)){
+      const taskId=state.taskId;
+      const result=await chrome.runtime.sendMessage({type:"focusGalleryEnginePage",taskId,engineId:engine.id});
+      if(state.taskId!==taskId)return;
+      if(!result?.ok)throw Error(result?.error||"无法打开搜索页");
+      if(result.focused){$("#summary").textContent="已打开当前群组中的 "+engine.name;return;}
+      if(result.busy){$("#summary").textContent=engine.name+" 正在启动，其他网站可继续搜索";return;}
+      return retryEngine(engine);
+    }
     const value = await galleryEngineValue(engine);
     if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
     if (isCustomReverseEngine(engine)) {
