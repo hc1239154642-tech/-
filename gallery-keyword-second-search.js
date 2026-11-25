@@ -4,7 +4,7 @@
  */
 (function(root){
  "use strict";
- let opened=false,reference="",sourceMeta=null,engineCache=[],loadVersion=0,session=0,sitesReady=false,referencePending=false,submitting=false;
+ let opened=false,reference="",sourceMeta=null,engineCache=[],draftId="",loadVersion=0,session=0,sitesReady=false,referencePending=false,submitting=false;
  let selectedIds=new Set(),groupAssignments={},declaredGroups=[],activeGroup="",rangeAnchor=null;
  let boxGesture=null,suppressBoxClick=false,cancelBox=null;
  const $=id=>document.getElementById(id);
@@ -16,7 +16,7 @@
  function resetSession(){
    cancelBox?.();
    session++;loadVersion++;opened=false;sitesReady=false;referencePending=false;submitting=false;
-   reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();
+   reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();draftId="";
    syncSubmit();
  }
  function close(){
@@ -161,7 +161,7 @@
  async function open(image,{readImage,engines}={}){
    if(opened)return;
    if(!image||typeof readImage!=="function")throw Error("请选择一张结果图片");
-   opened=true;sitesReady=false;referencePending=true;submitting=false;
+   opened=true;sitesReady=false;referencePending=true;submitting=false;draftId=crypto.randomUUID();
    reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();
    $("galleryKeywordEngines").replaceChildren();
    const ticket=++session,current=++loadVersion;
@@ -232,7 +232,7 @@
        engines:choices,value:q,
        groupTitle:reference?"关键词找图 · 上传参考图片":"关键词找图 · 纯关键词",
        sourceImage:reference||"",textConstraints:{manual:q,ai:""},
-       keepTabs:false,background:true,ackOnOpen:true});
+       keepTabs:false,background:true,ackOnOpen:true,requestId:draftId});
      if(!opened||ticket!==session)return;
      const confirmed=answer?.ok===true&&answer.opened===true&&typeof answer.taskId==="string"&&Number.isInteger(answer.galleryTabId);
      $("galleryKeywordStatus").textContent=confirmed?
