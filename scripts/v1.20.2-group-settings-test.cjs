@@ -65,3 +65,18 @@ test("legacy v1 group-only import still preserves existing reverse websites and 
  assert.deepEqual(next.enabled.reverse,["google-lens"]);
  assert.deepEqual(next.keywordGroups,["迁移旧组"]);
 });
+
+test("legacy imports cannot collide with protected reverse engine IDs in merge or replace",()=>{
+ const prior={...stored,reverseEngineOrder:["custom-reverse-1"],enabled:{...stored.enabled,reverse:["custom-reverse-1"]}};
+ const incoming={keywordGroups:["迁移旧组"],keywordBuiltinGroups:{},customEngines:[{...custom,id:"custom-reverse-1"}],enabled:{keyword:[],design:["custom-reverse-1"],reverse:[]}};
+ const before=JSON.stringify(prior),backup=JSON.stringify(incoming);
+ for(const replace of [false,true]){
+  assert.throws(()=>group.mergeSettings(prior,incoming,{replace}),/LEGACY_REVERSE_ENGINE_ID_COLLISION/);
+  assert.equal(JSON.stringify(prior),before);assert.equal(JSON.stringify(incoming),backup);
+  const safe={...incoming,customEngines:[custom],enabled:{...incoming.enabled,design:[custom.id]}};
+  const next=group.mergeSettings(prior,safe,{replace});
+  assert.equal(new Set(next.customEngines.map(e=>e.id)).size,next.customEngines.length);
+  assert.deepEqual(next.enabled.reverse,prior.enabled.reverse);
+  assert.deepEqual(next.reverseEngineOrder,prior.reverseEngineOrder);
+ }
+});
