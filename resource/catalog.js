@@ -8,6 +8,37 @@ function filter(rows,type,q){const needle=String(q||'').normalize('NFKC').toLowe
 // Validate persisted snapshots before displaying; reject malformed or oversized input.
 function restore(raw){if(!raw||typeof raw!=='object'||typeof raw.query!=='string'||!raw.query.trim()||raw.query.length>512||!Number.isInteger(raw.requested)||raw.requested<1||raw.requested>10||!Array.isArray(raw.batches)||!raw.batches.length||raw.batches.length>raw.requested||!Array.isArray(raw.errors)||raw.errors.length!==raw.requested-raw.batches.length||raw.errors.some(x=>typeof x!=='string')||typeof raw.createdAt!=='string'||!Number.isFinite(Date.parse(raw.createdAt)))return null;
  const ids=new Set(),batches=[];for(const b of raw.batches){if(!b||typeof b.siteId!=='string'||!b.siteId||b.siteId.length>256||ids.has(b.siteId)||typeof b.site!=='string'||!Array.isArray(b.items)||!b.items.length||b.items.length>200)return null;ids.add(b.siteId);const items=[];for(const x of b.items){if(!x||typeof x.title!=='string'||!x.title.trim()||!url(x.url)||x.url.length>8192)return null;items.push({title:x.title.slice(0,512),url:url(x.url),cover:url(x.cover),type:types.includes(x.type)?x.type:'other',identifier:typeof x.identifier==='string'?x.identifier.slice(0,256):''});}batches.push({siteId:b.siteId.slice(0,256),site:b.site.slice(0,512),items});}
- return {query:raw.query,requested:raw.requested,batches,errors:raw.errors.map(x=>String(x).slice(0,1024)),createdAt:raw.createdAt};}
-const api={types,identity,aggregate,filter,restore};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
+ const result={query:raw.query,requested:raw.requested,batches,errors:raw.errors.map(x=>String(x).slice(0,1024)),createdAt:raw.createdAt};
+ if(raw.plan!==undefined){if(!Array.isArray(raw.plan)||raw.plan.length!==raw.requested)return null;const seen=new Set();for(const p of raw.plan){if(!p||typeof p.id!=='string'||!p.id||p.id.length>256||seen.has(p.id)||!url(p.url)||typeof p.ruleKey!=='string'||p.ruleKey.length>4096)return null;seen.add(p.id);}if([...ids].some(id=>!seen.has(id)))return null;result.plan=raw.plan.map(p=>({id:p.id,url:url(p.url),ruleKey:p.ruleKey}));}
+ return result;}
+function retryPlan(saved,query,plan){if(!saved?.plan||saved.query!==query||JSON.stringify(saved.plan)!==JSON.stringify(plan)||!saved.errors.length)throw Error('重试要求原查询、网站及规则完全一致，并有失败站点');const done=new Set(saved.batches.map(b=>b.siteId));return plan.filter(p=>!done.has(p.id));}
+// Resumable, data-only checkpoint. It binds every completed station to the exact plan
+// and original resource snapshot; no network action is executed during validation.
+function task(raw){
+ if(!raw||raw.version!==1||!['new','retry'].includes(raw.mode)||typeof raw.base!=='string'||typeof raw.query!=='string'||!raw.query.trim()||raw.query.length>512||typeof raw.startedAt!=='string'||!Number.isFinite(Date.parse(raw.startedAt))||!Array.isArray(raw.plan)||raw.plan.length<1||raw.plan.length>10||!Array.isArray(raw.completed)||raw.completed.length>raw.plan.length)throw Error('未完成任务记录损坏');
+ const byId=new Map(),plan=[];for(const p of raw.plan){if(!p||typeof p.id!=='string'||!p.id||p.id.length>256||byId.has(p.id)||url(p.url)!==p.url||typeof p.ruleKey!=='string'||!p.ruleKey||p.ruleKey.length>4096)throw Error('未完成任务计划损坏');let key;try{key=JSON.parse(p.ruleKey);}catch{throw Error('未完成任务规则损坏');}if(!key||typeof key.scrolling!=='boolean'||!key.rule||typeof key.rule!=='object'||Array.isArray(key.rule))throw Error('未完成任务规则损坏');const row={id:p.id,url:p.url,ruleKey:p.ruleKey};byId.set(row.id,row);plan.push(row);}
+ const done=new Set(),completed=[];for(const o of raw.completed){if(!o||!byId.has(o.id)||done.has(o.id)||((o.batch!==undefined)===(o.error!==undefined)))throw Error('未完成任务结果损坏');done.add(o.id);
+  if(o.batch!==undefined){const valid=restore({query:raw.query,requested:1,batches:[o.batch],errors:[],createdAt:raw.startedAt});if(!valid||valid.batches[0].siteId!==o.id||valid.batches[0].items.some(x=>new URL(x.url).origin!==new URL(byId.get(o.id).url).origin))throw Error('未完成任务来源不匹配');completed.push({id:o.id,batch:valid.batches[0]});}
+  else{if(typeof o.error!=='string'||!o.error.trim()||o.error.length>1024)throw Error('未完成任务错误记录损坏');completed.push({id:o.id,error:o.error});}
+ }
+ return {version:1,mode:raw.mode,base:raw.base,query:raw.query,startedAt:raw.startedAt,plan,completed};
+}
+// Portable archive validation: no imported code, no implicit remapping of site IDs.
+function archive(raw,hub,collector){
+ if(!raw||raw.format!=='jingsou-resource-hub'||raw.version!==1||!raw.data||typeof raw.data!=='object')throw Error('不支持的资源库备份格式');
+ return library(raw.data,hub,collector,false);
+}
+function library(d,hub,collector,legacy=false){
+ if(!d||typeof d!=='object')throw Error('无效资源库');const tree=hub.normalize(d.tree);
+ function checkIds(original,normalized){for(let i=0;i<normalized.length;i++){if(original[i].id!==normalized[i].id&&!(legacy&&original[i].id===undefined))throw Error('备份书签编号与层级不一致');if(normalized[i].children)checkIds(original[i].children,normalized[i].children);}}checkIds(d.tree,tree);
+ const sites=new Map(hub.flatten(tree).map(n=>[n.id,n]));
+ function validateMap(map,check){if(!map||typeof map!=='object'||Array.isArray(map))throw Error('无效规则表');const out={};for(const [id,v] of Object.entries(map)){const site=sites.get(id);if(!site||site.disabled)throw Error('规则未绑定有效书签：'+id);out[id]=check(site,v);}return out;}
+ const rules=validateMap(d.rules,(site,v)=>{if(typeof v!=='string')throw Error('无效搜索模板');if(v)hub.searchUrl(site,v,'archive-test');return v;});
+ const collectRules=validateMap(d.collectRules,(site,v)=>{const r=collector.rule(v);if(r.pagination)collector.pageUrls(hub.searchUrl(site,rules[site.id],"archive-test"),r,rules[site.id]);return r;});
+ const collection=d.collection==null?null:restore(d.collection);if(d.collection!=null&&!collection)throw Error('无效资源快照');
+ if(collection)for(const b of collection.batches){const site=sites.get(b.siteId);if(!site||site.disabled||b.items.some(x=>new URL(x.url).origin!==new URL(site.url).origin))throw Error('采集来源与书签不一致');}
+ if(collection?.plan)for(const p of collection.plan){const site=sites.get(p.id);if(!site||site.disabled||new URL(p.url).origin!==new URL(site.url).origin)throw Error('重试计划来源与书签不一致');}
+ return {tree,rules,collectRules,collection};
+}
+const api={types,identity,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
 })(globalThis);
