@@ -67,5 +67,10 @@ function shiftSelected(order,engines,selection,direction){
  }
  return list;
 }
- return {KEY,normalize,arrange,move,shift,same,selectedRange,moveSelected,shiftSelected};
+function normalizeLayout(value){return ["single","double","triple","quad","auto"].includes(value)?value:"double";}
+function dropSide(box,x,y,columns){
+ if(!box||!Number.isFinite(x)||!Number.isFinite(y))return "before";
+ return (columns>1?x>=box.left+box.width/2:y>=box.top+box.height/2)?"after":"before";
+}
+ return {KEY,normalize,arrange,move,shift,same,selectedRange,moveSelected,shiftSelected,normalizeLayout,dropSide};
 });
