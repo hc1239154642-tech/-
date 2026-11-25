@@ -106,7 +106,8 @@ function code(value){
  ["SELECTED_IMAGE_PERMISSION_REQUIRED",/SELECTED_IMAGE_PERMISSION_REQUIRED/],
  ["IMAGE_LOAD_FAILED",/IMAGE_LOAD_FAILED|IMAGE_LOAD|INVALID_ORIGINAL_URL/],
  ["PERMISSION_REQUIRED",/PERMISSION_REQUIRED|PERMISSION_DENIED/],
- ["TASK_INTERRUPTED",/INTERRUPTED|USER_STOPPED|CANCELLED/],
+ ...["UPLOAD_TARGET_CHANGED","UPLOAD_CANCELLED","SEARCH_TASK_CHANGED","TASK_CHANGED","USER_STOPPED","YANDEX_TR_LANDING_STUCK","YANDEX_TR_REUPLOAD_FAILED"].map(x=>[x,new RegExp("(^|[^A-Z0-9_])"+x+"(?=$|[^A-Z0-9_])")]),
+ ["TASK_INTERRUPTED",/INTERRUPTED|CANCELLED/],
  ["RESULT_CONTEXT_CHANGED",/RESULT_CONTEXT_CHANGED/]
  ];
  for(const [name,pattern] of patterns)if(pattern.test(str))return name;
@@ -184,15 +185,22 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
    groups.get(key).events.push(row);
  }
  const chains=[...groups.values()].map(chain=>{
-  const ordered=chain.events.sort((a,b)=>a.createdAt-b.createdAt||(
-   a.kind==="stage"?-1:1)).slice(-cap);
+  const ordered=chain.events.sort((a,b)=>a.createdAt-b.createdAt||Number(a.kind==="diagnostic")-Number(b.kind==="diagnostic")).slice(-cap);
   const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
     e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
   const last=ordered[ordered.length-1];
-  const rootFailure=failures.find(e=>!["AUTO_RETRY_SKIPPED","AUTO_READ_RECOVERY_FAILED"].includes(e.stage)&&!["","UNKNOWN","ERROR_MESSAGE_REDACTED","RETRY_FAILED","AUTO_RECOVERY_EMPTY"].includes(e.errorCode))||failures[0];
+  // Keep historical failures, but attribute the current diagnosis to the
+  // newest operation rather than a previous retry.
+  const boundary=ordered.reduce((n,e,i)=>["RETRY_STARTED","CONTINUATION_STARTED"].includes(e.stage)?i:n,0);
+  const current=ordered.slice(boundary);
+  const currentFailures=failures.filter(e=>current.includes(e));
+  const rootFailure=currentFailures.find(e=>!["AUTO_RETRY_SKIPPED","AUTO_READ_RECOVERY_FAILED"].includes(e.stage)&&!["","UNKNOWN","ERROR_MESSAGE_REDACTED","RETRY_FAILED","AUTO_RECOVERY_EMPTY"].includes(e.errorCode))||currentFailures[0];
+  const retainedCount=current.reduce((n,e)=>["RESULT_IMAGES_CONFIRMED","CONTINUATION_PAGE","CONTINUATION_FAILED","CONTINUATION_DONE","MERGED"].includes(e.stage)?Math.max(n,e.count):n,0);
+  const finalStatus=last?.status==="failed"&&last.stage==="CONTINUATION_FAILED"&&retainedCount>0?"partial":last?.status||"unknown";
   return {taskId:chain.taskId,engineId:chain.engineId,
    firstAt:ordered[0]?.createdAt||0,lastAt:last?.createdAt||0,
-   finalStatus:last?.status||"unknown",eventCount:ordered.length,
+   finalStatus,eventCount:ordered.length,
+   latestOperationFailureRecords:currentFailures.length,retainedCount,
    failureCount:failures.length,
    failureStage:rootFailure?.stage||"",
    errorCode:rootFailure?.errorCode||"",
@@ -209,6 +217,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   summary:{tasks:new Set(chains.map(x=>x.taskId)).size,engineChains:chains.length,
    failures:chains.filter(x=>x.failureCount>0).length,
    finalFailures:chains.filter(x=>["failed","site-unreachable","verification-required","interrupted"].includes(x.finalStatus)).length,
+   partialChains:chains.filter(x=>x.finalStatus==="partial").length,
    stageEvents:normalizedEvents.length,diagnosticLogs:normalizedLogs.length},
   chains,
   // Per-task exports do not carry all-time cross-task engine counters:
