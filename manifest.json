@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.20.4",
-  "description": "镜搜 v1.20.4 TEST：新增 Google Lens 法国、加拿大、澳大利亚地区候选，保留自定义排序与旧配置",
+  "version": "1.21.0.5",
+  "description": "镜搜 JingSou v1.21 M01-M08 R3.5 TEST：搜索不自动下载参考图，累计保留 R3.1–R3.4 修复",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -149,5 +149,6 @@
     "32": "icons/icon32.png",
     "128": "icons/icon128.png"
   },
-  "options_page": "options.html"
+  "options_page": "options.html",
+  "version_name": "v1.21 M01-M08 R3.5"
 }
