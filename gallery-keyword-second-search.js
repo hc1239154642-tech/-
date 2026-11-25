@@ -10,11 +10,14 @@
  const $=id=>document.getElementById(id);
  function syncSubmit(){
    $("galleryKeywordSubmit").disabled=!opened||!sitesReady||referencePending||submitting;
+   $("galleryKeywordRemoveImage").disabled=submitting||(!referencePending&&!reference);
+   $("galleryKeywordQuery").disabled=submitting;
  }
  function resetSession(){
+   cancelBox?.();
    session++;loadVersion++;opened=false;sitesReady=false;referencePending=false;submitting=false;
    reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();
-   cancelBox?.();syncSubmit();
+   syncSubmit();
  }
  function close(){
    const dialog=$("galleryKeywordDialog");
@@ -22,6 +25,7 @@
    if(dialog?.open)dialog.close();
  }
  function removeReference(){
+   if(!opened||submitting)return;
    // Remove only the draft's attachment; leave the source gallery untouched.
    loadVersion++;
    reference="";sourceMeta=null;
@@ -228,11 +232,12 @@
        engines:choices,value:q,
        groupTitle:reference?"关键词找图 · 上传参考图片":"关键词找图 · 纯关键词",
        sourceImage:reference||"",textConstraints:{manual:q,ai:""},
-       keepTabs:false,background:true});
+       keepTabs:false,background:true,ackOnOpen:true});
      if(!opened||ticket!==session)return;
-     $("galleryKeywordStatus").textContent=answer?.ok?
-       "新的实时搜索图集已打开":"二搜任务失败："+String(answer?.error||"未知错误");
-     if(answer?.ok)close();
+     const confirmed=answer?.ok===true&&answer.opened===true&&typeof answer.taskId==="string"&&Number.isInteger(answer.galleryTabId);
+     $("galleryKeywordStatus").textContent=confirmed?
+       "新的实时搜索图集已打开":"二搜任务失败："+String(answer?.error||"未收到目标图集创建回执");
+     if(confirmed)close();
    }catch(error){if(opened&&ticket===session)$("galleryKeywordStatus").textContent="创建搜索失败："+String(error?.message||error);}
    finally{if(opened&&ticket===session){submitting=false;syncSubmit();}}
  }
