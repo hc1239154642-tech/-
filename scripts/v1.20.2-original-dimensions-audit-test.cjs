@@ -71,3 +71,27 @@ test("more than 30 explicitly selected cards advance to remaining untested cards
  assert.ok(second.targets.every(x=>x.originalVerificationStatus!=="unverified"));
  assert.equal(second.targets[0].id,"selected-30");
 });
+
+test("M03 only valid measured integer pixels from an existing candidate can be promoted",()=>{
+ const image={url:"https://example.org/thumb.jpg",originalCandidateUrl:"https://example.org/a.jpg",originalCandidateUrls:["https://example.org/b.jpg"]};
+ for(const [w,h] of [[0,2000],[2500.2,2000],[Infinity,2000],[Number.MAX_VALUE,2],["2500",2000],[true,2000],[Number.MAX_SAFE_INTEGER,2]]){
+  assert.equal(quality.verifiedDecision(w,h).status,"unverified");
+  assert.deepEqual(quality.verificationPatch(image,{status:"verified-large",url:image.originalCandidateUrl,width:w,height:h}),{});
+ }
+ assert.deepEqual(quality.verificationPatch(image,{status:"verified-large",url:"https://example.org/unrelated.jpg",width:4000,height:3000}),{});
+ const valid=quality.verificationPatch(image,{status:"verified-large",url:image.originalCandidateUrls[0],width:4000,height:3000});
+ assert.equal(valid.originalVerified,true);
+ assert.equal(quality.verifiedOriginalMatches({...image,...valid}),true);
+});
+test("M03 full candidate identity detects changed fallback even with unchanged preferred URL",()=>{
+ const a={url:"https://example.org/t.jpg",originalCandidateUrl:"https://example.org/a.jpg",originalCandidateUrls:["https://example.org/b.jpg"]};
+ const b={...a,originalCandidateUrls:["https://example.org/c.jpg"]};
+ assert.equal(quality.chooseOriginalCandidate(a).url,quality.chooseOriginalCandidate(b).url);
+ assert.ok(quality.candidateKey(a)!==quality.candidateKey(b));
+ assert.equal(quality.candidateKey(a),quality.candidateKey({...a,title:"unrelated"}));
+ assert.equal(quality.chooseOriginalCandidate({url:a.url,variants:["http://example.org/old"]}).status,"unsupported-url");
+ const js=fs.readFileSync("gallery.js","utf8");
+ assert.ok(js.includes("candidateKey(current)!==beforeKey"));
+ assert.ok(js.includes("candidateKey(image)!==shot.candidateKey"));
+ assert.ok(js.includes('if(!applied){show("cancelled"'));
+});
