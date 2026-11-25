@@ -151,14 +151,17 @@ function exportBugChain(){
  const report=bugReport($("#bugTaskFilter").value);
  const status=$("#bugExportStatus");
  if(!report.chains.length){status.textContent="没有可导出的任务阶段记录";return;}
- const name=JingSouBugChain.exportFilename();
- status.textContent="正在请求保存脱敏 Bug 链文件…";
- downloadDiagnosticFile(report,name).then(()=>{
-   status.textContent="Bug 链已请求保存："+name+" · "+report.summary.engineChains+
-     " 条引擎链，"+report.summary.failures+" 条含故障；不含图片、关键词或网址";
+ const button=document.querySelector("#exportBugChain");
+ if(button?.disabled)return;
+ if(button)button.disabled=true;
+ status.textContent="正在保存并核对脱敏 Bug 链文件名…";
+ JingSouBugChain.saveReport(report).then(saved=>{
+   status.textContent=saved.matched
+     ?"Bug 链已保存并核对文件名："+saved.actual+" · "+report.summary.engineChains+" 条引擎链，"+report.summary.failures+" 条含故障"
+     :"Bug 链已保存，但实际文件名不符合约定："+saved.actual+"；应为 "+saved.expected+"。请检查浏览器或下载管理扩展。";
  }).catch(()=>{
-   status.textContent="下载请求失败；日志仍保存在本机，请检查浏览器下载权限";
- });
+   status.textContent="Bug 链保存或文件名核验未完成；请检查浏览器下载记录，日志仍保存在本机。";
+ }).finally(()=>{if(button)button.disabled=false;});
 }
 function renderLogs() { const filter=$("#statusFilter").value; const values=logs.filter((item)=>filter==="all"||item.status===filter); $("#logList").replaceChildren(...(values.length ? values.map((item)=>{const row=document.createElement("div");row.className=`log ${item.status}`;const time=document.createElement("small");time.textContent=new Date(item.createdAt).toLocaleString();const engine=document.createElement("b");engine.textContent=item.engineName||item.engineId;const result=document.createElement("span");result.textContent=item.status==="success"?`命中 · ${item.count} 张`:item.status==="partial"?`部分采集 · ${item.count} 张`:item.status==="no-results"?"执行完成 · 无图片命中":`失败 · ${item.stage}`;const detail=document.createElement("span");const m=item.metrics||{};const labels={rawImages:"原始图",visibleImages:"可见图",mediaCards:"卡片",cssMedia:"CSS图",embeddedYandex:"Yandex内嵌",parsed:"解析",merged:"合并",firstResultMs:"首批响应",firstBatchParsed:"首批解析",firstBatchAdded:"首批新增",firstBatchCollectionMs:"首批采集",lastBatchDurationMs:"最近批次",totalSearchMs:"总耗时",totalPages:"页数"};const timingKeys=new Set(["firstResultMs","firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs"]);const countText=Object.entries(labels).filter(([key])=>Number.isFinite(m[key])).map(([key,label])=>label+"="+m[key]+(timingKeys.has(key)?"ms":"")).join(" · ");detail.textContent=`${item.durationMs}ms · ${item.diagnosis||item.stage||"UNKNOWN"}${countText?" · "+countText:""}${item.error?" · "+item.error:""}`;row.append(time,engine,result,detail);return row;}) : [empty("暂无匹配日志")])); }
 async function clearLogs(){
