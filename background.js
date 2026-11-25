@@ -317,6 +317,21 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
         errorCode:result?.runtimeError||evidence.errorCode||"",metrics:{...result?.metrics,handoffAttempted:evidence.handoffAttempted?1:0,fileInputAccepted:evidence.fileInputAccepted?1:0}}]);
     if(result?.runtimeError){const err=Error(result.runtimeError);err.evidence=evidence;throw err;}
     if(!uploaded){
+      if(engine.id==="sogou-visual"&&!blankReloaded&&JingSouUploadConfirmation.noHandoffEvidence(evidence)&&
+          ["pic.sogou.com","image.sogou.com"].includes(current.hostname)&&current.pathname==="/"){
+        const context=await inspectPreHandoffRetry(tabId,tab.url,isCurrent);
+        if(context.taskCurrent&&context.sameEntry&&!context.blocked){
+          const alternate=current.hostname==="pic.sogou.com"?"https://image.sogou.com/":"https://pic.sogou.com/";
+          await assertUploadTarget(tabId,tab.url,isCurrent);
+          if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ALTERNATE_ENTRY",status:"searching"}]);
+          await chrome.tabs.update(tabId,{url:alternate});
+          await waitForTabReady(tabId,25000);
+          const moved=await requireCollectorTab(tabId);
+          if(moved.url!==alternate)throw Error("UPLOAD_CANCELLED: 备用入口发生未确认跳转");
+          await assertUploadTarget(tabId,alternate,isCurrent);
+          return uploadSearchImage(tabId,engine,value,taskId,isCurrent,true);
+        }
+      }
       // A blank Baidu entry may be a transient page-load failure. Refresh only
       // this verified page once, before any file handoff; never replay a POST.
       if(engine.id==="baidu"&&!blankReloaded&&evidence?.phase==="FAILED"&&
@@ -336,7 +351,11 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     return {status:evidence?.phase==="FILE_SET"?"input-set":"unverified",evidence};
   } catch (error) {
     // Navigation after injection is ambiguous, not a confirmed write.
-    if (!isTransientFrameRemoved(error)) throw error;
+    if (!isTransientFrameRemoved(error)) {
+      const code=JingSouUploadConfirmation.classify?.(error)||"UNKNOWN";
+      if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_EXECUTION",status:"failed",errorCode:code==="UNKNOWN"?"UPLOAD_RUNTIME_EXCEPTION":code}]);
+      throw error;
+    }
     if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_HANDOFF_UNVERIFIED",status:"searching",errorCode:"UPLOAD_HANDOFF_UNVERIFIED"}]);
     return {status:"unverified",evidence:null};
   }
@@ -1374,8 +1393,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         const inspectRetry=()=>inspectPreHandoffRetry(workerTab.id,uploadStartUrl,
           ()=>galleryTabs.get(galleryTab.id)===taskId); 
         let attempt=0;
+        let queuedAt=Date.now();
         uploadHandoff=await JingSouUploadConfirmation.runPreHandoffRetry(
           ()=>handoff(async()=>{
+            void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_QUEUE_ENTERED",status:"searching",metrics:{queueWaitMs:Date.now()-queuedAt}}]);
             await assertUploadTarget(workerTab.id,uploadStartUrl,()=>galleryTabs.get(galleryTab.id)===taskId);
             if(attempt>0){
               const context=await inspectRetry();
@@ -1392,7 +1413,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
               stage="UPLOAD_PRE_HANDOFF_RETRY";
               engineStatuses[engine.id]={...engineStatuses[engine.id],stage,status:"searching"};
               await publish(true);
-              await new Promise(resolve=>setTimeout(resolve,650));
+              await new Promise(resolve=>setTimeout(resolve,650));queuedAt=Date.now();
             }
           });
         uploadSession?.observe(uploadHandoff);
