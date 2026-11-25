@@ -165,20 +165,20 @@
         if(pinterest){
           const text=String(document.body?.innerText||"").slice(0,12000);
           if(/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(text)){mark("FAILED",{code:"PINTEREST_UPLOAD_IN_PROGRESS"});banner("Pinterest 已有图片正在上传；不重复提交。",true);return false;}
+          // The red New Image button opens the upload panel directly. Once
+          // either entry is opened, never click another entry in this run.
+          const panel=/上传图片进行搜索|上傳圖片進行搜尋|upload (?:an? )?image to search|选择一个文件或将文件拖放到此处/i.test(text);
           const oldError=/出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test(text);
-          if(oldError&&!searchNewActivated&&locator?.status!=="input-ready"){
-            if((searchNewControl=clickPinterestSearchNewImage())){searchNewActivated=true;mark("ENTRY_FOUND");await wait(750);continue;}
-            // Do not inject into an old error page while its recovery control loads.
-            await wait(500);continue;
+          if(locator?.status!=="input-ready"){
+            if(panel||searchNewActivated||visualButtonActivated||lensActivated){
+              if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
+              await wait(500);continue;
+            }
+            if(oldError){
+              if((searchNewControl=clickPinterestSearchNewImage())){searchNewActivated=true;mark("ENTRY_FOUND");}
+              await wait(500);continue;
+            }
           }
-        }
-        // R3.10 field feedback: the background error survives opening the
-        // Lens upload panel. A uniquely identified active Lens input takes
-        // precedence over that stale error; ambiguous controls never upload.
-        if(pinterest&&searchNewActivated&&locator?.status!=="input-ready"&&searchNewControl?.isConnected&&
-           searchNewControl.getClientRects().length&&
-           /出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test(String(document.body?.innerText||"").slice(0,12000))){
-          await wait(500);continue;
         }
         if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
@@ -204,7 +204,7 @@
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;
         }
-        if(pinterest&&locator?.status!=="input-ready"&&!visualButtonActivated&&!searchNewActivated&&(searchNewControl=clickPinterestSearchNewImage())){
+        if(pinterest&&locator?.status!=="input-ready"&&!visualButtonActivated&&!searchNewActivated&&!lensActivated&&(searchNewControl=clickPinterestSearchNewImage())){
           searchNewActivated=true;
           await wait(500);
           continue;
