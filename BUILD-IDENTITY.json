@@ -1,30 +1,6 @@
 {
-  "channel": "R3.13 综合测试版",
-  "manifest_version": "1.21.13.1",
-  "version_name": "v1.21 M01-M08 R3.13 综合测试版",
-  "preferred_filename": "JingSou-v1.21-M01-M08-R3.13.zip",
-  "baseline_archive": {
-    "name": "JingSou-v1.21-M01-M08-R3.13-VIS-TEST.zip",
-    "sha256": "77951f894c88721eb1165622fc56845dd9aa34f364763967c9b6e087320d7a38"
-  },
-  "source_commit": null,
-  "source_identity_verification": "Local build; Git sync NOT_RUN",
-  "source_files": 111,
-  "source_inventory_format": "sorted relative path TAB SHA256 TAB byte size LF",
-  "source_inventory_sha256": "362fb88dd9c58a12b81b5a0873b55b37aaccae461b0f9e9c89cacf3a139317a9",
-  "changed_from_baseline": [
-    "adapters/upload-confirmation.js",
-    "background.js",
-    "diagnostic-bugchain.js",
-    "manifest.json",
-    "BUILD-IDENTITY.json"
-  ],
-  "checks": {
-    "javascript_syntax": 62,
-    "visibility_helper_assertions": 12,
-    "html_local_references": "PASS",
-    "baseline_file_retention": 112,
-    "real_extension_ui": "NOT_RUN",
-    "real_site": "NOT_RUN"
-  }
+  "project": "JingSou",
+  "channel": "V2.0 Alpha 2 TEST-ONLY",
+  "manifest_version": "2.0.0.2",
+  "source_identity": "Generated from fixed local Git commit by tools/build_alpha.py; never claim remote synchronization or host acceptance"
 }

@@ -1,11 +1,13 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]/'resource'
-html=(root/'hub.html').read_text().replace('<script src="core.js"></script><script src="hub.js"></script>','').replace('<link rel="stylesheet" href="hub.css">','')
+import re
+html=(root/'hub.html').read_text().replace('<link rel="stylesheet" href="hub.css">','')
+html=re.sub(r'<script[^>]*></script>','',html)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page(); page.set_content(html)
  page.evaluate('''()=>{window.fixture={};window.opened=[];window.confirm=()=>true;Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()},configurable:true});window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>Object.assign(fixture,structuredClone(o))}},permissions:{request:async()=>true},bookmarks:{getTree:async()=>[{title:'根',children:[{title:'PPT',children:[{title:'站点',url:'https://example.org/'},{title:'空文件夹',children:[]}]}]}]},tabs:{create:async o=>{opened.push(o);return {id:1};}}};}''')
- page.add_script_tag(content=(root/'core.js').read_text());page.add_script_tag(content=(root/'hub.js').read_text())
+ page.add_script_tag(content=(root/'core.js').read_text());page.add_script_tag(content=(root/'collector.js').read_text());page.add_script_tag(content=(root/'catalog.js').read_text());page.add_script_tag(content=(root/'hub.js').read_text())
  page.click('#browser');page.wait_for_function("document.querySelector('#status').textContent.includes('已导入')")
  assert page.locator('#tree summary').count()==3
  page.click('#all');assert page.locator('#rules input').count()==1

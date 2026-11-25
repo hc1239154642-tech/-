@@ -1,0 +1,35 @@
+"""Build private TEST-only ZIP from immutable local Git commit, not workspace."""
+import argparse, subprocess, json, hashlib, zipfile, posixpath, re
+from pathlib import Path
+from html.parser import HTMLParser
+p=argparse.ArgumentParser();p.add_argument('commit');p.add_argument('output',type=Path);args=p.parse_args()
+def git(*a):return subprocess.check_output(['git',*a])
+sha=git('rev-parse',args.commit+'^{commit}').decode().strip();tree=git('rev-parse',sha+'^{tree}').decode().strip()
+files={}
+for name in git('ls-tree','-r','--name-only','-z',sha).decode().split('\0'):
+ if not name or name.startswith(('docs/','tests/','tools/','.github/')) or name=='BUILD-IDENTITY.json':continue
+ files[name]=git('show',sha+':'+name)
+m=json.loads(files['manifest.json']);assert re.fullmatch(r'\d+(\.\d+){0,3}',m['version']) and all(0<=int(x)<=65535 for x in m['version'].split('.'))
+required=[m['background']['service_worker'],m['action']['default_popup'],m['options_page'],*m['icons'].values(),*m['action']['default_icon'].values(),'THIRD_PARTY_NOTICES.md','LICENSES/Apache-2.0.txt','LICENSES/GPL-3.0.txt','resource/hub.html']
+for c in m.get('content_scripts',[]):required+=c.get('js',[])+c.get('css',[])
+class Refs(HTMLParser):
+ def __init__(self,name):super().__init__();self.name=name
+ def handle_starttag(self,tag,attrs):
+  a=dict(attrs);v=a.get('src') if tag in ('script','img') else a.get('href') if tag=='link' else None
+  if v and not re.match(r'^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|#)',v):required.append(posixpath.normpath(posixpath.join(posixpath.dirname(self.name),v.split('?')[0].split('#')[0])))
+for name,data in files.items():
+ if name.endswith('.html'):Refs(name).feed(data.decode())
+ if name.startswith('models/') and name.endswith('.json'):
+  for group in json.loads(data).get('weightsManifest',[]):
+   for path in group['paths']:required.append(posixpath.join(posixpath.dirname(name),path))
+assert not set(required)-files.keys(),sorted(set(required)-files.keys())
+identity={'project':'JingSou','channel':'TEST-ONLY (private development candidate, not host accepted)','version':m['version'],'source_commit':sha,'source_tree':tree,'remote_sync':'NOT_RUN','baseline_commit':git('rev-parse','baseline/r313').decode().strip(),'runtime_files':len(files)+1,'host_acceptance':'NOT_RUN','independent_review':'NOT_RUN','license_review':'BLOCKED for public distribution'}
+files['BUILD-IDENTITY.json']=(json.dumps(identity,ensure_ascii=False,indent=2)+'\n').encode()
+with zipfile.ZipFile(args.output,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+ for name,data in sorted(files.items()):
+  zi=zipfile.ZipInfo(name,(2026,11,25,0,0,0));zi.compress_type=zipfile.ZIP_DEFLATED;z.writestr(zi,data)
+with zipfile.ZipFile(args.output) as z:
+ assert z.testzip() is None and set(z.namelist())==set(files)
+ assert all(z.read(k)==v for k,v in files.items())
+result={**identity,'archive':args.output.name,'bytes':args.output.stat().st_size,'sha256':hashlib.sha256(args.output.read_bytes()).hexdigest(),'reference_checks':len(set(required)),'zip_crc_and_exact_readback':'PASS'}
+print(json.dumps(result,ensure_ascii=False,indent=2));args.output.with_suffix('.zip.sha256').write_text(result['sha256']+'  '+args.output.name+'\n')
