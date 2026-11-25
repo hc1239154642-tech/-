@@ -4,7 +4,8 @@
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouGalleryQuality=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const MIN_LARGE_PIXELS=4000000;
-function positive(v){const n=Number(v);return Number.isFinite(n)&&n>0?n:0;}
+function positive(v){const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:0;}
+function measuredPixels(w,h){return Number.isSafeInteger(w)&&w>0&&Number.isSafeInteger(h)&&h>0&&Number.isSafeInteger(w*h)?w*h:0;}
 function probeFailureCategory(error){
  // Browser image loading hides HTTP response codes. Never fabricate a 403/404:
  // if the loader cannot prove a status, classify only as blocked/unavailable.
@@ -37,7 +38,7 @@ function candidates(image){
 }
 function verifiedOriginalMatches(image){
  const url=String(image?.verifiedOriginalUrl||"").trim();
- if(image?.originalVerified!==true||!url||!positive(image.originalWidth)||!positive(image.originalHeight))return false;
+ if(image?.originalVerified!==true||!url||!measuredPixels(image.originalWidth,image.originalHeight))return false;
  // Verification belongs to the CURRENT preferred URL, not an old variant
  // retained in originalCandidateUrls after an engine refresh.
  // Legacy dimensions without verifiedOriginalUrl cannot prove original quality.
@@ -52,8 +53,8 @@ function effectiveDimensions(image){
  return {width:positive(image?.width),height:positive(image?.height),source:"preview"};
 }
 function classify(image,minPixels=MIN_LARGE_PIXELS){
- const previewPixels=positive(image?.width)*positive(image?.height);
- const originalPixels=positive(image?.originalWidth)*positive(image?.originalHeight);
+ const previewPixels=measuredPixels(positive(image?.width),positive(image?.height));
+ const originalPixels=measuredPixels(positive(image?.originalWidth),positive(image?.originalHeight));
  const verified=verifiedOriginalMatches(image)&&originalPixels>0;
  const distinct=candidates(image).length>0;
  if(verified&&originalPixels>=minPixels)return {status:"verified-large",pixels:originalPixels};
@@ -77,7 +78,8 @@ function chooseOriginalCandidate(image){
  if(!urls.length){
    const preview=String(image?.url||"").trim();
    const sources=[image?.originalCandidateUrl,image?.originalUrl,
-     ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
+     ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
+     ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
    const hasDistinct=sources.some(raw=>String(raw||"").trim()&&String(raw).trim()!==preview);
    return {url:"",urls:[],status:hasDistinct?"unsupported-url":"no-distinct-original",
      reason:hasDistinct?"原图链接不受支持或不安全，无法核验":
@@ -127,9 +129,11 @@ function dominantProbeFailure(categories){
    .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  return rows[0]?.[0]||"";
 }
+function candidateKey(image){const selected=chooseOriginalCandidate(image);return JSON.stringify([selected.status,selected.urls]);}
 function verificationPatch(image,checked){
  if(checked?.status==="verified-large"||checked?.status==="verified-below-threshold"){
    const existing=candidates(image);
+   if(!existing.includes(checked.url)||!measuredPixels(checked.width,checked.height))return {};
    const ordered=[checked.url,...existing.filter(url=>url!==checked.url)];
    return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
      originalWidth:checked.width,originalHeight:checked.height,
@@ -165,9 +169,8 @@ async function mapLimit(items,limit,worker){
 }
 
 function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
- const w=positive(width),h=positive(height);
- if(!w||!h)return {status:"unverified",pixels:0};
- const pixels=w*h;
+ const w=width,h=height,pixels=measuredPixels(w,h);
+ if(!pixels)return {status:"unverified",pixels:0};
  return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
    width:w,height:h};
 }
@@ -195,5 +198,5 @@ function selectAuditBatch(visible,selected,identify,{limit=30}={}){
  return {targets:auditTargets.slice(0,cap),remaining:Math.max(0,auditTargets.length-cap),
    eligible:auditTargets.length,selected:hasSelection};
 }
-return {selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
