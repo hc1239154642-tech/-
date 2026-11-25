@@ -132,3 +132,26 @@ test("M03 single no-original follows persistent audit path and progress is bound
  const good=P.normalize({phase:"done",total:4,completed:4,large:1,below:1,noOriginal:1,failed:1,attempted:7,recovered:2});
  assert.equal(good.phase,"done");assert.equal(good.percent,100);assert.equal(good.attempted,7);assert.equal(good.recovered,2);
 });
+
+test("M03 resolution and byte sort leave invalid values last and preserve legitimate fallbacks",()=>{
+ const js=fs.readFileSync("gallery.js","utf8");
+ const a=js.indexOf('  const sort = $("#resultSort").value;'),z=js.indexOf('  const diagnosis = Object.entries',a);
+ const run=new Function("state","$","JingSouGalleryQuality",js.slice(a,z));
+ const values=[{id:"bad",width:1e30,height:100,bytes:-1},{id:"good",width:4000,height:3000,bytes:300},{id:"fallback",width:1000,height:1000,originalBytes:Infinity,bytes:100},{id:"unknown",width:true,height:200,bytes:Infinity}];
+ for(const sort of ["resolution-desc","bytes-desc","resolution-asc","bytes-asc"]){
+  const state={visible:values.slice()};run(state,()=>({value:sort}),quality);
+  assert.deepEqual(state.visible.map(x=>x.id),sort.endsWith("desc")?["good","fallback","bad","unknown"]:["fallback","good","bad","unknown"]);
+ }
+});
+test("M03 file proof rejects unknown formats and non-integer pixels or byte counts",()=>{
+ const core=require("../quality-core.js"),base={status:"completed",bytesReceived:100,totalBytes:100,previewWidth:1,previewHeight:1};
+ const file={format:"JPEG",width:10,height:10,size:100};
+ assert.equal(core.checkFile(file,base).status,"verified-pass");
+ for(const delta of [{format:"INVALID"},{width:10.1},{height:Infinity},{size:100.5},{width:Number.MAX_SAFE_INTEGER,height:2}]){
+  assert.equal(core.checkFile({...file,...delta},base).status,"verified-fail");
+ }
+ for(const totalBytes of [-5,Infinity,100.5,"100"]){
+  assert.equal(core.transferProof({...base,totalBytes},100).matched,false);
+ }
+ assert.equal(core.transferProof({...base,totalBytes:0},100).matched,true);
+});
