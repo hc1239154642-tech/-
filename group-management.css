@@ -118,3 +118,21 @@ body[data-page="groups"] #customList .group-drop-zone{
 .reverse-order-item.drop-before{box-shadow:inset 0 3px #3157e5}
 .reverse-order-item.drop-after{box-shadow:inset 0 -3px #3157e5}
 .reverse-order-item.dragging{opacity:.55}
+
+/* R3.1: layout preference changes presentation only. */
+.reverse-order-view-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.reverse-order-view-controls label{font-size:12px;color:#526984}
+.reverse-order-view-controls select{width:auto;max-width:100%;padding:6px 8px;border:1px solid #cbd8ed;border-radius:6px;background:#fff;color:#244b81;font-size:12px}
+.reverse-order-list{grid-auto-flow:row;align-items:stretch}
+.reverse-order-list[data-layout="single"]{grid-template-columns:minmax(0,1fr)}
+.reverse-order-list[data-layout="double"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(275px,calc((100% - 6px)/2))),1fr))}
+.reverse-order-list[data-layout="triple"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(235px,calc((100% - 12px)/3))),1fr))}
+.reverse-order-list[data-layout="quad"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(225px,calc((100% - 18px)/4))),1fr))}
+.reverse-order-list[data-layout="auto"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+.reverse-order-list.is-expanded{max-height:min(78vh,1000px)}
+.reverse-order-list[data-layout]:not([data-layout="single"]) .reverse-order-item{gap:4px;padding:6px}
+.reverse-order-list[data-layout]:not([data-layout="single"]) .reverse-order-name{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.reverse-order-list[data-layout]:not([data-layout="single"]) .reverse-order-item button{min-width:24px;padding:2px}
+.reverse-order-list[data-layout]:not([data-layout="single"]) .reverse-order-item small{display:none}
+.reverse-order-item.drop-horizontal.drop-before{box-shadow:inset 3px 0 #3157e5}
+.reverse-order-item.drop-horizontal.drop-after{box-shadow:inset -3px 0 #3157e5}
