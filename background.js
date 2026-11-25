@@ -2227,6 +2227,7 @@ function isExistingEngineResultRoute(engine,raw){
     else if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&host==="www.pinterest.com"){}
     else if(/^pinterest-(?:us|uk|de|fr|jp)$/.test(engine.id)&&host==="www.pinterest.com"){}
     else if(engine.id==="lenso"&&/^(?:www\.)?lenso\.ai$/.test(host)){}
+    else if(engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(host)){}
     else return false;
   }
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return JingSouResultReadiness.resultRoute(engine.id,raw);
@@ -2426,7 +2427,12 @@ async function focusGalleryEnginePage(taskId,engineId){
   return {focused:false,busy:isGalleryEngineBusy(task,engineId)||task.engineStatuses?.[engineId]?.status==="continuing"};
 }
 async function retryGalleryEngineOnce(engine, taskId, value) {
+  if(!engine?.id)throw Error("缺少重试引擎");
   return recoveryGuard.run(taskId,"retry",lease=>{
+    lease.withUploadFocus=action=>{
+      const gallery=[...galleryTabs.entries()].find(([,id])=>id===taskId)?.[0];
+      return Number.isInteger(gallery)?withUploadTabFocus(lease.retryTabId,gallery,action):action();
+    };
     lease.mutate=action=>{
       const job=livePublishQueue.catch(()=>{}).then(action);
       livePublishQueue=job;return job;
@@ -2437,19 +2443,30 @@ async function retryGalleryEngineOnce(engine, taskId, value) {
 // Recover the browser's actual task group after an MV3 service-worker restart.
 // Never guess by tab title: only a tab id saved against this exact task is trusted.
 async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId) {
-  const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{})]
-    .filter(id=>Number.isInteger(id));
+  const known=collectorGroups.get(taskId);
+  if(Number.isInteger(known)&&known>=0){
+    const group=await chrome.tabGroups.get(known).catch(()=>null);
+    if(group){
+      if(Number.isInteger(group.windowId))collectorWindows.set(taskId,group.windowId);
+      await chrome.tabGroups.update(known,{collapsed:false}).catch(()=>{});
+      return {groupId:known,windowId:group.windowId};
+    }
+  }
+  const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{})].filter(Number.isInteger);
+  const groups=new Map();
   for(const id of [...new Set(ids)]){
     const tab=await chrome.tabs.get(id).catch(()=>null);
-    if(tab && Number.isInteger(tab.groupId) && tab.groupId>=0){
+    if(tab&&Number.isInteger(tab.groupId)&&tab.groupId>=0){
       const group=await chrome.tabGroups.get(tab.groupId).catch(()=>null);
-      if(group){
-        collectorGroups.set(taskId,tab.groupId);
-        collectorWindows.set(taskId,tab.windowId);
-        await chrome.tabGroups.update(tab.groupId,{collapsed:false}).catch(()=>{});
-        return {groupId:tab.groupId,windowId:tab.windowId};
-      }
+      if(group)groups.set(tab.groupId,tab.windowId);
     }
+  }
+  if(groups.size>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同群组，请先核对");
+  if(groups.size===1){
+    const [groupId,windowId]=groups.entries().next().value;
+    collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,windowId);
+    await chrome.tabGroups.update(groupId,{collapsed:false}).catch(()=>{});
+    return {groupId,windowId};
   }
   return null;
 }
@@ -2492,7 +2509,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
     tab = created.tab;
     isolated = created.isolated;
     if (!tab?.id) throw new Error("无法创建后台搜索页面");
-    lease.bind(tab.id);
+    lease.bind(tab.id);lease.retryTabId=tab.id;
     if(originalGroupId!==undefined && tab.groupId!==originalGroupId){
       // Chrome group may have disappeared during tab creation. Do not claim a
       // same-group replacement when the original group is no longer present.
@@ -2511,7 +2528,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
     let uploadSession=null;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
       async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
-        return uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
+        return (lease.withUploadFocus|| (action=>action()))(()=>uploadSearchImage(tab.id,engine,value,taskId,isCurrent));},isCurrent);
     uploadSession?.observe(uploadHandoff);
     await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry"});
     // Stage the new engine results separately. Do NOT overwrite the old engine
