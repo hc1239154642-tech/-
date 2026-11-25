@@ -143,7 +143,7 @@ function uploadHome(engine) {
   // search. Its public CBIR entry displays the explicit "Görsel yükle"
   // button; use that landing route for LOCAL uploads only.
   if (engine.id==="yandex-tr") return "https://yandex.com.tr/gorsel/search?rpt=imageview";
-  if (engine.id==="yandex-kz") return "https://yandex.kz/";
+  if (engine.id==="yandex-kz") return "https://yandex.kz/?source=tabbar";
   if (engine.id.startsWith("yandex")) return engine.home || new URL(engine.template || "https://yandex.com/images/").origin + "/images/";
   if (/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)) return engine.home || "https://www.bing.com/images";
   return engine.home || String(engine.template || "").split("?")[0];
@@ -1833,6 +1833,7 @@ async function executeReadAfterNavigation(tabId,operation,{attempts=5,delayMs=38
   throw new Error("SEARCH_FRAME_TRANSITION_TIMEOUT: 搜索页主框架持续切换，无法读取新结果页；"+String(lastError?.message||""));
 }
 async function openVisualUploadPicker(tabId,engineId=""){
+  if(engineId==="yandex-kz")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))engineId="bing-visual";
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   // Site-specific Yandex regional entry detection.
