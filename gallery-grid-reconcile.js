@@ -19,7 +19,7 @@ function signature(image,index){
    Number(image?.originalWidth)||0,Number(image?.originalHeight)||0,
    Number(image?.originalBytes)||0,Number(image?.bytes)||0,
    image?.originalVerificationStatus||"",image?.originalVerificationReason||"",
-   image?.originalVerificationFailure||"",image?.originalVerificationCandidateKey||"",
+   image?.originalVerificationFailure||"",image?.originalVerificationCandidateKey||"",image?.originalVerificationInputKey||"",
    image?.originalLinkStatus||"",image?.originalSource||"",image?.sourceEngine||"",
    image?.engineId||"",image?.alt||"",image?.title||"",
    image?.sourcePage||"",list(image?.sourcePages),
