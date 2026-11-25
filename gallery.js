@@ -2035,12 +2035,9 @@ async function submitGalleryLiveKeyword(){
   try{
     const stored=await chrome.storage.local.get(["customEngines","enabled"]);
     if(currentTask!==state.taskId)throw Error("当前图库已变化，请重新操作");
-    const catalog=[...ENGINE_CATALOG,
-      ...(Array.isArray(stored.customEngines)?stored.customEngines:[])]
-      .filter(engine=>engine.category==="keyword"||engine.category==="design");
+    const catalog=JingSouKeywordEngineSelection.prepareCatalog(ENGINE_CATALOG,stored.customEngines);
     const previous=new Set(Object.keys(state.engineStatuses||{}));
-    const enabled=new Set([...(stored.enabled?.keyword||DEFAULT_ENABLED.keyword||[]),
-      ...(stored.enabled?.design||DEFAULT_ENABLED.design||[])]);
+    const enabled=JingSouKeywordEngineSelection.enabledForCatalog(catalog,stored.enabled,DEFAULT_ENABLED);
     const chosen=catalog.filter(engine=>previous.size?
       previous.has(engine.id):enabled.has(engine.id));
     if(!chosen.length)throw Error("没有可继续搜索的关键词网站，请先在网站管理中启用");
