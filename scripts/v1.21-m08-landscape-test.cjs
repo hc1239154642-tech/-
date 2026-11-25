@@ -28,3 +28,24 @@ test("M08 actual recognition click uses image source and manual shortcuts use ex
  assert.ok(js.includes("JingSouDesignKeywords.appendDesignTerm(input.value,term)"));
  for(const term of ["SketchUp 模型","CAD 图纸","景观设计案例","景观总平面","道路街景","植物配置","景观剖面","铺装节点详图","景观小品","水景设计","景观效果图"])assert.ok(html.includes('data-design-term="'+term+'"'));
 });
+
+test("M08 actual recognition rejects delayed results after source switch",async()=>{
+ const src=fs.readFileSync("popup.js","utf8"),a=src.indexOf("let localModel;"),z=src.indexOf("function analyzeVisual(",a);
+ const elements=Object.fromEntries(["#recognizeImage","#recognitionResult","#recognizedZh","#recognizedEn","#recognizedOcr"].map(id=>[id,{id:id.slice(1),disabled:false,value:"",hidden:false,textContent:""}]));
+ const state={dataUrl:"data:image/png;base64,A",keywordReferenceSource:"",keywordRecognitionVersion:0};
+ let classifyResolve,started=false;
+ const model={classify:()=>{started=true;return new Promise(resolve=>classifyResolve=resolve);}};
+ const recognize=new Function("state","$","mobilenet","chrome","Image","analyzeVisual","buildBilingualKeywords","recognizeTextLocally","buildRecognitionStrategies","setStatus",src.slice(a,z)+";return recognizeImage;")(state,id=>elements[id],{load:async()=>model},{runtime:{getURL:x=>x}},class{async decode(){}},()=>({color:"green",aspect:"landscape"}),K.buildBilingualKeywords,async()=>"",()=>({}),()=>{});
+ const pending=recognize();
+ for(let i=0;i<20&&!started;i++)await Promise.resolve();
+ assert.ok(started);
+ state.dataUrl="data:image/png;base64,B";
+ classifyResolve([{className:"patio"}]);assert.equal(await pending,undefined);
+ assert.equal(elements["#recognizedZh"].value,"");assert.equal(elements["#recognitionResult"].hidden,true);assert.equal(elements["#recognizeImage"].disabled,false);
+});
+test("M08 reference change clears stale image-derived terms and OCR resources close on failure",()=>{
+ const src=fs.readFileSync("popup.js","utf8");
+ assert.ok(src.includes('state.keywordRecognitionVersion++;\n    $("#dualAiKeywords").value="";'));
+ assert.ok(src.includes("source!==state.keywordReferenceSource"));
+ assert.ok(src.includes("finally { bitmap?.close(); }"));
+});
