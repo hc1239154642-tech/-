@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.21.13.1",
-  "description": "镜搜 JingSou R3.13 综合测试版：显示隐藏、搜索稳定性与诊断整改（官网图标更新未完成）",
+  "version": "2.0.0.1",
+  "description": "镜搜资源库 Alpha 测试版，保留 R3.13 搜索核心",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -18,7 +18,8 @@
     "debugger"
   ],
   "optional_permissions": [
-    "management"
+    "management",
+    "bookmarks"
   ],
   "optional_host_permissions": [
     "http://*/*",
@@ -158,5 +159,5 @@
     "128": "icons/icon128.png"
   },
   "options_page": "options.html",
-  "version_name": "v1.21 M01-M08 R3.13 综合测试版"
+  "version_name": "V2.0 Alpha Resource Hub TEST"
 }
