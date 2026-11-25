@@ -154,7 +154,7 @@ function exportBugChain(){
  const name=JingSouBugChain.exportFilename();
  status.textContent="正在请求保存脱敏 Bug 链文件…";
  downloadDiagnosticFile(report,name).then(()=>{
-   status.textContent="已提交浏览器下载请求 · "+report.summary.engineChains+
+   status.textContent="Bug 链已请求保存："+name+" · "+report.summary.engineChains+
      " 条引擎链，"+report.summary.failures+" 条含故障；不含图片、关键词或网址";
  }).catch(()=>{
    status.textContent="下载请求失败；日志仍保存在本机，请检查浏览器下载权限";
