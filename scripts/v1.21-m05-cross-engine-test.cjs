@@ -79,3 +79,13 @@ test('M05 selected underlying cards remain independent when representative chang
  const update=new Function('state','$','JingSouCrossEngine',bg.slice(a,z)+';return updateSelectionBar;')({visible,selected},key=>elements[key]??(elements[key]={}),A);
  update();assert.match(elements['#selectedCount'].textContent,/隐藏 2/);assert.match(elements['#selectionHint'].textContent,/同源折叠已选 1 张/);
 });
+
+test('selection masks conserve visible, folded and externally hidden selected IDs',()=>{
+ const ids=['a','b','c','d','e','f'];
+ const views=[[{resultId:'b',_sameSourceResultIds:['a','b','c']},{resultId:'d'}],[{resultId:'a',_sameSourceResultIds:['a','b','c']},{resultId:'d',_sameSourceResultIds:['d','e']}],ids.map(resultId=>({resultId}))];
+ for(const view of views)for(let mask=0;mask<64;mask++){
+ const selected=new Set(ids.filter((_,i)=>mask&(1<<i))),before=[...selected];const info=A.selectionSummary(view,selected);
+ const visible=new Set(view.map(x=>x.resultId)),members=new Set(view.flatMap(x=>x._sameSourceResultIds||[]));
+ assert.equal(info.total,before.length);assert.equal(info.visible,before.filter(x=>visible.has(x)).length);assert.equal(info.folded,before.filter(x=>!visible.has(x)&&members.has(x)).length);assert.equal(info.visible+info.folded+info.otherHidden,info.total);assert.deepEqual([...selected],before);
+ }
+});
