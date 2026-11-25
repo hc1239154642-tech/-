@@ -104,7 +104,13 @@
     </div>
     <div class="reverse-order-manager">
       <div class="reverse-order-heading"><h3>以图搜图网站排序</h3><button type="button" id="resetReverseOrder">恢复默认顺序</button></div>
-      <p class="help">拖动网站到目标位置，或用上移/下移调整顺序。内置网站与自定义网站均可排序；不会删除网站或修改勾选状态。</p>
+      <p class="help">单击勾选 · Shift 连选 · 拖动已选网站整组排序（上半区插前、下半区插后）。Ctrl+A 全选；Esc 清空；Alt+↑/↓/Home/End 批量移动。此处选择仅用于排序，不影响搜索勾选。</p>
+      <div id="reverseSortToolbar" class="reverse-sort-toolbar" role="group" aria-label="批量排序">
+        <span id="reverseSortCount" role="status" aria-live="polite">已选 0 项</span>
+        <button type="button" data-sort-action="all">全选</button><button type="button" data-sort-action="invert">反选</button><button type="button" data-sort-action="clear">清空</button>
+        <span class="reverse-sort-separator" aria-hidden="true"></span>
+        <button type="button" data-sort-action="top">⇈ 置顶</button><button type="button" data-sort-action="up">↑ 上移</button><button type="button" data-sort-action="down">↓ 下移</button><button type="button" data-sort-action="bottom">⇊ 置底</button>
+      </div>
       <div id="reverseOrderList" class="reverse-order-list" aria-label="以图搜图网站自定义顺序"></div>
       <p id="reverseOrderStatus" class="help" role="status" aria-live="polite"></p>
     </div>
