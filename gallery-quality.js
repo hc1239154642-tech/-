@@ -93,6 +93,7 @@ function chooseOriginalCandidate(image){
 // A visible thumbnail or image-size field is never accepted as original proof.
 async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARGE_PIXELS,isCancelled=()=>false}={}){
  if(typeof loader!=="function")throw new TypeError("loader must be a function");
+ if(isCancelled())return {status:"cancelled",attempted:0,failed:0,reason:"任务切换，停止核验"};
  const selected=chooseOriginalCandidate(image);
  if(selected.status!=="candidate")return {status:"no-original",attempted:0,failed:0,
    reason:selected.reason,urls:[]};
@@ -144,7 +145,7 @@ function verificationPatch(image,checked){
  }
  if(checked?.status==="cancelled")return {};
  return {originalVerified:false,verifiedOriginalUrl:"",
-   originalVerificationCandidateKey:JSON.stringify(candidates(image)),
+   originalVerificationCandidateKey:candidateKey(image),
    originalVerificationFailure:dominantProbeFailure(checked?.failureCategories),
    originalVerificationStatus:checked?.status||"unverified",
    originalVerificationReason:String(checked?.reason||"原图未核验").slice(0,180)};
@@ -155,7 +156,8 @@ async function mapLimit(items,limit,worker){
  const list=Array.isArray(items)?items:[];
  if(typeof worker!=="function")throw new TypeError("worker must be a function");
  if(!list.length)return [];
- const concurrency=Math.max(1,Math.min(list.length,Math.floor(Number(limit)||1)));
+ const numericLimit=typeof limit==="number"&&Number.isFinite(limit)?Math.floor(limit):1;
+ const concurrency=Math.max(1,Math.min(3,list.length,numericLimit));
  const results=new Array(list.length);let cursor=0;
  async function run(){
   while(true){
@@ -184,7 +186,9 @@ function selectAuditBatch(visible,selected,identify,{limit=30}={}){
    if(verifiedOriginalMatches(image))return false;
    // A stale or incomplete positive audit cannot exclude the new preferred image.
    if(image?.originalVerified===true)return true;
+   if(image?.originalVerificationStatus==="no-original"&&candidates(image).length>0)return true;
    if(typeof image?.originalVerificationCandidateKey==="string"&&
+      image.originalVerificationCandidateKey!==candidateKey(image)&&
       image.originalVerificationCandidateKey!==JSON.stringify(candidates(image)))return true;
    return !["unverified","no-original","verified-below-threshold","verified-large"].includes(
      String(image?.originalVerificationStatus||""));
