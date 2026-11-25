@@ -151,7 +151,7 @@
         }
         const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
-        if(locator?.status==="button-ready"&&!visualButtonActivated){
+        if(locator?.status==="button-ready"&&!visualButtonActivated&&!(pinterest&&searchNewActivated)){
           const opened=globalThis.JingSouVisualEntry.open(target);
           visualButtonActivated=Boolean(opened?.opened);
           if(visualButtonActivated){mark("ENTRY_FOUND");await wait(260);continue;}
@@ -186,7 +186,7 @@
             "input[data-test-id='lens-file-upload'][type='file']"
           ]):null;
         if(directLensInput)sawLensControl=true;
-        if(pinterest&&!directLensInput&&!lensActivated&&!visualButtonActivated&&Date.now()-lastLensOpen>1800){
+        if(pinterest&&!directLensInput&&!lensActivated&&!visualButtonActivated&&!searchNewActivated&&Date.now()-lastLensOpen>1800){
           lensActivated=openPinterestLens();lastLensOpen=Date.now();
         }
         const scopedSelectors = target.startsWith("yandex")
