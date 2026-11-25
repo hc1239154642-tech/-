@@ -20,4 +20,7 @@ with sync_playwright() as p:
  page.evaluate('failCollect=true');page.click('#collect');page.wait_for_function("document.querySelector('#status').textContent.includes('未替换旧结果')");ck(page.evaluate('archiveCalls.length')==3)
  page.evaluate('failCollect=false;failCommit=true');page.click('#collect');page.wait_for_function("document.querySelector('#status').textContent.includes('primary disk full')");ck(page.evaluate('archiveCalls.length')==3);page.evaluate('failCommit=false');page.click('#discardTask');page.wait_for_function("document.querySelector('#status').textContent.includes('已放弃')")
  page.evaluate('fixture.resourceHubAlphaV1.collection.query="changed externally"');page.click('#archiveHistory');page.wait_for_function("document.querySelector('#historyStatus').textContent.includes('请刷新')");ck(page.evaluate('archiveCalls.length')==3)
+ # Missing bridge must be visible as an archive failure, not a silent skip.
+ page.evaluate('fixture.resourceHubAlphaV1.collection.query="book";window.ResourceHistoryBridge=undefined')
+ page.click('#collect');page.wait_for_function("document.querySelector('#status').textContent.includes('已保存本次结果')");ck('历史模块未加载' in page.locator('#historyStatus').inner_text());ck(page.evaluate('fixture.resourceHubAlphaV1.collection.batches.length')==1);ck(page.evaluate('archiveCalls.length')==3)
  print(f'{n} history hub integration DOM checks PASS (mock extension + history bridge)');b.close()

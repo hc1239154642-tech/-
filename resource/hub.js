@@ -176,7 +176,7 @@ async function executeTask(checkpoint,rows,scrolling,resume){
   }
   if(checkpoint.completed.length!==checkpoint.plan.length)throw Error('任务仍有未处理站点');
   const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;
-  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan});if(!next)throw Error('采集快照校验失败');await commit({tree,rules,collectRules,collection:next},checkpoint);collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if($('autoHistory')?.checked&&globalThis.ResourceHistoryBridge)await archiveHistory(next);}
+  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan});if(!next)throw Error('采集快照校验失败');await commit({tree,rules,collectRules,collection:next},checkpoint);collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if($('autoHistory')?.checked)await archiveHistory(next);}
   else await writePending(checkpoint,null);
   status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':''));
   await renderHealth();
