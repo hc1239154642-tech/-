@@ -58,7 +58,7 @@ async function init() {
   });
   state.taskCreatedAt=Number(extractedImages.createdAt)||0;
   state.lazyPreview = lazyPreview !== false;
-  $("#previewVersion").textContent = `v${chrome.runtime.getManifest().version} · 实时预览`;
+  $("#previewVersion").textContent = `${chrome.runtime.getManifest().version_name || "v"+chrome.runtime.getManifest().version} · 实时预览`;
   $("#exportCurrentBugChain").addEventListener("click",exportCurrentBugChain);
   $("#pageInfo").textContent = extractedImages.pageTitle || extractedImages.pageUrl;
   await refreshDownloadAudit();
