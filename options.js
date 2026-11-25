@@ -53,7 +53,7 @@ async function exportGroupConfiguration(snapshot=null,filename=null,requireCompl
 }
 function bindGroupSettingsTransfer(){
  $("#exportGroupSettings").addEventListener("click",async()=>{
-  try{await exportGroupConfiguration();groupStatus("完整网站配置（含自定义以图搜图网站、启用状态及排序）已交给浏览器保存；请确认下载完成。");}
+  try{const filename="镜搜-完整网站配置-"+localMinuteStamp()+".json";await exportGroupConfiguration(null,filename);groupStatus("完整网站配置已请求保存："+filename+"；请确认下载完成。");}
   catch(error){groupStatus("导出失败："+String(error.message||error));}
  });
  $("#importGroupSettings").addEventListener("click",()=>$("#groupSettingsFile").click());
@@ -92,7 +92,7 @@ function bindGroupSettingsTransfer(){
     // awaits the user. A concurrent change after backup aborts the import.
     const snapshot=await chrome.storage.local.get(keys);
     await exportGroupConfiguration(snapshot,
-      "镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json",true);
+      "镜搜-导入前备份-"+localMinuteStamp()+".json",true);
     await navigator.locks.request("jingsou-custom-engines",async()=>{
      const current=await chrome.storage.local.get(keys);
      if(pendingGroupSettings!==approvedImport)throw Error("待导入文件已变化或取消，请重新确认");
@@ -599,7 +599,7 @@ $("#ruleFile").addEventListener("change", async (event) => {
 
 $("#exportRules").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify({ format: "jingsou-rules-v1", rules: localRules }, null, 2)], { type: "application/json" });
-  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "jingsou-rules.json"; link.click(); URL.revokeObjectURL(link.href);
+  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "镜搜-网站规则-"+localMinuteStamp()+".json"; link.click(); URL.revokeObjectURL(link.href);
 });
 
 $("#syncCloudRules").addEventListener("click", async () => {
