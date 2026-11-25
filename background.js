@@ -1696,7 +1696,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         searchStrategy,metrics:performanceMetrics,
         healthStatus:engineStatuses[engine.id].status==="partial"?(added>0?"partial":"failed"):added>0?"success":"no-results",
         healthDiagnosis:engineStatuses[engine.id].status==="partial"?continuation.stoppedReason:undefined });
-      return {outcome:added>0?"positive":"neutral"};
+      return {outcome:added>0&&engineStatuses[engine.id].status!=="partial"?"positive":"neutral"};
     } catch (error) {
       // RC3.3: a result-reading retry MUST NOT submit a second upload.
       // Authentication, missing upload input, or unconfirmed file transfers
@@ -1797,8 +1797,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // Only the actual browser file/picker handoff stays strictly serialized
   // by queueSearchUpload and withUploadTabFocus (global cross-task lock).
   const uploadWorkerLimit=3; // bounded workers; file handoff remains serialized
-  const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs");
-  const prior=JingSouAdaptiveSearch.evidence(diagnosticLogs,directEngines.map(x=>x.id));
+  const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs").catch(()=>({}));
+  const agent=String(navigator?.userAgent||"");
+  const browserFamily=/Edg\//.test(agent)?"Edge":/(Chrome|Chromium)\//.test(agent)?"Chrome":"unknown";
+  const prior=JingSouAdaptiveSearch.verifiedEvidence(diagnosticLogs,directEngines.map(x=>x.id),{browserFamily});
   const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
   resultData.scheduler={mode:"adaptive-two-lane",initialDirectLimit:prior.directLimit,
     currentDirectLimit:prior.directLimit,uploadLimit:uploadWorkerLimit,

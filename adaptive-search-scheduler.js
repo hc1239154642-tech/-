@@ -62,6 +62,33 @@ function evidence(logs,engineIds,now=Date.now()){
  }
  return {directLimit,uploadLimit:UPLOAD_LIMIT,reason,reports};
 }
+// V3: only terminal observations from the same browser and direct strategy
+// influence initial scheduling. A duplicate/conflicting task is not evidence.
+function verifiedEvidence(logs,engineIds,{now=Date.now(),browserFamily='unknown'}={}){
+ const ids=new Set(engineIds),byTask=new Map(),ambiguous=new Set(),validKey=x=>typeof x==='string'&&/^[a-zA-Z0-9:_-]{1,80}$/.test(x);
+ const rows=Array.isArray(logs)?logs.slice(0,500):[];
+ for(const row of rows){
+  if(!row||!ids.has(row.engineId)||!validKey(row.taskId)||!validKey(row.id)||!Number.isFinite(row.createdAt)||row.createdAt>now||row.createdAt<now-HISTORY_MS||!['Chrome','Edge'].includes(browserFamily)||row.browserFamily!==browserFamily||row.searchStrategy!=='adaptive-direct'||row.stage==='RETRY'||row.stage==='batch-search')continue;
+  const e=row.healthObservation;if(!e||e.version!=='m01-health-v1')continue;
+  let kind=null;
+  if(e.outcome==='success'&&e.failure==='none'&&e.code===''&&Number.isInteger(e.count)&&e.count>0&&e.count<=100000&&row.status==='success'&&row.count===e.count)kind='positive';
+  else if(e.outcome==='failed'&&e.failure==='navigation'&&['PAGE_LOAD_TIMEOUT','PAGE_NAVIGATION_FAILED','SITE_UNREACHABLE','NETWORK_ERROR','RATE_LIMITED','PINTEREST_NAVIGATION_TIMEOUT','KEYWORD_RETRY_NAVIGATION_TIMEOUT'].includes(e.code)&&row.status==='failed'&&e.count===0)kind='congestion';
+  else if(e.outcome==='blocked'&&e.failure==='blocked'&&e.count===0)kind='site-blocked';
+  else if(['partial','empty','cancelled'].includes(e.outcome))kind='neutral';
+  else if(e.outcome==='failed'&&e.count===0)kind='other-failure';
+  if(!kind)continue;
+  const key=JSON.stringify([row.taskId,row.engineId]),prev=byTask.get(key);
+  if(prev){if(prev.id!==row.id||prev.kind!==kind||prev.at!==row.createdAt)ambiguous.add(key);continue;}
+  byTask.set(key,{id:row.id,kind,at:row.createdAt,engineId:row.engineId});
+ }
+ const groups=new Map();for(const [key,row] of [...byTask].sort((a,b)=>b[1].at-a[1].at)){if(ambiguous.has(key))continue;const group=groups.get(row.engineId)||[];if(group.length<6){group.push(row.kind);groups.set(row.engineId,group);}}
+ const reports=engineIds.map(id=>{const events=groups.get(id)||[];return {id,events,positive:events.filter(x=>x==='positive').length,congestion:events.filter(x=>x==='congestion').length,blocked:events.filter(x=>x==='site-blocked').length};});
+ const total=reports.reduce((n,x)=>n+x.congestion,0),blocked=reports.some(x=>x.blocked>0),healthy=reports.filter(x=>x.events.length>=4&&x.events.every(e=>e==='positive')).length;
+ let directLimit=DEFAULT_DIRECT,reason='同浏览器直搜终态证据不足，保持 2 并发';
+ if(reports.some(x=>x.congestion>=2)||total>=3){directLimit=MIN_DIRECT;reason='已核验多次导航或网络失败，直搜降为 1 并发';}
+ else if(healthy>=3&&total===0&&!blocked){directLimit=MAX_DIRECT;reason='三个以上引擎各有至少四次完整命中，直搜试探 3 并发';}
+ return {directLimit,uploadLimit:UPLOAD_LIMIT,reason,reports};
+}
 function order(engines,reports){
  const map=new Map(reports.map(x=>[x.id,x]));
  // Known fragile domains isolated behind robust direct searches. Preserve
@@ -160,5 +187,5 @@ async function runProgressive(engines,{initialLimit=DEFAULT_DIRECT,onWave,onProg
   pump();
  });
 }
-return {MAX_DIRECT,MIN_DIRECT,DEFAULT_DIRECT,UPLOAD_LIMIT,normalize,usableLogs,evidence,order,nextLimit,runWaves,runProgressive};
+return {MAX_DIRECT,MIN_DIRECT,DEFAULT_DIRECT,UPLOAD_LIMIT,normalize,usableLogs,evidence,verifiedEvidence,order,nextLimit,runWaves,runProgressive};
 });
