@@ -11,7 +11,7 @@ const LIMIT_EVENTS=1000,LIMIT_LOGS=500;
 const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
  "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
- "sourceBytes","uploadBytes","uploadWidth","uploadHeight","normalized"];
+ "sourceBytes","uploadBytes","uploadWidth","uploadHeight","normalized","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","queueWaitMs"];
 function number(value,max=100000000){
  const n=Number(value);
  return Number.isFinite(n)&&n>=0?Math.min(max,Math.round(n)):0;
@@ -34,6 +34,7 @@ function code(value){
  ["RESULT_PARSE_EMPTY",/RESULT_PARSE_EMPTY/],
  ["UPLOAD_INPUT_EMPTY",/UPLOAD_INPUT_EMPTY/],
  ["UPLOAD_HANDOFF_UNVERIFIED",/UPLOAD_HANDOFF_UNVERIFIED/],
+ ...["UPLOAD_CONTROL_AMBIGUOUS","UPLOAD_SOURCE_DECODE_FAILED","UPLOAD_SOURCE_INVALID","UPLOAD_SCRIPT_INJECTION_FAILED","UPLOAD_RUNTIME_EXCEPTION","UPLOAD_TARGET_HOST_MISMATCH","UPLOAD_BASELINE_READ_FAILED","UPLOAD_PAGE_BLANK","SOGOU_SITE_REJECTED_UPLOAD","SITE_REJECTED_UPLOAD","YANDEX_FIRST_RESULTS_TIMEOUT","AUTO_RECOVERY_EMPTY","CONTEXT_LOST","ACCESS_BLOCKED","UPLOAD_FAILURE"].map(x=>[x,new RegExp(x)]),
   ["UPLOAD_CONTROL_NOT_FOUND",/UPLOAD_CONTROL_NOT_FOUND/],
  ["PAGE_LOAD_TIMEOUT",/PAGE_LOAD_TIMEOUT|TIMED.OUT|TIMEOUT/],
  ["SITE_UNREACHABLE",/SITE_UNREACHABLE|ERR_NAME_NOT_RESOLVED|NETWORK_ERROR/],
@@ -96,7 +97,7 @@ function normalizeEvent(raw){
   errorCode,
   metrics:metrics(entry.metrics),
   browserFamily:["Chrome","Edge"].includes(entry.browserFamily)?entry.browserFamily:"unknown",
-  searchStrategy:["adaptive-direct","upload-serial"].includes(entry.searchStrategy)
+  searchStrategy:["adaptive-direct","upload-serial","retry-memory-upload"].includes(entry.searchStrategy)
     ?entry.searchStrategy:"unknown"
  };
 }
