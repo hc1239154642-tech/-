@@ -93,7 +93,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   const items=[],pages=[];
   let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="";
   let emptyDynamicBatches=0;
-  const delayedLens=typeof engine?.id==="string"&&engine.id.startsWith("google-lens");
+  const delayedLens=typeof engine?.id==="string"&&/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id);
   for(let page=1;page<=limit;page++){
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     const pageStartedAt=Date.now();

@@ -14,7 +14,7 @@ const adapters=Object.freeze({
  sogou:visual,
  yandex:ctx=>({kind:"yandex",timeoutMs:ctx.trusted&&ctx.mode!=="batch"&&ctx.engine.id==="yandex-tr"?45000:95000,
   stage:ctx.trusted?(ctx.handoffStatus==="input-set"?"FILE_INPUT_SET":"UPLOAD_HANDOFF_UNVERIFIED"):"WAIT_YANDEX_CBIR"}),
- pinterest:ctx=>ctx.local?{kind:"pinterest",timeoutMs:25000,stage:"WAIT_PINTEREST_LENS"}:null
+ pinterest:ctx=>ctx.local?{kind:"pinterest",timeoutMs:60000,stage:"WAIT_PINTEREST_LENS"}:null
 });
 function plan({engine,capability,local=false,trusted=false,handoffStatus="",mode="live"}){
  if(!Object.hasOwn(delays,mode))throw Error("ADAPTER_MODE_INVALID");

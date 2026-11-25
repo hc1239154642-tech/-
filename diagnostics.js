@@ -144,15 +144,14 @@ function renderBugChains(){
 }
 function downloadDiagnosticFile(data,name){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"}));
- return Promise.resolve(chrome.downloads.download({url,filename:name,saveAs:true}))
+ return Promise.resolve(chrome.downloads.download({url,filename:name,saveAs:true,conflictAction:"uniquify"}))
    .finally(()=>setTimeout(()=>URL.revokeObjectURL(url),30000));
 }
 function exportBugChain(){
  const report=bugReport($("#bugTaskFilter").value);
  const status=$("#bugExportStatus");
  if(!report.chains.length){status.textContent="没有可导出的任务阶段记录";return;}
- const date=new Date().toISOString().slice(0,10);
- const name="镜搜-Bug链-"+date+(report.taskFilter==="all"?"":"-"+report.taskFilter.slice(0,8))+".json";
+ const name=JingSouBugChain.exportFilename();
  status.textContent="正在请求保存脱敏 Bug 链文件…";
  downloadDiagnosticFile(report,name).then(()=>{
    status.textContent="已提交浏览器下载请求 · "+report.summary.engineChains+

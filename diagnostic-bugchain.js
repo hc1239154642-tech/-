@@ -12,6 +12,11 @@ const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embedded
  "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
  "sourceBytes","uploadBytes","uploadWidth","uploadHeight","normalized","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","queueWaitMs"];
+function localMinuteStamp(date=new Date()){
+ const pad=n=>String(n).padStart(2,"0");
+ return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
+}
+function exportFilename(date=new Date()){return localMinuteStamp(date)+".json";}
 function number(value,max=100000000){
  const n=Number(value);
  return Number.isFinite(n)&&n>=0?Math.min(max,Math.round(n)):0;
@@ -22,6 +27,8 @@ function token(value,max=80){
 function code(value){
  const str=String(value||"").toUpperCase();
  const patterns=[
+ ["UPLOAD_CONTROL_NOT_FOUND",/PRE_HANDOFF_CONTROL_NOT_FOUND/],
+ ...["PINTEREST_UPLOAD_IN_PROGRESS","YANDEX_RESULT_MEDIA_TIMEOUT","RESULT_ROUTE_OR_MEDIA_TIMEOUT","RETRY_FAILED","AUTO_RECOVERED","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","SEARCH_TAB_REMOVED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID"].map(x=>[x,new RegExp(x)]),
  ["SITE_REQUIRES_VERIFICATION",/CAPTCHA|RECAPTCHA|HUMAN.VERIFICATION|SITE_REQUIRES_VERIFICATION/],
  ["PINTEREST_SITE_RESULT_ERROR",/PINTEREST_SITE_RESULT_ERROR/],
  ["PINTEREST_NAVIGATION_TIMEOUT",/PINTEREST_NAVIGATION_TIMEOUT/],
@@ -139,14 +146,15 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
     e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
   const last=ordered[ordered.length-1];
+  const rootFailure=failures.find(e=>!["AUTO_RETRY_SKIPPED","AUTO_READ_RECOVERY_FAILED"].includes(e.stage)&&!["","UNKNOWN","ERROR_MESSAGE_REDACTED","RETRY_FAILED","AUTO_RECOVERY_EMPTY"].includes(e.errorCode))||failures[0];
   return {taskId:chain.taskId,engineId:chain.engineId,
    firstAt:ordered[0]?.createdAt||0,lastAt:last?.createdAt||0,
    finalStatus:last?.status||"unknown",eventCount:ordered.length,
    failureCount:failures.length,
-   failureStage:failures[0]?.stage||"",
-   errorCode:failures[0]?.errorCode||"",
-   fingerprint:failures[0]?
-    token(chain.engineId+"_"+failures[0].stage+"_"+failures[0].errorCode,180):"",
+   failureStage:rootFailure?.stage||"",
+   errorCode:rootFailure?.errorCode||"",
+   fingerprint:rootFailure?
+    token(chain.engineId+"_"+rootFailure.stage+"_"+rootFailure.errorCode,180):"",
    timeline:ordered
   };
  }).sort((a,b)=>b.lastAt-a.lastAt);
@@ -157,6 +165,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   taskFilter:only||"all",
   summary:{tasks:new Set(chains.map(x=>x.taskId)).size,engineChains:chains.length,
    failures:chains.filter(x=>x.failureCount>0).length,
+   finalFailures:chains.filter(x=>["failed","site-unreachable","verification-required","interrupted"].includes(x.finalStatus)).length,
    stageEvents:normalizedEvents.length,diagnosticLogs:normalizedLogs.length},
   chains,
   // Per-task exports do not carry all-time cross-task engine counters:
@@ -165,6 +174,6 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   health:only?{}:normalizeHealth(health)
  };
 }
-return {LIMIT_EVENTS,LIMIT_LOGS,numericKeys,number,token,code,metrics,normalizeEvent,
+return {LIMIT_EVENTS,LIMIT_LOGS,numericKeys,localMinuteStamp,exportFilename,number,token,code,metrics,normalizeEvent,
  normalizeLog,normalizeHealth,buildReport};
 });

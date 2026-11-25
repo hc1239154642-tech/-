@@ -161,11 +161,15 @@
       const startedAt=Date.now();
       let visualButtonActivated=false;
       while(Date.now()<deadline){
-        if(pinterest&&!searchNewActivated&&/出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test((document.body?.innerText||"").slice(0,3500))){
-          if((searchNewControl=clickPinterestSearchNewImage())){searchNewActivated=true;mark("ENTRY_FOUND");await wait(750);continue;}
-          mark("FAILED",{code:"PINTEREST_SITE_RESULT_ERROR"});banner("Pinterest 当前显示站点错误；请检查登录或手动刷新。",true);return false;
-        }
         const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
+        if(pinterest){
+          const text=String(document.body?.innerText||"").slice(0,12000);
+          if(/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(text)){mark("FAILED",{code:"PINTEREST_UPLOAD_IN_PROGRESS"});banner("Pinterest 已有图片正在上传；不重复提交。",true);return false;}
+          const oldError=/出了点问题|暂时无法显示任何结果|something went wrong|can.t show any results|couldn.t load/i.test(text);
+          if(oldError&&locator?.status!=="input-ready"&&!searchNewActivated){
+            if((searchNewControl=clickPinterestSearchNewImage())){searchNewActivated=true;mark("ENTRY_FOUND");await wait(750);continue;}
+          }
+        }
         if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
         if(locator?.status==="button-ready"&&!visualButtonActivated&&!(pinterest&&searchNewActivated&&locator.button===searchNewControl)){
@@ -178,14 +182,14 @@
         const idle=Date.now()-startedAt;
         if(shortWaitVisual&&
            !locator?.input&&!visualButtonActivated&&!searchNewActivated&&
-           !sawLensControl&&idle>=11000){
+           !sawLensControl&&idle>=(pinterest?20000:11000)){
           const empty=!(document.body?.innerText||"").trim()&&!(document.querySelectorAll?.("input,button,img")||[]).length;
           mark("FAILED",{code:empty?"UPLOAD_PAGE_BLANK":locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
           banner(empty?"搜索网站页面空白，未提交图片。":"未找到识图入口；没有进行图片上传。",true);
           return false;
         }
         if(shortWaitVisual&&
-           visualButtonActivated&&!locator?.input&&idle>=18000){
+           visualButtonActivated&&!locator?.input&&idle>=(pinterest?35000:18000)){
           mark("FAILED",{code:locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;

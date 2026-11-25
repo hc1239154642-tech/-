@@ -1,3 +1,7 @@
+function localMinuteStamp(date=new Date()){
+ const pad=n=>String(n).padStart(2,"0");
+ return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
+}
 const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
 let keywordGroups = [];
@@ -38,10 +42,10 @@ async function waitForGroupBackupCompletion(downloadId,timeoutMs=120000){
 async function exportGroupConfiguration(snapshot=null,filename=null,requireComplete=false){
  const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder"]);
  const report=JingSouGroupTransfer.exportSettings(stored,groupBuiltinIds());
- const filenameSafe=filename||("镜搜-分组设置-"+new Date().toISOString().slice(0,10)+".json");
+ const filenameSafe=filename||("镜搜-完整网站配置-"+localMinuteStamp()+".json");
  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
  try{
-  const downloadId=await chrome.downloads.download({url,filename:filenameSafe,saveAs:true});
+  const downloadId=await chrome.downloads.download({url,filename:filenameSafe,saveAs:true,conflictAction:"uniquify"});
   if(typeof downloadId!=="number")throw Error("下载未创建");
   if(requireComplete)await waitForGroupBackupCompletion(downloadId);
   return downloadId;

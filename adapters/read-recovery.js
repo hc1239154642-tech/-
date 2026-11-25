@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouReadRecovery=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const families=["google","bing","pinterest","yandex"];
-const transient=new Set(["RESULT_ROUTE_UNCONFIRMED","RESULT_PARSE_EMPTY","PAGE_COLLECTION_FAILED","PAGE_LOAD_TIMEOUT","YANDEX_FIRST_RESULTS_TIMEOUT","PINTEREST_LENS_RESULT_TIMEOUT","NO_RESULTS"]);
+const transient=new Set(["RESULT_ROUTE_UNCONFIRMED","RESULT_PARSE_EMPTY","PAGE_COLLECTION_FAILED","PAGE_LOAD_TIMEOUT","YANDEX_FIRST_RESULTS_TIMEOUT","YANDEX_RESULT_MEDIA_TIMEOUT","PINTEREST_LENS_RESULT_TIMEOUT","NO_RESULTS"]);
 function classify(error){
  const raw=String(error?.message||error||"").slice(0,2000).replace(/https?:\/\/[^\s"'<>]+/gi," ").replace(/data:image\/[^\s"'<>]+/gi," ").toUpperCase();
  if(/CONTEXT_LOST|TASK_CHANGED|SEARCH_TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED|USER_STOPPED|UPLOAD_CANCELLED/.test(raw))return "CONTEXT_LOST";

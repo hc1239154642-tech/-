@@ -1044,13 +1044,12 @@ async function exportCurrentBugChain(){
      summary.textContent="本任务还没有诊断链；完成一次搜索后再导出";
      return;
    }
-   const filename="镜搜-Bug链-"+new Date().toISOString().slice(0,10)+"-"+
-     (state.taskId.slice(0,8)||"task")+".json";
+   const filename=JingSouBugChain.exportFilename();
    const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{
      type:"application/json;charset=utf-8"
    }));
    try{
-     await chrome.downloads.download({url,filename,saveAs:true});
+     await chrome.downloads.download({url,filename,saveAs:true,conflictAction:"uniquify"});
      summary.textContent="Bug 链导出请求已提交 · "+report.summary.engineChains+
        " 条引擎链 · "+report.summary.failures+" 条含故障";
    }finally{

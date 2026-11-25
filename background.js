@@ -354,7 +354,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     // Navigation after injection is ambiguous, not a confirmed write.
     if (!isTransientFrameRemoved(error)) {
       const code=JingSouUploadConfirmation.classify?.(error)||"UNKNOWN";
-      if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_EXECUTION",status:"failed",errorCode:code==="UNKNOWN"?"UPLOAD_RUNTIME_EXCEPTION":code}]);
+      if(taskId&&!error?.evidence?.failed)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_EXECUTION",status:"failed",errorCode:code==="UNKNOWN"?"UPLOAD_RUNTIME_EXCEPTION":code}]);
       throw error;
     }
     if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_HANDOFF_UNVERIFIED",status:"searching",errorCode:"UPLOAD_HANDOFF_UNVERIFIED"}]);
@@ -873,8 +873,7 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     await track;
   }
   await Promise.all(uploadJobs.map(async ({tabId, engine}) => {
-    const ready=await waitForTabReady(tabId, 25000);
-    if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&!ready)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
+    await waitForTabReady(tabId, 25000); // advisory; exact upload guard remains mandatory
     const entry=(await chrome.tabs.get(tabId)).url||"";
     const isCurrent=async()=>!taskId||Boolean(await readGalleryTask(taskId));
     await runGuardedUpload(tabId,engine,entry,()=>uploadSearchImage(tabId,engine,value,taskId,isCurrent),isCurrent);
@@ -1053,9 +1052,9 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
   const priorRoute=JingSouResultReadiness.resultRoute(engine.id,entryUrl);
   const errorSurface=priorRoute&&/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&await pinterestSiteErrorVisible(tabId);
   let baseline=[];
-  if(priorRoute&&!errorSurface){
+  if(priorRoute){
     try{baseline=await collectImagesFromTab(tabId,engine,{primeScroll:false});}
-    catch{throw Error("UPLOAD_BASELINE_READ_FAILED: 旧结果页未能安全读取，停止上传");}
+    catch{if(!errorSurface)throw Error("UPLOAD_BASELINE_READ_FAILED: 旧结果页未能安全读取，停止上传");}
   }
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   return JingSouUploadResultSession.make({taskId,tabId,engineId:engine.id,entryUrl,baseline,
@@ -1072,7 +1071,7 @@ function createSearchPageAPI(){
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
     collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{
       primeScroll:context?.mode==="first"||context?.mode==="next-link"||(engine.id.startsWith("google-lens")&&context?.mode==="load-more"),
-      resumeSweep:engine.id.startsWith("google-lens")&&["load-more","infinite-scroll"].includes(context?.mode),
+      resumeSweep:/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
       onIntermediate:context?.onIntermediate
     }),
     pagination:inspectResultPagination,
@@ -1086,19 +1085,21 @@ function createSearchPageAPI(){
 // Yandex CBIR result cards appear asynchronously after the browser reports
 // document load. This waits for the same real image parser used by manual
 // Shift+right-click, without interpreting the upload homepage as a result.
-async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffStatus=""}={}){
+async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffStatus="",session=null,onEvidence=()=>{}}={}){
   if(!engine?.id?.startsWith("yandex")||engine.category!=="reverse")
     throw Error("YANDEX_INVALID_ENGINE");
   const startedAt=Date.now(),deadline=startedAt+timeoutMs;
   let last="等待 Yandex CBIR 结果页";
   let sawResultRoute=false;
   while(Date.now()<deadline){
+    if(session)await session.current();
     const tab=await chrome.tabs.get(tabId).catch(()=>null);
     if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 结果标签页已关闭");
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
-      sawResultRoute=true;
+      if(!sawResultRoute){sawResultRoute=true;onEvidence("YANDEX_RESULT_ROUTE_OBSERVED",{});}
       try{
-        const parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+        let parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+        if(session)parsed=await session.accept(parsed,tab.url);
         const validated=JingSouResultConfirmation.check({
           engineId:engine.id,route:true,images:parsed
         });
@@ -1109,7 +1110,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
         }
         last="已进入 CBIR 结果页，但图片尚未渲染";
       }catch(error){
-        if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(String(error?.message||error)))throw error;
+        if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;
         last="CBIR 结果页渲染中："+String(error?.message||error).slice(0,100);
       }
     }else last="尚未进入 Yandex CBIR 结果地址";
@@ -1120,17 +1121,18 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
       throw Error("YANDEX_UPLOAD_NOT_CONFIRMED: 文件输入仍为空且12秒内没有识图结果地址；已停止95秒无效等待");
     await new Promise(resolve=>setTimeout(resolve,650));
   }
-  throw Error("YANDEX_FIRST_RESULTS_TIMEOUT: "+last);
+  if(sawResultRoute){const snap=await inspectCollectorSnapshot(tabId,engine);onEvidence("YANDEX_RESULT_MEDIA_PENDING",snap||{});}
+  throw Error((sawResultRoute?"YANDEX_RESULT_MEDIA_TIMEOUT":"YANDEX_FIRST_RESULTS_TIMEOUT")+": "+last);
 }
 // Read-only retry on a late-rendered CBIR page, using exactly the manual
 // Shift+right-click finite, original-preserving collector.
-async function waitForProviderReadiness(tabId,engine,{local,trusted,uploadStartUrl,uploadHandoff,mode,onStage}){
+async function waitForProviderReadiness(tabId,engine,{local,trusted,uploadStartUrl,uploadHandoff,mode,onStage,session=null,onEvidence=()=>{}}){
   return JingSouProviderReadiness.run({engine,capability:JingSouEngineCapabilities.describe(engine),
     local,trusted,handoffStatus:uploadHandoff?.status||"",mode},{
     onStage,
-    yandex:(ms,options)=>waitForYandexFirstResults(tabId,engine,ms,options),
+    yandex:(ms,options)=>waitForYandexFirstResults(tabId,engine,ms,{...options,session,onEvidence}),
     visual:ms=>waitForVisualSearchResults(tabId,engine,ms,uploadStartUrl),
-    pinterest:ms=>waitForPinterestLensResults(tabId,ms,engine),
+    pinterest:ms=>waitForPinterestLensResults(tabId,ms,engine,session),
     route:()=>waitForRecognizedResultRoute(tabId,engine,JingSouResultReadiness.waitMs(engine.id)),
     delay:ms=>new Promise(resolve=>setTimeout(resolve,collectorDelay(engine,ms)))
   });
@@ -1189,30 +1191,42 @@ async function pinterestSiteErrorVisible(tabId){
    return result===true;
  }catch{return false;}
 }
-async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:"pinterest-lens",name:"Pinterest Lens"}) {
-  const deadline = Date.now() + timeoutMs;
-  let lastReason = "尚未显示有效 Pin 图片";
-  while (Date.now() < deadline) {
-    const tab = await requireCollectorTab(tabId);
-    const url = new URL(tab.url);
-    if (/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(url.hostname)) {
-      if(await pinterestSiteErrorVisible(tabId))throw Error("PINTEREST_SITE_RESULT_ERROR: 站点页面显示暂时无法加载结果");
-      if (/^\/(?:login|signup)(?:\/|$)/i.test(url.pathname)) throw Error("请先在 Pinterest 登录");
-      if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")) {
-        try {
-          const images = await collectImagesFromTab(tabId,engine,{primeScroll:false});
-          const confirmed=JingSouResultConfirmation.check({
-            engineId:engine.id,route:true,images
-          });
-          if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url)return {route:true,media:true,parsed:confirmed.count};
-        } catch (error) {
-          lastReason = String(error.message || error).slice(0, 120);
-        }
+async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:"pinterest-lens",name:"Pinterest Lens"},session=null) {
+  const deadline=Date.now()+timeoutMs;
+  let lastReason="尚未显示有效 Pin 图片",lastError=false,lastBusy=false;
+  while(Date.now()<deadline){
+    if(session)await session.current();
+    const tab=await requireCollectorTab(tabId),url=new URL(tab.url);
+    if(!/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(url.hostname)||url.protocol!=="https:")throw Error("RESULT_CONTEXT_CHANGED");
+    if(/^\/(?:login|signup)(?:\/|$)/i.test(url.pathname))throw Error("LOGIN_REQUIRED");
+    lastError=await pinterestSiteErrorVisible(tabId);
+    let probe;
+    try{
+      const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
+        const t=String(document.body?.innerText||"").slice(0,12000);
+        return {busy:/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(t),
+          blocked:/verify you are human|captcha|人机验证|请登录后/i.test(t)||Boolean(document.querySelector('iframe[src*="captcha"],input[type="password"]'))};
+      }});
+      probe=result;
+    }catch{}
+    if(probe?.blocked)throw Error("SITE_REQUIRES_VERIFICATION");
+    // Fail closed if the state probe was unreadable; don't collect old cards.
+    lastBusy=probe?.busy===true;
+    if(probe&&!lastBusy&&JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+      try{
+        let images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+        if(session)images=await session.accept(images,tab.url);
+        const confirmed=JingSouResultConfirmation.check({engineId:engine.id,route:true,images});
+        if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url)return {route:true,media:true,parsed:confirmed.count};
+      }catch(error){
+        if(/RESULT_CONTEXT_CHANGED|TASK_CHANGED|SEARCH_TAB_REMOVED/.test(String(error?.message||error)))throw error;
+        lastReason=String(error?.message||error).slice(0,120);
       }
     }
-    await new Promise(resolve => setTimeout(resolve,1000));
+    await new Promise(resolve=>setTimeout(resolve,1000));
   }
-  throw Error("PINTEREST_LENS_RESULT_TIMEOUT: " + lastReason + "；不采集首页或普通推荐图片");
+  if(lastError&&!lastBusy)throw Error("PINTEREST_SITE_RESULT_ERROR: 结果等待结束后仍显示站点错误");
+  throw Error("PINTEREST_LENS_RESULT_TIMEOUT: "+lastReason);
 }
 const activeLiveSearches = new Map();
 function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, options = {}) {
@@ -1261,10 +1275,12 @@ async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
   if(current?.url===entryUrl&&/^https:\/\//i.test(entryUrl)){
     try{
       const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
-        const text=(document.body?.innerText||"").slice(0,4000);
+        const text=(document.body?.innerText||"").slice(0,12000);
+        const lens=/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(location.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search(?:\/|$)/i.test(location.pathname);
+        const busy=/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(text);
         return /(?:login|signin|signup|captcha|challenge|sorry|consent)/i.test(location.pathname)||
           Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
-          /verify you are human|unusual traffic|access denied|请登录后|人机验证|something went wrong|暂时无法显示/i.test(text);
+          /verify you are human|unusual traffic|access denied|请登录后|人机验证/i.test(text)||busy||(!lens&&/something went wrong|暂时无法显示/i.test(text));
       }});
       blocked=result!==false;
     }catch{}
@@ -1374,8 +1390,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // Slow SPA pages may be usable before browser 'complete'; continue the
       // page-specific readiness probe but never record timeout as loaded.
       stage = pageLoadCompleted ? "PAGE_LOADED" : "PAGE_LOAD_TIMEOUT_CONTINUED";
-      if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&!pageLoadCompleted)
-        throw Error("PINTEREST_NAVIGATION_TIMEOUT: 上传页未在规定时间内加载，跳过该站，不重复提交图片");
+      // Slow Lens SPA may expose a valid file input before complete.
       if(engine.category==="keyword"||engine.category==="design"){
         stage="VERIFY_KEYWORD_ROUTE";
         await ensureKeywordResultRoute(workerTab.id,engine,input);
@@ -1419,7 +1434,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           });
         uploadSession?.observe(uploadHandoff);
       }
-      const ready=await waitForProviderReadiness(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",onStage:next=>{stage=next;}});
+      const ready=await waitForProviderReadiness(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}});
       if(ready.first){yandexFirstImages=ready.first.images||[];yandexResultUrl=ready.first.resultUrl;}
       let added=0,parsed=0;
       // The first CBIR readiness probe has already parsed result images:
@@ -1450,6 +1465,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           status:"searching",count:added,searchStrategy}]);
       }
       stage="COLLECTING";
+      engineStatuses[engine.id]={...engineStatuses[engine.id],stage};
       const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
         maxPages:5,
         onPage:async info=>{
@@ -1488,17 +1504,17 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         firstBatchAdded,firstBatchCollectionMs,lastBatchDurationMs,
         totalSearchMs,totalPages:continuation.visitedPages};
       engineStatuses[engine.id] = { ...engineStatuses[engine.id],
-        status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(continuation.stoppedReason)?"partial":"done",
+        stage:"MERGED",status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(continuation.stoppedReason)?"partial":"done",
         page:continuation.visitedPages,maxPages:5,batchMode:continuation.pages.at(-1)?.mode||"first",
         paginationStop:continuation.stoppedReason,
-        count:added, added, diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
+        count:added, added, diagnosis:added?(["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(continuation.stoppedReason)?continuation.stoppedReason:"OK"):parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
         firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot() };
       completed++;
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name,
         stage,status:added>0?(engineStatuses[engine.id].status==="partial"?"partial":"success"):"no-results",
         durationMs:totalSearchMs,count:added,
-        diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
+        diagnosis:engineStatuses[engine.id].diagnosis,
         searchStrategy,metrics:performanceMetrics,
         healthStatus:engineStatuses[engine.id].status==="partial"?(added>0?"partial":"failed"):added>0?"success":"no-results",
         healthDiagnosis:engineStatuses[engine.id].status==="partial"?continuation.stoppedReason:undefined });
@@ -1546,12 +1562,12 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         }catch(recoveryError){
           const code=JingSouReadRecovery.classify(recoveryError);
           const specific=JingSouEngineHealth.failureCode({error:recoveryError});
-          if(code!=="UNKNOWN")recoveryDiagnosis=specific!=="UNKNOWN"?specific:code==="CONTEXT_LOST"?"RESULT_CONTEXT_CHANGED":code==="UPLOAD_FAILURE"?"UPLOAD_FAILED":code;
+          if(code!=="UNKNOWN"&&code!=="AUTO_RECOVERY_EMPTY")recoveryDiagnosis=specific!=="UNKNOWN"?specific:code==="CONTEXT_LOST"?"RESULT_CONTEXT_CHANGED":code==="UPLOAD_FAILURE"?"UPLOAD_FAILED":code;
           void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"AUTO_READ_RECOVERY_FAILED",status:"failed",errorCode:JingSouReadRecovery.classify(recoveryError)}]);
         }
       }else if(["google","bing","pinterest","yandex"].includes(JingSouEngineCapabilities.describe(engine).family)){
         void recordBugTraceBatch([{taskId,engineId:engine.id,
-          stage:"AUTO_RETRY_SKIPPED",status:"failed",count:0,
+          stage:"AUTO_RETRY_SKIPPED",status:"searching",count:0,
           durationMs:Date.now()-startedAt,errorCode:retryPolicy.code}]);
       }
       const reason=recoveryDiagnosis||String(error?.message||error||"");
@@ -1563,7 +1579,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         ?"PINTEREST_SITE_RESULT_ERROR":/UPLOAD_CONTROL_NOT_FOUND|未找到可用的图片上传控件/.test(reason)
         ?"UPLOAD_CONTROL_NOT_FOUND":/UPLOAD_INPUT_EMPTY/.test(reason)
         ?"UPLOAD_INPUT_EMPTY":/YANDEX_TR_VISUAL_ENTRY_NOT_READY/.test(reason)
-        ?"YANDEX_TR_VISUAL_ENTRY_NOT_READY":/YANDEX_UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)
+        ?"YANDEX_TR_VISUAL_ENTRY_NOT_READY":/YANDEX_RESULT_MEDIA_TIMEOUT/.test(reason)?"YANDEX_RESULT_MEDIA_TIMEOUT":/YANDEX_FIRST_RESULTS_TIMEOUT/.test(reason)?"YANDEX_FIRST_RESULTS_TIMEOUT":/YANDEX_UPLOAD_NOT_CONFIRMED/.test(reason)
         ?"UPLOAD_NOT_CONFIRMED":/RESULT_ROUTE_UNCONFIRMED/.test(reason)?"RESULT_ROUTE_UNCONFIRMED":stage==="COLLECTING"
         ?identifyCollectionFailure(snapshot,0,0,0)
         :stage==="FILE_INPUT_SET"?"UPLOAD_NOT_CONFIRMED"
@@ -1601,7 +1617,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // serial (1-at-a-time) upload jobs, so one slow site stalled every next one.
   // Only the actual browser file/picker handoff stays strictly serialized
   // by queueSearchUpload and withUploadTabFocus (global cross-task lock).
-  const uploadWorkerLimit=2;
+  const uploadWorkerLimit=3; // bounded workers; file handoff remains serialized
   const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs");
   const prior=JingSouAdaptiveSearch.evidence(diagnosticLogs,directEngines.map(x=>x.id));
   const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
@@ -2566,8 +2582,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
         throw Error("ORIGINAL_TASK_GROUP_CHANGED");
     }
     groupConfirmed=true;
-    const pageReady=await waitForTabReady(tab.id, 25000);
-    if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&!pageReady)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
+    await waitForTabReady(tab.id, 25000);
     if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     retryEntryUrl=uploadStartUrl;
@@ -2578,7 +2593,7 @@ async function retryLiveEngine(engine, taskId, value,lease) {
       async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
         return (lease.withUploadFocus|| (action=>action()))(()=>uploadSearchImage(tab.id,engine,value,taskId,isCurrent));},isCurrent);
     uploadSession?.observe(uploadHandoff);
-    await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry"});
+    await waitForProviderReadiness(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])});
     // Stage the new engine results separately. Do NOT overwrite the old engine
     // data until the new search really returned images and its task is current.
     const staged=new Map();
@@ -2665,7 +2680,8 @@ async function retryLiveEngine(engine, taskId, value,lease) {
     });
     if(committed)return {count:(latest?.images||[]).filter(image=>image.engineId===engine.id).length,diagnosticWarning:"POST_COMMIT_DIAGNOSTIC_FAILED"};
     const failureText=String(error?.message||error||"");
-    const diagnosticCode=/UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT|FILE_INPUT_SET/.test(failureText)
+    const specificCode=JingSouUploadConfirmation.classify(error);
+    const diagnosticCode=specificCode!=="UNKNOWN"?specificCode:/UPLOAD_NOT_CONFIRMED|YANDEX_FIRST_RESULTS_TIMEOUT|FILE_INPUT_SET/.test(failureText)
       ?"UPLOAD_NOT_CONFIRMED":/UPLOAD_FAILED|UPLOAD_CONTROL_NOT_FOUND|UPLOAD_INPUT_EMPTY/.test(failureText)
       ?"UPLOAD_FAILED":/RESULT_PARSE_EMPTY|RETRY_NO_NEW_RESULTS/.test(failureText)
       ?"RESULT_PARSE_EMPTY":/RESULT_CONTEXT_CHANGED/.test(failureText)
@@ -2810,8 +2826,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       tab = created.tab;
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
-      const pageReady=await waitForTabReady(tab.id, 25000);
-      if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&!pageReady)throw Error("PINTEREST_NAVIGATION_TIMEOUT");
+      await waitForTabReady(tab.id, 25000);
       if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       const isCurrent=async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running";
@@ -2820,7 +2835,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         async()=>{uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
           return uploadSearchImage(tab.id,engine,value,taskId,isCurrent);},isCurrent);
       uploadSession?.observe(uploadHandoff);
-      await waitForProviderReadiness(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch"});
+      await waitForProviderReadiness(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])});
       let added=0,parsed=0;
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
         maxPages:5,onPage:async info=>{
@@ -3488,7 +3503,7 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep
   };
   // Always capture the currently visible cards before interacting with scroll.
   await take();
-  if(primeScroll){
+  if(primeScroll||resumeSweep){
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && !found.size) throw Error("Pinterest Lens 尚未显示有效 Pin 图片结果");
     let stalled=0;
     for(let step=0;step<sweepLimit;step++){
@@ -3510,12 +3525,12 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep
           return {moved:root.scrollTop>before+1,
             atEnd:root.scrollTop>=root.scrollHeight-viewport-3};
         }});
-      if(!movement?.moved)break;
       await new Promise(resolve=>setTimeout(resolve,600));
-      const added=await take();
+      let added=await take();
+      if(!added||movement?.atEnd){await new Promise(resolve=>setTimeout(resolve,900));added+=await take();}
       stalled=added?0:stalled+1;
       // A transient no-new frame is not the end of a lazy results grid.
-      if(stalled>=3&&movement.atEnd)break;
+      if(stalled>=3&&(!movement?.moved||movement?.atEnd))break;
     }
     // Give late image cards one final opportunity to load.
     await new Promise(resolve=>setTimeout(resolve,900));
