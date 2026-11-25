@@ -4,7 +4,7 @@
 function exactUrl(v){if(typeof v!=='string'||v!==v.trim()||!/^https?:\/\//i.test(v))return '';try{const u=new URL(v);return !u.username&&!u.password&&['http:','https:'].includes(u.protocol)?v:'';}catch{return '';}}
 function identity(image){
  const preview=exactUrl(image?.url);
- const declared=[image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])].filter(x=>typeof x==='string'&&x.trim()&&x!==image?.url);
+ const declared=[image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==='string'?x:x?.url):[])].filter(x=>typeof x==='string'&&x.trim()&&x!==image?.url);
  if(declared.some(x=>!exactUrl(x)))return '';
  const originals=[...new Set(declared)];
  // Multiple distinct originals are ambiguous even if thumbnails match.

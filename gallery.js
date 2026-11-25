@@ -648,7 +648,10 @@ async function calculateVisualSimilarity(){
   // Publish atomically only after all comparisons refer to one unchanged
   // reference/task, so an old request cannot overwrite scores of new search.
   for(const {key} of candidates)visualRecords.delete(key);
-  for(const [key,score] of pending)visualRecords.set(key,score);
+  for(const [key,score] of pending){
+   if(state.images.some(item=>resultSelectionId(item)===key&&String(item.url||item.originalUrl||"")===score.url))visualRecords.set(key,score);
+   else {success--;failed++;}
+ }
   $("#visualRanking").checked=true;
   status.textContent="已核验 "+success+" 张，未核验 "+failed+
     " 张（最多20张）；采用 dHash + RGB 空间布局特征，不是语义相似度";
