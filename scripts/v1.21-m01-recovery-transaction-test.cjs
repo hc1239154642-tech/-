@@ -95,7 +95,7 @@ test("all existing/retry entry points use shared guard; continuation checks befo
  assert.ok(bg.includes('return collectExistingEngineResults("bing-visual",taskId,chosenTabId,false)'));
  assert.ok(bg.includes('return recoveryGuard.run(taskId,"retry"'));
  assert.ok(bg.includes("await verify(expected);\n      return appendExistingEngineResults"));
- assert.ok(bg.includes('if(stored.running)throw Error("GALLERY_OPERATION_BUSY'));
+ assert.ok(bg.includes('if(isGalleryEngineBusy(stored,engineId))throw Error("GALLERY_OPERATION_BUSY'));
  assert.ok(fs.readFileSync("gallery.js","utf8").includes("即使只有一个也需确认"));
 });
 
