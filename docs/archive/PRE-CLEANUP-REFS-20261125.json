@@ -1,0 +1,2530 @@
+{
+  "schema": "jingsou-safe-archive-v1",
+  "date": "2026-11-25",
+  "repository": "hc1239154642-tech/-",
+  "latest": "a97962eed6b4e96f31aedd7c30d4857bd715152e",
+  "tree": "afddfe38f389cd2a941ae6f0930634131c47bbd4",
+  "defaultBranch": "main",
+  "sourceArchive": {
+    "file": "--JingSou-v1.21-M01-M08-R3.10.zip",
+    "sha256": "092476a39a1108c2e914cafcb8dd67b6997b6f961de6a76f620d0e993eba315c",
+    "scope": "user supplied package; not entire repository"
+  },
+  "branches": [
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.5",
+      "sha": "98b1ec297f778c0c07342aeb0f1b1dc0ff01e373",
+      "protected": false
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.6",
+      "sha": "2b28a855a52e8fbd3d9a5a384678b305b7df9c19",
+      "protected": false
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.7",
+      "sha": "b71d576053ee75cb3a95de5b1d0142207322c936",
+      "protected": false
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.8",
+      "sha": "d0ab0049309be4156ed1f3dc49e5e2d7ae73bf60",
+      "protected": false
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.9",
+      "sha": "fa8ad777ed9a77e4dc00d9434b725e5d32c5b454",
+      "protected": false
+    },
+    {
+      "name": "JingSou-v1.21-M01-M08-R3.10",
+      "sha": "a97962eed6b4e96f31aedd7c30d4857bd715152e",
+      "protected": false
+    },
+    {
+      "name": "audit/p0-baseline-1.19.0",
+      "sha": "460d27eac184158468fae4ed142727fa88c6b0e7",
+      "protected": false
+    },
+    {
+      "name": "dev/v1.21-m01-m08-r3-test-only",
+      "sha": "118f83ccf66aec8593a7fe555a523efabe763625",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.19.28-download-quality",
+      "sha": "abc3a156153128241d233ec7fe3b7d3537d33ad2",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.19.29-aria2-provider",
+      "sha": "21ca0aa056b032b2f172fc0c128de470eb47da44",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.19.30-google-query-preflight-panel",
+      "sha": "241d008a45b652ea98586741b9263161cbf823e2",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.19.30-image-text-dual-constraints",
+      "sha": "782a11c3140f2675355b4cb698abf957d696de9e",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.19.30-search-continuation",
+      "sha": "4c8e7910099eaabdaebe11ccf20b1320b1e077f9",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.19.30-target-aware-visual-ranking",
+      "sha": "6528cb565524160eb57122e8960bea68beb786fd",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.20.2-evidence-source-status",
+      "sha": "499dd3f6aa5e70bc2f8dd02233afee3d9d904222",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.20.2-group-settings-portability",
+      "sha": "2932015ee79ab62d29eedb0ff816a53f205529c3",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.20.4-google-lens-regions",
+      "sha": "f082fe0fcc216d4bbffe933475e20a3c3ad14eab",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-m02-adaptive-scheduler",
+      "sha": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-m03-original-image-quality",
+      "sha": "a70e37945c23b70c0b344df0f65d6ff72cac0aa7",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-m04-progressive-gallery",
+      "sha": "e0a545de85aa3bf4b61a9c92000284c110107fd1",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-m05-cross-engine-aggregation",
+      "sha": "196073665e427c50c90091fe7334db9e5743e579",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-m06-second-search-loop",
+      "sha": "d4d1934c0b2dd3bfb307a6b0771241fbae5589ed",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-m07-engine-configuration",
+      "sha": "8a376120313d3f6fc8dac98e98a8cef1f4d208e7",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-m08-landscape-materials",
+      "sha": "3313de4ad8eafda5a6761cf94fb2e84e104a49b6",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-r3.8-real-dom",
+      "sha": "8a9e4fdbdb941b8324f8e3a9cbcf0cf728cebf4f",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21-r3.9-result-recovery",
+      "sha": "388ce65c2f2681fb2ec4b50376abecff9c313424",
+      "protected": false
+    },
+    {
+      "name": "feat/v1.21.0-alpha.2-m01-engine-adapters",
+      "sha": "a8d667fde6c04e76e0915a14bea20e9101a70880",
+      "protected": false
+    },
+    {
+      "name": "feature/v1.20-progressive-quality-performance",
+      "sha": "9a17caae366d45e000c479fda1f41bec8b5d961c",
+      "protected": false
+    },
+    {
+      "name": "fix/lens-yandex-result-flow-1.19.1",
+      "sha": "d579333baee6be4bcac0bf1ab0e3f3468f387484",
+      "protected": false
+    },
+    {
+      "name": "fix/pinterest-lens-gallery",
+      "sha": "c5d30c250c6dfe8845e35dfba36fdac579cad161",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.2-interactions-search",
+      "sha": "6f59b72b98e7aabf155225b387d31a7dafda3d78",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.9-from-1.19.8",
+      "sha": "835aa8cc3f08a857a62374d351fd64ebec0c32da",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.10-hd-originals",
+      "sha": "8b3c6972e1526a1a781bf284cb2e03e21672b9d5",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.11-default-filter-100",
+      "sha": "b94952c260c5f62b6896574f2c49d4bfb752a55c",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.12-maxurl-source-recovery",
+      "sha": "8fdc741d0c65058742ea8cc53a0227502bb66ccf",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.13-bing-yandex-collector",
+      "sha": "7c4f302c6be6743d5bc51a3713a6ee521572a493",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.14-image-hover-links",
+      "sha": "db8865b1723f85ca023c758d2f0c4796a96ea441",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.15-four-corner-image-actions",
+      "sha": "cb5fe8cf8f6e311159ecb45bbbed4ae886e66c5b",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.16-preserve-source-pages",
+      "sha": "1964251654aeee094877ce6919f816a34bd7e7e1",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.17-search-history-persistence",
+      "sha": "4b226508ec8f055a2b629dbde72e6395516db853",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.18-p0-observability",
+      "sha": "078dc29a2bcba3ae4107e54e2c819d15047957b0",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.19-adapters-v2",
+      "sha": "6217fe06468844c7593bea622151ca4b698f9fb7",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.20-original-source-v2",
+      "sha": "036b16fc51a3096c2f20e6be5992c0466f8f7266",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.21-no-auto-dedup-gallery",
+      "sha": "393b9650c8039552f8ac4e027df6987fc8ead771",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.22-original-url-candidates",
+      "sha": "3eae353cbf2f4aed248e6794bea3ac9a1831a402",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.22-original-url-extractor",
+      "sha": "b5a77426e6768bf2546ab7e11c1315ca3f6a463d",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.23-original-url-provenance",
+      "sha": "20d22740c9cf0fdf17b5d2f67ca629ccf0161149",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.24-download-quality-audit",
+      "sha": "bd95098286e4501a6eb5be9163ca586098477dee",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.25-download-lifecycle",
+      "sha": "69c10a2a8762a7604348e5ea95680081bf00ad7d",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.26-scoped-download-audit",
+      "sha": "be1115522f7d9361b92033497540a5d1aeb06380",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.27-explicit-download-recovery",
+      "sha": "9130e5294476bb310ae460e5c96dee7e00307fd7",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.30-continuation-error-isolation",
+      "sha": "8e587be22fac19020df820fd4afd8f9697cf8464",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.19.32-groups-guide-history",
+      "sha": "6306b69e1adf1c793f6e9a7982c28cd64d563042",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.20.1-image-diagnostic-p0",
+      "sha": "4d8094711b8fc66ba5fdadd9b7a8c18e8091bc41",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.20.2-original-dimensions-audit",
+      "sha": "6617cdaf30077e7b4c230e641bc897f97b7cd409",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.20.3-unified-keyword-design-groups",
+      "sha": "ee2274ebdb18ba7142478c67ab61ffeffa11a672",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.20.4-hd-evidence-export-audit",
+      "sha": "496247b405a90b59c73fb98e56a1e4a602bf5d67",
+      "protected": false
+    },
+    {
+      "name": "fix/v1.20.4-keyword-second-search-gallery",
+      "sha": "7934ff795a04705bc6179e8989864bc4553600c7",
+      "protected": false
+    },
+    {
+      "name": "integration/v1.19.30-main",
+      "sha": "7fba80793786ffecb6033722806bf0622ed31976",
+      "protected": false
+    },
+    {
+      "name": "integration/v1.19.31-main",
+      "sha": "c223dbad2237c1e88db633ca0ca29d8b57d2cf29",
+      "protected": false
+    },
+    {
+      "name": "main",
+      "sha": "d282994ff41e65a0e038bbf3ceda89a534525dbb",
+      "protected": false
+    },
+    {
+      "name": "release/v1.19.31-rc1",
+      "sha": "58e049c4c6d82dccbc04be1a3d87db35b811b8d2",
+      "protected": false
+    },
+    {
+      "name": "release/v1.20.2-integrated-test",
+      "sha": "21633b4223d5e9455bfb966023b556b660aeb7a5",
+      "protected": false
+    },
+    {
+      "name": "release-assets/v1.19.30",
+      "sha": "6cb4224e0d5ec9968a9a2ed8f00b62fa623a1630",
+      "protected": false
+    },
+    {
+      "name": "review/v1.19.27-base",
+      "sha": "9130e5294476bb310ae460e5c96dee7e00307fd7",
+      "protected": false
+    },
+    {
+      "name": "test/v1.19.30-visual-robustness-round2",
+      "sha": "20aefdf1519afbf40551ac9f2f1212641ca6ca5a",
+      "protected": false
+    },
+    {
+      "name": "test-package/m01-source-a8d667fde6c0",
+      "sha": "a8d667fde6c04e76e0915a14bea20e9101a70880",
+      "protected": false
+    },
+    {
+      "name": "test-package/m02-source-f56a997dce3a",
+      "sha": "f56a997dce3a8bc778f3fe8758ac5e39b74ff0f1",
+      "protected": false
+    },
+    {
+      "name": "test-package/m03-source-a70e37945c23",
+      "sha": "a70e37945c23b70c0b344df0f65d6ff72cac0aa7",
+      "protected": false
+    },
+    {
+      "name": "test-package/m04-source-e0a545de85aa",
+      "sha": "e0a545de85aa3bf4b61a9c92000284c110107fd1",
+      "protected": false
+    },
+    {
+      "name": "test-package/m05-source-196073665e42",
+      "sha": "196073665e427c50c90091fe7334db9e5743e579",
+      "protected": false
+    },
+    {
+      "name": "test-package/m06-d4d1934c0b2d",
+      "sha": "ba65d6e84a981ead36db360edc5c1f5739dea251",
+      "protected": false
+    },
+    {
+      "name": "test-package/m06-source-d4d1934c0b2d",
+      "sha": "d4d1934c0b2dd3bfb307a6b0771241fbae5589ed",
+      "protected": false
+    },
+    {
+      "name": "test-package/m07-8a376120313d",
+      "sha": "e17dc43265bd34047e5f09e70bff4ad025d01722",
+      "protected": false
+    },
+    {
+      "name": "test-package/m07-source-8a376120313d",
+      "sha": "8a376120313d3f6fc8dac98e98a8cef1f4d208e7",
+      "protected": false
+    },
+    {
+      "name": "test-package/m08-5968564ee8e4",
+      "sha": "b5b55866ba083975a600e940a658566404e7a9d2",
+      "protected": false
+    },
+    {
+      "name": "test-package/m08-integrated-4abc9315e216",
+      "sha": "4abc9315e2168488e4d75172b18123103b57c8bb",
+      "protected": false
+    },
+    {
+      "name": "test-package/m08-integration-r2-8b0d909",
+      "sha": "8b0d90951b9de76ef7ad7d27f438274812a39e33",
+      "protected": false
+    },
+    {
+      "name": "test-package/m08-integration-r3-118f83c",
+      "sha": "118f83ccf66aec8593a7fe555a523efabe763625",
+      "protected": false
+    },
+    {
+      "name": "test-package/m08-r3.1-runtime-182e8311565a",
+      "sha": "65f93617d445829d2423f6ed99f8149bf7878989",
+      "protected": false
+    },
+    {
+      "name": "test-package/m08-r3.2-runtime-6fd9299c094c",
+      "sha": "6f046563afdbcdaad7f943e07624717a004e25a4",
+      "protected": false
+    },
+    {
+      "name": "test-package/m08-r3.3-runtime-7d936300c3f2",
+      "sha": "ff91dc0523ac8269288d837d687833d3584da982",
+      "protected": false
+    },
+    {
+      "name": "test-package/m08-r3.4-runtime-076c5d2bee67",
+      "sha": "885ef66237036c2dfacf37e95f38fe3c7690416c",
+      "protected": false
+    }
+  ],
+  "tags": [
+    {
+      "ref": "refs/tags/v1.10.0",
+      "sha": "10e1d58b732b65b99d8a856a4752a8fbdec0c520",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.12.0",
+      "sha": "21a265c86abefcc22be92ff1560f3466adda4495",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.14.0",
+      "sha": "08cceceaa7fe65517456982b0482043fb8e658ac",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.15.0",
+      "sha": "6a19d9c01d2d25aa1443bbccff634806e109b448",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.15.1",
+      "sha": "367f0f70fd5c8a985ab12a53a99c8852ec396ebe",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.16.0",
+      "sha": "5aa20ef2e8333ddd7aa1fb70f90c3a40d875e6bd",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.16.1",
+      "sha": "27a5b4bbac51ae4d774222e09289335b36dceece",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.17.0",
+      "sha": "b39025b00e16a8ad494654632efd604f58588565",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.18.0",
+      "sha": "96ff1997003b9f188cf885d5164ce2f254badf8e",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.19.0",
+      "sha": "c2897949ce753707da9bbfe523d2b56799896dc2",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-0a1b45eb",
+      "sha": "0a1b45eb0d66ddafb2354da5ebf18f70ad8fa545",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-21addd3d",
+      "sha": "21addd3de3036c7f0ef048ba157149942e76b276",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-2238d307",
+      "sha": "2238d30782664202f92f750dd5514f05b8b2681c",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-234c6ba3",
+      "sha": "234c6ba35f4ae58978729d9c6b8cc794c25d2e97",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-375de1bb",
+      "sha": "375de1bb0c3d94ae080d2d03c30498c6cf79afa1",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-49231b7f",
+      "sha": "49231b7fa434848be36c9cb2888cd29a5582e2c7",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-4d6ac628",
+      "sha": "4d6ac6284bde7bf551bd6924e4d9a353fb724122",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-5857ecd1",
+      "sha": "5857ecd189bdc4a766814e21e3b8e17b300d3487",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-7e5b78b2",
+      "sha": "7e5b78b2e28567907e9af69b0d8623e0865d99b7",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-94aea3e5",
+      "sha": "94aea3e59f8535bc17c326d718c19a839218c1b3",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-99b482af",
+      "sha": "99b482af8fc1cd0e4193a04b1c12a6556551184d",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-a12f7e26",
+      "sha": "a12f7e2614a5b89414f19a768398b90f780876e6",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-a984472c",
+      "sha": "a984472c04b7cc87f28a6c813c7b1d6b6850c561",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-b9897b83",
+      "sha": "b9897b8373376c7ed2ae27d28d4dd53e67829281",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-bdb86a68",
+      "sha": "bdb86a686fd936458d3435f5d266b19fbc4bf41c",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-c6d9dddf",
+      "sha": "c6d9dddfc3735f7e84da1304e25a9a36e93e4e3f",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-dbd8e0fa",
+      "sha": "dbd8e0fa7d7b7ecf9ac80ab93b67d83d5bdb8571",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-e4b7ad54",
+      "sha": "e4b7ad543a708acfac31f9341af21cef03044abb",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.0-p0-edb7638d",
+      "sha": "edb7638d4fd500006430b2f8eb3610dddca74e77",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.1",
+      "sha": "d579333baee6be4bcac0bf1ab0e3f3468f387484",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.10",
+      "sha": "9d50dcd944f7c6ecd0350a71e750969fcb7d462c",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.11",
+      "sha": "b94952c260c5f62b6896574f2c49d4bfb752a55c",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.12",
+      "sha": "9676e174403b27baf9791e8b0cc508269e135b94",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.13",
+      "sha": "7c4f302c6be6743d5bc51a3713a6ee521572a493",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.15",
+      "sha": "cb5fe8cf8f6e311159ecb45bbbed4ae886e66c5b",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.16",
+      "sha": "1964251654aeee094877ce6919f816a34bd7e7e1",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.17",
+      "sha": "4b226508ec8f055a2b629dbde72e6395516db853",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.18",
+      "sha": "078dc29a2bcba3ae4107e54e2c819d15047957b0",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.19",
+      "sha": "6217fe06468844c7593bea622151ca4b698f9fb7",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.2",
+      "sha": "6f59b72b98e7aabf155225b387d31a7dafda3d78",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.20",
+      "sha": "036b16fc51a3096c2f20e6be5992c0466f8f7266",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.21",
+      "sha": "393b9650c8039552f8ac4e027df6987fc8ead771",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.22",
+      "sha": "3eae353cbf2f4aed248e6794bea3ac9a1831a402",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.23",
+      "sha": "20d22740c9cf0fdf17b5d2f67ca629ccf0161149",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.24",
+      "sha": "bd95098286e4501a6eb5be9163ca586098477dee",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.25",
+      "sha": "69c10a2a8762a7604348e5ea95680081bf00ad7d",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.26",
+      "sha": "be1115522f7d9361b92033497540a5d1aeb06380",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.27",
+      "sha": "9130e5294476bb310ae460e5c96dee7e00307fd7",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.30",
+      "sha": "c5d30c250c6dfe8845e35dfba36fdac579cad161",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.31",
+      "sha": "d282994ff41e65a0e038bbf3ceda89a534525dbb",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.31-rc.1",
+      "sha": "58e049c4c6d82dccbc04be1a3d87db35b811b8d2",
+      "type": "commit"
+    },
+    {
+      "ref": "refs/tags/v1.19.5",
+      "sha": "3a7010fd2628e653899a359ccfc8d77aefae0f3b",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.19.7",
+      "sha": "d498035783169c5fefef09353b87a4ed25f7f417",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.19.8",
+      "sha": "10d67a9e2d1977ae38ab4cd257a03354119d56f6",
+      "type": "tag"
+    },
+    {
+      "ref": "refs/tags/v1.19.9",
+      "sha": "835aa8cc3f08a857a62374d351fd64ebec0c32da",
+      "type": "commit"
+    }
+  ],
+  "releases": [
+    {
+      "id": 455033679,
+      "tag": "v1.19.31",
+      "assets": [
+        {
+          "id": 781710463,
+          "name": "BUILD-REPORT.json",
+          "size": 634,
+          "digest": "sha256:625a47aab12e1bbf113ca7b5465c5d79b60a7b119af28edf4f40f2a1d58f4fc8"
+        },
+        {
+          "id": 781710464,
+          "name": "jingsou-1.19.31-test-source.zip",
+          "size": 8090596,
+          "digest": "sha256:9b41f8cdc8a9e03e517719d0a56570c61223e75dfabcb312f6e199e39ba02a57"
+        },
+        {
+          "id": 781710461,
+          "name": "SHA256SUMS.txt",
+          "size": 182,
+          "digest": "sha256:9640d6fa9c1ff7d7742e8e2007ecda8d67173d8984ac52411cc83b8b2c33cb15"
+        }
+      ]
+    },
+    {
+      "id": 454996703,
+      "tag": "v1.19.31-rc.1",
+      "assets": [
+        {
+          "id": 781553663,
+          "name": "BUILD-REPORT.json",
+          "size": 650,
+          "digest": "sha256:f18eaa9bf748d4aca627864253f154fd91baabfabb4cb6413e9c9bca0977e6dd"
+        },
+        {
+          "id": 781553655,
+          "name": "jingsou-1.19.31-test-source.zip",
+          "size": 8090598,
+          "digest": "sha256:2259ab88c21093daf8249617ab8a87acbad289fc79cc1b50169e64508fd31a18"
+        },
+        {
+          "id": 781553666,
+          "name": "SHA256SUMS.txt",
+          "size": 182,
+          "digest": "sha256:32b99da1d94764eedce96a86c55919a1febcd344a7e77b6c6f676d08998aae5d"
+        }
+      ]
+    },
+    {
+      "id": 453597630,
+      "tag": "v1.19.30",
+      "assets": []
+    },
+    {
+      "id": 452920477,
+      "tag": "v1.19.27",
+      "assets": [
+        {
+          "id": 772502711,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:6114960c7161dd3535243a8a2e31ab8d9badc010410622bc08219d6dbad8a38a"
+        },
+        {
+          "id": 772502713,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:ef43f71ea034bfd9e0a096d4b1db42c7c60df85bbf60049454326f831f981639"
+        },
+        {
+          "id": 772502714,
+          "name": "jingsou-1.19.27-test-source.zip",
+          "size": 8015404,
+          "digest": "sha256:fd3f9f7708e3952759df457cbee930c3f0214d47b2158ac5384478c065428159"
+        },
+        {
+          "id": 772502712,
+          "name": "jingsou-1.19.27-test.crx",
+          "size": 8018057,
+          "digest": "sha256:c14d98de13773df768f3f66a9dfcc511c93dcd6ce164a5e93941adfdd5070a11"
+        }
+      ]
+    },
+    {
+      "id": 452909750,
+      "tag": "v1.19.26",
+      "assets": [
+        {
+          "id": 772465631,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:4f8a903a2a2bc66c31c9c0d448c13369706a8d4751b2e069543d9d3a4dbec9da"
+        },
+        {
+          "id": 772465630,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:d80d3aede385126a1d2e35b3650bf71bd15fdc5f4ac41ca316fe4301da12d6d8"
+        },
+        {
+          "id": 772465625,
+          "name": "jingsou-1.19.26-test-source.zip",
+          "size": 8013687,
+          "digest": "sha256:98bdb854ee4c3151fb3b1149cea77d6b27b750f89286c8f1b83c73d96c21990a"
+        },
+        {
+          "id": 772465629,
+          "name": "jingsou-1.19.26-test.crx",
+          "size": 8016305,
+          "digest": "sha256:692294f457144f8f11c0c558bb4b930927e3b51111d108a64056d32a74a04ba4"
+        }
+      ]
+    },
+    {
+      "id": 452903005,
+      "tag": "v1.19.25",
+      "assets": [
+        {
+          "id": 772446837,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:24fbf4d73d9e64ed03a9a9bc14f657f3943875f8b3662e84ffc520bbf2e4f675"
+        },
+        {
+          "id": 772446836,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:f250c7ae46b7dd3a83dc6273d1a08544ad52ffe342b2e81d093df462c34a2929"
+        },
+        {
+          "id": 772446838,
+          "name": "jingsou-1.19.25-test-source.zip",
+          "size": 8012490,
+          "digest": "sha256:ee0156b34ca08e6bc0ad158b5a67dd2eae30992a9d045736acb73fdd895e3c4b"
+        },
+        {
+          "id": 772446839,
+          "name": "jingsou-1.19.25-test.crx",
+          "size": 8015095,
+          "digest": "sha256:ee98e2e8fd60a95618c7d973cd5cad39a3878a28ecb5a8b040cd3d20e95a8e33"
+        }
+      ]
+    },
+    {
+      "id": 452883009,
+      "tag": "v1.19.24",
+      "assets": [
+        {
+          "id": 772389203,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:f7cd5741c7c332edc99e8d0d210578aceffe2d3b8be71359c6e7f6244059386d"
+        },
+        {
+          "id": 772389186,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:2cf9668d190d3738a4227b74d1b3f1f1a8165009bee2fe91a2e8d40be8cbdf84"
+        },
+        {
+          "id": 772389195,
+          "name": "jingsou-1.19.24-test-source.zip",
+          "size": 8010927,
+          "digest": "sha256:e5ef605ef57115c5d0b9aa3682ebd4b3ba0b3546c7fa3f61c53195ca62d1848d"
+        },
+        {
+          "id": 772389184,
+          "name": "jingsou-1.19.24-test.crx",
+          "size": 8013539,
+          "digest": "sha256:53ee62ea59838a789bddc8fc4bc63023f45ab0482b45039491836ff86584fe79"
+        }
+      ]
+    },
+    {
+      "id": 452871203,
+      "tag": "v1.19.23",
+      "assets": [
+        {
+          "id": 772354248,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:6c0f5b7690b5b3f6538d5bfe70064473b7e5aa6a18ecc5a9284a71f64bb9adbb"
+        },
+        {
+          "id": 772354245,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:83212b0a2546f3f0886029e6ee2f8ccf92be3f6794b45042246b2ab267f2fdff"
+        },
+        {
+          "id": 772354246,
+          "name": "jingsou-1.19.23-test-source.zip",
+          "size": 8010165,
+          "digest": "sha256:c5891d5ecdb7edf7c3a15da0c1c1a41687713337ab73b59f73442f7a6731f596"
+        },
+        {
+          "id": 772354242,
+          "name": "jingsou-1.19.23-test.crx",
+          "size": 8012767,
+          "digest": "sha256:3db8568dbba68dbe61d5f0e60c0fcd42344da11bea43427a398be8aa97f6c1b9"
+        }
+      ]
+    },
+    {
+      "id": 452867380,
+      "tag": "v1.19.22",
+      "assets": [
+        {
+          "id": 772342571,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:3a1146fb951e8c508b3ce81cef464a505ad03b6c37091470025894b358e8bf9c"
+        },
+        {
+          "id": 772342567,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:5ade34b4bfad4067fc61bf0d136b98b1bf75f2b832f8d0477c3a25adabd9bc5f"
+        },
+        {
+          "id": 772342569,
+          "name": "jingsou-1.19.22-test-source.zip",
+          "size": 8010216,
+          "digest": "sha256:b289003351f80a0f7047ba4e225df0969d3f552de33cf265d1b36dbb72a4e1bd"
+        },
+        {
+          "id": 772342563,
+          "name": "jingsou-1.19.22-test.crx",
+          "size": 8012830,
+          "digest": "sha256:43219dcf424fe4b8dfd20dc5b95c9b35708148c518300fe2eb3e3714f569705b"
+        }
+      ]
+    },
+    {
+      "id": 452859430,
+      "tag": "v1.19.21",
+      "assets": [
+        {
+          "id": 772319066,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:c2d769f0e8fe71968e2a5fcddd91fe7f87d1289b96c7012f1b7862f3a4400247"
+        },
+        {
+          "id": 772319073,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:d89019e72d3cc50a0d6950ad70f9fbbe6412d3be3e1e362ca0313f28f54a2fc3"
+        },
+        {
+          "id": 772319071,
+          "name": "jingsou-1.19.21-test-source.zip",
+          "size": 8009475,
+          "digest": "sha256:8e8555b90959d65e8c3778b311d8622f7da73ec03923b89b261f833d339c2609"
+        },
+        {
+          "id": 772319068,
+          "name": "jingsou-1.19.21-test.crx",
+          "size": 8012075,
+          "digest": "sha256:40f06e917732a93ca419837825a51d65309936148a334be98df7e75aa4f2d0e7"
+        }
+      ]
+    },
+    {
+      "id": 452848950,
+      "tag": "v1.19.20",
+      "assets": [
+        {
+          "id": 772287892,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:2ee57d66c955b1abdf77dad6c6291738a0b73aa732a164c8c696e15ef8d9940a"
+        },
+        {
+          "id": 772287890,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:1652ea74e10b3ed8c2871c33593794c38cd202e72d62b11fb120234c1f400ad8"
+        },
+        {
+          "id": 772287889,
+          "name": "jingsou-1.19.20-test-source.zip",
+          "size": 8008954,
+          "digest": "sha256:49a794fdaeb608c478f71e467ea632127b95a923bf4abbca1ffe7017372332e9"
+        },
+        {
+          "id": 772287898,
+          "name": "jingsou-1.19.20-test.crx",
+          "size": 8011561,
+          "digest": "sha256:5337f15ad4aa45af834842fd3099291196841a1f21a21514d6f8a81c0daca567"
+        }
+      ]
+    },
+    {
+      "id": 452841465,
+      "tag": "v1.19.19",
+      "assets": [
+        {
+          "id": 772265629,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:3b886c7938bae77b328fe24e953cd81e62e9f17447fbcc8fa27e78c1086bb636"
+        },
+        {
+          "id": 772265630,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:f77953825820683cca612f26bd7bee7cf91b76493a2d194b9cc73cf55c730b24"
+        },
+        {
+          "id": 772265633,
+          "name": "jingsou-1.19.19-test-source.zip",
+          "size": 8007563,
+          "digest": "sha256:e822f0720179f2300dd3c5c589a14a606788a7a2bc55caeb0f8344724f84ab46"
+        },
+        {
+          "id": 772265632,
+          "name": "jingsou-1.19.19-test.crx",
+          "size": 8010158,
+          "digest": "sha256:2dc1d5bf2509d8d3974ab958a309316d9db2f5b2ed13941323d0093a2680b2a6"
+        }
+      ]
+    },
+    {
+      "id": 452835446,
+      "tag": "v1.19.18",
+      "assets": [
+        {
+          "id": 772248710,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:2312bae4911b124e573148e79d359896384fcd3c720f7d915674faf6491a0ded"
+        },
+        {
+          "id": 772248709,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:5df3ae348ae6293f70004015ee77af99314646e202a0b848ee0dfafa9d47ab36"
+        },
+        {
+          "id": 772248704,
+          "name": "jingsou-1.19.18-test-source.zip",
+          "size": 8006789,
+          "digest": "sha256:647153109eb9ffd6dfe97b404f17c3bddbd0a29efe79dfeeee275e55db93cbd1"
+        },
+        {
+          "id": 772248706,
+          "name": "jingsou-1.19.18-test.crx",
+          "size": 8009374,
+          "digest": "sha256:7824db600c320eff568b1a69b107eff4c9e9c5cbd3a288f4a50a2683c9d4203c"
+        }
+      ]
+    },
+    {
+      "id": 452536648,
+      "tag": "v1.19.17",
+      "assets": [
+        {
+          "id": 771346655,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:fd0216e652bf415c3c89100738638611bfe7194c4eaa4a6e9ef5190d0ac38a95"
+        },
+        {
+          "id": 771346652,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:045142de10cbbe0731d9d08981afec06501976ea68b9c46d6d7d77f6de761197"
+        },
+        {
+          "id": 771346651,
+          "name": "jingsou-1.19.17-test-source.zip",
+          "size": 8005144,
+          "digest": "sha256:66a3458db15a8295aec4ddec56f8f831429a29aa8d1092de6bb0419bbf3aa216"
+        },
+        {
+          "id": 771346650,
+          "name": "jingsou-1.19.17-test.crx",
+          "size": 8007703,
+          "digest": "sha256:98e3de7b4b94cd8701b6b2cc63e03aa83c25c92fa4e679a595726c12d9380d10"
+        }
+      ]
+    },
+    {
+      "id": 452523671,
+      "tag": "v1.19.16",
+      "assets": [
+        {
+          "id": 771306257,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:1f007b91c4d610a35ae43d72b114bb9a422a7f05e4df70abf91ad0a69d0d829e"
+        },
+        {
+          "id": 771306259,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:1f1cdec95cd2f71f27f19b76c61a1cfe35e4a7daaad9b86fff3ae65dc0943703"
+        },
+        {
+          "id": 771306260,
+          "name": "jingsou-1.19.16-test-source.zip",
+          "size": 8002475,
+          "digest": "sha256:b89d17d7a084afb73ffc32b63475ea70d41b3305a0c15ae8348171db700f739d"
+        },
+        {
+          "id": 771306252,
+          "name": "jingsou-1.19.16-test.crx",
+          "size": 8005035,
+          "digest": "sha256:57829d927a47e0dd9ff55e328e7afd2cbf2d0b9be1fb13a02fae647c986027b2"
+        }
+      ]
+    },
+    {
+      "id": 452520949,
+      "tag": "v1.19.15",
+      "assets": [
+        {
+          "id": 771298621,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:31c9a3aa105fc6076e739c5fa8e2d21c4faa4814ac5bfe65210afc7376e174b4"
+        },
+        {
+          "id": 771298620,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:1745dfe7fb994379effb2f6dce451ce678c467b45dbdd91cb214fbce0a5438af"
+        },
+        {
+          "id": 771298622,
+          "name": "jingsou-1.19.15-test-source.zip",
+          "size": 8001978,
+          "digest": "sha256:1e1bd75386e6d9a09f98935ab06a597b18b4c543957c3358810ed8efd635a0ff"
+        },
+        {
+          "id": 771298619,
+          "name": "jingsou-1.19.15-test.crx",
+          "size": 8004540,
+          "digest": "sha256:ccc4f9d8a848c1b0dd7b5563199254a3dee2b61fb87a924bc8c18f8d3bcd826d"
+        }
+      ]
+    },
+    {
+      "id": 452500788,
+      "tag": "v1.19.13",
+      "assets": [
+        {
+          "id": 771241872,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:37a02d954cc2511fe8e2e70070c1115b7fcb35e7d015442c10fed378bf8631d1"
+        },
+        {
+          "id": 771241877,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:015b4bf83f23abc901fe3e3626acb0f47f07f64527ae1affa26b7ddbfcf69472"
+        },
+        {
+          "id": 771241875,
+          "name": "jingsou-1.19.13-test-source.zip",
+          "size": 8001019,
+          "digest": "sha256:d4855237dfb23bec2aa45129f34fdd5ae9db30766efd6170c86d927f75191fa2"
+        },
+        {
+          "id": 771241882,
+          "name": "jingsou-1.19.13-test.crx",
+          "size": 8003585,
+          "digest": "sha256:5411f0b8291aed6879f829a7001ff0e6ce570ed163f229a0ee74b30ade80d17b"
+        }
+      ]
+    },
+    {
+      "id": 452498581,
+      "tag": "v1.19.12",
+      "assets": [
+        {
+          "id": 771235586,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:3141aba94a492a868e1b3d3d2895c4795f3d085ee8fd087fcaccc18c6d4fd8a4"
+        },
+        {
+          "id": 771235580,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:f34634cb7973d6e96f5e6f8a9dede847a581b147f6f841682c54c4fff64380ca"
+        },
+        {
+          "id": 771235581,
+          "name": "jingsou-1.19.12-test-source.zip",
+          "size": 8001019,
+          "digest": "sha256:ebef080c1fbe542321e2cb8209f4933b3126e718830b99101129d229eeebabf2"
+        },
+        {
+          "id": 771235578,
+          "name": "jingsou-1.19.12-test.crx",
+          "size": 8003585,
+          "digest": "sha256:abf916343c50ed522006de03fb42f9fd582cb1faf3a327c79f6ac9d5cd9904dc"
+        }
+      ]
+    },
+    {
+      "id": 452489383,
+      "tag": "v1.19.11",
+      "assets": [
+        {
+          "id": 771206717,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:6e6385bd152aeaf97fc6b5d9cfd951b90125a6220ea37bd8f44777812546569c"
+        },
+        {
+          "id": 771206709,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:3c7802130ed4e6c82cdc8e55de8843cbc536c701c07f5057eeb8a4eed317207c"
+        },
+        {
+          "id": 771206701,
+          "name": "jingsou-1.19.11-test-source.zip",
+          "size": 7999627,
+          "digest": "sha256:99ed82e7f1e95615a4b9ff8a1924411414d25583162dd67b988558cd025d3abd"
+        },
+        {
+          "id": 771206704,
+          "name": "jingsou-1.19.11-test.crx",
+          "size": 8002154,
+          "digest": "sha256:85e873e74bdd6ad9a630e9a4cb8094fcc72abeb06ed1a18509a401198a9a965d"
+        }
+      ]
+    },
+    {
+      "id": 452486108,
+      "tag": "v1.19.10",
+      "assets": [
+        {
+          "id": 771196778,
+          "name": "BUILD-REPORT.json",
+          "size": 469,
+          "digest": "sha256:95e705cc59bac925dfbdcaf4e41e760e5e24e9aaa60c59485ce2c375209fd584"
+        },
+        {
+          "id": 771196781,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 105,
+          "digest": "sha256:4fec51931975b3890c1c6b95c1c1442734c1ec749b5c10eaabe69709ba4626fd"
+        },
+        {
+          "id": 771196780,
+          "name": "jingsou-1.19.10-test-source.zip",
+          "size": 7999105,
+          "digest": "sha256:6a9ba010fdecf66717ef25f4749035c88cf27ab58e83cf208a76fde3b26908fa"
+        },
+        {
+          "id": 771196779,
+          "name": "jingsou-1.19.10-test.crx",
+          "size": 8001626,
+          "digest": "sha256:11f89f7abb06b46e8a130628aa6c9c8b21f6a6c4d327592fe4abe9d2a241238f"
+        }
+      ]
+    },
+    {
+      "id": 452475677,
+      "tag": "v1.19.9",
+      "assets": [
+        {
+          "id": 771165465,
+          "name": "BUILD-REPORT.json",
+          "size": 467,
+          "digest": "sha256:3c451ba895e5880b8a405e568ba3f6aa31b2e581226b0642ca22003fc870170c"
+        },
+        {
+          "id": 771165461,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 104,
+          "digest": "sha256:158df06b56bccef06b426ad95dc7dba86b065e168a5bf866f6d7642312a54f12"
+        },
+        {
+          "id": 771165460,
+          "name": "jingsou-1.19.9-test-source.zip",
+          "size": 7997807,
+          "digest": "sha256:860452ed941578bed20ba97beac20a68cce4533708fe7bf394978474914c5e86"
+        },
+        {
+          "id": 771165462,
+          "name": "jingsou-1.19.9-test.crx",
+          "size": 8000310,
+          "digest": "sha256:e7d9a2f85362ac492d8e2df6990beddf1033785ba53bd3843dc92f11087c66d7"
+        }
+      ]
+    },
+    {
+      "id": 452331633,
+      "tag": "v1.19.2",
+      "assets": [
+        {
+          "id": 770688569,
+          "name": "BUILD-REPORT.json",
+          "size": 467,
+          "digest": "sha256:c26753473d3cb6abdb364ed6792b4409f38bff51626b26448d11ac2bb32ddfb6"
+        },
+        {
+          "id": 770688570,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 104,
+          "digest": "sha256:0b62f58942497a9e2d7bfad3fbd2bfe0093dcf0be1e463dd2c02a7bc20535236"
+        },
+        {
+          "id": 770688576,
+          "name": "jingsou-1.19.2-test-source.zip",
+          "size": 7999835,
+          "digest": "sha256:a6f3b93437750eb4824c98d36a5059372986cef32bcf94168c45ab2a39112d55"
+        },
+        {
+          "id": 770688574,
+          "name": "jingsou-1.19.2-test.crx",
+          "size": 8002393,
+          "digest": "sha256:85e04944a97065218f29e75e90c0d8fe3e024328342b144f9ec441d42a9692e9"
+        }
+      ]
+    },
+    {
+      "id": 452319082,
+      "tag": "v1.19.1",
+      "assets": [
+        {
+          "id": 770643047,
+          "name": "BUILD-REPORT.json",
+          "size": 467,
+          "digest": "sha256:c08b6d3f18c94be792104ed4cdd632c2a992cb8e063db6812e86dfeab2420faa"
+        },
+        {
+          "id": 770643050,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 104,
+          "digest": "sha256:32a6987aaf7393b02c3ecc2bf65659dc990c9dc39fa8267e5ea0a451e22bd0ef"
+        },
+        {
+          "id": 770643051,
+          "name": "jingsou-1.19.1-test-source.zip",
+          "size": 7998555,
+          "digest": "sha256:f1bab791ab2a7186b3ed5ffb58d4c877d84fd08db463e3aba11c344c65aa2ba2"
+        },
+        {
+          "id": 770643053,
+          "name": "jingsou-1.19.1-test.crx",
+          "size": 8001096,
+          "digest": "sha256:9a2f99e399b23aaf5bd0bde6d9cd801cb9f6cf965b34e7b0777d94b2684b490a"
+        }
+      ]
+    },
+    {
+      "id": 452261873,
+      "tag": "v1.19.0",
+      "assets": []
+    },
+    {
+      "id": 452312334,
+      "tag": "v1.19.0-p0-edb7638d",
+      "assets": [
+        {
+          "id": 770618342,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:fc037fc362561b5d1dd6f879802e34c64b35871bbe4a7580a35cc3d599329987"
+        },
+        {
+          "id": 770618341,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:8f3990f2dbb2ed642171a71a7b3f4737f634d02fef64101fba86a4b7889932fd"
+        },
+        {
+          "id": 770618340,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997487,
+          "digest": "sha256:8c4f6db2853b3ea51d401e93e934bbae30513cefea5cdee0780d3022d005cbfa"
+        },
+        {
+          "id": 770618338,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000025,
+          "digest": "sha256:081ec0204c69b3ed9a24829e09ba7919dbdf785dd3930b9cb7f10a0b44226ce7"
+        }
+      ]
+    },
+    {
+      "id": 452312359,
+      "tag": "v1.19.0-p0-e4b7ad54",
+      "assets": [
+        {
+          "id": 770618476,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:2f8e0123b797dce03b01cf02d0dac0f52edb52f850067eb17c881e207ea0351a"
+        },
+        {
+          "id": 770618471,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:4e6a3d067be20d07ffc132ce92043196863f18ba562228d53db49f1c7d52cf73"
+        },
+        {
+          "id": 770618467,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997490,
+          "digest": "sha256:722fe627762a5804bc4fc73023f2ab4193829d450172ffbe8776a832e5e1f079"
+        },
+        {
+          "id": 770618465,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000028,
+          "digest": "sha256:6dfd55cfbdce065871a7752d35a14d1033827109e61c3f7315bb48b4c00506ef"
+        }
+      ]
+    },
+    {
+      "id": 452315806,
+      "tag": "v1.19.0-p0-dbd8e0fa",
+      "assets": [
+        {
+          "id": 770631976,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:6eb862adadab6732184b416808738dd7c77a5f0ba42e94a6bae899b7d6f21a25"
+        },
+        {
+          "id": 770631971,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:d8abfa87002088722b1f0b86a98501d3c0df635096dcd2103f97d4832d7b1e9d"
+        },
+        {
+          "id": 770631968,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7998556,
+          "digest": "sha256:ef908b345e9773ac9e2be88e38b56e2c5b4c11ad96945bf46cf511074c036c45"
+        },
+        {
+          "id": 770631969,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8001097,
+          "digest": "sha256:27e21c4d5c92601216e19d5454f2ab25b4efb63d343e30f79bc40477178b7f62"
+        }
+      ]
+    },
+    {
+      "id": 452316549,
+      "tag": "v1.19.0-p0-c6d9dddf",
+      "assets": [
+        {
+          "id": 770634494,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:6eb862adadab6732184b416808738dd7c77a5f0ba42e94a6bae899b7d6f21a25"
+        },
+        {
+          "id": 770634495,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:39cc718766669cf4e78d4e720aa4578360798a79082699ce97aaeecb495ed279"
+        },
+        {
+          "id": 770634492,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7998556,
+          "digest": "sha256:ef908b345e9773ac9e2be88e38b56e2c5b4c11ad96945bf46cf511074c036c45"
+        },
+        {
+          "id": 770634497,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8001097,
+          "digest": "sha256:94e48b390745cc6b4d6b0e914a28e2ef426b18af1f0acb8908b77eab2d270dbd"
+        }
+      ]
+    },
+    {
+      "id": 452314539,
+      "tag": "v1.19.0-p0-bdb86a68",
+      "assets": [
+        {
+          "id": 770626432,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:f66be0fa4b0a453c233a694697c53434009434f988d4f04b4bd40cf7ccb056b0"
+        },
+        {
+          "id": 770626434,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:c05f1ec9c12cbd1e2dfa538d163afbf4c7563261727e95208d1db9844e7f4562"
+        },
+        {
+          "id": 770626435,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7998196,
+          "digest": "sha256:160fb406c51c37d6d4ecf5528358ea57486e78a79961138844e4b0a93ce7bba8"
+        },
+        {
+          "id": 770626438,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000730,
+          "digest": "sha256:644d6a2f1cd1fd58da814f3153a870f8a7bc193518f3b97e618f4c36898b400c"
+        }
+      ]
+    },
+    {
+      "id": 452312674,
+      "tag": "v1.19.0-p0-b9897b83",
+      "assets": [
+        {
+          "id": 770619694,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:814f9001002ab728d3ba0224be72d3d539f8e563e3fd4e96bb7267736a2f7a36"
+        },
+        {
+          "id": 770619684,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:bd99e709c7648e181f87c570d179efd25f574bc4c38cd8c7fd8df50644bce9f2"
+        },
+        {
+          "id": 770619692,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997493,
+          "digest": "sha256:0abef5787d389834f7e3b7d9e0a2387c81b76c21fba13f50b1d65f1ae8d6c005"
+        },
+        {
+          "id": 770619686,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000031,
+          "digest": "sha256:98b1f07f5f8854db9579a82a07457919db98293016f91ea416b10449883a2262"
+        }
+      ]
+    },
+    {
+      "id": 452313586,
+      "tag": "v1.19.0-p0-a984472c",
+      "assets": [
+        {
+          "id": 770622557,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:f063cbb4fc6d11c7bbed54444649c5dcdcbf0b39d630aa31e89ba01aefb2ea03"
+        },
+        {
+          "id": 770622554,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:abf84ec1e6ef3411db08a0e8cad34014a076dd2a41812531f97079b4f8d08eb9"
+        },
+        {
+          "id": 770622555,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997729,
+          "digest": "sha256:6ef8c63b7487319c30067a26fcb672d17c2b176efc10a67386112e1f75f35cbc"
+        },
+        {
+          "id": 770622553,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000271,
+          "digest": "sha256:93efa29849d97d67a89c3c41abc0f47d70dd28365ecb8cfde3ad52f27cf5fb9f"
+        }
+      ]
+    },
+    {
+      "id": 452307237,
+      "tag": "v1.19.0-p0-a12f7e26",
+      "assets": [
+        {
+          "id": 770598531,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:4249acdebcbaa7cc802b5622fa1c7598a8143e606bd0bfed5e3d11bd8f670593"
+        },
+        {
+          "id": 770598536,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:333f22e801934f61ca50b0c228551cb3f0598b8342bb50351216197c7401a253"
+        },
+        {
+          "id": 770598535,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997270,
+          "digest": "sha256:c0ed1d84700bb8776de27d9cfe977a1ac54b09694176fb6278fd877a968ff212"
+        },
+        {
+          "id": 770598533,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 7999804,
+          "digest": "sha256:f72a60e7964d2d24736c5edfbb6062fe0e1b521a1545c3adbc2bad52591f28b0"
+        }
+      ]
+    },
+    {
+      "id": 452316150,
+      "tag": "v1.19.0-p0-99b482af",
+      "assets": [
+        {
+          "id": 770632837,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:6eb862adadab6732184b416808738dd7c77a5f0ba42e94a6bae899b7d6f21a25"
+        },
+        {
+          "id": 770632835,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:347afd016465eb065e70a9d077fd9363e1bbb378b51153793cab609369efc163"
+        },
+        {
+          "id": 770632836,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7998556,
+          "digest": "sha256:ef908b345e9773ac9e2be88e38b56e2c5b4c11ad96945bf46cf511074c036c45"
+        },
+        {
+          "id": 770632842,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8001097,
+          "digest": "sha256:c04cfe4f913aca498e4220c9c4a1c1c8e8adff60921d45787f74e35c29f3de12"
+        }
+      ]
+    },
+    {
+      "id": 452313221,
+      "tag": "v1.19.0-p0-94aea3e5",
+      "assets": [
+        {
+          "id": 770621365,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:ad54005ae7c67e1333f0b5ee23394d19b76cbbf83c0b6e3d3d6e92b1e6002f52"
+        },
+        {
+          "id": 770621363,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:fc253a44411d9e262e8f492434193caf321e2e095e51ceef55d88f19b36935ea"
+        },
+        {
+          "id": 770621362,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997511,
+          "digest": "sha256:79467a7ab79382a2950b6e6c46c9a1561e8459e5ace721187ffaca43bd7dc0ee"
+        },
+        {
+          "id": 770621361,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000047,
+          "digest": "sha256:9efcfded7299a2db8b690e7c3e7804e004b66f92e1d461c808d8bb1cdc565275"
+        }
+      ]
+    },
+    {
+      "id": 452308011,
+      "tag": "v1.19.0-p0-7e5b78b2",
+      "assets": [
+        {
+          "id": 770601660,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:72b212afd3ff824e1db6ca82e3ebbf1f649ac5687a7b03a3e9bfa05c90904a2d"
+        },
+        {
+          "id": 770601657,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:930961e995dccd815485b519aaffe80cc17205d14036f8ecdf33ed4be9b5d305"
+        },
+        {
+          "id": 770601659,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997492,
+          "digest": "sha256:c4523a90617826bd9e29fc9a62817b345dea78a1a68c07a3e3763a277e23db8a"
+        },
+        {
+          "id": 770601663,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000029,
+          "digest": "sha256:359d164e36b8d1a31269a9ae07eb933928ea517ddb6360062e772b1e7a5fb0ed"
+        }
+      ]
+    },
+    {
+      "id": 452315110,
+      "tag": "v1.19.0-p0-5857ecd1",
+      "assets": [
+        {
+          "id": 770628719,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:d0f48187ed1a588c1f20aea5a4f848eeee25236a4359531062adf4a5f95bf9f9"
+        },
+        {
+          "id": 770628718,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:5e572224b06376bcccdcc18f8d01aacc871392e76f32f48622dd826a32813559"
+        },
+        {
+          "id": 770628720,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7998604,
+          "digest": "sha256:bc4a72b2c3cb5620fab0b8235d9e7f3bb8fa40d814264aa639112d0ff3fc0d56"
+        },
+        {
+          "id": 770628717,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8001144,
+          "digest": "sha256:5986ae92be4be5d2881632927c26578d65acb3b19ca20c548928b39cb49740ae"
+        }
+      ]
+    },
+    {
+      "id": 452300390,
+      "tag": "v1.19.0-p0-4d6ac628",
+      "assets": [
+        {
+          "id": 770570565,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:4268f96b08233f8599c21eaad36cdf3862bd813cb78e511182bc0b411cc37311"
+        },
+        {
+          "id": 770570583,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:d5ea42fee6da38d7617969a28d78d7816cc302d656e5ad28bc420aa560f8b9e1"
+        },
+        {
+          "id": 770570568,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7995962,
+          "digest": "sha256:4adaad18ab51bcc5e0bed8d0b5feb977f94f1e72fca2ee1f333753d532978b3e"
+        },
+        {
+          "id": 770570570,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 7998470,
+          "digest": "sha256:7175cdecff7e970a6cfefdc55edb6ff7677880467de7455c3c73e4a1953acbe0"
+        }
+      ]
+    },
+    {
+      "id": 452314864,
+      "tag": "v1.19.0-p0-49231b7f",
+      "assets": [
+        {
+          "id": 770627826,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:d0f48187ed1a588c1f20aea5a4f848eeee25236a4359531062adf4a5f95bf9f9"
+        },
+        {
+          "id": 770627819,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:e53a7d240f7fc52abf7bafcfab805ef654d602643201b0b01ed0f4d21277de3b"
+        },
+        {
+          "id": 770627821,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7998604,
+          "digest": "sha256:bc4a72b2c3cb5620fab0b8235d9e7f3bb8fa40d814264aa639112d0ff3fc0d56"
+        },
+        {
+          "id": 770627822,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8001144,
+          "digest": "sha256:268b619587bff2d3ed21fd441a254bb6aa8434aeffef1bd6e0f74b36610eea15"
+        }
+      ]
+    },
+    {
+      "id": 452306437,
+      "tag": "v1.19.0-p0-375de1bb",
+      "assets": [
+        {
+          "id": 770596303,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:7cfabc9e67de9143f312aaf2b1a169cac85ab29e565f46e5e62bd135e655605d"
+        },
+        {
+          "id": 770596300,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:4198da58041afbf0f00d191ff38e0dd85ad8fb5fda71cf7365519e0c07409277"
+        },
+        {
+          "id": 770596304,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997097,
+          "digest": "sha256:54c9b0d3166c63e180fe11ef9432ac6cbf525a2312617f0b862fdf461270208b"
+        },
+        {
+          "id": 770596301,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 7999624,
+          "digest": "sha256:ab62c9da2701eb9506604e579db36c90af87ab3490ebabcde2f997109a98caa7"
+        }
+      ]
+    },
+    {
+      "id": 452312325,
+      "tag": "v1.19.0-p0-234c6ba3",
+      "assets": [
+        {
+          "id": 770618274,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:814f9001002ab728d3ba0224be72d3d539f8e563e3fd4e96bb7267736a2f7a36"
+        },
+        {
+          "id": 770618276,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:efa059352b6392e9aba869e4ff7d7459ae6beecc086cd6c0afe9bc18b4b6ba1b"
+        },
+        {
+          "id": 770618278,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997493,
+          "digest": "sha256:0abef5787d389834f7e3b7d9e0a2387c81b76c21fba13f50b1d65f1ae8d6c005"
+        },
+        {
+          "id": 770618273,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000031,
+          "digest": "sha256:55f20a77a8fb411fb9874f497083b712f22eff7866fd2a74dc684ea23bba0d00"
+        }
+      ]
+    },
+    {
+      "id": 452307792,
+      "tag": "v1.19.0-p0-2238d307",
+      "assets": [
+        {
+          "id": 770600818,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:72b212afd3ff824e1db6ca82e3ebbf1f649ac5687a7b03a3e9bfa05c90904a2d"
+        },
+        {
+          "id": 770600819,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:854b8ee3416ea96a5de5e75777499b4dbc9195b04773ae20d3e7b66bf2e9b93d"
+        },
+        {
+          "id": 770600817,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997492,
+          "digest": "sha256:c4523a90617826bd9e29fc9a62817b345dea78a1a68c07a3e3763a277e23db8a"
+        },
+        {
+          "id": 770600820,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8000029,
+          "digest": "sha256:3f568ba404a08e3359a2749438b0bdf409049682b67d25873610fe72fbe9fdec"
+        }
+      ]
+    },
+    {
+      "id": 452307758,
+      "tag": "v1.19.0-p0-21addd3d",
+      "assets": [
+        {
+          "id": 770600716,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:91aeeecf425858db80929ed3c2098355025d0caeadb20c1692d50cb3ab369493"
+        },
+        {
+          "id": 770600714,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:df4c205f7dea5865d8e1988b19e15fa28ed95868e249670e91168fd4eeed8c2a"
+        },
+        {
+          "id": 770600715,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7997297,
+          "digest": "sha256:16a3207987645abb164a3796072fd9b7ced644a240c6ec4e563070c606ae371a"
+        },
+        {
+          "id": 770600717,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 7999832,
+          "digest": "sha256:c9f8cb9bd98576e2b1c3e4758b4f94369da189287266f4134a73bb0985a59533"
+        }
+      ]
+    },
+    {
+      "id": 452315463,
+      "tag": "v1.19.0-p0-0a1b45eb",
+      "assets": [
+        {
+          "id": 770630164,
+          "name": "BUILD-REPORT.json",
+          "size": 470,
+          "digest": "sha256:d0f48187ed1a588c1f20aea5a4f848eeee25236a4359531062adf4a5f95bf9f9"
+        },
+        {
+          "id": 770630166,
+          "name": "CRX-SHA256SUMS.txt",
+          "size": 107,
+          "digest": "sha256:a92aaa61b97e05273052742100a1ef714c1a7daaaa06cbff4bea142d4fda19c2"
+        },
+        {
+          "id": 770630167,
+          "name": "jingsou-1.19.0-p0-test-source.zip",
+          "size": 7998604,
+          "digest": "sha256:bc4a72b2c3cb5620fab0b8235d9e7f3bb8fa40d814264aa639112d0ff3fc0d56"
+        },
+        {
+          "id": 770630163,
+          "name": "jingsou-1.19.0-p0-test.crx",
+          "size": 8001144,
+          "digest": "sha256:aa051d4e9b48c36d56a9a4a9de9f205f53bb82400e0a9611aabbe2448a46de2d"
+        }
+      ]
+    },
+    {
+      "id": 452255688,
+      "tag": "v1.18.0",
+      "assets": []
+    },
+    {
+      "id": 452243791,
+      "tag": "v1.17.0",
+      "assets": []
+    },
+    {
+      "id": 452243783,
+      "tag": "v1.16.1",
+      "assets": []
+    },
+    {
+      "id": 452243771,
+      "tag": "v1.16.0",
+      "assets": []
+    },
+    {
+      "id": 452243759,
+      "tag": "v1.15.1",
+      "assets": []
+    },
+    {
+      "id": 452243745,
+      "tag": "v1.15.0",
+      "assets": []
+    },
+    {
+      "id": 452194878,
+      "tag": "v1.14.0",
+      "assets": []
+    },
+    {
+      "id": 452184883,
+      "tag": "v1.12.0",
+      "assets": []
+    },
+    {
+      "id": 452164010,
+      "tag": "v1.10.0",
+      "assets": []
+    }
+  ],
+  "latestFiles": [
+    {
+      "path": ".github/workflows/package-r310.yml",
+      "sha": "ffc160da158642b018edd3ae134e6ae5bb2efe4d",
+      "size": 3659
+    },
+    {
+      "path": "BUILD-IDENTITY.json",
+      "sha": "572d53865a7e9317bb8b77285aa456603dcf373f",
+      "size": 1104
+    },
+    {
+      "path": "LICENSES/Apache-2.0.txt",
+      "sha": "6b0b1270ff0ca8f03867efcd09ba6ddb6392b1e1",
+      "size": 11359
+    },
+    {
+      "path": "LICENSES/GPL-3.0.txt",
+      "sha": "e5cf467a74f1aa7f2c5ec0edabe37c7268b05d36",
+      "size": 35795
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "sha": "9dfe7ad54a8dfb90a7db88bf3078152eead0ec9c",
+      "size": 2743
+    },
+    {
+      "path": "adapters/provider-readiness.js",
+      "sha": "36997e5c612aa1a9c708e22e54fe570cfa10055d",
+      "size": 2544
+    },
+    {
+      "path": "adapters/read-recovery.js",
+      "sha": "778011288b52b78c3ac918bf5712c3d4e6a67f2a",
+      "size": 4409
+    },
+    {
+      "path": "adapters/recovery-guard.js",
+      "sha": "debb4bc28979002846312d7d7252a1e09b448b67",
+      "size": 2925
+    },
+    {
+      "path": "adapters/result-confirmation.js",
+      "sha": "b79572c0f037db1235db759aec8d03cf4b76cb42",
+      "size": 1793
+    },
+    {
+      "path": "adapters/result-rules.js",
+      "sha": "b6a1c36cebf1052a0d73423dc76a9cdc2d70ba43",
+      "size": 2388
+    },
+    {
+      "path": "adapters/upload-confirmation.js",
+      "sha": "c894f0c7715c30682ef476a3aff4358668f11967",
+      "size": 7635
+    },
+    {
+      "path": "adapters/upload-result-session.js",
+      "sha": "625114418a4758c36e4c8ab680a39f29c8936f48",
+      "size": 4381
+    },
+    {
+      "path": "adapters/upload-rules.js",
+      "sha": "13e405e0d8cd047a57e1542d548c48f5e7af5ee2",
+      "size": 2981
+    },
+    {
+      "path": "adapters/upload-runtime.js",
+      "sha": "495a2c4c5d7ee31bd4a24ec133dfe26f9c7399c9",
+      "size": 14864
+    },
+    {
+      "path": "adapters/visual-entry.js",
+      "sha": "2b6c10efe6a38de4a3101e7fc3b083b82e0446bf",
+      "size": 20294
+    },
+    {
+      "path": "adaptive-search-scheduler.js",
+      "sha": "135e5d097650022eb5bb04ffa67cf00b82e52d35",
+      "size": 8921
+    },
+    {
+      "path": "background.js",
+      "sha": "87587553d58614ab8f4b9c694b1531a98a999bb6",
+      "size": 261141
+    },
+    {
+      "path": "batch.css",
+      "sha": "c9f548d2b5cd1c81927d38d69324e856bed65dc2",
+      "size": 2870
+    },
+    {
+      "path": "batch.html",
+      "sha": "ebe67d25d2d2b1d06b4b9c6edf8c3c911eb9dcc3",
+      "size": 1159
+    },
+    {
+      "path": "batch.js",
+      "sha": "57549b076560ac60d53cedb2fd09c490a8964fb3",
+      "size": 10852
+    },
+    {
+      "path": "bookmark-import.js",
+      "sha": "04dd5db8e1daf4f8da7010da08bb8af4b4dff181",
+      "size": 2840
+    },
+    {
+      "path": "capture.html",
+      "sha": "03b290e49d7694a4c22dd34835e96ed6afeef21e",
+      "size": 737
+    },
+    {
+      "path": "capture.js",
+      "sha": "3b7fe7ac06d1f595e2642137686c0bb48d6f3b7f",
+      "size": 372
+    },
+    {
+      "path": "diagnostic-bugchain.js",
+      "sha": "61836fe8d02a3b5a720a709df3f3508ac844a297",
+      "size": 14960
+    },
+    {
+      "path": "diagnostic-rc6.js",
+      "sha": "8f7ae92636e002356cdc332ce7e6a5a3fd4cb597",
+      "size": 4087
+    },
+    {
+      "path": "diagnostics.css",
+      "sha": "81de52ff4e0246495dd637198ef38add12cfa6ce",
+      "size": 2374
+    },
+    {
+      "path": "diagnostics.html",
+      "sha": "6a276cad2b5c66b3984d6a7163a563c6f39492a1",
+      "size": 2539
+    },
+    {
+      "path": "diagnostics.js",
+      "sha": "1f54503d580f9e1f0df5638e3d7621e820fd1551",
+      "size": 14439
+    },
+    {
+      "path": "docs/AUDIT-R3.10.md",
+      "sha": "4cb961285f779bc652defb5b1befa181d9a56d26",
+      "size": 1118
+    },
+    {
+      "path": "docs/NAMING-CONTRACT.md",
+      "sha": "6a5dd3b7a2e4a82fe9f4bdd03b0ee0d884d3b4a3",
+      "size": 2654
+    },
+    {
+      "path": "download-ledger.js",
+      "sha": "7492196235c884c1f0f091eb69dd14e5f176c68f",
+      "size": 5198
+    },
+    {
+      "path": "dual-search.js",
+      "sha": "3dbda7f054905c42dabde3559dbc0dd2817de603",
+      "size": 2103
+    },
+    {
+      "path": "engine-health.js",
+      "sha": "0f0d6d805f58d824ab92a66782349d7aae500292",
+      "size": 6503
+    },
+    {
+      "path": "engines.js",
+      "sha": "13aa6072113f82bafdbef9c3849bb1e639761fe8",
+      "size": 24533
+    },
+    {
+      "path": "f4-control.js",
+      "sha": "b7f4ab00780f0518521e7fe3939663aec34890c5",
+      "size": 2990
+    },
+    {
+      "path": "gallery-actions.css",
+      "sha": "1aae4b0e74e7284980f65b30ea6856d9fa7e8bb5",
+      "size": 510
+    },
+    {
+      "path": "gallery-classic.css",
+      "sha": "f3d64ed6c0d9c7bef0a5ae4dfb11bd2738c3e773",
+      "size": 607
+    },
+    {
+      "path": "gallery-cross-engine.js",
+      "sha": "60dcc1a3c528b33a394542b4560f89d8058bccd9",
+      "size": 5623
+    },
+    {
+      "path": "gallery-evidence-popover.js",
+      "sha": "a35151a6d1e21923bcabc1ccfc66eda8bc9c8a55",
+      "size": 4326
+    },
+    {
+      "path": "gallery-evidence-status.js",
+      "sha": "9c99b5387f4f35c5fabd1bc018a86e2b1f1a4ffd",
+      "size": 1520
+    },
+    {
+      "path": "gallery-fixes.css",
+      "sha": "39adafd426b9684e3e84540a39f5231ec7e1dad9",
+      "size": 193
+    },
+    {
+      "path": "gallery-grid-reconcile.js",
+      "sha": "3e1372a6a13e2e2008c48f0063c78bf9f3bc5e34",
+      "size": 3736
+    },
+    {
+      "path": "gallery-hd-progress.js",
+      "sha": "a3378b7bac037eceb2b9582d9d1ae6ba3c749fc8",
+      "size": 2751
+    },
+    {
+      "path": "gallery-keyword-engine-selection.js",
+      "sha": "c05e6e2b3457fdacf22326a142603b86a84b12e7",
+      "size": 3148
+    },
+    {
+      "path": "gallery-keyword-second-search.css",
+      "sha": "f92765ace465ad179a5e88996289d09bcb9e6e2f",
+      "size": 6202
+    },
+    {
+      "path": "gallery-keyword-second-search.js",
+      "sha": "e7ce0127dbdc623a8dc90e77e949c80c20b15e7b",
+      "size": 14891
+    },
+    {
+      "path": "gallery-quality.js",
+      "sha": "07134251b5f7d90b0faaa488c9ba757c48aff974",
+      "size": 13531
+    },
+    {
+      "path": "gallery-refresh.css",
+      "sha": "3ae934729b3880349daecb1e409a69c3b5fef2c4",
+      "size": 1776
+    },
+    {
+      "path": "gallery-selection.js",
+      "sha": "7205fa144f4db902bfa22156c797341ec069b60a",
+      "size": 2083
+    },
+    {
+      "path": "gallery-sidebar-layout.css",
+      "sha": "7e98c71b6b3c27d38929187d45a929542f88f007",
+      "size": 2396
+    },
+    {
+      "path": "gallery-sidebar-tooltip.js",
+      "sha": "36abf51d89a13e4ba7dbbfadc02c485ad5b7ecdd",
+      "size": 3013
+    },
+    {
+      "path": "gallery-viewer.css",
+      "sha": "4c43c0092b00845c28af524f167e45580af7983a",
+      "size": 428
+    },
+    {
+      "path": "gallery.css",
+      "sha": "d18eaf75141f63e7790fe38176001b17aece09d9",
+      "size": 24070
+    },
+    {
+      "path": "gallery.html",
+      "sha": "fc05a80e029da2bd2e2c245c0163df191f8155e8",
+      "size": 16725
+    },
+    {
+      "path": "gallery.js",
+      "sha": "cd80f559b161fd4cdb11e7dafcc7dd529bd81e0e",
+      "size": 115575
+    },
+    {
+      "path": "group-management.css",
+      "sha": "8a133c46a5255a1ce18676bc33421a345c979172",
+      "size": 9753
+    },
+    {
+      "path": "group-management.html",
+      "sha": "894f1a5f9fbab519fcd64c4578b0a59e275cb831",
+      "size": 15100
+    },
+    {
+      "path": "group-settings-transfer.js",
+      "sha": "9962b289a6302ef97859936c7af3a33d38cc2297",
+      "size": 10018
+    },
+    {
+      "path": "icons/engines/ascii2d.png",
+      "sha": "65eb9d37c8e5093aedad82a352e4ab925ac16870",
+      "size": 1014
+    },
+    {
+      "path": "icons/engines/baidu.png",
+      "sha": "03861fdd68e14e7762d528e45b9f21e7745b2142",
+      "size": 26029
+    },
+    {
+      "path": "icons/engines/bing.png",
+      "sha": "6847611ad1f27060c71d8c888ed900cbbfc64957",
+      "size": 6097
+    },
+    {
+      "path": "icons/engines/google.png",
+      "sha": "5134c06769055b9a4a73521b0ddddf638e022939",
+      "size": 4270
+    },
+    {
+      "path": "icons/engines/iqdb.png",
+      "sha": "7d67316080a6ccef18613f4e8a2f50ced16401d0",
+      "size": 5879
+    },
+    {
+      "path": "icons/engines/saucenao.png",
+      "sha": "cf6a5e3c7bc8863eec6cc13076af6f7f5e0c8266",
+      "size": 7548
+    },
+    {
+      "path": "icons/engines/sogou.png",
+      "sha": "e89822a0282b9b6399d9930e76655ea3c5499f39",
+      "size": 17073
+    },
+    {
+      "path": "icons/engines/tineye.png",
+      "sha": "659b573b78a0d7b9ba1cb848c6d995aa0269ab27",
+      "size": 132280
+    },
+    {
+      "path": "icons/engines/yandex.png",
+      "sha": "340514d75b77e431290e1cf0472200afe7d64b7e",
+      "size": 19436
+    },
+    {
+      "path": "icons/icon128.png",
+      "sha": "0b187e6b99d75aded36e99d723adc61b9150abc8",
+      "size": 5885
+    },
+    {
+      "path": "icons/icon16.png",
+      "sha": "34e0340578bb8edea2e0175b08c6bfdb5f1628c5",
+      "size": 815
+    },
+    {
+      "path": "icons/icon32.png",
+      "sha": "d9fbfb929f72d4ec5360f71fc80c518bfc382c04",
+      "size": 1613
+    },
+    {
+      "path": "keyword-map.js",
+      "sha": "4184cea04c28b74f019639bc179ddecf2ac8104f",
+      "size": 4136
+    },
+    {
+      "path": "keyword-result-route-guard.js",
+      "sha": "37be873abd69c7f1d5f339b8eeeda018f43c4d5f",
+      "size": 3452
+    },
+    {
+      "path": "manifest.json",
+      "sha": "6f7242704912681174296a19af94a71514846b61",
+      "size": 4506
+    },
+    {
+      "path": "metrics/ab-comparison.js",
+      "sha": "92e3bd1b08509cec900e1394ea5a34de3e94e851",
+      "size": 4235
+    },
+    {
+      "path": "models/mobilenet/group1-shard1of2.bin",
+      "sha": "d44aa5bcddbea82b929dd1147b671a1490c7bf4b",
+      "size": 4194304
+    },
+    {
+      "path": "models/mobilenet/group1-shard2of2.bin",
+      "sha": "a669f55885595a632d085512d6745acdf1e808c3",
+      "size": 3648460
+    },
+    {
+      "path": "models/mobilenet/model.json",
+      "sha": "ac895c90e07d90b5d4bb6cc489ffda16d30e2d31",
+      "size": 86292
+    },
+    {
+      "path": "offscreen.html",
+      "sha": "f3a3e4187359f5e35bbfb47373bc5803c73c9a95",
+      "size": 74
+    },
+    {
+      "path": "offscreen.js",
+      "sha": "7c93d6a79309e09cd74d7bc0cdfe74243249c9ca",
+      "size": 3958
+    },
+    {
+      "path": "options.css",
+      "sha": "e74234ea13570487582f287617c1cf1c83e24dd6",
+      "size": 7332
+    },
+    {
+      "path": "options.html",
+      "sha": "2b9a47a57489bf0a27ac9b18cf38cce1ff3998ba",
+      "size": 14710
+    },
+    {
+      "path": "options.js",
+      "sha": "4f7b33230e95a6c95db51be2e8450ad2e8194d0b",
+      "size": 66771
+    },
+    {
+      "path": "page-text-index.js",
+      "sha": "a5224e1ea1420ac08d5d9347297965816fead8f8",
+      "size": 2532
+    },
+    {
+      "path": "popup-classic.css",
+      "sha": "4f888af230815e31856941c24e89289eb61f05f0",
+      "size": 1473
+    },
+    {
+      "path": "popup-keyword-reference.css",
+      "sha": "b54900d8cd5a7638f0339af9347861599c434084",
+      "size": 3131
+    },
+    {
+      "path": "popup.css",
+      "sha": "a7ba79e226da39d36720aaf68b0a235b177a731a",
+      "size": 12903
+    },
+    {
+      "path": "popup.html",
+      "sha": "492efb9a095f198f128f2d39aab547e32e4430c7",
+      "size": 18158
+    },
+    {
+      "path": "popup.js",
+      "sha": "0559f964d36cb8119e257926bd775e4839db88e8",
+      "size": 63241
+    },
+    {
+      "path": "quality-core.js",
+      "sha": "7d122aaf9ec48adabb047b291e77ffa7ad884155",
+      "size": 7406
+    },
+    {
+      "path": "quality-manager.js",
+      "sha": "713e0417cdc3466b8e781f6784d209407ab2c577",
+      "size": 10933
+    },
+    {
+      "path": "release-gate.js",
+      "sha": "4edcf0771b77f9e09bdc9c767f08885505159bb9",
+      "size": 2507
+    },
+    {
+      "path": "reverse-engine-order.js",
+      "sha": "6624fc5e9838f74ad2b5752b589bcbe8b4b40e70",
+      "size": 3445
+    },
+    {
+      "path": "search-continuation.js",
+      "sha": "e996a4092323b4984be9e7ff70b5b6925fbdd1fb",
+      "size": 11440
+    },
+    {
+      "path": "search-engine-capabilities.js",
+      "sha": "6f5bc2bfd830a1df022e29bd49ca0addf2561ba5",
+      "size": 2474
+    },
+    {
+      "path": "search-guide.js",
+      "sha": "129352d2734f7df921195d53e851df5bb1c7802d",
+      "size": 3801
+    },
+    {
+      "path": "search-result-readiness.js",
+      "sha": "0c335872baf670618de4bb2fca02a3c75e1f7c39",
+      "size": 2956
+    },
+    {
+      "path": "search-target-policy.js",
+      "sha": "c3922d386e747c69c105a296c13f29e1a33d8453",
+      "size": 1517
+    },
+    {
+      "path": "selected-image-preparer.js",
+      "sha": "38f349c9fe53d1e61fa9d0a3ef876fe19dd392ad",
+      "size": 8908
+    },
+    {
+      "path": "selection.js",
+      "sha": "03fe2221e229bf378726d6f428cc1484547306c5",
+      "size": 2215
+    },
+    {
+      "path": "shortcut-listener.js",
+      "sha": "e35bb1fdce3d8b40bc33ab42b510179c012005da",
+      "size": 247
+    },
+    {
+      "path": "site-template-candidates.js",
+      "sha": "329e456d99ecdcd089fcd31599311903f4b059a4",
+      "size": 2844
+    },
+    {
+      "path": "task-db.js",
+      "sha": "e8127b339412e669934ca6483f962e26b6d51697",
+      "size": 1325
+    },
+    {
+      "path": "tasks.css",
+      "sha": "ed00b318b388ba6f6e81ca50de1afc8fe7ed4323",
+      "size": 1651
+    },
+    {
+      "path": "tasks.html",
+      "sha": "fe0ff1939420dc4f4ba63a2bc57e0fb981581544",
+      "size": 725
+    },
+    {
+      "path": "tasks.js",
+      "sha": "e0beb7f4f4489ea2c67d3d036c1b706ce56794c7",
+      "size": 3895
+    },
+    {
+      "path": "upload-adapter.js",
+      "sha": "b7b08a28556c321de4dd2bc6608b1762992d5f8a",
+      "size": 199
+    },
+    {
+      "path": "vendor/mobilenet.min.js",
+      "sha": "83a5518db5c714bf901f98136e3b8a2adc02e872",
+      "size": 33641
+    },
+    {
+      "path": "vendor/tf.min.js",
+      "sha": "25f55985d4fbfc79fce40520012a1c2a3107a22c",
+      "size": 1469703
+    },
+    {
+      "path": "visual-score.js",
+      "sha": "5aaca1933ee41dc4aa05fea746aa00bd1427a35c",
+      "size": 5662
+    }
+  ],
+  "policy": "Archive index only; not a feature integration commit. Do not merge archive branch into main. Release binary assets are not backed up by Git refs. No deletions authorized until preview and independent backup."
+}
