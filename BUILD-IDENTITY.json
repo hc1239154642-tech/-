@@ -1,0 +1,27 @@
+{
+  "source_commit": "5968564ee8e4285cd203ac134072b8021fb6e21e",
+  "test_only": true,
+  "stage": "M08",
+  "version": "1.20.4",
+  "packaging": "runtime-only Git tree using original committed blobs; manifest version_name and identity generated",
+  "runtime_files": 105,
+  "source_runtime_bytes": 10616977,
+  "manifest_resource_paths": [
+    "manifest.json",
+    "background.js",
+    "options.html",
+    "popup.html",
+    "icons/icon16.png",
+    "icons/icon32.png",
+    "icons/icon128.png",
+    "adapters/upload-rules.js",
+    "adapters/upload-runtime.js"
+  ],
+  "model_shards": [
+    "models/mobilenet/group1-shard1of2.bin",
+    "models/mobilenet/group1-shard2of2.bin"
+  ],
+  "full_ci": "NOT_VERIFIED",
+  "chrome_edge": "NOT_RUN",
+  "independent_review": "NOT_RUN"
+}
