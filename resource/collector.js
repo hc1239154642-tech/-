@@ -36,5 +36,26 @@ function merge(batches){const map=new Map();for(const b of batches){for(const it
 function learn(site,before,after,keyword){const a=new URL(before),b=new URL(after),origin=new URL(site.url).origin;if(!keyword.trim()||a.origin!==origin||b.origin!==origin||a.href===b.href||a.username||a.password||b.username||b.password)throw Error('搜索前后地址不符合规则');const hits=[...b.searchParams.entries()].filter(([k,v])=>v===keyword&&a.searchParams.get(k)!==v);if(hits.length!==1||b.searchParams.getAll(hits[0][0]).length!==1)throw Error('不能唯一推断关键词参数');const token='JINGSOU_LEARN_TOKEN_927';if(b.href.includes(token))throw Error('保留标记冲突');b.searchParams.set(hits[0][0],token);b.hash='';const template=b.href.replace(token,'{query}');return template;}
 // Require two independently observed searches; never claim a live website was verified.
 function verify(site,template,samples,searchUrl){if(!Array.isArray(samples)||samples.length!==2||samples[0].keyword===samples[1].keyword)throw Error('需要两个不同关键词的实际搜索地址');for(const sample of samples){const expected=new URL(searchUrl(site,template,sample.keyword)),observed=new URL(sample.url);if(observed.username||observed.password||observed.origin!==expected.origin||observed.pathname!==expected.pathname||observed.hash!==expected.hash)throw Error('第二样本与候选规则不一致');const params=u=>JSON.stringify([...u.searchParams.entries()].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));if(params(expected)!==params(observed))throw Error('搜索参数未通过样本核验');}return template;}
-const api={rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+// Read-only candidate discovery, serialized into the isolated world. No DOM changes,
+// no clicks, no network calls. Candidates require multiple distinct valid links.
+function discover(expected){
+ if(location.href!==expected)throw Error('页面上下文变化');
+ const origin=new URL(expected).origin,base=document.querySelector('base[href]')?.getAttribute('href');
+ const resolve=v=>{try{if(!v||!v.trim())return null;const u=new URL(v,base?new URL(base,expected):expected);return u.origin===origin&&!u.username&&!u.password&&['https:','http:'].includes(u.protocol)?u.href:null;}catch{return null;}};
+ const sig=e=>{const tag=e.localName;if(!/^[a-z][a-z0-9-]*$/.test(tag))return '';const cls=[...e.classList].filter(c=>/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(c)).sort().slice(0,3);return tag+cls.map(c=>'.'+CSS.escape(c)).join('');};
+ const scan=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT),seen=new Set(),out=[];let e,visited=0;
+ while((e=scan.nextNode())&&visited++<3000&&out.length<8){
+  if(!['article','li','div','section','tr'].includes(e.localName)||e.closest('nav,header,footer,aside,form,[hidden]'))continue;
+  const card=sig(e);if(!card||seen.has(card)||(!card.includes('.')&&!['article','li','tr'].includes(card)))continue;seen.add(card);
+  const matches=document.querySelectorAll(card);if(matches.length<2||matches.length>200)continue;
+  for(const title of ['h2','h3','h4','a[title]','a']){
+   const samples=[],urls=new Set();let withCover=0;
+   for(const c of matches){if(c.closest('nav,header,footer,aside,form,[hidden]'))continue;const t=(c.querySelector(title)?.textContent||'').trim().slice(0,512),links=[...c.querySelectorAll('a[href]')].map(a=>resolve(a.getAttribute('href'))).filter(Boolean);const link=c.querySelector('a[href]'),u=resolve(link?.getAttribute('href'));if(!t||!u||u===expected||new Set(links).size!==1||urls.has(u))continue;urls.add(u);if(resolve(c.querySelector('img[src]')?.getAttribute('src')))withCover++;samples.push({title:t,url:u});}
+   if(samples.length!==matches.length||samples.length<2)continue;
+   out.push({rule:{card,title,link:'a[href]',cover:withCover===samples.length?'img[src]':'',identifier:'',type:'other'},count:samples.length,samples:samples.slice(0,5)});break;
+  }
+ }
+ return out;
+}
+const api={rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);
