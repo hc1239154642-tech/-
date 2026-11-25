@@ -4,7 +4,7 @@
  */
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouProviderReadiness=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
-const routeIds=new Set(["lenso","3d66-image","znzmo-visual","jjkjnet-visual"]);
+const routeIds=new Set(["baidu","lenso","3d66-image","znzmo-visual","jjkjnet-visual"]);
 const delays=Object.freeze({live:1800,retry:1400,batch:1300});
 const visual=(ctx)=>ctx.local&&ctx.trusted?{kind:"visual",timeoutMs:45000,stage:ctx.handoffStatus==="input-set"?"FILE_INPUT_SET":"UPLOAD_HANDOFF_UNVERIFIED"}:
  ctx.local&&ctx.capability.trustedUpload?{kind:"visual",timeoutMs:60000,stage:"WAIT_RESULT_ROUTE"}:null;
