@@ -631,7 +631,7 @@ function statusLabel(status) {
   if (status.status === "searching") return "正在搜索…";
   if (status.status === "continuing") return `正在续采 · 已保存 ${status.added || 0} 张新图`;
   if (status.status === "done"){
-    if (status.paginationStop === "NO_SCROLL_SURFACE") return `已采集结果页 · ${status.count || 0} 张`;
+    if(["PAGE_LIMIT","DYNAMIC_NO_NEW_RESULTS","DYNAMIC_NO_CHANGE","SCROLL_AT_END","NO_SCROLL_SURFACE","NO_MORE_RESULTS"].includes(status.paginationStop)) return `本轮已采 ${status.count||0} 张 · 尚未证明网站结果已全部采完；Shift+右击引擎续采`;
     const noMore=["NO_NEXT_PAGE","NO_MORE_RESULTS","DYNAMIC_NO_CHANGE","DYNAMIC_NO_NEW_RESULTS","NO_SCROLL_SURFACE","ENGINE_NOT_SUPPORTED","NOT_SEARCH_RESULT_PAGE"].includes(status.paginationStop);
     if(noMore&&Number(status.page||0)<=1)
       return `仅采集首批 · ${status.count||0} 张（未发现可继续采集的内容：${status.paginationStop}）`;
