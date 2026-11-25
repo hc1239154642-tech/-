@@ -70,7 +70,7 @@
     return session.accept(images,expected);
    },
    pagination:async(tabId,...args)=>{session.bind(tabId);const before=await session.route();const result=await api.pagination(tabId,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
-   advanceDynamic:async(tabId,engine,...args)=>{session.bind(tabId,engine);await session.route();return api.advanceDynamic(tabId,engine,...args);},
+   advanceDynamic:async(tabId,engine,...args)=>{session.bind(tabId,engine);const before=await session.route();const result=await api.advanceDynamic(tabId,engine,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
    navigate:async(tabId,url)=>{session.bind(tabId);const before=new URL(await session.route()),next=new URL(url);if(before.origin!==next.origin||before.pathname!==next.pathname)throw Error("RESULT_CONTEXT_CHANGED");return api.navigate(tabId,url);},
    ready:async(tabId)=>{session.bind(tabId);await session.current();const result=await api.ready(tabId);await session.current();return result;}
   };
