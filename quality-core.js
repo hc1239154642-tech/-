@@ -49,19 +49,22 @@
   // Chrome says it finished a transfer, but that is not evidence a selected
   // local file is the one it downloaded. Require its actual byte size to
   // match the download ledger; even that cannot prove source authenticity.
+  const positiveInteger=v=>typeof v==="number"&&Number.isSafeInteger(v)&&v>0?v:0;
   function transferProof(record,localBytes){
     if(record?.status!=="completed")return {matched:false,reason:"DOWNLOAD_NOT_COMPLETE"};
-    const received=num(record?.bytesReceived),expected=num(record?.totalBytes),size=num(localBytes);
+    const received=positiveInteger(record?.bytesReceived),expected=positiveInteger(record?.totalBytes),size=positiveInteger(localBytes);
+    if(record?.totalBytes!=null&&record.totalBytes!==0&&!expected)return {matched:false,reason:"INVALID_BROWSER_BYTE_COUNT"};
     if(!received||!size)return {matched:false,reason:"BROWSER_BYTES_MISSING"};
     if(expected&&expected!==received)return {matched:false,reason:"BROWSER_TRANSFER_INCOMPLETE"};
     if(received!==size)return {matched:false,reason:"SELECTED_FILE_SIZE_MISMATCH"};
     return {matched:true,reason:"TRANSFER_BYTES_MATCH"};
   }
   function checkFile({format,width,height,size},record){
-    const w=num(width),h=num(height),bytes=num(size);
+    const w=positiveInteger(width),h=positiveInteger(height),bytes=positiveInteger(size);
+    const knownFormats=new Set(["JPEG","PNG","GIF","WEBP","AVIF","BMP"]);
     const common={format:clean(format,10),width:w,height:h,bytes,
       checkedAt:Date.now(),originalAuthenticity:"not-established"};
-    if(!format||!w||!h||!bytes)return {...common,status:"verified-fail",reason:"INVALID_IMAGE"};
+    if(!knownFormats.has(String(format).toUpperCase())||!w||!h||!Number.isSafeInteger(w*h)||!bytes)return {...common,status:"verified-fail",reason:"INVALID_IMAGE"};
     const transfer=transferProof(record,bytes);
     if(!transfer.matched)return {...common,status:"verification-inconclusive",reason:transfer.reason};
     const claimed=String(record?.reportedMime||"").toLowerCase().split(";")[0].trim();
