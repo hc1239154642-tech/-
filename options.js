@@ -77,6 +77,7 @@ function bindGroupSettingsTransfer(){
  for(const [button,replace] of [["mergeGroupSettings",false],["replaceGroupSettings",true]]){
   $("#"+button).addEventListener("click",async()=>{
    if(!pendingGroupSettings)return;
+   const approvedImport=pendingGroupSettings;
    if(!confirm(replace?(pendingGroupSettings.includesReverse?"将替换现有网站、分组及勾选排序，先自动备份，再继续？":"将替换关键词/设计配置，保留现有反向搜图配置；先备份再继续？"):
      "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？"))return;
    $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
@@ -89,15 +90,16 @@ function bindGroupSettingsTransfer(){
       "镜搜-导入前备份-"+new Date().toISOString().replace(/[:.]/g,"-")+".json",true);
     await navigator.locks.request("jingsou-custom-engines",async()=>{
      const current=await chrome.storage.local.get(keys);
+     if(pendingGroupSettings!==approvedImport)throw Error("待导入文件已变化或取消，请重新确认");
      if(JSON.stringify(current)!==JSON.stringify(snapshot))
        throw Error("备份期间分组或勾选状态已变化，为防止丢失修改，已取消导入，请重新操作");
-     const next=JingSouGroupTransfer.mergeSettings(current,pendingGroupSettings,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id)});
+     const next=JingSouGroupTransfer.mergeSettings(current,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id)});
      await chrome.storage.local.set(next);
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
-     if(pendingGroupSettings.includesReverse)reverseEngineOrder=next.reverseEngineOrder||[];
+     if(approvedImport.includesReverse)reverseEngineOrder=next.reverseEngineOrder||[];
     });
-    pendingGroupSettings=null;$("#groupImportReview").hidden=true;render();
+    if(pendingGroupSettings===approvedImport){pendingGroupSettings=null;$("#groupImportReview").hidden=true;}render();
     groupStatus("导入已保存。导入前备份已由浏览器确认保存完成；建议重开弹窗核对分组和网站勾选。");
    }catch(error){groupStatus("未完成导入："+String(error.message||error));}
    finally{$("#mergeGroupSettings").disabled=false;$("#replaceGroupSettings").disabled=false;}
@@ -807,11 +809,19 @@ function reverseCatalog(){
 }
 async function saveReverseOrder(next,message){
  const engines=reverseCatalog();
- const normalized=JingSouReverseOrder.normalize(next,engines);
- // Serialize edits to avoid lost updates when two settings tabs are open.
- await navigator.locks.request("jingsou-reverse-order",async()=>{
+ const expected=JingSouReverseOrder.normalize(reverseEngineOrder,engines);
+ let normalized;
+ try{
+  // Share the import/custom-engine lock and compare against the actual saved order.
+  await navigator.locks.request("jingsou-custom-engines",async()=>{
+   const saved=await chrome.storage.local.get(["reverseEngineOrder","customEngines"]);
+   const live=[...ENGINE_CATALOG,...(saved.customEngines||[])].filter(e=>e.category==="reverse");
+   const actual=JingSouReverseOrder.normalize(saved.reverseEngineOrder,live);
+   if(!JingSouReverseOrder.same(expected,actual))throw Error("排序或网站列表已变化，请重新操作");
+   normalized=JingSouReverseOrder.normalize(next,live);
    await chrome.storage.local.set({reverseEngineOrder:normalized});
- });
+  });
+ }catch(error){$("#reverseOrderStatus").textContent=String(error.message||error);return;}
  reverseEngineOrder=normalized;
  renderReverseOrder();
  $("#reverseOrderStatus").textContent=message||"已保存以图搜图网站排序";
