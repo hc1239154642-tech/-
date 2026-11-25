@@ -1,0 +1,11 @@
+{
+  "source_commit": "6fd9299c094c0950aefc934fb66d787c7355c285",
+  "source_tree": "4a5d0d95c79c4a212e5c799c56550d3a652edb21",
+  "channel": "R3.2 DEV TEST-ONLY",
+  "manifest_version": "1.20.4",
+  "runtime_source_files": 105,
+  "runtime_source_bytes": 10637561,
+  "regression": "44 mock retry cases passed; full 54-command inventory NOT_RUN",
+  "host": "NOT_RUN",
+  "policy": "Exact original Git blobs; GitHub-generated archive; extract and load unpacked."
+}
