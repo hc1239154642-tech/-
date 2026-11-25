@@ -57,6 +57,8 @@
     "node --test scripts/v1.21-reverse-order-layout-test.cjs",
     "node --test scripts/v1.21-retry-no-download-test.cjs",
     "node --test scripts/v1.21-lens-collection-coverage-test.cjs",
-    "node --test scripts/v1.21-search-no-auto-download-test.cjs"
+    "node --test scripts/v1.21-search-no-auto-download-test.cjs",
+    "node --test scripts/v1.21-r3.6-concurrent-engine-recovery-test.cjs",
+    "node --test scripts/v1.21-r3.6-visual-upload-recovery-test.cjs"
   ]
 }
