@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Create a TEST-ONLY Chrome/Edge extension source ZIP from the checked-out tree."""
-import argparse, hashlib, json, pathlib, zipfile, os, subprocess, re
+import argparse, hashlib, json, pathlib, zipfile, os, subprocess, re, fnmatch, posixpath
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SKIP_DIRS = {".git", ".github", "dist", "build", "scripts", "docs", "__pycache__", ".venv", "node_modules"}
+SKIP_DIRS = {".git", ".github", "dist", "build", "scripts", "tests", "test", "docs", "fixtures", "__pycache__", ".venv", "node_modules"}
 SKIP_FILES = {"ROLLBACK.md", "SHA256SUMS", "README.md", "README.en.md", ".DS_Store", "BUILD-IDENTITY.json", "BUILD-REPORT.json"}
-EXTENSIONS = {".js", ".css", ".html", ".json", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".bin", ".txt", ".wasm"}
+EXTENSIONS = {".js", ".css", ".html", ".json", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".bin", ".txt", ".wasm"}
 LEGAL_BASENAMES = {"license", "license.md", "license.txt", "licence", "licence.md",
                    "copying", "copying.md", "notice", "notice.md", "third_party_notices.md"}
 
@@ -88,9 +88,48 @@ def main():
         required += list(action["default_icon"].values())
     elif isinstance(action.get("default_icon"), str):
         required.append(action["default_icon"])
+    # All declarative extension entrypoints must exist in the compact package.
+    for section, key in (("side_panel", "default_path"), ("chrome_url_overrides", "newtab"),
+                         ("chrome_url_overrides", "history"), ("chrome_url_overrides", "bookmarks"),
+                         ("devtools_page", None)):
+        if key is None:
+            value = manifest.get(section)
+        else:
+            value = manifest.get(section, {}).get(key)
+        if value:
+            required.append(value)
+    required.extend(manifest.get("sandbox", {}).get("pages", []))
+    for item in manifest.get("web_accessible_resources", []):
+        for pattern in item.get("resources", []):
+            if not isinstance(pattern, str) or pattern.startswith(("../", "/")):
+                raise RuntimeError("unsafe web accessible resource: " + str(pattern))
+            matches = sorted(name for name in included if fnmatch.fnmatchcase(name, pattern))
+            if not matches:
+                raise RuntimeError("missing web accessible resource: " + pattern)
+    # Fail closed on missing literal local HTML and CSS dependencies. Non-literal
+    # dynamic imports need a separate host/integration review.
+    for rel in included:
+        if rel.endswith(".html"):
+            source = committed_bytes(rel).decode("utf-8", errors="replace")
+            refs = re.findall(r'<(?:script|link)\\b[^>]*?\\b(?:src|href)\\s*=\\s*["\\\']([^"\\\']+)["\\\']', source, re.I)
+        elif rel.endswith(".css"):
+            source = committed_bytes(rel).decode("utf-8", errors="replace")
+            refs = re.findall(r'url\\(\\s*["\\\']?([^)"\\\']+)', source, re.I)
+        else:
+            continue
+        for raw in refs:
+            value = raw.strip().split("?", 1)[0].split("#", 1)[0]
+            if not value or raw.startswith(("#", "//")) or re.match(r"^[a-z][a-z0-9+.-]*:", raw, re.I):
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(rel), value.lstrip("/"))
+                                     if not value.startswith("/") else value.lstrip("/"))
+            if target.startswith("../") or target == "..":
+                raise RuntimeError("unsafe local runtime reference: " + rel + " -> " + raw)
+            if target not in tracked:
+                raise RuntimeError("missing local runtime resource: " + rel + " -> " + target)
     # License notices and AI model assets are runtime payload, never development baggage.
     # Include ALL local shards referenced by committed model manifests, or fail closed.
-    model_manifests = [name for name in included if name.endswith("/model.json")]
+    model_manifests = [name for name in included if name == "model.json" or name.endswith("/model.json")]
     for model_path in model_manifests:
         model_data = json.loads(committed_bytes(model_path))
         for group in model_data.get("weightsManifest", []):
