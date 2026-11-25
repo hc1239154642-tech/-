@@ -69,3 +69,27 @@ with tempfile.TemporaryDirectory(prefix="jingsou-build-provenance-") as director
         good=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
         assert good.returncode==0,good.stderr
     print("PASS: options_page, options_ui.page and content CSS missing/present cases")
+
+    # Compact runtime package retains legal notices and every model weight shard.
+    model_dir=root/"models"/"mobilenet"
+    model_dir.mkdir(parents=True)
+    (model_dir/"model.json").write_text(json.dumps({"weightsManifest":[{"paths":["weights-1.bin","weights-2.bin"]}]}),encoding="utf-8")
+    (model_dir/"weights-1.bin").write_bytes(b"model-weight-one")
+    (model_dir/"weights-2.bin").write_bytes(b"model-weight-two")
+    (root/"THIRD_PARTY_NOTICES.md").write_text("Example license notice",encoding="utf-8")
+    (root/"LICENSE.md").write_text("Example plugin license",encoding="utf-8")
+    git("add","models","THIRD_PARTY_NOTICES.md","LICENSE.md")
+    git("commit","-qm","compact runtime fixture with model and legal files")
+    good=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+    assert good.returncode==0,good.stderr
+    with zipfile.ZipFile(path) as bundle:
+        for asset in ("THIRD_PARTY_NOTICES.md","LICENSE.md","models/mobilenet/model.json",
+                      "models/mobilenet/weights-1.bin","models/mobilenet/weights-2.bin"):
+            assert asset in bundle.namelist(),asset
+        assert not any(x.startswith(("scripts/","docs/","dist/")) for x in bundle.namelist())
+    (model_dir/"weights-2.bin").unlink()
+    git("add","-u","models")
+    git("commit","-qm","remove required model shard")
+    rejected=build({**env,"EXPECTED_SOURCE_COMMIT":git("rev-parse","HEAD")})
+    assert rejected.returncode!=0 and "missing committed manifest resource: models/mobilenet/weights-2.bin" in rejected.stderr
+    print("PASS: compact legal notices and model shards preserved; missing shard rejects build")
