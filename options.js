@@ -701,7 +701,10 @@ async function moveBuiltinKeywordEngine(engineId,path){
      !engines.some(x=>x.groupPath===path))
     throw Error("目标分组不存在");
   const changed={...builtinGroups};
-  if(path==="未分组")delete changed[engineId];else changed[engineId]=path;
+  const selected=ENGINE_CATALOG.find(x=>x.id===engineId);
+  const key=managedSitePairKey({...selected,_builtin:true});
+  const ids=key?ENGINE_CATALOG.filter(x=>managedSitePairKey({...x,_builtin:true})===key).map(x=>x.id):[engineId];
+  for(const id of ids){if(path==="未分组")delete changed[id];else changed[id]=path;}
   return {engines,groups,builtinGroups:changed};
  });
 }
@@ -747,12 +750,47 @@ function makeSiteIcon(engine){
  }else fallback();
  return wrap;
 }
+function managedSitePairKey(engine) {
+ if(!engine._builtin)return null;
+ const id=engine.id;
+ let m;
+ if((m=/^google-lens(?:-(hk|jp|uk|de|fr|ca|au))?$/.exec(id)))return "google:"+(m[1]||"default");
+ if((m=/^google(?:-(hk|jp|uk|de|fr|ca|au))?-images$/.exec(id)))return "google:"+(m[1]||"default");
+ if((m=/^yandex(?:-(ru|tr|kz|by|uz|az|ge|md|am))?(?:-images)?$/.exec(id)))return "yandex:"+(m[1]||"default");
+ if((m=/^bing-(?:visual|images)(?:-(us|uk|de|fr|jp|ca|au|hk))?$/.exec(id)))return "bing:"+(m[1]||"default");
+ if((m=/^pinterest(?:-lens)?(?:-(us|uk|de|fr|jp))?$/.exec(id)))return "pinterest:"+(m[1]||"default");
+ const exact={"baidu":"baidu","baidu-images":"baidu","sogou-visual":"sogou","sogou-images":"sogou","3d66-image":"3d66","3d66":"3d66","jjkjnet-visual":"jjkjnet","jjkjnet":"jjkjnet","znzmo-visual":"znzmo-su","znzmo-su":"znzmo-su"};
+ return Object.prototype.hasOwnProperty.call(exact,id)?exact[id]:null;
+}
+function managedSiteCards(sites) {
+ const groups=new Map(),cards=[];
+ for(const engine of sites){
+  const key=managedSitePairKey(engine);
+  if(!key){cards.push({...engine,_members:[engine]});continue;}
+  if(!groups.has(key)){const members=[];groups.set(key,members);cards.push(members);}
+  groups.get(key).push(engine);
+ }
+ return cards.map(entry=>{
+  if(!Array.isArray(entry))return entry;
+  const preferred=entry.find(x=>x.category!=="reverse")||entry[0];
+  const assigned=[...new Set(entry.map(x=>x.groupPath).filter(Boolean))];
+  const groupPath=preferred.groupPath||assigned[0]||"";
+  return {...preferred,groupPath,_members:entry,_groupConflict:assigned.length>1,
+    _partialGroup:!!groupPath&&entry.some(x=>!x.groupPath)};
+ });
+}
+function managedSiteModeLabel(engine) {
+ const categories=new Set((engine._members||[engine]).map(x=>x.category));
+ return [["keyword","关键词找图"],["design","设计素材"],["reverse","以图搜图"]].filter(([k])=>categories.has(k)).map(([,v])=>v).join(" / ");
+}
+function managedSiteGroupNote(engine){
+ return engine._groupConflict?" · 旧分组冲突，移动可同步":engine._partialGroup?" · 部分入口未分组，移动可同步":"";
+}
 function siteCandidateList(){
- return [
-  ...ENGINE_CATALOG
-    .map(x=>({...x,_builtin:true,groupPath:keywordBuiltinGroups[x.id]||""})),
+ return managedSiteCards([
+  ...ENGINE_CATALOG.map(x=>({...x,_builtin:true,groupPath:keywordBuiltinGroups[x.id]||""})),
   ...customEngines
- ];
+ ]);
 }
 function renderSitePalette(){
  const host=$("#sitePalette");if(!host)return;
@@ -760,8 +798,8 @@ function renderSitePalette(){
  const text=$("#sitePaletteSearch").value.trim().toLocaleLowerCase();
  const category=$("#sitePaletteCategory").value;
  const filtered=all.filter(engine=>
-   (category==="all"||engine.category===category)&&
-   (!text||engine.name.toLocaleLowerCase().includes(text))
+   (category==="all"||(engine._members||[engine]).some(x=>x.category===category))&&
+   (!text||(engine._members||[engine]).some(x=>x.name.toLocaleLowerCase().includes(text)))
  );
  $("#sitePaletteCount").textContent="（"+filtered.length+"/"+all.length+"）";
  const groups=["未分组",...availableKeywordGroups()];
@@ -774,8 +812,7 @@ function renderSitePalette(){
   const title=document.createElement("b");title.textContent=engine.name;
   const desc=document.createElement("small");
   desc.textContent=(engine._builtin?"内置":"自定义")+" · "+
-    (engine.category==="reverse"?"以图搜图":engine.category==="design"?"设计素材":"关键词找图")+
-    " · "+(engine.groupPath||"未分组");
+    managedSiteModeLabel(engine)+" · "+(engine.groupPath||"未分组")+managedSiteGroupNote(engine);
   info.append(title,desc);
   const controls=document.createElement("div");controls.className="site-candidate-control";
   const select=document.createElement("select");select.setAttribute("aria-label","为"+engine.name+"选择分组");
@@ -869,12 +906,9 @@ function renderReverseOrder(){
 }
 function render() {
   renderReverseOrder();
-  const keywordSites = customEngines;
   renderSitePalette();
   $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 个网站）`;
-  const builtinKeywordSites=ENGINE_CATALOG
-    .map(engine=>({...engine,_builtin:true,groupPath:keywordBuiltinGroups[engine.id]||""}));
-  for (const [list, sites] of [["#customList", [...builtinKeywordSites,...keywordSites]],
+  for (const [list, sites] of [["#customList", siteCandidateList()],
     ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
     const host=$(list);host.replaceChildren();
     const groups=new Map();
@@ -966,7 +1000,7 @@ function render() {
           const info=document.createElement("span");
           const title=document.createElement("b");title.textContent=engine.name;
           const note=document.createElement("small");note.textContent="内置网站 · "+
-            (engine.category==="reverse"?"以图搜图":engine.category==="design"?"设计素材":"关键词找图");
+            managedSiteModeLabel(engine)+managedSiteGroupNote(engine);
           info.append(title,note);row.append(info);
         }
         if(list==="#customList"){
@@ -997,7 +1031,7 @@ function render() {
   }
   // Built-in sites are always available; a missing custom site never means
   // the whole candidate library is empty.
-  $("#customKeywordCount").title="分组统计包含已建空分组；网站数量包含内置及自定义以图搜图、关键词与设计素材网站";
+  $("#customKeywordCount").title="按独立网站及地区统计；同一网站的不同搜索入口合为一张卡片，原入口配置保留";
   const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
   $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
   const reverseHost=$("#builtinReverseList");
