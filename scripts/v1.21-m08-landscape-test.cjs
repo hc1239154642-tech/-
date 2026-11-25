@@ -62,3 +62,17 @@ test("M08 actual batch parser supports advertised full-width separators and keep
  assert.deepEqual(D.planBatch({ai:"庭院",hasImage:false}).queries,["庭院"]);
  const js=fs.readFileSync("popup.js","utf8");assert.ok(js.includes("keywordBatch?.queries||JingSouDualSearch.splitManual(value)"));
 });
+
+test("M08 material preset matrix preserves batch order, repeat safety and explicit constraints",()=>{
+ const D=require("../dual-search.js");
+ for(const term of ["景观总平面","道路街景","植物配置","景观剖面","铺装节点详图","景观小品","水景设计","景观效果图"])
+ for(const sep of ["\n","\r\n","；",";","|","｜"])
+ for(const count of [1,2,5])
+ for(const ai of ["","灰色 横向构图"]){
+  const manual=Array.from({length:count},(_,i)=>"庭院"+i).join(sep),augmented=K.appendDesignTerm(manual,term);
+  assert.equal(K.appendDesignTerm(augmented,term),augmented);
+  const plan=D.planBatch({manual:augmented,ai});
+  assert.equal(plan.queries.length,count);
+  assert.deepEqual(plan.queries,Array.from({length:count},(_,i)=>["庭院"+i,term,ai].filter(Boolean).join(" ")));
+ }
+});
