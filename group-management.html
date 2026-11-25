@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜 · 分组管理</title><link rel="stylesheet" href="options.css"><link rel="stylesheet" href="group-management.css"></head>
 <body data-page="groups"><main><header><div class="logo">镜</div><div><h1>分组管理</h1><p>网站分类、分组归属、自定义搜索网站与配置备份</p><a href="options.html" class="group-manager-entry">返回插件设置</a></div></header>
   <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
-    <label class="row"><span><b>兼容上传（使用 Chrome 调试器）</b><small>适用于要求真实文件选择的站点，开启后 Chrome 会显示调试提示。</small></span><input id="trustedVisualUpload" type="checkbox"></label></section>
+    <label class="row"><span><b>搜索图片不自动下载</b><small>内存上传已启用。旧版磁盘临时上传已停用；网站拒绝内存上传时，请在保留的搜索网页手动操作。图库主动下载不受影响。</small></span><input id="trustedVisualUpload" type="checkbox" disabled></label></section>
   <section><h2>图片采集</h2>
     <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。首次使用需单独点击“授权启用 F4”批准网页访问权限；未经授权不代表已经生效。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>授权启用 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
     <label class="row"><span><b>缩略图懒加载</b><small>图片很多或电脑较卡时建议开启</small></span><input id="lazyPreview" type="checkbox"></label>
