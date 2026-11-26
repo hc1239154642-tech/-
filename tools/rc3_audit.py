@@ -17,7 +17,7 @@ def audit(path, commit, baseline='75b73aa197f38b853a0c6de48d11734cc051b77b'):
     with zipfile.ZipFile(path) as z:
         names=z.namelist()
         if len(names)!=len(set(names)) or z.testzip() is not None:raise ValueError('ZIP_INTEGRITY')
-        expected={n for n in git('ls-tree','-r','--name-only','-z',commit).decode().split('\0') if n and not n.startswith(('docs/','tests/','tools/','.github/')) and (not n.startswith('research/') or n in ('research/history.html','research/history-store.js','research/history-ui.js'))}
+        expected={n for n in git('ls-tree','-r','--name-only','-z',commit).decode().split('\0') if n and not n.startswith(('docs/','tests/','tools/','.github/')) and (not n.startswith('research/') or n in ('research/history.html','research/history-store.js','research/history-ui.js','research/v4-visual-lab/index.html','research/v4-visual-lab/lab.css','research/v4-visual-lab/catalog.js','research/v4-visual-lab/adapter.js','research/v4-visual-lab/expansion.js','research/v4-visual-lab/lab.js'))}
         expected.add('BUILD-IDENTITY.json')
         if set(names)!=expected:raise ValueError('ZIP_FILE_SET')
         for n in expected-{'BUILD-IDENTITY.json'}:
