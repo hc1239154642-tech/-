@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "4.0.0.14",
+  "version": "4.0.0.15",
   "description": "镜搜 · 多引擎图片搜索、全球视觉资源工作台与视觉搜索实验室",
   "permissions": [
     "activeTab",
@@ -159,5 +159,5 @@
     "128": "icons/icon128.png"
   },
   "options_page": "options.html",
-  "version_name": "4.0.0.14 HOST-TEST"
+  "version_name": "4.0.0.15 HOST-TEST"
 }

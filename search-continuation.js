@@ -47,10 +47,10 @@ function inspectLinks(expected){if(expected!==undefined&&location.href!==expecte
     return candidates;
  }
 function learnNumericPage(current,candidates,template){const next=nextPage(current,candidates);if(!next||typeof template!=='string'||template.split('{query}').length!==2)return null;let a,b,t;try{a=new URL(current);b=new URL(next);t=new URL(template.replace('{query}','JINGSOU_RULE_TEST'));}catch{return null;}if(t.origin!==a.origin||t.hash!==a.hash||t.username||t.password)return null;const token='JINGSOU_RULE_TEST',keys=new Set([...t.searchParams.keys(),...a.searchParams.keys()]);let substitutions=0;if(t.pathname!==a.pathname){const tp=t.pathname.split('/'),ap=a.pathname.split('/');if(tp.length!==ap.length)return null;for(let i=0;i<tp.length;i++){if(tp[i]===token){try{if(!/^[\p{L}\p{N} _-]{1,160}$/u.test(decodeURIComponent(ap[i])))return null;}catch{return null;}substitutions++;}else if(tp[i]!==ap[i])return null;}}for(const key of keys){const tv=t.searchParams.getAll(key),av=a.searchParams.getAll(key);if(tv.length!==av.length)return null;for(let i=0;i<tv.length;i++){if(tv[i].includes(token)){if(PAGE_KEYS.has(key.toLowerCase())||tv[i].split(token).length!==2)return null;const [prefix,suffix]=tv[i].split(token);if(!av[i].startsWith(prefix)||!av[i].endsWith(suffix)||av[i].length<=prefix.length+suffix.length)return null;substitutions++;}else if(tv[i]!==av[i])return null;}}if(substitutions!==1)return null;for(const [k,v] of a.searchParams.entries()){const bv=b.searchParams.getAll(k),tv=t.searchParams.getAll(k);if(PAGE_KEYS.has(k.toLowerCase())&&a.searchParams.getAll(k).length===1&&bv.length===1&&tv.length===1&&tv[0]===v&&/^\d{1,6}$/.test(v)&&Number(bv[0])===Number(v)+1)return {param:k,pages:2};}return null;}
-function nextPage(current,candidates,visited=[]){
+function nextPageChoices(current,candidates,visited=[]){
   let page;
-  try{page=new URL(current);}catch{return null;}
-  if(!["http:","https:"].includes(page.protocol)||page.username||page.password)return null;
+  try{page=new URL(current);}catch{return [];}
+  if(!["http:","https:"].includes(page.protocol)||page.username||page.password)return [];
   const seen=new Set(visited.map(u=>{try{const v=new URL(u);v.hash="";return v.href;}catch{return String(u);}}));
   seen.add(page.href.split("#")[0]);
   const valid=new Set();
@@ -66,8 +66,9 @@ function nextPage(current,candidates,visited=[]){
     if(!paginationContext(page,u))continue;
     valid.add(u.href);
   }
-  return valid.size===1?[...valid][0]:null;
+  return [...valid];
 }
+function nextPage(current,candidates,visited=[]){const choices=nextPageChoices(current,candidates,visited);return choices.length===1?choices[0]:null;}
 function identity(image){
   // Preserve engine boundaries. Within one engine, avoid repeating the same
   // original URL on page 1, 2 and 3. Do not downgrade to thumbnail URLs.
@@ -131,6 +132,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
     let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
+    if(!["http:","https:"].includes(pageUrl.protocol)||pageUrl.username||pageUrl.password){stoppedReason="PAGE_URL_INVALID";break;}
     if(page===1){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
     if(expectedNext&&pageUrl.href.split("#")[0]!==expectedNext){stoppedReason="RESULT_CONTEXT_CHANGED";break;}
     expectedNext="";
@@ -230,7 +232,9 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     // A navigation or button click may not run against a page replaced during the read-only probe.
     try{if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');}catch(error){stoppedReason=stopFor(error,isStopped,'PAGE_URL_UNAVAILABLE');break;}
     if(isStopped()){stoppedReason='USER_STOPPED';break;}
-    const next=nextPage(url,candidates,[...visited]);
+    const choices=nextPageChoices(url,candidates,[...visited]);
+    if(choices.length>1){stoppedReason="AMBIGUOUS_NEXT_PAGE";break;}
+    const next=choices[0];
     if(next){
       try{
         await api.navigate(tabId,next,url);

@@ -1,7 +1,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageDraw
-import re,json,base64,io
+import re,json,base64,io,hashlib
 root=Path(__file__).resolve().parents[1];s=(root/'gallery.js').read_text();n=0
 def ck(ok,label):
  global n
@@ -44,6 +44,26 @@ with sync_playwright() as p:
  page.evaluate('()=>{chrome.scripting.executeScript=originalExecute}')
  pack=original
  ck(not errors,'A no browser errors')
+ # R8: use actual file input and checksum verification in the offline resource workbench.
+ page.evaluate("window.savedRules=structuredClone(fixture.resourceHubAlphaV1);window.savedJournal=structuredClone(fixture.resourceHubAlphaV1RuleRevisions)")
+ # Offline about:blank is not a secure extension origin; use actual Python SHA-256 as a test-only digest adapter.
+ page.expose_function("fixtureSha256",lambda data:list(hashlib.sha256(bytes(data)).digest()))
+ page.evaluate("()=>{if(!crypto.subtle)Object.defineProperty(crypto,'subtle',{value:{digest:async(alg,bytes)=>Uint8Array.from(await fixtureSha256(Array.from(bytes))).buffer}})}")
+ backup=page.evaluate("ResourceAdaptive.journalBackup(savedJournal)")
+ def restore(data):
+  page.locator('#ruleRevisionImport').set_input_files({'name':'revisions.json','mimeType':'application/json','buffer':json.dumps(data,ensure_ascii=False).encode()});page.wait_for_function("!busy && /恢复并回读确认|历史相同或更旧|恢复未确认/.test(document.querySelector('#ruleRevisionStatus').textContent)");return page.locator('#ruleRevisionStatus').text_content()
+ page.evaluate("fixture.resourceHubAlphaV1RuleRevisions.entries.splice(2);document.querySelector('#ruleRevisionStatus').textContent='' ")
+ ck('恢复并回读确认 4' in restore(backup) and page.evaluate("same(fixture.resourceHubAlphaV1,savedRules)&&same(fixture.resourceHubAlphaV1RuleRevisions,savedJournal)"),'R8 append-only journal restore does not touch active rules')
+ writes=page.evaluate('writes');page.evaluate("document.querySelector('#ruleRevisionStatus').textContent='' ")
+ ck('未修改' in restore(backup) and page.evaluate('writes')==writes,'R8 idempotent journal restore does not write')
+ bad=dict(backup,sha256='0'*64);page.evaluate("document.querySelector('#ruleRevisionStatus').textContent='' ")
+ ck('校验不一致' in restore(bad) and page.evaluate('writes')==writes,'R8 tampered file refuses write')
+ page.evaluate("fixture.resourceHubAlphaV1RuleRevisions.entries[0].at++;document.querySelector('#ruleRevisionStatus').textContent='' ")
+ ck('分叉' in restore(backup) and page.evaluate('writes')==writes,'R8 divergent history retained')
+ page.evaluate("fixture.resourceHubAlphaV1RuleRevisions=savedJournal;document.querySelector('#ruleRevisionStatus').textContent='' ")
+ page.evaluate("document.querySelector('#ruleRevisionExport').click()")
+ page.wait_for_function("!busy&&document.querySelector('#ruleRevisionStatus').textContent.includes('已请求导出')")
+ ck(page.evaluate('writes')==writes,'R8 export request no storage write')
  # Test the actual opt-in collectSite prefetch orchestration with fake tab APIs; no web access.
  page.evaluate('''()=>{window.prefetchLog=[];window.prefetchActive=0;window.prefetchPeak=0;const base='https://a.example/search?q=wood&page=';window.mockRow={id:'0',title:'A',rule:{card:'article',title:'h2',link:'a'},pages:[1,2,3].map(n=>base+n)};chrome.tabs.query=async()=>[{id:1,url:base+1,status:'complete'}];chrome.tabs.get=async id=>({id,url:base+id,status:'complete'});pageTab=async url=>{const id=Number(url.at(-1));prefetchLog.push('start'+id);prefetchActive++;prefetchPeak=Math.max(prefetchPeak,prefetchActive);await new Promise(r=>setTimeout(r,40));prefetchActive--;prefetchLog.push('end'+id);return {id,url,status:'complete'}};readResultTab=async (tab,url)=>{prefetchLog.push('read'+tab.id);await new Promise(r=>setTimeout(r,80));return [{url:'https://a.example/item'+tab.id,title:'item'+tab.id}]};}''')
  page.evaluate("document.querySelector('#prefetchPages').checked=true");r=page.evaluate('collectSite(mockRow,false)');log=page.evaluate('prefetchLog');ck(len(r['items'])==3 and log.index('start3')<log.index('read2') and log.index('start3')>log.index('read1') and page.evaluate('prefetchPeak')==1,'D one explicit page ahead, only after first sample, bounded concurrency')
