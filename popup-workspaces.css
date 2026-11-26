@@ -13,3 +13,5 @@ body.workspace-active #workView>.tabs>.tab{font-size:13px}
 .candidate-picker summary{cursor:pointer;font-weight:600}.candidate-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
 .candidate-actions input,.candidate-actions select{min-width:0;grid-column:1/-1;width:100%;border:1px solid #cbd5e1;padding:5px;border-radius:5px;font:inherit}
 #candidateStatus{margin:4px 0;line-height:1.5;overflow-wrap:anywhere}
+
+.workspace-pin{font-size:11px;margin:3px 0;padding:4px 8px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;color:#475569}.workspace-pin[hidden],#candidateObserved[hidden]{display:none!important}body.workspace-full{width:100%;max-width:1440px;margin:0 auto;min-height:100vh}body.workspace-full .embedded-panel iframe{min-height:500px;height:calc(100vh - 170px);max-height:none}

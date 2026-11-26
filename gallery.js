@@ -355,7 +355,7 @@ function handleStorageUpdate(changes, areaName) {
   const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   invalidatePixelEvidence();
-  const prevEngineSignature=JSON.stringify([state.taskId,state.engineCategory,Object.keys(state.engineStatuses||{}).sort()]);
+  const prevEngineSignature=sourceConsoleSignature(state);
   state.images = next.images || [];
   // Retain visual evidence only for the same task, selection key and exact URL.
   const currentVisualKeys=new Map(state.images.map(x=>[resultSelectionId(x),String(x.url||x.originalUrl||"")]));
@@ -372,7 +372,7 @@ function handleStorageUpdate(changes, areaName) {
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
   state.taskId = next.taskId || state.taskId;
-  if(prevEngineSignature!==JSON.stringify([state.taskId,state.engineCategory,Object.keys(state.engineStatuses||{}).sort()]))void renderSourceConsole();
+  if(prevEngineSignature!==sourceConsoleSignature(state))void renderSourceConsole();
   if(["keyword","design"].includes(state.engineCategory))refreshSearchFeedback(true);
   renderReferencePreview();
   $("#pageInfo").textContent = next.pageTitle || next.pageUrl || "实时搜索结果";
@@ -438,7 +438,8 @@ function galleryRegionIdentity(engine){
 }
 
 let sourceConsoleEpoch=0;
-function sourceConsoleBrand(engine){const id=engine.id;return /^google-/.test(id)?'Google':/^yandex(?:-|$)/.test(id)?'Yandex':/^bing-/.test(id)?'Bing':/^pinterest(?:-|$)/.test(id)?'Pinterest':engine.name;}
+function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.engineCategory,[...new Set([...Object.keys(s.engineStatuses||{}),...(s.images||[]).map(x=>x.engineId).filter(Boolean)])].sort()]);}
+function sourceConsoleBrand(engine){return jingsouEngineBrand(engine);}
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
   renderReferencePreview();
@@ -762,7 +763,7 @@ function statusLabel(status) {
   if (status.status === "partial") return `部分完成，保留 ${status.count || 0} 张（${status.paginationStop||"后续采集失败"}）`;
   if (status.status === "interrupted") return `已中断，已采结果保留；右击引擎重新采集（非断点续页）`;
   if (status.status === "site-unreachable") return "站点不可达：该地区网站连接失败，已停止当前搜索；不属于图片解析失败。";
-  if (status.status === "verification-required") return "需要人工验证：请在 TinEye 网页完成验证后再采集，插件不绕过网站验证。";
+  if (status.status === "verification-required") return "需要人工验证：请在对应搜索网站完成验证后再采集，插件不绕过网站验证。";
   if (status.status === "failed") return `失败 (${status.diagnosis || status.stage || "未知"})：${status.error || "无法采集"}`;
   return "点击按需搜索";
 }

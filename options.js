@@ -509,19 +509,24 @@ function renderBookmarkPreview(){
   }
   $("#saveBookmarkSites").disabled=!entries.length;
 }
+let bookmarkReadEpoch=0;
 $("#bookmarkFile").addEventListener("change",async event=>{
-  pendingBookmarkEntries=[];
-  const file=event.target.files?.[0];
+  const file=event.target.files?.[0];event.target.value="";
   if(!file)return;
+  const epoch=++bookmarkReadEpoch;pendingBookmarkEntries=[];
+  $("#saveBookmarkSites").disabled=true;$("#bookmarkPreview").replaceChildren();
+  $("#bookmarkStatus").textContent="正在读取书签…";
   try{
-    if(file.size>8*1024*1024)throw Error("HTML 书签文件不能超过 8 MB");
-    pendingBookmarkEntries=JingSouBookmarks.parse(await file.text());
+    const html=await JingSouBookmarks.readFile(file);
+    if(epoch!==bookmarkReadEpoch)return;
+    pendingBookmarkEntries=JingSouBookmarks.parse(html);
     renderBookmarkPreview();
   }catch(error){
+    if(epoch!==bookmarkReadEpoch)return;
     $("#bookmarkPreview").replaceChildren();
     $("#bookmarkStatus").textContent="解析失败："+String(error.message||error);
     $("#saveBookmarkSites").disabled=true;
-  }finally{event.target.value="";}
+  }
 });
 $("#saveBookmarkSites").addEventListener("click",async event=>{
   const button=event.currentTarget;

@@ -81,3 +81,12 @@
 .gallery-feedback-details[open]{flex-basis:100%;padding:6px;background:#fff;border:1px solid #dbe3ef;border-radius:6px}
 #galleryLiveKeywordBar .gallery-live-keyword-controls:has(.gallery-feedback-details[open]){flex-wrap:wrap}
 #galleryLiveKeywordStatus{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Keep the draft and candidate controls on one line when the gallery is wide. */
+#galleryLiveKeywordBar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:8px}
+#galleryLiveKeywordBar .gallery-live-keyword-controls{min-width:0;flex-wrap:nowrap}
+#galleryLiveKeywordBar .gallery-live-keyword-controls input{min-width:80px;flex-basis:auto}
+#galleryLiveKeywordStatus{grid-column:1/-1}
+#galleryLiveKeywordBar:has(.gallery-feedback-details[open]){grid-template-columns:minmax(0,1fr)}
+@media(max-width:1180px){#galleryLiveKeywordBar{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:580px){#galleryLiveKeywordBar .gallery-live-keyword-controls{flex-wrap:wrap}#galleryLiveKeywordBar .gallery-live-keyword-controls input{flex-basis:100%}#searchFeedbackIntent{min-width:120px}}

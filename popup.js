@@ -58,7 +58,7 @@ async function init() {
   syncGroupMasters();
   await loadKeywordReference();
   const requestedTab=new URLSearchParams(location.search).get("tab");
-  if(requestedTab==="resource"||requestedTab==="lab")switchTab(requestedTab);
+  if(requestedTab==="resource"||requestedTab==="lab"){switchTab(requestedTab);const frame=new URLSearchParams(location.search).get('frame');const button=$$('#'+requestedTab+'Panel .workspace-subnav button').find(b=>b.dataset.frame===frame);if(button)showWorkspaceFrame(button);}
   if(requestedTab==="keyword"||requestedTab==="design"){
     switchTab("keyword");
     if(requestedTab==="design")setKeywordSiteCategory("design");
@@ -85,6 +85,8 @@ function bindEvents() {
   $$(".top-tab").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
   $$(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
   $$(".workspace-subnav [data-frame]").forEach(button=>button.addEventListener("click",()=>showWorkspaceFrame(button)));
+  const full=new URLSearchParams(location.search).get('workspace')==='full';document.body.classList.toggle('workspace-full',full);
+  $$('[data-workspace-pin]').forEach(button=>{button.hidden=full;button.addEventListener('click',()=>{const tab=button.dataset.workspacePin;if(!['resource','lab'].includes(tab))return;const frame=button.closest('.embedded-panel').querySelector('.workspace-subnav button.active')?.dataset.frame||'';void chrome.tabs.create({url:chrome.runtime.getURL('popup.html')+'?workspace=full&tab='+tab+'&frame='+encodeURIComponent(frame)});});});
   bindCandidatePicker();
   $$("[data-site-category]").forEach(button=>button.addEventListener("click",()=>setKeywordSiteCategory(button.dataset.siteCategory)));
   $("#dropZone").addEventListener("click", () => $("#fileInput").click());
@@ -1205,7 +1207,7 @@ function showWorkspaceFrame(button){
  for(const b of panel.querySelectorAll('.workspace-subnav button')){b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));}
  for(const frame of panel.querySelectorAll('iframe[data-src]')){frame.hidden=frame.id!==button.dataset.frame;if(!frame.hidden&&!frame.hasAttribute('src'))frame.src=frame.dataset.src;}
 }
-let candidateEpoch=0,candidateReady=null;
+let candidateEpoch=0,candidateReady=null,candidateObservationKey="";
 function candidateRows(){return JingSouCandidateIntegration.rows(V4VisualCandidates,V4Expansion,V4CandidatesN);}
 function renderCandidatePicker(){
  const select=$('#candidateSelect'),prev=select.value,q=$('#candidateQuery').value.trim().toLowerCase();
@@ -1214,12 +1216,13 @@ function renderCandidatePicker(){
  void prepareCandidate();
 }
 async function prepareCandidate(){
- const epoch=++candidateEpoch;candidateReady=null;const row=candidateRows().find(r=>r.id===$('#candidateSelect').value),status=$('#candidateStatus');$('#candidateAdd').disabled=true;$('#candidateOpen').disabled=!row;if(!row){status.textContent='无候选';return;}
- let def=null;try{const kind=state.tab==='reverse'?'reverse':row.kind==='stock'?'design':'keyword';let observed=null;if(kind!=='reverse'){const tabs=await chrome.tabs.query({});observed=tabs.map(t=>JingSouCandidateIntegration.match(row,t,JingSouSiteTemplates)).find(Boolean);}def=JingSouCandidateIntegration.definition(row,kind,observed);}catch{}
+ const epoch=++candidateEpoch;candidateReady=null;const row=candidateRows().find(r=>r.id===$('#candidateSelect').value),status=$('#candidateStatus');$('#candidateAdd').disabled=true;$('#candidateOpen').disabled=!row;if(!row){$('#candidateObserved').hidden=true;$('#candidateObserved').replaceChildren();status.textContent='无候选';return;}
+ let def=null;const kind=state.tab==='reverse'?'reverse':row.kind==='stock'?'design':'keyword';const picker=$('#candidateObserved');const previous=candidateObservationKey===row.id?picker.value:'';picker.hidden=true;picker.replaceChildren();
+ try{let observed=null;if(kind!=='reverse'){const tabs=await chrome.tabs.query({});if(epoch!==candidateEpoch)return;const choices=JingSouCandidateIntegration.observations(row,tabs,JingSouSiteTemplates);if(choices.length){const prompt=document.createElement('option');prompt.value='';prompt.textContent='请选择已观察的搜索入口';picker.append(prompt);for(const o of choices){const opt=document.createElement('option');opt.value=o.template;opt.textContent=o.template;picker.append(opt);}picker.hidden=choices.length===1;picker.value=choices.some(o=>o.template===previous)?previous:choices.length===1?choices[0].template:'';candidateObservationKey=row.id;observed=choices.find(o=>o.template===picker.value);}}def=JingSouCandidateIntegration.definition(row,kind,observed);}catch{}
  if(epoch!==candidateEpoch)return;candidateReady=def;$('#candidateAdd').disabled=!def;status.textContent=def?'可加入原搜索列表（试验）；需网站授权，尚未验证实际采集。':row.mode==='api-offline'||row.kind==='api'||row.kind==='semantic'?'请在实验室使用授权 API 或语义检索；不作为普通反搜。':state.tab==='reverse'?'暂未确认桌面上传适配，请在实验室研究。':'先打开官网实际搜索一次，再返回刷新候选，可匹配已观察的关键词地址。';
 }
 function bindCandidatePicker(){
- $('#candidateQuery').addEventListener('input',renderCandidatePicker);$('#candidateSelect').addEventListener('change',prepareCandidate);$('#candidatePicker').addEventListener('toggle',()=>{if($('#candidatePicker').open)void prepareCandidate();});
+ $('#candidateQuery').addEventListener('input',renderCandidatePicker);$('#candidateSelect').addEventListener('change',prepareCandidate);$('#candidateObserved').addEventListener('change',prepareCandidate);$('#candidatePicker').addEventListener('toggle',()=>{if($('#candidatePicker').open)void prepareCandidate();});
  $('#candidateOpen').addEventListener('click',()=>{const row=candidateRows().find(r=>r.id===$('#candidateSelect').value);if(row)void chrome.tabs.create({url:row.home});});
  $('#candidateAdd').addEventListener('click',async()=>{const def=candidateReady;if(!def)return;const status=$('#candidateStatus');try{if(!confirm('将此试验网站加入原搜索列表？此后勾选搜索时可能将图片发送给该网站。'))return;const origin=new URL(def.home||def.template).origin+'/*';if(!await chrome.permissions.request({origins:[origin]}))throw Error('未授权网站');await navigator.locks.request('jingsou-custom-engines',async()=>{const s=await chrome.storage.local.get(['customEngines','keywordGroups','enabled']);const list=s.customEngines||[];if(list.some(e=>e.id===def.id))throw Error('已加入，请在引擎列表中勾选');await chrome.storage.local.set({customEngines:[...list,def],keywordGroups:[...new Set([...(s.keywordGroups||[]),def.groupPath])]});});status.textContent='已加入新增试验引擎分组，默认不勾选。';}catch(e){status.textContent=e.message;}});
 }

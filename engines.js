@@ -225,10 +225,16 @@ function jingsouEngineIconPath(id){
  return Object.prototype.hasOwnProperty.call(names,id)?"icons/engines/"+names[id]:Object.prototype.hasOwnProperty.call(additional,id)?"icons/engines/"+additional[id]:"";
 }
 
-// Candidate placeholders are local and never presented as official logos.
+// All pages share the same local icon map; unknown brands use a name fallback.
 function jingsouEngineIcon(engine){
  const id=typeof engine==='string'?engine:engine?.id;
- const icon=jingsouEngineIconPath(id);if(icon)return icon;
- if(!String(id||'').startsWith('custom-v4-'))return '';
- return 'icons/engines/'+(/stock|shutterstock|unsplash|pixta|alamy|freepik|istock/.test(id)?'flickr.png':/360-visual/.test(id)?'so.png':'paulgo.png');
+ return jingsouEngineIconPath(id);
+}
+function jingsouEngineBrand(engine){
+ const id=String(engine?.id||'');const pair=jingsouManagedSiteKey({...engine,_builtin:true});
+ const key=pair?.split(':')[0];const names={google:'Google',bing:'Bing',yandex:'Yandex',pinterest:'Pinterest',baidu:'百度',sogou:'搜狗','3d66':'3D溜溜',jjkjnet:'集简', 'znzmo-su':'知末'};
+ if(key&&Object.hasOwn(names,key))return names[key];
+ if(/^yahoo-/.test(id))return 'Yahoo';if(/^znzmo-/.test(id))return '知末';
+ if(/^custom-v4-/.test(id))return String(engine.name||id).replace(/（试验）$/,'');
+ return String(engine?.name||id);
 }

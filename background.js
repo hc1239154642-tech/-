@@ -1231,20 +1231,38 @@ async function readinessWithYandexTrRetry(tabId,engine,ctx,{taskId,value,isCurre
   try{return await run();}
   catch(error){
     if(engine.id!=="yandex-tr"||!ctx.local||!/^YANDEX_TR_LANDING_STUCK/.test(String(error?.message))||!session||!/^data:image\//i.test(value))throw error;
-    const first=await inspectYandexTrLanding(tabId,isCurrent);
-    if(!first)throw error;
+    const lateRoute=async()=>{
+      if(!session.snapshot()?.writeAttemptEvidence)return false;
+      const url=await session.current();return JingSouResultReadiness.resultRoute(engine.id,url);
+    };
+    const resumeLate=()=>{ctx.onEvidence?.("YANDEX_TR_LATE_RESULT_RESUMED",{});return run();};
+    const inspectStableLanding=async()=>{try{return await inspectYandexTrLanding(tabId,isCurrent);}catch(e){if(/RESULT_CONTEXT_CHANGED/.test(String(e?.message))&&await lateRoute())return null;throw e;}};
+    if(await lateRoute())return resumeLate();
+    const first=await inspectStableLanding();
+    if(!first){if(await lateRoute())return resumeLate();throw error;}
     await new Promise(resolve=>setTimeout(resolve,1200));
-    if(await inspectYandexTrLanding(tabId,isCurrent)!==first)throw error;
+    if(await inspectStableLanding()!==first){if(await lateRoute())return resumeLate();throw error;}
     retried=true;
     ctx.onEvidence?.("YANDEX_TR_REUPLOAD_STARTED",{});
     try{
       // Exactly one extra actual handoff, no nested pre-handoff retry.
       const next=await queueSearchUpload(()=>withFocus(async()=>{
-        if(await inspectYandexTrLanding(tabId,isCurrent)!==first)throw Error("RESULT_CONTEXT_CHANGED");
-        await assertUploadTarget(tabId,first,isCurrent);
-        session=await createUploadResultSession(taskId,tabId,engine,first,isCurrent);
-        return uploadSearchImage(tabId,engine,value,taskId,isCurrent);
+        if(await lateRoute())return null;
+        if(await inspectStableLanding()!==first){if(await lateRoute())return null;throw Error("RESULT_CONTEXT_CHANGED");}
+        let replacement;
+        try{
+          await assertUploadTarget(tabId,first,isCurrent);
+          replacement=await createUploadResultSession(taskId,tabId,engine,first,isCurrent);
+        }catch(e){
+          if(/UPLOAD_TARGET_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(e?.message))&&await lateRoute())return null;
+          throw e;
+        }
+        if(await lateRoute())return null;
+        session=replacement;
+        // Once a new handoff begins, do not infer success from late navigation.
+        return uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,first);
       }));
+      if(next===null){retried=false;return resumeLate();}
       session?.observe(next);
       ctx={...ctx,uploadStartUrl:first,uploadHandoff:next};
       return await run();

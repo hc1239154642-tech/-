@@ -53,6 +53,15 @@ function readTree(html,doc=globalThis.document,Parser=globalThis.DOMParser,optio
  if(typeof Parser==='function'){const parsed=new Parser().parseFromString(html,'text/html');return treeFromRoot(parsed.body||parsed,options);}
  throw Error('当前环境不支持 HTML 书签解析');
 }
+async function readFile(file){
+ const cap=8*1024*1024;if(!file||!Number.isFinite(file.size)||file.size>cap)throw Error('书签 HTML 不能超过 8 MB');
+ const bytes=new Uint8Array(await file.arrayBuffer());if(bytes.length>cap)throw Error('书签 HTML 不能超过 8 MB');
+ let encoding='utf-8';
+ if(bytes[0]===255&&bytes[1]===254)encoding='utf-16le';else if(bytes[0]===254&&bytes[1]===255)encoding='utf-16be';
+ else if(!(bytes[0]===239&&bytes[1]===187&&bytes[2]===191)){const prefix=new TextDecoder('windows-1252').decode(bytes.subarray(0,4096));const hint=/<meta\b[^>]*charset\s*=\s*["']?([a-z0-9_-]+)/i.exec(prefix)?.[1]?.toLowerCase();
+ if(hint&&['gbk','gb2312','gb18030','big5','shift_jis','windows-1252','iso-8859-1'].includes(hint))encoding=hint;}
+ try{return new TextDecoder(encoding,{fatal:true}).decode(bytes);}catch{throw Error('书签字符编码无法识别，请另存为 UTF-8 HTML 后重试');}
+}
 function parse(html,Parser=globalThis.DOMParser){return flattenTree(readTree(html,globalThis.document,Parser,{limit:10000,depthLimit:32}));}
-return {inferTemplate,parse,readTree,treeFromRoot,flattenTree};
+return {inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile};
 });

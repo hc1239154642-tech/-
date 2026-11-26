@@ -7,4 +7,5 @@ function definition(row,category,observed){if(!row||!/^v4-[a-z0-9-]+$/.test(row.
  if(category==='reverse'){if(row.mode!=='manual'||row.evidence!=='provider-doc'||!['reverse','stock','product'].includes(row.kind))return null;return {...base,mode:'assist',home:home.href};}
  if(!observed?.template||!observed.template.includes('{query}')||new URL(observed.template).origin!==home.origin||['api','semantic'].includes(row.kind))return null;
  return {...base,mode:'keyword',template:observed.template};}
-return {rows,match,definition};});
+function observations(row,tabs,templates){const found=new Map();for(const tab of tabs||[]){const o=match(row,tab,templates);if(o&&!found.has(o.template))found.set(o.template,o);}return [...found.values()].sort((a,b)=>a.template.localeCompare(b.template)).slice(0,30);}
+return {rows,match,definition,observations};});

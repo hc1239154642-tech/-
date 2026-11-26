@@ -8,7 +8,7 @@ function summarize({images=[],statuses={},running=false}={}){
  const active=running===true||engines.some(e=>['pending','searching','running','continuing'].includes(e.status));
  const failed=engines.filter(e=>['failed','partial','interrupted'].includes(e.status));
  const empty=engines.filter(e=>e.status==='done'&&!e.count);
- return {raw:rows.length,engines,active,failed:failed.length,empty:empty.length,reason:active?'仍在采集，暂不判断检索成效':failed.length?'存在失败、部分成功或中断；先检查引擎状态，不将采集失败解释成关键词无效':!rows.length?'当前没有资源；可检查关键词与网站状态':'已有资源；可按案例、构造、材质等意图细化下一次搜索'};
+ return {raw:rows.length,engines,active,failed:failed.length,empty:empty.length,reason:active?'仍在采集；可生成草稿建议，暂不判断检索成效':failed.length?'存在失败、部分成功或中断；先检查引擎状态，不将采集失败解释成关键词无效':!rows.length?'当前没有资源；可检查关键词与网站状态':'已有资源；可按案例、构造、材质等意图细化下一次搜索'};
 }
 function proposals(draft,report,strategy,options={}){if(report.active||options.constrained||(report.failed>0&&!report.raw))return [];return strategy.suggestions(draft,options);}
 // Draft suggestions never infer search quality from an unfinished search.
