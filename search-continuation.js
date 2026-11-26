@@ -21,8 +21,7 @@ function boundedPages(value){
 }
 // Newly discovered sites have no verified dynamic control adapter. Explicit links
 // may be followed with the normal context guard; never click/scroll by assumption.
-const LINK_ONLY_IDS=new Set(['custom-v4-imu-cartoonmovement-design','custom-v4-imu-wallpaperpulse-design','custom-v4-imu-wallpapername-design','custom-v4-imu-coloringhome-design']);
-function continuationPolicy(engine){return LINK_ONLY_IDS.has(engine?.id)?'explicit-link-only':'legacy-guarded';}
+function continuationPolicy(engine){return typeof engine?.id==='string'&&/^custom-v4-imu-[a-z0-9-]+-design$/.test(engine.id)?'explicit-link-only':'legacy-guarded';}
 // Conservative pagination: the explicit link must preserve every non-page
 // query field (including duplicate values). Unknown cursor formats fall back
 // to the existing guarded dynamic collector rather than guessing a URL.

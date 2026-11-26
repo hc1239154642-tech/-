@@ -11,7 +11,7 @@ await t('001 UTF8 BOM wins over meta',async()=>{const raw=html.replace('UTF-8','
 await t('001 UTF16LE BOM',async()=>A.equal(await B.readFile(file(Buffer.concat([Buffer.from([255,254]),Buffer.from(html,'utf16le')]))),html));
 await t('001 UTF16BE BOM',async()=>A.equal(await B.readFile(file(Buffer.concat([Buffer.from([254,255]),Buffer.from(html,'utf16le').swap16()]))),html));
 await t('001 GBK declaration and real bytes',async()=>A.equal(await B.readFile(file(Buffer.concat([Buffer.from('<meta charset="gbk">'),Buffer.from([0xbe,0xb0,0xb9,0xdb])]))),'<meta charset="gbk">景观'));
-await t('001 invalid encoding and oversized rejected',async()=>{await A.rejects(B.readFile(file([255,0,255])));await A.rejects(B.readFile({size:8388609,arrayBuffer:()=>{throw Error('must not read')}}),/8 MB/);});
+await t('001 invalid encoding and oversized rejected',async()=>{await A.rejects(B.readFile(file([255,0,255])));await A.rejects(B.readFile({size:B.MAX_BYTES+1,arrayBuffer:()=>{throw Error('must not read')}}),/64 MiB/);});
 await t('001 latest file wins, stale success and stale failure cannot change preview',async()=>{
  let handlers={},rendered=[],resolve1,resolve2,reject3;const elements={};const get=id=>elements[id]||=( {addEventListener:(event,fn)=>handlers[id]=fn,replaceChildren(){},disabled:false,textContent:''});
  const ctx={$:get,JingSouBookmarks:{readFile:f=>f.promise,parse:x=>[x]},pendingBookmarkEntries:[],renderBookmarkPreview:()=>rendered.push([...ctx.pendingBookmarkEntries])};vm.createContext(ctx);vm.runInContext(extract(options,'let bookmarkReadEpoch=0;','$("#saveBookmarkSites").addEventListener'),ctx);

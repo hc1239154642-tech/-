@@ -6,6 +6,7 @@ from pathlib import Path
 SOURCE_SHA='b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c'
 # Explicit, locally reviewed line+host pins. Matching a grammar alone is not approval.
 APPROVED={31485:'cdn.imgchest.com',33526:'wallpaperpulse.com',36199:'www.cartoonmovement.com',38658:'tokkoro.com',42993:'kartinnay-galerey.ru',43789:'pre.aichi.jp',46163:'games.renpy.org',48810:'media.tio.ch',51956:'s3.dexerto.com',55423:'wallpapername.com',64687:'assets.fanart.tv',65626:'coloringhome.com'}
+APPROVED.update({41611:'thefamouspeople.com',42660:'images.alwatanvoice.com',42703:'egehaber.com',43119:'analisadaily.com',45155:'nosolocine.es',48574:'lebanonfiles.com'})
 HEAD=re.compile(r'^\s*if \((domain(?:_nowww|_nosub)?) === "([a-z0-9.-]+)"\) return src\.replace\(')
 LITERAL=re.compile(r'^((?:\\/\+?[a-zA-Z0-9_-]+)+\\/\+?)/, "(/[a-zA-Z0-9_/-]*)"\);\s*$')
 

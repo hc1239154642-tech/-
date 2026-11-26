@@ -481,7 +481,8 @@ function renderBookmarkPreview(){
   const entries=pendingBookmarkEntries;
   const status=$("#bookmarkStatus");
   const inferred=entries.filter(x=>x.template).length;
-  status.textContent=entries.length ? `已读取 ${entries.length} 个 HTTP(S) 书签，自动识别 ${inferred} 个 HTTPS 搜索模板；普通首页可在资源工作台完整导入。请检查或补全模板后保存搜索网站。` : "未读取到可导入的网站。";
+  for(const entry of entries)entry.selected=Boolean(entry.template);
+  status.textContent=entries.length ? `已读取 ${entries.length} 个 HTTP(S) 书签，自动识别 ${inferred} 个 HTTPS 搜索模板；普通首页可在资源工作台完整导入。请检查或补全模板后保存搜索网站。已识别模板默认勾选（含折叠或未显示的条目）。` : "未读取到可导入的网站。";
   const groups=new Map();
   for(const entry of entries){
     const name=entry.groupPath||"未分组";
@@ -493,18 +494,23 @@ function renderBookmarkPreview(){
     details.className="bookmark-folder";
     const heading=document.createElement("summary");heading.textContent=name+"（"+sites.length+"）";
     details.append(heading);
-    for(const entry of sites){
+    let shown=0;const more=document.createElement('button');more.type='button';
+    function showMore(){
+    const end=Math.min(shown+100,sites.length);
+    for(const entry of sites.slice(shown,end)){
       const row=document.createElement("div");row.className="bookmark-row";
-      const check=document.createElement("input");check.type="checkbox";check.checked=Boolean(entry.template);
+      const check=document.createElement("input");check.type="checkbox";check.checked=Boolean(entry.selected);
       const label=document.createElement("label");label.textContent=entry.name+" · "+entry.url;
       const template=document.createElement("input");template.type="text";template.value=entry.template||"";
       template.placeholder="需填写 HTTPS 搜索网址，含 {query}";
       template.setAttribute("aria-label",entry.name+" 的搜索网址模板");
       check.addEventListener("change",()=>{entry.selected=check.checked;});
       template.addEventListener("input",()=>{entry.template=template.value.trim();try{keywordTemplateKey(entry.template);entry.selected=true;check.checked=true;}catch{entry.selected=false;check.checked=false;}});
-      entry.selected=check.checked;
-      row.append(check,label,template);details.append(row);
+      row.append(check,label,template);details.insertBefore(row,more);
     }
+    shown=end;more.hidden=shown===sites.length;more.textContent=`继续显示（${shown}/${sites.length}）`;
+    }
+    more.addEventListener('click',showMore);details.append(more);details.addEventListener('toggle',()=>{if(details.open&&!shown)showMore();});if(details.open)showMore();
     host.append(details);
   }
   $("#saveBookmarkSites").disabled=!entries.length;
@@ -524,7 +530,7 @@ $("#bookmarkFile").addEventListener("change",async event=>{
   }catch(error){
     if(epoch!==bookmarkReadEpoch)return;
     $("#bookmarkPreview").replaceChildren();
-    $("#bookmarkStatus").textContent="解析失败："+String(error.message||error);
+    $("#bookmarkStatus").textContent="解析失败（"+String(file.name||"HTML")+"）："+String(error.message||error);
     $("#saveBookmarkSites").disabled=true;
   }
 });
