@@ -1,0 +1,28 @@
+import json, subprocess, sys
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'tools'))
+from version_identity import validate_display_version
+n=0
+def check(label,fn):
+ global n
+ fn(); n+=1; print('PASS',n,label)
+def rejects(m):
+ try: validate_display_version(m)
+ except ValueError:return
+ raise AssertionError('unexpected acceptance '+repr(m))
+def prior(v):return json.loads(subprocess.check_output(['git','show',v+':manifest.json'],cwd=root))
+for commit in ['41fe53a','818860e','b5f5069']:
+ check('historical override rejected '+commit,lambda commit=commit:rejects(prior(commit)))
+for label in ['4.0.0.18 HOST-TEST','4.0.0.21 HOST-TEST','4.0.0.21','',None,'V3 Beta','V2 Alpha']:
+ check('V4 display override rejected '+repr(label),lambda label=label:rejects({'version':'4.0.0.21','version_name':label}))
+for version in ['4.0.0.21','4.0.0.22','5.0.0.0']:
+ check('no override accepted '+version,lambda version=version:validate_display_version({'version':version}))
+check('historical V3 build compatibility',lambda:validate_display_version({'version':'3.0.0.2','version_name':'legacy'}))
+m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
+assert m['version']=='4.0.0.21' and m['name']=='镜搜'
+assert {k:v for k,v in m.items() if k!='version'}=={k:v for k,v in prior('b5f5069').items() if k not in ('version','version_name')}
+assert 'chrome.runtime.getManifest().version;' in (root/'popup.js').read_text()
+assert 'getManifest().version_name' not in (root/'popup.js').read_text()
+check('manifest and popup contract; other manifest fields unchanged',lambda:None)
+print('TOTAL',n,'PASS')

@@ -14,7 +14,7 @@ async function init() {
   state.keywordBuiltinGroups = saved.keywordBuiltinGroups&&typeof saved.keywordBuiltinGroups==="object"?saved.keywordBuiltinGroups:{};
   state.reverseEngineOrder=Array.isArray(saved.reverseEngineOrder)?saved.reverseEngineOrder:[];
   state.history = Array.isArray(saved.searchHistory) ? saved.searchHistory : [];
-  $("#helpVersion").textContent = chrome.runtime.getManifest().version_name || chrome.runtime.getManifest().version;
+  $("#helpVersion").textContent = chrome.runtime.getManifest().version;
   bindEvents();
   renderEngines();
   renderHistory();
