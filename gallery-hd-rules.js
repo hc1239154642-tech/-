@@ -4,6 +4,21 @@
  */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.JingSouHDRules=api;})(globalThis,function(){'use strict';
 const LIMIT=6;
+// Reviewed batch of public path-only transformations; source line in IMU 2026.11.0.
+// Exact host dispatch, anchored pathname, fixed replacement; never interpret downloaded rules.
+const PUBLIC_PATH_RULES=[
+ ['imageevent-public-size',26577,['photos.imageevent.com'],/^\/(?:[a-z0-9_-]+\/){1,6}(?:small|large|huge|giant|icons|websize)\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i,/\/(?:small|large|huge|giant|icons|websize)\/([^/]+)$/,'/$1'],
+ ['productionparadise-public-size',38057,['productionparadise.com','www.productionparadise.com'],/^\/photos\/\d+\/(?:small|medium|large|thumb)\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i,/^(\/photos\/\d+\/)[a-z]+\//,'$1original/'],
+ ['sarajevo-public-photo',36855,['sarajevo.travel','www.sarajevo.travel'],/^\/assets\/photos\/[a-z0-9_-]+\/(?:small|medium|large|thumb)\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i,/^(\/assets\/photos\/[^/]+\/)[a-z]+\//,'$1original/'],
+ ['comedywildlife-public-photo',51523,['comedywildlifephoto.com','www.comedywildlifephoto.com'],/^\/images\/gallery\/\d+\/\d+_t\.(?:jpe?g|png|webp)$/i,/_t(\.[^.]+)$/,'_p$1'],
+ ['byzantine-museum-public-size',70949,['byzantinemuseum.gr','www.byzantinemuseum.gr'],/^\/pictures\/[sm]_\d+_[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i,/^(\/pictures\/)[sm]_(\d+_)/,'$1b_$2'],
+ ['crexi-public-size',74190,['images.crexi.com'],/^\/lease-assets\/\d+\/[a-f0-9]{10,64}_\d{1,4}x\d{1,4}(?:_resize)?\.(?:jpe?g|png|webp)$/i,/_(?:\d{1,4}x\d{1,4})(?:_resize)?\./,'.'],
+ ['streetart-public-size',75345,['streetart.media','www.streetart.media'],/^\/[a-f0-9]\/[a-f0-9-]{10,64}\/\d{1,5}\.(?:jpe?g|png|webp)$/i,/\/\d+\./,'/orig.'],
+ ['firstview-public-thumb',75330,['firstview.com','www.firstview.com'],/^\/files\/\d+\/thumb_[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i,/^(\/files\/\d+\/)thumb_/,'$1']
+];
+const PATH_BY_HOST=new Map(PUBLIC_PATH_RULES.flatMap(row=>row[2].map(host=>[host,row])));
+function pathRuleInventory(){return PUBLIC_PATH_RULES.map(([id,sourceLine,hosts])=>({id,sourceLine,hosts:[...hosts]}));}
+
 function validDimensions(w,h){return Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&w<=8192&&h<=8192&&w*h<=24000000;}
 function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||/%|\\/.test(u.pathname))return [];
  let paths=[],rule='';const p=u.pathname;
@@ -50,6 +65,7 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
   if(match&&match[2][0].toLowerCase()===match[1].toLowerCase()&&match[3]===match[4]){rule='wikimedia-thumb';paths=['/wikipedia/commons/'+match[1]+'/'+match[2]+'/'+match[3]];}
 
  }
+ if(!rule){const row=PATH_BY_HOST.get(u.hostname);if(row&&row[3].test(p)){rule=row[0];paths=[p.replace(row[4],row[5])];}}
  return [...new Set(paths)].filter(path=>path!==p).slice(0,LIMIT).map(path=>({url:u.origin+path,rule,status:'candidate'}));
 }
 function forImage(image){const out=new Map();for(const raw of [image?.url,image?.originalCandidateUrl,image?.originalUrl])for(const row of candidates(raw))if(!out.has(row.url))out.set(row.url,row);return [...out.values()].slice(0,LIMIT);}
@@ -71,5 +87,5 @@ async function runBatch(rows,loader,{allowed=()=>true,onResult=()=>{},limit=6}={
 // Only successful pixel measurements cached in this page session. No claim of identity.
 function createProbeCache({max=64,ttl=300000,now=()=>Date.now()}={}){const store=new Map();return {async measure(url,loader){const hit=store.get(url);if(hit&&now()-hit.at<ttl)return {...hit.value,cached:true};store.delete(url);const v=await loader(url);if(!Number.isSafeInteger(v?.width)||!Number.isSafeInteger(v?.height)||v.width<=0||v.height<=0||!Number.isSafeInteger(v.width*v.height))throw Error('INVALID_DIMENSIONS');const value={width:v.width,height:v.height};store.set(url,{at:now(),value});while(store.size>max)store.delete(store.keys().next().value);return {...value,cached:false};}};}
 // Batch-scoped successful descriptor reuse. No cross-task or cross-batch persistence.
-function batchLoader(loader,allowed=()=>true,max=80){if(typeof loader!=='function'||!Number.isSafeInteger(max)||max<1||max>80)throw Error('INVALID_BATCH_CACHE');const cache=new Map();let requests=0,hits=0;const load=async url=>{if(!allowed())throw Error('BATCH_STOPPED');if(cache.has(url)){hits++;return cache.get(url);}if(requests>=max)throw Error('BATCH_BUDGET');requests++;const value=await loader(url);if(!allowed())throw Error('BATCH_STOPPED');if(!validDimensions(value?.width,value?.height))throw Error('INVALID_DIMENSIONS');cache.set(url,value);return value;};return {load,stats:()=>({requests,hits})};}
-return {LIMIT,candidates,forImage,peerCandidates,sourcePeerCandidates,combinedCandidates,candidateIndex,bestCandidate,createProbeCache,validDimensions,comparePreview,runBatch,batchLoader};});
+function batchLoader(loader,allowed=()=>true,max=80){if(typeof loader!=='function'||!Number.isSafeInteger(max)||max<1||max>80)throw Error('INVALID_BATCH_CACHE');const cache=new Map(),pending=new Map();let requests=0,hits=0;const load=async url=>{if(!allowed())throw Error('BATCH_STOPPED');if(cache.has(url)){hits++;return cache.get(url);}let work=pending.get(url);if(work){hits++;}else{if(requests>=max)throw Error('BATCH_BUDGET');requests++;work=Promise.resolve().then(async()=>{if(!allowed())throw Error('BATCH_STOPPED');const value=await loader(url);if(!allowed())throw Error('BATCH_STOPPED');if(!validDimensions(value?.width,value?.height))throw Error('INVALID_DIMENSIONS');cache.set(url,value);return value;});pending.set(url,work);}try{const value=await work;if(!allowed())throw Error('BATCH_STOPPED');return value;}finally{if(pending.get(url)===work)pending.delete(url);}};return {load,stats:()=>({requests,hits})};}
+return {LIMIT,pathRuleInventory,candidates,forImage,peerCandidates,sourcePeerCandidates,combinedCandidates,candidateIndex,bestCandidate,createProbeCache,validDimensions,comparePreview,runBatch,batchLoader};});

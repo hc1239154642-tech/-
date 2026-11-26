@@ -54,7 +54,7 @@ function nextPageChoices(current,candidates,visited=[]){
   const seen=new Set(visited.map(u=>{try{const v=new URL(u);v.hash="";return v.href;}catch{return String(u);}}));
   seen.add(page.href.split("#")[0]);
   const valid=new Set();
-  for(const entry of candidates||[]){
+  for(const entry of Array.isArray(candidates)?candidates:[]){
     const href=typeof entry==="string"?entry:entry?.href;
     if(typeof href!=="string"||href.length>2048)continue;
     let u;try{u=new URL(href,page);}catch{continue;}
@@ -62,7 +62,7 @@ function nextPageChoices(current,candidates,visited=[]){
     if(u.username||u.password||u.protocol!==page.protocol||u.origin!==page.origin||u.pathname!==page.pathname||seen.has(u.href))continue;
     // Only an explicitly marked next-page result link qualifies. No guessing
     // from page=, first/last links or arbitrary publisher links.
-    if(typeof entry!=="object"||!entry.next)continue;
+    if(typeof entry!=="object"||entry.next!==true)continue;
     if(!paginationContext(page,u))continue;
     valid.add(u.href);
   }
@@ -232,6 +232,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     // A navigation or button click may not run against a page replaced during the read-only probe.
     try{if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');}catch(error){stoppedReason=stopFor(error,isStopped,'PAGE_URL_UNAVAILABLE');break;}
     if(isStopped()){stoppedReason='USER_STOPPED';break;}
+    if(!Array.isArray(candidates)||candidates.some(x=>!x||typeof x!=="object"||typeof x.href!=="string"||x.next!==true)){stoppedReason="PAGINATION_PROBE_INVALID";break;}
     const choices=nextPageChoices(url,candidates,[...visited]);
     if(choices.length>1){stoppedReason="AMBIGUOUS_NEXT_PAGE";break;}
     const next=choices[0];
