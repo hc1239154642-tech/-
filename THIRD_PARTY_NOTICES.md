@@ -42,3 +42,5 @@ Original PNG bytes for the twelve named engine assets are preserved; provenance 
 
 ### ABCD R4 rule research
 Five additional narrowly scoped public-CDN URL hints for Pixabay (`_640`/`_960_720` to `_1280`), Britannica (dimension prefix), Dribbble (screenshot suffix), Duitang (non-crop thumbnail suffix) and Refsheet (small/medium to large) were independently implemented with strict host/path validation, after inspecting supplied Image Max URL 2026.11.0 (source references 25358–25362, 28726, 35393–35397, 35425, 48636–48652). No download endpoint, authorization bypass, query stripping, executable upstream rule or full script is bundled. The source-only literal-host inventory is a research artifact, not a runnable ruleset, site count, or provider verification. Apache-2.0 notice remains included.
+
+R7: Two limited public image-size path hints independently implemented from the supplied Image Max URL 2026.11.0 lines 52438 (Museums Victoria) and 70545 (Science Museum Group). Same-host HTTPS only; no signed parameters, no upstream script execution, candidate-only, no claim of original identity or live validation.

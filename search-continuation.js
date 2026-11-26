@@ -26,6 +26,7 @@ const PAGE_KEYS=new Set(['page','start','first','offset','pn','pageno','pageinde
 function paginationContext(a,b){
  const numeric=(u,k)=>{const vs=u.searchParams.getAll(k);return vs.length===1&&/^(0|[1-9]\d{0,8})$/.test(vs[0])?Number(vs[0]):null;};
  const keys=new Set([...a.searchParams.keys(),...b.searchParams.keys()]);let changed=0;
+ for(const u of [a,b]){const seen=new Set();for(const k of u.searchParams.keys()){const low=k.toLowerCase();if(!PAGE_KEYS.has(low))continue;if(seen.has(low)||numeric(u,k)===null)return false;seen.add(low);}}
  for(const k of keys){const av=a.searchParams.getAll(k),bv=b.searchParams.getAll(k);if(JSON.stringify(av)===JSON.stringify(bv))continue;if(!PAGE_KEYS.has(k.toLowerCase()))return false;const before=av.length===0?0:numeric(a,k),after=numeric(b,k);if(before===null||after===null||after<=before)return false;changed++;}
  return changed===1;
 }
@@ -49,7 +50,7 @@ function learnNumericPage(current,candidates,template){const next=nextPage(curre
 function nextPage(current,candidates,visited=[]){
   let page;
   try{page=new URL(current);}catch{return null;}
-  if(!["http:","https:"].includes(page.protocol))return null;
+  if(!["http:","https:"].includes(page.protocol)||page.username||page.password)return null;
   const seen=new Set(visited.map(u=>{try{const v=new URL(u);v.hash="";return v.href;}catch{return String(u);}}));
   seen.add(page.href.split("#")[0]);
   const valid=new Set();

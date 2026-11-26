@@ -33,6 +33,10 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
   rule='met-public-size';paths=[p.replace(/^(\/CRDImages\/[^/]+\/)[^/]+\//,'$1original/')];
  }else if(u.hostname==='images-assets.nasa.gov'&&/^\/image\/[a-z0-9_-]+\/[a-z0-9_.-]+~(?:thumb|small|medium|large)\.(?:jpe?g|png)$/i.test(p)){
   rule='nasa-public-size';paths=[p.replace(/~(?:thumb|small|medium|large)(\.[^.]+)$/i,'~orig$1')];
+ }else if(u.hostname==='collections.museumvictoria.com.au'&&/^\/content\/media\/[a-z0-9_-]+\/\d+-(?:thumbnail|medium)\.(?:jpe?g|png)$/i.test(p)){
+  rule='museum-victoria-public-size';paths=[p.replace(/-(?:thumbnail|medium)(\.[^.]+)$/i,'-large$1')];
+ }else if(u.hostname==='coimages.sciencemuseumgroup.org.uk'&&/^\/\d+\/\d+\/(?:(?:large|small)_thumbnail|medium)_[a-z0-9_.-]+\.(?:jpe?g|png)$/i.test(p)){
+  rule='science-museum-public-size';paths=[p.replace(/^(\/\d+\/\d+\/)(?:(?:large|small)_thumbnail|medium)_/,'$1large_')];
  }else if(u.hostname==='upload.wikimedia.org'){
   const match=p.match(/^\/wikipedia\/commons\/thumb\/([a-f0-9])\/([a-f0-9]{2})\/([a-z0-9_.-]+\.(?:jpe?g|png|webp))\/\d{1,5}px-([^/]+)$/i);
   if(match&&match[2][0].toLowerCase()===match[1].toLowerCase()&&match[3]===match[4]){rule='wikimedia-thumb';paths=['/wikipedia/commons/'+match[1]+'/'+match[2]+'/'+match[3]];}
@@ -56,4 +60,6 @@ function comparePreview(reference,candidate,similarity){if(!validDimensions(refe
 async function runBatch(rows,loader,{allowed=()=>true,onResult=()=>{},limit=6}={}){if(!Array.isArray(rows)||!Number.isSafeInteger(limit)||limit<1||limit>6||typeof loader!=='function')throw Error('INVALID_BATCH');let completed=0,failed=0,stopped=false;for(const row of rows.slice(0,limit)){if(!allowed()){stopped=true;break;}let result;try{result={row,value:await loader(row),ok:true};}catch{result={row,ok:false};}if(!allowed()){stopped=true;break;}if(result.ok)completed++;else failed++;await onResult(result);}return {completed,failed,stopped,pending:Math.max(0,rows.length-completed-failed)};}
 // Only successful pixel measurements cached in this page session. No claim of identity.
 function createProbeCache({max=64,ttl=300000,now=()=>Date.now()}={}){const store=new Map();return {async measure(url,loader){const hit=store.get(url);if(hit&&now()-hit.at<ttl)return {...hit.value,cached:true};store.delete(url);const v=await loader(url);if(!Number.isSafeInteger(v?.width)||!Number.isSafeInteger(v?.height)||v.width<=0||v.height<=0||!Number.isSafeInteger(v.width*v.height))throw Error('INVALID_DIMENSIONS');const value={width:v.width,height:v.height};store.set(url,{at:now(),value});while(store.size>max)store.delete(store.keys().next().value);return {...value,cached:false};}};}
-return {LIMIT,candidates,forImage,peerCandidates,sourcePeerCandidates,combinedCandidates,bestCandidate,createProbeCache,validDimensions,comparePreview,runBatch};});
+// Batch-scoped successful descriptor reuse. No cross-task or cross-batch persistence.
+function batchLoader(loader,allowed=()=>true,max=80){if(typeof loader!=='function'||!Number.isSafeInteger(max)||max<1||max>80)throw Error('INVALID_BATCH_CACHE');const cache=new Map();let requests=0,hits=0;const load=async url=>{if(!allowed())throw Error('BATCH_STOPPED');if(cache.has(url)){hits++;return cache.get(url);}if(requests>=max)throw Error('BATCH_BUDGET');requests++;const value=await loader(url);if(!allowed())throw Error('BATCH_STOPPED');if(!validDimensions(value?.width,value?.height))throw Error('INVALID_DIMENSIONS');cache.set(url,value);return value;};return {load,stats:()=>({requests,hits})};}
+return {LIMIT,candidates,forImage,peerCandidates,sourcePeerCandidates,combinedCandidates,bestCandidate,createProbeCache,validDimensions,comparePreview,runBatch,batchLoader};});

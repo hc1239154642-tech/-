@@ -31,6 +31,17 @@ with sync_playwright() as p:
  writes=page.evaluate('writes');ck('均已存在' in deploy('ok') and page.evaluate('writes')==writes,'R6 repeated upgrade idempotent')
  pack=page.evaluate("ResourceAdaptive.upgradePack(['a','b'].map(h=>({site:'https://'+h+'.example',template:'https://'+h+'.example/search?q={query}&page=1',rule:{card:'article.other',title:'h2',link:'a',cover:'img'},previousRule:{card:'article.card',title:'h2',link:'a',cover:'img'},terms:['景观']})))")
  ck('旧版本冲突' in deploy('ok') and page.evaluate('writes')==writes,'R6 stale version rejects whole upgrade')
+ # R7: persistent multi-batch revision history, visible UI and stale document rejection.
+ ck(page.evaluate("fixture.resourceHubAlphaV1RuleRevisions.entries.length===4&&fixture.resourceHubAlphaV1RuleRevisions.entries[2].previousRule.card==='article.card'"),'R7 revision journal retains original deployment and upgrade')
+ page.evaluate("document.querySelector('#ruleRevisionRefresh').click()")
+ page.wait_for_function("document.querySelector('#ruleRevisionList').textContent.includes('R4')")
+ ck('article.card → article.new' in page.locator('#ruleRevisionList').text_content(),'R7 actual revision viewer shows predecessor')
+ pack=page.evaluate("ResourceAdaptive.upgradePack(['a','b'].map(h=>({site:'https://'+h+'.example',template:'https://'+h+'.example/search?q={query}&page=1',rule:{card:'article.other',title:'h2',link:'a',cover:'img'},previousRule:{card:'article.new',title:'h2',link:'a',cover:'img'}})))")
+ page.evaluate("window.savedJournal=structuredClone(fixture.resourceHubAlphaV1RuleRevisions);fixture.resourceHubAlphaV1RuleRevisions.entries[0].rev=999")
+ ck('修订记录损坏' in deploy('ok') and page.evaluate('writes')==writes,'R7 corrupt journal blocks entire deployment')
+ page.evaluate("()=>{fixture.resourceHubAlphaV1RuleRevisions=savedJournal;window.originalExecute=chrome.scripting.executeScript;window.extractions=0;chrome.scripting.executeScript=async o=>{const r=await originalExecute(o);if(o.func.name==='extract')extractions++;if(extractions>=4&&o.func.name!=='extract'&&o.target.tabId===1)r[0].documentId='switched';return r}}")
+ ck('部署前文档身份已变化' in deploy('ok') and page.evaluate('writes')==writes,'R7 earlier sample same URL document replaced before deployment')
+ page.evaluate('()=>{chrome.scripting.executeScript=originalExecute}')
  pack=original
  ck(not errors,'A no browser errors')
  # Test the actual opt-in collectSite prefetch orchestration with fake tab APIs; no web access.
@@ -48,7 +59,12 @@ with sync_playwright() as p:
  g.evaluate('grant=false');g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&document.querySelector('#localHdBatchDialog [role=status]').textContent.includes('未授权')");ck(g.evaluate('fetches===0&&downloads.length===0'),'B batch permission denied')
  g.evaluate('grant=true');g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&document.querySelector('#localHdBatchDialog [role=status]').textContent.includes('较大近似 2')");ck(g.evaluate('fetches===4&&downloads.length===0'),'B actual decode two candidate pairs, no automatic download')
  g.get_by_role('button',name='提交本页已比对候选下载').click();g.wait_for_function('!localHdBusy&&downloads.length===1');ck(g.evaluate("downloads[0].images.length===2&&downloads[0].images.every(x=>!x.originalVerified&&x.requestedQuality==='local-hd-similar-candidate'&&x.downloadUrl.includes('_1280'))"),'B explicit download submission with candidate evidence, not certified original')
- g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&document.querySelector('#localHdBatchDialog [role=status]').textContent.includes('较大近似 2')");g.evaluate("state.images=[]");g.get_by_role('button',name='提交本页已比对候选下载').click();ck(g.evaluate('downloads.length===1') and '图库已变化' in g.locator('#localHdBatchDialog [role=status]').inner_text(),'B stale gallery stops download');ck(not errors,'B no browser errors');g.close()
+ g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&document.querySelector('#localHdBatchDialog [role=status]').textContent.includes('较大近似 2')");g.evaluate("state.images=[]");g.get_by_role('button',name='提交本页已比对候选下载').click();ck(g.evaluate('downloads.length===1') and '图库已变化' in g.locator('#localHdBatchDialog [role=status]').inner_text(),'B stale gallery stops download');ck(not errors,'B no browser errors');g.get_by_role('button',name='关闭',exact=True).click()
+ g.evaluate("state.images=Array.from({length:2},(_,i)=>({resultId:String(i),engineId:'a',url:'https://cdn.pixabay.com/photo/2020/01/02/03/04/tree_640.jpg'}));fetches=0;showLocalHdBatch(state.images)")
+ g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&document.querySelector('#localHdBatchDialog [role=status]').textContent.includes('较大近似 2')")
+ ck(g.evaluate('fetches===2') and '批内复用 2 次' in g.locator('#localHdBatchDialog [role=status]').inner_text(),'R7 actual PNG decode shared URL reused within batch')
+ g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&fetches===4")
+ ck(g.evaluate('fetches===4'),'R7 next batch fresh fetches not stale cached evidence');g.close()
  # Actual local CSS/renderer with varied synthetic image ratios. Measure DOM/layout only.
  g=b.new_page(viewport={'width':1440,'height':1000});g.route('**/*',lambda r:r.abort());g.set_content(markup('gallery.html'))
  for f in re.findall(r'<link[^>]*href="([^"?]+\.css)"',(root/'gallery.html').read_text()):g.add_style_tag(content=(root/f).read_text())
