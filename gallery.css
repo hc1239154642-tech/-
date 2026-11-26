@@ -214,3 +214,23 @@
 #engineStrip{display:block}.engine-folder{border:1px solid var(--line);border-radius:7px;padding:5px;margin:4px 0}.engine-folder summary{cursor:pointer;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.engine-folder .engine-folder{border:0;border-top:1px solid var(--line);margin:4px 0 0;padding:4px 0}.engine-folder-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0}.engine-folder-grid .engine-tile{max-height:53px;min-width:0}.engine-folder-grid .engine-tile img{max-width:30px;max-height:30px}
 /* Optional page budget; no background image blocking. */
 .budget-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;padding:3px 0}.budget-bar [hidden]{display:none!important}#localHdDialog p{overflow-wrap:anywhere}#localHdDialog button{margin:3px}
+
+/* BUG-008 R3: brand cards, user-managed group headings, explicit region expansion. */
+.engine-controls{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#engineStripSearch{min-width:0;flex:1 1 125px;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text);font-size:12px}
+.engine-controls #engineStripMode{flex:1 1 112px;width:auto;min-width:0;margin:0;padding:7px 4px}
+#engineStrip .engine-folder{border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0;margin:0}
+#engineStrip .engine-folder summary{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:650;list-style:none;min-height:26px}
+#engineStrip .engine-folder summary::-webkit-details-marker{display:none}
+#engineStrip .engine-folder summary::before{content:'›';font-size:19px;line-height:1;flex:none}
+#engineStrip .engine-folder[open]>summary::before{transform:rotate(90deg)}
+.engine-group-name{flex:1;min-width:0;overflow-wrap:anywhere}.engine-group-count{flex:none;color:var(--muted);font-size:11px;font-weight:400}
+.engine-brand-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 0;align-items:start}
+.engine-brand-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:78px;padding:6px 3px;border:1px solid var(--line);border-radius:7px;color:var(--text);background:#fff;cursor:pointer;font:inherit}
+.engine-brand-card:hover,.engine-brand-card[aria-expanded=true],.engine-brand-card.selected-brand{border-color:var(--brand);background:#f6f7ff}
+.engine-brand-card img,.engine-brand-fallback{width:24px;height:24px;object-fit:contain}.engine-brand-fallback{display:grid;place-items:center;background:#667085;color:#fff;border-radius:50%;font-weight:700}
+.engine-brand-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.engine-brand-count,.engine-brand-status{font-size:10px;color:var(--muted);line-height:1.2}.engine-brand-status:empty{display:none}
+.engine-brand-panel{grid-column:1/-1;border:1px solid var(--line);border-radius:6px;padding:3px 5px;background:#f6f7fb}.engine-brand-panel[hidden]{display:none!important}.engine-empty{font-size:12px;color:var(--muted)}
+.engine-brand-card:focus-visible,#engineStripSearch:focus-visible,#engineStrip summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+#engineStrip .selected-group>summary .engine-group-name{color:var(--brand)}

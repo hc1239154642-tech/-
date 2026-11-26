@@ -86,6 +86,7 @@ async function init() {
   $("#applySearchFeedback").addEventListener("click",applySearchFeedback);
   $("#galleryLiveKeyword").addEventListener("input",refreshSearchFeedback);
   $("#engineStripMode").addEventListener("change",()=>void renderSourceConsole());
+  $("#engineStripSearch").addEventListener("input",()=>void renderSourceConsole());
   $("#sameSourceView").addEventListener("change",event=>{
     if(event.target.checked){state.pixelView=false;$("#pixelView").checked=false;}
     state.sameSourceView=event.target.checked;
@@ -446,6 +447,7 @@ function galleryRegionIdentity(engine){
 }
 
 let sourceConsoleEpoch=0;
+const sourceConsoleOpen=new Map();
 function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.engineCategory,[...new Set([...Object.keys(s.engineStatuses||{}),...(s.images||[]).map(x=>x.engineId).filter(Boolean)])].sort()]);}
 function sourceConsoleBrand(engine){return jingsouEngineBrand(engine);}
 async function renderSourceConsole() {
@@ -470,9 +472,14 @@ async function renderSourceConsole() {
   state.enabledReverse = [...(settings.enabled?.reverse || DEFAULT_ENABLED.reverse)].filter(id=>!jingsouEngineHidden(id,state.hiddenEngineKeys));
   $("#showAllEngines").hidden = !state.activeEngineId;
   const host=$("#engineStrip"),mode=$("#engineStripMode").value;
-  const previousOpen=new Map([...host.querySelectorAll('details[data-folder]')].map(x=>[x.dataset.folder,x.open]));
+  const query=String($("#engineStripSearch")?.value||"").trim().toLocaleLowerCase();
+  const expandedKey=key=>mode+":"+key;
+  const isOpen=(key,fallback)=>query?true:(sourceConsoleOpen.get(expandedKey(key))??fallback);
+  function remember(key,value){if(!query)sourceConsoleOpen.set(expandedKey(key),value);}
+
   const currentIds=new Set([...Object.keys(state.engineStatuses||{}),...state.images.map(i=>i.engineId).filter(Boolean),state.activeEngineId].filter(Boolean));
   const rows=jingsouVisibleEngines(state.engineCatalog,state.hiddenEngineKeys).filter(engine=>(textTask?["keyword","design"].includes(engine.category):engine.category===state.engineCategory)&&(mode!=='task'||(currentIds.size?currentIds.has(engine.id):enabled.includes(engine.id))));
+  const matches=(e,group='')=>!query||[e.name,e.id,sourceConsoleBrand(e),galleryRegionIdentity(e).region,group].some(v=>String(v||'').toLocaleLowerCase().includes(query));
   function makeTile(engine){
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = jingsouEngineIcon(engine);
@@ -484,6 +491,7 @@ async function renderSourceConsole() {
     button.dataset.baseTitle=[engine.name,identity.region?"地区配置："+identity.region:"",identity.host?"配置域名："+identity.host:"",identity.localHost&&identity.localHost!==identity.host?"本地上传入口："+identity.localHost:"",button.title.slice(engine.name.length).replace(/^ · /,"")].filter(Boolean).join(" | ");
     button.title=button.dataset.baseTitle;
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
+    button.setAttribute("aria-pressed",String(state.activeEngineId === engine.id));
     button.addEventListener("click", event => {
       clearTimeout(engineClickTimer);
       if (event.shiftKey && engine.category !== "design" && !isCustomReverseEngine(engine)) {
@@ -497,13 +505,40 @@ async function renderSourceConsole() {
     button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); retryEngine(engine); });
     return button;
   }
-  function grid(rows){const el=document.createElement('div');el.className='engine-folder-grid';el.append(...rows.map(makeTile));return el;}
-  function folder(name,key,items,open,child){const el=document.createElement('details');el.dataset.folder=key;el.className='engine-folder';el.open=previousOpen.has(key)?previousOpen.get(key):open;const title=document.createElement('summary');title.textContent=name+' ('+items.length+')';el.append(title,child);return el;}
-  function brands(items,key){const grouped=new Map();for(const e of items){const name=sourceConsoleBrand(e);if(!grouped.has(name))grouped.set(name,[]);grouped.get(name).push(e);}const box=document.createElement('div');for(const [name,es] of grouped){if(es.length===1)box.append(grid(es));else box.append(folder(name,key+'/'+name,es,mode==='task'&&es.length<=4,grid(es)));}return box;}
-  if(mode==='flat')host.replaceChildren(grid(rows));else if(mode==='brand')host.replaceChildren(brands(rows,'brand'));else{
-    const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);groups.get(name).push(e);}
-    host.replaceChildren(...[...groups].filter(([,es])=>es.length).map(([name,es])=>folder(name,'group:'+name,es,mode==='task',brands(es,'group:'+name))));
+  function grid(items){const el=document.createElement('div');el.className='engine-folder-grid';el.append(...items.map(makeTile));return el;}
+  let brandPanelSerial=0;
+  function brands(items,key){
+    const grouped=new Map();for(const e of items){const name=sourceConsoleBrand(e);if(!grouped.has(name))grouped.set(name,[]);grouped.get(name).push(e);}
+    const box=document.createElement('div');box.className='engine-brand-grid';
+    let rowCards=[],rowPanels=[];
+    for(const [name,es] of grouped){
+      const brandKey=JSON.stringify([key,name]),button=document.createElement('button');button.type='button';button.className='engine-brand-card';button.dataset.brandKey=brandKey;
+      const icon=jingsouEngineIcon(es[0]);if(icon){const image=document.createElement('img');image.src=icon;image.alt='';button.append(image);}else{const fallback=document.createElement('span');fallback.className='engine-brand-fallback';fallback.textContent=name.slice(0,1);button.append(fallback);}
+      const label=document.createElement('span');label.className='engine-brand-name';label.textContent=name;
+      const count=document.createElement('span');count.className='engine-brand-count';count.textContent=es.length+' 个入口';
+      const status=document.createElement('span');status.className='engine-brand-status';status.setAttribute('aria-hidden','true');button.append(label,count,status);
+      const panel=document.createElement('div');panel.className='engine-brand-panel';panel.dataset.brandPanel=brandKey;
+      panel.id='engineBrandPanel-'+epoch+'-'+(++brandPanelSerial);
+      // The expanded region list spans the card grid.
+      const setOpen=open=>{panel.hidden=!open;button.setAttribute('aria-expanded',String(open));};
+      panel.append(grid(es));button.setAttribute('aria-controls',panel.id);setOpen(isOpen(brandKey,false));
+      button.addEventListener('click',()=>{const open=panel.hidden;setOpen(open);remember(brandKey,open);});
+      rowCards.push(button);rowPanels.push(panel);
+      if(rowCards.length===3){box.append(...rowCards,...rowPanels);rowCards=[];rowPanels=[];}
+    }
+    box.append(...rowCards,...rowPanels);
+    return box;
   }
+  function folder(name,key,items,open){
+    const el=document.createElement('details');el.dataset.folder=key;el.className='engine-folder';el.open=isOpen(key,open);
+    const title=document.createElement('summary');const label=document.createElement('span');label.className='engine-group-name';label.textContent=name;const count=document.createElement('span');count.className='engine-group-count';count.textContent=items.length+' 项';title.append(label,count);el.append(title,brands(items,key));
+    title.addEventListener('click',()=>remember(key,!el.open));return el;
+  }
+  if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
+    const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
+    host.replaceChildren(...[...groups].filter(([,es])=>es.length).map(([name,es],i)=>folder(name,'group:'+name,es,i<2||es.some(e=>e.id===state.activeEngineId))));
+  }
+  if(!host.querySelector('[data-engine-id]')){const empty=document.createElement('p');empty.className='engine-empty';empty.textContent='没有匹配的搜索引擎';host.replaceChildren(empty);}
   applyEngineStatuses();
   if(resetHiddenFilter)render();
 }
@@ -756,6 +791,21 @@ function applyEngineStatuses() {
     if(Number.isFinite(angle))button.title+=` · 本引擎参考图旋转 ${angle}°`;
     button.setAttribute("aria-label",button.title);
   });
+  updateBrandStatuses();
+}
+
+function updateBrandStatuses(){
+  document.querySelectorAll('#engineStrip .engine-brand-card').forEach(button=>{
+    const panel=document.getElementById(button.getAttribute('aria-controls'));if(!panel)return;
+    const ids=[...panel.querySelectorAll('[data-engine-id]')].map(e=>e.dataset.engineId);
+    const statuses=ids.map(id=>state.engineStatuses[id]?.status||'idle');
+    const active=ids.includes(state.activeEngineId);button.classList.toggle('selected-brand',active);
+    const count=(...types)=>statuses.filter(s=>types.includes(s)).length;
+    const labels=[[count('searching','continuing','pending'),'进行中'],[count('done'),'完成'],[count('failed','site-unreachable','verification-required','interrupted','partial'),'异常']].filter(([n])=>n).map(([n,t])=>t+' '+n);
+    button.querySelector('.engine-brand-status').textContent=labels.join(' · ');
+    button.title=button.querySelector('.engine-brand-name').textContent+' · '+ids.length+' 个入口'+(labels.length?' · '+labels.join(' · '):'')+(active?' · 当前筛选':'');
+  });
+  document.querySelectorAll('#engineStrip details[data-folder]').forEach(folder=>folder.classList.toggle('selected-group',!!folder.querySelector('.selected-brand')));
 }
 
 function statusLabel(status) {
@@ -779,8 +829,10 @@ function statusLabel(status) {
 
 function updateEngineFilter() {
   $("#showAllEngines").hidden = !state.activeEngineId;
-  document.querySelectorAll("#engineStrip [data-engine-id]").forEach(button =>
-    button.classList.toggle("selected-engine", button.dataset.engineId === state.activeEngineId));
+  document.querySelectorAll("#engineStrip [data-engine-id]").forEach(button => {
+    const selected=button.dataset.engineId===state.activeEngineId;button.classList.toggle("selected-engine",selected);button.setAttribute("aria-pressed",String(selected));
+  });
+  updateBrandStatuses();
 }
 
 function filterEngine(engine) {
