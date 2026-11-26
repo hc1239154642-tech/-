@@ -33,3 +33,6 @@ AutoPager 6.6.75 (XIU2/UserScript, GPL-3.0) and Pagetual 1.9.37.134 (hoothin/Use
 
 ### User-provided Xiaohongshu logo (pending next host build)
 The prior monochrome glyph is replaced with the byte-exact PNG decoded from the user-provided data URI (204 x 192 pixels). See the per-file provenance record. Public redistribution permission remains unverified.
+
+### User-provided Lenso.ai logo (pending next host build)
+The generic glyph is replaced by the byte-exact user-provided 180 x 180 RGBA PNG. See the per-file provenance record. Public redistribution permission remains unverified.

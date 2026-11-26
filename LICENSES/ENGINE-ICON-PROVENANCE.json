@@ -171,20 +171,34 @@
     }
   },
   {
-    "source_file": "docs/provenance/tabler-v3.34.1/scan.svg",
-    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/scan.svg",
-    "source_git_blob": "449ba11874f98e467985e7c38897c6e7c828b537",
-    "source_sha256": "a7843a50b82ace34a94ec923e312e431f6fa00a85c3ab9228450d969cc2ed4f5",
-    "license": "MIT",
     "engine": "lenso",
     "runtime_path": "icons/engines/lenso.png",
-    "old_sha256": null,
-    "new_sha256": "0d9848998c1b11b3cd8619d1d7e7de1ef845475e060ffc20a94ae3a5bf08d13a",
-    "modification": "stroke #246e80; rasterized to 64x64 PNG with CairoSVG 2.8.2",
-    "status": "generic-fallback-no-confirmed-official-reuse",
     "engine_ids": [
       "lenso"
-    ]
+    ],
+    "source_file": "User-provided PNG attachment 2310a98a-93c8-46e0-a933-9c72471caa49.png, 2026-11-26",
+    "source_sha256": "e09b0112d7432c8ddc892435fa20fa1720f43fadee2468458e5653a75909afcf",
+    "old_sha256": "0d9848998c1b11b3cd8619d1d7e7de1ef845475e060ffc20a94ae3a5bf08d13a",
+    "new_sha256": "e09b0112d7432c8ddc892435fa20fa1720f43fadee2468458e5653a75909afcf",
+    "license": "User-supplied brand asset; public redistribution permission unverified; private HOST-TEST only",
+    "modification": "Byte-exact original PNG, 180 x 180 RGBA; no recoloring or cropping",
+    "status": "user-supplied-brand-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/scan.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/scan.svg",
+      "source_git_blob": "449ba11874f98e467985e7c38897c6e7c828b537",
+      "source_sha256": "a7843a50b82ace34a94ec923e312e431f6fa00a85c3ab9228450d969cc2ed4f5",
+      "license": "MIT",
+      "engine": "lenso",
+      "runtime_path": "icons/engines/lenso.png",
+      "old_sha256": null,
+      "new_sha256": "0d9848998c1b11b3cd8619d1d7e7de1ef845475e060ffc20a94ae3a5bf08d13a",
+      "modification": "stroke #246e80; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "lenso"
+      ]
+    }
   },
   {
     "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
