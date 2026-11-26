@@ -1,7 +1,7 @@
 /* JingSou local bookmark HTML importer. No remote requests, no script execution. */
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouBookmarks=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
-const MAX_BYTES=64*1024*1024;
+const MAX_BYTES=64*1024*1024, MAX_NODES=50000;
 const QUERY_KEYS=["q","query","keyword","keywords","wd","word","search","term","search_query","searchterm"];
 function inferTemplate(raw){
   let u;try{u=new URL(String(raw||"").trim());}catch{return "";}
@@ -15,12 +15,12 @@ function inferTemplate(raw){
   }
   return "";
 }
-function treeFromRoot(root,{limit=10000,depthLimit=32}={}){
+function treeFromRoot(root,{limit=MAX_NODES,depthLimit=32}={}){
   const tag=n=>String(n?.tagName||'').toUpperCase();
   const nodes=n=>Array.from(n?.children||[]);
   const excluded=new Set(['SCRIPT','STYLE','TEMPLATE','IFRAME','OBJECT','EMBED','NOSCRIPT','SVG','MATH']);
   const output=[];let count=0;
-  const add=(list,item)=>{if(++count>limit)throw Error('书签数量超过 '+limit+'，请分批导入');list.push(item);return item;};
+  const add=(list,item)=>{if(++count>limit)throw Error('书签节点（含文件夹）超过 '+limit+'；请减少导入内容，累计资源库也受此容量限制');list.push(item);return item;};
   function walk(parent,list,depth){
     if(depth>depthLimit)throw Error('书签文件夹嵌套过深');
     let pending=null;
@@ -76,6 +76,6 @@ async function readFile(file){
  }
  return fail();
 }
-function parse(html,Parser=globalThis.DOMParser){return flattenTree(readTree(html,globalThis.document,Parser,{limit:10000,depthLimit:32}));}
-return {MAX_BYTES,inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile};
+function parse(html,Parser=globalThis.DOMParser){return flattenTree(readTree(html,globalThis.document,Parser,{limit:MAX_NODES,depthLimit:32}));}
+return {MAX_BYTES,MAX_NODES,inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile};
 });

@@ -46,8 +46,12 @@ function pathRuleInventory(){return PUBLIC_PATH_RULES.map(([id,sourceLine,hosts]
 function validDimensions(w,h){return Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&w<=8192&&h<=8192&&w*h<=24000000;}
 function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||/%|\\/.test(u.pathname))return [];
  let paths=[],rule='';const p=u.pathname;
- if(u.hostname==='i.pinimg.com'&&/^\/(?:\d{2,4}x\d{0,4})\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64}\.(?:jpe?g|png|gif|webp)$/i.test(p)){
-  rule='pinimg-originals';const base=p.replace(/^\/[^/]+\//,'/originals/');paths=[base,...['jpg','png','webp','gif'].map(ext=>base.replace(/\.[^.]+$/,'.'+ext))];
+ if((u.hostname==='i.pinimg.com'||/^(?:i[0-9]*|(?:s-)?media-cache)-[a-z0-9-]{1,40}\.pinimg\.com$/.test(u.hostname))&&/^\/(?:vwebp\/)?(?:\d{2,4}x\d{0,4})\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64}\.(?:jpe?g|png|gif|webp)$/i.test(p)){
+  // IMU 25201–25213: public size directories only. No signed URL rewriting.
+  rule='pinimg-originals';const base=p.replace(/^\/(?:vwebp\/)?[^/]+\//,'/originals/');paths=[base,...['jpg','png','webp','gif'].map(ext=>base.replace(/\.[^.]+$/,'.'+ext))];
+  // vwebp may be a transformed preview. Preserve the same asset path for an
+  // alternate larger public size if the originals candidates cannot be decoded.
+  if(p.startsWith('/vwebp/')){const fallback=base.replace('/originals/','/1200x/').replace(/\.[^.]+$/,'.jpg');paths=[base,base.replace(/\.[^.]+$/,'.jpg'),fallback,...paths];}
  }else if(u.hostname==='mir-s3-cdn-cf.behance.net'&&/^\/project_modules\/(?:[0-9]{2,4}|max_[0-9]{2,4}|disp|fs)\/[a-z0-9_-]+\.(?:jpe?g|png|webp|gif)$/i.test(p)){
   rule='behance-source';paths=['source','fs'].map(size=>p.replace(/^\/project_modules\/[^/]+\//,'/project_modules/'+size+'/'));
  }else if(/^cdn[0-9]*\.artstation\.com$/.test(u.hostname)&&/^\/assets\/images\/images\/\d{3}\/\d{3}\/\d{3}\/(?:\d+\/)?(?:micro|smaller|small|medium|large|4k)\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i.test(p)){
@@ -93,7 +97,7 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
  if(!rule){const compiled=prefixCandidate(u,raw);if(compiled){rule=compiled.rule;paths=[compiled.path];}}
  return [...new Set(paths)].filter(path=>path!==p).slice(0,LIMIT).map(path=>({url:u.origin+path,rule,status:'candidate'}));
 }
-function forImage(image){const out=new Map();for(const raw of [image?.url,image?.originalCandidateUrl,image?.originalUrl])for(const row of candidates(raw))if(!out.has(row.url))out.set(row.url,row);return [...out.values()].slice(0,LIMIT);}
+function forImage(image){const out=new Map();for(const raw of [image?.url,image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls.slice(0,16):[])])for(const row of candidates(raw))if(!out.has(row.url))out.set(row.url,row);return [...out.values()].slice(0,LIMIT);}
 // Exact URL evidence only. No fuzzy filenames or cross-task results.
 function peerCandidates(image,all){const Q=globalThis.JingSouGalleryQuality||(typeof module==='object'&&module.exports?require('./gallery-quality.js'):null);const safe=raw=>{try{const u=Q?.publicHttpsUrl(raw);return u&&!u.port&&!u.hash&&u.href===raw?raw:'';}catch{return '';}};const known=x=>[x?.url,x?.originalCandidateUrl,x?.originalUrl].map(safe).filter(Boolean),base=new Set(known(image)),out=new Map();if(!image?.engineId||!base.size)return [];const explicit=x=>safe(x.originalCandidateUrl||x.originalUrl);const a=explicit(image);for(const peer of Array.isArray(all)?all:[]){if(!peer?.engineId||peer.engineId===image.engineId||!known(peer).some(u=>base.has(u)))continue;const b=explicit(peer);if(a&&a!==image.url&&b&&b!==peer.url&&a!==b)continue;for(const url of known(peer)){if(!base.has(url)&&!out.has(url))out.set(url,{url,rule:'跨引擎同址线索 · '+String(peer.engineId).slice(0,60),status:'candidate'});if(out.size>=LIMIT)return [...out.values()];}}return [...out.values()];}
 // Shared detail-page evidence is weaker than same URL. Only offer a candidate for
