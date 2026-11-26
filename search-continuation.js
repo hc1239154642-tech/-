@@ -19,25 +19,53 @@ function boundedPages(value){
   const n=Number(value);
   return Number.isInteger(n)?Math.max(1,Math.min(5,n)):5;
 }
+// Conservative pagination: the explicit link must preserve every non-page
+// query field (including duplicate values). Unknown cursor formats fall back
+// to the existing guarded dynamic collector rather than guessing a URL.
+const PAGE_KEYS=new Set(['page','start','first','offset','pn','pageno','pageindex','pagenumber','pg']);
+function paginationContext(a,b){
+ const numeric=(u,k)=>{const vs=u.searchParams.getAll(k);return vs.length===1&&/^(0|[1-9]\d{0,8})$/.test(vs[0])?Number(vs[0]):null;};
+ const keys=new Set([...a.searchParams.keys(),...b.searchParams.keys()]);let changed=0;
+ for(const k of keys){const av=a.searchParams.getAll(k),bv=b.searchParams.getAll(k);if(JSON.stringify(av)===JSON.stringify(bv))continue;if(!PAGE_KEYS.has(k.toLowerCase()))return false;const before=av.length===0?0:numeric(a,k),after=numeric(b,k);if(before===null||after===null||after<=before)return false;changed++;}
+ return changed===1;
+}
+// Isolated-world read-only DOM probe. No external lexical references.
+function inspectLinks(expected){if(expected!==undefined&&location.href!==expected)throw Error('RESULT_CONTEXT_CHANGED');
+    const candidates=[];let scanned=0;
+    for(const node of document.querySelectorAll('a[href],link[rel~="next"][href]')){
+      if(candidates.length>=80||++scanned>4000)break;
+      const rel=(node.getAttribute("rel")||"").toLowerCase().split(/\s+/);
+      const label=(node.getAttribute("aria-label")||node.textContent||node.title||"").trim().slice(0,80);
+      const className=typeof node.className==="string"?node.className:"";
+      const explicit=rel.includes("next")||
+        /^(?:下一页|下页|下一頁|next(?:\s+page)?|weiter|suivant|далее|следующая|次へ|次のページ|다음|siguiente|próxima|sonraki|›|»|→)(?:\s*[›»→>])?$/i.test(label)||
+        /(?:^|[\s_-])(?:next-page|pagination-next|pager-next|nextbtn|nextpage)(?:$|[\s_-])/i.test(className)||
+        /(?:^|[\s_-])(?:next-page|nextpage)(?:$|[\s_-])/i.test(node.id||"");
+      if(explicit&&(node.localName==="link"||(!node.closest('[hidden],[aria-hidden="true"],[aria-disabled="true"],nav[aria-label="breadcrumb" i]')&&node.getClientRects().length>0&&getComputedStyle(node).visibility!=="hidden")))candidates.push({href:node.href,next:true});
+    }
+    return candidates;
+ }
+function learnNumericPage(current,candidates,template){const next=nextPage(current,candidates);if(!next||typeof template!=='string'||template.split('{query}').length!==2)return null;let a,b,t;try{a=new URL(current);b=new URL(next);t=new URL(template.replace('{query}','JINGSOU_RULE_TEST'));}catch{return null;}if(t.origin!==a.origin||t.pathname!==a.pathname)return null;for(const [k,v] of a.searchParams.entries()){const bv=b.searchParams.getAll(k),tv=t.searchParams.getAll(k);if(PAGE_KEYS.has(k.toLowerCase())&&a.searchParams.getAll(k).length===1&&bv.length===1&&tv.length===1&&tv[0]===v&&/^\d{1,6}$/.test(v)&&Number(bv[0])===Number(v)+1)return {param:k,pages:2};}return null;}
 function nextPage(current,candidates,visited=[]){
   let page;
   try{page=new URL(current);}catch{return null;}
   if(!["http:","https:"].includes(page.protocol))return null;
   const seen=new Set(visited.map(u=>{try{const v=new URL(u);v.hash="";return v.href;}catch{return String(u);}}));
   seen.add(page.href.split("#")[0]);
+  const valid=new Set();
   for(const entry of candidates||[]){
     const href=typeof entry==="string"?entry:entry?.href;
     if(typeof href!=="string"||href.length>2048)continue;
     let u;try{u=new URL(href,page);}catch{continue;}
     u.hash="";
-    if(u.protocol!==page.protocol||u.origin!==page.origin||u.pathname!==page.pathname||seen.has(u.href))continue;
+    if(u.username||u.password||u.protocol!==page.protocol||u.origin!==page.origin||u.pathname!==page.pathname||seen.has(u.href))continue;
     // Only an explicitly marked next-page result link qualifies. No guessing
     // from page=, first/last links or arbitrary publisher links.
     if(typeof entry!=="object"||!entry.next)continue;
-    if(u.search===page.search)continue;
-    return u.href;
+    if(!paginationContext(page,u))continue;
+    valid.add(u.href);
   }
-  return null;
+  return valid.size===1?[...valid][0]:null;
 }
 function identity(image){
   // Preserve engine boundaries. Within one engine, avoid repeating the same
@@ -91,7 +119,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   const startedAt=Date.now();
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
-  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="";
+  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="";
   let emptyDynamicBatches=0;
   const delayedLens=typeof engine?.id==="string"&&/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id);
   for(let page=1;page<=limit;page++){
@@ -103,6 +131,8 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
     let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
     if(page===1){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
+    if(expectedNext&&pageUrl.href.split("#")[0]!==expectedNext){stoppedReason="RESULT_CONTEXT_CHANGED";break;}
+    expectedNext="";
     if(pageUrl.origin!==initialOrigin||pageUrl.pathname!==initialPath){
       stoppedReason="RESULT_CONTEXT_CHANGED";break;
     }
@@ -188,7 +218,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(emptyDynamicBatches>=(delayedLens?3:1)){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
     if(page>=limit)break;
     let candidates=[];
-    try{candidates=await api.pagination(tabId);}catch(error){
+    try{candidates=await api.pagination(tabId,url);}catch(error){
       const reason=stopFor(error,isStopped,"");if(reason){stoppedReason=reason;break;}
     }
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
@@ -203,7 +233,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       }catch(error){
         stoppedReason=stopFor(error,isStopped,"PAGE_NAVIGATION_FAILED");break;
       }
-      pendingDynamic=false;mode="next-link";
+      expectedNext=next;pendingDynamic=false;mode="next-link";
       continue;
     }
     // Only perform bounded, page-local interactions: a visible "load more"
@@ -225,5 +255,5 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   return {images:items,pages,stoppedReason,visitedPages:pages.length};
 }
 
-return {MAX_PAGES,boundedPages,nextPage,identity,joinProvenance,mergePageResults,collect};
+return {MAX_PAGES,boundedPages,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,collect};
 });

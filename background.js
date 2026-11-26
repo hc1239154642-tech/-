@@ -957,23 +957,13 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
 // Extract only visible, explicit "next" links from an already loaded result page.
 // Script runs in the page's isolated world; pagination URLs are validated by
 // JingSouSearchContinuation.nextPage() before chrome.tabs.update is called.
-async function inspectResultPagination(tabId){
-  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
-    const candidates=[];
-    for(const node of document.querySelectorAll('a[href],link[rel~="next"][href]')){
-      if(candidates.length>=80)break;
-      const rel=(node.getAttribute("rel")||"").toLowerCase().split(/\s+/);
-      const label=(node.getAttribute("aria-label")||node.textContent||node.title||"").trim().slice(0,80);
-      const className=typeof node.className==="string"?node.className:"";
-      const explicit=rel.includes("next")||
-        /^(?:下一页|下页|下一頁|next(?:\s+page)?|weiter|suivant|далее|следующая|›|»|→)(?:\s*[›»→>])?$/i.test(label)||
-        /(?:^|[\s_-])(?:next-page|pagination-next|pager-next|nextbtn|nextpage)(?:$|[\s_-])/i.test(className)||
-        /(?:^|[\s_-])(?:next-page|nextpage)(?:$|[\s_-])/i.test(node.id||"");
-      if(explicit)candidates.push({href:node.getAttribute("href"),next:true});
-    }
-    return candidates;
-  }});
-  return result||[];
+async function inspectResultPagination(tabId,expectedUrl){
+  const current=await requireCollectorTab(tabId),expected=expectedUrl||current.url;
+  if(!expected||current.url!==expected||current.pendingUrl&&current.pendingUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+  const [record]=await chrome.scripting.executeScript({target:{tabId},func:JingSouSearchContinuation.inspectLinks,args:[expected]});
+  const after=await requireCollectorTab(tabId);
+  if(!record||record.frameId!==0||after.url!==expected||after.pendingUrl&&after.pendingUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+  return record.result||[];
 }
 async function advanceSearchResultContent(tabId,engine){
   const lensUrl=engine.id.startsWith("google-lens")?(await requireCollectorTab(tabId)).url:"";
