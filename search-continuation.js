@@ -226,10 +226,13 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       const reason=stopFor(error,isStopped,"");if(reason){stoppedReason=reason;break;}
     }
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
+    // A navigation or button click may not run against a page replaced during the read-only probe.
+    try{if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');}catch(error){stoppedReason=stopFor(error,isStopped,'PAGE_URL_UNAVAILABLE');break;}
+    if(isStopped()){stoppedReason='USER_STOPPED';break;}
     const next=nextPage(url,candidates,[...visited]);
     if(next){
       try{
-        await api.navigate(tabId,next);
+        await api.navigate(tabId,next,url);
         if(isStopped()){stoppedReason="USER_STOPPED";break;}
         await api.ready(tabId);
         if(isStopped()){stoppedReason="USER_STOPPED";break;}

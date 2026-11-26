@@ -965,17 +965,20 @@ async function inspectResultPagination(tabId,expectedUrl){
   if(!record||record.frameId!==0||after.url!==expected||after.pendingUrl&&after.pendingUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
   return record.result||[];
 }
-async function advanceSearchResultContent(tabId,engine){
+async function advanceSearchResultContent(tabId,engine,context={}){
+  const expectedUrl=context?.url||((await requireCollectorTab(tabId)).url||"");
+  if(!expectedUrl||(await requireCollectorTab(tabId)).url!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
   const lensUrl=engine.id.startsWith("google-lens")?(await requireCollectorTab(tabId)).url:"";
   if(lensUrl&&!JingSouResultReadiness.resultRoute(engine.id,lensUrl))return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
   let expectedHost="";
   try{expectedHost=new URL(engine.template||engine.home||"").hostname.toLowerCase();}catch{}
-  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl)=>{
+  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl,expectedUrl)=>{
+    if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
     if(lensUrl&&location.href!==lensUrl)throw Error("RESULT_CONTEXT_CHANGED");
     const host=location.hostname.toLowerCase();
     // Only interact with recognized image-result engines, never arbitrary pages.
     const allow=Boolean(expectedHost)&&["keyword","design","reverse"].includes(engineCategory);
-    const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.(?:com|ru|kz|by|ua|com\.tr)$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
+    const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.(?:com|ru|kz|by|ua|uz|az|ge|md|com\.am|com\.tr)$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
     // Match a configured source, not an arbitrary page or an unrelated host.
     // Some Yandex / Google links redirect to allowed regional result domains.
     const pinterest = /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(host);
@@ -1023,18 +1026,21 @@ async function advanceSearchResultContent(tabId,engine){
     if(pinterest && !before)return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
     const visible=el=>{
       const rect=el.getBoundingClientRect(),css=getComputedStyle(el);
-      return rect.width>0&&rect.height>0&&css.display!=="none"&&css.visibility!=="hidden"&&!el.disabled;
+      return rect.width>0&&rect.height>0&&css.display!=="none"&&css.visibility!=="hidden"&&!el.disabled&&!el.closest('[hidden],[aria-hidden="true"],[aria-disabled="true"],form');
     };
     let mode="infinite-scroll",moved=false;
     // Restrict to explicit load-more labels on buttons. Never click arbitrary links,
     // login, consent dialogs, or upload controls.
     const lens=engineId.startsWith("google-lens");
-    const more=[...document.querySelectorAll("button,[role=button]")].slice(0,lens?1200:400).find(el=>{
+    const moreCandidates=[...document.querySelectorAll("button,[role=button]")].slice(0,lens?1200:400).filter(el=>{
       if(!visible(el))return false;
       const label=(el.getAttribute("aria-label")||el.innerText||el.textContent||"").trim().slice(0,90);
       if(lens)return /^(?:查看更多结果|查看更多图片|显示更多结果|加载更多结果|更多图片|更多搜索结果|show more results|show more images|more images|more results)$/i.test(label);
-      return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|查看更多结果|显示更多结果|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще)$/i.test(label);
+      return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|查看更多结果|显示更多结果|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще|mehr anzeigen|afficher plus|もっと見る|더 보기|daha fazla göster|mostrar más|mostrar mais)$/i.test(label);
     });
+    // A translated label can occur in several widgets. Only click a unique candidate.
+    const more=moreCandidates.length===1?moreCandidates[0]:null;
+    if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
     if(more&&(!lens||root.scrollTop>=root.scrollHeight-root.clientHeight-8)){more.click();mode="load-more";moved=true;}
     else {
       // Trigger one bounded scroll step in the existing document. No synthetic
@@ -1054,6 +1060,7 @@ async function advanceSearchResultContent(tabId,engine){
     }
     for(let i=0;i<5;i++){
       await new Promise(resolve=>setTimeout(resolve,650));
+      if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
       if(count()>before||root.scrollHeight>height+50)return {advanced:true,mode};
     }
     // Lazy and virtualized grids can replace cards in place without changing
@@ -1061,7 +1068,7 @@ async function advanceSearchResultContent(tabId,engine){
     // extractor run once more and compare original-URL identities itself.
     return moved?{advanced:true,mode,unverifiedDomChange:true}
       :{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
-  },args:[engine.id,engine.category,expectedHost,lensUrl]});
+  },args:[engine.id,engine.category,expectedHost,lensUrl,expectedUrl]});
   return result||{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
 }
 async function requireCollectorTab(tabId){
@@ -1129,7 +1136,7 @@ function createSearchPageAPI(){
     }),
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
-    navigate:async(tabId,url)=>{await requireCollectorTab(tabId);return chrome.tabs.update(tabId,{url,active:false});},
+    navigate:async(tabId,url,expected)=>{const tab=await requireCollectorTab(tabId);if(expected&&tab.url!==expected)throw Error("RESULT_CONTEXT_CHANGED");return chrome.tabs.update(tabId,{url,active:false});},
     ready:async(tabId)=>{await requireCollectorTab(tabId);return waitForTabReady(tabId,16000);},
     delay:()=>new Promise(resolve=>setTimeout(resolve,900))
   };

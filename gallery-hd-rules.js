@@ -19,6 +19,16 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
   rule='imgur-size-suffix';paths=[p.replace(/^(\/[a-zA-Z0-9]{7})[sbtmhl](\.[^.]+)$/i,'$1$2')];
  }else if(/^(?:[0-9]+\.)?media\.tumblr\.com$/.test(u.hostname)&&/^\/(?:[a-zA-Z0-9_-]+\/){0,2}tumblr_[a-zA-Z0-9]+(?:_r[0-9]+)?_(?:75|100|250|400|500|540)\.(?:jpe?g|png|webp)$/i.test(p)){
   rule='tumblr-legacy-size';paths=[p.replace(/_\d+(\.[^.]+)$/,'_1280$1')];
+ }else if(u.hostname==='cdn.pixabay.com'&&/^\/photo\/(?:\d{4}\/\d{2}\/\d{2}\/\d{2}\/\d{2}\/)[a-z0-9_-]+_(?:640|960_720)\.(?:jpe?g|png|webp)$/i.test(p)){
+  rule='pixabay-public-size';paths=[p.replace(/_(?:640|960_720)(\.[^.]+)$/,'_1280$1')];
+ }else if(u.hostname==='cdn.britannica.com'&&/^\/(?:s:)?\d{1,4}x\d{1,4}\/[a-z0-9_./-]+\.(?:jpe?g|png|webp)$/i.test(p)){
+  rule='britannica-size';paths=[p.replace(/^\/(?:s:)?\d{1,4}x\d{1,4}\//,'/')];
+ }else if(u.hostname==='cdn.dribbble.com'&&/^\/users\/\d+\/screenshots\/\d+\/[a-z0-9_.-]+_(?:[0-9]{2,4}x|teaser)\.(?:jpe?g|png|webp)$/i.test(p)){
+  rule='dribbble-public-screenshot';paths=[p.replace(/_(?:[0-9]{2,4}x|teaser)(\.[^.]+)$/i,'$1')];
+ }else if(/^(?:img[0-9]*\.)?(?:duitang\.com|dtstatic\.com)$/.test(u.hostname)&&/^\/uploads\/[a-z0-9_/-]+\/[a-z0-9_.-]+\.thumb\.[0-9]{2,4}_[0-9]{2,4}\.(?:jpe?g|png|webp)$/i.test(p)){
+  rule='duitang-public-thumb';paths=[p.replace(/\.thumb\.[0-9]{2,4}_[0-9]{2,4}(\.[^.]+)$/i,'$1')];
+ }else if(u.hostname==='cloud.refsheet.net'&&/^\/images\/\d{3}\/\d{3}\/\d{3}\/(?:small|medium)\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i.test(p)){
+  rule='refsheet-public-size';paths=[p.replace(/^(\/images\/\d{3}\/\d{3}\/\d{3}\/)(?:small|medium)\//,'$1large/')];
  }else if(u.hostname==='upload.wikimedia.org'){
   const match=p.match(/^\/wikipedia\/commons\/thumb\/([a-f0-9])\/([a-f0-9]{2})\/([a-z0-9_.-]+\.(?:jpe?g|png|webp))\/\d{1,5}px-([^/]+)$/i);
   if(match&&match[2][0].toLowerCase()===match[1].toLowerCase()&&match[3]===match[4]){rule='wikimedia-thumb';paths=['/wikipedia/commons/'+match[1]+'/'+match[2]+'/'+match[3]];}
@@ -27,10 +37,13 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
  return [...new Set(paths)].filter(path=>path!==p).slice(0,LIMIT).map(path=>({url:u.origin+path,rule,status:'candidate'}));
 }
 function forImage(image){const out=new Map();for(const raw of [image?.url,image?.originalCandidateUrl,image?.originalUrl])for(const row of candidates(raw))if(!out.has(row.url))out.set(row.url,row);return [...out.values()].slice(0,LIMIT);}
+// Exact URL evidence only. No fuzzy filenames or cross-task results.
+function peerCandidates(image,all){const Q=globalThis.JingSouGalleryQuality||(typeof module==='object'&&module.exports?require('./gallery-quality.js'):null);const safe=raw=>{try{const u=Q?.publicHttpsUrl(raw);return u&&!u.port&&!u.hash&&u.href===raw?raw:'';}catch{return '';}};const known=x=>[x?.url,x?.originalCandidateUrl,x?.originalUrl].map(safe).filter(Boolean),base=new Set(known(image)),out=new Map();if(!image?.engineId||!base.size)return [];const explicit=x=>safe(x.originalCandidateUrl||x.originalUrl);const a=explicit(image);for(const peer of Array.isArray(all)?all:[]){if(!peer?.engineId||peer.engineId===image.engineId||!known(peer).some(u=>base.has(u)))continue;const b=explicit(peer);if(a&&a!==image.url&&b&&b!==peer.url&&a!==b)continue;for(const url of known(peer)){if(!base.has(url)&&!out.has(url))out.set(url,{url,rule:'跨引擎同址线索 · '+String(peer.engineId).slice(0,60),status:'candidate'});if(out.size>=LIMIT)return [...out.values()];}}return [...out.values()];}
+function combinedCandidates(image,all){return [...new Map([...forImage(image),...peerCandidates(image,all)].map(r=>[r.url,r])).values()].slice(0,LIMIT);}
 // Advisory comparison of actual decoded previews; never certifies original identity.
 function comparePreview(reference,candidate,similarity){if(!validDimensions(reference?.width,reference?.height)||!validDimensions(candidate?.width,candidate?.height)||typeof similarity!=='function')throw Error('INVALID_DIMENSIONS');const visual=similarity(reference.features,candidate.features);if(![visual.visual,visual.shape,visual.color,visual.spatial].every(x=>Number.isFinite(x)&&x>=0&&x<=100))throw Error('INVALID_SIMILARITY');const aspectDelta=Math.abs(Math.log((candidate.width/candidate.height)/(reference.width/reference.height)));const larger=candidate.width>=reference.width&&candidate.height>=reference.height&&candidate.width*candidate.height>reference.width*reference.height;return {larger,aspectDelta,visual:visual.visual,status:!larger?'NOT_LARGER':aspectDelta>0.05||visual.visual<80?'DIFFERENT_OR_CROPPED':visual.visual>=95&&visual.shape>=90&&visual.spatial>=95?'SIMILAR_CANDIDATE':'REVIEW_REQUIRED'};}
 // Serial, bounded, cancellation-aware probe runner; a busy gallery always wins.
 async function runBatch(rows,loader,{allowed=()=>true,onResult=()=>{},limit=6}={}){if(!Array.isArray(rows)||!Number.isSafeInteger(limit)||limit<1||limit>6||typeof loader!=='function')throw Error('INVALID_BATCH');let completed=0,failed=0,stopped=false;for(const row of rows.slice(0,limit)){if(!allowed()){stopped=true;break;}let result;try{result={row,value:await loader(row),ok:true};}catch{result={row,ok:false};}if(!allowed()){stopped=true;break;}if(result.ok)completed++;else failed++;await onResult(result);}return {completed,failed,stopped,pending:Math.max(0,rows.length-completed-failed)};}
 // Only successful pixel measurements cached in this page session. No claim of identity.
 function createProbeCache({max=64,ttl=300000,now=()=>Date.now()}={}){const store=new Map();return {async measure(url,loader){const hit=store.get(url);if(hit&&now()-hit.at<ttl)return {...hit.value,cached:true};store.delete(url);const v=await loader(url);if(!Number.isSafeInteger(v?.width)||!Number.isSafeInteger(v?.height)||v.width<=0||v.height<=0||!Number.isSafeInteger(v.width*v.height))throw Error('INVALID_DIMENSIONS');const value={width:v.width,height:v.height};store.set(url,{at:now(),value});while(store.size>max)store.delete(store.keys().next().value);return {...value,cached:false};}};}
-return {LIMIT,candidates,forImage,createProbeCache,validDimensions,comparePreview,runBatch};});
+return {LIMIT,candidates,forImage,peerCandidates,combinedCandidates,createProbeCache,validDimensions,comparePreview,runBatch};});

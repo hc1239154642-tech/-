@@ -240,3 +240,9 @@
 #grid.virtual-window .item{margin:0;height:344px;min-height:0;box-sizing:border-box;overflow:auto;transform:none}
 #grid.virtual-window .image-surface>img{height:190px;min-height:0;max-height:190px;object-fit:contain}
 #grid.virtual-window:not(.show-broken) .item.broken{display:block;visibility:hidden}
+
+/* Opt-in virtual masonry; layout positions are calculated from preview ratios. */
+#grid.virtual-masonry{position:relative;display:block;columns:auto;min-height:0;height:var(--masonry-height,0px);padding:0;overflow-anchor:none}
+#grid.virtual-masonry .item{position:absolute;box-sizing:border-box;top:var(--masonry-y);left:var(--masonry-x);width:var(--masonry-w);height:var(--masonry-h);margin:0;overflow:auto;transform:none}
+#grid.virtual-masonry .image-surface>img{height:var(--masonry-image-h);min-height:0;max-height:none;object-fit:contain}
+#grid.virtual-masonry:not(.show-broken) .item.broken{display:block;visibility:hidden}
