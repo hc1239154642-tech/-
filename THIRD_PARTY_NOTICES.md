@@ -24,3 +24,6 @@ Nine PNGs restored byte-for-byte from verified R3.12 archive (see ENGINE-ICON-PR
 - qsniyg/maxurl, supplied Image Max URL.js 2026.11.0, Apache-2.0; https://github.com/qsniyg/maxurl
 - Independently restricted Pinterest / Behance path transforms; no bundled upstream userscript, runtime dependency or remote code. Apache-2.0 license included.
 - uBOL and SoyaDokio hide-pictures script were design references only; no code copied.
+
+### V4.0.0.8 private host test brand assets
+Nine generic PNGs replaced with monochrome rasterizations from the installed TeX Live Simple Icons 14.9.0 glyph set (https://github.com/simple-icons/simple-icons). The font itself is not included. Individual brand/trademark permissions have not been established; do not publicly distribute this candidate. See LICENSES/ENGINE-ICON-PROVENANCE.json for exact local glyph and hashes. Simple Icons' CC0 project status is not blanket permission for every brand: https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md. Nine R3.12 assets remain byte-identical. Remaining generic icons are not official brand icons.
