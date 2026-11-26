@@ -24,6 +24,14 @@ with sync_playwright() as p:
  ck('相同资源集合' in deploy('same') and page.evaluate('writes===0'),'A second site failure leaves first uncommitted')
  ck('新增 2' in deploy('ok') and page.evaluate('Object.keys(fixture.resourceHubAlphaV1.collectRules).length===2'),'A two-site atomic deployment with readback')
  writes=page.evaluate('writes');ck('均已存在' in deploy('ok') and page.evaluate('writes')==writes,'A idempotent deployment no writes')
+ # R6 explicit CAS v2 upgrade: prior rule must match, dual-page verification and backup.
+ original=pack;pack=page.evaluate("ResourceAdaptive.upgradePack(['a','b'].map(h=>({site:'https://'+h+'.example',template:'https://'+h+'.example/search?q={query}&page=1',rule:{card:'article.new',title:'h2',link:'a',cover:'img'},previousRule:{card:'article.card',title:'h2',link:'a',cover:'img'},terms:['景观']})))")
+ ck('相同资源集合' in deploy('same') and page.evaluate('writes')==writes,'R6 upgrade second-site failure no write')
+ ck('升级 2' in deploy('ok') and page.evaluate("fixture.resourceHubAlphaV1.collectRules['0'].card==='article.new'&&fixture.resourceHubAlphaV1Backup.collectRules['0'].card==='article.card'"),'R6 upgrade CAS two sites with old rule backup')
+ writes=page.evaluate('writes');ck('均已存在' in deploy('ok') and page.evaluate('writes')==writes,'R6 repeated upgrade idempotent')
+ pack=page.evaluate("ResourceAdaptive.upgradePack(['a','b'].map(h=>({site:'https://'+h+'.example',template:'https://'+h+'.example/search?q={query}&page=1',rule:{card:'article.other',title:'h2',link:'a',cover:'img'},previousRule:{card:'article.card',title:'h2',link:'a',cover:'img'},terms:['景观']})))")
+ ck('旧版本冲突' in deploy('ok') and page.evaluate('writes')==writes,'R6 stale version rejects whole upgrade')
+ pack=original
  ck(not errors,'A no browser errors')
  # Test the actual opt-in collectSite prefetch orchestration with fake tab APIs; no web access.
  page.evaluate('''()=>{window.prefetchLog=[];window.prefetchActive=0;window.prefetchPeak=0;const base='https://a.example/search?q=wood&page=';window.mockRow={id:'0',title:'A',rule:{card:'article',title:'h2',link:'a'},pages:[1,2,3].map(n=>base+n)};chrome.tabs.query=async()=>[{id:1,url:base+1,status:'complete'}];chrome.tabs.get=async id=>({id,url:base+id,status:'complete'});pageTab=async url=>{const id=Number(url.at(-1));prefetchLog.push('start'+id);prefetchActive++;prefetchPeak=Math.max(prefetchPeak,prefetchActive);await new Promise(r=>setTimeout(r,40));prefetchActive--;prefetchLog.push('end'+id);return {id,url,status:'complete'}};readResultTab=async (tab,url)=>{prefetchLog.push('read'+tab.id);await new Promise(r=>setTimeout(r,80));return [{url:'https://a.example/item'+tab.id,title:'item'+tab.id}]};}''')

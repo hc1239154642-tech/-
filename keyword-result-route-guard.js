@@ -18,6 +18,9 @@
   catch{return {applicable:true,valid:false,reason:"URL_UNAVAILABLE"};}
   if(u.protocol!=="https:")
    return {applicable:true,valid:false,reason:"NON_HTTPS_ROUTE"};
+  if(engine.discovery?.source==='imu-domain-r5'||/^custom-v4-imu-/.test(String(engine.id||''))){
+   try{if(typeof engine.template!=='string'||engine.template.split('{query}').length!==2||u.username||u.password||u.hash||u.port)return {applicable:true,valid:false,reason:'IMU_ROUTE_INVALID'};const placeholder=new URL(engine.template.replace('{query}','IMU_QUERY_TOKEN'));if(placeholder.pathname.includes('IMU_QUERY_TOKEN')&&!/^[\p{L}\p{N} _-]{1,160}$/u.test(text))return {applicable:true,valid:false,reason:'IMU_ROUTE_INVALID'};const expected=new URL(engine.template.replace('{query}',encodeURIComponent(text)));const canon=x=>JSON.stringify([...x.searchParams].sort(([a],[b])=>a.localeCompare(b)));const valid=expected.protocol==='https:'&&u.origin===expected.origin&&u.pathname===expected.pathname&&canon(u)===canon(expected);return {applicable:true,valid,reason:valid?'IMU_EXACT_ROUTE':'IMU_ROUTE_CHANGED'};}catch{return {applicable:true,valid:false,reason:'IMU_ROUTE_INVALID'};}
+  }
   const host=u.hostname.toLowerCase();
   // A redirect to a foreign page is not permission to send the query there.
   let configured;
