@@ -67,6 +67,19 @@
       <button id="cancelGroupSettings" type="button">取消</button>
     </div>
     <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
+    <details id="builtinEngineManager" class="builtin-reverse-details">
+      <summary>内置搜索引擎管理（删除 / 恢复） <span id="builtinManageCount"></span></summary>
+      <p class="help">按具体搜索入口管理。删除后不参与新搜索，不随全部显示或版本升级恢复；保留原分组、顺序、勾选及历史。恢复后沿用原显示状态。搜索接口由程序维护。</p>
+      <div class="reverse-sort-toolbar" role="group" aria-label="内置引擎批量管理">
+        <input id="builtinManageSearch" type="search" placeholder="搜索名称、地区或 ID" aria-label="搜索内置引擎">
+        <select id="builtinManageCategory" aria-label="内置引擎类别"><option value="all">全部类别</option><option value="reverse">以图搜图</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select>
+        <select id="builtinManageFilter" aria-label="内置引擎状态"><option value="active">未删除</option><option value="deleted">已删除</option><option value="all">全部</option></select>
+        <button type="button" id="builtinManageAll">全选当前</button><button type="button" id="builtinManageInvert">反选当前</button><button type="button" id="builtinManageClear">清空选择</button>
+        <button type="button" id="builtinManageDelete">删除所选</button><button type="button" id="builtinManageRestore">恢复所选</button><button type="button" id="builtinManageRestoreAll">恢复全部已删除</button>
+      </div>
+      <div id="builtinManageList" class="reverse-order-list" aria-label="内置搜索引擎管理列表"></div>
+      <p id="builtinManageStatus" class="help" role="status" aria-live="polite"></p>
+    </details>
     <div class="site-palette" id="sitePaletteSection">
       <h3>可选网站图标库 <span id="sitePaletteCount"></span></h3>
       <div class="site-palette-filters"><input id="sitePaletteSearch" type="search" placeholder="搜索网站名称" aria-label="搜索候选网站"><select id="sitePaletteCategory" aria-label="候选网站类别"><option value="all">全部搜索网站</option><option value="reverse">以图搜图</option><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></div>
@@ -116,8 +129,8 @@
     </div>
     <div id="customReverseList"></div>
     <details id="builtinReverseDetails" class="builtin-reverse-details">
-      <summary>查看内置以图搜图网站（只读） <span id="builtinReverseCount"></span></summary>
-      <p class="help">内置网站由镜搜程序维护，此处展示搜索方式与地址，不能在本页删除或覆盖。具体能否上传或返回结果仍以真实网站验证为准。</p>
+      <summary>查看内置以图搜图接口（只读） <span id="builtinReverseCount"></span></summary>
+      <p class="help">内置网站由镜搜程序维护，此处展示搜索方式与地址，可在上方内置搜索引擎管理中删除或恢复入口；此处不允许覆盖接口。具体能否上传或返回结果仍以真实网站验证为准。</p>
       <div id="builtinReverseList"></div>
     </details>
   </section>

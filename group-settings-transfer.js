@@ -24,7 +24,7 @@ function group(value){const result=label(value);if(result==="未分组")throw Er
 function id(value){if(typeof value!=="string"||!/^[-a-zA-Z0-9_]{2,100}$/.test(value))throw Error("INVALID_ENGINE_ID");return value;}
 function unique(items){return [...new Set(items)];}
 function visibilityKeys(value){
- if(!Array.isArray(value)||value.length>1000||value.some(k=>typeof k!=="string"||!/^(?:id:[-a-zA-Z0-9_]{2,100}|site:[-a-zA-Z0-9_]{2,100}(?::[-a-zA-Z0-9_]{2,100})?)$/.test(k)))throw Error("INVALID_HIDDEN_ENGINE_KEYS");
+ if(!Array.isArray(value)||value.length>1000||value.some(k=>typeof k!=="string"||!/^(?:deleted:[-a-zA-Z0-9_]{2,100}|id:[-a-zA-Z0-9_]{2,100}|site:[-a-zA-Z0-9_]{2,100}(?::[-a-zA-Z0-9_]{2,100})?)$/.test(k)))throw Error("INVALID_HIDDEN_ENGINE_KEYS");
  return unique(value);
 }
 function validTemplate(value,category){

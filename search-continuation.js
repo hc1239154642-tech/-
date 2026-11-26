@@ -89,7 +89,7 @@ function candidateUrls(image){
 function joinProvenance(existing,incoming){
   const sourcePages=[...new Set([...knownSources(existing),...knownSources(incoming)])];
   const originalCandidateUrls=[...new Set([...candidateUrls(existing),...candidateUrls(incoming)])];
-  const sourcePage=existing.sourcePage||sourcePages[0]||"";
+  const sourcePage=sourcePages.includes(existing.sourcePage)?existing.sourcePage:sourcePages[0]||"";
   const same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
   if(existing.sourcePage===sourcePage&&same(existing.sourcePages,sourcePages)&&same(existing.originalCandidateUrls,originalCandidateUrls))return existing;
   return {...existing,sourcePage,sourcePages,originalCandidateUrls};

@@ -3903,16 +3903,21 @@ async function extractPageImages(targetTab = null) {
   const [{ result }] = google ? [{result: await collectImagesFromTab(tab.id, google, {primeScroll: false})}] : await chrome.scripting.executeScript({
     target: { tabId: tab.id, allFrames: false },
     func: () => {
-      if(rule.parser==="tineye"){
-       const text=(document.body?.innerText||"").slice(0,4500);
-       if(/(?:captcha|verify you are human|human verification|security check|checking your browser|确认您是真人|人机验证|验证码)/i.test(text))
-         throw new Error("SITE_REQUIRES_VERIFICATION: TinEye 需要人工完成人机验证；插件不会尝试绕过");
-     }
+      // This branch has no engine rule in its injected scope.
+      if(/^(?:www\.)?tineye\.com$/i.test(location.hostname)){
+        const text=(document.body?.innerText||"").slice(0,4500);
+        if(/(?:captcha|verify you are human|human verification|security check|checking your browser|确认您是真人|人机验证|验证码)/i.test(text))
+          throw new Error("SITE_REQUIRES_VERIFICATION: TinEye 需要人工完成人机验证；插件不会尝试绕过");
+      }
      const found = new Map();
       const absoluteUrl = (value) => {
         if (!value) return "";
         try { return new URL(value, location.href).href; } catch { return ""; }
       };
+      const pinDetail=location.protocol==='https:'&&!location.username&&!location.password&&!location.port&&/^(?:(?:in|www|uk|de|fr|jp)\.)?pinterest\.com$/.test(location.hostname)&&/^\/pin\/\d+\/?$/.test(location.pathname);
+      const pinAsset=value=>{try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||u.hostname!=='i.pinimg.com')return '';const m=u.pathname.match(/^\/(?:vwebp\/)?(?:originals|\d{2,4}x\d{0,4})\/([a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64})\.(?:jpe?g|png|gif|webp)$/i);return m?m[1]:'';}catch{return '';}};
+      const pinMeta=pinDetail?[...document.querySelectorAll('meta[property="og:image"],meta[property="og:image:secure_url"],meta[name="twitter:image"]')].slice(0,16).map(n=>absoluteUrl(n.content)).filter(pinAsset):[];
+      const responsiveEntries=raw=>{const text=String(raw||'').slice(0,36000),out=[];let pos=0;while(pos<text.length&&out.length<80){while(pos<text.length&&/[\s,]/.test(text[pos]))pos++;const start=pos;while(pos<text.length&&!/\s/.test(text[pos]))pos++;let url=text.slice(start,pos);if(!url)break;const trailing=/,+$/.test(url);url=url.replace(/,+$/,'');let descriptor='';if(!trailing){while(pos<text.length&&/\s/.test(text[pos]))pos++;const a=pos;while(pos<text.length&&text[pos]!==',')pos++;descriptor=text.slice(a,pos).trim();if(pos<text.length)pos++;}const m=/^(\d+(?:\.\d+)?)(w|x)$/.exec(descriptor);if(descriptor&&!m||!url||/^data:/i.test(url)||m&&(!Number.isFinite(+m[1])||+m[1]<=0))continue;out.push({url,score:m?+m[1]*(m[2]==='x'?1000:1):1});}return out;};
       const upgradeKnownThumbnail = (value) => {
         const absolute = absoluteUrl(value);
         if (!absolute) return "";
@@ -3924,13 +3929,15 @@ async function extractPageImages(targetTab = null) {
           return parsed.href;
         } catch { return absolute; }
       };
-      const add = (url, width = 0, height = 0, alt = "", originalUrl = "", originalSource = "页面地址") => {
+      const add = (url, width = 0, height = 0, alt = "", originalUrl = "", originalSource = "页面地址", observed=[]) => {
         try {
           const absolute = new URL(url, location.href).href;
           if (!(absolute.startsWith("http") || absolute.startsWith("data:image/"))) return;
           const existing = found.get(absolute);
-          const original = upgradeKnownThumbnail(originalUrl || absolute) || absolute;
-          if (!existing || width * height > existing.width * existing.height) found.set(absolute, { url: absolute, originalUrl: original, originalSource, width, height, alt });
+          const original = pinDetail&&pinAsset(absolute)?(pinAsset(originalUrl)===pinAsset(absolute)?originalUrl:absolute):(upgradeKnownThumbnail(originalUrl || absolute) || absolute);
+          const pinEvidence=pinDetail&&pinAsset(absolute)?{...(pinMeta.some(x=>pinAsset(x)===pinAsset(absolute))?{sourcePage:location.origin+location.pathname}:{}),originalCandidateUrls:[...new Set([...(existing?.originalCandidateUrls||[]),...observed].filter(x=>x!==absolute&&pinAsset(x)===pinAsset(absolute)))].slice(0,8)}:{};
+          if (!existing || width * height > existing.width * existing.height) found.set(absolute, { url: absolute, originalUrl: existing?.originalCandidateUrls?.length&&original===absolute?existing.originalUrl:original, originalSource:existing?.originalCandidateUrls?.length&&original===absolute?existing.originalSource:originalSource, width, height, alt,...pinEvidence });
+          else if(pinEvidence.originalCandidateUrls?.length)found.set(absolute,{...existing,...pinEvidence});
         } catch {}
       };
       document.querySelectorAll("img").forEach((img) => {
@@ -3939,18 +3946,17 @@ async function extractPageImages(targetTab = null) {
         push(img.src, 10, "图片地址");
         push(img.currentSrc, 20, "当前最佳图片");
         ["data-src", "data-lazy-src", "data-original", "data-full", "data-full-src", "data-large-file", "data-zoom-image"].forEach((name, index) => push(img.getAttribute(name), 50 + index, name));
-        (img.srcset || img.getAttribute("data-srcset") || "").split(",").forEach((item) => {
-          const parts = item.trim().split(/\s+/);
-          const descriptor = parts[1] || "";
-          const score = descriptor.endsWith("w") ? Number.parseInt(descriptor, 10) || 100 : descriptor.endsWith("x") ? (Number.parseFloat(descriptor) || 1) * 1000 : 100;
-          push(parts[0], score, "srcset 高清源");
-        });
+        const sets=[img.getAttribute('srcset'),img.getAttribute('data-srcset')];
+        for(const node of [...(img.closest('picture')?.querySelectorAll('source[srcset],source[data-srcset]')||[])].slice(0,16))sets.push(node.getAttribute('srcset'),node.getAttribute('data-srcset'));
+        for(const set of sets)for(const item of responsiveEntries(set))push(item.url,item.score,'srcset 高清源');
+        const visible=absoluteUrl(img.currentSrc||img.src);
+        if(pinDetail&&pinAsset(visible))for(const url of pinMeta)if(pinAsset(url)===pinAsset(visible))push(url,200000,'Pin 公开图片元数据');
         const link = img.closest("a[href]")?.href;
         if (link && /\.(?:avif|webp|jpe?g|png|gif|bmp|tiff?)(?:$|[?#])/i.test(link)) push(link, 100000, "图片外层原图链接");
         candidates.sort((a, b) => b.score - a.score);
-        const best = candidates.find((item) => item.url) || { url: img.currentSrc || img.src, source: "图片地址" };
+        const best = candidates.find((item) => item.url&&(!pinDetail||!pinAsset(visible)||pinAsset(item.url)===pinAsset(visible))) || { url: img.currentSrc || img.src, source: "图片地址" };
         const preview = absoluteUrl(img.currentSrc || img.src || best.url);
-        add(preview || best.url, img.naturalWidth || img.width, img.naturalHeight || img.height, img.alt || "", best.url, best.source);
+        add(preview || best.url, img.naturalWidth || img.width, img.naturalHeight || img.height, img.alt || "", best.url, best.source,candidates.map(x=>x.url));
       });
       document.querySelectorAll("body *").forEach((element) => {
         const bg = getComputedStyle(element).backgroundImage;

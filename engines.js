@@ -133,10 +133,24 @@ function jingsouEngineVisibilityKey(engineOrId) {
  return pair?"site:"+pair:"id:"+id;
 }
 function jingsouNormalizeHiddenKeys(value){
- return Array.isArray(value)?[...new Set(value.filter(k=>typeof k==="string"&&/^(?:id:[-a-zA-Z0-9_]{2,100}|site:[-a-zA-Z0-9_]{2,100}(?::[-a-zA-Z0-9_]{2,100})?)$/.test(k)))]:[];
+ return Array.isArray(value)?[...new Set(value.filter(k=>typeof k==="string"&&/^(?:deleted:[-a-zA-Z0-9_]{2,100}|id:[-a-zA-Z0-9_]{2,100}|site:[-a-zA-Z0-9_]{2,100}(?::[-a-zA-Z0-9_]{2,100})?)$/.test(k)))]:[];
+}
+// Deletion is an exact built-in entry tombstone, not brand-wide visibility.
+// Keep the immutable definition for historical labels, tasks and explicit restore.
+function jingsouEngineDeleted(engineOrId,hidden){
+ const id=typeof engineOrId==="string"?engineOrId:engineOrId?.id;
+ return typeof id==="string"&&(hidden instanceof Set?hidden:new Set(jingsouNormalizeHiddenKeys(hidden))).has("deleted:"+id);
+}
+function jingsouChangeBuiltinDeletion(previous,ids,action){
+ const known=new Set(ENGINE_CATALOG.map(e=>e.id));
+ if(!Array.isArray(ids)||!ids.length||ids.some(id=>!known.has(id))||!["delete","restore"].includes(action))throw Error("内置网站列表已变化，请重新选择");
+ const next=new Set(jingsouNormalizeHiddenKeys(previous));
+ for(const id of ids){const key="deleted:"+id;if(action==="delete")next.add(key);else next.delete(key);}
+ return [...next].sort();
 }
 function jingsouEngineHidden(engineOrId,hidden){
- return (hidden instanceof Set?hidden:new Set(jingsouNormalizeHiddenKeys(hidden))).has(jingsouEngineVisibilityKey(engineOrId));
+ const keys=hidden instanceof Set?hidden:new Set(jingsouNormalizeHiddenKeys(hidden));
+ return jingsouEngineDeleted(engineOrId,keys)||keys.has(jingsouEngineVisibilityKey(engineOrId));
 }
 function jingsouVisibleEngines(engines,hidden){
  const keys=new Set(jingsouNormalizeHiddenKeys(hidden));
@@ -145,7 +159,7 @@ function jingsouVisibleEngines(engines,hidden){
 function jingsouChangeVisibility(previous,ids,action,scope=[]){
  const next=new Set(jingsouNormalizeHiddenKeys(previous));
  const selected=new Set(ids.map(jingsouEngineVisibilityKey).filter(Boolean));
- if(action==="all-show")return [];
+ if(action==="all-show")return [...next].filter(k=>k.startsWith("deleted:")).sort();
  if(action==="only")for(const id of scope){const k=jingsouEngineVisibilityKey(id);if(k&&!selected.has(k))next.add(k);}
  for(const k of selected){if(action==="hide")next.add(k);else if(action==="show"||action==="only")next.delete(k);}
  return [...next].sort();

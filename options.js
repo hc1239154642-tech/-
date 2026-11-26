@@ -8,6 +8,7 @@ let keywordGroups = [];
 let keywordBuiltinGroups = {};
 let reverseEngineOrder = [];
 let hiddenEngineKeys=[],visibilityBusy=false;
+const builtinManageSelected=new Set();let builtinManageBusy=false;
 let reverseOrderLayout="double",reverseOrderExpanded=false;
 let localRules = [];
 let pendingBookmarkEntries = [];
@@ -124,7 +125,7 @@ async function init() {
   $("#trustedVisualUpload").disabled = true;
   await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
-    if(area==="local"&&changes.hiddenEngineKeys){hiddenEngineKeys=jingsouNormalizeHiddenKeys(changes.hiddenEngineKeys.newValue);renderReverseOrder();renderSitePalette();}
+    if(area==="local"&&changes.hiddenEngineKeys){hiddenEngineKeys=jingsouNormalizeHiddenKeys(changes.hiddenEngineKeys.newValue);renderReverseOrder();renderSitePalette();renderBuiltinManager();}
     if (area === "local" && changes.keywordGroups) {
       keywordGroups = Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
       render();
@@ -176,6 +177,7 @@ async function init() {
 }
 
 function bindSettings() {
+  bindBuiltinManager();
   $("#sitePaletteSearch").addEventListener("input",renderSitePalette);
   $("#clearSitePaletteSearch")?.addEventListener("click",()=>{
     $("#sitePaletteSearch").value="";
@@ -804,7 +806,7 @@ function siteCandidateList(){
 }
 function renderSitePalette(){
  const host=$("#sitePalette");if(!host)return;
- const all=siteCandidateList();
+ const all=siteCandidateList().filter(e=>(e._members||[e]).some(x=>!jingsouEngineDeleted(x,hiddenEngineKeys)));
  const text=$("#sitePaletteSearch").value.trim().toLocaleLowerCase();
  const category=$("#sitePaletteCategory").value;
  const filtered=all.filter(engine=>
@@ -838,7 +840,7 @@ function renderSitePalette(){
    }catch(error){$("#sitePaletteStatus").textContent=String(error?.message||error);}
    finally{add.disabled=false;}
   });
-  controls.append(visibilityButton(engine),select,add);
+  controls.append(visibilityButton((engine._members||[engine]).find(x=>!jingsouEngineDeleted(x,hiddenEngineKeys))||engine),select,add);
   item.addEventListener("dragstart",event=>{
    event.dataTransfer.setData("application/x-jingsou-keyword-site",engine.id);
    event.dataTransfer.effectAllowed="move";item.classList.add("dragging");
@@ -865,19 +867,72 @@ async function saveVisibility(ids,action){
    if(next.length>1000)throw Error("隐藏记录达到上限，请先恢复不需要的隐藏记录");
    await chrome.storage.local.set({hiddenEngineKeys:next});hiddenEngineKeys=next;
   });
-  const message="已保存显示状态；关键词与以图搜图同步生效（不改变原有勾选）";$("#reverseOrderStatus").textContent=message;$("#sitePaletteStatus").textContent=message;
+  const message="已保存显示状态；已删除入口不受影响（不改变原有勾选）";$("#reverseOrderStatus").textContent=message;$("#sitePaletteStatus").textContent=message;
  }catch(error){const message="显示设置保存失败："+String(error.message||error);$("#reverseOrderStatus").textContent=message;$("#sitePaletteStatus").textContent=message;}
  finally{visibilityBusy=false;renderReverseOrder();renderSitePalette();}
 }
 function visibilityButton(engine){
- const button=document.createElement("button"),hidden=jingsouEngineHidden(engine,hiddenEngineKeys);
+ const button=document.createElement("button"),hidden=jingsouEngineHidden(engine,hiddenEngineKeys),deleted=jingsouEngineDeleted(engine,hiddenEngineKeys);
  button.type="button";button.className="engine-visibility-toggle";button.dataset.sortAction="visibility";
- button.textContent=hidden?"显示":"隐藏";button.dataset.hidden=String(hidden);
+ button.textContent=deleted?"已删除":hidden?"显示":"隐藏";button.dataset.hidden=String(hidden);
  button.setAttribute("aria-label",(hidden?"恢复显示 ":"隐藏 ")+engine.name);
- button.setAttribute("aria-pressed",String(hidden));button.title=hidden?"已隐藏，点击恢复":"已显示，点击隐藏（联动对应关键词网站）";
- button.disabled=visibilityBusy;
+ button.setAttribute("aria-pressed",String(hidden));button.title=deleted?"请在内置搜索引擎管理中恢复":hidden?"已隐藏，点击恢复":"已显示，点击隐藏（联动对应关键词网站）";
+ button.disabled=visibilityBusy||deleted;
  button.addEventListener("click",event=>{event.stopPropagation();void saveVisibility([engine.id],hidden?"show":"hide");});
  return button;
+}
+function builtinManageRows(){
+ const query=($("#builtinManageSearch")?.value||"").trim().toLowerCase();
+ const category=$("#builtinManageCategory")?.value||"all",filter=$("#builtinManageFilter")?.value||"active";
+ return ENGINE_CATALOG.filter(e=>(category==="all"||e.category===category)&&
+  (filter==="all"||jingsouEngineDeleted(e,hiddenEngineKeys)===(filter==="deleted"))&&(!query||(e.name+" "+e.id).toLowerCase().includes(query)));
+}
+function renderBuiltinManager(){
+ const host=$("#builtinManageList");if(!host)return;
+ const rows=builtinManageRows(),deleted=ENGINE_CATALOG.filter(e=>jingsouEngineDeleted(e,hiddenEngineKeys));
+ const valid=new Set(rows.map(e=>e.id));for(const id of builtinManageSelected)if(!valid.has(id))builtinManageSelected.delete(id);
+ $("#builtinManageCount").textContent=`（${ENGINE_CATALOG.length-deleted.length} 可管理 / ${deleted.length} 已删除）`;
+ host.replaceChildren(...rows.map(e=>{
+  const row=document.createElement("div");row.className="reverse-order-item";row.dataset.engineId=e.id;
+  const check=document.createElement("input");check.type="checkbox";check.checked=builtinManageSelected.has(e.id);check.disabled=builtinManageBusy;check.setAttribute("aria-label","选择 "+e.name);
+  check.onchange=()=>{if(check.checked)builtinManageSelected.add(e.id);else builtinManageSelected.delete(e.id);updateBuiltinManagerButtons();};
+  const name=document.createElement("span");name.textContent=e.name+" · "+e.id;name.className="reverse-order-name";name.title=name.textContent;
+  const removed=jingsouEngineDeleted(e,hiddenEngineKeys),status=document.createElement("small");status.textContent=removed?"已删除":jingsouEngineHidden(e,hiddenEngineKeys)?"已隐藏":"可用";
+  const action=document.createElement("button");action.type="button";action.textContent=removed?"恢复":"删除";action.disabled=builtinManageBusy;action.onclick=()=>void changeBuiltinDeletion([e.id],removed?"restore":"delete");
+  row.append(check,makeSiteIcon(e),name,status,action);return row;
+ }));updateBuiltinManagerButtons();
+}
+function updateBuiltinManagerButtons(){
+ if(!$("#builtinManageList"))return;
+ const selected=[...builtinManageSelected];
+ $("#builtinManageDelete").disabled=builtinManageBusy||!selected.some(id=>!jingsouEngineDeleted(id,hiddenEngineKeys));
+ $("#builtinManageRestore").disabled=builtinManageBusy||!selected.some(id=>jingsouEngineDeleted(id,hiddenEngineKeys));
+ $("#builtinManageRestoreAll").disabled=builtinManageBusy||!ENGINE_CATALOG.some(e=>jingsouEngineDeleted(e,hiddenEngineKeys));
+ for(const id of ["builtinManageAll","builtinManageInvert","builtinManageClear"])$("#"+id).disabled=builtinManageBusy;
+}
+async function changeBuiltinDeletion(ids,action){
+ if(builtinManageBusy||!ids.length)return;
+ if(!confirm((action==="delete"?"删除":"恢复")+"所选 "+ids.length+" 个内置搜索入口？保留原分组、勾选、顺序和历史。"))return;
+ builtinManageBusy=true;renderBuiltinManager();
+ try{
+  await navigator.locks.request("jingsou-custom-engines",async()=>{
+   const data=await chrome.storage.local.get("hiddenEngineKeys");
+   const next=jingsouChangeBuiltinDeletion(data.hiddenEngineKeys,ids,action);
+   if(next.length>1000)throw Error("管理记录达到上限");
+   await chrome.storage.local.set({hiddenEngineKeys:next});hiddenEngineKeys=next;
+  });builtinManageSelected.clear();$("#builtinManageStatus").textContent="已"+(action==="delete"?"删除":"恢复")+" "+ids.length+" 个入口；不修改历史结果。";
+ }catch(error){$("#builtinManageStatus").textContent="保存失败："+String(error?.message||error);}
+ finally{builtinManageBusy=false;renderBuiltinManager();renderReverseOrder();renderSitePalette();}
+}
+function bindBuiltinManager(){
+ if(!$("#builtinManageList"))return;
+ for(const id of ["builtinManageSearch","builtinManageCategory","builtinManageFilter"])$("#"+id).oninput=()=>{builtinManageSelected.clear();renderBuiltinManager();};
+ $("#builtinManageAll").onclick=()=>{for(const e of builtinManageRows())builtinManageSelected.add(e.id);renderBuiltinManager();};
+ $("#builtinManageInvert").onclick=()=>{for(const e of builtinManageRows())if(builtinManageSelected.has(e.id))builtinManageSelected.delete(e.id);else builtinManageSelected.add(e.id);renderBuiltinManager();};
+ $("#builtinManageClear").onclick=()=>{builtinManageSelected.clear();renderBuiltinManager();};
+ $("#builtinManageDelete").onclick=()=>void changeBuiltinDeletion([...builtinManageSelected].filter(id=>!jingsouEngineDeleted(id,hiddenEngineKeys)),"delete");
+ $("#builtinManageRestore").onclick=()=>void changeBuiltinDeletion([...builtinManageSelected].filter(id=>jingsouEngineDeleted(id,hiddenEngineKeys)),"restore");
+ $("#builtinManageRestoreAll").onclick=()=>void changeBuiltinDeletion(ENGINE_CATALOG.filter(e=>jingsouEngineDeleted(e,hiddenEngineKeys)).map(e=>e.id),"restore");
 }
 function filteredReverseEngines(){
  const filter=$("#reverseVisibilityFilter")?.value||"all",query=($("#reverseVisibilitySearch")?.value||"").trim().toLowerCase();
@@ -930,7 +985,7 @@ function updateReverseSortSelection(){
   const checkbox=row.querySelector(".reverse-order-check");
   checkbox.checked=chosen;checkbox.disabled=reverseSortBusy;
   row.draggable=!reverseSortBusy;
-  row.querySelector(".engine-visibility-toggle").disabled=visibilityBusy||reverseSortBusy;
+  row.querySelector(".engine-visibility-toggle").disabled=visibilityBusy||reverseSortBusy||jingsouEngineDeleted(row.dataset.engineId,hiddenEngineKeys);
   const index=all.indexOf(row.dataset.engineId);
   row.querySelector('[data-sort-action="single-up"]').disabled=reverseSortBusy||index<=0;
   row.querySelector('[data-sort-action="single-down"]').disabled=reverseSortBusy||index<0||index===all.length-1;
@@ -1117,6 +1172,7 @@ function renderReverseOrder(){
  }
 }
 function render() {
+  renderBuiltinManager();
   renderReverseOrder();
   renderSitePalette();
   $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 个网站）`;
@@ -1212,7 +1268,7 @@ function render() {
           const info=document.createElement("span");
           const title=document.createElement("b");title.textContent=engine.name;
           const note=document.createElement("small");note.textContent="内置网站 · "+
-            managedSiteModeLabel(engine)+managedSiteGroupNote(engine);
+            managedSiteModeLabel(engine)+managedSiteGroupNote(engine)+((engine._members||[engine]).some(x=>jingsouEngineDeleted(x,hiddenEngineKeys))?" · 含已删除入口（可恢复）":"");
           info.append(title,note);row.append(info);
         }
         if(list==="#customList"){
