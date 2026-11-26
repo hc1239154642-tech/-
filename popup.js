@@ -58,6 +58,7 @@ async function init() {
   syncGroupMasters();
   await loadKeywordReference();
   const requestedTab=new URLSearchParams(location.search).get("tab");
+  if(requestedTab==="resource"||requestedTab==="lab")switchTab(requestedTab);
   if(requestedTab==="keyword"||requestedTab==="design"){
     switchTab("keyword");
     if(requestedTab==="design")setKeywordSiteCategory("design");
@@ -83,6 +84,8 @@ function bindEvents() {
   $("#popupReset").onclick=()=>rotatePopup(0);
   $$(".top-tab").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
   $$(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+  $$(".workspace-subnav [data-frame]").forEach(button=>button.addEventListener("click",()=>showWorkspaceFrame(button)));
+  bindCandidatePicker();
   $$("[data-site-category]").forEach(button=>button.addEventListener("click",()=>setKeywordSiteCategory(button.dataset.siteCategory)));
   $("#dropZone").addEventListener("click", () => $("#fileInput").click());
   $("#chooseFile").addEventListener("click", (event) => { event.stopPropagation(); $("#fileInput").click(); });
@@ -300,6 +303,7 @@ function applyFeatureSettings() {
 
 function switchView(view) {
   state.view = view;
+  document.body.classList.toggle("workspace-active",view==="work"&&["resource","lab"].includes(state.tab));
   $$(".top-tab").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
   $$(".view").forEach((panel) => panel.classList.remove("active"));
   $(`#${view}View`).classList.add("active");
@@ -309,10 +313,15 @@ function switchView(view) {
 function switchTab(tab) {
   // Legacy ?tab=design deep links are mapped to the merged keyword workspace.
   if(tab==="design"){tab="keyword";state.keywordSiteCategory="design";}
+  if(!["reverse","keyword","resource","lab"].includes(tab))return;
   state.tab = tab;
   $$(".tab").forEach(button=>button.classList.toggle("active",button.dataset.tab===tab));
   $$(".panel").forEach(panel=>panel.classList.remove("active"));
   $(`#${tab}Panel`).classList.add("active");
+  const workspace=tab==="resource"||tab==="lab";
+  $("#searchControls").hidden=workspace;
+  document.body.classList.toggle("workspace-active",workspace&&state.view==="work");
+  if(workspace){closeSearchGuide();const nav=$(`#${tab}Panel .workspace-subnav`);const button=nav.querySelector("button.active")||nav.querySelector("button");showWorkspaceFrame(button);return;}
   $("#keywordSiteFilters").hidden=tab!=="keyword";
   syncKeywordSiteCategoryControls();
   renderEngines();
@@ -358,7 +367,9 @@ function popupManagedGroups(engines,declared,assignments,catalog){
 }
 let cancelPopupEngineBox=null;
 function renderEngines() {
+  if(!["reverse","keyword"].includes(state.tab))return;
   cancelPopupEngineBox?.();
+  if(typeof JingSouCandidateIntegration!=="undefined")renderCandidatePicker();
   const engines=engineListForCurrentTab();
   const enabled = state.tab==="reverse"
     ?new Set(state.enabled.reverse||[])
@@ -385,7 +396,7 @@ function renderEngines() {
     label.dataset.engineId=engine.id;
     const input = document.createElement("input");
     input.type = "checkbox"; input.value = engine.id; input.checked = enabled.has(engine.id);
-    const icon = engineIcon(engine.id);
+    const icon = jingsouEngineIcon(engine);
     let visual;
     if (icon) { visual = document.createElement("img"); visual.src = icon; visual.alt = engine.name; visual.addEventListener("error", () => { const fallback = document.createElement("span"); fallback.className = "engine-fallback"; fallback.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; fallback.textContent = engine.name.slice(0, 1); visual.replaceWith(fallback); }); }
     else { visual = document.createElement("span"); visual.className = "engine-fallback"; visual.style.background = /^#[0-9a-f]{6}$/i.test(engine.color || "") ? engine.color : "#64748b"; visual.textContent = engine.name.slice(0, 1); }
@@ -834,6 +845,7 @@ async function runSearch(explicitIds=null) {
 }
 
 async function submitSearch(explicitIds=null) {
+  if(!["reverse","keyword"].includes(state.tab))return;
   let engines=currentSearchEngines(explicitIds);
   if (!engines.length) return setStatus("请至少选择一个搜索网站");
   let value = "";
@@ -1187,3 +1199,27 @@ async function toPng(blob) {
 
 function setStatus(message) { $("#status").textContent = message; }
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" })[char]); }
+
+function showWorkspaceFrame(button){
+ const panel=button?.closest('.embedded-panel');if(!panel)return;
+ for(const b of panel.querySelectorAll('.workspace-subnav button')){b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));}
+ for(const frame of panel.querySelectorAll('iframe[data-src]')){frame.hidden=frame.id!==button.dataset.frame;if(!frame.hidden&&!frame.hasAttribute('src'))frame.src=frame.dataset.src;}
+}
+let candidateEpoch=0,candidateReady=null;
+function candidateRows(){return JingSouCandidateIntegration.rows(V4VisualCandidates,V4Expansion,V4CandidatesN);}
+function renderCandidatePicker(){
+ const select=$('#candidateSelect'),prev=select.value,q=$('#candidateQuery').value.trim().toLowerCase();
+ const rows=candidateRows().filter(r=>!q||[r.name,r.region,r.id].join(' ').toLowerCase().includes(q));
+ select.replaceChildren(...rows.map(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=r.name+' · '+r.region+' · '+r.mode;return o;}));if(rows.some(r=>r.id===prev))select.value=prev;
+ void prepareCandidate();
+}
+async function prepareCandidate(){
+ const epoch=++candidateEpoch;candidateReady=null;const row=candidateRows().find(r=>r.id===$('#candidateSelect').value),status=$('#candidateStatus');$('#candidateAdd').disabled=true;$('#candidateOpen').disabled=!row;if(!row){status.textContent='无候选';return;}
+ let def=null;try{const kind=state.tab==='reverse'?'reverse':row.kind==='stock'?'design':'keyword';let observed=null;if(kind!=='reverse'){const tabs=await chrome.tabs.query({});observed=tabs.map(t=>JingSouCandidateIntegration.match(row,t,JingSouSiteTemplates)).find(Boolean);}def=JingSouCandidateIntegration.definition(row,kind,observed);}catch{}
+ if(epoch!==candidateEpoch)return;candidateReady=def;$('#candidateAdd').disabled=!def;status.textContent=def?'可加入原搜索列表（试验）；需网站授权，尚未验证实际采集。':row.mode==='api-offline'||row.kind==='api'||row.kind==='semantic'?'请在实验室使用授权 API 或语义检索；不作为普通反搜。':state.tab==='reverse'?'暂未确认桌面上传适配，请在实验室研究。':'先打开官网实际搜索一次，再返回刷新候选，可匹配已观察的关键词地址。';
+}
+function bindCandidatePicker(){
+ $('#candidateQuery').addEventListener('input',renderCandidatePicker);$('#candidateSelect').addEventListener('change',prepareCandidate);$('#candidatePicker').addEventListener('toggle',()=>{if($('#candidatePicker').open)void prepareCandidate();});
+ $('#candidateOpen').addEventListener('click',()=>{const row=candidateRows().find(r=>r.id===$('#candidateSelect').value);if(row)void chrome.tabs.create({url:row.home});});
+ $('#candidateAdd').addEventListener('click',async()=>{const def=candidateReady;if(!def)return;const status=$('#candidateStatus');try{if(!confirm('将此试验网站加入原搜索列表？此后勾选搜索时可能将图片发送给该网站。'))return;const origin=new URL(def.home||def.template).origin+'/*';if(!await chrome.permissions.request({origins:[origin]}))throw Error('未授权网站');await navigator.locks.request('jingsou-custom-engines',async()=>{const s=await chrome.storage.local.get(['customEngines','keywordGroups','enabled']);const list=s.customEngines||[];if(list.some(e=>e.id===def.id))throw Error('已加入，请在引擎列表中勾选');await chrome.storage.local.set({customEngines:[...list,def],keywordGroups:[...new Set([...(s.keywordGroups||[]),def.groupPath])]});});status.textContent='已加入新增试验引擎分组，默认不勾选。';}catch(e){status.textContent=e.message;}});
+}

@@ -313,9 +313,8 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   const after = new URL((await requireCollectorTab(tabId)).url);
   if(lockedEntry&&after.href!==lockedEntry)throw Error("UPLOAD_TARGET_CHANGED");
   if (after.origin === expected.origin || (engine.id==="sogou-visual"&&after.protocol==="https:"&&["pic.sogou.com","image.sogou.com"].includes(after.hostname)) || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname)) || (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&allowedRegionalEntry(engine,after.href))) current = after;
-  try{await chrome.scripting.executeScript({
-    target: {tabId}, files: ["adapters/upload-rules.js", "adapters/visual-entry.js", "adapters/upload-confirmation.js", "adapters/upload-runtime.js"]
-  });}catch(error){
+  try{await injectUploadAdapter(tabId,current.href,isCurrent,lockedEntry);}catch(error){
+    if(/TASK_CHANGED|UPLOAD_TARGET_CHANGED/.test(String(error?.message||error)))throw error;
     if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_INJECTION",status:"failed",errorCode:"UPLOAD_SCRIPT_INJECTION_FAILED"}]);
     throw Error("UPLOAD_SCRIPT_INJECTION_FAILED: 无法注入搜索上传适配器");
   }
@@ -1915,6 +1914,16 @@ async function createTrustedUploadFile(_dataUrl) {
 
 // Main frame is replaced during a real visual-search upload/redirect.
 // Reattach to the current document on the next read; never replay a file upload.
+// Only retry injection of definitions before file handoff, never replay upload.
+async function injectUploadAdapter(tabId,entry,isCurrent,lockedEntry=""){
+  for(let attempt=0;attempt<3;attempt++){
+    if(!await isCurrent())throw Error("TASK_CHANGED");
+    const t=await requireCollectorTab(tabId);
+    if(t.url!==entry||(lockedEntry&&t.url!==lockedEntry))throw Error("UPLOAD_TARGET_CHANGED");
+    try{await chrome.scripting.executeScript({target:{tabId},files:["adapters/upload-rules.js","adapters/visual-entry.js","adapters/upload-confirmation.js","adapters/upload-runtime.js"]});return;}
+    catch(e){if(attempt===2||!isTransientFrameRemoved(e))throw e;await new Promise(r=>setTimeout(r,380));}
+  }
+}
 function isTransientFrameRemoved(error){
   return /Frame with ID \d+ was removed|frame.*(?:removed|detached)|No frame with id|Execution context was destroyed|Cannot find context|Cannot find object with given id/i.test(String(error?.message||error||""));
 }
@@ -2764,7 +2773,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   const sourceOverrides=current=>{const next={...current.engineSourceOverrides};if(rotationInfo&&localImage)next[engine.id]={dataUrl:value,rotationInfo};return next;};
   let originalGroupId,originalWindowId,committed=false,groupConfirmed=false,retainedRetryPage=false,retryEntryUrl="";
   const preserveRetryPage=engine.category==="reverse";
-  const staged=new Map();let uploadSession=null,added=0,parsed=0,partialSaved=0;
+  const staged=new Map();let uploadSession=null,added=0,parsed=0,partialSaved=0,partialReason="";
   try {
     await mutate(async()=>{
       const latest=await readGalleryTask(taskId);if(latest?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
@@ -2886,16 +2895,17 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
       const verifiedRemoval=Number.isInteger(tab?.id)&&removalConfirmed&&!retainedRetryPage&&
         /SEARCH_TAB_REMOVED|RESULT_CONTEXT_CHANGED|PAGE_URL_UNAVAILABLE/.test(failure);
       const evidence=uploadSession?.snapshot();
-      if(verifiedRemoval&&groupConfirmed&&localImage&&count===0&&staged.size>0&&
+      const verifiedContextChange=retainedRetryPage&&/RESULT_CONTEXT_CHANGED/.test(failure)&&originalGroupId!==undefined&&retained.groupId===originalGroupId&&retained.windowId===originalWindowId&&lease.current();
+      if((verifiedRemoval||verifiedContextChange)&&groupConfirmed&&localImage&&count===0&&staged.size>0&&
          evidence?.writeAttemptEvidence===true&&evidence?.resultEvidenceConfirmed===true&&
          !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===tab.id)){
         const nextTabs={...latest.engineTabs};if(nextTabs[engine.id]===tab.id)delete nextTabs[engine.id];
         const partial={...statuses[engine.id],name:engine.name,status:"partial",count:staged.size,
-          diagnosis:"SEARCH_TAB_REMOVED",partialResultsPreserved:true,uploadResultEvidence:evidence};
+          diagnosis:verifiedRemoval?"SEARCH_TAB_REMOVED":"RESULT_CONTEXT_CHANGED",partialResultsPreserved:true,uploadResultEvidence:evidence};
         const states={...latest.engineStatuses,[engine.id]:partial};
         await writeGalleryTask({...latest,engineSourceOverrides:sourceOverrides(latest),images:[...(latest.images||[]),...staged.values()],engineTabs:nextTabs,
           engineStatuses:states,running:stillRunning(latest,states),updatedAt:Date.now()});
-        partialSaved=staged.size;return latest;
+        partialSaved=staged.size;partialReason=partial.diagnosis;return latest;
       }
       // Keep old image records and their binding if they exist. For a failed
       // engine with zero results, remember its new page for manual recovery,
@@ -2916,7 +2926,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     return latest;
     });
     if(partialSaved){
-      await recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_PARTIAL_SAVED",status:"partial",count:partialSaved,errorCode:"SEARCH_TAB_REMOVED",durationMs:Date.now()-startedAt}]);
+      await recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_PARTIAL_SAVED",status:"partial",count:partialSaved,errorCode:partialReason,durationMs:Date.now()-startedAt}]);
       return {count:partialSaved,total:partialSaved,partial:true};
     }
     if(committed)return {count:(latest?.images||[]).filter(image=>image.engineId===engine.id).length,diagnosticWarning:"POST_COMMIT_DIAGNOSTIC_FAILED"};

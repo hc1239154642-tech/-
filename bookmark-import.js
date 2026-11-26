@@ -14,41 +14,45 @@ function inferTemplate(raw){
   }
   return "";
 }
-function parse(html,Parser=globalThis.DOMParser){
-  if(typeof html!=="string"||html.length>2*1024*1024)throw Error("书签 HTML 不能超过 2 MB");
-  if(typeof Parser!=="function")throw Error("当前环境不支持 HTML 书签解析");
-  const doc=new Parser().parseFromString(html,"text/html");
-  const root=doc.querySelector("dl");
-  if(!root)throw Error("找不到浏览器书签文件夹结构（DL）");
-  const entries=[];
-  function walk(dl,path,depth){
-    if(depth>20)throw Error("书签文件夹嵌套过深");
+function treeFromRoot(root,{limit=10000,depthLimit=32}={}){
+  const tag=n=>String(n?.tagName||'').toUpperCase();
+  const nodes=n=>Array.from(n?.children||[]);
+  const excluded=new Set(['SCRIPT','STYLE','TEMPLATE','IFRAME','OBJECT','EMBED','NOSCRIPT','SVG','MATH']);
+  const output=[];let count=0;
+  const add=(list,item)=>{if(++count>limit)throw Error('书签数量超过 '+limit+'，请分批导入');list.push(item);return item;};
+  function walk(parent,list,depth){
+    if(depth>depthLimit)throw Error('书签文件夹嵌套过深');
     let pending=null;
-    for(const node of dl.children){
-      const tag=node.tagName.toLowerCase();
-      if(tag==="dt"){
-        const heading=[...node.children].find(child=>child.tagName==="H3");
-        const anchor=[...node.children].find(child=>child.tagName==="A");
-        if(heading){pending=heading.textContent.trim().slice(0,100);const nested=[...node.children].find(child=>child.tagName==="DL");if(nested){walk(nested,[...path,pending],depth+1);pending=null;}continue;}
-        if(anchor){
-          const href=anchor.getAttribute("href")||"";
-          if(entries.length>=1000)throw Error("书签数量超过 1000，请分批导入");
-          let u;try{u=new URL(href);}catch{continue;}
-          if(u.protocol!=="https:"||u.username||u.password)continue;
-          entries.push({name:(anchor.textContent||u.hostname).trim().slice(0,100),url:u.href,groupPath:path.join(" / "),template:inferTemplate(u.href)});
-        }
+    for(const n of nodes(parent)){
+      const t=tag(n);if(excluded.has(t))continue;
+      if(t==='DT'){
+        const kids=nodes(n),h=kids.find(x=>tag(x)==='H3'),a=kids.find(x=>tag(x)==='A'),d=kids.filter(x=>tag(x)==='DL');
         pending=null;
-      }else if(tag==="dl"){
-        walk(node,pending?[...path,pending]:path,depth+1);
-        pending=null;
-      }else if(tag==="p"){
-        // Netscape bookmark exports often wrap DT / DL with optional <p>.
-        for(const inner of node.children)if(inner.tagName==="DL")walk(inner,pending?[...path,pending]:path,depth+1);
-      }
+        if(h){pending=add(list,{title:String(h.textContent||'').trim().slice(0,512),children:[]});for(const dl of d)walk(dl,pending.children,depth+1);if(d.length)pending=null;}
+        else if(a){walk({children:[a]},list,depth+1);for(const dl of d)walk(dl,list,depth+1);}
+        else walk(n,list,depth+1);
+      }else if(t==='DL'||t==='UL'||t==='OL'){
+        walk(n,pending?pending.children:list,depth+1);pending=null;
+      }else if(t==='A'){
+        const raw=n.getAttribute('href')||'';let u;try{u=new URL(raw);}catch{continue;}
+        if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.href.length>8192)continue;
+        add(list,{title:(String(n.textContent||'').trim()||u.hostname).slice(0,512),url:u.href});pending=null;
+      }else if(t==='P'&&pending){if(nodes(n).length){walk(n,pending.children,depth+1);pending=null;}}
+      else if(t==='DD'){continue;}
+      else if(nodes(n).length){walk(n,list,depth+1);pending=null;}
     }
   }
-  walk(root,[],0);
-  return entries;
+  walk(root,output,0);
+  if(!count||!flattenTree(output).length)throw Error('HTML 中没有可导入的 HTTP(S) 书签链接');
+  return output;
 }
-return {inferTemplate,parse};
+function flattenTree(tree){const out=[];function visit(items,path){for(const n of items){if(n.children)visit(n.children,[...path,n.title].filter(Boolean));else out.push({name:n.title,url:n.url,groupPath:path.join(' / ').slice(0,300),template:inferTemplate(n.url)});}}visit(tree,[]);return out;}
+function readTree(html,doc=globalThis.document,Parser=globalThis.DOMParser,options={}){
+ if(typeof html!=='string'||html.length>8*1024*1024)throw Error('书签 HTML 不能超过 8 MB');
+ if(doc?.createElement){const inert=doc.createElement('template');inert.innerHTML=html;return treeFromRoot(inert.content,options);}
+ if(typeof Parser==='function'){const parsed=new Parser().parseFromString(html,'text/html');return treeFromRoot(parsed.body||parsed,options);}
+ throw Error('当前环境不支持 HTML 书签解析');
+}
+function parse(html,Parser=globalThis.DOMParser){return flattenTree(readTree(html,globalThis.document,Parser,{limit:10000,depthLimit:32}));}
+return {inferTemplate,parse,readTree,treeFromRoot,flattenTree};
 });

@@ -481,7 +481,7 @@ function renderBookmarkPreview(){
   const entries=pendingBookmarkEntries;
   const status=$("#bookmarkStatus");
   const inferred=entries.filter(x=>x.template).length;
-  status.textContent=entries.length ? `已读取 ${entries.length} 个 HTTPS 书签，自动识别 ${inferred} 个搜索模板；请检查或补全后再保存。` : "未读取到可导入的 HTTPS 网站。";
+  status.textContent=entries.length ? `已读取 ${entries.length} 个 HTTP(S) 书签，自动识别 ${inferred} 个 HTTPS 搜索模板；普通首页可在资源工作台完整导入。请检查或补全模板后保存搜索网站。` : "未读取到可导入的网站。";
   const groups=new Map();
   for(const entry of entries){
     const name=entry.groupPath||"未分组";
@@ -501,7 +501,7 @@ function renderBookmarkPreview(){
       template.placeholder="需填写 HTTPS 搜索网址，含 {query}";
       template.setAttribute("aria-label",entry.name+" 的搜索网址模板");
       check.addEventListener("change",()=>{entry.selected=check.checked;});
-      template.addEventListener("input",()=>{entry.template=template.value.trim();});
+      template.addEventListener("input",()=>{entry.template=template.value.trim();try{keywordTemplateKey(entry.template);entry.selected=true;check.checked=true;}catch{entry.selected=false;check.checked=false;}});
       entry.selected=check.checked;
       row.append(check,label,template);details.append(row);
     }
@@ -514,7 +514,7 @@ $("#bookmarkFile").addEventListener("change",async event=>{
   const file=event.target.files?.[0];
   if(!file)return;
   try{
-    if(file.size>2*1024*1024)throw Error("HTML 书签文件不能超过 2 MB");
+    if(file.size>8*1024*1024)throw Error("HTML 书签文件不能超过 8 MB");
     pendingBookmarkEntries=JingSouBookmarks.parse(await file.text());
     renderBookmarkPreview();
   }catch(error){
@@ -536,7 +536,7 @@ $("#saveBookmarkSites").addEventListener("click",async event=>{
         valid.push({name:entry.name,template:entry.template,groupPath:entry.groupPath});
       }catch(error){errors.push(entry.name+"："+error.message);}
     }
-    if(!valid.length){$("#bookmarkStatus").textContent="没有有效搜索模板。"+errors.slice(0,3).join("；");return;}
+    if(!valid.length){$("#bookmarkStatus").textContent="没有有效搜索模板。普通书签请在主面板 → 全球视觉资源工作台 → 资源库追加导入。"+errors.slice(0,3).join("；");return;}
     const result=await addKeywordSites(valid,$("#bookmarkCategory").value);
     $("#bookmarkStatus").textContent=`已保存 ${result.added} 个，去重/跳过 ${result.skipped.length} 个，模板无效 ${errors.length} 个。`+
       (errors.length?" "+errors.slice(0,3).join("；"):"");
@@ -752,7 +752,7 @@ function makeSiteIcon(engine){
   mark.style.background=/^#[0-9a-f]{6}$/i.test(engine.color||"")?engine.color:"#64748b";
   mark.textContent=String(engine.name||"?").slice(0,1);wrap.replaceChildren(mark);
  };
- const path=siteIconPath(engine.id);
+ const path=jingsouEngineIcon(engine);
  if(path){
   const img=document.createElement("img");
   img.src=chrome.runtime.getURL(path);img.alt="";img.loading="lazy";

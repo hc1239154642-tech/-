@@ -16,3 +16,6 @@ Upstream package metadata identifies TensorFlow.js 4.22.0 and @tensorflow-models
 `LICENSES/DEPENDENCY-PROVENANCE.json` records observed local SHA-256 values separately from previous notice claims. The previous TF hash mismatch remains unresolved; no binary was replaced or re-signed as upstream-verified. Direct upstream binary access was unavailable. Package/model-specific notices, bundled transitive dependency licenses and exact upstream bytes still require review.
 
 **Public distribution license gate: BLOCKED.** Private DEV-TEST candidate only. No native-host acceptance, independent review or final V2/V3 release authorization is implied.
+
+## Host-test historical icon restoration
+Nine PNGs restored byte-for-byte from verified R3.12 archive (see ENGINE-ICON-PROVENANCE.json). They are historical brand assets, not MIT-licensed Tabler derivatives. Public redistribution clearance remains BLOCKED; private host test only. Other local icons retain their individual MIT provenance.

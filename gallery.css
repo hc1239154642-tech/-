@@ -209,3 +209,6 @@
 }
 
 .rotation-tools:not([hidden]){display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0}.rotation-tools button{font-size:12px;padding:5px 7px}.rotation-tools input{width:54px;max-width:65px}.rotation-tools label{font-size:12px}.rotation-tools[hidden]{display:none!important}
+.engine-section .section-title{display:block;margin-bottom:5px}.engine-section .section-title b{display:block;white-space:nowrap}.engine-section .section-title span{display:block;line-height:1.4;font-size:11px;overflow-wrap:anywhere}
+#engineStripMode{width:100%;padding:5px;border:1px solid var(--line);border-radius:6px;margin:3px 0 7px;background:#fff;color:var(--text);font-size:12px}
+#engineStrip{display:block}.engine-folder{border:1px solid var(--line);border-radius:7px;padding:5px;margin:4px 0}.engine-folder summary{cursor:pointer;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.engine-folder .engine-folder{border:0;border-top:1px solid var(--line);margin:4px 0 0;padding:4px 0}.engine-folder-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0}.engine-folder-grid .engine-tile{max-height:53px;min-width:0}.engine-folder-grid .engine-tile img{max-width:30px;max-height:30px}

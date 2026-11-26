@@ -16,7 +16,7 @@ for c in m.get('content_scripts',[]):required+=c.get('js',[])+c.get('css',[])
 class Refs(HTMLParser):
  def __init__(self,name):super().__init__();self.name=name
  def handle_starttag(self,tag,attrs):
-  a=dict(attrs);v=a.get('src') if tag in ('script','img') else a.get('href') if tag in ('link','a') else None
+  a=dict(attrs);v=(a.get('src') or a.get('data-src')) if tag in ('script','img','iframe') else a.get('href') if tag in ('link','a') else None
   if v and not re.match(r'^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|#)',v):required.append(posixpath.normpath(posixpath.join(posixpath.dirname(self.name),v.split('?')[0].split('#')[0])))
 for name,data in files.items():
  if name==m['background']['service_worker']:

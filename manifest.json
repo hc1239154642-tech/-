@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "4.0.0.2",
-  "description": "镜搜 V4 实机测试候选；原有引擎不变，新增授权视觉 API 及独立审查工作台",
+  "version": "4.0.0.3",
+  "description": "镜搜 · 多引擎图片搜索、全球视觉资源工作台与视觉搜索实验室",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -159,5 +159,5 @@
     "128": "icons/icon128.png"
   },
   "options_page": "options.html",
-  "version_name": "V4.0 P06 HOST-TEST"
+  "version_name": "4.0.0.3 HOST-TEST"
 }

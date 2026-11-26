@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜设置</title><link rel="stylesheet" href="options.css"><link rel="stylesheet" href="group-management.css"></head>
-<body data-page="settings"><main><header><div class="logo">镜</div><div><h1>镜搜设置</h1><p>搜索行为、采集与下载参数</p><a href="resource/hub.html" target="_blank">资源库 RC3 DEV-TEST</a> · <a href="group-management.html" class="group-manager-entry">管理搜索网站与分组 · 导入/导出配置</a></div></header>
+<body data-page="settings"><main><header><div class="logo">镜</div><div><h1>镜搜设置</h1><p>搜索行为、采集与下载参数</p><a href="group-management.html" class="group-manager-entry">管理搜索网站与分组 · 导入/导出配置</a></div></header>
   <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
     <label class="row"><span><b>搜索图片不自动下载</b><small>内存上传已启用。旧版磁盘临时上传已停用；网站拒绝内存上传时，请在保留的搜索网页手动操作。图库主动下载不受影响。</small></span><input id="trustedVisualUpload" type="checkbox" disabled></label></section>
   <section><h2>图片采集</h2>
@@ -44,7 +44,7 @@
     </form>
     <div class="bookmark-import">
       <h3>从 HTML 书签导入分组</h3>
-      <p class="help">支持 Chrome / Edge 导出的 HTML 书签，保留文件夹路径。网站首页没有搜索参数时不会自动猜测，需手动填写含 {query} 的搜索网址。文件仅在本地解析。</p>
+      <p class="help">支持 Chrome / Edge 导出的 HTML 书签，保留文件夹路径。网站首页没有搜索参数时不会自动猜测，需手动填写含 {query} 的搜索网址。文件仅在本地解析。普通首页/HTTP书签可在主面板的全球视觉资源工作台追加导入，不会被误当成可搜索接口。</p>
       <label>导入分类 <select id="bookmarkCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></label>
       <input id="bookmarkFile" type="file" accept=".html,.htm,text/html">
       <p id="bookmarkStatus" class="help" role="status"></p>

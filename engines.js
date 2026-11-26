@@ -224,3 +224,11 @@ function jingsouEngineIconPath(id){
  const additional={"lenso":"lenso.png","pinterest":"pinterest.png","pinterest-us":"pinterest.png","pinterest-uk":"pinterest.png","pinterest-de":"pinterest.png","pinterest-fr":"pinterest.png","pinterest-jp":"pinterest.png","pinterest-lens":"pinterest.png","pinterest-lens-us":"pinterest.png","pinterest-lens-uk":"pinterest.png","pinterest-lens-de":"pinterest.png","pinterest-lens-fr":"pinterest.png","pinterest-lens-jp":"pinterest.png","lianty":"lianty.png","3d66":"3d66.png","3d66-image":"3d66.png","znzmo-visual":"znzmo.png","znzmo-3d":"znzmo.png","znzmo-su":"znzmo.png","znzmo-cad":"znzmo.png","znzmo-picture":"znzmo.png","jjkjnet":"jjkjnet.png","jjkjnet-visual":"jjkjnet.png","so-images":"so.png","duckduckgo-images":"duckduckgo.png","flickr":"flickr.png","mungfali":"mungfali.png","xiaohongshu":"xiaohongshu.png","huaban":"huaban.png","wechat-search":"wechat.png","yahoo-web":"yahoo.png","yahoo-tw":"yahoo.png","yahoo-hk":"yahoo.png","startpage":"startpage.png","dogpile":"dogpile.png","qwant":"qwant.png","oscobo":"oscobo.png","gibiru":"gibiru.png","swisscows":"swisscows.png","searxng-leptons":"searxng.png","paulgo":"paulgo.png","naver":"naver.png"};
  return Object.prototype.hasOwnProperty.call(names,id)?"icons/engines/"+names[id]:Object.prototype.hasOwnProperty.call(additional,id)?"icons/engines/"+additional[id]:"";
 }
+
+// Candidate placeholders are local and never presented as official logos.
+function jingsouEngineIcon(engine){
+ const id=typeof engine==='string'?engine:engine?.id;
+ const icon=jingsouEngineIconPath(id);if(icon)return icon;
+ if(!String(id||'').startsWith('custom-v4-'))return '';
+ return 'icons/engines/'+(/stock|shutterstock|unsplash|pixta|alamy|freepik|istock/.test(id)?'flickr.png':/360-visual/.test(id)?'so.png':'paulgo.png');
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="popup-classic.css"><link rel="stylesheet" href="popup-keyword-reference.css"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="popup-classic.css"><link rel="stylesheet" href="popup-keyword-reference.css"><link rel="stylesheet" href="popup-workspaces.css"></head>
 <body>
   <nav class="top-nav" aria-label="主功能">
     <button class="top-tab active" data-view="work" title="搜图工具" aria-label="搜图工具"><svg viewBox="0 0 24 24"><path d="M5 7h14v11H5zM8 7V4h8v3M3 10h18M9 13h2m2 0h2"/></svg></button>
@@ -9,7 +9,7 @@
   </nav>
 
   <section id="workView" class="view active">
-    <nav class="tabs" aria-label="搜索类型"><button class="tab active" data-tab="reverse">以图搜图</button><button class="tab" data-tab="keyword">关键词找图 · 设计素材</button></nav>
+    <nav class="tabs" aria-label="搜索类型"><button class="tab active" data-tab="reverse">以图搜图</button><button class="tab" data-tab="keyword">关键词找图 · 设计素材</button><button class="tab" data-tab="resource">全球视觉资源工作台</button><button class="tab" data-tab="lab">全球视觉搜索实验室</button></nav>
     <main>
       <section id="reversePanel" class="panel active">
         <div class="url-strip"><input id="imageUrl" type="url" placeholder="粘贴图片网址"><button id="urlSearchHint" title="使用网址搜索">⌕</button></div>
@@ -48,6 +48,7 @@
           </div>
         </div></section>
       
+      <div id="searchControls">
       <section id="keywordSiteFilters" class="keyword-site-filters" aria-label="关键词搜索网站类型" hidden>
         <div class="keyword-site-filter-title">搜索网站分类</div>
         <div class="keyword-site-filter-actions" role="group" aria-label="网站分类筛选">
@@ -69,7 +70,10 @@
   <p id="popupEngineSelectionStatus" class="popup-engine-status" role="status" aria-live="polite"></p>
 </section>
       <div id="keywordGuideLauncher" class="guide-launcher" hidden><button id="openSearchGuide" type="button" class="secondary">搜索前优化 · 高级检索</button><span id="searchGuideApplied" role="status"></span></div>
-      <button id="searchButton" class="primary">开始搜索</button><p id="status" role="status"></p>
+      <details id="candidatePicker" class="candidate-picker"><summary>新增试验引擎（主动启用）</summary><div class="candidate-actions"><input id="candidateQuery" type="search" placeholder="筛选平台或地区" maxlength="100"><select id="candidateSelect" aria-label="新增试验引擎"></select><button id="candidateOpen" type="button">打开官网</button><button id="candidateAdd" type="button">加入搜索</button></div><p id="candidateStatus" role="status"></p></details>
+      <button id="searchButton" class="primary">开始搜索</button><p id="status" role="status"></p></div>
+      <section id="resourcePanel" class="panel embedded-panel" aria-label="全球视觉资源工作台"><nav class="workspace-subnav" aria-label="资源工作台"><button type="button" class="active" data-frame="resourceHubFrame">资源库</button><button type="button" data-frame="resourceHistoryFrame">历史·收藏·项目</button><button type="button" data-frame="resourceEvidenceFrame">视觉证据库</button></nav><iframe id="resourceHubFrame" title="镜搜资源库" data-src="resource/hub.html?embed=hub"></iframe><iframe id="resourceHistoryFrame" title="历史资源、收藏及项目" data-src="research/history.html?embed=history" hidden></iframe><iframe id="resourceEvidenceFrame" title="视觉证据资源" data-src="visual-v4/index.html?embed=evidence" hidden></iframe></section>
+      <section id="labPanel" class="panel embedded-panel" aria-label="全球视觉搜索实验室"><nav class="workspace-subnav" aria-label="视觉搜索实验室"><button type="button" class="active" data-frame="labCatalogFrame">目录·适配</button><button type="button" data-frame="labApiFrame">授权 API</button><button type="button" data-frame="labUploadFrame">Kagi 实验</button></nav><iframe id="labCatalogFrame" title="引擎目录和适配" data-src="visual-v4/index.html?embed=lab"></iframe><iframe id="labApiFrame" title="授权视觉搜索 API" data-src="visual-v4/live.html?embed=api" hidden></iframe><iframe id="labUploadFrame" title="图片提交实验" data-src="research/v4-visual-lab/index.html?embed=kagi" hidden></iframe></section>
     </main>
   </section>
 
@@ -89,7 +93,7 @@
       <button id="clearHistory" type="button" title="删除全部搜索历史">全部删除</button>
     </div>
     <p class="history-delete-note">删除仅影响搜索历史，不会删除已保存的图片、正在进行的搜索任务或独立历史资源库。</p>
-    <p class="history-delete-note"><a id="openResourceHistory" href="research/history.html" target="_blank" rel="noopener noreferrer">打开历史资源库 / 收藏 / 项目（TEST）</a> · 独立于上方搜索历史。</p>
+    <p class="history-delete-note">资源历史、收藏和项目在「全球视觉资源工作台」统一管理。</p>
     <div id="historyList" class="history-list"></div>
   </section>
 
@@ -106,7 +110,7 @@
       <div class="setting-heading"><button class="group-toggle" type="button" aria-expanded="true">▾</button><input class="group-master" type="checkbox" checked aria-label="切换其他设置"><span>其他设置</span></div>
       <div class="setting-items"><label><input id="quickBackground" type="checkbox" checked> 搜索结果后台打开</label><label><input id="quickOpenAll" type="checkbox"> 同时打开全部搜索网站</label></div>
     </div>
-    <a href="visual-v4/index.html" target="_blank" rel="noopener noreferrer" class="full-settings">全球视觉搜索 V4 实验工作台</a><a href="resource/hub.html" target="_blank" class="full-settings">资源库 RC3 DEV-TEST</a><button id="openOptions" class="full-settings"><span>⚙</span> 打开完整设置与站点规则</button>
+    <button id="openOptions" class="full-settings"><span>⚙</span> 打开完整设置与站点规则</button>
   </section>
 
   <section id="helpView" class="view help-view"><div class="help-logo">镜</div><h2>镜搜 <span id="helpVersion"></span></h2><p>以图搜图、任务管理、图片去重、本地识别与离线报告。</p><ol><li>单击结果页引擎图标筛选，双击打开该引擎页面。</li><li>轮播支持鼠标滚轮切换；关键词支持分隔符批量任务。</li><li>上传规则、上传运行时、结果解析规则已拆为独立适配器。</li></ol><p class="notice">当前仍为真实网站兼容测试版；遇到登录墙、验证码或网站改版时可在“诊断”中查看失败原因。</p></section>
@@ -116,7 +120,7 @@
       <div class="guide-heading"><h2 id="guideDialogTitle">搜索前优化 · 二次输入</h2><button id="guideClose" type="button" aria-label="关闭工具面板">×</button></div>
       <p class="guide-help">从 Google 高效搜索技巧中选择检索条件。确认后才会应用，不会自动替你搜索。</p>
       <label>二次输入 / 调整待搜索关键词<textarea id="guideKeywords" rows="3"></textarea></label>
-      <div class="guide-grid"><label>V3 检索意图建议<select id="guideIntent"><option value="">不改变原关键词</option></select></label><button id="guideIntentApply" type="button" class="secondary" disabled>采用建议（仅修改草稿）</button></div><p id="guideIntentStatus" class="guide-help" role="status"></p>
+      <div class="guide-grid"><label>检索意图建议<select id="guideIntent"><option value="">不改变原关键词</option></select></label><button id="guideIntentApply" type="button" class="secondary" disabled>采用建议（仅修改草稿）</button></div><p id="guideIntentStatus" class="guide-help" role="status"></p>
       <label>搜索目标分组<select id="guideTargetGroup"><option value="">当前勾选的搜索网站</option></select></label><p id="guideTargetCapabilities" class="guide-help" role="status"></p>
       <label class="guide-inline"><input id="guideUseAi" type="checkbox" checked> 合并图片 AI 关键词（可在主面板编辑）</label>
       <label class="guide-inline"><input id="guidePageIndex" type="checkbox" checked> 搜索后使用标题/正文索引筛选（来源网页深度索引需手动授权）</label>
@@ -159,5 +163,5 @@
       <div class="guide-actions"><button id="guideReset" type="button" class="secondary">清除高级条件</button><button id="guideCancel" type="button" class="secondary">取消</button><button id="guideApply" type="button" class="primary">应用到搜索</button></div>
     </div>
   </section>
-  <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="dual-search.js"></script><script src="search-guide.js"></script><script src="search-strategy-v3.js"></script><script src="engines.js"></script><script src="reverse-engine-order.js"></script><script src="gallery-keyword-engine-selection.js"></script><script src="search-target-policy.js"></script><script src="f4-control.js"></script><script src="image-rotation.js"></script><script src="popup.js"></script>
+  <script src="vendor/tf.min.js"></script><script src="vendor/mobilenet.min.js"></script><script src="keyword-map.js"></script><script src="dual-search.js"></script><script src="search-guide.js"></script><script src="search-strategy-v3.js"></script><script src="engines.js"></script><script src="reverse-engine-order.js"></script><script src="gallery-keyword-engine-selection.js"></script><script src="search-target-policy.js"></script><script src="f4-control.js"></script><script src="image-rotation.js"></script><script src="research/v4-visual-lab/catalog.js"></script><script src="research/v4-visual-lab/expansion.js"></script><script src="visual-v4/candidates.js"></script><script src="site-template-candidates.js"></script><script src="candidate-integration.js"></script><script src="popup.js"></script>
 </body></html>
