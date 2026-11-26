@@ -1,5 +1,9 @@
 const state = { images: [], visible: [], sameSourceView:false, selected: new Set(), lazyPreview: true, viewerIndex: 0, viewerItems: [], quickFilter: "all", activeEngineId: "", engineCategory: "reverse", sourceImage: "", searchValue: "", engineStatuses: {}, running: false, taskId: "" };
 let engineClickTimer = null;
+let budgetPage=0;
+let budgetEnabled=false;
+let localHdBusy=false;
+let localHdCache=null;
 const visualRecords=new Map();
 let visualReferenceIdentity="";
 const pixelRecords=new Map();
@@ -98,6 +102,10 @@ async function init() {
   $("#downloadFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   $("#searchSelected").addEventListener("click", searchSelected);
   $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
+  $("#localHdRules").addEventListener("click",()=>{const image=getChosenMaxUrlImage();if(!image)return alert("请只选中一张图片");showLocalHdRules(image);});
+  $("#budgetMode").addEventListener("change",event=>{budgetEnabled=event.target.checked;budgetPage=0;selectionAnchorId=null;render();});
+  for(const [id,step] of [["#budgetPrev",-1],["#budgetNext",1]])$(id).addEventListener("click",()=>{budgetPage+=step;selectionAnchorId=null;render();$("#grid").scrollIntoView({block:"start"});});
+
   $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
   $("#calculateVisual").addEventListener("click",calculateVisualSimilarity);
@@ -586,7 +594,8 @@ function imageOrigin(url){
  const u=JingSouGalleryQuality.publicHttpsUrl(url);
  return u?u.origin+"/*":"";
 }
-async function pixelDescriptor(raw,decodeFrame){
+async function pixelDescriptor(raw,decodeFrame,hd=false){
+ const byteLimit=hd?16*1024*1024:6*1024*1024;
  const u=String(raw||"");
  if(!u.startsWith("data:image/")&&!imageOrigin(u))throw Error("INVALID_IMAGE_URL");
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500);
@@ -595,14 +604,14 @@ async function pixelDescriptor(raw,decodeFrame){
    cache:"no-store",signal:controller.signal});
   if(!response.ok||!(response.headers.get("content-type")||"").toLowerCase().startsWith("image/"))
     throw Error("NOT_IMAGE");
-  if(Number(response.headers.get("content-length")||0)>6*1024*1024)throw Error("TOO_LARGE");
+  if(Number(response.headers.get("content-length")||0)>byteLimit)throw Error("TOO_LARGE");
   const reader=response.body?.getReader();if(!reader)throw Error("NO_BODY");
   const chunks=[];let bytes=0;
   try{
     for(;;){
       const {done,value}=await reader.read();if(done)break;
       bytes+=value.byteLength;
-      if(bytes>6*1024*1024)throw Error("TOO_LARGE");
+      if(bytes>byteLimit)throw Error("TOO_LARGE");
       chunks.push(value);
     }
   }finally{await reader.cancel().catch(()=>{});}
@@ -610,11 +619,11 @@ async function pixelDescriptor(raw,decodeFrame){
   const blob=new Blob(chunks,{type:response.headers.get("content-type")||"image/jpeg"});
   if(typeof decodeFrame==="function"){
    const dimensions=JingSouPixelsV3.rasterSize(new Uint8Array(await blob.arrayBuffer()));
-   if(!dimensions||!JingSouPixelsV3.validDimensions(...dimensions))throw Error("UNSUPPORTED_OR_OVERSIZE_RASTER");
+   if(!dimensions||!(hd?JingSouHDRules.validDimensions(...dimensions):JingSouPixelsV3.validDimensions(...dimensions)))throw Error("UNSUPPORTED_OR_OVERSIZE_RASTER");
   }
   const bitmap=await createImageBitmap(blob);
   try{
-   if(typeof decodeFrame==="function")return await decodeFrame(bitmap);
+   if(typeof decodeFrame==="function"){if(hd&&!JingSouHDRules.validDimensions(bitmap.width,bitmap.height))throw Error("OVERSIZE_DECODED_RASTER");return await decodeFrame(bitmap);}
    const canvas=document.createElement("canvas");canvas.width=36;canvas.height=32;
    const ctx=canvas.getContext("2d",{willReadFrequently:true});
    if(!ctx)throw Error("CANVAS_UNAVAILABLE");
@@ -1124,7 +1133,10 @@ function render() {
   $("#grid").classList.toggle("sorted-order",sort!=="default");
   // Avoid rebuilding every thumbnail after each arriving engine batch.
   // Retain decoded image nodes, active checkbox state and DOM order where safe.
-  JingSouGridReconcile.render($("#grid"),state.visible,makeCard,resultSelectionId,state.selected);
+  const budget=JingSouRenderBudget.page(state.visible,budgetEnabled,budgetPage);budgetPage=budget.index;
+  $("#budgetPrev").hidden=$("#budgetNext").hidden=!budgetEnabled;$("#budgetPrev").disabled=budget.index===0;$("#budgetNext").disabled=budget.index+1>=budget.pages;
+  $("#budgetStatus").textContent=budgetEnabled?`第 ${budget.index+1}/${budget.pages} 页 · 当前渲染 ${budget.items.length}/${budget.total} 张 · 全选/反选作用于全部筛选结果，Shift/框选仅本页`:"";
+  JingSouGridReconcile.render($("#grid"),budget.items,makeCard,resultSelectionId,state.selected);
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
     $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";
@@ -2121,6 +2133,16 @@ function getChosenMaxUrlImage() {
   return null;
 }
 
+function showLocalHdRules(image){
+ const rows=JingSouHDRules.forImage(image);const old=document.querySelector('#localHdDialog');if(old){if(localHdBusy)return;old.remove();}
+ const dialog=document.createElement('dialog');dialog.id='localHdDialog';dialog.style.maxWidth='min(680px,90vw)';dialog.style.maxHeight='80vh';dialog.style.overflow='auto';
+ const heading=document.createElement('h3');heading.textContent='本地高清候选（非原图认证）';dialog.append(heading);
+ const note=document.createElement('p');note.textContent='仅 Pinterest / Behance 限定地址格式；尺寸核验不代表内容相同或使用授权。不会替换原图、修改图库或自动下载。';dialog.append(note);
+ const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>dialog.close();dialog.append(close);dialog.addEventListener('close',()=>dialog.remove());
+ if(!rows.length){const p=document.createElement('p');p.textContent='当前地址无受支持规则，请使用原有链接找大图。';dialog.append(p);}
+ for(const row of rows){const line=document.createElement('p'),link=document.createElement('a'),probe=document.createElement('button'),result=document.createElement('span');link.href=row.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=row.rule+' · 打开候选';link.title=row.url;probe.textContent='读取实际尺寸';result.textContent=' 待核验';line.append(link,' ',probe,result);dialog.append(line);probe.onclick=async()=>{if(localHdBusy||!dialog.isConnected)return;if(state.running||pixelBusy||highResolutionVerificationRunning||highResolutionCardVerificationRunning||visualAnalysisInProgress){result.textContent=" 其他搜索或核验任务正在运行，请稍后重试";return;}localHdBusy=true;probe.disabled=true;try{localHdCache??=JingSouHDRules.createProbeCache();const v=await localHdCache.measure(row.url,async url=>{const origin=imageOrigin(url);if(!origin||!await chrome.permissions.request({origins:[origin]}))throw Error("PERMISSION_DENIED");if(!dialog.isConnected)throw Error("CANCELLED");return pixelDescriptor(url,bitmap=>({width:bitmap.width,height:bitmap.height}),true);});if(dialog.isConnected)result.textContent=` ${v.width} × ${v.height}（内容待比对${v.cached?'，缓存':''}）`;}catch(e){if(dialog.isConnected)result.textContent=' 无法核验尺寸；保留原链接';}finally{localHdBusy=false;probe.disabled=false;}};}
+ document.body.append(dialog);dialog.showModal();
+}
 async function searchImageMaxUrl() {
   const image = getChosenMaxUrlImage();
   if (!image) return alert("请只选中一张结果图片，再使用“链接找大图”");

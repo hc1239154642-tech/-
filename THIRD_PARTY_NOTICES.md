@@ -19,3 +19,8 @@ Upstream package metadata identifies TensorFlow.js 4.22.0 and @tensorflow-models
 
 ## Host-test historical icon restoration
 Nine PNGs restored byte-for-byte from verified R3.12 archive (see ENGINE-ICON-PROVENANCE.json). They are historical brand assets, not MIT-licensed Tabler derivatives. Public redistribution clearance remains BLOCKED; private host test only. Other local icons retain their individual MIT provenance.
+
+### Image Max URL reference (candidate-only rules)
+- qsniyg/maxurl, supplied Image Max URL.js 2026.11.0, Apache-2.0; https://github.com/qsniyg/maxurl
+- Independently restricted Pinterest / Behance path transforms; no bundled upstream userscript, runtime dependency or remote code. Apache-2.0 license included.
+- uBOL and SoyaDokio hide-pictures script were design references only; no code copied.
