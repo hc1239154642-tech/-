@@ -19,6 +19,12 @@ class Refs(HTMLParser):
   a=dict(attrs);v=a.get('src') if tag in ('script','img') else a.get('href') if tag in ('link','a') else None
   if v and not re.match(r'^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|#)',v):required.append(posixpath.normpath(posixpath.join(posixpath.dirname(self.name),v.split('?')[0].split('#')[0])))
 for name,data in files.items():
+ if name==m['background']['service_worker']:
+  # Literal classic worker dependencies, not just the manifest entry point.
+  for match in re.finditer(r'\bimportScripts\s*\(([^)]*)\)',data.decode()):
+   parts=re.findall(r'["\']([^"\']+)["\']',match.group(1))
+   assert parts, 'Unresolved worker importScripts'
+   required.extend(posixpath.normpath(posixpath.join(posixpath.dirname(name),v)) for v in parts)
  if name.endswith('.html'):Refs(name).feed(data.decode())
  if name.startswith('models/') and name.endswith('.json'):
   for group in json.loads(data).get('weightsManifest',[]):
