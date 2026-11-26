@@ -18,6 +18,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ('wrong project',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'project':'Other'}).encode()}),'FALSE_RELEASE_IDENTITY'),
         ('wrong baseline',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'baseline_commit':'0'*40}).encode()}),'FALSE_RELEASE_IDENTITY'),
         ('unrecognized approval field',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'releaseApproved':True}).encode()}),'FALSE_RELEASE_IDENTITY'),
+        ('duplicate identity key',lambda f:f.update({'BUILD-IDENTITY.json':f['BUILD-IDENTITY.json'].replace(b'{',b'{"remote_sync":"PASS",',1)}),'DUPLICATE_JSON_KEY'),
         ('wrong runtime count',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'runtime_files':1}).encode()}),'IDENTITY_MISMATCH'),
     ]:
         copy=files.copy();modify(copy);p=Path(tmp)/'altered.zip'
@@ -27,4 +28,4 @@ with tempfile.TemporaryDirectory() as tmp:
         except ValueError as e:assert reason in str(e),str(e)
         else:raise AssertionError('false pass: '+name)
         print('PASS '+name)
-print('TOTAL 11')
+print('TOTAL 12')

@@ -18,6 +18,21 @@ function probeFailureCategory(error){
  if(/IMAGE_LOAD_FAILED|BLOCKED|NETWORK|UNAVAILABLE|FAILED/.test(code))return "IMAGE_UNAVAILABLE";
  return "UNCLASSIFIED_FAILURE";
 }
+// Conservative URL admission for optional gallery probes. URL parsing normalizes
+// numeric IPv4 forms. Literal IPv6, local names and non-public IPv4 are refused.
+// This is not DNS resolution, redirect enforcement, or a complete SSRF defense.
+function publicHttpsUrl(raw){
+ try{
+  const u=new URL(raw),host=u.hostname.toLowerCase().replace(/\.+$/,'');
+  if(u.protocol!=="https:"||u.username||u.password||!host||host.includes(":"))return null;
+  if(!host.includes(".")||/(?:^|\.)(?:localhost|local|internal|home\.arpa|lan)$/.test(host))return null;
+  if(/^\d+(?:\.\d+){3}$/.test(host)){
+   const [a,b,c]=host.split('.').map(Number);
+   if(a===0||a===10||a===127||a>=224||a===100&&b>=64&&b<=127||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&(b===168||b===0&&(c===0||c===2)||b===88&&c===99)||a===198&&(b===18||b===19||b===51&&c===100)||a===203&&b===0&&c===113)return null;
+  }
+  return u;
+ }catch{return null;}
+}
 function candidates(image){
  const preview=String(image?.url||"").trim();
  const sources=[image?.originalCandidateUrl,image?.originalUrl,
@@ -27,11 +42,7 @@ function candidates(image){
  for(const entry of sources){
    const raw=String(entry||"").trim();
    if(!raw||raw===preview||seen.has(raw))continue;
-   try{
-     const u=new URL(raw);
-     if(u.protocol!=="https:"||u.username||u.password||
-        /^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(u.hostname))continue;
-   }catch{continue;}
+   if(!publicHttpsUrl(raw))continue;
    seen.add(raw);urls.push(raw);
  }
  return urls;
@@ -226,5 +237,5 @@ function selectAuditBatch(visible,selected,identify,{limit=30}={}){
  return {targets:auditTargets.slice(0,cap),remaining:Math.max(0,auditTargets.length-cap),
    eligible:auditTargets.length,selected:hasSelection};
 }
-return {retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {publicHttpsUrl,retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });

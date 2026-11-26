@@ -2,10 +2,10 @@
 // This is URL equality only, NOT a perceptual image hash. Never erase engine
 // cards, merge unrelated hosts by filename, or infer pixel dimensions.
 (function(root,factory){
- const api=factory();
+ const api=factory(typeof module==="object"&&module.exports?require("./gallery-quality.js"):root.JingSouGalleryQuality);
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(root)root.JingSouCrossEngine=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(Q){
  "use strict";
  function safeUrl(value){
    if(typeof value!=="string"||!value.trim())return "";
@@ -41,8 +41,7 @@
  }
  function verified(image){
    const current=String(image?.originalCandidateUrl||"").trim();
-   let url;try{url=new URL(current);}catch{return false;}
-   if(url.protocol!=="https:"||url.username||url.password||/^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(url.hostname))return false;
+   if(!Q?.publicHttpsUrl(current))return false;
    return Boolean(image?.originalVerified===true&&safeUrl(current)&&
       current!==String(image?.url||"").trim()&&current===String(image?.verifiedOriginalUrl||"").trim()&&
       pixels(image.originalWidth,image.originalHeight));

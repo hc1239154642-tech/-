@@ -488,13 +488,7 @@ async function indexPublisherPages(onlyUrls=null){
   const taskId=state.taskId;
   if(button.disabled)return;
   const sources=Array.isArray(onlyUrls)?onlyUrls:state.images.map(getImageSourcePage);
-  const urls=[...new Set(sources.filter(Boolean))].filter(raw=>{
-    try{
-      const u=new URL(raw);
-      return u.protocol==="https:"&&!u.username&&!u.password&&
-        !/^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)/i.test(u.hostname);
-    }catch{return false;}
-  }).slice(0,12);
+  const urls=[...new Set(sources.filter(Boolean))].filter(raw=>Boolean(JingSouGalleryQuality.publicHttpsUrl(raw))).slice(0,12);
   if(!urls.length){status.textContent="无可索引的 HTTPS 来源网页";return;}
   const origins=[...new Set(urls.map(raw=>new URL(raw).origin+"/*"))].slice(0,6);
   const allowed=urls.filter(raw=>origins.includes(new URL(raw).origin+"/*"));
@@ -570,12 +564,8 @@ async function indexPublisherPages(onlyUrls=null){
 // Browser user-click initiation. Probe a bounded set of previews and reference.
 // A decoded image must have readable pixels; any failed fetch is UNVERIFIED.
 function imageOrigin(url){
- try{
-  const u=new URL(url);
-  if(u.protocol!=="https:"||u.username||u.password||
-     /^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)/i.test(u.hostname))return "";
-  return u.origin+"/*";
- }catch{return "";}
+ const u=JingSouGalleryQuality.publicHttpsUrl(url);
+ return u?u.origin+"/*":"";
 }
 async function pixelDescriptor(raw,decodeFrame){
  const u=String(raw||"");

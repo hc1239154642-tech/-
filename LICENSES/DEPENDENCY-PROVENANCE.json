@@ -71,7 +71,7 @@
     "https://www.npmjs.com/package/%40tensorflow/tfjs?activeTab=versions",
     "https://www.npmjs.com/package/%40tensorflow-models/mobilenet?activeTab=dependents"
   ],
-  "upstream_model_url_mapping": "https://github.com/tensorflow/tfjs-models/blob/master/mobilenet/src/index.ts",
+  "upstream_model_url_mapping": "https://github.com/tensorflow/tfjs-models/blob/mobilenet-v2.1.1/mobilenet/src/index.ts",
   "blockers": [
     "Direct binary downloads unavailable; independently compare both distribution JS files and all three exact model files.",
     "Verify package notices and transitive bundled dependency license obligations.",
@@ -104,5 +104,13 @@
     "UNPKG metadata endpoint inaccessible via web",
     "jsDelivr flat metadata endpoint inaccessible via web",
     "Kaggle exact variant/version URL inaccessible via web"
-  ]
+  ],
+  "official_model_mapping_evidence": {
+    "tag": "mobilenet-v2.1.1",
+    "source_url": "https://github.com/tensorflow/tfjs-models/blob/mobilenet-v2.1.1/mobilenet/src/index.ts",
+    "source_git_blob": "0c25137f13324709a2907403a71c4a7cd47c8c81",
+    "source_lines": "96–98",
+    "model_url": "https://tfhub.dev/google/imagenet/mobilenet_v2_050_224/classification/2",
+    "scope": "Pinned wrapper mapping retrieved from GitHub; not model weight byte match or model-specific permission."
+  }
 }

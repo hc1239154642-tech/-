@@ -3,6 +3,15 @@ import argparse, hashlib, json, subprocess, zipfile
 from pathlib import Path
 
 def git(*args):return subprocess.check_output(['git',*args])
+def strict_json(raw):
+    def pairs(items):
+        result={}
+        for key,value in items:
+            if key in result:raise ValueError('DUPLICATE_JSON_KEY '+key)
+            result[key]=value
+        return result
+    return json.loads(raw,object_pairs_hook=pairs)
+
 def audit(path, commit, baseline='75b73aa197f38b853a0c6de48d11734cc051b77b'):
     commit=git('rev-parse',commit+'^{commit}').decode().strip()
     with zipfile.ZipFile(path) as z:
@@ -13,7 +22,7 @@ def audit(path, commit, baseline='75b73aa197f38b853a0c6de48d11734cc051b77b'):
         if set(names)!=expected:raise ValueError('ZIP_FILE_SET')
         for n in expected-{'BUILD-IDENTITY.json'}:
             if z.read(n)!=git('show',commit+':'+n):raise ValueError('SOURCE_MISMATCH '+n)
-        identity=json.loads(z.read('BUILD-IDENTITY.json'));m=json.loads(z.read('manifest.json'))
+        identity=strict_json(z.read('BUILD-IDENTITY.json'));m=strict_json(z.read('manifest.json'))
         if identity['source_commit']!=commit or identity['source_tree']!=git('rev-parse',commit+'^{tree}').decode().strip() or identity['version']!=m['version'] or identity['runtime_files']!=len(names):raise ValueError('IDENTITY_MISMATCH')
         expected_identity={'project':'JingSou','channel':'TEST-ONLY (private development candidate, not host accepted)','version':m['version'],'source_commit':commit,'source_tree':git('rev-parse',commit+'^{tree}').decode().strip(),'remote_sync':'NOT_RUN','baseline_commit':'fab426951c65114f642a1bd1debf28f1cc00192b','runtime_files':len(names),'host_acceptance':'NOT_RUN','independent_review':'NOT_RUN','license_review':'BLOCKED for public distribution'}
         if identity!=expected_identity:raise ValueError('FALSE_RELEASE_IDENTITY')
