@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "3.0.2.4",
-  "description": "镜搜 V3 RC3 许可整改研发测试候选，尚未完成原生宿主验收",
+  "version": "3.0.2.5",
+  "description": "镜搜 V3 RC3 综合审查整改研发测试候选，尚未完成原生宿主验收",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -159,5 +159,5 @@
     "128": "icons/icon128.png"
   },
   "options_page": "options.html",
-  "version_name": "3.0 RC3 license remediation DEV-TEST"
+  "version_name": "V3.0 RC3 Integrated Audit DEV-TEST"
 }

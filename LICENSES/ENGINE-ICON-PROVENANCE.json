@@ -106,5 +106,392 @@
     "new_sha256": "ddad4129177321686df399808c97900fadf5976e58e9400b756dc64c520d8c49",
     "license": "MIT",
     "modification": "stroke #657342; rasterized to 400x400 PNG with CairoSVG 2.8.2"
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/scan.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/scan.svg",
+    "source_git_blob": "449ba11874f98e467985e7c38897c6e7c828b537",
+    "source_sha256": "a7843a50b82ace34a94ec923e312e431f6fa00a85c3ab9228450d969cc2ed4f5",
+    "license": "MIT",
+    "engine": "lenso",
+    "runtime_path": "icons/engines/lenso.png",
+    "old_sha256": null,
+    "new_sha256": "0d9848998c1b11b3cd8619d1d7e7de1ef845475e060ffc20a94ae3a5bf08d13a",
+    "modification": "stroke #246e80; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "lenso"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+    "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+    "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+    "license": "MIT",
+    "engine": "pinterest",
+    "runtime_path": "icons/engines/pinterest.png",
+    "old_sha256": null,
+    "new_sha256": "c991bfeed73330f1804844db937ffca91d070fb7db1059b39b1a7db18ea265aa",
+    "modification": "stroke #845c76; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "pinterest",
+      "pinterest-us",
+      "pinterest-uk",
+      "pinterest-de",
+      "pinterest-fr",
+      "pinterest-jp",
+      "pinterest-lens",
+      "pinterest-lens-us",
+      "pinterest-lens-uk",
+      "pinterest-lens-de",
+      "pinterest-lens-fr",
+      "pinterest-lens-jp"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+    "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+    "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+    "license": "MIT",
+    "engine": "lianty",
+    "runtime_path": "icons/engines/lianty.png",
+    "old_sha256": null,
+    "new_sha256": "7f37b7b9d1168a50f5174e48ddbd77d91746f2f666a28980d98815298b1e4472",
+    "modification": "stroke #44788b; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "lianty"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+    "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+    "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+    "license": "MIT",
+    "engine": "3d66",
+    "runtime_path": "icons/engines/3d66.png",
+    "old_sha256": null,
+    "new_sha256": "0432eaca61bcc0ce8143c34ba9ee4864d25e6ff72ae50139e9b75feab89dd04b",
+    "modification": "stroke #9c7140; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "3d66",
+      "3d66-image"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+    "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+    "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+    "license": "MIT",
+    "engine": "znzmo",
+    "runtime_path": "icons/engines/znzmo.png",
+    "old_sha256": null,
+    "new_sha256": "3f69c7fd416a0bde49a1ee1ece944f1daad2df0c0a2e61133c2ae62754432521",
+    "modification": "stroke #386e9b; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "znzmo-visual",
+      "znzmo-3d",
+      "znzmo-su",
+      "znzmo-cad",
+      "znzmo-picture"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/stack.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/stack.svg",
+    "source_git_blob": "4da06ebb7d8c7c75658f7cc972493240c24dfd01",
+    "source_sha256": "9ac98d901a2537c130d3c1ccd6312d9f3e28899a1722fa9ffb1a9ab85b2f1a4e",
+    "license": "MIT",
+    "engine": "jjkjnet",
+    "runtime_path": "icons/engines/jjkjnet.png",
+    "old_sha256": null,
+    "new_sha256": "34f4869cb76fc94ddfcc0c6f3779b58466d97ae1cf430ec922f519775c8d59bd",
+    "modification": "stroke #647b53; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "jjkjnet",
+      "jjkjnet-visual"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+    "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+    "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+    "license": "MIT",
+    "engine": "so",
+    "runtime_path": "icons/engines/so.png",
+    "old_sha256": null,
+    "new_sha256": "4c11d74269d61e64206650da549f5466b4810e05e1fadaf052389d2153ac7252",
+    "modification": "stroke #43835d; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "so-images"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+    "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+    "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+    "license": "MIT",
+    "engine": "duckduckgo",
+    "runtime_path": "icons/engines/duckduckgo.png",
+    "old_sha256": null,
+    "new_sha256": "3940acb55c78ed7ad65b3553c14c23a23727bca820a0fea22ee1c3252d1a6d72",
+    "modification": "stroke #a3683a; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "duckduckgo-images"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/camera.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/camera.svg",
+    "source_git_blob": "847555bc683a662be7d91e0ab8de790fd3120347",
+    "source_sha256": "c6a21e43cc3b7819d8648fc5d440375e689b24926fc3465e3b015e89f5347074",
+    "license": "MIT",
+    "engine": "flickr",
+    "runtime_path": "icons/engines/flickr.png",
+    "old_sha256": null,
+    "new_sha256": "698c9fa2e992fbf18f5b5ca2bc2f72b313f1b958ca8d233db44935b47e7715cc",
+    "modification": "stroke #6559a0; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "flickr"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+    "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+    "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+    "license": "MIT",
+    "engine": "mungfali",
+    "runtime_path": "icons/engines/mungfali.png",
+    "old_sha256": null,
+    "new_sha256": "e2daea5b463fa93a5fd630a4d254513291596c2fcf860804455e0e8af8b0a502",
+    "modification": "stroke #6d7899; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "mungfali"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+    "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+    "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+    "license": "MIT",
+    "engine": "xiaohongshu",
+    "runtime_path": "icons/engines/xiaohongshu.png",
+    "old_sha256": null,
+    "new_sha256": "bc18cb7ec5f9017d64a7f78533c8ef203c5877ad00e426523da6144585d45afc",
+    "modification": "stroke #9b5465; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "xiaohongshu"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/aperture.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/aperture.svg",
+    "source_git_blob": "24129f0dd0b6364f655e3b01427f65f8019fb4bf",
+    "source_sha256": "954c441fa170151e1781e76c46070176d4ad3f8906e895e98161ac02d642e856",
+    "license": "MIT",
+    "engine": "huaban",
+    "runtime_path": "icons/engines/huaban.png",
+    "old_sha256": null,
+    "new_sha256": "67be77b92512db3ce20bd03a54b13b43b0d364e82cb5f0057329d5e5f6776656",
+    "modification": "stroke #ad6b6c; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "huaban"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+    "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+    "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+    "license": "MIT",
+    "engine": "wechat",
+    "runtime_path": "icons/engines/wechat.png",
+    "old_sha256": null,
+    "new_sha256": "8c61d1f9720747a50d938a7d0b007adcec23ed67bfe999a0afa1d4de81934290",
+    "modification": "stroke #3f8067; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "wechat-search"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+    "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+    "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+    "license": "MIT",
+    "engine": "yahoo",
+    "runtime_path": "icons/engines/yahoo.png",
+    "old_sha256": null,
+    "new_sha256": "8fe33c893bae4e453f4b70f819586c35ef47ed84132b22daea279b13c487fcb2",
+    "modification": "stroke #745697; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "yahoo-web",
+      "yahoo-tw",
+      "yahoo-hk"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/compass.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/compass.svg",
+    "source_git_blob": "c3a7947b3ac19788ea4dd9ac64c40b93d62ff8a2",
+    "source_sha256": "e81d024f6c592f7d3fba035d5ceb7a5859d553d190e906a3452231ced779e4ef",
+    "license": "MIT",
+    "engine": "startpage",
+    "runtime_path": "icons/engines/startpage.png",
+    "old_sha256": null,
+    "new_sha256": "7020b83b47b24ae3a87163d79819a1513d911b582859c3e83a26f113a17d0ec9",
+    "modification": "stroke #4a729e; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "startpage"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+    "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+    "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+    "license": "MIT",
+    "engine": "dogpile",
+    "runtime_path": "icons/engines/dogpile.png",
+    "old_sha256": null,
+    "new_sha256": "ed9413128e74dd5e5c95b08f1cb0e943bfa55b3c295a15b634ea8c20f44a77e3",
+    "modification": "stroke #76664e; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "dogpile"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+    "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+    "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+    "license": "MIT",
+    "engine": "qwant",
+    "runtime_path": "icons/engines/qwant.png",
+    "old_sha256": null,
+    "new_sha256": "e9166033add08d2e46e402203f54cda673feb63b66be34f1b29c188ab5398e2e",
+    "modification": "stroke #437f94; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "qwant"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/eye.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/eye.svg",
+    "source_git_blob": "f4b1f739cb6733a515524c0af104b9a93aba637d",
+    "source_sha256": "c1d698e60f82d4c76f6640f866956c51c9249f2ca059b39aca194db936aac8ef",
+    "license": "MIT",
+    "engine": "oscobo",
+    "runtime_path": "icons/engines/oscobo.png",
+    "old_sha256": null,
+    "new_sha256": "6d2f06e45a691742359099c2fb8ff59e182f9597b7b641d565468a2aea7cad39",
+    "modification": "stroke #4d7780; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "oscobo"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/compass.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/compass.svg",
+    "source_git_blob": "c3a7947b3ac19788ea4dd9ac64c40b93d62ff8a2",
+    "source_sha256": "e81d024f6c592f7d3fba035d5ceb7a5859d553d190e906a3452231ced779e4ef",
+    "license": "MIT",
+    "engine": "gibiru",
+    "runtime_path": "icons/engines/gibiru.png",
+    "old_sha256": null,
+    "new_sha256": "9ffa33636c1d429332d06d170d1860ab86ef58db274aef7aaec145d11171fb1c",
+    "modification": "stroke #967140; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "gibiru"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+    "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+    "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+    "license": "MIT",
+    "engine": "swisscows",
+    "runtime_path": "icons/engines/swisscows.png",
+    "old_sha256": null,
+    "new_sha256": "21b1075b8814c2211b967b27befde6d5253798484933bbf23e3f1832c4b0bd98",
+    "modification": "stroke #8e5253; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "swisscows"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+    "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+    "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+    "license": "MIT",
+    "engine": "searxng",
+    "runtime_path": "icons/engines/searxng.png",
+    "old_sha256": null,
+    "new_sha256": "ce65bc8b232c9945c225c1fec052c4bd758d18fd869b1c0d8a421bfad5022e2a",
+    "modification": "stroke #566999; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "searxng-leptons"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+    "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+    "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+    "license": "MIT",
+    "engine": "paulgo",
+    "runtime_path": "icons/engines/paulgo.png",
+    "old_sha256": null,
+    "new_sha256": "781d9371027f8db623937fe0b381071b47b31e6b6e94c426a9bf1c89cf54476e",
+    "modification": "stroke #637c4c; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "paulgo"
+    ]
+  },
+  {
+    "source_file": "docs/provenance/tabler-v3.34.1/world.svg",
+    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/world.svg",
+    "source_git_blob": "1a3a1eec43a5fe9853bd7677f2afad07277fb122",
+    "source_sha256": "3587aeb2e669941a82725d9e913ec1ab6ad95cee072ad57e9037d0d403a65c64",
+    "license": "MIT",
+    "engine": "naver",
+    "runtime_path": "icons/engines/naver.png",
+    "old_sha256": null,
+    "new_sha256": "5c70cd9dc89937757141792edb81c5bb8f0b11dba7bedf6108cc812030407eb6",
+    "modification": "stroke #3e886d; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+    "status": "generic-fallback-no-confirmed-official-reuse",
+    "engine_ids": [
+      "naver"
+    ]
   }
 ]

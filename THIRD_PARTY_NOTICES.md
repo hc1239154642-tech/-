@@ -3,6 +3,8 @@
 ## Current engine icons: Tabler Icons v3.34.1 (MIT)
 Nine previously undocumented NooBox-equivalent engine PNG assets have been replaced in the current runtime with generic, non-brand Tabler outline icons. The source SVGs and license were retrieved from the pinned tag via GitHub; all ten source Git blob identifiers were independently recomputed and matched. The PNG derivatives preserve the original local path and dimensions, with custom stroke colors. No runtime network fetching is used. See `LICENSES/Tabler-MIT.txt` and `LICENSES/ENGINE-ICON-PROVENANCE.json` for exact source URLs, identifiers, modifications and hashes. Source SVGs are retained in the source tree under `docs/provenance/tabler-v3.34.1/`.
 
+The integrated audit adds 23 generic local PNGs for the previously unmapped 42 catalog entries; all 104 built-in entries now map to 32 local icons. Original nine mappings remain intact. The additional files reuse verified Tabler SVG bytes and record exact catalog IDs and derivative hashes. Official logo reuse is preferred only when its permission covers this extension; see `docs/provenance/official-brand-review.md`.
+
 The product is not affiliated with or endorsed by the named search providers. Names are used to identify destinations. The replacement symbols are generic, not official provider logos.
 
 ## Historical NooBox provenance remains open

@@ -30,8 +30,14 @@ function measure(image,{query='',records=new Map(),taskId='',weight=65,scoreText
 function compare(a,b){return b.e.tier-a.e.tier||(b.e.score??-1)-(a.e.score??-1)||Number(b.e.verified)-Number(a.e.verified)||b.e.pixels-a.e.pixels||a.index-b.index;}
 function view(images,options={}){
  const entries=Array.isArray(images)?images:[];const groups=[],byKey=new Map();
+ const raw=Array.isArray(options.raw)?options.raw:entries,counts=new Map(),urls=new Map(),visibleCounts=new Map();
+ const keyOf=x=>String(x?.resultId||x?.url||'');const urlOf=x=>String(x?.url||x?.originalUrl||'');
+ for(const x of raw){const id=keyOf(x);counts.set(id,(counts.get(id)||0)+1);urls.set(id,urlOf(x));}
+ for(const x of entries){const id=keyOf(x);visibleCounts.set(id,(visibleCounts.get(id)||0)+1);}
+ const safeRecords=new Map();for(const x of entries){const id=keyOf(x);if(id&&counts.get(id)===1&&visibleCounts.get(id)===1&&urls.get(id)===urlOf(x)&&options.records?.has(id))safeRecords.set(id,options.records.get(id));}
+ const scoped={...options,records:safeRecords};
  for(let index=0;index<entries.length;index++){
-   const image=entries[index],key=options.fold?identity(image):'';const row={image,index,e:measure(image,options)};
+   const image=entries[index],key=options.fold?identity(image):'';const row={image,index,e:measure(image,scoped)};
    if(key&&byKey.has(key))byKey.get(key).push(row);else{const group=[row];groups.push(group);if(key)byKey.set(key,group);}
  }
  const ranked=groups.map(group=>{

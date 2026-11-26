@@ -1044,7 +1044,7 @@ function render() {
   });
   if($("#visualRanking").checked && $("#resultSort").value==="default"){
     state.visible=JingSouVisualScore.rank(state.visible,keyword,visualRecords,Number($("#visualWeight").value),
-      (image,query)=>JingSouPageTextIndex.score(image,query,{requireAll:$("#keywordAllTerms").checked}));
+      (image,query)=>JingSouPageTextIndex.score(image,query,{requireAll:$("#keywordAllTerms").checked}),{raw:state.images,taskId:state.taskId});
   }
   // Only reorder when the user asked for text matching and left the sort at default.
   // Keep the original result list intact; the UI receives ranked card copies.
@@ -1056,7 +1056,7 @@ function render() {
   // exact URL evidence after safe normalization and never mutates state.images.
   const sort = $("#resultSort").value;
   const fused=sort==="evidence"?JingSouFusionV3.view(state.visible,{
-    fold:state.sameSourceView&&!state.pixelView,query:keyword,records:visualRecords,taskId:state.taskId,
+    fold:state.sameSourceView&&!state.pixelView,query:keyword,records:visualRecords,taskId:state.taskId,raw:state.images,
     weight:Number($("#visualWeight").value),scoreText:JingSouPageTextIndex.score,
     quality:JingSouGalleryQuality,requireAll:$("#keywordAllTerms").checked}):null;
   const duplicateView=fused||(state.sameSourceView&&!state.pixelView?JingSouCrossEngine.view(state.visible):null);
@@ -1088,7 +1088,7 @@ function render() {
       }).map((entry) => entry.image);
   }
   if(state.pixelView){
-    const pixels=JingSouPixelsV3.view(state.visible,pixelRecords,state.taskId);state.visible=pixels.images;
+    const pixels=JingSouPixelsV3.view(state.visible,pixelRecords,state.taskId,state.images);state.visible=pixels.images;
     groupStatus.hidden=false;groupStatus.textContent=`解码预览帧归并：${pixels.raw} 张 → ${pixels.unique} 张；其中 ${pixels.checked} 张有本次像素证据。原图、引擎及选择均保留；取消归并可查看全部。`;
   }
   if(typeof JingSouNearV3!=="undefined"&&$("#nearPreviewView")?.checked){

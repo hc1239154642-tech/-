@@ -78,5 +78,31 @@
     "Verify model-specific license and exact distribution revision, not merely wrapper license.",
     "Review historical NooBox-derived code/assets and project icon authorship before public distribution."
   ],
-  "public_license_gate": "BLOCKED"
+  "public_license_gate": "BLOCKED",
+  "official_tag_evidence": [
+    {
+      "component": "tfjs",
+      "tag": "tfjs-v4.22.0",
+      "package_url": "https://github.com/tensorflow/tfjs/blob/tfjs-v4.22.0/tfjs/package.json",
+      "package_git_blob": "b7eb890083431e2169f064e1e126b72d4773654b",
+      "license_url": "https://github.com/tensorflow/tfjs/blob/tfjs-v4.22.0/LICENSE",
+      "license_git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "evidence_scope": "GitHub returned pinned package metadata and license text; not release binary"
+    },
+    {
+      "component": "mobilenet",
+      "tag": "mobilenet-v2.1.1",
+      "package_url": "https://github.com/tensorflow/tfjs-models/blob/mobilenet-v2.1.1/mobilenet/package.json",
+      "package_git_blob": "cbdddde56d7a13f1646eaa9d43451d56fc54bea7",
+      "license_url": "https://github.com/tensorflow/tfjs-models/blob/mobilenet-v2.1.1/LICENSE",
+      "license_git_blob": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+      "evidence_scope": "GitHub returned pinned package metadata and license text; not release binary or model-specific license"
+    }
+  ],
+  "retrieval_attempts": [
+    "container DNS lookup registry.npmjs.org failed",
+    "UNPKG metadata endpoint inaccessible via web",
+    "jsDelivr flat metadata endpoint inaccessible via web",
+    "Kaggle exact variant/version URL inaccessible via web"
+  ]
 }

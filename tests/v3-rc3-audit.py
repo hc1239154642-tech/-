@@ -14,6 +14,10 @@ with tempfile.TemporaryDirectory() as tmp:
         ('modified runtime',lambda f:f.update({'gallery.js':f['gallery.js']+b'\n// changed'}),'SOURCE_MISMATCH'),
         ('false host success',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'host_acceptance':'PASS'}).encode()}),'FALSE_RELEASE_IDENTITY'),
         ('wrong tree identity',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'source_tree':'0'*40}).encode()}),'IDENTITY_MISMATCH'),
+        ('false remote sync',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'remote_sync':'PASS'}).encode()}),'FALSE_RELEASE_IDENTITY'),
+        ('wrong project',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'project':'Other'}).encode()}),'FALSE_RELEASE_IDENTITY'),
+        ('wrong baseline',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'baseline_commit':'0'*40}).encode()}),'FALSE_RELEASE_IDENTITY'),
+        ('unrecognized approval field',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'releaseApproved':True}).encode()}),'FALSE_RELEASE_IDENTITY'),
         ('wrong runtime count',lambda f:f.update({'BUILD-IDENTITY.json':json.dumps({**json.loads(f['BUILD-IDENTITY.json']),'runtime_files':1}).encode()}),'IDENTITY_MISMATCH'),
     ]:
         copy=files.copy();modify(copy);p=Path(tmp)/'altered.zip'
@@ -23,4 +27,4 @@ with tempfile.TemporaryDirectory() as tmp:
         except ValueError as e:assert reason in str(e),str(e)
         else:raise AssertionError('false pass: '+name)
         print('PASS '+name)
-print('TOTAL 7')
+print('TOTAL 11')

@@ -15,7 +15,8 @@ def audit(path, commit, baseline='75b73aa197f38b853a0c6de48d11734cc051b77b'):
             if z.read(n)!=git('show',commit+':'+n):raise ValueError('SOURCE_MISMATCH '+n)
         identity=json.loads(z.read('BUILD-IDENTITY.json'));m=json.loads(z.read('manifest.json'))
         if identity['source_commit']!=commit or identity['source_tree']!=git('rev-parse',commit+'^{tree}').decode().strip() or identity['version']!=m['version'] or identity['runtime_files']!=len(names):raise ValueError('IDENTITY_MISMATCH')
-        if identity['host_acceptance']!='NOT_RUN' or identity['independent_review']!='NOT_RUN' or not identity['license_review'].startswith('BLOCKED') or not identity['channel'].startswith('TEST-ONLY'):raise ValueError('FALSE_RELEASE_IDENTITY')
+        expected_identity={'project':'JingSou','channel':'TEST-ONLY (private development candidate, not host accepted)','version':m['version'],'source_commit':commit,'source_tree':git('rev-parse',commit+'^{tree}').decode().strip(),'remote_sync':'NOT_RUN','baseline_commit':'fab426951c65114f642a1bd1debf28f1cc00192b','runtime_files':len(names),'host_acceptance':'NOT_RUN','independent_review':'NOT_RUN','license_review':'BLOCKED for public distribution'}
+        if identity!=expected_identity:raise ValueError('FALSE_RELEASE_IDENTITY')
         previous=json.loads(git('show',baseline+':manifest.json'))
         allowed={'version','version_name','description'}
         if {k:v for k,v in m.items() if k not in allowed}!={k:v for k,v in previous.items() if k not in allowed}:raise ValueError('MANIFEST_SCOPE_CHANGE')

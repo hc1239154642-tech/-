@@ -37,10 +37,11 @@ function plan(images,selected,records){
  return all.filter(x=>(!selected?.size||selected.has(key(x)))&&key(x)&&url(x)&&counts.get(key(x))===1&&!records.has(key(x))).slice(0,Math.min(MAX_BATCH,Math.max(0,MAX_RECORDS-records.size))).map(x=>({key:key(x),url:url(x)}));
 }
 function proven(x,records,taskId){const r=records.get(key(x));return r?.taskId===taskId&&r.url===url(x)&&typeof r.fingerprint==='string'&&/^\d+x\d+:[a-f0-9]{64}$/.test(r.fingerprint)?r.fingerprint:'';}
-function view(images,records,taskId){
- const all=Array.isArray(images)?images:[],groups=[],index=new Map(),counts=new Map();let checked=0;
+function view(images,records,taskId,raw=images){
+ const all=Array.isArray(images)?images:[],groups=[],index=new Map(),counts=new Map(),rawCounts=new Map(),rawUrls=new Map();let checked=0;
+ for(const x of Array.isArray(raw)?raw:[]){const id=key(x);rawCounts.set(id,(rawCounts.get(id)||0)+1);rawUrls.set(id,url(x));}
  for(const x of all)counts.set(key(x),(counts.get(key(x))||0)+1);
- for(const x of all){const hash=counts.get(key(x))===1?proven(x,records,taskId):'';if(hash)checked++;
+ for(const x of all){const id=key(x);const hash=id&&counts.get(id)===1&&rawCounts.get(id)===1&&rawUrls.get(id)===url(x)?proven(x,records,taskId):'';if(hash)checked++;
   if(hash&&index.has(hash))index.get(hash).push(x);else{const g=[x];groups.push(g);if(hash)index.set(hash,g);}}
  return {raw:all.length,unique:groups.length,collapsed:all.length-groups.length,checked,images:groups.map(g=>g.length===1?g[0]:({...g[0],_pixelFold:true,_sameSourceCount:g.length,_sameSourceEngines:new Set(g.map(x=>x.engineId).filter(Boolean)).size,_sameSourceResultIds:g.map(key)}))};
 }

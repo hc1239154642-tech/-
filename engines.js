@@ -213,13 +213,14 @@ globalThis.ENGINE_CATALOG = ENGINE_CATALOG;
 globalThis.DEFAULT_ENABLED = DEFAULT_ENABLED;
 globalThis.buildEngineUrl = buildEngineUrl;
 
-// R3.12: one local icon map for all extension surfaces. Missing official assets
-// retain the existing text fallback until their origin and license are verified.
+// One local icon map for all built-in engines. Generic, locally packaged MIT symbols
+// are used where official redistribution is not verified; custom engines retain text fallback.
 function jingsouEngineIconPath(id){
  id=String(id||"");
  if(id.startsWith("google-"))return "icons/engines/google.png";
  if(id==="yandex"||id.startsWith("yandex-"))return "icons/engines/yandex.png";
  if(/^bing-(?:visual|images)(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(id))return "icons/engines/bing.png";
  const names={baidu:"baidu.png","baidu-images":"baidu.png","sogou-visual":"sogou.png","sogou-images":"sogou.png",tineye:"tineye.png",saucenao:"saucenao.png",ascii2d:"ascii2d.png",iqdb:"iqdb.png"};
- return Object.prototype.hasOwnProperty.call(names,id)?"icons/engines/"+names[id]:"";
+ const additional={"lenso":"lenso.png","pinterest":"pinterest.png","pinterest-us":"pinterest.png","pinterest-uk":"pinterest.png","pinterest-de":"pinterest.png","pinterest-fr":"pinterest.png","pinterest-jp":"pinterest.png","pinterest-lens":"pinterest.png","pinterest-lens-us":"pinterest.png","pinterest-lens-uk":"pinterest.png","pinterest-lens-de":"pinterest.png","pinterest-lens-fr":"pinterest.png","pinterest-lens-jp":"pinterest.png","lianty":"lianty.png","3d66":"3d66.png","3d66-image":"3d66.png","znzmo-visual":"znzmo.png","znzmo-3d":"znzmo.png","znzmo-su":"znzmo.png","znzmo-cad":"znzmo.png","znzmo-picture":"znzmo.png","jjkjnet":"jjkjnet.png","jjkjnet-visual":"jjkjnet.png","so-images":"so.png","duckduckgo-images":"duckduckgo.png","flickr":"flickr.png","mungfali":"mungfali.png","xiaohongshu":"xiaohongshu.png","huaban":"huaban.png","wechat-search":"wechat.png","yahoo-web":"yahoo.png","yahoo-tw":"yahoo.png","yahoo-hk":"yahoo.png","startpage":"startpage.png","dogpile":"dogpile.png","qwant":"qwant.png","oscobo":"oscobo.png","gibiru":"gibiru.png","swisscows":"swisscows.png","searxng-leptons":"searxng.png","paulgo":"paulgo.png","naver":"naver.png"};
+ return Object.prototype.hasOwnProperty.call(names,id)?"icons/engines/"+names[id]:Object.prototype.hasOwnProperty.call(additional,id)?"icons/engines/"+additional[id]:"";
 }
