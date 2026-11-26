@@ -102,8 +102,7 @@ async function init() {
   $("#downloadFormat").value = downloadFormat || "original";
   $("#downloadFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   $("#searchSelected").addEventListener("click", searchSelected);
-  $("#searchMaxUrl").addEventListener("click", searchImageMaxUrl);
-  $("#localHdRules").addEventListener("click",()=>{const image=getChosenMaxUrlImage();if(!image)return alert("请只选中一张图片");showLocalHdRules(image);});
+  $("#localHdRules").addEventListener("click", searchLocalHdSelected);
   $("#budgetMode").addEventListener("change",event=>{budgetEnabled=event.target.checked;budgetPage=0;selectionAnchorId=null;render();});
   for(const [id,step] of [["#budgetPrev",-1],["#budgetNext",1]])$(id).addEventListener("click",()=>{budgetPage+=step;selectionAnchorId=null;render();$("#grid").scrollIntoView({block:"start"});});
 
@@ -1502,7 +1501,7 @@ function makeCard(image, index) {
   if (sourcePage) topRight.append(createSourceLink(image,sourcePage));
   else topRight.append(createUnavailableSourceBadge());
   const bottomLeft = createCornerActions("corner-bl");
-  bottomLeft.append(createImageAction("找大图", "使用当前图片链接查找原始大图", () => searchImageMaxUrlFor(image)));
+  bottomLeft.append(createImageAction("找大图", "使用本地规则查找当前图片的大图候选", () => showLocalHdRules(image)));
   const bottomRight = createCornerActions("corner-br");
   bottomRight.append(createImageAction("下载", "直接下载当前图片", () => downloadSingleImage(image)));
   const surface = document.createElement("div");
@@ -2186,41 +2185,22 @@ function getChosenMaxUrlImage() {
 }
 
 function showLocalHdRules(image){
- const rows=JingSouHDRules.forImage(image);const old=document.querySelector('#localHdDialog');if(old){if(localHdBusy)return;old.remove();}
+ const generated=JingSouHDRules.forImage(image);
+ // No external query service. If no rule matches, retain existing public image links as unverified candidates.
+ const rows=generated.length?generated:getMaxUrlCandidates(image).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url)).slice(0,JingSouHDRules.LIMIT).map(row=>({url:row.url,rule:row.kind==="preview"?"已有预览链接":"已有图片链接",status:"candidate"}));
+ const old=document.querySelector('#localHdDialog');if(old){if(localHdBusy)return;old.remove();}
  const dialog=document.createElement('dialog');dialog.id='localHdDialog';dialog.style.maxWidth='min(680px,90vw)';dialog.style.maxHeight='80vh';dialog.style.overflow='auto';
  const heading=document.createElement('h3');heading.textContent='本地高清候选（非原图认证）';dialog.append(heading);
- const note=document.createElement('p');note.textContent='仅 Pinterest / Behance 限定地址格式；尺寸核验不代表内容相同或使用授权。不会替换原图、修改图库或自动下载。';dialog.append(note);
+ const note=document.createElement('p');note.textContent='本地转换规则目前仅支持 Pinterest / Behance 限定地址格式。尺寸核验不代表内容相同或使用授权；不会替换原图、修改图库或自动下载。';dialog.append(note);
  const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>dialog.close();dialog.append(close);dialog.addEventListener('close',()=>dialog.remove());
- if(!rows.length){const p=document.createElement('p');p.textContent='当前地址无受支持规则，请使用原有链接找大图。';dialog.append(p);}
+ if(!generated.length){const p=document.createElement('p');p.textContent=rows.length?'当前无匹配的大图转换规则，以下仅为已有图片链接，未找到新的大图地址。':'当前无匹配规则及可核验的公开 HTTPS 图片地址。';dialog.append(p);const source=getImageSourcePage(image);if(source&&JingSouGalleryQuality.publicHttpsUrl(source)){const link=document.createElement('a');link.href=source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='手动查看来源网页';dialog.append(link);}}
  for(const row of rows){const line=document.createElement('p'),link=document.createElement('a'),probe=document.createElement('button'),result=document.createElement('span');link.href=row.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=row.rule+' · 打开候选';link.title=row.url;probe.textContent='读取实际尺寸';result.textContent=' 待核验';line.append(link,' ',probe,result);dialog.append(line);probe.onclick=async()=>{if(localHdBusy||!dialog.isConnected)return;if(state.running||pixelBusy||highResolutionVerificationRunning||highResolutionCardVerificationRunning||visualAnalysisInProgress){result.textContent=" 其他搜索或核验任务正在运行，请稍后重试";return;}localHdBusy=true;probe.disabled=true;try{localHdCache??=JingSouHDRules.createProbeCache();const v=await localHdCache.measure(row.url,async url=>{const origin=imageOrigin(url);if(!origin||!await chrome.permissions.request({origins:[origin]}))throw Error("PERMISSION_DENIED");if(!dialog.isConnected)throw Error("CANCELLED");return pixelDescriptor(url,bitmap=>({width:bitmap.width,height:bitmap.height}),true);});if(dialog.isConnected)result.textContent=` ${v.width} × ${v.height}（内容待比对${v.cached?'，缓存':''}）`;}catch(e){if(dialog.isConnected)result.textContent=' 无法核验尺寸；保留原链接';}finally{localHdBusy=false;probe.disabled=false;}};}
  document.body.append(dialog);dialog.showModal();
 }
-async function searchImageMaxUrl() {
+function searchLocalHdSelected() {
   const image = getChosenMaxUrlImage();
-  if (!image) return alert("请只选中一张结果图片，再使用“链接找大图”");
-  return searchImageMaxUrlFor(image);
-}
-
-async function searchImageMaxUrlFor(image) {
-  const links = getMaxUrlCandidates(image);
-  if (!links.length) {
-    const sourcePage = getImageSourcePage(image);
-    if (sourcePage) {
-      $("#summary").textContent = "仅有本地预览数据，但保留了来源网页；正在打开来源页面寻找原图链接。";
-      await chrome.tabs.create({ url: sourcePage, active: true });
-      return;
-    }
-    $("#summary").textContent = "结果仅包含本地 data:/blob: 数据，且无原图 URL 或来源网页。地址未被采集，无法凭空恢复；请重新从来源网站抓取。";
-    return;
-  }
-  // Copying is optional. The official #url= deep link is sufficient for
-  // MaxURL to prefill and process the image even if clipboard permission fails.
-  try { await navigator.clipboard.writeText(links[0].url); }
-  catch (error) { console.warn("MaxURL 可选复制链接失败，继续自动查询", error); }
-  // Official MaxURL gh-pages script.js supports #url=<encoded-http-url> and processes it on load.
-  await chrome.tabs.create({ url: "https://qsniyg.github.io/maxurl/index.html#url=" + encodeURIComponent(links[0].url), active: true });
-  $("#summary").textContent = "已复制" + (links[0].kind === "original" ? "原图候选" : "图片候选") +
-    "链接并已发送到 Image Max URL 自动查询。共发现 " + links.length + " 个 HTTP(S) 图片链接。";
+  if (!image) return alert("请只选中一张结果图片，再使用本地大图候选");
+  return showLocalHdRules(image);
 }
 
 let feedbackDraft=null;
