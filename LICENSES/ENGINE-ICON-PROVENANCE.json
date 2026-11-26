@@ -804,20 +804,34 @@
     "previous_replacement_sha256": "ce65bc8b232c9945c225c1fec052c4bd758d18fd869b1c0d8a421bfad5022e2a"
   },
   {
-    "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
-    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
-    "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
-    "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
-    "license": "MIT",
     "engine": "paulgo",
     "runtime_path": "icons/engines/paulgo.png",
-    "old_sha256": null,
-    "new_sha256": "781d9371027f8db623937fe0b381071b47b31e6b6e94c426a9bf1c89cf54476e",
-    "modification": "stroke #637c4c; rasterized to 64x64 PNG with CairoSVG 2.8.2",
-    "status": "generic-fallback-no-confirmed-official-reuse",
     "engine_ids": [
       "paulgo"
-    ]
+    ],
+    "source_file": "user-supplied PNG in current conversation",
+    "source_sha256": "8fc4bd00f964d74b57960a32c8d0007159c9d09d0a79f1a579efb1995fef2fea",
+    "new_sha256": "8fc4bd00f964d74b57960a32c8d0007159c9d09d0a79f1a579efb1995fef2fea",
+    "old_sha256": "781d9371027f8db623937fe0b381071b47b31e6b6e94c426a9bf1c89cf54476e",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Original PNG CRC verified; corrected transcription of repeated base64 palette field",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/search.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/search.svg",
+      "source_git_blob": "56edf4a0390e626896f133db702abfd4154662eb",
+      "source_sha256": "383fab23bc3ce760f47be13a055f28256a68469fb4cf9d8ca33fcb09bcd53f51",
+      "license": "MIT",
+      "engine": "paulgo",
+      "runtime_path": "icons/engines/paulgo.png",
+      "old_sha256": null,
+      "new_sha256": "781d9371027f8db623937fe0b381071b47b31e6b6e94c426a9bf1c89cf54476e",
+      "modification": "stroke #637c4c; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "paulgo"
+      ]
+    }
   },
   {
     "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
