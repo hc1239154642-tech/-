@@ -1,6 +1,7 @@
-importScripts("initial-site-config.js", "engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js");
+importScripts("initial-site-config.js", "engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "resource/collector.js");
 
 const activeBatchTasks = new Set();
+
 // Service-worker-owned history survives popup closure after the gallery opens.
 let searchHistoryQueue = Promise.resolve();
 async function createHistoryThumbnail(value) {
@@ -503,7 +504,7 @@ async function reconcileInterruptedLiveSearch(){
 chrome.runtime.onStartup.addListener(async () => {
   await reconcileInterruptedLiveSearch().catch(console.warn);
   await cleanupExpiredBatchTasks(30);
-  await resumePendingBatchTasks();
+  await recoveryStartup;
 });
 
 async function getSettings() {
@@ -771,8 +772,9 @@ async function requireFeature(key, message) {
 }
 
 async function filterNewSearchEngines(engines=[],allowEmpty=false){
- const {hiddenEngineKeys}=await chrome.storage.local.get("hiddenEngineKeys");
- const allowed=jingsouVisibleEngines(engines,hiddenEngineKeys);
+ const {hiddenEngineKeys,customEngines=[],searchByImageEnabled}=await chrome.storage.local.get(["hiddenEngineKeys","customEngines","searchByImageEnabled"]);
+ const allowed=jingsouResolveDispatchEngines(engines,ENGINE_CATALOG,customEngines,hiddenEngineKeys);
+ if(allowed.some(e=>e.category==="reverse")&&searchByImageEnabled===false)throw Error("以图搜图已关闭");
  if(!allowed.length&&!allowEmpty)throw Error("没有可用的搜索网站（请检查显示／隐藏设置）");
  return allowed;
 }
@@ -786,8 +788,7 @@ async function validateSearchRequest(engines = []) {
 
 async function openCustomReverseSearches(engineIds, value, groupKey = "", groupTitle = "镜搜自定义搜索", sourceUrl) {
   await requireFeature("searchByImageEnabled", "以图搜图已关闭");
-  const { customEngines = [],hiddenEngineKeys } = await chrome.storage.local.get(["customEngines","hiddenEngineKeys"]);
-  const engines = (groupKey?customEngines:jingsouVisibleEngines(customEngines,hiddenEngineKeys)).filter(engine => isCustomReverseEngine(engine) && engineIds.includes(engine.id));
+  const engines=(await filterNewSearchEngines(engineIds)).filter(isCustomReverseEngine);
   if (!engines.length) throw Error("请先在设置中添加以图搜图网站");
 
   const results = [];
@@ -820,7 +821,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           if(attempt++>0&&!JingSouUploadConfirmation.preHandoffRetry({
             ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
           }))throw Error("UPLOAD_CANCELLED: 自定义网站或任务已变化");
-          return fillCustomReverseUpload(tab.id,definition,searchValue);
+          return fillCustomReverseUpload(tab.id,definition,searchValue,entry);
         }),{engine,localUpload:true,inspect,onRetry:()=>new Promise(resolve=>setTimeout(resolve,650))});
       }
       results.push({name: engine.name, status: definition.mode === "assist" ? "input-set" : "opened"});
@@ -836,52 +837,49 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
   return {results};
 }
 
-async function fillCustomReverseUpload(tabId, engine, dataUrl) {
-  await waitForTabReady(tabId, 18000);
-  const [{result}] = await chrome.scripting.executeScript({
-    target: {tabId},
-    args: [engine.home, engine.uploadSelector || "", dataUrl],
-    func: async (home, selector, imageData) => {
-      const expected = new URL(home);
-      const inScope = () => location.origin === expected.origin && location.pathname === expected.pathname;
-      const deadline = Date.now() + 6000;
-      let ambiguous=false;
-      while (inScope() && Date.now() < deadline) {
-        const enabled = [...document.querySelectorAll("input[type=file]")].filter(input => !input.disabled);
-        const imageInputs = enabled.filter(input => input.accept.split(",").some(type =>
-          /^(?:image\/|\.(?:jpe?g|png|gif|webp|bmp|avif|heic|heif)(?:$))/i.test(type.trim())));
-        const candidates = selector ? enabled.filter(input => input.matches(selector)) :
-          imageInputs.length ? imageInputs : enabled.filter(input => !input.accept && enabled.length === 1);
-        if(candidates.length>1)ambiguous=true;
-        if (candidates.length === 1) {
-          const input = candidates[0];
-          const blob = await (await fetch(imageData)).blob();
-          if (!inScope() || !input.isConnected || input.disabled) return "上传控件已变化，请手动选择图片";
-          const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg").split("+")[0] || "png";
-          const transfer = new DataTransfer();
-          transfer.items.add(new File([blob], "jingsou-image." + extension, {type: blob.type}));
-          input.files = transfer.files;
-          if (input.files.length !== 1) return "未能填入文件，请手动选择图片";
-          input.dispatchEvent(new Event("input", {bubbles: true, composed: true}));
-          input.dispatchEvent(new Event("change", {bubbles: true, composed: true}));
-          return "";
-        }
-        await new Promise(resolve => setTimeout(resolve, 300));
-      }
-      return inScope() ? (ambiguous?"未能唯一匹配图片上传控件，请手动上传或在设置中填写选择器":
-        "PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件") :
-        "页面已跳转，请在网站完成登录或手动上传";
-    }
-  });
-  if(result){
-    const error=Error(result);
-    if(String(result).startsWith("PRE_HANDOFF_CONTROL_NOT_FOUND:"))error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";
-    throw error;
+// Legacy custom upload uses the same document-binding guard as the learner.
+// This is an explicit, one-shot input handoff, not proof of site acceptance.
+async function customUploadInput(expectedUrl,selector,imageData){
+ const inScope=()=>location.href===expectedUrl;
+ if(typeof imageData!=='string'||imageData.length>21000000||!/^data:image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif);base64,/i.test(imageData))return '无效本地图片；未发起交接';
+ const negative=/\b(?:avatar|profile|account|portrait|selfie|video|audio|voice|microphone)\b|user[-_ ]?photo|create[-_ ]?pin|new[-_ ]?pin|头像|个人资料|发布图片|自拍/i;
+ const evidence=node=>[node.id,node.getAttribute('name'),node.getAttribute('class'),node.getAttribute('aria-label'),node.getAttribute('title'),node.getAttribute('data-testid'),node.getAttribute('data-test-id'),...Array.from(node.labels||[],l=>l.textContent?.slice(0,120))].filter(Boolean).join(' ').replace(/[_-]/g,' ');
+ const safe=input=>input.isConnected&&!input.matches(':disabled,[capture],[aria-disabled=true]')&&!input.files?.length&&!/video|audio/i.test(input.accept)&&!negative.test([evidence(input),input.parentElement?evidence(input.parentElement):'',input.closest('form,[role=dialog]')?evidence(input.closest('form,[role=dialog]')):''].join(' '));
+ const find=()=>{const all=[...document.querySelectorAll('input[type=file]')];
+  const matches=selector?all.filter(x=>x.matches(selector)):all.filter(x=>x.accept.split(',').some(t=>/^(?:image\/|\.(?:jpe?g|png|gif|webp|bmp|avif|heic|heif)$)/i.test(t.trim())));
+  return selector?matches:matches.length?matches:all.length===1&&!all[0].accept?all:[];};
+ const deadline=Date.now()+6000;let ambiguous=false,unsafe=false;
+ while(inScope()&&Date.now()<deadline){const candidates=find();
+  if(candidates.length>1)ambiguous=true;
+  if(candidates.length===1){const input=candidates[0];if(!safe(input)){unsafe=true;break;}
+   const blob=await(await fetch(imageData)).blob();
+   if(!inScope()||!safe(input)||!blob.size||!/^image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif)$/i.test(blob.type))return '上传控件或图片类型无效，请手动核对';
+   const extension=blob.type.split('/')[1].replace('jpeg','jpg'),accept=input.accept.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+   if(accept.length&&!accept.some(x=>x==='image/*'||x===blob.type||x==='.'+extension||extension==='jpg'&&x==='.jpeg'))return '上传控件不接受该图片格式';
+   // Recheck identity after the asynchronous image read, before any mutation.
+   const current=find();
+   if(current.length!==1||current[0]!==input)return '上传控件已变化，请手动核对';
+   const transfer=new DataTransfer();transfer.items.add(new File([blob],'jingsou-image.'+extension,{type:blob.type}));input.files=transfer.files;
+   if(input.files.length!==1||input.files[0].size!==blob.size)return '文件交接未确认，请手动核对';
+   input.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
+   if(!inScope()||!input.isConnected||input.matches(':disabled,[capture],[aria-disabled=true]')||input.files?.length!==1||input.files[0].size!==blob.size||find().length!==1||find()[0]!==input)return '文件可能已交接，请人工核对，不自动重试';
+   input.dispatchEvent(new Event('change',{bubbles:true,composed:true}));return '';
   }
+  await new Promise(resolve=>setTimeout(resolve,300));
+ }
+ return !inScope()?'页面已跳转，请在网站完成登录或手动上传':unsafe?'上传控件存在负面用途、已有文件或不安全状态，请手动核对':ambiguous?'未能唯一匹配图片上传控件，请手动上传或在设置中填写选择器':'PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件';
 }
+async function fillCustomReverseUpload(tabId,engine,dataUrl,expectedUrl){
+ await waitForTabReady(tabId,18000);const tab=await chrome.tabs.get(tabId),entry=new URL(tab.url),home=new URL(engine.home);
+ if(entry.href!==expectedUrl||entry.origin!==home.origin||entry.pathname!==home.pathname||entry.username||entry.password||tab.pendingUrl)throw Error('自定义上传目标已变化');
+ const {result}=await ResourceCollector.executeBound(chrome,tabId,entry.href,customUploadInput,[entry.href,engine.uploadSelector||'',dataUrl]);
+ if(result){const error=Error(result);if(String(result).startsWith('PRE_HANDOFF_CONTROL_NOT_FOUND:'))error.code='PRE_HANDOFF_CONTROL_NOT_FOUND';throw error;}
+}
+
 
 async function openSearches(engines, value, groupTitle, background = true, taskId = "") {
   engines=await filterNewSearchEngines(engines);
+  if(engines.some(isCustomReverseEngine))throw Error("自定义识图请使用专用入口");
   const created = [];
   const searchTabs = [];
   const uploadJobs = [];
@@ -925,6 +923,7 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
 
 async function sequentialCollectSearches(engines, value, groupTitle) {
   engines=await filterNewSearchEngines(engines);
+  if(String(value).startsWith("data:image/")||engines.some(e=>e.mode==="assist"))throw Error("旧顺序汇总不执行图片文件交接，请使用主搜索入口");
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const collected = new Map();
   let workerTab;
@@ -1381,11 +1380,17 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
   if(lastError&&!lastBusy)throw Error("PINTEREST_SITE_RESULT_ERROR: 结果等待结束后仍显示站点错误");
   throw Error("PINTEREST_LENS_RESULT_TIMEOUT: "+lastReason);
 }
+// Recovery FIFO: one active network job across the rebuilt batch/live entry points.
+// The lock is session-scoped, not a durable scheduler. Interrupted uploads are never replayed automatically.
+function admitSearchNetwork(owner,action){
+ const locks=globalThis.navigator?.locks;if(!locks?.request)throw Error('网络任务锁不可用');
+ return locks.request('jingsou:recovery-network-fifo:v1',action);
+}
 const activeLiveSearches = new Map();
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, options = {}) {
-  const {hiddenEngineKeys}=await chrome.storage.local.get("hiddenEngineKeys");
-  engines = [...new Map(jingsouVisibleEngines(engines,hiddenEngineKeys).map(engine => [engine.id, engine])).values()];
-  customIds=jingsouVisibleEngines(customIds||[],hiddenEngineKeys);
+  engines=await filterNewSearchEngines(engines);
+  const customSnapshot=(await filterNewSearchEngines([...new Set([...(customIds||[]),...engines.filter(isCustomReverseEngine).map(e=>e.id)])],true)).filter(isCustomReverseEngine);customIds=customSnapshot.map(e=>e.id);
+  engines=engines.filter(e=>!isCustomReverseEngine(e));
   if(!engines.length)throw Error("没有可用的内置搜索网站（请检查显示／隐藏设置）");
   const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || "", sourceImage || "", textConstraints?.ai || "",options.launchKey||""]);
   const prior=activeLiveSearches.get(key);
@@ -1395,9 +1400,13 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   // The original full-result contract and early-open contract are independent.
   // Attach handlers even when only one of them is consumed.
   void opened.catch(()=>{});
-  const running = runLiveSearch(engines, value, groupTitle, sourceImage, keepTabs, background, customIds, uploadValue, textConstraints, info=>{
+  const running = admitSearchNetwork("live",async()=>{
+    const current=await filterNewSearchEngines(engines);
+    if(current.length!==engines.length||engines.some(e=>!current.some(c=>c.id===e.id&&JSON.stringify(c)===JSON.stringify(e))))throw Error("排队期间引擎配置已变化，请重新选择");
+    const custom=await filterNewSearchEngines(customIds,true);if(custom.length!==customIds.length||customSnapshot.some(e=>!custom.some(c=>c.id===e.id&&JSON.stringify(c)===JSON.stringify(e))))throw Error("排队期间自定义引擎已变化");
+    return runLiveSearch(engines, value, groupTitle, sourceImage, keepTabs, background, customIds, uploadValue, textConstraints, info=>{
     if(!acknowledged){acknowledged=true;resolveOpened(info);}
-  },options.rotation).then(result=>{
+  },options.rotation);}).then(result=>{
     if(!acknowledged)rejectOpened(Error("GALLERY_OPEN_NOT_CONFIRMED"));
     return result;
   },error=>{if(!acknowledged)rejectOpened(error);throw error;})
@@ -2701,7 +2710,8 @@ async function focusGalleryEnginePage(taskId,engineId){
 }
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null) {
   if(!engine?.id)throw Error("缺少重试引擎");
-  await assertEngineVisible(engine);
+  [engine]=await filterNewSearchEngines([engine]);
+  if(isCustomReverseEngine(engine))throw Error("自定义识图请使用已登记的专用入口");
   return recoveryGuard.run(taskId,"retry",lease=>{
     lease.withUploadFocus=action=>{
       const gallery=[...galleryTabs.entries()].find(([,id])=>id===taskId)?.[0];
@@ -2985,7 +2995,9 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
 }
 
 async function batchSearch(engines, items, groupTitle = "批量搜图") {
+ await recoveryStartup;
   engines=await filterNewSearchEngines(engines);
+  if(engines.some(isCustomReverseEngine))throw Error("自定义识图暂不支持批量文件交接");
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const queue = (items || []).slice(0, 30);
   if (!queue.length) throw new Error("没有可搜索的图片");
@@ -3000,6 +3012,7 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
 }
 
 async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键词找图") {
+ await recoveryStartup;
   engines=await filterNewSearchEngines(engines);
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const queue = (keywords || []).map((item) => String(item).trim()).filter(Boolean).slice(0, 50);
@@ -3013,76 +3026,150 @@ async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键�
   return { taskId, keywords: queue.length };
 }
 
+// Serialize each read/modify/write against controls, without holding the data
+// lock during network access. All batch writers in the worker use this path.
+function withBatchState(taskId,action){
+ const locks=globalThis.navigator?.locks;
+ if(!locks?.request)throw Error("无法确认批量任务状态保护");
+ return locks.request("jingsou:batch-state:"+taskId,action);
+}
+async function mutateBatchTask(taskId,change){
+ return withBatchState(taskId,async()=>{
+  const task=await JingsouTaskDB.get(taskId);if(!task)return null;
+  if(change(task)===false)return task;
+  task.updatedAt=Date.now();await saveBatchTask(task);return task;
+ });
+}
+// Retain partial checkpoint cards across an explicitly resumed input. Match
+// exact engine/URL/source tuples only; preserve independent cards within a run.
+function mergeResumedBatchImages(prior,fresh){
+ const result=[...prior],counts=new Map(),ids=new Set(prior.map(x=>x.resultId).filter(Boolean));
+ const key=x=>JSON.stringify([x.engineId||"",x.url||"",x.originalUrl||"",x.sourcePage||""]);
+ for(const x of prior){const k=key(x);counts.set(k,(counts.get(k)||0)+1);}
+ for(const x of fresh){const k=key(x),remaining=counts.get(k)||0;if(remaining){counts.set(k,remaining-1);continue;}
+  let next=x;if(x.resultId&&ids.has(x.resultId))next={...x,resultId:x.resultId+":resume:"+crypto.randomUUID()};
+  if(next.resultId)ids.add(next.resultId);result.push(next);
+ }
+ return result;
+}
+function batchEngineDefinition(engine){return JSON.stringify(engine);}
+function readBatchEngineCheckpoint(item,engines){
+ const ids=new Set();for(const e of engines){if(!e||typeof e.id!=="string"||ids.has(e.id))throw Error("引擎身份无效");ids.add(e.id);}
+ if(item.engineCheckpoints===undefined)return new Map();
+ if(!Array.isArray(item.engineCheckpoints)||item.engineCheckpoints.length>engines.length)throw Error("断点无效");
+ const result=new Map();for(const row of item.engineCheckpoints){const engine=engines.find(e=>e.id===row?.id);if(!engine||result.has(row.id)||row.definition!==batchEngineDefinition(engine)||item.engineStatuses?.[row.id]?.status!=="done")throw Error("断点与当前引擎定义不一致");result.set(row.id,row.definition);}return result;
+}
 async function processBatchTask(taskId) {
-  if (activeBatchTasks.has(taskId)) return;
-  activeBatchTasks.add(taskId);
-  try {
-    let task = await JingsouTaskDB.get(taskId);
-    if (!task) return;
-    for (let index = 0; index < task.results.length; index++) {
-      task = await JingsouTaskDB.get(taskId);
-      if (!task || task.status === "cancelled") return;
-      while (task.status === "paused") { await new Promise((resolve) => setTimeout(resolve, 1000)); task = await JingsouTaskDB.get(taskId); if (!task || task.status === "cancelled") return; }
-      if (task.results[index].status === "done") continue;
-      const item = task.results[index];
-      const engines = item.retryEngineSnapshot || task.engines || [];
-    task.current = index + 1;
-    task.results[index].status = "searching";
-    task.updatedAt = Date.now();
-      await saveBatchTask(task);
-      if(item.rotationInfo)void recordBugTraceBatch(engines.map(engine=>({taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:item.rotationInfo})));
-    const result = await collectBatchImage(engines, item.sourceImage, async (engineStatuses, images) => {
-      const latest = await JingsouTaskDB.get(taskId);
-      if (latest?.status === "paused" || latest?.status === "cancelled") task.status = latest.status;
-      task.results[index].engineStatuses = structuredClone(engineStatuses);
-      task.results[index].images = [...images];
-      task.updatedAt = Date.now();
-        await saveBatchTask(task);
-    }, taskId);
-    const latest = await JingsouTaskDB.get(taskId);
-    if (latest?.status === "paused" || latest?.status === "cancelled") task.status = latest.status;
-    task.results[index] = { ...task.results[index], status: "done", images: result.images, engineStatuses: result.engineStatuses, completedAt: Date.now() };
-    task.updatedAt = Date.now();
-      await saveBatchTask(task);
-    }
-    task = await JingsouTaskDB.get(taskId);
-    if (task && task.status !== "cancelled") { task.status = "done"; task.updatedAt = Date.now(); await saveBatchTask(task); }
-  } finally { activeBatchTasks.delete(taskId); }
+ if(activeBatchTasks.has(taskId))return;
+ activeBatchTasks.add(taskId);
+ try{
+  for(;;){
+   const task=await JingsouTaskDB.get(taskId);
+   if(!task||task.status!=="running")return;
+   const index=task.results.findIndex(x=>x.status!=="done");
+   if(index<0){await mutateBatchTask(taskId,t=>{if(t.status!=="running"||t.results.some(x=>x.status!=="done"))return false;t.status="done";delete t.pauseReason;});return;}
+   const attempt=crypto.randomUUID();
+   try{
+    // Admission happens per input item, so a large batch does not monopolize
+    // a slot and cannot bypass already waiting gallery jobs.
+    await admitSearchNetwork("batch:"+taskId,async()=>{
+     const started=await mutateBatchTask(taskId,t=>{
+      if(t.status!=="running"||t.results[index]?.status==="done"||!t.results[index])return false;
+      t.current=index+1;Object.assign(t.results[index],{status:"searching",attempt});delete t.pauseReason;
+     });
+     if(started?.status!=="running"||started.results[index]?.attempt!==attempt)return;
+     const item=started.results[index],allEngines=item.retryEngineSnapshot||started.engines||[],priorImages=item.images||[];
+     const checkpoint=readBatchEngineCheckpoint(item,allEngines),engines=allEngines.filter(e=>!checkpoint.has(e.id));
+     if(engines.length){const live=await filterNewSearchEngines(engines);if(live.length!==engines.length||engines.some(e=>{const actual=live.find(x=>x.id===e.id);return !actual||batchEngineDefinition(actual)!==batchEngineDefinition(e);}))throw Error("待续引擎配置已变化，保留原断点");}
+     const completed=Object.fromEntries([...checkpoint.keys()].map(id=>[id,item.engineStatuses[id]]));
+     function commitProgress(row,statuses,images){row.engineStatuses={...completed,...structuredClone(statuses)};row.images=mergeResumedBatchImages(priorImages,images);row.engineCheckpoints=allEngines.filter(e=>row.engineStatuses[e.id]?.status==="done").map(e=>({id:e.id,definition:batchEngineDefinition(e)}));}
+     if(item.rotationInfo)void recordBugTraceBatch(engines.map(engine=>({taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:item.rotationInfo})));
+     const result=engines.length?await collectBatchImage(engines,item.sourceImage,async(engineStatuses,images)=>{
+      await mutateBatchTask(taskId,t=>{
+       const row=t.results[index];if(t.status!=="running"||row?.attempt!==attempt)return false;
+       commitProgress(row,engineStatuses,images);
+      });
+     },taskId):{engineStatuses:{},images:[]};
+     await mutateBatchTask(taskId,t=>{
+      const row=t.results[index];if(row?.attempt!==attempt)return false;
+      delete row.attempt;
+      if(t.status!=="running"){row.status="pending";return;}
+      commitProgress(row,result.engineStatuses,result.images);
+      // Retain terminal partial/failed results without marking them completed checkpoints.
+      Object.assign(row,{status:"done",completedAt:Date.now()});
+     });
+    });
+   }catch(error){
+    await mutateBatchTask(taskId,t=>{
+     const row=t.results[index],owned=row?.attempt===attempt;if(owned){delete row.attempt;row.status="pending";}
+     if(t.status!=="running")return owned?undefined:false;
+     t.status="paused";t.pauseReason="执行未确认："+String(error?.message||"未知错误").slice(0,240)+"；已确认结果保留，请手动继续。";
+    });
+    return;
+   }
+  }
+ }finally{activeBatchTasks.delete(taskId);}
 }
 
 async function saveBatchTask(task) {
-  await JingsouTaskDB.put(task);
-  await chrome.storage.local.set({ batchTaskSignal: { taskId: task.taskId, status: task.status, updatedAt: task.updatedAt } });
+ await JingsouTaskDB.put(task);
+ // The notification is not the authoritative checkpoint. Never replay a
+ // committed item just because sending a refresh signal failed.
+ try{await chrome.storage.local.set({batchTaskSignal:{taskId:task.taskId,status:task.status,updatedAt:task.updatedAt}});}catch(error){console.warn("批量任务已保存，刷新通知失败",error);}
 }
 
 async function controlBatchTask(message) {
-  const task = await JingsouTaskDB.get(message.taskId);
-  if (!task && message.type !== "clearBatch") throw new Error("任务不存在");
-  if (message.type === "clearBatch") { if (task && ["running", "paused"].includes(task.status)) throw new Error("运行中或暂停的任务必须先取消"); await JingsouTaskDB.delete(message.taskId); return {}; }
-  if (message.type === "pauseBatch") task.status = "paused";
-  if (message.type === "cancelBatch") task.status = "cancelled";
-  if (message.type === "resumeBatch") task.status = "running";
-  if (message.type === "retryBatchItem") { const item = task.results[message.index]; if (!item) throw new Error("图片任务不存在"); item.retryEngineSnapshot=await filterNewSearchEngines(task.engines||[]); item.status = "pending"; item.images = []; item.engineStatuses = {}; task.status = "running"; }
-  task.updatedAt = Date.now(); await saveBatchTask(task);
-  if (task.status === "running") processBatchTask(task.taskId).catch(console.error);
-  return { status: task.status };
+ await recoveryStartup;
+ const taskId=message.taskId;
+ const result=await withBatchState(taskId,async()=>{
+  const task=await JingsouTaskDB.get(taskId);
+  if(!task&&message.type!=="clearBatch")throw Error("任务不存在");
+  if(message.type==="clearBatch"){
+   if(activeBatchTasks.has(taskId)||task&&["running","paused"].includes(task.status))throw Error("任务仍在运行或收尾，请先取消并等待结束");
+   await JingsouTaskDB.delete(taskId);return {};
+  }
+  if(message.type==="pauseBatch"&&task.status==="running"){task.status="paused";task.pauseReason="已暂停；未确认输入需要重新搜索。";}
+  if(message.type==="cancelBatch"&&["running","paused"].includes(task.status))task.status="cancelled";
+  if(["resumeBatch","retryBatchItem"].includes(message.type)){
+   if(activeBatchTasks.has(taskId))throw Error("当前输入仍在收尾，请等待后继续");
+   if(message.type==="resumeBatch"&&task.status!=="paused")throw Error("仅暂停任务可以继续");
+   if(message.type==="retryBatchItem"){
+    if(task.status==="running")throw Error("请先暂停批量任务");
+    const item=task.results[message.index];if(!item)throw Error("图片任务不存在");
+    item.retryEngineSnapshot=await filterNewSearchEngines(task.engines||[]);item.status="pending";item.images=[];item.engineStatuses={};delete item.engineCheckpoints;delete item.attempt;
+   }
+   task.status="running";delete task.pauseReason;
+  }
+  task.updatedAt=Date.now();await saveBatchTask(task);return {status:task.status};
+ });
+ if(result.status==="running")processBatchTask(taskId).catch(console.error);
+ return result;
 }
 
 async function resumePendingBatchTasks() {
-  const tasks = await JingsouTaskDB.list();
-  for (const task of tasks.filter((item) => item.status === "running")) processBatchTask(task.taskId).catch(console.error);
+ // After a browser restart, an unconfirmed item may have already uploaded
+ // externally. Keep its last checkpoint; never automatically resend it.
+ const tasks=await JingsouTaskDB.list();
+ for(const task of tasks.filter(x=>x.status==="running"))try{await mutateBatchTask(task.taskId,t=>{
+  if(t.status!=="running"||activeBatchTasks.has(t.taskId))return false;
+  for(const item of t.results)if(item.status==="searching"){item.status="pending";delete item.attempt;}
+  t.status="paused";t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
+ });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);throw error;}
 }
 
 async function cleanupExpiredBatchTasks(days = 30) {
   const cutoff = Date.now() - Math.max(1, days) * 86400000;
   const tasks = await JingsouTaskDB.list();
-  for (const task of tasks) if (["done", "cancelled"].includes(task.status) && (task.updatedAt || task.createdAt || 0) < cutoff) await JingsouTaskDB.delete(task.taskId);
+  for (const task of tasks) if (["done", "cancelled"].includes(task.status) && (task.updatedAt || task.createdAt || 0) < cutoff) await withBatchState(task.taskId,async()=>{const latest=await JingsouTaskDB.get(task.taskId);if(latest&&!activeBatchTasks.has(task.taskId)&&["done","cancelled"].includes(latest.status)&&(latest.updatedAt||latest.createdAt||0)<cutoff)await JingsouTaskDB.delete(task.taskId);});
 }
 
 async function collectBatchImage(engines, value, onProgress, taskId = "") {
   const collected = new Map();
   const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
+  const isCurrent=async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running";
+  const assertCurrent=async()=>{if(!await isCurrent())throw Error("TASK_CHANGED");};
   const worker = async (engine) => {
+    if(!await isCurrent())return;
     let tab;
     let isolated = false;
     engine = asLocalUploadEngine(engine, value);
@@ -3090,6 +3177,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
      const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await onProgress(statuses, collected.values());
+    if(!await isCurrent())return;
     try {
        const webCheck=JingSouEngineCapabilities.preflight(engine,value);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
@@ -3098,17 +3186,17 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
       traceCollectorTab(tab.id,taskId,engine.id);
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
-      await waitForTabReady(tab.id, 25000);
+      await waitForTabReady(tab.id, 25000);await assertCurrent();
       if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
-      const isCurrent=async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running";
+      await assertCurrent();
       let uploadSession=null,uploadHandoff;
       if(local)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
         async actualEntry=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
           return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,regionalLock(engine,actualEntry));},isCurrent);
-      uploadSession?.observe(uploadHandoff);
+      uploadSession?.observe(uploadHandoff);await assertCurrent();
       const checked=await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent});
-      uploadSession=checked.session;const readiness=checked.readiness;
+      uploadSession=checked.session;const readiness=checked.readiness;await assertCurrent();
       let added=0,parsed=0;
       if(readiness.first?.images?.length){
         if(uploadSession)await uploadSession.assertPublish();
@@ -3117,8 +3205,10 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         parsed+=readiness.first.images.length;
         statuses[engine.id]={...statuses[engine.id],count:added,parsed};await onProgress(statuses,collected.values());
       }
-      const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
+      const api=Object.fromEntries(Object.entries(createSearchPageAPI()).map(([key,fn])=>[key,async(...args)=>{await assertCurrent();return fn(...args);}]));
+      const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(api,uploadSession),{
         maxPages:5,onPage:async info=>{
+          await assertCurrent();
           if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
@@ -3147,7 +3237,11 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
        await onProgress(statuses, collected.values());
     }
   };
-  await runConcurrent(engines, 3, worker);
+  // A failed checkpoint must not release the global slot while sibling
+  // collectors are still running. Stop dispatching and drain in-flight work.
+  let fatalError=null;
+  await runConcurrent(engines, 3, async engine=>{if(fatalError)return;try{await worker(engine);}catch(error){fatalError ||= error;}});
+  if(fatalError)throw fatalError;
   return { images: [...collected.values()], engineStatuses: statuses };
 }
 
@@ -4511,3 +4605,8 @@ async function collectSearchResults() {
   await chrome.tabs.create({ url: chrome.runtime.getURL("gallery.html") });
   return { count: collected.size, tabs: scannedTabs };
 }
+
+// Each MV3 worker evaluation reconciles interrupted batch intents before accepting new work.
+// No automatic upload/replay; a failed database recovery blocks batch admission.
+const recoveryStartup=Promise.resolve().then(()=>resumePendingBatchTasks());
+void recoveryStartup.catch(error=>console.warn('批量任务恢复门禁未确认',error));

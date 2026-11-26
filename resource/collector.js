@@ -100,5 +100,21 @@ function pickCandidate(expected,selectors,timeout=30000,field=null){
 }
 // Diagnostic only: bounded DOM counts, never interprets zero results as confirmed rule failure.
 function diagnose(expected,raw){if(location.href!==expected)throw Error('页面上下文变化');const all=[...document.querySelectorAll(raw.card)].slice(0,200),cards=all.filter(c=>!raw.exclude||!(c.matches(raw.exclude)||c.querySelector(raw.exclude))),fields={};for(const [k,v] of Object.entries({title:raw.title,link:raw.link,cover:raw.cover,identifier:raw.identifier,...raw.metadata})){if(!v)continue;let missing=0,ambiguous=0,invalid=0;for(const c of cards){const hits=c.querySelectorAll(v);if(!hits.length){missing++;continue;}if(hits.length>1)ambiguous++;const el=hits[0];if(k==='link'||k==='cover'){try{const a=el.getAttribute(k==='link'?'href':'src');if(!a?.trim())throw Error();const u=new URL(a,document.querySelector('base[href]')?.getAttribute('href')?new URL(document.querySelector('base[href]').getAttribute('href'),expected):expected);if(u.origin!==new URL(expected).origin||u.username||u.password||!['http:','https:'].includes(u.protocol))throw Error();}catch{invalid++;}}else if(!el.textContent.trim())invalid++;}fields[k]={missing,ambiguous,invalid};}return {cards:cards.length,excluded:all.length-cards.length,fields,status:!cards.length?'unknown-empty':Object.values(fields).some(x=>x.missing||x.ambiguous||x.invalid)?'needs-review':'structure-ok'};}
-const api={diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+// Common host-side document binding for learning, resource collection and engine reads.
+// Injected callbacks must be self-contained. No navigation or retries here.
+async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,strict=true,bindBefore=strict}={}){
+ const fail=()=>Error('RESULT_CONTEXT_CHANGED: 目标页面或文档已变化');
+ let parsed;try{parsed=new URL(url);}catch{throw fail();}
+ if(!Number.isInteger(tabId)||tabId<0||!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password||parsed.href!==url)throw fail();
+ const assertTab=async()=>{const tab=await chrome.tabs.get(tabId);if(!tab||tab.id!==undefined&&tab.id!==tabId||tab.url!==url||tab.status!=='complete'||tab.pendingUrl)throw fail();};
+ const receipt=(rows,id=null,required=false)=>{const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;if(!row||row.frameId!==0||id&&row.documentId!==id||required&&(typeof row.documentId!=='string'||!row.documentId))throw fail();return row;};
+ const probe=async id=>{const target=id?{tabId,documentIds:[id]}:{tabId};const row=receipt(await chrome.scripting.executeScript({target,func:()=>location.href}),id,true);if(row.result!==url)throw fail();return row.documentId;};
+ if(bindBefore||documentId){await assertTab();documentId=await probe(documentId);await assertTab();}
+ const target=documentId?{tabId,documentIds:[documentId]}:{tabId};
+ const row=receipt(await chrome.scripting.executeScript({target,func,args}),documentId,strict);
+ await assertTab();
+ if(row.documentId){await probe(row.documentId);await assertTab();}
+ return row;
+}
+const api={executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

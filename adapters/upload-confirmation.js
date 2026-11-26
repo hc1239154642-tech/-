@@ -119,5 +119,5 @@ async function runPreHandoffRetry(action,{engine,localUpload,inspect,onRetry=asy
   return await action();
  }
 }
-return {make,classify,retry,preHandoffRetry,noHandoffEvidence,runPreHandoffRetry};
+return {make,classify,retry,preHandoffRetry,noHandoffEvidence,runPreHandoffRetry,referenceMetadata:()=>({events:[...EVENTS],errors:[...ERRORS]})};
 });

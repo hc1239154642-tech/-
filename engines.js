@@ -156,6 +156,20 @@ function jingsouVisibleEngines(engines,hidden){
  const keys=new Set(jingsouNormalizeHiddenKeys(hidden));
  return (engines||[]).filter(e=>!jingsouEngineHidden(e,keys));
 }
+// Shared dispatch lookup. An incoming UI object is only a selection, never an
+// executable definition; the current saved registry owns the actual URL and mode.
+function jingsouResolveDispatchEngines(requested,catalog,custom,hidden){
+ if(!Array.isArray(requested)||!Array.isArray(catalog)||!Array.isArray(custom)||requested.length>500)throw Error("引擎注册表或选择无效");
+ const index=new Map(),duplicates=new Set();for(const e of [...catalog,...custom]){if(!e||typeof e.id!=="string")continue;if(index.has(e.id))duplicates.add(e.id);else index.set(e.id,e);}
+ const out=[],seen=new Set();for(const selection of requested){const id=typeof selection==="string"?selection:selection?.id,e=index.get(id);if(typeof id!=="string"||duplicates.has(id)||!e)throw Error("引擎未登记或身份冲突，请刷新搜索列表");if(typeof selection!=="string"&&selection.category!==undefined&&selection.category!==e.category)throw Error("引擎类型已变化，请刷新搜索列表");if(seen.has(id))continue;seen.add(id);if(jingsouEngineHidden(e,hidden))continue;
+  if(!catalog.some(x=>x.id===id)){
+   if(!id.startsWith("custom-")||!['reverse','keyword','design'].includes(e.category))throw Error("自定义引擎注册格式无效");
+   if(e.category==='reverse')customReverseDefinition(e.mode,e.home||e.template,"",e.uploadSelector);
+   else{const template=e.template,marker='JINGSOU_REGISTRY_QUERY';if(e.mode!=='keyword'||typeof template!=='string'||template.includes(marker)||template.split('{query}').length!==2)throw Error("自定义搜索模板无效");const u=new URL(template.replace('{query}',marker));if(u.protocol!=='https:'||u.username||u.password||u.hostname.includes(marker.toLowerCase())||u.hash.includes(marker)||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error("自定义搜索模板身份无效");}
+  }
+  out.push({...e});}
+ return out;
+}
 function jingsouChangeVisibility(previous,ids,action,scope=[]){
  const next=new Set(jingsouNormalizeHiddenKeys(previous));
  const selected=new Set(ids.map(jingsouEngineVisibilityKey).filter(Boolean));
@@ -206,7 +220,14 @@ function customReverseDefinition(mode, address, example = "", selector = "") {
   if (url.protocol !== "https:" || url.username || url.password) throw Error("请输入有效的 HTTPS 网站地址");
   if (mode === "assist") return { mode, home: url.href, uploadSelector: selector };
   if (mode !== "url") throw Error("请选择搜图方式");
-  if (explicitTemplate) return { mode, template: address };
+  if (explicitTemplate) {
+    const marker = "JINGSOU_REGISTRY_IMAGE";
+    if (address.includes(marker)) throw Error("图片网址模板包含保留标记");
+    const target = new URL(address.replace(token, marker));
+    if (target.hash.includes(marker) || !(target.pathname.includes(marker) || [...target.searchParams.values()].some(v=>v.includes(marker))))
+      throw Error("{imageUrl} 必须位于路径或查询参数值中");
+    return { mode, template: address };
+  }
 
   const matches = [...url.searchParams].filter(([, value]) => value === example && value);
   if (!/^https?:\/\//i.test(example) || matches.length !== 1 || url.searchParams.getAll(matches[0][0]).length !== 1)

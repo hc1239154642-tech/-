@@ -315,5 +315,7 @@
   clickedControls.add(hit.button);
   return {opened:true,reason:"VISUAL_ENTRY_CLICKED"};
  }
- return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision,kzSurface};
+ // Read-only reference to actual adapter selectors and semantic expressions.
+ function referenceMetadata(){return {labels:YANDEX_LABELS.map(r=>({source:r.source,flags:r.flags})),negative:{source:NEGATIVE.source,flags:NEGATIVE.flags},specific:Object.fromEntries(Object.entries(SPECIFIC).map(([id,v])=>[id,{button:v.button,input:v.input,panel:v.panel||null}]))};}
+ return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision,kzSurface,referenceMetadata};
 });

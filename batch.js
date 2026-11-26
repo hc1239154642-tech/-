@@ -22,7 +22,7 @@ async function init() {
 }
 
 async function refreshTask() { const taskId = new URLSearchParams(location.search).get("task"); if (taskId) updateTask(await JingsouTaskDB.get(taskId)); }
-async function control(type, extra = {}) { if (!task) return; await chrome.runtime.sendMessage({ type, taskId: task.taskId, ...extra }); await refreshTask(); }
+async function control(type, extra = {}) { if (!task) return; try { const reply=await chrome.runtime.sendMessage({ type, taskId: task.taskId, ...extra }); if(!reply?.ok)throw Error(reply?.error||"操作未确认"); await refreshTask(); }catch(error){await refreshTask();$("#summary").textContent+=" · "+error.message;} }
 
 function updateTask(next) {
   if (!next) return;
@@ -32,7 +32,7 @@ function updateTask(next) {
   const completed = task.results.filter((item) => item.status === "done").length;
   const count = task.results.reduce((sum, item) => sum + (item.images?.length || 0), 0);
   const stateText = { done: "已完成", paused: "已暂停", cancelled: "已取消", running: "正在运行" }[task.status] || task.status;
-  $("#summary").textContent = `${stateText} · ${completed}/${task.total} 张原图 · 共找到 ${count} 张结果`;
+  $("#summary").textContent = `${stateText} · ${completed}/${task.total} 张原图 · 共找到 ${count} 张结果${task.pauseReason?" · "+task.pauseReason:""}`;
   $("#pauseTask").disabled = task.status !== "running";
   $("#resumeTask").disabled = task.status !== "paused";
   $("#cancelTask").disabled = task.status === "done" || task.status === "cancelled";
@@ -49,7 +49,7 @@ function renderItem(item) {
   else image.src = item.sourceImage;
   const name = document.createElement("b"); name.textContent = item.fileName;
   const status = document.createElement("span"); status.textContent = item.status === "done" ? `完成 · ${item.images.length} 张结果` : item.status === "searching" ? "后台搜索中…" : "等待处理";
-  const retry = document.createElement("button"); retry.textContent = task.kind === "keyword" ? "重新搜索此词" : "重新搜索此图"; retry.disabled = item.status === "searching"; retry.addEventListener("click", () => control("retryBatchItem", { index: item.index }));
+  const retry = document.createElement("button"); retry.textContent = task.kind === "keyword" ? "重新搜索此词" : "重新搜索此图"; retry.disabled = item.status === "searching" || task.status === "running"; retry.addEventListener("click", () => control("retryBatchItem", { index: item.index }));
   source.append(image, name, status, retry);
   const content = document.createElement("div");
   const engines = document.createElement("div"); engines.className = "engines";
