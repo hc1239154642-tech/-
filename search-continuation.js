@@ -45,7 +45,7 @@ function inspectLinks(expected){if(expected!==undefined&&location.href!==expecte
     }
     return candidates;
  }
-function learnNumericPage(current,candidates,template){const next=nextPage(current,candidates);if(!next||typeof template!=='string'||template.split('{query}').length!==2)return null;let a,b,t;try{a=new URL(current);b=new URL(next);t=new URL(template.replace('{query}','JINGSOU_RULE_TEST'));}catch{return null;}if(t.origin!==a.origin||t.pathname!==a.pathname)return null;for(const [k,v] of a.searchParams.entries()){const bv=b.searchParams.getAll(k),tv=t.searchParams.getAll(k);if(PAGE_KEYS.has(k.toLowerCase())&&a.searchParams.getAll(k).length===1&&bv.length===1&&tv.length===1&&tv[0]===v&&/^\d{1,6}$/.test(v)&&Number(bv[0])===Number(v)+1)return {param:k,pages:2};}return null;}
+function learnNumericPage(current,candidates,template){const next=nextPage(current,candidates);if(!next||typeof template!=='string'||template.split('{query}').length!==2)return null;let a,b,t;try{a=new URL(current);b=new URL(next);t=new URL(template.replace('{query}','JINGSOU_RULE_TEST'));}catch{return null;}if(t.origin!==a.origin||t.pathname!==a.pathname||t.hash!==a.hash||t.username||t.password)return null;const token='JINGSOU_RULE_TEST',keys=new Set([...t.searchParams.keys(),...a.searchParams.keys()]);let substitutions=0;for(const key of keys){const tv=t.searchParams.getAll(key),av=a.searchParams.getAll(key);if(tv.length!==av.length)return null;for(let i=0;i<tv.length;i++){if(tv[i].includes(token)){if(PAGE_KEYS.has(key.toLowerCase())||tv[i].split(token).length!==2)return null;const [prefix,suffix]=tv[i].split(token);if(!av[i].startsWith(prefix)||!av[i].endsWith(suffix)||av[i].length<=prefix.length+suffix.length)return null;substitutions++;}else if(tv[i]!==av[i])return null;}}if(substitutions!==1)return null;for(const [k,v] of a.searchParams.entries()){const bv=b.searchParams.getAll(k),tv=t.searchParams.getAll(k);if(PAGE_KEYS.has(k.toLowerCase())&&a.searchParams.getAll(k).length===1&&bv.length===1&&tv.length===1&&tv[0]===v&&/^\d{1,6}$/.test(v)&&Number(bv[0])===Number(v)+1)return {param:k,pages:2};}return null;}
 function nextPage(current,candidates,visited=[]){
   let page;
   try{page=new URL(current);}catch{return null;}
@@ -119,7 +119,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   const startedAt=Date.now();
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
-  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="";
+  let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="",dynamicExpected="";
   let emptyDynamicBatches=0;
   const delayedLens=typeof engine?.id==="string"&&/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id);
   for(let page=1;page<=limit;page++){
@@ -133,6 +133,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(page===1){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
     if(expectedNext&&pageUrl.href.split("#")[0]!==expectedNext){stoppedReason="RESULT_CONTEXT_CHANGED";break;}
     expectedNext="";
+    if(pendingDynamic&&dynamicExpected&&url!==dynamicExpected){stoppedReason="RESULT_CONTEXT_CHANGED";break;}
     if(pageUrl.origin!==initialOrigin||pageUrl.pathname!==initialPath){
       stoppedReason="RESULT_CONTEXT_CHANGED";break;
     }
@@ -170,6 +171,8 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     // scroll sweep ends. The collector calls this only for bounded DOM batches.
     const onIntermediate=async batch=>{
       if(!acceptIntermediate||isStopped()||!Array.isArray(batch)||!batch.length)return;
+      if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');
+      if(!acceptIntermediate||isStopped())return;
       const update=ingest(batch);
       interimAdded+=update.added;
       interimParsed+=batch.length;
@@ -186,6 +189,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     try{
       images=await api.collect(tabId,engine,{page,mode,onIntermediate});
       if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
+      if(!isStopped()&&await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');
     }catch(error){
       stoppedReason=stopFor(error,isStopped,"PAGE_COLLECTION_FAILED");
       preservePartial();
@@ -248,7 +252,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       stoppedReason=advance?.reason||"NO_MORE_RESULTS";
       break;
     }
-    pendingDynamic=true;
+    pendingDynamic=true;dynamicExpected=url;
     mode=advance.mode==="load-more"?"load-more":"infinite-scroll";
     try{if(api.delay)await api.delay(page);}catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
   }

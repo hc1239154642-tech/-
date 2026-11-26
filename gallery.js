@@ -1253,10 +1253,10 @@ function renderVirtualWindow(force=false){
  // Do not recycle cards during an active rubber-band selection.
  if(!force&&$("#selectionBox")?.style.display==="block")return;
  const size=$("#thumbSize").value,minWidth=size==="small"?150:size==="large"?290:210;
- const rect=grid.getBoundingClientRect(),slice=JingSouRenderBudget.windowSlice(state.visible,grid.clientWidth,Math.max(0,-rect.top),window.innerHeight,minWidth),stamp=[slice.start,slice.end,slice.cols,slice.total].join(":");
+ const rect=grid.getBoundingClientRect(),slice=JingSouRenderBudget.windowSlice(state.visible,grid.clientWidth,Math.max(0,-rect.top),Math.max(0,window.innerHeight-Math.max(0,rect.top)),minWidth),stamp=[slice.start,slice.end,slice.cols,slice.total].join(":");
  if(!force&&stamp===virtualStamp)return;
  virtualStamp=stamp;grid.classList.add("virtual-window");grid.style.setProperty("--virtual-cols",String(slice.cols));grid.style.paddingTop=slice.top+"px";grid.style.paddingBottom=slice.bottom+"px";
- JingSouGridReconcile.render(grid,slice.items,(image,index)=>makeCard(image,slice.start+index),resultSelectionId,state.selected);
+ JingSouGridReconcile.render(grid,slice.items,(image,index)=>makeCard(image,slice.start+index,index),resultSelectionId,state.selected);
  $("#budgetStatus").textContent=`连续滚动 · 当前渲染 ${slice.items.length}/${slice.total} 张 · 全选/反选作用于全部筛选结果，Shift/框选仅当前渲染区`;
 }
 
@@ -1346,7 +1346,7 @@ function reportFirstVisibleImageReady(image,img){
  }));
 }
 
-function makeCard(image, index) {
+function makeCard(image, index, fetchIndex=index) {
   const card = document.createElement("div");
   card.className = "item";
   const check = document.createElement("input");
@@ -1358,7 +1358,7 @@ function makeCard(image, index) {
   });
   const img = document.createElement("img");
   // Preview is never re-encoded or resized into a new image file here.
-  const fetchPolicy=previewFetchPolicy(index,state.lazyPreview);
+  const fetchPolicy=previewFetchPolicy(fetchIndex,state.lazyPreview);
   img.loading=fetchPolicy.loading;img.fetchPriority=fetchPolicy.fetchPriority;
   img.decoding=fetchPolicy.decoding;
   img.src = image.url || image.originalUrl; img.referrerPolicy = "no-referrer";
@@ -2251,13 +2251,22 @@ function showLocalHdRules(image){
  const old=document.querySelector('#localHdDialog');if(old){if(localHdBusy)return;old.remove();}
  const dialog=document.createElement('dialog');dialog.id='localHdDialog';dialog.style.maxWidth='min(680px,90vw)';dialog.style.maxHeight='80vh';dialog.style.overflow='auto';
  const heading=document.createElement('h3');heading.textContent='本地高清候选（非原图认证）';dialog.append(heading);
- const note=document.createElement('p');note.textContent='本地转换规则目前支持 Pinterest、Behance、ArtStation、ArchDaily、Wikimedia 的限定地址格式。尺寸核验不代表内容相同或使用授权；不会替换原图、修改图库或自动下载。';dialog.append(note);
- const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>dialog.close();dialog.append(close);dialog.addEventListener('close',()=>dialog.remove());
+ const note=document.createElement('p');note.textContent='本地转换规则目前支持 Pinterest、Behance、ArtStation、ArchDaily、Wikimedia、Imgur、Tumblr 的限定地址格式。尺寸核验不代表内容相同或使用授权；不会替换原图、修改图库或自动下载。';dialog.append(note);
+ const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>{if(localHdBusy){stopped=true;batchStatus.textContent='正在停止；当前读取结束后即可关闭。';return;}dialog.close();};dialog.append(close);dialog.addEventListener('close',()=>dialog.remove());
+ const batchStatus=document.createElement('p');batchStatus.setAttribute('role','status');let stopped=false;const taskId=state.taskId;dialog.addEventListener('cancel',event=>{if(localHdBusy){event.preventDefault();stopped=true;batchStatus.textContent='正在停止；当前读取结束后即可关闭。';}});
+ const busyElsewhere=()=>state.running||pixelBusy||highResolutionVerificationRunning||highResolutionCardVerificationRunning||visualAnalysisInProgress;
+ const allowed=()=>!stopped&&dialog.isConnected&&dialog.open&&state.taskId===taskId&&!busyElsewhere();
+ const compare=document.createElement('button');compare.textContent='比较本图全部高清候选';const stop=document.createElement('button');stop.textContent='停止比较';stop.disabled=true;stop.onclick=()=>{stopped=true;batchStatus.textContent='正在停止，保留已完成的核验结果。';};
+ const preview=String(image.url||'');if(generated.length&&imageOrigin(preview)){dialog.append(compare,stop,batchStatus);compare.onclick=async()=>{if(localHdBusy||!allowed())return;localHdBusy=true;stopped=false;compare.disabled=true;stop.disabled=false;const report=[];try{const origins=[...new Set([preview,...generated.map(x=>x.url)].map(imageOrigin).filter(Boolean))];if(!origins.length||!await chrome.permissions.request({origins}))throw Error('未授权');if(!allowed())return;
+  const descriptor=url=>pixelDescriptor(url,bitmap=>{const canvas=document.createElement('canvas');canvas.width=36;canvas.height=32;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('CANVAS_UNAVAILABLE');const rect=JingSouVisualScore.fitRect(bitmap.width,bitmap.height,36,32);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,36,32);ctx.drawImage(bitmap,rect.x,rect.y,rect.width,rect.height);return {width:bitmap.width,height:bitmap.height,features:JingSouVisualScore.features(ctx.getImageData(0,0,36,32).data,36,32)};},true);
+  const reference=await descriptor(preview);if(!allowed())return;const stats=await JingSouHDRules.runBatch(generated,async row=>{const candidate=await descriptor(row.url);return {candidate,...JingSouHDRules.comparePreview(reference,candidate,JingSouVisualScore.similarity)};},{allowed,onResult:result=>{if(!allowed())return;const label=result.ok?`${result.value.candidate.width}×${result.value.candidate.height} · 相似度 ${result.value.visual}% · ${ {SIMILAR_CANDIDATE:'较大且近似（非原图认证）',DIFFERENT_OR_CROPPED:'可能不同或裁切',NOT_LARGER:'尺寸未提升',REVIEW_REQUIRED:'需人工核验'}[result.value.status]}`:'无法读取';report.push(result.row.rule+' · '+label);batchStatus.textContent=report.join('；');}});if(dialog.isConnected)batchStatus.textContent=report.join('；')+`。已完成 ${stats.completed}，失败 ${stats.failed}，未处理 ${stats.pending}${stats.stopped?'（已停止）':''}。`;
+ }catch(e){if(dialog.isConnected)batchStatus.textContent='比较未完成：'+String(e.message||e).slice(0,100);}finally{localHdBusy=false;compare.disabled=false;stop.disabled=true;stopped=false;}};}
+
  if(!generated.length){const p=document.createElement('p');p.textContent=rows.length?'当前无匹配的大图转换规则，以下仅为已有图片链接，未找到新的大图地址。':'当前无匹配规则及可核验的公开 HTTPS 图片地址。';dialog.append(p);const source=getImageSourcePage(image);if(source&&JingSouGalleryQuality.publicHttpsUrl(source)){const link=document.createElement('a');link.href=source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='手动查看来源网页';dialog.append(link);}}
  for(const row of rows){const line=document.createElement('p'),link=document.createElement('a'),probe=document.createElement('button'),result=document.createElement('span');link.href=row.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=row.rule+' · 打开候选';link.title=row.url;probe.textContent='读取实际尺寸';result.textContent=' 待核验';line.append(link,' ',probe,result);dialog.append(line);probe.onclick=async()=>{if(localHdBusy||!dialog.isConnected)return;if(state.running||pixelBusy||highResolutionVerificationRunning||highResolutionCardVerificationRunning||visualAnalysisInProgress){result.textContent=" 其他搜索或核验任务正在运行，请稍后重试";return;}localHdBusy=true;probe.disabled=true;try{localHdCache??=JingSouHDRules.createProbeCache();const v=await localHdCache.measure(row.url,async url=>{const origin=imageOrigin(url);if(!origin||!await chrome.permissions.request({origins:[origin]}))throw Error("PERMISSION_DENIED");if(!dialog.isConnected)throw Error("CANCELLED");return pixelDescriptor(url,bitmap=>({width:bitmap.width,height:bitmap.height}),true);});if(dialog.isConnected)result.textContent=` ${v.width} × ${v.height}（内容待比对${v.cached?'，缓存':''}）`;}catch(e){if(dialog.isConnected)result.textContent=' 无法核验尺寸；保留原链接';}finally{localHdBusy=false;probe.disabled=false;}};}
  document.body.append(dialog);dialog.showModal();
 }
-function showLocalHdBatch(images,initialPage=0){
+function showLocalHdBatch(images,initialPage=0,priorPlan=null){
  if(localHdBusy||!images.length)return;
  if(images.length===1)return showLocalHdRules(images[0]);
  const prior=document.querySelector('#localHdBatchDialog');if(prior)prior.remove();
@@ -2266,9 +2275,9 @@ function showLocalHdBatch(images,initialPage=0){
  const heading=document.createElement('h3');heading.textContent='本地大图候选 · '+images.length+' 张';
  const info=document.createElement('p');info.textContent='按需展开每张图片的大图候选；每页20张，不自动请求图片或替换图库。';
  const list=document.createElement('div'),nav=document.createElement('p'),prev=document.createElement('button'),next=document.createElement('button'),count=document.createElement('span'),close=document.createElement('button');prev.textContent='上一页';next.textContent='下一页';close.textContent='关闭';nav.append(prev,count,next,close);dialog.append(heading,info,nav,list);let page=Math.max(0,Math.min(initialPage,Math.ceil(images.length/20)-1));
- const candidates=images.map(image=>JingSouHDRules.forImage(image));
+ const candidates=priorPlan&&priorPlan.length===images.length?priorPlan:images.map(image=>JingSouHDRules.forImage(image));
  info.textContent=`本地匹配 ${candidates.filter(x=>x.length).length}/${images.length} 张；每页20张，候选不代表原图认证。尺寸读取需要明确授权，不自动替换图库。`;
- function draw(){list.replaceChildren();count.textContent=` 第 ${page+1}/${Math.ceil(images.length/20)} 页 `;prev.disabled=page===0;next.disabled=(page+1)*20>=images.length;for(const [offset,image] of images.slice(page*20,page*20+20).entries()){const row=document.createElement('p'),button=document.createElement('button');button.textContent=candidates[page*20+offset].length?`查看 ${candidates[page*20+offset].length} 个候选`:'查看已有链接';row.append(document.createTextNode(String(image.title||image.alt||image.url||'图片').slice(0,100)+' '),button);button.onclick=()=>{if(state.taskId!==taskId)return;dialog.close();showLocalHdRules(image);const child=document.querySelector('#localHdDialog');if(child)child.addEventListener('close',()=>{if(state.taskId===taskId)showLocalHdBatch(images,page);},{once:true});};list.append(row);}}
+ function draw(){list.replaceChildren();count.textContent=` 第 ${page+1}/${Math.ceil(images.length/20)} 页 `;prev.disabled=page===0;next.disabled=(page+1)*20>=images.length;for(const [offset,image] of images.slice(page*20,page*20+20).entries()){const row=document.createElement('p'),button=document.createElement('button');button.textContent=candidates[page*20+offset].length?`查看 ${candidates[page*20+offset].length} 个候选`:'查看已有链接';row.append(document.createTextNode(String(image.title||image.alt||image.url||'图片').slice(0,100)+' '),button);button.onclick=()=>{if(state.taskId!==taskId)return;dialog.close();showLocalHdRules(image);const child=document.querySelector('#localHdDialog');if(child)child.addEventListener('close',()=>{if(state.taskId===taskId)showLocalHdBatch(images,page,candidates);},{once:true});};list.append(row);}}
  prev.onclick=()=>{page--;draw();};next.onclick=()=>{page++;draw();};close.onclick=()=>{dialog.close();dialog.remove();};dialog.addEventListener('cancel',()=>dialog.remove(),{once:true});document.body.append(dialog);draw();dialog.showModal();
 }
 function searchLocalHdSelected() {
