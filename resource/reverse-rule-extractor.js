@@ -16,33 +16,45 @@ function build(seeds){
   if(!seed||typeof seed.id!=='string'||!seed.id||ids.has(seed.id)||safeOrigin(seed.origin)!==seed.origin)throw Error('源引擎身份无效');ids.add(seed.id);
   const row=copy(seed),reverse=seed.category==='reverse',family=reverse?root.JingSouEngineCapabilities?.describe(seed)?.family:null;
   const spec=reverse?visual.specific[family==='sogou'?'sogou':seed.id==='baidu'?'baidu':family]||null:null;
-  const ref=(value,source)=>({state:value===null?'unknown':'source-reference',value,source,liveVerified:false});
+  const ref=(value,source,scope='engine-id')=>({state:value===null?'unknown':'source-reference',value,source,scope,liveVerified:false});
   const facets={
    entry:ref({template:seed.template,home:seed.home,origin:seed.origin},['engines.js']),
    keyword:ref(seed.mode==='keyword'?{token:'{query}',template:seed.template}:null,['engines.js']),
-   'visual-entry':ref(spec?{selectors:spec.button}:seed.id==='jjkjnet-visual'?{selectors:'#upload_sotu_btn'}:family==='yandex'?{selectors:"[class*='CbirButton' i],[class*='SearchByImage' i]"}:null,['adapters/visual-entry.js','adapters/upload-runtime.js']),
-   popup:ref(spec?.panel?{selectors:spec.panel,verifyAfterOpen:true}:reverse&&['pinterest','yandex'].includes(family)?{conditional:true,verifyAfterOpen:true}:null,['adapters/visual-entry.js']),
-   semantics:ref(reverse?{sharedPatterns:visual.labels,additionalCandidateTerms:['以图搜图','按图搜索','上传图片'],scope:'candidate-only'}:null,['adapters/visual-entry.js']),
+   'visual-entry':ref(spec?{selectors:spec.button}:seed.id==='jjkjnet-visual'?{selectors:'#upload_sotu_btn'}:family==='yandex'?{selectors:"[class*='CbirButton' i],[class*='SearchByImage' i]"}:null,['adapters/visual-entry.js','adapters/upload-runtime.js'],spec||family==='yandex'?'adapter-family':'engine-id'),
+   popup:ref(spec?.panel?{selectors:spec.panel,verifyAfterOpen:true}:reverse&&['pinterest','yandex'].includes(family)?{conditional:true,verifyAfterOpen:true}:null,['adapters/visual-entry.js'],'adapter-family'),
+   semantics:ref(reverse?{sharedPatterns:visual.labels,additionalCandidateTerms:['以图搜图','按图搜索','上传图片'],scope:'candidate-only'}:null,['adapters/visual-entry.js'],'shared-policy'),
    upload:ref(seed.upload?{...seed.upload,policy:seed.uploadPolicy}:null,['adapters/upload-rules.js','search-engine-capabilities.js']),
    method:ref(reverse&&seed.uploadPolicy!=='blocked-web'?{methods:[...(seed.mode==='url'?['url-template']:[]),...(seed.upload?['file-input']:[]),...(seed.id==='jjkjnet-visual'?['file-input','drag-drop']:[])],requireExplicitHandoff:true}:null,['engines.js','adapters/upload-runtime.js']),
-   structure:ref(reverse?{openShadowRoots:true,sameOriginFrames:'adapter-dependent',crossOriginFrames:false}:null,['adapters/visual-entry.js','adapters/upload-runtime.js']),
+   structure:ref(reverse?{openShadowRoots:true,sameOriginFrames:'adapter-dependent',crossOriginFrames:false}:null,['adapters/visual-entry.js','adapters/upload-runtime.js'],'shared-policy'),
    limits:ref(seed.id==='lenso'?{maxBytes:10485760,minWidth:200,minHeight:200}:null,['adapters/upload-runtime.js']),
-   'result-route':ref(reverse?{requireRecognizedRoute:true,landingNotResult:true}:null,['adapters/upload-result-session.js','adapters/result-confirmation.js']),
+   'result-route':ref(reverse?{requireRecognizedRoute:true,landingNotResult:true}:null,['adapters/upload-result-session.js','adapters/result-confirmation.js'],'shared-policy'),
    result:ref(seed.result?{...seed.result,originalIsCandidate:true}:null,['adapters/result-rules.js','background.js']),
-   pagination:ref(seed.result?{existingContinuation:true,siteSpecificMechanism:'unknown',automaticDeployment:false}:null,['search-continuation.js']),
-   negative:ref(reverse?{pattern:visual.negative,excludeCapture:true,excludeAudioVideo:true,loginAndCaptchaRequireUser:true}:null,['adapters/visual-entry.js','adapters/upload-confirmation.js']),
-   errors:ref(reverse?{codes:confirm.errors}:null,['adapters/upload-confirmation.js']),
-   recovery:ref(reverse?{uncertainHandoffReplay:false,existingResultReadOnly:true,preHandoffRetry:'existing-policy-only'}:null,['adapters/upload-confirmation.js','adapters/read-recovery.js']),
-   evidence:ref(reverse?{stages:confirm.events,fileSetNotAcceptance:true,requireNewResults:true}:null,['adapters/upload-confirmation.js','adapters/upload-result-session.js'])
+   pagination:ref(seed.result?{existingContinuation:true,siteSpecificMechanism:'unknown',automaticDeployment:false}:null,['search-continuation.js'],'shared-policy'),
+   negative:ref(reverse?{pattern:visual.negative,excludeCapture:true,excludeAudioVideo:true,loginAndCaptchaRequireUser:true}:null,['adapters/visual-entry.js','adapters/upload-confirmation.js'],'shared-policy'),
+   errors:ref(reverse?{codes:confirm.errors}:null,['adapters/upload-confirmation.js'],'shared-policy'),
+   recovery:ref(reverse?{uncertainHandoffReplay:false,existingResultReadOnly:true,preHandoffRetry:'existing-policy-only'}:null,['adapters/upload-confirmation.js','adapters/read-recovery.js'],'shared-policy'),
+   evidence:ref(reverse?{stages:confirm.events,fileSetNotAcceptance:true,requireNewResults:true}:null,['adapters/upload-confirmation.js','adapters/upload-result-session.js'],'shared-policy')
   };
   return {...row,facets,deployable:false,liveVerified:false};
  });return copy({format:FORMAT,version:VERSION,rows,deployable:false,liveVerified:false});
 }
 function validateLibrary(lib){if(lib?.format!==FORMAT||lib.version!==VERSION||lib.deployable!==false||lib.liveVerified!==false||!Array.isArray(lib.rows)||lib.rows.length>500)throw Error('无效逆向资料库');const ids=new Set();for(const r of lib.rows){if(typeof r?.id!=='string'||ids.has(r.id)||safeOrigin(r.origin)!==r.origin||r.liveVerified!==false||r.deployable!==false||Object.keys(r.facets||{}).length!==FACETS.length||FACETS.some(f=>!r.facets[f]||r.facets[f].liveVerified!==false||!['unknown','source-reference'].includes(r.facets[f].state)||!Array.isArray(r.facets[f].source)))throw Error('无效逆向资料行');ids.add(r.id);}return copy(lib);}
-function sourceSignature(r){return stable({id:r.id,origin:r.origin,template:r.template,home:r.home,upload:r.upload,result:r.result,facets:r.facets,uploadPolicy:r.uploadPolicy});}
+function sourceSignature(r){return stable({id:r.id,origin:r.origin,template:r.template,home:r.home,upload:r.upload,result:r.result,facets:Object.fromEntries(Object.entries(r.facets).map(([k,{scope,...v}])=>[k,v])),uploadPolicy:r.uploadPolicy});}
 function toCandidate(lib,id,url){const r=validateLibrary(lib).rows.find(x=>x.id===id);if(!r||!root.JingSouEngineRuleSeeds.forOrigin([r],url).length)throw Error('候选与网站不一致');return {engineId:r.id,origin:r.origin,signature:sourceSignature(r),facets:copy(r.facets),deployable:false,liveVerified:false};}
 function validateCandidate(candidate,lib,url){const expected=toCandidate(lib,candidate?.engineId,url);if(stable(expected)!==stable(candidate))throw Error('候选来源或版本已改变');return expected;}
 function filter(lib,{query='',category='all',url=null}={}){let rows=validateLibrary(lib).rows;if(url)rows=root.JingSouEngineRuleSeeds.forOrigin(rows,url);const q=String(query).trim().toLowerCase();return rows.filter(r=>(category==='all'||r.category===category)&&(!q||[r.id,r.name,r.origin].some(v=>String(v).toLowerCase().includes(q))));}
+// Source reference -> bounded, read-only observation plan. Only the exact current
+// catalog row may supply selectors. This does not produce an executable upload rule.
+function probePlan(library,id,url){
+ const r=validateLibrary(library).rows.find(x=>x.id===id);
+ if(!r||!root.JingSouEngineRuleSeeds.forOrigin([r],url).length)throw Error('样本与当前网站不一致');
+ const current=build(root.JingSouEngineRuleSeeds.current()).rows.find(x=>x.id===id);
+ if(!current||stable(current)!==stable(r))throw Error('源规则已变化');
+ const f=current.facets;
+ return {id:current.id,entry:f['visual-entry'].value?.selectors||null,popup:f.popup.value?.selectors||null,
+  semantic:current.category==='reverse',blocked:current.uploadPolicy==='blocked-web',result:current.result?.itemSelector||null,
+  upload:current.upload?.selectors||[],patterns:f.semantics.value?.sharedPatterns||[],negative:f.negative.value?.pattern||null};
+}
 function blankFeedback(){return {format:FEEDBACK_FORMAT,version:1,entries:[]};}
 function validateFeedback(raw){if(raw===undefined)return blankFeedback();if(raw?.format!==FEEDBACK_FORMAT||raw.version!==1||Object.keys(raw).sort().join(',')!=='entries,format,version'||!Array.isArray(raw.entries)||raw.entries.length>MAX_FEEDBACK)throw Error('反馈库无效');for(const [i,r] of raw.entries.entries()){if(!r||Object.keys(r).sort().join(',')!=='at,decision,engineId,facet,rev,sourceSignature'||r.rev!==i+1||typeof r.engineId!=='string'||r.engineId.length>100||!FACETS.includes(r.facet)||!DECISIONS.includes(r.decision)||!Number.isSafeInteger(r.at)||r.at<0||typeof r.sourceSignature!=='string'||r.sourceSignature.length>64000)throw Error('反馈记录无效');}return copy(raw);}
 function appendFeedback(raw,library,record,{facet,decision,at=Date.now()}={}){const db=validateFeedback(raw),current=validateLibrary(library).rows.find(x=>x.id===record?.id);if(!current||sourceSignature(current)!==sourceSignature(record)||!FACETS.includes(facet)||!DECISIONS.includes(decision)||!Number.isSafeInteger(at)||at<0||db.entries.length>=MAX_FEEDBACK)throw Error('反馈目标或来源版本已变化，或库已满');db.entries.push({rev:db.entries.length+1,engineId:current.id,facet,decision,sourceSignature:sourceSignature(current),at});return validateFeedback(db);}
@@ -51,5 +63,5 @@ function feedbackStats(raw,id=null){const db=validateFeedback(raw),rows=id?db.en
 function rankRows(rows,feedback,facet='all',library=null){const db=validateFeedback(feedback),current=library?new Map(validateLibrary(library).rows.map(r=>[r.id,sourceSignature(r)])):new Map(rows.map(r=>[r.id,sourceSignature(r)])),latest=new Map();for(const e of db.entries){if((facet!=='all'&&facet!==e.facet)||current.get(e.engineId)!==e.sourceSignature)continue;latest.set(e.engineId+'\0'+e.facet,e.decision);}return rows.map((r,index)=>{let score=0,rejected=false;for(const [key,d] of latest)if(key.startsWith(r.id+'\0')){score+=d==='useful'?1:d==='needs-review'?-1:-2;rejected||=d==='reject';}return {...r,feedbackScore:score,feedbackRejected:rejected,index};}).sort((a,b)=>Number(a.feedbackRejected)-Number(b.feedbackRejected)||b.feedbackScore-a.feedbackScore||a.index-b.index).map(({index,...r})=>r);}
 function exportPackage(library,feedback){return {format:'jingsou-reverse-rule-experience-export',version:1,library:validateLibrary(library),feedback:validateFeedback(feedback),deployable:false,liveVerified:false};}
 // Browser and Node share same production adapter metadata, no external calls.
-const api={FORMAT,VERSION,FEEDBACK_FORMAT,FEEDBACK_KEY,MAX_FEEDBACK,FACETS,DECISIONS,build,validateLibrary,toCandidate,validateCandidate,filter,blankFeedback,validateFeedback,appendFeedback,recordFeedback,feedbackStats,rankRows,exportPackage,sourceSignature};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouReverseRuleExtractor=api;
+const api={FORMAT,VERSION,FEEDBACK_FORMAT,FEEDBACK_KEY,MAX_FEEDBACK,FACETS,DECISIONS,build,validateLibrary,probePlan,toCandidate,validateCandidate,filter,blankFeedback,validateFeedback,appendFeedback,recordFeedback,feedbackStats,rankRows,exportPackage,sourceSignature};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouReverseRuleExtractor=api;
 })(globalThis);

@@ -40,22 +40,34 @@ function learn(site,before,after,keyword){const a=new URL(before),b=new URL(afte
 function verify(site,template,samples,searchUrl){if(!Array.isArray(samples)||samples.length!==2||samples[0].keyword===samples[1].keyword)throw Error('需要两个不同关键词的实际搜索地址');for(const sample of samples){const expected=new URL(searchUrl(site,template,sample.keyword)),observed=new URL(sample.url);if(observed.username||observed.password||observed.origin!==expected.origin||observed.pathname!==expected.pathname||observed.hash!==expected.hash)throw Error('第二样本与候选规则不一致');const params=u=>JSON.stringify([...u.searchParams.entries()].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));if(params(expected)!==params(observed))throw Error('搜索参数未通过样本核验');}return template;}
 // Read-only candidate discovery, serialized into the isolated world. No DOM changes,
 // no clicks, no network calls. Candidates require multiple distinct valid links.
-function discover(expected){
+function discover(expected,sourceSelector=null){
  if(location.href!==expected)throw Error('页面上下文变化');
  const origin=new URL(expected).origin,base=document.querySelector('base[href]')?.getAttribute('href');
  const resolve=v=>{try{if(!v||!v.trim())return null;const u=new URL(v,base?new URL(base,expected):expected);return u.origin===origin&&!u.username&&!u.password&&['https:','http:'].includes(u.protocol)?u.href:null;}catch{return null;}};
  const sig=e=>{const tag=e.localName;if(!/^[a-z][a-z0-9-]*$/.test(tag))return '';const cls=[...e.classList].filter(c=>/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(c)).sort().slice(0,3);return tag+cls.map(c=>'.'+CSS.escape(c)).join('');};
- const scan=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT),seen=new Set(),out=[];let e,visited=0;
- while((e=scan.nextNode())&&visited++<3000&&out.length<8){
-  if(!['article','li','div','section','tr'].includes(e.localName)||e.closest('nav,header,footer,aside,form,[hidden]'))continue;
-  const card=sig(e);if(!card||seen.has(card)||(!card.includes('.')&&!['article','li','tr'].includes(card)))continue;seen.add(card);
-  const matches=document.querySelectorAll(card);if(matches.length<2||matches.length>200)continue;
+ const seen=new Set(),out=[],eligible=e=>['article','li','div','section','tr'].includes(e.localName)&&!e.closest('nav,header,footer,aside,form,[hidden]');
+ const inspect=e=>{
+  if(!eligible(e)||out.length>=8)return;
+  const card=sig(e);if(!card||seen.has(card)||(!card.includes('.')&&!['article','li','tr'].includes(card)))return;seen.add(card);
+  const matches=document.querySelectorAll(card);if(matches.length<2||matches.length>200)return;
+  // Source selectors often identify an image or anchor used by a specialized
+  // parser. They may only guide candidate containers; never copy a parser
+  // selector into the generic collector without verifying all resource rows.
+  if(sourceSelector&&Array.from(matches).some(c=>!c.matches(sourceSelector)&&!c.querySelector(sourceSelector)))return;
   for(const title of ['h2','h3','h4','a[title]','a']){
    const samples=[],urls=new Set();let withCover=0;
    for(const c of matches){if(c.closest('nav,header,footer,aside,form,[hidden]'))continue;const t=(c.querySelector(title)?.textContent||'').trim().slice(0,512),links=[...c.querySelectorAll('a[href]')].map(a=>resolve(a.getAttribute('href'))).filter(Boolean);const link=c.querySelector('a[href]'),u=resolve(link?.getAttribute('href'));if(!t||!u||u===expected||new Set(links).size!==1||urls.has(u))continue;urls.add(u);if(resolve(c.querySelector('img[src]')?.getAttribute('src')))withCover++;samples.push({title:t,url:u});}
    if(samples.length!==matches.length||samples.length<2)continue;
    out.push({rule:{card,title,link:'a[href]',cover:withCover===samples.length?'img[src]':'',identifier:'',type:'other'},count:samples.length,samples:samples.slice(0,5)});break;
   }
+ };
+ if(sourceSelector!==null){
+  if(typeof sourceSelector!=='string'||!sourceSelector.trim()||sourceSelector.length>512)throw Error('源码结果选择器无效');
+  const source=document.querySelectorAll(sourceSelector);if(source.length<2||source.length>200)return [];
+  for(const node of source){let e=node;for(let depth=0;e&&depth<4&&out.length<8;depth++,e=e.parentElement)inspect(e);if(out.length>=8)break;}
+ }else{
+  const scan=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT);let e,visited=0;
+  while((e=scan.nextNode())&&visited++<3000&&out.length<8)inspect(e);
  }
  return out;
 }
@@ -116,5 +128,39 @@ async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,stric
  if(row.documentId){await probe(row.documentId);await assertTab();}
  return row;
 }
-const api={executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+
+async function customUploadInput(expectedUrl,selector,imageData){
+ const inScope=()=>location.href===expectedUrl;
+ if(typeof imageData!=='string'||imageData.length>21000000||!/^data:image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif);base64,/i.test(imageData))return '无效本地图片；未发起交接';
+ const negative=/\b(?:avatar|profile|account|portrait|selfie|video|audio|voice|microphone)\b|user[-_ ]?photo|create[-_ ]?pin|new[-_ ]?pin|头像|个人资料|发布图片|自拍/i;
+ const evidence=node=>[node.id,node.getAttribute('name'),node.getAttribute('class'),node.getAttribute('aria-label'),node.getAttribute('title'),node.getAttribute('data-testid'),node.getAttribute('data-test-id'),...Array.from(node.labels||[],l=>l.textContent?.slice(0,120))].filter(Boolean).join(' ').replace(/[_-]/g,' ');
+ const ancestors=input=>{const out=[];for(let n=input,i=0;n&&i<6;n=n.parentElement,i++)out.push(evidence(n));const scope=input.closest('form,[role=dialog],dialog');if(scope)out.push(evidence(scope));return out.join(' ');};
+ const blocked=()=>/(?:^|\/)(?:login|signin|signup|captcha|challenge)(?:\/|$)/i.test(location.pathname)||!!document.querySelector('input[type=password],iframe[src*=captcha i]');
+ const safe=input=>!blocked()&&input.isConnected&&!input.matches(':disabled,[capture],[aria-disabled=true]')&&!input.files?.length&&!/video|audio/i.test(input.accept)&&!negative.test(ancestors(input));
+ const find=()=>{const all=[...document.querySelectorAll('input[type=file]')];
+  const matches=selector?all.filter(x=>x.matches(selector)):all.filter(x=>x.accept.split(',').some(t=>/^(?:image\/|\.(?:jpe?g|png|gif|webp|bmp|avif|heic|heif)$)/i.test(t.trim())));
+  return selector?matches:matches.length?matches:all.length===1&&!all[0].accept?all:[];};
+ const deadline=Date.now()+6000;let ambiguous=false,unsafe=false;
+ while(inScope()&&Date.now()<deadline){const candidates=find();
+  if(candidates.length>1)ambiguous=true;
+  if(candidates.length===1){const input=candidates[0];if(!safe(input)){unsafe=true;break;}
+   const blob=await(await fetch(imageData)).blob();
+   if(!inScope()||!safe(input)||!blob.size||!/^image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif)$/i.test(blob.type))return '上传控件或图片类型无效，请手动核对';
+   const extension=blob.type.split('/')[1].replace('jpeg','jpg'),accept=input.accept.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+   if(accept.length&&!accept.some(x=>x==='image/*'||x===blob.type||x==='.'+extension||extension==='jpg'&&x==='.jpeg'))return '上传控件不接受该图片格式';
+   // Recheck identity after the asynchronous image read, before any mutation.
+   const current=find();
+   if(current.length!==1||current[0]!==input)return '上传控件已变化，请手动核对';
+   const transfer=new DataTransfer();transfer.items.add(new File([blob],'jingsou-image.'+extension,{type:blob.type}));input.files=transfer.files;
+   if(input.files.length!==1||input.files[0].size!==blob.size)return '文件交接未确认，请手动核对';
+   input.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
+   if(!inScope()||!input.isConnected||input.matches(':disabled,[capture],[aria-disabled=true]')||input.files?.length!==1||input.files[0].size!==blob.size||find().length!==1||find()[0]!==input)return '文件可能已交接，请人工核对，不自动重试';
+   input.dispatchEvent(new Event('change',{bubbles:true,composed:true}));return '';
+  }
+  await new Promise(resolve=>setTimeout(resolve,300));
+ }
+ return !inScope()?'页面已跳转，请在网站完成登录或手动上传':unsafe?'上传控件存在负面用途、已有文件或不安全状态，请手动核对':ambiguous?'未能唯一匹配图片上传控件，请手动上传或在设置中填写选择器':'PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件';
+}
+
+const api={customUploadInput,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

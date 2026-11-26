@@ -237,5 +237,38 @@ function selectAuditBatch(visible,selected,identify,{limit=30,all=false}={}){
  return {targets:auditTargets.slice(0,cap),remaining:Math.max(0,auditTargets.length-cap),
    eligible:auditTargets.length,selected:hasSelection};
 }
-return {publicHttpsUrl,retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+// One shared lock across cooperating worker and gallery contexts. The saved
+// named snapshot is authoritative; legacy aliases are updated only if still bound.
+const GALLERY_STORAGE_LOCK='jingsou:gallery-storage:v1';
+function sameData(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>sameData(v,b[i]));const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&sameData(a[k],b[k]));}
+function withGalleryStorage(locks,action){if(!locks?.request)throw Error('图库存储锁不可用');return locks.request(GALLERY_STORAGE_LOCK,action);}
+async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,transform}){
+ if(typeof taskId!=='string'||!Number.isFinite(createdAt)||typeof current!=='function'||typeof transform!=='function')throw Error('图库任务身份无效');
+ const key=taskId?'galleryTask:'+taskId:'extractedImages';
+ return withGalleryStorage(locks,async()=>{
+  const latest=(await storage.get(key))[key];
+  if(!current()||!latest||(latest.taskId||'')!==taskId||(Number(latest.createdAt)||0)!==createdAt||!Array.isArray(latest.images))return null;
+  const images=transform(latest.images);if(!Array.isArray(images)||images.length!==latest.images.length||images.some((x,i)=>!x||x.resultId!==latest.images[i].resultId||x.url!==latest.images[i].url||x.engineId!==latest.images[i].engineId))throw Error('证据提交不能改变图库范围');
+  const counts=new Map();for(const image of latest.images){const id=image.resultId||image.url;counts.set(id,(counts.get(id)||0)+1);}
+  if(images.some((x,i)=>!sameData(x,latest.images[i])&&counts.get(x.resultId||x.url)!==1))throw Error('图片身份不唯一，未写入证据');
+  if(sameData(images,latest.images))return latest;
+  if(!current())return null;
+  const next={...latest,images,updatedAt:Date.now()},values={[key]:next};
+  if(taskId){const alias=(await storage.get('extractedImages')).extractedImages;if(alias?.taskId===taskId&&(Number(alias.createdAt)||0)===createdAt)values.extractedImages=next;}
+  if(!current())return null;
+  await storage.set(values);
+  const saved=(await storage.get(key))[key];if(!sameData(saved,next))throw Error('图库证据写入未确认');
+  if(taskId&&values.extractedImages&&!sameData((await storage.get('extractedImages')).extractedImages,next))throw Error('图库别名写入未确认');
+  return saved;
+ });
+}
+function preserveGalleryEvidence(snapshot,existing){
+ if(!existing||snapshot.taskId!==existing.taskId||snapshot.createdAt!==existing.createdAt||!Array.isArray(snapshot.images)||!Array.isArray(existing.images))return snapshot;
+ const byId=new Map(),duplicates=new Set();for(const image of existing.images){const id=image.resultId;if(!id)continue;if(byId.has(id))duplicates.add(id);byId.set(id,image);}
+ const freshIds=new Set(),freshDuplicates=new Set();for(const image of snapshot.images){if(freshIds.has(image.resultId))freshDuplicates.add(image.resultId);freshIds.add(image.resultId);}
+ return {...snapshot,images:snapshot.images.map(image=>{const id=image.resultId,old=byId.get(id);if(!id||duplicates.has(id)||freshDuplicates.has(id)||!old||image.url!==old.url||image.engineId!==old.engineId)return image;let next=retainAudit(image,old);
+  // Source-page evidence must not survive a change of source URL or membership.
+  if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[]))for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};return next;})};
+}
+return {withGalleryStorage,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });

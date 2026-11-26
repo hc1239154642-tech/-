@@ -23,11 +23,39 @@ function current(){return snapshot(root.ENGINE_CATALOG,root.JingSouResultRules,r
 function forOrigin(rows,url){const u=safe(url);return u?rows.filter(r=>r.origin===u.origin||r.home&&safe(r.home)?.origin===u.origin):[];}
 // Read-only DOM count. Not the native image parser, not a resource extraction
 // certificate, and never executes an upload, click, fetch or scrolling.
-function probe(expected,itemSelector,selectors){
+function probe(expected,itemSelector,selectors,plan=null){
  if(location.href!==expected)throw Error('目标页面变化');
  if(itemSelector!==null&&(typeof itemSelector!=='string'||!itemSelector||itemSelector.length>512)||!Array.isArray(selectors)||selectors.length>20||selectors.some(s=>typeof s!=='string'||!s||s.length>512))throw Error('样本选择器无效');
  const itemCount=itemSelector?document.querySelectorAll(itemSelector).length:null;
- return {itemCount,upload:selectors.map(selector=>{const matches=document.querySelectorAll(selector);return {selector,count:matches.length,available:[...matches].filter(el=>el.localName==='input'&&el.type==='file'&&!el.disabled).length};}),liveVerified:false};
+ const base={itemCount,upload:selectors.map(selector=>{const matches=document.querySelectorAll(selector);return {selector,count:matches.length,available:Array.prototype.slice.call(matches,0,200).filter(el=>el.localName==='input'&&el.type==='file'&&!el.disabled).length};}),liveVerified:false};
+ if(!plan)return base;
+ if(typeof plan.id!=='string'||plan.result!==itemSelector||JSON.stringify(plan.upload)!==JSON.stringify(selectors)||![plan.entry,plan.popup].every(s=>s===null||typeof s==='string'&&s.length<=2048)||typeof plan.semantic!=='boolean'||typeof plan.blocked!=='boolean')throw Error('来源观察计划无效');
+ // Actual source metadata only; limit inspection to top document, never click,
+ // upload, submit, fetch, scroll or return raw DOM text. These are counts, not approval.
+ const patterns=plan.patterns||[];if(!Array.isArray(patterns)||patterns.length>16||patterns.some(r=>typeof r.source!=='string'||r.source.length>1024||r.flags!=='i')||plan.negative&&(typeof plan.negative.source!=='string'||plan.negative.source.length>1024||plan.negative.flags!=='i'))throw Error('语义词库无效');
+ const positive=patterns.map(r=>new RegExp(r.source,r.flags)),deny=plan.negative?new RegExp(plan.negative.source,plan.negative.flags):null;
+ const attrs=n=>n?['id','name','class','aria-label','title','data-testid','data-test-id','placeholder','accept'].map(k=>String(n.getAttribute(k)||'').slice(0,120)).join(' '):'';
+ const visible=n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&!n.closest('[hidden],[aria-hidden=true]');};
+ const negative=n=>{const text=[attrs(n),n.matches('button,[role=button],label')?String(n.textContent||'').slice(0,120):'',attrs(n.parentElement),attrs(n.closest('form')),attrs(n.closest('dialog,[role=dialog]')),...Array.from(n.labels||[]).slice(0,4).map(l=>String(l.textContent||'').slice(0,120))].join(' ').normalize('NFKC');return !!deny?.test(text)||/avatar|profile|account|create.?pin|selfie|captcha|login|头像|个人资料|发布作品|登录|验证码|video|audio|microphone|摄像头/i.test(text);};
+ const entryNodes=plan.entry?document.querySelectorAll(plan.entry):[],popupNodes=plan.popup?document.querySelectorAll(plan.popup):[];
+ const entry={matched:entryNodes.length,visible:Array.prototype.slice.call(entryNodes,0,200).filter(n=>visible(n)&&!negative(n)).length};
+ const popup={matched:popupNodes.length,visible:Array.prototype.slice.call(popupNodes,0,200).filter(visible).length};
+ const dialogs=document.querySelectorAll('dialog,[role=dialog],[aria-modal=true]');
+ const files=document.querySelectorAll('input[type=file]');let blocked=0,ambiguous=0,explicit=0,semantic=0;
+ const refused=n=>plan.blocked||n.localName!=='input'||n.type!=='file'||n.disabled||n.getAttribute('aria-disabled')==='true'||n.hasAttribute('capture')||!!n.files?.length||negative(n)||/video|audio|pdf/i.test(n.accept);
+ for(const n of Array.prototype.slice.call(files,0,200)){
+  if(refused(n)){blocked++;continue;}
+  if(selectors.some(s=>n.matches(s))){explicit++;continue;}
+  const evidence=[attrs(n),attrs(n.parentElement),...Array.from(n.labels||[]).slice(0,4).map(l=>String(l.textContent||'').slice(0,120))].join(' ');
+  if(plan.semantic&&(/以图搜图|按图搜索|上传图片|识图|visual search/i.test(evidence)||positive.some(r=>r.test(evidence)))&&/image\/|\.(?:png|jpe?g|webp)/i.test(n.accept))semantic++;else ambiguous++;
+ }
+ let semanticControls=0;const controls=document.querySelectorAll('button,[role=button],label[for],input[type=search]');if(plan.semantic&&!plan.blocked)for(const n of Array.prototype.slice.call(controls,0,300)){
+  const evidence=(attrs(n)+' '+String(n.textContent||'').slice(0,120)).normalize('NFKC');
+  if(visible(n)&&!n.disabled&&n.getAttribute('aria-disabled')!=='true'&&!negative(n)&&(/以图搜图|按图搜索|上传图片|识图|visual search/i.test(evidence)||positive.some(r=>r.test(evidence))))semanticControls++;
+ }
+ if(location.href!==expected)throw Error('目标页面变化');
+ const selectorChecks=selectors.map(selector=>{const matches=document.querySelectorAll(selector),eligible=Array.prototype.slice.call(matches,0,200).filter(n=>!refused(n)).length;return {selector,matched:matches.length,eligible,unique:matches.length===1&&eligible===1};});
+ return {...base,observation:{engineId:plan.id,entry,popup,selectorChecks,visibleDialogs:Array.prototype.slice.call(dialogs,0,200).filter(visible).length,semanticControls,files:{total:files.length,explicit,semantic,blocked,ambiguous},truncated:files.length>200||controls.length>300||entryNodes.length>200||popupNodes.length>200||dialogs.length>200,scope:'top-document',executionAllowed:false},liveVerified:false};
 }
 function templatePlan(rows,engineId,sites,selected,existing,hub){
  const row=rows.find(r=>r.id===engineId);if(!row||row.mode!=='keyword'||!['keyword','design'].includes(row.category))throw Error('仅关键词或素材模板可加入资源工作台');

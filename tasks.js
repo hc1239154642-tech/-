@@ -4,7 +4,8 @@ init();
 
 async function init() {
   $("#cleanTasks").addEventListener("click", cleanOldTasks);
-  await refresh();
+  $("#refreshRecovery").addEventListener("click",refreshRecovery);
+  const outcomes=await Promise.allSettled([refresh(),refreshRecovery()]);if(outcomes[0].status==='rejected'){$("summary").textContent="批量任务库不可读取；其他恢复记录仍可单独查看。";}
 }
 
 async function refresh() {
@@ -43,3 +44,13 @@ function emptyState() { const node = document.createElement("div"); node.classNa
 function text(value) { const node = document.createElement("span"); node.textContent = value; return node; }
 function statusText(value) { return ({ running:"运行中", paused:"已暂停", done:"已完成", cancelled:"已取消" })[value] || value; }
 function formatBytes(value) { if (!value) return "0 B"; const units = ["B","KB","MB","GB"]; const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1); return `${(value / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`; }
+
+// Read-only authoritative snapshots; an unavailable batch DB must not hide these.
+async function refreshRecovery(){
+ const grid=$("#recoveryGrid"),status=$("#recoveryStatus");if($("#refreshRecovery").disabled)return;$("#refreshRecovery").disabled=true;grid.replaceChildren();let failures=0,count=0;
+ function add(title,detail,path){const card=document.createElement('article');card.className='task-card';const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=detail;const open=document.createElement('button');open.textContent='打开原工作台';open.onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL(path)});card.append(h,p,open);grid.append(card);count++;}
+ try{const all=await chrome.storage.local.get(null);for(const [key,v] of Object.entries(all)){if(!key.startsWith('galleryTask:'))continue;if(typeof v?.taskId!=='string'||!/^[-a-zA-Z0-9_:]{3,180}$/.test(v.taskId)||key!=='galleryTask:'+v.taskId||!Array.isArray(v.images)){failures++;continue;}add('具名图库',v.images.length+' 张 · '+(v.running?'运行中':'已保存；按图库状态人工继续'),'gallery.html?task='+encodeURIComponent(v.taskId));}}catch{failures++;}
+ try{const key='resourceHubAlphaV1Pending',raw=(await chrome.storage.local.get(key))[key],row=JingSouPersistentTaskQueue.resourceInput(raw);if(row)add('资源采集检查点',row.progress.completed+'/'+row.progress.total+' 站 · 人工继续','resource/hub.html');else if(raw!=null)failures++;}catch{failures++;}
+ try{const key='jingsouV4ReviewGroupsN1',raw=(await chrome.storage.local.get(key))[key];if(raw!=null){if(!Array.isArray(raw.groups))throw Error('invalid review groups');for(const g of raw.groups){const row=JingSouPersistentTaskQueue.reviewInput(g);if(row)add('视觉审查组',row.progress.total+' 条 · 独立未核验记录','visual-v4/index.html?group='+encodeURIComponent(row.ownerId));else failures++;}}}catch{failures++;}
+ status.textContent=count+' 个可定位记录'+(failures?'；'+failures+' 类记录未确认或损坏，未覆盖原数据':'')+'。仅导航，不自动执行或上传。';$("#refreshRecovery").disabled=false;
+}

@@ -399,7 +399,8 @@ function handleStorageUpdate(changes, areaName) {
   state.engineStatuses = next.engineStatuses || {};
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
-  state.taskId = next.taskId || state.taskId;
+  state.taskId = next.taskId || "";
+  state.taskCreatedAt=Number(next.createdAt)||0;
   if(prevEngineSignature!==sourceConsoleSignature(state))void renderSourceConsole();
   if(["keyword","design"].includes(state.engineCategory))refreshSearchFeedback(true);
   renderReferencePreview();
@@ -566,7 +567,7 @@ async function renderSourceConsole() {
 // Never request cookies, follow redirects, bypass login, or visit unlisted links.
 async function indexPublisherPages(onlyUrls=null,scopeImages=null){
   const button=$("#indexPublisherPages"),status=$("#publisherIndexStatus");
-  const taskId=state.taskId;
+  const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
   if(button.disabled)return;
   const scopeKeys=scopeImages?new Map(scopeImages.map(x=>[resultSelectionId(x),String(x.url||"")])):null;
   const sourceImages=scopeImages||state.images;
@@ -620,10 +621,7 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
     }
     if(records.size){
       if(state.taskId!==taskId){status.textContent+="；任务已切换，未写入";return;}
-      const key=taskId?"galleryTask:"+taskId:"extractedImages";
-      const latest=(await chrome.storage.local.get(key))[key];
-      if(!latest||(latest.taskId||"")!==taskId||state.taskId!==taskId){status.textContent+="；任务已变化，未写入";return;}
-      const images=(latest.images||[]).map(image=>{
+      const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(image=>{
         if(scopeKeys&&(!scopeKeys.has(resultSelectionId(image))||scopeKeys.get(resultSelectionId(image))!==String(image.url||"")))return image;
         const pages=[image.sourcePage,...(image.sourcePages||[])];
         const matched=pages.filter(page=>records.has(page));
@@ -638,9 +636,10 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
           sourcePageTitle:titles[image.sourcePage]||image.sourcePageTitle||"",
           sourcePageIndexedUrls:[...new Set([...(image.sourcePageIndexedUrls||[]),...matched])].slice(0,20),
           sourceText:[...new Set(texts.filter(Boolean))].join(" ").slice(0,1800)};
-      });
-      await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
-      if(state.taskId!==taskId)return;
+      })});
+      if(!committed){status.textContent+="；任务已变化，未写入";return;}
+      if(state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt)return;
+      const images=committed.images;
       invalidatePixelEvidence();clearSearchFeedback();state.images=images;render();
       status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；范围内尚有 "+Math.max(0,fresh.length-indexed)+" 个待索引（分批处理）。";
     }
@@ -1452,7 +1451,7 @@ function makeCard(image, index, fetchIndex=index) {
         recovered:checked?.attempted>1&&String(checked?.status||"").startsWith("verified-")?1:0,
         message
       });
-    const taskId=state.taskId,preview=image.url||"",
+    const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0,preview=image.url||"",
       selectionId=resultSelectionId(image),
       beforeKey=JingSouGalleryQuality.candidateKey(image);
     originalSize.hidden=false;
@@ -1476,32 +1475,18 @@ function makeCard(image, index, fetchIndex=index) {
       }
       // Commit only to the image with the same identity, preview and current
       // preferred URL. Re-read the latest snapshot before writing.
-      const key=taskId?"galleryTask:"+taskId:"extractedImages";
-      const latest=(await chrome.storage.local.get(key))[key];
-      if(!latest||(latest.taskId||"")!==taskId||state.taskId!==taskId){
-        originalSize.textContent="图库已更新，本次结果未写入";
-        singleProgress("cancelled",0,checked,"图库已更新");
-        return;
-      }
       let matched=0;
-      const images=(latest.images||[]).map(current=>{
+      const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(current=>{
         if(resultSelectionId(current)!==selectionId||String(current.url||"")!==preview||
           JingSouGalleryQuality.candidateKey(current)!==beforeKey)return current;
         const patch=JingSouGalleryQuality.verificationPatch(current,checked);
         if(!Object.keys(patch).length)return current;
         matched++;
         return {...current,...patch};
-      });
-      if(!matched){
-        originalSize.textContent="图片已更新，本次结果未写入";
-        singleProgress("cancelled",0,checked,"图片已更新");
-        return;
-      }
-      await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
-      if(state.taskId!==taskId){
-        singleProgress("cancelled",0,checked,"任务已切换");
-        return;
-      }
+      })});
+      if(!committed||!matched){originalSize.textContent="图库或图片已更新，本次结果未确认";singleProgress("cancelled",0,checked,"图片已更新");return;}
+      if(state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){singleProgress("cancelled",0,checked,"任务已切换");return;}
+      const images=committed.images;
       invalidatePixelEvidence();clearSearchFeedback();state.images=images;
       render();
       const label=checked.status==="verified-large"?"原图实际像素达4MP":
@@ -1620,7 +1605,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
    show("empty","请先加载或筛选图片");
    return;
  }
- const taskId=state.taskId;
+ const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
  const snapshots=targets.map(image=>({
    id:resultSelectionId(image),preview:image.url||"",
    candidateKey:JingSouGalleryQuality.candidateKey(image),
@@ -1681,21 +1666,9 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
      applied++;
      return {...image,...patch};
    };
-   const key=taskId?"galleryTask:"+taskId:"extractedImages";
-   const latest=(await chrome.storage.local.get(key))[key];
-   if(!latest||(latest.taskId||"")!==taskId||state.taskId!==taskId){
-     show("cancelled","任务已更新，本次核验结果未写入");
-     status.textContent="图库任务已经变化，核验结果未写入";
-     return;
-   }
-   const images=(latest.images||[]).map(update);
-   if(!applied){continue;}
-   await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
-   if(state.taskId!==taskId){
-     show("cancelled","任务已切换，不使用旧任务结果");
-     status.textContent="任务切换，未更新当前页面";
-     return;
-   }
+   const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(update)});
+   if(!committed||state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){show("cancelled","任务切换；本批未确认");return;}
+   const images=committed.images;
    totalApplied+=applied;state.images=images;render();
   }
    show(totalApplied===counts.completed?"done":"error","写入 "+totalApplied+"/"+counts.completed+" 张；未能读取的图片不等于低分辨率");
@@ -2290,7 +2263,12 @@ function showLocalHdRules(image){
  const compare=document.createElement('button');compare.textContent='比较本图全部高清候选';const stop=document.createElement('button');stop.textContent='停止比较';stop.disabled=true;stop.onclick=()=>{stopped=true;batchStatus.textContent='正在停止，保留已完成的核验结果。';};
  const preview=String(image.url||'');if(generated.length&&imageOrigin(preview)){dialog.append(compare,stop,hdProgress,batchStatus);compare.onclick=async()=>{if(localHdBusy||!allowed())return;localHdBusy=true;stopped=false;compare.disabled=true;stop.disabled=false;const report=[];try{const origins=[...new Set([preview,...generated.map(x=>x.url)].map(imageOrigin).filter(Boolean))];if(!origins.length||!await chrome.permissions.request({origins}))throw Error('未授权');if(!allowed())return;
   const descriptor=localHdDescriptor;
-  const reference=await descriptor(preview).catch(()=>null);if(!allowed())return;hdProgress.value=0;const stats=await JingSouHDRules.runBatch(generated,async row=>{const dimensions=await localHdDimensions(row.url);if(!reference)return {candidate:dimensions,status:"REVIEW_REQUIRED",visual:null};try{const candidate=await descriptor(row.url);return {candidate,...JingSouHDRules.comparePreview(reference,candidate,JingSouVisualScore.similarity)};}catch{return {candidate:dimensions,status:"REVIEW_REQUIRED",visual:null};}},{allowed,onResult:result=>{if(!allowed())return;const label=result.ok?`${result.value.candidate.width}×${result.value.candidate.height} · ${result.value.visual===null?"内容待比对":"相似度 "+result.value.visual+"%"} · ${ {SIMILAR_CANDIDATE:'较大且近似（非原图认证）',DIFFERENT_OR_CROPPED:'可能不同或裁切',NOT_LARGER:'尺寸未提升',REVIEW_REQUIRED:'需人工核验'}[result.value.status]}`:'无法读取';const output=rowStatus.get(result.row.url);if(output)output.textContent=' '+label;report.push(result.row.rule+' · '+label);hdProgress.value=report.length;batchStatus.textContent=report.join('；');}});if(dialog.isConnected)batchStatus.textContent=report.join('；')+`。已完成 ${stats.completed}，失败 ${stats.failed}，未处理 ${stats.pending}${stats.stopped?'（已停止）':''}。`;
+  const reference=await descriptor(preview).catch(()=>null);if(!allowed())return;hdProgress.value=0;const stats=await JingSouHDRules.runBatch(generated,async row=>{// A successful descriptor already contains measured dimensions; avoid fetching it twice.
+   let candidate=null;if(reference)try{candidate=await descriptor(row.url);}catch{}
+   if(!allowed())throw Error('BATCH_STOPPED');
+   if(candidate){localHdCache??=JingSouHDRules.createProbeCache();await localHdCache.measure(row.url,async()=>candidate);try{return {candidate,...JingSouHDRules.comparePreview(reference,candidate,JingSouVisualScore.similarity)};}catch{return {candidate,status:"REVIEW_REQUIRED",visual:null};}}
+   // Only fall back to a size-only probe when content comparison cannot be read.
+   const dimensions=await localHdDimensions(row.url);return {candidate:dimensions,status:"REVIEW_REQUIRED",visual:null};},{allowed,onResult:result=>{if(!allowed())return;const label=result.ok?`${result.value.candidate.width}×${result.value.candidate.height} · ${result.value.visual===null?"内容待比对":"相似度 "+result.value.visual+"%"} · ${ {SIMILAR_CANDIDATE:'较大且近似（非原图认证）',DIFFERENT_OR_CROPPED:'可能不同或裁切',NOT_LARGER:'尺寸未提升',REVIEW_REQUIRED:'需人工核验'}[result.value.status]}`:'无法读取';const output=rowStatus.get(result.row.url);if(output)output.textContent=' '+label;report.push(result.row.rule+' · '+label);hdProgress.value=report.length;batchStatus.textContent=report.join('；');}});if(dialog.isConnected)batchStatus.textContent=report.join('；')+`。已完成 ${stats.completed}，失败 ${stats.failed}，未处理 ${stats.pending}${stats.stopped?'（已停止）':''}。`;
  }catch(e){if(dialog.isConnected)batchStatus.textContent='比较未完成：'+String(e.message||e).slice(0,100);}finally{localHdBusy=false;compare.disabled=false;stop.disabled=true;stopped=false;}};}
 
  if(!generated.length){const p=document.createElement('p');p.textContent=rows.length?'当前无匹配的大图转换规则，以下仅为已有图片链接，未找到新的大图地址。':'当前无匹配规则及可核验的公开 HTTPS 图片地址。';dialog.append(p);const source=getImageSourcePage(image);if(source&&JingSouGalleryQuality.publicHttpsUrl(source)){const link=document.createElement('a');link.href=source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='手动查看来源网页';dialog.append(link);}}

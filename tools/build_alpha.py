@@ -2,7 +2,7 @@
 import argparse, subprocess, json, hashlib, zipfile, posixpath, re
 from pathlib import Path
 from html.parser import HTMLParser
-p=argparse.ArgumentParser();p.add_argument('commit');p.add_argument('output',type=Path);args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('commit');p.add_argument('output',type=Path);p.add_argument('--recovery',action='store_true',help='Identify a reconstructed R15 development candidate; not the original S56 source');args=p.parse_args()
 def git(*a):return subprocess.check_output(['git',*a])
 sha=git('rev-parse',args.commit+'^{commit}').decode().strip();tree=git('rev-parse',sha+'^{tree}').decode().strip()
 files={}
@@ -34,6 +34,10 @@ for name,data in files.items():
    for path in group['paths']:required.append(posixpath.join(posixpath.dirname(name),path))
 assert not set(required)-files.keys(),sorted(set(required)-files.keys())
 identity={'project':'JingSou','channel':'TEST-ONLY (private development candidate, not host accepted)','version':m['version'],'source_commit':sha,'source_tree':tree,'remote_sync':'NOT_RUN','baseline_commit':git('rev-parse','baseline/r313').decode().strip(),'runtime_files':len(files)+1,'host_acceptance':'NOT_RUN','independent_review':'NOT_RUN','license_review':'BLOCKED for public distribution'}
+if args.recovery:
+ recovery_base=git('rev-parse','00b5a5112a0e697ced2dc1306d85b01e81eecb7e^{commit}').decode().strip()
+ subprocess.check_call(['git','merge-base','--is-ancestor',recovery_base,sha])
+ identity.update(channel='R15-Recovery TEST-ONLY (reconstructed source; not original S56 or completed S63)',recovery_base=recovery_base,original_target='17205a938096f6c949713aee1bc80b3e2696c25a',original_target_recovered=False)
 files['BUILD-IDENTITY.json']=(json.dumps(identity,ensure_ascii=False,indent=2)+'\n').encode()
 with zipfile.ZipFile(args.output,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  for name,data in sorted(files.items()):

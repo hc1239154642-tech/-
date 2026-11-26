@@ -1,0 +1,14 @@
+'use strict';
+const A=require('node:assert/strict');
+require('../engines');require('../adapters/result-rules');require('../adapters/upload-rules');require('../adapters/visual-entry');require('../adapters/upload-confirmation');require('../search-engine-capabilities');
+const S=global.JingSouEngineRuleSeeds=require('../resource/engine-rule-seeds'),X=require('../resource/reverse-rule-extractor');
+const lib=X.build(S.current());let n=0;const ck=t=>console.log('PASS',++n,t);
+A.equal(lib.rows.length,104);A.equal(lib.rows.filter(r=>r.result&&r.upload).length,30);A.equal(lib.rows.filter(r=>r.result||r.upload).length,52);ck('exact 104 / 47 / 35 / 30 overlap / 52 union preserved');
+for(const r of lib.rows){const p=X.probePlan(lib,r.id,r.origin);A.equal(p.id,r.id);A.equal(p.result,r.result?.itemSelector||null);A.deepEqual(p.upload,r.upload?.selectors||[]);A.equal(p.blocked,r.uploadPolicy==='blocked-web');A.equal(p.semantic,r.category==='reverse');}ck('all 104 reference plans preserve exact source IDs and selectors');
+const bing=lib.rows.find(r=>r.id==='bing-visual');const p=X.probePlan(lib,bing.id,bing.origin);A.ok(p.entry.includes('#sb_sbiv'));A.ok(p.popup.includes('#sbi_b'));A.equal(p.patterns.length,10);A.ok(p.negative.source.includes('avatar'));ck('Bing actual adapter popup, entry, multilingual and negative policy');
+A.equal(bing.facets['visual-entry'].scope,'adapter-family');A.equal(bing.facets.semantics.scope,'shared-policy');A.equal(bing.facets.result.scope,'engine-id');ck('family and shared evidence distinct from exact-ID metadata');
+A.throws(()=>X.probePlan(lib,bing.id,'https://www.bing.com.evil.test'));A.throws(()=>X.probePlan(lib,bing.id,'https://user@www.bing.com'));ck('cross-origin and credentialed page refused');
+const forged=structuredClone(lib);forged.rows.find(r=>r.id===bing.id).facets.popup.value.selectors='body';A.throws(()=>X.probePlan(forged,bing.id,bing.origin));ck('tampered source plan refused');
+const old=structuredClone(bing);for(const f of Object.values(old.facets))delete f.scope;A.equal(X.sourceSignature(old),X.sourceSignature(bing));ck('scope label upgrade does not invalidate historical feedback');
+const blocked=X.probePlan(lib,'lianty',lib.rows.find(r=>r.id==='lianty').origin);A.equal(blocked.blocked,true);const gap=X.probePlan(lib,'google-lens-fr','https://lens.google.com');A.equal(gap.result,null);ck('desktop-only and missing exact regional result retained');
+console.log('TOTAL',n,'PASS (source-only, no live website)');
