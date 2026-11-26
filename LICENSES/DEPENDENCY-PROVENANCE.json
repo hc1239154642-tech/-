@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "path": "vendor/tf.min.js",
+      "bytes": 1469703,
+      "local_sha256": "72c69ae43b5a524d89661bd7989625eef46fdd0c798b7015092866751cb9c1b3",
+      "previous_notice_sha256": "300dfae273d20b4046f46a06d735688f03675a807561e9bcb5f664eb2f3d2831",
+      "previous_notice_match": false,
+      "baseline_r313_match": true,
+      "rc3_match": true,
+      "upstream_binary_match": "NOT_RUN",
+      "upstream_candidate": "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"
+    },
+    {
+      "path": "vendor/mobilenet.min.js",
+      "bytes": 33641,
+      "local_sha256": "8d647cdfef79d37353fea7a1645a451aca63b0118ad1ec21d451026386411f9e",
+      "previous_notice_sha256": "8d647cdfef79d37353fea7a1645a451aca63b0118ad1ec21d451026386411f9e",
+      "previous_notice_match": true,
+      "baseline_r313_match": true,
+      "rc3_match": true,
+      "upstream_binary_match": "NOT_RUN",
+      "upstream_candidate": "https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"
+    },
+    {
+      "path": "models/mobilenet/model.json",
+      "bytes": 86292,
+      "local_sha256": "974a75b75c30ac499229435353c65c64db98781d20c87303e745c69dd99ae4aa",
+      "previous_notice_sha256": "974a75b75c30ac499229435353c65c64db98781d20c87303e745c69dd99ae4aa",
+      "previous_notice_match": true,
+      "baseline_r313_match": true,
+      "rc3_match": true,
+      "upstream_binary_match": "NOT_RUN",
+      "upstream_candidate": "https://tfhub.dev/google/imagenet/mobilenet_v2_050_224/classification/2"
+    },
+    {
+      "path": "models/mobilenet/group1-shard1of2.bin",
+      "bytes": 4194304,
+      "local_sha256": "4d32be7f3ba4c7ff3b7ee7d805715f4d4e48b94712b93b16982b220b4c686dcc",
+      "previous_notice_sha256": "4d32be7f3ba4c7ff3b7ee7d805715f4d4e48b94712b93b16982b220b4c686dcc",
+      "previous_notice_match": true,
+      "baseline_r313_match": true,
+      "rc3_match": true,
+      "upstream_binary_match": "NOT_RUN",
+      "upstream_candidate": "https://tfhub.dev/google/imagenet/mobilenet_v2_050_224/classification/2"
+    },
+    {
+      "path": "models/mobilenet/group1-shard2of2.bin",
+      "bytes": 3648460,
+      "local_sha256": "47fcd534652e923fef5ba671f71bd5453157d7c650ee23f2158937d10210049e",
+      "previous_notice_sha256": "47fcd534652e923fef5ba671f71bd5453157d7c650ee23f2158937d10210049e",
+      "previous_notice_match": true,
+      "baseline_r313_match": true,
+      "rc3_match": true,
+      "upstream_binary_match": "NOT_RUN",
+      "upstream_candidate": "https://tfhub.dev/google/imagenet/mobilenet_v2_050_224/classification/2"
+    }
+  ],
+  "tf_local_runtime_version": "4.22.0",
+  "mobilenet_local_bundle_version": "2.1.1 (embedded export)",
+  "model_manifest": {
+    "format": "graph-model",
+    "generatedBy": "1.14.0",
+    "convertedBy": "TensorFlow.js Converter v1.2.10.1",
+    "weight_count": 108,
+    "expected_bytes": 7842764,
+    "actual_bytes": 7842764
+  },
+  "upstream_package_license_metadata": [
+    "https://www.npmjs.com/package/%40tensorflow/tfjs?activeTab=versions",
+    "https://www.npmjs.com/package/%40tensorflow-models/mobilenet?activeTab=dependents"
+  ],
+  "upstream_model_url_mapping": "https://github.com/tensorflow/tfjs-models/blob/master/mobilenet/src/index.ts",
+  "blockers": [
+    "Direct binary downloads unavailable; independently compare both distribution JS files and all three exact model files.",
+    "Verify package notices and transitive bundled dependency license obligations.",
+    "Verify model-specific license and exact distribution revision, not merely wrapper license.",
+    "Review historical NooBox-derived code/assets and project icon authorship before public distribution."
+  ],
+  "public_license_gate": "BLOCKED"
+}

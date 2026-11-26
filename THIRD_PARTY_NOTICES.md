@@ -1,32 +1,16 @@
-# Third-party notices (license audit in progress)
+# Third-party notices — RC3 license remediation (private TEST only)
 
-## NooBox provenance — corrected 2026-11-20
+## Current engine icons: Tabler Icons v3.34.1 (MIT)
+Nine previously undocumented NooBox-equivalent engine PNG assets have been replaced in the current runtime with generic, non-brand Tabler outline icons. The source SVGs and license were retrieved from the pinned tag via GitHub; all ten source Git blob identifiers were independently recomputed and matched. The PNG derivatives preserve the original local path and dimensions, with custom stroke colors. No runtime network fetching is used. See `LICENSES/Tabler-MIT.txt` and `LICENSES/ENGINE-ICON-PROVENANCE.json` for exact source URLs, identifiers, modifications and hashes. Source SVGs are retained in the source tree under `docs/provenance/tabler-v3.34.1/`.
 
-This extension reports an independent implementation inspired by NooBox. However, two directly inspected upstream repositories contain a **GNU GPL version 3** license file, *not* the MIT license previously quoted here:
+The product is not affiliated with or endorsed by the named search providers. Names are used to identify destinations. The replacement symbols are generic, not official provider logos.
 
-- https://github.com/AInoob/NooBox — current default branch `bello`, `LICENSE` is GNU GPL v3.
-- https://github.com/RageCoke1466/NooBox — current default branch `master`, `LICENSE` is GNU GPL v3.
-
-A copy of the license from AInoob/NooBox is retained in `LICENSES/GPL-3.0.txt` as source-license evidence. Nine icon assets in `icons/engines/` have Git blob object identifiers identical to NooBox equivalents. For an exact mapping, refer to `docs/THIRD-PARTY-PROVENANCE-1.19.0.md`.
-
-**This notice is not a determination of the licensing status of all JingSou code.** The provenance of every borrowed asset, relevant authorship, exact upstream revisions, and any applicable trademark rights should be validated before any public or commercial distribution. Describing the application as an independent rewrite does not negate obligations for copied assets. No GPL-to-MIT relicensing authorization has been established.
+## Historical NooBox provenance remains open
+Earlier versions referenced NooBox (https://github.com/AInoob/NooBox and https://github.com/RageCoke1466/NooBox); the previously inspected upstream repositories use GPL-3.0, not MIT. The previous notice is preserved under `docs/provenance/RC3-previous-notices.md`. The old icons remain in private historical commits. Replacement does not resolve historical distribution obligations or prove independent authorship of all other code and assets. `LICENSES/GPL-3.0.txt` remains as historical evidence. Do not publish the historical bundle or claim a project-wide license change without review.
 
 ## TensorFlow.js and MobileNet
+Upstream package metadata identifies TensorFlow.js 4.22.0 and @tensorflow-models/mobilenet 2.1.1 as Apache-2.0. The existing copyright headers and `LICENSES/Apache-2.0.txt` are retained. Local TF runtime reports 4.22.0; MobileNet has embedded version 2.1.1. All five bundled dependency/model files are byte-identical to RC3 and the R3.13 baseline. The wrapper source maps MobileNet v2 alpha 0.50 to the previously recorded TF Hub model URL. Model graph/shard sizes agree, but exact upstream model revision and license require independent verification.
 
-TensorFlow.js and the TensorFlow.js MobileNet model package are distributed
-under the Apache License 2.0. The bundled model is used solely for on-device
-image classification. Copyright their respective contributors.
+`LICENSES/DEPENDENCY-PROVENANCE.json` records observed local SHA-256 values separately from previous notice claims. The previous TF hash mismatch remains unresolved; no binary was replaced or re-signed as upstream-verified. Direct upstream binary access was unavailable. Package/model-specific notices, bundled transitive dependency licenses and exact upstream bytes still require review.
 
-The complete license is included at `LICENSES/Apache-2.0.txt`.
-
-### Component provenance and integrity
-
-- TensorFlow.js 4.22.0: https://github.com/tensorflow/tfjs
-  - `vendor/tf.min.js`: `300dfae273d20b4046f46a06d735688f03675a807561e9bcb5f664eb2f3d2831`
-- TensorFlow.js MobileNet 2.1.1: https://github.com/tensorflow/tfjs-models/tree/master/mobilenet
-  - `vendor/mobilenet.min.js`: `8d647cdfef79d37353fea7a1645a451aca63b0118ad1ec21d451026386411f9e`
-- MobileNet V2 0.50 classification model: https://tfhub.dev/google/imagenet/mobilenet_v2_050_224/classification/2
-  - `models/mobilenet/model.json`: `974a75b75c30ac499229435353c65c64db98781d20c87303e745c69dd99ae4aa`
-  - `models/mobilenet/group1-shard1of2.bin`: `4d32be7f3ba4c7ff3b7ee7d805715f4d4e48b94712b93b16982b220b4c686dcc`
-  - `models/mobilenet/group1-shard2of2.bin`: `47fcd534652e923fef5ba671f71bd5453157d7c650ee23f2158937d10210049e`
-- Nine search-engine logo files are byte-for-byte identical at the Git blob object level to corresponding resources in the GPL-3.0-licensed NooBox upstream trees; see `docs/THIRD-PARTY-PROVENANCE-1.19.0.md`. Their origin and license obligations require review before release; do not assume MIT authorization. Existing SHA-256 checksums remain tracked in `SHA256SUMS`.
+**Public distribution license gate: BLOCKED.** Private DEV-TEST candidate only. No native-host acceptance, independent review or final V2/V3 release authorization is implied.
