@@ -36,3 +36,6 @@ The prior monochrome glyph is replaced with the byte-exact PNG decoded from the 
 
 ### User-provided Lenso.ai logo (pending next host build)
 The generic glyph is replaced by the byte-exact user-provided 180 x 180 RGBA PNG. See the per-file provenance record. Public redistribution permission remains unverified.
+
+### User-supplied additional engine icons (ABCD R3)
+Original PNG bytes for the eleven named engine assets are preserved; provenance and prior fallback hashes are in LICENSES/ENGINE-ICON-PROVENANCE.json. Private HOST-TEST only; trademark and public redistribution permissions unverified. Mungfali remains a fallback pending access to the original image bytes.
