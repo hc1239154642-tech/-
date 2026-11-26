@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), adapter=globalThis.V4VisualAdapter, catalog=globalThis.V4VisualCandidates;
+const $=id=>document.getElementById(id), adapter=globalThis.V4VisualAdapter, catalog=globalThis.V4Expansion.catalog(globalThis.V4VisualCandidates);
 const add=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;};
 const link=(parent,label,url)=>{const el=add(parent,'a',label);el.href=url;el.target='_blank';el.rel='noopener noreferrer';};
 const evidenceLabels={'provider-doc':'官方说明','mobile-doc':'移动端说明','community-list':'第三方线索'};
@@ -7,5 +7,12 @@ function render(){const rows=catalog.filter(x=>(!$('kind').value||x.kind===$('ki
 $('kind').addEventListener('change',render);$('evidence').addEventListener('change',render);render();
 const form=$('kagi'), input=$('image'), consent=$('consent'), send=$('send'), status=$('status');let busy=false, revision=0;
 function update(){revision++;send.disabled=busy||input.files.length!==1||!consent.checked;status.textContent=busy?'正在校验文件头':'请选择图片并明确同意后提交。';}
-input.addEventListener('change',update);consent.addEventListener('change',update);update();
+input.addEventListener('change',()=>{consent.checked=false;update();});consent.addEventListener('change',update);update();
 form.addEventListener('submit',async event=>{event.preventDefault();if(busy||!consent.checked||input.files.length!==1)return;const file=input.files[0],snapshot=revision;busy=true;send.disabled=true;try{const head=new Uint8Array(await file.slice(0,8).arrayBuffer());const result=adapter.checkHeader(file,head);if(snapshot!==revision||input.files[0]!==file||!adapter.canSubmit({selected:input.files.length,consent:consent.checked,headerResult:result,busy:false}))throw Error(result.ok?'选择或授权发生变化，请重新提交':`文件检查未通过：${result.code}`);const r=adapter.requestFor('v4-kagi');if(form.action!==r.action||form.method!==r.method||form.enctype!==r.enctype||input.name!==r.field)throw Error('提交目标不匹配');status.textContent='已发起提交；上传及搜索结果尚未确认。';HTMLFormElement.prototype.submit.call(form);}catch(err){busy=false;update();status.textContent=String(err.message||err);}});
+
+const ex=globalThis.V4Expansion;let staged=[];
+for(const x of catalog.filter(x=>x.mode==='manual'||x.mode==='semantic')){const option=add($('handoff'),'option',x.name);option.value=x.id;}
+function refreshHandoff(){const x=catalog.find(x=>x.id===$('handoff').value);if(!x)return;$('handoffLink').href=x.home;$('makePrompt').disabled=x.mode!=='semantic';$('prompt').value='';$('handoffInfo').textContent=x.mode==='semantic'?x.note:ex.handoff(globalThis.V4VisualCandidates,x.id).instruction;}
+$('handoff').addEventListener('change',refreshHandoff);refreshHandoff();$('makePrompt').addEventListener('click',()=>{try{$('prompt').value=ex.prompt($('handoff').value,$('goal').value);}catch(e){$('prompt').value=e.message;}});
+$('stage').addEventListener('click',()=>{try{const raw=$('records').value;if(raw.length>2*1024*1024)throw Error('输入超过2 MiB');const data=JSON.parse(raw);const next=$('inputMode').value==='vision'?ex.parseVision(data):ex.manualStage(data);staged=next;$('stageRows').replaceChildren();for(const x of staged.slice(0,100)){const row=add($('stageRows'),'article','');add(row,'p',x.kind+' · 未核验 · 许可未知');add(row,'p',x.imageUrl);if(x.sourceUrl)link(row,'人工核查来源',x.sourceUrl);}$('stageStatus').textContent=`暂存 ${staged.length} 条，显示前100条；未写入原图库。`;$('export').disabled=!staged.length;}catch(e){$('stageStatus').textContent='拒绝导入，保留原暂存：'+e.message;}});
+$('export').addEventListener('click',()=>{if(!staged.length)return;const u=URL.createObjectURL(new Blob([JSON.stringify(ex.exportStage(staged),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='jingsou-v4-review-only.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
