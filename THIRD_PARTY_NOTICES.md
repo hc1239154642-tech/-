@@ -46,3 +46,5 @@ Five additional narrowly scoped public-CDN URL hints for Pixabay (`_640`/`_960_7
 R7: Two limited public image-size path hints independently implemented from the supplied Image Max URL 2026.11.0 lines 52438 (Museums Victoria) and 70545 (Science Museum Group). Same-host HTTPS only; no signed parameters, no upstream script execution, candidate-only, no claim of original identity or live validation.
 
 R8: Four independently implemented, restricted public-path hints from supplied Image Max URL 2026.11.0 lines 70307 (Syngency), 70648 (Whitney media), 72171 (SNL), 72172 (World History Encyclopedia). Same-host HTTPS, no query stripping, no signed or private access, candidate-only; live validation remains pending.
+
+R10: 12 source-hash-pinned, manually approved literal path-prefix hints compiled from supplied IMU 2026.11.0 by tools/imu_literal_compile.py. Source line hashes, exact host restrictions and limited raster paths are retained. This is candidate-only; no remote execution, access-control bypass or live site/rights verification. Other classified rows remain review-only.

@@ -1069,7 +1069,9 @@ async function advanceSearchResultContent(tabId,engine,context={}){
     return moved?{advanced:true,mode,unverifiedDomChange:true}
       :{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
   },args:[engine.id,engine.category,expectedHost,lensUrl,expectedUrl]});
-  return result||{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
+  const after=await requireCollectorTab(tabId);
+  if(after.url!==expectedUrl||after.pendingUrl&&after.pendingUrl!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+  return result; // Keep malformed/falsy receipts visible to the continuation guard.
 }
 async function requireCollectorTab(tabId){
   let tab;
@@ -1696,10 +1698,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         firstBatchAdded,firstBatchCollectionMs,lastBatchDurationMs,
         totalSearchMs,totalPages:continuation.visitedPages};
       engineStatuses[engine.id] = { ...engineStatuses[engine.id],
-        stage:"MERGED",status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(continuation.stoppedReason)?"partial":"done",
+        stage:"MERGED",status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","PAGINATION_POLICY_REVIEW","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(continuation.stoppedReason)?"partial":"done",
         page:continuation.visitedPages,maxPages:5,batchMode:continuation.pages.at(-1)?.mode||"first",
         paginationStop:continuation.stoppedReason,
-        count:added, added, diagnosis:added?(["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(continuation.stoppedReason)?continuation.stoppedReason:"OK"):parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
+        count:added, added, diagnosis:added?(["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","PAGINATION_POLICY_REVIEW","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(continuation.stoppedReason)?continuation.stoppedReason:"OK"):parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
         firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot() };
       completed++;
@@ -2636,7 +2638,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
 async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages, progress=false){
   const engineId = engine.id;
   const {images, visitedPages, stoppedReason} = outcome;
-  const partial = ["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(stoppedReason);
+  const partial = ["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","PAGINATION_POLICY_REVIEW","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(stoppedReason);
   const latest=await readGalleryTask(taskId);
   if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
   if(continuePages && isGalleryEngineBusy(latest, engineId))throw Error("该引擎还在搜索，请稍后重试");
@@ -2862,7 +2864,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
     if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
     statuses[engine.id] = { name: engine.name,manualRecovery:true,
-      status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(result.stoppedReason)?"partial":"done",
+      status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","PAGINATION_POLICY_REVIEW","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(result.stoppedReason)?"partial":"done",
       count: seen.size,
       page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added,uploadResultEvidence:uploadSession?.snapshot() };
     const latest=await mutate(async()=>{
@@ -3126,7 +3128,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
           await onProgress(statuses,collected.values());
         }
       });
-      statuses[engine.id]={...statuses[engine.id],status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(outcome.stoppedReason)?"partial":"done",
+      statuses[engine.id]={...statuses[engine.id],status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","PAGINATION_POLICY_REVIEW","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(outcome.stoppedReason)?"partial":"done",
         count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()};
       await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
         stage:"batch-search",
@@ -3134,7 +3136,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
         durationMs:Date.now()-startedAt,count:added,
         diagnosis:added?"OK":parsed?"DEDUP_ALL":"RESULT_PARSE_EMPTY",
         metrics:{parsed,merged:added,totalPages:outcome.visitedPages},
-        healthStatus:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(outcome.stoppedReason)?(added>0?"partial":"failed"):added>0?"success":"no-results",
+        healthStatus:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","AMBIGUOUS_NEXT_PAGE","PAGINATION_PROBE_INVALID","PAGINATION_POLICY_REVIEW","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","USER_STOPPED"].includes(outcome.stoppedReason)?(added>0?"partial":"failed"):added>0?"success":"no-results",
         healthDiagnosis:outcome.stoppedReason});
     } catch (error) {
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };

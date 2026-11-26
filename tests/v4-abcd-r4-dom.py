@@ -74,6 +74,24 @@ with sync_playwright() as p:
  page.evaluate("window.keepJournal=structuredClone(fixture.resourceHubAlphaV1RuleRevisions);fixture.resourceHubAlphaV1RuleRevisions.entries[0].rev=999")
  page.locator('#collectRules input[placeholder=card]').first.fill('article.broken');page.get_by_role('button',name='保存采集规则').first.click();page.wait_for_function("!busy&&document.querySelector('#status').textContent.includes('未保存')");ck(page.evaluate("writes===%d&&fixture.resourceHubAlphaV1.collectRules['0'].card==='article.manual'"%writes),'R9 damaged journal blocks manual rule mutation')
  page.evaluate('fixture.resourceHubAlphaV1RuleRevisions=keepJournal');page.click('#none')
+ # R10: actual read-only proposal and registry handlers, no network or write.
+ page.evaluate("()=>{window.previewWrites=writes;window.permissionCalls=0;window.tabCalls=0;window.oldPermission=chrome.permissions.request;window.oldTabs=chrome.tabs.query;chrome.permissions.request=async()=>{permissionCalls++;return true};chrome.tabs.query=async()=>{tabCalls++;return tabs};}")
+ def preview(data):
+  page.evaluate("document.querySelector('#multiRuleReviewStatus').textContent='' ")
+  page.locator('#multiRuleReview').set_input_files({'name':'review.json','mimeType':'application/json','buffer':json.dumps(data,ensure_ascii=False).encode()})
+  page.wait_for_function("!busy&&/只读预审|预审拒绝/.test(document.querySelector('#multiRuleReviewStatus').textContent)")
+  return page.locator('#multiRuleReviewStatus').text_content()
+ proposal=page.evaluate("ResourceAdaptive.upgradePack([{site:'https://a.example',template:rules['0'],rule:{...collectRules['0'],card:'article.review'},previousRule:collectRules['0']}])")
+ result=preview(proposal)
+ ck('只读预审 1' in result and '待核验升级' in page.locator('#multiRuleReviewList').text_content() and page.evaluate('writes===previewWrites&&permissionCalls===0&&tabCalls===0'),'R10 real preview is read-only, no site access')
+ page.evaluate("fixture.resourceAdaptiveV1=ResourceAdaptive.append({version:1,entries:[]},{site:'https://a.example',candidate:{...collectRules['0'],card:'article.review'},rule:{...collectRules['0'],card:'article.review'},decision:'rejected'})")
+ ck('只读预审' in preview(proposal) and '人工反例' in page.locator('#multiRuleReviewList').text_content() and page.evaluate('writes===previewWrites'),'R10 actual preview labels rejected evidence')
+ stale=page.evaluate("ResourceAdaptive.upgradePack([{site:'https://a.example',template:rules['0'],rule:{...collectRules['0'],card:'article.review'},previousRule:{...collectRules['0'],card:'article.wrong'}}])")
+ ck('旧版本冲突' in preview(stale) and page.evaluate('writes===previewWrites'),'R10 actual preview rejects stale CAS')
+ page.evaluate("document.querySelector('#ruleRegistryRefresh').click()")
+ page.wait_for_function("!busy&&document.querySelector('#ruleRegistryStatus').textContent.includes('只读索引 2')")
+ ck('A 搜索 已配置 / 采集 已配置 / R5' in page.locator('#ruleRegistryList').text_content() and page.evaluate('writes===previewWrites&&permissionCalls===0&&tabCalls===0'),'R10 actual joined registry reflects current revision, no writes')
+ page.evaluate("delete fixture.resourceAdaptiveV1;chrome.permissions.request=oldPermission;chrome.tabs.query=oldTabs")
  # Test the actual opt-in collectSite prefetch orchestration with fake tab APIs; no web access.
  page.evaluate('''()=>{window.prefetchLog=[];window.prefetchActive=0;window.prefetchPeak=0;const base='https://a.example/search?q=wood&page=';window.mockRow={id:'0',title:'A',rule:{card:'article',title:'h2',link:'a'},pages:[1,2,3].map(n=>base+n)};chrome.tabs.query=async()=>[{id:1,url:base+1,status:'complete'}];chrome.tabs.get=async id=>({id,url:base+id,status:'complete'});pageTab=async url=>{const id=Number(url.at(-1));prefetchLog.push('start'+id);prefetchActive++;prefetchPeak=Math.max(prefetchPeak,prefetchActive);await new Promise(r=>setTimeout(r,40));prefetchActive--;prefetchLog.push('end'+id);return {id,url,status:'complete'}};readResultTab=async (tab,url)=>{prefetchLog.push('read'+tab.id);await new Promise(r=>setTimeout(r,80));return [{url:'https://a.example/item'+tab.id,title:'item'+tab.id}]};}''')
  page.evaluate("document.querySelector('#prefetchPages').checked=true");r=page.evaluate('collectSite(mockRow,false)');log=page.evaluate('prefetchLog');ck(len(r['items'])==3 and log.index('start3')<log.index('read2') and log.index('start3')>log.index('read1') and page.evaluate('prefetchPeak')==1,'D one explicit page ahead, only after first sample, bounded concurrency')
@@ -94,7 +112,12 @@ with sync_playwright() as p:
  g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&document.querySelector('#localHdBatchDialog [role=status]').textContent.includes('较大近似 2')")
  ck(g.evaluate('fetches===2') and '批内复用 2 次' in g.locator('#localHdBatchDialog [role=status]').inner_text(),'R7 actual PNG decode shared URL reused within batch')
  g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&fetches===4")
- ck(g.evaluate('fetches===4'),'R7 next batch fresh fetches not stale cached evidence');g.close()
+ ck(g.evaluate('fetches===4'),'R7 next batch fresh fetches not stale cached evidence')
+ # R10: use a synthetic delayed response to show two candidate reads overlap, then stop before the next wave.
+ g.evaluate("window.activeReads=0;window.peakReads=0;window.readUrls=[];fetches=0;window.fetch=async u=>{fetches++;activeReads++;peakReads=Math.max(peakReads,activeReads);readUrls.push(u);try{await new Promise(r=>setTimeout(r,80));const x=u.includes('/236x/')?fixture.preview:fixture.large;return new Response(Uint8Array.from(atob(x),c=>c.charCodeAt(0)),{headers:{'content-type':'image/png'}})}finally{activeReads--}};document.querySelector('#localHdBatchDialog').remove();state.images=Array.from({length:2},(_,i)=>({resultId:String(i),engineId:'a',url:'https://i.pinimg.com/236x/ab/cd/ef/0123456789abcdef0123456789abcdef.jpg'}));showLocalHdBatch(state.images)")
+ g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function("!localHdBusy&&document.querySelector('#localHdBatchDialog [role=status]').textContent.includes('较大近似 2')")
+ ck(g.evaluate('peakReads===2&&fetches===4') and '峰值并行 2' in g.locator('#localHdBatchDialog [role=status]').inner_text(),'R10 real candidate waves overlap at most two; shared result reuse')
+ g.evaluate('fetches=0;readUrls=[];peakReads=0');g.get_by_role('button',name='核验本页高清候选（最多20张）').click();g.wait_for_function('activeReads===2');g.get_by_role('button',name='停止本页核验').click();g.wait_for_function('!localHdBusy');ck(g.evaluate('fetches===3&&peakReads===2') and g.get_by_role('button',name='提交本页已比对候选下载').is_disabled(),'R10 stop during wave prevents third candidate and download approval');g.close()
  # Actual local CSS/renderer with varied synthetic image ratios. Measure DOM/layout only.
  g=b.new_page(viewport={'width':1440,'height':1000});g.route('**/*',lambda r:r.abort());g.set_content(markup('gallery.html'))
  for f in re.findall(r'<link[^>]*href="([^"?]+\.css)"',(root/'gallery.html').read_text()):g.add_style_tag(content=(root/f).read_text())

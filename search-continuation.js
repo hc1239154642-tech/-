@@ -19,6 +19,10 @@ function boundedPages(value){
   const n=Number(value);
   return Number.isInteger(n)?Math.max(1,Math.min(5,n)):5;
 }
+// Newly discovered sites have no verified dynamic control adapter. Explicit links
+// may be followed with the normal context guard; never click/scroll by assumption.
+const LINK_ONLY_IDS=new Set(['custom-v4-imu-cartoonmovement-design','custom-v4-imu-wallpaperpulse-design','custom-v4-imu-wallpapername-design','custom-v4-imu-coloringhome-design']);
+function continuationPolicy(engine){return LINK_ONLY_IDS.has(engine?.id)?'explicit-link-only':'legacy-guarded';}
 // Conservative pagination: the explicit link must preserve every non-page
 // query field (including duplicate values). Unknown cursor formats fall back
 // to the existing guarded dynamic collector rather than guessing a URL.
@@ -226,13 +230,13 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(page>=limit)break;
     let candidates=[];
     try{candidates=await api.pagination(tabId,url);}catch(error){
-      const reason=stopFor(error,isStopped,"");if(reason){stoppedReason=reason;break;}
+      stoppedReason=stopFor(error,isStopped,"PAGINATION_PROBE_INVALID");break;
     }
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     // A navigation or button click may not run against a page replaced during the read-only probe.
     try{if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');}catch(error){stoppedReason=stopFor(error,isStopped,'PAGE_URL_UNAVAILABLE');break;}
     if(isStopped()){stoppedReason='USER_STOPPED';break;}
-    if(!Array.isArray(candidates)||candidates.some(x=>!x||typeof x!=="object"||typeof x.href!=="string"||x.next!==true)){stoppedReason="PAGINATION_PROBE_INVALID";break;}
+    if(!Array.isArray(candidates)||candidates.length>80||candidates.some(x=>!x||typeof x!=="object"||typeof x.href!=="string"||!x.href.trim()||x.href.length>2048||x.next!==true)){stoppedReason="PAGINATION_PROBE_INVALID";break;}
     const choices=nextPageChoices(url,candidates,[...visited]);
     if(choices.length>1){stoppedReason="AMBIGUOUS_NEXT_PAGE";break;}
     const next=choices[0];
@@ -252,12 +256,14 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     // Only perform bounded, page-local interactions: a visible "load more"
     // control or a measurable scroll-based expansion. The adapter must prove
     // it saw a change, rather than claiming an extra search result page.
+    if(continuationPolicy(engine)==="explicit-link-only"){stoppedReason="PAGINATION_POLICY_REVIEW";break;}
     if(!api.advanceDynamic){stoppedReason="NO_NEXT_PAGE";break;}
     let advance;
     try{advance=await api.advanceDynamic(tabId,engine,{page,url});}
     catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
-    if(!advance?.advanced){
+    if(!advance||typeof advance.advanced!=="boolean"||(advance.advanced&&advance.mode!==undefined&&!["load-more","infinite-scroll"].includes(advance.mode))||(!advance.advanced&&advance.reason!==undefined&&(typeof advance.reason!=="string"||advance.reason.length>100))){stoppedReason="DYNAMIC_ADVANCE_FAILED";break;}
+    if(!advance.advanced){
       stoppedReason=advance?.reason||"NO_MORE_RESULTS";
       break;
     }
@@ -268,5 +274,5 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   return {images:items,pages,stoppedReason,visitedPages:pages.length};
 }
 
-return {MAX_PAGES,boundedPages,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,collect};
+return {MAX_PAGES,boundedPages,continuationPolicy,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,collect};
 });

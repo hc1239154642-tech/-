@@ -21,7 +21,11 @@ const raw=[
  ['wallhaven','Wallhaven','https://wallhaven.cc/','wallhaven.cc',34045,'stock'],
  ['metmuseum','The Met Collection','https://www.metmuseum.org/','images.metmuseum.org',43520,'stock'],
  ['nasa','NASA Image Library','https://images.nasa.gov/','images-assets.nasa.gov',43521,'stock'],
- ['wikimedia','Wikimedia Commons','https://commons.wikimedia.org/','upload.wikimedia.org',75799,'stock']
+ ['wikimedia','Wikimedia Commons','https://commons.wikimedia.org/','upload.wikimedia.org',75799,'stock'],
+ ['cartoonmovement','Cartoon Movement','https://www.cartoonmovement.com/','www.cartoonmovement.com',36199,'design'],
+ ['wallpaperpulse','WallpaperPulse','https://wallpaperpulse.com/','wallpaperpulse.com',33526,'stock'],
+ ['wallpapername','WallpaperName','https://wallpapername.com/','wallpapername.com',55423,'stock'],
+ ['coloringhome','Coloring Home','https://coloringhome.com/','coloringhome.com',65626,'design']
 ];
 const catalog=Object.freeze(raw.map(([slug,name,home,sourceHost,line,kind])=>Object.freeze({id:'v4-imu-'+slug,name,home,sourceHost,line,kind,region:'IMU 域名线索',mode:'observed-only',evidence:SOURCE,enabled:false,hostVerified:false,collectionVerified:false})));
 const identity=raw=>{try{return new URL(raw).hostname.replace(/^www\./,'');}catch{return '';}};
