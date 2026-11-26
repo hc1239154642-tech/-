@@ -103,3 +103,7 @@
 .engine:focus-within{outline:2px solid #5c6ff4;outline-offset:1px}
 
 .rotation-tools:not([hidden]){display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0}.rotation-tools button{font-size:12px;padding:5px 7px}.rotation-tools input{width:54px;max-width:65px}.rotation-tools label{font-size:12px}.rotation-tools[hidden]{display:none!important}
+
+.rotation-tools:not([hidden]){display:flex;flex-wrap:nowrap;gap:3px;align-items:center}.rotation-tools button{padding:4px 5px;white-space:nowrap;min-width:0}.rotation-tools label{display:flex;align-items:center;gap:3px;white-space:nowrap;min-width:0}.rotation-tools input{width:42px;min-width:0}
+
+.help-view{padding:24px 18px}.help-view .help-logo{object-fit:contain;background:none}.help-core{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;text-align:left;font-size:12px}.help-view details{text-align:left;border-bottom:1px solid #e5e7eb;padding:8px 0}.help-view details p{font-size:12px;margin:4px 0}.legacy-collection{font-size:12px;color:#667085}.legacy-collection .tool-links{grid-template-columns:repeat(2,1fr)}

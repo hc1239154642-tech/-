@@ -18,7 +18,7 @@
   let remaining=completed;
   const count=value=>{const n=Math.min(remaining,safeInteger(value));remaining-=n;return n;};
   const large=count(data.large),below=count(data.below),noOriginal=count(data.noOriginal),failed=count(data.failed);
-  const percent=total?Math.round(completed*100/total):0;
+  const percent=total?(completed===total?100:Math.min(99,Math.floor(completed*100/total))):0;
   return {phase,total,completed,percent,
    large,below,noOriginal,failed,
    attempted:safeInteger(data.attempted),recovered:Math.min(large+below,safeInteger(data.recovered)),

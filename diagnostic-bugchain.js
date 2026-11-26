@@ -24,12 +24,12 @@ function exportFilename(date=new Date()){return localMinuteStamp(date)+".json";}
 function savedName(item){return String(item?.filename||"").split(/[\\/]/).pop();}
 function matchesSavedName(expected,actual){
   return actual===expected||(
-    /^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}\.json$/.test(expected)&&
+    (/^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}\.json$/.test(expected)||/^镜搜-Bug链-V[\d.]+-\d{8}-\d{6}\.json$/.test(expected))&&
     actual.startsWith(expected.slice(0,-5))&&/^ \([1-9]\d*\)\.json$/.test(actual.slice(expected.length-5))
   );
 }
 async function saveReport(report,{date=new Date(),downloads=globalThis.chrome?.downloads,timeoutMs=120000}={}){
-  const filename=exportFilename(date);
+  const filename=globalThis.JingSouExportNames&&report?.version?globalThis.JingSouExportNames.filename("Bug链",report.version,date):exportFilename(date);
   if(!downloads?.download||!downloads?.search||!downloads?.onChanged)throw Error("BUG_EXPORT_API_UNAVAILABLE");
   const json=JSON.stringify(report,null,2);
   const bytes=new TextEncoder().encode(json);

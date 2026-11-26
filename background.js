@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js");
+importScripts("initial-site-config.js", "engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -520,8 +520,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   if(details.reason==="install"){
     // These are preferences, not granted website permissions. An explicit
     // F4 activation click is still required for optional wildcard origins.
-    const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled"]);
-    const initial={};
+    const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled",...Object.keys(JingSouInitialSites.defaults)]);
+    const initial=JingSouInitialSites.missingInitialConfig(defaults);
     if(defaults.trustedVisualUpload!==false)initial.trustedVisualUpload=false;
     if(typeof defaults.shortcutEnabled!=="boolean")initial.shortcutEnabled=true;
     if(Object.keys(initial).length)await chrome.storage.local.set(initial);

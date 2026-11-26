@@ -80,7 +80,7 @@ function bindEvents() {
   $("#batchRotationIndex").onchange=()=>selectRotationBatch(Number($("#batchRotationIndex").value));
   $("#popupLeft").onclick=()=>rotatePopup((state.rotationAngle||0)-90);
   $("#popupRight").onclick=()=>rotatePopup((state.rotationAngle||0)+90);
-  $("#popupApply").onclick=()=>rotatePopup($("#popupAngle").value);
+  $("#popupAngle").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();event.stopPropagation();rotatePopup(event.currentTarget.value);}});
   $("#popupReset").onclick=()=>rotatePopup(0);
   $$(".top-tab").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
   $$(".tab").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));

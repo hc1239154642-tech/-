@@ -213,7 +213,7 @@ function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
 }
 // Audit in bounded batches. Already-attempted images are not repeatedly
 // fetched without user selection; selecting cards explicitly permits retry.
-function selectAuditBatch(visible,selected,identify,{limit=30}={}){
+function selectAuditBatch(visible,selected,identify,{limit=30,all=false}={}){
  const images=Array.isArray(visible)?visible:[];
  const chosen=new Set(selected||[]);
  const hasSelection=images.some(image=>chosen.has(identify(image)));
@@ -233,7 +233,7 @@ function selectAuditBatch(visible,selected,identify,{limit=30}={}){
  // been attempted, an explicit subsequent click permits full manual retries.
  const pending=explicit.filter(untested);
  const auditTargets=hasSelection?(pending.length?pending:explicit):images.filter(untested);
- const cap=Math.max(1,Math.min(30,Math.floor(Number(limit)||30)));
+ const cap=all?auditTargets.length:Math.max(1,Math.min(30,Math.floor(Number(limit)||30)));
  return {targets:auditTargets.slice(0,cap),remaining:Math.max(0,auditTargets.length-cap),
    eligible:auditTargets.length,selected:hasSelection};
 }

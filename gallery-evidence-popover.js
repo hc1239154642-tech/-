@@ -63,10 +63,10 @@
   panel.hidden=true;owner=null;activeOnInspect=null;
   if(trigger){trigger.setAttribute("aria-expanded","false");if(restoreFocus&&trigger.isConnected)trigger.focus();}
  }
- function show(trigger,evidence,onInspect){
+ function show(trigger,evidence,onInspect,refreshing=false){
   if(!trigger||!evidence)return;
   ensure();
-  if(owner===trigger&&!panel.hidden){hide();return;}
+  if(!refreshing&&owner===trigger&&!panel.hidden){hide();return;}
   if(owner)owner.setAttribute("aria-expanded","false");
   owner=trigger;activeOnInspect=onInspect;
   const grid=panel.querySelector(".evidence-popover-grid");
@@ -90,5 +90,6 @@
   panel.hidden=false;
   position();
  }
- return {show,hide};
+ function refresh(){if(!owner||!panel||panel.hidden)return;const previous=owner;const candidates=[...document.querySelectorAll(".evidence-popover-trigger")].filter(x=>x.dataset.evidenceId===previous.dataset.evidenceId&&x.dataset.evidenceTask===previous.dataset.evidenceTask);if(candidates.length!==1){hide();return;}const trigger=candidates[0];if(trigger.jingsouEvidence)show(trigger,trigger.jingsouEvidence,trigger.jingsouInspect,true);}
+ return {show,hide,refresh};
 });

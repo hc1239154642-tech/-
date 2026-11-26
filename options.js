@@ -44,18 +44,20 @@ async function waitForGroupBackupCompletion(downloadId,timeoutMs=120000){
 async function exportGroupConfiguration(snapshot=null,filename=null,requireComplete=false){
  const stored=snapshot||await chrome.storage.local.get(["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys"]);
  const report=JingSouGroupTransfer.exportSettings(stored,groupBuiltinIds());
- const filenameSafe=filename||("镜搜-完整网站配置-"+localMinuteStamp()+".json");
- const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+ const filenameSafe=filename||JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);
+ const bytes=new TextEncoder().encode(JSON.stringify(report,null,2));let binary="";for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));const url="data:application/json;charset=utf-8;base64,"+btoa(binary);
+ const determine=(item,suggest)=>{if(item.byExtensionId===chrome.runtime.id&&item.url===url)suggest({filename:filenameSafe,conflictAction:"uniquify"});else suggest();};
+ chrome.downloads.onDeterminingFilename?.addListener(determine);
  try{
   const downloadId=await chrome.downloads.download({url,filename:filenameSafe,saveAs:true,conflictAction:"uniquify"});
   if(typeof downloadId!=="number")throw Error("下载未创建");
   if(requireComplete)await waitForGroupBackupCompletion(downloadId);
   return downloadId;
- }finally{setTimeout(()=>URL.revokeObjectURL(url),requireComplete?0:30000);}
+ }finally{setTimeout(()=>chrome.downloads.onDeterminingFilename?.removeListener(determine),30000);}
 }
 function bindGroupSettingsTransfer(){
  $("#exportGroupSettings").addEventListener("click",async()=>{
-  try{const filename="镜搜-完整网站配置-"+localMinuteStamp()+".json";await exportGroupConfiguration(null,filename);groupStatus("完整网站配置已请求保存："+filename+"；请确认下载完成。");}
+  try{const filename=JingSouExportNames.filename("完整网站配置",chrome.runtime.getManifest().version);await exportGroupConfiguration(null,filename);groupStatus("完整网站配置已请求保存："+filename+"；请确认下载完成。");}
   catch(error){groupStatus("导出失败："+String(error.message||error));}
  });
  $("#importGroupSettings").addEventListener("click",()=>$("#groupSettingsFile").click());
@@ -85,30 +87,23 @@ function bindGroupSettingsTransfer(){
   $("#"+button).addEventListener("click",async()=>{
    if(!pendingGroupSettings)return;
    const approvedImport=pendingGroupSettings;
-   if(!confirm(replace?(pendingGroupSettings.includesReverse?"将替换现有网站、分组及勾选排序，先自动备份，再继续？":"将替换关键词/设计配置，保留现有反向搜图配置；先备份再继续？"):
+   if(!confirm(replace?(pendingGroupSettings.includesReverse?"将替换现有网站、分组及勾选排序，确认继续？":"将替换关键词/设计配置，保留现有反向搜图配置；确认继续？"):
      "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？"))return;
    $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
    try{
     const keys=["keywordGroups","keywordBuiltinGroups","customEngines","enabled","reverseEngineOrder","hiddenEngineKeys"];
-    // Do not hold the cross-page group-storage lock while a Save As dialog
-    // awaits the user. A concurrent change after backup aborts the import.
-    const snapshot=await chrome.storage.local.get(keys);
-    await exportGroupConfiguration(snapshot,
-      "镜搜-导入前备份-"+localMinuteStamp()+".json",true);
     await navigator.locks.request("jingsou-custom-engines",async()=>{
      const current=await chrome.storage.local.get(keys);
      if(pendingGroupSettings!==approvedImport)throw Error("待导入文件已变化或取消，请重新确认");
-     if(JSON.stringify(current)!==JSON.stringify(snapshot))
-       throw Error("备份期间分组或勾选状态已变化，为防止丢失修改，已取消导入，请重新操作");
      const next=JingSouGroupTransfer.mergeSettings(current,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id)});
-     await chrome.storage.local.set(next);
+     await chrome.storage.local.set({...next,lastGroupImportSnapshot:{at:Date.now(),data:current}});
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
      if(approvedImport.includesReverse)reverseEngineOrder=next.reverseEngineOrder||[];
      hiddenEngineKeys=jingsouNormalizeHiddenKeys(next.hiddenEngineKeys??hiddenEngineKeys);
     });
     if(pendingGroupSettings===approvedImport){pendingGroupSettings=null;$("#groupImportReview").hidden=true;}render();
-    groupStatus("导入已保存。导入前备份已由浏览器确认保存完成；建议重开弹窗核对分组和网站勾选。");
+    groupStatus("导入已保存。最近一次配置已在本地静默保留；无需下载备份。");
    }catch(error){groupStatus("未完成导入："+String(error.message||error));}
    finally{$("#mergeGroupSettings").disabled=false;$("#replaceGroupSettings").disabled=false;}
   });
@@ -121,8 +116,6 @@ async function init() {
   const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "keywordBuiltinGroups", "reverseEngineOrder", "hiddenEngineKeys", "reverseOrderLayout", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
   // New installs default to compatibility upload; an explicit false is respected.
-  $("#trustedVisualUpload").checked = false;
-  $("#trustedVisualUpload").disabled = true;
   await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
     if(area==="local"&&changes.hiddenEngineKeys){hiddenEngineKeys=jingsouNormalizeHiddenKeys(changes.hiddenEngineKeys.newValue);renderReverseOrder();renderSitePalette();renderBuiltinManager();}

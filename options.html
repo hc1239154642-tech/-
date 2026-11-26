@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜搜设置</title><link rel="stylesheet" href="options.css"><link rel="stylesheet" href="group-management.css"></head>
-<body data-page="settings"><main><header><div class="logo">镜</div><div><h1>镜搜设置</h1><p>搜索行为、采集与下载参数</p><a href="group-management.html" class="group-manager-entry">管理搜索网站与分组 · 导入/导出配置</a></div></header>
+<body data-page="settings"><main><header><img class="logo" src="icons/icon128.png" alt="镜搜"><div><h1>镜搜设置</h1><p>搜索行为、采集与下载参数</p><a href="group-management.html" class="group-manager-entry">管理搜索网站与分组 · 导入/导出配置</a></div></header>
   <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
-    <label class="row"><span><b>搜索图片不自动下载</b><small>内存上传已启用。旧版磁盘临时上传已停用；网站拒绝内存上传时，请在保留的搜索网页手动操作。图库主动下载不受影响。</small></span><input id="trustedVisualUpload" type="checkbox" disabled></label></section>
+    <div class="row"><span><b>图片搜索使用内存上传</b><small>不自动下载搜索参考图。网站不支持时可手动上传；图库主动下载不受影响。</small></span></div></section>
   <section><h2>图片采集</h2>
     <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。首次使用需单独点击“授权启用 F4”批准网页访问权限；未经授权不代表已经生效。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>授权启用 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
     <label class="row"><span><b>缩略图懒加载</b><small>图片很多或电脑较卡时建议开启</small></span><input id="lazyPreview" type="checkbox"></label>
@@ -63,7 +63,7 @@
     <div id="groupImportReview" hidden>
       <p id="groupImportPreview" class="help" role="status"></p>
       <button id="mergeGroupSettings" type="button">合并导入（保留现有分组）</button>
-      <button id="replaceGroupSettings" type="button">替换导入配置（覆盖前自动备份）</button>
+      <button id="replaceGroupSettings" type="button">替换导入配置</button>
       <button id="cancelGroupSettings" type="button">取消</button>
     </div>
     <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
@@ -137,4 +137,4 @@
   <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
   <section><h2>开源声明</h2><p>本项目参考 NooBox（上游 GPL-3.0）。现有九个引擎图标已改用 Tabler Icons（MIT）通用图形，不代表官方品牌授权。第三方模型、依赖及历史源码许可仍需审核，正式发布门禁未关闭。</p></section>
   <p id="status"></p>
-</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="reverse-engine-order.js"></script><script src="options.js"></script></body></html>
+</main><script src="export-names.js"></script><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="reverse-engine-order.js"></script><script src="options.js"></script></body></html>
