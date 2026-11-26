@@ -1,0 +1,1 @@
+V4.0.0.10 private host test; baseline f6e6780. The original user-provided Mungfali PNG became available and was preserved byte-exact. 32/32 PNG hashes and decodes verified. All engine mappings unchanged. No search or rule changes. Public distribution and native host acceptance remain open.

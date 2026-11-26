@@ -455,20 +455,34 @@
     "previous_replacement_sha256": "698c9fa2e992fbf18f5b5ca2bc2f72b313f1b958ca8d233db44935b47e7715cc"
   },
   {
-    "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
-    "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
-    "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
-    "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
-    "license": "MIT",
     "engine": "mungfali",
     "runtime_path": "icons/engines/mungfali.png",
-    "old_sha256": null,
-    "new_sha256": "e2daea5b463fa93a5fd630a4d254513291596c2fcf860804455e0e8af8b0a502",
-    "modification": "stroke #6d7899; rasterized to 64x64 PNG with CairoSVG 2.8.2",
-    "status": "generic-fallback-no-confirmed-official-reuse",
     "engine_ids": [
       "mungfali"
-    ]
+    ],
+    "source_file": "user-supplied 36cb1e3b-6e8e-4a44-9588-225f36cde6f1.png",
+    "source_sha256": "16793dc99bc3a9f2e343cd521091301c0cd732f0fb09fda6a6f4feec2d0e6172",
+    "new_sha256": "16793dc99bc3a9f2e343cd521091301c0cd732f0fb09fda6a6f4feec2d0e6172",
+    "old_sha256": "e2daea5b463fa93a5fd630a4d254513291596c2fcf860804455e0e8af8b0a502",
+    "license": "User supplied; public distribution rights unverified",
+    "modification": "Original 243 x 83 RGBA PNG preserved byte-exact",
+    "status": "user-provided-private-host-test",
+    "previous_generic_provenance": {
+      "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+      "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+      "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+      "license": "MIT",
+      "engine": "mungfali",
+      "runtime_path": "icons/engines/mungfali.png",
+      "old_sha256": null,
+      "new_sha256": "e2daea5b463fa93a5fd630a4d254513291596c2fcf860804455e0e8af8b0a502",
+      "modification": "stroke #6d7899; rasterized to 64x64 PNG with CairoSVG 2.8.2",
+      "status": "generic-fallback-no-confirmed-official-reuse",
+      "engine_ids": [
+        "mungfali"
+      ]
+    }
   },
   {
     "engine": "xiaohongshu",
