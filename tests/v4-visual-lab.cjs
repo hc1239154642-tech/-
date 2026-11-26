@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),cp=require('node:child_process');
+const root=path.resolve(__dirname,'..'),dir=path.join(root,'research/v4-visual-lab'),catalog=require(path.join(dir,'catalog.js')),a=require(path.join(dir,'adapter.js'));
+let n=0;function t(name,fn){fn();console.log('PASS',++n,name)}
+const base='92935ea8d31d54bc5960a56e609a8aa5c4e93814';
+const old=cp.execFileSync('git',['show',base+':engines.js'],{cwd:root});const ctx={URL,globalThis:{}};vm.runInNewContext(old.toString(),ctx);const oldIds=ctx.globalThis.ENGINE_CATALOG.map(x=>x.id);
+t('catalog parity',()=>assert.deepEqual(catalog,JSON.parse(fs.readFileSync(path.join(dir,'catalog.json')))));
+t('old baseline 104 IDs',()=>assert.equal(oldIds.length,104));
+t('no new ID collision',()=>assert.equal(new Set([...oldIds,...catalog.map(x=>x.id)]).size,104+catalog.length));
+t('all candidates disabled and unverified',()=>assert.ok(catalog.every(x=>!x.enabled&&!x.hostVerified&&!x.collectionVerified)));
+t('only Kagi explicit POST',()=>assert.deepEqual(catalog.filter(x=>x.mode==='explicit-post').map(x=>x.id),['v4-kagi']));
+t('official desktop manual evidence',()=>assert.equal(catalog.filter(x=>x.evidence==='provider-doc'&&['manual','explicit-post'].includes(x.mode)).length,8));
+t('no automatic activation for research-only',()=>assert.ok(catalog.filter(x=>x.evidence!=='provider-doc').every(x=>x.mode==='research')));
+for(const row of catalog)t('source and home URL '+row.id,()=>{for(const u of [row.source,row.home]){const url=new URL(u);assert.equal(url.protocol,'https:');assert.ok(!url.username&&!url.password)}});
+t('fixed destination and field',()=>assert.deepEqual(a.requestFor('v4-kagi'),{id:'v4-kagi',action:'https://kagi.com/reverse/upload',method:'post',enctype:'multipart/form-data',field:'file'}));
+for(const id of ['v4-copyseeker','kagi','v4-kagi-evil','__proto__',null,{}])t('reject unsupported adapter '+String(id),()=>assert.throws(()=>a.requestFor(id)));
+const png=Uint8Array.from([137,80,78,71,13,10,26,10]),jpg=Uint8Array.from([255,216,255,224,0,16,74,70]);
+for(const [label,file,head,expected] of [['png',{size:8,type:'image/png'},png,true],['jpeg',{size:8,type:'image/jpeg'},jpg,true],['size limit',{size:a.MAX,type:'image/png'},png,true],['empty',{size:0,type:'image/png'},png,false],['over limit',{size:a.MAX+1,type:'image/png'},png,false],['negative',{size:-1,type:'image/png'},png,false],['fraction',{size:8.1,type:'image/png'},png,false],['NaN',{size:NaN,type:'image/png'},png,false],['missing',null,png,false],['mismatch',{size:8,type:'image/jpeg'},png,false],['svg',{size:8,type:'image/svg+xml'},png,false],['unknown MIME',{size:8,type:''},jpg,false],['truncated',{size:8,type:'image/png'},png.slice(0,7),false],['fake png',{size:8,type:'image/png'},new Uint8Array(8),false],['wrong object',{size:8,type:'image/png'},Array.from(png),false]])t('header '+label,()=>assert.equal(a.checkHeader(file,head).ok,expected));
+for(const selected of [0,1,2])for(const consent of [false,true])for(const valid of [false,true])for(const busy of [false,true])t(`submit gate ${selected}/${consent}/${valid}/${busy}`,()=>assert.equal(a.canSubmit({selected,consent,headerResult:{ok:valid},busy}),selected===1&&consent&&valid&&!busy));
+const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');t('native form matches contract',()=>assert.ok(html.includes('action="https://kagi.com/reverse/upload" method="post" enctype="multipart/form-data"')&&html.includes('name="file"')));t('CSP restricted form',()=>assert.ok(html.includes('form-action https://kagi.com/reverse/upload;')));t('send default disabled',()=>assert.ok(html.includes('type="submit" disabled')));
+const js=fs.readFileSync(path.join(dir,'lab.js'),'utf8');t('no network API or persistence',()=>assert.ok(!/\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB)\b/.test(js)));t('no unsafe HTML insertion',()=>assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML/.test(js)));
+for(const filename of ['engines.js','manifest.json','background.js','gallery.js','search-engine-capabilities.js','adapters/upload-runtime.js'])t('unchanged '+filename,()=>assert.deepEqual(fs.readFileSync(path.join(root,filename)),cp.execFileSync('git',['show',base+':'+filename],{cwd:root})));
+console.log('TOTAL',n,'PASS; protocol and static checks only, no real network or DOM');
