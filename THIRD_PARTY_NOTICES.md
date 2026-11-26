@@ -30,3 +30,6 @@ Nine generic PNGs replaced with monochrome rasterizations from the installed TeX
 
 ### Pagination and rendering references
 AutoPager 6.6.75 (XIU2/UserScript, GPL-3.0) and Pagetual 1.9.37.134 (hoothin/UserScripts, MPL-2.0) served as design references only; no remote rules, arbitrary code, or upstream scripts are bundled.
+
+### User-provided Xiaohongshu logo (pending next host build)
+The prior monochrome glyph is replaced with the byte-exact PNG decoded from the user-provided data URI (204 x 192 pixels). See the per-file provenance record. Public redistribution permission remains unverified.

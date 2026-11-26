@@ -381,31 +381,45 @@
     ]
   },
   {
-    "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
-    "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/xiaohongshu.svg",
-    "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
-    "license": "Brand asset: individual permission unverified, private HOST-TEST only",
     "engine": "xiaohongshu",
     "runtime_path": "icons/engines/xiaohongshu.png",
-    "old_sha256": null,
-    "new_sha256": "e4da12c500345781f52fbf3d795b1b17f6a7d97031f360953ca1102cfb3dedff",
-    "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #FF2442",
-    "status": "brand-representation-private-host-test",
     "engine_ids": [
       "xiaohongshu"
     ],
-    "previous_generic_provenance": {
-      "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
-      "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
-      "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
-      "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
-      "license": "MIT",
-      "new_sha256": "bc18cb7ec5f9017d64a7f78533c8ef203c5877ad00e426523da6144585d45afc",
-      "modification": "stroke #9b5465; rasterized to 64x64 PNG with CairoSVG 2.8.2"
-    },
-    "source_glyph": "xiaohongshuicon",
-    "source_codepoint": "0xf67d",
-    "previous_replacement_sha256": "bc18cb7ec5f9017d64a7f78533c8ef203c5877ad00e426523da6144585d45afc"
+    "source_file": "User-provided PNG data URI in conversation, 2026-11-26",
+    "source_sha256": "2ed8c3dabf1eaaa52e8b16a5bb716c801712989c75d6110e35daa08d5f8e3851",
+    "old_sha256": "e4da12c500345781f52fbf3d795b1b17f6a7d97031f360953ca1102cfb3dedff",
+    "new_sha256": "2ed8c3dabf1eaaa52e8b16a5bb716c801712989c75d6110e35daa08d5f8e3851",
+    "license": "User-supplied brand asset; public redistribution permission unverified; private HOST-TEST only",
+    "modification": "Decoded original PNG, byte-exact; 204 x 192; no recoloring or cropping",
+    "status": "user-supplied-brand-private-host-test",
+    "previous_brand_provenance": {
+      "source_file": "locally installed TeX Live SimpleIcons.otf (not distributed)",
+      "source_url": "https://github.com/simple-icons/simple-icons/blob/14.9.0/icons/xiaohongshu.svg",
+      "source_sha256": "8666cd2cc090c0e9ce8c75594d22cbd35d641ae750b26d0f86c4907c538a4b21",
+      "license": "Brand asset: individual permission unverified, private HOST-TEST only",
+      "engine": "xiaohongshu",
+      "runtime_path": "icons/engines/xiaohongshu.png",
+      "old_sha256": null,
+      "new_sha256": "e4da12c500345781f52fbf3d795b1b17f6a7d97031f360953ca1102cfb3dedff",
+      "modification": "Rasterized existing Simple Icons 14.9.0 glyph to 64x64 local PNG, monochrome #FF2442",
+      "status": "brand-representation-private-host-test",
+      "engine_ids": [
+        "xiaohongshu"
+      ],
+      "previous_generic_provenance": {
+        "source_file": "docs/provenance/tabler-v3.34.1/photo.svg",
+        "source_url": "https://github.com/tabler/tabler-icons/blob/v3.34.1/icons/outline/photo.svg",
+        "source_git_blob": "2b906be0da694a18d3775b6893a685e0860d1cfd",
+        "source_sha256": "202d6c6dad7b8fd9a6a83241654786bd6f384b9cb5e8c2a57d619434e13aaf6b",
+        "license": "MIT",
+        "new_sha256": "bc18cb7ec5f9017d64a7f78533c8ef203c5877ad00e426523da6144585d45afc",
+        "modification": "stroke #9b5465; rasterized to 64x64 PNG with CairoSVG 2.8.2"
+      },
+      "source_glyph": "xiaohongshuicon",
+      "source_codepoint": "0xf67d",
+      "previous_replacement_sha256": "bc18cb7ec5f9017d64a7f78533c8ef203c5877ad00e426523da6144585d45afc"
+    }
   },
   {
     "source_file": "docs/provenance/tabler-v3.34.1/aperture.svg",
