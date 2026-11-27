@@ -47,3 +47,9 @@
 - 环境阻断：`history-native-probe.py` 访问本地 HTTP 测试源返回 `ERR_BLOCKED_BY_ADMINISTRATOR`；`recovery-r15-native.py` 在该容器中未检测到 MV3 extension service worker，`chrome://extensions` 亦被策略拦截。普通 Chromium DOM 页面可运行，故不将此环境策略阻断冒充产品通过或产品缺陷；真实用户 Chrome 安装/Worker/IndexedDB 仍需宿主验收。
 - 审查：本轮 R1/R2/R3 均为 SELF_REVIEW / 定向脚本复核；没有独立 Agent 实际审查，标记 NOT_RUN。未完成真实网站、MV3 Worker、原生 IndexedDB 事务/重启恢复、公开许可审查。
 - 结论：修复历史资源管理入口并修正测试夹具；本地自动化覆盖提升，不能据此发布 STABLE。原始 S56 `17205a9` 仍未恢复，S61.3 精确跨重启续页仍未实现，S62 剩余专用路径尚未全部核验，S63 未关闭。当前仅为 DEV 检查点，Manifest 版本不升级。
+
+## V1.6 持久化索引
+
+- 模块入口/调用关系见 [`CODE-MAP.md`](CODE-MAP.md)。
+- 发布与环境阻断见 [`BLOCKERS.md`](BLOCKERS.md)。
+- 当前阻断重点：原始 S56 来源缺失；本地 Chromium 企业策略阻止所有扩展和 URL；独立 Agent 未运行；跨浏览器重启精确续页尚未实现；无 alarms 权限，不承诺 MV3 无人值守周期唤醒；真实站点与公开分发许可未关闭。

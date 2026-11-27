@@ -1,0 +1,45 @@
+# JingSou R15 CODE-MAP
+
+Map generated from the recovered R15 source tree; anchor commit before this map: `51cde0da12b605014fcccf2f4f1c740e7342d987`.
+
+## Runtime entrypoints
+
+- `manifest.json` — MV3 identity, permission boundary, service worker, popup/options/content scripts.
+- `background.js` — service-worker orchestration; engine dispatch, upload handoff, batch task state machine, task DB integration, page execution, alarms/startup listeners.
+- `popup.html` / `popup.js` — primary extension panel and search launch UI.
+- `options.html` / `options.js` — engine catalog and settings management.
+- `resource/hub.html` / `resource/hub.js` — bookmark/search-rule resource workspace, manual collection, task recovery and history archive entry.
+- `research/history.html` / `research/history-store.js` / `research/history-ui.js` — historical resource database and management UI.
+
+## Shared execution path
+
+- `engines.js` — engine catalog and URL construction.
+- `search-engine-capabilities.js` — capability classification/preflight.
+- `adapters/upload-rules.js`, `adapters/visual-entry.js`, `adapters/upload-confirmation.js` — site-specific upload selection and handoff evidence.
+- `background.js:createSearchPageAPI()` — shared page API for bind/read/navigate/scroll/next-page actions.
+- `resource/collector.js:executeBound()` — tab URL + documentId binding before/after injected page actions.
+- `search-continuation.js` — bounded pagination, result merging/provenance, stop reasons.
+- `network-admission.js` — FIFO admission tickets and owner/slot locks; stores metadata only, never replays network payloads.
+- `persistent-task-queue.js` — validated durable task index, state transitions, recovery metadata; not itself a worker scheduler.
+- `background.js:processBatchTask()` — IndexedDB-authoritative batch task runner, attempt/generation guards, engine terminal checks and page receipts.
+
+## Storage and recovery
+
+- `background.js` + task DB module(s) — batch task authority and page receipts.
+- `persistent-task-queue.js` — compact mirror/index; `mirrorBatchTaskIndex()` is its writer.
+- `resource/hub.js` — resource task checkpoint and manual recovery controls.
+- `history-outbox.js` + `research/history-store.js` — historical archive outbox and persistence.
+
+## Main regression suites
+
+- `tests/r15-s57-s63-unified.cjs`, `tests/r15-s57-s63-upload-bound.cjs` — shared execution/upload boundary.
+- `tests/r15-s61-document-fence.cjs`, `tests/r15-s61-page-receipts.cjs`, `tests/r15-s62-shared-page-api.cjs` — document/page receipt and shared API contracts.
+- `tests/recovery-r15-integration.cjs`, `tests/recovery-dispatch.cjs` — task ownership and recovery.
+- `tests/legacy-alpha3/legacy.cjs` — engine/catalog/config/route/recovery/historical replay.
+- `tests/*-dom.py` — selected DOM/UI regression with mocked extension APIs; not a substitute for a real installed extension/provider test.
+
+## Known boundaries
+
+- Exact cross-browser-restart page continuation is not implemented. A page receipt is an observation tied to the original task/attempt/engine/tab/document; after browser restart the document identity may be gone. The safe path is pause, retain confirmed results, and require explicit user continuation.
+- `manifest.json` does not request the `alarms` permission. Do not claim an alarm-driven keepalive or unattended MV3 scheduling guarantee.
+- Site-specific upload and provider logic remains in adapters by design; common orchestration is shared, not every provider-specific action.
