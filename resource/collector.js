@@ -149,6 +149,26 @@ async function navigateBound(chrome,tabId,expected,next,documentId){
  return true;
 }
 
+// Wait only for the exact page dispatched by navigateBound. A completed old
+// tab is not a completed navigation; never adopt an unrelated redirect.
+async function waitNavigationBound(chrome,tabId,previous,next,previousDocument,{timeoutMs=16000,clock=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
+ const changed=()=>Error('RESULT_CONTEXT_CHANGED: 分页目标或文档已变化');
+ if(typeof previousDocument!=='string'||!previousDocument||previous===next)throw changed();
+ const deadline=clock()+timeoutMs;
+ for(let i=0;i<160&&clock()<=deadline;i++){
+  const tab=await chrome.tabs.get(tabId);
+  if(!tab||tab.id!==undefined&&tab.id!==tabId||![previous,next].includes(tab.url)||tab.pendingUrl&&tab.pendingUrl!==next)throw changed();
+  if(tab.url===next&&tab.status==='complete'&&!tab.pendingUrl){
+   const row=await executeBound(chrome,tabId,next,()=>location.href);
+   if(!row.documentId||row.documentId===previousDocument||row.result!==next)throw changed();
+   return {documentId:row.documentId};
+  }
+  if(clock()>=deadline)break;
+  await sleep(Math.min(200,Math.max(0,deadline-clock())));
+ }
+ throw Error('PAGE_NAVIGATION_FAILED: 分页目标未确认；禁止自动重试');
+}
+
 async function customUploadInput(expectedUrl,selector,imageData){
  const inScope=()=>location.href===expectedUrl;
  if(typeof imageData!=='string'||imageData.length>21000000||!/^data:image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif);base64,/i.test(imageData))return '无效本地图片；未发起交接';
@@ -199,5 +219,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={navigateBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

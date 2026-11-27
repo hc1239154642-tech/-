@@ -129,7 +129,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
   let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="",dynamicExpected="";
-  let emptyDynamicBatches=0,previousDocument=null;
+  let emptyDynamicBatches=0,previousDocument=null,nextDocument=null;
   // Optional strict document fence supplied by the host; never silently
   // rebind a dynamic continuation to a reload of the same URL.
   const bound=typeof api.bindPage==="function";
@@ -161,7 +161,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       }
     };
     try{
-      if(bound){documentId=pendingDynamic?previousDocument:null;await assertPage();previousDocument=documentId;}
+      if(bound){documentId=pendingDynamic?previousDocument:nextDocument;await assertPage();previousDocument=documentId;nextDocument=null;}
     }catch(error){stoppedReason=stopFor(error,isStopped,"RESULT_CONTEXT_CHANGED");break;}
     visited.add(url);
     let images,interimAdded=0,interimParsed=0,interimTouched=false,acceptIntermediate=true;
@@ -262,7 +262,14 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       try{
         await api.navigate(tabId,next,url,...(bound?[{documentId}]:[]));
         if(isStopped()){stoppedReason="USER_STOPPED";break;}
-        await api.ready(tabId);
+        const ready=await api.ready(tabId,...(bound?[next,url,{documentId}]:[]));
+        if(ready===false)throw Error('PAGE_NAVIGATION_FAILED');
+        // Production returns the exact new document; the next read must retain it.
+        // URL-only/older injected test adapters may return no receipt.
+        if(bound&&ready&&typeof ready==='object'){
+          if(typeof ready.documentId!=='string'||!ready.documentId||ready.documentId===documentId)throw Error('RESULT_CONTEXT_CHANGED');
+          nextDocument=ready.documentId;
+        }
         if(isStopped()){stoppedReason="USER_STOPPED";break;}
         if(api.delay)await api.delay(page);
       }catch(error){

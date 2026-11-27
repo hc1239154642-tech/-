@@ -1128,7 +1128,7 @@ function createSearchPageAPI(){
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
     navigate:(tabId,url,expected,{documentId=null}={})=>ResourceCollector.navigateBound(chrome,tabId,expected,url,documentId),
-    ready:async(tabId)=>{await requireCollectorTab(tabId);return waitForTabReady(tabId,16000);},
+    ready:(tabId,next,previous,{documentId=null}={})=>ResourceCollector.waitNavigationBound(chrome,tabId,previous,next,documentId),
     delay:()=>new Promise(resolve=>setTimeout(resolve,900))
   };
 }
