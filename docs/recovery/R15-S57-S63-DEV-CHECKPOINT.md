@@ -27,3 +27,13 @@
 - 本轮重新执行：全部 79 个顶层 CJS 脚本通过；11 项选定 Python 检查 9 通过、2 失败（`history-bridge-dom.py`、`recovery-r15-native.py`）。两项继续保留阻断，未认定通过。
 
 当前检查点仍属 DEV，不是 S63 最终验收。原始 S56 SHA 未恢复；真实站点、原生 MV3、独立审查及最终发布门禁仍未关闭。
+
+## V1.4.4 源码恢复制度实测｜S61 续作检查点
+
+- 新增 S61 修复提交：`b252c857abc5dd2abd5b405f55be45c8f087a957`。
+- Tree SHA：`daf2a02bd370270449f694267b6bf59ee5cc7acc`。
+- 修复内容：过期执行者的迟到异常不得清除、重置或暂停由新执行者持有的输入；必须精确匹配 generation 与 attempt。
+- 新增回归：`tests/recovery-r15-integration.cjs` 注入旧执行者失败、新执行者已接管场景；18 项集成专项全部通过。
+- 完整恢复验证：Bundle 含目标提交及历史 refs；在全新目录 clone 并 checkout 后，HEAD/tree SHA 一致，工作树干净；恢复目录 79/79 顶层 CJS 测试通过。
+- 定向 Python：9/11 通过；`history-bridge-dom.py` 的旧链接断言失败、`recovery-r15-native.py` 的 Service Worker 启动超时失败。两项在未修改的恢复基线复测也同样失败，保留为既有环境/历史门禁，不计通过。
+- 结论：当前 Bundle 经 clean-room 恢复及 CJS 核心回归，标记 `RECOVERABLE`。仍不是 S63 最终验收；真实网站、原生 MV3 以及独立审查未关闭。
