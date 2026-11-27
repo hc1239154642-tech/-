@@ -61,6 +61,14 @@
   }
   return true;
  }
+ // R07: a drag surface is an explicit semantic search target, not a
+ // fallback for ambiguous file inputs. Reuse the negative ancestor policy.
+ function safeDropTarget(n){
+  return !!n&&n.isConnected&&present(n)&&n.matches('input[placeholder]:not([type=file]),textarea[placeholder]')&&
+   !n.matches(':disabled,[readonly],[aria-disabled=true]')&&!n.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true]')&&
+   /拖拽图片|拖曳圖片|粘贴图片网址/.test(n.getAttribute('placeholder')||'')&&
+   !NEGATIVE.test(inputEvidence(n))&&!/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(inputEvidence(n));
+ }
  // R06/R08/R13: generic upload rules may identify a control, not override
  // ambiguity or the shared negative evidence policy. Inspect open shadow roots
  // only; a truncated observation is not sufficient authorization to upload.
@@ -359,5 +367,5 @@
  }
  // Read-only reference to actual adapter selectors and semantic expressions.
  function referenceMetadata(){return {labels:YANDEX_LABELS.map(r=>({source:r.source,flags:r.flags})),negative:{source:NEGATIVE.source,flags:NEGATIVE.flags},specific:Object.fromEntries(Object.entries(SPECIFIC).map(([id,v])=>[id,{button:v.button,input:v.input,panel:v.panel||null}]))};}
- return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision,kzSurface,referenceMetadata,selectExplicitInput,safeFileInput};
+ return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision,kzSurface,referenceMetadata,selectExplicitInput,safeFileInput,safeDropTarget};
 });

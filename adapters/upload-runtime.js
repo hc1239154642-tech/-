@@ -43,39 +43,48 @@
       }
       return inputs;
     };
+    const entryUrl=location.href;
+    const inScope=()=>location.href===entryUrl&&!document.querySelector("input[type=password],iframe[src*=captcha i]");
+    const safeDrop=globalThis.JingSouVisualEntry?.safeDropTarget;
+    const dropTargets=()=>[...document.querySelectorAll("input[placeholder],textarea[placeholder]")].filter(n=>safeDrop?.(n));
     let existing, entry, dropAt;
     while (Date.now() < deadline) {
+      if(!inScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return "unverified";}
       if (!entry) {
-        const button = document.querySelector("#upload_sotu_btn");
-        if (button?.getClientRects().length) {
+        const buttons=[...document.querySelectorAll("#upload_sotu_btn")].filter(n=>n.isConnected&&!n.matches(":disabled,[aria-disabled=true]")&&!n.closest("[hidden],[inert],[aria-hidden=true]")&&n.getClientRects().length);
+        if(buttons.length>1){mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return "unverified";}
+        const button=buttons[0];
+        if (button) {
           existing = new Set(fileInputs());
           entry = button;
           dropAt = Date.now() + 3000;
+          mark("ENTRY_FOUND");
           button.click();
         }
       }
 
       if (entry) {
-        const dropField = [...document.querySelectorAll("input[placeholder],textarea[placeholder]")].find(node =>
-          /拖拽图片|拖曳圖片|粘贴图片网址/.test(node.getAttribute("placeholder") || "") &&
-          !node.disabled && node.getClientRects().length
-        );
+        if(!inScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return "unverified";}
+        const drops=dropTargets(),dropField=drops.length===1?drops[0]:null;
         const scope = dropField?.parentElement;
         const nearby = [...(scope?.querySelectorAll(selector) || [])];
         const linked = entry.querySelector(selector);
         const added = fileInputs().filter(input => !existing.has(input));
-        const candidates = linked ? [linked] : nearby.length ? nearby : added;
+        const candidates = [...new Set([...(linked?[linked]:[]),...nearby,...added])];
         if(candidates.length===1){
           if(apply(candidates[0],file,mark)){mark("FILE_SET");return "file";}
           mark("HANDOFF_UNVERIFIED");
           return "unverified";
         }
 
-        if (dropField && Date.now() >= dropAt) {
+        if(Date.now()>=dropAt&&(candidates.length>1||drops.length>1)){mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return "unverified";}
+        if (dropField && candidates.length===0 && Date.now() >= dropAt) {
           const transfer = new DataTransfer();
           transfer.items.add(file);
           mark("INPUT_READY");mark("HANDOFF_ATTEMPTED");
           for (const type of ["dragenter","dragover","drop"]) {
+            const current=dropTargets();
+            if(!inScope()||current.length!==1||current[0]!==dropField){mark("HANDOFF_UNVERIFIED");return "unverified";}
             dropField.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,composed:true,dataTransfer:transfer}));
           }
           mark("HANDOFF_UNVERIFIED");
