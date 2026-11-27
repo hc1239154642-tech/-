@@ -61,7 +61,23 @@ function appendFeedback(raw,library,record,{facet,decision,at=Date.now()}={}){co
 async function recordFeedback(storage,locks,library,record,options){if(!locks?.request)throw Error('反馈锁不可用');return locks.request(FEEDBACK_KEY,async()=>{const next=appendFeedback((await storage.get(FEEDBACK_KEY))[FEEDBACK_KEY],library,record,options);await storage.set({[FEEDBACK_KEY]:next});const actual=validateFeedback((await storage.get(FEEDBACK_KEY))[FEEDBACK_KEY]);if(stable(actual)!==stable(next))throw Error('反馈回读不一致');return actual;});}
 function feedbackStats(raw,id=null){const db=validateFeedback(raw),rows=id?db.entries.filter(x=>x.engineId===id):db.entries;return {total:rows.length,useful:rows.filter(x=>x.decision==='useful').length,needsReview:rows.filter(x=>x.decision==='needs-review').length,rejected:rows.filter(x=>x.decision==='reject').length,remaining:MAX_FEEDBACK-db.entries.length};}
 function rankRows(rows,feedback,facet='all',library=null){const db=validateFeedback(feedback),current=library?new Map(validateLibrary(library).rows.map(r=>[r.id,sourceSignature(r)])):new Map(rows.map(r=>[r.id,sourceSignature(r)])),latest=new Map();for(const e of db.entries){if((facet!=='all'&&facet!==e.facet)||current.get(e.engineId)!==e.sourceSignature)continue;latest.set(e.engineId+'\0'+e.facet,e.decision);}return rows.map((r,index)=>{let score=0,rejected=false;for(const [key,d] of latest)if(key.startsWith(r.id+'\0')){score+=d==='useful'?1:d==='needs-review'?-1:-2;rejected||=d==='reject';}return {...r,feedbackScore:score,feedbackRejected:rejected,index};}).sort((a,b)=>Number(a.feedbackRejected)-Number(b.feedbackRejected)||b.feedbackScore-a.feedbackScore||a.index-b.index).map(({index,...r})=>r);}
+// Keyword templates must also respect the current human evidence. The same
+// lock as recordFeedback covers final validation and the caller's commit.
+function assertTemplateReference(library,record,feedback){
+ const current=validateLibrary(library).rows.find(r=>r.id===record?.id);
+ if(!current||current.mode!=='keyword'||!['keyword','design'].includes(current.category)||stable(current)!==stable(record))throw Error('关键词模板来源或版本已变化');
+ const db=validateFeedback(feedback);
+ if(['entry','keyword'].some(f=>rankRows([current],db,f,library)[0].feedbackRejected))throw Error('当前关键词模板存在人工反例');
+ return current;
+}
+async function withTemplateReference(storage,locks,record,commit){
+ if(!locks?.request||typeof commit!=='function')throw Error('关键词模板反馈锁不可用');
+ return locks.request(FEEDBACK_KEY,async()=>{
+  const library=build(root.JingSouEngineRuleSeeds.current()),feedback=(await storage.get(FEEDBACK_KEY))[FEEDBACK_KEY];
+  return commit(assertTemplateReference(library,record,feedback));
+ });
+}
 function exportPackage(library,feedback){return {format:'jingsou-reverse-rule-experience-export',version:1,library:validateLibrary(library),feedback:validateFeedback(feedback),deployable:false,liveVerified:false};}
 // Browser and Node share same production adapter metadata, no external calls.
-const api={FORMAT,VERSION,FEEDBACK_FORMAT,FEEDBACK_KEY,MAX_FEEDBACK,FACETS,DECISIONS,build,validateLibrary,probePlan,toCandidate,validateCandidate,filter,blankFeedback,validateFeedback,appendFeedback,recordFeedback,feedbackStats,rankRows,exportPackage,sourceSignature};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouReverseRuleExtractor=api;
+const api={FORMAT,VERSION,FEEDBACK_FORMAT,FEEDBACK_KEY,MAX_FEEDBACK,FACETS,DECISIONS,build,validateLibrary,probePlan,toCandidate,validateCandidate,filter,blankFeedback,validateFeedback,appendFeedback,recordFeedback,feedbackStats,rankRows,assertTemplateReference,withTemplateReference,exportPackage,sourceSignature};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouReverseRuleExtractor=api;
 })(globalThis);

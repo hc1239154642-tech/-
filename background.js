@@ -3029,8 +3029,9 @@ async function mutateBatchTask(taskId,change){
 function mergeResumedBatchImages(prior,fresh){
  const result=[...prior],counts=new Map(),ids=new Set(prior.map(x=>x.resultId).filter(Boolean));
  const key=x=>JSON.stringify([x.engineId||"",x.url||"",x.originalUrl||"",x.sourcePage||""]);
- for(const x of prior){const k=key(x);counts.set(k,(counts.get(k)||0)+1);}
- for(const x of fresh){const k=key(x),remaining=counts.get(k)||0;if(remaining){counts.set(k,remaining-1);continue;}
+ for(const [i,x] of prior.entries()){const k=key(x);if(!counts.has(k))counts.set(k,[]);counts.get(k).push(i);}
+ const consumed=new Map();
+ for(const x of fresh){const k=key(x),indices=counts.get(k)||[],offset=consumed.get(k)||0;if(offset<indices.length){const i=indices[offset];result[i]=JingSouSearchContinuation.joinProvenance(result[i],x);consumed.set(k,offset+1);continue;}
   let next=x;if(x.resultId&&ids.has(x.resultId))next={...x,resultId:x.resultId+":resume:"+crypto.randomUUID()};
   if(next.resultId)ids.add(next.resultId);result.push(next);
  }
@@ -3041,7 +3042,7 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
  const prior=Array.isArray(row.pageCheckpoints)?row.pageCheckpoints:[];
  const map=new Map(prior.filter(x=>x&&x.taskId===taskId&&x.generation===generation&&x.index===index&&allEngines.some(e=>e.id===x.engineId&&batchEngineDefinition(e)===x.definition)).map(x=>[x.engineId,x]));
  for(const engine of allEngines){
-  const st=statuses[engine.id];if(!st||st.completedPageTab===undefined)continue;
+  const st=statuses[engine.id];if(!st||!["completedPage","completedPageTab","completedPageDocument","completedPageMode"].some(k=>Object.hasOwn(st,k)))continue;
   if(!Number.isSafeInteger(st.completedPage)||st.completedPage<1||st.completedPage>5||!Number.isInteger(st.completedPageTab)||st.completedPageTab<0||typeof st.completedPageDocument!=="string"||!st.completedPageDocument||st.completedPageDocument.length>180||!["first","next-link","load-more","infinite-scroll"].includes(st.completedPageMode))throw Error("批量分页凭证无效");
   const previous=map.get(engine.id);
   const page=st.completedPage,tab=st.completedPageTab,doc=st.completedPageDocument,mode=st.completedPageMode;
