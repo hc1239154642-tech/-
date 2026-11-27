@@ -289,15 +289,9 @@ function keywordTemplateKey(template) {
   return url.href;
 }
 
-function updateCustomEngines(update) {
-  // Both forms and deletion share the same storage record across settings tabs.
-  return navigator.locks.request("jingsou-custom-engines", async () => {
-    const {customEngines: saved = []} = await chrome.storage.local.get("customEngines");
-    const next = update(saved);
-    if (next !== saved) await chrome.storage.local.set({customEngines: next});
-    customEngines = next;
-    render();
-  });
+async function updateCustomEngines(update) {
+  customEngines=await jingsouMutateCustomEngines(chrome.storage.local,navigator.locks,update);
+  render();
 }
 
 async function addKeywordSites(entries, category) {

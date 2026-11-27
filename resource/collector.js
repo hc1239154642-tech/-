@@ -114,7 +114,7 @@ function pickCandidate(expected,selectors,timeout=30000,field=null){
 function diagnose(expected,raw){if(location.href!==expected)throw Error('页面上下文变化');const all=[...document.querySelectorAll(raw.card)].slice(0,200),cards=all.filter(c=>!raw.exclude||!(c.matches(raw.exclude)||c.querySelector(raw.exclude))),fields={};for(const [k,v] of Object.entries({title:raw.title,link:raw.link,cover:raw.cover,identifier:raw.identifier,...raw.metadata})){if(!v)continue;let missing=0,ambiguous=0,invalid=0;for(const c of cards){const hits=c.querySelectorAll(v);if(!hits.length){missing++;continue;}if(hits.length>1)ambiguous++;const el=hits[0];if(k==='link'||k==='cover'){try{const a=el.getAttribute(k==='link'?'href':'src');if(!a?.trim())throw Error();const u=new URL(a,document.querySelector('base[href]')?.getAttribute('href')?new URL(document.querySelector('base[href]').getAttribute('href'),expected):expected);if(u.origin!==new URL(expected).origin||u.username||u.password||!['http:','https:'].includes(u.protocol))throw Error();}catch{invalid++;}}else if(!el.textContent.trim())invalid++;}fields[k]={missing,ambiguous,invalid};}return {cards:cards.length,excluded:all.length-cards.length,fields,status:!cards.length?'unknown-empty':Object.values(fields).some(x=>x.missing||x.ambiguous||x.invalid)?'needs-review':'structure-ok'};}
 // Common host-side document binding for learning, resource collection and engine reads.
 // Injected callbacks must be self-contained. No navigation or retries here.
-async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,strict=true,bindBefore=strict}={}){
+async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,strict=true,bindBefore=strict,beforeAction=null}={}){
  const fail=()=>Error('RESULT_CONTEXT_CHANGED: 目标页面或文档已变化');
  let parsed;try{parsed=new URL(url);}catch{throw fail();}
  if(!Number.isInteger(tabId)||tabId<0||!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password||parsed.href!==url)throw fail();
@@ -122,6 +122,7 @@ async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,stric
  const receipt=(rows,id=null,required=false)=>{const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;if(!row||row.frameId!==0||id&&row.documentId!==id||required&&(typeof row.documentId!=='string'||!row.documentId))throw fail();return row;};
  const probe=async id=>{const target=id?{tabId,documentIds:[id]}:{tabId};const row=receipt(await chrome.scripting.executeScript({target,func:()=>location.href}),id,true);if(row.result!==url)throw fail();return row.documentId;};
  if(bindBefore||documentId){await assertTab();documentId=await probe(documentId);await assertTab();}
+ if(beforeAction){if(await beforeAction()!==true)throw fail();await assertTab();}
  const target=documentId?{tabId,documentIds:[documentId]}:{tabId};
  const row=receipt(await chrome.scripting.executeScript({target,func,args}),documentId,strict);
  await assertTab();
@@ -162,5 +163,22 @@ async function customUploadInput(expectedUrl,selector,imageData){
  return !inScope()?'页面已跳转，请在网站完成登录或手动上传':unsafe?'上传控件存在负面用途、已有文件或不安全状态，请手动核对':ambiguous?'未能唯一匹配图片上传控件，请手动上传或在设置中填写选择器':'PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件';
 }
 
-const api={customUploadInput,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+// Shared explicit handoff for custom search and learner. A browser receipt is
+// not proof of server acceptance. Only the exact pre-mutation sentinel permits retry.
+async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentId=null,isCurrent=async()=>true}={}){
+ const entry=new URL(url);
+ if(!['http:','https:'].includes(entry.protocol)||entry.username||entry.password||entry.href!==url)throw Error('上传目标无效');
+ if(typeof selector!=='string'||selector.length>512)throw Error('上传选择器无效');
+ if(!await isCurrent())throw Error("TASK_CHANGED");
+ if(!await chrome.permissions.contains({origins:[entry.origin+'/*']}))throw Error('未授权目标网站');
+ let row;
+ try{row=await executeBound(chrome,tabId,url,customUploadInput,[url,selector,imageData],{documentId,beforeAction:isCurrent});}
+ catch(error){throw Error('上传状态未确认，请人工核对，不自动重试',{cause:error});}
+ if(row.result==='')return {documentId:row.documentId,status:'input-dispatched'};
+ const error=Error(typeof row.result==='string'&&row.result?row.result:'上传回执无效，请人工核对');
+ if(row.result==='PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件'){error.code='PRE_HANDOFF_CONTROL_NOT_FOUND';error.documentId=row.documentId;}
+ throw error;
+}
+
+const api={customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

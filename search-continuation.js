@@ -15,6 +15,10 @@ function stopFor(error,isStopped,fallback){
  if(/\b(?:RESULT_CONTEXT_CHANGED|SEARCH_TASK_CHANGED|TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_INTERRUPTED)\b/.test(code))return "RESULT_CONTEXT_CHANGED";
  return fallback;
 }
+// A single terminal classification for every caller. Unknown or blocked
+// reasons must not become a completed engine checkpoint.
+const COMPLETE_STOPS=new Set(["PAGE_LIMIT","REPEATED_PAGE","DYNAMIC_NO_NEW_RESULTS","NO_NEXT_PAGE","NO_MORE_RESULTS","NO_SCROLL_SURFACE","SCROLL_AT_END","DYNAMIC_NO_CHANGE"]);
+function isPartialStop(reason){return !COMPLETE_STOPS.has(reason);}
 function boundedPages(value){
   const n=Number(value);
   return Number.isInteger(n)?Math.max(1,Math.min(5,n)):5;
@@ -273,5 +277,5 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   return {images:items,pages,stoppedReason,visitedPages:pages.length};
 }
 
-return {MAX_PAGES,boundedPages,continuationPolicy,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,collect};
+return {MAX_PAGES,boundedPages,isPartialStop,continuationPolicy,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,collect};
 });

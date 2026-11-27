@@ -31,7 +31,8 @@ function updateTask(next) {
   task = next;
   const completed = task.results.filter((item) => item.status === "done").length;
   const count = task.results.reduce((sum, item) => sum + (item.images?.length || 0), 0);
-  const stateText = { done: "已完成", paused: "已暂停", cancelled: "已取消", running: "正在运行" }[task.status] || task.status;
+  const hasPartial = task.results.some(item=>Object.values(item.engineStatuses||{}).some(e=>e.status==="partial"||e.status==="failed"));
+  const stateText = { done: hasPartial?"已处理（含部分结果或失败）":"已完成", paused: "已暂停", cancelled: "已取消", running: "正在运行" }[task.status] || task.status;
   $("#summary").textContent = `${stateText} · ${completed}/${task.total} 张原图 · 共找到 ${count} 张结果${task.pauseReason?" · "+task.pauseReason:""}`;
   $("#pauseTask").disabled = task.status !== "running";
   $("#resumeTask").disabled = task.status !== "paused";
@@ -48,7 +49,7 @@ function renderItem(item) {
   if (task.kind === "keyword") { image.hidden = true; source.classList.add("keyword-source"); }
   else image.src = item.sourceImage;
   const name = document.createElement("b"); name.textContent = item.fileName;
-  const status = document.createElement("span"); status.textContent = item.status === "done" ? `完成 · ${item.images.length} 张结果` : item.status === "searching" ? "后台搜索中…" : "等待处理";
+  const status = document.createElement("span"); status.textContent = item.status === "done" ? `${Object.values(item.engineStatuses||{}).some(e=>e.status==="partial"||e.status==="failed")?"已处理（含部分或失败）":"完成"} · ${item.images.length} 张结果` : item.status === "searching" ? "后台搜索中…" : "等待处理";
   const retry = document.createElement("button"); retry.textContent = task.kind === "keyword" ? "重新搜索此词" : "重新搜索此图"; retry.disabled = item.status === "searching" || task.status === "running"; retry.addEventListener("click", () => control("retryBatchItem", { index: item.index }));
   source.append(image, name, status, retry);
   const content = document.createElement("div");
@@ -60,7 +61,7 @@ function renderItem(item) {
   content.append(engines, results); section.append(source, content); return section;
 }
 
-function label(value) { return value.status === "done" ? `${value.count || 0} 张` : value.status === "failed" ? "失败" : value.status === "searching" ? "搜索中" : "等待"; }
+function label(value) { return value.status === "done" ? `${value.count || 0} 张` : value.status === "failed" ? "失败" : value.status === "partial" ? `部分 · ${value.count||0} 张` : value.status === "searching" ? "搜索中" : "等待"; }
 
 function allResults() { return task?.results.flatMap((item) => (item.images || []).map((image, imageIndex) => ({ key: `${item.index}:${imageIndex}`, image }))) || []; }
 function updateSelection() { $("#selectedCount").textContent = `已选 ${selected.size} 张`; document.querySelectorAll(".result[data-key]").forEach((node) => node.classList.toggle("selected", selected.has(node.dataset.key))); }

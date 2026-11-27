@@ -236,6 +236,43 @@ function customReverseDefinition(mode, address, example = "", selector = "") {
   return { mode, template: url.href.replace("%7BimageUrl%7D", token) };
 }
 
+// Shared registry mutation used by settings and the learner's explicit promotion.
+async function jingsouMutateCustomEngines(storage,locks,update){
+  if(!storage?.get||!storage?.set||!locks?.request||typeof update!=="function")throw Error("自定义引擎注册表不可用");
+  return locks.request("jingsou-custom-engines",async()=>{
+    const {customEngines:saved=[]}=await storage.get("customEngines");
+    if(!Array.isArray(saved))throw Error("自定义引擎注册表损坏，拒绝覆盖");
+    const before=JSON.stringify(saved),next=await update(saved);
+    if(!Array.isArray(next))throw Error("自定义引擎修改无效");
+    if(JSON.stringify(next)===before)return next;
+    await storage.set({customEngines:next});
+    const actual=(await storage.get("customEngines")).customEngines;
+    if(!Array.isArray(actual)||JSON.stringify(actual)!==JSON.stringify(next))throw Error("自定义引擎保存回读未确认，请检查设置，勿重复提交");
+    return actual;
+  });
+}
+// Learner promotion accepts only a clean, stable HTTPS entry. Built-in reverse
+// sites keep their existing provider adapter, including blocked web capabilities.
+function jingsouLearnedUploadDefinition(url,selector,catalog=ENGINE_CATALOG){
+  if(typeof url!=="string"||typeof selector!=="string"||!selector.trim()||selector!==selector.trim()||selector.length>512)throw Error("学习上传控件无效");
+  const target=new URL(url);if(target.href!==url||target.protocol!=="https:"||target.search||target.hash||target.username||target.password)throw Error("仅登记不含查询参数、片段或凭据的稳定 HTTPS 上传入口");
+  const host=s=>s.replace(/^www\./i,"").toLowerCase(),h=host(target.hostname);
+  const builtin=/(^|\.)yandex\.ru$/i.test(h)||catalog.some(e=>{if(e.category!=="reverse")return false;try{const b=host(new URL(e.home||e.template).hostname);return h===b||h.endsWith("."+b)||b.endsWith("."+h);}catch{return false;}});
+  if(builtin)throw Error("内置反搜网站须沿现有专用适配器审核，不能以学习规则覆盖或绕过");
+  return customReverseDefinition("assist",url,"",selector);
+}
+async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,verify}){
+  if(typeof name!=="string"||!name.trim()||name.length>100||typeof id!=="string"||!/^custom-[a-z0-9-]{1,80}$/i.test(id)||typeof verify!=="function")throw Error("学习上传登记参数无效");
+  const definition=jingsouLearnedUploadDefinition(url,selector);
+  return jingsouMutateCustomEngines(storage,locks,async saved=>{
+    if(saved.length>=300)throw Error("自定义引擎已达上限");
+    if([...ENGINE_CATALOG,...saved].some(e=>e?.id===id))throw Error("引擎身份冲突");
+    if(saved.some(e=>e?.category==="reverse"&&e.mode==="assist"&&e.home===definition.home))throw Error("此上传入口已登记，请在设置中核对原规则");
+    if(await verify()!==true)throw Error("双样本或目标文档核验未确认");
+    return [...saved,{id,name:name.trim(),category:"reverse",...definition}];
+  });
+}
+
 function customReverseSummary(response) {
   if (!response?.ok) return response?.error || "无法打开自定义搜图网站";
   return response.results.map(({name, status, error}) => name + "：" + (
