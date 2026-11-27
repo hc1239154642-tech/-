@@ -52,7 +52,7 @@
    if(!lastRoute||lastRoute!==url)throw Error("RESULT_CONTEXT_CHANGED");
   }
   function snapshot(){return {handoffMayHaveOccurred:attempted,writeAttemptEvidence,handoffStatus:handoff,
-   siteAcknowledged:null,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
+   siteAcknowledged:null,baselineCount:known.size,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
    resultEvidenceConfirmed:routeObserved&&seen.size>0};}
   return {bind,current,observe,route,accept,assertPublish,snapshot};
  }

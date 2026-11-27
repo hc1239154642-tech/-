@@ -32,6 +32,16 @@ function resultRoute(engineId,raw){
  if(engineId==="sogou-visual")return (h==="pic.sogou.com"||h==="image.sogou.com")&&/^\/ris(?:\/|$)/.test(p);
  return false;
 }
+// A recognized route alone is not a durable upload-session identity.
+// Only observed provider result identifiers are eligible for read-only replay.
+function uploadResumeIdentity(engineId,raw){
+ if(!resultRoute(engineId,raw))return null;
+ const u=new URL(raw);if(u.hash)return null;
+ const key=/^yandex(?:-|$)/.test(engineId)?"cbir_id":/^google-lens(?:-|$)/.test(engineId)?"vsrid":/^bing-visual(?:-|$)/.test(engineId)?"bcid":null;
+ if(!key)return null;
+ const values=u.searchParams.getAll(key);if(values.length!==1||!/^[A-Za-z0-9_+./=-]{8,512}$/.test(values[0]))return null;
+ return JSON.stringify([engineId,u.origin,u.pathname,key,values[0]]);
+}
 const waitMs=id=>id==="lenso"?75000:id==="sogou-visual"?45000:30000;
-return {resultRoute,waitMs};
+return {resultRoute,uploadResumeIdentity,waitMs};
 });

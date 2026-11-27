@@ -124,7 +124,20 @@ function mergePageResults(all,pageImages,page,engineId){
   }
   return {items,added};
 }
-async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,unlimited=false,isStopped=()=>false}={}){
+// Store only a bounded digest of the observed cumulative image identities.
+// Replaying a dynamic page is allowed only if every saved prefix matches.
+async function replayFingerprint(items){
+ const keys=[...new Set(items.map(identity).filter(Boolean))].sort();
+ if(!keys.length||keys.length>2048||keys.some(x=>x.length>8192)||!globalThis.crypto?.subtle)return null;
+ const bytes=new TextEncoder().encode(JSON.stringify(keys));
+ if(bytes.length>4*1024*1024)return null;
+ const digest=await globalThis.crypto.subtle.digest("SHA-256",bytes);
+ return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+}
+function validReplayProofs(proofs,url){
+ return typeof url==="string"&&url.length<=8192&&Array.isArray(proofs)&&proofs.length>=1&&proofs.length<=MAX_PAGES&&proofs.every((p,i)=>p&&p.page===i+1&&p.url===url&&(i===0?p.mode==="first":["load-more","infinite-scroll"].includes(p.mode))&&typeof p.digest==="string"&&/^[a-f0-9]{64}$/.test(p.digest));
+}
+async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resume=null,replay=null,captureReplayProof=false,allowReverseReplay=false,unlimited=false,isStopped=()=>false}={}){
   const startedAt=Date.now();
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
@@ -135,6 +148,9 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,un
   const bound=typeof api.bindPage==="function";
   const delayedLens=typeof engine?.id==="string"&&/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id);
   let startPage=1;
+  if(replay!==null&&(!bound||unlimited||resume!==null||(!["keyword","design"].includes(engine?.category)&&!(allowReverseReplay===true&&engine?.category==="reverse"))||!validReplayProofs(replay.proofs,replay.url)||replay.proofs.length>limit))throw Error("DYNAMIC_REPLAY_INVALID");
+  const replayUntil=replay?.proofs.length||0;
+  let replayVerified=!replay;
   if(resume!==null){
     if(!bound||unlimited||!Number.isInteger(resume.page)||resume.page<2||resume.page>limit||typeof resume.previousUrl!=="string"||nextPage(resume.previousUrl,[{href:resume.url,next:true}])!==resume.url)throw Error("RESUME_CHECKPOINT_INVALID");
     startPage=resume.page;mode="next-link";expectedNext=resume.url;visited.add(resume.previousUrl);
@@ -146,6 +162,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,un
     try{url=await api.currentUrl(tabId);}catch(error){stoppedReason=stopFor(error,isStopped,"PAGE_URL_UNAVAILABLE");break;}
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
+    if(page<=replayUntil&&(url!==replay.url||mode!==replay.proofs[page-1].mode))throw Error("DYNAMIC_REPLAY_CONTEXT_CHANGED");
     let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
     if(!["http:","https:"].includes(pageUrl.protocol)||pageUrl.username||pageUrl.password){stoppedReason="PAGE_URL_INVALID";break;}
     if(page===startPage){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
@@ -208,7 +225,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,un
       interimAdded+=update.added;
       interimParsed+=batch.length;
       if(update.updatedImages.length)interimTouched=true;
-      if((update.added||update.updatedImages.length)&&onPage&&!isStopped()){
+      if(page>replayUntil&&(update.added||update.updatedImages.length)&&onPage&&!isStopped()){
         const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
         try{await onPage({page,parsed:batch.length,added:update.added,
           total:items.length,maxPages:unlimited?null:limit,
@@ -242,12 +259,21 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,un
     const pageAdded=interimAdded+finalUpdate.added;
     const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
     const elapsedMs=Math.max(0,Date.now()-startedAt);
+    let replayProof=null;
+    if(bound&&(captureReplayProof||page<=replayUntil)&&pageAdded>0&&mode!=="next-link"){
+      const digest=await replayFingerprint(items);await assertPage();
+      if(digest)replayProof={page,url,mode,digest};
+    }
+    if(page<=replayUntil){
+      if(!replayProof||replayProof.digest!==replay.proofs[page-1].digest)throw Error("DYNAMIC_REPLAY_EVIDENCE_CHANGED");
+      if(page===replayUntil)replayVerified=true;
+    }
     pages.push({page,parsed:images.length,added:pageAdded,mode,pageDurationMs,elapsedMs});
-    if(onPage)await onPage({page,
-      parsed:Math.max(finalUpdate.added,images.length-interimParsed),
-      added:finalUpdate.added,total:items.length,
-      maxPages:unlimited?null:limit,newImages:finalUpdate.newImages,updatedImages:finalUpdate.updatedImages,
-      mode,intermediate:false,pageDurationMs,elapsedMs,...(bound?{documentId,pageUrl:url}:{})});
+    if(onPage&&page>=replayUntil)await onPage({page,
+      parsed:page<=replayUntil?0:Math.max(finalUpdate.added,images.length-interimParsed),
+      added:page<=replayUntil?0:finalUpdate.added,total:items.length,
+      maxPages:unlimited?null:limit,newImages:page<=replayUntil?[]:finalUpdate.newImages,updatedImages:page<=replayUntil?[]:finalUpdate.updatedImages,
+      mode,intermediate:false,pageDurationMs,elapsedMs,...(bound?{documentId,pageUrl:url}:{}),...(replayProof?{replayProof}:{}),...(page===replayUntil?{replayed:true}:{})});
     // DOM still exposing exactly the old results after a dynamic advance
     // means the control did not load new results; never loop indefinitely.
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
@@ -267,6 +293,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,un
     if(choices.length>1){stoppedReason="AMBIGUOUS_NEXT_PAGE";break;}
     const next=choices[0];
     if(next){
+      if(!replayVerified)throw Error("DYNAMIC_REPLAY_MODE_CHANGED");
       // Persist the observed link before navigation; a failed write must
       // abort, not be converted into a provider/navigation failure.
       if(bound&&onNext){await onNext({page,url,documentId,nextUrl:next});await assertPage();}
@@ -295,6 +322,9 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,un
     // it saw a change, rather than claiming an extra search result page.
     if(continuationPolicy(engine)==="explicit-link-only"){stoppedReason="PAGINATION_POLICY_REVIEW";break;}
     if(!api.advanceDynamic){stoppedReason="NO_NEXT_PAGE";break;}
+    // Journal the impending dynamic interaction before any click/scroll.
+    if(bound&&onDynamic&&replayVerified){await onDynamic({page,url,documentId});await assertPage();}
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
     let advance;
     try{advance=await api.advanceDynamic(tabId,engine,{page,url,...(bound?{documentId}:{})});}
     catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
@@ -308,8 +338,9 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,un
     mode=advance.mode==="load-more"?"load-more":"infinite-scroll";
     try{if(api.delay)await api.delay(page);}catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
   }
+  if(!replayVerified)throw Error("DYNAMIC_REPLAY_INCOMPLETE");
   return {images:items,pages,stoppedReason,visitedPages:pages.length?pages[pages.length-1].page:startPage-1};
 }
 
-return {MAX_PAGES,boundedPages,isPartialStop,continuationPolicy,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,collect};
+return {MAX_PAGES,boundedPages,isPartialStop,continuationPolicy,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,validReplayProofs,collect};
 });

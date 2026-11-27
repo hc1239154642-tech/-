@@ -3060,14 +3060,12 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
     if(previous.nextUrl&&url!==previous.nextUrl||a.origin!==b.origin||a.pathname!==b.pathname||!JingSouSearchContinuation.paginationContext(a,b))throw Error("批量分页搜索身份变化");
    }
   }
-  // A receipt represents a contiguous prefix within one execution attempt.
-  // Dynamic expansion is document-local; only an explicit next link may
-  // cross documents, and never cross tabs. A new attempt requires page one
-  // or the exact previously persisted next-link receipt.
+  // Within one attempt, dynamic expansion is document-local. Across attempts,
+  // require page one, an observed next link, or a verified replay prefix.
   if(previous?.attempt!==attempt){
-   if(page!==1||mode!=="first"){
-    if(!previous?.nextUrl||page!==previous.page+1||mode!=="next-link"||url!==previous.nextUrl)throw Error("批量分页凭证缺少起点");
-   }
+   const replayed=st.completedPageReplayed===true&&previous?.page===page&&previous.url===url&&previous.mode===mode&&Array.isArray(previous.replayProofs)&&previous.replayProofs.length===page&&JingSouSearchContinuation.validReplayProofs(previous.replayProofs,url)&&JSON.stringify(previous.replayProofs[page-1])===JSON.stringify(st.completedPageReplayProof);
+   if(st.completedPageReplayed===true&&!replayed)throw Error("动态恢复凭证不匹配");
+   if((page!==1||mode!=="first")&&!replayed&&(!previous?.nextUrl||page!==previous.page+1||mode!=="next-link"||url!==previous.nextUrl))throw Error("批量分页凭证缺少起点");
   }else if(tab!==previous.tabId||page<previous.page||page>previous.page+1||
     page===previous.page&&(doc!==previous.documentId||mode!==previous.mode)||
     page>previous.page&&(mode==="first"||(mode==="next-link"?doc===previous.documentId:doc!==previous.documentId)))throw Error("批量分页凭证倒退或身份变化");
@@ -3077,7 +3075,18 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
    if(nextUrl&&nextUrl!==st.completedPageNextUrl)throw Error("批量下一页凭证变化");
    nextUrl=st.completedPageNextUrl;
   }
-  map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode,...(url!==undefined?{url}:{}),...(nextUrl?{nextUrl}:{})});
+  let proofs=[];
+  if(st.completedPageReplayProof!==undefined){
+   const proof=st.completedPageReplayProof;
+   const prefix=(previous?.attempt===attempt||st.completedPageReplayed===true)&&Array.isArray(previous?.replayProofs)?previous.replayProofs.slice(0,page-1):[];
+   const candidate=[...prefix,proof];
+   const eligible=["keyword","design"].includes(engine.category)||engine.category==="reverse"&&st.uploadResultEvidence?.resultEvidenceConfirmed===true&&st.uploadResultEvidence?.writeAttemptEvidence===true&&st.uploadResultEvidence?.baselineCount===0&&/^[a-f0-9]{64}$/.test(st.uploadSourceDigest||"")&&Boolean(JingSouResultReadiness.uploadResumeIdentity(engine.id,url));
+   if(!eligible||proof?.page!==page||proof.mode!==mode||proof.url!==url||typeof proof.digest!=="string"||!/^[a-f0-9]{64}$/.test(proof.digest))throw Error("动态分页凭证无效");
+   if(candidate.length===page){if(!JingSouSearchContinuation.validReplayProofs(candidate,url))throw Error("动态分页凭证无效");proofs=candidate;}
+   // Mixed explicit-link/dynamic sessions do not have a replayable prefix.
+   if(previous?.attempt===attempt&&previous.page===page&&previous.replayProofs?.length&&JSON.stringify(previous.replayProofs)!==JSON.stringify(proofs))throw Error("动态分页凭证变化");
+  }else if(previous?.attempt===attempt&&previous.page===page&&previous.replayProofs?.length)throw Error("动态分页凭证缺失");
+  map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode,...(url!==undefined?{url}:{}),...(nextUrl?{nextUrl}:{}),...(proofs.length?{replayProofs:proofs}:{})});
  }
  if(map.size||row.pageCheckpoints!==undefined)row.pageCheckpoints=[...map.values()];
 }
@@ -3090,15 +3099,42 @@ function readBatchEngineCheckpoint(item,engines){
 function batchResumeLinks(item,engines,{taskId,generation,index}){
  const result=new Map();
  for(const e of engines){
-  if(!["keyword","design"].includes(e.category))continue;
+  const textEngine=["keyword","design"].includes(e.category);
+  const imageEngine=e.category==="reverse"&&/^data:image\//i.test(String(item.sourceImage||""));
+  if(!textEngine&&!imageEngine)continue;
   const matches=(Array.isArray(item.pageCheckpoints)?item.pageCheckpoints:[]).filter(r=>r?.engineId===e.id&&r.taskId===taskId&&r.generation===generation&&r.index===index&&r.definition===batchEngineDefinition(e));
   if(matches.length!==1)continue;
-  const r=matches[0];if(!r.nextUrl||!Number.isInteger(r.page)||r.page<1||r.page>=5)continue;
+  const r=matches[0];if(!Number.isInteger(r.page)||r.page<1||r.page>=5)continue;
+  if(imageEngine){
+   const st=item.engineStatuses?.[e.id],evidence=st?.uploadResultEvidence;
+   const identity=JingSouResultReadiness.uploadResumeIdentity(e.id,r.url);
+   if(!r.nextUrl&&identity&&evidence?.resultEvidenceConfirmed===true&&evidence.writeAttemptEvidence===true&&evidence.handoffMayHaveOccurred===true&&evidence.baselineCount===0&&/^[a-f0-9]{64}$/.test(st.uploadSourceDigest||"")&&Array.isArray(r.replayProofs)&&r.replayProofs.length===r.page&&JingSouSearchContinuation.validReplayProofs(r.replayProofs,r.url))result.set(e.id,{kind:"upload-result",page:r.page,url:r.url,proofs:r.replayProofs,identity,evidence,sourceDigest:st.uploadSourceDigest});
+   continue;
+  }
+  if(!r.nextUrl){
+   if((item.engineStatuses?.[e.id]?.dynamicIntent===true||["load-more","infinite-scroll"].includes(r.mode))&&Array.isArray(r.replayProofs)&&r.replayProofs.length===r.page&&JingSouSearchContinuation.validReplayProofs(r.replayProofs,r.url)&&JingSouKeywordRouteGuard.check(e,r.url,item.sourceImage).valid)result.set(e.id,{kind:"dynamic",page:r.page,url:r.url,proofs:r.replayProofs});
+   continue;
+  }
   if(JingSouSearchContinuation.nextPage(r.url,[{href:r.nextUrl,next:true}])!==r.nextUrl)continue;
   if(!JingSouKeywordRouteGuard.check(e,r.url,item.sourceImage).valid||!JingSouKeywordRouteGuard.check(e,r.nextUrl,item.sourceImage).valid)continue;
   result.set(e.id,{page:r.page+1,previousUrl:r.url,url:r.nextUrl});
  }
  return result;
+}
+// A previous external handoff or dynamic click is not a replayable page URL.
+// Keep its evidence until the user explicitly chooses "重新搜索此图/词".
+function batchRecoveryBlocks(item,engines,links){
+ const blocked=new Map();
+ for(const engine of engines){
+  const st=item.engineStatuses?.[engine.id];
+  const receipts=(Array.isArray(item.pageCheckpoints)?item.pageCheckpoints:[]).filter(r=>r?.engineId===engine.id);
+  if(engine.category==="reverse"&&/^data:image\//i.test(String(item.sourceImage||""))&&
+     links.get(engine.id)?.kind!=="upload-result"&&(st?.uploadIntent===true||st?.uploadResultEvidence?.handoffMayHaveOccurred===true||receipts.length||["searching","partial","failed"].includes(st?.status))){
+   blocked.set(engine.id,"UPLOAD_SESSION_RECOVERY_UNVERIFIED");continue;
+  }
+  if(!links.has(engine.id)&&(st?.dynamicIntent===true||receipts.some(r=>["load-more","infinite-scroll"].includes(r.mode))))blocked.set(engine.id,"DYNAMIC_RECOVERY_UNVERIFIED");
+ }
+ return blocked;
 }
 async function processBatchTask(taskId) {
  if(activeBatchTasks.has(taskId))return;
@@ -3131,9 +3167,11 @@ async function processBatchTask(taskId) {
      });
      if(started?.createdAt!==task.createdAt||started?.status!=="running"||started.results[index]?.attempt!==attempt)return;
      const item=started.results[index],allEngines=item.retryEngineSnapshot||started.engines||[],priorImages=item.images||[];
-     const checkpoint=readBatchEngineCheckpoint(item,allEngines),engines=allEngines.filter(e=>!checkpoint.has(e.id));
+     const checkpoint=readBatchEngineCheckpoint(item,allEngines),pending=allEngines.filter(e=>!checkpoint.has(e.id));
+     const links=batchResumeLinks(item,pending,{taskId,generation:task.createdAt,index});
+     const blocked=batchRecoveryBlocks(item,pending,links),engines=pending.filter(e=>!blocked.has(e.id));
      if(engines.length)await assertDispatchSnapshot(engines);
-     const completed=Object.fromEntries([...checkpoint.keys()].map(id=>[id,item.engineStatuses[id]]));
+     const completed=Object.fromEntries([...checkpoint.keys(),...blocked.keys()].map(id=>[id,item.engineStatuses?.[id]||{status:"partial"}]));
      function commitProgress(row,statuses,images){commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation:task.createdAt,index,attempt});row.engineStatuses={...completed,...structuredClone(statuses)};row.images=mergeResumedBatchImages(priorImages,images);row.engineCheckpoints=allEngines.filter(e=>row.engineStatuses[e.id]?.status==="done").map(e=>({id:e.id,definition:batchEngineDefinition(e)}));}
      if(item.rotationInfo)void recordBugTraceBatch(engines.map(engine=>({taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:item.rotationInfo})));
      const result=engines.length?await collectBatchImage(engines,item.sourceImage,async(engineStatuses,images)=>{
@@ -3143,7 +3181,8 @@ async function processBatchTask(taskId) {
        commitProgress(row,engineStatuses,images);committed=true;
       });
       if(!committed)throw Error("TASK_CHANGED");
-     },taskId,async()=>{const t=await JingsouTaskDB.get(taskId);return t?.createdAt===task.createdAt&&t.status==="running"&&t.results[index]?.attempt===attempt;},batchResumeLinks(item,engines,{taskId,generation:task.createdAt,index})):{engineStatuses:{},images:[]};
+     },taskId,async()=>{const t=await JingsouTaskDB.get(taskId);return t?.createdAt===task.createdAt&&t.status==="running"&&t.results[index]?.attempt===attempt;},links):{engineStatuses:{},images:[]};
+     if(blocked.size)throw Error([...blocked].map(([id,reason])=>id+": "+reason).join("；")+"；原结果保留，请明确选择重新搜索此图/词");
      // A terminal input means every requested engine returned an explicit
      // terminal result (including partial/failed), not merely a resolved promise.
      const finalStatuses=result?.engineStatuses;
@@ -3245,7 +3284,11 @@ async function cleanupExpiredBatchTasks(days = 30) {
 
 async function collectBatchImage(engines, value, onProgress, taskId = "",current=null,resumeLinks=new Map()) {
   const collected = new Map();
-  const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
+  // Initialize all recovery markers before any sibling worker publishes.
+  const statuses = Object.fromEntries(engines.map(engine=>{
+   const plan=resumeLinks.get(engine.id);
+   return [engine.id,{name:engine.name,status:"pending",count:0,...(plan?.kind==="upload-result"?{uploadIntent:true,uploadResultEvidence:plan.evidence,uploadSourceDigest:plan.sourceDigest}:{}),...(["upload-result","dynamic"].includes(plan?.kind)?{dynamicIntent:true}:{})}];
+  }));
   const ownerCurrent=current|| (async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running");
   let fatalError=null;
   const isCurrent=async()=>!fatalError&&await ownerCurrent()&&!fatalError;
@@ -3272,7 +3315,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     await persistProgress();
     if(!await isCurrent())return;
     const resume=resumeLinks.get(engine.id)||null;
+    const uploadReplay=resume?.kind==="upload-result",replaying=uploadReplay||resume?.kind==="dynamic";
     try {
+      if(local){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));const sourceDigest=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");if(uploadReplay&&sourceDigest!==resume.sourceDigest)throw Error("UPLOAD_RECOVERY_SOURCE_CHANGED");statuses[engine.id].uploadSourceDigest=sourceDigest;}
        const webCheck=JingSouEngineCapabilities.preflight(engine,value);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
       const created = await createCollectorTab(resume?.url||buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
@@ -3281,19 +3326,23 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
       await waitForTabReady(tab.id, 25000);await assertCurrent();
-      if(resume){if((await requireCollectorTab(tab.id)).url!==resume.url||!JingSouKeywordRouteGuard.check(engine,resume.url,value).valid)throw Error("RESUME_CONTEXT_CHANGED");}
+      if(resume){if((await requireCollectorTab(tab.id)).url!==resume.url||(uploadReplay?JingSouResultReadiness.uploadResumeIdentity(engine.id,resume.url)!==resume.identity:!JingSouKeywordRouteGuard.check(engine,resume.url,value).valid))throw Error("RESUME_CONTEXT_CHANGED");}
       else if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       await assertCurrent();
       let uploadSession=null,uploadHandoff;
-      if(local)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
+      if(local&&!uploadReplay){
+        // Commit uncertainty before the first external write, not after handoff.
+        statuses[engine.id]={...statuses[engine.id],uploadIntent:true};await persistProgress();await assertCurrent();
+        uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
         async actualEntry=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
-          return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,regionalLock(engine,actualEntry));},isCurrent);
+          return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,regionalLock(engine,actualEntry));},isCurrent);}
       uploadSession?.observe(uploadHandoff);await assertCurrent();
-      const checked=await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent});
+      // Never invoke upload/reupload readiness for a resumed result session.
+      const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent});
       uploadSession=checked.session;const readiness=checked.readiness;await assertCurrent();
       let added=0,parsed=0;
-      if(readiness.first?.images?.length){
+      if(!replaying&&readiness.first?.images?.length){
         if(uploadSession)await uploadSession.assertPublish();
         if(!await isCurrent())throw Error("TASK_CHANGED");
         for(const image of readiness.first.images)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
@@ -3304,8 +3353,17 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       // The shared API binds all callers to the exact top-frame document;
       // additionally recheck batch ownership after each binding operation.
       const bind=api.bindPage;api.bindPage=async(...args)=>{const id=await bind(...args);await assertCurrent();return id;};
+      if(uploadReplay){
+        const getUrl=api.currentUrl,collect=api.collect;
+        api.currentUrl=async(...args)=>{const url=await getUrl(...args);if(JingSouResultReadiness.uploadResumeIdentity(engine.id,url)!==resume.identity)throw Error("RESULT_CONTEXT_CHANGED");return url;};
+        const valid=images=>(Array.isArray(images)?images:[]).filter(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id));
+        api.collect=async(t,e,c)=>valid(await collect(t,e,{...c,onIntermediate:async batch=>c.onIntermediate?.(valid(batch))}));
+      }
+      const uploadProofEligible=uploadReplay||Boolean(uploadSession&&uploadSession.snapshot()?.baselineCount===0&&JingSouResultReadiness.uploadResumeIdentity(engine.id,await api.currentUrl(tab.id)));
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(api,uploadSession),{
-        maxPages:5,resume,onNext:async info=>{
+        maxPages:5,resume:replaying?null:resume,replay:replaying?resume:null,allowReverseReplay:uploadReplay,captureReplayProof:uploadProofEligible||["keyword","design"].includes(engine.category),onDynamic:async()=>{
+          await assertCurrent();statuses[engine.id]={...statuses[engine.id],dynamicIntent:true};await persistProgress();
+        },onNext:async info=>{
           if(!["keyword","design"].includes(engine.category))return;
           await assertCurrent();
           const st=statuses[engine.id];
@@ -3318,7 +3376,11 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
           parsed+=info.parsed;
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
-          if(info.intermediate===false)delete statuses[engine.id].completedPageNextUrl;
+          if(info.intermediate===false){delete statuses[engine.id].completedPageNextUrl;delete statuses[engine.id].completedPageReplayProof;delete statuses[engine.id].completedPageReplayed;}
+          const uploadEvidence=uploadSession?.snapshot()||(uploadReplay?resume.evidence:null);
+          if(uploadEvidence)statuses[engine.id].uploadResultEvidence=uploadEvidence;
+          if(info.replayProof&&(!local||uploadEvidence?.writeAttemptEvidence===true&&uploadEvidence?.resultEvidenceConfirmed===true&&uploadEvidence?.baselineCount===0&&JingSouResultReadiness.uploadResumeIdentity(engine.id,info.pageUrl)))statuses[engine.id].completedPageReplayProof=info.replayProof;
+          if(info.replayed)statuses[engine.id].completedPageReplayed=true;
           statuses[engine.id]={...statuses[engine.id],status:"searching",
             page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId,completedPageTab:tab.id,...(info.pageUrl!==undefined?{completedPageUrl:info.pageUrl}:{})}:{})};
           await persistProgress();
@@ -3329,7 +3391,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       if(fatalError)throw fatalError;
       if(resume&&!outcome.pages?.some(p=>p.page===resume.page&&!p.partial))throw Error("RESUME_PAGE_NOT_CONFIRMED");
       statuses[engine.id]={...statuses[engine.id],status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
-        count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()};
+        count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()||(uploadReplay?resume.evidence:undefined)};
       await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
         stage:"batch-search",
         status:added>0?(statuses[engine.id].status==="partial"?"partial":"success"):"no-results",
