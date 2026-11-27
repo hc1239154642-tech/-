@@ -3275,6 +3275,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
           await persistProgress();
         }
       });
+      // The continuation layer may convert a rejected intermediate callback
+      // into a partial outcome. The persistence fault still owns the task.
+      if(fatalError)throw fatalError;
       statuses[engine.id]={...statuses[engine.id],status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
         count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()};
       await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
@@ -3297,7 +3300,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   };
   // A failed checkpoint must not release the global slot while sibling
   // collectors are still running. Stop dispatching and drain in-flight work.
-  await runConcurrent(engines, 3, async engine=>{if(fatalError)return;try{await worker(engine);}catch(error){fatalError ||= error;}});
+  await runConcurrent(engines, 3, async engine=>{if(fatalError)return;try{await worker(engine);}catch(error){fatalError ||= error||Error("批量采集执行失败");}});
   if(fatalError)throw fatalError;
   return { images: [...collected.values()], engineStatuses: statuses };
 }
