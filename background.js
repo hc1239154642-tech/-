@@ -853,7 +853,8 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
   const searchTabs = [];
   const uploadJobs = [];
   for (let engine of engines) {
-    await assertDispatchSnapshot([engine]);
+    const registered=engine;
+    await assertDispatchSnapshot([registered]);
     engine = asLocalUploadEngine(engine, value);
     const url = buildEngineUrl(engine, value);
     const tab = await chrome.tabs.create({ url, active: !background && created.length === 0 });
@@ -861,7 +862,7 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     created.push(tab.id);
     searchTabs.push({ tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now() });
     if (engine.category === "reverse" && String(value).startsWith("data:image/")) {
-      uploadJobs.push({tabId: tab.id, engine});
+      uploadJobs.push({tabId: tab.id, engine,registered});
     }
   }
   if (created.length > 1 && chrome.tabs.group) {
@@ -879,10 +880,10 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     livePublishQueue = track;
     await track;
   }
-  await Promise.all(uploadJobs.map(async ({tabId, engine}) => {
+  await Promise.all(uploadJobs.map(async ({tabId, engine,registered}) => {
     await waitForTabReady(tabId, 25000); // advisory; exact upload guard remains mandatory
     const entry=(await chrome.tabs.get(tabId)).url||"";
-    const isCurrent=async()=>!taskId||Boolean(await readGalleryTask(taskId));
+    const isCurrent=async()=>{await assertDispatchSnapshot([registered]);return !taskId||Boolean(await readGalleryTask(taskId));};
     await runGuardedUpload(tabId,engine,entry,actualEntry=>uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,regionalLock(engine,actualEntry)),isCurrent);
     if (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)) await waitForPinterestLensResults(tabId, 60000,engine);
     if (engine.id.startsWith("yandex")&&engine.category==="reverse") await waitForYandexFirstResults(tabId,engine,engine.id==="yandex-tr"?45000:95000);
@@ -911,7 +912,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       try {
         const snapshot=await inspectCollectorSnapshot(workerTab.id, engine);
         if(snapshot?.inspectionError)console.warn("搜索页面检查失败",engine.id,snapshot.inspectionError);
-        const outcome=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(),{
+        const outcome=await JingSouSearchContinuation.collect(workerTab.id,engine,createSearchPageAPI(async()=>{await assertDispatchSnapshot([engine]);return true;}),{
         maxPages:5,onPage:async info=>{
           for(const image of info.newImages)appendUnmergedResult(collected,image,engine.id,collected.size);
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
@@ -1116,8 +1117,8 @@ async function bindSearchPage(tabId,url,documentId=null){
   if(typeof receipt?.documentId!=="string"||!receipt.documentId||documentId&&documentId!==receipt.documentId)throw Error("RESULT_CONTEXT_CHANGED");
   return receipt.documentId;
 }
-function createSearchPageAPI(){
-  return {
+function createSearchPageAPI(isCurrent=null){
+  const api={
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
     bindPage:bindSearchPage,
     collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{
@@ -1131,6 +1132,15 @@ function createSearchPageAPI(){
     ready:(tabId,next,previous,{documentId=null}={})=>ResourceCollector.waitNavigationBound(chrome,tabId,previous,next,documentId),
     delay:()=>new Promise(resolve=>setTimeout(resolve,900))
   };
+  if(!isCurrent)return api;
+  // Use the same guard for navigation, dynamic click, reads and document
+  // binding. Checking only on publication leaves a stale click window.
+  return Object.fromEntries(Object.entries(api).map(([key,fn])=>[key,async(...args)=>{
+    if(!await isCurrent())throw Error("TASK_CHANGED");
+    const result=await fn(...args);
+    if(!await isCurrent())throw Error("TASK_CHANGED");
+    return result;
+  }]));
 }
 
 // Yandex CBIR result cards appear asynchronously after the browser reports
@@ -1501,6 +1511,7 @@ async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus
 async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, onOpened = ()=>{}, rotation=null) {
   if (!engines?.length) throw new Error("没有选择搜索网站");
   const engineValue = engine => engine.mode === "assist" || engine.id.startsWith("yandex") && engine.category === "reverse" ? uploadValue : value;
+  const registeredEngines=new Map(engines.map(e=>[e.id,e]));
   engines = engines.map(engine => asLocalUploadEngine(engine, engineValue(engine)));
   const taskId = crypto.randomUUID();
   await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse",{sourceImage});
@@ -1556,6 +1567,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   };
   const searchEngine = async (engine) => {
     const input = engineValue(engine);
+    const taskCurrent=async()=>{if(galleryTabs.get(galleryTab.id)!==taskId)return false;await assertDispatchSnapshot([registeredEngines.get(engine.id)]);return galleryTabs.get(galleryTab.id)===taskId;};
     let stage = "INIT";
     let snapshot = null;
     let yandexFirstImages=[],yandexResultUrl="",uploadSession=null;
@@ -1568,6 +1580,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
+      if(!await taskCurrent())throw Error("TASK_CHANGED");
       const webCheck=JingSouEngineCapabilities.preflight(engine,input);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
       const created = await createCollectorTab(buildEngineUrl(engine, input), taskId, `${groupTitle} · 搜索`);
@@ -1597,7 +1610,6 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const trusted=false;
       let uploadHandoff=null;
       if(localUpload){
-        const taskCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
         uploadHandoff=await runGuardedUpload(workerTab.id,engine,uploadStartUrl,async actualEntry=>{
           uploadStartUrl=actualEntry;
           uploadSession=await createUploadResultSession(taskId,workerTab.id,engine,uploadStartUrl,taskCurrent);
@@ -1609,8 +1621,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         });
         uploadSession?.observe(uploadHandoff);
       }
-      const checked=await readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:()=>galleryTabs.get(galleryTab.id)===taskId,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
+      const checked=await readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
       uploadSession=checked.session;const ready=checked.readiness;
+      if(!await taskCurrent())throw Error("TASK_CHANGED");
       if(ready.first){yandexFirstImages=ready.first.images||[];yandexResultUrl=ready.first.resultUrl;}
       let added=0,parsed=0;
       // The first CBIR readiness probe has already parsed result images:
@@ -1642,9 +1655,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       }
       stage="COLLECTING";
       engineStatuses[engine.id]={...engineStatuses[engine.id],stage};
-      const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
+      const continuation=await JingSouSearchContinuation.collect(workerTab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(taskCurrent),uploadSession),{
         maxPages:5,
         onPage:async info=>{
+          if(!await taskCurrent())throw Error("TASK_CHANGED");
           if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
           const beforeAdded=added;
@@ -1673,6 +1687,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           await publish(true);
         }
       });
+      if(!await taskCurrent())throw Error("TASK_CHANGED");
       if(!added&&!parsed&&(["google","bing","yandex","pinterest","sogou"].includes(JingSouEngineCapabilities.describe(engine).family)||engine.id==="baidu"))throw Error("NO_RESULTS");
       stage = "MERGED";
       const totalSearchMs=Date.now()-startedAt;
@@ -1708,10 +1723,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       });
       if(workerTab?.id&&retryPolicy.allowed){
         try{
-          const isCurrent=()=>galleryTabs.get(galleryTab.id)===taskId;
+          const isCurrent=taskCurrent;
           const {images:recovered,resultUrl}=await recoverCurrentResult(workerTab.id,engine,{isCurrent,session:uploadSession});
           if(uploadSession)await uploadSession.assertPublish();
-          if(!isCurrent()||(await requireCollectorTab(workerTab.id)).url!==resultUrl||!isCurrent())throw Error("RESULT_CONTEXT_CHANGED");
+          if(!await isCurrent()||(await requireCollectorTab(workerTab.id)).url!==resultUrl||!await isCurrent())throw Error("RESULT_CONTEXT_CHANGED");
           let recoveredAdded=0;
           for(const image of recovered)
             if(appendUnmergedResult(collected,image,engine.id,collected.size))recoveredAdded++;
@@ -2769,6 +2784,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   const oldTabSnapshot=Number.isInteger(oldTabId)?await chrome.tabs.get(oldTabId).catch(()=>null):null;
   const statuses = {...(data.engineStatuses || {})};
   statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
+  const registered=engine;
   engine = asLocalUploadEngine(engine, value);
   const localImage = engine.category==="reverse"&&String(value).startsWith("data:image/");
   // Gallery retry reuses the original input in memory, never a downloaded file.
@@ -2793,6 +2809,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     });
     const recovered=await recoverCollectorGroup(taskId,data.engineTabs,engine.id);
     originalGroupId=recovered?.groupId;originalWindowId=recovered?.windowId;
+    await assertDispatchSnapshot([registered]);
     const webCheck=JingSouEngineCapabilities.preflight(engine,value);
     if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
     const created = await createRetryCollectorTab(buildEngineUrl(engine, value), recovered);
@@ -2813,7 +2830,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
     let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     retryEntryUrl=uploadStartUrl;
-    const isCurrent=async()=>lease.current()&&(await readGalleryTask(taskId))?.taskId===taskId;
+    const isCurrent=async()=>{if(!lease.current()||(await readGalleryTask(taskId))?.taskId!==taskId)return false;await assertDispatchSnapshot([registered]);return lease.current();};
     let uploadHandoff;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
       async actualEntry=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;retryEntryUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
@@ -2830,9 +2847,10 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
       for(const image of readiness.first.images){const key=JingSouSearchContinuation.identity(image);if(!key||seen.has(key))continue;seen.add(key);if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;}
       parsed+=readiness.first.images.length;
     }
-    const result=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(),uploadSession),{
+    const result=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(createSearchPageAPI(isCurrent),uploadSession),{
       maxPages:5,
       onPage:async info=>{
+        if(!await isCurrent())throw Error("TASK_CHANGED");
         if(uploadSession)await uploadSession.assertPublish();
         parsed+=info.parsed;
         for(const image of info.newImages){
@@ -2855,6 +2873,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
           status:"searching",page:info.page,count:added,durationMs:Date.now()-startedAt}]);
       }
     });
+    if(!await isCurrent())throw Error("TASK_CHANGED");
     if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
     if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
     statuses[engine.id] = { name: engine.name,manualRecovery:true,
@@ -3292,7 +3311,6 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   const ownerCurrent=current|| (async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running");
   let fatalError=null;
   const isCurrent=async()=>!fatalError&&await ownerCurrent()&&!fatalError;
-  const assertCurrent=async()=>{if(fatalError)throw fatalError;if(!await isCurrent())throw Error("TASK_CHANGED");};
   // Persist immutable snapshots in order. A checkpoint write failure is a
   // task-level fault, not an engine/provider failure. Never turn it into a
   // terminal success or retry the same uncertain write during cleanup.
@@ -3306,6 +3324,16 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
   }
   const worker = async (engine) => {
     if(!await isCurrent())return;
+    const registered=engine;
+    // Revalidate the original registry definition, not its local-upload
+    // adaptation. A queued sibling may have waited while settings changed.
+    const engineCurrent=async()=>{
+      if(!await isCurrent())return false;
+      try{await assertDispatchSnapshot([registered]);}catch(error){fatalError ||= error;throw fatalError;}
+      return isCurrent();
+    };
+    const assertEngineCurrent=async()=>{if(!await engineCurrent())throw fatalError||Error("TASK_CHANGED");};
+    await assertEngineCurrent();
     let tab;
     let isolated = false;
     engine = asLocalUploadEngine(engine, value);
@@ -3313,7 +3341,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
      const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await persistProgress();
-    if(!await isCurrent())return;
+    await assertEngineCurrent();
     const resume=resumeLinks.get(engine.id)||null;
     const uploadReplay=resume?.kind==="upload-result",replaying=uploadReplay||resume?.kind==="dynamic";
     try {
@@ -3325,34 +3353,34 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       traceCollectorTab(tab.id,taskId,engine.id);
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
-      await waitForTabReady(tab.id, 25000);await assertCurrent();
+      await waitForTabReady(tab.id, 25000);await assertEngineCurrent();
       if(resume){if((await requireCollectorTab(tab.id)).url!==resume.url||(uploadReplay?JingSouResultReadiness.uploadResumeIdentity(engine.id,resume.url)!==resume.identity:!JingSouKeywordRouteGuard.check(engine,resume.url,value).valid))throw Error("RESUME_CONTEXT_CHANGED");}
       else if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
-      await assertCurrent();
+      await assertEngineCurrent();
       let uploadSession=null,uploadHandoff;
       if(local&&!uploadReplay){
         // Commit uncertainty before the first external write, not after handoff.
-        statuses[engine.id]={...statuses[engine.id],uploadIntent:true};await persistProgress();await assertCurrent();
+        statuses[engine.id]={...statuses[engine.id],uploadIntent:true};await persistProgress();await assertEngineCurrent();
         uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-        async actualEntry=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
-          return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,regionalLock(engine,actualEntry));},isCurrent);}
-      uploadSession?.observe(uploadHandoff);await assertCurrent();
+        async actualEntry=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,engineCurrent);
+          return uploadSearchImage(tab.id,engine,value,taskId,engineCurrent,false,regionalLock(engine,actualEntry));},engineCurrent);}
+      uploadSession?.observe(uploadHandoff);await assertEngineCurrent();
       // Never invoke upload/reupload readiness for a resumed result session.
-      const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent});
-      uploadSession=checked.session;const readiness=checked.readiness;await assertCurrent();
+      const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent:engineCurrent});
+      uploadSession=checked.session;const readiness=checked.readiness;await assertEngineCurrent();
       let added=0,parsed=0;
       if(!replaying&&readiness.first?.images?.length){
         if(uploadSession)await uploadSession.assertPublish();
-        if(!await isCurrent())throw Error("TASK_CHANGED");
+        await assertEngineCurrent();
         for(const image of readiness.first.images)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
         parsed+=readiness.first.images.length;
         statuses[engine.id]={...statuses[engine.id],count:added,parsed};await persistProgress();
       }
-      const api=Object.fromEntries(Object.entries(createSearchPageAPI()).map(([key,fn])=>[key,async(...args)=>{await assertCurrent();return fn(...args);}]));
+      const api=Object.fromEntries(Object.entries(createSearchPageAPI()).map(([key,fn])=>[key,async(...args)=>{await assertEngineCurrent();return fn(...args);}]));
       // The shared API binds all callers to the exact top-frame document;
       // additionally recheck batch ownership after each binding operation.
-      const bind=api.bindPage;api.bindPage=async(...args)=>{const id=await bind(...args);await assertCurrent();return id;};
+      const bind=api.bindPage;api.bindPage=async(...args)=>{const id=await bind(...args);await assertEngineCurrent();return id;};
       if(uploadReplay){
         const getUrl=api.currentUrl,collect=api.collect;
         api.currentUrl=async(...args)=>{const url=await getUrl(...args);if(JingSouResultReadiness.uploadResumeIdentity(engine.id,url)!==resume.identity)throw Error("RESULT_CONTEXT_CHANGED");return url;};
@@ -3362,16 +3390,16 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       const uploadProofEligible=uploadReplay||Boolean(uploadSession&&uploadSession.snapshot()?.baselineCount===0&&JingSouResultReadiness.uploadResumeIdentity(engine.id,await api.currentUrl(tab.id)));
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(api,uploadSession),{
         maxPages:5,resume:replaying?null:resume,replay:replaying?resume:null,allowReverseReplay:uploadReplay,captureReplayProof:uploadProofEligible||["keyword","design"].includes(engine.category),onDynamic:async()=>{
-          await assertCurrent();statuses[engine.id]={...statuses[engine.id],dynamicIntent:true};await persistProgress();
+          await assertEngineCurrent();statuses[engine.id]={...statuses[engine.id],dynamicIntent:true};await persistProgress();
         },onNext:async info=>{
           if(!["keyword","design"].includes(engine.category))return;
-          await assertCurrent();
+          await assertEngineCurrent();
           const st=statuses[engine.id];
           if(st.completedPage!==info.page||st.completedPageUrl!==info.url||st.completedPageDocument!==info.documentId)throw Error("RESUME_CHECKPOINT_INVALID");
           if(!JingSouKeywordRouteGuard.check(engine,info.nextUrl,value).valid)return;
           statuses[engine.id]={...st,completedPageNextUrl:info.nextUrl};await persistProgress();
         },onPage:async info=>{
-          await assertCurrent();
+          await assertEngineCurrent();
           if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
@@ -3389,6 +3417,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       // The continuation layer may convert a rejected intermediate callback
       // into a partial outcome. The persistence fault still owns the task.
       if(fatalError)throw fatalError;
+      await assertEngineCurrent();
       if(resume&&!outcome.pages?.some(p=>p.page===resume.page&&!p.partial))throw Error("RESUME_PAGE_NOT_CONFIRMED");
       statuses[engine.id]={...statuses[engine.id],status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
         count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()||(uploadReplay?resume.evidence:undefined)};

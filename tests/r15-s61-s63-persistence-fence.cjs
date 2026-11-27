@@ -9,11 +9,11 @@ let failed=0,passed=0;
 async function t(name,fn){try{await fn();passed++;console.log('PASS',name);}catch(err){failed++;console.error('FAIL',name,err.message);}}
 function start(){const row={};receipts.commitBatchPageReceipts(row,[e],receipt(1,7,'doc1','first'),owner);return row;}
 function write(row,page,tab,doc,mode,own=owner){receipts.commitBatchPageReceipts(row,[e],receipt(page,tab,doc,mode),own);}
-async function fixture(failureAt,{concurrent=false,total=2,swallow=false}={}){
- let writes=0,diagnostics=0,release=0,dispatched=0;const records=[];
+async function fixture(failureAt,{concurrent=false,total=2,swallow=false,changeAt=0,changeDuring=0}={}){
+ let writes=0,diagnostics=0,release=0,dispatched=0,changed=false;const records=[];
  const ctx=vm.createContext({Date,Map,Object,structuredClone,console,
-  asLocalUploadEngine:x=>x,JingSouEngineCapabilities:{preflight:()=>({ok:true})},buildEngineUrl:()=> 'https://example.test/',
-  createCollectorTab:async()=>{dispatched++;return {tab:{id:7}};},traceCollectorTab:()=>{},waitForTabReady:async()=>true,ensureKeywordResultRoute:async()=>{},chrome:{tabs:{get:async()=>({url:'https://example.test/'})}},
+  assertDispatchSnapshot:async x=>{if(changed||changeAt&&writes>=changeAt)throw Error("REGISTRY_CHANGED");return x;},asLocalUploadEngine:x=>x,JingSouEngineCapabilities:{preflight:()=>({ok:true})},buildEngineUrl:()=> 'https://example.test/',
+  createCollectorTab:async()=>{dispatched++;if(changeDuring===dispatched)changed=true;return {tab:{id:7}};},traceCollectorTab:()=>{},waitForTabReady:async()=>true,ensureKeywordResultRoute:async()=>{},chrome:{tabs:{get:async()=>({url:'https://example.test/'})}},
   readinessWithYandexTrRetry:async()=>({readiness:{first:{images:[{url:'https://img.test/a'}]}}}),
   appendUnmergedResult:(map,image,id,i)=>{map.set(id+':'+i,image);return true;},createSearchPageAPI:()=>({bindPage:async()=> 'doc1'}),
   JingSouUploadResultSession:{wrap:x=>x},JingSouSearchContinuation:{collect:async(_t,_e,_api,opts)=>{try{await opts.onPage({page:1,maxPages:5,mode:'first',parsed:1,newImages:[{url:'https://img.test/b'}],intermediate:false,documentId:'doc1'});}catch(error){if(!swallow)throw error;}return {stoppedReason:'NO_NEXT_PAGE',visitedPages:1};},isPartialStop:()=>false},
@@ -43,5 +43,7 @@ async function fixture(failureAt,{concurrent=false,total=2,swallow=false}={}){
  await t('continuation catches checkpoint exception but task remains failed',async()=>{const f=await fixture(3,{swallow:true});await A.rejects(f.result,/TEST_IDB_WRITE_FAILED/);A.equal(f.stats().writes,3);A.equal(f.stats().dispatched,1);A.equal(f.stats().diagnostics,0);});
  await t('three concurrent collectors drain on fault without a later dispatch or retry',async()=>{const f=await fixture(5,{concurrent:true,total:6});await A.rejects(f.result,/TEST_IDB_WRITE_FAILED/);const s=f.stats();A.equal(s.writes,5);A.ok(s.dispatched<=3);A.equal(s.release,s.dispatched);});
  await t('concurrent success publishes an ordered nondecreasing image snapshot sequence',async()=>{const f=await fixture(-1,{concurrent:true,total:6}),r=await f.result,s=f.stats();A.equal(Object.values(r.engineStatuses).filter(x=>x.status==='done').length,6);A.equal(s.dispatched,6);A.equal(s.release,6);A.ok(s.records.every((x,i)=>!i||x.images.length>=s.records[i-1].images.length));});
+ await t('registry changed after first queued snapshot: no tab is opened',async()=>{const f=await fixture(-1,{changeAt:1});await A.rejects(f.result,/REGISTRY_CHANGED/);A.equal(f.stats().dispatched,0);});
+ await t('registry changed during tab creation: no image publication or later engine dispatch',async()=>{const f=await fixture(-1,{changeDuring:1});await A.rejects(f.result,/REGISTRY_CHANGED/);A.equal(f.stats().dispatched,1);A.equal(f.stats().release,1);A.ok(f.stats().records.every(x=>x.images.length===0));});
  console.log('TOTAL',passed,'PASS',failed,'FAIL');if(failed)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1;});
