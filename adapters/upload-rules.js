@@ -50,6 +50,10 @@ const uploadLimits=Object.freeze({
 // web file upload, but no public numeric web-upload cap was found. API quotas
 // must never be copied into browser-upload constraints.
 const limitEvidence=Object.freeze({
+ // The public 3D66 web search product is distinct from the desktop library
+ // and the material-publishing upload service. No numeric cap is documented.
+ '3d66-image':Object.freeze({status:'official-web-formats-only',source:'https://www.3d66.com/sotu',documentedTypes:Object.freeze(['image/jpeg','image/png']),note:'Official image-search page lists JPG/JPEG/PNG and local file, drag, screenshot and image URL input. No numeric cap is stated. Reference only; existing runtime conversion is unchanged.'}),
+ lianty:Object.freeze({status:'desktop-workflow-not-web-upload',source:'https://www.lianty.com/localguide.html',additionalSources:Object.freeze(['https://www.lianty.com/?isappinstalled=0']),note:'Official local-search instructions require the desktop client; the local search product does not require cloud upload. This is not a browser-upload contract. Keep existing blocked-web preflight.'}),
  baidu:Object.freeze({status:'community-claim-unverified',reportedMaxBytes:5000000,source:'https://developer.baidu.com/article/detail.html?id=9437911',note:'Community-authored developer-center article, not a current product upload contract. Advisory only; do not enforce before live verification.'}),
  google:Object.freeze({status:'no-numeric-limit-in-official-help',source:'https://support.google.com/websearch/answer/1325808?hl=en-GB',note:'Official computer help documents upload, drag/drop and image-URL search, but publishes no numeric file-size or dimension cap.'}),
  bing:Object.freeze({status:'no-numeric-limit-in-official-help',source:'https://support.microsoft.com/en-us/bing/using-bing-visual-search',note:'Official Microsoft help documents upload, drag/drop, webcam and image-URL input, but publishes no numeric file-size or dimension cap.'}),

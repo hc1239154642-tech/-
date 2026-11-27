@@ -3,7 +3,7 @@ const A=require('node:assert/strict');
 require('../engines');require('../adapters/result-rules');require('../adapters/upload-rules');require('../adapters/visual-entry');require('../adapters/upload-confirmation');require('../search-engine-capabilities');
 const S=global.JingSouEngineRuleSeeds=require('../resource/engine-rule-seeds'),X=require('../resource/reverse-rule-extractor');
 const lib=X.build(S.current());let n=0;const ck=t=>console.log('PASS',++n,t);
-A.equal(lib.rows.length,104);A.equal(lib.rows.filter(r=>r.result&&r.upload).length,33);A.equal(lib.rows.filter(r=>r.result||r.upload).length,52);ck('exact 104 / 50 / 35 / 33 overlap / 52 union preserved');
+A.equal(lib.rows.length,104);A.equal(lib.rows.filter(r=>r.result&&r.upload).length,33);A.equal(lib.rows.filter(r=>r.result||r.upload).length,54);ck('exact 104 / 52 / 35 / 33 overlap / 54 union preserved');
 for(const r of lib.rows){const p=X.probePlan(lib,r.id,r.origin);A.equal(p.id,r.id);A.equal(p.result,r.facets.result.value?.itemSelector||null);A.deepEqual(p.upload,r.facets.upload.value?.selectors||[]);A.equal(p.blocked,r.uploadPolicy==='blocked-web');A.equal(p.semantic,r.category==='reverse');}ck('all 104 reference plans preserve exact source IDs and selectors');
 const bing=lib.rows.find(r=>r.id==='bing-visual');const p=X.probePlan(lib,bing.id,bing.origin);A.ok(p.entry.includes('#sb_sbiv'));A.ok(p.popup.includes('#sbi_b'));A.equal(p.patterns.length,10);A.ok(p.negative.source.includes('avatar'));ck('Bing actual adapter popup, entry, multilingual and negative policy');
 A.equal(bing.facets['visual-entry'].scope,'adapter-family');A.equal(bing.facets.semantics.scope,'shared-policy');A.equal(bing.facets.result.scope,'engine-id');ck('family and shared evidence distinct from exact-ID metadata');

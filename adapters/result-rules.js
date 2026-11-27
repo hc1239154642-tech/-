@@ -49,12 +49,15 @@ globalThis.JingSouResultRules = {
   "sogou-visual": { parser: "sogou", itemSelector: ".imgbox,.img-item,[class*='img']" }
 };
 
-// Region candidates reuse parser metadata but keep their own source IDs.
+// Main keyword entries and exact region candidates share the same parser
+// metadata; the caller retains the requested engine ID. No fuzzy aliases.
+globalThis.JingSouResultRules["bing-images"] = globalThis.JingSouResultRules["bing-visual"];
+globalThis.JingSouResultRules["pinterest"] = { ...globalThis.JingSouResultRules["pinterest-lens"], parser: "pinterest-keyword" };
 for (const code of ["us", "uk", "de", "fr", "jp", "ca", "au", "hk"]) {
   globalThis.JingSouResultRules["bing-visual-" + code] = globalThis.JingSouResultRules["bing-visual"];
   globalThis.JingSouResultRules["bing-images-" + code] = globalThis.JingSouResultRules["bing-visual"];
 }
 for (const code of ["us", "uk", "de", "fr", "jp"]) {
   globalThis.JingSouResultRules["pinterest-lens-" + code] = globalThis.JingSouResultRules["pinterest-lens"];
-  globalThis.JingSouResultRules["pinterest-" + code] = { ...globalThis.JingSouResultRules["pinterest-lens"], parser: "pinterest-keyword" };
+  globalThis.JingSouResultRules["pinterest-" + code] = globalThis.JingSouResultRules["pinterest"];
 }

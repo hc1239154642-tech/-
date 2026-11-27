@@ -69,7 +69,35 @@ function validateFeedback(raw){if(raw===undefined)return blankFeedback();if(raw?
 function appendFeedback(raw,library,record,{facet,decision,at=Date.now()}={}){const db=validateFeedback(raw),current=validateLibrary(library).rows.find(x=>x.id===record?.id);if(!current||sourceSignature(current)!==sourceSignature(record)||!FACETS.includes(facet)||!DECISIONS.includes(decision)||!Number.isSafeInteger(at)||at<0||db.entries.length>=MAX_FEEDBACK)throw Error('反馈目标或来源版本已变化，或库已满');db.entries.push({rev:db.entries.length+1,engineId:current.id,facet,decision,sourceSignature:sourceSignature(current),at});return validateFeedback(db);}
 async function recordFeedback(storage,locks,library,record,options){if(!locks?.request)throw Error('反馈锁不可用');return locks.request(FEEDBACK_KEY,async()=>{const next=appendFeedback((await storage.get(FEEDBACK_KEY))[FEEDBACK_KEY],library,record,options);await storage.set({[FEEDBACK_KEY]:next});const actual=validateFeedback((await storage.get(FEEDBACK_KEY))[FEEDBACK_KEY]);if(stable(actual)!==stable(next))throw Error('反馈回读不一致');return actual;});}
 function feedbackStats(raw,id=null){const db=validateFeedback(raw),rows=id?db.entries.filter(x=>x.engineId===id):db.entries;return {total:rows.length,useful:rows.filter(x=>x.decision==='useful').length,needsReview:rows.filter(x=>x.decision==='needs-review').length,rejected:rows.filter(x=>x.decision==='reject').length,remaining:MAX_FEEDBACK-db.entries.length};}
-function rankRows(rows,feedback,facet='all',library=null){const db=validateFeedback(feedback),current=library?new Map(validateLibrary(library).rows.map(r=>[r.id,sourceSignature(r)])):new Map(rows.map(r=>[r.id,sourceSignature(r)])),latest=new Map();for(const e of db.entries){if((facet!=='all'&&facet!==e.facet)||current.get(e.engineId)!==e.sourceSignature)continue;latest.set(e.engineId+'\0'+e.facet,e.decision);}return rows.map((r,index)=>{let score=0,rejected=false;for(const [key,d] of latest)if(key.startsWith(r.id+'\0')){score+=d==='useful'?1:d==='needs-review'?-1:-2;rejected||=d==='reject';}return {...r,feedbackScore:score,feedbackRejected:rejected,index};}).sort((a,b)=>Number(a.feedbackRejected)-Number(b.feedbackRejected)||b.feedbackScore-a.feedbackScore||a.index-b.index).map(({index,...r})=>r);}
+// A newer source signature invalidates positive evidence, but cannot silently
+// erase a human rejection. Only a later explicit decision on the exact current
+// source may clear that veto. Keep the existing feedback format and raw history.
+function rankRows(rows,feedback,facet='all',library=null){
+ const db=validateFeedback(feedback),current=library?new Map(validateLibrary(library).rows.map(r=>[r.id,sourceSignature(r)])):new Map(rows.map(r=>[r.id,sourceSignature(r)])),versions=new Map(),latest=new Map();
+ for(const e of db.entries){
+  if((facet!=='all'&&facet!==e.facet)||!current.has(e.engineId))continue;
+  const key=e.engineId+'\0'+e.facet;
+  if(!versions.has(key))versions.set(key,new Map());
+  const history=versions.get(key),prior=history.get(e.sourceSignature);
+  // A request for review is not an acceptance of an unresolved rejection.
+  if(e.decision!=='needs-review'||prior!=='reject')history.set(e.sourceSignature,e.decision);
+ }
+ for(const [key,history] of versions){
+  const id=key.slice(0,key.indexOf('\0')),signature=current.get(id),exact=history.get(signature);
+  const unresolved=[...history.entries()].some(([sig,d])=>sig!==signature&&d==='reject');
+  if(exact==='useful'||exact==='reject')latest.set(key,{decision:exact,stale:false});
+  else if(unresolved)latest.set(key,{decision:'reject',stale:true});
+  else if(exact)latest.set(key,{decision:exact,stale:false});
+ }
+ return rows.map((r,index)=>{
+  let score=0,rejected=false,needsRecheck=false;
+  for(const [key,d] of latest)if(key.startsWith(r.id+'\0')){
+   score+=d.decision==='useful'?1:d.decision==='needs-review'?-1:-2;
+   rejected||=d.decision==='reject';needsRecheck||=d.stale;
+  }
+  return {...r,feedbackScore:score,feedbackRejected:rejected,feedbackNeedsRecheck:needsRecheck,index};
+ }).sort((a,b)=>Number(a.feedbackRejected)-Number(b.feedbackRejected)||b.feedbackScore-a.feedbackScore||a.index-b.index).map(({index,...r})=>r);
+}
 // Keyword templates must also respect the current human evidence. The same
 // lock as recordFeedback covers final validation and the caller's commit.
 function assertTemplateReference(library,record,feedback){
