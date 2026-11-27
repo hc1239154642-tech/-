@@ -37,3 +37,13 @@
 - 完整恢复验证：Bundle 含目标提交及历史 refs；在全新目录 clone 并 checkout 后，HEAD/tree SHA 一致，工作树干净；恢复目录 79/79 顶层 CJS 测试通过。
 - 定向 Python：9/11 通过；`history-bridge-dom.py` 的旧链接断言失败、`recovery-r15-native.py` 的 Service Worker 启动超时失败。两项在未修改的恢复基线复测也同样失败，保留为既有环境/历史门禁，不计通过。
 - 结论：当前 Bundle 经 clean-room 恢复及 CJS 核心回归，标记 `RECOVERABLE`。仍不是 S63 最终验收；真实网站、原生 MV3 以及独立审查未关闭。
+
+## 增量｜V1.6 最终成熟度核对前整改（2026-11-27）
+
+- 起点：`063fd56c05f444bb4d08b9baf9f5d5f3cca1c210`，tree `a1302ef8fde1cebf9bef70d4b255040711de6722`。保持 Manifest `4.0.0.23`、权限不变。
+- CONFIRMED_DEFECT / UI：`resource/hub.html` 的“历史资源库”区缺少通往 `research/history.html` 的可见管理入口。恢复唯一入口，并在 `history-bridge-dom.py` 增加对应断言，22/22 通过。
+- TEST_FIXTURE：4 份资源工作台 DOM 测试仍用旧版 Web Locks 两参数 mock，且部分未加载 `network-admission.js`、未模拟 `crypto.randomUUID`。更新 `history-bridge-dom.py`、`resource-retry-dom.py`、`resource-alpha2-audit-dom.py`、`resource-health-dom.py` 的测试夹具，按生产调用签名模拟锁和加载依赖；未放松产品断言。新增/复测分别为 22、10、8、18 项通过。
+- 本轮回归：82/82 顶层 CJS 脚本通过；历史回放恢复五份 JSON 样本后 1539/1539 通过；101/101 JS 语法检查通过。选定 14 份 Python/Chromium DOM 测试共 247 项检查通过（history bridge 22、history UI 40、M08 import 4、bookmark import 9、gallery brand 21、gallery scope 25、learner upload 7、recovery learner 15、pagination 22、persistence 12、task 34、retry 10、alpha2 audit 8、health 18）。各子集与 CJS 测试有覆盖交集，不相加宣称独立用例总量。
+- 环境阻断：`history-native-probe.py` 访问本地 HTTP 测试源返回 `ERR_BLOCKED_BY_ADMINISTRATOR`；`recovery-r15-native.py` 在该容器中未检测到 MV3 extension service worker，`chrome://extensions` 亦被策略拦截。普通 Chromium DOM 页面可运行，故不将此环境策略阻断冒充产品通过或产品缺陷；真实用户 Chrome 安装/Worker/IndexedDB 仍需宿主验收。
+- 审查：本轮 R1/R2/R3 均为 SELF_REVIEW / 定向脚本复核；没有独立 Agent 实际审查，标记 NOT_RUN。未完成真实网站、MV3 Worker、原生 IndexedDB 事务/重启恢复、公开许可审查。
+- 结论：修复历史资源管理入口并修正测试夹具；本地自动化覆盖提升，不能据此发布 STABLE。原始 S56 `17205a9` 仍未恢复，S61.3 精确跨重启续页仍未实现，S62 剩余专用路径尚未全部核验，S63 未关闭。当前仅为 DEV 检查点，Manifest 版本不升级。
