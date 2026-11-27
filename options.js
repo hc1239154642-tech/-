@@ -512,6 +512,23 @@ $("#bookmarkBrowser")?.addEventListener("click",()=>previewExternalBookmarks(asy
 $("#bookmarkContextJson")?.addEventListener("change",event=>{const f=event.target.files?.[0];event.target.value='';if(!f)return;return previewExternalBookmarks(async()=>{if(f.size>JingSouBookmarks.MAX_BYTES)throw Error('文件超过64 MiB');return JingSouBookmarks.contextSearchEntries(JSON.parse(await f.text()));},'ContextSearch GET 配置');});
 $("#bookmarkPseXml")?.addEventListener("change",event=>{const files=Array.from(event.target.files||[]);event.target.value='';if(!files.length)return;return previewExternalBookmarks(async()=>{const parsed=[];for(const f of files){if(f.size>JingSouBookmarks.MAX_BYTES)throw Error('单个 PSE XML 文件超过64 MiB');parsed.push({name:f.name,text:await JingSouBookmarks.readFile(f)});}return JingSouBookmarks.googlePseEntries(parsed);},'Google PSE XML（annotations/context）');});
 $("#bookmarkScopedGoogle")?.addEventListener("click",()=>{const seen=new Set(pendingBookmarkEntries.map(e=>e.template).filter(Boolean)),candidates=[];let truncated=false;for(const e of pendingBookmarkEntries){if(e.template||e.scopeBlocked||e.source==='google-pse-boost')continue;const scopes=e.source==='google-pse-filter'?[{scope:e.scope,template:JingSouBookmarks.googleSiteTemplate(e.scope)}]:JingSouBookmarks.scopedGoogleCandidates(e.url);for(const c of scopes){if(!c.template||seen.has(c.template))continue;seen.add(c.template);candidates.push({...e,name:(e.source==='google-pse-filter'?'Google PSE · ':'Google 定向 · ')+c.scope,template:c.template,groupPath:[e.groupPath,'Google 定向候选'].filter(Boolean).join(' / '),selected:false,source:'google-site-fallback',originSource:e.source||'bookmark',scope:c.scope});if(candidates.length>=5000){truncated=true;break;}}if(truncated)break;}pendingBookmarkEntries.push(...candidates);renderBookmarkPreview();$("#bookmarkStatus").textContent='生成 '+candidates.length+' 条 Google 定向图片候选（书签支持域名/子路径；PSE FILTER 仅转换无排除规则的近似范围，默认不勾选）'+(truncated?'；达到5000条候选上限，剩余未生成':'')+'；依赖 Google 索引，不代表站点原生能力。';});
+async function generateCurrentTabGoogleCandidates(single){
+ const epoch=++bookmarkReadEpoch,label=single?'最近访问的网站':'已打开网站';
+ $('#bookmarkStatus').textContent='正在读取 '+label+' 的标签页 URL/标题（不读取网页内容）…';
+ try{
+  const tabs=await websiteTabs(single);
+  const result=JingSouBookmarks.collectGoogleSiteScopes(tabs,{maxTabs:single?1:30,maxCandidates:500});
+  if(epoch!==bookmarkReadEpoch)return;
+  if(!result.entries.length)throw Error('没有发现可用的普通 HTTPS 网站标签页；内部页面、文件页和不安全网址不会生成候选');
+  const known=new Set(pendingBookmarkEntries.map(e=>e.template).filter(Boolean));
+  const fresh=result.entries.filter(entry=>!known.has(entry.template));
+  pendingBookmarkEntries.push(...fresh);
+  renderBookmarkPreview();
+  $('#bookmarkStatus').textContent='读取 '+result.processedTabs+' 个标签页，新增 '+fresh.length+' 条 Google 定向候选，重复 '+(result.entries.length-fresh.length)+' 条，跳过 '+result.skipped+' 个不支持的网址。'+(result.truncated?'已达到候选上限，剩余未生成。':'')+' '+result.note;
+ }catch(error){if(epoch===bookmarkReadEpoch)$('#bookmarkStatus').textContent='当前网站候选生成失败：'+String(error.message||error);}
+}
+$("#bookmarkCurrentSiteGoogle")?.addEventListener('click',()=>generateCurrentTabGoogleCandidates(true));
+$("#bookmarkCurrentTabsGoogle")?.addEventListener('click',()=>generateCurrentTabGoogleCandidates(false));
 $("#bookmarkFile").addEventListener("change",async event=>{
   const file=event.target.files?.[0];event.target.value="";
   if(!file)return;

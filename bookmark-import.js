@@ -54,6 +54,29 @@ function scopedGoogleCandidates(raw,{limit=16}={}){
  return scopes.map(scope=>({scope,template:googleSiteTemplate(scope)})).filter(x=>x.template);
 }
 function scopedGoogleTemplate(raw){return scopedGoogleCandidates(raw)[0]?.template||'';}
+// Search-the-current-site inspired workflow: turn explicitly selected/open tabs
+// into opt-in Google site: candidates. Keep the host and observed directory
+// scopes only; do not infer registrable parents without a Public Suffix List.
+function collectGoogleSiteScopes(tabs,{maxTabs=30,maxCandidates=500}={}){
+ if(!Number.isInteger(maxTabs)||maxTabs<1||maxTabs>100||!Number.isInteger(maxCandidates)||maxCandidates<1||maxCandidates>5000)throw Error('当前网站候选数量限制无效');
+ const entries=[],seen=new Set();let processedTabs=0,skipped=0,truncated=false;
+ for(const tab of Array.isArray(tabs)?tabs:[]){
+  if(processedTabs>=maxTabs){truncated=true;break;}
+  processedTabs++;
+  const raw=String(tab?.url||tab?.pendingUrl||'');let u;try{u=new URL(raw);}catch{skipped++;continue;}
+  if(!['https:'].includes(u.protocol)||u.username||u.password||u.port||! /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$/i.test(u.hostname)||/\.(?:local|localhost|internal|test|invalid|example|onion)$/i.test(u.hostname)){skipped++;continue;}
+  const sourceUrl=u.origin+u.pathname;
+  const title=String(tab?.title||u.hostname).replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,100)||u.hostname;
+  for(const candidate of scopedGoogleCandidates(u.href,{limit:16})){
+   if(!candidate.template||seen.has(candidate.template))continue;
+   seen.add(candidate.template);
+   entries.push({name:'Google 定向 · '+candidate.scope,url:sourceUrl,template:candidate.template,groupPath:'当前网页 / '+title,selected:false,source:'google-site-fallback',originSource:'current-tabs',scope:candidate.scope});
+   if(entries.length>=maxCandidates){truncated=true;break;}
+  }
+  if(truncated)break;
+ }
+ return {entries,skipped,processedTabs,truncated,note:'仅使用明确读取的 HTTPS 标签页 URL；每个网站只生成当前主机及实际 URL 目录范围，不推断父域名。候选默认不勾选，依赖 Google 索引，不代表站点原生搜索。'};
+}
 function parsePseAbout(raw){
  let value=String(raw||'').trim();if(!value||value.length>2048||/[?#\s]/.test(value))return null;
  let includeSubdomains=false;value=value.replace(/^(https?:\/\/)?\*\./i,(all,scheme)=>{includeSubdomains=true;return scheme||'';});
@@ -162,5 +185,5 @@ async function readFile(file){
  return fail();
 }
 function parse(html,Parser=globalThis.DOMParser){return flattenTree(readTree(html,globalThis.document,Parser,{limit:MAX_NODES,depthLimit:32}));}
-return {MAX_BYTES,MAX_NODES,inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile,normalizeSearchTemplate,browserTree,googleSiteTemplate,scopedGoogleTemplate,scopedGoogleCandidates,contextSearchEntries,googlePseEntries};
+return {MAX_BYTES,MAX_NODES,inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile,normalizeSearchTemplate,browserTree,googleSiteTemplate,scopedGoogleTemplate,scopedGoogleCandidates,collectGoogleSiteScopes,contextSearchEntries,googlePseEntries};
 });

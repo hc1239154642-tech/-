@@ -13,7 +13,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  page=b.new_page(viewport={'width':1440,'height':900}); page.route('**/*',lambda route:route.abort())
  page.set_content(markup('resource/hub.html'))
- page.evaluate('''()=>{window.fixture={};window.approve=true;window.confirm=()=>approve;Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()},configurable:true});window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>Object.assign(fixture,structuredClone(o))}},permissions:{request:async()=>true},bookmarks:{getTree:async()=>[{title:'浏览器根',children:[{title:'新网页',url:'https://example.org/new'}]}]},tabs:{create:async()=>({id:1})}};}''')
+ page.evaluate('''()=>{window.fixture={};window.approve=true;window.confirm=()=>approve;Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()},configurable:true});window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>Object.assign(fixture,structuredClone(o))}},permissions:{request:async()=>true},bookmarks:{getTree:async()=>[{id:'0',title:'浏览器根',children:[{id:'1',title:'新网页',url:'https://example.org/new'}]}]},tabs:{create:async()=>({id:1})}};}''')
  for f in ['bookmark-import.js','resource/core.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/hub.js']:page.add_script_tag(content=(root/f).read_text())
  page.wait_for_function('loaded===true&&!busy',timeout=5000)
  K='resourceHubAlphaV1'

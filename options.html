@@ -50,8 +50,10 @@
       <button id="bookmarkBrowser" type="button">读取浏览器书签（授权、只读）</button>
       <label>ContextSearch JSON（仅 GET 模板）<input id="bookmarkContextJson" type="file" accept=".json,application/json"></label>
       <label>Google Programmable Search XML（可同时选择 annotations.xml + context.xml）<input id="bookmarkPseXml" type="file" accept=".xml,application/xml,text/xml" multiple></label>
-      <button id="bookmarkScopedGoogle" type="button">生成 Google 定向图片搜索候选</button>
-      <p class="help">兼容 Chrome %s、OpenSearch {searchTerms}、ContextSearch GET JSON 与 Google PSE FILTER 注释 XML。POST、BOOST、DEMOTE、ELIMINATE 不伪装成普通 site: 搜索。候选需人工勾选；定向搜索依赖 Google 索引，不代表目标站原生搜索。</p>
+      <button id="bookmarkScopedGoogle" type="button">从已导入书签 / PSE 生成 Google 定向候选</button>
+      <button id="bookmarkCurrentSiteGoogle" type="button">从最近访问的网站生成定向候选</button>
+      <button id="bookmarkCurrentTabsGoogle" type="button">从已打开网站批量生成（最多30个）</button>
+      <p class="help">兼容 Chrome %s、OpenSearch {searchTerms}、ContextSearch GET JSON 与 Google PSE FILTER 注释 XML。当前网站功能只读取当前窗口 HTTPS 标签页的 URL/标题，不读取网页内容；设置页本身会自动排除，按最近访问的网站识别。仅生成当前主机及已观察目录范围，不猜测父域名。POST、BOOST、DEMOTE、ELIMINATE 不伪装成普通 site: 搜索。候选需人工勾选；定向搜索依赖 Google 索引，不代表目标站原生搜索。</p>
       <p id="bookmarkStatus" class="help" role="status"></p>
       <div id="bookmarkPreview" class="bookmark-preview"></div>
       <button id="saveBookmarkSites" type="button" disabled>保存选中且模板有效的网站</button>
