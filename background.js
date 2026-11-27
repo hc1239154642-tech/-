@@ -1038,7 +1038,10 @@ async function advanceSearchResultContent(tabId,engine,context={}){
     // Restrict to explicit load-more labels on buttons. Never click arbitrary links,
     // login, consent dialogs, or upload controls.
     const lens=engineId.startsWith("google-lens");
-    const moreCandidates=[...document.querySelectorAll("button,[role=button]")].slice(0,lens?1200:400).filter(el=>{
+    const allMoreControls=document.querySelectorAll("button,[role=button]");
+    // An incomplete probe cannot establish uniqueness: do not click or scroll.
+    if(allMoreControls.length>(lens?1200:400))return {advanced:false,reason:"DYNAMIC_PROBE_TRUNCATED"};
+    const moreCandidates=[...allMoreControls].filter(el=>{
       if(!visible(el))return false;
       const label=(el.getAttribute("aria-label")||el.innerText||el.textContent||"").trim().slice(0,90);
       if(lens)return /^(?:查看更多结果|查看更多图片|显示更多结果|加载更多结果|更多图片|更多搜索结果|show more results|show more images|more images|more results)$/i.test(label);

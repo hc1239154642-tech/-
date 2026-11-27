@@ -173,6 +173,13 @@
   return ranked[0]&&(!ranked[1]||ranked[0].score>ranked[1].score)?ranked[0].node:null;
  }
 
+ const PIN_CAMERA_PATH="M2 19c0 1.1.9 2 2 2h11v2H4";
+ const PIN_CAMERA_LABEL=/lens|visual.?search|image.?search|search (?:by|with|using) (?:an? )?image|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i;
+ const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
+ const SITE_ENTRY=Object.freeze({
+  lenso:"button.editor-settings__upload-button",
+  "yandex-kz":"svg.search3__svg_camera"
+ });
  const SPECIFIC={
   google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
   bing:{panel:"#sbi_b,#sbi_bq,#sbi_upload,#sb_brtext,[id^=sb_img i],[id*=sbi i],[class*=sbi i],[data-testid*=visualsearch i],[class*=visual-search i]",input:"#sb_fileinput,#sbi_file,input[type=file][name*='sbi' i],input[type=file][id*='sbi' i],input[type=file][id*='visual' i]",button:"#sb_sbiv,#sbi_b,#sb_brtext,[data-testid*='visualsearch' i],[aria-label*='visual search' i],[aria-label*='search by image' i],[aria-label*='视觉搜索'],[aria-label*='使用图像搜索'],[aria-label*='按图搜索'],[aria-label*='以图搜图'],[title*='视觉搜索'],[title*='visual search' i],[title*='search by image' i]",evidence:/sbi|sb_fileinput|visual.?search|image.?search/i},
@@ -273,7 +280,7 @@
     }
   }
   const metrics=exact?.metrics||{fileInputs:queryDeep(root,"input[type='file']").length,eligibleInputs:0,rankedInputs:0,entryControls:0};
-  const panel=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i.test(text);
+  const panel=PIN_PANEL_LABEL.test(text);
   if(panel)return {status:"panel-open",metrics};
   const recovery=/^(?:搜索新图片|搜尋新圖片|search (?:for )?(?:a )?new image|neues bild suchen|rechercher une nouvelle image|新しい画像を検索)$/i;
   const allNodes=[...new Set([...(root.querySelectorAll?.("button,[role='button']")||[]),...queryDeep(root,"button,[role='button']")])];
@@ -288,8 +295,8 @@
   }
   const camera=nodes.filter(n=>{
     const own=[n.getAttribute?.("aria-label"),n.getAttribute?.("title"),n.getAttribute?.("data-test-id"),n.getAttribute?.("data-testid")].filter(Boolean).join(" ");
-    return [...(n.querySelectorAll?.("svg[viewBox='0 0 24 24'] path")||[])].some(p=>String(p.getAttribute("d")||"").startsWith("M2 19c0 1.1.9 2 2 2h11v2H4"))||
-      /lens|visual.?search|image.?search|search (?:by|with|using) (?:an? )?image|以图搜图|识图|圖片搜尋|图片搜索|按图搜索|按图片搜索/i.test(own);
+    return [...(n.querySelectorAll?.("svg[viewBox='0 0 24 24'] path")||[])].some(p=>String(p.getAttribute("d")||"").startsWith(PIN_CAMERA_PATH))||
+      PIN_CAMERA_LABEL.test(own);
   });
   if(camera.length===1&&camera[0].getAttribute?.("aria-expanded")==="true")return {status:"panel-open",metrics};
   return camera.length===1?{status:"button-ready",entry:"camera",button:camera[0],metrics:{...metrics,entryControls:1}}:{status:camera.length>1?"ambiguous":"not-found",metrics:{...metrics,entryControls:camera.length}};
@@ -314,7 +321,7 @@
   if(exact.length>1)return {status:"ambiguous",metrics};
   if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],metrics};
   if(exact.length)return {status:"not-found",metrics};
-  const icons=queryDeep(root,"svg.search3__svg_camera").filter(present);
+  const icons=queryDeep(root,SITE_ENTRY["yandex-kz"]).filter(present);
   const targets=[...new Set(icons.map(n=>n.closest?.("button,[role='button'],label[for='image-search'],a[href],[tabindex='0']")).filter(n=>present(n)&&!NEGATIVE.test(evidence(n))))];
   if(icons.length)return targets.length===1?{status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}}:{status:targets.length>1?"ambiguous":"not-found",metrics};
   return {status:"not-found",metrics};
@@ -332,7 +339,7 @@
     if(hit.status==="input-ready"&&hit.input.files?.length)return {status:"busy",metrics:hit.metrics};
     if(hit.status!=="not-found")return hit;
     if(!/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(loc.pathname))return hit;
-    const buttons=[...(root.querySelectorAll?.("button.editor-settings__upload-button")||[])].filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden='true']"));
+    const buttons=[...(root.querySelectorAll?.(SITE_ENTRY.lenso)||[])].filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden='true']"));
     return buttons.length===1?{status:"button-ready",button:buttons[0],metrics:{...hit.metrics,entryControls:1}}:buttons.length>1?{status:"ambiguous",metrics:hit.metrics}:hit;
   }
   if(engineId==="3d66-image")return exactHostInput("3d66",root);
@@ -366,6 +373,6 @@
   return {opened:true,reason:"VISUAL_ENTRY_CLICKED"};
  }
  // Read-only reference to actual adapter selectors and semantic expressions.
- function referenceMetadata(){return {labels:YANDEX_LABELS.map(r=>({source:r.source,flags:r.flags})),negative:{source:NEGATIVE.source,flags:NEGATIVE.flags},specific:Object.fromEntries(Object.entries(SPECIFIC).map(([id,v])=>[id,{button:v.button,input:v.input,panel:v.panel||null}]))};}
+ function referenceMetadata(){return {labels:YANDEX_LABELS.map(r=>({source:r.source,flags:r.flags})),negative:{source:NEGATIVE.source,flags:NEGATIVE.flags},siteEntry:{...SITE_ENTRY},pinterest:{cameraSelector:`button:has(svg[viewBox="0 0 24 24"] path[d^="${PIN_CAMERA_PATH}"]),[role="button"]:has(svg[viewBox="0 0 24 24"] path[d^="${PIN_CAMERA_PATH}"])`,cameraLabel:{source:PIN_CAMERA_LABEL.source,flags:PIN_CAMERA_LABEL.flags},panelLabel:{source:PIN_PANEL_LABEL.source,flags:PIN_PANEL_LABEL.flags}},specific:Object.fromEntries(Object.entries(SPECIFIC).map(([id,v])=>[id,{button:v.button,input:v.input,panel:v.panel||null}]))};}
  return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision,kzSurface,referenceMetadata,selectExplicitInput,safeFileInput,safeDropTarget};
 });
