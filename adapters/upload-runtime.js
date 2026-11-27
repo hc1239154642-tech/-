@@ -3,6 +3,8 @@
   const apply=(input,file,mark)=>{
     // From the assignment onward, an exception is ambiguous: the site may
     // already have accepted or reacted to the file. Never replay this write.
+    const safe=globalThis.JingSouVisualEntry?.safeFileInput;
+    if(!safe?.(input,{file})){mark("FAILED",{code:input?.files?.length?"UPLOAD_IN_PROGRESS":"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
     mark("INPUT_READY");
     const realm=input.ownerDocument?.defaultView||globalThis;
     const Transfer=realm.DataTransfer||DataTransfer, Ev=realm.Event||Event;
@@ -10,8 +12,13 @@
     mark("HANDOFF_ATTEMPTED");
     try{
       input.files=dt.files;
-      if (!input.files?.length) return false;
-      for(const type of ["input","change"])input.dispatchEvent(new Ev(type,{bubbles:true,composed:true}));
+      const sameFile=()=>input.files?.length===1&&input.files[0].name===file.name&&input.files[0].size===file.size&&input.files[0].type===file.type;
+      if(!sameFile())return false;
+      input.dispatchEvent(new Ev("input",{bubbles:true,composed:true}));
+      // The first event can synchronously replace the control or its file.
+      // Do not deliver the second event to a changed target; never retry.
+      if(!safe(input,{allowFile:true,file})||!sameFile())return false;
+      input.dispatchEvent(new Ev("change",{bubbles:true,composed:true}));
       return true;
     }catch{return false;}
   };
