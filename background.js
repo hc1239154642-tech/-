@@ -3052,7 +3052,7 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
    if(page!==1||mode!=="first")throw Error("批量分页凭证缺少起点");
   }else if(tab!==previous.tabId||page<previous.page||page>previous.page+1||
     page===previous.page&&(doc!==previous.documentId||mode!==previous.mode)||
-    page>previous.page&&(mode==="first"||mode!=="next-link"&&doc!==previous.documentId))throw Error("批量分页凭证倒退或身份变化");
+    page>previous.page&&(mode==="first"||(mode==="next-link"?doc===previous.documentId:doc!==previous.documentId)))throw Error("批量分页凭证倒退或身份变化");
   map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode});
  }
  if(map.size||row.pageCheckpoints!==undefined)row.pageCheckpoints=[...map.values()];

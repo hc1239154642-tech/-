@@ -34,6 +34,7 @@ async function fixture(failureAt,{concurrent=false,total=2,swallow=false}={}){
   await t('dynamic advance preserves same document '+mode,()=>{const row=start();write(row,2,7,'doc1',mode);A.equal(row.pageCheckpoints[0].page,2);});
  }
  await t('explicit next link accepts new document in original tab',()=>{const row=start();write(row,2,7,'doc2','next-link');A.equal(row.pageCheckpoints[0].documentId,'doc2');});
+ await t('explicit next link rejects reuse of previous document',()=>{const row=start();A.throws(()=>write(row,2,7,'doc1','next-link'));A.equal(row.pageCheckpoints[0].page,1);});
  await t('page gap is not a completed prefix',()=>{const row=start();A.throws(()=>write(row,3,7,'doc2','next-link'));});
  await t('first receipt must establish page one',()=>{A.throws(()=>write({},2,7,'doc1','load-more'));});
  await t('new explicit attempt may use a new tab and first document',()=>{const row=start();write(row,1,8,'doc2','first',{...owner,attempt:'attempt-two'});A.equal(row.pageCheckpoints[0].tabId,8);});

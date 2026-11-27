@@ -26,7 +26,7 @@ with sync_playwright() as p:
  page.evaluate('rows=[]');page.click('#sample');page.wait_for_function("!document.querySelector('#saveExperience').disabled");page.select_option('#experienceDecision','rejected');page.select_option('#experienceReason','missing-results');page.click('#saveExperience');page.wait_for_function('writes===3');ck(page.evaluate('db.resourceAdaptiveV1.entries[2].observation.rows===0'),'zero-result negative example retained')
  page.evaluate("doc='doc2'");page.click('#saveExperience');page.wait_for_function("document.querySelector('#status').textContent.includes('未完成')");ck(page.evaluate('writes===3'),'same URL reload rejects stale document without storage write')
  ck(not errors,'no uncaught learner page errors')
- page.set_content('<input type="file" id="search-upload" accept="image/png">');src=(root/'resource/collector.js').read_text();func=src[src.index('async function customUploadInput('):src.index('const api={customUploadInput,')];page.add_script_tag(content=func)
+ page.set_content('<input type="file" id="search-upload" accept="image/png">');src=(root/'resource/collector.js').read_text();func=src+'\nwindow.customUploadInput=window.ResourceCollector.customUploadInput;';page.add_script_tag(content=func)
  png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
  page.evaluate("window.received=[];document.querySelector('input').addEventListener('input',()=>received.push('input'));document.querySelector('input').addEventListener('change',()=>received.push('change'))")
  ck(page.evaluate("async png=>await customUploadInput(location.href,'#search-upload',png)==='' && received.join(',')==='input,change' && document.querySelector('input').files.length===1",png),'actual DOM file handoff to selected compatible input')
@@ -36,5 +36,8 @@ with sync_playwright() as p:
   ck(page.evaluate("async ([sel,png])=>{const out=await customUploadInput(location.href,sel,png);return !!out&&!document.querySelector(sel).files.length}",[sel,png]),'unsafe or incompatible upload refused '+sel)
  page.set_content('<input type="file" id="search" accept="image/*">');page.add_script_tag(content=func);page.evaluate("window.changes=0;const i=document.querySelector('input');i.addEventListener('input',()=>i.remove());i.addEventListener('change',()=>changes++)")
  ck(page.evaluate("async png=>{const out=await customUploadInput(location.href,'#search',png);return out.includes('可能已交接')&&changes===0}",png),'removed control after handoff does not get second event')
+ for change in ["i.parentElement.id='avatar'", "document.body.append(Object.assign(document.createElement('input'),{type:'password'}))", "i.accept='video/*'"]:
+  page.set_content('<div><input type="file" id="search" accept="image/*"></div>');page.add_script_tag(content=func);page.evaluate("window.changes=0;const i=document.querySelector('input');i.addEventListener('input',()=>{"+change+"});i.addEventListener('change',()=>changes++)")
+  ck(page.evaluate("async png=>{const out=await customUploadInput(location.href,'#search',png);return out.includes('可能已交接')&&changes===0}",png),'changed upload safety after input event refuses change '+change)
  b.close()
 print('TOTAL',n,'PASS; actual offline DOM, simulated Chrome extension APIs')
