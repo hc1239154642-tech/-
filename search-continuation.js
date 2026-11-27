@@ -264,10 +264,10 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
         if(isStopped()){stoppedReason="USER_STOPPED";break;}
         const ready=await api.ready(tabId,...(bound?[next,url,{documentId}]:[]));
         if(ready===false)throw Error('PAGE_NAVIGATION_FAILED');
-        // Production returns the exact new document; the next read must retain it.
-        // URL-only/older injected test adapters may return no receipt.
-        if(bound&&ready&&typeof ready==='object'){
-          if(typeof ready.documentId!=='string'||!ready.documentId||ready.documentId===documentId)throw Error('RESULT_CONTEXT_CHANGED');
+        // A document-bound caller must provide a fresh document receipt.
+        // Rebinding without one would accept an unrelated same-URL replacement.
+        if(bound){
+          if(!ready||typeof ready!=='object'||typeof ready.documentId!=='string'||!ready.documentId||ready.documentId===documentId)throw Error('RESULT_CONTEXT_CHANGED');
           nextDocument=ready.documentId;
         }
         if(isStopped()){stoppedReason="USER_STOPPED";break;}

@@ -7,7 +7,7 @@ async function scenario(name,change,expected,expectedReceipts){
  const api={currentUrl:async()=>url,bindPage:async(_tab,u,prior)=>{A.equal(u,url);if(prior&&prior!==doc)throw Error('RESULT_CONTEXT_CHANGED');return doc;},
  collect:async(_tab,_engine,ctx)=>{calls++;if(change==='before-intermediate'){doc='d2';await ctx.onIntermediate([{url:'https://img.test/a'}]);}if(change==='during-final')doc='d2';return [{url:'https://img.test/'+calls}];},
  pagination:async()=>{if(change==='during-probe')doc='d2';return change==='next-link'&&url===first?[{href:next,next:true}]:[];},
- navigate:async(_tab,target)=>{moves++;url=target;doc='d2';},ready:async()=>{},
+ navigate:async(_tab,target)=>{moves++;url=target;doc='d2';},ready:async()=>({documentId:doc}),
  advanceDynamic:async()=>{moves++;if(change==='dynamic-reload')doc='d2';return {advanced:true,mode:'load-more'};}};
  if(change==='invalid-binding')api.bindPage=async()=>'';
  if(change==='changed-return')api.bindPage=async(_t,_u,prior)=>prior?'other':'d1';

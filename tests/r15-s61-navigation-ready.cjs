@@ -19,5 +19,10 @@ async function run(mode,ok){
   const wrapped=U.wrap(api,{bind:()=>{},current:async()=>url,route:async()=>url,accept:async x=>x});
   const r=await D.collect(7,{id:'bing-visual'},wrapped,{maxPages:2});A.equal(reads,reload?1:2);A.equal(r.stoppedReason,reload?'RESULT_CONTEXT_CHANGED':'PAGE_LIMIT');console.log('PASS',++n,'ready receipt bound to next read, reload='+reload);
  }
+ for(const invalid of [undefined,null,true,{}, {documentId:''},{documentId:'old'}]){
+  let url=from,doc='old',reads=0;
+  const api={currentUrl:async()=>url,bindPage:async(_t,u,expected)=>{A.equal(u,url);if(expected&&expected!==doc)throw Error('RESULT_CONTEXT_CHANGED');return doc;},collect:async()=>{reads++;return [{url:'https://img.test/'+doc}];},pagination:async()=>[{href:next,next:true}],navigate:async()=>{url=next;doc='replacement';},ready:async()=>invalid};
+  const r=await D.collect(7,{id:'bing-visual'},api,{maxPages:2});A.equal(reads,1);A.equal(r.stoppedReason,'RESULT_CONTEXT_CHANGED');console.log('PASS',++n,'missing/invalid bound navigation receipt',JSON.stringify(invalid));
+ }
  console.log('TOTAL',n,'PASS');
 })().catch(e=>{console.error(e);process.exitCode=1;});
