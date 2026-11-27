@@ -940,10 +940,10 @@ async function publishLegacyGallery(snapshot){
 // Extract only visible, explicit "next" links from an already loaded result page.
 // Script runs in the page's isolated world; pagination URLs are validated by
 // JingSouSearchContinuation.nextPage() before chrome.tabs.update is called.
-async function inspectResultPagination(tabId,expectedUrl){
+async function inspectResultPagination(tabId,expectedUrl,{documentId=null}={}){
   const current=await requireCollectorTab(tabId),expected=expectedUrl||current.url;
   if(!expected||current.url!==expected||current.pendingUrl&&current.pendingUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
-  const [record]=await chrome.scripting.executeScript({target:{tabId},func:JingSouSearchContinuation.inspectLinks,args:[expected]});
+  const [record]=await executePageScript(tabId,{expectedUrl:expected,documentId},{target:{tabId},func:JingSouSearchContinuation.inspectLinks,args:[expected]});
   const after=await requireCollectorTab(tabId);
   if(!record||record.frameId!==0||after.url!==expected||after.pendingUrl&&after.pendingUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
   return record.result;
@@ -955,7 +955,7 @@ async function advanceSearchResultContent(tabId,engine,context={}){
   if(lensUrl&&!JingSouResultReadiness.resultRoute(engine.id,lensUrl))return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
   let expectedHost="";
   try{expectedHost=new URL(engine.template||engine.home||"").hostname.toLowerCase();}catch{}
-  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl,expectedUrl)=>{
+  const [{result}]=await executePageScript(tabId,{expectedUrl,documentId:context.documentId},{target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl,expectedUrl)=>{
     if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
     if(lensUrl&&location.href!==lensUrl)throw Error("RESULT_CONTEXT_CHANGED");
     const host=location.hostname.toLowerCase();
@@ -1117,7 +1117,7 @@ function createSearchPageAPI(){
     collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{
       primeScroll:context?.mode==="first"||context?.mode==="next-link"||(engine.id.startsWith("google-lens")&&context?.mode==="load-more"),
       resumeSweep:/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
-      onIntermediate:context?.onIntermediate
+      onIntermediate:context?.onIntermediate,expectedUrl:context?.expectedUrl,documentId:context?.documentId
     }),
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
@@ -3291,6 +3291,13 @@ function collectorDelay(engine, directDelay) {
   return 6500;
 }
 
+// Shared strict injection for page reads and dynamic controls. Unbound legacy
+// callers retain their original behaviour; a supplied document never falls back.
+async function executePageScript(tabId,{expectedUrl,documentId}={},spec){
+ if(!documentId)return chrome.scripting.executeScript(spec);
+ if(!expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+ return [await ResourceCollector.executeBound(chrome,tabId,expectedUrl,spec.func,spec.args||[],{documentId})];
+}
 async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl=null,documentId=null}={}) {
   const rule = globalThis.JingSouResultRules?.[engine.id] || {};
   // Explicit legacy reads must not rebind to another document on navigation.
@@ -3819,8 +3826,8 @@ function identifyCollectionFailure(snapshot, parsedCount, mergedCount, visibleCo
   return "OK";
 }
 
-async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeSweep=false,onIntermediate=null}={}){
-  const expected=(await requireCollectorTab(tabId)).url;
+async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeSweep=false,onIntermediate=null,expectedUrl=null,documentId=null}={}){
+  const expected=expectedUrl||(await requireCollectorTab(tabId)).url;
   const verify=async()=>{
     if(!JingSouResultReadiness.resultRoute(engine.id,expected)||(await requireCollectorTab(tabId)).url!==expected)
       throw Error("RESULT_CONTEXT_CHANGED");
@@ -3828,7 +3835,7 @@ async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeS
   const found=new Map(),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const take=async()=>{
     await verify();
-    const images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl,documentId});
     await verify();
     const fresh=[];
     for(const image of images){
@@ -3840,7 +3847,7 @@ async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeS
   };
   const move=async rewind=>{
     await verify();
-    const [{result}]=await chrome.scripting.executeScript({
+    const [{result}]=await executePageScript(tabId,{expectedUrl,documentId},{
       target:{tabId},args:[rewind,expected],func:(rewind,url)=>{
         if(location.href!==url)throw Error("RESULT_CONTEXT_CHANGED");
         const doc=document.scrollingElement||document.documentElement;
@@ -3883,13 +3890,13 @@ async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeS
 
 // Google Lens may virtualize previous screens. Preserve each slice before
 // scrolling it out of the DOM, rather than jumping to the bottom first.
-async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep=false,onIntermediate=null}={}){
+async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep=false,onIntermediate=null,expectedUrl=null,documentId=null}={}){
   const isLens=engine.id.startsWith("google-lens");
-  if(isLens)return collectLensViewportBatches(tabId,engine,{primeScroll,resumeSweep,onIntermediate});
+  if(isLens)return collectLensViewportBatches(tabId,engine,{primeScroll,resumeSweep,onIntermediate,expectedUrl,documentId});
   const sweepLimit=14;
   const found=new Map();
   const take=async()=>{
-    const images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl,documentId});
     const fresh=[];
     for(const image of images){
       const key=JingSouSearchContinuation.identity(image);
@@ -3905,9 +3912,10 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep
     let stalled=0;
     for(let step=0;step<sweepLimit;step++){
       const scrollUrl=(await requireCollectorTab(tabId)).url;
-      const [{result:movement}]=await executeReadAfterNavigation(tabId,async()=>{
+      const run=documentId?async(_tab,operation)=>operation():executeReadAfterNavigation;
+      const [{result:movement}]=await run(tabId,async()=>{
         if((await requireCollectorTab(tabId)).url!==scrollUrl)throw Error("RESULT_CONTEXT_CHANGED");
-        return chrome.scripting.executeScript({
+        return executePageScript(tabId,{expectedUrl,documentId},{
         target:{tabId},func:()=>{
           const candidates=[document.scrollingElement||document.documentElement,
             ...document.querySelectorAll("main,[role=main],[style*='overflow'],[class*='scroll']")];
@@ -3941,11 +3949,11 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep
   return [...found.values()];
 }
 
-async function collectImagesWithStability(tabId, engine, {primeScroll=true,resumeSweep=false,onIntermediate=null}={}) {
+async function collectImagesWithStability(tabId, engine, {primeScroll=true,resumeSweep=false,onIntermediate=null,expectedUrl=null,documentId=null}={}) {
   // Dynamic result sites can virtualize away earlier cards.
   // Reuse the tested viewport collector, with a shorter limit for non-Lens.
   if(/^(google-lens|bing-visual|yandex|lenso|pinterest-lens)/.test(engine.id))
-    return collectGoogleLensSweep(tabId,engine,{primeScroll,resumeSweep,onIntermediate});
+    return collectGoogleLensSweep(tabId,engine,{primeScroll,resumeSweep,onIntermediate,expectedUrl,documentId});
   // Virtualized result grids can remove previously seen DOM cards while scrolling.
   // Union the three bounded sampling passes, rather than keeping only one snapshot.
   const accumulated=new Map();
@@ -3953,7 +3961,7 @@ async function collectImagesWithStability(tabId, engine, {primeScroll=true,resum
   const delays=[0,1200,2600];
   for(let round=0;round<delays.length;round++){
     if(delays[round])await new Promise(resolve=>setTimeout(resolve,delays[round]));
-    const images=await collectImagesFromTab(tabId,engine,{primeScroll:primeScroll&&round===0});
+    const images=await collectImagesFromTab(tabId,engine,{primeScroll:primeScroll&&round===0,expectedUrl,documentId});
     const fresh=[];
     for(const image of images){
       const key=JingSouSearchContinuation.identity(image);

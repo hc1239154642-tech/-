@@ -212,7 +212,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       }
     };
     try{
-      images=await api.collect(tabId,engine,{page,mode,onIntermediate});
+      images=await api.collect(tabId,engine,{page,mode,onIntermediate,...(bound?{expectedUrl:url,documentId}:{})});
       if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
       if(!isStopped())await assertPage();
     }catch(error){
@@ -247,7 +247,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(emptyDynamicBatches>=(delayedLens?3:1)){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
     if(page>=limit)break;
     let candidates=[];
-    try{candidates=await api.pagination(tabId,url);}catch(error){
+    try{candidates=await api.pagination(tabId,url,...(bound?[{documentId}]:[]));}catch(error){
       stoppedReason=stopFor(error,isStopped,"PAGINATION_PROBE_INVALID");break;
     }
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
@@ -277,7 +277,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(continuationPolicy(engine)==="explicit-link-only"){stoppedReason="PAGINATION_POLICY_REVIEW";break;}
     if(!api.advanceDynamic){stoppedReason="NO_NEXT_PAGE";break;}
     let advance;
-    try{advance=await api.advanceDynamic(tabId,engine,{page,url});}
+    try{advance=await api.advanceDynamic(tabId,engine,{page,url,...(bound?{documentId}:{})});}
     catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(!advance||typeof advance.advanced!=="boolean"||(advance.advanced&&advance.mode!==undefined&&!["load-more","infinite-scroll"].includes(advance.mode))||(!advance.advanced&&advance.reason!==undefined&&(typeof advance.reason!=="string"||advance.reason.length>100))){stoppedReason="DYNAMIC_ADVANCE_FAILED";break;}
