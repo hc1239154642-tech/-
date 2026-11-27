@@ -1,7 +1,3 @@
-function localMinuteStamp(date=new Date()){
- const pad=n=>String(n).padStart(2,"0");
- return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
-}
 const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
 let keywordGroups = [];
@@ -603,7 +599,7 @@ $("#ruleFile").addEventListener("change", async (event) => {
 
 $("#exportRules").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify({ format: "jingsou-rules-v1", rules: localRules }, null, 2)], { type: "application/json" });
-  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "镜搜-网站规则-"+localMinuteStamp()+".json"; link.click(); URL.revokeObjectURL(link.href);
+  const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = JingSouExportNames.filename("网站规则",chrome.runtime.getManifest().version); link.click(); URL.revokeObjectURL(link.href);
 });
 
 $("#syncCloudRules").addEventListener("click", async () => {

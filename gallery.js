@@ -2100,7 +2100,7 @@ function exportDownloadLinks(decisions) {
   const url = URL.createObjectURL(new Blob([links.join("\n") + "\n"], {type: "text/plain;charset=utf-8"}));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "镜搜下载链接.txt";
+  link.download = JingSouExportNames.filename("下载链接",chrome.runtime.getManifest().version,new Date(),"txt");
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
   $("#summary").textContent = `已导出 ${links.length} 个链接，可在下载器中批量导入`;
