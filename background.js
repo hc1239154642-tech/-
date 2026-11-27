@@ -3049,12 +3049,19 @@ async function processBatchTask(taskId) {
    const attempt=crypto.randomUUID();
    try{
     if(task.results[index].status!=="pending"||task.results[index].attempt)throw Error("未确认的旧尝试，请暂停后人工恢复");
+    // Reserve ownership before admission. A queue rejection must be able to
+    // pause its own input, but must never clear another worker's reservation.
+    const reserved=await mutateBatchTask(taskId,t=>{
+     const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.status!=="pending"||row.attempt)return false;
+     row.attempt=attempt;t.current=index+1;delete t.pauseReason;
+    });
+    if(reserved?.createdAt!==task.createdAt||reserved?.status!=="running"||reserved.results[index]?.attempt!==attempt)return;
     // Admission happens per input item, so a large batch does not monopolize
     // a slot and cannot bypass already waiting gallery jobs.
     await admitSearchNetwork("batch:"+taskId,async()=>{
      const started=await mutateBatchTask(taskId,t=>{
-      if(t.createdAt!==task.createdAt||t.status!=="running"||t.results[index]?.status!=="pending"||t.results[index]?.attempt)return false;
-      t.current=index+1;Object.assign(t.results[index],{status:"searching",attempt});delete t.pauseReason;
+      const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.status!=="pending"||row.attempt!==attempt)return false;
+      row.status="searching";delete t.pauseReason;
      });
      if(started?.createdAt!==task.createdAt||started?.status!=="running"||started.results[index]?.attempt!==attempt)return;
      const item=started.results[index],allEngines=item.retryEngineSnapshot||started.engines||[],priorImages=item.images||[];
@@ -3069,6 +3076,10 @@ async function processBatchTask(taskId) {
        commitProgress(row,engineStatuses,images);
       });
      },taskId,async()=>{const t=await JingsouTaskDB.get(taskId);return t?.createdAt===task.createdAt&&t.status==="running"&&t.results[index]?.attempt===attempt;}):{engineStatuses:{},images:[]};
+     // A terminal input means every requested engine returned an explicit
+     // terminal result (including partial/failed), not merely a resolved promise.
+     const finalStatuses=result?.engineStatuses;
+     if(!finalStatuses||Object.keys(finalStatuses).length!==engines.length||engines.some(e=>!Object.hasOwn(finalStatuses,e.id)||!["done","partial","failed"].includes(finalStatuses[e.id]?.status)))throw Error("引擎终态不完整；请手动继续");
      await mutateBatchTask(taskId,t=>{
       const row=t.results[index];if(t.createdAt!==task.createdAt||row?.attempt!==attempt)return false;
       delete row.attempt;
@@ -3077,7 +3088,7 @@ async function processBatchTask(taskId) {
       // Retain terminal partial/failed results without marking them completed checkpoints.
       Object.assign(row,{status:"done",completedAt:Date.now()});
      });
-    },{current:async()=>{const latest=await JingsouTaskDB.get(taskId);return latest?.createdAt===task.createdAt&&latest.status==="running"&&latest.results[index]?.status==="pending"&&!latest.results[index]?.attempt;}});
+    },{current:async()=>{const latest=await JingsouTaskDB.get(taskId);return latest?.createdAt===task.createdAt&&latest.status==="running"&&latest.results[index]?.status==="pending"&&latest.results[index]?.attempt===attempt;}});
    }catch(error){
     await mutateBatchTask(taskId,t=>{
      if(t.createdAt!==task.createdAt)return false;
@@ -3150,10 +3161,11 @@ async function resumePendingBatchTasks() {
  // After a browser restart, an unconfirmed item may have already uploaded
  // externally. Keep its last checkpoint; never automatically resend it.
  const tasks=await JingsouTaskDB.list();
- for(const task of tasks.filter(x=>x.status==="running"))try{await mutateBatchTask(task.taskId,t=>{
-  if(t.status!=="running"||activeBatchTasks.has(t.taskId))return false;
-  for(const item of t.results)if(item.status==="searching"){item.status="pending";delete item.attempt;}
-  t.status="paused";t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
+ for(const task of tasks.filter(x=>x.status==="running"||x.status==="paused"&&x.results.some(i=>i.attempt||i.status==="searching")))try{await mutateBatchTask(task.taskId,t=>{
+  if(!["running","paused"].includes(t.status)||activeBatchTasks.has(t.taskId))return false;
+  for(const item of t.results)if(item.status==="searching"||item.status==="pending"&&item.attempt){item.status="pending";delete item.attempt;}
+  if(t.status==="running"||!t.pauseReason)t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
+  t.status="paused";
  });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);throw error;}
 }
 

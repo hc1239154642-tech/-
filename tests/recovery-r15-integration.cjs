@@ -20,6 +20,30 @@ async function main(){
  task.status='running';registryChange=true;await ctx.processBatchTask('test-task');A.equal(task.status,'paused');A.deepEqual(calls,['a,b']);pass('pending configuration change refuses dispatch');registryChange=false;task.status='running';await ctx.processBatchTask('test-task');A.deepEqual(calls,['a,b','b']);A.deepEqual(task.results[0].images.map(x=>x.url),['a','b']);A.equal(task.status,'done');A.equal(raw[ctx.JingSouPersistentTaskQueue.KEY].entries[0].status,'done');pass('resume skips confirmed engine, preserves prior results');
  task.status='running';task.createdAt=1;task.results[0].status='searching';await ctx.resumePendingBatchTasks();A.equal(task.status,'paused');A.deepEqual(calls,['a,b','b']);pass('worker restart never resends unfinished upload');
  task.status='running';task.results[0].status='pending';task.results[0].engineStatuses={};task.results[0].engineCheckpoints=[];delete task.results[0].attempt;ctx.collectBatchImage=async()=>{task.results[0].attempt='newer-worker-attempt';throw Error('stale worker failure');};await ctx.processBatchTask('test-task');A.equal(task.status,'running');A.equal(task.results[0].attempt,'newer-worker-attempt');pass('stale worker failure cannot clear or pause a newer attempt owner');
+ // New admission reservation owns queue failure without stealing another attempt.
+ const originalAdmission=ctx.admitSearchNetwork;
+ function resetInput(){task.status='running';task.results[0]={sourceImage:'fixture',status:'pending',images:[],engineStatuses:{}};}
+ for(const scenario of ['reject-before-entry','new-owner-before-entry','pause-before-entry','cancel-before-entry','new-generation-before-entry']){
+  resetInput();ctx.admitSearchNetwork=async(_owner,action,options)=>{
+   A.equal(await options.current(),true);A.ok(task.results[0].attempt);
+   if(scenario==='new-owner-before-entry')task.results[0].attempt='other-reservation';
+   if(scenario==='pause-before-entry')task.status='paused';
+   if(scenario==='cancel-before-entry')task.status='cancelled';
+   if(scenario==='new-generation-before-entry'){task.createdAt++;task.results[0].attempt='other-generation';}
+   throw Error('admission rejected');};
+  await ctx.processBatchTask('test-task');
+  if(scenario==='reject-before-entry'||scenario==='pause-before-entry'){A.equal(task.status,'paused');A.equal(task.results[0].attempt,undefined);}
+  if(scenario==='cancel-before-entry'){A.equal(task.status,'cancelled');A.equal(task.results[0].attempt,undefined);}
+  if(scenario==='new-owner-before-entry')A.equal(task.results[0].attempt,'other-reservation');
+  if(scenario==='new-generation-before-entry')A.equal(task.results[0].attempt,'other-generation');
+  pass('admission ownership '+scenario);
+ }
+ ctx.admitSearchNetwork=originalAdmission;resetInput();task.results[0].attempt='old-queued';await ctx.resumePendingBatchTasks();A.equal(task.status,'paused');A.equal(task.results[0].attempt,undefined);pass('restart clears reserved but undispatched input without replay');
+ resetInput();task.status='paused';task.results[0].attempt='old-paused-queued';await ctx.resumePendingBatchTasks();A.equal(task.results[0].attempt,undefined);pass('restart clears paused queued reservation');
+ for(const [label,final] of [['missing',{a:{status:'done'}}],['nonterminal',{a:{status:'done'},b:{status:'searching'}}],['extra',{a:{status:'done'},b:{status:'done'},c:{status:'done'}}],['partial',{a:{status:'done'},b:{status:'partial'}}],['failed',{a:{status:'failed'},b:{status:'failed'}}]]){
+  resetInput();ctx.collectBatchImage=async()=>({engineStatuses:final,images:[]});await ctx.processBatchTask('test-task');
+  A.equal(task.status,['partial','failed'].includes(label)?'done':'paused');if(task.status==='done')A.deepEqual(Object.keys(task.results[0].engineStatuses),['a','b']);pass('terminal status contract '+label);
+ }
  let order=[];await Promise.all([1,2,3].map(i=>ctx.admitSearchNetwork(String(i),async()=>{order.push(i);} ,{delay:1,token:()=>String(i)})));A.deepEqual(order,[1,2,3]);pass('shared FIFO preserves admission order with two slots');
  console.log('TOTAL',n,'PASS (source-based mocks, no real website or native extension)');
 }main().catch(e=>{console.error(e);process.exitCode=1});
