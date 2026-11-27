@@ -3044,7 +3044,15 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
   const st=statuses[engine.id];if(!st||st.completedPageTab===undefined)continue;
   if(!Number.isSafeInteger(st.completedPage)||st.completedPage<1||st.completedPage>5||!Number.isInteger(st.completedPageTab)||st.completedPageTab<0||typeof st.completedPageDocument!=="string"||!st.completedPageDocument||st.completedPageDocument.length>180||!["first","next-link","load-more","infinite-scroll"].includes(st.completedPageMode))throw Error("批量分页凭证无效");
   const previous=map.get(engine.id);
-  if(previous?.attempt===attempt&&(st.completedPage<previous.page||st.completedPage===previous.page&&(st.completedPageTab!==previous.tabId||st.completedPageDocument!==previous.documentId||st.completedPageMode!==previous.mode)))throw Error("批量分页凭证倒退或身份变化");
+  const page=st.completedPage,tab=st.completedPageTab,doc=st.completedPageDocument,mode=st.completedPageMode;
+  // A receipt represents a contiguous prefix within one execution attempt.
+  // Dynamic expansion is document-local; only an explicit next link may
+  // cross documents, and never cross tabs. A new attempt starts at page one.
+  if(previous?.attempt!==attempt){
+   if(page!==1||mode!=="first")throw Error("批量分页凭证缺少起点");
+  }else if(tab!==previous.tabId||page<previous.page||page>previous.page+1||
+    page===previous.page&&(doc!==previous.documentId||mode!==previous.mode)||
+    page>previous.page&&(mode==="first"||mode!=="next-link"&&doc!==previous.documentId))throw Error("批量分页凭证倒退或身份变化");
   map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode});
  }
  if(map.size||row.pageCheckpoints!==undefined)row.pageCheckpoints=[...map.values()];
@@ -3199,8 +3207,21 @@ async function cleanupExpiredBatchTasks(days = 30) {
 async function collectBatchImage(engines, value, onProgress, taskId = "",current=null) {
   const collected = new Map();
   const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
-  const isCurrent=current|| (async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running");
-  const assertCurrent=async()=>{if(!await isCurrent())throw Error("TASK_CHANGED");};
+  const ownerCurrent=current|| (async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running");
+  let fatalError=null;
+  const isCurrent=async()=>!fatalError&&await ownerCurrent()&&!fatalError;
+  const assertCurrent=async()=>{if(fatalError)throw fatalError;if(!await isCurrent())throw Error("TASK_CHANGED");};
+  // Persist immutable snapshots in order. A checkpoint write failure is a
+  // task-level fault, not an engine/provider failure. Never turn it into a
+  // terminal success or retry the same uncertain write during cleanup.
+  let progressTail=Promise.resolve();
+  function persistProgress(){
+    let state,images;
+    try{state=structuredClone(statuses);images=structuredClone([...collected.values()]);}
+    catch(error){fatalError ||= error||Error("批量检查点快照失败");return Promise.reject(fatalError);}
+    const job=progressTail.then(async()=>{if(fatalError)throw fatalError;await onProgress(state,images);}).catch(error=>{fatalError ||= error||Error("批量检查点写入失败");throw fatalError;});
+    progressTail=job.catch(()=>{});return job;
+  }
   const worker = async (engine) => {
     if(!await isCurrent())return;
     let tab;
@@ -3209,7 +3230,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     const local = engine.category === "reverse" && String(value).startsWith("data:image/");
      const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
-    await onProgress(statuses, collected.values());
+    await persistProgress();
     if(!await isCurrent())return;
     try {
        const webCheck=JingSouEngineCapabilities.preflight(engine,value);
@@ -3236,7 +3257,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
         if(!await isCurrent())throw Error("TASK_CHANGED");
         for(const image of readiness.first.images)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
         parsed+=readiness.first.images.length;
-        statuses[engine.id]={...statuses[engine.id],count:added,parsed};await onProgress(statuses,collected.values());
+        statuses[engine.id]={...statuses[engine.id],count:added,parsed};await persistProgress();
       }
       const api=Object.fromEntries(Object.entries(createSearchPageAPI()).map(([key,fn])=>[key,async(...args)=>{await assertCurrent();return fn(...args);}]));
       // The shared API binds all callers to the exact top-frame document;
@@ -3251,7 +3272,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
           statuses[engine.id]={...statuses[engine.id],status:"searching",
             page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId,completedPageTab:tab.id}:{})};
-          await onProgress(statuses,collected.values());
+          await persistProgress();
         }
       });
       statuses[engine.id]={...statuses[engine.id],status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
@@ -3265,17 +3286,17 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
         healthStatus:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?(added>0?"partial":"failed"):added>0?"success":"no-results",
         healthDiagnosis:outcome.stoppedReason});
     } catch (error) {
+      if(fatalError)throw fatalError;
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       // Batch pages stay in the collapsed task group; close the group to clear.
       await releaseCollectorTab(isolated);
-       await onProgress(statuses, collected.values());
+       if(!fatalError)await persistProgress();
     }
   };
   // A failed checkpoint must not release the global slot while sibling
   // collectors are still running. Stop dispatching and drain in-flight work.
-  let fatalError=null;
   await runConcurrent(engines, 3, async engine=>{if(fatalError)return;try{await worker(engine);}catch(error){fatalError ||= error;}});
   if(fatalError)throw fatalError;
   return { images: [...collected.values()], engineStatuses: statuses };
