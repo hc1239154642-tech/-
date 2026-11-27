@@ -16,6 +16,9 @@ function build(seeds){
   if(!seed||typeof seed.id!=='string'||!seed.id||ids.has(seed.id)||safeOrigin(seed.origin)!==seed.origin)throw Error('源引擎身份无效');ids.add(seed.id);
   const row=copy(seed),reverse=seed.category==='reverse',family=reverse?root.JingSouEngineCapabilities?.describe(seed)?.family:null;
   const spec=reverse?visual.specific[family==='sogou'?'sogou':seed.id==='baidu'?'baidu':family]||null:null;
+  const runtimeId=reverse?root.JingSouUploadRules?.canonicalEngineId?.(seed.id):null;
+  const inherited=runtimeId&&runtimeId!==seed.id?root.JingSouUploadRules?.engines?.[runtimeId]:null;
+  const runtimeUpload=seed.upload||(inherited?{selectors:[...inherited.selectors],timeoutMs:inherited.timeoutMs,...(typeof inherited.needsLensOpen==='boolean'?{needsLensOpen:inherited.needsLensOpen}:{})}:null);
   const ref=(value,source,scope='engine-id')=>({state:value===null?'unknown':'source-reference',value,source,scope,liveVerified:false});
   const facets={
    entry:ref({template:seed.template,home:seed.home,origin:seed.origin},['engines.js']),
@@ -23,8 +26,8 @@ function build(seeds){
    'visual-entry':ref(spec?{selectors:spec.button}:seed.id==='jjkjnet-visual'?{selectors:'#upload_sotu_btn'}:family==='yandex'?{selectors:"[class*='CbirButton' i],[class*='SearchByImage' i]"}:null,['adapters/visual-entry.js','adapters/upload-runtime.js'],spec||family==='yandex'?'adapter-family':'engine-id'),
    popup:ref(spec?.panel?{selectors:spec.panel,verifyAfterOpen:true}:reverse&&['pinterest','yandex'].includes(family)?{conditional:true,verifyAfterOpen:true}:null,['adapters/visual-entry.js'],'adapter-family'),
    semantics:ref(reverse?{sharedPatterns:visual.labels,additionalCandidateTerms:['以图搜图','按图搜索','上传图片'],scope:'candidate-only'}:null,['adapters/visual-entry.js'],'shared-policy'),
-   upload:ref(seed.upload?{...seed.upload,policy:seed.uploadPolicy}:null,['adapters/upload-rules.js','search-engine-capabilities.js']),
-   method:ref(reverse&&seed.uploadPolicy!=='blocked-web'?{methods:[...(seed.mode==='url'?['url-template']:[]),...(seed.upload?['file-input']:[]),...(seed.id==='jjkjnet-visual'?['file-input','drag-drop']:[])],requireExplicitHandoff:true}:null,['engines.js','adapters/upload-runtime.js']),
+   upload:ref(runtimeUpload?{...runtimeUpload,policy:seed.uploadPolicy,...(!seed.upload?{runtimeEngineId:runtimeId}:{})}:null,!seed.upload&&runtimeUpload?['adapters/upload-rules.js','adapters/upload-runtime.js','search-engine-capabilities.js']:['adapters/upload-rules.js','search-engine-capabilities.js'],!seed.upload&&runtimeUpload?'adapter-family':'engine-id'),
+   method:ref(reverse&&seed.uploadPolicy!=='blocked-web'?{methods:[...(seed.mode==='url'?['url-template']:[]),...(runtimeUpload?['file-input']:[]),...(seed.id==='jjkjnet-visual'?['file-input','drag-drop']:[])],requireExplicitHandoff:true}:null,['engines.js','adapters/upload-runtime.js']),
    structure:ref(reverse?{openShadowRoots:true,sameOriginFrames:'adapter-dependent',crossOriginFrames:false}:null,['adapters/visual-entry.js','adapters/upload-runtime.js'],'shared-policy'),
    limits:ref(root.JingSouUploadRules?.limits?.[seed.id]||null,['adapters/upload-runtime.js']),
    'result-route':ref(reverse?{requireRecognizedRoute:true,landingNotResult:true}:null,['adapters/upload-result-session.js','adapters/result-confirmation.js'],'shared-policy'),
@@ -53,7 +56,7 @@ function probePlan(library,id,url){
  const f=current.facets;
  return {id:current.id,entry:f['visual-entry'].value?.selectors||null,popup:f.popup.value?.selectors||null,
   semantic:current.category==='reverse',blocked:current.uploadPolicy==='blocked-web',result:current.result?.itemSelector||null,
-  upload:current.upload?.selectors||[],patterns:f.semantics.value?.sharedPatterns||[],negative:f.negative.value?.pattern||null};
+  upload:f.upload.value?.selectors||[],patterns:f.semantics.value?.sharedPatterns||[],negative:f.negative.value?.pattern||null};
 }
 function blankFeedback(){return {format:FEEDBACK_FORMAT,version:1,entries:[]};}
 function validateFeedback(raw){if(raw===undefined)return blankFeedback();if(raw?.format!==FEEDBACK_FORMAT||raw.version!==1||Object.keys(raw).sort().join(',')!=='entries,format,version'||!Array.isArray(raw.entries)||raw.entries.length>MAX_FEEDBACK)throw Error('反馈库无效');for(const [i,r] of raw.entries.entries()){if(!r||Object.keys(r).sort().join(',')!=='at,decision,engineId,facet,rev,sourceSignature'||r.rev!==i+1||typeof r.engineId!=='string'||r.engineId.length>100||!FACETS.includes(r.facet)||!DECISIONS.includes(r.decision)||!Number.isSafeInteger(r.at)||r.at<0||typeof r.sourceSignature!=='string'||r.sourceSignature.length>64000)throw Error('反馈记录无效');}return copy(raw);}

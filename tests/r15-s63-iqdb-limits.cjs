@@ -13,7 +13,7 @@ await check('width too large','iqdb',{size:100,type:'image/png'},7501,1,'dimensi
 await check('height too large','iqdb',{size:100,type:'image/png'},1,7501,'dimensions');
 await check('nonfinite dimensions','iqdb',{size:100,type:'image/png'},Infinity,1,'dimensions');
 await check('zero dimensions','iqdb',{size:100,type:'image/png'},0,1,'dimensions');
-await check('unknown provider unchanged','tineye',{size:99999999,type:'image/webp'},99999,99999,'ok');
+await check('unknown provider unchanged','fixture-unknown',{size:99999999,type:'image/webp'},99999,99999,'ok');
 A.equal(decodes,7);A.equal(closes,7);A.equal((await R.checkSource('iqdb',{size:100,type:'image/png'})).reason,'decode');console.log('PASS',++n,'missing decoder');
 const cleanup=await R.checkSource('iqdb',{size:100,type:'image/png'},async()=>({width:100,height:100,close(){throw Error('cleanup failed')}}));
 A.equal(cleanup.ok,false);A.equal(cleanup.reason,'cleanup');console.log('PASS',++n,'bitmap cleanup failure is classified and fails closed');

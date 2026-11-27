@@ -41,7 +41,7 @@ function paginationContext(a,b){
 function inspectLinks(expected){if(expected!==undefined&&location.href!==expected)throw Error('RESULT_CONTEXT_CHANGED');
     const candidates=[];let scanned=0;
     for(const node of document.querySelectorAll('a[href],link[rel~="next"][href]')){
-      if(candidates.length>=80||++scanned>4000)break;
+      if(++scanned>4000)throw Error("PAGINATION_PROBE_INVALID");
       const rel=(node.getAttribute("rel")||"").toLowerCase().split(/\s+/);
       const label=(node.getAttribute("aria-label")||node.textContent||node.title||"").trim().slice(0,80);
       const className=typeof node.className==="string"?node.className:"";
@@ -49,7 +49,7 @@ function inspectLinks(expected){if(expected!==undefined&&location.href!==expecte
         /^(?:下一页|下页|下一頁|next(?:\s+page)?|weiter|suivant|далее|следующая|次へ|次のページ|다음|siguiente|próxima|sonraki|›|»|→)(?:\s*[›»→>])?$/i.test(label)||
         /(?:^|[\s_-])(?:next-page|pagination-next|pager-next|nextbtn|nextpage)(?:$|[\s_-])/i.test(className)||
         /(?:^|[\s_-])(?:next-page|nextpage)(?:$|[\s_-])/i.test(node.id||"");
-      if(explicit&&(node.localName==="link"||(!node.closest('[hidden],[aria-hidden="true"],[aria-disabled="true"],nav[aria-label="breadcrumb" i]')&&node.getClientRects().length>0&&getComputedStyle(node).visibility!=="hidden")))candidates.push({href:node.href,next:true});
+      if(explicit&&(node.localName==="link"||(!node.closest('[hidden],[aria-hidden="true"],[aria-disabled="true"],nav[aria-label="breadcrumb" i]')&&node.getClientRects().length>0&&getComputedStyle(node).visibility!=="hidden"))){if(candidates.length>=80)throw Error("PAGINATION_PROBE_INVALID");candidates.push({href:node.href,next:true});}
     }
     return candidates;
  }

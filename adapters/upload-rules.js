@@ -13,11 +13,24 @@ for(const code of ["us","uk","de","fr","jp"]){
  if(code!=="us")globalThis.JingSouUploadRules.hosts[code+".pinterest.com"]="pinterest-lens-"+code;
 }
 
+// Exact catalog aliases used by both the runtime and the source-reference library.
+{
+ const aliases=Object.freeze(Object.fromEntries([
+  ...["hk","jp","uk","de","fr","ca","au"].map(code=>["google-lens-"+code,"google-lens"]),
+  ...["us","uk","de","fr","jp"].map(code=>["pinterest-lens-"+code,"pinterest-lens"]),
+  ...["us","uk","de","fr","jp","ca","au","hk"].map(code=>["bing-visual-"+code,"bing-visual"])
+ ]));
+ globalThis.JingSouUploadRules.canonicalEngineId=id=>typeof id==="string"&&Object.prototype.hasOwnProperty.call(aliases,id)?aliases[id]:id;
+}
+
 // R09: executable upload constraints and learning references share one source.
 // Unknown provider limits stay unknown; they are not copied across families.
 {
 const uploadLimits=Object.freeze({
  lenso:Object.freeze({maxBytes:10485760,minWidth:200,minHeight:200}),
+ // TinEye public web FAQ says 20 MB, without specifying decimal/binary units.
+ // Use a conservative decimal cap; the documented format examples are not exhaustive.
+ tineye:Object.freeze({maxBytes:20000000,source:'https://tineye.com/faq'}),
  // Public IQDB web form, not the rules for other IQDB subdomains.
  iqdb:Object.freeze({maxBytes:8192*1024,maxWidth:7500,maxHeight:7500,types:Object.freeze(['image/jpeg','image/png','image/gif']),source:'https://iqdb.org/'})
 });

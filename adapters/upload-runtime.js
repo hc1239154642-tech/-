@@ -100,7 +100,7 @@
     async start(pending){
       if (!pending?.dataUrl || location.origin !== pending.origin || (pending.entryUrl&&location.href!==pending.entryUrl)) throw Error("UPLOAD_TARGET_CHANGED");
       const originalId=pending.engineId;
-      const target=/^google-lens-(?:hk|jp|uk|de|fr|ca|au)$/.test(originalId)?"google-lens":/^pinterest-lens-(?:us|uk|de|fr|jp)$/.test(originalId)?"pinterest-lens":/^bing-visual-(?:us|uk|de|fr|jp|ca|au|hk)$/.test(originalId)?"bing-visual":originalId;
+      const target=globalThis.JingSouUploadRules.canonicalEngineId(originalId);
       const confirmation=globalThis.JingSouUploadConfirmation?.make({engineId:originalId});
       const mark=(stage,data={})=>{
         if(!confirmation)return;
