@@ -3097,7 +3097,17 @@ async function processBatchTask(taskId) {
 
 const recoveryIndexWorker=crypto.randomUUID();
 async function mirrorBatchTaskIndex(task){
- try{const q=JingSouPersistentTaskQueue,now=Date.now(),next=q.make(q.batchInput(task),recoveryIndexWorker,now);await q.transact(chrome.storage.local,navigator.locks,before=>{const rows=before.entries.filter(x=>x.id!==next.id&&!(x.kind==='batch'&&['done','cancelled','failed'].includes(x.status)&&now-x.updatedAt>q.TERMINAL_TTL));if(rows.length>=q.LIMIT)throw Error('批量索引容量已满');return {version:1,entries:[...rows,next]};},{now});}catch(error){console.warn('批量检查点已保存；索引未确认',error);}
+ // IndexedDB is authoritative; this compact index is a validated mirror.
+ // Use the queue transition API rather than replacing rows wholesale, so
+ // stale writers cannot silently bypass identity/status invariants.
+ try{
+  const q=JingSouPersistentTaskQueue,now=Date.now();
+  await q.upsert(chrome.storage.local,navigator.locks,q.batchInput(task),recoveryIndexWorker,{now});
+ }catch(error){
+  // Never roll back an already committed IndexedDB task because its advisory
+  // index/alarm mirror failed. Surface the degraded mirror for reconciliation.
+  console.warn('批量检查点已保存；持久化队列索引未确认',error);
+ }
 }
 async function removeBatchIndex(taskId){try{await JingSouPersistentTaskQueue.remove(chrome.storage.local,navigator.locks,'batch:'+taskId);}catch(error){console.warn('批量索引清理未确认',error);}}
 async function saveBatchTask(task) {
