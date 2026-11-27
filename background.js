@@ -4558,6 +4558,11 @@ async function ensureOffscreenDocument() {
   await chrome.offscreen.createDocument({ url: "offscreen.html", reasons: ["DOM_SCRAPING", "BLOBS"], justification: "解析分页网页、提取图片并转换下载格式" });
 }
 
+function normalizeGatherSetting(value, min, max, fallback) {
+  const n = typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN;
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : fallback;
+}
+
 async function gatherAllPages(startUrl, pageTitle = "全站图片") {
   let start;
   try { start = new URL(startUrl); } catch { throw new Error("起始网址无效"); }
@@ -4565,15 +4570,15 @@ async function gatherAllPages(startUrl, pageTitle = "全站图片") {
   const startOrigin = start.origin;
   await ensureOffscreenDocument();
   const settings = await chrome.storage.local.get(["gatherDelay", "maxGatherPages", "localRules", "cloudRules"]);
-  const delay = Math.max(0, Number(settings.gatherDelay) || 500);
-  const maxPages = Math.min(200, Math.max(1, Number(settings.maxGatherPages) || 30));
+  const delay = normalizeGatherSetting(settings.gatherDelay, 0, 30000, 500);
+  const maxPages = normalizeGatherSetting(settings.maxGatherPages, 1, 200, 30);
   const rules = [...(settings.localRules || []), ...(settings.cloudRules || [])];
   const rule = rules.find((item) => hostMatches(new URL(startUrl).hostname, item.match));
   const queue = [startUrl];
   const visited = new Set();
   const images = new Map();
 
-  while (queue.length && visited.size < (rule?.pageLimit || maxPages)) {
+  while (queue.length && visited.size < Math.min(maxPages, normalizeGatherSetting(rule?.pageLimit, 1, 200, maxPages))) {
     const url = queue.shift();
     if (visited.has(url)) continue;
     visited.add(url);
