@@ -178,7 +178,9 @@
  const PIN_PANEL_LABEL=/上传图片进行搜索|上傳圖片進行搜尋|选择一个文件或将文件拖放到此处|upload (?:an? )?image to search|choose a file or drag and drop|画像をアップロードして検索|bild hochladen.*suchen/i;
  const SITE_ENTRY=Object.freeze({
   lenso:"button.editor-settings__upload-button",
-  "yandex-kz":"svg.search3__svg_camera"
+  "yandex-kz":"svg.search3__svg_camera",
+  "znzmo-visual":"svg use[href='#icon-a-26-tusou'],svg use[*|href='#icon-a-26-tusou']",
+  "jjkjnet-visual":"#upload_sotu_btn"
  });
  const SPECIFIC={
   google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
@@ -326,7 +328,30 @@
   if(icons.length)return targets.length===1?{status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}}:{status:targets.length>1?"ambiguous":"not-found",metrics};
   return {status:"not-found",metrics};
  }
+ // These selectors come from the previous production entry adapters. They
+ // are not live-site observations. Require a unique, usable search control.
+ function designSurface(engineId,root=document){
+  const loc=root.location||globalThis.location,znzmo=engineId==="znzmo-visual";
+  if(!loc||loc.protocol!=="https:"||loc.username||loc.password||loc.port||loc.hostname!==(znzmo?"su.znzmo.com":"www.jjkjnet.com"))return {status:"unsupported"};
+  if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
+  if(!znzmo&&!/^\/home\/index\/sotu(?:[/.]|$)/i.test(loc.pathname))return {status:"unsupported"};
+  if(znzmo){
+    const input=selectExplicitInput(root,["input[type=file]"],{requireSemantic:true});
+    if(["input-ready","ambiguous","unsupported"].includes(input.status))return input;
+  }
+  const nodes=[...root.querySelectorAll(SITE_ENTRY[engineId])];
+  if(nodes.length>64)return {status:"ambiguous"};
+  const buttons=[...new Set(nodes.map(n=>znzmo?n.closest("svg")?.closest("[class*=iconCamera],button,[role=button],[role=img]"):n).filter(n=>present(n)&&n.isConnected&&!n.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!NEGATIVE.test(inputEvidence(n))&&!/头像|个人资料|登录|验证码|发布作品/i.test(inputEvidence(n))))];
+  if(buttons.length!==1)return {status:buttons.length?"ambiguous":"not-found"};
+  return {status:"button-ready",button:buttons[0]};
+ }
  function scan(engineId,root=document){
+  if(engineId==="znzmo-visual"||engineId==="jjkjnet-visual")return designSurface(engineId,root);
+  if(engineId==="sogou-visual"){
+    const loc=root.location||globalThis.location;
+    if(!loc||loc.protocol!=="https:"||loc.username||loc.password||loc.port||!["pic.sogou.com","image.sogou.com"].includes(loc.hostname))return {status:"unsupported"};
+    if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
+  }
   if(engineId==="yandex-kz")return kzSurface(root);
   if(pinterestId(engineId))return pinterestSurface(root);
   const specific=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)?"google":/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId)?"bing":engineId==="baidu"?"baidu":engineId==="sogou-visual"?"sogou":null;
@@ -358,6 +383,7 @@
  }
  function open(engineId,root=document){
   if(engineId==="yandex-kz")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(engineId==="jjkjnet-visual")return {opened:false,reason:"JJK_RUNTIME_OWNS_ENTRY"};
   if(pinterestId(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   const hit=scan(engineId,root);
   if(hit.status==="input-ready")return {opened:true,reason:"UPLOAD_INPUT_READY"};

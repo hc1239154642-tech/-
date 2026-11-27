@@ -20,3 +20,9 @@ Last reviewed against commit `51cde0da12b605014fcccf2f4f1c740e7342d987`.
 - BLK-004/005: recovery scheduler or manifest/permission changes.
 - BLK-006/007: provider adapters, shared API, search continuation or bug-fix changes.
 - BLK-003/008: independent reviewer or distribution scope becomes available.
+
+### a608e21 site continuation review
+- BLK-002 remains: `/etc/chromium/policies/managed/` explicitly blocks extension installs. No live upload/API/native transaction certification.
+- BLK-006: ZNZMO/JJK exact numeric limits and popup contract remain unknown; all three real pagination contracts unknown. Read-only public pages not a runtime sample. Strict scope may pause on changed DOM; request a sanitized actual DOM/host receipt rather than guessing.
+- BLK-007: original 22 BUG ledger recovered by exact file lookup; current per-test status is recorded in delivery evidence, not final host closure.
+- BLK-009: missing `/mnt/data/Image Max URL.js` and five external historical JSON fixtures. Keep existing source/provenance, no substitute fixture represented as historical input; recheck only when exact original bytes supplied.

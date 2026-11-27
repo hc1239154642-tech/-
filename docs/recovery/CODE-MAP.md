@@ -44,3 +44,9 @@ Map generated from the recovered R15 source tree; anchor commit before this map:
 - Exact cross-browser-restart page continuation is not implemented. A page receipt is an observation tied to the original task/attempt/engine/tab/document; after browser restart the document identity may be gone. The safe path is pause, retain confirmed results, and require explicit user continuation.
 - `manifest.json` does not request the `alarms` permission. Do not claim an alarm-driven keepalive or unattended MV3 scheduling guarantee.
 - Site-specific upload and provider logic remains in adapters by design; common orchestration is shared, not every provider-specific action.
+
+## a608e21 continuation: design/sogou source rules
+- `adapters/visual-entry.js:designSurface()/scan()/open()` — exact camera/button ownership, host/auth/semantic input checks; shared read-only `referenceMetadata()`.
+- `adapters/upload-runtime.js:uploadToJjkjnet()/start()` — one entry owner; safe specialized drop and scoped semantic file handoff, no unverified replay.
+- `adapters/result-rules.js` → `background.js:collectImagesFromTab()` → `resource/engine-rule-seeds.js` / `resource/reverse-rule-extractor.js` — shared 3 exact source-scoped result contracts, no guessed priming scroll; `search-continuation.js:continuationPolicy()` explicit-link-only.
+- `tests/r15-s63-design-entry-dom.py`, `tests/r15-s63-design-sogou-dom.py`, `tests/r15-s63-design-provider-contract.cjs` — offline entry, parser, pagination, evidence registry and boundary checks; no live claims.

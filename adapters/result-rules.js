@@ -46,7 +46,11 @@ globalThis.JingSouResultRules = {
     continuationEvidence: "https://pic-image-search.kituin.fun/model/iqdb/",
     continuationNote: "The #more1 additional-match section is on the same result document; do not invent a page parameter."
   },
-  "sogou-visual": { parser: "sogou", itemSelector: ".imgbox,.img-item,[class*='img']" }
+  // Existing production selectors, not newly observed live DOM. Do not
+  // promote generic route-only images or guessed dynamic controls to results.
+  "znzmo-visual": { parser: "design-image-search", itemSelector: "[data-testid='image-search-results'],[class*='ImageSearchResult'],[class*='image-search-result'],[class*='sotu-result'],[class*='sotu_result']", continuation: "explicit-link-only", continuationNote: "Conservative local policy; actual pagination contract unknown." },
+  "jjkjnet-visual": { parser: "design-image-search", itemSelector: "[data-testid='image-search-results'],[class*='ImageSearchResult'],[class*='image-search-result'],[class*='sotu-result'],[class*='sotu_result']", continuation: "explicit-link-only", continuationNote: "Conservative local policy; actual pagination contract unknown." },
+  "sogou-visual": { parser: "sogou", itemSelector: ".imgbox,.img-item", continuation: "explicit-link-only", continuationNote: "Conservative local policy; actual pagination contract unknown." }
 };
 
 // Main keyword entries and exact region candidates share the same parser

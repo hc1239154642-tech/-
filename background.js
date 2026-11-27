@@ -308,7 +308,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     throw Error("集简搜图需要登录，请在已打开的集简标签页登录后重试");
   // Yandex non-trusted uploads let the injected runtime own the single camera click;
   // trusted uploads use handoffTrustedUpload() and its own picker step.
-  if (["3d66-image","znzmo-visual"].includes(engine.id))
+  if (engine.id==="3d66-image")
     await openVisualUploadPicker(tabId,engine.id).catch(() => {});
   // Scoped runtime may open the explicit New Image action once, before file handoff.
   const after = new URL((await requireCollectorTab(tabId)).url);
@@ -2000,6 +2000,7 @@ async function executeReadAfterNavigation(tabId,operation,{attempts=5,delayMs=38
 }
 async function openVisualUploadPicker(tabId,engineId=""){
   if(engineId==="yandex-kz")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(["znzmo-visual","jjkjnet-visual"].includes(engineId))return {opened:false,reason:"DESIGN_RUNTIME_OWNS_ENTRY"};
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))engineId="bing-visual";
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
   // Site-specific Yandex regional entry detection.
@@ -2047,19 +2048,6 @@ async function openVisualUploadPicker(tabId,engineId=""){
           const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
           return rect.width>0&&rect.height>0&&style.visibility!=="hidden"&&style.display!=="none";
         };
-        if (id === "jjkjnet-visual") {
-          const entry = document.querySelector("#upload_sotu_btn");
-          if (visible(entry)) { entry.click(); return {opened:true}; }
-          return {opened:false};
-        }
-        if (id === "znzmo-visual") {
-          for (const icon of document.querySelectorAll("svg use")) {
-            if ((icon.getAttribute("href") || icon.getAttribute("xlink:href")) !== "#icon-a-26-tusou") continue;
-            const trigger = icon.closest("svg")?.closest("[class*=iconCamera],button,[role=button],[role=img]");
-            if (visible(trigger)) { trigger.click(); return {opened:true}; }
-          }
-          return {opened:false};
-        }
         if(id==="3d66-image"){
           const entry = [...document.querySelectorAll(".search_image_search")].find(node =>
             visible(node) && /搜(?:索)?相似图片/.test(node.textContent));
@@ -3545,7 +3533,9 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
   const run=expectedUrl?async(_tab,operation)=>operation():executeReadAfterNavigation;
   const execute=spec=>executePageScript(tabId,{expectedUrl,documentId},spec);
   const [{ result }] = await run(tabId,()=>execute({ target: { tabId }, args: [engine.id, engine.name, rule, primeScroll], func: async (engineId, engineName, rule, shouldPrimeScroll) => {
-    if(shouldPrimeScroll)for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
+    const sourceScopedDesign=["znzmo-visual","jjkjnet-visual","sogou-visual"].includes(engineId);
+    // No guessed priming scroll for providers whose pagination contract is unknown.
+    if(shouldPrimeScroll&&!sourceScopedDesign)for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
     const found = new Map();
     // A structured Bing keyword card already supplied this DOM image. Avoid
     // re-emitting its weaker preview as a second result; other nodes stay eligible.
@@ -4057,26 +4047,28 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       add(preview||original,original,source||"",img.alt||img.title,
         img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,"",img);
     });
-    if (rule.parser === "sogou") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const link = item.closest("a[href]") || item.querySelector("a[href]"); const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||""; const original=bestImageCandidate(img,img?.getAttribute("data-original"))||preview; add(preview||original,original,link?.href,img?.alt||img?.title,img?.naturalWidth,img?.naturalHeight,"",img); });
-    // The generic image pass is useful for ordinary keyword sites, but it is
-    // unsafe on a reverse-search upload landing page: logos, examples and the
-    // uploaded image itself were previously reported as “results”.  Google,
-    // Yandex and Bing must first produce parser-specific cards.
-    if (engineId === "znzmo-visual" || engineId === "jjkjnet-visual") {
-      const znzmo = engineId === "znzmo-visual";
-      if (location.hostname !== (znzmo ? "su.znzmo.com" : "www.jjkjnet.com")) return [];
-      const resultGrid = document.querySelector("[data-testid='image-search-results'],[class*='ImageSearchResult'],[class*='image-search-result'],[class*='sotu-result'],[class*='sotu_result']");
-      const resultRoute = znzmo
-        ? /\/(?:image-search|imageSearch|search-by-image|tusou)\/(?:result|results)(?:\/|$)/i.test(location.pathname)
-        : /\/sotu(?:_result|result|search)(?:[./]|$)/i.test(location.pathname);
-      if (!resultGrid && !resultRoute) return [];
-      const root = resultGrid || document;
-      for (const img of root.querySelectorAll("a[href] img")) {
-        const width = img.naturalWidth || img.width;
-        const height = img.naturalHeight || img.height;
-        if (width < 90 || height < 70) continue;
-        const preview = img.currentSrc || img.src || img.getAttribute("data-src");
-        if (preview) add(preview,img.getAttribute("data-original") || preview,img.closest("a[href]")?.href,img.alt,width,height,"",img);
+    // S61–S63: these provider adapters have only source-derived DOM hints.
+    // Do not treat arbitrary recommendations, hidden cards or a route alone
+    // as reverse-search evidence. A SPA may legitimately render a grid in place.
+    if (sourceScopedDesign) {
+      const hosts=engineId==="znzmo-visual"?["su.znzmo.com"]:engineId==="jjkjnet-visual"?["www.jjkjnet.com"]:["pic.sogou.com","image.sogou.com"];
+      if(location.protocol!=="https:"||location.username||location.password||location.port||!hosts.includes(location.hostname)||/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(location.pathname))return [];
+      if(engineId==="sogou-visual"&&!/^\/ris(?:\/|$)/i.test(location.pathname))return [];
+      const visible=n=>!n.closest("[hidden],[inert],[aria-hidden=true]")&&n.getClientRects().length>0&&getComputedStyle(n).visibility!=="hidden";
+      const images=new Set();
+      for(const card of document.querySelectorAll(rule.itemSelector||":not(*)")){
+        if(!visible(card))continue;
+        if(engineId==="sogou-visual"){
+          if(card.matches("img"))images.add(card);else for(const img of card.querySelectorAll("img"))images.add(img);
+        }else for(const img of card.querySelectorAll("a[href] img"))images.add(img);
+      }
+      for(const img of images){
+        if(!visible(img)||/logo|avatar|favicon|upload[-_ ]?preview|query[-_ ]?image/i.test([img.getAttribute("src"),img.className,img.alt,img.parentElement?.className].join(" ")))continue;
+        const w=img.naturalWidth||img.width||0,h=img.naturalHeight||img.height||0;
+        if(w<90||h<70)continue;
+        const preview=img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,img.getAttribute("data-original"))||preview;
+        add(preview||original,original,img.closest("a[href]")?.href,img.alt||img.title,w,h,"",img);
       }
       return [...found.values()];
     }
@@ -4085,7 +4077,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       location.hostname === "www.3d66.com" && /^\/sotu\/search_result\/index(?:\/|$)/.test(location.pathname) &&
       new URLSearchParams(location.search).has("file_img")
     )) return [];
-    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|sogou-visual|pinterest-lens|saucenao|ascii2d|iqdb|tineye)/.test(engineId) || engineId === "lenso";
+    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|pinterest-lens|saucenao|ascii2d|iqdb|tineye)/.test(engineId) || engineId === "lenso";
     const strictStructuredResults = /^(?:saucenao|ascii2d|iqdb|tineye)$/.test(engineId);
     // Site markup changes often before an adapter selector is updated. Once
     // the URL itself proves that an upload has reached a result view, retain a
@@ -4095,7 +4087,6 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
     const confirmedResultView = (engineId.startsWith("google-lens") && /\/search|ep=gisbubb|vsrid=/i.test(pathAndQuery)) ||
       (engineId.startsWith("yandex") && /\/(?:images|gorsel)\/search|rpt=imageview/i.test(pathAndQuery)) ||
       (/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId) && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
-      (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
       (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
     if (!strictStructuredResults && rule.parser!=="pinterest-keyword" && !/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (parsedBingKeywordNodes.has(img) || googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width=img.naturalWidth||img.width||Number(img.getAttribute("width"))||0, height=img.naturalHeight||img.height||Number(img.getAttribute("height"))||0; const preview=googleResults&&engineId.startsWith("google-lens")?googlePreview(img):img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||img.getAttribute("data-lazy-src")||bestSrcsetUrl(img)||img.src; if(!preview)return; const original=(googleResults&&engineId.startsWith("google-lens")?(googleRealImage(img.getAttribute("data-original"))||googleRealImage(bestSrcsetUrl(img))):bestImageCandidate(img))||preview; const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview)); if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal) return; const link=img.closest("a[href]"); if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(preview||original, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600),img); });
     // Preserve the scroll position for incremental loads: returning to the top

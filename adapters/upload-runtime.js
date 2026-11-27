@@ -51,9 +51,9 @@
     while (Date.now() < deadline) {
       if(!inScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return "unverified";}
       if (!entry) {
-        const buttons=[...document.querySelectorAll("#upload_sotu_btn")].filter(n=>n.isConnected&&!n.matches(":disabled,[aria-disabled=true]")&&!n.closest("[hidden],[inert],[aria-hidden=true]")&&n.getClientRects().length);
-        if(buttons.length>1){mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return "unverified";}
-        const button=buttons[0];
+        const surface=globalThis.JingSouVisualEntry.scan("jjkjnet-visual");
+        if(["ambiguous","unsupported","login"].includes(surface.status)){mark("FAILED",{code:surface.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_TARGET_CHANGED"});return "unverified";}
+        const button=surface.status==="button-ready"?surface.button:null;
         if (button) {
           existing = new Set(fileInputs());
           entry = button;
@@ -111,7 +111,7 @@
       const rules = globalThis.JingSouUploadRules;
       const rule = rules.engines[target] || {selectors: ["input[type='file']"], timeoutMs: 30000};
       const pinterest = target === "pinterest-lens";
-      const shortWaitVisual=pinterest||target.startsWith("yandex")||["google-lens","bing-visual","baidu","sogou-visual"].includes(target);
+      const shortWaitVisual=pinterest||target.startsWith("yandex")||["google-lens","bing-visual","baidu","sogou-visual","znzmo-visual"].includes(target);
       const scopedVisual=shortWaitVisual||["lenso","3d66-image"].includes(target);
       if (pinterest && /\/(?:login|signup)(?:\/|$)/i.test(location.pathname)) {
         banner("Pinterest Lens 需要登录后使用。",true);
@@ -209,7 +209,7 @@
       while(Date.now()<deadline){
         const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
         if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
-        if(target==="lenso"&&["busy","unsupported"].includes(locator?.status)){mark("FAILED",{code:locator.status==="busy"?"UPLOAD_IN_PROGRESS":"UPLOAD_TARGET_HOST_MISMATCH"});return false;}
+        if(["lenso","znzmo-visual","sogou-visual"].includes(target)&&["busy","unsupported","login"].includes(locator?.status)){mark("FAILED",{code:locator.status==="busy"?"UPLOAD_IN_PROGRESS":"UPLOAD_TARGET_HOST_MISMATCH"});return false;}
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
         if(locator?.status==="button-ready"&&!visualButtonActivated){
           const opened=globalThis.JingSouVisualEntry.open(target);
@@ -240,10 +240,8 @@
              "input[type=file][name*='image' i]:not([disabled])", "input[type=file]:not([accept]):not([capture]):not([disabled])"]
           : target === "3d66-image"
             ? ["#newNavUploaderInput[type=file]:not([disabled])", ".related-search-upload input[type=file]:not([disabled])"]
-            : target === "znzmo-visual"
-              ? ["[role=dialog] input[type=file]:not([disabled])","[class*=upload i] input[type=file]:not([disabled],[capture])","input[type=file][accept*=image i]:not([disabled],[capture])","input[type=file][accept*='.jpg' i]:not([disabled],[capture])"]
-              : rule.selectors;
-        const explicit=scopedVisual?null:globalThis.JingSouVisualEntry.selectExplicitInput(document,scopedSelectors,{requireSemantic:!rules.engines[target]&&target!=="znzmo-visual"});
+            : rule.selectors;
+        const explicit=scopedVisual?null:globalThis.JingSouVisualEntry.selectExplicitInput(document,scopedSelectors,{requireSemantic:!rules.engines[target]});
         if(explicit&&["unsafe","ambiguous","unsupported"].includes(explicit.status)){mark("FAILED",{code:explicit.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});banner("上传控件存在冲突或不安全，已停止自动交接。",true);return false;}
         const input=scopedVisual?locator?.status==="input-ready"?locator.input:null:explicit?.input;
         if(input){
