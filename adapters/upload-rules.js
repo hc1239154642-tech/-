@@ -16,17 +16,22 @@ for(const code of ["us","uk","de","fr","jp"]){
 // R09: executable upload constraints and learning references share one source.
 // Unknown provider limits stay unknown; they are not copied across families.
 {
-const uploadLimits=Object.freeze({lenso:Object.freeze({maxBytes:10485760,minWidth:200,minHeight:200})});
+const uploadLimits=Object.freeze({
+ lenso:Object.freeze({maxBytes:10485760,minWidth:200,minHeight:200}),
+ // Public IQDB web form, not the rules for other IQDB subdomains.
+ iqdb:Object.freeze({maxBytes:8192*1024,maxWidth:7500,maxHeight:7500,types:Object.freeze(['image/jpeg','image/png','image/gif']),source:'https://iqdb.org/'})
+});
 globalThis.JingSouUploadRules.limits=uploadLimits;
 globalThis.JingSouUploadRules.checkSource=async function(engineId,blob,decode){
   const rule=Object.prototype.hasOwnProperty.call(uploadLimits,engineId)?uploadLimits[engineId]:null;
   if(!rule)return {ok:true};
   if(!Number.isSafeInteger(blob?.size)||blob.size<=0||blob.size>rule.maxBytes)return {ok:false,reason:'size'};
+  if(rule.types&&!rule.types.includes(String(blob?.type||'').toLowerCase()))return {ok:false,reason:'format'};
   if(typeof decode!=='function')return {ok:false,reason:'decode'};
   let bitmap;
   try{
     bitmap=await decode(blob);
-    if(!Number.isFinite(bitmap?.width)||!Number.isFinite(bitmap?.height)||bitmap.width<rule.minWidth||bitmap.height<rule.minHeight)return {ok:false,reason:'dimensions'};
+    if(!Number.isSafeInteger(bitmap?.width)||!Number.isSafeInteger(bitmap?.height)||bitmap.width<(rule.minWidth??1)||bitmap.height<(rule.minHeight??1)||bitmap.width>(rule.maxWidth??Infinity)||bitmap.height>(rule.maxHeight??Infinity))return {ok:false,reason:'dimensions'};
     return {ok:true};
   }catch{return {ok:false,reason:'decode'};}finally{bitmap?.close?.();}
 };
