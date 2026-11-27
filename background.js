@@ -795,9 +795,14 @@ async function runLabFormalSearch(message,sender){
  if(typeof message?.engineId!=="string"||!ENGINE_CATALOG.some(e=>e.id===message.engineId))throw Error("正式引擎未登记");
  const [engine]=await filterNewSearchEngines([message.engineId]);
  const {type,value}=JingSouLabBridge.request(engine,message);
+ let input=value;
+ if(type==="file"){
+   const prepared=await JingSouSelectedImageUpload.prepareInline(value,{toDataUrl:blobToDataUrl});
+   input=prepared.dataUrl;
+ }
  const settings=await chrome.storage.local.get(["openInBackground","openAllEngines"]);
  await assertDispatchSnapshot([engine]);
- return liveCollectSearches([engine],value,"视觉实验室 · 正式搜索",type==="url"?value:"",settings.openAllEngines===true,settings.openInBackground!==false,[],value,null,{ackOnOpen:true});
+ return liveCollectSearches([engine],input,"视觉实验室 · 正式搜索",type!=="keyword"?input:"",settings.openAllEngines===true,settings.openInBackground!==false,[],input,null,{ackOnOpen:true});
 }
 async function validateSearchRequest(engines = []) {
   if (engines.some((engine) => engine.category === "reverse")) {

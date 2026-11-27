@@ -20,8 +20,14 @@ with sync_playwright() as p:
  assert page.evaluate('calls[0]')=={'type':'labRunFormalSearch','engineId':'google-hk-images','mode':'keyword','value':'庭院 植物','consent':True}
  assert page.locator('#formalRun').is_disabled()
  print('PASS explicit formal launch, no duplicate submit')
- page.select_option('#formalEngine','lenso');page.fill('#formalValue','https://img.example.org/a.png');page.check('#formalConsent');assert page.locator('#formalRun').is_disabled();assert page.evaluate('calls.length')==1
- print('PASS unsupported upload remains on main panel')
+ page.select_option('#formalEngine','lenso');assert page.locator('#formalFileLabel').is_visible();page.check('#formalConsent');assert page.locator('#formalRun').is_disabled()
+ # selecting a new file revokes consent, local file uses same formal endpoint
+ from base64 import b64decode
+ png=b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=')
+ page.locator('#formalFile').set_input_files({'name':'a.png','mimeType':'image/png','buffer':png});assert page.locator('#formalRun').is_disabled();page.check('#formalConsent');page.click('#formalRun');page.wait_for_function('calls.length===2&&document.querySelector("#formalRun").disabled')
+ assert page.evaluate('calls[1].mode')=='file' and page.evaluate('calls[1].engineId')=='lenso' and page.evaluate('calls[1].value.startsWith("data:image/png;base64,")')
+ page.select_option('#formalEngine','lianty');assert page.locator('#formalFileLabel').is_hidden();page.check('#formalConsent');assert page.locator('#formalRun').is_disabled();assert page.evaluate('calls.length')==2
+ print('PASS local file launch and desktop-only engine blocked')
  page.evaluate("""()=>{const id='v4g-12345678-1234-1234-1234-123456789abc';const rows=groups.parse('manual','v4-copyseeker',[{imageUrl:'https://img.example.org/a.png',sourceUrl:'https://source.example.org/a'},{imageUrl:'https://img.example.org/a.png',sourceUrl:'https://source.example.org/b'}]);history=groups.append(groups.empty(),{id,title:'test',rev:0,now:1,items:rows}).state;known=true;populate();document.querySelector('#group').value=id;chrome.runtime.getManifest=()=>({version:'4.0.0.24'});URL.createObjectURL=blob=>{window.exported=blob;return 'blob:test'};URL.revokeObjectURL=()=>{};HTMLAnchorElement.prototype.click=function(){window.exportName=this.download};}""")
  page.click('#export');data=page.evaluate('async()=>JSON.parse(await exported.text())');assert data['productionImport'] is False and len(data['group']['items'])==2 and len(data['evidence'])==1
  assert len(data['evidence'][0]['sourcePages'])==2 and data['evidence'][0]['verification']=='UNVERIFIED';assert re.match(r'镜搜-实验室审查组-V4\.0\.0\.24-\d{8}-\d{6}\.json',page.evaluate('exportName'))

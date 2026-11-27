@@ -1,10 +1,12 @@
 /* Shared lab-to-production boundary. Research evidence never confers upload or result approval. */
 (function(root){'use strict';
 const continuation=typeof module==='object'&&module.exports?require('../search-continuation.js'):root.JingSouSearchContinuation;
-function kind(e){if(e?.mode==='keyword'&&['keyword','design'].includes(e.category))return 'keyword';if(e?.category==='reverse'&&e.mode==='url'&&e.id!=='yandex-kz')return 'url';return null;}
+const MAX_FILE=8*1024*1024;
+function kind(e){if(e?.mode==='keyword'&&['keyword','design'].includes(e.category))return 'keyword';if(e?.category==='reverse'&&e.mode==='url'&&e.id!=='yandex-kz')return 'url';if(e?.category==='reverse'&&e.id!=='lianty'&&(e.mode==='assist'||e.id==='yandex-kz'))return 'file';return null;}
 function request(engine,message){
  if(!engine||engine.id!==message?.engineId||message.consent!==true||typeof message.value!=='string')throw Error('搜索身份或授权无效');
  const type=kind(engine),value=message.value.trim();
+ if(type==='file'){if(value.length>Math.ceil(MAX_FILE/3)*4+64)throw Error('本地图片过大');const m=/^data:image\/(?:png|jpeg|webp|gif|bmp|avif);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(value);if(message.mode!==type||!m||m[1].length%4!==0||m[1].length/4*3-(m[1].endsWith('==')?2:m[1].endsWith('=')?1:0)>MAX_FILE)throw Error('本地图片格式或大小无效');return {type,value};}
  if(!type||message.mode!==type||!value||value.length>(type==='url'?4096:350)||/[\x00-\x1f\x7f]/.test(value))throw Error('搜索输入或执行方式不适用');
  if(type==='url'){let u;try{u=new URL(value);}catch{throw Error('图片网址无效');}if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error('图片网址无效');}
  return {type,value};
@@ -22,5 +24,5 @@ function evidenceView(rows,normalize){
  }
  return [...by.values()];
 }
-const api={kind,request,evidenceView};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouLabBridge=api;
+const api={kind,request,evidenceView,MAX_FILE};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouLabBridge=api;
 })(globalThis);
