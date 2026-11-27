@@ -18,6 +18,7 @@ Map generated from the recovered R15 source tree; anchor commit before this map:
 - `adapters/upload-rules.js`, `adapters/visual-entry.js`, `adapters/upload-confirmation.js` — site-specific upload selection and handoff evidence.
 - `background.js:createSearchPageAPI()` — shared page API for bind/read/navigate/scroll/next-page actions.
 - `resource/collector.js:executeBound()` — tab URL + documentId binding before/after injected page actions.
+- `resource/collector.js:navigateBound()/waitNavigationBound()` — document-targeted navigation mutation and exact destination/new-document readiness receipt; no blind retry.
 - `search-continuation.js` — bounded pagination, result merging/provenance, stop reasons.
 - `network-admission.js` — FIFO admission tickets and owner/slot locks; stores metadata only, never replays network payloads.
 - `persistent-task-queue.js` — validated durable task index, state transitions, recovery metadata; not itself a worker scheduler.
