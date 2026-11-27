@@ -1111,9 +1111,15 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
       return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(actual.hostname)&&actual.protocol==="https:"&&!actual.username&&!actual.password&&!actual.port;
     }});
 }
+async function bindSearchPage(tabId,url,documentId=null){
+  const receipt=await ResourceCollector.executeBound(chrome,tabId,url,()=>location.href,[],{documentId});
+  if(typeof receipt?.documentId!=="string"||!receipt.documentId||documentId&&documentId!==receipt.documentId)throw Error("RESULT_CONTEXT_CHANGED");
+  return receipt.documentId;
+}
 function createSearchPageAPI(){
   return {
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
+    bindPage:bindSearchPage,
     collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{
       primeScroll:context?.mode==="first"||context?.mode==="next-link"||(engine.id.startsWith("google-lens")&&context?.mode==="load-more"),
       resumeSweep:/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
@@ -1121,7 +1127,7 @@ function createSearchPageAPI(){
     }),
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
-    navigate:async(tabId,url,expected)=>{const tab=await requireCollectorTab(tabId);if(expected&&tab.url!==expected)throw Error("RESULT_CONTEXT_CHANGED");return chrome.tabs.update(tabId,{url,active:false});},
+    navigate:async(tabId,url,expected,{documentId=null}={})=>{const tab=await requireCollectorTab(tabId);if(expected&&tab.url!==expected)throw Error("RESULT_CONTEXT_CHANGED");if(documentId)await bindSearchPage(tabId,expected,documentId);return chrome.tabs.update(tabId,{url,active:false});},
     ready:async(tabId)=>{await requireCollectorTab(tabId);return waitForTabReady(tabId,16000);},
     delay:()=>new Promise(resolve=>setTimeout(resolve,900))
   };
@@ -2554,7 +2560,8 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
     if (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId)) await waitForPinterestLensResults(target.id, 20000,engine);
     if (continuePages) {
       const api = createSearchPageAPI();
-      const collect=api.collect,pagination=api.pagination,navigate=api.navigate,advance=api.advanceDynamic;
+      const collect=api.collect,pagination=api.pagination,navigate=api.navigate,advance=api.advanceDynamic,bind=api.bindPage;
+      api.bindPage=async(...args)=>{await verify();return bind(...args);};
       api.currentUrl=async()=>{await verify();return expectedUrl;};
       api.collect=async(tabId,e,ctx)=>{
         await verify();
@@ -2564,7 +2571,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
         await verify();return images;
       };
       api.pagination=async(...args)=>{await verify();return pagination(...args);};
-      api.navigate=async(tabId,url)=>{await verify();const result=await navigate(tabId,url);expectedUrl=url;return result;};
+      api.navigate=async(tabId,url,expected,context)=>{await verify();const result=await navigate(tabId,url,expected,context);expectedUrl=url;return result;};
       api.advanceDynamic=async(...args)=>{await verify();const result=await advance(...args);await verify();return result;};
       outcome = await JingSouSearchContinuation.collect(target.id, engine, api, {
         unlimited:true,
@@ -2583,7 +2590,9 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
       });
     } else {
       await verify();
-      outcome = {images: await collectImagesWithStability(target.id,engine,{primeScroll:true}), visitedPages: 1};
+      const documentId=await bindSearchPage(target.id,expectedUrl);
+      outcome = {images: await collectImagesWithStability(target.id,engine,{primeScroll:true,expectedUrl,documentId}), visitedPages: 1};
+      await bindSearchPage(target.id,expectedUrl,documentId);
       await verify();
     }
     if(outcome.stoppedReason==="USER_STOPPED"&&!outcome.visitedPages){
@@ -3028,6 +3037,18 @@ function mergeResumedBatchImages(prior,fresh){
  return result;
 }
 function batchEngineDefinition(engine){return JSON.stringify(engine);}
+function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,index,attempt}){
+ const prior=Array.isArray(row.pageCheckpoints)?row.pageCheckpoints:[];
+ const map=new Map(prior.filter(x=>x&&x.taskId===taskId&&x.generation===generation&&x.index===index&&allEngines.some(e=>e.id===x.engineId&&batchEngineDefinition(e)===x.definition)).map(x=>[x.engineId,x]));
+ for(const engine of allEngines){
+  const st=statuses[engine.id];if(!st||st.completedPageTab===undefined)continue;
+  if(!Number.isSafeInteger(st.completedPage)||st.completedPage<1||st.completedPage>5||!Number.isInteger(st.completedPageTab)||st.completedPageTab<0||typeof st.completedPageDocument!=="string"||!st.completedPageDocument||st.completedPageDocument.length>180||!["first","next-link","load-more","infinite-scroll"].includes(st.completedPageMode))throw Error("批量分页凭证无效");
+  const previous=map.get(engine.id);
+  if(previous?.attempt===attempt&&(st.completedPage<previous.page||st.completedPage===previous.page&&(st.completedPageTab!==previous.tabId||st.completedPageDocument!==previous.documentId||st.completedPageMode!==previous.mode)))throw Error("批量分页凭证倒退或身份变化");
+  map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode});
+ }
+ if(map.size||row.pageCheckpoints!==undefined)row.pageCheckpoints=[...map.values()];
+}
 function readBatchEngineCheckpoint(item,engines){
  const ids=new Set();for(const e of engines){if(!e||typeof e.id!=="string"||ids.has(e.id))throw Error("引擎身份无效");ids.add(e.id);}
  if(item.engineCheckpoints===undefined)return new Map();
@@ -3068,7 +3089,7 @@ async function processBatchTask(taskId) {
      const checkpoint=readBatchEngineCheckpoint(item,allEngines),engines=allEngines.filter(e=>!checkpoint.has(e.id));
      if(engines.length)await assertDispatchSnapshot(engines);
      const completed=Object.fromEntries([...checkpoint.keys()].map(id=>[id,item.engineStatuses[id]]));
-     function commitProgress(row,statuses,images){row.engineStatuses={...completed,...structuredClone(statuses)};row.images=mergeResumedBatchImages(priorImages,images);row.engineCheckpoints=allEngines.filter(e=>row.engineStatuses[e.id]?.status==="done").map(e=>({id:e.id,definition:batchEngineDefinition(e)}));}
+     function commitProgress(row,statuses,images){commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation:task.createdAt,index,attempt});row.engineStatuses={...completed,...structuredClone(statuses)};row.images=mergeResumedBatchImages(priorImages,images);row.engineCheckpoints=allEngines.filter(e=>row.engineStatuses[e.id]?.status==="done").map(e=>({id:e.id,definition:batchEngineDefinition(e)}));}
      if(item.rotationInfo)void recordBugTraceBatch(engines.map(engine=>({taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:item.rotationInfo})));
      const result=engines.length?await collectBatchImage(engines,item.sourceImage,async(engineStatuses,images)=>{
       await mutateBatchTask(taskId,t=>{
@@ -3147,7 +3168,7 @@ async function controlBatchTask(message) {
    if(message.type==="retryBatchItem"){
     if(task.status==="running")throw Error("请先暂停批量任务");
     const item=task.results[message.index];if(!item)throw Error("图片任务不存在");
-    item.retryEngineSnapshot=await filterNewSearchEngines(task.engines||[]);item.status="pending";item.images=[];item.engineStatuses={};delete item.engineCheckpoints;delete item.attempt;
+    item.retryEngineSnapshot=await filterNewSearchEngines(task.engines||[]);item.status="pending";item.images=[];item.engineStatuses={};delete item.engineCheckpoints;delete item.pageCheckpoints;delete item.attempt;
    }
    task.status="running";delete task.pauseReason;
   }
@@ -3218,13 +3239,9 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
         statuses[engine.id]={...statuses[engine.id],count:added,parsed};await onProgress(statuses,collected.values());
       }
       const api=Object.fromEntries(Object.entries(createSearchPageAPI()).map(([key,fn])=>[key,async(...args)=>{await assertCurrent();return fn(...args);}]));
-      // Bind page receipts to the exact top-frame document, not just its URL.
-      // A same-URL reload invalidates a dynamic continuation; never replay it.
-      api.bindPage=async(tabId,url,documentId)=>{
-        await assertCurrent();
-        const receipt=await ResourceCollector.executeBound(chrome,tabId,url,()=>location.href,[],{documentId});
-        await assertCurrent();return receipt.documentId;
-      };
+      // The shared API binds all callers to the exact top-frame document;
+      // additionally recheck batch ownership after each binding operation.
+      const bind=api.bindPage;api.bindPage=async(...args)=>{const id=await bind(...args);await assertCurrent();return id;};
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(api,uploadSession),{
         maxPages:5,onPage:async info=>{
           await assertCurrent();
@@ -3233,7 +3250,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
           statuses[engine.id]={...statuses[engine.id],status:"searching",
-            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId}:{})};
+            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId,completedPageTab:tab.id}:{})};
           await onProgress(statuses,collected.values());
         }
       });

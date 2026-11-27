@@ -260,7 +260,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     const next=choices[0];
     if(next){
       try{
-        await api.navigate(tabId,next,url);
+        await api.navigate(tabId,next,url,...(bound?[{documentId}]:[]));
         if(isStopped()){stoppedReason="USER_STOPPED";break;}
         await api.ready(tabId);
         if(isStopped()){stoppedReason="USER_STOPPED";break;}

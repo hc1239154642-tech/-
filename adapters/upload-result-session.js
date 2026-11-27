@@ -71,7 +71,8 @@
    },
    pagination:async(tabId,...args)=>{session.bind(tabId);const before=await session.route();const result=await api.pagination(tabId,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
    advanceDynamic:async(tabId,engine,...args)=>{session.bind(tabId,engine);const before=await session.route();const result=await api.advanceDynamic(tabId,engine,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
-   navigate:async(tabId,url,expected)=>{session.bind(tabId);const actual=await session.route(),before=new URL(actual),next=new URL(url);if(expected&&actual!==expected||before.origin!==next.origin||before.pathname!==next.pathname)throw Error("RESULT_CONTEXT_CHANGED");return api.navigate(tabId,url,actual);},
+   ...(typeof api.bindPage==="function"?{bindPage:async(tabId,url,documentId)=>{session.bind(tabId);if(await session.route()!==url)throw Error("RESULT_CONTEXT_CHANGED");const bound=await api.bindPage(tabId,url,documentId);if(await session.route()!==url)throw Error("RESULT_CONTEXT_CHANGED");return bound;}}:{}),
+   navigate:async(tabId,url,expected,context)=>{session.bind(tabId);const actual=await session.route(),before=new URL(actual),next=new URL(url);if(expected&&actual!==expected||before.origin!==next.origin||before.pathname!==next.pathname)throw Error("RESULT_CONTEXT_CHANGED");return api.navigate(tabId,url,actual,context);},
    ready:async(tabId)=>{session.bind(tabId);await session.current();const result=await api.ready(tabId);await session.current();return result;}
   };
  }
