@@ -3057,18 +3057,27 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
     if(url!==previous.url)throw Error("批量分页地址变化");
    }else{
     const a=new URL(previous.url),b=new URL(url);
-    if(a.origin!==b.origin||a.pathname!==b.pathname||!JingSouSearchContinuation.paginationContext(a,b))throw Error("批量分页搜索身份变化");
+    if(previous.nextUrl&&url!==previous.nextUrl||a.origin!==b.origin||a.pathname!==b.pathname||!JingSouSearchContinuation.paginationContext(a,b))throw Error("批量分页搜索身份变化");
    }
   }
   // A receipt represents a contiguous prefix within one execution attempt.
   // Dynamic expansion is document-local; only an explicit next link may
-  // cross documents, and never cross tabs. A new attempt starts at page one.
+  // cross documents, and never cross tabs. A new attempt requires page one
+  // or the exact previously persisted next-link receipt.
   if(previous?.attempt!==attempt){
-   if(page!==1||mode!=="first")throw Error("批量分页凭证缺少起点");
+   if(page!==1||mode!=="first"){
+    if(!previous?.nextUrl||page!==previous.page+1||mode!=="next-link"||url!==previous.nextUrl)throw Error("批量分页凭证缺少起点");
+   }
   }else if(tab!==previous.tabId||page<previous.page||page>previous.page+1||
     page===previous.page&&(doc!==previous.documentId||mode!==previous.mode)||
     page>previous.page&&(mode==="first"||(mode==="next-link"?doc===previous.documentId:doc!==previous.documentId)))throw Error("批量分页凭证倒退或身份变化");
-  map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode,...(url!==undefined?{url}:{})});
+  let nextUrl=previous?.attempt===attempt&&previous.page===page?previous.nextUrl:undefined;
+  if(Object.hasOwn(st,"completedPageNextUrl")){
+   if(!["keyword","design"].includes(engine.category)||!url||typeof st.completedPageNextUrl!=="string"||JingSouSearchContinuation.nextPage(url,[{href:st.completedPageNextUrl,next:true}])!==st.completedPageNextUrl||page>=5)throw Error("批量下一页凭证无效");
+   if(nextUrl&&nextUrl!==st.completedPageNextUrl)throw Error("批量下一页凭证变化");
+   nextUrl=st.completedPageNextUrl;
+  }
+  map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode,...(url!==undefined?{url}:{}),...(nextUrl?{nextUrl}:{})});
  }
  if(map.size||row.pageCheckpoints!==undefined)row.pageCheckpoints=[...map.values()];
 }
@@ -3077,6 +3086,19 @@ function readBatchEngineCheckpoint(item,engines){
  if(item.engineCheckpoints===undefined)return new Map();
  if(!Array.isArray(item.engineCheckpoints)||item.engineCheckpoints.length>engines.length)throw Error("断点无效");
  const result=new Map();for(const row of item.engineCheckpoints){const engine=engines.find(e=>e.id===row?.id);if(!engine||result.has(row.id)||row.definition!==batchEngineDefinition(engine)||item.engineStatuses?.[row.id]?.status!=="done")throw Error("断点与当前引擎定义不一致");result.set(row.id,row.definition);}return result;
+}
+function batchResumeLinks(item,engines,{taskId,generation,index}){
+ const result=new Map();
+ for(const e of engines){
+  if(!["keyword","design"].includes(e.category))continue;
+  const matches=(Array.isArray(item.pageCheckpoints)?item.pageCheckpoints:[]).filter(r=>r?.engineId===e.id&&r.taskId===taskId&&r.generation===generation&&r.index===index&&r.definition===batchEngineDefinition(e));
+  if(matches.length!==1)continue;
+  const r=matches[0];if(!r.nextUrl||!Number.isInteger(r.page)||r.page<1||r.page>=5)continue;
+  if(JingSouSearchContinuation.nextPage(r.url,[{href:r.nextUrl,next:true}])!==r.nextUrl)continue;
+  if(!JingSouKeywordRouteGuard.check(e,r.url,item.sourceImage).valid||!JingSouKeywordRouteGuard.check(e,r.nextUrl,item.sourceImage).valid)continue;
+  result.set(e.id,{page:r.page+1,previousUrl:r.url,url:r.nextUrl});
+ }
+ return result;
 }
 async function processBatchTask(taskId) {
  if(activeBatchTasks.has(taskId))return;
@@ -3115,11 +3137,13 @@ async function processBatchTask(taskId) {
      function commitProgress(row,statuses,images){commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation:task.createdAt,index,attempt});row.engineStatuses={...completed,...structuredClone(statuses)};row.images=mergeResumedBatchImages(priorImages,images);row.engineCheckpoints=allEngines.filter(e=>row.engineStatuses[e.id]?.status==="done").map(e=>({id:e.id,definition:batchEngineDefinition(e)}));}
      if(item.rotationInfo)void recordBugTraceBatch(engines.map(engine=>({taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:item.rotationInfo})));
      const result=engines.length?await collectBatchImage(engines,item.sourceImage,async(engineStatuses,images)=>{
+      let committed=false;
       await mutateBatchTask(taskId,t=>{
-       const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.attempt!==attempt)return false;
-       commitProgress(row,engineStatuses,images);
+       const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.status!=="searching"||row.attempt!==attempt)return false;
+       commitProgress(row,engineStatuses,images);committed=true;
       });
-     },taskId,async()=>{const t=await JingsouTaskDB.get(taskId);return t?.createdAt===task.createdAt&&t.status==="running"&&t.results[index]?.attempt===attempt;}):{engineStatuses:{},images:[]};
+      if(!committed)throw Error("TASK_CHANGED");
+     },taskId,async()=>{const t=await JingsouTaskDB.get(taskId);return t?.createdAt===task.createdAt&&t.status==="running"&&t.results[index]?.attempt===attempt;},batchResumeLinks(item,engines,{taskId,generation:task.createdAt,index})):{engineStatuses:{},images:[]};
      // A terminal input means every requested engine returned an explicit
      // terminal result (including partial/failed), not merely a resolved promise.
      const finalStatuses=result?.engineStatuses;
@@ -3219,7 +3243,7 @@ async function cleanupExpiredBatchTasks(days = 30) {
   for (const task of tasks) if (["done", "cancelled"].includes(task.status) && (task.updatedAt || task.createdAt || 0) < cutoff) await withBatchState(task.taskId,async()=>{const latest=await JingsouTaskDB.get(task.taskId);if(latest&&!activeBatchTasks.has(task.taskId)&&["done","cancelled"].includes(latest.status)&&(latest.updatedAt||latest.createdAt||0)<cutoff){await JingsouTaskDB.delete(task.taskId);await removeBatchIndex(task.taskId);}});
 }
 
-async function collectBatchImage(engines, value, onProgress, taskId = "",current=null) {
+async function collectBatchImage(engines, value, onProgress, taskId = "",current=null,resumeLinks=new Map()) {
   const collected = new Map();
   const statuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const ownerCurrent=current|| (async()=>Boolean(taskId)&&(await JingsouTaskDB.get(taskId))?.status==="running");
@@ -3247,16 +3271,18 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
     await persistProgress();
     if(!await isCurrent())return;
+    const resume=resumeLinks.get(engine.id)||null;
     try {
        const webCheck=JingSouEngineCapabilities.preflight(engine,value);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
-      const created = await createCollectorTab(buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
+      const created = await createCollectorTab(resume?.url||buildEngineUrl(engine, value), taskId, "镜搜批量搜索");
       tab = created.tab;
       traceCollectorTab(tab.id,taskId,engine.id);
       isolated = created.isolated;
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
       await waitForTabReady(tab.id, 25000);await assertCurrent();
-      if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
+      if(resume){if((await requireCollectorTab(tab.id)).url!==resume.url||!JingSouKeywordRouteGuard.check(engine,resume.url,value).valid)throw Error("RESUME_CONTEXT_CHANGED");}
+      else if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       await assertCurrent();
       let uploadSession=null,uploadHandoff;
@@ -3279,12 +3305,20 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       // additionally recheck batch ownership after each binding operation.
       const bind=api.bindPage;api.bindPage=async(...args)=>{const id=await bind(...args);await assertCurrent();return id;};
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(api,uploadSession),{
-        maxPages:5,onPage:async info=>{
+        maxPages:5,resume,onNext:async info=>{
+          if(!["keyword","design"].includes(engine.category))return;
+          await assertCurrent();
+          const st=statuses[engine.id];
+          if(st.completedPage!==info.page||st.completedPageUrl!==info.url||st.completedPageDocument!==info.documentId)throw Error("RESUME_CHECKPOINT_INVALID");
+          if(!JingSouKeywordRouteGuard.check(engine,info.nextUrl,value).valid)return;
+          statuses[engine.id]={...st,completedPageNextUrl:info.nextUrl};await persistProgress();
+        },onPage:async info=>{
           await assertCurrent();
           if(uploadSession)await uploadSession.assertPublish();
           parsed+=info.parsed;
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
+          if(info.intermediate===false)delete statuses[engine.id].completedPageNextUrl;
           statuses[engine.id]={...statuses[engine.id],status:"searching",
             page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId,completedPageTab:tab.id,...(info.pageUrl!==undefined?{completedPageUrl:info.pageUrl}:{})}:{})};
           await persistProgress();
@@ -3293,6 +3327,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       // The continuation layer may convert a rejected intermediate callback
       // into a partial outcome. The persistence fault still owns the task.
       if(fatalError)throw fatalError;
+      if(resume&&!outcome.pages?.some(p=>p.page===resume.page&&!p.partial))throw Error("RESUME_PAGE_NOT_CONFIRMED");
       statuses[engine.id]={...statuses[engine.id],status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
         count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()};
       await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
@@ -3305,6 +3340,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
         healthDiagnosis:outcome.stoppedReason});
     } catch (error) {
       if(fatalError)throw fatalError;
+      if(resume){fatalError=error||Error("RESUME_PAGE_NOT_CONFIRMED");throw fatalError;}
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {

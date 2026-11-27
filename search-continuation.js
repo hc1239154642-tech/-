@@ -124,7 +124,7 @@ function mergePageResults(all,pageImages,page,engineId){
   }
   return {items,added};
 }
-async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isStopped=()=>false}={}){
+async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,resume=null,unlimited=false,isStopped=()=>false}={}){
   const startedAt=Date.now();
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
@@ -134,7 +134,12 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   // rebind a dynamic continuation to a reload of the same URL.
   const bound=typeof api.bindPage==="function";
   const delayedLens=typeof engine?.id==="string"&&/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id);
-  for(let page=1;page<=limit;page++){
+  let startPage=1;
+  if(resume!==null){
+    if(!bound||unlimited||!Number.isInteger(resume.page)||resume.page<2||resume.page>limit||typeof resume.previousUrl!=="string"||nextPage(resume.previousUrl,[{href:resume.url,next:true}])!==resume.url)throw Error("RESUME_CHECKPOINT_INVALID");
+    startPage=resume.page;mode="next-link";expectedNext=resume.url;visited.add(resume.previousUrl);
+  }
+  for(let page=startPage;page<=limit;page++){
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     const pageStartedAt=Date.now();
     let url;
@@ -143,7 +148,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(!url){stoppedReason="PAGE_URL_UNAVAILABLE";break;}
     let pageUrl;try{pageUrl=new URL(url);}catch{stoppedReason="PAGE_URL_INVALID";break;}
     if(!["http:","https:"].includes(pageUrl.protocol)||pageUrl.username||pageUrl.password){stoppedReason="PAGE_URL_INVALID";break;}
-    if(page===1){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
+    if(page===startPage){initialOrigin=pageUrl.origin;initialPath=pageUrl.pathname;}
     if(expectedNext&&pageUrl.href.split("#")[0]!==expectedNext){stoppedReason="RESULT_CONTEXT_CHANGED";break;}
     expectedNext="";
     if(pendingDynamic&&dynamicExpected&&url!==dynamicExpected){stoppedReason="RESULT_CONTEXT_CHANGED";break;}
@@ -262,6 +267,10 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     if(choices.length>1){stoppedReason="AMBIGUOUS_NEXT_PAGE";break;}
     const next=choices[0];
     if(next){
+      // Persist the observed link before navigation; a failed write must
+      // abort, not be converted into a provider/navigation failure.
+      if(bound&&onNext){await onNext({page,url,documentId,nextUrl:next});await assertPage();}
+      if(isStopped()){stoppedReason="USER_STOPPED";break;}
       try{
         await api.navigate(tabId,next,url,...(bound?[{documentId}]:[]));
         if(isStopped()){stoppedReason="USER_STOPPED";break;}
@@ -299,7 +308,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     mode=advance.mode==="load-more"?"load-more":"infinite-scroll";
     try{if(api.delay)await api.delay(page);}catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
   }
-  return {images:items,pages,stoppedReason,visitedPages:pages.length};
+  return {images:items,pages,stoppedReason,visitedPages:pages.length?pages[pages.length-1].page:startPage-1};
 }
 
 return {MAX_PAGES,boundedPages,isPartialStop,continuationPolicy,nextPage,paginationContext,inspectLinks,learnNumericPage,identity,joinProvenance,mergePageResults,collect};

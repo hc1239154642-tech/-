@@ -38,7 +38,17 @@ async function main(){
   if(scenario==='new-generation-before-entry')A.equal(task.results[0].attempt,'other-generation');
   pass('admission ownership '+scenario);
  }
- ctx.admitSearchNetwork=originalAdmission;resetInput();task.results[0].attempt='old-queued';await ctx.resumePendingBatchTasks();A.equal(task.status,'paused');A.equal(task.results[0].attempt,undefined);pass('restart clears reserved but undispatched input without replay');
+ ctx.admitSearchNetwork=originalAdmission;
+ for(const change of ['owner','pause','generation']){
+  resetInput();let refused=false;ctx.collectBatchImage=async(_engines,_value,progress)=>{
+   if(change==='owner')task.results[0].attempt='replacement';
+   if(change==='pause')task.status='paused';
+   if(change==='generation'){task.createdAt++;task.results[0].attempt='replacement';}
+   try{await progress({a:{status:'done'},b:{status:'searching'}},[{engineId:'a',url:'stale'}]);}catch(e){A.match(e.message,/TASK_CHANGED/);refused=true;throw e;}
+   throw Error('stale publication unexpectedly acknowledged');
+  };await ctx.processBatchTask('test-task');A.equal(refused,true);A.equal(task.results[0].images.length,0);if(change!=='pause')A.equal(task.results[0].attempt,'replacement');pass('progress refuses stale publication '+change);
+ }
+ resetInput();task.results[0].attempt='old-queued';await ctx.resumePendingBatchTasks();A.equal(task.status,'paused');A.equal(task.results[0].attempt,undefined);pass('restart clears reserved but undispatched input without replay');
  resetInput();task.status='paused';task.results[0].attempt='old-paused-queued';await ctx.resumePendingBatchTasks();A.equal(task.results[0].attempt,undefined);pass('restart clears paused queued reservation');
  for(const [label,final] of [['missing',{a:{status:'done'}}],['nonterminal',{a:{status:'done'},b:{status:'searching'}}],['extra',{a:{status:'done'},b:{status:'done'},c:{status:'done'}}],['partial',{a:{status:'done'},b:{status:'partial'}}],['failed',{a:{status:'failed'},b:{status:'failed'}}]]){
   resetInput();ctx.collectBatchImage=async()=>({engineStatuses:final,images:[]});await ctx.processBatchTask('test-task');

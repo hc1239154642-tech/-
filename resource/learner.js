@@ -38,12 +38,12 @@ $('registerUpload').onclick=()=>run(async()=>{
  const name=$('uploadEngineName').value.trim(),url=target.url,selector=$('uploadSelector').value.trim(),boundDoc=doc,key=uploadTrialKey();
  if(!name||name.length>100)throw Error('请输入自定义搜图网站名称');
  if(!confirm('将 '+url+' 的已观察控件加入现有自定义搜图列表？今后仅在主动选择该引擎时使用。观察不是网站正式验收，不会自动上传或启用。'))return;
- await jingsouRegisterLearnedUpload(chrome.storage.local,navigator.locks,{name,url,selector,id:'custom-'+crypto.randomUUID(),verify:async()=>{
+ await ResourceAdaptive.withCandidateReview(chrome.storage.local,navigator.locks,url,rule(),()=>jingsouRegisterLearnedUpload(chrome.storage.local,navigator.locks,{name,url,selector,id:'custom-'+crypto.randomUUID(),verify:async()=>{
   if(!promotionReady()||uploadTrialKey()!==key||doc!==boundDoc)return false;
   const rows=await read(ResourceCollector.extract,[url,rule()]);
   if(doc!==boundDoc||!Array.isArray(rows)||rows.length>200||new Set(rows.map(x=>x.url).filter(x=>!uploadObservation.before.has(x))).size<2)return false;
   await read(()=>location.href,[]);return doc===boundDoc;
- }});
+ }}));
  $('uploadStatus').textContent='已登记到现有自定义搜图列表并回读；请在主面板主动勾选，真实网站仍需实机验收。';
 });
 controls();run(refresh);
