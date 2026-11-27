@@ -3081,9 +3081,12 @@ async function processBatchTask(taskId) {
    }catch(error){
     await mutateBatchTask(taskId,t=>{
      if(t.createdAt!==task.createdAt)return false;
-     const row=t.results[index],owned=row?.attempt===attempt;if(owned){delete row.attempt;row.status="pending";}
-     if(t.status!=="running")return owned?undefined:false;
-     if(row?.attempt&&row.attempt!==attempt){row.status="pending";delete row.attempt;}
+     const row=t.results[index];
+     // A stale worker must never clear or pause a newer attempt that has
+     // already acquired this input. Only the exact attempt owner may mutate it.
+     if(!row||row.attempt!==attempt)return false;
+     delete row.attempt;row.status="pending";
+     if(t.status!=="running")return;
      t.status="paused";t.pauseReason="执行未确认："+String(error?.message||"未知错误").slice(0,240)+"；已确认结果保留，请手动继续。";
     });
     return;

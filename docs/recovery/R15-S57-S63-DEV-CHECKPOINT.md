@@ -18,3 +18,12 @@
 - 在工作树根目录运行 `node tests/r15-s57-s63-upload-bound.cjs`、`node tests/r15-s57-s63-unified.cjs`、`python tests/r15-s57-s63-learned-upload-dom.py`。后者需 Chromium/Playwright，并模拟扩展API/站点；真实网站另验。
 
 结论：S57—S63 DEV 集中源码检查点，非 S63 完成、非运行安装包、非 Stable。保留所有阻断并继续下一轮 S61/S63，未进入 S64。
+
+## 后续增量｜S61 stale-attempt ownership guard
+
+- 缺陷：旧执行者进入异常分支时，原逻辑可能清除当前行中属于另一执行者的 attempt，并将其状态改回 pending/paused，造成新执行者租约被旧执行者覆盖。
+- 修复：异常回写必须先验证 task generation 和精确 attempt 所有权；attempt 不匹配时整次回写拒绝，不得清理、暂停或修改新执行者状态。
+- 回归：`tests/recovery-r15-integration.cjs` 新增旧执行者迟到异常注入，确认新 attempt 保留且任务仍由新执行者持有。
+- 本轮重新执行：全部 79 个顶层 CJS 脚本通过；11 项选定 Python 检查 9 通过、2 失败（`history-bridge-dom.py`、`recovery-r15-native.py`）。两项继续保留阻断，未认定通过。
+
+当前检查点仍属 DEV，不是 S63 最终验收。原始 S56 SHA 未恢复；真实站点、原生 MV3、独立审查及最终发布门禁仍未关闭。
