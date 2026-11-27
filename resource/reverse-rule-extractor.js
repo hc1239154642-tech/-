@@ -23,6 +23,9 @@ function build(seeds){
   const runtimeResult=seed.result||(inheritedResult?{...inheritedResult,runtimeEngineId:runtimeId}:null);
   const siteEntry=reverse?visual.siteEntry?.[seed.id]:null;
   const ref=(value,source,scope='engine-id')=>({state:value===null?'unknown':'source-reference',value,source,scope,liveVerified:false});
+  const limitRule=root.JingSouUploadRules?.limits?.[seed.id];
+  const limitEvidence=reverse?(root.JingSouUploadRules?.limitEvidence?.[seed.id]||root.JingSouUploadRules?.limitEvidence?.[family]):null;
+  const limitValue=limitRule||limitEvidence||null;
   const facets={
    entry:ref({template:seed.template,home:seed.home,origin:seed.origin},['engines.js']),
    keyword:ref(seed.mode==='keyword'?{token:'{query}',template:seed.template}:null,['engines.js']),
@@ -32,10 +35,10 @@ function build(seeds){
    upload:ref(runtimeUpload?{...runtimeUpload,policy:seed.uploadPolicy,...(!seed.upload?{runtimeEngineId:runtimeId}:{})}:null,!seed.upload&&runtimeUpload?['adapters/upload-rules.js','adapters/upload-runtime.js','search-engine-capabilities.js']:['adapters/upload-rules.js','search-engine-capabilities.js'],!seed.upload&&runtimeUpload?'adapter-family':'engine-id'),
    method:ref(reverse&&seed.uploadPolicy!=='blocked-web'?{methods:[...(seed.mode==='url'?['url-template']:[]),...(runtimeUpload?['file-input']:[]),...(seed.id==='jjkjnet-visual'?['file-input','drag-drop']:[])],requireExplicitHandoff:true}:null,['engines.js','adapters/upload-runtime.js']),
    structure:ref(reverse?{openShadowRoots:true,sameOriginFrames:'adapter-dependent',crossOriginFrames:false}:null,['adapters/visual-entry.js','adapters/upload-runtime.js'],'shared-policy'),
-   limits:ref(root.JingSouUploadRules?.limits?.[seed.id]||null,['adapters/upload-runtime.js']),
+   limits:ref(limitValue,limitValue?['adapters/upload-rules.js','adapters/upload-runtime.js',...(limitValue.source?[limitValue.source]:[]),...(limitValue.additionalSources||[])]:['adapters/upload-runtime.js'],!limitRule&&limitEvidence&&!root.JingSouUploadRules?.limitEvidence?.[seed.id]?'adapter-family':'engine-id'),
    'result-route':ref(reverse?{requireRecognizedRoute:true,landingNotResult:true}:null,['adapters/upload-result-session.js','adapters/result-confirmation.js'],'shared-policy'),
-   result:ref(runtimeResult?{...runtimeResult,originalIsCandidate:true}:null,['adapters/result-rules.js','background.js'],!seed.result&&runtimeResult?'adapter-family':'engine-id'),
-   pagination:ref(runtimeResult?{existingContinuation:true,siteSpecificMechanism:'unknown',automaticDeployment:false}:null,['search-continuation.js'],'shared-policy'),
+   result:ref(runtimeResult?{...runtimeResult,originalIsCandidate:true}:null,['adapters/result-rules.js','background.js',...(runtimeResult?.parserReference?[runtimeResult.parserReference]:[])],!seed.result&&runtimeResult?'adapter-family':'engine-id'),
+   pagination:ref(runtimeResult?{existingContinuation:true,siteSpecificMechanism:runtimeResult.continuation||'unknown',...(runtimeResult.continuationEvidence?{evidence:runtimeResult.continuationEvidence}:{}),...(runtimeResult.continuationNote?{note:runtimeResult.continuationNote}:{}),automaticDeployment:false}:null,runtimeResult?.continuation?['search-continuation.js','adapters/result-rules.js',...(runtimeResult?.continuationEvidence?[runtimeResult.continuationEvidence]:[])]:['search-continuation.js'],runtimeResult?.continuation?'engine-id':'shared-policy'),
    negative:ref(reverse?{pattern:visual.negative,excludeCapture:true,excludeAudioVideo:true,loginAndCaptchaRequireUser:true}:null,['adapters/visual-entry.js','adapters/upload-confirmation.js'],'shared-policy'),
    errors:ref(reverse?{codes:confirm.errors}:null,['adapters/upload-confirmation.js'],'shared-policy'),
    recovery:ref(reverse?{uncertainHandoffReplay:false,existingResultReadOnly:true,preHandoffRetry:'existing-policy-only'}:null,['adapters/upload-confirmation.js','adapters/read-recovery.js'],'shared-policy'),

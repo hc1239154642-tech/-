@@ -25,7 +25,12 @@ function boundedPages(value){
 }
 // Newly discovered sites have no verified dynamic control adapter. Explicit links
 // may be followed with the normal context guard; never click/scroll by assumption.
-function continuationPolicy(engine){return typeof engine?.id==='string'&&/^custom-v4-imu-[a-z0-9-]+-design$/.test(engine.id)?'explicit-link-only':'legacy-guarded';}
+function continuationPolicy(engine){
+ const id=typeof engine?.id==='string'?engine.id:'';
+ const configured=globalThis.JingSouResultRules?.[id]?.continuation;
+ if(['explicit-link-only','scroll-only','expand-then-scroll','expand-only','legacy-guarded'].includes(configured))return configured;
+ return /^custom-v4-imu-[a-z0-9-]+-design$/.test(id)?'explicit-link-only':'legacy-guarded';
+}
 // Conservative pagination: the explicit link must preserve every non-page
 // query field (including duplicate values). Unknown cursor formats fall back
 // to the existing guarded dynamic collector rather than guessing a URL.
@@ -289,9 +294,11 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     try{await assertPage();}catch(error){stoppedReason=stopFor(error,isStopped,'PAGE_URL_UNAVAILABLE');break;}
     if(isStopped()){stoppedReason='USER_STOPPED';break;}
     if(!Array.isArray(candidates)||candidates.length>80||candidates.some(x=>!x||typeof x!=="object"||typeof x.href!=="string"||!x.href.trim()||x.href.length>2048||x.next!==true)){stoppedReason="PAGINATION_PROBE_INVALID";break;}
+    const policy=continuationPolicy(engine);
     const choices=nextPageChoices(url,candidates,[...visited]);
     if(choices.length>1){stoppedReason="AMBIGUOUS_NEXT_PAGE";break;}
     const next=choices[0];
+    if(next&&["scroll-only","expand-then-scroll","expand-only"].includes(policy)){stoppedReason="SITE_POLICY_DYNAMIC_ONLY";break;}
     if(next){
       if(!replayVerified)throw Error("DYNAMIC_REPLAY_MODE_CHANGED");
       // Persist the observed link before navigation; a failed write must
@@ -320,13 +327,13 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     // Only perform bounded, page-local interactions: a visible "load more"
     // control or a measurable scroll-based expansion. The adapter must prove
     // it saw a change, rather than claiming an extra search result page.
-    if(continuationPolicy(engine)==="explicit-link-only"){stoppedReason="PAGINATION_POLICY_REVIEW";break;}
+    if(policy==="explicit-link-only"){stoppedReason="PAGINATION_POLICY_REVIEW";break;}
     if(!api.advanceDynamic){stoppedReason="NO_NEXT_PAGE";break;}
     // Journal the impending dynamic interaction before any click/scroll.
     if(bound&&onDynamic&&replayVerified){await onDynamic({page,url,documentId});await assertPage();}
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     let advance;
-    try{advance=await api.advanceDynamic(tabId,engine,{page,url,...(bound?{documentId}:{})});}
+    try{advance=await api.advanceDynamic(tabId,engine,{page,url,continuationPolicy:policy,...(bound?{documentId}:{})});}
     catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(!advance||typeof advance.advanced!=="boolean"||(advance.advanced&&advance.mode!==undefined&&!["load-more","infinite-scroll"].includes(advance.mode))||(!advance.advanced&&advance.reason!==undefined&&(typeof advance.reason!=="string"||advance.reason.length>100))){stoppedReason="DYNAMIC_ADVANCE_FAILED";break;}

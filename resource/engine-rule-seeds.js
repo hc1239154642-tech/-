@@ -12,7 +12,7 @@ function snapshot(catalog,results,uploads,capabilities){
   if(!entry||token&&(template.split(token).length!==2||entry.host.includes(marker)||entry.hash.includes(marker)||!(entry.pathname.includes(marker)||[...entry.searchParams.values()].some(v=>v.includes(marker))))||home&&!safe(home))throw Error('内置引擎入口无效：'+e.id);
   const result=own(results,e.id),upload=own(uploads?.engines,e.id),cap=capabilities?.describe(e),blocked=capabilities?.preflight(e)?.ok===false;
   return {id:e.id,name:e.name,category:e.category,mode:e.mode,origin:entry.origin,template,home,regionCandidate:e.regionCandidate===true,
-   result:result?{parser:result.parser,itemSelector:result.itemSelector}:null,
+   result:result?{parser:result.parser,itemSelector:result.itemSelector,...(result.continuation?{continuation:result.continuation}:{}),...(result.parserReference?{parserReference:result.parserReference,parserReferenceType:result.parserReferenceType||"reference"}:{}),...(result.continuationEvidence?{continuationEvidence:result.continuationEvidence}:{}),...(result.continuationNote?{continuationNote:result.continuationNote}:{})}:null,
    upload:upload?{selectors:[...upload.selectors],timeoutMs:upload.timeoutMs,...(typeof upload.needsLensOpen==='boolean'?{needsLensOpen:upload.needsLensOpen}:{})}:null,
    uploadPolicy:blocked?'blocked-web':cap?.trustedUpload?'trusted-runtime-only':upload?'existing-adapter-only':'not-listed',
    source:['engines.js',...(result?['adapters/result-rules.js']:[]),...(upload?['adapters/upload-rules.js']:[]),'background.js','search-engine-capabilities.js'],

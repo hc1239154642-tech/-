@@ -27,14 +27,39 @@ for(const code of ["us","uk","de","fr","jp"]){
 // Unknown provider limits stay unknown; they are not copied across families.
 {
 const uploadLimits=Object.freeze({
- lenso:Object.freeze({maxBytes:10485760,minWidth:200,minHeight:200}),
- // TinEye public web FAQ says 20 MB, without specifying decimal/binary units.
- // Use a conservative decimal cap; the documented format examples are not exhaustive.
- tineye:Object.freeze({maxBytes:20000000,source:'https://tineye.com/faq'}),
+ // The public web-upload product page states 10 MB and 200x200. The official
+ // FAQ also says 100x100 and lists more formats. Keep the stricter web-page
+ // threshold until a live browser upload resolves the discrepancy; do not
+ // narrow the MIME list while the official sources conflict.
+ lenso:Object.freeze({maxBytes:10000000,minWidth:200,minHeight:200,
+  source:'https://lenso.ai/zh/page/reverse-image-search',
+  additionalSources:Object.freeze(['https://api.lenso.ai/en/faq/about-lenso']),
+  sourceConflict:Object.freeze({reportedMinimums:[100,200],enforcedMinimum:200,reportedTypes:[['image/jpeg','image/png','image/webp'],['image/jpeg','image/png','image/webp','image/tiff','image/heic','image/avif']],reason:'official FAQ and web product page differ; web product page used as conservative upload guard until live verification'}),
+  documentedTypes:Object.freeze(['image/jpeg','image/png','image/webp','image/tiff','image/heic','image/avif']),
+  productPageTypes:Object.freeze(['image/jpeg','image/png','image/webp']),formatPolicy:'official-sources-differ'}),
+ // TinEye FAQ: 20 MB maximum; 100 px in either dimension is the hard floor.
+ // 300 px is a recommendation, not a rejection threshold. Its format examples
+ // are non-exhaustive, so they are documented but not enforced as a whitelist.
+ tineye:Object.freeze({maxBytes:20000000,minWidth:100,minHeight:100,
+  recommendedMinSide:300,documentedTypes:Object.freeze(['image/jpeg','image/png','image/gif','image/bmp','image/tiff','image/webp']),
+  formatPolicy:'non-exclusive',source:'https://tineye.com/faq'}),
  // Public IQDB web form, not the rules for other IQDB subdomains.
  iqdb:Object.freeze({maxBytes:8192*1024,maxWidth:7500,maxHeight:7500,types:Object.freeze(['image/jpeg','image/png','image/gif']),source:'https://iqdb.org/'})
 });
+// Explicit evidence is separate from executable limits. These providers expose
+// web file upload, but no public numeric web-upload cap was found. API quotas
+// must never be copied into browser-upload constraints.
+const limitEvidence=Object.freeze({
+ baidu:Object.freeze({status:'community-claim-unverified',reportedMaxBytes:5000000,source:'https://developer.baidu.com/article/detail.html?id=9437911',note:'Community-authored developer-center article, not a current product upload contract. Advisory only; do not enforce before live verification.'}),
+ google:Object.freeze({status:'no-numeric-limit-in-official-help',source:'https://support.google.com/websearch/answer/1325808?hl=en-GB',note:'Official computer help documents upload, drag/drop and image-URL search, but publishes no numeric file-size or dimension cap.'}),
+ bing:Object.freeze({status:'no-numeric-limit-in-official-help',source:'https://support.microsoft.com/en-us/bing/using-bing-visual-search',note:'Official Microsoft help documents upload, drag/drop, webcam and image-URL input, but publishes no numeric file-size or dimension cap.'}),
+ yandex:Object.freeze({status:'no-numeric-limit-in-official-help',source:'https://yandex.com/support/browser/en/search-and-browse/search-image',note:'Official Yandex Browser help documents selecting an image from the computer, but publishes no numeric file-size or dimension cap.'}),
+ pinterest:Object.freeze({status:'pin-based-flow-no-local-file-limit-published',source:'https://help.pinterest.com/en-gb/article/use-visual-search-features',note:'Official help describes visual search on existing Pins and selecting/cropping objects; it does not document a local-file upload size limit for this flow.'}),
+ saucenao:Object.freeze({status:'no-public-web-file-limit-found',source:'https://saucenao.com/',note:'The public web form exposes file selection; no file-size or dimension ceiling is stated. API request quotas are not web-upload limits.'}),
+ ascii2d:Object.freeze({status:'no-public-web-file-limit-found',source:'https://ascii2d.net/',note:'The public form exposes local-file and image-URL search; no file-size or dimension ceiling is stated.'})
+});
 globalThis.JingSouUploadRules.limits=uploadLimits;
+globalThis.JingSouUploadRules.limitEvidence=limitEvidence;
 globalThis.JingSouUploadRules.checkSource=async function(engineId,blob,decode){
   const rule=Object.prototype.hasOwnProperty.call(uploadLimits,engineId)?uploadLimits[engineId]:null;
   if(!rule)return {ok:true};

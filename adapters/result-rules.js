@@ -1,17 +1,60 @@
-// Parser metadata is data-only so site rules can be reviewed and customized separately.
+// Site-specific result rules. Selectors are parser hints, not proof of a match.
+// The runtime parser validates each result card and keeps the upload preview out.
 globalThis.JingSouResultRules = {
   "bing-visual": { parser: "bing", itemSelector: "a.iusc" },
   "pinterest-lens": { parser: "pinterest", itemSelector: '[data-test-id="pin"],[data-test-id="pinWrapper"],[data-test-id="pin-card"],a[href*="/pin/"]' },
-  yandex: { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-ru": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-kz": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-by": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-uz": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-az": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-ge": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-md": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }, "yandex-am": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
-  "google-lens": { parser: "lens", itemSelector: "a[href],img" }, "google-lens-hk": { parser: "lens", itemSelector: "a[href],img" }, "google-lens-jp": { parser: "lens", itemSelector: "a[href],img" }, "google-lens-uk": { parser: "lens", itemSelector: "a[href],img" }, "google-lens-de": { parser: "lens", itemSelector: "a[href],img" }, baidu: { parser: "baidu", itemSelector: "[data-objurl],[data-imgurl],.graph-image-card,.imgitem" }, tineye: { parser: "tineye", itemSelector: ".match,.match-row,[class*='result']" }, lenso: { parser: "lenso", itemSelector: "[class*='result'],[class*='image'],article" }, "sogou-visual": { parser: "sogou", itemSelector: ".imgbox,.img-item,[class*='img']" }
+  yandex: { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-ru": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-kz": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-by": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-uz": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-az": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-ge": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-md": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "yandex-am": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
+  "google-lens": { parser: "lens", itemSelector: "a[href],img" },
+  "google-lens-hk": { parser: "lens", itemSelector: "a[href],img" },
+  "google-lens-jp": { parser: "lens", itemSelector: "a[href],img" },
+  "google-lens-uk": { parser: "lens", itemSelector: "a[href],img" },
+  "google-lens-de": { parser: "lens", itemSelector: "a[href],img" },
+  baidu: { parser: "baidu", itemSelector: "[data-objurl],[data-imgurl],.graph-image-card,.imgitem" },
+  tineye: { parser: "tineye", itemSelector: ".match,.match-row", continuation: "explicit-link-only", continuationEvidence: "https://tineye.com/faq/", continuationNote: "Sort controls are not pagination; follow only a visible explicit next-page link." },
+  lenso: {
+    parser: "lenso", itemSelector: "[class*='result'],[class*='image'],article",
+    continuation: "expand-only",
+    continuationEvidence: "https://api.lenso.ai/en/faq/about-lenso",
+    continuationNote: "Expand a category only when exactly one Show more control is visible. Do not auto-open results or scroll a guessed panel; panel-specific continuation remains manual until a stable panel selector is verified."
+  },
+  saucenao: {
+    parser: "saucenao", itemSelector: ".resulttable", continuation: "explicit-link-only",
+    parserReference: "https://pub.dev/documentation/flutter_saucenao_img_search/latest/flutter_saucenao_img_search/HtmlSearchResultItem/HtmlSearchResultItem.fromElement.html",
+    parserReferenceType: "community-parser-reference",
+    continuationNote: "No site-specific next-page contract is verified; only follow a visible explicit next-page link."
+  },
+  ascii2d: {
+    parser: "ascii2d", itemSelector: "div.row.item-box", continuation: "explicit-link-only",
+    parserReference: "https://pic-image-search.kituin.fun/model/ascii2d/",
+    parserReferenceType: "community-parser-reference",
+    continuationEvidence: "https://pic-image-search.kituin.fun/engines/ascii2d/",
+    continuationNote: "Color and bovw are alternate search modes, not pagination; do not auto-switch modes."
+  },
+  iqdb: {
+    parser: "iqdb", itemSelector: "#pages > div > table,#more1 > div.pages > div > table", continuation: "explicit-link-only",
+    parserReference: "https://pic-image-search.kituin.fun/model/iqdb/",
+    parserReferenceType: "community-parser-reference",
+    continuationEvidence: "https://pic-image-search.kituin.fun/model/iqdb/",
+    continuationNote: "The #more1 additional-match section is on the same result document; do not invent a page parameter."
+  },
+  "sogou-visual": { parser: "sogou", itemSelector: ".imgbox,.img-item,[class*='img']" }
 };
 
 // Region candidates reuse parser metadata but keep their own source IDs.
-for(const code of ["us","uk","de","fr","jp","ca","au","hk"]){
- globalThis.JingSouResultRules["bing-visual-"+code]=globalThis.JingSouResultRules["bing-visual"];
- globalThis.JingSouResultRules["bing-images-"+code]=globalThis.JingSouResultRules["bing-visual"];
+for (const code of ["us", "uk", "de", "fr", "jp", "ca", "au", "hk"]) {
+  globalThis.JingSouResultRules["bing-visual-" + code] = globalThis.JingSouResultRules["bing-visual"];
+  globalThis.JingSouResultRules["bing-images-" + code] = globalThis.JingSouResultRules["bing-visual"];
 }
-for(const code of ["us","uk","de","fr","jp"]){
- globalThis.JingSouResultRules["pinterest-lens-"+code]=globalThis.JingSouResultRules["pinterest-lens"];
- globalThis.JingSouResultRules["pinterest-"+code]={...globalThis.JingSouResultRules["pinterest-lens"],parser:"pinterest-keyword"};
+for (const code of ["us", "uk", "de", "fr", "jp"]) {
+  globalThis.JingSouResultRules["pinterest-lens-" + code] = globalThis.JingSouResultRules["pinterest-lens"];
+  globalThis.JingSouResultRules["pinterest-" + code] = { ...globalThis.JingSouResultRules["pinterest-lens"], parser: "pinterest-keyword" };
 }

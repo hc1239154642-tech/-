@@ -978,7 +978,7 @@ async function advanceSearchResultContent(tabId,engine,context={}){
   if(lensUrl&&!JingSouResultReadiness.resultRoute(engine.id,lensUrl))return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
   let expectedHost="";
   try{expectedHost=new URL(engine.template||engine.home||"").hostname.toLowerCase();}catch{}
-  const [{result}]=await executePageScript(tabId,{expectedUrl,documentId:context.documentId},{target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl,expectedUrl)=>{
+  const [{result}]=await executePageScript(tabId,{expectedUrl,documentId:context.documentId},{target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl,expectedUrl,continuationPolicy)=>{
     if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
     if(lensUrl&&location.href!==lensUrl)throw Error("RESULT_CONTEXT_CHANGED");
     const host=location.hostname.toLowerCase();
@@ -1038,19 +1038,26 @@ async function advanceSearchResultContent(tabId,engine,context={}){
     // Restrict to explicit load-more labels on buttons. Never click arbitrary links,
     // login, consent dialogs, or upload controls.
     const lens=engineId.startsWith("google-lens");
+    const lenso=engineId==="lenso";
+    const scrollOnly=continuationPolicy==="scroll-only";
+    const expandOnly=continuationPolicy==="expand-only"&&lenso;
+    const expandThenScroll=continuationPolicy==="expand-then-scroll"&&lenso;
     const allMoreControls=document.querySelectorAll("button,[role=button]");
     // An incomplete probe cannot establish uniqueness: do not click or scroll.
     if(allMoreControls.length>(lens?1200:400))return {advanced:false,reason:"DYNAMIC_PROBE_TRUNCATED"};
     const moreCandidates=[...allMoreControls].filter(el=>{
       if(!visible(el))return false;
       const label=(el.getAttribute("aria-label")||el.innerText||el.textContent||"").trim().slice(0,90);
+      if(expandThenScroll||expandOnly)return /^(?:show more|显示更多|查看更多|もっと見る|더 보기|mostrar más|mostrar mais)$/i.test(label);
       if(lens)return /^(?:查看更多结果|查看更多图片|显示更多结果|加载更多结果|更多图片|更多搜索结果|show more results|show more images|more images|more results)$/i.test(label);
       return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|查看更多结果|显示更多结果|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще|mehr anzeigen|afficher plus|もっと見る|더 보기|daha fazla göster|mostrar más|mostrar mais)$/i.test(label);
     });
     // A translated label can occur in several widgets. Only click a unique candidate.
+    if((expandThenScroll||expandOnly)&&moreCandidates.length>1)return {advanced:false,reason:"AMBIGUOUS_SITE_EXPANSION"};
+    if(expandOnly&&moreCandidates.length===0)return {advanced:false,reason:"SITE_PANEL_CONTINUATION_MANUAL"};
     const more=moreCandidates.length===1?moreCandidates[0]:null;
     if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
-    if(more&&(!lens||root.scrollTop>=root.scrollHeight-root.clientHeight-8)){more.click();mode="load-more";moved=true;}
+    if(!scrollOnly&&more&&(!lens||expandThenScroll||expandOnly||root.scrollTop>=root.scrollHeight-root.clientHeight-8)){more.click();mode="load-more";moved=true;}
     else {
       // Trigger one bounded scroll step in the existing document. No synthetic
       // navigation or guessed page query parameters.
@@ -1077,7 +1084,7 @@ async function advanceSearchResultContent(tabId,engine,context={}){
     // extractor run once more and compare original-URL identities itself.
     return moved?{advanced:true,mode,unverifiedDomChange:true}
       :{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
-  },args:[engine.id,engine.category,expectedHost,lensUrl,expectedUrl]});
+  },args:[engine.id,engine.category,expectedHost,lensUrl,expectedUrl,context.continuationPolicy||"legacy-guarded"]});
   const after=await requireCollectorTab(tabId);
   if(after.url!==expectedUrl||after.pendingUrl&&after.pendingUrl!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
   return result; // Keep malformed/falsy receipts visible to the continuation guard.
@@ -1341,7 +1348,7 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
     const current=(await requireCollectorTab(tabId)).url||"";
     if(current)lastRoute=current;
     if(current&&(JingSouResultReadiness.resultRoute(engine.id,current) || ["znzmo-visual","jjkjnet-visual"].includes(engine.id))){
-      if (["baidu","lenso","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)) {
+      if (["baidu","lenso","3d66-image","znzmo-visual","jjkjnet-visual","saucenao","ascii2d","iqdb","tineye"].includes(engine.id)) {
         try {
           const results = await collectImagesFromTab(tabId,engine,{primeScroll:false});
           if (results.length&&(await requireCollectorTab(tabId)).url===current) return {route:true,media:true,parsed:results.length};
@@ -2548,6 +2555,9 @@ function isExistingEngineResultRoute(engine,raw){
   if(["lenso","sogou-visual","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id))
     return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.id==="tineye")return /\/search\/[a-z0-9]+/i.test(path)||path==="/search"&&q.has("url");
+  if(engine.id==="saucenao")return host==="saucenao.com"&&path==="/search.php";
+  if(engine.id==="ascii2d")return host==="ascii2d.net"&&/^\/search\/(?:file|url|uri|color|bovw)(?:\/|$)/i.test(path);
+  if(engine.id==="iqdb")return host==="iqdb.org"&&(/^\/$|^\/index\.php$/i.test(path))&&(q.has("url")||q.has("file")||q.has("file_img"));
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.id==="baidu")return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.category==="keyword"){
@@ -3604,9 +3614,13 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       if(!/^https?:\/\//i.test(resolved)) return "";
       try {
         const host=new URL(resolved).hostname.toLowerCase();
-        if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai)$/.test(host)) return "";
+        if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org)$/.test(host)) return "";
       }catch{return "";}
       return resolved;
+    };
+    const publisherPageUrl = (value) => {
+      const resolved=publisherUrl(value);if(!resolved)return "";
+      try{return /\.(?:avif|bmp|gif|jpe?g|png|svg|tiff?|webp)(?:$|[?#])/i.test(new URL(resolved).pathname)?"":resolved;}catch{return "";}
     };
     const unwrapImageLink = (value) => {
       if (typeof value !== "string" || !value) return "";
@@ -3925,7 +3939,84 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       }
     }
     if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||""; const original=bestImageCandidate(img,item.getAttribute("data-objurl")||item.getAttribute("data-imgurl"))||preview; add(preview||original,original,item.closest("a[href]")?.href||item.querySelector("a[href]")?.href,img?.alt,img?.naturalWidth,img?.naturalHeight,"",img); });
-    if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.querySelector("img"); const links = [...item.querySelectorAll("a[href]")]; const linkOriginal=links.map((link) => link.href).find((href) => /\.(?:jpe?g|png|webp|gif)(?:$|[?#])/i.test(href)); const preview=img?.currentSrc||img?.getAttribute("src")||""; const original=bestImageCandidate(img,linkOriginal)||preview; add(preview||original,original,links[0]?.href,img?.alt,img?.naturalWidth,img?.naturalHeight,"",img); });
+    if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => {
+      const img=item.querySelector("img"),links=[...item.querySelectorAll("a[href]")];
+      const linkOriginal=links.map(link=>link.href).find(href=>/\.(?:jpe?g|png|webp|gif|bmp|tiff?)(?:$|[?#])/i.test(href));
+      const preview=img?.currentSrc||img?.getAttribute("src")||"";
+      const original=bestImageCandidate(img,linkOriginal)||preview;
+      const source=links.map(link=>publisherPageUrl(link.href)).find(Boolean)||"";
+      if(preview||original)add(preview||original,original,source,img?.alt||img?.title||"",
+        img?.naturalWidth||img?.width||0,img?.naturalHeight||img?.height||0,item.innerText||"",img);
+    });
+    // SauceNAO HTML result cards use resulttable/resultimage/resultcontent.
+    // This is a site-specific parser: upload preview, page chrome and logos are
+    // never considered because only complete resulttable records are accepted.
+    if (rule.parser === "saucenao" && location.hostname === "saucenao.com" && location.pathname === "/search.php") {
+      for (const item of document.querySelectorAll(rule.itemSelector)) {
+        const img=item.querySelector(".resultimage img");
+        const content=item.querySelector(".resultcontent");
+        const titleNode=content?.querySelector(".resulttitle");
+        const sourceLink=titleNode?.querySelector("a[href]")||content?.querySelector("a[href]");
+        const similarity=(item.querySelector(".resultsimilarityinfo")?.textContent||"").trim();
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        if(!preview||!sourceLink?.href)continue;
+        const source=publisherPageUrl(sourceLink.href);
+        if(!source)continue;
+        const title=(titleNode?.textContent||img.alt||img.title||"").trim();
+        const original=img.getAttribute("data-original")||img.getAttribute("data-full")||preview;
+        add(preview,original,source,title,img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,
+          [similarity,item.querySelector(".resultimage")?.getAttribute("title")||"",item.innerText||""].join(" "),img);
+      }
+    }
+    // Ascii2D has a two-mode result view (color / feature). Parse only the
+    // documented div.row.item-box result records; mode links are not pages.
+    if (rule.parser === "ascii2d" && location.hostname === "ascii2d.net" && /^\/search\//i.test(location.pathname)) {
+      for (const item of document.querySelectorAll(rule.itemSelector)) {
+        const img=item.querySelector("img");
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        if(!preview)continue;
+        const details=item.querySelector("div.detail-box.gray-link");
+        const links=[...(details?.querySelectorAll("a[href]")||[])];
+        const backup=item.querySelector("div.pull-xs-right > a[href]");
+        const source=links.map(link=>publisherPageUrl(link.href)).find(Boolean)||publisherPageUrl(backup?.href||"");
+        const title=(links[0]?.textContent||details?.querySelector("h6")?.textContent||item.querySelector("h6")?.textContent||"").trim();
+        const original=img.getAttribute("data-original")||img.getAttribute("data-full")||preview;
+        const hash=item.querySelector("div.hash")?.textContent||"";
+        const detail=item.querySelector("small")?.textContent||"";
+        add(preview,original,source,title,img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,
+          [hash,detail,details?.innerText||"",links.map(link=>link.href).join(" ")].join(" "),img);
+      }
+    }
+    // IQDB primary matches are tables after the first (query-image) table;
+    // #more1 contains additional low-similarity matches in the same document.
+    if (rule.parser === "iqdb" && location.hostname === "iqdb.org" && (location.pathname === "/"||location.pathname === "/index.php")) {
+      const primary=[...document.querySelectorAll("#pages > div > table")].slice(1);
+      const additional=[...document.querySelectorAll("#more1 > div.pages > div > table")];
+      for (const table of [...primary,...additional]) {
+        let rows=[...table.querySelectorAll("tr")];
+        if(rows.length>=5&&rows[0].querySelector("th")){
+          const heading=(rows[0].querySelector("th")?.textContent||"").trim();
+          if(/no relevant matches/i.test(heading))continue;
+          rows=rows.slice(1);
+        }
+        if(rows.length<4)continue;
+        const firstCell=rows[0].querySelector("td");
+        const link=firstCell?.querySelector("a[href]");
+        const img=link?.querySelector("img");
+        const preview=img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        if(!preview)continue;
+        const sourceRow=rows[1];
+        const sourceLabels=[...sourceRow.querySelectorAll("img")].map(node=>node.getAttribute("alt")||node.getAttribute("title")||"").filter(Boolean);
+        const otherSources=[...sourceRow.querySelectorAll("td > a[href]")].map(node=>publisherPageUrl(node.href)).filter(Boolean);
+        const size=(rows[2].querySelector("td")?.textContent||"").trim();
+        const similarity=(rows[3].querySelector("td")?.textContent||"").trim();
+        const source=publisherPageUrl(link?.href||"");
+        const heading=(table.querySelector("tr th")?.textContent||"").trim();
+        const title=heading||sourceLabels.join(" / ")||sourceRow.textContent.trim()||"IQDB match";
+        add(preview,preview,source,title,img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,
+          [sourceLabels.join(" / "),otherSources.join(" "),size,similarity,sourceRow.textContent||""].join(" "),img);
+      }
+    }
     if (rule.parser === "lenso" && /^(?:www\.)?lenso\.ai$/.test(location.hostname) &&
         /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?results\/[a-z0-9_-]+\/?$/i.test(location.pathname)) document.querySelectorAll(rule.itemSelector).forEach((item) => {
       // Result selectors can match the image itself, not just its card parent.
@@ -3981,7 +4072,8 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       location.hostname === "www.3d66.com" && /^\/sotu\/search_result\/index(?:\/|$)/.test(location.pathname) &&
       new URLSearchParams(location.search).has("file_img")
     )) return [];
-    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|sogou-visual|pinterest-lens)/.test(engineId) || engineId === "lenso";
+    const requiresStructuredResults = /^(google-lens|yandex|bing-visual|sogou-visual|pinterest-lens|saucenao|ascii2d|iqdb|tineye)/.test(engineId) || engineId === "lenso";
+    const strictStructuredResults = /^(?:saucenao|ascii2d|iqdb|tineye)$/.test(engineId);
     // Site markup changes often before an adapter selector is updated. Once
     // the URL itself proves that an upload has reached a result view, retain a
     // conservative generic fallback instead of presenting a blank gallery.
@@ -3992,7 +4084,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       (/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId) && (/[?&](insights|iss=sbi|cbir=sbi)/i.test(location.search) || (/[?&]bcid=[^&]+/i.test(location.search) && /[?&]FORM=SBIIRP/i.test(location.search)) || (/FORM=SBIRDI/i.test(location.search) && /视觉匹配项|视觉搜索|visual matches|pages with this image/i.test(document.body?.innerText || ""))) ||
       (engineId === "sogou-visual" && /^\/ris(?:\/|$)/i.test(location.pathname) && /[?&](?:query|image|url|src)=/i.test(location.search)) ||
       (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && found.size>0 && /^\/(?:[a-z]{2}\/)?(?:lens-search|search|visual-search|lens)(?:\/|$)/i.test(location.pathname)));
-    if (rule.parser!=="pinterest-keyword" && !/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width=img.naturalWidth||img.width||Number(img.getAttribute("width"))||0, height=img.naturalHeight||img.height||Number(img.getAttribute("height"))||0; const preview=googleResults&&engineId.startsWith("google-lens")?googlePreview(img):img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||img.getAttribute("data-lazy-src")||bestSrcsetUrl(img)||img.src; if(!preview)return; const original=(googleResults&&engineId.startsWith("google-lens")?(googleRealImage(img.getAttribute("data-original"))||googleRealImage(bestSrcsetUrl(img))):bestImageCandidate(img))||preview; const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview)); if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal) return; const link=img.closest("a[href]"); if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(preview||original, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600),img); });
+    if (!strictStructuredResults && rule.parser!=="pinterest-keyword" && !/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId) && engineId !== "lenso" && (!requiresStructuredResults || found.size || confirmedResultView)) document.querySelectorAll("img").forEach((img) => { if (googlePreviews.has(img.currentSrc || img.src) || (is3d66 && absolute(img.currentSrc || img.src) === absolute(new URLSearchParams(location.search).get("file_img")))) return; const width=img.naturalWidth||img.width||Number(img.getAttribute("width"))||0, height=img.naturalHeight||img.height||Number(img.getAttribute("height"))||0; const preview=googleResults&&engineId.startsWith("google-lens")?googlePreview(img):img.currentSrc||img.getAttribute("src")||img.getAttribute("data-src")||img.getAttribute("data-lazy-src")||bestSrcsetUrl(img)||img.src; if(!preview)return; const original=(googleResults&&engineId.startsWith("google-lens")?(googleRealImage(img.getAttribute("data-original"))||googleRealImage(bestSrcsetUrl(img))):bestImageCandidate(img))||preview; const hasDistinctOriginal=Boolean(original&&preview&&absolute(original)!==absolute(preview)); if ((width<100||height<80||width*height<16000)&&!hasDistinctOriginal) return; const link=img.closest("a[href]"); if (/logo|icon|avatar|sprite|favicon|emoji/i.test(`${img.src} ${img.className} ${img.alt}`)) return; add(preview||original, original, googleResults ? "" : link?.href, img.alt || img.title, width, height, (img.closest("article,figure,li,[role=listitem],.image-item,.result-item")?.innerText||"").slice(0,600),img); });
     // Preserve the scroll position for incremental loads: returning to the top
     // on every sampling pass previously prevented scrolling past first-page items.
     if(shouldPrimeScroll)window.scrollTo({ top: 0, behavior: "instant" });
@@ -4014,7 +4106,7 @@ async function inspectCollectorSnapshot(tabId, engine) {
         };
         const domImages=document.querySelectorAll("img");
         const mediaCards=document.querySelectorAll(
-          "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[data-itemid]"
+          "a.iusc,[m],[data-m],[data-bem],.serp-item,[class*='Cbir'],[class*='cbir'],[data-itemid],.resulttable,div.row.item-box,#pages > div > table"
         );
         let cssMedia=0,embeddedYandex=0;
         for(const node of document.querySelectorAll("[style*='background']")) {

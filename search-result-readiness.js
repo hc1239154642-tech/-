@@ -30,6 +30,10 @@ function resultRoute(engineId,raw){
  if(engineId==="3d66-image")return h==="www.3d66.com"&&/^\/sotu\/search_result\/index(?:\/|$)/.test(p)&&present("file_img");
  if(engineId==="baidu")return h==="graph.baidu.com"&&/^\/(?:pcpage\/result|search\/index|search\/detail)(?:\/|$)/.test(p);
  if(engineId==="sogou-visual")return (h==="pic.sogou.com"||h==="image.sogou.com")&&/^\/ris(?:\/|$)/.test(p);
+ if(engineId==="tineye")return h==="tineye.com"&&(p==="/search"&&present("url")||/^\/search\/[a-z0-9]+$/i.test(p));
+ if(engineId==="saucenao")return h==="saucenao.com"&&p==="/search.php";
+ if(engineId==="ascii2d")return h==="ascii2d.net"&&/^\/search\/(?:file|url|uri|color|bovw)(?:\/|$)/i.test(p);
+ if(engineId==="iqdb")return h==="iqdb.org"&&(/^\/$|^\/index\.php$/i.test(p))&&(present("url")||present("file")||present("file_img"));
  return false;
 }
 // A recognized route alone is not a durable upload-session identity.
