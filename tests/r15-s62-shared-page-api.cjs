@@ -2,12 +2,12 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),D=require('../search-continuation'),U=require('../adapters/upload-result-session');
 const src=fs.readFileSync('background.js','utf8'),url='https://example.test/search?page=1',next='https://example.test/search?page=2';
 let doc='d1',actual=url,writes=0,n=0;const pass=s=>console.log('PASS',++n,s);
-const ctx={requireCollectorTab:async()=>({url:actual}),ResourceCollector:{executeBound:async(_c,_t,u,_f,_a,{documentId})=>{if(u!==actual||documentId&&documentId!==doc)throw Error('RESULT_CONTEXT_CHANGED');return {documentId:doc};}},chrome:{tabs:{update:async(_t,o)=>{writes++;actual=o.url;doc='d2';}}},inspectResultPagination:()=>[],advanceSearchResultContent:()=>({advanced:false}),collectImagesWithStability:async()=>[],waitForTabReady:async()=>true};
+const ctx={requireCollectorTab:async()=>({url:actual}),ResourceCollector:{executeBound:async(_c,_t,u,_f,_a,{documentId})=>{if(u!==actual||documentId&&documentId!==doc)throw Error('RESULT_CONTEXT_CHANGED');return {documentId:doc};},navigateBound:async(_c,_t,from,to,id)=>{if(from!==actual||id!==doc)throw Error("RESULT_CONTEXT_CHANGED");writes++;actual=to;doc="d2";}},chrome:{tabs:{update:async(_t,o)=>{writes++;actual=o.url;doc='d2';}}},inspectResultPagination:()=>[],advanceSearchResultContent:()=>({advanced:false}),collectImagesWithStability:async()=>[],waitForTabReady:async()=>true};
 vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('async function bindSearchPage('),src.indexOf('// Yandex CBIR result cards')),ctx);
 (async()=>{
 const api=ctx.createSearchPageAPI();A.equal(await api.bindPage(1,url,null),'d1');pass('common production API binds exact document');
 doc='changed';await A.rejects(api.bindPage(1,url,'d1'),/RESULT_CONTEXT_CHANGED/);pass('same-URL reload cannot retain old document');
-await A.rejects(api.navigate(1,next,url,{documentId:'d1'}),/RESULT_CONTEXT_CHANGED/);A.equal(writes,0);pass('stale navigation rejected before tabs.update');
+await A.rejects(api.navigate(1,next,url,{documentId:'d1'}),/RESULT_CONTEXT_CHANGED/);A.equal(writes,0);pass('stale navigation rejected by shared document navigation');
 doc='d1';await api.navigate(1,next,url,{documentId:'d1'});A.equal(writes,1);A.equal(await api.bindPage(1,next,null),'d2');pass('valid explicit next link binds new document');
 actual=url;doc='d1';const calls=[];const wrapped=U.wrap({...api,navigate:async(...a)=>{calls.push(a);}}, {bind:()=>{},route:async()=>actual,current:async()=>actual,accept:async x=>x});
 A.equal(await wrapped.bindPage(1,url,'d1'),'d1');await wrapped.navigate(1,next,url,{documentId:'d1'});A.equal(calls[0][3].documentId,'d1');pass('upload wrapper preserves binding and navigation receipt');

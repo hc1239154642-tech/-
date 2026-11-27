@@ -130,6 +130,25 @@ async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,stric
  return row;
 }
 
+// Navigation is a mutation: use a document-targeted synchronous callback,
+// not a tab-wide update after a separate document probe. No retry on lost
+// injection receipt: navigation might already have been dispatched.
+async function navigateBound(chrome,tabId,expected,next,documentId){
+ const changed=()=>Error('RESULT_CONTEXT_CHANGED: 无法确认分页导航文档');
+ let a,b;try{a=new URL(expected);b=new URL(next);}catch{throw changed();}
+ if(!Number.isInteger(tabId)||tabId<0||typeof documentId!=='string'||!documentId||a.href!==expected||b.href!==next||!['http:','https:'].includes(a.protocol)||a.username||a.password||b.username||b.password||a.origin!==b.origin||a.pathname!==b.pathname||a.href===b.href||b.hash)throw changed();
+ const tab=await chrome.tabs.get(tabId);
+ if(!tab||tab.id!==undefined&&tab.id!==tabId||tab.url!==expected||tab.status!=='complete'||tab.pendingUrl)throw changed();
+ let rows;
+ try{rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},func:(from,to)=>{
+  if(location.href!==from||window!==window.top||document.prerendering||document.visibilityState==='unloaded')return false;
+  location.assign(to);return true;
+ },args:[expected,next]});}catch{throw Error('PAGE_NAVIGATION_FAILED: 导航交接未确认；禁止自动重试');}
+ const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+ if(!row||row.frameId!==0||row.documentId!==documentId||row.result!==true)throw changed();
+ return true;
+}
+
 async function customUploadInput(expectedUrl,selector,imageData){
  const inScope=()=>location.href===expectedUrl;
  if(typeof imageData!=='string'||imageData.length>21000000||!/^data:image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif);base64,/i.test(imageData))return '无效本地图片；未发起交接';
@@ -180,5 +199,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={navigateBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

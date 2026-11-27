@@ -939,7 +939,7 @@ async function publishLegacyGallery(snapshot){
 
 // Extract only visible, explicit "next" links from an already loaded result page.
 // Script runs in the page's isolated world; pagination URLs are validated by
-// JingSouSearchContinuation.nextPage() before chrome.tabs.update is called.
+// JingSouSearchContinuation.nextPage() before document-bound navigation.
 async function inspectResultPagination(tabId,expectedUrl,{documentId=null}={}){
   const current=await requireCollectorTab(tabId),expected=expectedUrl||current.url;
   if(!expected||current.url!==expected||current.pendingUrl&&current.pendingUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
@@ -1127,7 +1127,7 @@ function createSearchPageAPI(){
     }),
     pagination:inspectResultPagination,
     advanceDynamic:advanceSearchResultContent,
-    navigate:async(tabId,url,expected,{documentId=null}={})=>{const tab=await requireCollectorTab(tabId);if(expected&&tab.url!==expected)throw Error("RESULT_CONTEXT_CHANGED");if(documentId)await bindSearchPage(tabId,expected,documentId);return chrome.tabs.update(tabId,{url,active:false});},
+    navigate:(tabId,url,expected,{documentId=null}={})=>ResourceCollector.navigateBound(chrome,tabId,expected,url,documentId),
     ready:async(tabId)=>{await requireCollectorTab(tabId);return waitForTabReady(tabId,16000);},
     delay:()=>new Promise(resolve=>setTimeout(resolve,900))
   };
@@ -3335,7 +3335,7 @@ function collectorDelay(engine, directDelay) {
 // Shared strict injection for page reads and dynamic controls. Unbound legacy
 // callers retain their original behaviour; a supplied document never falls back.
 async function executePageScript(tabId,{expectedUrl,documentId}={},spec){
- if(!documentId)return chrome.scripting.executeScript(spec);
+ if(!expectedUrl&&!documentId)return chrome.scripting.executeScript(spec);
  if(!expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
  return [await ResourceCollector.executeBound(chrome,tabId,expectedUrl,spec.func,spec.args||[],{documentId})];
 }
@@ -3343,7 +3343,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
   const rule = globalThis.JingSouResultRules?.[engine.id] || {};
   // Explicit legacy reads must not rebind to another document on navigation.
   const run=expectedUrl?async(_tab,operation)=>operation():executeReadAfterNavigation;
-  const execute=spec=>expectedUrl?ResourceCollector.executeBound(chrome,tabId,expectedUrl,spec.func,spec.args,{documentId}).then(row=>[row]):chrome.scripting.executeScript(spec);
+  const execute=spec=>executePageScript(tabId,{expectedUrl,documentId},spec);
   const [{ result }] = await run(tabId,()=>execute({ target: { tabId }, args: [engine.id, engine.name, rule, primeScroll], func: async (engineId, engineName, rule, shouldPrimeScroll) => {
     if(shouldPrimeScroll)for (let round = 0; round < 4; round++) { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); await new Promise((resolve) => setTimeout(resolve, 450)); }
     const found = new Map();
