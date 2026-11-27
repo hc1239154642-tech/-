@@ -20,6 +20,10 @@ async function main(){const key='galleryTask:T',first={taskId:'T',createdAt:100,
  const now=100000;const stale={version:1,entries:[{id:'expired',owner:'old',createdAt:0,touchedAt:0}]};A.deepEqual(N.validate(stale,now).entries,[]);A.throws(()=>N.validate({version:1,entries:[{...stale.entries[0],payload:'data:image/png;base64,AA'}]},now));ck('expired token discarded; injected payload rejected');
  const job={id:'batch:abc',kind:'batch',ownerId:'abc',status:'running',createdAt:1,progress:{completed:1,total:2}};await P.upsert(storage,L,job,'worker-a',{now:100});let state=await P.recover(storage,L,'worker-b',{now:101});A.equal(state.entries[0].status,'interrupted');A.equal(state.entries[0].requiresUserAction,true);A.equal(state.entries[0].workerId,null);ck('old worker recovery requires manual action, progress retained');
  state=await P.list(storage,{now:102});A.equal(state.entries[0].progress.completed,1);A.throws(()=>P.validate({...state,secret:'query'},102));ck('task index readback and strict data-only schema');
+ const cancelled={...job,status:'cancelled',updatedAt:103};await P.upsert(storage,L,cancelled,'worker-b',{now:103});
+ const retry={...job,status:'running',updatedAt:104};await A.rejects(P.upsert(storage,L,retry,'worker-b',{now:104}),/TRANSITION_REJECTED/);
+ state=await P.upsert(storage,L,retry,'worker-b',{now:104,explicitBatchRetry:true});A.equal(state.entries[0].status,'running');A.equal(state.entries[0].workerId,'worker-b');ck('only explicit cancelled batch retry permits restart of index');
+ await P.upsert(storage,L,cancelled,'worker-b',{now:105});await A.rejects(P.upsert(storage,L,{...retry,createdAt:2},'worker-b',{now:106,explicitBatchRetry:true}),/ID_CONFLICT/);ck('explicit retry does not bypass generation check');
  console.log('TOTAL',n,'PASS; actual modules, simulated storage and locks');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

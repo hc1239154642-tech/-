@@ -76,7 +76,7 @@
    return actual;
   });
  }
- async function upsert(storage,locks,input,workerId,{now=Date.now()}={}){
+ async function upsert(storage,locks,input,workerId,{now=Date.now(),explicitBatchRetry=false}={}){
   const next=make(input,workerId,now);
   return transact(storage,locks,before=>{
    const entries=before.entries.filter(x=>!(['done','cancelled','failed'].includes(x.status)&&now-x.updatedAt>TERMINAL_TTL)),i=entries.findIndex(x=>x.id===next.id);
@@ -84,7 +84,7 @@
    else{
     const old=entries[i];
     if(old.kind!==next.kind||old.ownerId!==next.ownerId||old.createdAt!==next.createdAt)throw Error('PERSISTENT_QUEUE_ID_CONFLICT');
-    if(!allowed(old.status,next.status))throw Error('PERSISTENT_QUEUE_TRANSITION_REJECTED');
+    if(!allowed(old.status,next.status)&&!(explicitBatchRetry===true&&old.kind==='batch'&&old.status==='cancelled'&&next.status==='running'))throw Error('PERSISTENT_QUEUE_TRANSITION_REJECTED');
     const unchanged=old.status===next.status&&old.workerId===next.workerId&&old.requiresUserAction===next.requiresUserAction&&old.lastError===next.lastError&&old.checkpoint===next.checkpoint&&old.progress.completed===next.progress.completed&&old.progress.total===next.progress.total;
     if(unchanged)return {version:1,entries:before.entries};
     entries[i]={...next,createdAt:old.createdAt,updatedAt:Math.max(old.updatedAt,next.updatedAt)};

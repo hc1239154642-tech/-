@@ -38,6 +38,12 @@ async function main(){
   if(scenario==='new-generation-before-entry')A.equal(task.results[0].attempt,'other-generation');
   pass('admission ownership '+scenario);
  }
+ // Admission can grant a slot just before pause/cancel commits. Its action
+ // must reject a failed start transition so the owner cleans its reservation.
+ for(const state of ['paused','cancelled']){
+  resetInput();ctx.admitSearchNetwork=async(_owner,action,options)=>{A.equal(await options.current(),true);task.status=state;return action();};
+  await ctx.processBatchTask('test-task');A.equal(task.status,state);A.equal(task.results[0].attempt,undefined);A.equal(task.results[0].status,'pending');pass('pause/cancel at admission-to-start boundary '+state);
+ }
  ctx.admitSearchNetwork=originalAdmission;
  for(const change of ['owner','pause','generation']){
   resetInput();let refused=false;ctx.collectBatchImage=async(_engines,_value,progress)=>{
@@ -55,5 +61,11 @@ async function main(){
   A.equal(task.status,['partial','failed'].includes(label)?'done':'paused');if(task.status==='done')A.deepEqual(Object.keys(task.results[0].engineStatuses),['a','b']);pass('terminal status contract '+label);
  }
  let order=[];await Promise.all([1,2,3].map(i=>ctx.admitSearchNetwork(String(i),async()=>{order.push(i);} ,{delay:1,token:()=>String(i)})));A.deepEqual(order,[1,2,3]);pass('shared FIFO preserves admission order with two slots');
+ // Real control route and advisory index must agree on an explicit cancelled retry.
+ delete raw[ctx.JingSouPersistentTaskQueue.KEY];
+ task={taskId:'test-task',status:'cancelled',createdAt:Date.now(),total:2,engines:[{id:'a'},{id:'b'}],results:[{sourceImage:'fixture',status:'searching',attempt:'old-cancelled',images:[{url:'retained'}],engineStatuses:{a:{uploadIntent:true,status:'searching'}}},{sourceImage:'fixture2',status:'done',images:[{url:'replace'}],engineStatuses:{b:{status:'done'}}}]};
+ await ctx.saveBatchTask(task);let dispatches=0;ctx.processBatchTask=async()=>{dispatches++;};
+ await ctx.controlBatchTask({type:'retryBatchItem',taskId:'test-task',index:1});
+ A.equal(dispatches,1);A.equal(task.status,'running');A.equal(task.results[0].status,'pending');A.equal(task.results[0].attempt,undefined);A.equal(task.results[0].images[0].url,'retained');A.equal(task.results[0].engineStatuses.a.uploadIntent,true);A.equal(task.results[1].images.length,0);A.equal(raw[ctx.JingSouPersistentTaskQueue.KEY].entries[0].status,'running');pass('explicit cancelled retry clears stale reservation, retains other evidence and mirrors running state');
  console.log('TOTAL',n,'PASS (source-based mocks, no real website or native extension)');
 }main().catch(e=>{console.error(e);process.exitCode=1});

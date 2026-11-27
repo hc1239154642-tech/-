@@ -3176,7 +3176,7 @@ async function processBatchTask(taskId) {
      const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.status!=="pending"||row.attempt)return false;
      row.attempt=attempt;t.current=index+1;delete t.pauseReason;
     });
-    if(reserved?.createdAt!==task.createdAt||reserved?.status!=="running"||reserved.results[index]?.attempt!==attempt)return;
+    if(reserved?.createdAt!==task.createdAt||reserved?.status!=="running"||reserved.results[index]?.attempt!==attempt||reserved.results[index]?.status!=="pending")throw Error("TASK_CHANGED");
     // Admission happens per input item, so a large batch does not monopolize
     // a slot and cannot bypass already waiting gallery jobs.
     await admitSearchNetwork("batch:"+taskId,async()=>{
@@ -3184,7 +3184,7 @@ async function processBatchTask(taskId) {
       const row=t.results[index];if(t.createdAt!==task.createdAt||t.status!=="running"||row?.status!=="pending"||row.attempt!==attempt)return false;
       row.status="searching";delete t.pauseReason;
      });
-     if(started?.createdAt!==task.createdAt||started?.status!=="running"||started.results[index]?.attempt!==attempt)return;
+     if(started?.createdAt!==task.createdAt||started?.status!=="running"||started.results[index]?.attempt!==attempt||started.results[index]?.status!=="searching")throw Error("TASK_CHANGED");
      const item=started.results[index],allEngines=item.retryEngineSnapshot||started.engines||[],priorImages=item.images||[];
      const checkpoint=readBatchEngineCheckpoint(item,allEngines),pending=allEngines.filter(e=>!checkpoint.has(e.id));
      const links=batchResumeLinks(item,pending,{taskId,generation:task.createdAt,index});
@@ -3233,13 +3233,13 @@ async function processBatchTask(taskId) {
 }
 
 const recoveryIndexWorker=crypto.randomUUID();
-async function mirrorBatchTaskIndex(task){
+async function mirrorBatchTaskIndex(task,{explicitBatchRetry=false}={}){
  // IndexedDB is authoritative; this compact index is a validated mirror.
  // Use the queue transition API rather than replacing rows wholesale, so
  // stale writers cannot silently bypass identity/status invariants.
  try{
   const q=JingSouPersistentTaskQueue,now=Date.now();
-  await q.upsert(chrome.storage.local,navigator.locks,q.batchInput(task),recoveryIndexWorker,{now});
+  await q.upsert(chrome.storage.local,navigator.locks,q.batchInput(task),recoveryIndexWorker,{now,explicitBatchRetry});
  }catch(error){
   // Never roll back an already committed IndexedDB task because its advisory
   // index/alarm mirror failed. Surface the degraded mirror for reconciliation.
@@ -3247,9 +3247,9 @@ async function mirrorBatchTaskIndex(task){
  }
 }
 async function removeBatchIndex(taskId){try{await JingSouPersistentTaskQueue.remove(chrome.storage.local,navigator.locks,'batch:'+taskId);}catch(error){console.warn('批量索引清理未确认',error);}}
-async function saveBatchTask(task) {
+async function saveBatchTask(task,options) {
  await JingsouTaskDB.put(task);
- await mirrorBatchTaskIndex(task);
+ await mirrorBatchTaskIndex(task,options);
  // The notification is not the authoritative checkpoint. Never replay a
  // committed item just because sending a refresh signal failed.
  try{await chrome.storage.local.set({batchTaskSignal:{taskId:task.taskId,status:task.status,updatedAt:task.updatedAt}});}catch(error){console.warn("批量任务已保存，刷新通知失败",error);}
@@ -3267,17 +3267,21 @@ async function controlBatchTask(message) {
   }
   if(message.type==="pauseBatch"&&task.status==="running"){task.status="paused";task.pauseReason="已暂停；未确认输入需要重新搜索。";}
   if(message.type==="cancelBatch"&&["running","paused"].includes(task.status))task.status="cancelled";
+  const explicitBatchRetry=message.type==="retryBatchItem"&&task.status==="cancelled";
   if(["resumeBatch","retryBatchItem"].includes(message.type)){
    if(activeBatchTasks.has(taskId))throw Error("当前输入仍在收尾，请等待后继续");
    if(message.type==="resumeBatch"&&task.status!=="paused")throw Error("仅暂停任务可以继续");
    if(message.type==="retryBatchItem"){
     if(task.status==="running")throw Error("请先暂停批量任务");
     const item=task.results[message.index];if(!item)throw Error("图片任务不存在");
+    // A cancelled task may contain a reservation from a worker killed before cleanup.
+    // No local worker remains; retain every other input's evidence for safe recovery.
+    if(explicitBatchRetry)for(const row of task.results)if(row.status==="searching"||row.status==="pending"&&row.attempt){row.status="pending";delete row.attempt;}
     item.retryEngineSnapshot=await filterNewSearchEngines(task.engines||[]);item.status="pending";item.images=[];item.engineStatuses={};delete item.engineCheckpoints;delete item.pageCheckpoints;delete item.attempt;
    }
    task.status="running";delete task.pauseReason;
   }
-  task.updatedAt=Date.now();await saveBatchTask(task);return {status:task.status};
+  task.updatedAt=Date.now();await saveBatchTask(task,{explicitBatchRetry});return {status:task.status};
  });
  if(result.status==="running")processBatchTask(taskId).catch(console.error);
  return result;
