@@ -3042,10 +3042,24 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
  const prior=Array.isArray(row.pageCheckpoints)?row.pageCheckpoints:[];
  const map=new Map(prior.filter(x=>x&&x.taskId===taskId&&x.generation===generation&&x.index===index&&allEngines.some(e=>e.id===x.engineId&&batchEngineDefinition(e)===x.definition)).map(x=>[x.engineId,x]));
  for(const engine of allEngines){
-  const st=statuses[engine.id];if(!st||!["completedPage","completedPageTab","completedPageDocument","completedPageMode"].some(k=>Object.hasOwn(st,k)))continue;
+  const st=statuses[engine.id];if(!st||!["completedPage","completedPageTab","completedPageDocument","completedPageMode","completedPageUrl"].some(k=>Object.hasOwn(st,k)))continue;
   if(!Number.isSafeInteger(st.completedPage)||st.completedPage<1||st.completedPage>5||!Number.isInteger(st.completedPageTab)||st.completedPageTab<0||typeof st.completedPageDocument!=="string"||!st.completedPageDocument||st.completedPageDocument.length>180||!["first","next-link","load-more","infinite-scroll"].includes(st.completedPageMode))throw Error("批量分页凭证无效");
   const previous=map.get(engine.id);
   const page=st.completedPage,tab=st.completedPageTab,doc=st.completedPageDocument,mode=st.completedPageMode;
+  const url=st.completedPageUrl;
+  if(Object.hasOwn(st,"completedPageUrl")){
+   let parsed;try{parsed=new URL(url);}catch{throw Error("批量分页地址无效");}
+   if(typeof url!=="string"||url.length>8192||!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)throw Error("批量分页地址无效");
+  }
+  if(previous?.url!==undefined&&!url)throw Error("批量分页地址凭证缺失");
+  if(previous?.attempt===attempt&&previous.url!==undefined){
+   if(page===previous.page||mode!=="next-link"){
+    if(url!==previous.url)throw Error("批量分页地址变化");
+   }else{
+    const a=new URL(previous.url),b=new URL(url);
+    if(a.origin!==b.origin||a.pathname!==b.pathname||!JingSouSearchContinuation.paginationContext(a,b))throw Error("批量分页搜索身份变化");
+   }
+  }
   // A receipt represents a contiguous prefix within one execution attempt.
   // Dynamic expansion is document-local; only an explicit next link may
   // cross documents, and never cross tabs. A new attempt starts at page one.
@@ -3054,7 +3068,7 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
   }else if(tab!==previous.tabId||page<previous.page||page>previous.page+1||
     page===previous.page&&(doc!==previous.documentId||mode!==previous.mode)||
     page>previous.page&&(mode==="first"||(mode==="next-link"?doc===previous.documentId:doc!==previous.documentId)))throw Error("批量分页凭证倒退或身份变化");
-  map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode});
+  map.set(engine.id,{taskId,generation,index,attempt,engineId:engine.id,definition:batchEngineDefinition(engine),tabId:st.completedPageTab,documentId:st.completedPageDocument,page:st.completedPage,mode:st.completedPageMode,...(url!==undefined?{url}:{})});
  }
  if(map.size||row.pageCheckpoints!==undefined)row.pageCheckpoints=[...map.values()];
 }
@@ -3272,7 +3286,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
           statuses[engine.id]={...statuses[engine.id],status:"searching",
-            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId,completedPageTab:tab.id}:{})};
+            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId,completedPageTab:tab.id,...(info.pageUrl!==undefined?{completedPageUrl:info.pageUrl}:{})}:{})};
           await persistProgress();
         }
       });

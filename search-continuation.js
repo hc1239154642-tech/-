@@ -164,7 +164,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       if(bound){documentId=pendingDynamic?previousDocument:nextDocument;await assertPage();previousDocument=documentId;nextDocument=null;}
     }catch(error){stoppedReason=stopFor(error,isStopped,"RESULT_CONTEXT_CHANGED");break;}
     visited.add(url);
-    let images,interimAdded=0,interimParsed=0,interimTouched=false,acceptIntermediate=true;
+    let images,interimAdded=0,interimParsed=0,interimTouched=false,acceptIntermediate=true,publicationError=null;
     const preservePartial=()=>{
       if(!interimAdded&&!interimTouched)return;
       pages.push({page,parsed:interimParsed,added:interimAdded,mode,partial:true,
@@ -195,6 +195,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     // Publish the first genuinely visible image records before a long lazy
     // scroll sweep ends. The collector calls this only for bounded DOM batches.
     const onIntermediate=async batch=>{
+      if(publicationError)throw publicationError;
       if(!acceptIntermediate||isStopped()||!Array.isArray(batch)||!batch.length)return;
       await assertPage();
       if(!acceptIntermediate||isStopped())return;
@@ -204,18 +205,20 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       if(update.updatedImages.length)interimTouched=true;
       if((update.added||update.updatedImages.length)&&onPage&&!isStopped()){
         const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
-        await onPage({page,parsed:batch.length,added:update.added,
+        try{await onPage({page,parsed:batch.length,added:update.added,
           total:items.length,maxPages:unlimited?null:limit,
           newImages:update.newImages,updatedImages:update.updatedImages,mode:mode==="first"?"early-visible":mode,
           intermediate:true,pageDurationMs,
-          elapsedMs:Math.max(0,Date.now()-startedAt)});
+          elapsedMs:Math.max(0,Date.now()-startedAt)});}catch(error){publicationError=error||Error("PAGE_PUBLICATION_FAILED");throw publicationError;}
       }
     };
     try{
       images=await api.collect(tabId,engine,{page,mode,onIntermediate,...(bound?{expectedUrl:url,documentId}:{})});
+      if(publicationError)throw publicationError;
       if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
       if(!isStopped())await assertPage();
     }catch(error){
+      if(publicationError)throw publicationError;
       stoppedReason=stopFor(error,isStopped,"PAGE_COLLECTION_FAILED");
       preservePartial();
       if(page===1&&!interimAdded&&stoppedReason==="PAGE_COLLECTION_FAILED")throw error;
@@ -239,7 +242,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       parsed:Math.max(finalUpdate.added,images.length-interimParsed),
       added:finalUpdate.added,total:items.length,
       maxPages:unlimited?null:limit,newImages:finalUpdate.newImages,updatedImages:finalUpdate.updatedImages,
-      mode,intermediate:false,pageDurationMs,elapsedMs,...(bound?{documentId}:{})});
+      mode,intermediate:false,pageDurationMs,elapsedMs,...(bound?{documentId,pageUrl:url}:{})});
     // DOM still exposing exactly the old results after a dynamic advance
     // means the control did not load new results; never loop indefinitely.
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
