@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "resource/collector.js", "persistent-task-queue.js", "network-admission.js");
+importScripts("initial-site-config.js", "engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "resource/collector.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
 
 const activeBatchTasks = new Set();
 
@@ -658,6 +658,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     });
     return true;
   }
+  if (message.type === "labRunFormalSearch") {
+    runLabFormalSearch(message,_sender)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"正式搜索启动失败"}));
+    return true;
+  }
   if (message.type === "liveCollectSearches") {
     validateSearchRequest(message.engines)
       .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage, message.keepTabs === true, message.background !== false, message.customIds || [], message.uploadValue, message.textConstraints, {
@@ -782,6 +788,17 @@ async function assertDispatchSnapshot(snapshot){
  return current;
 }
 async function assertEngineVisible(engine){return (await filterNewSearchEngines([engine]))[0];}
+// The lab may only select a currently registered built-in definition; research
+// candidates and arbitrary executable fields never cross this boundary.
+async function runLabFormalSearch(message,sender){
+ if(sender?.id!==chrome.runtime.id||typeof sender.url!=="string"||sender.url.split(/[?#]/)[0]!==chrome.runtime.getURL("visual-v4/index.html"))throw Error("实验室调用来源无效");
+ if(typeof message?.engineId!=="string"||!ENGINE_CATALOG.some(e=>e.id===message.engineId))throw Error("正式引擎未登记");
+ const [engine]=await filterNewSearchEngines([message.engineId]);
+ const {type,value}=JingSouLabBridge.request(engine,message);
+ const settings=await chrome.storage.local.get(["openInBackground","openAllEngines"]);
+ await assertDispatchSnapshot([engine]);
+ return liveCollectSearches([engine],value,"视觉实验室 · 正式搜索",type==="url"?value:"",settings.openAllEngines===true,settings.openInBackground!==false,[],value,null,{ackOnOpen:true});
+}
 async function validateSearchRequest(engines = []) {
   if (engines.some((engine) => engine.category === "reverse")) {
     await requireFeature("searchByImageEnabled", "以图搜图已关闭");

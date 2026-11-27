@@ -1,0 +1,26 @@
+/* Shared lab-to-production boundary. Research evidence never confers upload or result approval. */
+(function(root){'use strict';
+const continuation=typeof module==='object'&&module.exports?require('../search-continuation.js'):root.JingSouSearchContinuation;
+function kind(e){if(e?.mode==='keyword'&&['keyword','design'].includes(e.category))return 'keyword';if(e?.category==='reverse'&&e.mode==='url'&&e.id!=='yandex-kz')return 'url';return null;}
+function request(engine,message){
+ if(!engine||engine.id!==message?.engineId||message.consent!==true||typeof message.value!=='string')throw Error('搜索身份或授权无效');
+ const type=kind(engine),value=message.value.trim();
+ if(!type||message.mode!==type||!value||value.length>(type==='url'?4096:350)||/[\x00-\x1f\x7f]/.test(value))throw Error('搜索输入或执行方式不适用');
+ if(type==='url'){let u;try{u=new URL(value);}catch{throw Error('图片网址无效');}if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error('图片网址无效');}
+ return {type,value};
+}
+function evidenceView(rows,normalize){
+ if(!continuation?.joinProvenance||typeof normalize!=='function')throw Error('公共证据接口不可用');
+ const records=normalize(rows),by=new Map();
+ for(const r of records){
+  // Exact URL, provider and asset boundary; no weak URL coalescing or original-image claims.
+  const key=JSON.stringify([r.provider,r.imageUrl,r.assetId]);
+  const item={url:r.imageUrl,sourcePage:r.sourceUrl,sourcePages:r.sourceUrl?[r.sourceUrl]:[],originalCandidateUrls:[]};
+  const previous=by.get(key);
+  if(previous){const merged=continuation.joinProvenance(previous,item);previous.sourcePages=merged.sourcePages;previous.sourcePage=merged.sourcePage;previous.observations.push({kind:r.kind,sourceUrl:r.sourceUrl});}
+  else by.set(key,{engineId:r.provider,assetId:r.assetId,url:r.imageUrl,sourcePage:r.sourceUrl,sourcePages:item.sourcePages,observations:[{kind:r.kind,sourceUrl:r.sourceUrl}],verification:'UNVERIFIED',license:'UNKNOWN'});
+ }
+ return [...by.values()];
+}
+const api={kind,request,evidenceView};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouLabBridge=api;
+})(globalThis);
