@@ -25,4 +25,9 @@ assert {k:v for k,v in m.items() if k!='version'}=={k:v for k,v in prior('b5f506
 assert 'chrome.runtime.getManifest().version;' in (root/'popup.js').read_text()
 assert 'getManifest().version_name' not in (root/'popup.js').read_text()
 check('manifest and popup contract; other manifest fields unchanged',lambda:None)
+source_identity=json.loads((root/'BUILD-IDENTITY.json').read_text())
+assert source_identity.get('artifact_type')=='SOURCE_TREE_METADATA'
+assert source_identity.get('authority')=='NON_AUTHORITATIVE_FOR_INSTALLABLE_BUILDS'
+assert 'tools/build_alpha.py' in source_identity.get('note','')
+check('tracked source metadata cannot masquerade as stale installable build identity',lambda:None)
 print('TOTAL',n,'PASS')

@@ -28,11 +28,15 @@ globalThis.JingSouUploadRules.checkSource=async function(engineId,blob,decode){
   if(!Number.isSafeInteger(blob?.size)||blob.size<=0||blob.size>rule.maxBytes)return {ok:false,reason:'size'};
   if(rule.types&&!rule.types.includes(String(blob?.type||'').toLowerCase()))return {ok:false,reason:'format'};
   if(typeof decode!=='function')return {ok:false,reason:'decode'};
-  let bitmap;
+  let bitmap,result;
   try{
     bitmap=await decode(blob);
-    if(!Number.isSafeInteger(bitmap?.width)||!Number.isSafeInteger(bitmap?.height)||bitmap.width<(rule.minWidth??1)||bitmap.height<(rule.minHeight??1)||bitmap.width>(rule.maxWidth??Infinity)||bitmap.height>(rule.maxHeight??Infinity))return {ok:false,reason:'dimensions'};
-    return {ok:true};
-  }catch{return {ok:false,reason:'decode'};}finally{bitmap?.close?.();}
+    result=(!Number.isSafeInteger(bitmap?.width)||!Number.isSafeInteger(bitmap?.height)||bitmap.width<(rule.minWidth??1)||bitmap.height<(rule.minHeight??1)||bitmap.width>(rule.maxWidth??Infinity)||bitmap.height>(rule.maxHeight??Infinity))
+      ?{ok:false,reason:'dimensions'}:{ok:true};
+  }catch{result={ok:false,reason:'decode'};}
+  // Cleanup is part of the source-validation boundary. A failing close must
+  // fail closed with a classified result, never escape as an unhandled error.
+  try{bitmap?.close?.();}catch{return {ok:false,reason:'cleanup'};}
+  return result;
 };
 }
