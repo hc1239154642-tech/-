@@ -1,12 +1,5 @@
 (() => {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const find = (root, selectors) => {
-    for (const selector of selectors) { const input=root.querySelector?.(selector); if(input)return input; }
-    for(const node of root.querySelectorAll?.("*")||[])if(node.shadowRoot){
-      const input=find(node.shadowRoot,selectors);if(input)return input;
-    }
-    return null;
-  };
   const apply=(input,file,mark)=>{
     // From the assignment onward, an exception is ambiguous: the site may
     // already have accepted or reacted to the file. Never replay this write.
@@ -113,15 +106,10 @@
       try{blob=await(await fetch(pending.dataUrl)).blob();}catch{mark("FAILED",{code:"UPLOAD_SOURCE_DECODE_FAILED"});return false;}
       if(blob.size===0||!/^image\//i.test(blob.type||"")){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});return false;}
       globalThis.JingSouUploadRuntime.metrics={uploadBytes:Number(blob.size)||0,fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0};
-      // Lenso public upload panel: 10 MB maximum; reject only clearly oversized files.
-      // The site is authoritative for the decimal/binary MB boundary and extra formats.
-      if(target==="lenso"){
-        if(blob.size>10*1024*1024){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});banner("Lenso 图片超过 10 MB，请缩小后重试。",true);return false;}
-        if(typeof createImageBitmap==="function"){
-          let bitmap;
-          try{bitmap=await createImageBitmap(blob);if(bitmap.width<200||bitmap.height<200){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});banner("Lenso 图片最小尺寸为 200 × 200 像素。",true);return false;}}catch{}finally{bitmap?.close?.();}
-        }
-      }
+      // Same R09 limits used by the rule learning library; an unverifiable
+      // mandatory dimension check must not proceed to a file handoff.
+      const sourceCheck=await rules.checkSource(target,blob,typeof createImageBitmap==="function"?createImageBitmap:undefined);
+      if(!sourceCheck.ok){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});banner("图片不符合已知上传限制，或无法验证尺寸。",true);return false;}
       const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/bmp":"bmp","image/avif":"avif"}[blob.type] || "png";
       const file=new File([blob],pending.fileName||"jingsou-image."+extension,{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
@@ -239,8 +227,9 @@
             : target === "znzmo-visual"
               ? ["[role=dialog] input[type=file]:not([disabled])","[class*=upload i] input[type=file]:not([disabled],[capture])","input[type=file][accept*=image i]:not([disabled],[capture])","input[type=file][accept*='.jpg' i]:not([disabled],[capture])"]
               : rule.selectors;
-        const input=scopedVisual?locator?.status==="input-ready"?locator.input:null:
-          find(document,scopedSelectors);
+        const explicit=scopedVisual?null:globalThis.JingSouVisualEntry.selectExplicitInput(document,scopedSelectors,{requireSemantic:!rules.engines[target]&&target!=="znzmo-visual"});
+        if(explicit&&["unsafe","ambiguous","unsupported"].includes(explicit.status)){mark("FAILED",{code:explicit.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});banner("上传控件存在冲突或不安全，已停止自动交接。",true);return false;}
+        const input=scopedVisual?locator?.status==="input-ready"?locator.input:null:explicit?.input;
         if(input){
           attemptedLensInput=true;
           mark("INPUT_READY");

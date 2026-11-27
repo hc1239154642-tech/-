@@ -26,7 +26,7 @@ function build(seeds){
    upload:ref(seed.upload?{...seed.upload,policy:seed.uploadPolicy}:null,['adapters/upload-rules.js','search-engine-capabilities.js']),
    method:ref(reverse&&seed.uploadPolicy!=='blocked-web'?{methods:[...(seed.mode==='url'?['url-template']:[]),...(seed.upload?['file-input']:[]),...(seed.id==='jjkjnet-visual'?['file-input','drag-drop']:[])],requireExplicitHandoff:true}:null,['engines.js','adapters/upload-runtime.js']),
    structure:ref(reverse?{openShadowRoots:true,sameOriginFrames:'adapter-dependent',crossOriginFrames:false}:null,['adapters/visual-entry.js','adapters/upload-runtime.js'],'shared-policy'),
-   limits:ref(seed.id==='lenso'?{maxBytes:10485760,minWidth:200,minHeight:200}:null,['adapters/upload-runtime.js']),
+   limits:ref(root.JingSouUploadRules?.limits?.[seed.id]||null,['adapters/upload-runtime.js']),
    'result-route':ref(reverse?{requireRecognizedRoute:true,landingNotResult:true}:null,['adapters/upload-result-session.js','adapters/result-confirmation.js'],'shared-policy'),
    result:ref(seed.result?{...seed.result,originalIsCandidate:true}:null,['adapters/result-rules.js','background.js']),
    pagination:ref(seed.result?{existingContinuation:true,siteSpecificMechanism:'unknown',automaticDeployment:false}:null,['search-continuation.js'],'shared-policy'),

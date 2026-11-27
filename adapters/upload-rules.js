@@ -12,3 +12,22 @@ for(const code of ["us","uk","de","fr","jp"]){
  globalThis.JingSouUploadRules.engines["pinterest-lens-"+code]=globalThis.JingSouUploadRules.engines["pinterest-lens"];
  if(code!=="us")globalThis.JingSouUploadRules.hosts[code+".pinterest.com"]="pinterest-lens-"+code;
 }
+
+// R09: executable upload constraints and learning references share one source.
+// Unknown provider limits stay unknown; they are not copied across families.
+{
+const uploadLimits=Object.freeze({lenso:Object.freeze({maxBytes:10485760,minWidth:200,minHeight:200})});
+globalThis.JingSouUploadRules.limits=uploadLimits;
+globalThis.JingSouUploadRules.checkSource=async function(engineId,blob,decode){
+  const rule=Object.prototype.hasOwnProperty.call(uploadLimits,engineId)?uploadLimits[engineId]:null;
+  if(!rule)return {ok:true};
+  if(!Number.isSafeInteger(blob?.size)||blob.size<=0||blob.size>rule.maxBytes)return {ok:false,reason:'size'};
+  if(typeof decode!=='function')return {ok:false,reason:'decode'};
+  let bitmap;
+  try{
+    bitmap=await decode(blob);
+    if(!Number.isFinite(bitmap?.width)||!Number.isFinite(bitmap?.height)||bitmap.width<rule.minWidth||bitmap.height<rule.minHeight)return {ok:false,reason:'dimensions'};
+    return {ok:true};
+  }catch{return {ok:false,reason:'decode'};}finally{bitmap?.close?.();}
+};
+}

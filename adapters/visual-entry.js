@@ -40,6 +40,29 @@
    node.textContent?.trim().slice(0,100)
   ].filter(Boolean).join(" ").slice(0,430);
  };
+ // R06/R08/R13: generic upload rules may identify a control, not override
+ // ambiguity or the shared negative evidence policy. Inspect open shadow roots
+ // only; a truncated observation is not sufficient authorization to upload.
+ function selectExplicitInput(root,selectors,{requireSemantic=false}={}){
+  if(!Array.isArray(selectors)||!selectors.length||selectors.some(s=>typeof s!=="string"||!s))return {status:"unsupported"};
+  const queue=[root],seen=new Set(),matches=new Set();let nodes=0;
+  try{while(queue.length){
+    const scope=queue.shift();if(!scope||seen.has(scope))continue;
+    if(seen.size>=32)return {status:"ambiguous"};seen.add(scope);
+    for(const selector of selectors)for(const n of scope.querySelectorAll(selector)){matches.add(n);if(matches.size>64)return {status:"ambiguous"};}
+    for(const n of scope.querySelectorAll("*")){if(++nodes>20000)return {status:"ambiguous"};if(n.shadowRoot)queue.push(n.shadowRoot);}
+  }}catch{return {status:"unsupported"};}
+  const eligible=[...matches].filter(n=>{
+    if(n.localName!=="input"||n.type!=="file"||n.disabled||n.isConnected===false||n.hasAttribute("capture")||n.getAttribute("aria-disabled")==="true"||n.files?.length||n.closest("[inert]"))return false;
+    const parts=[evidence(n),n.parentElement?.id,n.parentElement?.className,n.parentElement?.getAttribute("aria-label"),n.closest("form")?.id,n.closest("form")?.className,n.closest("form")?.getAttribute("aria-label"),...Array.from(n.labels||[]).map(evidence)].join(" ").normalize("NFKC");
+    if(NEGATIVE.test(parts)||/头像|个人资料|個人資料|登录|登入|验证码|驗證碼|发布作品|發佈作品|login|captcha|attachment|附件/i.test(parts)||/video|audio|pdf/i.test(n.accept||""))return false;
+    const accept=String(n.accept||"");
+    if(accept&&!/image\/|\.(?:jpe?g|png|webp|gif|bmp|avif|tiff?|svg)/i.test(accept))return false;
+    return !requireSemantic||/以图搜图|以圖搜圖|按图搜索|按圖搜尋|上传图片|上傳圖片|识图|識圖|visual.?search|image.?search|search.?by.?image|reverse.?image/i.test(parts)||YANDEX_LABELS.some(re=>re.test(parts));
+  });
+  if(eligible.length===1)return {status:"input-ready",input:eligible[0]};
+  return {status:eligible.length>1?"ambiguous":matches.size?"unsafe":"not-found"};
+ }
  // Traverse open Web Component shadow roots without inspecting arbitrary iframes,
  // performing unbounded tree walks, or assuming every upload input is Lens.
  const queryDeep=(root,selector,frames=false)=>{
@@ -317,5 +340,5 @@
  }
  // Read-only reference to actual adapter selectors and semantic expressions.
  function referenceMetadata(){return {labels:YANDEX_LABELS.map(r=>({source:r.source,flags:r.flags})),negative:{source:NEGATIVE.source,flags:NEGATIVE.flags},specific:Object.fromEntries(Object.entries(SPECIFIC).map(([id,v])=>[id,{button:v.button,input:v.input,panel:v.panel||null}]))};}
- return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision,kzSurface,referenceMetadata};
+ return {scan,open,chooseControl,inputCandidates,pinterestSurface,pinterestDecision,kzSurface,referenceMetadata,selectExplicitInput};
 });
