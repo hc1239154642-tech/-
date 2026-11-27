@@ -129,7 +129,10 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
   let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="",dynamicExpected="";
-  let emptyDynamicBatches=0;
+  let emptyDynamicBatches=0,previousDocument=null;
+  // Optional strict document fence supplied by the host; never silently
+  // rebind a dynamic continuation to a reload of the same URL.
+  const bound=typeof api.bindPage==="function";
   const delayedLens=typeof engine?.id==="string"&&/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id);
   for(let page=1;page<=limit;page++){
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
@@ -148,6 +151,18 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       stoppedReason="RESULT_CONTEXT_CHANGED";break;
     }
     if(!pendingDynamic&&visited.has(url)){stoppedReason="REPEATED_PAGE";break;}
+    let documentId=null;
+    const assertPage=async()=>{
+      if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');
+      if(bound){
+        const actual=await api.bindPage(tabId,url,documentId);
+        if(typeof actual!=="string"||!actual||documentId!==null&&actual!==documentId)throw Error('RESULT_CONTEXT_CHANGED');
+        documentId=actual;
+      }
+    };
+    try{
+      if(bound){documentId=pendingDynamic?previousDocument:null;await assertPage();previousDocument=documentId;}
+    }catch(error){stoppedReason=stopFor(error,isStopped,"RESULT_CONTEXT_CHANGED");break;}
     visited.add(url);
     let images,interimAdded=0,interimParsed=0,interimTouched=false,acceptIntermediate=true;
     const preservePartial=()=>{
@@ -181,7 +196,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     // scroll sweep ends. The collector calls this only for bounded DOM batches.
     const onIntermediate=async batch=>{
       if(!acceptIntermediate||isStopped()||!Array.isArray(batch)||!batch.length)return;
-      if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');
+      await assertPage();
       if(!acceptIntermediate||isStopped())return;
       const update=ingest(batch);
       interimAdded+=update.added;
@@ -199,7 +214,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     try{
       images=await api.collect(tabId,engine,{page,mode,onIntermediate});
       if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
-      if(!isStopped()&&await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');
+      if(!isStopped())await assertPage();
     }catch(error){
       stoppedReason=stopFor(error,isStopped,"PAGE_COLLECTION_FAILED");
       preservePartial();
@@ -224,7 +239,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
       parsed:Math.max(finalUpdate.added,images.length-interimParsed),
       added:finalUpdate.added,total:items.length,
       maxPages:unlimited?null:limit,newImages:finalUpdate.newImages,updatedImages:finalUpdate.updatedImages,
-      mode,intermediate:false,pageDurationMs,elapsedMs});
+      mode,intermediate:false,pageDurationMs,elapsedMs,...(bound?{documentId}:{})});
     // DOM still exposing exactly the old results after a dynamic advance
     // means the control did not load new results; never loop indefinitely.
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
@@ -237,7 +252,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,unlimited=false,isSto
     }
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     // A navigation or button click may not run against a page replaced during the read-only probe.
-    try{if(await api.currentUrl(tabId)!==url)throw Error('RESULT_CONTEXT_CHANGED');}catch(error){stoppedReason=stopFor(error,isStopped,'PAGE_URL_UNAVAILABLE');break;}
+    try{await assertPage();}catch(error){stoppedReason=stopFor(error,isStopped,'PAGE_URL_UNAVAILABLE');break;}
     if(isStopped()){stoppedReason='USER_STOPPED';break;}
     if(!Array.isArray(candidates)||candidates.length>80||candidates.some(x=>!x||typeof x!=="object"||typeof x.href!=="string"||!x.href.trim()||x.href.length>2048||x.next!==true)){stoppedReason="PAGINATION_PROBE_INVALID";break;}
     const choices=nextPageChoices(url,candidates,[...visited]);

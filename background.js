@@ -3218,6 +3218,13 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
         statuses[engine.id]={...statuses[engine.id],count:added,parsed};await onProgress(statuses,collected.values());
       }
       const api=Object.fromEntries(Object.entries(createSearchPageAPI()).map(([key,fn])=>[key,async(...args)=>{await assertCurrent();return fn(...args);}]));
+      // Bind page receipts to the exact top-frame document, not just its URL.
+      // A same-URL reload invalidates a dynamic continuation; never replay it.
+      api.bindPage=async(tabId,url,documentId)=>{
+        await assertCurrent();
+        const receipt=await ResourceCollector.executeBound(chrome,tabId,url,()=>location.href,[],{documentId});
+        await assertCurrent();return receipt.documentId;
+      };
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(api,uploadSession),{
         maxPages:5,onPage:async info=>{
           await assertCurrent();
@@ -3226,7 +3233,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
           for(const image of info.newImages)if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;
           if(info.updatedImages?.length)applyContinuationProvenance(collected,info.updatedImages,engine.id);
           statuses[engine.id]={...statuses[engine.id],status:"searching",
-            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode}:{})};
+            page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,...(info.intermediate===false?{completedPage:info.page,completedPageMode:info.mode,completedPageDocument:info.documentId}:{})};
           await onProgress(statuses,collected.values());
         }
       });
