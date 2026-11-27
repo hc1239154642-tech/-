@@ -21,6 +21,22 @@
   if(engine.discovery?.source==='imu-domain-r5'||/^custom-v4-imu-/.test(String(engine.id||''))){
    try{if(typeof engine.template!=='string'||engine.template.split('{query}').length!==2||u.username||u.password||u.hash||u.port)return {applicable:true,valid:false,reason:'IMU_ROUTE_INVALID'};const placeholder=new URL(engine.template.replace('{query}','IMU_QUERY_TOKEN'));if(placeholder.pathname.includes('IMU_QUERY_TOKEN')&&!/^[\p{L}\p{N} _-]{1,160}$/u.test(text))return {applicable:true,valid:false,reason:'IMU_ROUTE_INVALID'};const expected=new URL(engine.template.replace('{query}',encodeURIComponent(text)));const canon=x=>JSON.stringify([...x.searchParams].sort(([a],[b])=>a.localeCompare(b)));const valid=expected.protocol==='https:'&&u.origin===expected.origin&&u.pathname===expected.pathname&&canon(u)===canon(expected);return {applicable:true,valid,reason:valid?'IMU_EXACT_ROUTE':'IMU_ROUTE_CHANGED'};}catch{return {applicable:true,valid:false,reason:'IMU_ROUTE_INVALID'};}
   }
+  // Imported GET templates can use arbitrary parameter names. Verify the
+  // configured URL contract, not a generic list of likely search keys.
+  if(engine.discovery?.source==='contextsearch-get'){
+   try{
+    const marker='JINGSOU_CONTEXT_QUERY';
+    if(typeof engine.template!=='string'||engine.template.includes(marker)||engine.template.split('{query}').length!==2)throw Error('template');
+    const shape=new URL(engine.template.replace('{query}',marker));
+    const pathToken=shape.pathname.includes(marker);
+    if(shape.protocol!=='https:'||shape.username||shape.password||shape.port||shape.hash||shape.hostname.includes(marker.toLowerCase())||!(pathToken||[...shape.searchParams.values()].some(v=>v.includes(marker))))throw Error('shape');
+    if(pathToken&&!/^[\p{L}\p{N} _-]{1,160}$/u.test(text))throw Error('unsafe path query');
+    const expected=new URL(engine.template.replace('{query}',encodeURIComponent(text)));
+    const canon=x=>JSON.stringify([...x.searchParams].sort(([a],[b])=>a.localeCompare(b)));
+    const valid=!u.username&&!u.password&&!u.port&&!u.hash&&u.origin===expected.origin&&u.pathname===expected.pathname&&canon(u)===canon(expected);
+    return {applicable:true,valid,reason:valid?'CONTEXTSEARCH_EXACT_ROUTE':'CONTEXTSEARCH_ROUTE_CHANGED'};
+   }catch{return {applicable:true,valid:false,reason:'CONTEXTSEARCH_ROUTE_INVALID'};}
+  }
   const host=u.hostname.toLowerCase();
   // A redirect to a foreign page is not permission to send the query there.
   let configured;
@@ -32,8 +48,33 @@
   const pinterestRegion=/^pinterest(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&host==="www.pinterest.com";
   if(!own&&!pinterestRegion&&!(String(engine.id||"").startsWith("google-")&&google))
    return {applicable:true,valid:false,reason:"HOST_CHANGED"};
+  // Google-scoped bookmark imports use Search the current site's proven
+  // site: operator. The scope is immutable between the configured template
+  // and the actual route; a Google homepage or broadened query is not success.
+  let googleSiteExact=false;
+  if(engine.discovery?.source==='google-site-fallback'){
+   const scope=String(engine.discovery.scope||'');
+   const configuredQuery=configured.searchParams.get('q')||'';
+   const scopeUrl=(()=>{try{return new URL('https://'+scope);}catch{return null;}})();
+   const scopeSafe=!!scopeUrl&&!scopeUrl.username&&!scopeUrl.password&&!scopeUrl.port&&!scopeUrl.search&&!scopeUrl.hash&&
+    scopeUrl.hostname===scopeUrl.host.toLowerCase()&&/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$/i.test(scopeUrl.hostname)&&
+    !/\.(?:local|localhost|internal|test|invalid|example|onion)$/i.test(scopeUrl.hostname)&&!/(?:^|\/)\.\.(?:\/|$)/.test(scopeUrl.pathname);
+   const expectedConfigured='site:'+scope+' source';
+   const expectedActual='site:'+scope+' '+text;
+   googleSiteExact=scopeSafe&&configured.origin==='https://www.google.com'&&configured.pathname==='/search'&&
+    configured.searchParams.getAll('q').length===1&&configuredQuery===expectedConfigured&&
+    u.origin===configured.origin&&u.pathname===configured.pathname&&!u.username&&!u.password&&!u.port&&!u.hash&&
+    u.searchParams.getAll('q').length===1&&u.searchParams.get('q')===expectedActual&&
+    u.searchParams.size===2&&u.searchParams.getAll('tbm').length===1&&u.searchParams.get('tbm')==='isch'&&!u.searchParams.has('as_sitesearch')&&!u.searchParams.has('as_dt');
+   if(!googleSiteExact)return {applicable:true,valid:false,reason:'GOOGLE_SITE_SCOPE_CHANGED'};
+  }
+  // Backward-compatible validation for already-created as_sitesearch entries.
+  if(configured.hostname==='www.google.com'&&configured.pathname==='/search'&&configured.searchParams.has('as_sitesearch')){
+   const scope=configured.searchParams.get('as_sitesearch');
+   if(u.origin!==configured.origin||u.pathname!==configured.pathname||u.username||u.password||u.port||u.searchParams.getAll('as_sitesearch').length!==1||u.searchParams.get('as_sitesearch')!==scope||u.searchParams.has('as_dt')||u.searchParams.getAll('q').length!==1||u.searchParams.get('q')!==text||!(u.searchParams.get('tbm')==='isch'||u.searchParams.get('udm')==='2'))return {applicable:true,valid:false,reason:'GOOGLE_SITE_SCOPE_CHANGED'};
+  }
   const params=["q","query","text","word","keyword","p","search"];
-  const hasExact=params.some(key=>u.searchParams.getAll(key)
+  const hasExact=googleSiteExact||params.some(key=>u.searchParams.getAll(key)
     .some(v=>v.trim()===text));
   if(!hasExact){
    // Some configured engines encode the query in a pathname.

@@ -43,10 +43,15 @@
       <button>批量添加</button>
     </form>
     <div class="bookmark-import">
-      <h3>从 HTML 书签导入分组</h3>
-      <p class="help">支持标准 Netscape HTML 书签（Chrome / Edge 等），文件上限 64 MiB、节点上限 10,000（含文件夹），保留文件夹路径。网站首页没有搜索参数时不会自动猜测，需手动填写含 {query} 的搜索网址。文件仅在本地解析。普通首页/HTTP书签可在主面板的全球视觉资源工作台追加导入，不会被误当成可搜索接口。</p>
+      <h3>外部网站与搜索引擎导入</h3>
+      <p class="help">支持标准 Netscape HTML 书签（Chrome / Edge 等），文件上限 64 MiB、节点上限 50,000（含文件夹），保留文件夹路径。网站首页没有搜索参数时不会自动猜测，需手动填写含 {query} 的搜索网址。文件仅在本地解析。普通首页/HTTP书签可在主面板的全球视觉资源工作台追加导入，不会被误当成可搜索接口。</p>
       <label>导入分类 <select id="bookmarkCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></label>
       <input id="bookmarkFile" type="file" accept=".html,.htm,text/html">
+      <button id="bookmarkBrowser" type="button">读取浏览器书签（授权、只读）</button>
+      <label>ContextSearch JSON（仅 GET 模板）<input id="bookmarkContextJson" type="file" accept=".json,application/json"></label>
+      <label>Google Programmable Search XML（可同时选择 annotations.xml + context.xml）<input id="bookmarkPseXml" type="file" accept=".xml,application/xml,text/xml" multiple></label>
+      <button id="bookmarkScopedGoogle" type="button">生成 Google 定向图片搜索候选</button>
+      <p class="help">兼容 Chrome %s、OpenSearch {searchTerms}、ContextSearch GET JSON 与 Google PSE FILTER 注释 XML。POST、BOOST、DEMOTE、ELIMINATE 不伪装成普通 site: 搜索。候选需人工勾选；定向搜索依赖 Google 索引，不代表目标站原生搜索。</p>
       <p id="bookmarkStatus" class="help" role="status"></p>
       <div id="bookmarkPreview" class="bookmark-preview"></div>
       <button id="saveBookmarkSites" type="button" disabled>保存选中且模板有效的网站</button>
