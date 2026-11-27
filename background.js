@@ -1121,7 +1121,9 @@ function createSearchPageAPI(isCurrent=null){
   const api={
     currentUrl:async tabId=>(await requireCollectorTab(tabId)).url||"",
     bindPage:bindSearchPage,
-    collect:(tabId,engine,context)=>collectImagesWithStability(tabId,engine,{
+    collect:(tabId,engine,context)=>context?.singleRead===true
+      ?collectImagesFromTab(tabId,engine,{primeScroll:true,expectedUrl:context.expectedUrl,documentId:context.documentId})
+      :collectImagesWithStability(tabId,engine,{
       primeScroll:context?.mode==="first"||context?.mode==="next-link"||(engine.id.startsWith("google-lens")&&context?.mode==="load-more"),
       resumeSweep:/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
       onIntermediate:context?.onIntermediate,expectedUrl:context?.expectedUrl,documentId:context?.documentId
@@ -1141,6 +1143,15 @@ function createSearchPageAPI(isCurrent=null){
     if(!await isCurrent())throw Error("TASK_CHANGED");
     return result;
   }]));
+}
+
+// Single-page legacy and manual collection share the same strict document
+// receipt and caller ownership guard, without changing their sampling policy.
+async function readBoundSearchPage(api,tabId,engine,expectedUrl,{singleRead=false}={}){
+  const documentId=await api.bindPage(tabId,expectedUrl);
+  const images=await api.collect(tabId,engine,{mode:"first",expectedUrl,documentId,singleRead});
+  await api.bindPage(tabId,expectedUrl,documentId);
+  return images;
 }
 
 // Yandex CBIR result cards appear asynchronously after the browser reports
@@ -2532,9 +2543,10 @@ async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,con
     admitSearchNetwork("gallery:"+taskId,()=>collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,continuePages,control,lease),{current:async()=>!control.stopped&&Boolean(await readGalleryTask(taskId))}),engineId);
 }
 async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,continuePages,control,lease){
-  const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
-  if(!engine||!["reverse","keyword"].includes(engine.category))
+  const builtin=ENGINE_CATALOG.find(item=>item.id===engineId);
+  if(!builtin||!["reverse","keyword"].includes(builtin.category))
     throw Error("EXISTING_ENGINE_NOT_SUPPORTED: 此搜索引擎暂不支持接管已有结果页");
+  const engine=await assertEngineVisible(engineId);
   const stored=await readGalleryTask(taskId);
   if(!taskId||stored?.taskId!==taskId)
     throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开目标图库");
@@ -2552,10 +2564,13 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
   const target=selection.target;
   lease.bind(target.id);
   let expectedUrl=target.url;
-  const verify=async(expected=expectedUrl)=>JingSouRecoveryGuard.check({
-    taskId,engineId,tabId:target.id,expectedUrl:expected,readTask:readGalleryTask,
-    readTab:requireCollectorTab,validRoute:url=>isExistingEngineResultRoute(engine,url),lease,allowRunning:true
-  });
+  const verify=async(expected=expectedUrl)=>{
+    await assertDispatchSnapshot([engine]);
+    return JingSouRecoveryGuard.check({
+      taskId,engineId,tabId:target.id,expectedUrl:expected,readTask:readGalleryTask,
+      readTab:requireCollectorTab,validRoute:url=>isExistingEngineResultRoute(engine,url),lease,allowRunning:true
+    });
+  };
   const continuationStarted=Date.now();
   void recordBugTraceBatch([{taskId,engineId,stage:continuePages?
     "CONTINUATION_STARTED":"EXISTING_RESULTS_STARTED",status:"searching",count:0}]);
@@ -2605,9 +2620,8 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
       });
     } else {
       await verify();
-      const documentId=await bindSearchPage(target.id,expectedUrl);
-      outcome = {images: await collectImagesWithStability(target.id,engine,{primeScroll:true,expectedUrl,documentId}), visitedPages: 1};
-      await bindSearchPage(target.id,expectedUrl,documentId);
+      const api=createSearchPageAPI(async()=>{await verify();return true;});
+      outcome = {images:await readBoundSearchPage(api,target.id,engine,expectedUrl),visitedPages:1};
       await verify();
     }
     if(outcome.stoppedReason==="USER_STOPPED"&&!outcome.visitedPages){
@@ -3381,10 +3395,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
         parsed+=readiness.first.images.length;
         statuses[engine.id]={...statuses[engine.id],count:added,parsed};await persistProgress();
       }
-      const api=Object.fromEntries(Object.entries(createSearchPageAPI()).map(([key,fn])=>[key,async(...args)=>{await assertEngineCurrent();return fn(...args);}]));
-      // The shared API binds all callers to the exact top-frame document;
-      // additionally recheck batch ownership after each binding operation.
-      const bind=api.bindPage;api.bindPage=async(...args)=>{const id=await bind(...args);await assertEngineCurrent();return id;};
+      const api=createSearchPageAPI(async()=>{await assertEngineCurrent();return true;});
       if(uploadReplay){
         const getUrl=api.currentUrl,collect=api.collect;
         api.currentUrl=async(...args)=>{const url=await getUrl(...args);if(JingSouResultReadiness.uploadResumeIdentity(engine.id,url)!==resume.identity)throw Error("RESULT_CONTEXT_CHANGED");return url;};
@@ -4780,10 +4791,8 @@ async function collectSearchResults(expectedScope=null) {
       const engine=await assertEngineVisible(entry.engineId),tab=await requireCollectorTab(entry.tabId);
       const policy=legacyResultPolicy(engine,tab.url,entry.origin);if(!policy||tab.pendingUrl)throw Error("未确认结果页；请在网页手动核验");
       // Bind before collection; no legacy upload, redirect, generic fallback parser or active gallery alias write.
-      const binding=await ResourceCollector.executeBound(chrome,tab.id,tab.url,()=>location.href);
-      const images=await collectImagesFromTab(tab.id,engine,{primeScroll:true,expectedUrl:tab.url,documentId:binding.documentId});
-      await assertScope();await assertDispatchSnapshot([engine]);
-      await ResourceCollector.executeBound(chrome,tab.id,tab.url,()=>location.href,[],{documentId:binding.documentId});
+      const api=createSearchPageAPI(async()=>{await assertScope();await assertDispatchSnapshot([engine]);return true;});
+      const images=await readBoundSearchPage(api,tab.id,engine,tab.url,{singleRead:true});
       const before=collected.size;for(const image of images)appendUnmergedResult(collected,image,engine.id,collected.size);
       const count=collected.size-before;scannedTabs++;engineTabs[engine.id]=tab.id;
       statuses[engine.id]={name:engine.name,count,status:policy==="manual-unverified"?"partial":"done",diagnosis:policy==="manual-unverified"?"MANUAL_REVIEW_REQUIRED":count?"OK":"RESULT_PARSE_EMPTY"};
