@@ -197,12 +197,12 @@ const DEFAULT_ENABLED = {
 
 function buildEngineUrl(engine, value) {
   if (engine.id === "yandex-kz" && engine.category === "reverse" && (engine.mode === "assist" || String(value).startsWith("data:image/"))) return "https://yandex.kz/?source=tabbar";
-  if (engine.mode === "assist") return engine.home;
-  if (["keyword","design"].includes(engine.category)&&(["contextsearch-get","opensearch-get","learned-form-get","imu-domain-r5"].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||"")))) {
+  if (["keyword","design"].includes(engine.category)&&(["contextsearch-get","opensearch-get","learned-form-get","imu-domain-r5","google-site-fallback"].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||"")))) {
     const guard=globalThis.JingSouKeywordRouteGuard;
     if (!guard?.buildGuardedGet) throw Error("GUARDED_GET_VALIDATOR_UNAVAILABLE");
     return guard.buildGuardedGet(engine,value);
   }
+  if (engine.mode === "assist") return engine.home;
   const token = engine.mode === "url" ? "{imageUrl}" : "{query}";
   return engine.template.replace(token, encodeURIComponent(value));
 }

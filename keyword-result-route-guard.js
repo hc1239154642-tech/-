@@ -3,17 +3,27 @@
  * search. Never calls file upload APIs from keyword or design mode.
  */
 (function(root,factory){
- const api=factory();
+ const api=factory(root);
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(root)root.JingSouKeywordRouteGuard=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(root){
  "use strict";
  // One URL contract for both dispatch and post-navigation evidence.  A
  // rejected path keyword must never be navigated or retried first.
- function guardedGet(engine){return ['keyword','design'].includes(engine?.category)&&(['contextsearch-get','opensearch-get','learned-form-get','imu-domain-r5'].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||'')));}
+ function guardedGet(engine){return ['keyword','design'].includes(engine?.category)&&(['contextsearch-get','opensearch-get','learned-form-get','imu-domain-r5','google-site-fallback'].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||'')));}
  function buildGuardedGet(engine,query){
   const text=String(query??'').trim(),marker='JINGSOU_CONTEXT_QUERY';
+  const B=root?.JingSouBookmarks||(typeof module==='object'&&module.exports?require('./bookmark-import.js'):null);
+  if(!B||engine?.mode&&engine.mode!=='keyword')throw Error('GUARDED_GET_INVALID');
   if(!guardedGet(engine)||!text||/[\x00-\x1f\x7f]/.test(text)||typeof engine.template!=='string'||engine.template.includes(marker)||engine.template.split('{query}').length!==2)throw Error('GUARDED_GET_INVALID');
+  // Use the very same admission contract as import/backup/learner handoff.
+  // This also applies to restored definitions before any navigation.
+  if(engine.discovery?.source==='google-site-fallback'){
+   if(B.googleSiteTemplate(engine.discovery.scope)!==engine.template)throw Error('GOOGLE_SITE_SCOPE_CHANGED');
+  }else{
+   if(B.normalizeSearchTemplate(engine.template)!==engine.template)throw Error('GUARDED_GET_INVALID');
+   if(engine.discovery?.source==='learned-form-get')B.formEntry(engine.template,new URL(engine.template).origin);
+  }
   const shape=new URL(engine.template.replace('{query}',marker)),pathToken=shape.pathname.includes(marker),keys=new Set();let occurrences=decodeURIComponent(shape.pathname).split(marker).length-1;
   if(shape.protocol!=='https:'||shape.username||shape.password||shape.port||shape.hash||shape.hostname.includes(marker.toLowerCase()))throw Error('GUARDED_GET_INVALID');
   for(const [k,v] of shape.searchParams){if(keys.has(k)||k.toLowerCase().includes(marker.toLowerCase()))throw Error('GUARDED_GET_INVALID');keys.add(k);occurrences+=v.split(marker).length-1;}
@@ -35,13 +45,13 @@
    return {applicable:true,valid:false,reason:"NON_HTTPS_ROUTE"};
   if(guardedGet(engine)){
    const imu=engine.discovery?.source==='imu-domain-r5'||/^custom-v4-imu-/.test(String(engine.id||''));
-   const prefix=imu?'IMU':'CONTEXTSEARCH';
+   const prefix=engine.discovery?.source==='google-site-fallback'?'GOOGLE_SITE':imu?'IMU':'CONTEXTSEARCH';
    try{
     const expected=new URL(buildGuardedGet(engine,text));
     const canon=x=>JSON.stringify([...x.searchParams].sort(([a],[b])=>a.localeCompare(b)));
     const valid=!u.username&&!u.password&&!u.port&&!u.hash&&u.origin===expected.origin&&u.pathname===expected.pathname&&canon(u)===canon(expected);
-    return {applicable:true,valid,reason:valid?prefix+'_EXACT_ROUTE':prefix+'_ROUTE_CHANGED'};
-   }catch{return {applicable:true,valid:false,reason:prefix+'_ROUTE_INVALID'};}
+    return {applicable:true,valid,reason:valid?prefix+'_EXACT_ROUTE':prefix==='GOOGLE_SITE'?'GOOGLE_SITE_SCOPE_CHANGED':prefix+'_ROUTE_CHANGED'};
+   }catch{return {applicable:true,valid:false,reason:prefix==='GOOGLE_SITE'?'GOOGLE_SITE_SCOPE_CHANGED':prefix+'_ROUTE_INVALID'};}
   }
   const host=u.hostname.toLowerCase();
   // A redirect to a foreign page is not permission to send the query there.
@@ -54,33 +64,13 @@
   const pinterestRegion=/^pinterest(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&host==="www.pinterest.com";
   if(!own&&!pinterestRegion&&!(String(engine.id||"").startsWith("google-")&&google))
    return {applicable:true,valid:false,reason:"HOST_CHANGED"};
-  // Google-scoped bookmark imports use Search the current site's proven
-  // site: operator. The scope is immutable between the configured template
-  // and the actual route; a Google homepage or broadened query is not success.
-  let googleSiteExact=false;
-  if(engine.discovery?.source==='google-site-fallback'){
-   const scope=String(engine.discovery.scope||'');
-   const configuredQuery=configured.searchParams.get('q')||'';
-   const scopeUrl=(()=>{try{return new URL('https://'+scope);}catch{return null;}})();
-   const scopeSafe=!!scopeUrl&&!scopeUrl.username&&!scopeUrl.password&&!scopeUrl.port&&!scopeUrl.search&&!scopeUrl.hash&&
-    scopeUrl.hostname===scopeUrl.host.toLowerCase()&&/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$/i.test(scopeUrl.hostname)&&
-    !/\.(?:local|localhost|internal|test|invalid|example|onion)$/i.test(scopeUrl.hostname)&&!/(?:^|\/)\.\.(?:\/|$)/.test(scopeUrl.pathname);
-   const expectedConfigured='site:'+scope+' source';
-   const expectedActual='site:'+scope+' '+text;
-   googleSiteExact=scopeSafe&&configured.origin==='https://www.google.com'&&configured.pathname==='/search'&&
-    configured.searchParams.getAll('q').length===1&&configuredQuery===expectedConfigured&&
-    u.origin===configured.origin&&u.pathname===configured.pathname&&!u.username&&!u.password&&!u.port&&!u.hash&&
-    u.searchParams.getAll('q').length===1&&u.searchParams.get('q')===expectedActual&&
-    u.searchParams.size===2&&u.searchParams.getAll('tbm').length===1&&u.searchParams.get('tbm')==='isch'&&!u.searchParams.has('as_sitesearch')&&!u.searchParams.has('as_dt');
-   if(!googleSiteExact)return {applicable:true,valid:false,reason:'GOOGLE_SITE_SCOPE_CHANGED'};
-  }
   // Backward-compatible validation for already-created as_sitesearch entries.
   if(configured.hostname==='www.google.com'&&configured.pathname==='/search'&&configured.searchParams.has('as_sitesearch')){
    const scope=configured.searchParams.get('as_sitesearch');
    if(u.origin!==configured.origin||u.pathname!==configured.pathname||u.username||u.password||u.port||u.searchParams.getAll('as_sitesearch').length!==1||u.searchParams.get('as_sitesearch')!==scope||u.searchParams.has('as_dt')||u.searchParams.getAll('q').length!==1||u.searchParams.get('q')!==text||!(u.searchParams.get('tbm')==='isch'||u.searchParams.get('udm')==='2'))return {applicable:true,valid:false,reason:'GOOGLE_SITE_SCOPE_CHANGED'};
   }
   const params=["q","query","text","word","keyword","p","search"];
-  const hasExact=googleSiteExact||params.some(key=>u.searchParams.getAll(key)
+  const hasExact=params.some(key=>u.searchParams.getAll(key)
     .some(v=>v.trim()===text));
   if(!hasExact){
    // Some configured engines encode the query in a pathname.
