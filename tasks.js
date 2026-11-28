@@ -5,7 +5,7 @@ init();
 async function init() {
   $("#cleanTasks").addEventListener("click", cleanOldTasks);
   $("#refreshRecovery").addEventListener("click",refreshRecovery);
-  const outcomes=await Promise.allSettled([refresh(),refreshRecovery()]);if(outcomes[0].status==='rejected'){$("summary").textContent="批量任务库不可读取；其他恢复记录仍可单独查看。";}
+  const outcomes=await Promise.allSettled([refresh(),refreshRecovery()]);if(outcomes[0].status==='rejected'){$("#summary").textContent="批量任务库不可读取；其他恢复记录仍可单独查看。";$("#cleanTasks").disabled=true;}
 }
 
 async function refresh() {
@@ -53,5 +53,12 @@ async function refreshRecovery(){
  try{const key='resourceHubAlphaV1Pending',raw=(await chrome.storage.local.get(key))[key],row=JingSouPersistentTaskQueue.resourceInput(raw);if(row)add('资源采集检查点',row.progress.completed+'/'+row.progress.total+' 站 · 人工继续','resource/hub.html');else if(raw!=null)failures++;}catch{failures++;}
  try{const key='jingsouV4ReviewGroupsN1',raw=(await chrome.storage.local.get(key))[key];if(raw!=null){if(!Array.isArray(raw.groups))throw Error('invalid review groups');for(const g of raw.groups){const row=JingSouPersistentTaskQueue.reviewInput(g);if(row)add('视觉审查组',row.progress.total+' 条 · 独立未核验记录','visual-v4/index.html?group='+encodeURIComponent(row.ownerId));else failures++;}}}catch{failures++;}
  try{const C=ResourceCollector,rows=C.pausedDraftList((await chrome.storage.local.get(C.LEARN_PAUSED_KEY))[C.LEARN_PAUSED_KEY]);for(const row of rows)add('学习器暂停草稿',row.origin+' · '+new Date(row.at).toLocaleString()+' · 手动打开原网址并重新绑定','resource/learner.html');}catch{failures++;}
- status.textContent=count+' 个可定位记录'+(failures?'；'+failures+' 类记录未确认或损坏，未覆盖原数据':'')+'。仅导航，不自动执行或上传。';$("#refreshRecovery").disabled=false;
+ // Reuse the authoritative learner intent validator. Do not acknowledge or replay
+ // from this overview: the learner owns the explicit confirmation boundary.
+ try{const C=ResourceCollector,rows=C.uploadIntentList((await chrome.storage.local.get(C.LEARN_UPLOAD_KEY))[C.LEARN_UPLOAD_KEY]);for(const row of rows)add('学习器上传待核对',row.origin+' · '+new Date(row.at).toLocaleString()+' · 原工作台人工核对，不自动重传','resource/learner.html');}catch{failures++;}
+ // Presence only: the resource hub validates the outbox checksum and live
+ // transaction context. Do not display the snapshot or infer a successful write.
+ try{const key=ResourceHistoryOutbox.SLOT,raw=(await chrome.storage.local.get(key))[key];if(raw!=null)add('历史归档待核对','存在补偿记录 · 未核验；请在资源工作台检查提交证据','resource/hub.html');}catch{failures++;}
+ let index='';try{const rows=(await JingSouPersistentTaskQueue.list(chrome.storage.local)).entries;index='；任务索引 '+rows.length+' 条（'+rows.filter(x=>x.status==='running').length+' 标记运行中，'+rows.filter(x=>x.requiresUserAction).length+' 需人工操作；仅索引，非运行证明）';}catch{failures++;}
+ status.textContent=count+' 个可定位记录'+index+(failures?'；'+failures+' 类记录未确认或损坏，未覆盖原数据':'')+'。仅导航，不自动执行或上传。';$("#refreshRecovery").disabled=false;
 }
