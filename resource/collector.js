@@ -169,6 +169,33 @@ function draftList(raw,now=Date.now()){
 async function storeLearnerDraft(storage,locks,raw,verify){
  if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function')throw Error('会话草稿存储不可用');return locks.request(LEARN_DRAFT_KEY,async()=>{const now=Date.now(),d=learnerDraft(raw,now),prior=draftList((await storage.get(LEARN_DRAFT_KEY))[LEARN_DRAFT_KEY],now);if(await verify()!==true)throw Error('学习目标已变化');const next=[...prior.filter(x=>x.tabId!==d.tabId),d];if(next.length>12)throw Error('已达到12份会话草稿上限；不会覆盖其他标签草稿');await storage.set({[LEARN_DRAFT_KEY]:next});const saved=draftList((await storage.get(LEARN_DRAFT_KEY))[LEARN_DRAFT_KEY]);if(JSON.stringify(next)!==JSON.stringify(saved))throw Error('草稿写入未确认');return d;});
 }
+// Explicit local paused checkpoint, not a live task lease. No document identity,
+// executable approval, raw page address, uploaded file, or result sample survives.
+const LEARN_PAUSED_KEY='resourceLearnerPausedDraftsV1',LEARN_PAUSED_TTL=30*86400000,LEARN_PAUSED_LIMIT=12;
+function pausedLearnerDraft(raw,now=Date.now(),allowExpired=false){
+ if(!raw||Object.keys(raw).sort().join(',')!=='at,labels,origin,rule,urlHash'||!Number.isSafeInteger(raw.at)||raw.at<0||raw.at>now||!allowExpired&&now-raw.at>LEARN_PAUSED_TTL||typeof raw.origin!=='string'||raw.origin.length>512||!/^[a-f0-9]{64}$/.test(raw.urlHash))throw Error('持久学习草稿无效或已过期');
+ const u=new URL(raw.origin);if(!['http:','https:'].includes(u.protocol)||u.origin!==raw.origin||u.username||u.password)throw Error('持久草稿网站身份无效');
+ let r=null;if(raw.rule!==null){if(!raw.rule||Object.keys(raw.rule).sort().join(',')!=='card,cover,link,title')throw Error('持久草稿规则字段无效');r=rule(raw.rule);
+  for(const selector of Object.values(r)){const structural=selector.replace(/:nth-(?:of-type|child)\([1-9]\d{0,4}\)/g,'').replace(/\[(?:href|src|class|role|data-[a-z0-9_-]+)\]/gi,'');if(!/^[a-z0-9_.* >+~,-]*$/i.test(structural))throw Error('持久草稿仅支持无 ID、无属性值的结构选择器；复杂规则请使用会话草稿');}
+ }
+ return {at:raw.at,origin:raw.origin,urlHash:raw.urlHash,labels:draftLabels(raw.labels),rule:r};
+}
+function pausedDraftList(raw,now=Date.now()){
+ if(raw===undefined)return [];if(!Array.isArray(raw)||raw.length>LEARN_PAUSED_LIMIT)throw Error('持久草稿库异常');const seen=new Set(),out=[];for(const item of raw){const d=pausedLearnerDraft(item,now,true);if(seen.has(d.urlHash))throw Error('重复持久学习目标');seen.add(d.urlHash);if(now-d.at<=LEARN_PAUSED_TTL)out.push(d);}return out;
+}
+// CAS protects concurrent edits in distinct learner windows; expired entries are
+// pruned only on explicit writes. Fail closed on malformed existing storage.
+async function updatePausedDraft(storage,locks,urlHash,expected,next,verify){
+ if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function'||!/^[a-f0-9]{64}$/.test(urlHash))throw Error('持久草稿存储不可用');return locks.request(LEARN_PAUSED_KEY,async()=>{
+  const now=Date.now(),raw=(await storage.get(LEARN_PAUSED_KEY))[LEARN_PAUSED_KEY],prior=pausedDraftList(raw,now),old=prior.find(d=>d.urlHash===urlHash)||null;
+  if(JSON.stringify(old)!==JSON.stringify(expected))throw Error('持久草稿已在其他窗口变化，请重新读取');
+  const candidate=next===null?null:pausedLearnerDraft(next,now);if(candidate&&(candidate.urlHash!==urlHash||old&&candidate.origin!==old.origin))throw Error('持久草稿目标不一致');
+  const rows=[...prior.filter(d=>d.urlHash!==urlHash),...(candidate?[candidate]:[])];if(rows.length>LEARN_PAUSED_LIMIT)throw Error('已达到12份持久草稿上限；不会覆盖其他网页');
+  if(await verify()!==true)throw Error('学习目标已变化');if(JSON.stringify((await storage.get(LEARN_PAUSED_KEY))[LEARN_PAUSED_KEY])!==JSON.stringify(raw))throw Error('持久草稿已变化，请重新读取');
+  if(JSON.stringify(rows)===JSON.stringify(raw??[]))return rows;
+  await storage.set({[LEARN_PAUSED_KEY]:rows});if(JSON.stringify(pausedDraftList((await storage.get(LEARN_PAUSED_KEY))[LEARN_PAUSED_KEY]))!==JSON.stringify(rows))throw Error('持久草稿写入未确认，请刷新核对，勿重复提交');return rows;
+ });
+}
 // A bounded, read-only page feature observation; no text, form values, URL or
 // candidate selectors returned. Labels remain explicitly manual and unverified.
 function observePageFeatures(expected){
@@ -316,5 +343,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

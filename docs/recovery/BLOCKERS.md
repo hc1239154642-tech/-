@@ -26,3 +26,5 @@ Last reviewed against commit `51cde0da12b605014fcccf2f4f1c740e7342d987`.
 - BLK-006: ZNZMO/JJK exact numeric limits and popup contract remain unknown; all three real pagination contracts unknown. Read-only public pages not a runtime sample. Strict scope may pause on changed DOM; request a sanitized actual DOM/host receipt rather than guessing.
 - BLK-007: original 22 BUG ledger recovered by exact file lookup; current per-test status is recorded in delivery evidence, not final host closure.
 - BLK-009: missing `/mnt/data/Image Max URL.js` and five external historical JSON fixtures. Keep existing source/provenance, no substitute fixture represented as historical input; recheck only when exact original bytes supplied.
+
+- BM-L paused draft: native browser restart and true in-flight learning task lease NOT_RUN / not implemented. Local metadata/candidate recovery only; no document or approval replay. Managed Chrome policy continues to prohibit native installation/live navigation. Independent reviewer and authorized provider API remain NOT_RUN. BM12/BM14/BM15 formal closure remains open; no S64 advance.

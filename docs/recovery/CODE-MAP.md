@@ -50,3 +50,9 @@ Map generated from the recovered R15 source tree; anchor commit before this map:
 - `adapters/upload-runtime.js:uploadToJjkjnet()/start()` — one entry owner; safe specialized drop and scoped semantic file handoff, no unverified replay.
 - `adapters/result-rules.js` → `background.js:collectImagesFromTab()` → `resource/engine-rule-seeds.js` / `resource/reverse-rule-extractor.js` — shared 3 exact source-scoped result contracts, no guessed priming scroll; `search-continuation.js:continuationPolicy()` explicit-link-only.
 - `tests/r15-s63-design-entry-dom.py`, `tests/r15-s63-design-sogou-dom.py`, `tests/r15-s63-design-provider-contract.cjs` — offline entry, parser, pagination, evidence registry and boundary checks; no live claims.
+
+## BM-L evidence and paused checkpoints
+- `resource/hub.js:captureRuleSample()/verifyRulePages()/recheckRulePages()` — shared single and multi deployment, exact document and transient sample identity, pagination, permission fence, final resource lock check. `renderCollector()` receipt keyword string and one-shot receive UI fence.
+- `resource/adaptive.js:effectiveRuleKey()/evidence()/rejectedForDeployment()` — common effective rule identity and explicit negative review across recall/ranking/deployment; old storage shape unchanged.
+- `resource/collector.js:pausedLearnerDraft()/pausedDraftList()/updatePausedDraft()` → `resource/learner.js` → `tasks.js:refreshRecovery()` — explicit durable paused draft, bounded CAS, fresh document on restore; no scheduler/auto replay or approval persistence.
+- `tests/bm-l-rule-evidence-dom.py`, `tests/bm-l-paused-draft-dom.py`, `tests/bm-l-paused-draft.cjs`, `tests/bm-l-deployment-negative.cjs` — real offline UI and mock extension APIs, precise failure boundaries.
