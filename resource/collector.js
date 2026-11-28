@@ -196,6 +196,25 @@ async function updatePausedDraft(storage,locks,urlHash,expected,next,verify){
   await storage.set({[LEARN_PAUSED_KEY]:rows});if(JSON.stringify(pausedDraftList((await storage.get(LEARN_PAUSED_KEY))[LEARN_PAUSED_KEY]))!==JSON.stringify(rows))throw Error('持久草稿写入未确认，请刷新核对，勿重复提交');return rows;
  });
 }
+// Durable, non-replayable learner upload intent. Shared across learner windows
+// for one origin; the origin lock spans the external action. No image, selector,
+// URL path/query, tab/document ID or execution permission is persisted.
+const LEARN_UPLOAD_KEY='resourceLearnerUploadIntentsV1',LEARN_UPLOAD_LIMIT=12;
+function uploadOrigin(raw){const u=new URL(raw);if(!['http:','https:'].includes(u.protocol)||u.origin!==raw||u.username||u.password||raw.length>512)throw Error('上传网站身份无效');return raw;}
+function uploadIntentList(raw){
+ if(raw===undefined)return [];if(!Array.isArray(raw)||raw.length>LEARN_UPLOAD_LIMIT)throw Error('上传待核对记录异常');const seen=new Set(),tokens=new Set();
+ return raw.map(x=>{if(!x||Object.keys(x).sort().join(',')!=='at,origin,token'||!Number.isSafeInteger(x.at)||x.at<0||typeof x.token!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x.token))throw Error('上传待核对记录异常');const origin=uploadOrigin(x.origin);if(seen.has(origin)||tokens.has(x.token))throw Error('重复上传待核对记录');seen.add(origin);tokens.add(x.token);return {at:x.at,origin,token:x.token};});
+}
+async function readUploadIntent(storage,origin){uploadOrigin(origin);return uploadIntentList((await storage.get(LEARN_UPLOAD_KEY))[LEARN_UPLOAD_KEY]).find(x=>x.origin===origin)||null;}
+function uploadIntentLocks(storage,locks,origin){if(!storage?.get||!storage?.set||!locks?.request)throw Error('上传待核对存储不可用');return LEARN_UPLOAD_KEY+':'+uploadOrigin(origin);}
+async function writeUploadIntents(storage,locks,change){return locks.request(LEARN_UPLOAD_KEY,async()=>{const raw=(await storage.get(LEARN_UPLOAD_KEY))[LEARN_UPLOAD_KEY],next=uploadIntentList(change(uploadIntentList(raw)));if(JSON.stringify((await storage.get(LEARN_UPLOAD_KEY))[LEARN_UPLOAD_KEY])!==JSON.stringify(raw))throw Error('上传待核对记录已变化');await storage.set({[LEARN_UPLOAD_KEY]:next});if(JSON.stringify(uploadIntentList((await storage.get(LEARN_UPLOAD_KEY))[LEARN_UPLOAD_KEY]))!==JSON.stringify(next))throw Error('上传待核对记录写入未确认');return next;});}
+async function withLearnerUploadIntent(storage,locks,origin,action){
+ const key=uploadIntentLocks(storage,locks,origin);if(typeof action!=='function')throw Error('上传交接参数无效');
+ return locks.request(key,async()=>{await writeUploadIntents(storage,locks,rows=>{if(rows.some(x=>x.origin===origin))throw Error('该网站存在未核对上传，请人工检查后清除待核对记录；不会自动重传');if(rows.length>=LEARN_UPLOAD_LIMIT)throw Error('上传待核对记录已满，不覆盖旧记录');return [...rows,{at:Date.now(),origin,token:globalThis.crypto.randomUUID()}];});return action();});
+}
+async function acknowledgeLearnerUploadIntent(storage,locks,origin,token){
+ const key=uploadIntentLocks(storage,locks,origin);return locks.request(key,{ifAvailable:true},async held=>{if(!held)throw Error('该网站上传交接仍在进行，请完成后再人工核对');return writeUploadIntents(storage,locks,rows=>{const old=rows.find(x=>x.origin===origin);if(!old||old.token!==token)throw Error('上传待核对记录已变化，请重新读取');return rows.filter(x=>x.origin!==origin);});});
+}
 // A bounded, read-only page feature observation; no text, form values, URL or
 // candidate selectors returned. Labels remain explicitly manual and unverified.
 function observePageFeatures(expected){
@@ -343,5 +362,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);
