@@ -4,18 +4,20 @@
 const MAX_BYTES=64*1024*1024, MAX_NODES=50000;
 const QUERY_KEYS=["q","query","keyword","keywords","wd","word","search","term","search_query","searchterm"];
 function hasDotPathSegment(path){for(const part of String(path||'').split('/')){let decoded;try{decoded=decodeURIComponent(part);}catch{return true;}if(decoded==='.'||decoded==='..')return true;}return false;}
+// Reject recognizable credentials without treating ordinary 'author' filters
+// as authentication. This is not a guarantee of absence of secrets in values.
+function sensitiveSearchParam(k){return /(?:password|passwd|token|secret|session|csrf|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)|^(?:sig|auth|authorization|auth[_-].*)$/i.test(k);}
 function inferTemplate(raw){
   let u;try{u=new URL(String(raw||"").trim());}catch{return "";}
-  if(u.protocol!=="https:"||u.username||u.password)return "";
-  if(u.href.includes("{query}")||/%7Bquery%7D/i.test(u.href))return u.href.replace(/%7Bquery%7D/gi,"{query}");
-  if(/%s(?![a-zA-Z])|\{searchTerms\}|%7BsearchTerms%7D/i.test(u.href)){try{return normalizeSearchTemplate(u.href);}catch{return "";}}
-  for(const key of QUERY_KEYS){
-    const actual=[...u.searchParams.keys()].find(k=>k.toLowerCase()===key);
-    if(!actual)continue;
-    u.searchParams.set(actual,"__JINGSOU_QUERY__");
-    return u.href.replace("__JINGSOU_QUERY__","{query}");
-  }
-  return "";
+  if(u.protocol!=="https:"||u.username||u.password||u.port||u.hash)return "";
+  if(/\{query\}|%7Bquery%7D|%s(?![a-zA-Z])|\{searchTerms\}|%7BsearchTerms%7D/i.test(u.href)){try{return normalizeSearchTemplate(u.href);}catch{return "";}}
+  const marker='__JINGSOU_QUERY__';
+  const keys=[...u.searchParams.keys()].filter(k=>QUERY_KEYS.includes(k.toLowerCase()));
+  // Ambiguous search parameters and pre-existing markers are not evidence of
+  // a unique keyword contract; retain the URL as a resource, not a template.
+  if(keys.length!==1||u.href.includes(marker)||[...u.searchParams].some(([k,v])=>k.includes(marker)||v.includes(marker)))return "";
+  u.searchParams.set(keys[0],marker);
+  try{return normalizeSearchTemplate(u.href.replace(marker,'{query}'));}catch{return "";}
 }
 // Data-only interoperability. No remote fetch, form submission or script execution.
 function normalizeSearchTemplate(raw){
@@ -24,7 +26,9 @@ function normalizeSearchTemplate(raw){
  const marker='JINGSOU_IMPORT_QUERY';if(t.includes(marker)||t.split('{query}').length!==2||/[{}]|%7[BD]/i.test(t.replace('{query}','')))throw Error('仅支持一个关键词占位符');
  const u=new URL(t.replace('{query}',marker));
  if(u.protocol!=='https:'||u.username||u.password||u.port||u.hostname.includes(marker.toLowerCase())||u.hash||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error('仅支持 HTTPS 路径或查询值中的关键词占位符');
- if([...u.searchParams.keys()].some(k=>/^(?:access_token|token|api[_-]?key|password|session|auth|signature|sig|csrf)$/i.test(k)))throw Error('疑似凭据参数，拒绝导入');
+ const keys=new Set();let occurrences=decodeURIComponent(u.pathname).split(marker).length-1;
+ for(const [k,v] of u.searchParams){if(keys.has(k)||k.toLowerCase().includes(marker.toLowerCase())||sensitiveSearchParam(k))throw Error('重复、保留或疑似凭据参数，拒绝导入');keys.add(k);occurrences+=v.split(marker).length-1;}
+ if(occurrences!==1||u.href.split(marker).length!==2)throw Error('关键词占位符身份不唯一');
  return u.href.replace(marker,'{query}');
 }
 function browserTree(raw){
@@ -169,11 +173,11 @@ function contextRequest(e){
  if(!['GET','POST'].includes(method)||!Array.isArray(params)||params.length>32||typeof e.template!=='string'||e.template.length>2000)throw Error('不支持的搜索请求');
  const marker='JINGSOU_CS_PARAM';const substitute=v=>{if(typeof v!=='string'||v.length>2000||v.includes(marker)||/[\x00-\x1f\x7f]/.test(v))throw Error('参数无效');const text=v.replace(/%7B(query|searchTerms)%7D/gi,'{query}').replace(/%s(?![a-zA-Z])|\{searchTerms\}|\{query\}/g,marker);if(/[{}]|%7[BD]/i.test(text))throw Error('未知占位符');return text;};
  const u=new URL(substitute(e.template));if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)throw Error('请求地址无效');
- const keys=new Set(),secret=k=>/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(k);
+ const keys=new Set(),secret=sensitiveSearchParam;
  for(const [k] of u.searchParams){if(keys.has(k)||secret(k))throw Error('重复或敏感参数');keys.add(k);}
  const body=[];for(const p of params){if(!p||typeof p.name!=='string'||!/^[-A-Za-z0-9_.]{1,64}$/.test(p.name)||keys.has(p.name)||secret(p.name)||typeof p.value!=='string'||p.value.length>512)throw Error('参数重复或无效');keys.add(p.name);const v=substitute(p.value);if(method==='GET')u.searchParams.append(p.name,v);else body.push({name:p.name,value:v});}
  if(method==='GET')return {method,template:normalizeSearchTemplate(u.href.replace(marker,'{query}'))};
- if(u.search||u.href.includes(marker)||!body.length||body.filter(p=>p.value===marker).length!==1||body.some(p=>p.value!==marker&&p.value.includes(marker)))throw Error('POST 必须有唯一正文关键词参数');
+ if(u.search||u.href.toLowerCase().includes(marker.toLowerCase())||!body.length||body.filter(p=>p.value===marker).length!==1||body.some(p=>p.value!==marker&&p.value.includes(marker)))throw Error('POST 必须有唯一正文关键词参数');
  // Never expose arbitrary static values from imported POST bodies in the UI.
  return {method,url:u.href,parameterNames:body.map(p=>p.name)};
 }

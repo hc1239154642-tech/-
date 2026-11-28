@@ -1,0 +1,12 @@
+# S61–S63 BM-L — first private host-test admission
+
+Frozen baseline 56d0984890a0dd3d3dea9f68b54bde8e20a42b0d; V1.6 Skill parallel governance update 74649a50462e33ebd27e9f6048a348c6245195c3. Single worktree/shared interface owner; bounded concurrent regression processes, not multiple Agents.
+
+## Changes and evidence
+- BM10/BM12: ambiguous inferred bookmark query names/duplicates and reserved markers now yield resource-only candidates. Recognizable credential parameter names rejected; does not detect arbitrary secrets in values. POST preview rejects a placeholder in authority (host canonicalization lowercases it); remains preview only.
+- BM13: imported guarded GET (ContextSearch, OpenSearch, learned forms, IMU) shares pre-navigation URL admission and exact post-navigation route contract; unsafe path terms and malformed duplicate/marker shapes rejected before initial dispatch or retry. Existing generic/built-in and reverse routes unchanged. Conservative path restriction was already in result guard; now enforced before navigation. Old invalid guarded configurations may be rejected instead of silently rewritten; no destructive migration.
+- New test tests/bml-import-admission.cjs, baseline initial 4/9, final expanded 10/10. Baseline and final test count differs by one additional ordinary-author regression assertion. Full selected regressions: Node 115 scripts, JS syntax 107, historical replay 1539 assertions, offline Python/Chromium 26 scripts. No native Chrome install, actual websites, or independent reviewer.
+
+## Joint batch not closed
+- P0 BM12 formal POST remains blocked pending authorized provider contracts and side-effect proof. L03 active in-flight leases remain incomplete; paused draft is not replay permission. BM14 cross-profile identity and explicit conflict resolution incomplete; BM15 PSE weights/exclusions and real authorized API not implemented. L07/L08 dynamic real-site evidence incomplete. R01–R16, 104 live engines, 22 historical BUG host closures, independent review, public distribution permission remain open.
+- TEST-ONLY candidate is an exception to no intermediate installation builds, specifically for user requested real-host feedback; not formal release, not evidence of install success. Run on a separate Chrome test profile, do not overwrite production extension/data. No permission additions or manifest change. Original S56 remains unrecovered; recovery lineage disclosed. Use tools/build_alpha.py HEAD <zip> --recovery. Continue same S61–S63 batch, no S64 or public release.

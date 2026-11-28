@@ -56,3 +56,8 @@ Map generated from the recovered R15 source tree; anchor commit before this map:
 - `resource/adaptive.js:effectiveRuleKey()/evidence()/rejectedForDeployment()` — common effective rule identity and explicit negative review across recall/ranking/deployment; old storage shape unchanged.
 - `resource/collector.js:pausedLearnerDraft()/pausedDraftList()/updatePausedDraft()` → `resource/learner.js` → `tasks.js:refreshRecovery()` — explicit durable paused draft, bounded CAS, fresh document on restore; no scheduler/auto replay or approval persistence.
 - `tests/bm-l-rule-evidence-dom.py`, `tests/bm-l-paused-draft-dom.py`, `tests/bm-l-paused-draft.cjs`, `tests/bm-l-deployment-negative.cjs` — real offline UI and mock extension APIs, precise failure boundaries.
+
+### BM-L test-admission increment (parent 56d0984)
+- `bookmark-import.js`: `inferTemplate`, `normalizeSearchTemplate`, `contextRequest` import contracts; `tests/bml-import-admission.cjs`.
+- `engines.js:buildEngineUrl` → `keyword-result-route-guard.js:buildGuardedGet/check/retryUrl` shared guarded GET admission/evidence. Runtime caller background.js; no provider verification implied.
+- Real host admission: `tools/build_alpha.py` private candidate. Host policy remains blocked; isolated user test profile required.
