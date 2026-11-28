@@ -146,6 +146,37 @@ function discoverSearchForms(expected){
 }
 // Common host-side document binding for learning, resource collection and engine reads.
 // Injected callbacks must be self-contained. No navigation or retries here.
+// Session draft, not a durable execution lease or approval. Strict allowlist;
+// never store page URLs, samples, file bytes, upload state or verified receipts.
+const LEARN_DRAFT_KEY='resourceLearnerSessionDraftsV1', LEARN_DRAFT_TTL=8*60*60*1000;
+const SITE_TAGS=['architecture','landscape','design','photography','models','images','other'];
+const PAGE_TYPES=['unknown','home','search','detail','upload','category'];
+const FEATURE_TAGS=['search','results','image','detail','pagination','upload','filter'];
+function draftLabels(raw){
+ const list=(v,allowed)=>{if(!Array.isArray(v)||v.length>allowed.length||new Set(v).size!==v.length||v.some(x=>!allowed.includes(x)))throw Error('无效学习标记');return allowed.filter(x=>v.includes(x));};
+ if(!raw||!PAGE_TYPES.includes(raw.pageType))throw Error('无效页面类型');
+ return {siteTags:list(raw.siteTags,SITE_TAGS),pageType:raw.pageType,features:list(raw.features,FEATURE_TAGS)};
+}
+async function draftUrlHash(url){const u=new URL(url);if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.href!==url)throw Error('无效学习目标');const bytes=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(url));return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');}
+function learnerDraft(raw,now=Date.now()){
+ if(!raw||Object.keys(raw).sort().join(',')!=='at,documentId,labels,rule,tabId,urlHash'||!Number.isSafeInteger(raw.tabId)||raw.tabId<0||typeof raw.documentId!=='string'||!raw.documentId||raw.documentId.length>128||!/^[a-f0-9]{64}$/.test(raw.urlHash)||!Number.isSafeInteger(raw.at)||raw.at>now||now-raw.at>LEARN_DRAFT_TTL)throw Error('学习草稿无效或已过期');
+ let r=null;if(raw.rule!==null){if(!raw.rule||Object.keys(raw.rule).sort().join(',')!=='card,cover,link,title')throw Error('学习草稿规则字段无效');r=rule(raw.rule);}
+ return {at:raw.at,tabId:raw.tabId,documentId:raw.documentId,urlHash:raw.urlHash,labels:draftLabels(raw.labels),rule:r};
+}
+function draftList(raw,now=Date.now()){
+ if(raw===undefined)return [];if(!Array.isArray(raw)||raw.length>12)throw Error('学习草稿库异常');const seen=new Set(),out=[];for(const v of raw){if(v&&Number.isSafeInteger(v.at)&&now-v.at>LEARN_DRAFT_TTL)continue;const d=learnerDraft(v,now);if(seen.has(d.tabId))throw Error('重复学习目标');seen.add(d.tabId);out.push(d);}return out;
+}
+async function storeLearnerDraft(storage,locks,raw,verify){
+ if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function')throw Error('会话草稿存储不可用');return locks.request(LEARN_DRAFT_KEY,async()=>{const now=Date.now(),d=learnerDraft(raw,now),prior=draftList((await storage.get(LEARN_DRAFT_KEY))[LEARN_DRAFT_KEY],now);if(await verify()!==true)throw Error('学习目标已变化');const next=[...prior.filter(x=>x.tabId!==d.tabId),d];if(next.length>12)throw Error('已达到12份会话草稿上限；不会覆盖其他标签草稿');await storage.set({[LEARN_DRAFT_KEY]:next});const saved=draftList((await storage.get(LEARN_DRAFT_KEY))[LEARN_DRAFT_KEY]);if(JSON.stringify(next)!==JSON.stringify(saved))throw Error('草稿写入未确认');return d;});
+}
+// A bounded, read-only page feature observation; no text, form values, URL or
+// candidate selectors returned. Labels remain explicitly manual and unverified.
+function observePageFeatures(expected){
+ if(location.href!==expected||window!==window.top||document.prerendering)throw Error('页面上下文变化');
+ const groups={search:'input[type=search],form[role=search]',results:'[role=list],main article',image:'main img,article img',detail:'main a[href],article a[href]',pagination:'a[rel=next],button[aria-label*="next" i],button[aria-label*="下一页"]',upload:'input[type=file]',filter:'main select,main input[type=checkbox]'};
+ const visible=e=>{if(e.closest('[hidden],[inert],[aria-hidden="true"]')||!e.getClientRects().length)return false;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility!=='visible'||c.opacity==='0')return false;}return true;};
+ const counts={};for(const [key,selector] of Object.entries(groups)){const nodes=document.querySelectorAll(selector);if(nodes.length>500){counts[key]={visible:null,truncated:true};continue;}counts[key]={visible:Array.from(nodes).filter(visible).length,truncated:false};}return counts;
+}
 async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,strict=true,bindBefore=strict,beforeAction=null}={}){
  const fail=()=>Error('RESULT_CONTEXT_CHANGED: 目标页面或文档已变化');
  let parsed;try{parsed=new URL(url);}catch{throw fail();}
@@ -251,5 +282,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,observePageFeatures,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);
