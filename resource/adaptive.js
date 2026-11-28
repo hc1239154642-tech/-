@@ -58,11 +58,17 @@ const PACK_FORMAT='jingsou-rule-draft',PACK_LIMIT=32768;
 function makeDraftPack(url,raw,labels=[]){const site=origin(url),rule=normalizedRule(raw);return {format:PACK_FORMAT,version:1,site,rule,terms:terms(labels)};}
 function parseDraftPack(text,url){if(typeof text!=='string'||new TextEncoder().encode(text).length>PACK_LIMIT)throw Error('规则包超限');const pack=JSON.parse(text);if(!pack||Object.keys(pack).sort().join(',')!=='format,rule,site,terms,version'||pack.format!==PACK_FORMAT||pack.version!==1||pack.site!==origin(url))throw Error('规则包版本或网站不匹配');const next=makeDraftPack(url,pack.rule,pack.terms);if(signature(next)!==signature(pack))throw Error('规则包含未知字段或非规范内容');return next;}
 // A single transient handoff slot: no production rules, credentials or query
-// history. A newer handoff invalidates the previous token, not saved rules.
+// history. An unexpired handoff cannot be overwritten or consumed twice.
 const HANDOFF_KEY='resourceLearnerHandoffV1',HANDOFF_TTL=30*60*1000;
 function readHandoff(raw,token,now=Date.now()){
  if(!raw||Object.keys(raw).sort().join(',')!=='at,pack,token'||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(token||'')||raw.token!==token||!Number.isSafeInteger(raw.at)||raw.at>now||now-raw.at>HANDOFF_TTL)throw Error('学习草稿已过期或被新草稿替换');
  return parseDraftPack(JSON.stringify(raw.pack),raw.pack?.site);
+}
+async function storeHandoff(storage,locks,data,verify){
+ if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function')throw Error('临时交接不可用');return locks.request(HANDOFF_KEY,async()=>{const now=Date.now();readHandoff(data,data.token,now);const old=(await storage.get(HANDOFF_KEY))[HANDOFF_KEY];if(old!==undefined){if(!Number.isSafeInteger(old?.at)||old.at>now||now-old.at<=HANDOFF_TTL)throw Error('已有未接收草稿或交接状态异常；不会覆盖');}if(await verify()!==true)throw Error('学习目标已变化');readHandoff(data,data.token);await storage.set({[HANDOFF_KEY]:data});const saved=(await storage.get(HANDOFF_KEY))[HANDOFF_KEY];readHandoff(saved,data.token);if(signature(saved)!==signature(data))throw Error('草稿写入未确认');return true;});
+}
+async function consumeHandoff(storage,locks,token,verify){
+ if(!storage?.get||!storage?.remove||!locks?.request||typeof verify!=='function')throw Error('临时交接不可用');return locks.request(HANDOFF_KEY,async()=>{const raw=(await storage.get(HANDOFF_KEY))[HANDOFF_KEY],pack=readHandoff(raw,token);if(await verify(pack)!==true)throw Error('接收目标已变化');readHandoff(raw,token);await storage.remove(HANDOFF_KEY);if((await storage.get(HANDOFF_KEY))[HANDOFF_KEY]!==undefined)throw Error('草稿消费未确认');return pack;});
 }
 function handoffSites(pack,sites,templates){return sites.filter(s=>{try{return !s.disabled&&origin(s.url)===pack.site&&typeof templates[s.id]==='string'&&templates[s.id].includes('{query}');}catch{return false;}});}
 
@@ -93,5 +99,5 @@ async function restoreBackup(storage,locks,backup){if(!locks||typeof locks.reque
 const JOURNAL_FORMAT='jingsou-rule-revisions',JOURNAL_BACKUP_LIMIT=JOURNAL_BYTES+4096;
 async function journalBackup(raw){const data=journal(raw),payload={format:JOURNAL_FORMAT,version:1,data};return {...payload,sha256:await digest(payload)};}
 async function journalRestorePlan(raw,backup){if(!backup||Object.keys(backup).sort().join(',')!=='data,format,sha256,version'||backup.format!==JOURNAL_FORMAT||backup.version!==1||!(/^[a-f0-9]{64}$/).test(backup.sha256)||!backup.data)throw Error('修订备份格式无效');const incoming=journal(backup.data),payload={format:JOURNAL_FORMAT,version:1,data:incoming};if(await digest(payload)!==backup.sha256)throw Error('修订备份校验不一致');const current=journal(raw);for(let i=0;i<Math.min(current.entries.length,incoming.entries.length);i++)if(signature(current.entries[i])!==signature(incoming.entries[i]))throw Error('修订历史分叉，拒绝覆盖');return incoming.entries.length>current.entries.length?{status:'restored',data:incoming}:{status:'unchanged',data:current};}
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,handoffSites,PACK_LIMIT,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);

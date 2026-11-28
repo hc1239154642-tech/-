@@ -177,6 +177,40 @@ function observePageFeatures(expected){
  const visible=e=>{if(e.closest('[hidden],[inert],[aria-hidden="true"]')||!e.getClientRects().length)return false;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility!=='visible'||c.opacity==='0')return false;}return true;};
  const counts={};for(const [key,selector] of Object.entries(groups)){const nodes=document.querySelectorAll(selector);if(nodes.length>500){counts[key]={visible:null,truncated:true};continue;}counts[key]={visible:Array.from(nodes).filter(visible).length,truncated:false};}return counts;
 }
+// Explicit, read-only marker. A structural selector is evidence, not an executable rule.
+// In the extension isolated world the short-lived record keeps actual node identity,
+// so identical-looking replacement nodes cannot inherit the previous observation.
+function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
+ const types={search:'input[type=search],form[role=search]',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file]',filter:'select,input[type=checkbox],input[type=radio]'};
+ if(location.href!==expected||window!==window.top||document.prerendering||!Object.hasOwn(types,kind)||typeof token!=='string'||!/^[a-f0-9-]{36}$/i.test(token)||!['pick','verify'].includes(mode)||!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error('标记上下文或参数无效');
+ const key='__jingsouFeatureMarkersV1',now=()=>Date.now(),ttl=5*60*1000;
+ const state=globalThis[key]||(globalThis[key]={records:new Map(),active:false});
+ for(const [k,v] of state.records)if(v.until<now())state.records.delete(k);
+ const blocked=e=>!e?.isConnected||e.closest('[hidden],[inert],[aria-hidden="true"],dialog[open],iframe,[contenteditable]:not([contenteditable=false])')||e.closest('form')?.querySelector('input[type=password]')||e.matches(':disabled,[aria-disabled=true]');
+ const visible=e=>{if(blocked(e)||!e.getClientRects().length)return false;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility!=='visible'||Number(c.opacity)===0)return false;}return true;};
+ const selectorFor=e=>{const parts=[];for(let n=e;n&&n!==document.body;n=n.parentElement){if(parts.length>=16||!n.parentElement||! /^[a-z][a-z0-9-]*$/.test(n.localName))return null;const siblings=Array.from(n.parentElement.children).filter(x=>x.localName===n.localName);parts.unshift(n.localName+':nth-of-type('+(siblings.indexOf(n)+1)+')');}const selector='body > '+parts.join(' > ');return parts.length&&selector.length<=512&&document.querySelectorAll(selector).length===1&&document.querySelector(selector)===e?selector:null;};
+ // Bounded structure only: no text, href/src, id, class, values or arbitrary attributes.
+ const structure=e=>{const out=[],stack=[e];while(stack.length){const n=stack.pop();if(out.length>=256||n.children.length>256)return null;out.push([n.localName,n.children.length,Array.from(Object.keys(types)).filter(k=>n.matches(types[k]))]);for(let i=n.children.length-1;i>=0;i--)stack.push(n.children[i]);}return JSON.stringify(out);};
+ const stale=()=>({status:'stale'});
+ if(mode==='verify'){const r=state.records.get(kind);if(!r||r.token!==token||r.url!==expected||r.until<now()||!visible(r.element)||selectorFor(r.element)!==r.selector||structure(r.element)!==r.shape){if(r?.token===token)state.records.delete(kind);return stale();}return {status:'current',selector:r.selector};}
+ if(state.active||document.visibilityState!=='visible'||document.querySelector('dialog[open]'))return {status:'unavailable'};
+ state.active=true;state.records.delete(kind);
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');overlay.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:auto!important;cursor:crosshair!important;';overlay.setAttribute('data-jingsou-feature-picker','');
+  const shadow=overlay.attachShadow({mode:'closed'}),tip=document.createElement('div'),outline=document.createElement('div');
+  tip.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#15263c;color:white;font:14px system-ui;pointer-events:none;';tip.textContent='镜搜：点选 '+kind+' 对应元素，Esc 取消（只读）';
+  outline.style.cssText='position:fixed;display:none;box-sizing:border-box;border:3px solid #2778ff;pointer-events:none;';shadow.append(outline,tip);
+  let done=false,timer,watch;const events=['pointerdown','pointerup','mousedown','mouseup','click','auxclick','contextmenu'];
+  const finish=result=>{if(done)return;done=true;clearTimeout(timer);clearInterval(watch);for(const name of events)overlay.removeEventListener(name,block,true);overlay.removeEventListener('pointermove',move,true);window.removeEventListener('keydown',keyDown,true);window.removeEventListener('pagehide',changed,true);document.removeEventListener('visibilitychange',visibility,true);overlay.remove();state.active=false;resolve(result);};
+  const changed=()=>finish({status:'context-changed'}),visibility=()=>{if(document.visibilityState!=='visible')changed();};
+  function hit(ev){if(location.href!==expected||!overlay.isConnected){changed();return null;}const nodes=document.elementsFromPoint(ev.clientX,ev.clientY);if(nodes[0]!==overlay){changed();return null;}const top=nodes[1];const e=top?.closest(types[kind]);return e&&visible(e)?e:null;}
+  function move(ev){const e=hit(ev);if(!e){outline.style.display='none';return;}const r=e.getBoundingClientRect();Object.assign(outline.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
+  function block(ev){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||ev.type!=='click'||ev.button!==0)return;const e=hit(ev);if(!e)return;const selector=selectorFor(e),shape=structure(e);if(!selector||shape===null){tip.textContent='结构超限或不唯一，请点选更小的元素';return;}state.records.set(kind,{token,url:expected,element:e,selector,shape,until:now()+ttl});finish({status:'selected',selector});}
+  function keyDown(ev){if(ev.isTrusted&&ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();finish({status:'cancelled'});}}
+  try{for(const name of events)overlay.addEventListener(name,block,true);overlay.addEventListener('pointermove',move,true);window.addEventListener('keydown',keyDown,true);window.addEventListener('pagehide',changed,true);document.addEventListener('visibilitychange',visibility,true);document.documentElement.append(overlay);timer=setTimeout(()=>finish({status:'timeout'}),timeout);watch=setInterval(()=>{if(location.href!==expected||!overlay.isConnected||document.querySelector('dialog[open]'))changed();},100);}catch{finish({status:'unavailable'});}
+ });
+}
+
 async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,strict=true,bindBefore=strict,beforeAction=null}={}){
  const fail=()=>Error('RESULT_CONTEXT_CHANGED: 目标页面或文档已变化');
  let parsed;try{parsed=new URL(url);}catch{throw fail();}
@@ -282,5 +316,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,observePageFeatures,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);
