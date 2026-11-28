@@ -28,7 +28,7 @@ test('ContextSearch export imports GET engines through its actual nodeTree/searc
   {id:'params',title:'Parameterized GET',method:'GET',params:[{name:'x',value:'1'}],template:'https://params.example/search?q=%s'},
   {id:'hidden',title:'Hidden',method:'GET',params:[],template:'https://hidden.example/search?q=%s',hidden:true}
  ]};
- const got=B.contextSearchEntries(raw);assert.equal(got.entries.length,2);assert.equal(got.skipped,3);assert.equal(got.entries[0].groupPath,'Root / Design');assert.equal(got.entries[1].name,'Engine Two');assert.equal(got.entries[1].template,'https://two.example/find?term={query}');
+ const got=B.contextSearchEntries(raw);assert.equal(got.entries.length,3);assert.equal(got.skipped,2);assert.equal(got.entries[2].template,'https://params.example/search?q={query}&x=1');assert.equal(got.entries[0].groupPath,'Root / Design');assert.equal(got.entries[1].name,'Engine Two');assert.equal(got.entries[1].template,'https://two.example/find?term={query}');
 });
 test('ContextSearch exportedNodes and standalone searchEngines forms are accepted',()=>{
  const a=B.contextSearchEntries({exportedNodes:[{type:'folder',title:'Imported',children:[{type:'searchEngine',title:'Direct',method:'GET',params:[],template:'https://direct.example/?q=%s'}]}]});assert.equal(a.entries.length,1);

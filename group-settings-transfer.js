@@ -3,10 +3,10 @@
  * No search history, image bytes, authentication, cookies or rules.
  */
 (function(root,factory){
- const api=factory();
+ const api=factory(root);
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(root)root.JingSouGroupTransfer=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(root){
 "use strict";
 const SCHEMA="jingsou-site-settings-v2";
 const LEGACY_SCHEMA="jingsou-group-settings-v1";
@@ -42,6 +42,38 @@ function safeReverseUrl(value){
  if(url.protocol!=="https:"||url.username||url.password)throw Error("INVALID_REVERSE_URL");
  return value;
 }
+// Guard metadata is part of the execution contract, not presentation data.
+// Older backups without discovery remain readable, but cannot downgrade an
+// already-guarded engine on merge/replace. Never copy unrecognized metadata.
+function safeDiscovery(raw,template,category){
+ if(!plain(raw)||category==='reverse')throw Error('INVALID_DISCOVERY_CONTRACT');
+ const B=root?.JingSouBookmarks||(typeof module==='object'&&module.exports?require('./bookmark-import.js'):null);
+ if(!B)throw Error('DISCOVERY_VALIDATOR_UNAVAILABLE');
+ const source=raw.source;
+ if(['contextsearch-get','opensearch-get','learned-form-get'].includes(source)){
+  if(B.normalizeSearchTemplate(template)!==template)throw Error('INVALID_DISCOVERY_TEMPLATE');
+  if(source==='learned-form-get')B.formEntry(template,new URL(template).origin);
+  return {source};
+ }
+ if(source==='google-site-fallback'){
+  if(typeof raw.scope!=='string'||!B.googleSiteTemplate(raw.scope)||B.googleSiteTemplate(raw.scope)!==template)throw Error('INVALID_DISCOVERY_SCOPE');
+  const result={source,scope:raw.scope};
+  if(raw.originSource!==undefined){if(!['bookmark','current-tabs','google-pse-filter'].includes(raw.originSource))throw Error('INVALID_DISCOVERY_ORIGIN');result.originSource=raw.originSource;}
+  if(raw.pseLabels!==undefined){if(!Array.isArray(raw.pseLabels)||raw.pseLabels.length>12||raw.pseLabels.some(x=>typeof x!=='string'||!x||x.length>300||/[\x00-\x1f\x7f]/.test(x)))throw Error('INVALID_DISCOVERY_LABEL');result.pseLabels=[...raw.pseLabels];}
+  if(raw.pseScore!==undefined){if(!Number.isFinite(raw.pseScore)||raw.pseScore<=0||raw.pseScore>1)throw Error('INVALID_DISCOVERY_SCORE');result.pseScore=raw.pseScore;}
+  if(raw.pseMode!==undefined){if(raw.pseMode!=='FILTER')throw Error('INVALID_DISCOVERY_MODE');result.pseMode=raw.pseMode;}
+  for(const k of ['scopeApproximate','includeSubdomains'])if(raw[k]!==undefined){if(typeof raw[k]!=='boolean')throw Error('INVALID_DISCOVERY_FLAG');if(raw[k])result[k]=true;}
+  return result;
+ }
+ if(source==='imu-domain-r5'){
+  // Preserve the observed identity used by the IMU catalog; execution still
+  // checks the engine id and exact URL contract. Do not import arbitrary fields.
+  if(category!=='design'||typeof raw.sourceHost!=='string'||!/^[-a-z0-9.]{1,253}$/i.test(raw.sourceHost)||!Number.isSafeInteger(raw.line)||raw.line<1||raw.observedSamples!==2)throw Error('INVALID_IMU_DISCOVERY');
+  if(B.normalizeSearchTemplate(template)!==template)throw Error('INVALID_DISCOVERY_TEMPLATE');
+  return {source,sourceHost:raw.sourceHost,line:raw.line,observedSamples:2};
+ }
+ throw Error('UNKNOWN_DISCOVERY_CONTRACT');
+}
 function safeCustom(e){
  if(!plain(e))throw Error("INVALID_CUSTOM_ENGINE");
  const category=CATEGORIES.includes(e.category)?e.category:null;
@@ -67,6 +99,7 @@ function safeCustom(e){
   }
  }
  if(e.groupPath)output.groupPath=group(e.groupPath);
+ if(e.discovery!==undefined)output.discovery=safeDiscovery(e.discovery,output.template,category);
  return output;
 }
 function normalize(input,builtinIds=[]){
@@ -132,6 +165,8 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={})
  const protectedIds=new Set(reverse.map(e=>e.id));
  if(incoming.customEngines.some(e=>protectedIds.has(e.id)))throw Error("LEGACY_REVERSE_ENGINE_ID_COLLISION");
  const currentMutable=extended?prior:prior.filter(x=>x.category!=="reverse");
+ const oldById=new Map(currentMutable.map(e=>[e.id,e]));
+ for(const e of incoming.customEngines){const old=oldById.get(e.id);if(old?.discovery&&(e.discovery?.source!==old.discovery.source||e.template!==old.template||e.discovery?.scope!==old.discovery.scope))throw Error('GUARDED_ENGINE_CONTRACT_CONFLICT');}
  const customEngines=replace?[...incoming.customEngines]:[...currentMutable];
  if(!replace){
   const byId=new Map(customEngines.map((e,i)=>[e.id,i]));

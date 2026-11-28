@@ -528,6 +528,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     chrome.contextMenus.create({ id: "jingsou-image-search", parentId: "jingsou-root", title: "搜索此张图片", contexts: ["image"] });
     chrome.contextMenus.create({ id: "jingsou-page-images", parentId: "jingsou-root", title: "图片搜索（获取该网页全部图片）", contexts: ["page", "image"] });
     chrome.contextMenus.create({ id: "jingsou-area-search", parentId: "jingsou-root", title: "截图搜索（框选区域）", contexts: ["page", "image"] });
+    chrome.contextMenus.create({ id: "jingsou-learn-page", parentId: "jingsou-root", title: "学习当前网页（只读）", contexts: ["page"], documentUrlPatterns: ["https://*/*", "http://*/*"] });
     chrome.contextMenus.create({ id: "jingsou-selection", title: "用镜搜搜索“%s”", contexts: ["selection"] });
   });
   const current = await chrome.storage.local.get(["enabled", "settingsSchemaVersion"]);
@@ -562,6 +563,13 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if(info.menuItemId==='jingsou-learn-page'){
+    // Explicit click binds the tab identity only, not a persistent host grant.
+    if(!Number.isInteger(tab?.id)||tab.status!=='complete'||tab.pendingUrl)return;
+    let u;try{u=new URL(tab.url);}catch{return;}
+    if(!['https:','http:'].includes(u.protocol)||u.username||u.password)return;
+    await chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')+'?tab='+encodeURIComponent(tab.id),openerTabId:tab.id,windowId:tab.windowId});return;
+  }
   const settings = await getSettings();
   if (info.menuItemId === "jingsou-image-search" && info.srcUrl) {
     const { searchByImageEnabled } = await chrome.storage.local.get("searchByImageEnabled");

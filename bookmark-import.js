@@ -23,13 +23,13 @@ function normalizeSearchTemplate(raw){
  const t=raw.trim().replace(/%7B(query|searchTerms)%7D/gi,(_,k)=>k.toLowerCase()==='query'?'{query}':'{searchTerms}').replace(/%s(?![a-zA-Z])|\{searchTerms\}/g,'{query}');
  const marker='JINGSOU_IMPORT_QUERY';if(t.includes(marker)||t.split('{query}').length!==2||/[{}]|%7[BD]/i.test(t.replace('{query}','')))throw Error('仅支持一个关键词占位符');
  const u=new URL(t.replace('{query}',marker));
- if(u.protocol!=='https:'||u.username||u.password||u.port||u.hostname.includes(marker.toLowerCase())||u.hash.includes(marker)||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error('仅支持 HTTPS 路径或查询值中的关键词占位符');
+ if(u.protocol!=='https:'||u.username||u.password||u.port||u.hostname.includes(marker.toLowerCase())||u.hash||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error('仅支持 HTTPS 路径或查询值中的关键词占位符');
  if([...u.searchParams.keys()].some(k=>/^(?:access_token|token|api[_-]?key|password|session|auth|signature|sig|csrf)$/i.test(k)))throw Error('疑似凭据参数，拒绝导入');
  return u.href.replace(marker,'{query}');
 }
 function browserTree(raw){
  let count=0;const ids=new Set();
- function walk(nodes,depth){if(!Array.isArray(nodes)||depth>32)throw Error('浏览器书签结构或深度无效');const out=[];for(const n of nodes){if(!n||typeof n!=='object'||++count>MAX_NODES||typeof n.id!=='string'||ids.has(n.id))throw Error('浏览器书签节点或容量无效');ids.add(n.id);const title=String(n.title||'').slice(0,512);if(Array.isArray(n.children)){const children=walk(n.children,depth+1);out.push({title,children});}else{let u;try{u=new URL(n.url);}catch{continue;}if(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&u.href.length<=8192)out.push({title:title||u.hostname,url:u.href});}}return out;}
+ function walk(nodes,depth){if(!Array.isArray(nodes)||depth>32)throw Error('浏览器书签结构或深度无效');const out=[];for(const n of nodes){if(!n||typeof n!=='object'||++count>MAX_NODES||typeof n.id!=='string'||!n.id||n.id.length>128||/[\x00-\x1f\x7f]/.test(n.id)||ids.has(n.id))throw Error('浏览器书签节点或容量无效');ids.add(n.id);const title=String(n.title||'').slice(0,512);if(Array.isArray(n.children)){const children=walk(n.children,depth+1);out.push({title,children});}else{let u;try{u=new URL(n.url);}catch{continue;}if(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&u.href.length<=8192)out.push({title:title||u.hostname,url:u.href,browserId:n.id});}}return out;}
  return walk(raw,0);
 }
 function googleSiteTemplate(scope){
@@ -63,7 +63,8 @@ function collectGoogleSiteScopes(tabs,{maxTabs=30,maxCandidates=500}={}){
  for(const tab of Array.isArray(tabs)?tabs:[]){
   if(processedTabs>=maxTabs){truncated=true;break;}
   processedTabs++;
-  const raw=String(tab?.url||tab?.pendingUrl||'');let u;try{u=new URL(raw);}catch{skipped++;continue;}
+  if(tab?.pendingUrl||tab?.status&&tab.status!=='complete'){skipped++;continue;}
+  const raw=String(tab?.url||'');let u;try{u=new URL(raw);}catch{skipped++;continue;}
   if(!['https:'].includes(u.protocol)||u.username||u.password||u.port||! /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$/i.test(u.hostname)||/\.(?:local|localhost|internal|test|invalid|example|onion)$/i.test(u.hostname)){skipped++;continue;}
   const sourceUrl=u.origin+u.pathname;
   const title=String(tab?.title||u.hostname).replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,100)||u.hostname;
@@ -113,15 +114,78 @@ function googlePseEntries(files,Parser=globalThis.DOMParser){
  if(excluded)for(const e of out)e.scopeBlocked=true;
  return {entries:out,skipped:skipped+boosted+demoted+excluded,boosted,demoted,excluded,note:excluded?'存在 ELIMINATE 排除规则：仅预览 FILTER，禁止转换为普通 site: 搜索，避免扩大范围。':'仅转换 FILTER 正向范围候选；不是 PSE 排名或索引的等价复制。'};
 }
+// OpenSearch is declarative metadata, never executable code. Import local XML only.
+// A conservative GET subset: exactly one query token, UTF-8, HTML results.
+// POST and unimplemented extensions are reported, never rewritten into GET.
+function openSearchEntries(text,Parser=globalThis.DOMParser){
+ if(typeof text!=='string'||!text||text.length>1024*1024||typeof Parser!=='function'||/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(text))throw Error('OpenSearch XML 无效或超限');
+ const doc=new Parser().parseFromString(text,'application/xml'),root=doc.documentElement;
+ const ns='http://a9.com/-/spec/opensearch/1.1/';
+ if(doc.getElementsByTagName('parsererror').length||root?.localName!=='OpenSearchDescription'||root.namespaceURI!==ns)throw Error('需要 OpenSearch 1.1 描述文件');
+ const children=Array.from(root.children);if(children.length>128)throw Error('OpenSearch 描述节点超限');
+ const value=name=>children.find(n=>n.namespaceURI===ns&&n.localName===name)?.textContent.trim()||'';
+ const encoding=value('InputEncoding');if(encoding&&!/^utf-?8$/i.test(encoding))throw Error('仅支持 UTF-8 OpenSearch');
+ const out=[],seen=new Set();let skipped=0,post=0;
+ for(const el of children.filter(n=>n.localName==='Url'&&n.namespaceURI===ns)){
+  if(Array.from(el.attributes).some(a=>a.localName==='method'&&a.namespaceURI)){skipped++;continue;}
+  const method=String(el.getAttribute('method')||'GET').toUpperCase();
+  if(method==='POST'){post++;skipped++;continue;}
+  if(method!=='GET'||el.getAttribute('type')!=='text/html'||(el.getAttribute('rel')||'results')!=='results'){skipped++;continue;}
+  try{
+   const raw=el.getAttribute('template');if(!raw||raw.includes('JINGSOU_OS_TOKEN'))throw Error('template');
+   const paramNodes=Array.from(el.children);if(paramNodes.length>32)throw Error('params');
+   let input=raw.replace(/\{searchTerms\??\}/g,'JINGSOU_OS_TOKEN');
+   // No unknown optional parameters, no dynamic provider-specific substitutions.
+   if(/[{}]|%7[BD]/i.test(input))throw Error('unsupported placeholder');
+   const u=new URL(input);if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)throw Error('unsafe URL');
+   const keys=new Set();for(const [k] of u.searchParams){if(keys.has(k))throw Error('duplicate query key');keys.add(k);}
+   for(const p of paramNodes){if(p.localName!=='Param'||!['http://a9.com/-/spec/opensearch/extensions/parameters/1.0/','http://www.mozilla.org/2006/browser/search/'].includes(p.namespaceURI)||p.children.length||Array.from(p.attributes).some(a=>!['name','value'].includes(a.name)&&a.namespaceURI!=='http://www.w3.org/2000/xmlns/'))throw Error('unsupported extension');
+    const name=p.getAttribute('name'),rawValue=p.getAttribute('value');if(!name||!/^[-A-Za-z0-9_.]{1,64}$/.test(name)||rawValue===null||rawValue.length>512||keys.has(name)||rawValue.includes('JINGSOU_OS_TOKEN')||/[\x00-\x1f\x7f]/.test(rawValue))throw Error('param');
+    const v=rawValue.replace(/\{searchTerms\??\}/g,'JINGSOU_OS_TOKEN');if(/[{}]/.test(v))throw Error('unknown param');keys.add(name);u.searchParams.append(name,v);
+   }
+   if(u.href.split('JINGSOU_OS_TOKEN').length!==2)throw Error('one query token required');
+   const template=normalizeSearchTemplate(u.href.replace('JINGSOU_OS_TOKEN','{query}'));if(seen.has(template))continue;seen.add(template);
+   out.push({name:(value('ShortName')||u.hostname).slice(0,120),url:u.origin,template,groupPath:'OpenSearch',selected:false,source:'opensearch-get'});
+  }catch{skipped++;}
+ }
+ return {entries:out,skipped,post,note:'仅导入 UTF-8 HTML GET 搜索候选；POST、未知参数和非 HTML 结果未执行。'};
+}
+// Explicit, one-shot preview handoff. No query terms, document IDs, page
+// contents or permissions are persisted in this envelope.
+const FORM_HANDOFF_KEY='jingsouLearnedFormPreviewV1',FORM_HANDOFF_TTL=5*60*1000;
+function formEntry(template,origin){
+ const normalized=normalizeSearchTemplate(template),u=new URL(normalized);
+ if(u.origin!==origin||u.searchParams.size!==1||[...u.searchParams.values()][0]!=='{query}')throw Error('学习表单候选不符合单一同源 GET 契约');
+ return {name:u.hostname+' · 搜索表单',url:u.origin,template:normalized,groupPath:'网页学习器',source:'learned-form-get',selected:false};
+}
+function formHandoff(data,token,now=Date.now()){
+ if(!data||Object.keys(data).sort().join(',')!=='at,origin,template,token'||typeof token!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(token)||data.token!==token||!Number.isSafeInteger(data.at)||data.at>now||now-data.at>FORM_HANDOFF_TTL)throw Error('搜索表单交接无效或过期');
+ return formEntry(data.template,data.origin);
+}
+// ContextSearch's explicit parameter arrays are a data contract, not code.
+// Merge only unique names. A POST body is preview-only; it is never dispatched.
+function contextRequest(e){
+ const method=String(e.method||'GET').toUpperCase(),params=e.params??[];
+ if(!['GET','POST'].includes(method)||!Array.isArray(params)||params.length>32||typeof e.template!=='string'||e.template.length>2000)throw Error('不支持的搜索请求');
+ const marker='JINGSOU_CS_PARAM';const substitute=v=>{if(typeof v!=='string'||v.length>2000||v.includes(marker)||/[\x00-\x1f\x7f]/.test(v))throw Error('参数无效');const text=v.replace(/%7B(query|searchTerms)%7D/gi,'{query}').replace(/%s(?![a-zA-Z])|\{searchTerms\}|\{query\}/g,marker);if(/[{}]|%7[BD]/i.test(text))throw Error('未知占位符');return text;};
+ const u=new URL(substitute(e.template));if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)throw Error('请求地址无效');
+ const keys=new Set(),secret=k=>/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(k);
+ for(const [k] of u.searchParams){if(keys.has(k)||secret(k))throw Error('重复或敏感参数');keys.add(k);}
+ const body=[];for(const p of params){if(!p||typeof p.name!=='string'||!/^[-A-Za-z0-9_.]{1,64}$/.test(p.name)||keys.has(p.name)||secret(p.name)||typeof p.value!=='string'||p.value.length>512)throw Error('参数重复或无效');keys.add(p.name);const v=substitute(p.value);if(method==='GET')u.searchParams.append(p.name,v);else body.push({name:p.name,value:v});}
+ if(method==='GET')return {method,template:normalizeSearchTemplate(u.href.replace(marker,'{query}'))};
+ if(u.search||u.href.includes(marker)||!body.length||body.filter(p=>p.value===marker).length!==1||body.some(p=>p.value!==marker&&p.value.includes(marker)))throw Error('POST 必须有唯一正文关键词参数');
+ // Never expose arbitrary static values from imported POST bodies in the UI.
+ return {method,url:u.href,parameterNames:body.map(p=>p.name)};
+}
 function contextSearchEntries(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('不支持的 ContextSearch JSON');
  const engines=raw.searchEngines??[],root=raw.nodeTree,exported=raw.exportedNodes;if(!Array.isArray(engines)||engines.length>MAX_NODES||(!root&&!Array.isArray(exported)&&!engines.length))throw Error('不支持的 ContextSearch JSON 结构');
  const byId=new Map(),out=[],seen=new Set();let count=0,skipped=0;
  for(const e of engines){if(!e||typeof e.id!=='string'||byId.has(e.id))throw Error('引擎身份重复或无效');byId.set(e.id,e);}
- function add(e,path){try{if(!e||String(e.method||'GET').toUpperCase()!=='GET'||(e.params!=null&&(!Array.isArray(e.params)||e.params.length))||e.hidden===true||(e.queryCharset&&!/^utf-?8$/i.test(String(e.queryCharset))))throw Error('仅接受 UTF-8 GET 模板');const template=normalizeSearchTemplate(e.template);const key=JSON.stringify([path,template]);if(seen.has(key))return;seen.add(key);out.push({name:String(e.title||e.name||new URL(template).hostname).slice(0,512),url:new URL(template.replace('{query}','')).origin,template,groupPath:path.join(' / ').slice(0,300),selected:false,source:'contextsearch-get'});}catch{skipped++;}}
- function walk(n,path,depth){if(!n||typeof n!=='object'||++count>MAX_NODES||depth>32)throw Error('ContextSearch 树结构或容量无效');if(n.type==='folder'){if(!Array.isArray(n.children))throw Error('ContextSearch 文件夹无效');const next=n.title?[...path,String(n.title).slice(0,512)]:path;for(const child of n.children)walk(child,next,depth+1);}else if(['searchEngine','siteSearch','siteSearchFolder'].includes(n.type)){if(n.hidden===true){skipped++;return;}const e=n.searchEngine||byId.get(n.id)||n;add(e,path);}else skipped++;}
+ function add(e,path){try{if(!e||e.hidden===true||(e.queryCharset&&!/^utf-?8$/i.test(String(e.queryCharset))))throw Error('仅接受 UTF-8 搜索契约');const request=contextRequest(e),template=request.template||'',key=JSON.stringify([path,request]);if(seen.has(key))return;seen.add(key);const url=template?new URL(template.replace('{query}','')).origin:request.url;const entry={name:String(e.title||e.name||new URL(url).hostname).slice(0,512),url,template,groupPath:path.join(' / ').slice(0,300),selected:false,source:request.method==='GET'?'contextsearch-get':'contextsearch-post-preview'};if(request.method==='POST'){entry.scopeBlocked=true;entry.parameterNames=request.parameterNames;}out.push(entry);}catch{skipped++;}}
+ function walk(n,path,depth){if(!n||typeof n!=='object'||++count>MAX_NODES||depth>32)throw Error('ContextSearch 树结构或容量无效');if(n.hidden===true){skipped++;return;}if(n.type==='folder'){if(!Array.isArray(n.children))throw Error('ContextSearch 文件夹无效');const next=n.title?[...path,String(n.title).slice(0,512)]:path;for(const child of n.children)walk(child,next,depth+1);}else if(['searchEngine','siteSearch','siteSearchFolder'].includes(n.type)){if(n.hidden===true){skipped++;return;}const e=n.searchEngine||byId.get(n.id)||n;add(e,path);}else skipped++;}
  if(root)walk(root,[],0);else if(Array.isArray(exported))for(const n of exported)walk(n,[],0);else for(const e of engines)add(e,[]);
- return {entries:out,skipped};
+ return {entries:out,skipped,note:out.some(e=>e.source==='contextsearch-post-preview')?'POST 正文契约仅预览参数名，不允许保存或自动提交。':''};
 }
 function treeFromRoot(root,{limit=MAX_NODES,depthLimit=32}={}){
   const tag=n=>String(n?.tagName||'').toUpperCase();
@@ -185,5 +249,5 @@ async function readFile(file){
  return fail();
 }
 function parse(html,Parser=globalThis.DOMParser){return flattenTree(readTree(html,globalThis.document,Parser,{limit:MAX_NODES,depthLimit:32}));}
-return {MAX_BYTES,MAX_NODES,inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile,normalizeSearchTemplate,browserTree,googleSiteTemplate,scopedGoogleTemplate,scopedGoogleCandidates,collectGoogleSiteScopes,contextSearchEntries,googlePseEntries};
+return {MAX_BYTES,MAX_NODES,inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile,normalizeSearchTemplate,browserTree,googleSiteTemplate,scopedGoogleTemplate,scopedGoogleCandidates,collectGoogleSiteScopes,contextSearchEntries,googlePseEntries,openSearchEntries,FORM_HANDOFF_KEY,FORM_HANDOFF_TTL,formEntry,formHandoff,contextRequest};
 });

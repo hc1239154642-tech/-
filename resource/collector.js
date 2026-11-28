@@ -112,6 +112,38 @@ function pickCandidate(expected,selectors,timeout=30000,field=null){
 }
 // Diagnostic only: bounded DOM counts, never interprets zero results as confirmed rule failure.
 function diagnose(expected,raw){if(location.href!==expected)throw Error('页面上下文变化');const all=[...document.querySelectorAll(raw.card)].slice(0,200),cards=all.filter(c=>!raw.exclude||!(c.matches(raw.exclude)||c.querySelector(raw.exclude))),fields={};for(const [k,v] of Object.entries({title:raw.title,link:raw.link,cover:raw.cover,identifier:raw.identifier,...raw.metadata})){if(!v)continue;let missing=0,ambiguous=0,invalid=0;for(const c of cards){const hits=c.querySelectorAll(v);if(!hits.length){missing++;continue;}if(hits.length>1)ambiguous++;const el=hits[0];if(k==='link'||k==='cover'){try{const a=el.getAttribute(k==='link'?'href':'src');if(!a?.trim())throw Error();const u=new URL(a,document.querySelector('base[href]')?.getAttribute('href')?new URL(document.querySelector('base[href]').getAttribute('href'),expected):expected);if(u.origin!==new URL(expected).origin||u.username||u.password||!['http:','https:'].includes(u.protocol))throw Error();}catch{invalid++;}}else if(!el.textContent.trim())invalid++;}fields[k]={missing,ambiguous,invalid};}return {cards:cards.length,excluded:all.length-cards.length,fields,status:!cards.length?'unknown-empty':Object.values(fields).some(x=>x.missing||x.ambiguous||x.invalid)?'needs-review':'structure-ok'};}
+// Read-only form discovery. Serialized into the isolated page world. Never
+// reads current field values, submits forms or interprets scripts. Complex
+// forms (including POST or hidden parameters) remain review-only counts.
+function discoverSearchForms(expected){
+ if(location.href!==expected||window!==window.top||document.prerendering)throw Error('页面上下文变化');
+ const here=new URL(expected);if(here.protocol!=='https:'||here.username||here.password||here.port)throw Error('只学习标准 HTTPS 网页');
+ const forms=Array.from(document.forms);if(forms.length>128)return {candidates:[],descriptions:[],post:0,skipped:forms.length,truncated:true};
+ const out=[],seen=new Set();let post=0,skipped=0;
+ const visible=e=>{if(!e.isConnected||e.closest('[hidden],[inert],[aria-hidden="true"]')||!e.getClientRects().length)return false;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);if(c.visibility!=='visible'||c.display==='none'||c.opacity==='0')return false;}return true;};
+ const privateKey=k=>/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(k);
+ for(const form of forms){
+  if(!visible(form)){skipped++;continue;}
+  if(form.method.toUpperCase()==='POST'){post++;skipped++;continue;}
+  try{
+   if(form.method!=='get'||form.hasAttribute('method')&&form.getAttribute('method').toLowerCase()!=='get'||form.hasAttribute('novalidate')||form.target&&!['_self'].includes(form.target.toLowerCase())||form.closest('[contenteditable="true"]'))throw Error();
+   const action=new URL(form.getAttribute('action')||here.origin+here.pathname,document.baseURI);
+   if(action.href.includes('JINGSOU_FORM_QUERY')||action.origin!==here.origin||action.username||action.password||action.search||action.hash||action.port||/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(action.pathname))throw Error();
+   const controls=Array.from(form.elements);if(controls.length>64||controls.some(e=>e.matches('input[type=password],input[type=file],input[type=hidden],[formaction],[formmethod],[formenctype],[formtarget]')))throw Error();
+   const fields=controls.filter(e=>e.name&&!e.matches(':disabled'));
+   if(fields.length!==1)throw Error();const input=fields[0];
+   if(!(input instanceof HTMLInputElement)||!['search','text'].includes(input.type)||input.readOnly||!visible(input)||!(input.type==='search'||form.getAttribute('role')==='search')||!/^[-A-Za-z0-9_.]{1,64}$/.test(input.name)||privateKey(input.name))throw Error();
+   if(document.characterSet.toUpperCase()!=='UTF-8'||form.acceptCharset&&!/^utf-?8$/i.test(form.acceptCharset.trim()))throw Error();
+   const selector='input[name="'+CSS.escape(input.name)+'"]';
+   action.searchParams.set(input.name,'JINGSOU_FORM_QUERY');const template=action.href.replace('JINGSOU_FORM_QUERY','{query}');
+   if(seen.has(template))continue;seen.add(template);out.push({template,field:selector,method:'GET'});
+   if(out.length>=16)break;
+  }catch{skipped++;}
+ }
+ // Descriptions are links only; no automatic fetch or cross-origin access.
+ const links=[];for(const el of Array.from(document.querySelectorAll('link[rel~="search"][type="application/opensearchdescription+xml"]')).slice(0,16)){try{const u=new URL(el.getAttribute('href'),document.baseURI);if(u.origin===here.origin&&!u.username&&!u.password&&!u.search&&!u.hash&&!links.includes(u.href))links.push(u.href);}catch{}}
+ return {candidates:out,descriptions:links,post,skipped,truncated:out.length>=16};
+}
 // Common host-side document binding for learning, resource collection and engine reads.
 // Injected callbacks must be self-contained. No navigation or retries here.
 async function executeBound(chrome,tabId,url,func,args=[],{documentId=null,strict=true,bindBefore=strict,beforeAction=null}={}){
@@ -219,5 +251,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

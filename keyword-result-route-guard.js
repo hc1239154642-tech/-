@@ -23,7 +23,7 @@
   }
   // Imported GET templates can use arbitrary parameter names. Verify the
   // configured URL contract, not a generic list of likely search keys.
-  if(engine.discovery?.source==='contextsearch-get'){
+  if(['contextsearch-get','opensearch-get','learned-form-get'].includes(engine.discovery?.source)){
    try{
     const marker='JINGSOU_CONTEXT_QUERY';
     if(typeof engine.template!=='string'||engine.template.includes(marker)||engine.template.split('{query}').length!==2)throw Error('template');

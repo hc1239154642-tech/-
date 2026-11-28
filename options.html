@@ -48,7 +48,8 @@
       <label>导入分类 <select id="bookmarkCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select></label>
       <input id="bookmarkFile" type="file" accept=".html,.htm,text/html">
       <button id="bookmarkBrowser" type="button">读取浏览器书签（授权、只读）</button>
-      <label>ContextSearch JSON（仅 GET 模板）<input id="bookmarkContextJson" type="file" accept=".json,application/json"></label>
+      <label>ContextSearch JSON（GET 模板 / POST 仅预览）<input id="bookmarkContextJson" type="file" accept=".json,application/json"></label>
+      <label>OpenSearch 1.1 XML（仅 GET）<input id="bookmarkOpenSearchXml" type="file" accept=".xml,application/xml,text/xml"></label>
       <label>Google Programmable Search XML（可同时选择 annotations.xml + context.xml）<input id="bookmarkPseXml" type="file" accept=".xml,application/xml,text/xml" multiple></label>
       <button id="bookmarkScopedGoogle" type="button">从已导入书签 / PSE 生成 Google 定向候选</button>
       <button id="bookmarkCurrentSiteGoogle" type="button">从最近访问的网站生成定向候选</button>
