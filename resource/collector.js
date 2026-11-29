@@ -259,7 +259,10 @@ async function storePageObservation(storage,locks,raw,verify,clock=Date.now){
   if(row.from){const previous=prior.find(x=>x.id===row.from);validatePageTransition(previous,row,{strict:true});}
   if(prior.length>=LEARN_PAGE_CHAIN_LIMIT)throw Error('已达到24个页面观察节点上限；不会覆盖其他记录');if(await verify()!==true)throw Error('当前网页或文档已变化');
   if(JSON.stringify((await storage.get(LEARN_PAGE_CHAIN_KEY))[LEARN_PAGE_CHAIN_KEY])!==JSON.stringify(before))throw Error('多页面观察链已变化，请重新读取');
-  const next=[...prior,row];await storage.set({[LEARN_PAGE_CHAIN_KEY]:next});const actual=pageChainList((await storage.get(LEARN_PAGE_CHAIN_KEY))[LEARN_PAGE_CHAIN_KEY],now);
+  const next=[...prior,row];
+  // Validate the complete prospective chain before the first write (including chronological order).
+  pageChainList(next,now);
+  await storage.set({[LEARN_PAGE_CHAIN_KEY]:next});const actual=pageChainList((await storage.get(LEARN_PAGE_CHAIN_KEY))[LEARN_PAGE_CHAIN_KEY],now);
   if(JSON.stringify(actual)!==JSON.stringify(next))throw Error('多页面观察链写入未确认');return {status:'saved',total:actual.length,row};
  });
 }

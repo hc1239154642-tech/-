@@ -101,7 +101,7 @@ if($('browserAudit'))$('browserAudit').onclick=async()=>{
    const show=x=>x?x.path.join(' / ')+' / '+x.title+' ['+x.origin+']':'—',names={changed:'当前配置变化',missing:'当前快照未找到',ambiguous:'当前配置历史歧义'};
    out.textContent='只读冲突对照（地址仅显示来源域，不显示路径、查询参数或片段）\n'+a.rows.map(r=>{
     const evidence=ResourceHub.browserEvidence(tree,namespace,r.id,{rules,collectRules,collection,pending:pendingTask,historyTasks:historyEvidence.tasks});
-    const linked=evidence.sites.map(x=>'资源 '+x.id+' · 搜索规则 '+(x.searchRule?'有':'无')+' · 采集规则 '+(x.collectRule?'有':'无')+' · 当前采集 '+x.collectionBatches+' 批/'+x.collectionItems+' 条 · 历史 '+x.historyTasks+' 任务/'+x.historyBatches+' 批/'+x.historyItems+' 条 · 待恢复计划 '+x.pendingPlan).join('；');
+    const linked=evidence.sites.map(x=>'资源 '+x.id+' · 搜索规则 '+(x.searchRule?'有':'无')+' · 采集规则 '+(x.collectRule?'有':'无')+' · 当前采集 '+x.collectionBatches+' 批/'+x.collectionItems+' 条 · 已绑定来源历史 '+x.historyTasks+' 任务/'+x.historyBatches+' 批/'+x.historyItems+' 条 · 旧编号历史候选（未确认身份） '+x.legacyHistoryTasks+' 任务/'+x.legacyHistoryBatches+' 批/'+x.legacyHistoryItems+' 条 · 待恢复计划 '+x.pendingPlan).join('；');
     return (names[r.status]||r.status)+' · '+r.id+' · '+r.changes.join('/')+'\n旧：'+show(r.previous)+(r.variants>1?'（'+r.variants+' 种历史记录）':'')+'\n新：'+show(r.current)+'\n关联资源：'+(linked||'未找到当前配置下的关联资源')+(evidence.ambiguous?'（存在多条关联资源，禁止自动迁移）':'');
    }).join('\n\n')+(a.omitted?'\n另有 '+a.omitted+' 项未展开':'');out.hidden=false;
   }
@@ -266,8 +266,12 @@ async function pageTab(url){
  while(Date.now()<deadline){const now=await chrome.tabs.get(tab.id);if(now.pendingUrl&&now.pendingUrl!==url)throw Error('分页发生意外跳转');if(now.status==='complete'){if(now.url!==url)throw Error('分页发生意外跳转');return now;}if(now.url&&now.url!=='about:blank'&&now.url!==url)throw Error('分页目标变化');await new Promise(r=>setTimeout(r,200));}throw Error('分页加载超时');
 }
 async function collectSite(row,scrolling){
+ const site=ResourceHub.flatten(tree).find(n=>n.id===row.id);
+ if(!site||site.disabled||new URL(site.url).origin!==new URL(row.url).origin)throw Error('采集来源身份已变化');
+ const sourceIdentity=site.sourceNamespace&&site.browserId?{namespace:site.sourceNamespace,browserId:site.browserId,origin:new URL(site.url).origin}:null;
+ const provenance=sourceIdentity?{sourceIdentity}:{};
  const r=row.rule,urls=row.pages,items=new Map();let pagesRead=0,prefetch=null;const preload=!!$('prefetchPages')?.checked;
- if(urls.length===1){const tab=uniqueResultTab(await chrome.tabs.query({}),urls[0]);return {siteId:row.id,site:row.title,items:await readResultTab(tab,urls[0],r,scrolling)};}
+ if(urls.length===1){const tab=uniqueResultTab(await chrome.tabs.query({}),urls[0]);return {siteId:row.id,site:row.title,items:await readResultTab(tab,urls[0],r,scrolling),...provenance};}
  try{for(const url of urls){if(items.size>=200)break;let tab;if(pagesRead===0)tab=uniqueResultTab(await chrome.tabs.query({}),url);else if(prefetch){const pending=await prefetch;prefetch=null;if(!pending.ok)throw pending.error;tab=pending.tab;const current=await chrome.tabs.get(tab.id);if(current.url!==url||current.status!=='complete'||current.pendingUrl&&current.pendingUrl!==url)throw Error('预加载页面上下文变化');}else tab=await pageTab(url);
   // Do not prefetch from an unverified first result page. At most one explicit
   // next tab can load while a subsequent page is read. No arbitrary links.
@@ -275,7 +279,7 @@ async function collectSite(row,scrolling){
   const values=await readResultTab(tab,url,r,scrolling);const count=items.size;
   for(const x of values){const href=new URL(x.url).href,key=JSON.stringify([href,x.type||"other",x.identifier||""]);if(items.size<200&&!items.has(key))items.set(key,{...x,url:href});}
   if(items.size===count)throw Error('分页未产生新资源；未提交该站新增结果');pagesRead++;
- }return {siteId:row.id,site:row.title,items:[...items.values()]};}finally{if(prefetch)await prefetch;}
+ }return {siteId:row.id,site:row.title,items:[...items.values()],...provenance};}finally{if(prefetch)await prefetch;}
 }
 function collectionPlan(query,selection,scrolling){
  let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
@@ -304,7 +308,7 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume){
   }
   if(checkpoint.completed.length!==checkpoint.plan.length)throw Error('任务仍有未处理站点');
   const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;
-  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan});if(!next)throw Error('采集快照校验失败');const autoArchive=!!$('autoHistory')?.checked;await commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive);collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();}
+  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;await commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive);collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();}
   else await writePending(checkpoint,null);
   status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':''));
   await renderHealth();
@@ -320,7 +324,7 @@ async function collectResources(retry=false){
 }
 $('resumeTask').onclick=async()=>{
  if(busy||!loaded||!pendingTask)return;busy=true;try{
-  const task=ResourceCatalog.task(pendingTask);if(!same(task,pendingTask)||task.base!==canonical(snapshot))throw Error('任务记录或原资源库已变化，不能恢复');
+  const task=ResourceCatalog.task(pendingTask);if(!same(task,pendingTask)||task.base!==canonical(snapshot))throw Error('任务记录或原资源库已变化，不能恢复');const sites=new Map(ResourceHub.flatten(tree).map(n=>[n.id,n]));for(const row of task.completed)if(row.batch)ResourceCatalog.assertBatchSource(row.batch,sites.get(row.batch.siteId));
   const flags=task.plan.map(p=>JSON.parse(p.ruleKey).scrolling);if(flags.some(x=>typeof x!=='boolean'||x!==flags[0]))throw Error('恢复任务滚动参数损坏');const scrolling=flags[0],selection=new Set(task.plan.map(p=>p.id));
   const {rows,fullPlan}=collectionPlan(task.query,selection,scrolling);if(!same(fullPlan,task.plan))throw Error('查询、站点或规则已变化，不能恢复');
   if(task.mode==='retry'){ResourceCatalog.retryPlan(collection,task.query,fullPlan);for(const batch of collection.batches)if(!task.completed.some(o=>o.id===batch.siteId&&same(o.batch,batch)))throw Error('历史成功批次不一致，不能恢复');}
