@@ -217,7 +217,12 @@ function jingsouNormalizeUploadFlow(raw){
  const fail=()=>{throw Error('复杂上传规则无效');};
  const keys=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
  const selector=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=512&&!/[\x00-\x1f\x7f]/.test(v);
- if(!keys(raw,'resultRule,steps,submitSelector,version')||raw.version!==1||!Array.isArray(raw.steps)||raw.steps.length>8||typeof raw.submitSelector!=='string'||raw.submitSelector!==''&&!selector(raw.submitSelector)||!keys(raw.resultRule,'card,cover,link,title')||!['card','link','title'].every(k=>selector(raw.resultRule[k]))||raw.resultRule.cover!==''&&!selector(raw.resultRule.cover))fail();
+ if(!keys(raw,'resultRule,steps,submitSelector,version')||raw.version!==1||!Array.isArray(raw.steps)||raw.steps.length>8||typeof raw.submitSelector!=='string'||raw.submitSelector!==''&&!selector(raw.submitSelector)||!(keys(raw.resultRule,'card,cover,link,title')||keys(raw.resultRule,'card,cover,coverOrigins,link,title'))||!['card','link','title'].every(k=>selector(raw.resultRule[k]))||raw.resultRule.cover!==''&&!selector(raw.resultRule.cover))fail();
+ const coverOrigins=raw.resultRule.coverOrigins;
+ if(coverOrigins!==undefined){
+  if(!raw.resultRule.cover||!Array.isArray(coverOrigins)||!coverOrigins.length||coverOrigins.length>4||new Set(coverOrigins).size!==coverOrigins.length)fail();
+  for(const value of coverOrigins){let u;try{u=new URL(value);}catch{fail();}if(typeof value!=='string'||u.origin!==value||u.protocol!=='https:'||u.port||!/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(u.hostname)||/(?:^|\.)(?:localhost|local|internal|lan|home\.arpa)$/.test(u.hostname))fail();}
+ }
  const seen=new Set(),steps=raw.steps.map(x=>{
   if(!x||!selector(x.selector)||seen.has(x.selector))fail();seen.add(x.selector);
   if(x.kind==='open'&&keys(x,'expect,kind,selector')&&selector(x.expect)&&x.expect!==x.selector)return {kind:x.kind,selector:x.selector,expect:x.expect};
@@ -227,7 +232,7 @@ function jingsouNormalizeUploadFlow(raw){
   fail();
  });
  if(!steps.length&&!raw.submitSelector)fail();if(raw.submitSelector&&seen.has(raw.submitSelector))fail();
- return {version:1,steps,submitSelector:raw.submitSelector,resultRule:{card:raw.resultRule.card,title:raw.resultRule.title,link:raw.resultRule.link,cover:raw.resultRule.cover}};
+ return {version:1,steps,submitSelector:raw.submitSelector,resultRule:{card:raw.resultRule.card,title:raw.resultRule.title,link:raw.resultRule.link,cover:raw.resultRule.cover,...(coverOrigins?{coverOrigins:[...coverOrigins].sort()}: {})}};
 }
 globalThis.jingsouNormalizeUploadFlow=jingsouNormalizeUploadFlow;
 

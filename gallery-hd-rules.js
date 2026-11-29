@@ -70,7 +70,15 @@ function shopifyCandidate(u,raw){
  const next=new URL(u.href);next.searchParams.set(axis,'2400');
  return [{url:next.href,rule:'shopify-public-single-axis-2400',status:'candidate'}];
 }
-function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||/%|\\/.test(u.pathname))return [];if(u.search)return [...pexelsCandidate(u,raw),...shopifyCandidate(u,raw)];
+// Unsplash public dynamic image URL: https://unsplash.com/documentation#dynamically-resizable-images
+// Preserve attribution/view tracking (ixid) and other admitted parameters; never guess raw assets.
+function unsplashCandidate(u,raw){
+ if(u.hostname!=='images.unsplash.com'||raw!==u.href||!/^\/photo-\d{13}-[a-f0-9]{12}$/.test(u.pathname)||/%|\+/.test(u.search))return [];
+ const p=u.searchParams,keys=[...p.keys()];if(new Set(keys).size!==keys.length||keys.some(k=>!['ixid','w','fit','fm','q','auto','ixlib'].includes(k)))return [];
+ if(!p.has('ixid')||! /^[A-Za-z0-9_-]{1,256}$/.test(p.get('ixid'))||! /^(?:[1-9]\d{0,2}|1\d{3}|2[0-3]\d{2})$/.test(p.get('w')||'')||p.has('fit')&&p.get('fit')!=='max'||p.has('fm')&&!['jpg','webp','png'].includes(p.get('fm'))||p.has('q')&&!/^(?:[1-9]\d?|100)$/.test(p.get('q'))||p.has('auto')&&p.get('auto')!=='format'||p.has('ixlib')&&!/^[a-z]{1,16}-\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(p.get('ixlib')))return [];
+ const next=new URL(u.href);next.searchParams.set('w','2400');return [{url:next.href,rule:'unsplash-public-width-2400',status:'candidate'}];
+}
+function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||/%|\\/.test(u.pathname))return [];if(u.search)return [...pexelsCandidate(u,raw),...shopifyCandidate(u,raw),...unsplashCandidate(u,raw)];
  let paths=[],rule='';const p=u.pathname;
  if((u.hostname==='i.pinimg.com'||/^(?:i[0-9]*|(?:s-)?media-cache)-[a-z0-9-]{1,40}\.pinimg\.com$/.test(u.hostname))&&/^\/(?:vwebp\/)?(?:\d{2,4}x\d{0,4})\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64}\.(?:jpe?g|png|gif|webp)$/i.test(p)){
   // IMU 25201–25213: public size directories only. No signed URL rewriting.

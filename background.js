@@ -829,13 +829,17 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent){
  const flow=engine.uploadFlow,origin=new URL(entry).origin;
  if(!flow||receipt?.status!=="new-results-observed"||typeof receipt.documentId!=="string"||!receipt.documentId||!Array.isArray(receipt.stableUrls)||receipt.stableUrls.length>200)throw Error("学习上传结果凭证无效");
  const safe=raw=>{try{if(typeof raw!=="string"||raw.length>8192)return null;const u=new URL(raw);return u.href===raw&&u.origin===origin&&u.protocol==="https:"&&!u.username&&!u.password?u.href:null;}catch{return null;}};
+ const cdns=flow.resultRule.coverOrigins||[];
+ const safeCover=raw=>{if(safe(raw))return true;try{const u=new URL(raw);return typeof raw==="string"&&raw.length<=8192&&raw===u.href&&cdns.includes(u.origin)&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&!/[?#]/.test(u.href)&&/\.(?:jpe?g|png|webp|avif|gif)$/i.test(u.pathname);}catch{return false;}};
+ const origins=[...new Set([origin,...cdns])].map(o=>o+"/*");
  const proven=new Set(receipt.stableUrls.filter(safe));if(proven.size<2)throw Error("学习上传结果样本不足");
- const check=async()=>await isCurrent()===true&&await chrome.permissions.contains({origins:[origin+"/*"]})===true&&await isCurrent()===true;
+ const observed=new Map();if(cdns.length){if(!Array.isArray(receipt.stableCovers)||receipt.stableCovers.length!==proven.size)throw Error('CDN 图片凭证缺失');for(const pair of receipt.stableCovers){if(!Array.isArray(pair)||pair.length!==2||!proven.has(pair[0])||!safeCover(pair[1])||observed.has(pair[0]))throw Error('CDN 图片凭证无效');observed.set(...pair);}}
+ const check=async()=>await isCurrent()===true&&await chrome.permissions.contains({origins})===true&&await isCurrent()===true;
  const read=async()=>{if(!await check())throw Error("搜索任务或授权已变化");const row=await ResourceCollector.executeBound(chrome,tabId,entry,ResourceCollector.extract,[entry,flow.resultRule],{documentId:receipt.documentId,beforeAction:check});
   if(row.documentId!==receipt.documentId||!Array.isArray(row.result)||row.result.length>200||!await check())throw Error("学习上传结果文档已变化");
-  const out=new Map(),ambiguous=new Set();for(const r of row.result){if(!proven.has(r?.url)||!safe(r.cover)||typeof r.title!=="string"||!r.title.trim())continue;const old=out.get(r.url);if(old&&old.cover!==r.cover)ambiguous.add(r.url);out.set(r.url,r);}for(const k of ambiguous)out.delete(k);return out;};
+  const out=new Map(),ambiguous=new Set();for(const r of row.result){if(!proven.has(r?.url)||!safeCover(r.cover)||typeof r.title!=="string"||!r.title.trim())continue;const old=out.get(r.url);if(old&&old.cover!==r.cover)ambiguous.add(r.url);out.set(r.url,r);}for(const k of ambiguous)out.delete(k);return out;};
  const first=await read(),second=await read();if(!await check())throw Error("搜索任务或授权已变化");
- const cards=[];for(const [url,r] of second){if(first.get(url)?.cover!==r.cover)continue;cards.push({url:r.cover,title:r.title.slice(0,512),sourcePage:url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
+ const cards=[];for(const [url,r] of second){if(first.get(url)?.cover!==r.cover||cdns.length&&observed.get(url)!==r.cover)continue;cards.push({url:r.cover,title:r.title.slice(0,512),sourcePage:url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
  return cards;
 }
 async function openCustomReverseSearches(engineIds, value, groupKey = "", groupTitle = "镜搜自定义搜索", sourceUrl, options={}) {
@@ -1623,7 +1627,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const runCustomSearch = () => customIds.length ?
     openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value,{snapshot:customSnapshot,isCurrent:()=>galleryTabs.get(galleryTab.id)===taskId,onResult:async(engine,tab,report,status,error)=>{
       if(galleryTabs.get(galleryTab.id)!==taskId)return;
-      if(report){try{await assertDispatchSnapshot([engine]);if(!await chrome.permissions.contains({origins:[new URL(report.entry).origin+"/*"]}))throw Error("学习上传结果授权已变化");await bindSearchPage(tab.id,report.entry,report.documentId);await assertDispatchSnapshot([engine]);}catch(e){report=null;status="manual";error=e.message;}}
+      if(report){try{await assertDispatchSnapshot([engine]);if(!await chrome.permissions.contains({origins:[...new Set([new URL(report.entry).origin,...(engine.uploadFlow?.resultRule?.coverOrigins||[])])].map(o=>o+"/*")}))throw Error("学习上传结果授权已变化");await bindSearchPage(tab.id,report.entry,report.documentId);await assertDispatchSnapshot([engine]);if(!await chrome.permissions.contains({origins:[...new Set([new URL(report.entry).origin,...(engine.uploadFlow?.resultRule?.coverOrigins||[])])].map(o=>o+"/*")}))throw Error("学习上传结果授权已变化");}catch(e){report=null;status="manual";error=e.message;}}
       if(galleryTabs.get(galleryTab.id)!==taskId)return;
       if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
       const count=report?.cards.length||0;
