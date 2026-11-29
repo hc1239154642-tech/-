@@ -316,9 +316,9 @@ function uploadIntentList(raw){
 async function readUploadIntent(storage,origin){uploadOrigin(origin);return uploadIntentList((await storage.get(LEARN_UPLOAD_KEY))[LEARN_UPLOAD_KEY]).find(x=>x.origin===origin)||null;}
 function uploadIntentLocks(storage,locks,origin){if(!storage?.get||!storage?.set||!locks?.request)throw Error('上传待核对存储不可用');return LEARN_UPLOAD_KEY+':'+uploadOrigin(origin);}
 async function writeUploadIntents(storage,locks,change){return locks.request(LEARN_UPLOAD_KEY,async()=>{const raw=(await storage.get(LEARN_UPLOAD_KEY))[LEARN_UPLOAD_KEY],next=uploadIntentList(change(uploadIntentList(raw)));if(JSON.stringify((await storage.get(LEARN_UPLOAD_KEY))[LEARN_UPLOAD_KEY])!==JSON.stringify(raw))throw Error('上传待核对记录已变化');await storage.set({[LEARN_UPLOAD_KEY]:next});if(JSON.stringify(uploadIntentList((await storage.get(LEARN_UPLOAD_KEY))[LEARN_UPLOAD_KEY]))!==JSON.stringify(next))throw Error('上传待核对记录写入未确认');return next;});}
-async function withLearnerUploadIntent(storage,locks,origin,action){
+async function withLearnerUploadIntent(storage,locks,origin,action,{releaseVerified=false}={}){
  const key=uploadIntentLocks(storage,locks,origin);if(typeof action!=='function')throw Error('上传交接参数无效');
- return locks.request(key,async()=>{await writeUploadIntents(storage,locks,rows=>{if(rows.some(x=>x.origin===origin))throw Error('该网站存在未核对上传，请人工检查后清除待核对记录；不会自动重传');if(rows.length>=LEARN_UPLOAD_LIMIT)throw Error('上传待核对记录已满，不覆盖旧记录');return [...rows,{at:Date.now(),origin,token:globalThis.crypto.randomUUID()}];});return action();});
+ return locks.request(key,async()=>{const token=globalThis.crypto.randomUUID();await writeUploadIntents(storage,locks,rows=>{if(rows.some(x=>x.origin===origin))throw Error('该网站存在未核对上传，请人工检查后清除待核对记录；不会自动重传');if(rows.length>=LEARN_UPLOAD_LIMIT)throw Error('上传待核对记录已满，不覆盖旧记录');return [...rows,{at:Date.now(),origin,token}];});const result=await action();if(releaseVerified&&result?.status==='new-results-observed'&&Number.isInteger(result.added)&&result.added>=2)await writeUploadIntents(storage,locks,rows=>{if(!rows.some(x=>x.origin===origin&&x.token===token))throw Error('上传待核对凭证已变化');return rows.filter(x=>x.token!==token);});return result;});
 }
 async function acknowledgeLearnerUploadIntent(storage,locks,origin,token){
  const key=uploadIntentLocks(storage,locks,origin);return locks.request(key,{ifAvailable:true},async held=>{if(!held)throw Error('该网站上传交接仍在进行，请完成后再人工核对');return writeUploadIntents(storage,locks,rows=>{const old=rows.find(x=>x.origin===origin);if(!old||old.token!==token)throw Error('上传待核对记录已变化，请重新读取');return rows.filter(x=>x.origin!==origin);});});
@@ -489,7 +489,7 @@ async function executeWorkflowGetForm(chrome,tabId,entry,next,selector,key,query
  if(!receipt||receipt.frameId!==0||receipt.documentId!==row.documentId||receipt.result?.status!==(postAction===null?'native-get-dispatched':'native-post-dispatched'))throw Error('表单交接回执不确定；不自动重试');
  const result=await waitNavigationBound(chrome,tabId,entry,next,row.documentId,{intermediate:postAction});if(await check()!==true)throw Error('表单提交后授权或规则已变化');return result;
 }
-async function customUploadInput(expectedUrl,selector,imageData,markerToken=null){
+async function customUploadInput(expectedUrl,selector,imageData,markerToken=null,submitSelector=""){
  const inScope=()=>location.href===expectedUrl;
  const markerMatches=input=>{if(markerToken===null)return true;const r=globalThis.__jingsouFeatureMarkersV1?.records?.get('upload');return !!r&&r.token===markerToken&&r.url===expectedUrl&&r.until>=Date.now()&&r.selector===selector&&r.element===input&&r.scope===(document.querySelectorAll('dialog[open]').length===1?document.querySelector('dialog[open]'):document.querySelectorAll('dialog[open]').length?false:null)&&(!r.scope||r.scope.contains(input));};
  if(typeof imageData!=='string'||imageData.length>21000000||!/^data:image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif);base64,/i.test(imageData))return '无效本地图片；未发起交接';
@@ -498,7 +498,7 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
  const ancestors=input=>{const out=[];for(let n=input,i=0;n&&i<6;n=n.parentElement,i++)out.push(evidence(n));const scope=input.closest('form,[role=dialog],dialog');if(scope)out.push(evidence(scope));return out.join(' ');};
  const blocked=()=>/(?:^|\/)(?:login|signin|signup|captcha|challenge)(?:\/|$)/i.test(location.pathname)||!!document.querySelector('input[type=password],iframe[src*=captcha i]');
  const safe=(input,hasFile=false)=>!blocked()&&input.isConnected&&!input.matches(':disabled,[capture],[aria-disabled=true]')&&(hasFile||!input.files?.length)&&!/video|audio/i.test(input.accept)&&!negative.test(ancestors(input));
- // File events may invoke site handlers; never submit a form ourselves. Bind the
+ // File events may invoke site handlers; only an explicit learned submit rule may submit. Bind the
  // associated form (including external form= owners), its effective destination
  // and transport attributes before asynchronous work. Unknown targets fail closed.
  const formState=input=>{
@@ -510,7 +510,8 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
    if(!form.isConnected||action.origin!==entry.origin||action.username||action.password||action.hash||!['http:','https:'].includes(action.protocol)||!['','_self'].includes(target)||!['get','post'].includes(form.method)||/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|subscribe|profile)(?:\/|$)/i.test(decodeURIComponent(action.pathname)))return null;
    // Complex forms may contain auxiliary controls, including hidden state. Keep
    // their identity and state only in this synchronous document-local fence;
-   // never export, fill, persist or submit any auxiliary field.
+   // never export, fill or persist any auxiliary field here. An explicitly learned
+   // native form submission may send the website’s existing form fields normally.
    const controls=Array.from(form.elements);if(controls.length>64||!controls.includes(input))return null;
    const auxiliary=[];for(const e of controls){if(e===input)continue;
     if(!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.tagName)||e.matches('[formaction],[formmethod],[formenctype],[formtarget],[formnovalidate]')||e.type==='password'||e.type==='file'&&e.files?.length)return null;
@@ -521,6 +522,7 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
   }catch{return null;}
  };
  const sameForm=(input,state)=>{const next=formState(input);return !!next&&next.form===state.form&&next.signature===state.signature&&(next.auxiliary||[]).length===(state.auxiliary||[]).length&&(next.auxiliary||[]).every(([el,values],i)=>el===state.auxiliary[i][0]&&JSON.stringify(values)===JSON.stringify(state.auxiliary[i][1]));};
+ const submitControl=(input,state)=>{if(!submitSelector)return null;const rows=[...document.querySelectorAll(submitSelector)],button=rows.length===1?rows[0]:null;return button&&state.form&&button.form===state.form&&button.matches('button[type=submit],button:not([type]),input[type=submit]')&&!button.matches(':disabled,[aria-disabled=true]')&&button.getClientRects().length&&!button.closest('[hidden],[inert],[aria-hidden=true]')&&getComputedStyle(button).visibility==='visible'&&state.form.method==='post'&&state.form.enctype==='multipart/form-data'&&!negative.test(ancestors(button))?button:null;};
  const find=()=>{const all=[...document.querySelectorAll('input[type=file]')];
   const matches=selector?all.filter(x=>x.matches(selector)):all.filter(x=>x.accept.split(',').some(t=>/^(?:image\/|\.(?:jpe?g|png|gif|webp|bmp|avif|heic|heif)$)/i.test(t.trim())));
   return selector?matches:matches.length?matches:all.length===1&&!all[0].accept?all:[];};
@@ -528,18 +530,26 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
  while(inScope()&&Date.now()<deadline){const candidates=find();
   if(candidates.length>1)ambiguous=true;
   if(candidates.length===1){const input=candidates[0],state=formState(input);if(!safe(input)||!markerMatches(input)||!state){unsafe=true;break;}
+   const submit=submitControl(input,state);if(submitSelector&&!submit){unsafe=true;break;}
    const blob=await(await fetch(imageData)).blob();
    if(!inScope()||!safe(input)||!markerMatches(input)||!blob.size||!/^image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif)$/i.test(blob.type))return '上传控件或图片类型无效，请手动核对';
    const extension=blob.type.split('/')[1].replace('jpeg','jpg'),accept=input.accept.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
    if(accept.length&&!accept.some(x=>x==='image/*'||x===blob.type||x==='.'+extension||extension==='jpg'&&x==='.jpeg'))return '上传控件不接受该图片格式';
    // Recheck identity after the asynchronous image read, before any mutation.
    const current=find();
-   if(current.length!==1||current[0]!==input||!sameForm(input,state))return '上传控件或所属表单已变化，请手动核对';
+   if(current.length!==1||current[0]!==input||!sameForm(input,state)||submitSelector&&submitControl(input,state)!==submit)return '上传控件或所属表单已变化，请手动核对';
    const transfer=new DataTransfer();transfer.items.add(new File([blob],'jingsou-image.'+extension,{type:blob.type}));input.files=transfer.files;const handedFile=input.files[0];
    if(input.files.length!==1||input.files[0].size!==blob.size)return '文件交接未确认，请手动核对';
    input.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
    if(!inScope()||!safe(input,true)||!markerMatches(input)||!sameForm(input,state)||input.files?.length!==1||input.files[0]!==handedFile||input.files[0].size!==blob.size||input.files[0].type!==blob.type||input.files[0].name!=='jingsou-image.'+extension||find().length!==1||find()[0]!==input)return '文件可能已交接，请人工核对，不自动重试';
-   input.dispatchEvent(new Event('change',{bubbles:true,composed:true}));return '';
+   input.dispatchEvent(new Event('change',{bubbles:true,composed:true}));
+   if(submitSelector){
+    // Explicitly learned manual-submit mode only. A changed form, replacement,
+    // invalid required field or busy/alert state is ambiguous: never replay.
+    if(!inScope()||!safe(input,true)||!sameForm(input,state)||input.files?.length!==1||input.files[0]!==handedFile||submitControl(input,state)!==submit||document.querySelector('[aria-busy=true],[role=alert]')||Array.from(state.form.elements).some(e=>e.willValidate&&!e.validity.valid))return '文件可能已交接；提交条件已变化，请人工核对';
+    HTMLFormElement.prototype.requestSubmit.call(state.form,submit);
+   }
+   return '';
   }
   await new Promise(resolve=>setTimeout(resolve,300));
  }
@@ -548,14 +558,14 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
 
 // Shared explicit handoff for custom search and learner. A browser receipt is
 // not proof of server acceptance. Only the exact pre-mutation sentinel permits retry.
-async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentId=null,isCurrent=async()=>true,markerToken=null}={}){
+async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentId=null,isCurrent=async()=>true,markerToken=null,submitSelector=""}={}){
  const entry=new URL(url);
  if(!['http:','https:'].includes(entry.protocol)||entry.username||entry.password||entry.href!==url)throw Error('上传目标无效');
  if(typeof selector!=='string'||selector.length>512||markerToken!==null&&(!documentId||typeof markerToken!=='string'||!/^[a-f0-9-]{36}$/i.test(markerToken)||!selector))throw Error('上传选择器或点选身份无效');
  if(!await isCurrent())throw Error("TASK_CHANGED");
  if(!await chrome.permissions.contains({origins:[entry.origin+'/*']}))throw Error('未授权目标网站');
  let row;
- try{row=await executeBound(chrome,tabId,url,customUploadInput,[url,selector,imageData,markerToken],{documentId,beforeAction:async()=>await isCurrent()===true&&await chrome.permissions.contains({origins:[entry.origin+'/*']})===true&&await isCurrent()===true});}
+ try{row=await executeBound(chrome,tabId,url,customUploadInput,[url,selector,imageData,markerToken,...(submitSelector?[submitSelector]:[])],{documentId,beforeAction:async()=>await isCurrent()===true&&await chrome.permissions.contains({origins:[entry.origin+'/*']})===true&&await isCurrent()===true});}
  catch(error){throw Error('上传状态未确认，请人工核对，不自动重试',{cause:error});}
  if(row.result==='')return {documentId:row.documentId,status:'input-dispatched'};
  const error=Error(typeof row.result==='string'&&row.result?row.result:'上传回执无效，请人工核对');
@@ -563,5 +573,46 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+// Same-document SPA sequence: bounded popup transitions, explicit public form
+// fields, shared file handoff, two independent reads of newly added result links.
+async function uploadFlowStep(expected,step){
+ const scope=()=>location.href===expected&&window===window.top&&!document.prerendering&&!document.querySelector('input[type=password],iframe[src*=captcha i]')&&!/(?:^|\/)(?:login|signin|signup|captcha|challenge|account|checkout|payment)(?:\/|$)/i.test(location.pathname);
+ const visible=n=>!!n&&n.isConnected&&n.getClientRects().length>0&&!n.closest('[hidden],[inert],[aria-hidden=true]')&&getComputedStyle(n).visibility==='visible';
+ const one=selector=>{const rows=document.querySelectorAll(selector);return rows.length===1&&visible(rows[0])?rows[0]:null;};
+ const forbidden=n=>/(?:avatar|profile|account|password|token|secret|csrf|email|phone|payment|checkout|delete|publish|头像|个人资料|登录|支付|删除|发布)/i.test([n.id,n.name,n.getAttribute('aria-label'),n.getAttribute('title'),n.textContent?.slice(0,120)].filter(Boolean).join(' '));
+ if(!scope())return false;const n=one(step.selector);if(!n||n.matches(':disabled,[aria-disabled=true]')||forbidden(n))return false;
+ if(step.kind==='open'){
+  if(!n.matches('button[type=button]')||n.form&&n.matches('[formaction],[formmethod],[formtarget],[formenctype]')||one(step.expect))return false;
+  n.click();for(let i=0;i<40;i++){if(!scope())return false;if(one(step.expect))return true;await new Promise(r=>setTimeout(r,100));}return false;
+ }
+ // Only search-related visible fields, not hidden or credential inputs.
+ if(!/^(?:q|query|keyword|keywords|search|mode|type|category|language|lang|filter|sort|match|exact|image_mode)(?:[-_][a-z0-9]+)?$/i.test(n.name||''))return false;
+ if(step.kind==='select'&&n.matches('select:not([multiple])')&&n.options[step.index]&&!n.options[step.index].disabled&&!n.options[step.index].closest('optgroup[disabled]'))n.selectedIndex=step.index;
+ else if(step.kind==='check'&&n.matches('input[type=checkbox]'))n.checked=step.checked;
+ else if(step.kind==='text'&&n.matches('input[type=search],input[type=text]')&&!n.readOnly&&/^(?:q|query|keyword|keywords|search)$/i.test(n.name)&&!(n.maxLength>=0&&step.value.length>n.maxLength))n.value=step.value;
+ else return false;
+ const matches=()=>scope()&&one(step.selector)===n&&!n.matches(':disabled,[aria-disabled=true]')&&n.validity.valid&&(step.kind==='select'?n.selectedIndex===step.index:step.kind==='check'?n.checked===step.checked:n.value===step.value);
+ if(!matches())return false;n.dispatchEvent(new Event('input',{bubbles:true,composed:true}));if(!matches())return false;n.dispatchEvent(new Event('change',{bubbles:true,composed:true}));return matches();
+}
+async function executeUploadFlow(chrome,tabId,url,selector,imageData,raw,{documentId=null,isCurrent=async()=>true,clock=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms)),timeoutMs=12000}={}){
+ const normalize=root.jingsouNormalizeUploadFlow||(typeof require==='function'?(require('../engines.js'),root.jingsouNormalizeUploadFlow):null);if(!normalize)throw Error('复杂上传规则校验器不可用');
+ const flow=normalize(raw),entry=new URL(url);if(entry.protocol!=='https:'||entry.search||entry.hash||entry.username||entry.password||entry.href!==url||typeof selector!=='string'||!selector||selector.length>512)throw Error('复杂上传入口无效');
+ const check=async()=>await isCurrent()===true&&await chrome.permissions.contains({origins:[entry.origin+'/*']})===true&&await isCurrent()===true;
+ const read=async(fn,args)=>{if(!await check())throw Error('上传权限或规则已变化');const row=await executeBound(chrome,tabId,url,fn,args,{documentId,beforeAction:check});documentId=row.documentId;if(!await check())throw Error('上传权限或规则已变化');return row.result;};
+ const urls=async()=>{const rows=await read(extract,[url,flow.resultRule]);if(!Array.isArray(rows)||rows.length>200||rows.some(x=>typeof x?.url!=='string'||new URL(x.url).origin!==entry.origin))throw Error('结果样本无效');return new Set(rows.map(x=>x.url));};
+ const before=await urls();for(const step of flow.steps)if(await read(uploadFlowStep,[url,step])!==true)throw Error('复杂上传操作未确认，请人工核对，不自动重试');
+ // Capture pre-handoff results again: opening a popup or changing filters is
+ // not proof that an image upload produced those results.
+ for(const u of await urls())before.add(u);
+ try{await executeUploadBound(chrome,tabId,url,selector,imageData,{documentId,isCurrent:check,submitSelector:flow.submitSelector});}catch(error){throw Error("复杂上传交接未确认；禁止重放已执行操作",{cause:error});}
+ const deadline=clock()+Math.min(20000,Math.max(1000,timeoutMs));let previous=new Set();
+ for(let i=0;i<40&&clock()<deadline;i++){
+  const current=new Set([...await urls()].filter(u=>!before.has(u))),stable=[...current].filter(u=>previous.has(u));
+  if(stable.length>=2)return {documentId,status:'new-results-observed',added:stable.length,stableUrls:stable};
+  previous=current;await sleep(300);
+ }
+ throw Error('上传后未取得稳定新增结果，请人工核对，不自动重试');
+}
+
+const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,uploadFlowStep,executeUploadFlow,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

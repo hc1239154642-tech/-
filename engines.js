@@ -164,7 +164,7 @@ function jingsouResolveDispatchEngines(requested,catalog,custom,hidden){
  const out=[],seen=new Set();for(const selection of requested){const id=typeof selection==="string"?selection:selection?.id,e=index.get(id);if(typeof id!=="string"||duplicates.has(id)||!e)throw Error("引擎未登记或身份冲突，请刷新搜索列表");if(typeof selection!=="string"&&selection.category!==undefined&&selection.category!==e.category)throw Error("引擎类型已变化，请刷新搜索列表");if(seen.has(id))continue;seen.add(id);if(jingsouEngineHidden(e,hidden))continue;
   if(!catalog.some(x=>x.id===id)){
    if(!id.startsWith("custom-")||!['reverse','keyword','design'].includes(e.category))throw Error("自定义引擎注册格式无效");
-   if(e.category==='reverse')customReverseDefinition(e.mode,e.home||e.template,"",e.uploadSelector);
+   if(e.category==='reverse')customReverseDefinition(e.mode,e.home||e.template,"",e.uploadSelector,e.uploadFlow);
    else{const template=e.template,marker='JINGSOU_REGISTRY_QUERY';if(e.mode!=='keyword'||typeof template!=='string'||template.includes(marker)||template.split('{query}').length!==2)throw Error("自定义搜索模板无效");const u=new URL(template.replace('{query}',marker));if(u.protocol!=='https:'||u.username||u.password||u.hostname.includes(marker.toLowerCase())||u.hash.includes(marker)||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error("自定义搜索模板身份无效");}
   }
   out.push({...e});}
@@ -211,7 +211,28 @@ function isCustomReverseEngine(engine) {
   return engine.category === "reverse" && engine.id.startsWith("custom-");
 }
 
-function customReverseDefinition(mode, address, example = "", selector = "") {
+// Data-only, explicitly trialled same-document upload workflow. No arbitrary JS,
+// hidden field values, cross-origin destinations or imported execution approval.
+function jingsouNormalizeUploadFlow(raw){
+ const fail=()=>{throw Error('复杂上传规则无效');};
+ const keys=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
+ const selector=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=512&&!/[\x00-\x1f\x7f]/.test(v);
+ if(!keys(raw,'resultRule,steps,submitSelector,version')||raw.version!==1||!Array.isArray(raw.steps)||raw.steps.length>8||typeof raw.submitSelector!=='string'||raw.submitSelector!==''&&!selector(raw.submitSelector)||!keys(raw.resultRule,'card,cover,link,title')||!['card','link','title'].every(k=>selector(raw.resultRule[k]))||raw.resultRule.cover!==''&&!selector(raw.resultRule.cover))fail();
+ const seen=new Set(),steps=raw.steps.map(x=>{
+  if(!x||!selector(x.selector)||seen.has(x.selector))fail();seen.add(x.selector);
+  if(x.kind==='open'&&keys(x,'expect,kind,selector')&&selector(x.expect)&&x.expect!==x.selector)return {kind:x.kind,selector:x.selector,expect:x.expect};
+  if(x.kind==='select'&&keys(x,'index,kind,selector')&&Number.isInteger(x.index)&&x.index>=0&&x.index<100)return {kind:x.kind,selector:x.selector,index:x.index};
+  if(x.kind==='check'&&keys(x,'checked,kind,selector')&&typeof x.checked==='boolean')return {kind:x.kind,selector:x.selector,checked:x.checked};
+  if(x.kind==='text'&&keys(x,'kind,selector,value')&&typeof x.value==='string'&&x.value.length<=120&&!/[\x00-\x1f\x7f]/.test(x.value))return {kind:x.kind,selector:x.selector,value:x.value};
+  fail();
+ });
+ if(!steps.length&&!raw.submitSelector)fail();if(raw.submitSelector&&seen.has(raw.submitSelector))fail();
+ return {version:1,steps,submitSelector:raw.submitSelector,resultRule:{card:raw.resultRule.card,title:raw.resultRule.title,link:raw.resultRule.link,cover:raw.resultRule.cover}};
+}
+globalThis.jingsouNormalizeUploadFlow=jingsouNormalizeUploadFlow;
+
+function customReverseDefinition(mode, address, example = "", selector = "", uploadFlow = undefined) {
+  if(uploadFlow!==undefined&&mode!=="assist")throw Error("复杂上传规则仅适用于文件搜图");
   const token = "{imageUrl}";
   const explicitTemplate = mode === "url" && address.includes(token);
   if (explicitTemplate) {
@@ -223,7 +244,7 @@ function customReverseDefinition(mode, address, example = "", selector = "") {
   try { url = new URL(address.replace(token, "example-image")); }
   catch { throw Error("请输入有效的 HTTPS 网站地址"); }
   if (url.protocol !== "https:" || url.username || url.password) throw Error("请输入有效的 HTTPS 网站地址");
-  if (mode === "assist") return { mode, home: url.href, uploadSelector: selector };
+  if (mode === "assist") {if(uploadFlow!==undefined&&(!selector||url.search||url.hash))throw Error("复杂上传须绑定稳定入口及文件控件");return { mode, home: url.href, uploadSelector: selector, ...(uploadFlow===undefined?{}:{uploadFlow:jingsouNormalizeUploadFlow(uploadFlow)}) };}
   if (mode !== "url") throw Error("请选择搜图方式");
   if (explicitTemplate) {
     const marker = "JINGSOU_REGISTRY_IMAGE";
@@ -266,9 +287,10 @@ function jingsouLearnedUploadDefinition(url,selector,catalog=ENGINE_CATALOG){
   if(builtin)throw Error("内置反搜网站须沿现有专用适配器审核，不能以学习规则覆盖或绕过");
   return customReverseDefinition("assist",url,"",selector);
 }
-async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,verify}){
+async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,verify,uploadFlow}){
   if(typeof name!=="string"||!name.trim()||name.length>100||typeof id!=="string"||!/^custom-[a-z0-9-]{1,80}$/i.test(id)||typeof verify!=="function")throw Error("学习上传登记参数无效");
-  const definition=jingsouLearnedUploadDefinition(url,selector);
+  const base=jingsouLearnedUploadDefinition(url,selector);
+  const definition=customReverseDefinition(base.mode,base.home,"",base.uploadSelector,uploadFlow);
   return jingsouMutateCustomEngines(storage,locks,async saved=>{
     if(saved.length>=300)throw Error("自定义引擎已达上限");
     if([...ENGINE_CATALOG,...saved].some(e=>e?.id===id))throw Error("引擎身份冲突");
@@ -281,6 +303,7 @@ async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,
 function customReverseSummary(response) {
   if (!response?.ok) return response?.error || "无法打开自定义搜图网站";
   return response.results.map(({name, status, error}) => name + "：" + (
+    status === "new-results-observed" ? "已执行复杂上传并双读确认新增结果（非服务器认证）" :
     status === "input-set" ? "已填入文件，请查看网页是否需要提交" :
     status === "opened" ? "已打开搜图页" : error
   )).join("；");

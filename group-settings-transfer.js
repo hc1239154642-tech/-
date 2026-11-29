@@ -75,6 +75,7 @@ function safeDiscovery(raw,template,category){
  throw Error('UNKNOWN_DISCOVERY_CONTRACT');
 }
 function safeCustom(e){
+ if(e?.uploadFlow!==undefined)throw Error("复杂上传规则须在学习器重新核验，不允许由分组设置导入或静默降级");
  if(!plain(e))throw Error("INVALID_CUSTOM_ENGINE");
  const category=CATEGORIES.includes(e.category)?e.category:null;
  if(!category)throw Error("INVALID_ENGINE_CATEGORY");
@@ -161,6 +162,9 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={})
  // V2 imports include all categories; merge/replace applies to reverse too.
  const prior=Array.isArray(current.customEngines)?current.customEngines:[];
  const extended=incoming.includesReverse===true;
+ // A portable group backup must never remove or downgrade a locally trialled
+ // complex upload contract (even through replace mode).
+ if(extended&&prior.some(e=>e?.uploadFlow!==undefined&&(replace||incoming.customEngines.some(x=>x.id===e.id))))throw Error("复杂上传规则须在学习器核验与管理，禁止通过分组导入覆盖或删除");
  const reverse=extended?[]:prior.filter(x=>x.category==="reverse");
  const protectedIds=new Set(reverse.map(e=>e.id));
  if(incoming.customEngines.some(e=>protectedIds.has(e.id)))throw Error("LEGACY_REVERSE_ENGINE_ID_COLLISION");

@@ -835,7 +835,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
     try {
       await assertDispatchSnapshot([engine]);
       const searchValue = engine.mode === "url" ? sourceUrl || value : value;
-      const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector);
+      const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector, engine.uploadFlow);
       const origin = new URL(definition.home || definition.template).origin;
       if (!await chrome.permissions.contains({origins: [origin + "/*"]})) throw Error("请在扩展的网站访问设置中授权该网站");
       if (definition.mode === "url") {
@@ -849,16 +849,17 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
       tab = groupKey ? (await createCollectorTab(url, groupKey, groupTitle)).tab :
         await chrome.tabs.create({url, active: tabs.length === 0});
       tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
+      let uploadReceipt;
       if (definition.mode === "assist") {
         await waitForTabReady(tab.id,18000);
         const entry=(await chrome.tabs.get(tab.id)).url||url;
         let boundDoc=null;
         const isCurrent=async()=>{await assertDispatchSnapshot([engine]);return !groupKey||Boolean(await readGalleryTask(groupKey));};
-        await runGuardedUpload(tab.id,engine,entry,
+        uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
           async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
           fn=>fn(),{resolveEntry:false});
       }
-      results.push({name: engine.name, status: definition.mode === "assist" ? "input-set" : "opened"});
+      results.push({name: engine.name, status: definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened"});
     } catch (error) {
       results.push({name: engine.name, status: tab ? "manual" : "failed", error: error.message});
     }
@@ -876,6 +877,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
 async function fillCustomReverseUpload(tabId,engine,dataUrl,expectedUrl,options={}){
  await waitForTabReady(tabId,18000);const tab=await chrome.tabs.get(tabId),entry=new URL(tab.url),home=new URL(engine.home);
  if(entry.href!==expectedUrl||entry.origin!==home.origin||entry.pathname!==home.pathname||entry.username||entry.password||tab.pendingUrl)throw Error('自定义上传目标已变化');
+ if(engine.uploadFlow)return ResourceCollector.withLearnerUploadIntent(chrome.storage.local,navigator.locks,entry.origin,()=>ResourceCollector.executeUploadFlow(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,engine.uploadFlow,options),{releaseVerified:true});
  return ResourceCollector.executeUploadBound(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,options);
 }
 
