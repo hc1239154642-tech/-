@@ -58,25 +58,28 @@ function learnerImageCandidate(pack,image){
 // Local comparison receipt, not an original-image or licensing certificate.
 // Bound to one card, one exact source page and one preview. No descriptor blobs.
 const LEARNER_COMPARISON_LIMIT=4;
-function learnerComparisonReceipt(pack,image,reference,result,now=Date.now()){
+function learnerComparisonReceipt(pack,image,reference,result,now=Date.now(),legacy=false){
  const candidate=learnerImageCandidate(pack,image),validated=parseLearnerImageEvidence(JSON.stringify(pack),now);
  if(typeof image.resultId!=='string'||!image.resultId||image.resultId.length>512||typeof image.engineId!=='string'||!image.engineId||image.engineId.length>128||!Number.isSafeInteger(now)||now<validated.observedAt)throw Error('比较回执身份无效');
  const rw=reference?.width,rh=reference?.height,w=result?.candidate?.width,h=result?.candidate?.height,v=result?.visual,status=result?.status;
  if(!measuredPixels(rw,rh)||!measuredPixels(w,h)||typeof v!=='number'||!Number.isFinite(v)||v<0||v>100)throw Error('需要完整内容比较');
  const larger=w>=rw&&h>=rh&&w*h>rw*rh,aspect=Math.abs(Math.log((w/h)/(rw/rh)));
+ const metrics=[result?.shape,result?.color,result?.spatial];
+ if(!legacy&&!metrics.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100))throw Error('需要独立形状、颜色及空间证据');
  if(!['SIMILAR_CANDIDATE','DIFFERENT_OR_CROPPED','NOT_LARGER','REVIEW_REQUIRED'].includes(status)||(!larger)!==(status==='NOT_LARGER')||larger&&(aspect>0.05||v<80)!==(status==='DIFFERENT_OR_CROPPED')||status==='SIMILAR_CANDIDATE'&&v<95)throw Error('比较回执状态不一致');
- return {version:1,resultId:image.resultId,engineId:image.engineId,preview:image.url,sourcePage:validated.sourcePage,url:candidate.url,observedAt:validated.observedAt,comparedAt:now,observedWidth:validated.width,observedHeight:validated.height,referenceWidth:rw,referenceHeight:rh,width:w,height:h,visual:v,status,originalVerified:false};
+ if(!legacy&&larger&&aspect<=0.05&&v>=80){const expected=v>=95&&metrics[0]>=90&&metrics[1]>=90&&metrics[2]>=95?'SIMILAR_CANDIDATE':'REVIEW_REQUIRED';if(status!==expected)throw Error('独立特征与判定不一致');}
+ return {version:legacy?1:2,...(legacy?{}:{shape:metrics[0],color:metrics[1],spatial:metrics[2]}),resultId:image.resultId,engineId:image.engineId,preview:image.url,sourcePage:validated.sourcePage,url:candidate.url,observedAt:validated.observedAt,comparedAt:now,observedWidth:validated.width,observedHeight:validated.height,referenceWidth:rw,referenceHeight:rh,width:w,height:h,visual:v,status,originalVerified:false};
 }
 function learnerComparisonRecords(image){
  if(!Array.isArray(image?.learnerComparisons)||image.learnerComparisons.length>LEARNER_COMPARISON_LIMIT)return [];
  return image.learnerComparisons.filter(r=>{try{
   const pack=learnerImageEvidence(r.sourcePage,{status:'image-observed',url:r.url,width:r.observedWidth,height:r.observedHeight},r.observedAt);
-  const expected=learnerComparisonReceipt(pack,image,{width:r.referenceWidth,height:r.referenceHeight},{candidate:{width:r.width,height:r.height},visual:r.visual,status:r.status},r.comparedAt);
+  const expected=learnerComparisonReceipt(pack,image,{width:r.referenceWidth,height:r.referenceHeight},{candidate:{width:r.width,height:r.height},visual:r.visual,shape:r.shape,color:r.color,spatial:r.spatial,status:r.status},r.comparedAt,r.version===1);
   return r.comparedAt<=Date.now()&&sameData(r,expected);
  }catch{return false;}});
 }
 function appendLearnerComparison(image,receipt){
- const [checked]=learnerComparisonRecords({...image,learnerComparisons:[receipt]});if(!checked)throw Error('比较回执已失效');
+ const [checked]=learnerComparisonRecords({...image,learnerComparisons:[receipt]});if(!checked||checked.version!==2)throw Error('比较回执已失效');
  const rows=learnerComparisonRecords(image).filter(r=>r.sourcePage!==checked.sourcePage||r.url!==checked.url);
  return {...image,learnerComparisons:[...rows,checked].slice(-LEARNER_COMPARISON_LIMIT)};
 }

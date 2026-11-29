@@ -830,7 +830,7 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent){
  if(!flow||receipt?.status!=="new-results-observed"||typeof receipt.documentId!=="string"||!receipt.documentId||!Array.isArray(receipt.stableUrls)||receipt.stableUrls.length>200)throw Error("学习上传结果凭证无效");
  const safe=raw=>{try{if(typeof raw!=="string"||raw.length>8192)return null;const u=new URL(raw);return u.href===raw&&u.origin===origin&&u.protocol==="https:"&&!u.username&&!u.password?u.href:null;}catch{return null;}};
  const cdns=flow.resultRule.coverOrigins||[];
- const safeCover=raw=>{if(safe(raw))return true;try{const u=new URL(raw);return typeof raw==="string"&&raw.length<=8192&&raw===u.href&&cdns.includes(u.origin)&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&!/[?#]/.test(u.href)&&/\.(?:jpe?g|png|webp|avif|gif)$/i.test(u.pathname);}catch{return false;}};
+ const safeCover=raw=>typeof raw==='string'&&ResourceCollector.extract(entry,flow.resultRule,raw)===raw;
  const origins=[...new Set([origin,...cdns])].map(o=>o+"/*");
  const proven=new Set(receipt.stableUrls.filter(safe));if(proven.size<2)throw Error("学习上传结果样本不足");
  const observed=new Map();if(cdns.length){if(!Array.isArray(receipt.stableCovers)||receipt.stableCovers.length!==proven.size)throw Error('CDN 图片凭证缺失');for(const pair of receipt.stableCovers){if(!Array.isArray(pair)||pair.length!==2||!proven.has(pair[0])||!safeCover(pair[1])||observed.has(pair[0]))throw Error('CDN 图片凭证无效');observed.set(...pair);}}

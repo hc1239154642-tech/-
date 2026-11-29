@@ -8,7 +8,7 @@ const receipt={documentId:'doc',status:'new-results-observed',added:2,stableUrls
 let pass=0,fail=0;async function t(label,f){try{await f();console.log('PASS',label);pass++}catch(e){console.error('FAIL',label,e.message);fail++}}
 function harness({rows=[a,b],second=rows,revokeAt=0,allowed=true,doc='doc',current=true}={}){
  const src=fs.readFileSync(process.env.BACKGROUND_SOURCE||require.resolve('../background'),'utf8');let reads=0;const checks=[];
- const c={URL,chrome:{permissions:{contains:async({origins})=>{checks.push(origins);return allowed&&(!revokeAt||reads<revokeAt)&&origins.includes(cdn+'/*')&&origins.includes('https://example.test/*')}}},ResourceCollector:{extract(){},executeBound:async(ch,tab,url,fn,args,o)=>{A.equal(await o.beforeAction(),true);reads++;return {documentId:doc,result:reads===1?rows:second}}}};
+ const c={URL,chrome:{permissions:{contains:async({origins})=>{checks.push(origins);return allowed&&(!revokeAt||reads<revokeAt)&&origins.includes(cdn+'/*')&&origins.includes('https://example.test/*')}}},ResourceCollector:{extract:require("../resource/collector").extract,executeBound:async(ch,tab,url,fn,args,o)=>{A.equal(await o.beforeAction(),true);reads++;return {documentId:doc,result:reads===1?rows:second}}}};
  vm.createContext(c);vm.runInContext(src.slice(src.indexOf('async function collectLearnedUploadCards('),src.indexOf('async function openCustomReverseSearches')),c);
  return {run:(r=receipt)=>c.collectLearnedUploadCards(1,{name:'Test',uploadFlow:raw},entry,r,async()=>current),checks};
 }
