@@ -1454,7 +1454,8 @@ function makeCard(image, index, fetchIndex=index) {
       });
     const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0,preview=image.url||"",
       selectionId=resultSelectionId(image),
-      beforeKey=JingSouGalleryQuality.candidateKey(image);
+      auditIdentity=JingSouGalleryQuality.originalAuditIdentity(image);
+    const auditCurrent=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
     originalSize.hidden=false;
     verifyButton.disabled=true;
     highResolutionCardVerificationRunning=true;
@@ -1463,13 +1464,13 @@ function makeCard(image, index, fetchIndex=index) {
     try{
       const checked=await JingSouGalleryQuality.verifyCandidates(image,
         url=>measureOriginalImage(url,8000),
-        {maxCandidates:3,isCancelled:()=>state.taskId!==taskId});
-      if(checked.status==="cancelled"||state.taskId!==taskId){
+        {maxCandidates:3,isCancelled:()=>!auditCurrent()});
+      if(checked.status==="cancelled"||!auditCurrent()){
         originalSize.textContent="任务已切换，本次原图核验结果未写入";
         singleProgress("cancelled",0,checked,"任务已切换");
         return;
       }
-      if(JingSouGalleryQuality.candidateKey(image)!==beforeKey){
+      if(JingSouGalleryQuality.originalAuditIdentity(image)!==auditIdentity){
         originalSize.textContent="原图候选已变化，请重新核验";
         singleProgress("cancelled",0,checked,"原图候选已变化");
         return;
@@ -1478,9 +1479,8 @@ function makeCard(image, index, fetchIndex=index) {
       // preferred URL. Re-read the latest snapshot before writing.
       let matched=0;
       const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(current=>{
-        if(resultSelectionId(current)!==selectionId||String(current.url||"")!==preview||
-          JingSouGalleryQuality.candidateKey(current)!==beforeKey)return current;
-        const patch=JingSouGalleryQuality.verificationPatch(current,checked);
+        if(resultSelectionId(current)!==selectionId||String(current.url||"")!==preview)return current;
+        const patch=JingSouGalleryQuality.guardedVerificationPatch(current,auditIdentity,checked);
         if(!Object.keys(patch).length)return current;
         matched++;
         return {...current,...patch};
@@ -1608,9 +1608,10 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
    return;
  }
  const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+ const auditCurrent=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
  const snapshots=targets.map(image=>({
    id:resultSelectionId(image),preview:image.url||"",
-   candidateKey:JingSouGalleryQuality.candidateKey(image),
+   auditIdentity:JingSouGalleryQuality.originalAuditIdentity(image),
    image:{...image,originalCandidateUrls:[...(image.originalCandidateUrls||[])],
      variants:[...(image.variants||[])]}
  }));
@@ -1627,18 +1628,18 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
    if(hdStopRequested||state.running){show("cancelled","已保留前面批次；再次执行可继续未核验项");status.textContent="已停止："+counts.completed+"/"+counts.total+"；已写入 "+totalApplied+" 张";return;}
    const batchShots=snapshots.slice(offset,offset+30),results=new Map();
    await JingSouGalleryQuality.mapLimit(batchShots,3,async shot=>{
-     if(state.taskId!==taskId){cancelled=true;return;}
+     if(!auditCurrent()){cancelled=true;return;}
      let checked;
      try{
        checked=await JingSouGalleryQuality.verifyCandidates(
          shot.image,url=>measureOriginalImage(url,8000),
-         {maxCandidates:3,isCancelled:()=>state.taskId!==taskId}
+         {maxCandidates:3,isCancelled:()=>!auditCurrent()}
        );
      }catch(error){
        checked={status:"unverified",attempted:0,failed:1,
          reason:"该图片核验异常；未能读取原图像素"};
      }
-     if(checked.status==="cancelled"||state.taskId!==taskId){cancelled=true;return;}
+     if(checked.status==="cancelled"||!auditCurrent()){cancelled=true;return;}
      counts.attempted+=Number(checked.attempted)||0;
      results.set(shot.id,checked);
      if(checked.status==="verified-large")counts.large++;
@@ -1652,7 +1653,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
        " · "+shown.percent+"% · ≥4MP "+counts.large+
        " · 未达4MP "+counts.below+" · 无法核验 "+counts.failed;
    });
-   if(cancelled||state.taskId!==taskId){
+   if(cancelled||!auditCurrent()){
      show("cancelled","任务切换；停止写入旧任务");
      status.textContent="任务已切换，核验中止；已提交的前序批次保留";
      return;
@@ -1662,8 +1663,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
    const update=image=>{
      const id=resultSelectionId(image),shot=expected.get(id),checked=results.get(id);
      if(!shot||!checked||String(image.url||"")!==shot.preview)return image;
-     if(JingSouGalleryQuality.candidateKey(image)!==shot.candidateKey)return image;
-     const patch=JingSouGalleryQuality.verificationPatch(image,checked);
+     const patch=JingSouGalleryQuality.guardedVerificationPatch(image,shot.auditIdentity,checked);
      if(!Object.keys(patch).length)return image;
      applied++;
      return {...image,...patch};

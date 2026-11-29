@@ -191,10 +191,18 @@ function dominantProbeFailure(categories){
  return rows[0]?.[0]||"";
 }
 function candidateKey(image){const selected=chooseOriginalCandidate(image);return JSON.stringify([selected.status,selected.urls]);}
+// Snapshot the exact card, source membership, candidate ordering and existing
+// audit state before asynchronous probing. A second window may finish first.
+const ORIGINAL_AUDIT_FIELDS=['originalWidth','originalHeight','originalVerified','verifiedOriginalUrl','originalVerificationInputKey','originalVerificationCandidateKey','originalVerificationStatus','originalVerificationFailure','originalVerificationReason'];
+function originalAuditIdentity(image){return JSON.stringify([image?.resultId||'',image?.engineId||'',image?.url||'',image?.sourcePage||'',Array.isArray(image?.sourcePages)?image.sourcePages:[],candidateKey(image),ORIGINAL_AUDIT_FIELDS.map(k=>image?.[k]??null)]);}
+function guardedVerificationPatch(image,identity,checked){
+ if(typeof identity!=='string'||originalAuditIdentity(image)!==identity)return {};
+ return verificationPatch(image,checked);
+}
 function verificationPatch(image,checked){
  if(checked?.status==="verified-large"||checked?.status==="verified-below-threshold"){
    const existing=candidates(image);
-   if(!existing.includes(checked.url)||!measuredPixels(checked.width,checked.height))return {};
+   if(!existing.includes(checked.url)||verifiedDecision(checked.width,checked.height).status!==checked.status)return {};
    const ordered=[checked.url,...existing.filter(url=>url!==checked.url)];
    return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
      originalVerificationInputKey:candidateKey(image),
@@ -204,7 +212,7 @@ function verificationPatch(image,checked){
      originalVerificationFailure:dominantProbeFailure(checked.failureCategories),
      originalVerificationReason:checked.reason};
  }
- if(checked?.status==="cancelled")return {};
+ if(!["unverified","no-original"].includes(checked?.status))return {};
  return {originalVerified:false,verifiedOriginalUrl:"",originalVerificationInputKey:"",
    originalVerificationCandidateKey:candidateKey(image),
    originalVerificationFailure:dominantProbeFailure(checked?.failureCategories),
@@ -215,7 +223,8 @@ function verificationPatch(image,checked){
 // A progressive refresh must not erase already saved audit evidence for the
 // same card. The input candidate fingerprint also covers promoted fallbacks.
 function retainAudit(fresh,saved){
- if(!fresh?.resultId||fresh.resultId!==saved?.resultId||fresh.url!==saved.url||fresh.engineId!==saved.engineId)return fresh;
+ if(!fresh?.resultId||fresh.resultId!==saved?.resultId||fresh.url!==saved.url||fresh.engineId!==saved.engineId||fresh.sourcePage!==saved.sourcePage||!sameData(fresh.sourcePages||[],saved.sourcePages||[]))return fresh;
+
  const freshKey=candidateKey(fresh),savedKey=candidateKey(saved);
  if(freshKey!==savedKey&&freshKey!==saved.originalVerificationInputKey)return fresh;
  if(verifiedOriginalMatches(saved)){
@@ -317,5 +326,5 @@ function preserveGalleryEvidence(snapshot,existing){
   // Source-page evidence must not survive a change of source URL or membership.
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
