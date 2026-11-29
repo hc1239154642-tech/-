@@ -460,6 +460,31 @@ async function waitNavigationBound(chrome,tabId,previous,next,previousDocument,{
  throw Error('PAGE_NAVIGATION_FAILED: 分页目标未确认；禁止自动重试');
 }
 
+// Execute only a confirmed native single-field search form. No arbitrary script,
+// submit event, extra fields, POST, or repeated attempt. The result URL is exact.
+function submitWorkflowGetForm(expected,selector,key,query,next){
+ const reject=()=>{throw Error('WORKFLOW_FORM_CHANGED: 搜索表单身份或结构不符');};
+ if(location.href!==expected||window!==window.top||document.prerendering||document.querySelector('dialog[open],[aria-modal="true"],[aria-busy="true"],[role="alert"],base[target]'))return reject();
+ const a=new URL(expected),b=new URL(next);if(a.protocol!=='https:'||a.origin!==b.origin||a.href===b.href||a.search||a.hash||a.username||a.password||a.port||b.username||b.password||b.hash||typeof query!=='string'||!query.trim()||query.length>512||/[\x00-\x1f\x7f]/.test(query)||!/^[-A-Za-z0-9_.]{1,64}$/.test(key)||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(key)||b.search!=='?'+new URLSearchParams([[key,query]]).toString()||typeof selector!=='string'||selector.length>512||!/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/.test(selector))return reject();
+ const matches=document.querySelectorAll(selector),selected=matches[0],input=selected instanceof HTMLFormElement?Array.from(selected.elements).find(e=>e instanceof HTMLInputElement&&e.name===key):selected,form=input?.form;
+ const visible=e=>{if(!e?.isConnected||e.closest('[hidden],[inert],[aria-hidden="true"]')||!e.getClientRects().length)return false;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility!=='visible'||Number(c.opacity)===0)return false;}return true;};
+ if(matches.length!==1||!(input instanceof HTMLInputElement)||!form||!form.contains(input)||!['search','text'].includes(input.type)||input.name!==key||input.readOnly||input.matches(':disabled,[aria-disabled=true]')||!visible(input)||!visible(form)||!(input.type==='search'||form.getAttribute('role')==='search')||form.method!=='get'||form.hasAttribute('method')&&form.getAttribute('method').toLowerCase()!=='get'||form.target&&!/^_self$/i.test(form.target)||form.hasAttribute('novalidate')||form.closest('[contenteditable="true"]')||document.characterSet.toUpperCase()!=='UTF-8'||form.acceptCharset&&!/^utf-?8$/i.test(form.acceptCharset.trim()))return reject();
+ const action=new URL(form.getAttribute('action')||a.origin+a.pathname,document.baseURI),controls=Array.from(form.elements);
+ if(action.href!==b.origin+b.pathname||/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(action.pathname))||controls.length>64||controls.some(e=>e!==input&&(e.name||!e.matches('button[type=submit],button:not([type]),input[type=submit]'))||e.matches('[formaction],[formmethod],[formenctype],[formtarget],[formnovalidate]'))||!controls.includes(input)||input.maxLength>=0&&query.length>input.maxLength)return reject();
+ if(location.href!==expected)return reject();
+ // Native submission intentionally bypasses page submit handlers; site JS may
+ // still observe navigation/formdata. Exact destination is checked afterwards.
+ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,query);
+ if(input.value!==query||!input.validity.valid||location.href!==expected)return reject();
+ HTMLFormElement.prototype.submit.call(form);return {status:'native-get-dispatched'};
+}
+async function executeWorkflowGetForm(chrome,tabId,entry,next,selector,key,query,check){
+ const row=await executeBound(chrome,tabId,entry,()=>location.href);if(!row.documentId||row.result!==entry||await check()!==true)throw Error('搜索入口文档或授权已变化');
+ const tab=await chrome.tabs.get(tabId);if(tab.url!==entry||tab.status!=='complete'||tab.pendingUrl)throw Error('搜索入口已变化');
+ let receipt;try{const rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[row.documentId]},func:submitWorkflowGetForm,args:[entry,selector,key,query,next]});receipt=Array.isArray(rows)&&rows.length===1?rows[0]:null;}catch(e){throw Error('表单交接未确认；不自动重试：'+e.message);}
+ if(!receipt||receipt.frameId!==0||receipt.documentId!==row.documentId||receipt.result?.status!=='native-get-dispatched')throw Error('表单交接回执不确定；不自动重试');
+ const result=await waitNavigationBound(chrome,tabId,entry,next,row.documentId);if(await check()!==true)throw Error('表单提交后授权或规则已变化');return result;
+}
 async function customUploadInput(expectedUrl,selector,imageData,markerToken=null){
  const inScope=()=>location.href===expectedUrl;
  const markerMatches=input=>{if(markerToken===null)return true;const r=globalThis.__jingsouFeatureMarkersV1?.records?.get('upload');return !!r&&r.token===markerToken&&r.url===expectedUrl&&r.until>=Date.now()&&r.selector===selector&&r.element===input&&r.scope===(document.querySelectorAll('dialog[open]').length===1?document.querySelector('dialog[open]'):document.querySelectorAll('dialog[open]').length?false:null)&&(!r.scope||r.scope.contains(input));};
@@ -511,5 +536,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

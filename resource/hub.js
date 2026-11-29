@@ -160,19 +160,19 @@ if($('workflowTrial'))$('workflowTrial').onchange=async e=>{
   const source=await A.workflowExecutionFence(chrome.storage.local,text);
   const current=async()=>{await assertBase();await A.workflowExecutionFence(chrome.storage.local,text,source);if($('keyword').value!==first||$('multiRuleSecond').value!==second||!!$('workflowTrialScroll')?.checked!==scrolling||!!$('workflowTrialRecover')?.checked!==recover)throw Error('核验输入已变化');const experience=(await chrome.storage.local.get(A.KEY))[A.KEY];return A.workflowTrialPlan(text,ResourceHub.flatten(tree),rules,collectRules,experience,first,second);};
   const plan=await current(),{row,urls,pages}=plan,rule=ResourceCollector.validateSelectors(row.rule,document),origins=[row.site+'/*'];
-  if(!confirm((recover?'恢复只读复核：不会打开新标签或再次滚动。\n':'')+'试运行已登记的 GET 搜索及采集规则（最多 '+pages.length+' 个标签页）？\n'+pages.join('\n')+(scrolling&&!recover?'\n在首个关键词结果页执行一次有界窗口滚动（最多4步），可能触发网站懒加载。':'')+'\n不部署、不上传、不自动重试；标签页保留供人工核验。')){out.textContent='已取消试运行；未打开页面。';return;}
+  if(!confirm((recover?'恢复只读复核：不会打开新标签或再次滚动。\n':'')+(plan.formReplay&&!recover?'V4 原生 GET 表单：在新标签页实际提交两次搜索；站点可能响应表单提交。\n':'')+'试运行已登记的 GET 搜索及采集规则（最多 '+pages.length+' 个标签页）？\n'+pages.join('\n')+(scrolling&&!recover?'\n在首个关键词结果页执行一次有界窗口滚动（最多4步），可能触发网站懒加载。':'')+'\n不部署、不上传、不自动重试；标签页保留供人工核验。')){out.textContent='已取消试运行；未打开页面。';return;}
   if(!await chrome.permissions.request({origins}))throw Error('未授权');
   const check=async()=>{if(!same(await current(),plan)||!await chrome.permissions.contains({origins}))throw Error('规则或授权已变化');return true;};
   const receipt=await JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:workflow-trial',async()=>{
    return A.withWorkflowTrialCheckpoint(chrome.storage.local,navigator.locks,{text,plan,source,scroll:scrolling,recover},async step=>{
-   const samples=[];for(const url of pages){await check();await step('pages',samples.length);await check();const tab=recover?uniqueResultTab(await chrome.tabs.query({}),url):await pageTab(url);opened++;await check();samples.push(await captureRuleSample(url,rule,null,tab.id));await step('pages',samples.length);}
+   const samples=[];for(const url of pages){await check();await step('pages',samples.length);await check();const i=samples.length;let tab,documentId=null;if(!recover&&plan.formReplay&&i<2){tab=await pageTab(plan.formReplay.entryUrl,{fresh:true});opened++;await check();const result=await ResourceCollector.executeWorkflowGetForm(chrome,tab.id,plan.formReplay.entryUrl,url,plan.formReplay.selector,plan.formReplay.key,plan.formReplay.queries[i],check);documentId=result.documentId;}else{tab=recover?uniqueResultTab(await chrome.tabs.query({}),url):await pageTab(url);opened++;}await check();samples.push(await captureRuleSample(url,rule,null,tab.id,{documentId,check}));await step('pages',samples.length);}
    await check();await step('recheck',samples.length);const result=verifyRuleSamples(urls,samples);
    await recheckRulePages(result.documents,rule);await check();
    if(scrolling&&!recover){await step('scroll',samples.length);const prior=result.documents[0],grown=await captureRuleSample(prior.url,rule,prior,prior.id,{scrolling:true,check});await check();const visible=await captureRuleSample(prior.url,rule,null,prior.id,{documentId:prior.documentId,check});result.scroll=verifyRuleScroll(samples[0],grown,visible);await check();}return result;
    });
   },{current:check,wait:false});
   await check();
-  out.textContent='样本核验通过：两个独立关键词 '+receipt.evidence.map(x=>x.count).join('/')+' 条；新增分页 '+receipt.extra+' 页。'+(receipt.scroll?'窗口滚动观察：新增 '+receipt.scroll.added+' 条独立详情；未持久化滚动规则。':'')+(source?'草稿修订 r'+source.rev+'；':'未绑定本地修订；')+(recover?'恢复只读复核，未重放滚动；':'')+'未部署，非真实站点认证。';
+  out.textContent=(plan.formReplay&&!recover?'V4 表单实际交接；':'')+'样本核验通过：两个独立关键词 '+receipt.evidence.map(x=>x.count).join('/')+' 条；新增分页 '+receipt.extra+' 页。'+(receipt.scroll?'窗口滚动观察：新增 '+receipt.scroll.added+' 条独立详情；未持久化滚动规则。':'')+(source?'草稿修订 r'+source.rev+'；':'未绑定本地修订；')+(recover?'恢复只读复核，未重放滚动；':'')+'未部署，非真实站点认证。';
  }catch(err){out.textContent='试运行未确认：'+err.message+'；已处理 '+opened+' 个目标页，保留现场，不自动重试。';}finally{busy=false;}
 };
 if($('workflowTrialCheckpointRefresh'))$('workflowTrialCheckpointRefresh').onclick=async()=>{try{const row=await ResourceAdaptive.readWorkflowTrialCheckpoint(chrome.storage.local);$('workflowTrialCheckpointStatus').textContent=row?row.site+' · '+({running:'执行中或中断待核对',failed:'未确认',verified:'历史样本核验完成',acknowledged:'已人工核对'}[row.state])+' · '+row.completed+'/'+row.total+' 页 · '+row.phase+(row.recovered?' · 只读恢复（未重放滚动）':'')+'；不代表当前授权或正在执行。':'没有试运行检查点';}catch(e){$('workflowTrialCheckpointStatus').textContent=e.message;}};
@@ -300,8 +300,8 @@ async function readResultTab(tab,url,rule,scrolling,expectedDocumentId){
   const error=Error('没有可验证资源；'+detail);error.ruleHealth=health;throw error;
  }return items;
 }
-async function pageTab(url){
- const tabs=await chrome.tabs.query({});const matches=tabs.filter(t=>t.url===url||t.pendingUrl===url);if(matches.length>1)throw Error('分页标签页不唯一');
+async function pageTab(url,{fresh=false}={}){
+ const tabs=fresh?[]:await chrome.tabs.query({});const matches=tabs.filter(t=>t.url===url||t.pendingUrl===url);if(matches.length>1)throw Error('分页标签页不唯一');
  let tab=matches[0];if(!tab)tab=await chrome.tabs.create({url,active:false});
  // Never close or repurpose a user's tab. Extra tabs stay open for inspection.
  if(!Number.isInteger(tab.id)||tab.id<0)throw Error('分页标签页创建失败');const deadline=Date.now()+12000;

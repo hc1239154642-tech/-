@@ -99,9 +99,9 @@ function workflowObservations(raw,path,bindings,now=Date.now()){
 function workflowObservationSummary(row){const a=row.before.receipt,b=row.after.receipt;return {modalOpened:!a.modal&&b.modal,modalClosed:a.modal&&!b.modal,busyAppeared:!a.busy&&b.busy,busyCleared:a.busy&&!b.busy,alertPresent:b.alert,resultControlObserved:b.controls.some(x=>x.feature==='results'&&x.state==='structural-match'),verdict:row.verdict};}
 function workflowDraft(raw,now=Date.now()){
  const C=root.ResourceCollector||require('./collector.js'),B=root.JingSouBookmarks||require('../bookmark-import.js'),H=root.ResourceHub||require('./core.js');
- if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==(raw.version===3?'bindings,evidence,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw.version===2?'bindings,evidence,format,mode,notes,previousRule,rule,site,template,terminal,version':'evidence,format,mode,notes,previousRule,rule,site,template,terminal,version')||raw.format!==WORKFLOW_FORMAT||![1,2,3].includes(raw.version)||!['keyword','image'].includes(raw.mode))throw Error('行为链规则格式无效');
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==(raw.version===4?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw.version===3?'bindings,evidence,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw.version===2?'bindings,evidence,format,mode,notes,previousRule,rule,site,template,terminal,version':'evidence,format,mode,notes,previousRule,rule,site,template,terminal,version')||raw.format!==WORKFLOW_FORMAT||![1,2,3,4].includes(raw.version)||!['keyword','image'].includes(raw.mode))throw Error('行为链规则格式无效');
  const p=C.readPageChainEvidence(JSON.stringify(raw.evidence),now),site=origin(raw.site);if(site!==raw.site||site!==p.origin)throw Error('行为链规则与观察来源不一致');
- const path=workflowPath(p,raw.terminal),bindings=raw.version>=2?workflowBindings(raw.bindings,path):[],observations=raw.version===3?workflowObservations(raw.observations,path,bindings,now):[];
+ const path=workflowPath(p,raw.terminal),bindings=raw.version>=2?workflowBindings(raw.bindings,path):[],observations=raw.version>=3?workflowObservations(raw.observations,path,bindings,now):[];
  // Never combine disconnected branches to claim a complete workflow.
  if(!raw.notes||typeof raw.notes!=='object'||Array.isArray(raw.notes)||Object.keys(raw.notes).sort().join(',')!==[...WORKFLOW_STAGES].sort().join(',')||WORKFLOW_STAGES.some(k=>typeof raw.notes[k]!=='string'||raw.notes[k].length>400||/[\x00-\x08\x0b-\x1f\x7f]/.test(raw.notes[k])))throw Error('八步人工说明无效');
  const rule=raw.rule===null?null:normalizedRule(raw.rule),previousRule=raw.previousRule===null?null:normalizedRule(raw.previousRule);
@@ -125,18 +125,31 @@ function workflowDraft(raw,now=Date.now()){
   {id:'recovery',state:'pause-manual-review'}
  ];
  const reasons=[];if(observations.some(x=>x.verdict!=='expected'))reasons.push('存在异常或未确认的人工操作观察，须修订并重新核验');if(raw.mode!=='keyword')reasons.push('图片上传不能由此规则包自动执行');if(!template)reasons.push('缺少同源 GET 模板');if(!rule)reasons.push('缺少采集规则');if(submit<0||result<0)reasons.push('缺少同一行为链中的提交及结果观察');if(rule?.pagination&&pagination<0)reasons.push('缺少提交后分页观察');
+ // V4 is an explicit executable form candidate, not an imported approval. A
+ // conservative native single-field GET form is the first replay primitive.
+ let formReplay=null;
+ if(raw.version===4){
+  const f=raw.formReplay;if(!f||Object.keys(f).sort().join(',')!=='entryUrl,node'||raw.mode!=='keyword'||!template||submit<1||f.node!==path[submit-1].id)throw Error('V4 表单入口必须对应已观察的关键词提交前节点');
+  const u=new URL(f.entryUrl),dest=new URL(template.replace('{query}','JINGSOU_WORKFLOW_QUERY'));
+  const safePath=x=>!/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(x.pathname));
+  const params=[...dest.searchParams];
+  if(u.href!==f.entryUrl||u.origin!==site||u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||!safePath(u)||!safePath(dest)||params.length!==1||params[0][1]!=='JINGSOU_WORKFLOW_QUERY'||!/^[-A-Za-z0-9_.]{1,64}$/.test(params[0][0])||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(params[0][0])||u.href===dest.href)throw Error('V4 仅支持公开同源单字段 GET 表单');
+  const binding=bindings.find(b=>b.node===f.node&&b.feature==='search');
+  if(!binding||!observations.some(o=>o.before.node===f.node&&o.after.node===path[submit].id&&o.verdict==='expected'&&o.before.receipt.controls.some(c=>c.feature==='search'&&c.state==='structural-match')))throw Error('V4 缺少同一提交边的搜索控件及人工确认');
+  formReplay={entryUrl:u.href,node:f.node};
+ }
  const refs=(ids,kinds)=>bindings.filter(b=>ids.includes(b.node)&&kinds.includes(b.feature));
  const entryIds=submit>0?[path[submit-1].id]:[],resultIds=result>=0?[path[result].id]:[],pageIds=pagination>=0?[path[pagination-1].id]:[],detailIds=path.filter(n=>clean(n)&&n.role==='detail').map(n=>n.id);
  const operations=[
  {stage:'entry',action:'locate-control',refs:refs(entryIds,[feature]),execution:'manual-review'},
  {stage:'popup',action:'observe-structure-change',nodes:path.filter(n=>clean(n)&&n.transition==='spa-state-observed').map(n=>n.id),execution:'manual-review'},
- {stage:'submit',action:raw.mode==='keyword'?'submit-get-template':'manual-upload',execution:!reasons.length?'existing-verifier':'manual-review'},
+ {stage:'submit',action:formReplay?'submit-native-get-form':raw.mode==='keyword'?'submit-get-template':'manual-upload',execution:!reasons.length?'existing-verifier':'manual-review'},
  {stage:'success',action:'verify-result-samples',refs:refs(resultIds,['results']),execution:!reasons.length?'existing-verifier':'manual-review'},
  {stage:'collect',action:'extract-cards',refs:refs(resultIds,['results','image','detail']),execution:!reasons.length?'existing-verifier':'manual-review'},
  {stage:'pagination',action:rule?.pagination?'bounded-numeric-pages':'review-pagination',refs:refs(pageIds,['pagination']),execution:!reasons.length&&rule?.pagination?'existing-verifier':'manual-review'},
  {stage:'original',action:'review-detail-image',refs:refs(detailIds,['image','detail']),execution:'manual-review'},
  {stage:'recovery',action:'pause-manual-review',execution:'manual-review'}];
- return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version===3?{observations}:{})},stages,operations,observations:observations.map(workflowObservationSummary),reasons,projection:reasons.length?null:'keyword-get-collection',liveVerified:false};
+ return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version>=3?{observations}:{}),...(formReplay?{formReplay}:{})},stages,operations,observations:observations.map(workflowObservationSummary),reasons,projection:reasons.length?null:'keyword-get-collection',liveVerified:false};
 }
 // Read-only preflight input shared by learner and future execution review.
 function workflowPreflightPlan(review,nodeId){
@@ -164,7 +177,10 @@ function samplePageUrls(site,template,rule,first,second){
 function workflowTrialPlan(text,sites,templates,existing,experience,first,second,now=Date.now()){
  const pack=workflowProjection(text,now),[row]=deploymentPlan(pack,sites,templates,existing);
  if(rejectedForDeployment(experience,row.site,row.rule))throw Error('存在本站人工反例');
- return {row,...samplePageUrls({url:row.site},row.template,row.rule,first,second)};
+ const plan={row,...samplePageUrls({url:row.site},row.template,row.rule,first,second)};
+ const review=parseWorkflow(text,now),f=review.pack.formReplay;
+ if(f){const selector=review.pack.bindings.find(b=>b.node===f.node&&b.feature==='search').selector;const key=[...new URL(row.template.replace('{query}','JINGSOU_WORKFLOW_QUERY')).searchParams.keys()][0];plan.formReplay={entryUrl:f.entryUrl,selector,key,queries:[first,second]};for(let i=0;i<2;i++){const u=new URL(plan.urls[i]);if(/[\x00-\x1f\x7f]/.test(plan.formReplay.queries[i])||u.search!==('?'+new URLSearchParams([[key,plan.formReplay.queries[i]]]).toString()))throw Error('V4 原生表单编码与已登记模板不一致，请使用编码一致的试验关键词');}}
+ return plan;
 }
 function parseExecutionPack(text){if(typeof text!=='string'||new TextEncoder().encode(text).length>MULTI_LIMIT)throw Error('规则包超限');const raw=JSON.parse(text);return raw?.format===WORKFLOW_FORMAT?workflowProjection(text):parseMultiPack(text);}
 // Version 2 is an explicit compare-and-swap update package. Exact previous rules are mandatory.
