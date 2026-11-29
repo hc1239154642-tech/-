@@ -1015,7 +1015,7 @@ async function advanceSearchResultContent(tabId,engine,context={}){
   if(lensUrl&&!JingSouResultReadiness.resultRoute(engine.id,lensUrl))return {advanced:false,reason:"NOT_SEARCH_RESULT_PAGE"};
   let expectedHost="";
   try{expectedHost=new URL(engine.template||engine.home||"").hostname.toLowerCase();}catch{}
-  const [{result}]=await executePageScript(tabId,{expectedUrl,documentId:context.documentId},{target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl,expectedUrl,continuationPolicy)=>{
+  const [{result}]=await executePageScript(tabId,{expectedUrl,documentId:context.documentId},{target:{tabId},func:async(engineId,engineCategory,expectedHost,lensUrl,expectedUrl,continuationPolicy,expectedDynamicMode)=>{
     if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
     if(lensUrl&&location.href!==lensUrl)throw Error("RESULT_CONTEXT_CHANGED");
     const host=location.hostname.toLowerCase();
@@ -1090,11 +1090,14 @@ async function advanceSearchResultContent(tabId,engine,context={}){
       return /^(?:加载更多|显示更多|更多图片|更多结果|查看更多|查看更多结果|显示更多结果|加载更多结果|更多搜索结果|load more|show more|show more results|more images|показать ещё|показать еще|mehr anzeigen|afficher plus|もっと見る|더 보기|daha fazla göster|mostrar más|mostrar mais)$/i.test(label);
     });
     // A translated label can occur in several widgets. Only click a unique candidate.
-    if((expandThenScroll||expandOnly)&&moreCandidates.length>1)return {advanced:false,reason:"AMBIGUOUS_SITE_EXPANSION"};
+    if(!scrollOnly&&moreCandidates.length>1)return {advanced:false,reason:expandThenScroll||expandOnly?"AMBIGUOUS_SITE_EXPANSION":"AMBIGUOUS_DYNAMIC_CONTROL"};
     if(expandOnly&&moreCandidates.length===0)return {advanced:false,reason:"SITE_PANEL_CONTINUATION_MANUAL"};
     const more=moreCandidates.length===1?moreCandidates[0]:null;
     if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
-    if(!scrollOnly&&more&&(!lens||expandThenScroll||expandOnly||root.scrollTop>=root.scrollHeight-root.clientHeight-8)){more.click();mode="load-more";moved=true;}
+    const willClick=Boolean(!scrollOnly&&more&&(!lens||expandThenScroll||expandOnly||root.scrollTop>=root.scrollHeight-root.clientHeight-8));
+    // During restart replay, check the recorded action before any DOM write.
+    if(expectedDynamicMode!==null&&expectedDynamicMode!==undefined&&expectedDynamicMode!==(willClick?"load-more":"infinite-scroll"))return {advanced:false,reason:"DYNAMIC_REPLAY_MODE_CHANGED"};
+    if(willClick){more.click();mode="load-more";moved=true;}
     else {
       // Trigger one bounded scroll step in the existing document. No synthetic
       // navigation or guessed page query parameters.
@@ -1121,7 +1124,7 @@ async function advanceSearchResultContent(tabId,engine,context={}){
     // extractor run once more and compare original-URL identities itself.
     return moved?{advanced:true,mode,unverifiedDomChange:true}
       :{advanced:false,reason:"DYNAMIC_NO_CHANGE"};
-  },args:[engine.id,engine.category,expectedHost,lensUrl,expectedUrl,context.continuationPolicy||"legacy-guarded"]});
+  },args:[engine.id,engine.category,expectedHost,lensUrl,expectedUrl,context.continuationPolicy||"legacy-guarded",context.expectedDynamicMode??null]});
   const after=await requireCollectorTab(tabId);
   if(after.url!==expectedUrl||after.pendingUrl&&after.pendingUrl!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
   return result; // Keep malformed/falsy receipts visible to the continuation guard.
@@ -3212,7 +3215,7 @@ function batchResumeLinks(item,engines,{taskId,generation,index}){
   if(!textEngine&&!imageEngine)continue;
   const matches=(Array.isArray(item.pageCheckpoints)?item.pageCheckpoints:[]).filter(r=>r?.engineId===e.id&&r.taskId===taskId&&r.generation===generation&&r.index===index&&r.definition===batchEngineDefinition(e));
   if(matches.length!==1)continue;
-  const r=matches[0];if(!Number.isInteger(r.page)||r.page<1||r.page>=5)continue;
+  const r=matches[0];if(!Number.isInteger(r.page)||r.page<1||r.page>JingSouSearchContinuation.MAX_PAGES)continue;
   if(imageEngine){
    const st=item.engineStatuses?.[e.id],evidence=st?.uploadResultEvidence;
    const identity=JingSouResultReadiness.uploadResumeIdentity(e.id,r.url);
@@ -3223,7 +3226,7 @@ function batchResumeLinks(item,engines,{taskId,generation,index}){
    if((item.engineStatuses?.[e.id]?.dynamicIntent===true||["load-more","infinite-scroll"].includes(r.mode))&&Array.isArray(r.replayProofs)&&r.replayProofs.length===r.page&&JingSouSearchContinuation.validReplayProofs(r.replayProofs,r.url)&&JingSouKeywordRouteGuard.check(e,r.url,item.sourceImage).valid)result.set(e.id,{kind:"dynamic",page:r.page,url:r.url,proofs:r.replayProofs});
    continue;
   }
-  if(JingSouSearchContinuation.nextPage(r.url,[{href:r.nextUrl,next:true}])!==r.nextUrl)continue;
+  if(r.page>=JingSouSearchContinuation.MAX_PAGES||JingSouSearchContinuation.nextPage(r.url,[{href:r.nextUrl,next:true}])!==r.nextUrl)continue;
   if(!JingSouKeywordRouteGuard.check(e,r.url,item.sourceImage).valid||!JingSouKeywordRouteGuard.check(e,r.nextUrl,item.sourceImage).valid)continue;
   result.set(e.id,{page:r.page+1,previousUrl:r.url,url:r.nextUrl});
  }
@@ -3572,7 +3575,7 @@ async function executePageScript(tabId,{expectedUrl,documentId}={},spec){
  return [await ResourceCollector.executeBound(chrome,tabId,expectedUrl,spec.func,spec.args||[],{documentId})];
 }
 async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl=null,documentId=null}={}) {
-  const rule = globalThis.JingSouResultRules?.[engine.id] || {};
+  const rule = (globalThis.JingSouResolveResultRule ? globalThis.JingSouResolveResultRule(engine.id) : (typeof engine.id === "string" && Object.hasOwn(globalThis.JingSouResultRules || {},engine.id) ? globalThis.JingSouResultRules[engine.id] : null)) || {};
   // Explicit legacy reads must not rebind to another document on navigation.
   const run=expectedUrl?async(_tab,operation)=>operation():executeReadAfterNavigation;
   const execute=spec=>executePageScript(tabId,{expectedUrl,documentId},spec);

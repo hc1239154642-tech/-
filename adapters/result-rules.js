@@ -65,3 +65,13 @@ for (const code of ["us", "uk", "de", "fr", "jp"]) {
   globalThis.JingSouResultRules["pinterest-lens-" + code] = globalThis.JingSouResultRules["pinterest-lens"];
   globalThis.JingSouResultRules["pinterest-" + code] = globalThis.JingSouResultRules["pinterest"];
 }
+
+// Resolve effective parser metadata without turning family references into
+// site-specific observations. Keep the explicit registry (and original ID) intact.
+globalThis.JingSouResolveResultRule = function(id) {
+  if(typeof id !== "string") return null;
+  const rules=globalThis.JingSouResultRules;
+  if(Object.hasOwn(rules,id)) return rules[id];
+  if(["google-lens-fr","google-lens-ca","google-lens-au"].includes(id)) return rules["google-lens"];
+  return null;
+};

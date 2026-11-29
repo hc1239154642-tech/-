@@ -19,7 +19,7 @@ function build(seeds){
   const runtimeId=reverse?root.JingSouUploadRules?.canonicalEngineId?.(seed.id):null;
   const inherited=runtimeId&&runtimeId!==seed.id?root.JingSouUploadRules?.engines?.[runtimeId]:null;
   const runtimeUpload=seed.upload||(inherited?{selectors:[...inherited.selectors],timeoutMs:inherited.timeoutMs,...(typeof inherited.needsLensOpen==='boolean'?{needsLensOpen:inherited.needsLensOpen}:{})}:null);
-  const inheritedResult=family==='google'&&runtimeId==='google-lens'?root.JingSouResultRules?.[runtimeId]:null;
+  const inheritedResult=family==='google'&&runtimeId==='google-lens'?root.JingSouResolveResultRule(seed.id):null;
   const runtimeResult=seed.result||(inheritedResult?{...inheritedResult,runtimeEngineId:runtimeId}:null);
   const siteEntry=reverse?visual.siteEntry?.[seed.id]:null;
   const ref=(value,source,scope='engine-id')=>({state:value===null?'unknown':'source-reference',value,source,scope,liveVerified:false});

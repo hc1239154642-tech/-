@@ -27,7 +27,8 @@ function boundedPages(value){
 // may be followed with the normal context guard; never click/scroll by assumption.
 function continuationPolicy(engine){
  const id=typeof engine?.id==='string'?engine.id:'';
- const configured=globalThis.JingSouResultRules?.[id]?.continuation;
+ const rule=globalThis.JingSouResolveResultRule ? globalThis.JingSouResolveResultRule(id) : (Object.hasOwn(globalThis.JingSouResultRules||{},id)?globalThis.JingSouResultRules[id]:null);
+ const configured=rule?.continuation;
  if(['explicit-link-only','scroll-only','expand-then-scroll','expand-only','legacy-guarded'].includes(configured))return configured;
  return /^custom-v4-imu-[a-z0-9-]+-design$/.test(id)?'explicit-link-only':'legacy-guarded';
 }
@@ -344,7 +345,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     if(bound&&onDynamic&&replayVerified){await onDynamic({page,url,documentId});await assertPage();}
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     let advance;
-    try{advance=await api.advanceDynamic(tabId,engine,{page,url,continuationPolicy:policy,...(bound?{documentId}:{})});}
+    try{advance=await api.advanceDynamic(tabId,engine,{page,url,continuationPolicy:policy,...(page<replayUntil?{expectedDynamicMode:replay.proofs[page].mode}:{}),...(bound?{documentId}:{})});}
     catch(error){stoppedReason=stopFor(error,isStopped,"DYNAMIC_ADVANCE_FAILED");break;}
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
     if(!advance||typeof advance.advanced!=="boolean"||(advance.advanced&&advance.mode!==undefined&&!["load-more","infinite-scroll"].includes(advance.mode))||(!advance.advanced&&advance.reason!==undefined&&(typeof advance.reason!=="string"||advance.reason.length>100))){stoppedReason="DYNAMIC_ADVANCE_FAILED";break;}
