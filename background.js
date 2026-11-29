@@ -3535,8 +3535,15 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
     const parsedBingKeywordNodes = new WeakSet();
     const bingKeyword = /^bing-images(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId);
     const absolute = (value) => { if (!value) return ""; try { return new URL(value, location.href).href; } catch { return ""; } };
-    const valid = (url) => /^(https?:|data:image\/)/.test(url || "") && !/\.(?:svg)(?:$|[?#])/i.test(url);
-    const canonical = (value) => { try { const url = new URL(value); ["utm_source","utm_medium","utm_campaign","ref","source"].forEach((key) => url.searchParams.delete(key)); url.hash = ""; return url.href; } catch { return value || ""; } };
+    const valid = (url) => {
+      if(!url||/\.(?:svg)(?:$|[?#])/i.test(url))return false;
+      if(/^data:image\//i.test(url))return true;
+      try{const u=new URL(url);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}
+    };
+    // Keep every query field and its encoding/order: a CDN may use source/ref
+    // (or even a tracking-looking field) as part of the image identity/signature.
+    // Match the continuation identity contract; only strip the fragment.
+    const canonical = (value) => { try { const url = new URL(value); url.hash = ""; return url.href; } catch { return value || ""; } };
     // URL provenance is tracked separately from display dimensions. A preview
     // URL cannot be called a confirmed original merely because it was the
     // only available candidate.
@@ -3608,7 +3615,8 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
       const resolved=absolute(value);
       if(!/^https?:\/\//i.test(resolved)) return "";
       try {
-        const host=new URL(resolved).hostname.toLowerCase();
+        const u=new URL(resolved);if(u.username||u.password)return "";
+        const host=u.hostname.toLowerCase();
         if (/(^|\.)(?:bing\.com|google\.[a-z.]+|yandex\.[a-z.]+|ya\.ru|sogou\.com|tineye\.com|lenso\.ai|saucenao\.com|ascii2d\.net|iqdb\.org)$/.test(host)) return "";
       }catch{return "";}
       return resolved;
@@ -3624,6 +3632,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         let nested="";
         try{
           const url=new URL(current);
+          if(url.username||url.password)return "";
           for(const key of ["imgurl","mediaurl","murl","image_url","img_url","originalUrl","origUrl","url"]){
             const candidate=url.searchParams.get(key);
             if(candidate && /^(?:https?:\/\/|\/\/)/i.test(candidate)) {nested=absolute(candidate);break;}
@@ -3974,13 +3983,14 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         const details=item.querySelector("div.detail-box.gray-link");
         const links=[...(details?.querySelectorAll("a[href]")||[])];
         const backup=item.querySelector("div.pull-xs-right > a[href]");
+        if(!details&&!publisherPageUrl(backup?.href||""))continue;
         const source=links.map(link=>publisherPageUrl(link.href)).find(Boolean)||publisherPageUrl(backup?.href||"");
         const title=(links[0]?.textContent||details?.querySelector("h6")?.textContent||item.querySelector("h6")?.textContent||"").trim();
         const original=img.getAttribute("data-original")||img.getAttribute("data-full")||preview;
         const hash=item.querySelector("div.hash")?.textContent||"";
         const detail=item.querySelector("small")?.textContent||"";
         add(preview,original,source,title,img.naturalWidth||img.width||0,img.naturalHeight||img.height||0,
-          [hash,detail,details?.innerText||"",links.map(link=>link.href).join(" ")].join(" "),img);
+          [hash,detail,details?.innerText||"",links.map(link=>publisherPageUrl(link.href)).filter(Boolean).join(" ")].join(" "),img);
       }
     }
     // IQDB primary matches are tables after the first (query-image) table;

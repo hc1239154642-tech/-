@@ -252,6 +252,12 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
       break;
     }finally{acceptIntermediate=false;}
     if(isStopped()){preservePartial();stoppedReason="USER_STOPPED";break;}
+    // An empty final parse is not evidence of a completed result page or
+    // a legitimate end of results. Keep published slices but do not advance
+    // or mint a completed receipt until a nonempty final sample is observed.
+    if(!images.some(item=>item&&(item.url||item.originalUrl)&&identity(item))){
+      preservePartial();stoppedReason="RESULT_PARSE_EMPTY";break;
+    }
     const undo={length:items.length,previous:new Map()};
     const finalUpdate=ingest(images,undo);
     if(isStopped()){
