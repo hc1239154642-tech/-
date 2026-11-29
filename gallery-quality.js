@@ -202,6 +202,26 @@ function originalAuditIdentity(image){return JSON.stringify([image?.resultId||''
 // current card. Keep source and candidate provenance bound to the read snapshot.
 function comparisonCardIdentity(image){return JSON.stringify([originalAuditIdentity(image),image?.variants??[],image?.originalCandidateUrl??null,image?.originalUrl??null]);}
 function currentComparisonCard(rows,id,identity){if(!id||typeof identity!=='string'||!Array.isArray(rows))return null;const matches=rows.filter(row=>String(row?.resultId||row?.url||'')===id);return matches.length===1&&comparisonCardIdentity(matches[0])===identity?matches[0]:null;}
+// Durable per-card batch checkpoint. Historical comparisons never grant a new download.
+function batchComparisonReceipt(image,choices,reference,result,context,now=Date.now()){
+ const identity=comparisonCardIdentity(image),urls=choices.map(x=>typeof x==='string'?x:x.url);
+ const {taskId,createdAt}=context||{},checked=result?.checked,best=result?.best||null;
+ const dimensions=(w,h)=>measuredPixels(w,h)&&w<=8192&&h<=8192&&w*h<=24000000;
+ if(typeof taskId!=='string'||!taskId||!Number.isFinite(createdAt)||createdAt<0||!image?.resultId||identity.length>16384||!Number.isSafeInteger(now)||now<1||now>Date.now()||!urls.length||urls.length>6||new Set(urls).size!==urls.length||urls.some(u=>typeof u!=='string'||u.length>2048||!publicHttpsUrl(u)||u===image.url)||!dimensions(reference?.width,reference?.height)||checked!==Math.min(3,urls.length)||result.failed!==0||result.pending!==urls.length-checked)throw Error('批量比较凭证不完整');
+ let candidate=null;
+ if(best){const {url,width,height,visual,shape,color,spatial}=best;
+  if(!urls.slice(0,checked).includes(url)||!dimensions(width,height)||width<reference.width||height<reference.height||width*height<=reference.width*reference.height||Math.abs(Math.log((width/height)/(reference.width/reference.height)))>0.05||![[visual,95],[shape,90],[color,90],[spatial,95]].every(([v,min])=>Number.isFinite(v)&&v>=min&&v<=100))throw Error('批量比较候选证据不一致');
+  candidate={url,width,height,visual,shape,color,spatial};
+ }
+ return {version:1,taskId,createdAt,identity,urls,referenceWidth:reference.width,referenceHeight:reference.height,checked,pending:result.pending,best:candidate,comparedAt:now,originalVerified:false};
+}
+function batchComparisonRecord(image,choices,context){
+ try{const r=image?.hdBatchEvidence;if(!r)return null;const expected=batchComparisonReceipt(image,choices,{width:r.referenceWidth,height:r.referenceHeight},{checked:r.checked,failed:0,pending:r.pending,best:r.best},context,r.comparedAt);return sameData(r,expected)?r:null;}catch{return null;}
+}
+function appendBatchComparison(image,receipt,expected,context){
+ if(!sameData(image.hdBatchEvidence??null,expected??null)||!batchComparisonRecord({...image,hdBatchEvidence:receipt},receipt.urls,context))throw Error('批量比较凭证或并发版本已变化');
+ return {...image,hdBatchEvidence:receipt};
+}
 function guardedVerificationPatch(image,identity,checked){
  if(typeof identity!=='string'||originalAuditIdentity(image)!==identity)return {};
  return verificationPatch(image,checked);
@@ -343,7 +363,9 @@ function preserveGalleryEvidence(snapshot,existing){
  const freshIds=new Set(),freshDuplicates=new Set();for(const image of snapshot.images){if(freshIds.has(image.resultId))freshDuplicates.add(image.resultId);freshIds.add(image.resultId);}
  return {...snapshot,images:snapshot.images.map(image=>{const id=image.resultId,old=byId.get(id);if(!id||duplicates.has(id)||freshDuplicates.has(id)||!old||image.url!==old.url||image.engineId!==old.engineId)return image;let next=retainAudit(image,old);
   // Source-page evidence must not survive a change of source URL or membership.
+  const {hdBatchEvidence:discarded,...clean}=next;next=clean;
+  const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {batchComparisonReceipt,batchComparisonRecord,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });

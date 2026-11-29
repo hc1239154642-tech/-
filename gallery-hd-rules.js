@@ -186,7 +186,7 @@ async function bestCandidate(rows,reference,loader,similarity,{allowed=()=>true,
  for(let i=0;i<selected.length;i+=concurrency){if(!allowed())break;
   const results=await Promise.all(selected.slice(i,i+concurrency).map(async row=>{if(!allowed())return {stopped:true};try{const candidate=await loader(row.url);if(!allowed())return {stopped:true};return {row,candidate,evidence:comparePreview(reference,candidate,similarity)};}catch{return allowed()?{failed:true}:{stopped:true};}}));
   if(!allowed())break;
-  for(const result of results){if(result.stopped)continue;if(result.failed){failed++;continue;}const {row,candidate,evidence}=result;checked++;if(evidence.status==='SIMILAR_CANDIDATE'){const score=candidate.width*candidate.height;if(!best||score>best.width*best.height||score===best.width*best.height&&evidence.visual>best.visual)best={url:row.url,width:candidate.width,height:candidate.height,visual:evidence.visual};}else review++;}
+  for(const result of results){if(result.stopped)continue;if(result.failed){failed++;continue;}const {row,candidate,evidence}=result;checked++;if(evidence.status==='SIMILAR_CANDIDATE'){const score=candidate.width*candidate.height;if(!best||score>best.width*best.height||score===best.width*best.height&&evidence.visual>best.visual)best={url:row.url,width:candidate.width,height:candidate.height,visual:evidence.visual,shape:evidence.shape,color:evidence.color,spatial:evidence.spatial};}else review++;}
  }
  return {best,checked,failed,review,pending:rows.length-checked-failed};
 }
