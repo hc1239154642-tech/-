@@ -31,10 +31,11 @@ for r in rows:
         assert r['status']=='brand-representation-private-host-test'
 assert sum(r['status']=='restored-r312-private-host-test' for r in rows)==9
 print('PASS current 32 PNGs: byte identity and recorded provenance; NOT public license approval')
-a=json.loads((root/'manifest.json').read_text());old=json.loads(git('show','00b5a51:manifest.json'));allow={'version','version_name','description','permissions'}
+a=json.loads((root/'manifest.json').read_text());old=json.loads(git('show','00b5a51:manifest.json'));allow={'version','version_name','description','permissions','optional_permissions'}
 # D batch explicitly introduced alarms for user-authorized HD queue wakeups.
 expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
 assert a['permissions']==expected, 'only the documented alarms permission addition is admitted'
+assert a['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest'], 'only scoped learning optional permissions are admitted'
 assert {k:v for k,v in a.items() if k not in allow}=={k:v for k,v in old.items() if k not in allow}
 d=json.loads((root/'LICENSES/DEPENDENCY-PROVENANCE.json').read_text());assert d['public_license_gate']=='BLOCKED'
 for r in d['components']:

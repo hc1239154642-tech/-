@@ -20,7 +20,9 @@
   ],
   "optional_permissions": [
     "management",
-    "bookmarks"
+    "bookmarks",
+    "webNavigation",
+    "webRequest"
   ],
   "optional_host_permissions": [
     "http://*/*",

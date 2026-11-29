@@ -23,7 +23,8 @@ m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
 assert m['version']=='4.0.0.24' and m['name']=='镜搜'
 old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
 assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
-assert {k:v for k,v in m.items() if k not in ('version','permissions')}=={k:v for k,v in old.items() if k not in ('version','version_name','permissions')}
+assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest']
+assert {k:v for k,v in m.items() if k not in ('version','permissions','optional_permissions')}=={k:v for k,v in old.items() if k not in ('version','version_name','permissions','optional_permissions')}
 assert 'chrome.runtime.getManifest().version;' in (root/'popup.js').read_text()
 assert 'getManifest().version_name' not in (root/'popup.js').read_text()
 check('manifest and popup contract; other manifest fields unchanged',lambda:None)
