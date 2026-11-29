@@ -1,7 +1,7 @@
 """Actual workbench file input and network admission, mocked Chrome APIs; no provider traffic."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import re,json
+import re,json,hashlib
 root=Path(__file__).resolve().parents[1]
 html=re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',(root/'resource/hub.html').read_text(),flags=re.S|re.I)
 with sync_playwright() as p:
@@ -19,5 +19,19 @@ with sync_playwright() as p:
  page.evaluate("""()=>{confirm=()=>true;window.scrollCalls=0;const old=chrome.scripting.executeScript;chrome.scripting.executeScript=async o=>{const r=await old(o),t=tabs.find(x=>x.id===o.target.tabId);if(o.func.name==='extractScrolling'){scrollCalls++;const initial=Array.from({length:2},(_,i)=>({title:'Sample '+i,url:'https://example.org/item/'+t.id+'/'+i}));r[0].result={initial,items:[...initial,{title:'New',url:'https://example.org/new'}]};}else if(o.func.name==='extract'&&scrollCalls&&t.id===1)r[0].result.push({title:'New',url:'https://example.org/new'});return r;};}""")
  page.locator('#workflowTrialScroll').evaluate('(el)=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;}');page.locator('#workflowTrialScroll').check();assert '窗口滚动观察：新增 1 条' in run(),page.locator('#workflowTrialStatus').text_content();assert page.evaluate('scrollCalls===1&&created===3&&scans===19');print('PASS 5 explicit scroll checkbox uses bound first result and one readback',flush=True)
  assert page.evaluate('writes.every(x=>x===JingSouNetworkAdmission.KEY)&&fixture[JingSouNetworkAdmission.KEY].entries.length===0&&Object.keys(fixture.resourceHubAlphaV1.collectRules).length===0');print('PASS 6 scroll trial leaves formal rules unchanged',flush=True)
+ # Actual handler integration: Python SHA-256 bridge for insecure about:blank.
+ page.expose_function('fixtureSha256',lambda data:list(hashlib.sha256(bytes(data)).digest()))
+ page.evaluate('''()=>{Object.defineProperty(crypto,'subtle',{configurable:true,value:{digest:async(_alg,data)=>Uint8Array.from(await fixtureSha256(Array.from(new Uint8Array(data)))).buffer}})}''')
+ page.locator('#workflowTrialScroll').uncheck()
+ token=page.evaluate('''p=>ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(p),null,p.site)''',pack)['token']
+ assert '草稿修订 r1' in run();print('PASS 7 saved revision is pinned by trial',flush=True)
+ def deploy(p):
+  page.locator('#multiRuleImport').set_input_files({'name':'workflow.json','mimeType':'application/json','buffer':json.dumps(p).encode()});page.wait_for_function('!busy&&/部署未确认|已提交并回读|未修改/.test(document.querySelector("#multiRuleStatus").textContent)');return page.locator('#multiRuleStatus').text_content()
+ newer=json.loads(json.dumps(pack));newer['notes']['entry']='修订中的草稿'
+ page.evaluate('''p=>{const previous=chrome.scripting.executeScript;window.changedOnce=false;chrome.scripting.executeScript=async o=>{const r=await previous(o);if(o.func.name==='extract'&&!changedOnce){changedOnce=true;const k=ResourceAdaptive.WORKFLOW_JOURNAL_KEY,d=fixture[k];d.entries.push({rev:2,parent:1,at:Date.now(),pack:ResourceAdaptive.parseWorkflow(JSON.stringify(p)).pack});}return r;}}''',newer)
+ assert '部署未确认' in deploy(pack) and page.evaluate('Object.keys(fixture.resourceHubAlphaV1.collectRules).length===0&&!fixture[ResourceAdaptive.JOURNAL_KEY]');print('PASS 8 concurrent revision change during verification blocks formal write',flush=True)
+ assert '不是当前已保存修订' in deploy(pack);print('PASS 9 stale file cannot deploy',flush=True)
+ assert '已提交并回读' in deploy(newer),page.locator('#multiRuleStatus').text_content()
+ assert page.evaluate('''async()=>{const A=ResourceAdaptive,h=await A.workflowHistory(chrome.storage.local,'https://example.org'),r=A.journal(fixture[A.JOURNAL_KEY]).entries[0];return r.workflowSource.rev===2&&r.workflowSource.sha256===h.heads.keyword.sha256&&!!fixture.resourceHubAlphaV1.collectRules['0']}''');print('PASS 10 verified formal deployment stores exact source revision',flush=True)
  b.close()
-print('TOTAL 6/6 PASS; actual offline Chromium, mocked Chrome APIs')
+print('TOTAL 10/10 PASS; actual offline Chromium, mocked Chrome APIs')
