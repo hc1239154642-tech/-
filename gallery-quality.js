@@ -33,6 +33,28 @@ function publicHttpsUrl(raw){
   return u;
  }catch{return null;}
 }
+// Portable learner observation: never imports claimed verification or runtime permissions.
+// Reject query strings/fragments rather than exporting signed URLs or private search terms.
+function learningEvidenceUrl(raw){
+ if(typeof raw!=="string"||raw.length>2048||/[\x00-\x20\x7f]/.test(raw))return null;
+ const u=publicHttpsUrl(raw);return u&&u.href===raw&&!u.port&&!u.search&&!u.hash&&!raw.includes('?')&&!raw.includes('#')?u:null;
+}
+function learnerImageEvidence(source,observation,now=Date.now()){
+ const page=learningEvidenceUrl(source),image=learningEvidenceUrl(observation?.url);
+ if(!page||page.pathname==='/'||!image||observation?.status!=='image-observed'||!measuredPixels(observation.width,observation.height)||!Number.isSafeInteger(now)||now<1)throw Error('需要明确的无查询参数 HTTPS 详情页及已加载图片');
+ return {format:'jingsou-learner-image-evidence',version:1,sourcePage:page.href,url:image.href,width:observation.width,height:observation.height,observedAt:now,originalVerified:false};
+}
+function parseLearnerImageEvidence(text,now=Date.now()){
+ if(typeof text!=='string'||text.length>8192)throw Error('图片观察证据超限');
+ const raw=JSON.parse(text);if(!raw||Object.keys(raw).sort().join(',')!=='format,height,observedAt,originalVerified,sourcePage,url,version,width'||raw.format!=='jingsou-learner-image-evidence'||raw.version!==1||raw.originalVerified!==false||raw.observedAt>now)throw Error('图片观察证据格式无效');
+ return learnerImageEvidence(raw.sourcePage,{status:'image-observed',url:raw.url,width:raw.width,height:raw.height},raw.observedAt);
+}
+function learnerImageCandidate(pack,image){
+ const validated=parseLearnerImageEvidence(JSON.stringify(pack));
+ const preview=learningEvidenceUrl(image?.url),pages=[image?.sourcePage,...(Array.isArray(image?.sourcePages)?image.sourcePages:[])];
+ if(!preview||!pages.includes(validated.sourcePage)||preview.href===validated.url)throw Error('所选图片须属于同一精确详情页且候选链接不同');
+ return {url:validated.url,rule:'学习器人工观察（来源一致，内容待核验）',status:'candidate'};
+}
 function candidates(image){
  const preview=String(image?.url||"").trim();
  const sources=[image?.originalCandidateUrl,image?.originalUrl,
@@ -270,5 +292,5 @@ function preserveGalleryEvidence(snapshot,existing){
   // Source-page evidence must not survive a change of source URL or membership.
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[]))for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};return next;})};
 }
-return {withGalleryStorage,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
