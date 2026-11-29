@@ -49,14 +49,15 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
   if(denied)throw Error("ACCESS_BLOCKED");
   if(route(engine.id,expected)){
    checkBudget();
+   const receipt=await bounded(()=>session?.capture?.(expected));
    let images;
-   try{images=await bounded(()=>collect(tabId,engine));}
+   try{images=await bounded(()=>collect(tabId,engine,receipt));}
    catch(e){if(["CONTEXT_LOST","ACCESS_BLOCKED","UPLOAD_FAILURE","AUTO_RECOVERY_EMPTY"].includes(classify(e)))throw e;images=[];}
    if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
    checkBudget();
    let verified=(Array.isArray(images)?images:[]).filter(x=>validImage(x)&&(!x.engineId||x.engineId===engine.id));
    checkBudget();
-   if(session)verified=await session.accept(verified,expected);
+   if(session)verified=await bounded(()=>session.accept(verified,expected,receipt));
    checkBudget();
    if(verified.length){
     if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");

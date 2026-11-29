@@ -1148,7 +1148,7 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
   }
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   return JingSouUploadResultSession.make({taskId,tabId,engineId:engine.id,entryUrl,baseline,
-    isCurrent,readTab:requireCollectorTab,identity:JingSouSearchContinuation.identity,
+    isCurrent,readTab:requireCollectorTab,readDocument:bindSearchPage,identity:JingSouSearchContinuation.identity,
     validImage:JingSouResultConfirmation.validImage,resultRoute:(id,url)=>{
       if(!JingSouResultReadiness.resultRoute(id,url))return false;
       if(JingSouEngineCapabilities.describe(engine).family!=="pinterest")return true;
@@ -1216,13 +1216,15 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
       if(!sawResultRoute){sawResultRoute=true;onEvidence("YANDEX_RESULT_ROUTE_OBSERVED",{});}
       try{
-        let parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false});
-        if(session)parsed=await session.accept(parsed,tab.url);
+        const receipt=await session?.capture?.(tab.url);
+        let parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})});
+        if(session)parsed=await session.accept(parsed,tab.url,receipt);
         const validated=JingSouResultConfirmation.check({
           engineId:engine.id,route:true,images:parsed
         });
         if(validated.confirmed){
           if((await requireCollectorTab(tabId)).url!==tab.url)throw Error("RESULT_CONTEXT_CHANGED");
+          if(session)await session.assertPublish();
           return {ready:true,parsed:validated.count,resultUrl:tab.url,
             images:parsed.filter(JingSouResultConfirmation.validImage)};
         }
@@ -1346,7 +1348,7 @@ async function recoverCurrentResult(tabId,engine,{isCurrent,session=null}){
   return JingSouReadRecovery.read({
     tabId,engine,session,isCurrent,readTab:requireCollectorTab,
     route:JingSouResultReadiness.resultRoute,
-    collect:(id,e)=>collectImagesFromTab(id,e,{primeScroll:false}),
+    collect:(id,e,receipt)=>collectImagesFromTab(id,e,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})}),
     validImage:JingSouResultConfirmation.validImage,
     blocked:async(id,expected)=>{
       const context=await inspectPreHandoffRetry(id,expected,isCurrent);
@@ -1405,9 +1407,11 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
     if(!/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(url.hostname)||url.protocol!=="https:")throw Error("RESULT_CONTEXT_CHANGED");
     if(/^\/(?:login|signup)(?:\/|$)/i.test(url.pathname))throw Error("LOGIN_REQUIRED");
     lastError=await pinterestSiteErrorVisible(tabId);
-    let probe;
+    let probe,receipt;
     try{
-      const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
+      if(JingSouResultReadiness.resultRoute(engine.id,tab.url||""))receipt=await session?.capture?.(tab.url);
+      const probeScript=receipt?.documentId?spec=>executePageScript(tabId,{expectedUrl:receipt.url,documentId:receipt.documentId},spec):spec=>chrome.scripting.executeScript(spec);
+      const [{result}]=await probeScript({target:{tabId},func:()=>{
         const t=String(document.body?.innerText||"").slice(0,12000);
         return {busy:/正在上传图片|正在上傳圖片|uploading (?:an? |your )?image|uploading (?:an? |your )?photo|画像をアップロード中|bild wird hochgeladen/i.test(t),
           blocked:/verify you are human|captcha|人机验证|请登录后/i.test(t)||Boolean(document.querySelector('iframe[src*="captcha"],input[type="password"]'))};
@@ -1419,10 +1423,10 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
     lastBusy=probe?.busy===true;
     if(probe&&!lastBusy&&JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
       try{
-        let images=await collectImagesFromTab(tabId,engine,{primeScroll:false});
-        if(session)images=await session.accept(images,tab.url);
+        let images=await collectImagesFromTab(tabId,engine,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})});
+        if(session)images=await session.accept(images,tab.url,receipt);
         const confirmed=JingSouResultConfirmation.check({engineId:engine.id,route:true,images});
-        if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url)return {route:true,media:true,parsed:confirmed.count};
+        if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url){if(session)await session.assertPublish();return {route:true,media:true,parsed:confirmed.count};}
       }catch(error){
         if(/TASK_CHANGED|SEARCH_TAB_REMOVED/.test(String(error?.message||error)))throw error;
         if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,500));continue;}
@@ -1629,7 +1633,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     const taskCurrent=async()=>{if(galleryTabs.get(galleryTab.id)!==taskId)return false;await assertDispatchSnapshot([registeredEngines.get(engine.id)]);return galleryTabs.get(galleryTab.id)===taskId;};
     let stage = "INIT";
     let snapshot = null;
-    let yandexFirstImages=[],yandexResultUrl="",uploadSession=null;
+    let yandexFirstImages=[],uploadSession=null;
     let workerTab;
     let isolated = false;
     const startedAt = Date.now();
@@ -1683,11 +1687,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const checked=await readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
       uploadSession=checked.session;const ready=checked.readiness;
       if(!await taskCurrent())throw Error("TASK_CHANGED");
-      if(ready.first){yandexFirstImages=ready.first.images||[];yandexResultUrl=ready.first.resultUrl;}
+      if(ready.first)yandexFirstImages=ready.first.images||[];
       let added=0,parsed=0;
       // The first CBIR readiness probe has already parsed result images:
       // publish NOW rather than risking losing these cards in a later sweep.
-      if(uploadSession&&yandexFirstImages.length){yandexFirstImages=await uploadSession.accept(yandexFirstImages,yandexResultUrl);await uploadSession.assertPublish();}
+      if(uploadSession&&yandexFirstImages.length)await uploadSession.assertPublish();
       if(yandexFirstImages.length){
         for(const image of yandexFirstImages)
           if(appendUnmergedResult(collected,image,engine.id,collected.size))added++;

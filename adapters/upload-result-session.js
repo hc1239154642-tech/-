@@ -7,13 +7,13 @@
  if(root)root.JingSouUploadResultSession=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
- function make({taskId,engineId,tabId,entryUrl,baseline=[],identity,validImage,resultRoute,isCurrent,readTab}){
+ function make({taskId,engineId,tabId,entryUrl,baseline=[],identity,validImage,resultRoute,isCurrent,readTab,readDocument=null}){
   if(!taskId||!engineId||!Number.isInteger(tabId)||!entryUrl)throw Error("UPLOAD_SESSION_INVALID");
   const known=new Set(baseline.filter(validImage).map(identity).filter(Boolean));
   function bind(id,engine){
    if(id!==tabId||engine&&engine.id!==engineId)throw Error("UPLOAD_SESSION_BINDING_MISMATCH");
   }
-  const seen=new Set();let attempted=false,writeAttemptEvidence=false,handoff="not-started",lastRoute="",routeObserved=false;
+  const seen=new Set();let attempted=false,writeAttemptEvidence=false,handoff="not-started",lastRoute="",lastDocument=null,routeObserved=false;
   async function current({stable=false}={}){
    if(!await isCurrent())throw Error("TASK_CHANGED: upload result session ended");
    const tab=await readTab(tabId);
@@ -36,9 +36,22 @@
    if(!resultRoute(engineId,url))throw Error("RESULT_ROUTE_UNCONFIRMED");
    return url;
   }
-  async function accept(images,expectedUrl){
+  // A stable URL alone is not a document identity: a reload can complete
+  // between collection and publication. Bind before reading, then recheck the
+  // exact receipt, never acquire a replacement document for an old batch.
+  async function capture(expectedUrl,documentId=null){
    const url=await route();
    if(url!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
+   if(!readDocument)return {url,documentId};
+   const expected=documentId||(lastRoute===url?lastDocument:null);
+   const actual=await readDocument(tabId,url,expected);
+   if(typeof actual!=="string"||!actual||expected&&actual!==expected||await route()!==url)throw Error("RESULT_CONTEXT_CHANGED");
+   return {url,documentId:actual};
+  }
+  async function accept(images,expectedUrl,receipt=null){
+   if(readDocument&&(!receipt?.documentId||receipt.url!==expectedUrl))throw Error("RESULT_CONTEXT_CHANGED: RESULT_DOCUMENT_UNBOUND");
+   const {url,documentId}=await capture(expectedUrl,receipt?.documentId);
+   if(readDocument&&lastRoute===url&&lastDocument&&lastDocument!==documentId)throw Error("RESULT_CONTEXT_CHANGED");
    const batchKeys=new Set();
    const filtered=(Array.isArray(images)?images:[]).filter(image=>{
     if(!validImage(image)||image.engineId&&image.engineId!==engineId)return false;
@@ -47,17 +60,18 @@
     batchKeys.add(key);return true;
    });
    for(const image of filtered)seen.add(identity(image));
-   lastRoute=url;routeObserved=true;
+   lastRoute=url;lastDocument=documentId;routeObserved=true;
    return filtered;
   }
   async function assertPublish(){
    const url=await route();
    if(!lastRoute||lastRoute!==url)throw Error("RESULT_CONTEXT_CHANGED");
+   await capture(lastRoute,lastDocument);
   }
   function snapshot(){return {handoffMayHaveOccurred:attempted,writeAttemptEvidence,handoffStatus:handoff,
    siteAcknowledged:null,baselineCount:known.size,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
    resultEvidenceConfirmed:routeObserved&&seen.size>0};}
-  return {bind,current,observe,route,accept,assertPublish,snapshot};
+  return {bind,current,observe,route,capture,accept,assertPublish,snapshot};
  }
  function wrap(api,session){
   if(!session)return api;
@@ -66,11 +80,12 @@
    collect:async(tabId,engine,context)=>{
     session.bind(tabId,engine);
     const expected=await session.route();
-    const images=await api.collect(tabId,engine,{...context,onIntermediate:async batch=>{
-      const filtered=await session.accept(batch,expected);
+    const receipt=await session.capture?.(expected,context?.documentId);
+    const images=await api.collect(tabId,engine,{...context,...(receipt?.documentId?{expectedUrl:expected,documentId:receipt.documentId}:{}),onIntermediate:async batch=>{
+      const filtered=await session.accept(batch,expected,receipt);
       if(filtered.length)await context?.onIntermediate?.(filtered);
     }});
-    return session.accept(images,expected);
+    return session.accept(images,expected,receipt);
    },
    pagination:async(tabId,...args)=>{session.bind(tabId);const before=await session.route();const result=await api.pagination(tabId,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
    advanceDynamic:async(tabId,engine,...args)=>{session.bind(tabId,engine);const before=await session.route();const result=await api.advanceDynamic(tabId,engine,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},
