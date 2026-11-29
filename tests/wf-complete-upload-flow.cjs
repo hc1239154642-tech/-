@@ -10,6 +10,7 @@ function fixture(fault='',plan=raw){
   else if(func.name==='customUploadInput'){A.deepEqual(args[5],plan.steps);handoffs++;if(fault==='handoff')result='PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件';else result='';}
   else if(func.name==='extract'){reads++;if(!handoffs)result=[...old,...(phase?[{url:url+'/filter'}]:[])];else{after++;result=[...old,{url:url+'/filter'},...(fault==='noresult'?[]:fault==='unstable'?[{url:url+'/a'+after},{url:url+'/b'+after}]:[{url:url+'/a'},{url:url+'/b'}])];if(plan.resultRule.cover){result=result.map(x=>({...x,cover:x.url+'.jpg'+(fault==='cover-drift'?'?w='+after:'')}));if(fault==='cover-missing')result=result.map(x=>({...x,cover:null}));if(fault==='cover-ambiguous')result.push({...result.at(-1),cover:url+'/other.jpg'});if(fault==='cover-invalid')result=result.map(x=>({...x,cover:'https://bad.test/a.jpg'}));}if(fault==='after-doc'&&after===2)doc='doc3';}}
   else result=url;
+  if(func.name==='extract')result=result.map(x=>({title:x.url,...x}));
   return [{frameId:0,documentId:target.documentIds?.[0]||doc,result}];
  }}};
  return {chrome,run:()=>C.executeUploadFlow(chrome,7,url,'#file','data:image/png;base64,AA==',plan,{clock:()=>clock,sleep:async ms=>clock+=ms,timeoutMs:1000}),stats:()=>({actions,handoffs,reads,after})};

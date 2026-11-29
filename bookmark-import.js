@@ -160,7 +160,7 @@ function openSearchEntries(text,Parser=globalThis.DOMParser){
 const FORM_HANDOFF_KEY='jingsouLearnedFormPreviewV1',FORM_HANDOFF_TTL=5*60*1000;
 function formEntry(template,origin){
  const normalized=normalizeSearchTemplate(template),u=new URL(normalized);
- if(u.origin!==origin||u.searchParams.size!==1||[...u.searchParams.values()][0]!=='{query}')throw Error('学习表单候选不符合单一同源 GET 契约');
+ const entries=[...u.searchParams];if(u.origin!==origin||entries.length<1||entries.length>5||new Set(entries.map(x=>x[0])).size!==entries.length||entries.filter(x=>x[1]==='{query}').length!==1||entries.some(([k,v])=>v!=='{query}'&&(!/^(?:type|category|sort|language|lang|mode|filter)$/i.test(k)||! /^[a-zA-Z0-9_-]{1,40}$/.test(v))))throw Error('学习表单候选不符合单关键词及公开固定选项的同源 GET 契约');
  return {name:u.hostname+' · 搜索表单',url:u.origin,template:normalized,groupPath:'网页学习器',source:'learned-form-get',selected:false};
 }
 function formHandoff(data,token,now=Date.now()){

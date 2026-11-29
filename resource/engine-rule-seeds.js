@@ -35,14 +35,14 @@ function probe(expected,itemSelector,selectors,plan=null){
  const patterns=plan.patterns||[];if(!Array.isArray(patterns)||patterns.length>16||patterns.some(r=>typeof r.source!=='string'||r.source.length>1024||r.flags!=='i')||plan.negative&&(typeof plan.negative.source!=='string'||plan.negative.source.length>1024||plan.negative.flags!=='i'))throw Error('语义词库无效');
  const positive=patterns.map(r=>new RegExp(r.source,r.flags)),deny=plan.negative?new RegExp(plan.negative.source,plan.negative.flags):null;
  const attrs=n=>n?['id','name','class','aria-label','title','data-testid','data-test-id','placeholder','accept'].map(k=>String(n.getAttribute(k)||'').slice(0,120)).join(' '):'';
- const visible=n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&!n.closest('[hidden],[aria-hidden=true]');};
+ const visible=n=>{if(!n?.isConnected||n.closest('[hidden],[inert],[aria-hidden=true]'))return false;const r=n.getBoundingClientRect();if(r.width<=0||r.height<=0)return false;for(let e=n;e;e=e.parentElement){const s=getComputedStyle(e);if(s.display==='none'||s.visibility!=='visible'||Number(s.opacity)===0)return false;}return true;};
  const negative=n=>{const text=[attrs(n),n.matches('button,[role=button],label')?String(n.textContent||'').slice(0,120):'',attrs(n.parentElement),attrs(n.closest('form')),attrs(n.closest('dialog,[role=dialog]')),...Array.from(n.labels||[]).slice(0,4).map(l=>String(l.textContent||'').slice(0,120))].join(' ').normalize('NFKC');return !!deny?.test(text)||/avatar|profile|account|create.?pin|selfie|captcha|login|头像|个人资料|发布作品|登录|验证码|video|audio|microphone|摄像头/i.test(text);};
  const entryNodes=plan.entry?document.querySelectorAll(plan.entry):[],popupNodes=plan.popup?document.querySelectorAll(plan.popup):[];
  const entry={matched:entryNodes.length,visible:Array.prototype.slice.call(entryNodes,0,200).filter(n=>visible(n)&&!negative(n)).length};
  const popup={matched:popupNodes.length,visible:Array.prototype.slice.call(popupNodes,0,200).filter(visible).length};
  const dialogs=document.querySelectorAll('dialog,[role=dialog],[aria-modal=true]');
  const files=document.querySelectorAll('input[type=file]');let blocked=0,ambiguous=0,explicit=0,semantic=0;
- const refused=n=>plan.blocked||n.localName!=='input'||n.type!=='file'||n.disabled||n.getAttribute('aria-disabled')==='true'||n.hasAttribute('capture')||!!n.files?.length||negative(n)||/video|audio|pdf/i.test(n.accept);
+ const refused=n=>plan.blocked||n.localName!=='input'||n.type!=='file'||n.matches(':disabled')||n.closest('[inert],[aria-hidden=true],[aria-disabled=true]')||n.hasAttribute('capture')||!!n.files?.length||negative(n)||/video|audio|pdf/i.test(n.accept);
  for(const n of Array.prototype.slice.call(files,0,200)){
   if(refused(n)){blocked++;continue;}
   if(selectors.some(s=>n.matches(s))){explicit++;continue;}

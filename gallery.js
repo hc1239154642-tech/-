@@ -393,7 +393,8 @@ function handleStorageUpdate(changes, areaName) {
   if(Object.prototype.hasOwnProperty.call(next,"sourceImage"))state.sourceImage=String(next.sourceImage||"");
   if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
   state.rotationOriginal=next.rotationOriginal||"";state.initialRotation=next.rotationInfo||null;state.engineSourceOverrides=next.engineSourceOverrides||{};
-  state.searchValue = next.searchValue || state.searchValue;
+  if(Object.prototype.hasOwnProperty.call(next,"searchValue"))state.searchValue=String(next.searchValue??"");
+  else if(next.taskId&&next.taskId!==state.taskId)state.searchValue="";
   if(Object.prototype.hasOwnProperty.call(next,"textConstraints"))state.textConstraints=next.textConstraints;
   else if(next.taskId&&next.taskId!==state.taskId)state.textConstraints=null;
   if(next.taskId&&next.taskId!==galleryKeywordCurrentTask)
