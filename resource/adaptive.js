@@ -153,6 +153,19 @@ function workflowProjection(text,now=Date.now()){
  // Use the SAME deployment, negative evidence, sample verification and revision journal path.
  return previousRule?upgradePack([{...row,previousRule}]):multiPack([row]);
 }
+// Explicit trial uses the same registry identity, predecessor and negative-evidence gates.
+// Planning itself never opens a tab or grants permission.
+function samplePageUrls(site,template,rule,first,second){
+ const C=root.ResourceCollector||require('./collector.js'),H=root.ResourceHub||require('./core.js');
+ if([first,second].some(q=>typeof q!=='string'||!q.trim()||q.length>512)||first.normalize('NFKC').trim().toLowerCase()===second.normalize('NFKC').trim().toLowerCase())throw Error('请输入两个不同关键词');
+ const urls=[first,second].map(q=>H.searchUrl(site,template,q)),pages=[...urls,...C.pageUrls(urls[0],rule,template).slice(1)];
+ if(new Set(pages).size!==pages.length||pages.length>4)throw Error('核验地址重复或超限');return {urls,pages};
+}
+function workflowTrialPlan(text,sites,templates,existing,experience,first,second,now=Date.now()){
+ const pack=workflowProjection(text,now),[row]=deploymentPlan(pack,sites,templates,existing);
+ if(rejectedForDeployment(experience,row.site,row.rule))throw Error('存在本站人工反例');
+ return {row,...samplePageUrls({url:row.site},row.template,row.rule,first,second)};
+}
 function parseExecutionPack(text){if(typeof text!=='string'||new TextEncoder().encode(text).length>MULTI_LIMIT)throw Error('规则包超限');const raw=JSON.parse(text);return raw?.format===WORKFLOW_FORMAT?workflowProjection(text):parseMultiPack(text);}
 // Version 2 is an explicit compare-and-swap update package. Exact previous rules are mandatory.
 function upgradePack(rows){const base=multiPack(rows),entries=base.entries.map((row,i)=>{const old=rows[i].previousRule;if(!old||typeof old!=='object')throw Error('升级规则缺少明确旧版本');const previousRule=normalizedRule(old);if(signature(previousRule)===signature(row.rule))throw Error('升级前后规则相同');return {...row,previousRule};});return {...base,version:2,entries};}
@@ -178,5 +191,5 @@ async function restoreBackup(storage,locks,backup){if(!locks||typeof locks.reque
 const JOURNAL_FORMAT='jingsou-rule-revisions',JOURNAL_BACKUP_LIMIT=JOURNAL_BYTES+4096;
 async function journalBackup(raw){const data=journal(raw),payload={format:JOURNAL_FORMAT,version:1,data};return {...payload,sha256:await digest(payload)};}
 async function journalRestorePlan(raw,backup){if(!backup||Object.keys(backup).sort().join(',')!=='data,format,sha256,version'||backup.format!==JOURNAL_FORMAT||backup.version!==1||!(/^[a-f0-9]{64}$/).test(backup.sha256)||!backup.data)throw Error('修订备份格式无效');const incoming=journal(backup.data),payload={format:JOURNAL_FORMAT,version:1,data:incoming};if(await digest(payload)!==backup.sha256)throw Error('修订备份校验不一致');const current=journal(raw);for(let i=0;i<Math.min(current.entries.length,incoming.entries.length);i++)if(signature(current.entries[i])!==signature(incoming.entries[i]))throw Error('修订历史分叉，拒绝覆盖');return incoming.entries.length>current.entries.length?{status:'restored',data:incoming}:{status:'unchanged',data:current};}
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
