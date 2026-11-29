@@ -101,8 +101,8 @@ const A=require('node:assert/strict'),R=require('../resource/core'),B=require('.
  });
  await t('browser source identity resolves search, collection and pending evidence links',()=>{
   const tree=R.browserDelta([],native('42','A','https://a.example/'),{namespace:nsA}).tree,site=R.flatten(tree)[0];
-  const evidence=R.browserEvidence(tree,nsA,'42',{rules:{[site.id]:'https://a.example/?q={query}'},collectRules:{[site.id]:{card:'.card'}},collection:{batches:[{siteId:site.id,items:[{title:'one'},{title:'two'}]}]},pending:{plan:[{id:site.id}]},historyTasks:[{id:'history-1',snapshot:{batches:[{siteId:site.id,items:[{title:'old-1'},{title:'old-2'},{title:'old-3'}]}]}}]});
-  A.equal(evidence.matches,1);A.equal(evidence.ambiguous,false);A.deepEqual(evidence.sites[0],{id:site.id,searchRule:true,collectRule:true,collectionBatches:1,collectionItems:2,pendingPlan:1,historyTasks:0,historyBatches:0,historyItems:0,legacyHistoryTasks:1,legacyHistoryBatches:1,legacyHistoryItems:3});
+  const evidence=R.browserEvidence(tree,nsA,'42',{rules:{[site.id]:'https://a.example/?q={query}'},collectRules:{[site.id]:{card:'.card'}},collection:{batches:[{siteId:site.id,items:[{title:'one'},{title:'two'}]}]},pending:{plan:[{id:site.id}]},historyTasks:[{id:'history-1',snapshot:{batches:[{siteId:site.id,items:[{title:'old-1',url:'https://a.example/old-1'},{title:'old-2',url:'https://a.example/old-2'},{title:'old-3',url:'https://a.example/old-3'}]}]}}]});
+  A.equal(evidence.matches,1);A.equal(evidence.ambiguous,false);A.deepEqual(evidence.sites[0],{id:site.id,searchRule:true,collectRule:true,collectionBatches:1,collectionItems:2,pendingPlan:1,historyTasks:0,historyBatches:0,historyItems:0,legacyHistoryTasks:1,legacyHistoryBatches:1,legacyHistoryItems:3,legacyHistoryOtherOriginTasks:0,legacyHistoryOtherOriginBatches:0,legacyHistoryOtherOriginItems:0,legacyHistoryUnscopedTasks:0,legacyHistoryUnscopedBatches:0,legacyHistoryUnscopedItems:0});
  });
  await t('duplicate active-profile resource identities are surfaced as ambiguous links',()=>{
   const first=R.browserDelta([],native('42','A','https://a.example/'),{namespace:nsA}).tree;
@@ -128,7 +128,10 @@ const A=require('node:assert/strict'),R=require('../resource/core'),B=require('.
   const snapshot=History.prepare('history-1',raw,Catalog).task.snapshot;A.deepEqual(snapshot.batches[0].sourceIdentity,raw.batches[0].sourceIdentity);A.deepEqual(Catalog.aggregate(snapshot.batches)[0].sources[0].sourceIdentity,raw.batches[0].sourceIdentity);
   const legacy={id:'legacy',snapshot:{batches:[{siteId:site.id,items:[{title:'unrelated',url:'https://other.example/item'}]}]}};
   const other={id:'other',snapshot:{batches:[{...snapshot.batches[0],siteId:site.id,sourceIdentity:{...raw.batches[0].sourceIdentity,namespace:nsB}}]}};
-  const e=R.browserEvidence(tree,nsA,'42',{historyTasks:[{id:'history-1',snapshot},legacy,other]}).sites[0];A.equal(e.historyTasks,1);A.equal(e.historyItems,1);A.equal(e.legacyHistoryTasks,1);
+  const sameOriginLegacy={id:'legacy-match',snapshot:{batches:[{siteId:site.id,items:[{title:'same-origin',url:'https://a.example/legacy'}]}]}};
+  const mixedOriginLegacy={id:'legacy-mixed',snapshot:{batches:[{siteId:site.id,items:[{title:'a',url:'https://a.example/a'},{title:'b',url:'https://cdn.example/b'}]}]}};
+  const e=R.browserEvidence(tree,nsA,'42',{historyTasks:[{id:'history-1',snapshot},legacy,other,sameOriginLegacy,mixedOriginLegacy]}).sites[0];
+  A.equal(e.historyTasks,1);A.equal(e.historyItems,1);A.equal(e.legacyHistoryTasks,1);A.equal(e.legacyHistoryOtherOriginTasks,1);A.equal(e.legacyHistoryUnscopedTasks,1);
   for(const identity of [null,{...raw.batches[0].sourceIdentity,origin:'https://other.example'},{...raw.batches[0].sourceIdentity,unexpected:true}]){const bad=structuredClone(raw);bad.batches[0].sourceIdentity=identity;A.equal(Catalog.restore(bad),null);}
   const current=structuredClone(raw);current.batches[0].siteId=site.id;
   const d={tree,rules:{},collectRules:{},collection:current};A.ok(Catalog.library(d,R,require('../resource/collector')).collection);

@@ -101,7 +101,7 @@ if($('browserAudit'))$('browserAudit').onclick=async()=>{
    const show=x=>x?x.path.join(' / ')+' / '+x.title+' ['+x.origin+']':'—',names={changed:'当前配置变化',missing:'当前快照未找到',ambiguous:'当前配置历史歧义'};
    out.textContent='只读冲突对照（地址仅显示来源域，不显示路径、查询参数或片段）\n'+a.rows.map(r=>{
     const evidence=ResourceHub.browserEvidence(tree,namespace,r.id,{rules,collectRules,collection,pending:pendingTask,historyTasks:historyEvidence.tasks});
-    const linked=evidence.sites.map(x=>'资源 '+x.id+' · 搜索规则 '+(x.searchRule?'有':'无')+' · 采集规则 '+(x.collectRule?'有':'无')+' · 当前采集 '+x.collectionBatches+' 批/'+x.collectionItems+' 条 · 已绑定来源历史 '+x.historyTasks+' 任务/'+x.historyBatches+' 批/'+x.historyItems+' 条 · 旧编号历史候选（未确认身份） '+x.legacyHistoryTasks+' 任务/'+x.legacyHistoryBatches+' 批/'+x.legacyHistoryItems+' 条 · 待恢复计划 '+x.pendingPlan).join('；');
+    const linked=evidence.sites.map(x=>'资源 '+x.id+' · 搜索规则 '+(x.searchRule?'有':'无')+' · 采集规则 '+(x.collectRule?'有':'无')+' · 当前采集 '+x.collectionBatches+' 批/'+x.collectionItems+' 条 · 已绑定来源历史 '+x.historyTasks+' 任务/'+x.historyBatches+' 批/'+x.historyItems+' 条 · 旧编号同源候选（未确认身份） '+x.legacyHistoryTasks+' 任务/'+x.legacyHistoryBatches+' 批/'+x.legacyHistoryItems+' 条 · 同编号异源历史（不关联） '+x.legacyHistoryOtherOriginTasks+' 任务/'+x.legacyHistoryOtherOriginBatches+' 批 · 来源缺失/混杂历史（不关联） '+x.legacyHistoryUnscopedTasks+' 任务/'+x.legacyHistoryUnscopedBatches+' 批 · 待恢复计划 '+x.pendingPlan).join('；');
     return (names[r.status]||r.status)+' · '+r.id+' · '+r.changes.join('/')+'\n旧：'+show(r.previous)+(r.variants>1?'（'+r.variants+' 种历史记录）':'')+'\n新：'+show(r.current)+'\n关联资源：'+(linked||'未找到当前配置下的关联资源')+(evidence.ambiguous?'（存在多条关联资源，禁止自动迁移）':'');
    }).join('\n\n')+(a.omitted?'\n另有 '+a.omitted+' 项未展开':'');out.hidden=false;
   }

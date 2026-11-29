@@ -251,6 +251,17 @@ function pageChainList(raw,now=Date.now()){
  for(const item of raw){const row=pageObservation(item,now,true);if(seen.has(row.id))throw Error('多页面观察身份重复');let active=now-row.at<=LEARN_PAGE_CHAIN_TTL;if(row.from){const prior=seen.get(row.from);if(!prior||prior.row.origin!==row.origin||prior.row.at>row.at)throw Error('多页面行为链前后关系无效');if(!prior.active)active=false;validatePageTransition(prior.row,row,{strict:row.transitionEvidenceVersion===1});}seen.set(row.id,{row,active});if(active)out.push(row);}
  return out;
 }
+// Portable evidence only: no raw page URL, tab/document ID, DOM text,
+// selectors, form values, or executable action. Human review remains required.
+function pageChainEvidence(raw,origin,now=Date.now()){
+ if(typeof origin!=='string'||!Number.isSafeInteger(now)||now<0)throw Error('多页面证据导出参数无效');
+ let normalized;try{const u=new URL(origin);if(!['http:','https:'].includes(u.protocol)||u.origin!==origin||u.username||u.password)throw Error();normalized=u.origin;}catch{throw Error('多页面证据网站来源无效');}
+ const rows=pageChainList(raw,now).filter(row=>row.origin===normalized);
+ if(!rows.length)throw Error('当前网站没有有效的多页面观察证据');
+ const ids=new Set(rows.map(row=>row.id));
+ const nodes=rows.map(row=>({id:row.id,at:row.at,revisionHash:row.revisionHash,role:row.role,features:[...row.features],nodeCount:row.nodeCount,truncated:row.truncated,from:row.from&&ids.has(row.from)?row.from:null,transition:row.transition,sameUrlAsPrevious:row.transition==='spa-state-observed',transitionEvidenceVersion:row.transitionEvidenceVersion||0}));
+ return {format:'jingsou-page-chain-evidence',version:1,origin:normalized,exportedAt:now,nodeCount:nodes.length,nodes};
+}
 async function storePageObservation(storage,locks,raw,verify,clock=Date.now){
  if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function')throw Error('多页面观察链存储不可用');return locks.request(LEARN_PAGE_CHAIN_KEY,async()=>{
   const now=clock(),before=(await storage.get(LEARN_PAGE_CHAIN_KEY))[LEARN_PAGE_CHAIN_KEY],prior=pageChainList(before,now),row=pageObservation(raw,now);
@@ -442,5 +453,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);
