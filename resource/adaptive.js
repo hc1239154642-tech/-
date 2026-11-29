@@ -191,5 +191,39 @@ async function restoreBackup(storage,locks,backup){if(!locks||typeof locks.reque
 const JOURNAL_FORMAT='jingsou-rule-revisions',JOURNAL_BACKUP_LIMIT=JOURNAL_BYTES+4096;
 async function journalBackup(raw){const data=journal(raw),payload={format:JOURNAL_FORMAT,version:1,data};return {...payload,sha256:await digest(payload)};}
 async function journalRestorePlan(raw,backup){if(!backup||Object.keys(backup).sort().join(',')!=='data,format,sha256,version'||backup.format!==JOURNAL_FORMAT||backup.version!==1||!(/^[a-f0-9]{64}$/).test(backup.sha256)||!backup.data)throw Error('修订备份格式无效');const incoming=journal(backup.data),payload={format:JOURNAL_FORMAT,version:1,data:incoming};if(await digest(payload)!==backup.sha256)throw Error('修订备份校验不一致');const current=journal(raw);for(let i=0;i<Math.min(current.entries.length,incoming.entries.length);i++)if(signature(current.entries[i])!==signature(incoming.entries[i]))throw Error('修订历史分叉，拒绝覆盖');return incoming.entries.length>current.entries.length?{status:'restored',data:incoming}:{status:'unchanged',data:current};}
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+// Durable drafts only: immutable revisions, scoped by origin and mode. No runtime lease,
+// marker identity, approval, execution receipt or automatic replay is restored.
+const WORKFLOW_JOURNAL_KEY='resourceAdaptiveWorkflowRevisionsV1',WORKFLOW_JOURNAL_MAX=64,WORKFLOW_JOURNAL_BYTES=2*1024*1024;
+function workflowJournal(raw,now=Date.now()){
+ if(raw===undefined)return {version:1,entries:[]};
+ if(!raw||raw.version!==1||!Array.isArray(raw.entries)||raw.entries.length>WORKFLOW_JOURNAL_MAX||new TextEncoder().encode(JSON.stringify(raw)).length>WORKFLOW_JOURNAL_BYTES)throw Error('行为链修订库损坏或超限');
+ const heads=new Map(),entries=[];for(const e of raw.entries){
+  if(!e||Object.keys(e).sort().join(',')!=='at,pack,parent,rev'||e.rev!==entries.length+1||!Number.isSafeInteger(e.at)||e.at<0||e.at>now)throw Error('行为链修订记录无效');
+  const pack=parseWorkflow(JSON.stringify(e.pack),e.at).pack,key=signature([pack.site,pack.mode]),previous=heads.get(key);
+  if(e.parent!==(previous?.rev||null)||previous&&e.at<previous.at||signature(pack)!==signature(e.pack)||previous&&signature(previous.pack)===signature(pack))throw Error('行为链修订前序或内容无效');
+  const row={rev:e.rev,parent:e.parent,at:e.at,pack};entries.push(row);heads.set(key,row);
+ }
+ const out={version:1,entries};if(signature(raw)!==signature(out))throw Error('行为链修订库含未知字段');return out;
+}
+async function workflowHeadToken(row){return row?{rev:row.rev,sha256:await digest(row)}:null;}
+async function workflowHistory(storage,site,now=Date.now()){
+ if(origin(site)!==site||!storage?.get)throw Error('行为链修订来源无效');
+ const db=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now),rows=db.entries.filter(e=>e.pack.site===site),heads={keyword:null,image:null};
+ for(const mode of Object.keys(heads))heads[mode]=await workflowHeadToken(rows.filter(e=>e.pack.mode===mode).at(-1));return {rows,heads};
+}
+async function saveWorkflowRevision(storage,locks,text,expected,site,verify=async()=>true,clock=Date.now){
+ if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function'||origin(site)!==site)throw Error('行为链修订存储不可用');
+ return locks.request(WORKFLOW_JOURNAL_KEY,async()=>{
+  const now=clock(),pack=parseWorkflow(text,now).pack;if(pack.site!==site)throw Error('行为链修订来源不一致');
+  const raw=(await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],db=workflowJournal(raw,now),head=db.entries.filter(e=>e.pack.site===site&&e.pack.mode===pack.mode).at(-1),token=await workflowHeadToken(head);
+  if(signature(expected)!==signature(token))throw Error('行为链修订已变化；请先读取当前版本，不覆盖');
+  if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
+  if(head&&signature(head.pack)===signature(pack))return {status:'unchanged',rev:head.rev,token};
+  const row={rev:db.entries.length+1,parent:head?.rev||null,at:now,pack},next=workflowJournal({version:1,entries:[...db.entries,row]},now),nextToken=await workflowHeadToken(row);
+  if(await verify()!==true||signature((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY])!==signature(raw))throw Error('行为链草稿或修订库已变化');
+  await storage.set({[WORKFLOW_JOURNAL_KEY]:next});if(signature(workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now))!==signature(next))throw Error('行为链修订写入未确认，请先读取版本，不自动重试');
+  return {status:'saved',rev:row.rev,token:nextToken};
+ });
+}
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,saveWorkflowRevision,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
