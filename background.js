@@ -1212,6 +1212,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
     if(session)await session.current();
     const tab=await chrome.tabs.get(tabId).catch(()=>null);
     if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 结果标签页已关闭");
+    if(session&&(tab.pendingUrl||tab.status!=="complete")){await new Promise(resolve=>setTimeout(resolve,650));continue;}
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
       if(!sawResultRoute){sawResultRoute=true;onEvidence("YANDEX_RESULT_ROUTE_OBSERVED",{});}
       try{
@@ -1227,6 +1228,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
         }
         last="已进入 CBIR 结果页，但图片尚未渲染";
       }catch(error){
+        if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,650));continue;}
         if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;
         last="CBIR 结果页渲染中："+String(error?.message||error).slice(0,100);
       }
@@ -1399,6 +1401,7 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
   while(Date.now()<deadline){
     if(session)await session.current();
     const tab=await requireCollectorTab(tabId),url=new URL(tab.url);
+    if(session&&(tab.pendingUrl||tab.status!=="complete")){await new Promise(resolve=>setTimeout(resolve,500));continue;}
     if(!/^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/i.test(url.hostname)||url.protocol!=="https:")throw Error("RESULT_CONTEXT_CHANGED");
     if(/^\/(?:login|signup)(?:\/|$)/i.test(url.pathname))throw Error("LOGIN_REQUIRED");
     lastError=await pinterestSiteErrorVisible(tabId);
@@ -1422,6 +1425,7 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
         if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url)return {route:true,media:true,parsed:confirmed.count};
       }catch(error){
         if(/TASK_CHANGED|SEARCH_TAB_REMOVED/.test(String(error?.message||error)))throw error;
+        if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,500));continue;}
         if(/RESULT_CONTEXT_CHANGED/.test(String(error?.message||error))){
           const next=session?await session.current():(await requireCollectorTab(tabId)).url;
           if(!JingSouResultReadiness.resultRoute(engine.id,next))throw error;

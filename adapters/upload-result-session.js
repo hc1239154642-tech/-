@@ -14,10 +14,13 @@
    if(id!==tabId||engine&&engine.id!==engineId)throw Error("UPLOAD_SESSION_BINDING_MISMATCH");
   }
   const seen=new Set();let attempted=false,writeAttemptEvidence=false,handoff="not-started",lastRoute="",routeObserved=false;
-  async function current(){
+  async function current({stable=false}={}){
    if(!await isCurrent())throw Error("TASK_CHANGED: upload result session ended");
    const tab=await readTab(tabId);
    if(tab?.id!==tabId||!tab.url)throw Error("SEARCH_TAB_REMOVED");
+   // Readiness may inspect a loading tab, but evidence must not be accepted
+   // or published while a navigation (including same-URL reload) is pending.
+   if(stable&&(tab.pendingUrl||tab.status!=="complete"))throw Error("RESULT_CONTEXT_CHANGED: RESULT_NAVIGATION_PENDING");
    if(!await isCurrent())throw Error("TASK_CHANGED: upload result session ended");
    return tab.url;
   }
@@ -29,7 +32,7 @@
   }
   async function route(){
    if(!attempted)throw Error("UPLOAD_SESSION_NOT_STARTED");
-   const url=await current();
+   const url=await current({stable:true});
    if(!resultRoute(engineId,url))throw Error("RESULT_ROUTE_UNCONFIRMED");
    return url;
   }

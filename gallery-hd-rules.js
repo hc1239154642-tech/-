@@ -58,7 +58,19 @@ function pexelsCandidate(u,raw){
  if(!PEXELS_RECIPES.has(sorted.toString()))return [];
  return [{url:u.origin+u.pathname,rule:'pexels-documented-public-src',status:'candidate'}];
 }
-function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||/%|\\/.test(u.pathname))return [];if(u.search)return pexelsCandidate(u,raw);
+// Shopify documented single-axis public CDN resizing; preserve the version.
+// Larger preview only, not proof of original bytes or original dimensions.
+function shopifyCandidate(u,raw){
+ const merchant=/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.myshopify\.com$/.test(u.hostname);
+ const path=merchant?/^\/cdn\/shop\/files\/[a-z0-9_-][a-z0-9_.-]{0,180}\.(?:jpe?g|png|webp)$/i:/^\/s\/files\/(?:\d{1,8}\/){2,6}files\/[a-z0-9_-][a-z0-9_.-]{0,180}\.(?:jpe?g|png|webp)$/i;
+ if((!merchant&&u.hostname!=='cdn.shopify.com')||raw!==u.href||!path.test(u.pathname)||!/^\?[^&]+&[^&]+$/.test(u.search)||/%|\+/.test(u.search))return [];
+ const pairs=[...u.searchParams],v=u.searchParams.get('v'),axis=u.searchParams.has('width')?'width':'height',size=u.searchParams.get(axis);
+ if(pairs.length!==2||new Set(pairs.map(([k])=>k)).size!==2||!/^\d{1,16}$/.test(v||''))return [];
+ if(!/^[1-9]\d{0,3}$/.test(size||'')||Number(size)>=2400)return [];
+ const next=new URL(u.href);next.searchParams.set(axis,'2400');
+ return [{url:next.href,rule:'shopify-public-single-axis-2400',status:'candidate'}];
+}
+function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||/%|\\/.test(u.pathname))return [];if(u.search)return [...pexelsCandidate(u,raw),...shopifyCandidate(u,raw)];
  let paths=[],rule='';const p=u.pathname;
  if((u.hostname==='i.pinimg.com'||/^(?:i[0-9]*|(?:s-)?media-cache)-[a-z0-9-]{1,40}\.pinimg\.com$/.test(u.hostname))&&/^\/(?:vwebp\/)?(?:\d{2,4}x\d{0,4})\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64}\.(?:jpe?g|png|gif|webp)$/i.test(p)){
   // IMU 25201–25213: public size directories only. No signed URL rewriting.
