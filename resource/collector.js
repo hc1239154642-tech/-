@@ -262,6 +262,22 @@ function pageChainEvidence(raw,origin,now=Date.now()){
  const nodes=rows.map(row=>({id:row.id,at:row.at,revisionHash:row.revisionHash,role:row.role,features:[...row.features],nodeCount:row.nodeCount,truncated:row.truncated,from:row.from&&ids.has(row.from)?row.from:null,transition:row.transition,sameUrlAsPrevious:row.transition==='spa-state-observed',transitionEvidenceVersion:row.transitionEvidenceVersion||0}));
  return {format:'jingsou-page-chain-evidence',version:1,origin:normalized,exportedAt:now,nodeCount:nodes.length,nodes};
 }
+// Portable evidence is untrusted review material, not a session restore or proof of navigation.
+const PAGE_CHAIN_EVIDENCE_LIMIT=65536;
+function readPageChainEvidence(text,now=Date.now()){
+ if(typeof text!=='string'||new TextEncoder().encode(text).length>PAGE_CHAIN_EVIDENCE_LIMIT||!Number.isSafeInteger(now)||now<0)throw Error('行为链证据超限或无效');
+ const p=JSON.parse(text),keys=x=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().join(','):'';
+ if(keys(p)!=='exportedAt,format,nodeCount,nodes,origin,version'||p.format!=='jingsou-page-chain-evidence'||p.version!==1||!Number.isSafeInteger(p.exportedAt)||p.exportedAt<0||p.exportedAt>now||!Array.isArray(p.nodes)||p.nodes.length<1||p.nodes.length>LEARN_PAGE_CHAIN_LIMIT||p.nodeCount!==p.nodes.length)throw Error('行为链证据格式无效');
+ try{const u=new URL(p.origin);if(!['http:','https:'].includes(u.protocol)||u.origin!==p.origin)throw Error();}catch{throw Error('行为链证据来源无效');}
+ const seen=new Map(),uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+ for(const n of p.nodes){
+  if(keys(n)!=='at,features,from,id,nodeCount,revisionHash,role,sameUrlAsPrevious,transition,transitionEvidenceVersion,truncated'||typeof n.id!=='string'||!uuid.test(n.id)||seen.has(n.id)||!Number.isSafeInteger(n.at)||n.at<0||n.at>p.exportedAt||p.exportedAt-n.at>LEARN_PAGE_CHAIN_TTL||!PAGE_ROLES.has(n.role)||!PAGE_TRANSITIONS.has(n.transition)||![0,1].includes(n.transitionEvidenceVersion)||typeof n.sameUrlAsPrevious!=='boolean'||n.sameUrlAsPrevious!==(n.transition==='spa-state-observed')||typeof n.truncated!=='boolean'||!Number.isInteger(n.nodeCount)||n.nodeCount<0||n.nodeCount>1500||typeof n.revisionHash!=='string'||!/^[a-f0-9]{64}$/.test(n.revisionHash)||!Array.isArray(n.features)||n.features.length>PAGE_FEATURES.size||n.features.some(x=>!PAGE_FEATURES.has(x))||new Set(n.features).size!==n.features.length||JSON.stringify(n.features)!==JSON.stringify([...n.features].sort()))throw Error('行为链证据节点无效');
+  if(n.transition==='start'){if(n.from!==null)throw Error('起点不能有前序节点');}
+  else{const prev=seen.get(n.from);if(!prev||prev.at>n.at)throw Error('行为链前序无效');if(n.sameUrlAsPrevious&&prev.revisionHash===n.revisionHash)throw Error('SPA 未记录结构变化');const r=PAGE_TRANSITION_REQUIREMENTS[n.transition];if(n.transitionEvidenceVersion===1&&r&&(!r.fromRoles.includes(prev.role)||!prev.features.includes(r.fromFeature)||!r.toRoles.includes(n.role)))throw Error('行为关系与人工标签不一致');}
+  seen.set(n.id,n);
+ }
+ return p;
+}
 async function storePageObservation(storage,locks,raw,verify,clock=Date.now){
  if(!storage?.get||!storage?.set||!locks?.request||typeof verify!=='function')throw Error('多页面观察链存储不可用');return locks.request(LEARN_PAGE_CHAIN_KEY,async()=>{
   const now=clock(),before=(await storage.get(LEARN_PAGE_CHAIN_KEY))[LEARN_PAGE_CHAIN_KEY],prior=pageChainList(before,now),row=pageObservation(raw,now);
@@ -453,5 +469,5 @@ async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentI
  throw error;
 }
 
-const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,discoverSearchForms,navigateBound,waitNavigationBound,customUploadInput,executeUploadBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

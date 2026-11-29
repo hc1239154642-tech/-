@@ -101,22 +101,23 @@ function googlePseEntries(files,Parser=globalThis.DOMParser){
   const root=doc.documentElement?.localName;if(root==='Annotations')annotations.push(doc);else if(root==='CustomSearchEngine'||root==='Context')contexts.push(doc);
  }
  if(!annotations.length)throw Error('未找到 Annotations 根节点；请至少选择 annotations.xml');
- const modes=new Map();for(const doc of contexts){for(const bg of Array.from(doc.getElementsByTagName('BackgroundLabels'))){for(const label of Array.from(bg.getElementsByTagName('Label'))){const name=String(label.getAttribute('name')||'').trim(),mode=String(label.getAttribute('mode')||'').toUpperCase();if(!name||!['FILTER','BOOST','DEMOTE','ELIMINATE'].includes(mode))continue;if(modes.has(name)&&modes.get(name)!==mode)throw Error('Google PSE 标签模式冲突：'+name);modes.set(name,mode);}}}
+ const modes=new Map();for(const doc of contexts){for(const bg of Array.from(doc.getElementsByTagName('BackgroundLabels'))){for(const label of Array.from(bg.getElementsByTagName('Label'))){const name=String(label.getAttribute('name')||'').trim(),mode=String(label.getAttribute('mode')||'').toUpperCase();if(!name)throw Error('Google PSE 标签名称缺失');if(modes.has(name)&&modes.get(name)!==mode)throw Error('Google PSE 标签模式冲突：'+name);modes.set(name,mode);}}}
  if(!contexts.length){modes.set('_include_','FILTER');modes.set('_exclude_','ELIMINATE');}
- const out=[],seen=new Set();let skipped=0,boosted=0,demoted=0,excluded=0,totalAnnotations=0;
+ const out=[],seen=new Set();let skipped=0,boosted=0,demoted=0,excluded=0,unresolved=0,totalAnnotations=0;
  for(const doc of annotations){const root=doc.documentElement;for(const annotation of Array.from(root.children).filter(x=>x.localName==='Annotation')){if(++totalAnnotations>MAX_NODES)throw Error('Google PSE 注释超过50000条安全上限');
-  const labels=Array.from(annotation.children).filter(x=>x.localName==='Label').map(x=>String(x.getAttribute('name')||'').trim()).filter(Boolean);
+  const labels=Array.from(annotation.children).filter(x=>x.localName==='Label').map(x=>String(x.getAttribute('name')||'').trim());
+  if(!labels.length||labels.some(name=>!['FILTER','BOOST','DEMOTE','ELIMINATE'].includes(modes.get(name))))unresolved++;
   const eliminate=labels.some(name=>modes.get(name)==='ELIMINATE');const filters=labels.filter(name=>modes.get(name)==='FILTER');const boosts=labels.filter(name=>modes.get(name)==='BOOST');const demotes=labels.filter(name=>modes.get(name)==='DEMOTE');
   if(eliminate){excluded++;continue;}if(!filters.length){if(boosts.length)boosted++;else if(demotes.length)demoted++;else skipped++;continue;}
   const scoreRaw=annotation.getAttribute('score');const score=scoreRaw===null?1:Number(scoreRaw);if(!Number.isFinite(score)||score<-1||score>1||score<=0){skipped++;continue;}
   const site=parsePseAbout(annotation.getAttribute('about'));if(!site){skipped++;continue;}
   const key=JSON.stringify([site.scope,filters.slice().sort(),score]);if(seen.has(key))continue;seen.add(key);
-  out.push({name:'Google PSE · '+site.name,url:site.url,template:'',groupPath:'Google PSE / '+filters.join(' + '),selected:false,source:'google-pse-filter',scope:site.scope,scopeApproximate:site.scopeApproximate,includeSubdomains:site.includeSubdomains,pseLabels:labels,pseScore:score,pseMode:'FILTER'});
+  out.push({name:'Google PSE · '+site.name,url:site.url,template:'',groupPath:'Google PSE / '+filters.join(' + '),selected:false,source:'google-pse-filter',scope:site.scope,scopeApproximate:site.scopeApproximate,includeSubdomains:site.includeSubdomains,pseLabels:labels.filter(Boolean),pseScore:score,pseMode:'FILTER'});
  }}
  // An exclusion in a separate annotation can overlap an inclusion. A plain
  // site: query cannot reproduce PSE's exclusions. Keep preview only, fail closed.
- if(excluded)for(const e of out)e.scopeBlocked=true;
- return {entries:out,skipped:skipped+boosted+demoted+excluded,boosted,demoted,excluded,note:excluded?'存在 ELIMINATE 排除规则：仅预览 FILTER，禁止转换为普通 site: 搜索，避免扩大范围。':'仅转换 FILTER 正向范围候选；不是 PSE 排名或索引的等价复制。'};
+ if(excluded||unresolved)for(const e of out)e.scopeBlocked=true;
+ return {entries:out,skipped:skipped+boosted+demoted+excluded,boosted,demoted,excluded,unresolved,note:unresolved?'存在未解析标签或模式：仅预览 FILTER，禁止转换为普通 site: 搜索。':excluded?'存在 ELIMINATE 排除规则：仅预览 FILTER，禁止转换为普通 site: 搜索，避免扩大范围。':'仅转换 FILTER 正向范围候选；不是 PSE 排名或索引的等价复制。'};
 }
 // OpenSearch is declarative metadata, never executable code. Import local XML only.
 // A conservative GET subset: exactly one query token, UTF-8, HTML results.

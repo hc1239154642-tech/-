@@ -52,6 +52,14 @@ function coverage(lib){
  const rows=validateLibrary(lib).rows,facets=FACETS.map(f=>{let sourceReference=0,unknown=0,sharedPolicy=0,adapterFamily=0,engineId=0;for(const row of rows){const item=row.facets[f];if(item.state==='source-reference')sourceReference++;else unknown++;if(item.scope==='shared-policy')sharedPolicy++;else if(item.scope==='adapter-family')adapterFamily++;else if(item.scope==='engine-id')engineId++;}return {facet:f,sourceReference,unknown,sharedPolicy,adapterFamily,engineId,liveVerified:rows.filter(r=>r.facets[f].liveVerified===true).length};});
  return {engines:rows.length,deployable:rows.filter(r=>r.deployable===true).length,liveVerified:rows.filter(r=>r.liveVerified===true).length,facets,perEngine:rows.map(r=>({id:r.id,unknown:FACETS.filter(f=>r.facets[f].state==='unknown'),sourceReference:FACETS.filter(f=>r.facets[f].state==='source-reference')}))};
 }
+// Imported observations propose review dimensions only; never bind an engine or grant deployment.
+function reviewPageChain(library,pack,now=Date.now()){
+ const C=root.ResourceCollector||(typeof module==='object'&&module.exports?require('./collector'):null);if(!C)throw Error('缺少行为链证据校验器');
+ const p=C.readPageChainEvidence(JSON.stringify(pack),now),facets=new Set(['evidence']),map={search:['keyword'],results:['result'],image:['result'],detail:['result'],pagination:['pagination'],upload:['upload'],filter:['semantics']};
+ for(const n of p.nodes){for(const f of n.features)for(const x of map[f])facets.add(x);if(n.transition==='spa-state-observed')facets.add('structure');if(n.role==='search')facets.add('result-route');}
+ const requested=FACETS.filter(f=>facets.has(f)),engines=validateLibrary(library).rows.filter(r=>r.origin===p.origin).map(r=>({id:r.id,name:r.name,unknown:requested.filter(f=>r.facets[f].state==='unknown'),sourceReference:requested.filter(f=>r.facets[f].state==='source-reference')}));
+ return {origin:p.origin,exportedAt:p.exportedAt,nodeCount:p.nodeCount,legacyNodes:p.nodes.filter(n=>n.transitionEvidenceVersion===0).length,truncatedNodes:p.nodes.filter(n=>n.truncated).length,facets:requested,engines,deployable:false,liveVerified:false};
+}
 function sourceSignature(r){return stable({id:r.id,origin:r.origin,template:r.template,home:r.home,upload:r.upload,result:r.result,facets:Object.fromEntries(Object.entries(r.facets).map(([k,{scope,...v}])=>[k,v])),uploadPolicy:r.uploadPolicy});}
 function toCandidate(lib,id,url){const r=validateLibrary(lib).rows.find(x=>x.id===id);if(!r||!root.JingSouEngineRuleSeeds.forOrigin([r],url).length)throw Error('候选与网站不一致');return {engineId:r.id,origin:r.origin,signature:sourceSignature(r),facets:copy(r.facets),deployable:false,liveVerified:false};}
 function validateCandidate(candidate,lib,url){const expected=toCandidate(lib,candidate?.engineId,url);if(stable(expected)!==stable(candidate))throw Error('候选来源或版本已改变');return expected;}
@@ -120,5 +128,5 @@ async function withTemplateReference(storage,locks,record,commit){
 }
 function exportPackage(library,feedback){return {format:'jingsou-reverse-rule-experience-export',version:1,library:validateLibrary(library),feedback:validateFeedback(feedback),deployable:false,liveVerified:false};}
 // Browser and Node share same production adapter metadata, no external calls.
-const api={FORMAT,VERSION,FEEDBACK_FORMAT,FEEDBACK_KEY,MAX_FEEDBACK,FACETS,DECISIONS,build,validateLibrary,coverage,probePlan,toCandidate,validateCandidate,filter,blankFeedback,validateFeedback,appendFeedback,recordFeedback,feedbackStats,rankRows,assertTemplateReference,withTemplateReference,exportPackage,sourceSignature};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouReverseRuleExtractor=api;
+const api={FORMAT,VERSION,FEEDBACK_FORMAT,FEEDBACK_KEY,MAX_FEEDBACK,FACETS,DECISIONS,build,validateLibrary,coverage,reviewPageChain,probePlan,toCandidate,validateCandidate,filter,blankFeedback,validateFeedback,appendFeedback,recordFeedback,feedbackStats,rankRows,assertTemplateReference,withTemplateReference,exportPackage,sourceSignature};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouReverseRuleExtractor=api;
 })(globalThis);
