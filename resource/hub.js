@@ -156,18 +156,19 @@ if($('workflowTrial'))$('workflowTrial').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file||busy||!loaded)return;busy=true;const out=$('workflowTrialStatus');out.textContent='正在检查试运行条件';let opened=0;
  try{
   if(file.size>ResourceAdaptive.WORKFLOW_LIMIT)throw Error('行为链规则包超限');
-  const text=await file.text(),first=$('keyword').value,second=$('multiRuleSecond').value,A=ResourceAdaptive;
-  const current=async()=>{await assertBase();if($('keyword').value!==first||$('multiRuleSecond').value!==second)throw Error('核验输入已变化');const experience=(await chrome.storage.local.get(A.KEY))[A.KEY];return A.workflowTrialPlan(text,ResourceHub.flatten(tree),rules,collectRules,experience,first,second);};
+  const text=await file.text(),first=$('keyword').value,second=$('multiRuleSecond').value,scrolling=!!$('workflowTrialScroll')?.checked,A=ResourceAdaptive;
+  const current=async()=>{await assertBase();if($('keyword').value!==first||$('multiRuleSecond').value!==second||!!$('workflowTrialScroll')?.checked!==scrolling)throw Error('核验输入已变化');const experience=(await chrome.storage.local.get(A.KEY))[A.KEY];return A.workflowTrialPlan(text,ResourceHub.flatten(tree),rules,collectRules,experience,first,second);};
   const plan=await current(),{row,urls,pages}=plan,rule=ResourceCollector.validateSelectors(row.rule,document),origins=[row.site+'/*'];
-  if(!confirm('试运行已登记的 GET 搜索及采集规则（最多 '+pages.length+' 个标签页）？\n'+pages.join('\n')+'\n不部署、不上传、不自动重试；标签页保留供人工核验。')){out.textContent='已取消试运行；未打开页面。';return;}
+  if(!confirm('试运行已登记的 GET 搜索及采集规则（最多 '+pages.length+' 个标签页）？\n'+pages.join('\n')+(scrolling?'\n在首个关键词结果页执行一次有界窗口滚动（最多4步），可能触发网站懒加载。':'')+'\n不部署、不上传、不自动重试；标签页保留供人工核验。')){out.textContent='已取消试运行；未打开页面。';return;}
   if(!await chrome.permissions.request({origins}))throw Error('未授权');
   const check=async()=>{if(!same(await current(),plan)||!await chrome.permissions.contains({origins}))throw Error('规则或授权已变化');return true;};
   const receipt=await JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:workflow-trial',async()=>{
    const samples=[];for(const url of pages){await check();const tab=await pageTab(url);opened++;await check();samples.push(await captureRuleSample(url,rule,null,tab.id));}
    await check();const result=verifyRuleSamples(urls,samples);
-   await recheckRulePages(result.documents,rule);await check();return result;
+   await recheckRulePages(result.documents,rule);await check();
+   if(scrolling){const prior=result.documents[0],grown=await captureRuleSample(prior.url,rule,prior,prior.id,{scrolling:true,check});await check();const visible=await captureRuleSample(prior.url,rule,null,prior.id,{documentId:prior.documentId,check});result.scroll=verifyRuleScroll(samples[0],grown,visible);await check();}return result;
   },{current:check,wait:false});
-  out.textContent='样本核验通过：两个独立关键词 '+receipt.evidence.map(x=>x.count).join('/')+' 条；新增分页 '+receipt.extra+' 页。未部署，非真实站点认证。';
+  out.textContent='样本核验通过：两个独立关键词 '+receipt.evidence.map(x=>x.count).join('/')+' 条；新增分页 '+receipt.extra+' 页。'+(receipt.scroll?'窗口滚动观察：新增 '+receipt.scroll.added+' 条独立详情；未持久化滚动规则。':'')+'未部署，非真实站点认证。';
  }catch(err){out.textContent='试运行未确认：'+err.message+'；已处理 '+opened+' 个目标页，保留现场，不自动重试。';}finally{busy=false;}
 };
 if($('multiRuleExport'))$('multiRuleExport').onclick=()=>{if(busy||!loaded)return;try{const rows=ResourceHub.flatten(tree).filter(x=>!x.disabled&&(!selected.size||selected.has(x.id))&&rules[x.id]&&collectRules[x.id]).map(x=>({site:new URL(x.url).origin,template:rules[x.id],rule:collectRules[x.id],terms:[]}));const blob=new Blob([JSON.stringify(ResourceAdaptive.multiPack(rows),null,2)],{type:'application/json'});if(blob.size>ResourceAdaptive.MULTI_LIMIT)throw Error('规则包超限');const a=elem('a'),url=URL.createObjectURL(blob);a.href=url;a.download=JingSouExportNames.filename('多站点规则',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);$('multiRuleStatus').textContent='已请求导出 '+rows.length+' 站；未修改规则';}catch(e){$('multiRuleStatus').textContent=e.message;}};
@@ -177,14 +178,15 @@ if($('ruleRevisionImport'))$('ruleRevisionImport').onchange=async e=>{const f=e.
 if($('multiRuleImport'))$('multiRuleImport').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||busy||!loaded)return;busy=true;const out=$('multiRuleStatus');try{if(file.size>ResourceAdaptive.MULTI_LIMIT)throw Error('规则包超限');const first=$('keyword').value,second=$('multiRuleSecond').value;if(!first.trim()||!second.trim()||first.normalize('NFKC').trim().toLowerCase()===second.normalize('NFKC').trim().toLowerCase())throw Error('请输入两个不同关键词');const text=await file.text(),isWorkflow=JSON.parse(text)?.format===ResourceAdaptive.WORKFLOW_FORMAT,pack=ResourceAdaptive.parseExecutionPack(text),plan=ResourceAdaptive.deploymentPlan(pack,ResourceHub.flatten(tree),rules,collectRules),fresh=plan.filter(x=>!x.unchanged);if(!fresh.length){out.textContent='规则均已存在，未修改';return;}const experience=(await chrome.storage.local.get(ResourceAdaptive.KEY))[ResourceAdaptive.KEY];for(const row of fresh)if(ResourceAdaptive.rejectedForDeployment(experience,row.site,row.rule))throw Error('存在本站人工反例：'+row.site);const upgrading=fresh.some(x=>x.upgrade);if(!confirm((isWorkflow?'仅核验并部署 GET＋采集子流程；弹窗、上传、原图等步骤不会执行。\n':'')+'核验 '+fresh.length+' 站并一次性'+(upgrading?'升级正式规则（仅限旧版本完全匹配，保留备份）':'部署新增规则？不会替换正式规则。')))return;if(!await chrome.permissions.request({origins:[...new Set(fresh.map(x=>x.site+'/*'))]}))throw Error('未授权');const next={...collectRules};let verifiedCount=0;const verifiedTabs=[];for(const row of fresh){const rule=ResourceCollector.validateSelectors(row.rule,document);let receipt;try{receipt=await verifyRulePages({url:row.site},row.template,rule,first,second);}catch(error){throw Error('部署核验文档身份或样本无效：'+error.message);}verifiedTabs.push({rule,documents:receipt.documents});next[row.id]=rule;out.textContent='已核验 '+(++verifiedCount)+'/'+fresh.length+' 站；尚未部署';}const checkInputs=()=>{if($('keyword').value!==first||$('multiRuleSecond').value!==second)throw Error('核验输入已变化');};checkInputs();await navigator.locks.request(ResourceAdaptive.KEY,async()=>{const latest=(await chrome.storage.local.get(ResourceAdaptive.KEY))[ResourceAdaptive.KEY];for(const row of fresh)if(ResourceAdaptive.rejectedForDeployment(latest,row.site,row.rule))throw Error('部署前发现本站人工反例：'+row.site);const check=async()=>{checkInputs();for(const prior of verifiedTabs){try{await recheckRulePages(prior.documents,prior.rule);}catch(error){throw Error('部署前文档身份已变化或样本失效：'+error.message);}}checkInputs();};await commit({tree,rules,collectRules:next,collection},null,false,false,fresh,check);});collectRules=next;renderCollector();out.textContent=(upgrading?'升级 ':'新增 ')+fresh.length+' 站规则已提交并回读；'+(upgrading?'旧规则快照已备份':'原有规则保留');}catch(err){out.textContent='部署未确认：'+err.message;}finally{busy=false;}};
 // The document ID alone does not fence SPA DOM changes. Keep bounded, transient
 // exact sample evidence; do not persist search terms, result rows or approval.
-async function captureRuleSample(url,rule,prior=null,expectedTabId=null){
+async function captureRuleSample(url,rule,prior=null,expectedTabId=null,{scrolling=false,documentId=null,check=null}={}){
  const tab=uniqueResultTab(await chrome.tabs.query({}),url);
  if(prior&&tab.id!==prior.id||expectedTabId!==null&&tab.id!==expectedTabId)throw Error('核验页面已变化');
  const origin=new URL(url).origin;
- const row=await ResourceCollector.executeBound(chrome,tab.id,url,ResourceCollector.extract,[url,rule],{documentId:prior?.documentId||null,beforeAction:()=>chrome.permissions.contains({origins:[origin+'/*']})});
- const items=row.result;if(!Array.isArray(items)||items.length>200||items.some(x=>!x||typeof x.title!=='string'||!x.title.trim()||!ResourceHub.safeUrl(x.url)||new URL(x.url).origin!==origin||x.url===url))throw Error('采集核验样本无效');
- const key=JSON.stringify(items.map(canonical).sort());if(key.length>1024*1024)throw Error('采集核验证据超限');
- if(prior&&prior.key!==key)throw Error('核验样本内容已变化，请重新核验');
+ const row=await ResourceCollector.executeBound(chrome,tab.id,url,scrolling?ResourceCollector.extractScrolling:ResourceCollector.extract,scrolling?[url,rule,4,400,true]:[url,rule],{documentId:prior?.documentId||documentId,beforeAction:async()=>await chrome.permissions.contains({origins:[origin+'/*']})&&(!check||await check()===true)});
+ const sampleKey=items=>{if(!Array.isArray(items)||items.length>200||items.some(x=>!x||typeof x.title!=='string'||!x.title.trim()||!ResourceHub.safeUrl(x.url)||new URL(x.url).origin!==origin||x.url===url))throw Error('采集核验样本无效');const key=JSON.stringify(items.map(canonical).sort());if(key.length>1024*1024)throw Error('采集核验证据超限');return key;};
+ const items=scrolling?row.result?.items:row.result,key=sampleKey(items);
+ if(scrolling&&(!prior||sampleKey(row.result?.initial)!==prior.key))throw Error('滚动前即时样本已变化');
+ if(prior&&!scrolling&&prior.key!==key)throw Error('核验样本内容已变化，请重新核验');
  return {id:tab.id,url,documentId:row.documentId,key,items};
 }
 async function verifyRulePages(site,template,rule,first,second){
@@ -199,6 +201,16 @@ function verifyRuleSamples(urls,samples){
  const evidence=ResourceCollector.verifyExtraction(urls,samples.slice(0,2).map(x=>x.items));
  const seen=new Set(samples[0].items.map(x=>x.url));for(const extra of samples.slice(2)){ResourceCollector.verifyExtraction([urls[0],extra.url],[samples[0].items,extra.items]);if(!extra.items.some(x=>!seen.has(x.url)))throw Error('分页未发现新增独立资源');for(const item of extra.items)seen.add(item.url);}
  const documents=samples.map(({items,...r})=>r);return {evidence,samples:samples.slice(0,2).map(x=>x.items),documents,extra:samples.length-2};
+}
+// A bounded scroll trial is exploratory evidence only. Do not replay scrolling
+// to certify it; require a fresh read from the same document after restoration.
+function verifyRuleScroll(before,grown,visible){
+ if(!before||!grown||!visible||[grown,visible].some(x=>x.id!==before.id||x.url!==before.url||x.documentId!==before.documentId))throw Error('滚动样本文档不一致');
+ const urls=sample=>new Set(sample.items.map(x=>new URL(x.url).href)),a=urls(before),b=urls(grown),c=urls(visible);
+ const added=[...b].filter(x=>!a.has(x));
+ if(a.size<2||!added.length||[...a].some(x=>!b.has(x)))throw Error('滚动未核验到新增独立资源，或原结果已变化');
+ if(c.size<2||[...c].some(x=>!b.has(x))||!added.some(x=>c.has(x)))throw Error('滚动后回读未确认');
+ return {added:added.length,count:b.size};
 }
 async function recheckRulePages(documents,rule){for(const prior of documents)await captureRuleSample(prior.url,rule,prior);}
 function renderCollector(){
