@@ -89,6 +89,13 @@
   const pinterestRegion=/^pinterest(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&host==="www.pinterest.com";
   if(!own&&!pinterestRegion&&!(String(engine.id||"").startsWith("google-")&&google))
    return {applicable:true,valid:false,reason:"HOST_CHANGED"};
+  // A matching keyword is not proof of an image search. Google can redirect
+  // to web/news/shopping with the exact same q; reject absent, conflicting
+  // or duplicated image mode flags while allowing the newer udm=2 route.
+  if(google&&configured.pathname==='/search'&&(configured.searchParams.get('tbm')==='isch'||configured.searchParams.get('udm')==='2')){
+   const tbm=u.searchParams.getAll('tbm'),udm=u.searchParams.getAll('udm');
+   if(tbm.length>1||udm.length>1||(!tbm.length&&!udm.length)||tbm.some(v=>v!=='isch')||udm.some(v=>v!=='2'))return {applicable:true,valid:false,reason:'GOOGLE_IMAGE_MODE_CHANGED'};
+  }
   // Backward-compatible validation for already-created as_sitesearch entries.
   if(configured.hostname==='www.google.com'&&configured.pathname==='/search'&&configured.searchParams.has('as_sitesearch')){
    const scope=configured.searchParams.get('as_sitesearch');

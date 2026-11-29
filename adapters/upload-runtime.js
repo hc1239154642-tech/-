@@ -209,12 +209,15 @@
       while(Date.now()<deadline){
         const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
         if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
-        if(["lenso","znzmo-visual","sogou-visual"].includes(target)&&["busy","unsupported","login"].includes(locator?.status)){mark("FAILED",{code:locator.status==="busy"?"UPLOAD_IN_PROGRESS":"UPLOAD_TARGET_HOST_MISMATCH"});return false;}
+        if(["lenso","znzmo-visual","sogou-visual","3d66-image"].includes(target)&&["busy","unsupported","login","unsafe","ambiguous"].includes(locator?.status)){mark("FAILED",{code:locator.status==="busy"?"UPLOAD_IN_PROGRESS":locator.status==="login"?"LOGIN_REQUIRED":["unsafe","ambiguous"].includes(locator.status)?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_TARGET_HOST_MISMATCH"});return false;}
         if(locator?.status==="input-ready"){sawLensControl=true;mark("INPUT_READY");}
         if(locator?.status==="button-ready"&&!visualButtonActivated){
+          // Latch and record before the click; an exception may follow a
+          // successful state change. Never retry the entry on that evidence.
+          visualButtonActivated=true;mark("ENTRY_FOUND");
           const opened=globalThis.JingSouVisualEntry.open(target);
-          visualButtonActivated=Boolean(opened?.opened);
-          if(visualButtonActivated){mark("ENTRY_FOUND");await wait(260);continue;}
+          if(!opened?.opened){mark("FAILED",{code:"UPLOAD_ENTRY_CLICK_UNVERIFIED"});return false;}
+          await wait(260);continue;
         }
         // A missing visual entry is a diagnosable failure, not a reason to
         // sleep through an entire 30/45s upload timeout.
@@ -229,7 +232,7 @@
         }
         if(shortWaitVisual&&
            visualButtonActivated&&!locator?.input&&idle>=18000){
-          mark("FAILED",{code:locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
+          mark("FAILED",{code:locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_PANEL_INPUT_TIMEOUT"});
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;
         }
@@ -263,7 +266,7 @@
         }
         await wait(500);
       }
-      mark("FAILED",{code:target==="lenso"&&visualButtonActivated?"UPLOAD_PANEL_INPUT_TIMEOUT":attemptedLensInput?"UPLOAD_INPUT_EMPTY":scopedVisual&&globalThis.JingSouVisualEntry?.scan(target)?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
+      mark("FAILED",{code:visualButtonActivated?"UPLOAD_PANEL_INPUT_TIMEOUT":attemptedLensInput?"UPLOAD_INPUT_EMPTY":scopedVisual&&globalThis.JingSouVisualEntry?.scan(target)?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
       banner("未找到可用上传控件，请在此页面粘贴图片或手动选择文件。",true);
       return false;
     }

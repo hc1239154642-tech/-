@@ -306,11 +306,8 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   }
   if (engine.id === "jjkjnet-visual" && /\/(?:home\/user\/)?login(?:[./]|$)/i.test(current.pathname))
     throw Error("集简搜图需要登录，请在已打开的集简标签页登录后重试");
-  // Yandex non-trusted uploads let the injected runtime own the single camera click;
-  // trusted uploads use handoffTrustedUpload() and its own picker step.
-  if (engine.id==="3d66-image")
-    await openVisualUploadPicker(tabId,engine.id).catch(() => {});
-  // Scoped runtime may open the explicit New Image action once, before file handoff.
+  // All in-memory uploads, including 3D66, let the scoped runtime own
+  // the single entry action; never click an unrecorded legacy picker first.
   const after = new URL((await requireCollectorTab(tabId)).url);
   if(lockedEntry&&after.href!==lockedEntry)throw Error("UPLOAD_TARGET_CHANGED");
   if (after.origin === expected.origin || (engine.id==="sogou-visual"&&after.protocol==="https:"&&["pic.sogou.com","image.sogou.com"].includes(after.hostname)) || (engine.id.startsWith("yandex") && after.protocol === "https:" && isYandexSearchHost(after.hostname)) || (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&allowedRegionalEntry(engine,after.href))) current = after;
@@ -2012,6 +2009,7 @@ async function executeReadAfterNavigation(tabId,operation,{attempts=5,delayMs=38
 }
 async function openVisualUploadPicker(tabId,engineId=""){
   if(engineId==="yandex-kz")return {opened:false,reason:"KZ_RUNTIME_OWNS_ENTRY"};
+  if(engineId==="3d66-image")return {opened:false,reason:"3D66_RUNTIME_OWNS_ENTRY"};
   if(["znzmo-visual","jjkjnet-visual"].includes(engineId))return {opened:false,reason:"DESIGN_RUNTIME_OWNS_ENTRY"};
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))engineId="bing-visual";
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId))return {opened:false,reason:"PINTEREST_RUNTIME_OWNS_ENTRY"};
@@ -2060,18 +2058,6 @@ async function openVisualUploadPicker(tabId,engineId=""){
           const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
           return rect.width>0&&rect.height>0&&style.visibility!=="hidden"&&style.display!=="none";
         };
-        if(id==="3d66-image"){
-          const entry = [...document.querySelectorAll(".search_image_search")].find(node =>
-            visible(node) && /搜(?:索)?相似图片/.test(node.textContent));
-          if (entry) { entry.click(); return {opened:true}; }
-          for(const icon of document.querySelectorAll("svg use")){
-            if((icon.getAttribute("href") || icon.getAttribute("xlink:href")) !== "#tepeng-paizhao") continue;
-            const svg = icon.closest("svg");
-            const trigger = svg?.closest("button,a,label,[role=button],[tabindex]") || svg?.parentElement;
-            if(visible(trigger)) { trigger.click(); return {opened:true}; }
-          }
-          return {opened:Boolean(document.querySelector("#newNavUploaderInput")),reason:"3D66_CAMERA_NOT_FOUND"};
-        }
         if(id==="bing-visual"){
           const readyInput=document.querySelector("#sb_fileinput[type=file], input[type=file][id*=sbi i], input[type=file][id*=upload i][accept*=image i]");
           if(readyInput)return {opened:true,reason:"BING_UPLOADER_ALREADY_VISIBLE"};

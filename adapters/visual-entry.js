@@ -180,7 +180,8 @@
   lenso:"button.editor-settings__upload-button",
   "yandex-kz":"svg.search3__svg_camera",
   "znzmo-visual":"svg use[href='#icon-a-26-tusou'],svg use[*|href='#icon-a-26-tusou']",
-  "jjkjnet-visual":"#upload_sotu_btn"
+  "jjkjnet-visual":"#upload_sotu_btn",
+  "3d66-image":".search_image_search,svg use[href='#tepeng-paizhao'],svg use[*|href='#tepeng-paizhao']"
  });
  const SPECIFIC={
   google:{panel:"div[jsname=QdEQIc],[class*=lens i],[data-lens-action]",input:"input[name='encoded_image'],input[id*='lens' i],input[name*='lens' i]",button:"[data-lens-action],button:has(svg.hWdRGb),[role=button]:has(svg.hWdRGb),[aria-label*='Search by image' i],[title*='Search by image' i],[aria-label*='按图搜索'],[aria-label*='按图片搜索'],[aria-label*='Google Lens' i],[aria-label*='以圖片搜尋'],[aria-label*='使用圖片搜尋'],[aria-label*='依圖片搜尋'],[aria-label*='按圖片搜尋'],[title*='以圖片搜尋'],[aria-label*='以图搜图'],[aria-label*='画像で検索'],[aria-label*='Bild suchen' i],[aria-label*='recherche par image' i]",evidence:/lens|encoded_image|search.?by.?image|image.?search/i},
@@ -345,6 +346,36 @@
   if(buttons.length!==1)return {status:buttons.length?"ambiguous":"not-found"};
   return {status:"button-ready",button:buttons[0]};
  }
+ // R03/R04: the ordinary 3D66 uploader, not the AI/publishing form.
+ // A ready input takes precedence over a camera. A known but unsafe input,
+ // ambiguous controls or an unknown route must never cause another click.
+ function threeD66Surface(root){
+  const loc=root.location||globalThis.location;
+  if(!loc||loc.protocol!=="https:"||loc.hostname!=="www.3d66.com"||loc.port||loc.username||loc.password)return {status:"unsupported"};
+  if(/\/(?:login|signin|signup|register|account|captcha)(?:[./]|$)/i.test(loc.pathname)||root.querySelector("input[type=password],iframe[src*=captcha i]"))return {status:"login"};
+  if(loc.pathname!=="/"&&!/^\/sotu(?:\/|$)/i.test(loc.pathname))return {status:"unsupported"};
+  const hit=exactHostInput("3d66",root);
+  if(hit.status==="input-ready")return safeFileInput(hit.input)?hit:{status:hit.input.files?.length?"busy":"unsafe",metrics:hit.metrics};
+  if(hit.status!=="not-found")return hit;
+  if(root.querySelector("#newNavUploaderInput,.related-search-upload input[type=file]:not(#aiNavUploaderInput):not(.ai-upload-input)"))return {status:"unsafe",metrics:hit.metrics};
+  const candidates=root.querySelectorAll(SITE_ENTRY["3d66-image"]);
+  if(candidates.length>64)return {status:"ambiguous",metrics:hit.metrics};
+  const buttons=new Set();
+  for(const n of candidates){
+   let button;
+   if(n.localName==="use"){
+    if((n.getAttribute("href")||n.getAttribute("xlink:href"))!=="#tepeng-paizhao")continue;
+    const svg=n.closest("svg");button=svg?.closest("button,a,label,[role=button],[tabindex]")||svg?.parentElement;
+   }else if(/搜(?:索)?相似图片/.test(n.textContent||""))button=n;
+   if(!button)continue;
+   // If the text and SVG identify the same action, count it once.
+   button=button.closest(".search_image_search")||button;
+   if(!present(button)||button.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")||NEGATIVE.test(evidence(button))||/发布|头像|个人资料|\bai[-_ ]?upload/i.test(evidence(button)))continue;
+   buttons.add(button);
+  }
+  const metrics={...hit.metrics,entryControls:buttons.size};
+  return buttons.size===1?{status:"button-ready",button:[...buttons][0],metrics}:{status:buttons.size>1?"ambiguous":"not-found",metrics};
+ }
  function scan(engineId,root=document){
   if(engineId==="znzmo-visual"||engineId==="jjkjnet-visual")return designSurface(engineId,root);
   if(engineId==="sogou-visual"){
@@ -367,7 +398,7 @@
     const buttons=[...(root.querySelectorAll?.(SITE_ENTRY.lenso)||[])].filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden='true']"));
     return buttons.length===1?{status:"button-ready",button:buttons[0],metrics:{...hit.metrics,entryControls:1}}:buttons.length>1?{status:"ambiguous",metrics:hit.metrics}:hit;
   }
-  if(engineId==="3d66-image")return exactHostInput("3d66",root);
+  if(engineId==="3d66-image")return threeD66Surface(root);
   const type=/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engineId)?"pinterest":
     String(engineId||"").startsWith("yandex")?"yandex":null;
   if(!type)return {status:"unsupported"};
@@ -394,8 +425,8 @@
     return {opened:true,reason:"VISUAL_ENTRY_ALREADY_CLICKED"};
   // One page-level click per visible node: repeated clicks often close the
   // modal before the reactive file input appears.
-  hit.button.click();
   clickedControls.add(hit.button);
+  try{hit.button.click();}catch{return {opened:false,reason:"UPLOAD_ENTRY_CLICK_UNVERIFIED"};}
   return {opened:true,reason:"VISUAL_ENTRY_CLICKED"};
  }
  // Read-only reference to actual adapter selectors and semantic expressions.
