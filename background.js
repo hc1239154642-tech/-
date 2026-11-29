@@ -823,16 +823,32 @@ async function validateSearchRequest(engines = []) {
 }
 
 
-async function openCustomReverseSearches(engineIds, value, groupKey = "", groupTitle = "镜搜自定义搜索", sourceUrl) {
+// Only the URLs proved by the learned upload receipt may enter the gallery.
+// Bind two independent reads to its exact document; preview links are not originals.
+async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent){
+ const flow=engine.uploadFlow,origin=new URL(entry).origin;
+ if(!flow||receipt?.status!=="new-results-observed"||typeof receipt.documentId!=="string"||!receipt.documentId||!Array.isArray(receipt.stableUrls)||receipt.stableUrls.length>200)throw Error("学习上传结果凭证无效");
+ const safe=raw=>{try{if(typeof raw!=="string"||raw.length>8192)return null;const u=new URL(raw);return u.href===raw&&u.origin===origin&&u.protocol==="https:"&&!u.username&&!u.password?u.href:null;}catch{return null;}};
+ const proven=new Set(receipt.stableUrls.filter(safe));if(proven.size<2)throw Error("学习上传结果样本不足");
+ const check=async()=>await isCurrent()===true&&await chrome.permissions.contains({origins:[origin+"/*"]})===true&&await isCurrent()===true;
+ const read=async()=>{if(!await check())throw Error("搜索任务或授权已变化");const row=await ResourceCollector.executeBound(chrome,tabId,entry,ResourceCollector.extract,[entry,flow.resultRule],{documentId:receipt.documentId,beforeAction:check});
+  if(row.documentId!==receipt.documentId||!Array.isArray(row.result)||row.result.length>200||!await check())throw Error("学习上传结果文档已变化");
+  const out=new Map(),ambiguous=new Set();for(const r of row.result){if(!proven.has(r?.url)||!safe(r.cover)||typeof r.title!=="string"||!r.title.trim())continue;const old=out.get(r.url);if(old&&old.cover!==r.cover)ambiguous.add(r.url);out.set(r.url,r);}for(const k of ambiguous)out.delete(k);return out;};
+ const first=await read(),second=await read();if(!await check())throw Error("搜索任务或授权已变化");
+ const cards=[];for(const [url,r] of second){if(first.get(url)?.cover!==r.cover)continue;cards.push({url:r.cover,title:r.title.slice(0,512),sourcePage:url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
+ return cards;
+}
+async function openCustomReverseSearches(engineIds, value, groupKey = "", groupTitle = "镜搜自定义搜索", sourceUrl, options={}) {
   await requireFeature("searchByImageEnabled", "以图搜图已关闭");
-  const engines=(await filterNewSearchEngines(engineIds)).filter(isCustomReverseEngine);
+  const engines=options.snapshot|| (await filterNewSearchEngines(engineIds)).filter(isCustomReverseEngine);
   if (!engines.length) throw Error("请先在设置中添加以图搜图网站");
 
   const results = [];
   const tabs = [];
   for (const engine of engines) {
-    let tab;
+    let tab,report,status,errorMessage;
     try {
+      if(options.isCurrent&&!options.isCurrent())throw Error("SEARCH_TASK_CHANGED");
       await assertDispatchSnapshot([engine]);
       const searchValue = engine.mode === "url" ? sourceUrl || value : value;
       const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector, engine.uploadFlow);
@@ -854,21 +870,24 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         await waitForTabReady(tab.id,18000);
         const entry=(await chrome.tabs.get(tab.id)).url||url;
         let boundDoc=null;
-        const isCurrent=async()=>{await assertDispatchSnapshot([engine]);return !groupKey||Boolean(await readGalleryTask(groupKey));};
+        const isCurrent=async()=>{await assertDispatchSnapshot([engine]);return (!options.isCurrent||options.isCurrent())&&(!groupKey||Boolean(await readGalleryTask(groupKey)));};
         uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
           async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
           fn=>fn(),{resolveEntry:false});
+        if(options.onResult&&definition.uploadFlow){const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,isCurrent);if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");report={cards,documentId:uploadReceipt.documentId,entry};}
       }
-      results.push({name: engine.name, status: definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened"});
+      status=definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened";
     } catch (error) {
-      results.push({name: engine.name, status: tab ? "manual" : "failed", error: error.message});
+      report=null;status=tab?"manual":"failed";errorMessage=error.message;
     }
+    if(options.onResult)await options.onResult(engine,tab,report,status,errorMessage);
+    results.push({name:engine.name,status,...(errorMessage?{error:errorMessage}:{})});
   }
   if (!groupKey && tabs.length > 1) {
     const groupId = await chrome.tabs.group({tabIds: tabs.map(tab => tab.tabId)});
     await chrome.tabGroups.update(groupId, {title: groupTitle, color: "blue"});
   }
-  if (tabs.length) await chrome.storage.local.set({lastSearchTabs: tabs});
+  if (tabs.length&&(!options.isCurrent||options.isCurrent())) await chrome.storage.local.set({lastSearchTabs: tabs});
   return {results};
 }
 
@@ -876,7 +895,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
 // This is an explicit, one-shot input handoff, not proof of site acceptance.
 async function fillCustomReverseUpload(tabId,engine,dataUrl,expectedUrl,options={}){
  await waitForTabReady(tabId,18000);const tab=await chrome.tabs.get(tabId),entry=new URL(tab.url),home=new URL(engine.home);
- if(entry.href!==expectedUrl||entry.origin!==home.origin||entry.pathname!==home.pathname||entry.username||entry.password||tab.pendingUrl)throw Error('自定义上传目标已变化');
+ if(entry.href!==expectedUrl||engine.uploadFlow&&entry.href!==home.href||entry.origin!==home.origin||entry.pathname!==home.pathname||entry.username||entry.password||tab.pendingUrl)throw Error('自定义上传目标已变化');
  if(engine.uploadFlow)return ResourceCollector.withLearnerUploadIntent(chrome.storage.local,navigator.locks,entry.origin,()=>ResourceCollector.executeUploadFlow(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,engine.uploadFlow,options),{releaseVerified:true});
  return ResourceCollector.executeUploadBound(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,options);
 }
@@ -1453,10 +1472,10 @@ function admitSearchNetwork(owner,action,options={}){
 const activeLiveSearches = new Map();
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, options = {}) {
   await recoveryStartup;
-  engines=await filterNewSearchEngines(engines);
+  engines=await filterNewSearchEngines(engines,true);
   const customSnapshot=(await filterNewSearchEngines([...new Set([...(customIds||[]),...engines.filter(isCustomReverseEngine).map(e=>e.id)])],true)).filter(isCustomReverseEngine);customIds=customSnapshot.map(e=>e.id);
   engines=engines.filter(e=>!isCustomReverseEngine(e));
-  if(!engines.length)throw Error("没有可用的内置搜索网站（请检查显示／隐藏设置）");
+  if(!engines.length&&!customSnapshot.some(e=>e.uploadFlow))throw Error("没有可用的内置或已学习搜图网站（请检查显示／隐藏设置）");
   const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || "", sourceImage || "", textConstraints?.ai || "",options.launchKey||""]);
   const prior=activeLiveSearches.get(key);
   if(prior)return options.ackOnOpen?prior.opened:prior.running;
@@ -1470,7 +1489,7 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
     await assertDispatchSnapshot(customSnapshot);
     return runLiveSearch(engines, value, groupTitle, sourceImage, keepTabs, background, customIds, uploadValue, textConstraints, info=>{
     if(!acknowledged){acknowledged=true;resolveOpened(info);}
-  },options.rotation);}).then(result=>{
+  },options.rotation,customSnapshot);}).then(result=>{
     if(!acknowledged)rejectOpened(Error("GALLERY_OPEN_NOT_CONFIRMED"));
     return result;
   },error=>{if(!acknowledged)rejectOpened(error);throw error;})
@@ -1573,19 +1592,19 @@ async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus
   })),{engine,localUpload:true,inspect,onRetry:async()=>{await onRetry();await delay(650);queuedAt=Date.now();}});
 }
 
-async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, onOpened = ()=>{}, rotation=null) {
-  if (!engines?.length) throw new Error("没有选择搜索网站");
+async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, onOpened = ()=>{}, rotation=null, customSnapshot=[]) {
+  if (!engines?.length&&!customSnapshot.some(e=>e.uploadFlow)) throw new Error("没有选择搜索网站");
   const engineValue = engine => engine.mode === "assist" || engine.id.startsWith("yandex") && engine.category === "reverse" ? uploadValue : value;
   const registeredEngines=new Map(engines.map(e=>[e.id,e]));
   engines = engines.map(engine => asLocalUploadEngine(engine, engineValue(engine)));
   const taskId = crypto.randomUUID();
-  await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse",{sourceImage});
+  await saveSearchHistory(taskId,[...engines,...customSnapshot],value,engines[0]?.category||"reverse",{sourceImage});
   // Search input is not a download request. Use the in-memory file upload
   // path even when a legacy profile has trustedVisualUpload=true.
   let openedGallery=null,terminalFailure=false,previousActive=null;
   try {
   const collected = new Map();
-  const engineStatuses = Object.fromEntries(engines.map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
+  const engineStatuses = Object.fromEntries([...engines,...customSnapshot].map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
   const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", textConstraints: textConstraints && typeof textConstraints.manual==="string" ? {manual:textConstraints.manual.slice(0,350),ai:String(textConstraints.ai||"").slice(0,350),mode:"source-text-index"} : null, images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
   const rotationInfo=safeRotationMetrics(rotation);
   if(rotationInfo&&typeof rotation.originalDataUrl==="string"&&/^data:image\//.test(rotation.originalDataUrl)&&rotation.originalDataUrl.length<21000000){resultData.rotationOriginal=rotation.originalDataUrl;resultData.rotationInfo=rotationInfo;}
@@ -1602,8 +1621,16 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // Custom engines must share the resource budget; do not launch them in a
   // separate unbounded parallel lane while built-in engines are uploading.
   const runCustomSearch = () => customIds.length ?
-    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value)
-      .catch(error => ({results: [], error: error.message})) : Promise.resolve(null);
+    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value,{snapshot:customSnapshot,isCurrent:()=>galleryTabs.get(galleryTab.id)===taskId,onResult:async(engine,tab,report,status,error)=>{
+      if(galleryTabs.get(galleryTab.id)!==taskId)return;
+      if(report){try{await assertDispatchSnapshot([engine]);if(!await chrome.permissions.contains({origins:[new URL(report.entry).origin+"/*"]}))throw Error("学习上传结果授权已变化");await bindSearchPage(tab.id,report.entry,report.documentId);await assertDispatchSnapshot([engine]);}catch(e){report=null;status="manual";error=e.message;}}
+      if(galleryTabs.get(galleryTab.id)!==taskId)return;
+      if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
+      const count=report?.cards.length||0;
+      for(const image of report?.cards||[])appendUnmergedResult(collected,image,engine.id,collected.size);
+      engineStatuses[engine.id]={name:engine.name,count,status:count?"partial":status==="failed"?"failed":"partial",diagnosis:count?"LEARNED_PREVIEWS_ONLY":"MANUAL_REVIEW_REQUIRED",...(error?{error:String(error).slice(0,200)}:{})};
+      completed++;await publish(true).catch(e=>console.warn("CUSTOM_GALLERY_PROGRESS_FAILED",String(e?.message||e).slice(0,90)));
+    }}).catch(error => {for(const e of customSnapshot)if(engineStatuses[e.id]?.status==="pending")engineStatuses[e.id]={name:e.name,count:0,status:"failed",diagnosis:"CUSTOM_SEARCH_INTERRUPTED"};return {results: [], error: error.message};}) : Promise.resolve(null);
 
   let completed = 0;
   let publishQueue = Promise.resolve();
@@ -1924,10 +1951,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   await Promise.all([directRun,uploadRun]);
   await publishQueue.catch(error=>console.warn("GALLERY_PROGRESS_WRITE_FAILED",String(error?.code||"storage-failure")));
   if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
-  await publishLiveResults(resultData, collected, engineStatuses, false);
   // Only collapse the finished collector group: premature collapse can
   // background-throttle upload dialogs and dynamically rendered results.
   const customResult=await runCustomSearch();
+  if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
+  await publishLiveResults(resultData, collected, engineStatuses, false);
   const completedGroupId=collectorGroups.get(taskId);
   if(completedGroupId!==undefined){
     if(!recoveryGuard.busy(taskId)){

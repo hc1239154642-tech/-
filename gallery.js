@@ -2190,7 +2190,7 @@ async function searchSelected() {
     const settings = await chrome.storage.local.get("openAllEngines");
     $("#summary").textContent = "正在使用所选图片重新搜索，并汇总到镜搜图库…";
     let response;
-    if (!builtins.length) {
+    if (!builtins.length&&!custom.some(e=>e.uploadFlow)) {
       response = await chrome.runtime.sendMessage({
         type:"openCustomReverseSearches",engineIds:custom.map(engine => engine.id),value:upload,sourceUrl:value
       });

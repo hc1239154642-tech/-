@@ -874,7 +874,7 @@ async function submitSearch(explicitIds=null) {
       if (!url && state.batchFiles.length > 1) return setStatus("自定义网站支持单图，请只选择一张图片");
       customIds = custom.map(engine => engine.id);
       engines = engines.filter(engine => !isCustomReverseEngine(engine));
-      if (!engines.length) {
+      if (!engines.length&&!custom.some(e=>e.uploadFlow)) {
         setStatus("正在打开自定义搜图网站…");
         const response = await chrome.runtime.sendMessage({
           type: "openCustomReverseSearches", engineIds: customIds, value: uploadValue || url || state.dataUrl, sourceUrl:url
