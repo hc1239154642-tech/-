@@ -19,4 +19,9 @@ with sync_playwright() as p:
     before=len(requests);r=page.evaluate('async u=>{try{await verify(u,async()=>false);return false}catch{return true}}',base);assert r and len(requests)==before;print('PASS ungranted source not fetched')
     r=page.evaluate('async u=>{let n=0;try{await verify(u,async()=>++n<3);return false}catch{return true}}',base);assert r;print('PASS revocation during comparison prevents publication')
     before=len(requests);r=page.evaluate('u=>verify(u,async()=>true)','https://images.unsplash.com/photo-invalid?w=400');assert r['state']=='no-public-candidate' and len(requests)==before;print('PASS unsupported site recipe not fetched or guessed')
-    browser.close();print('TOTAL 4 PASS')
+    def learned_route(r):
+        from urllib.parse import urlparse,parse_qs
+        w=int(parse_qs(urlparse(r.request.url).query)['w'][0]);r.fulfill(status=200,headers={'content-type':'image/png','access-control-allow-origin':'*'},body=png(w,w*3//4))
+    page.route('https://images.example.test/**',learned_route)
+    result=page.evaluate('''async()=>{const H=JingSouHDRules,pairs=['a','b'].map(x=>({preview:'https://images.example.test/photos/'+x+'.png?w=200',candidate:'https://images.example.test/photos/'+x+'.png?w=800'}));const rule=await H.learnPublicSizeRule(pairs,{load:JingSouHDBackground.descriptor,similarity:JingSouVisualScore.similarity,permitted:async()=>true});H.setLearnedSizeRules([rule]);return H.learnedWidthCandidates('https://images.example.test/photos/c.png?w=400')}''');assert result and result[0]['url'].endswith('w=800'),result;print('PASS two actual image pairs learned through decoded pixels and third asset candidate');
+    browser.close();print('TOTAL 5 PASS')

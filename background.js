@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
+importScripts("initial-site-config.js", "engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
 
 const activeBatchTasks = new Set();
 
@@ -836,6 +836,7 @@ async function validateSearchRequest(engines = []) {
 // Bind two independent reads to its exact document; preview links are not originals.
 async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent){
  const flow=engine.uploadFlow,origin=new URL(entry).origin;
+ if(flow?.navigation){if(receipt?.resultUrl!==flow.navigation.resultUrl||new URL(receipt.resultUrl).origin!==origin||flow.receipt&&(!receipt.businessContractMatched||!receipt.operationAssociationObserved))throw Error("跨文档上传结果路径或业务回执不符");entry=receipt.resultUrl;}else if(receipt?.resultUrl)throw Error("意外上传结果路径");
  if(!flow||receipt?.status!=="new-results-observed"||typeof receipt.documentId!=="string"||!receipt.documentId||!Array.isArray(receipt.stableUrls)||receipt.stableUrls.length>200)throw Error("学习上传结果凭证无效");
  const safe=raw=>{try{if(typeof raw!=="string"||raw.length>8192)return null;const u=new URL(raw);return u.href===raw&&u.origin===origin&&u.protocol==="https:"&&!u.username&&!u.password?u.href:null;}catch{return null;}};
  const cdns=flow.resultRule.coverOrigins||[];
@@ -887,7 +888,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
           async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
           fn=>fn(),{resolveEntry:false});
-        if(options.onResult&&definition.uploadFlow){const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,isCurrent);if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");report={cards,documentId:uploadReceipt.documentId,entry};}
+        if(options.onResult&&definition.uploadFlow){const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,isCurrent);if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");report={cards,documentId:uploadReceipt.documentId,entry:uploadReceipt.resultUrl||entry};}
       }
       status=definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened";
     } catch (error) {

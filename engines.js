@@ -217,7 +217,7 @@ function jingsouNormalizeUploadFlow(raw){
  const fail=()=>{throw Error('复杂上传规则无效');};
  const keys=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
  const selector=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=512&&!/[\x00-\x1f\x7f]/.test(v);
- if(!keys(raw,'resultRule,steps,submitSelector,version')||raw.version!==1||!Array.isArray(raw.steps)||raw.steps.length>8||typeof raw.submitSelector!=='string'||raw.submitSelector!==''&&!selector(raw.submitSelector)||!(keys(raw.resultRule,'card,cover,link,title')||keys(raw.resultRule,'card,cover,coverOrigins,link,title'))||!['card','link','title'].every(k=>selector(raw.resultRule[k]))||raw.resultRule.cover!==''&&!selector(raw.resultRule.cover))fail();
+ if(!(keys(raw,'resultRule,steps,submitSelector,version')||keys(raw,'navigation,resultRule,steps,submitSelector,version')||keys(raw,'navigation,receipt,resultRule,steps,submitSelector,version'))||raw.version!==1||!Array.isArray(raw.steps)||raw.steps.length>8||typeof raw.submitSelector!=='string'||raw.submitSelector!==''&&!selector(raw.submitSelector)||!(keys(raw.resultRule,'card,cover,link,title')||keys(raw.resultRule,'card,cover,coverOrigins,link,title'))||!['card','link','title'].every(k=>selector(raw.resultRule[k]))||raw.resultRule.cover!==''&&!selector(raw.resultRule.cover))fail();
  const coverOrigins=raw.resultRule.coverOrigins;
  if(coverOrigins!==undefined){
   if(!raw.resultRule.cover||!Array.isArray(coverOrigins)||!coverOrigins.length||coverOrigins.length>4||new Set(coverOrigins).size!==coverOrigins.length)fail();
@@ -232,7 +232,10 @@ function jingsouNormalizeUploadFlow(raw){
   fail();
  });
  if(!steps.length&&!raw.submitSelector)fail();if(raw.submitSelector&&seen.has(raw.submitSelector))fail();
- return {version:1,steps,submitSelector:raw.submitSelector,resultRule:{card:raw.resultRule.card,title:raw.resultRule.title,link:raw.resultRule.link,cover:raw.resultRule.cover,...(coverOrigins?{coverOrigins:[...coverOrigins].sort()}: {})}};
+ const publicPage=v=>{if(typeof v!=='string'||v.length>2048)fail();let u;try{u=new URL(v);if(u.href!==v||u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|subscribe|profile|captcha|challenge)(?:\/|$)/i.test(decodeURIComponent(u.pathname)))fail();}catch{fail();}return u;};
+ let navigation=null,receipt=null;if(raw.navigation!==undefined){if(!raw.submitSelector||!keys(raw.navigation,'actionUrl,resultUrl'))fail();const a=publicPage(raw.navigation.actionUrl),b=publicPage(raw.navigation.resultUrl);if(a.origin!==b.origin||a.href===b.href)fail();navigation={actionUrl:a.href,resultUrl:b.href};}
+ if(raw.receipt!==undefined){const r=raw.receipt;if(!navigation||!keys(r,'expectedStatus,idField,idSelector,pathTemplate,statusField')||!selector(r.idSelector)||typeof r.pathTemplate!=='string'||r.pathTemplate.split('{operationId}').length!==2||!r.pathTemplate.endsWith('/{operationId}')||r.pathTemplate.includes('JINGSOU_RECEIPT_TOKEN')||![r.idField,r.statusField].every(v=>typeof v==='string'&&/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v))||r.idField===r.statusField||typeof r.expectedStatus!=='string'||!r.expectedStatus||r.expectedStatus.length>64)fail();const u=publicPage(r.pathTemplate.replace('{operationId}','JINGSOU_RECEIPT_TOKEN'));if(u.origin!==new URL(navigation.resultUrl).origin)fail();receipt={idSelector:r.idSelector,pathTemplate:r.pathTemplate,idField:r.idField,statusField:r.statusField,expectedStatus:r.expectedStatus};}
+ return {version:1,steps,submitSelector:raw.submitSelector,...(navigation?{navigation}:{}),...(receipt?{receipt}:{}),resultRule:{card:raw.resultRule.card,title:raw.resultRule.title,link:raw.resultRule.link,cover:raw.resultRule.cover,...(coverOrigins?{coverOrigins:[...coverOrigins].sort()}: {})}};
 }
 globalThis.jingsouNormalizeUploadFlow=jingsouNormalizeUploadFlow;
 
@@ -249,7 +252,7 @@ function customReverseDefinition(mode, address, example = "", selector = "", upl
   try { url = new URL(address.replace(token, "example-image")); }
   catch { throw Error("请输入有效的 HTTPS 网站地址"); }
   if (url.protocol !== "https:" || url.username || url.password) throw Error("请输入有效的 HTTPS 网站地址");
-  if (mode === "assist") {if(uploadFlow!==undefined&&(!selector||url.search||url.hash))throw Error("复杂上传须绑定稳定入口及文件控件");return { mode, home: url.href, uploadSelector: selector, ...(uploadFlow===undefined?{}:{uploadFlow:jingsouNormalizeUploadFlow(uploadFlow)}) };}
+  if (mode === "assist") {if(uploadFlow!==undefined&&(!selector||url.search||url.hash))throw Error("复杂上传须绑定稳定入口及文件控件");const flow=uploadFlow===undefined?undefined:jingsouNormalizeUploadFlow(uploadFlow);if(flow?.navigation&&(new URL(flow.navigation.actionUrl).origin!==url.origin||new URL(flow.navigation.resultUrl).origin!==url.origin||flow.navigation.resultUrl===url.href))throw Error("跨文档上传须绑定同源独立结果页");return { mode, home: url.href, uploadSelector: selector, ...(flow?{uploadFlow:flow}:{}) };}
   if (mode !== "url") throw Error("请选择搜图方式");
   if (explicitTemplate) {
     const marker = "JINGSOU_REGISTRY_IMAGE";

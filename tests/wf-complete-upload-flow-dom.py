@@ -24,12 +24,14 @@ with sync_playwright() as p:
    if(mode==='default-text')by('q').removeAttribute('type');if(mode==='reset-earlier')by('q').onchange=()=>by('mode').selectedIndex=0;if(mode==='ambiguous')by('camera').after(by('camera').cloneNode(true));if(mode==='hidden')by('camera').hidden=true;if(mode==='wrong-type')by('camera').type='submit';if(mode==='already')by('panel').hidden=false;if(mode==='unsafe-field')by('q').name='password';if(mode==='readonly')by('q').readOnly=true;if(mode==='disabled-option')by('mode').options[1].disabled=true;if(mode==='replace-field')by('mode').oninput=()=>by('mode').replaceWith(by('mode').cloneNode(true));if(mode==='wrong-form')by('go').setAttribute('form','missing');if(mode==='cross-origin')by('f').action='https://other.test/find';if(mode==='invalid-required'){let i=document.createElement('input');i.name='other';i.required=true;by('f').append(i)};
    const before=extract(url,{card:'.card',title:'h2',link:'a'}).map(x=>x.url);for(const s of plan){if(!await step(url,s))return [false,changed,submitted,0];}
    const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
-   const receipt=await upload(url,'#file',canvas.toDataURL(),null,'#go',plan);const r={card:'.card',title:'h2',link:'a'};
+   const navigation=mode.startsWith('nav-')?{actionUrl:mode==='nav-wrong'?'https://example.test/other':'https://example.test/find',resultUrl:'https://example.test/results'}:null;if(mode==='nav-get')by('f').method='get';if(mode==='nav-encoding')by('f').enctype='application/x-www-form-urlencoded';const receipt=await upload(url,'#file',canvas.toDataURL(),null,'#go',plan,navigation);const r={card:'.card',title:'h2',link:'a'};
    const a=new Set(extract(url,r).map(x=>x.url).filter(x=>!before.includes(x))),c=extract(url,r).map(x=>x.url).filter(x=>a.has(x));return [receipt==='',changed,submitted,c.length];
   }''',{'fn':fn,'plan':plan,'mode':mode,'url':url})
   n+=1;print('PASS' if tuple(result)==expect else 'FAIL',n,label,result,'expected',expect,flush=True);assert tuple(result)==expect
  test('full two-dialog complex form image submit stable results')
  test('native default text type accepted consistently','default-text')
+ test('explicit native navigation action submits once','nav-ok')
+ for mode in ['nav-wrong','nav-get','nav-encoding']:test(mode,mode,(False,0,0,0))
  for mode in ['ambiguous','hidden','wrong-type','already','unsafe-field','readonly','disabled-option','replace-field','wrong-form','cross-origin','reset-earlier']:
   test(mode,mode,(False,0,0,0))
  for mode in ['mutate-change','busy','replace-submit','invalid-required']:test(mode,mode,(False,1,0,0))

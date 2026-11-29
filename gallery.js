@@ -48,7 +48,8 @@ function bindGalleryScope(id,handler,statusId="summary"){
 async function init() {
   const taskId = new URLSearchParams(location.search).get("task");
   const key = taskId ? "galleryTask:" + taskId : "extractedImages";
-  const data = await chrome.storage.local.get([key, "extractedImages", "lazyPreview", "downloadFormat"]);
+  const data = await chrome.storage.local.get([key, "extractedImages", "lazyPreview", "downloadFormat", "jingsouLearnedPublicSizeRulesV1"]);
+  globalThis.JingSouHDRules?.setLearnedSizeRules?.(data.jingsouLearnedPublicSizeRulesV1);
   const extractedImages = data[key] || (data.extractedImages?.taskId === taskId ? data.extractedImages : null);
   const {lazyPreview, downloadFormat} = data;
   if (!extractedImages) return $("#summary").textContent = "没有可显示的图片，请从插件重新提取。";
@@ -372,6 +373,7 @@ async function retryFailedImage(image,url,mode,button) {
 }
 
 function handleStorageUpdate(changes, areaName) {
+  if(areaName==="local"&&changes.jingsouLearnedPublicSizeRulesV1){globalThis.JingSouHDRules?.setLearnedSizeRules?.(changes.jingsouLearnedPublicSizeRulesV1.newValue);document.querySelector("#localHdDialog")?.remove();document.querySelector("#localHdBatchDialog")?.remove();}
   if (areaName !== "local") return;
   if(changes.reverseEngineOrder||changes.customEngines||changes.enabled||changes.hiddenEngineKeys||changes.keywordGroups||changes.keywordBuiltinGroups){
     void renderSourceConsole();
