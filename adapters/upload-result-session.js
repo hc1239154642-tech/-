@@ -48,7 +48,7 @@
    if(typeof actual!=="string"||!actual||expected&&actual!==expected||await route()!==url)throw Error("RESULT_CONTEXT_CHANGED");
    return {url,documentId:actual};
   }
-  async function accept(images,expectedUrl,receipt=null){
+  async function accept(images,expectedUrl,receipt=null,assertActive=null){
    if(readDocument&&(!receipt?.documentId||receipt.url!==expectedUrl))throw Error("RESULT_CONTEXT_CHANGED: RESULT_DOCUMENT_UNBOUND");
    const {url,documentId}=await capture(expectedUrl,receipt?.documentId);
    if(readDocument&&lastRoute===url&&lastDocument&&lastDocument!==documentId)throw Error("RESULT_CONTEXT_CHANGED");
@@ -59,6 +59,9 @@
     if(!key||known.has(key)||batchKeys.has(key))return false;
     batchKeys.add(key);return true;
    });
+   // A timed-out read may settle after the caller has abandoned it.
+   // Check the caller's lease synchronously immediately before changing state.
+   assertActive?.();
    for(const image of filtered)seen.add(identity(image));
    lastRoute=url;lastDocument=documentId;routeObserved=true;
    return filtered;

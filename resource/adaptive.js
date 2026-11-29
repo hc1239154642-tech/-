@@ -307,9 +307,16 @@ async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scrol
   else if(pending)throw Error('已有未确认试运行；请只读复核现有页或人工清除待核对状态');
   async function write(next){poisoned=true;next=workflowTrialCheckpoint(next);if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(previous))throw Error('试运行检查点已变化');await storage.set({[WORKFLOW_TRIAL_KEY]:next});if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(next))throw Error('试运行检查点写入未确认');previous=next;row=next;poisoned=false;}
   await write({version:1,site,digest:fingerprint,at:clock(),total:plan.pages.length,completed:0,phase:'pages',state:'running',scroll,recovered:recover});
-  const step=async(phase,completed)=>{if(row.state!=='running'||!['pages','recheck','scroll'].includes(phase)||completed<row.completed||row.phase==='scroll'&&phase!=='scroll'||row.phase==='recheck'&&phase==='pages')throw Error('试运行检查点进度无效');await write({...row,phase,completed,at:clock()});};
-  try{const result=await action(step);if(row.completed!==row.total||row.phase==='pages'||scroll&&!recover&&row.phase!=='scroll')throw Error('试运行检查点未完成');await write({...row,state:'verified',phase:'done',at:clock()});return result;}
-  catch(err){if(!poisoned)await write({...row,state:'failed',at:clock()});throw err;}
+  let open=true,inFlight=null,invalid=false;
+  const step=async(phase,completed)=>{
+   if(!open)throw Error('试运行检查点执行已结束');
+   if(inFlight){invalid=true;throw Error('试运行检查点并发写入');}
+   if(poisoned||row.state!=='running'||!['pages','recheck','scroll'].includes(phase)||!Number.isInteger(completed)||completed<row.completed||completed>row.total||phase!=='pages'&&completed!==row.total||row.phase==='pages'&&(phase==='scroll'||phase==='recheck'&&row.completed!==row.total)||row.phase==='scroll'&&phase!=='scroll'||row.phase==='recheck'&&phase==='pages'||phase==='scroll'&&(!scroll||recover)){invalid=true;throw Error('试运行检查点进度无效');}
+   const pending=write({...row,phase,completed,at:clock()});inFlight=pending;
+   try{await pending;}catch(error){invalid=true;throw error;}finally{if(inFlight===pending)inFlight=null;}
+  };
+  try{const result=await action(step);open=false;if(inFlight){invalid=true;await inFlight;}if(invalid||row.completed!==row.total||row.phase==='pages'||scroll&&!recover&&row.phase!=='scroll')throw Error('试运行检查点未完成');await write({...row,state:'verified',phase:'done',at:clock()});return result;}
+  catch(err){open=false;if(inFlight)try{await inFlight;}catch{}if(!poisoned)await write({...row,state:'failed',at:clock()});throw err;}
  });
 }
 async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now){

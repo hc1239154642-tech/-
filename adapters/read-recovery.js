@@ -17,7 +17,8 @@ function decide({family,category,error,hasResults=false,taskCurrent=false,attemp
 }
 async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,validImage,blocked,clock=()=>Date.now(),delay=ms=>new Promise(r=>setTimeout(r,ms)),maxAttempts=7,budgetMs=10000,schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}){
  const deadline=clock()+budgetMs;
- const checkBudget=()=>{if(clock()>=deadline)throw Error("AUTO_RECOVERY_EMPTY");};
+ let expired=false;
+ const checkBudget=()=>{if(expired||clock()>=deadline)throw Error("AUTO_RECOVERY_EMPTY");};
  // Race only read-only operations. A losing browser promise may still settle,
  // but cannot resume this recovery or publish its result.
  const bounded=async action=>{
@@ -25,7 +26,7 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
   let timer;
   try{
    return await Promise.race([
-    new Promise((_,reject)=>{timer=schedule(()=>reject(Error("AUTO_RECOVERY_EMPTY")),Math.max(0,deadline-clock()));}),
+    new Promise((_,reject)=>{timer=schedule(()=>{expired=true;reject(Error("AUTO_RECOVERY_EMPTY"));},Math.max(0,deadline-clock()));}),
     Promise.resolve().then(()=>{checkBudget();return action();})
    ]);
   }finally{if(timer!==undefined)unschedule(timer);}
@@ -57,7 +58,7 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
    checkBudget();
    let verified=(Array.isArray(images)?images:[]).filter(x=>validImage(x)&&(!x.engineId||x.engineId===engine.id));
    checkBudget();
-   if(session)verified=await bounded(()=>session.accept(verified,expected,receipt));
+   if(session)verified=await bounded(()=>session.accept(verified,expected,receipt,checkBudget));
    checkBudget();
    if(verified.length){
     if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
