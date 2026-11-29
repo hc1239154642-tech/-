@@ -5,6 +5,15 @@ function resultRoute(engineId,raw){
  let u;try{u=new URL(raw);}catch{return false;}
  if(typeof engineId!=="string"||u.protocol!=="https:"||u.username||u.password||u.port)return false;
  const h=u.hostname.toLowerCase(),p=u.pathname.toLowerCase(),q=u.searchParams;
+ // Ambiguous identity/routing parameters must not qualify a page for
+ // collection, takeover or read-only replay. Unrelated repeated UI parameters
+ // are not used as evidence and remain allowed.
+ const markers=/^bing-visual(?:-|$)/.test(engineId)?['bcid','FORM','insightsToken','imgurl','cbir','iss']:
+   /^google-lens(?:-|$)/.test(engineId)?['vsrid','lns_surface','udm']:
+   /^yandex(?:-|$)/.test(engineId)?['cbir_id','cbir_url','img_url','rpt','url']:
+   /^pinterest-lens(?:-|$)/.test(engineId)?['lens','image_id','visual_search']:
+   engineId==='tineye'?['url']:engineId==='iqdb'?['url','file','file_img']:engineId==='3d66-image'?['file_img']:[];
+ if(markers.some(key=>q.getAll(key).length>1))return false;
  const present=key=>Boolean(q.get(key)?.trim());
  const bingMarker=present("insightsToken")||present("imgurl")||q.get("cbir")==="sbi"||q.get("iss")==="sbi";
  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))return h==="www.bing.com"&&(

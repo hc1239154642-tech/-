@@ -2530,34 +2530,7 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
 function isExistingEngineResultRoute(engine,raw,expectedQuery){
   if(!engine||!raw)return false;
   if(engine.category==="keyword")return JingSouKeywordRouteGuard.existing(engine,raw,expectedQuery);
-  let url,home;
-  try{url=new URL(raw);home=new URL(engine.home||engine.template.replace(/\{(?:imageUrl|query)\}/g,"example"));}catch{return false;}
-  if(url.protocol!=="https:"||!["reverse","keyword"].includes(engine.category))return false;
-  const host=url.hostname.toLowerCase(),path=url.pathname.toLowerCase(),q=url.searchParams;
-  if(host!==home.hostname.toLowerCase()){
-    // Google Lens regional entries all resolve via lens.google.com or Google Search.
-    if(engine.id.startsWith("google-lens") &&
-       (host==="lens.google.com"||/^www\.google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host))){}
-    else if(engine.id.startsWith("yandex") && isYandexSearchHost(host)){}
-    else if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&host==="www.pinterest.com"){}
-    else if(/^pinterest(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&host==="www.pinterest.com"){}
-    else if(engine.id==="lenso"&&/^(?:www\.)?lenso\.ai$/.test(host)){}
-    else if(engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(host)){}
-    else return false;
-  }
-  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(engine.id.startsWith("google-lens"))return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(engine.id.startsWith("yandex")&&engine.category==="reverse")
-    return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(["lenso","sogou-visual","3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id))
-    return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(engine.id==="tineye")return /\/search\/[a-z0-9]+/i.test(path)||path==="/search"&&q.has("url");
-  if(engine.id==="saucenao")return host==="saucenao.com"&&path==="/search.php";
-  if(engine.id==="ascii2d")return host==="ascii2d.net"&&/^\/search\/(?:file|url|uri|color|bovw)(?:\/|$)/i.test(path);
-  if(engine.id==="iqdb")return host==="iqdb.org"&&(/^\/$|^\/index\.php$/i.test(path))&&(q.has("url")||q.has("file")||q.has("file_img"));
-  if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(engine.id==="baidu")return JingSouResultReadiness.resultRoute(engine.id,raw);
-  return false;
+  return engine.category==="reverse"&&JingSouResultReadiness.resultRoute(engine.id,raw);
 }
 const recoveryGuard = JingSouRecoveryGuard.make();
 function isGalleryEngineBusy(gallery, engineId) {
