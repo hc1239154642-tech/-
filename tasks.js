@@ -56,6 +56,7 @@ async function refreshRecovery(){
  // Reuse the authoritative learner intent validator. Do not acknowledge or replay
  // from this overview: the learner owns the explicit confirmation boundary.
  try{const C=ResourceCollector,rows=C.uploadIntentList((await chrome.storage.local.get(C.LEARN_UPLOAD_KEY))[C.LEARN_UPLOAD_KEY]);for(const row of rows)add('学习器上传待核对',row.origin+' · '+new Date(row.at).toLocaleString()+' · 原工作台人工核对，不自动重传','resource/learner.html');}catch{failures++;}
+ try{const row=await ResourceAdaptive.readWorkflowTrialCheckpoint(chrome.storage.local);if(row&&['running','failed'].includes(row.state))add('行为链试运行待核对',row.site+' · '+row.completed+'/'+row.total+' 页 · 未确认；原工作台只读复核或人工核对，不自动重放','resource/hub.html');}catch{failures++;}
  // Presence only: the resource hub validates the outbox checksum and live
  // transaction context. Do not display the snapshot or infer a successful write.
  try{const key=ResourceHistoryOutbox.SLOT,raw=(await chrome.storage.local.get(key))[key];if(raw!=null)add('历史归档待核对','存在补偿记录 · 未核验；请在资源工作台检查提交证据','resource/hub.html');}catch{failures++;}

@@ -235,5 +235,33 @@ async function saveWorkflowRevision(storage,locks,text,expected,site,verify=asyn
   return {status:'saved',rev:row.rev,token:nextToken};
  });
 }
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,saveWorkflowRevision,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+// One durable trial checkpoint. No executable payload, raw query, page URL,
+// tab/document ID or authorization. Recovery re-verifies existing pages only.
+const WORKFLOW_TRIAL_KEY='resourceAdaptiveWorkflowTrialV1';
+function workflowTrialCheckpoint(raw){
+ if(raw===undefined)return null;
+ if(!raw||Object.keys(raw).sort().join(',')!=='at,completed,digest,phase,recovered,scroll,site,state,total,version'||raw.version!==1||origin(raw.site)!==raw.site||typeof raw.digest!=='string'||!/^[a-f0-9]{64}$/.test(raw.digest)||!Number.isSafeInteger(raw.at)||raw.at<0||!Number.isInteger(raw.total)||raw.total<2||raw.total>4||!Number.isInteger(raw.completed)||raw.completed<0||raw.completed>raw.total||typeof raw.scroll!=='boolean'||typeof raw.recovered!=='boolean'||!['running','failed','verified','acknowledged'].includes(raw.state)||!['pages','recheck','scroll','done'].includes(raw.phase)||((raw.phase!=='pages')&&raw.completed!==raw.total)||raw.phase==='scroll'&&(!raw.scroll||raw.recovered)||raw.phase==='done'&&raw.state!=='verified'&&raw.state!=='acknowledged'||raw.state==='verified'&&raw.phase!=='done')throw Error('试运行检查点损坏，保留原记录');
+ return {...raw};
+}
+async function readWorkflowTrialCheckpoint(storage){return workflowTrialCheckpoint((await storage.get(WORKFLOW_TRIAL_KEY))[WORKFLOW_TRIAL_KEY]);}
+async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scroll,recover=false},action,clock=Date.now){
+ if(!storage?.get||!storage?.set||!locks?.request||typeof action!=='function'||typeof scroll!=='boolean'||typeof recover!=='boolean'||!Array.isArray(plan?.pages)||plan.pages.length<2||plan.pages.length>4)throw Error('试运行检查点参数无效');
+ const site=origin(plan.row.site),fingerprint=await digest({pack:parseWorkflow(text,clock()).pack,plan,source,scroll});
+ return locks.request(WORKFLOW_TRIAL_KEY,{ifAvailable:true},async held=>{
+  if(!held)throw Error('已有试运行检查点正在执行');
+  let previous=await readWorkflowTrialCheckpoint(storage),row,poisoned=false;
+  const pending=previous&&['running','failed'].includes(previous.state);
+  if(recover){if(!pending||previous.digest!==fingerprint||previous.site!==site||previous.total!==plan.pages.length)throw Error('恢复需要同一规则、修订、关键词及滚动选项的未确认检查点');}
+  else if(pending)throw Error('已有未确认试运行；请只读复核现有页或人工清除待核对状态');
+  async function write(next){poisoned=true;next=workflowTrialCheckpoint(next);if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(previous))throw Error('试运行检查点已变化');await storage.set({[WORKFLOW_TRIAL_KEY]:next});if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(next))throw Error('试运行检查点写入未确认');previous=next;row=next;poisoned=false;}
+  await write({version:1,site,digest:fingerprint,at:clock(),total:plan.pages.length,completed:0,phase:'pages',state:'running',scroll,recovered:recover});
+  const step=async(phase,completed)=>{if(row.state!=='running'||!['pages','recheck','scroll'].includes(phase)||completed<row.completed||row.phase==='scroll'&&phase!=='scroll'||row.phase==='recheck'&&phase==='pages')throw Error('试运行检查点进度无效');await write({...row,phase,completed,at:clock()});};
+  try{const result=await action(step);if(row.completed!==row.total||row.phase==='pages'||scroll&&!recover&&row.phase!=='scroll')throw Error('试运行检查点未完成');await write({...row,state:'verified',phase:'done',at:clock()});return result;}
+  catch(err){if(!poisoned)await write({...row,state:'failed',at:clock()});throw err;}
+ });
+}
+async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now){
+ return locks.request(WORKFLOW_TRIAL_KEY,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[WORKFLOW_TRIAL_KEY]:next});if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(next))throw Error('人工核对写入未确认');return next;});
+}
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
