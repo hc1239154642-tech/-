@@ -33,6 +33,31 @@
   if(url.origin!==shape.origin||url.hash||url.username||url.password||url.pathname.split('/').length!==shape.pathname.split('/').length)throw Error('GUARDED_GET_INVALID');
   return url.href;
  }
+ // The configured placeholder defines the query key or path segment; never
+ // infer identity from unrelated parameters or substrings on account pages.
+ function queryFromTemplate(engine,u){
+  const marker='JINGSOU_ROUTE_QUERY_7B3D';
+  try{
+   if(typeof engine?.template!=='string'||engine.template.includes(marker)||engine.template.split('{query}').length!==2||u.protocol!=='https:'||u.username||u.password||u.port)return null;
+   const shape=new URL(engine.template.replace('{query}',marker));
+   const strip=p=>p.replace(/\/$/,'')||'/';
+   const read=(pattern,value)=>{const parts=pattern.split(marker);if(parts.length!==2||!value.startsWith(parts[0])||!value.endsWith(parts[1])||value.length<=parts[0].length+parts[1].length)return null;return value.slice(parts[0].length,value.length-parts[1].length);};
+   const path=decodeURIComponent(u.pathname),pattern=decodeURIComponent(shape.pathname);
+   if(pattern.includes(marker))return read(pattern,path);
+   const pin=/^pinterest(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id);
+   if(pin?!/^\/(?:[a-z]{2}\/)?search\/pins\/?$/i.test(u.pathname):strip(u.pathname)!==strip(shape.pathname))return null;
+   const fields=[...shape.searchParams].filter(([,v])=>v.includes(marker));
+   if(fields.length!==1)return null;
+   const [key,value]=fields[0],actual=u.searchParams.getAll(key);
+   if(actual.length!==1)return null;
+   return read(value,actual[0]);
+  }catch{return null;}
+ }
+ function existing(engine,raw,expectedQuery){
+  try{const query=expectedQuery===undefined?queryFromTemplate(engine,new URL(raw)):expectedQuery;
+   return typeof query==='string'&&!!query.trim()&&check(engine,raw,query).valid;
+  }catch{return false;}
+ }
  function check(engine,actualUrl,query){
   if(!engine||!["keyword","design"].includes(engine.category))
    return {applicable:false,valid:true,reason:"NOT_TEXT_ENGINE"};
@@ -69,21 +94,8 @@
    const scope=configured.searchParams.get('as_sitesearch');
    if(u.origin!==configured.origin||u.pathname!==configured.pathname||u.username||u.password||u.port||u.searchParams.getAll('as_sitesearch').length!==1||u.searchParams.get('as_sitesearch')!==scope||u.searchParams.has('as_dt')||u.searchParams.getAll('q').length!==1||u.searchParams.get('q')!==text||!(u.searchParams.get('tbm')==='isch'||u.searchParams.get('udm')==='2'))return {applicable:true,valid:false,reason:'GOOGLE_SITE_SCOPE_CHANGED'};
   }
-  const params=["q","query","text","word","keyword","p","search"];
-  const hasExact=params.some(key=>u.searchParams.getAll(key)
-    .some(v=>v.trim()===text));
-  if(!hasExact){
-   // Some configured engines encode the query in a pathname.
-   let inPath=false;
-   try{inPath=decodeURIComponent(u.pathname).includes(text)&&
-     decodeURIComponent(configured.pathname).includes("source");}catch{inPath=false;}
-   if(!inPath)return {applicable:true,valid:false,reason:"QUERY_MISSING"};
-  }
-  const pin=/^pinterest(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id),bing=/^bing-images(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id);
-  if(pin||bing){
-   const route=pin?/^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(u.pathname):u.pathname.toLowerCase()==="/images/search";
-   if(!route||u.username||u.password||u.port||u.searchParams.getAll("q").length!==1||u.searchParams.get("q").trim()!==text)return {applicable:true,valid:false,reason:"QUERY_ROUTE_NOT_SEARCH"};
-  }
+  const actualQuery=queryFromTemplate(engine,u);
+  if(actualQuery===null||actualQuery.trim()!==text)return {applicable:true,valid:false,reason:"QUERY_ROUTE_NOT_SEARCH"};
   const isHome=(u.pathname==="/"||u.pathname==="/images"||u.pathname==="/images/")&&!u.search;
   if(isHome)return {applicable:true,valid:false,reason:"HOMEPAGE_REDIRECT"};
   return {applicable:true,valid:true,reason:"QUERY_ROUTE_PRESENT"};
@@ -103,5 +115,5 @@
    return "https://www.bing.com/images/search?q="+encodeURIComponent(raw);
   return engine.template.replace("{query}",encodeURIComponent(raw));
  }
- return {check,retryUrl,guardedGet,buildGuardedGet};
+ return {check,retryUrl,guardedGet,buildGuardedGet,existing};
 });

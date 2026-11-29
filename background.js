@@ -2527,8 +2527,9 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
 
 // Explicit recovery: read an EXISTING search-result tab and merge to this
 // gallery. Never open a new site page, resubmit a file, or rewrite another task.
-function isExistingEngineResultRoute(engine,raw){
+function isExistingEngineResultRoute(engine,raw,expectedQuery){
   if(!engine||!raw)return false;
+  if(engine.category==="keyword")return JingSouKeywordRouteGuard.existing(engine,raw,expectedQuery);
   let url,home;
   try{url=new URL(raw);home=new URL(engine.home||engine.template.replace(/\{(?:imageUrl|query)\}/g,"example"));}catch{return false;}
   if(url.protocol!=="https:"||!["reverse","keyword"].includes(engine.category))return false;
@@ -2556,20 +2557,6 @@ function isExistingEngineResultRoute(engine,raw){
   if(engine.id==="iqdb")return host==="iqdb.org"&&(/^\/$|^\/index\.php$/i.test(path))&&(q.has("url")||q.has("file")||q.has("file_img"));
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return JingSouResultReadiness.resultRoute(engine.id,raw);
   if(engine.id==="baidu")return JingSouResultReadiness.resultRoute(engine.id,raw);
-  if(engine.category==="keyword"){
-    // Keep the existing-result entry aligned with the normal keyword route.
-    if(/^pinterest(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||/^bing-images(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)){
-      const query=q.get("q");
-      if(!query?.trim()||q.getAll("q").length!==1||url.username||url.password||url.port)return false;
-      return /^pinterest(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)
-        ? /^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(url.pathname)
-        : path==="/images/search";
-    }
-    // Match a real query-bearing result route, not the engine homepage.
-    const searchTerms=["q","query","text","word","keyword","p","search"];
-    return /(?:search|images|gorsel|pics|photos|i)(?:\/|$)/.test(path) &&
-      searchTerms.some(key=>q.has(key));
-  }
   return false;
 }
 const recoveryGuard = JingSouRecoveryGuard.make();
@@ -2590,7 +2577,8 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
   if(!taskId||stored?.taskId!==taskId)
     throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开目标图库");
   if(isGalleryEngineBusy(stored,engineId))throw Error("GALLERY_OPERATION_BUSY: 此引擎仍在搜索，请稍后续采");
-  const candidates=(await chrome.tabs.query({})).filter(tab=>isExistingEngineResultRoute(engine,tab.url||""));
+  const expectedQuery=engine.category==="keyword"&&typeof stored.searchValue==="string"&&stored.searchValue.trim()?stored.searchValue:undefined;
+  const candidates=(await chrome.tabs.query({})).filter(tab=>isExistingEngineResultRoute(engine,tab.url||"",expectedQuery));
   const otherIds=Object.entries(stored.engineTabs||{}).filter(([id])=>id!==engineId).map(([,id])=>id);
   const selection=JingSouRecoveryGuard.choose(candidates,stored.engineTabs?.[engineId],chosenTabId,otherIds);
   if(!selection.target){
@@ -2607,7 +2595,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
     await assertDispatchSnapshot([engine]);
     return JingSouRecoveryGuard.check({
       taskId,engineId,tabId:target.id,expectedUrl:expected,readTask:readGalleryTask,
-      readTab:requireCollectorTab,validRoute:url=>isExistingEngineResultRoute(engine,url),lease,allowRunning:true
+      readTab:requireCollectorTab,validRoute:url=>isExistingEngineResultRoute(engine,url,expectedQuery),lease,allowRunning:true
     });
   };
   const continuationStarted=Date.now();

@@ -14,7 +14,7 @@ for(const facet of ['entry','keyword','result','pagination']){
  t('stale positive never promotes '+facet,()=>{const raw=X.appendFeedback(undefined,old,r,{facet,decision:'useful',at:1});A.equal(X.rankRows([byId(r.id)],raw,facet,lib)[0].feedbackScore,0);});
 }
 const fs=require('node:fs'),vm=require('node:vm'),bg=fs.readFileSync('background.js','utf8');
-const ctx=vm.createContext({URL});vm.runInContext(bg.slice(bg.indexOf('function isExistingEngineResultRoute('),bg.indexOf('const recoveryGuard =')),ctx);
+const ctx=vm.createContext({URL,JingSouKeywordRouteGuard:G});vm.runInContext(bg.slice(bg.indexOf('function isExistingEngineResultRoute('),bg.indexOf('const recoveryGuard =')),ctx);
 for(const base of ['bing-images','pinterest']){
  const e=global.ENGINE_CATALOG.find(x=>x.id===base),route=new URL(e.template.replace('{query}','a'));
  t('existing result matches main keyword route '+base,()=>{A.equal(ctx.isExistingEngineResultRoute(e,route.href),true);const bad=new URL(route.href);bad.pathname='/search/account';A.equal(ctx.isExistingEngineResultRoute(e,bad.href),false);bad.href=route.href;bad.search='?q=';A.equal(ctx.isExistingEngineResultRoute(e,bad.href),false);bad.href=route.href;bad.username='someone';A.equal(ctx.isExistingEngineResultRoute(e,bad.href),false);A.equal(G.check(e,bad.href,'a').valid,false);});
