@@ -1,9 +1,10 @@
 (() => {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const apply=(input,file,mark)=>{
+  const apply=(input,file,mark,inScope)=>{
     // From the assignment onward, an exception is ambiguous: the site may
     // already have accepted or reacted to the file. Never replay this write.
     const safe=globalThis.JingSouVisualEntry?.safeFileInput;
+    if(!inScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
     if(!safe?.(input,{file})){mark("FAILED",{code:input?.files?.length?"UPLOAD_IN_PROGRESS":"UPLOAD_CONTROL_AMBIGUOUS"});return false;}
     mark("INPUT_READY");
     const realm=input.ownerDocument?.defaultView||globalThis;
@@ -17,7 +18,7 @@
       input.dispatchEvent(new Ev("input",{bubbles:true,composed:true}));
       // The first event can synchronously replace the control or its file.
       // Do not deliver the second event to a changed target; never retry.
-      if(!safe(input,{allowFile:true,file})||!sameFile())return false;
+      if(!inScope()||!safe(input,{allowFile:true,file})||!sameFile())return false;
       input.dispatchEvent(new Ev("change",{bubbles:true,composed:true}));
       return true;
     }catch{return false;}
@@ -31,7 +32,7 @@
     }
     node.textContent=message;if(final)setTimeout(()=>node.remove(),7000);
   };
-  async function uploadToJjkjnet(file, deadline, mark) {
+  async function uploadToJjkjnet(file, deadline, mark, entryScope) {
     const selector = 'input[type=file]:not([disabled],[capture])';
     const fileInputs = () => {
       const inputs = [...document.querySelectorAll(selector)];
@@ -43,8 +44,7 @@
       }
       return inputs;
     };
-    const entryUrl=location.href;
-    const inScope=()=>location.href===entryUrl&&!document.querySelector("input[type=password],iframe[src*=captcha i]");
+    const inScope=()=>entryScope()&&!document.querySelector("input[type=password],iframe[src*=captcha i]");
     const safeDrop=globalThis.JingSouVisualEntry?.safeDropTarget;
     const dropTargets=()=>[...document.querySelectorAll("input[placeholder],textarea[placeholder]")].filter(n=>safeDrop?.(n));
     let existing, entry, dropAt;
@@ -59,6 +59,7 @@
           entry = button;
           dropAt = Date.now() + 3000;
           mark("ENTRY_FOUND");
+          if(!inScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return "unverified";}
           button.click();
         }
       }
@@ -72,7 +73,7 @@
         const added = fileInputs().filter(input => !existing.has(input));
         const candidates = [...new Set([...(linked?[linked]:[]),...nearby,...added])];
         if(candidates.length===1){
-          if(apply(candidates[0],file,mark)){mark("FILE_SET");return "file";}
+          if(apply(candidates[0],file,mark,inScope)){mark("FILE_SET");return "file";}
           mark("HANDOFF_UNVERIFIED");
           return "unverified";
         }
@@ -98,7 +99,11 @@
 
   globalThis.JingSouUploadRuntime={
     async start(pending){
-      if (!pending?.dataUrl || location.origin !== pending.origin || (pending.entryUrl&&location.href!==pending.entryUrl)) throw Error("UPLOAD_TARGET_CHANGED");
+      globalThis.JingSouUploadRuntime.lastEvidence=null;
+      globalThis.JingSouUploadRuntime.metrics={};
+      if (!pending?.dataUrl || typeof pending.entryUrl!=="string" || !pending.entryUrl || location.origin !== pending.origin || location.href!==pending.entryUrl) throw Error("UPLOAD_TARGET_CHANGED");
+      const inScope=()=>location.origin===pending.origin&&location.href===pending.entryUrl;
+      const checkScope=()=>{if(inScope())return true;mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;};
       const originalId=pending.engineId;
       const target=globalThis.JingSouUploadRules.canonicalEngineId(originalId);
       const confirmation=globalThis.JingSouUploadConfirmation?.make({engineId:originalId});
@@ -120,11 +125,13 @@
       banner(pinterest?"正在查找 Pinterest Lens 图片搜索入口…":"镜搜正在等待图片上传入口…");
       let blob;
       try{blob=await(await fetch(pending.dataUrl)).blob();}catch{mark("FAILED",{code:"UPLOAD_SOURCE_DECODE_FAILED"});return false;}
+      if(!checkScope())return false;
       if(blob.size===0||!/^image\//i.test(blob.type||"")){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});return false;}
       globalThis.JingSouUploadRuntime.metrics={uploadBytes:Number(blob.size)||0,fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0};
       // Same R09 limits used by the rule learning library; an unverifiable
       // mandatory dimension check must not proceed to a file handoff.
       const sourceCheck=await rules.checkSource(target,blob,typeof createImageBitmap==="function"?createImageBitmap:undefined);
+      if(!checkScope())return false;
       if(!sourceCheck.ok){mark("FAILED",{code:"UPLOAD_SOURCE_INVALID"});banner("图片不符合已知上传限制，或无法验证尺寸。",true);return false;}
       const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/bmp":"bmp","image/avif":"avif"}[blob.type] || "png";
       const file=new File([blob],pending.fileName||"jingsou-image."+extension,{type:blob.type||"image/png",lastModified:Date.now()});
@@ -132,7 +139,7 @@
       if (target === "jjkjnet-visual") {
         if (location.hostname !== "www.jjkjnet.com" || !/^\/home\/index\/sotu(?:[/.]|$)/i.test(location.pathname))
           throw Error("请在集简登录后打开「上传搜图」页面");
-        const method = await uploadToJjkjnet(file, deadline, mark);
+        const method = await uploadToJjkjnet(file, deadline, mark, inScope);
         if(method==="unverified"){banner("文件交接状态未确认，请勿重复上传。",true);return false;}
         banner(method === "drop" ? "镜搜已将图片拖入集简搜图框，正在等待结果…" :
           "镜搜已将图片填入集简上传控件，正在等待结果…", true);
@@ -145,6 +152,7 @@
         const adapter=globalThis.JingSouVisualEntry;
         let state="idle",lastStatus="not-found";
         while(Date.now()<deadline){
+          if(!checkScope())return false;
           const surface=adapter.pinterestSurface();
           lastStatus=surface.status;
           if(surface.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
@@ -157,6 +165,7 @@
             return false;
           }
           if(next.action==="click"){
+            if(!checkScope())return false;
             // Latch BEFORE the click, even if click throws or the DOM changes.
             globalThis.JingSouUploadRuntime.metrics.pinterestEntryClicks=1;
             globalThis.JingSouUploadRuntime.metrics.pinterestRedClicks=state==="red"?1:0;
@@ -168,7 +177,7 @@
             }
             banner("图片上传窗口正在打开…");
           }else if(next.action==="upload"){
-            if(apply(surface.input,file,mark)){
+            if(apply(surface.input,file,mark,inScope)){
               mark("FILE_SET");
               banner("镜搜已填入 Lens 图片，等待视觉搜索结果…",true);
               return true;
@@ -189,14 +198,15 @@
       if(target==="yandex-kz"){
         let clicked=false,last="not-found";
         while(Date.now()<deadline){
+          if(!checkScope())return false;
           const hit=globalThis.JingSouVisualEntry.kzSurface();last=hit.status;
           if(hit.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,hit.metrics);
           if(hit.status==="unsupported"||hit.status==="busy"){mark("FAILED",{code:hit.status==="busy"?"UPLOAD_IN_PROGRESS":"UPLOAD_TARGET_CHANGED"});return false;}
           if(hit.status==="input-ready"){
-            if(apply(hit.input,file,mark)){mark("FILE_SET");return true;}
+            if(apply(hit.input,file,mark,inScope)){mark("FILE_SET");return true;}
             mark("HANDOFF_UNVERIFIED");return false;
           }
-          if(hit.status==="button-ready"&&!clicked){clicked=true;mark("ENTRY_FOUND");
+          if(hit.status==="button-ready"&&!clicked){if(!checkScope())return false;clicked=true;mark("ENTRY_FOUND");
             globalThis.JingSouUploadRuntime.metrics.kzEntryClicks=1;
             try{hit.button.click();}catch{mark("FAILED",{code:"UPLOAD_ENTRY_CLICK_UNVERIFIED"});return false;}}
           await wait(500);
@@ -207,6 +217,7 @@
       const startedAt=Date.now();
       let visualButtonActivated=false;
       while(Date.now()<deadline){
+        if(!checkScope())return false;
         const locator=scopedVisual?globalThis.JingSouVisualEntry?.scan(target):null;
         if(locator?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,locator.metrics);
         if(["lenso","znzmo-visual","sogou-visual","3d66-image"].includes(target)&&["busy","unsupported","login","unsafe","ambiguous"].includes(locator?.status)){mark("FAILED",{code:locator.status==="busy"?"UPLOAD_IN_PROGRESS":locator.status==="login"?"LOGIN_REQUIRED":["unsafe","ambiguous"].includes(locator.status)?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_TARGET_HOST_MISMATCH"});return false;}
@@ -214,6 +225,7 @@
         if(locator?.status==="button-ready"&&!visualButtonActivated){
           // Latch and record before the click; an exception may follow a
           // successful state change. Never retry the entry on that evidence.
+          if(!checkScope())return false;
           visualButtonActivated=true;mark("ENTRY_FOUND");
           const opened=globalThis.JingSouVisualEntry.open(target);
           if(!opened?.opened){mark("FAILED",{code:"UPLOAD_ENTRY_CLICK_UNVERIFIED"});return false;}
@@ -250,7 +262,7 @@
         if(input){
           attemptedLensInput=true;
           mark("INPUT_READY");
-          if(apply(input,file,mark)){
+          if(apply(input,file,mark,inScope)){
             mark("FILE_SET");
             if(target==="sogou-visual"){
               await wait(350);
