@@ -1,6 +1,6 @@
 /* Local candidate-only URL rules, inspired by Image Max URL 2026.11.0
  * qsniyg/maxurl, Apache-2.0. Restricted to explicit public CDN paths.
- * No authentication, query stripping, watermark removal or auto promotion.
+ * No authentication, generic query stripping, watermark removal or auto promotion.
  */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.JingSouHDRules=api;})(globalThis,function(){'use strict';
 const LIMIT=6;
@@ -44,7 +44,21 @@ const PATH_BY_HOST=new Map(PUBLIC_PATH_RULES.flatMap(row=>row[2].map(host=>[host
 function pathRuleInventory(){return PUBLIC_PATH_RULES.map(([id,sourceLine,hosts])=>({id,sourceLine,hosts:[...hosts]}));}
 
 function validDimensions(w,h){return Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&w<=8192&&h<=8192&&w*h<=24000000;}
-function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||/%|\\/.test(u.pathname))return [];
+// Pexels official API src examples: only the documented public size recipes.
+// Do not remove arbitrary query parameters, signed URLs, or unknown variants.
+const PEXELS_RECIPES=new Set([
+ 'auto=compress&cs=tinysrgb&dpr=2&h=650&w=940','auto=compress&cs=tinysrgb&h=650&w=940',
+ 'auto=compress&cs=tinysrgb&h=350','auto=compress&cs=tinysrgb&h=130',
+ 'auto=compress&cs=tinysrgb&fit=crop&h=1200&w=800','auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200',
+ 'auto=compress&cs=tinysrgb&dpr=1&fit=crop&h=200&w=280']);
+function pexelsCandidate(u,raw){
+ if(u.hostname!=='images.pexels.com'||raw!==u.href||!/^\/photos\/([1-9]\d{0,15})\/pexels-photo-\1\.jpeg$/.test(u.pathname))return [];
+ const pairs=[...u.searchParams];if(new Set(pairs.map(([k])=>k)).size!==pairs.length||/%|\+/.test(u.search))return [];
+ const sorted=new URLSearchParams(pairs);sorted.sort();
+ if(!PEXELS_RECIPES.has(sorted.toString()))return [];
+ return [{url:u.origin+u.pathname,rule:'pexels-documented-public-src',status:'candidate'}];
+}
+function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||/%|\\/.test(u.pathname))return [];if(u.search)return pexelsCandidate(u,raw);
  let paths=[],rule='';const p=u.pathname;
  if((u.hostname==='i.pinimg.com'||/^(?:i[0-9]*|(?:s-)?media-cache)-[a-z0-9-]{1,40}\.pinimg\.com$/.test(u.hostname))&&/^\/(?:vwebp\/)?(?:\d{2,4}x\d{0,4})\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64}\.(?:jpe?g|png|gif|webp)$/i.test(p)){
   // IMU 25201–25213: public size directories only. No signed URL rewriting.
@@ -58,6 +72,9 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
   rule='artstation-size';const pattern=/^(\/assets\/images\/images\/\d{3}\/\d{3}\/\d{3}\/)(?:\d+\/)?(?:micro|smaller|small|medium|large|4k)(\/[^/]+)$/;paths=['original','4k','large'].map(size=>p.replace(pattern,'$1'+size+'$2'));
  }else if(u.hostname==='images.adsttc.com'&&/^\/media\/images\/(?:[0-9a-f]{4}\/){6}(?:medium_jpg|large_jpg|small_jpg|thumb)\/[a-z0-9_.-]+\.(?:jpe?g|png|webp)$/i.test(p)){
   rule='archdaily-original';paths=[p.replace(/^(\/media\/images\/(?:[0-9a-f]{4}\/){6})[^/]+\//,'$1original/')];
+ }else if(u.hostname==='live.staticflickr.com'&&raw===u.href&&/^\/[1-9]\d{0,8}\/[1-9]\d{0,19}_[a-f0-9]{10}(?:_[tmnwzc])?\.jpg$/.test(p)){
+  // Flickr shares the visible URL secret below 1600px. Never guess h/k/o secrets.
+  rule='flickr-public-1024';paths=[p.replace(/(?:_[tmnwzc])?\.jpg$/,'_b.jpg')];
  }else if(u.hostname==='i.imgur.com'&&/^\/[a-zA-Z0-9]{7}[sbtmhl]\.(?:jpe?g|png|webp)$/i.test(p)){
   rule='imgur-size-suffix';paths=[p.replace(/^(\/[a-zA-Z0-9]{7})[sbtmhl](\.[^.]+)$/i,'$1$2')];
  }else if(/^(?:[0-9]+\.)?media\.tumblr\.com$/.test(u.hostname)&&/^\/(?:[a-zA-Z0-9_-]+\/){0,2}tumblr_[a-zA-Z0-9]+(?:_r[0-9]+)?_(?:75|100|250|400|500|540)\.(?:jpe?g|png|webp)$/i.test(p)){

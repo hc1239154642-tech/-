@@ -508,10 +508,19 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
    const action=new URL(form.action||expectedUrl,expectedUrl),entry=new URL(expectedUrl);
    const target=(form.getAttribute('target')??document.querySelector('base[target]')?.getAttribute('target')??'').trim().toLowerCase();
    if(!form.isConnected||action.origin!==entry.origin||action.username||action.password||action.hash||!['http:','https:'].includes(action.protocol)||!['','_self'].includes(target)||!['get','post'].includes(form.method)||/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|subscribe|profile)(?:\/|$)/i.test(decodeURIComponent(action.pathname)))return null;
-   return {form,signature:JSON.stringify([input.name,input.accept,input.multiple,input.getAttribute('form'),action.href,target,form.method,form.enctype])};
+   // Complex forms may contain auxiliary controls, including hidden state. Keep
+   // their identity and state only in this synchronous document-local fence;
+   // never export, fill, persist or submit any auxiliary field.
+   const controls=Array.from(form.elements);if(controls.length>64||!controls.includes(input))return null;
+   const auxiliary=[];for(const e of controls){if(e===input)continue;
+    if(!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(e.tagName)||e.matches('[formaction],[formmethod],[formenctype],[formtarget],[formnovalidate]')||e.type==='password'||e.type==='file'&&e.files?.length)return null;
+    const value=e.type==='file'?null:String(e.value??'');if(value!==null&&value.length>8192)return null;
+    auxiliary.push([e,[e.tagName,e.type,e.name,e.matches(':disabled'),e.readOnly,e.required,e.multiple,e.checked,e.getAttribute('form'),value,e.tagName==='SELECT'?Array.from(e.selectedOptions,o=>o.index):null]]);
+   }
+   return {form,auxiliary,signature:JSON.stringify([input.name,input.accept,input.multiple,input.getAttribute('form'),action.href,target,form.method,form.enctype])};
   }catch{return null;}
  };
- const sameForm=(input,state)=>{const next=formState(input);return !!next&&next.form===state.form&&next.signature===state.signature;};
+ const sameForm=(input,state)=>{const next=formState(input);return !!next&&next.form===state.form&&next.signature===state.signature&&(next.auxiliary||[]).length===(state.auxiliary||[]).length&&(next.auxiliary||[]).every(([el,values],i)=>el===state.auxiliary[i][0]&&JSON.stringify(values)===JSON.stringify(state.auxiliary[i][1]));};
  const find=()=>{const all=[...document.querySelectorAll('input[type=file]')];
   const matches=selector?all.filter(x=>x.matches(selector)):all.filter(x=>x.accept.split(',').some(t=>/^(?:image\/|\.(?:jpe?g|png|gif|webp|bmp|avif|heic|heif)$)/i.test(t.trim())));
   return selector?matches:matches.length?matches:all.length===1&&!all[0].accept?all:[];};
