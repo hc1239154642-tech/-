@@ -82,11 +82,18 @@ function multiPack(rows){if(!Array.isArray(rows)||!rows.length||rows.length>MULT
 // The only executable projection in v1 is the existing same-origin GET resource collector.
 const WORKFLOW_FORMAT='jingsou-site-workflow',WORKFLOW_LIMIT=131072;
 const WORKFLOW_STAGES=Object.freeze(['entry','popup','submit','success','collect','pagination','original','recovery']);
+// Portable control references are review candidates, never executable selectors.
+const WORKFLOW_FEATURES=Object.freeze(['search','results','image','detail','pagination','upload','filter']);
+function workflowPath(evidence,terminal){if(!Array.isArray(evidence?.nodes)||evidence.nodes.length>24)throw Error('行为链节点无效');const map=new Map(evidence.nodes.map(n=>[n.id,n])),path=[],seen=new Set();let node=map.get(terminal);if(!node)throw Error('请选择明确的行为链末端节点');while(node){if(seen.has(node.id)||node.from&&!map.has(node.from))throw Error('行为链前序无效');seen.add(node.id);path.unshift(node);node=node.from?map.get(node.from):null;}return path;}
+function workflowBindings(raw,path){
+ if(!Array.isArray(raw)||raw.length>168)throw Error('行为链控件引用超限');const nodes=new Map(path.map(n=>[n.id,n])),seen=new Set();
+ return raw.map(b=>{const node=nodes.get(b?.node),key=JSON.stringify([b?.node,b?.feature]);if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).sort().join(',')!=='feature,node,selector'||!node||node.truncated||node.transitionEvidenceVersion!==1||!WORKFLOW_FEATURES.includes(b.feature)||!node.features.includes(b.feature)||seen.has(key)||typeof b.selector!=='string'||b.selector.length>512||!/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/.test(b.selector))throw Error('行为链控件引用无效或不属于当前路径');seen.add(key);return {node:b.node,feature:b.feature,selector:b.selector};});
+}
 function workflowDraft(raw,now=Date.now()){
  const C=root.ResourceCollector||require('./collector.js'),B=root.JingSouBookmarks||require('../bookmark-import.js'),H=root.ResourceHub||require('./core.js');
- if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!=='evidence,format,mode,notes,previousRule,rule,site,template,terminal,version'||raw.format!==WORKFLOW_FORMAT||raw.version!==1||!['keyword','image'].includes(raw.mode))throw Error('行为链规则格式无效');
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==(raw.version===2?'bindings,evidence,format,mode,notes,previousRule,rule,site,template,terminal,version':'evidence,format,mode,notes,previousRule,rule,site,template,terminal,version')||raw.format!==WORKFLOW_FORMAT||![1,2].includes(raw.version)||!['keyword','image'].includes(raw.mode))throw Error('行为链规则格式无效');
  const p=C.readPageChainEvidence(JSON.stringify(raw.evidence),now),site=origin(raw.site);if(site!==raw.site||site!==p.origin)throw Error('行为链规则与观察来源不一致');
- const map=new Map(p.nodes.map(n=>[n.id,n])),path=[];let node=map.get(raw.terminal);if(!node)throw Error('请选择明确的行为链末端节点');while(node){path.unshift(node);node=node.from?map.get(node.from):null;}
+ const path=workflowPath(p,raw.terminal),bindings=raw.version===2?workflowBindings(raw.bindings,path):[];
  // Never combine disconnected branches to claim a complete workflow.
  if(!raw.notes||typeof raw.notes!=='object'||Array.isArray(raw.notes)||Object.keys(raw.notes).sort().join(',')!==[...WORKFLOW_STAGES].sort().join(',')||WORKFLOW_STAGES.some(k=>typeof raw.notes[k]!=='string'||raw.notes[k].length>400||/[\x00-\x08\x0b-\x1f\x7f]/.test(raw.notes[k])))throw Error('八步人工说明无效');
  const rule=raw.rule===null?null:normalizedRule(raw.rule),previousRule=raw.previousRule===null?null:normalizedRule(raw.previousRule);
@@ -110,7 +117,18 @@ function workflowDraft(raw,now=Date.now()){
   {id:'recovery',state:'pause-manual-review'}
  ];
  const reasons=[];if(raw.mode!=='keyword')reasons.push('图片上传不能由此规则包自动执行');if(!template)reasons.push('缺少同源 GET 模板');if(!rule)reasons.push('缺少采集规则');if(submit<0||result<0)reasons.push('缺少同一行为链中的提交及结果观察');if(rule?.pagination&&pagination<0)reasons.push('缺少提交后分页观察');
- return {pack:{format:WORKFLOW_FORMAT,version:1,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]]))},stages,reasons,projection:reasons.length?null:'keyword-get-collection',liveVerified:false};
+ const refs=(ids,kinds)=>bindings.filter(b=>ids.includes(b.node)&&kinds.includes(b.feature));
+ const entryIds=submit>0?[path[submit-1].id]:[],resultIds=result>=0?[path[result].id]:[],pageIds=pagination>=0?[path[pagination-1].id]:[],detailIds=path.filter(n=>clean(n)&&n.role==='detail').map(n=>n.id);
+ const operations=[
+ {stage:'entry',action:'locate-control',refs:refs(entryIds,[feature]),execution:'manual-review'},
+ {stage:'popup',action:'observe-structure-change',nodes:path.filter(n=>clean(n)&&n.transition==='spa-state-observed').map(n=>n.id),execution:'manual-review'},
+ {stage:'submit',action:raw.mode==='keyword'?'submit-get-template':'manual-upload',execution:!reasons.length?'existing-verifier':'manual-review'},
+ {stage:'success',action:'verify-result-samples',refs:refs(resultIds,['results']),execution:!reasons.length?'existing-verifier':'manual-review'},
+ {stage:'collect',action:'extract-cards',refs:refs(resultIds,['results','image','detail']),execution:!reasons.length?'existing-verifier':'manual-review'},
+ {stage:'pagination',action:rule?.pagination?'bounded-numeric-pages':'review-pagination',refs:refs(pageIds,['pagination']),execution:!reasons.length&&rule?.pagination?'existing-verifier':'manual-review'},
+ {stage:'original',action:'review-detail-image',refs:refs(detailIds,['image','detail']),execution:'manual-review'},
+ {stage:'recovery',action:'pause-manual-review',execution:'manual-review'}];
+ return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version===2?{bindings}:{})},stages,operations,reasons,projection:reasons.length?null:'keyword-get-collection',liveVerified:false};
 }
 function parseWorkflow(text,now=Date.now()){if(typeof text!=='string'||new TextEncoder().encode(text).length>WORKFLOW_LIMIT)throw Error('行为链规则包超限');return workflowDraft(JSON.parse(text),now);}
 function workflowProjection(text,now=Date.now()){
@@ -144,5 +162,5 @@ async function restoreBackup(storage,locks,backup){if(!locks||typeof locks.reque
 const JOURNAL_FORMAT='jingsou-rule-revisions',JOURNAL_BACKUP_LIMIT=JOURNAL_BYTES+4096;
 async function journalBackup(raw){const data=journal(raw),payload={format:JOURNAL_FORMAT,version:1,data};return {...payload,sha256:await digest(payload)};}
 async function journalRestorePlan(raw,backup){if(!backup||Object.keys(backup).sort().join(',')!=='data,format,sha256,version'||backup.format!==JOURNAL_FORMAT||backup.version!==1||!(/^[a-f0-9]{64}$/).test(backup.sha256)||!backup.data)throw Error('修订备份格式无效');const incoming=journal(backup.data),payload={format:JOURNAL_FORMAT,version:1,data:incoming};if(await digest(payload)!==backup.sha256)throw Error('修订备份校验不一致');const current=journal(raw);for(let i=0;i<Math.min(current.entries.length,incoming.entries.length);i++)if(signature(current.entries[i])!==signature(incoming.entries[i]))throw Error('修订历史分叉，拒绝覆盖');return incoming.entries.length>current.entries.length?{status:'restored',data:incoming}:{status:'unchanged',data:current};}
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,workflowDraft,parseWorkflow,workflowProjection,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,workflowPath,workflowBindings,workflowDraft,parseWorkflow,workflowProjection,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
