@@ -2,17 +2,17 @@
 const A=require('node:assert/strict'),C=require('../resource/collector');require('../engines');
 const N=globalThis.jingsouNormalizeUploadFlow,url='https://example.test/search',raw={version:1,steps:[{kind:'open',selector:'#camera',expect:'#panel'},{kind:'select',selector:'#mode',index:1},{kind:'check',selector:'#exact',checked:true},{kind:'text',selector:'#q',value:'park'}],submitSelector:'#go',resultRule:{card:'.card',title:'h2',link:'a',cover:''}};
 let n=0;const t=async(label,f)=>{await f();console.log('PASS',++n,label)};
-function fixture(fault=''){
+function fixture(fault='',plan=raw){
  let phase=0,doc='doc1',reads=0,clock=0,allowed=true,actions=[],handoffs=0,after=0;const old=[{url:url+'/old'}];
  const chrome={tabs:{get:async()=>({id:7,url,status:'complete'})},permissions:{contains:async()=>allowed},scripting:{executeScript:async({target,func,args=[]})=>{
   if(target.documentIds&&target.documentIds[0]!==doc)throw Error('stale doc');let result;
   if(func.name==='uploadFlowStep'){actions.push(args[1].kind);phase++;if(fault==='step'&&phase===2)result=false;else result=true;if(fault==='permission'&&phase===2)allowed=false;if(fault==='doc'&&phase===2)doc='doc2';}
-  else if(func.name==='customUploadInput'){handoffs++;if(fault==='handoff')result='PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件';else result='';}
-  else if(func.name==='extract'){reads++;if(!handoffs)result=[...old,...(phase?[{url:url+'/filter'}]:[])];else{after++;result=[...old,{url:url+'/filter'},...(fault==='noresult'?[]:fault==='unstable'?[{url:url+'/a'+after},{url:url+'/b'+after}]:[{url:url+'/a'},{url:url+'/b'}])];if(fault==='after-doc'&&after===2)doc='doc3';}}
+  else if(func.name==='customUploadInput'){A.deepEqual(args[5],plan.steps);handoffs++;if(fault==='handoff')result='PRE_HANDOFF_CONTROL_NOT_FOUND: 尚未找到自定义上传控件';else result='';}
+  else if(func.name==='extract'){reads++;if(!handoffs)result=[...old,...(phase?[{url:url+'/filter'}]:[])];else{after++;result=[...old,{url:url+'/filter'},...(fault==='noresult'?[]:fault==='unstable'?[{url:url+'/a'+after},{url:url+'/b'+after}]:[{url:url+'/a'},{url:url+'/b'}])];if(plan.resultRule.cover){result=result.map(x=>({...x,cover:x.url+'.jpg'+(fault==='cover-drift'?'?w='+after:'')}));if(fault==='cover-missing')result=result.map(x=>({...x,cover:null}));if(fault==='cover-ambiguous')result.push({...result.at(-1),cover:url+'/other.jpg'});if(fault==='cover-invalid')result=result.map(x=>({...x,cover:'https://bad.test/a.jpg'}));}if(fault==='after-doc'&&after===2)doc='doc3';}}
   else result=url;
   return [{frameId:0,documentId:target.documentIds?.[0]||doc,result}];
  }}};
- return {chrome,run:()=>C.executeUploadFlow(chrome,7,url,'#file','data:image/png;base64,AA==',raw,{clock:()=>clock,sleep:async ms=>clock+=ms,timeoutMs:1000}),stats:()=>({actions,handoffs,reads,after})};
+ return {chrome,run:()=>C.executeUploadFlow(chrome,7,url,'#file','data:image/png;base64,AA==',plan,{clock:()=>clock,sleep:async ms=>clock+=ms,timeoutMs:1000}),stats:()=>({actions,handoffs,reads,after})};
 }
 (async()=>{
  await t('normalized explicit plan round trip',()=>A.deepEqual(N(raw),raw));
@@ -20,6 +20,9 @@ function fixture(fault=''){
  for(let i=0;i<malformed.length;i++)await t('reject malformed '+i,()=>A.throws(()=>N(malformed[i])));
  await t('complete chain exactly once and exclude prior filter results',async()=>{const f=fixture();A.deepEqual(await f.run(),{documentId:'doc1',status:'new-results-observed',added:2,stableUrls:[url+'/a',url+'/b']});A.deepEqual(f.stats(),{actions:['open','select','check','text'],handoffs:1,reads:4,after:2});});
  for(const fault of ['step','permission','doc','handoff','noresult','unstable','after-doc'])await t('fault '+fault+' no repeat',async()=>{const f=fixture(fault);await A.rejects(f.run(),e=>!e.code);A.ok(f.stats().handoffs<2);if(['step','permission','doc'].includes(fault))A.equal(f.stats().handoffs,0);});
+ const withCover={...raw,resultRule:{...raw.resultRule,cover:'img'}};
+ await t('same-origin cover paired at upload',async()=>{const f=fixture('',withCover);const r=await f.run();A.deepEqual(r.stableCovers,[[url+'/a',url+'/a.jpg'],[url+'/b',url+'/b.jpg']]);});
+ for(const fault of ['cover-drift','cover-missing','cover-ambiguous','cover-invalid'])await t('reject unstable or invalid '+fault,async()=>{const f=fixture(fault,withCover);await A.rejects(f.run());A.equal(f.stats().handoffs,1)});
  // Shared persistent intent: clean verified transaction releases exactly its token; uncertain keeps it.
  const data={},storage={get:async k=>({[k]:structuredClone(data[k])}),set:async x=>Object.assign(data,structuredClone(x))},locks={request:async(k,fn)=>fn()};
  await t('verified release',async()=>{const f=fixture();await C.withLearnerUploadIntent(storage,locks,'https://example.test',f.run,{releaseVerified:true});A.equal(await C.readUploadIntent(storage,'https://example.test'),null)});

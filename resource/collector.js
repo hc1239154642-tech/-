@@ -503,8 +503,18 @@ async function executeWorkflowGetForm(chrome,tabId,entry,next,selector,key,query
  if(!receipt||receipt.frameId!==0||receipt.documentId!==row.documentId||receipt.result?.status!==(postAction===null?'native-get-dispatched':'native-post-dispatched'))throw Error('表单交接回执不确定；不自动重试');
  const result=await waitNavigationBound(chrome,tabId,entry,next,row.documentId,{intermediate:postAction});if(await check()!==true)throw Error('表单提交后授权或规则已变化');return result;
 }
-async function customUploadInput(expectedUrl,selector,imageData,markerToken=null,submitSelector=""){
+async function customUploadInput(expectedUrl,selector,imageData,markerToken=null,submitSelector="",expectedSteps=[]){
  const inScope=()=>location.href===expectedUrl;
+ // Revalidate all previously configured fields in the actual handoff call.
+ // A later popup/filter handler can reset an earlier field between steps.
+ const fieldsMatch=()=>Array.isArray(expectedSteps)&&expectedSteps.every(step=>{
+  if(step.kind==='open')return true; // later popup may intentionally close the earlier one
+  const rows=document.querySelectorAll(step.selector),n=rows.length===1?rows[0]:null;
+  if(!n||!n.isConnected||n.matches(':disabled,[aria-disabled=true]')||!n.getClientRects().length||n.closest('[hidden],[inert],[aria-hidden=true]')||getComputedStyle(n).visibility!=='visible'||!n.validity?.valid||!/^(?:q|query|keyword|keywords|search|mode|type|category|language|lang|filter|sort|match|exact|image_mode)(?:[-_][a-z0-9]+)?$/i.test(n.name||''))return false;
+  if(step.kind==='select')return n.matches('select:not([multiple])')&&n.selectedIndex===step.index&&!n.options[step.index]?.disabled&&!n.options[step.index]?.closest('optgroup[disabled]');
+  if(step.kind==='check')return n.matches('input[type=checkbox]')&&n.checked===step.checked;
+  return step.kind==='text'&&n.matches('input[type=search],input[type=text]')&&!n.readOnly&&/^(?:q|query|keyword|keywords|search)$/i.test(n.name)&&n.value===step.value;
+ });
  const markerMatches=input=>{if(markerToken===null)return true;const r=globalThis.__jingsouFeatureMarkersV1?.records?.get('upload');return !!r&&r.token===markerToken&&r.url===expectedUrl&&r.until>=Date.now()&&r.selector===selector&&r.element===input&&r.scope===(document.querySelectorAll('dialog[open]').length===1?document.querySelector('dialog[open]'):document.querySelectorAll('dialog[open]').length?false:null)&&(!r.scope||r.scope.contains(input));};
  if(typeof imageData!=='string'||imageData.length>21000000||!/^data:image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif);base64,/i.test(imageData))return '无效本地图片；未发起交接';
  const negative=/\b(?:avatar|profile|account|portrait|selfie|video|audio|voice|microphone)\b|user[-_ ]?photo|create[-_ ]?pin|new[-_ ]?pin|头像|个人资料|发布图片|自拍/i;
@@ -543,7 +553,7 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
  const deadline=Date.now()+6000;let ambiguous=false,unsafe=false;
  while(inScope()&&Date.now()<deadline){const candidates=find();
   if(candidates.length>1)ambiguous=true;
-  if(candidates.length===1){const input=candidates[0],state=formState(input);if(!safe(input)||!markerMatches(input)||!state){unsafe=true;break;}
+  if(candidates.length===1){const input=candidates[0],state=formState(input);if(!safe(input)||!markerMatches(input)||!state||!fieldsMatch()){unsafe=true;break;}
    const submit=submitControl(input,state);if(submitSelector&&!submit){unsafe=true;break;}
    const blob=await(await fetch(imageData)).blob();
    if(!inScope()||!safe(input)||!markerMatches(input)||!blob.size||!/^image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif)$/i.test(blob.type))return '上传控件或图片类型无效，请手动核对';
@@ -551,16 +561,16 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
    if(accept.length&&!accept.some(x=>x==='image/*'||x===blob.type||x==='.'+extension||extension==='jpg'&&x==='.jpeg'))return '上传控件不接受该图片格式';
    // Recheck identity after the asynchronous image read, before any mutation.
    const current=find();
-   if(current.length!==1||current[0]!==input||!sameForm(input,state)||submitSelector&&submitControl(input,state)!==submit)return '上传控件或所属表单已变化，请手动核对';
+   if(current.length!==1||current[0]!==input||!fieldsMatch()||!sameForm(input,state)||submitSelector&&submitControl(input,state)!==submit)return '上传控件或所属表单已变化，请手动核对';
    const transfer=new DataTransfer();transfer.items.add(new File([blob],'jingsou-image.'+extension,{type:blob.type}));input.files=transfer.files;const handedFile=input.files[0];
    if(input.files.length!==1||input.files[0].size!==blob.size)return '文件交接未确认，请手动核对';
    input.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
-   if(!inScope()||!safe(input,true)||!markerMatches(input)||!sameForm(input,state)||input.files?.length!==1||input.files[0]!==handedFile||input.files[0].size!==blob.size||input.files[0].type!==blob.type||input.files[0].name!=='jingsou-image.'+extension||find().length!==1||find()[0]!==input)return '文件可能已交接，请人工核对，不自动重试';
+   if(!inScope()||!safe(input,true)||!markerMatches(input)||!fieldsMatch()||!sameForm(input,state)||input.files?.length!==1||input.files[0]!==handedFile||input.files[0].size!==blob.size||input.files[0].type!==blob.type||input.files[0].name!=='jingsou-image.'+extension||find().length!==1||find()[0]!==input)return '文件可能已交接，请人工核对，不自动重试';
    input.dispatchEvent(new Event('change',{bubbles:true,composed:true}));
    if(submitSelector){
     // Explicitly learned manual-submit mode only. A changed form, replacement,
     // invalid required field or busy/alert state is ambiguous: never replay.
-    if(!inScope()||!safe(input,true)||!sameForm(input,state)||input.files?.length!==1||input.files[0]!==handedFile||submitControl(input,state)!==submit||document.querySelector('[aria-busy=true],[role=alert]')||Array.from(state.form.elements).some(e=>e.willValidate&&!e.validity.valid))return '文件可能已交接；提交条件已变化，请人工核对';
+    if(!inScope()||!safe(input,true)||!fieldsMatch()||!sameForm(input,state)||input.files?.length!==1||input.files[0]!==handedFile||submitControl(input,state)!==submit||document.querySelector('[aria-busy=true],[role=alert]')||Array.from(state.form.elements).some(e=>e.willValidate&&!e.validity.valid))return '文件可能已交接；提交条件已变化，请人工核对';
     HTMLFormElement.prototype.requestSubmit.call(state.form,submit);
    }
    return '';
@@ -572,14 +582,14 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
 
 // Shared explicit handoff for custom search and learner. A browser receipt is
 // not proof of server acceptance. Only the exact pre-mutation sentinel permits retry.
-async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentId=null,isCurrent=async()=>true,markerToken=null,submitSelector=""}={}){
+async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentId=null,isCurrent=async()=>true,markerToken=null,submitSelector="",expectedSteps=[]}={}){
  const entry=new URL(url);
  if(!['http:','https:'].includes(entry.protocol)||entry.username||entry.password||entry.href!==url)throw Error('上传目标无效');
  if(typeof selector!=='string'||selector.length>512||markerToken!==null&&(!documentId||typeof markerToken!=='string'||!/^[a-f0-9-]{36}$/i.test(markerToken)||!selector))throw Error('上传选择器或点选身份无效');
  if(!await isCurrent())throw Error("TASK_CHANGED");
  if(!await chrome.permissions.contains({origins:[entry.origin+'/*']}))throw Error('未授权目标网站');
  let row;
- try{row=await executeBound(chrome,tabId,url,customUploadInput,[url,selector,imageData,markerToken,...(submitSelector?[submitSelector]:[])],{documentId,beforeAction:async()=>await isCurrent()===true&&await chrome.permissions.contains({origins:[entry.origin+'/*']})===true&&await isCurrent()===true});}
+ try{row=await executeBound(chrome,tabId,url,customUploadInput,[url,selector,imageData,markerToken,...(submitSelector||expectedSteps.length?[submitSelector,expectedSteps]:[])],{documentId,beforeAction:async()=>await isCurrent()===true&&await chrome.permissions.contains({origins:[entry.origin+'/*']})===true&&await isCurrent()===true});}
  catch(error){throw Error('上传状态未确认，请人工核对，不自动重试',{cause:error});}
  if(row.result==='')return {documentId:row.documentId,status:'input-dispatched'};
  const error=Error(typeof row.result==='string'&&row.result?row.result:'上传回执无效，请人工核对');
@@ -616,18 +626,18 @@ async function executeUploadFlow(chrome,tabId,url,selector,imageData,raw,{docume
  const read=async(fn,args)=>{if(!await check())throw Error('上传权限或规则已变化');const row=await executeBound(chrome,tabId,url,fn,args,{documentId,beforeAction:check});documentId=row.documentId;if(!await check())throw Error('上传权限或规则已变化');return row.result;};
  const rows=async()=>{const result=await read(extract,[url,flow.resultRule]);if(!Array.isArray(result)||result.length>200||result.some(x=>typeof x?.url!=='string'||new URL(x.url).origin!==entry.origin))throw Error('结果样本无效');return result;};
  const urls=async()=>new Set((await rows()).map(x=>x.url));
- const cdnMode=!!flow.resultRule.coverOrigins;
- const coverPairs=result=>{const pairs=new Map(),ambiguous=new Set();for(const x of result){if(before.has(x.url))continue;if(typeof x.cover!=='string'||!x.cover) {ambiguous.add(x.url);continue;}if(pairs.has(x.url)&&pairs.get(x.url)!==x.cover)ambiguous.add(x.url);pairs.set(x.url,x.cover);}for(const key of ambiguous)pairs.delete(key);return pairs;};
+ const coverMode=!!flow.resultRule.cover;
+ const coverPairs=result=>{const pairs=new Map(),ambiguous=new Set();for(const x of result){if(before.has(x.url))continue;if(typeof x.cover!=='string'||extract(url,flow.resultRule,x.cover)!==x.cover) {ambiguous.add(x.url);continue;}if(pairs.has(x.url)&&pairs.get(x.url)!==x.cover)ambiguous.add(x.url);pairs.set(x.url,x.cover);}for(const key of ambiguous)pairs.delete(key);return pairs;};
  const before=await urls();for(const step of flow.steps)if(await read(uploadFlowStep,[url,step])!==true)throw Error('复杂上传操作未确认，请人工核对，不自动重试');
  // Capture pre-handoff results again: opening a popup or changing filters is
  // not proof that an image upload produced those results.
  for(const u of await urls())before.add(u);
- try{await executeUploadBound(chrome,tabId,url,selector,imageData,{documentId,isCurrent:check,submitSelector:flow.submitSelector});}catch(error){throw Error("复杂上传交接未确认；禁止重放已执行操作",{cause:error});}
+ try{await executeUploadBound(chrome,tabId,url,selector,imageData,{documentId,isCurrent:check,submitSelector:flow.submitSelector,expectedSteps:flow.steps});}catch(error){throw Error("复杂上传交接未确认；禁止重放已执行操作",{cause:error});}
  const deadline=clock()+Math.min(20000,Math.max(1000,timeoutMs));let previous=new Map();
  for(let i=0;i<40&&clock()<deadline;i++){
-  const result=await rows(),current=cdnMode?coverPairs(result):new Map(result.filter(x=>!before.has(x.url)).map(x=>[x.url,null]));
+  const result=await rows(),current=coverMode?coverPairs(result):new Map(result.filter(x=>!before.has(x.url)).map(x=>[x.url,null]));
   const stable=[...current.keys()].filter(u=>previous.has(u)&&previous.get(u)===current.get(u));
-  if(stable.length>=2)return {documentId,status:'new-results-observed',added:stable.length,stableUrls:stable,...(cdnMode?{stableCovers:stable.map(u=>[u,current.get(u)])}:{})};
+  if(stable.length>=2)return {documentId,status:'new-results-observed',added:stable.length,stableUrls:stable,...(coverMode?{stableCovers:stable.map(u=>[u,current.get(u)])}:{})};
   previous=current;await sleep(300);
  }
  throw Error('上传后未取得稳定新增结果，请人工核对，不自动重试');
