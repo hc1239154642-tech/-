@@ -338,12 +338,13 @@ async function readGalleryEvidence(storage,locks,{taskId,createdAt,current}){
   return current()&&latest&&(latest.taskId||'')===taskId&&(Number(latest.createdAt)||0)===createdAt&&Array.isArray(latest.images)?latest:null;
  });
 }
-async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,transform}){
+async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,transform,acceptSnapshot=null}){
  if(typeof taskId!=='string'||!Number.isFinite(createdAt)||typeof current!=='function'||typeof transform!=='function')throw Error('图库任务身份无效');
  const key=taskId?'galleryTask:'+taskId:'extractedImages';
  return withGalleryStorage(locks,async()=>{
   const latest=(await storage.get(key))[key];
   if(!current()||!latest||(latest.taskId||'')!==taskId||(Number(latest.createdAt)||0)!==createdAt||!Array.isArray(latest.images))return null;
+  if(acceptSnapshot&&(!await acceptSnapshot(latest)||!current()))return null;
   const images=transform(latest.images);if(!Array.isArray(images)||images.length!==latest.images.length||images.some((x,i)=>!x||x.resultId!==latest.images[i].resultId||x.url!==latest.images[i].url||x.engineId!==latest.images[i].engineId))throw Error('证据提交不能改变图库范围');
   const counts=new Map();for(const image of latest.images){const id=image.resultId||image.url;counts.set(id,(counts.get(id)||0)+1);}
   if(images.some((x,i)=>!sameData(x,latest.images[i])&&counts.get(x.resultId||x.url)!==1))throw Error('图片身份不唯一，未写入证据');
@@ -351,7 +352,7 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
   if(!current())return null;
   const next={...latest,images,updatedAt:Date.now()},values={[key]:next};
   if(taskId){const alias=(await storage.get('extractedImages')).extractedImages;if(alias?.taskId===taskId&&(Number(alias.createdAt)||0)===createdAt)values.extractedImages=next;}
-  if(!current())return null;
+  if(!current()||acceptSnapshot&&(!await acceptSnapshot(latest)||!current()))return null;
   await storage.set(values);
   const saved=(await storage.get(key))[key];if(!sameData(saved,next))throw Error('图库证据写入未确认');
   if(taskId&&values.extractedImages&&!sameData((await storage.get('extractedImages')).extractedImages,next))throw Error('图库别名写入未确认');
