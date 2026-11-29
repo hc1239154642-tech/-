@@ -130,6 +130,14 @@ function workflowDraft(raw,now=Date.now()){
  {stage:'recovery',action:'pause-manual-review',execution:'manual-review'}];
  return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version===2?{bindings}:{})},stages,operations,reasons,projection:reasons.length?null:'keyword-get-collection',liveVerified:false};
 }
+// Read-only preflight input shared by learner and future execution review.
+function workflowPreflightPlan(review,nodeId){
+ const path=workflowPath(review.pack.evidence,review.pack.terminal),node=path.find(n=>n.id===nodeId);
+ if(!node||node.truncated||node.transitionEvidenceVersion!==1)throw Error('动作预检节点不属于当前有效行为链');
+ const refs=workflowBindings(review.pack.bindings||[],path).filter(b=>b.node===nodeId).map(({feature,selector})=>({feature,selector}));
+ if(!refs.length)throw Error('当前节点没有结构化控件引用');
+ return {node:node.id,revisionHash:node.revisionHash,refs,execution:'read-only-preflight'};
+}
 function parseWorkflow(text,now=Date.now()){if(typeof text!=='string'||new TextEncoder().encode(text).length>WORKFLOW_LIMIT)throw Error('行为链规则包超限');return workflowDraft(JSON.parse(text),now);}
 function workflowProjection(text,now=Date.now()){
  const review=parseWorkflow(text,now);if(!review.projection)throw Error('不能交给正式执行器：'+review.reasons.join('；'));
@@ -162,5 +170,5 @@ async function restoreBackup(storage,locks,backup){if(!locks||typeof locks.reque
 const JOURNAL_FORMAT='jingsou-rule-revisions',JOURNAL_BACKUP_LIMIT=JOURNAL_BYTES+4096;
 async function journalBackup(raw){const data=journal(raw),payload={format:JOURNAL_FORMAT,version:1,data};return {...payload,sha256:await digest(payload)};}
 async function journalRestorePlan(raw,backup){if(!backup||Object.keys(backup).sort().join(',')!=='data,format,sha256,version'||backup.format!==JOURNAL_FORMAT||backup.version!==1||!(/^[a-f0-9]{64}$/).test(backup.sha256)||!backup.data)throw Error('修订备份格式无效');const incoming=journal(backup.data),payload={format:JOURNAL_FORMAT,version:1,data:incoming};if(await digest(payload)!==backup.sha256)throw Error('修订备份校验不一致');const current=journal(raw);for(let i=0;i<Math.min(current.entries.length,incoming.entries.length);i++)if(signature(current.entries[i])!==signature(incoming.entries[i]))throw Error('修订历史分叉，拒绝覆盖');return incoming.entries.length>current.entries.length?{status:'restored',data:incoming}:{status:'unchanged',data:current};}
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,workflowPath,workflowBindings,workflowDraft,parseWorkflow,workflowProjection,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,workflowPath,workflowBindings,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
