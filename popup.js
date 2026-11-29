@@ -1,4 +1,4 @@
-const state = { keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordGroups:[], keywordBuiltinGroups: {}, reverseEngineOrder:[], engineGroup:"", engineRangeAnchor:null, history: [] };
+const state = { imageInputRevision:0, loadingImage:false, keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordGroups:[], keywordBuiltinGroups: {}, reverseEngineOrder:[], engineGroup:"", engineRangeAnchor:null, history: [] };
 const historySelection = new Set();
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -562,11 +562,13 @@ async function prepareLocalUpload(dataUrl){
 }
 async function loadFile(file){return loadFiles([file]);}
 async function loadFiles(fileList){
+  if($("#searchButton").disabled)return setStatus("当前搜索正在提交，请在结束后选择新图片");
   const files=[...(fileList||[])].filter(Boolean);
   if(!files.length)return setStatus("请选择图片文件");
   if(files.some(file=>!file.type.startsWith("image/")||!file.size||
      file.size>15*1024*1024))
     return setStatus("请选择非空、单张不超过 15 MB 的图片文件");
+  const revision=++state.imageInputRevision;state.loadingImage=true;
   setStatus("正在检查图片并生成搜索副本…");
   try{
     const items=[];
@@ -578,39 +580,41 @@ async function loadFiles(fileList){
         reader.readAsDataURL(file);
       });
       const prepared=await prepareLocalUpload(dataUrl);
+      if(revision!==state.imageInputRevision)return;
       items.push({dataUrl:prepared.dataUrl,originalDataUrl:dataUrl,fileName:file.name,angle:0});
     }
+    if(revision!==state.imageInputRevision)return;
     state.batchFiles=items;state.batchRotationIndex=0;$("#imageUrl").value="";
     $("#batchRotationIndex").replaceChildren(...items.map((item,i)=>new Option(`${i+1}. ${item.fileName}`,String(i))));
     $("#batchRotationChoice").hidden=items.length<2;
-    selectRotationBatch(0);
+    state.loadingImage=false;setPreview(items[0].dataUrl,items[0].fileName,{originalDataUrl:items[0].originalDataUrl,angle:0,keepBatch:true});
     setStatus(items.length>1?`已准备 ${items.length} 张图片上传副本，将按顺序搜索`:"图片已准备好（原始文件未修改）");
   }catch(error){
-    state.batchFiles=[];
-    setStatus("图片预处理失败："+String(error?.message||error));
-  }
+    if(revision===state.imageInputRevision)setStatus("图片预处理失败："+String(error?.message||error));
+  }finally{if(revision===state.imageInputRevision)state.loadingImage=false;}
 }
 
 function selectRotationBatch(index){
-  if(state.rotating||$("#searchButton").disabled){$("#batchRotationIndex").value=state.batchRotationIndex||0;return;}
+  if(state.loadingImage||state.rotating||$("#searchButton").disabled){$("#batchRotationIndex").value=state.batchRotationIndex||0;return;}
   const item=state.batchFiles[index];if(!item)return;
   state.batchRotationIndex=index;setPreview(item.dataUrl,item.fileName,{originalDataUrl:item.originalDataUrl,angle:item.angle,rotationInfo:item.rotationInfo,keepBatch:true});
 }
 async function rotatePopup(angle){
-  if(!state.rotationSource||state.rotating||$("#searchButton").disabled)return;
+  if(!state.rotationSource||state.loadingImage||state.rotating||$("#searchButton").disabled)return;
 
-  const source=state.rotationSource;state.rotating=true;
-  try{const result=await JingSouImageRotation.rotate(source,angle);if(state.rotationSource!==source)return;
-    const prepared=await prepareLocalUpload(result.dataUrl);if(state.rotationSource!==source)return;
+  const source=state.rotationSource,revision=state.imageInputRevision;state.rotating=true;
+  try{const result=await JingSouImageRotation.rotate(source,angle);if(state.rotationSource!==source||state.imageInputRevision!==revision)return;
+    const prepared=await prepareLocalUpload(result.dataUrl);if(state.rotationSource!==source||state.imageInputRevision!==revision)return;
     state.rotationAngle=result.angle;state.rotationInfo=rotationMetrics(result);state.dataUrl=prepared.dataUrl;
     if(state.batchFiles[state.batchRotationIndex||0])Object.assign(state.batchFiles[state.batchRotationIndex||0],{dataUrl:prepared.dataUrl,angle:result.angle,rotationInfo:state.rotationInfo});
     $("#preview").src=state.dataUrl;$("#popupAngle").value=result.angle;$("#imageUrl").value="";
     state.previewPersist=chrome.storage.local.set({lastUploadedImage:{dataUrl:state.dataUrl,originalDataUrl:source,angle:result.angle,rotationInfo:state.rotationInfo,fileName:state.fileName,createdAt:Date.now()}}).catch(()=>{});
     setStatus(`旋转 ${result.angle}° · ${result.width}×${result.height}${prepared.normalized?"（已按上传大小限制生成副本）":""}，点击搜索提交`);
-  }catch(e){setStatus(e.message);}finally{state.rotating=false;}
+  }catch(e){if(state.imageInputRevision===revision)setStatus(e.message);}finally{state.rotating=false;}
 }
 function rotationMetrics(r){return {rotationAngle:r.angle,originalWidth:r.originalWidth,originalHeight:r.originalHeight,rotatedWidth:r.width,rotatedHeight:r.height};}
 function setPreview(dataUrl, fileName = "image.png",opts={}) {
+  ++state.imageInputRevision;state.loadingImage=false;
   if(!opts.keepBatch){state.batchFiles=[];state.batchRotationIndex=0;$("#batchRotationChoice").hidden=true;}
   state.rotationSource=opts.originalDataUrl||dataUrl;state.rotationAngle=JingSouImageRotation.normalize(opts.angle||0);state.rotationInfo=opts.rotationInfo||null;
   $("#popupAngle").value=state.rotationAngle;$("#popupRotation").hidden=false;
@@ -839,7 +843,7 @@ async function applySearchGuide(){
 
 async function runSearch(explicitIds=null) {
   const button = $("#searchButton");
-  if (button.disabled||state.rotating) return;
+  if (button.disabled||state.rotating||state.loadingImage) return;
   button.disabled = true;
   try { await submitSearch(Array.isArray(explicitIds)?explicitIds:null); }
   catch (error) { setStatus(error.message || "搜索失败"); }

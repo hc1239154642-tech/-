@@ -1263,7 +1263,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
           if((await requireCollectorTab(tabId)).url!==tab.url)throw Error("RESULT_CONTEXT_CHANGED");
           if(session)await session.assertPublish();
           return {ready:true,parsed:validated.count,resultUrl:tab.url,
-            images:parsed.filter(JingSouResultConfirmation.validImage)};
+            images:parsed.filter(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id))};
         }
         last="已进入 CBIR 结果页，但图片尚未渲染";
       }catch(error){
