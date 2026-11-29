@@ -334,19 +334,36 @@ function observePageFeatures(expected,groups){
 // In the extension isolated world the short-lived record keeps actual node identity,
 // so identical-looking replacement nodes cannot inherit the previous observation.
 function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
- const types={search:'input[type=search],form[role=search]',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file]',filter:'select,input[type=checkbox],input[type=radio]'};
- if(location.href!==expected||window!==window.top||document.prerendering||!Object.hasOwn(types,kind)||typeof token!=='string'||!/^[a-f0-9-]{36}$/i.test(token)||!['pick','verify'].includes(mode)||!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error('标记上下文或参数无效');
+ const types={trigger:'button[type=button][aria-haspopup=dialog],button[type=button][aria-expanded=false][aria-controls]',search:'input[type=search],form[role=search]',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file]',filter:'select,input[type=checkbox],input[type=radio]'};
+ if(location.href!==expected||window!==window.top||document.prerendering||!Object.hasOwn(types,kind)||typeof token!=='string'||!/^[a-f0-9-]{36}$/i.test(token)||!['pick','verify','click-trigger','image-read'].includes(mode)||!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error('标记上下文或参数无效');
  const key='__jingsouFeatureMarkersV1',now=()=>Date.now(),ttl=5*60*1000;
  const state=globalThis[key]||(globalThis[key]={records:new Map(),active:false});
  for(const [k,v] of state.records)if(v.until<now())state.records.delete(k);
- const blocked=e=>!e?.isConnected||e.closest('[hidden],[inert],[aria-hidden="true"],dialog[open],iframe,[contenteditable]:not([contenteditable=false])')||e.closest('form')?.querySelector('input[type=password]')||e.matches(':disabled,[aria-disabled=true]');
+ // Only upload may be picked inside one currently open native dialog. The
+ // overlay belongs to that top-layer dialog and is removed if it changes.
+ const dialogContext=()=>{const ds=document.querySelectorAll('dialog[open]');return !ds.length?null:kind==='upload'&&ds.length===1?ds[0]:false;},scope=dialogContext();
+ const blocked=e=>!e?.isConnected||scope===false||dialogContext()!==scope||scope&&!scope.contains(e)||e.closest('[hidden],[inert],[aria-hidden="true"],iframe,[contenteditable]:not([contenteditable=false])')||e.closest('form')?.querySelector('input[type=password]')||e.matches(':disabled,[aria-disabled=true]');
  const visible=e=>{if(blocked(e)||!e.getClientRects().length)return false;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility!=='visible'||Number(c.opacity)===0)return false;}return true;};
  const selectorFor=e=>{const parts=[];for(let n=e;n&&n!==document.body;n=n.parentElement){if(parts.length>=16||!n.parentElement||! /^[a-z][a-z0-9-]*$/.test(n.localName))return null;const siblings=Array.from(n.parentElement.children).filter(x=>x.localName===n.localName);parts.unshift(n.localName+':nth-of-type('+(siblings.indexOf(n)+1)+')');}const selector='body > '+parts.join(' > ');return parts.length&&selector.length<=512&&document.querySelectorAll(selector).length===1&&document.querySelector(selector)===e?selector:null;};
  // Bounded structure only: no text, href/src, id, class, values or arbitrary attributes.
  const structure=e=>{const out=[],stack=[e];while(stack.length){const n=stack.pop();if(out.length>=256||n.children.length>256)return null;out.push([n.localName,n.children.length,Array.from(Object.keys(types)).filter(k=>n.matches(types[k]))]);for(let i=n.children.length-1;i>=0;i--)stack.push(n.children[i]);}return JSON.stringify(out);};
  const stale=()=>({status:'stale'});
- if(mode==='verify'){const r=state.records.get(kind);if(!r||r.token!==token||r.url!==expected||r.until<now()||!visible(r.element)||selectorFor(r.element)!==r.selector||structure(r.element)!==r.shape){if(r?.token===token)state.records.delete(kind);return stale();}return {status:'current',selector:r.selector};}
- if(state.active||document.visibilityState!=='visible'||document.querySelector('dialog[open]'))return {status:'unavailable'};
+ if(mode!=='pick'){
+  const r=state.records.get(kind);if(!r||r.token!==token||r.url!==expected||r.scope!==scope||r.until<now()||!visible(r.element)||selectorFor(r.element)!==r.selector||structure(r.element)!==r.shape){if(r?.token===token)state.records.delete(kind);return stale();}
+  if(mode==='verify')return {status:'current',selector:r.selector};
+  const e=r.element;
+  if(mode==='image-read'){
+   if(kind!=='image'||!e.complete||!Number.isSafeInteger(e.naturalWidth)||!Number.isSafeInteger(e.naturalHeight)||!e.naturalWidth||!e.naturalHeight)return {status:'unavailable'};
+   const raw=e.currentSrc;if(!raw||raw.length>8192)return {status:'unavailable'};let u;try{u=new URL(raw);}catch{return {status:'unavailable'};}if(u.protocol!=='https:'||u.username||u.password)return {status:'unavailable'};
+   return {status:'image-observed',url:u.href,width:e.naturalWidth,height:e.naturalHeight};
+  }
+  // A live, explicitly picked non-form dialog/expand button only. Never replay
+  // imported selectors, submit a form, or retry after an uncertain dispatch.
+  if(state.active||kind!=='trigger'||!e.matches(types.trigger)||e.form||e.closest('form,[role=dialog],dialog,[aria-disabled=true]')||document.visibilityState!=='visible'||document.querySelector('dialog[open],[aria-modal=true],[aria-busy=true],[role=alert],input[type=password]')||getComputedStyle(e).pointerEvents==='none'||/login|signin|sign.?up|account|profile|avatar|delete|purchase|checkout|pay|登录|注册|删除|支付|购买|头像/i.test([e.textContent,e.getAttribute('aria-label'),e.title,e.id,e.name].join(' ')))return {status:'blocked'};
+  const box=e.getBoundingClientRect(),hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);if(!hit||!(hit===e||e.contains(hit)))return {status:'blocked'};
+  state.records.delete(kind);e.click();return {status:'click-dispatched'};
+ }
+ if(state.active||document.visibilityState!=='visible'||scope===false)return {status:'unavailable'};
  state.active=true;state.records.delete(kind);
  return new Promise(resolve=>{
   const overlay=document.createElement('div');overlay.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:auto!important;cursor:crosshair!important;';overlay.setAttribute('data-jingsou-feature-picker','');
@@ -358,9 +375,9 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
   const changed=()=>finish({status:'context-changed'}),visibility=()=>{if(document.visibilityState!=='visible')changed();};
   function hit(ev){if(location.href!==expected||!overlay.isConnected){changed();return null;}const nodes=document.elementsFromPoint(ev.clientX,ev.clientY);if(nodes[0]!==overlay){changed();return null;}const top=nodes[1];const e=top?.closest(types[kind]);return e&&visible(e)?e:null;}
   function move(ev){const e=hit(ev);if(!e){outline.style.display='none';return;}const r=e.getBoundingClientRect();Object.assign(outline.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
-  function block(ev){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||ev.type!=='click'||ev.button!==0)return;const e=hit(ev);if(!e)return;const selector=selectorFor(e),shape=structure(e);if(!selector||shape===null){tip.textContent='结构超限或不唯一，请点选更小的元素';return;}state.records.set(kind,{token,url:expected,element:e,selector,shape,until:now()+ttl});finish({status:'selected',selector});}
+  function block(ev){ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||ev.type!=='click'||ev.button!==0)return;const e=hit(ev);if(!e)return;const selector=selectorFor(e),shape=structure(e);if(!selector||shape===null){tip.textContent='结构超限或不唯一，请点选更小的元素';return;}state.records.set(kind,{token,url:expected,element:e,selector,shape,scope,until:now()+ttl});finish({status:'selected',selector});}
   function keyDown(ev){if(ev.isTrusted&&ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();finish({status:'cancelled'});}}
-  try{for(const name of events)overlay.addEventListener(name,block,true);overlay.addEventListener('pointermove',move,true);window.addEventListener('keydown',keyDown,true);window.addEventListener('pagehide',changed,true);document.addEventListener('visibilitychange',visibility,true);document.documentElement.append(overlay);timer=setTimeout(()=>finish({status:'timeout'}),timeout);watch=setInterval(()=>{if(location.href!==expected||!overlay.isConnected||document.querySelector('dialog[open]'))changed();},100);}catch{finish({status:'unavailable'});}
+  try{for(const name of events)overlay.addEventListener(name,block,true);overlay.addEventListener('pointermove',move,true);window.addEventListener('keydown',keyDown,true);window.addEventListener('pagehide',changed,true);document.addEventListener('visibilitychange',visibility,true);(scope||document.documentElement).append(overlay);timer=setTimeout(()=>finish({status:'timeout'}),timeout);watch=setInterval(()=>{if(location.href!==expected||!overlay.isConnected||dialogContext()!==scope)changed();},100);}catch{finish({status:'unavailable'});}
  });
 }
 
@@ -443,8 +460,9 @@ async function waitNavigationBound(chrome,tabId,previous,next,previousDocument,{
  throw Error('PAGE_NAVIGATION_FAILED: 分页目标未确认；禁止自动重试');
 }
 
-async function customUploadInput(expectedUrl,selector,imageData){
+async function customUploadInput(expectedUrl,selector,imageData,markerToken=null){
  const inScope=()=>location.href===expectedUrl;
+ const markerMatches=input=>{if(markerToken===null)return true;const r=globalThis.__jingsouFeatureMarkersV1?.records?.get('upload');return !!r&&r.token===markerToken&&r.url===expectedUrl&&r.until>=Date.now()&&r.selector===selector&&r.element===input&&r.scope===(document.querySelectorAll('dialog[open]').length===1?document.querySelector('dialog[open]'):document.querySelectorAll('dialog[open]').length?false:null)&&(!r.scope||r.scope.contains(input));};
  if(typeof imageData!=='string'||imageData.length>21000000||!/^data:image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif);base64,/i.test(imageData))return '无效本地图片；未发起交接';
  const negative=/\b(?:avatar|profile|account|portrait|selfie|video|audio|voice|microphone)\b|user[-_ ]?photo|create[-_ ]?pin|new[-_ ]?pin|头像|个人资料|发布图片|自拍/i;
  const evidence=node=>[node.id,node.getAttribute('name'),node.getAttribute('class'),node.getAttribute('aria-label'),node.getAttribute('title'),node.getAttribute('data-testid'),node.getAttribute('data-test-id'),...Array.from(node.labels||[],l=>l.textContent?.slice(0,120))].filter(Boolean).join(' ').replace(/[_-]/g,' ');
@@ -457,9 +475,9 @@ async function customUploadInput(expectedUrl,selector,imageData){
  const deadline=Date.now()+6000;let ambiguous=false,unsafe=false;
  while(inScope()&&Date.now()<deadline){const candidates=find();
   if(candidates.length>1)ambiguous=true;
-  if(candidates.length===1){const input=candidates[0];if(!safe(input)){unsafe=true;break;}
+  if(candidates.length===1){const input=candidates[0];if(!safe(input)||!markerMatches(input)){unsafe=true;break;}
    const blob=await(await fetch(imageData)).blob();
-   if(!inScope()||!safe(input)||!blob.size||!/^image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif)$/i.test(blob.type))return '上传控件或图片类型无效，请手动核对';
+   if(!inScope()||!safe(input)||!markerMatches(input)||!blob.size||!/^image\/(?:png|jpeg|gif|webp|bmp|avif|heic|heif)$/i.test(blob.type))return '上传控件或图片类型无效，请手动核对';
    const extension=blob.type.split('/')[1].replace('jpeg','jpg'),accept=input.accept.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
    if(accept.length&&!accept.some(x=>x==='image/*'||x===blob.type||x==='.'+extension||extension==='jpg'&&x==='.jpeg'))return '上传控件不接受该图片格式';
    // Recheck identity after the asynchronous image read, before any mutation.
@@ -468,7 +486,7 @@ async function customUploadInput(expectedUrl,selector,imageData){
    const transfer=new DataTransfer();transfer.items.add(new File([blob],'jingsou-image.'+extension,{type:blob.type}));input.files=transfer.files;
    if(input.files.length!==1||input.files[0].size!==blob.size)return '文件交接未确认，请手动核对';
    input.dispatchEvent(new Event('input',{bubbles:true,composed:true}));
-   if(!inScope()||!safe(input,true)||input.files?.length!==1||input.files[0].size!==blob.size||input.files[0].type!==blob.type||input.files[0].name!=='jingsou-image.'+extension||find().length!==1||find()[0]!==input)return '文件可能已交接，请人工核对，不自动重试';
+   if(!inScope()||!safe(input,true)||!markerMatches(input)||input.files?.length!==1||input.files[0].size!==blob.size||input.files[0].type!==blob.type||input.files[0].name!=='jingsou-image.'+extension||find().length!==1||find()[0]!==input)return '文件可能已交接，请人工核对，不自动重试';
    input.dispatchEvent(new Event('change',{bubbles:true,composed:true}));return '';
   }
   await new Promise(resolve=>setTimeout(resolve,300));
@@ -478,14 +496,14 @@ async function customUploadInput(expectedUrl,selector,imageData){
 
 // Shared explicit handoff for custom search and learner. A browser receipt is
 // not proof of server acceptance. Only the exact pre-mutation sentinel permits retry.
-async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentId=null,isCurrent=async()=>true}={}){
+async function executeUploadBound(chrome,tabId,url,selector,imageData,{documentId=null,isCurrent=async()=>true,markerToken=null}={}){
  const entry=new URL(url);
  if(!['http:','https:'].includes(entry.protocol)||entry.username||entry.password||entry.href!==url)throw Error('上传目标无效');
- if(typeof selector!=='string'||selector.length>512)throw Error('上传选择器无效');
+ if(typeof selector!=='string'||selector.length>512||markerToken!==null&&(!documentId||typeof markerToken!=='string'||!/^[a-f0-9-]{36}$/i.test(markerToken)||!selector))throw Error('上传选择器或点选身份无效');
  if(!await isCurrent())throw Error("TASK_CHANGED");
  if(!await chrome.permissions.contains({origins:[entry.origin+'/*']}))throw Error('未授权目标网站');
  let row;
- try{row=await executeBound(chrome,tabId,url,customUploadInput,[url,selector,imageData],{documentId,beforeAction:isCurrent});}
+ try{row=await executeBound(chrome,tabId,url,customUploadInput,[url,selector,imageData,markerToken],{documentId,beforeAction:isCurrent});}
  catch(error){throw Error('上传状态未确认，请人工核对，不自动重试',{cause:error});}
  if(row.result==='')return {documentId:row.documentId,status:'input-dispatched'};
  const error=Error(typeof row.result==='string'&&row.result?row.result:'上传回执无效，请人工核对');
