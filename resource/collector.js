@@ -25,6 +25,27 @@ function pageUrls(rawUrl,raw,template){
  const segments=u.search.slice(1).split('&'),indices=segments.map((segment,i)=>new URLSearchParams('key='+segment.split('=',1)[0]).get('key')===param?i:-1).filter(i=>i>=0);if(indices.length!==1)throw Error('分页参数位置不唯一');const index=indices[0],part=segments[index],eq=part.indexOf('=');if(eq<0)throw Error('分页参数缺少值');
  const out=[u.href];for(let i=1;i<pages;i++){const next=new URL(u.href),copy=segments.slice();copy[index]=part.slice(0,eq+1)+String(start+i);next.search='?'+copy.join('&');if(next.origin!==u.origin||next.pathname!==u.pathname||next.hash!==u.hash)throw Error('分页改变页面身份');out.push(next.href);}return out;
 }
+// Infer only a numeric query page step actually observed in two stable result samples.
+// The existing GET template and pageUrls executor remain authoritative. Sample URLs
+// and result links are ephemeral and never included in the returned rule draft.
+function learnNumericPagination(template,first,second,raw,normalize){
+ const bad=()=>{throw Error('两页样本不能形成唯一同源数字分页规则');};
+ if(typeof normalize!=='function'||typeof template!=='string'||normalize(template)!==template||template.includes('JINGSOU_LEARN_PAGE_QUERY'))bad();
+ const parse=v=>{if(typeof v!=='string'||v.length>8192)bad();const u=new URL(v);if(u.href!==v||u.protocol!=='https:'||u.username||u.password||u.port||u.hash||/(?:^|\/)(?:login|logout|signin|signup|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(u.pathname)))bad();return u;};
+ const a=parse(first.url),b=parse(second.url),marker='JINGSOU_LEARN_PAGE_QUERY',t=parse(template.replace('{query}',marker)),base=rule(raw);
+ if(base.pagination||a.origin!==b.origin||a.origin!==t.origin||a.pathname!==b.pathname||a.pathname!==t.pathname||!first.documentId||!second.documentId||first.documentId===second.documentId)bad();
+ const params=u=>{const entries=[...u.searchParams];if(entries.length>32||new Set(entries.map(x=>x[0])).size!==entries.length)bad();return new Map(entries);};
+ const x=params(a),y=params(b),z=params(t),query=[...z].filter(([,v])=>v===marker);if(query.length!==1||x.size!==y.size||!x.get(query[0][0]))bad();
+ const changed=[...x].filter(([k,v])=>!y.has(k)||y.get(k)!==v);if(changed.length!==1)bad();const [param,start]=changed[0],end=y.get(param);
+ if(param===query[0][0]||!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(param)||! /^(0|[1-9]\d{0,5})$/.test(start)||! /^(0|[1-9]\d{0,5})$/.test(end||'')||Number(end)!==Number(start)+1)bad();
+ // All other values must be represented by the previously reviewed GET template.
+ if(z.size!==x.size&&z.size!==x.size-1||[...z].some(([k,v])=>!x.has(k)||k!==query[0][0]&&x.get(k)!==v)||[...x.keys()].some(k=>k!==param&&!z.has(k)))bad();
+ const queryKey=query[0][0],firstParts=a.search.slice(1).split('&');const parts=firstParts.map(part=>{const eq=part.indexOf('=');if(eq<0)bad();const k=new URLSearchParams(part).keys().next().value;return k===queryKey?part.slice(0,eq+1)+'{query}':part;});const draft=normalize(a.origin+a.pathname+'?'+parts.join('&'));
+ // Exact reconstruction via the same production numeric pagination generator.
+ const candidate=rule({...base,pagination:{param,pages:2}});if(pageUrls(a.href,candidate,draft)[1]!==b.href)bad();
+ const links=s=>{if(!Array.isArray(s.rows)||s.rows.length<2||s.rows.length>200||JSON.stringify(s.rows)!==JSON.stringify(s.confirmation))bad();const set=new Set(s.rows.map(r=>{if(!r||typeof r.url!=='string')bad();const u=new URL(r.url);if(u.origin!==a.origin||u.username||u.password||u.protocol!=='https:')bad();return u.href;}));if(set.size<2)bad();return set;};const old=links(first),fresh=links(second);const added=[...fresh].filter(u=>!old.has(u)).length;if(added<2)bad();
+ return {template:draft,rule:candidate,evidence:{first:old.size,second:fresh.size,added},deployable:false};
+}
 // Serialized into isolated world; must not capture external variables.
 function extract(expected,raw,absoluteCover){
  const base=new URL(expected),out=[];
@@ -704,5 +725,5 @@ function observeActionTrace(expected,token,mode,remaining=120000){
  document.documentElement.append(mark);for(const n of names)document.addEventListener(n,record,true);window.addEventListener('pagehide',leave,true);timer=setTimeout(()=>state.finish('expired'),duration);watch=setInterval(()=>{if(!valid())leave();else{scanShadows();observeSignals();structure();}},100);scanShadows();lastSignals=signals();structure();return {version:1,state:'recording'};
 }
 
-const api={inspectLearningContexts,observeActionTrace,LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,uploadFlowStep,executeUploadFlow,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={inspectLearningContexts,observeActionTrace,LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,uploadFlowStep,executeUploadFlow,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,learnNumericPagination,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);
