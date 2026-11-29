@@ -21,7 +21,9 @@ for version in ['4.0.0.21','4.0.0.22','4.0.0.23','4.0.0.24','5.0.0.0']:
 check('historical V3 build compatibility',lambda:validate_display_version({'version':'3.0.0.2','version_name':'legacy'}))
 m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
 assert m['version']=='4.0.0.24' and m['name']=='镜搜'
-assert {k:v for k,v in m.items() if k!='version'}=={k:v for k,v in prior('b5f5069').items() if k not in ('version','version_name')}
+old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
+assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
+assert {k:v for k,v in m.items() if k not in ('version','permissions')}=={k:v for k,v in old.items() if k not in ('version','version_name','permissions')}
 assert 'chrome.runtime.getManifest().version;' in (root/'popup.js').read_text()
 assert 'getManifest().version_name' not in (root/'popup.js').read_text()
 check('manifest and popup contract; other manifest fields unchanged',lambda:None)

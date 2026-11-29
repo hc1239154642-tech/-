@@ -41,7 +41,7 @@ with sync_playwright() as p:
  g.evaluate("state.images=Array.from({length:25},(_,i)=>({resultId:String(i),title:'image '+i,url:i%2?'https://example.org/x'+i+'.jpg':'https://i.pinimg.com/236x/ab/cd/ef/abcdefabcdefabcdefabcdefabcdefab.jpg'}));state.selected=new Set(['0','24']);")
  g.locator('#localHdRules').click();ck('2 张' in g.locator('#localHdBatchDialog h3').inner_text(),'HD left multiple selected')
  g.locator('#localHdBatchDialog button').filter(has_text=re.compile('^关闭$')).click();g.locator('#localHdRules').click(button='right');ck('25 张' in g.locator('#localHdBatchDialog h3').inner_text() and '10/20' in g.locator('#localHdBatchDialog').inner_text() and '全图库 25 张' in g.locator('#localHdBatchDialog').inner_text(),'HD right local rule generation across all 25')
- g.get_by_role('button',name='下一页',exact=True).click();ck('2/2' in g.locator('#localHdBatchDialog').inner_text() and g.locator('#localHdBatchDialog button').filter(has_text=re.compile(r'^查看')).count()==5,'HD bounded page displays last five')
+ g.get_by_role('button',name='下一页',exact=True).click();ck('2/2' in g.locator('#localHdBatchDialog').inner_text() and g.locator('#localHdBatchDialog .hd-cards article button').filter(has_text=re.compile(r'^查看')).count()==5,'HD bounded page displays last five')
  g.get_by_role('button',name='查看 4 个候选',exact=True).first.click();ck(g.locator('#localHdDialog a').count()==4 and g.evaluate('requests===0'),'HD details no silent network')
  g.get_by_role('button',name='关闭',exact=True).click();g.wait_for_function("document.querySelector('#localHdBatchDialog')?.open");ck('2/2' in g.locator('#localHdBatchDialog').inner_text(),'HD close detail restores batch page')
  browser.close()

@@ -34,7 +34,8 @@
  function trustedUpload(engine){return describe(engine).trustedUpload;}
  function preflight(engine,value){
    if(!engine||engine.category!=="reverse")return {ok:true};
-   const blocked=BLOCKED_WEB_UPLOAD[engine.id];
+   const id=engine.id;
+   const blocked=typeof id==="string"&&Object.hasOwn(BLOCKED_WEB_UPLOAD,id)?BLOCKED_WEB_UPLOAD[id]:null;
    return blocked?{ok:false,...blocked}:{ok:true};
  }
  return {preflight,describe,trustedUpload,FAMILY_IDS,BLOCKED_WEB_UPLOAD};

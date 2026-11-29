@@ -1,0 +1,15 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+require('../engines');require('../adapters/result-rules');require('../adapters/upload-rules');require('../adapters/visual-entry');require('../adapters/upload-confirmation');const C=require('../search-engine-capabilities');
+const S=global.JingSouEngineRuleSeeds=require('../resource/engine-rule-seeds'),X=require('../resource/reverse-rule-extractor'),lib=X.build(S.current()),row=id=>lib.rows.find(r=>r.id===id);
+let pass=0,fail=0;function t(name,fn){try{fn();pass++;console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,e.message)}}
+for(const facet of X.coverage(lib).facets)t('coverage counts only known source '+facet.facet,()=>{A.equal(facet.sourceReference+facet.unknown,104);A.equal(facet.sharedPolicy+facet.adapterFamily+facet.engineId,facet.sourceReference);A.equal(facet.liveVerified,0)});
+for(const [base,regions] of [['google-lens',['hk','jp','uk','de','fr','ca','au']],['bing-visual',['us','uk','de','fr','jp','ca','au','hk']],['pinterest-lens',['us','uk','de','fr','jp']],['bing-images',['us','uk','de','fr','jp','ca','au','hk']],['pinterest',['us','uk','de','fr','jp']],['yandex',['ru','tr','kz','by','uz','az','ge','md','am']]])for(const suffix of regions)t('regional result reference '+base+'-'+suffix,()=>{const r=row(base+'-'+suffix);A.equal(r.facets.result.scope,'adapter-family');A.equal(r.liveVerified,false);if(['google-lens','bing-visual','pinterest-lens'].includes(base))A.equal(r.facets.upload.scope,'adapter-family')});
+for(const id of ['constructor','__proto__','toString','valueOf','hasOwnProperty',['lianty']])t('preflight own exact key '+String(id),()=>A.deepEqual(C.preflight({category:'reverse',id}),{ok:true}));
+t('Lianty exact block retained',()=>A.equal(C.preflight(row('lianty')).ok,false));
+t('Znzmo file-input method reflects runtime',()=>{A.deepEqual(row('znzmo-visual').facets.method.value.methods,['file-input']);A.match(fs.readFileSync('adapters/upload-runtime.js','utf8'),/znzmo-visual/);A.equal(row('znzmo-visual').facets.upload.state,'unknown')});
+for(const facet of X.FACETS)t('invalid scope rejected '+facet,()=>{const bad=structuredClone(lib);bad.rows[0].facets[facet].scope='live-verified';A.throws(()=>X.validateLibrary(bad))});
+for(const id of ['google-lens','bing-visual','pinterest-lens'])t('feedback rejects stale scope '+id,()=>{const r=structuredClone(row(id));r.facets.result.scope='adapter-family';A.throws(()=>X.appendFeedback(undefined,lib,r,{facet:'result',decision:'useful',at:1}));});
+t('old feedback signature retained on scope-only correction',()=>{const r=structuredClone(row('bing-visual-us'));r.facets.result.scope='engine-id';A.equal(X.sourceSignature(r),X.sourceSignature(row(r.id)))});
+t('unknown and source-reference value consistency',()=>{for(const [state,value] of [['unknown',{}],['source-reference',null]]){const bad=structuredClone(lib);Object.assign(bad.rows[0].facets.entry,{state,value});A.throws(()=>X.validateLibrary(bad))}});
+console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1;
