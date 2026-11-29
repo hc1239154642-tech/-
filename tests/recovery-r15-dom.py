@@ -16,7 +16,7 @@ with sync_playwright() as p:
  page.wait_for_function("!document.querySelector('#bind').disabled && document.querySelector('#tabChoice').options.length===1")
  page.click('#bind');page.wait_for_function("!document.querySelector('#discover').disabled && document.querySelector('#engineSeedLibrary select[aria-label=\"选择规则样本\"]')")
  ck(page.evaluate('writes===0 && reads===0'),'binding and source panel initialization do not read page or write history')
- page.get_by_label('选择规则样本').select_option('bing-visual');page.get_by_label('规则分类').select_option('visual-entry');ck('#sb_sbiv' in page.locator('#engineSeedLibrary pre').inner_text(),'production source panel shows actual Bing visual entry')
+ page.get_by_label('选择规则样本').select_option('bing-visual');page.get_by_label('规则分类').select_option('visual-entry');ck('#sb_sbiv' in page.locator('#engineSeedLibrary pre').filter(has_text='bing-visual ·').inner_text(),'production source panel shows actual Bing visual entry')
  page.get_by_text('只读检查当前页选择器',exact=True).click();page.wait_for_function("document.querySelector('#engineSeedLibrary [role=status]').textContent.includes('只读观察')")
  page.click('#discover');page.wait_for_function("!document.querySelector('#pick').disabled");page.click('#pick');page.wait_for_function("!document.querySelector('#saveExperience').disabled")
  ck(page.evaluate("document.querySelector('#samples').textContent.includes('独立链接 2')"),'learner sample displays aggregate counts')

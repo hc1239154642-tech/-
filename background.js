@@ -487,9 +487,11 @@ chrome.runtime.onConnect.addListener((port) => {
 });
 
 function interruptedGallery(snapshot,now=Date.now()){
- if(!snapshot?.taskId||snapshot.running!==true)return null;
- const statuses={...(snapshot.engineStatuses||{})};for(const [id,status] of Object.entries(statuses))if(['searching','pending','continuing'].includes(status?.status))statuses[id]={...status,status:'interrupted',recovery:'manual-retry',error:'任务中断；保留已提交图片，请人工继续'};
- return {...snapshot,running:false,engineStatuses:statuses,recoveredAt:now,updatedAt:now};
+ if(!snapshot?.taskId)return null;
+ const statuses={...(snapshot.engineStatuses||{})};let interrupted=snapshot.running===true||snapshot.initialSearchRunning===true;
+ for(const [id,status] of Object.entries(statuses))if(['searching','pending','continuing'].includes(status?.status)){interrupted=true;statuses[id]={...status,status:'interrupted',recovery:'manual-retry',error:'任务中断；保留已提交图片，请人工继续'};}
+ if(!interrupted)return null;
+ return {...snapshot,running:false,initialSearchRunning:false,engineStatuses:statuses,recoveredAt:now,updatedAt:now};
 }
 async function reconcileInterruptedLiveSearch(){
  const all=await chrome.storage.local.get(null),known=new Map();
@@ -1187,10 +1189,11 @@ function createSearchPageAPI(isCurrent=null){
 
 // Single-page legacy and manual collection share the same strict document
 // receipt and caller ownership guard, without changing their sampling policy.
-async function readBoundSearchPage(api,tabId,engine,expectedUrl,{singleRead=false}={}){
+async function readBoundSearchPage(api,tabId,engine,expectedUrl,{singleRead=false,onBound=null}={}){
   const documentId=await api.bindPage(tabId,expectedUrl);
   const images=await api.collect(tabId,engine,{mode:"first",expectedUrl,documentId,singleRead});
   await api.bindPage(tabId,expectedUrl,documentId);
+  onBound?.(documentId);
   return images;
 }
 
@@ -1731,7 +1734,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
               count:added-beforeAdded,durationMs:elapsedMs}]);
           }
           lastBatchDurationMs=Number(info.pageDurationMs)||0;
-          engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
+          const resultPageReceipt=galleryPageReceipt(workerTab.id,info);
+          engineStatuses[engine.id]={...engineStatuses[engine.id],...(resultPageReceipt?{resultPageReceipt}:{}),status:"searching",
             page:info.page,maxPages:info.maxPages,batchMode:info.mode,count:added,parsed,
             firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
             lastBatchDurationMs,batchCount:info.page,totalSearchMs:elapsedMs};
@@ -2527,6 +2531,24 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
 
 // Explicit recovery: read an EXISTING search-result tab and merge to this
 // gallery. Never open a new site page, resubmit a file, or rewrite another task.
+// A persisted tab number alone is not an identity after an MV3/browser restart.
+// Receipts attest only a completed read, never an upload or an automatic replay.
+function galleryPageReceipt(tabId,info){
+ if(info?.intermediate!==false||!Number.isSafeInteger(info.page)||info.page<1||!Number.isInteger(tabId)||tabId<0||typeof info.documentId!=="string"||!info.documentId||info.documentId.length>180||typeof info.pageUrl!=="string"||info.pageUrl.length>8192||!["first","next-link","load-more","infinite-scroll"].includes(info.mode))return null;
+ try{const u=new URL(info.pageUrl);if(!["https:","http:"].includes(u.protocol)||u.username||u.password||u.href!==info.pageUrl)return null;}catch{return null;}
+ return {tabId,documentId:info.documentId,url:info.pageUrl,page:info.page,mode:info.mode};
+}
+async function confirmedGalleryTab(stored,engineId,candidates){
+ const id=stored.engineTabs?.[engineId],r=stored.engineStatuses?.[engineId]?.resultPageReceipt;
+ if(!r||r.tabId!==id||!galleryPageReceipt(id,{intermediate:false,page:r.page,documentId:r.documentId,pageUrl:r.url,mode:r.mode}))return undefined;
+ const tab=candidates.find(t=>t.id===id&&t.url===r.url);if(!tab)return undefined;
+ try{return await bindSearchPage(id,r.url,r.documentId)===r.documentId?id:undefined;}catch{return undefined;}
+}
+async function confirmedGalleryTabs(stored){
+ const candidates=await chrome.tabs.query({}),entries=[];
+ for(const id of Object.keys(stored.engineTabs||{})){const tab=await confirmedGalleryTab(stored,id,candidates);if(tab!==undefined)entries.push([id,tab]);}
+ return Object.fromEntries(entries);
+}
 function isExistingEngineResultRoute(engine,raw,expectedQuery){
   if(!engine||!raw)return false;
   if(engine.category==="keyword")return JingSouKeywordRouteGuard.existing(engine,raw,expectedQuery);
@@ -2553,7 +2575,11 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
   const expectedQuery=engine.category==="keyword"&&typeof stored.searchValue==="string"&&stored.searchValue.trim()?stored.searchValue:undefined;
   const candidates=(await chrome.tabs.query({})).filter(tab=>isExistingEngineResultRoute(engine,tab.url||"",expectedQuery));
   const otherIds=Object.entries(stored.engineTabs||{}).filter(([id])=>id!==engineId).map(([,id])=>id);
-  const selection=JingSouRecoveryGuard.choose(candidates,stored.engineTabs?.[engineId],chosenTabId,otherIds);
+  // For ambiguous visual routes or legacy keyword tasks without the input,
+  // even an unchanged document is not proof of the original search session.
+  const canAutoSelect=engine.category==="keyword"?Boolean(expectedQuery):Boolean(JingSouResultReadiness.uploadResumeIdentity(engineId,stored.engineStatuses?.[engineId]?.resultPageReceipt?.url));
+  const tracked=chosenTabId==null&&canAutoSelect?await confirmedGalleryTab(stored,engineId,candidates):undefined;
+  const selection=JingSouRecoveryGuard.choose(candidates,tracked,chosenTabId,otherIds);
   if(!selection.target){
     if(!selection.candidates.length)throw Error("ENGINE_RESULT_TAB_NOT_FOUND: 未找到已打开的 "+engine.name+" 搜索结果页");
     return {needsSelection:true,candidates:selection.candidates.map(tab=>({
@@ -2563,7 +2589,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
   }
   const target=selection.target;
   lease.bind(target.id);
-  let expectedUrl=target.url;
+  let expectedUrl=target.url,boundDocument=tracked===target.id?stored.engineStatuses?.[engineId]?.resultPageReceipt?.documentId:null;
   const verify=async(expected=expectedUrl)=>{
     await assertDispatchSnapshot([engine]);
     return JingSouRecoveryGuard.check({
@@ -2577,8 +2603,11 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
   let outcome;
   let totalAdded = 0;
   const save = (result, progress = false) => {
-    const expected=expectedUrl;
+    const expected=expectedUrl,documentId=boundDocument;
     const write = livePublishQueue.catch(() => {}).then(async()=>{
+      await verify(expected);
+      if(!documentId)throw Error("RESULT_CONTEXT_CHANGED");
+      await bindSearchPage(target.id,expected,documentId);
       await verify(expected);
       return appendExistingEngineResults(taskId,engine,target.id,result,continuePages,progress);
     });
@@ -2591,7 +2620,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
     if (continuePages) {
       const api = createSearchPageAPI();
       const collect=api.collect,pagination=api.pagination,navigate=api.navigate,advance=api.advanceDynamic,bind=api.bindPage;
-      api.bindPage=async(...args)=>{await verify();return bind(...args);};
+      api.bindPage=async(tabId,url,documentId=null)=>{await verify();const id=await bind(tabId,url,documentId||boundDocument);boundDocument=id;return id;};
       api.currentUrl=async()=>{await verify();return expectedUrl;};
       api.collect=async(tabId,e,ctx)=>{
         await verify();
@@ -2601,7 +2630,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
         await verify();return images;
       };
       api.pagination=async(...args)=>{await verify();return pagination(...args);};
-      api.navigate=async(tabId,url,expected,context)=>{await verify();const result=await navigate(tabId,url,expected,context);expectedUrl=url;return result;};
+      api.navigate=async(tabId,url,expected,context)=>{await verify();const result=await navigate(tabId,url,expected,context);expectedUrl=url;boundDocument=null;return result;};
       api.advanceDynamic=async(...args)=>{await verify();const result=await advance(...args);await verify();return result;};
       outcome = await JingSouSearchContinuation.collect(target.id, engine, api, {
         unlimited:true,
@@ -2610,7 +2639,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
           if(control.stopped)return;
           await verify();
           const result = await save({
-            images:info.newImages, updatedImages:info.updatedImages, visitedPages:info.page, pages:[info], parsed:info.total, priorAdded:totalAdded
+            images:info.newImages, updatedImages:info.updatedImages, visitedPages:info.page, pages:[info], parsed:info.total, priorAdded:totalAdded, resultPageReceipt:galleryPageReceipt(target.id,info)
           }, true);
           totalAdded = result.added;
           void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_PAGE",
@@ -2621,7 +2650,9 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
     } else {
       await verify();
       const api=createSearchPageAPI(async()=>{await verify();return true;});
-      outcome = {images:await readBoundSearchPage(api,target.id,engine,expectedUrl),visitedPages:1};
+      if(boundDocument){const bind=api.bindPage;api.bindPage=(tabId,url,doc=null)=>bind(tabId,url,doc||boundDocument);}
+      outcome = {images:await readBoundSearchPage(api,target.id,engine,expectedUrl,{onBound:id=>{boundDocument=id;}}),visitedPages:1};
+      outcome.resultPageReceipt=galleryPageReceipt(target.id,{intermediate:false,page:1,pageUrl:expectedUrl,documentId:boundDocument,mode:"first"});
       await verify();
     }
     if(outcome.stoppedReason==="USER_STOPPED"&&!outcome.visitedPages){
@@ -2683,6 +2714,7 @@ async function appendExistingEngineResults(taskId, engine, tabId, outcome, conti
     ...latest.engineStatuses?.[engineId],name:engine.name,
     status:progress?"continuing":partial?"partial":"done",stage:"EXISTING_RESULT_COLLECTED",
     ...(continuePages ? {page:visitedPages,maxPages:null,batchMode:outcome.pages.at(-1)?.mode,paginationStop:stoppedReason,continuedFromOpenTab:true} : {}),
+    ...(outcome.resultPageReceipt?{resultPageReceipt:outcome.resultPageReceipt}:{}),
     manualRecovery:true,count:seen.size,added,parsed:outcome.parsed ?? images.length,
     diagnosis:added?"OK":"DEDUP_ALL"
   }};
@@ -2738,7 +2770,8 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null) {
   },engine.id);
 }
 // Recover the browser's actual task group after an MV3 service-worker restart.
-// Never guess by tab title: only a tab id saved against this exact task is trusted.
+// Never guess by tab title. The caller supplies only document-verified tabs;
+// an in-memory group created by this worker is the other eligible anchor.
 async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId) {
   const known=collectorGroups.get(taskId);
   const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
@@ -2794,7 +2827,10 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   if (!taskId || (data.running&&["pending","searching","continuing"].includes(data.engineStatuses?.[engine.id]?.status))) throw new Error("此引擎正在搜索或续采，请稍后重试");
   const mutate=lease.mutate|| (action=>action());
   const stillRunning=(snapshot,states)=>snapshot.initialSearchRunning===true||Object.values(states).some(x=>["pending","searching","continuing"].includes(x.status));
-  const oldTabId=data.engineTabs?.[engine.id];
+  // On worker restart the cache is empty; derive group membership only
+  // from exact document receipts, not recycled persistent numeric tab IDs.
+  const trustedTabs=await confirmedGalleryTabs(data);
+  const oldTabId=trustedTabs?.[engine.id];
   const oldTabSnapshot=Number.isInteger(oldTabId)?await chrome.tabs.get(oldTabId).catch(()=>null):null;
   const statuses = {...(data.engineStatuses || {})};
   statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
@@ -2814,14 +2850,14 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   const sourceOverrides=current=>{const next={...current.engineSourceOverrides};if(rotationInfo&&localImage)next[engine.id]={dataUrl:value,rotationInfo};return next;};
   let originalGroupId,originalWindowId,committed=false,groupConfirmed=false,retainedRetryPage=false,retryEntryUrl="";
   const preserveRetryPage=engine.category==="reverse";
-  const staged=new Map();let uploadSession=null,added=0,parsed=0,partialSaved=0,partialReason="";
+  const staged=new Map();let uploadSession=null,added=0,parsed=0,partialSaved=0,partialReason="",retryPageReceipt=null;
   try {
     await mutate(async()=>{
       const latest=await readGalleryTask(taskId);if(latest?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       statuses[engine.id].manualRecovery=true;
       await writeGalleryTask({...latest,running:true,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},updatedAt:Date.now()});
     });
-    const recovered=await recoverCollectorGroup(taskId,data.engineTabs,engine.id);
+    const recovered=await recoverCollectorGroup(taskId,trustedTabs,engine.id);
     originalGroupId=recovered?.groupId;originalWindowId=recovered?.windowId;
     await assertDispatchSnapshot([registered]);
     const webCheck=JingSouEngineCapabilities.preflight(engine,value);
@@ -2874,6 +2910,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
           if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;
         }
         if(info.updatedImages?.length)applyContinuationProvenance(staged,info.updatedImages,engine.id);
+        const receipt=galleryPageReceipt(tab.id,info);if(receipt)retryPageReceipt=receipt;
         await mutate(async()=>{
         const live=await readGalleryTask(taskId);
         if(live?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
@@ -2890,7 +2927,8 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     if(!await isCurrent())throw Error("TASK_CHANGED");
     if(["RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID","USER_STOPPED"].includes(result.stoppedReason))throw Error("RESULT_CONTEXT_CHANGED");
     if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
-    statuses[engine.id] = { name: engine.name,manualRecovery:true,
+    if(retryPageReceipt)await bindSearchPage(tab.id,retryPageReceipt.url,retryPageReceipt.documentId);
+    statuses[engine.id] = { name: engine.name,manualRecovery:true,...(retryPageReceipt?{resultPageReceipt:retryPageReceipt}:{}),
       status:JingSouSearchContinuation.isPartialStop(result.stoppedReason)?"partial":"done",
       count: seen.size,
       page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added,uploadResultEvidence:uploadSession?.snapshot() };
@@ -2913,7 +2951,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     // Never close another engine or a tab which was subsequently reassigned.
     if(Number.isInteger(oldTabId)&&oldTabId!==tab.id){
       const oldTab=await chrome.tabs.get(oldTabId).catch(()=>null);
-      if(oldTab && oldTabSnapshot && originalGroupId!==undefined && oldTab.groupId===originalGroupId && oldTab.url===oldTabSnapshot.url && oldTab.windowId===oldTabSnapshot.windowId && !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===oldTabId))
+      if(oldTab && oldTabSnapshot && originalGroupId!==undefined && oldTab.groupId===originalGroupId && oldTab.url===oldTabSnapshot.url && oldTab.windowId===oldTabSnapshot.windowId && !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===oldTabId)&&await confirmedGalleryTab(data,engine.id,[oldTab])===oldTabId)
         {traceCollectorClose(oldTabId);await chrome.tabs.remove(oldTabId).catch(()=>{});}
     }
     void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_REPLACED",

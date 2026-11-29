@@ -13,7 +13,7 @@ function fixture(change){
   assertDispatchSnapshot:async()=>{if(!allowed||change==='registry-start')throw Error('REGISTRY_CHANGED');},legacyResultPolicy:()=> 'confirmed-route',appendUnmergedResult:(m,img)=>m.set(img.url,img),publishLegacyGallery:async()=>{published++;},
   ENGINE_CATALOG:[engine],readGalleryTask:async()=>({taskId:'task',engineTabs:{sample:7}}),isGalleryEngineBusy:()=>false,isExistingEngineResultRoute:()=>true,JingSouRecoveryGuard:{choose:()=>({target:tab}),check:async()=>({url})},recordBugTraceBatch:async()=>{},livePublishQueue:Promise.resolve(),appendExistingEngineResults:async()=>{published++;return {added:1};}};
  vm.createContext(ctx);
- for(const [start,end] of [['async function bindSearchPage(','// Yandex CBIR result cards'],['async function collectSearchResults(','// Each MV3 worker evaluation'],['async function collectExistingEngineResultsLocked(','async function appendExistingEngineResults(']])vm.runInContext(src.slice(src.indexOf(start),src.indexOf(end)),ctx);
+ for(const [start,end] of [['async function bindSearchPage(','// Yandex CBIR result cards'],['async function collectSearchResults(','// Each MV3 worker evaluation'],['function galleryPageReceipt(','function isExistingEngineResultRoute('],['async function collectExistingEngineResultsLocked(','async function appendExistingEngineResults(']])vm.runInContext(src.slice(src.indexOf(start),src.indexOf(end)),ctx);
  return {ctx,counts:()=>({raw,stable,published,binds})};
 }
 (async()=>{
@@ -23,6 +23,6 @@ function fixture(change){
  const manual=f=>f.ctx.collectExistingEngineResultsLocked('sample','task',7,false,{stopped:false},{bind:()=>{},current:()=>true});
  f=fixture('registry-start');await A.rejects(manual(f),/REGISTRY_CHANGED/);A.equal(f.counts().stable,0);A.equal(f.counts().published,0);pass('manual recovery rejects changed registry before collection');
  f=fixture('registry-bind');await A.rejects(manual(f),/REGISTRY_CHANGED/);A.equal(f.counts().stable,0);A.equal(f.counts().published,0);pass('manual registry change during binding stops before collection');
- f=fixture('none');A.equal((await manual(f)).added,1);A.deepEqual(f.counts(),{raw:0,stable:1,published:1,binds:2});pass('manual keeps stable sampling with shared binding');
+ f=fixture('none');A.equal((await manual(f)).added,1);A.deepEqual(f.counts(),{raw:0,stable:1,published:1,binds:3});pass('manual keeps stable sampling with shared binding');
  console.log('TOTAL',n,'PASS; mock browser');
 })().catch(e=>{console.error(e);process.exitCode=1;});
