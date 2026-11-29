@@ -643,5 +643,38 @@ async function executeUploadFlow(chrome,tabId,url,selector,imageData,raw,{docume
  throw Error('上传后未取得稳定新增结果，请人工核对，不自动重试');
 }
 
-const api={LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,uploadFlowStep,executeUploadFlow,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+// Explicit, short-lived, top-document observation. Never capture text, values,
+// file metadata, URLs, key events, cookies, or network bodies. No page mutations
+// apart from a non-interactive recording indicator. No replay authorization.
+function observeActionTrace(expected,token,mode){
+ const key='__jingsouActionTraceV1',valid=()=>location.href===expected&&window===window.top&&!document.prerendering&&location.protocol==='https:'&&!document.querySelector('input[type=password]')&&!/(?:^|\/)(?:login|signin|signup|account|checkout|payment|captcha|challenge)(?:\/|$)/i.test(location.pathname);
+ if(!/^[a-f0-9-]{36}$/i.test(token)||!['start','stop'].includes(mode)||!valid())throw Error('操作记录上下文不支持');
+ const old=globalThis[key];
+ if(mode==='stop'){
+  if(!old||old.token!==token)throw Error('操作记录已丢失或不是当前文档');
+  old.finish('stopped');delete globalThis[key];return {version:1,state:old.state,events:old.events};
+ }
+ if(old?.state==='recording')throw Error('已有操作记录，先结束或等待超时');
+ const state={token,state:'recording',events:[]};globalThis[key]=state;
+ const selector=e=>{const parts=[];for(let n=e;n&&n!==document.body;n=n.parentElement){if(parts.length>=16||!n.parentElement||! /^[a-z][a-z0-9-]*$/.test(n.localName))return null;const same=Array.from(n.parentElement.children).filter(x=>x.localName===n.localName);parts.unshift(n.localName+':nth-of-type('+(same.indexOf(n)+1)+')');}const s='body > '+parts.join(' > ');return parts.length&&s.length<=512&&document.querySelectorAll(s).length===1&&document.querySelector(s)===e?s:null;};
+ const signals=()=>({modal:!!document.querySelector('dialog[open],[aria-modal=true]'),busy:!!document.querySelector('[aria-busy=true]'),alert:!!document.querySelector('[role=alert]')});
+ const mark=document.createElement('div');mark.textContent='镜搜：只读操作记录中（最多2分钟）';mark.setAttribute('aria-hidden','true');mark.style.cssText='position:fixed!important;top:0!important;left:0!important;z-index:2147483647!important;pointer-events:none!important;background:#172b4d!important;color:white!important;padding:6px!important;font:13px sans-serif!important;';
+ const names=['click','change','submit','scroll'],deadline=Date.now()+120000;let timer,watch,lastScroll=0;
+ state.finish=reason=>{if(state.state!=='recording')return;state.state=reason;for(const n of names)document.removeEventListener(n,record,true);window.removeEventListener('pagehide',leave,true);clearTimeout(timer);clearInterval(watch);mark.remove();};
+ const leave=()=>{state.events.length=0;state.finish('context-changed');};
+ function record(ev){if(!valid()){leave();return;}if(Date.now()>=deadline){state.finish('expired');return;}if(!ev.isTrusted||state.state!=='recording')return;
+  let e=ev.target,kind;if(ev.type==='scroll'){if(Date.now()-lastScroll<700)return;lastScroll=Date.now();e=e===document?document.scrollingElement:e;kind='scroll';}
+  else if(ev.type==='submit'){kind='submit';e=ev.target;}
+  else if(ev.type==='change'){if(!e?.matches)return;if(e.matches('input[type=file]'))kind='file';else if(e.matches('select,input[type=checkbox],input[type=radio]'))kind='choice';else if(e.matches('input[type=search],input[type=text],textarea'))kind='field';else kind='unsupported';}
+  else {e=e?.closest?.('button,a[href],input[type=button],input[type=submit],[role=button]');if(!e)return;kind=e.matches('button[type=submit],input[type=submit],button:not([type])')&&e.form?'submit-trigger':e.matches('a[rel=next]')?'pagination':e.matches('a[href]')?'link':'click';}
+  if(!e?.matches||e.closest('[contenteditable]:not([contenteditable=false]),[hidden],[inert]')||e.matches('input[type=password],input[type=hidden]'))return;
+  // Root scroll is represented structurally, without CSS or page coordinates.
+  const sel=kind==='scroll'&&(e===document.body||e===document.documentElement)?null:selector(e);if(!sel&&!(kind==='scroll'&&(e===document.body||e===document.documentElement)))return;
+  const row={kind,selector:sel,signals:signals()};if(kind==='scroll'&&JSON.stringify(state.events.at(-1))===JSON.stringify(row))return;
+  state.events.push(row);if(state.events.length>=64)state.finish('limit');
+ }
+ document.documentElement.append(mark);for(const n of names)document.addEventListener(n,record,true);window.addEventListener('pagehide',leave,true);timer=setTimeout(()=>state.finish('expired'),120000);watch=setInterval(()=>{if(!valid())leave();},200);return {version:1,state:'recording'};
+}
+
+const api={observeActionTrace,LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,uploadFlowStep,executeUploadFlow,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);
