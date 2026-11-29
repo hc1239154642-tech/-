@@ -78,7 +78,15 @@ function unsplashCandidate(u,raw){
  if(!p.has('ixid')||! /^[A-Za-z0-9_-]{1,256}$/.test(p.get('ixid'))||! /^(?:[1-9]\d{0,2}|1\d{3}|2[0-3]\d{2})$/.test(p.get('w')||'')||p.has('fit')&&p.get('fit')!=='max'||p.has('fm')&&!['jpg','webp','png'].includes(p.get('fm'))||p.has('q')&&!/^(?:[1-9]\d?|100)$/.test(p.get('q'))||p.has('auto')&&p.get('auto')!=='format'||p.has('ixlib')&&!/^[a-z]{1,16}-\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(p.get('ixlib')))return [];
  const next=new URL(u.href);next.searchParams.set('w','2400');return [{url:next.href,rule:'unsplash-public-width-2400',status:'candidate'}];
 }
-function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||/%|\\/.test(u.pathname))return [];if(u.search)return [...pexelsCandidate(u,raw),...shopifyCandidate(u,raw),...unsplashCandidate(u,raw)];
+// Smithsonian public IDS fixed-size recipe: https://sirismm.si.edu/siris/ImageDisplay.htm
+// Only an opaque DAMS asset ID; never pass through nested URLs or access parameters.
+function smithsonianCandidate(u,raw){
+ if(u.hostname!=='ids.si.edu'||u.pathname!=='/ids/deliveryService'||raw!==u.href)return [];
+ const m=u.search.match(/^\?(?:id=([A-Za-z0-9]+(?:[-_][A-Za-z0-9]+){1,12})&max=([1-9]\d{0,3})|max=([1-9]\d{0,3})&id=([A-Za-z0-9]+(?:[-_][A-Za-z0-9]+){1,12}))$/);
+ if(!m)return [];const id=m[1]||m[4],size=Number(m[2]||m[3]);if(id.length>128||size>=1024||/(?:^|[-_])(?:private|restricted|watermark(?:ed)?|token|auth|locked)(?:$|[-_])/i.test(id))return [];
+ return [{url:u.origin+u.pathname+u.search.replace(/([?&]max=)\d+/, (_,prefix)=>prefix+'1024'),rule:'smithsonian-ids-public-1024',status:'candidate'}];
+}
+function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)return [];u=new URL(raw);}catch{return [];}if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||/%|\\/.test(u.pathname))return [];if(u.search)return [...pexelsCandidate(u,raw),...shopifyCandidate(u,raw),...unsplashCandidate(u,raw),...smithsonianCandidate(u,raw)];
  let paths=[],rule='';const p=u.pathname;
  if((u.hostname==='i.pinimg.com'||/^(?:i[0-9]*|(?:s-)?media-cache)-[a-z0-9-]{1,40}\.pinimg\.com$/.test(u.hostname))&&/^\/(?:vwebp\/)?(?:\d{2,4}x\d{0,4})\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{16,64}\.(?:jpe?g|png|gif|webp)$/i.test(p)){
   // IMU 25201–25213: public size directories only. No signed URL rewriting.

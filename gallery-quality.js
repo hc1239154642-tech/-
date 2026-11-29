@@ -218,6 +218,7 @@ function batchComparisonReceipt(image,choices,reference,result,context,now=Date.
 function batchComparisonRecord(image,choices,context){
  try{const r=image?.hdBatchEvidence;if(!r)return null;const expected=batchComparisonReceipt(image,choices,{width:r.referenceWidth,height:r.referenceHeight},{checked:r.checked,failed:0,pending:r.pending,best:r.best},context,r.comparedAt);return sameData(r,expected)?r:null;}catch{return null;}
 }
+function batchComparisonMatches(image,choices,context,receipt){const record=batchComparisonRecord(image,choices,context);return !!record&&sameData(record,receipt);}
 function appendBatchComparison(image,receipt,expected,context){
  if(!sameData(image.hdBatchEvidence??null,expected??null)||!batchComparisonRecord({...image,hdBatchEvidence:receipt},receipt.urls,context))throw Error('批量比较凭证或并发版本已变化');
  return {...image,hdBatchEvidence:receipt};
@@ -358,6 +359,9 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
  });
 }
 function preserveGalleryEvidence(snapshot,existing){
+ // Comparison receipts have one authoritative writer: the named saved snapshot.
+ // Never revive a receipt carried by a delayed publisher, even on generation changes.
+ if(Array.isArray(snapshot.images))snapshot={...snapshot,images:snapshot.images.map(image=>{if(!image||!(Object.hasOwn(image,'hdBatchEvidence')||Object.hasOwn(image,'learnerComparisons')))return image;const {hdBatchEvidence,learnerComparisons,...clean}=image;return clean;})};
  if(!existing||snapshot.taskId!==existing.taskId||snapshot.createdAt!==existing.createdAt||!Array.isArray(snapshot.images)||!Array.isArray(existing.images))return snapshot;
  const byId=new Map(),duplicates=new Set();for(const image of existing.images){const id=image.resultId;if(!id)continue;if(byId.has(id))duplicates.add(id);byId.set(id,image);}
  const freshIds=new Set(),freshDuplicates=new Set();for(const image of snapshot.images){if(freshIds.has(image.resultId))freshDuplicates.add(image.resultId);freshIds.add(image.resultId);}
@@ -367,5 +371,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {batchComparisonReceipt,batchComparisonRecord,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });

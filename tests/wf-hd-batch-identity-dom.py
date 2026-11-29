@@ -23,6 +23,10 @@ with sync_playwright() as p:
  check('persisted candidate replaced rejects affected row',"()=>disk['galleryTask:T'].images[0].originalUrl='https://cdn.example/changed.png'",1)
  check('persisted snapshot missing rejects all',"()=>delete disk['galleryTask:T']",0)
  check('generation changes during authoritative read',"()=>readHook=()=>state.taskCreatedAt=2",0)
+ check('persisted receipt deleted rejects affected row',"()=>delete disk['galleryTask:T'].images[0].hdBatchEvidence",1)
+ check('persisted receipt superseded rejects affected row',"()=>disk['galleryTask:T'].images[0].hdBatchEvidence.comparedAt--",1)
+ check('persisted peer plan changes while candidate remains',"()=>disk['galleryTask:T'].images.push({resultId:'peer',engineId:'other',url:'https://cdn.example/other.png',originalUrl:state.images[0].originalUrl})",1)
+ check('local peer plan changes while candidate remains',"()=>state.images.push({resultId:'peer',engineId:'other',url:'https://cdn.example/other.png',originalUrl:state.images[0].originalUrl})",1)
  # Reopen the dialog against persisted data, rather than reusing in-memory approvals.
  scan();page.evaluate("document.querySelector('#localHdBatchDialog').remove();state.images=structuredClone(disk['galleryTask:T'].images);window.probeReads=0;localHdDescriptor=async u=>{probeReads++;return {width:u.includes('/full')?800:400,height:u.includes('/full')?600:300,features:{}}};showLocalHdBatch(state.images)")
  page.get_by_role('button',name='续核本页未完成项').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===0 && sent.length===0');assert page.get_by_role('button',name='提交本页已比对候选下载').is_disabled();assert '历史已核验 2' in page.locator('#localHdBatchDialog [role=status]').inner_text();print('PASS reopen completed rows skip reads and cannot download')
@@ -38,4 +42,4 @@ with sync_playwright() as p:
  page.get_by_role('button',name='续核本页未完成项').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===2&&!!disk["galleryTask:T"].images[1].hdBatchEvidence');print('PASS stopped batch resumes remaining row without replay')
  page.evaluate("reset();window.probeReads=0;localHdDescriptor=async u=>{probeReads++;if(u.endsWith('/full2.png'))throw Error('offline');return {width:u.includes('/full')?800:400,height:u.includes('/full')?600:300,features:{}}};showLocalHdBatch(state.images)")
  page.get_by_role('button',name='核验本页高清候选（最多20张）').click();page.wait_for_function('!localHdBusy');assert page.evaluate('probeReads===4&&!!disk["galleryTask:T"].images[0].hdBatchEvidence&&!disk["galleryTask:T"].images[1].hdBatchEvidence');print('PASS failed candidate is not falsely checkpointed')
- b.close();print('TOTAL 18 PASS; actual batch dialog, mocked pixel loader, storage and download bridge')
+ b.close();print('TOTAL 22 PASS; actual batch dialog, mocked pixel loader, storage and download bridge')
