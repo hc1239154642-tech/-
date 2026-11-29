@@ -111,8 +111,21 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
   rule='refsheet-public-size';paths=[p.replace(/^(\/images\/\d{3}\/\d{3}\/\d{3}\/)(?:small|medium)\//,'$1large/')];
  }else if(u.hostname==='images.metmuseum.org'&&/^\/CRDImages\/[a-z0-9_-]+\/(?:web-large|web-additional|mobile-large|mobile-additional|thumbnail)\/[a-z0-9_.-]+\.(?:jpe?g|png)$/i.test(p)){
   rule='met-public-size';paths=[p.replace(/^(\/CRDImages\/[^/]+\/)[^/]+\//,'$1original/')];
- }else if(u.hostname==='images-assets.nasa.gov'&&/^\/image\/[a-z0-9_-]+\/[a-z0-9_.-]+~(?:thumb|small|medium|large)\.(?:jpe?g|png)$/i.test(p)){
+ }else if(u.hostname==='images-assets.nasa.gov'&&raw===u.href&&/^\/image\/([a-zA-Z0-9_-]+)\/\1~(?:thumb|small|medium|large)\.(?:jpe?g|png)$/.test(p)){
   rule='nasa-public-size';paths=[p.replace(/~(?:thumb|small|medium|large)(\.[^.]+)$/i,'~orig$1')];
+ }else if(u.hostname==='tile.loc.gov'&&raw===u.href){
+  // Library of Congress public IIIF endpoint, whole image, zero rotation only.
+  // https://www.loc.gov/apis/micro-services/image-services/
+  const m=p.match(/^(\/image-services\/iiif\/service:[a-zA-Z0-9_-]+(?::[a-zA-Z0-9_-]+){2,18}\/full\/)([1-9]\d{0,3},|pct:(?:[1-9]\d?|0\.[1-9]\d{0,3}|[1-9]\d?\.\d{1,4}))(\/0\/default\.(?:jpg|png))$/);
+  if(m&&(m[2].startsWith('pct:')?Number(m[2].slice(4))<100:parseInt(m[2],10)<2400)){
+   rule='loc-iiif-public-full';paths=[m[1]+'full'+m[3],m[1]+'2400,'+m[3]];
+  }
+ }else if(u.hostname==='www.artic.edu'&&raw===u.href){
+  // Museum publishes these public sizes for all accessible images. Do not
+  // request 1200/1686 without separate public-domain evidence.
+  // https://api.artic.edu/docs/#image-sizes
+  const m=p.match(/^(\/iiif\/2\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/full\/)(?:112|200|400|600|800)(,\/0\/default\.jpg)$/);
+  if(m){rule='artic-iiif-public-843';paths=[m[1]+'843'+m[2]];}
  }else if(u.hostname==='collections.museumvictoria.com.au'&&/^\/content\/media\/[a-z0-9_-]+\/\d+-(?:thumbnail|medium)\.(?:jpe?g|png)$/i.test(p)){
   rule='museum-victoria-public-size';paths=[p.replace(/-(?:thumbnail|medium)(\.[^.]+)$/i,'-large$1')];
  }else if(u.hostname==='coimages.sciencemuseumgroup.org.uk'&&/^\/\d+\/\d+\/(?:(?:large|small)_thumbnail|medium)_[a-z0-9_.-]+\.(?:jpe?g|png)$/i.test(p)){
@@ -148,7 +161,10 @@ function sourcePeerCandidates(image,all){const Q=globalThis.JingSouGalleryQualit
 function observedCandidates(image){
  const Q=globalThis.JingSouGalleryQuality||(typeof module==='object'&&module.exports?require('./gallery-quality.js'):null);
  const safe=raw=>{if(typeof raw!=='string'||raw.length>2048||/[\x00-\x20\x7f]/.test(raw))return '';const u=Q?.publicHttpsUrl(raw);return u&&u.href===raw&&!u.port&&!u.search&&!u.hash&&!raw.includes('?')&&!raw.includes('#')?raw:'';};
- const preview=safe(image?.url);if(!preview)return [];
+ // A preview with a recognized public resize recipe is also a legitimate
+ // reference. Explicit candidate links retain the stricter query-free gate.
+ const rawPreview=image?.url,parsed=Q?.publicHttpsUrl(rawPreview);
+ const preview=safe(rawPreview)||(parsed&&parsed.href===rawPreview&&parsed.search&&!parsed.hash&&!parsed.port&&candidates(rawPreview).length?rawPreview:'');if(!preview)return [];
  const values=[image?.originalCandidateUrl,image?.originalUrl,...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls.slice(0,16):[]),...(Array.isArray(image?.variants)?image.variants.slice(0,16).map(v=>typeof v==='string'?v:v?.url):[])];
  const out=new Map();for(const raw of values){const url=safe(raw);if(!url||url===preview||out.has(url))continue;out.set(url,{url,rule:'引擎已提供链接（内容待核验）',status:'candidate'});if(out.size>=2)break;}return [...out.values()];
 }
@@ -169,7 +185,7 @@ async function bestCandidate(rows,reference,loader,similarity,{allowed=()=>true,
  return {best,checked,failed,review,pending:rows.length-checked-failed};
 }
 // Advisory comparison of actual decoded previews; never certifies original identity.
-function comparePreview(reference,candidate,similarity){if(!validDimensions(reference?.width,reference?.height)||!validDimensions(candidate?.width,candidate?.height)||typeof similarity!=='function')throw Error('INVALID_DIMENSIONS');const visual=similarity(reference.features,candidate.features);if(![visual.visual,visual.shape,visual.color,visual.spatial].every(x=>Number.isFinite(x)&&x>=0&&x<=100))throw Error('INVALID_SIMILARITY');const aspectDelta=Math.abs(Math.log((candidate.width/candidate.height)/(reference.width/reference.height)));const larger=candidate.width>=reference.width&&candidate.height>=reference.height&&candidate.width*candidate.height>reference.width*reference.height;return {larger,aspectDelta,visual:visual.visual,status:!larger?'NOT_LARGER':aspectDelta>0.05||visual.visual<80?'DIFFERENT_OR_CROPPED':visual.visual>=95&&visual.shape>=90&&visual.spatial>=95?'SIMILAR_CANDIDATE':'REVIEW_REQUIRED'};}
+function comparePreview(reference,candidate,similarity){if(!validDimensions(reference?.width,reference?.height)||!validDimensions(candidate?.width,candidate?.height)||typeof similarity!=='function')throw Error('INVALID_DIMENSIONS');const visual=similarity(reference.features,candidate.features);if(![visual.visual,visual.shape,visual.color,visual.spatial].every(x=>Number.isFinite(x)&&x>=0&&x<=100))throw Error('INVALID_SIMILARITY');const aspectDelta=Math.abs(Math.log((candidate.width/candidate.height)/(reference.width/reference.height)));const larger=candidate.width>=reference.width&&candidate.height>=reference.height&&candidate.width*candidate.height>reference.width*reference.height;return {larger,aspectDelta,visual:visual.visual,status:!larger?'NOT_LARGER':aspectDelta>0.05||visual.visual<80?'DIFFERENT_OR_CROPPED':visual.visual>=95&&visual.shape>=90&&visual.color>=90&&visual.spatial>=95?'SIMILAR_CANDIDATE':'REVIEW_REQUIRED'};}
 // Serial, bounded, cancellation-aware probe runner; a busy gallery always wins.
 async function runBatch(rows,loader,{allowed=()=>true,onResult=()=>{},limit=6}={}){if(!Array.isArray(rows)||!Number.isSafeInteger(limit)||limit<1||limit>6||typeof loader!=='function')throw Error('INVALID_BATCH');let completed=0,failed=0,stopped=false;for(const row of rows.slice(0,limit)){if(!allowed()){stopped=true;break;}let result;try{result={row,value:await loader(row),ok:true};}catch{result={row,ok:false};}if(!allowed()){stopped=true;break;}if(result.ok)completed++;else failed++;await onResult(result);}return {completed,failed,stopped,pending:Math.max(0,rows.length-completed-failed)};}
 // Only successful pixel measurements cached in this page session. No claim of identity.
