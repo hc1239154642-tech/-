@@ -135,7 +135,7 @@ function workflowDraft(raw,now=Date.now()){
   const params=[...dest.searchParams];
   if(u.href!==f.entryUrl||u.origin!==site||u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||!safePath(u)||!safePath(dest)||params.length!==1||params[0][1]!=='JINGSOU_WORKFLOW_QUERY'||!/^[-A-Za-z0-9_.]{1,64}$/.test(params[0][0])||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(params[0][0])||u.href===dest.href)throw Error('V4/V5 仅支持公开同源单字段表单及确定结果地址');
   const binding=bindings.find(b=>b.node===f.node&&b.feature==='search');
-  if(!binding||!observations.some(o=>o.before.node===f.node&&o.after.node===path[submit].id&&o.verdict==='expected'&&o.before.receipt.controls.some(c=>c.feature==='search'&&c.state==='structural-match')))throw Error('V4 缺少同一提交边的搜索控件及人工确认');
+  if(!binding||!observations.some(o=>o.before.node===f.node&&o.after.node===path[submit].id&&o.before.receipt.controls.some(c=>c.feature==='search'&&c.state==='structural-match')))throw Error('V4 缺少同一提交边的搜索控件及人工观察');
   if(raw.version===5){
    const action=new URL(f.actionUrl);
    if(f.method!=='POST'||action.href!==f.actionUrl||action.origin!==site||action.protocol!=='https:'||action.username||action.password||action.port||action.search||action.hash||!safePath(action)||rule?.pagination)throw Error('V5 仅支持同源公开单字段 POST；不支持查询参数、敏感入口或自动数字分页');
@@ -154,6 +154,25 @@ function workflowDraft(raw,now=Date.now()){
  {stage:'original',action:'review-detail-image',refs:refs(detailIds,['image','detail']),execution:'manual-review'},
  {stage:'recovery',action:'pause-manual-review',execution:'manual-review'}];
  return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version>=3?{observations}:{}),...(formReplay?{formReplay}:{})},stages,operations,observations:observations.map(workflowObservationSummary),reasons,projection:reasons.length?null:formReplay?.method==='POST'?'keyword-post-collection':'keyword-get-collection',liveVerified:false};
+}
+// Derived, ordered review of the selected path. Never grants replay rights.
+function workflowEdgeReview(review){
+ const p=review.pack,path=workflowPath(p.evidence,p.terminal),byEnd=new Map((p.observations||[]).map(o=>[o.after.node,o]));
+ return path.slice(1).map((node,i)=>{const from=path[i],o=byEnd.get(node.id),eligible=[from,node].every(n=>!n.truncated&&n.transitionEvidenceVersion===1&&(p.bindings||[]).some(b=>b.node===n.id));return {step:i+1,from:from.id,to:node.id,transition:node.transition,state:o?o.verdict:eligible?'unobserved':'needs-controls',signals:o?workflowObservationSummary(o):null};});
+}
+// Append a new observation without losing the V4/V5 form contract.
+function updateWorkflowObservation(raw,edge,now=Date.now()){
+ const {pack}=workflowDraft(raw,now),observations=pack.observations||[];
+ if(observations.some(o=>o.after.node===edge?.after?.node))throw Error('已有同一行为边观察；可修订人工判定，重新操作须记录新后继节点');
+ const path=workflowPath(pack.evidence,pack.terminal),order=new Map(path.map((n,i)=>[n.id,i]));
+ const next=[...observations,edge].sort((a,b)=>(order.get(a?.after?.node)??-1)-(order.get(b?.after?.node)??-1));
+ return workflowDraft({...pack,version:Math.max(pack.version,3),observations:next},now);
+}
+// Correct the human verdict only; the original timestamps and receipts remain unchanged.
+function reviseWorkflowObservationVerdict(raw,nodeId,verdict,now=Date.now()){
+ const {pack}=workflowDraft(raw,now),observations=pack.observations||[];
+ if(!observations.some(o=>o.after.node===nodeId)||!['expected','unexpected','uncertain'].includes(verdict))throw Error('请选择已观察的行为边及有效人工判定');
+ return workflowDraft({...pack,observations:observations.map(o=>o.after.node===nodeId?{...o,verdict}:o)},now);
 }
 // Read-only preflight input shared by learner and future execution review.
 function workflowPreflightPlan(review,nodeId){
@@ -180,7 +199,7 @@ function samplePageUrls(site,template,rule,first,second){
 }
 // One compiler shared by trial, verified deployment and normal search.
 function workflowFormAction(review,query,url){
- const f=review.pack.formReplay;if(!f)return null;
+ const f=review.pack.formReplay;if(!f)return null;if(!review.projection)throw Error('表单行为链尚未通过人工观察门禁');
  const selector=review.pack.bindings.find(b=>b.node===f.node&&b.feature==='search').selector,key=[...new URL(review.pack.template.replace('{query}','JINGSOU_WORKFLOW_QUERY')).searchParams.keys()][0];
  const H=root.ResourceHub||require('./core.js');if(typeof query!=='string'||/[\x00-\x1f\x7f]/.test(query)||H.searchUrl({url:review.pack.site},review.pack.template,query)!==url||(f.method==='POST'?JSON.stringify([...new URL(url).searchParams])!==JSON.stringify([[key,query]]):new URL(url).search!==('?'+new URLSearchParams([[key,query]]).toString())))throw Error('V4 原生表单编码与已登记模板不一致，请使用编码一致的关键词');
  return {entryUrl:f.entryUrl,selector,key,query,...(f.method==='POST'?{method:f.method,actionUrl:f.actionUrl}:{})};
@@ -322,5 +341,5 @@ async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scrol
 async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now){
  return locks.request(WORKFLOW_TRIAL_KEY,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[WORKFLOW_TRIAL_KEY]:next});if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(next))throw Error('人工核对写入未确认');return next;});
 }
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
