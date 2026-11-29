@@ -4288,7 +4288,6 @@ async function collectImagesWithStability(tabId, engine, {primeScroll=true,resum
   // Virtualized result grids can remove previously seen DOM cards while scrolling.
   // Union the three bounded sampling passes, rather than keeping only one snapshot.
   const accumulated=new Map();
-  let unchanged=0;
   const delays=[0,1200,2600];
   for(let round=0;round<delays.length;round++){
     if(delays[round])await new Promise(resolve=>setTimeout(resolve,delays[round]));
@@ -4300,8 +4299,8 @@ async function collectImagesWithStability(tabId, engine, {primeScroll=true,resum
       if(!accumulated.has(key)){accumulated.set(key,image);fresh.push(image);}
     }
     if(fresh.length&&onIntermediate)await onIntermediate(fresh);
-    unchanged=fresh.length?0:unchanged+1;
-    if(accumulated.size&&unchanged>=1)break;
+    // One unchanged sample does not prove the last lazy batch has loaded.
+    // Take all three bounded samples, without additional scroll interactions.
   }
   if(!accumulated.size)throw new Error("页面已加载，但暂未采集到可下载的搜索结果");
   return [...accumulated.values()];

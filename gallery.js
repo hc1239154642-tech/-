@@ -845,6 +845,7 @@ function statusLabel(status) {
       return `仅采集首批 · ${status.count||0} 张（未发现可继续采集的内容：${status.paginationStop}）`;
     return `完成，发现 ${status.count||0} 张，已处理 ${status.page||1} 页/批次`;
   }
+  if (status.status === "partial" && status.paginationStop === "DYNAMIC_RESULTS_UNCONFIRMED") return `已保留 ${status.count||0} 张 · 动态加载尚未确认；Shift+右击引擎续采`;
   if (status.status === "partial") return `部分完成，保留 ${status.count || 0} 张（${status.paginationStop||"后续采集失败"}）`;
   if (status.status === "interrupted") return `已中断，已采结果保留；右击引擎重新采集（非断点续页）`;
   if (status.status === "site-unreachable") return "站点不可达：该地区网站连接失败，已停止当前搜索；不属于图片解析失败。";

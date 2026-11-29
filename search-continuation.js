@@ -147,11 +147,10 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
   const limit=unlimited?Infinity:boundedPages(maxPages),visited=new Set(),seen=new Map();
   const items=[],pages=[];
   let stoppedReason="PAGE_LIMIT",pendingDynamic=false,mode="first",initialOrigin="",initialPath="",expectedNext="",dynamicExpected="";
-  let emptyDynamicBatches=0,previousDocument=null,nextDocument=null;
+  let previousDocument=null,nextDocument=null;
   // Optional strict document fence supplied by the host; never silently
   // rebind a dynamic continuation to a reload of the same URL.
   const bound=typeof api.bindPage==="function";
-  const delayedLens=typeof engine?.id==="string"&&/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id);
   let startPage=1;
   if(replay!==null&&(!bound||unlimited||resume!==null||(!["keyword","design"].includes(engine?.category)&&!(allowReverseReplay===true&&engine?.category==="reverse"))||!validReplayProofs(replay.proofs,replay.url)||replay.proofs.length>limit))throw Error("DYNAMIC_REPLAY_INVALID");
   const replayUntil=replay?.proofs.length||0;
@@ -270,6 +269,16 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     const pageAdded=interimAdded+finalUpdate.added;
     const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
     const elapsedMs=Math.max(0,Date.now()-startedAt);
+    // A click/scroll with no newly identified image is not a completed page.
+    // Preserve the last proven prefix; a later manual/resumed read can retry
+    // without minting a receipt that cannot be reproduced by dynamic replay.
+    if(pendingDynamic&&!pageAdded){
+      if(page<=replayUntil)throw Error("DYNAMIC_REPLAY_EVIDENCE_CHANGED");
+      if(onPage&&finalUpdate.updatedImages.length)await onPage({page,parsed:images.length,added:0,total:items.length,
+        maxPages:unlimited?null:limit,newImages:[],updatedImages:finalUpdate.updatedImages,mode,
+        intermediate:true,pageDurationMs,elapsedMs});
+      stoppedReason="DYNAMIC_RESULTS_UNCONFIRMED";break;
+    }
     let replayProof=null;
     if(bound&&(captureReplayProof||page<=replayUntil)&&pageAdded>0&&mode!=="next-link"){
       const digest=await replayFingerprint(items);await assertPage();
@@ -285,11 +294,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
       added:page<=replayUntil?0:finalUpdate.added,total:items.length,
       maxPages:unlimited?null:limit,newImages:page<=replayUntil?[]:finalUpdate.newImages,updatedImages:page<=replayUntil?[]:finalUpdate.updatedImages,
       mode,intermediate:false,pageDurationMs,elapsedMs,...(bound?{documentId,pageUrl:url}:{}),...(replayProof?{replayProof}:{}),...(page===replayUntil?{replayed:true}:{})});
-    // DOM still exposing exactly the old results after a dynamic advance
-    // means the control did not load new results; never loop indefinitely.
     if(isStopped()){stoppedReason="USER_STOPPED";break;}
-    emptyDynamicBatches=pendingDynamic&&!pageAdded?emptyDynamicBatches+1:0;
-    if(emptyDynamicBatches>=(delayedLens?3:1)){stoppedReason="DYNAMIC_NO_NEW_RESULTS";break;}
     if(page>=limit)break;
     let candidates=[];
     try{candidates=await api.pagination(tabId,url,...(bound?[{documentId}]:[]));}catch(error){
