@@ -120,6 +120,12 @@ function candidates(raw){let u;try{if(typeof raw!=='string'||raw.length>2048)ret
   if(m&&(m[2].startsWith('pct:')?Number(m[2].slice(4))<100:parseInt(m[2],10)<2400)){
    rule='loc-iiif-public-full';paths=[m[1]+'full'+m[3],m[1]+'2400,'+m[3]];
   }
+ }else if(u.hostname==='media.getty.edu'&&raw===u.href){
+  // Official Getty IIIF Image API, whole image with zero rotation.
+  // https://data.getty.edu/museum/collection/docs/#images
+  // Bounded public derivative only; rights and original identity are not inferred.
+  const m=p.match(/^(\/iiif\/image\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/full\/)([1-9]\d{0,3}),\/0\/default\.jpg$/);
+  if(m&&Number(m[2])<2400){rule='getty-iiif-public-2400';paths=[m[1]+'2400,/0/default.jpg'];}
  }else if(u.hostname==='www.artic.edu'&&raw===u.href){
   // Museum publishes these public sizes for all accessible images. Do not
   // request 1200/1686 without separate public-domain evidence.

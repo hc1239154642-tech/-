@@ -302,6 +302,18 @@ function selectAuditBatch(visible,selected,identify,{limit=30,all=false}={}){
 const GALLERY_STORAGE_LOCK='jingsou:gallery-storage:v1';
 function sameData(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>sameData(v,b[i]));const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&sameData(a[k],b[k]));}
 function withGalleryStorage(locks,action){if(!locks?.request)throw Error('图库存储锁不可用');return locks.request(GALLERY_STORAGE_LOCK,action);}
+// Read the authoritative task snapshot under the same lock as evidence writers.
+// The caller still rechecks its local identity after the await. This is an
+// admission snapshot, not a transaction spanning an external browser download.
+async function readGalleryEvidence(storage,locks,{taskId,createdAt,current}){
+ if(typeof taskId!=='string'||!Number.isFinite(createdAt)||typeof current!=='function')throw Error('图库任务身份无效');
+ const key=taskId?'galleryTask:'+taskId:'extractedImages';
+ return withGalleryStorage(locks,async()=>{
+  if(!current())return null;
+  const latest=(await storage.get(key))[key];
+  return current()&&latest&&(latest.taskId||'')===taskId&&(Number(latest.createdAt)||0)===createdAt&&Array.isArray(latest.images)?latest:null;
+ });
+}
 async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,transform}){
  if(typeof taskId!=='string'||!Number.isFinite(createdAt)||typeof current!=='function'||typeof transform!=='function')throw Error('图库任务身份无效');
  const key=taskId?'galleryTask:'+taskId:'extractedImages';
@@ -330,5 +342,5 @@ function preserveGalleryEvidence(snapshot,existing){
   // Source-page evidence must not survive a change of source URL or membership.
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
