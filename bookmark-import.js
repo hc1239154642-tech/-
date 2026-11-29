@@ -181,6 +181,14 @@ function contextRequest(e){
  // Never expose arbitrary static values from imported POST bodies in the UI.
  return {method,url:u.href,parameterNames:body.map(p=>p.name)};
 }
+function executableSearchTemplate(entry){
+ const method=String(entry?.method||'GET').toUpperCase();
+ if(!entry||typeof entry!=='object'||Boolean(entry.scopeBlocked)||method!=='GET'||['contextsearch-post-preview','google-pse-filter','google-pse-boost','google-pse-demote','google-pse-eliminate'].includes(entry.source))throw Error('POST、非 GET 或受限候选仅供预览，禁止保存为 GET 搜索入口');
+ const template=normalizeSearchTemplate(entry.template);
+ if(entry.source==='google-site-fallback'&&googleSiteTemplate(entry.scope)!==template)throw Error('Google 定向范围与模板不一致');
+ if(entry.source==='learned-form-get')formEntry(template,new URL(template).origin);
+ return template;
+}
 function contextSearchEntries(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('不支持的 ContextSearch JSON');
  const engines=raw.searchEngines??[],root=raw.nodeTree,exported=raw.exportedNodes;if(!Array.isArray(engines)||engines.length>MAX_NODES||(!root&&!Array.isArray(exported)&&!engines.length))throw Error('不支持的 ContextSearch JSON 结构');
@@ -253,5 +261,5 @@ async function readFile(file){
  return fail();
 }
 function parse(html,Parser=globalThis.DOMParser){return flattenTree(readTree(html,globalThis.document,Parser,{limit:MAX_NODES,depthLimit:32}));}
-return {MAX_BYTES,MAX_NODES,inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile,normalizeSearchTemplate,browserTree,googleSiteTemplate,scopedGoogleTemplate,scopedGoogleCandidates,collectGoogleSiteScopes,contextSearchEntries,googlePseEntries,openSearchEntries,FORM_HANDOFF_KEY,FORM_HANDOFF_TTL,formEntry,formHandoff,contextRequest};
+return {MAX_BYTES,MAX_NODES,inferTemplate,parse,readTree,treeFromRoot,flattenTree,readFile,normalizeSearchTemplate,browserTree,googleSiteTemplate,scopedGoogleTemplate,scopedGoogleCandidates,collectGoogleSiteScopes,contextSearchEntries,executableSearchTemplate,googlePseEntries,openSearchEntries,FORM_HANDOFF_KEY,FORM_HANDOFF_TTL,formEntry,formHandoff,contextRequest};
 });

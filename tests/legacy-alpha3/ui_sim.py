@@ -32,7 +32,9 @@ with sync_playwright() as p:
  t('popup','keyword search dispatch message',search)
  t('popup','history rendered',lambda:eq(page.locator('.history-card').count(),1))
  def history():click(page,'.history-pick');click(page,'#deleteSelectedHistory');page.wait_for_timeout(100);eq(page.evaluate('fixture.searchHistory.length'),0)
- t('popup','direct independent resource history entry',lambda:eq(page.locator('#openResourceHistory').evaluate('a=>[a.getAttribute("href"),a.target,a.rel]'),['research/history.html','_blank','noopener noreferrer']))
+ def resource_history():
+  click(page,'[data-tab=resource]');click(page,'#resourcePanel [data-frame=resourceHistoryFrame]');page.wait_for_timeout(50);eq(page.locator('#resourceHistoryFrame').evaluate('f=>[f.hidden,f.dataset.src,f.hasAttribute("src")]'),[False,'research/history.html?embed=history',True]);eq(page.locator('#resourcePanel [data-frame=resourceHistoryFrame]').get_attribute('aria-pressed'),'true')
+ t('popup','resource workspace history subnav loads dedicated history iframe',resource_history)
  page.evaluate("fixture.resourceHubAlphaV1={collection:{query:'independent resource fixture'}}")
  t('popup','delete selected history',history)
  t('popup','old history deletion preserves resource store',lambda:eq(page.evaluate('fixture.resourceHubAlphaV1.collection.query'),'independent resource fixture'));page.close()

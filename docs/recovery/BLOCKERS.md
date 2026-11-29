@@ -28,3 +28,9 @@ Last reviewed against commit `51cde0da12b605014fcccf2f4f1c740e7342d987`.
 - BLK-009: missing `/mnt/data/Image Max URL.js` and five external historical JSON fixtures. Keep existing source/provenance, no substitute fixture represented as historical input; recheck only when exact original bytes supplied.
 
 - BM-L paused draft: native browser restart and true in-flight learning task lease NOT_RUN / not implemented. Local metadata/candidate recovery only; no document or approval replay. Managed Chrome policy continues to prohibit native installation/live navigation. Independent reviewer and authorized provider API remain NOT_RUN. BM12/BM14/BM15 formal closure remains open; no S64 advance.
+
+### 2026-11-28 — BLK-009 historical input recovery update
+- Exact original `Image Max URL.js` is now present in the runtime and its SHA256 matches the historical record `b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c`.
+- The five JSON inputs consumed by `tests/legacy-alpha3/legacy.cjs` were recovered; historical replay now passes 1539/1539.
+- Original `Rainsee_20261012_162325.html` was recovered from the Library and its full resource import regression passes 22/22.
+- Therefore BLK-009 is **RESOLVED for the named local replay inputs only**. This does not close native Chrome, live-site, independent review, 104-engine or 22-BUG host acceptance gates.

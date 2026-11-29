@@ -300,9 +300,9 @@ async function addKeywordSites(entries, category) {
       catch { /* A legacy invalid template should not block adding valid sites. */ }
     }
     const added = [];
-    for (const {name, template: rawTemplate, line, groupPath, source, scope, originSource, pseLabels, pseScore, pseMode, scopeApproximate, includeSubdomains} of entries) {
+    for (const {name, template: rawTemplate, line, groupPath, source, scope, scopeBlocked, method, originSource, pseLabels, pseScore, pseMode, scopeApproximate, includeSubdomains} of entries) {
       try {
-        const template = JingSouBookmarks.normalizeSearchTemplate(rawTemplate);
+        const template = JingSouBookmarks.executableSearchTemplate({source,template:rawTemplate,scope,scopeBlocked,method});
         const key = keywordTemplateKey(template);
         if(source==='google-site-fallback'&&template!==JingSouBookmarks.googleSiteTemplate(scope))throw Error('定向搜索范围已变化');
         if(source==='google-pse-filter')throw Error('先生成定向范围候选');
@@ -491,7 +491,8 @@ function renderBookmarkPreview(){
     for(const entry of sites.slice(shown,end)){
       const row=document.createElement("div");row.className="bookmark-row";
       const check=document.createElement("input");check.type="checkbox";check.checked=Boolean(entry.selected);
-      const label=document.createElement("label");label.textContent=entry.name+" · "+entry.url+(entry.source==="google-site-fallback"?" · Google 定向候选":entry.source==="contextsearch-get"?" · ContextSearch GET 候选":entry.source==="contextsearch-post-preview"?" · POST 仅预览（"+entry.parameterNames.join(", ")+"）":entry.source==="opensearch-get"?" · OpenSearch GET 候选":entry.source==="learned-form-get"?" · 网页学习器 GET 候选":entry.source==="google-pse-filter"?" · Google PSE FILTER 候选"+(entry.scopeBlocked?" · 含排除规则，仅预览":entry.scopeApproximate?" · 子域范围近似":""):"");
+      const pseDetail=entry.source==="google-pse-filter"?" · FILTER 权重 "+(Number.isFinite(entry.pseScore)?entry.pseScore:"未知")+" · 标签 "+(Array.isArray(entry.pseLabels)?entry.pseLabels.join("、"):"未提供"):"";
+      const label=document.createElement("label");label.textContent=entry.name+" · "+entry.url+(entry.source==="google-site-fallback"?" · Google 定向候选":entry.source==="contextsearch-get"?" · ContextSearch GET 候选":entry.source==="contextsearch-post-preview"?" · POST 仅预览（"+entry.parameterNames.join(", ")+"）":entry.source==="opensearch-get"?" · OpenSearch GET 候选":entry.source==="learned-form-get"?" · 网页学习器 GET 候选":entry.source==="google-pse-filter"?" · Google PSE FILTER 候选"+pseDetail+(entry.scopeBlocked?" · 含排除规则，仅预览":entry.scopeApproximate?" · 子域范围近似":""):"");
       const template=document.createElement("input");template.type="text";template.value=entry.template||"";if(entry.scopeBlocked||entry.source==="google-pse-filter") {template.disabled=true;check.disabled=true;entry.selected=false;}else if(["google-site-fallback","learned-form-get"].includes(entry.source))template.disabled=true;
       template.placeholder="需填写 HTTPS 搜索网址，含 {query}";
       template.setAttribute("aria-label",entry.name+" 的搜索网址模板");
@@ -509,7 +510,7 @@ function renderBookmarkPreview(){
 let bookmarkReadEpoch=0;
 async function previewExternalBookmarks(read,label){
  const epoch=++bookmarkReadEpoch;pendingBookmarkEntries=[];$("#saveBookmarkSites").disabled=true;$("#bookmarkPreview").replaceChildren();$("#bookmarkStatus").textContent="正在读取 "+label+"…";
- try{const result=await read();if(epoch!==bookmarkReadEpoch)return;pendingBookmarkEntries=result.entries;renderBookmarkPreview();$("#bookmarkStatus").textContent=label+"："+result.entries.length+" 条候选；跳过 "+(result.skipped||0)+" 条。请检查模板并勾选。"+(result.note?" "+result.note:"");}catch(error){if(epoch===bookmarkReadEpoch)$("#bookmarkStatus").textContent="未导入："+error.message;}
+ try{const result=await read();if(epoch!==bookmarkReadEpoch)return;pendingBookmarkEntries=result.entries;renderBookmarkPreview();const pseStats=Number.isInteger(result.boosted)||Number.isInteger(result.demoted)||Number.isInteger(result.excluded)?" PSE 统计：FILTER "+result.entries.filter(x=>x.source==="google-pse-filter").length+" · BOOST "+(result.boosted||0)+" · DEMOTE "+(result.demoted||0)+" · ELIMINATE "+(result.excluded||0)+"。权重为源文件注释值，不等于 Google 实际排名。":"";$("#bookmarkStatus").textContent=label+"："+result.entries.length+" 条候选；跳过 "+(result.skipped||0)+" 条。请检查模板并勾选。"+pseStats+(result.note?" "+result.note:"");}catch(error){if(epoch===bookmarkReadEpoch)$("#bookmarkStatus").textContent="未导入："+error.message;}
 }
 $("#bookmarkBrowser")?.addEventListener("click",()=>previewExternalBookmarks(async()=>{if(!await chrome.permissions.request({permissions:['bookmarks']}))throw Error('未授权读取浏览器书签');return {entries:JingSouBookmarks.flattenTree(JingSouBookmarks.browserTree(await chrome.bookmarks.getTree()))};},'浏览器书签'));
 $("#bookmarkContextJson")?.addEventListener("change",event=>{const f=event.target.files?.[0];event.target.value='';if(!f)return;return previewExternalBookmarks(async()=>{if(f.size>JingSouBookmarks.MAX_BYTES)throw Error('文件超过64 MiB');return JingSouBookmarks.contextSearchEntries(JSON.parse(await f.text()));},'ContextSearch 配置');});
@@ -560,7 +561,7 @@ $("#saveBookmarkSites").addEventListener("click",async event=>{
     const valid=[],errors=[];
     for(const entry of entries){
       try{
-        if(entry.scopeBlocked)throw Error("此候选仅供预览，禁止保存");const template=JingSouBookmarks.normalizeSearchTemplate(entry.template);keywordTemplateKey(template);
+        const template=JingSouBookmarks.executableSearchTemplate(entry);keywordTemplateKey(template);
         valid.push({name:entry.name,template,groupPath:entry.groupPath,source:entry.source,scope:entry.scope,originSource:entry.originSource,pseLabels:entry.pseLabels,pseScore:entry.pseScore,pseMode:entry.pseMode,scopeApproximate:entry.scopeApproximate,includeSubdomains:entry.includeSubdomains});
       }catch(error){errors.push(entry.name+"："+error.message);}
     }
