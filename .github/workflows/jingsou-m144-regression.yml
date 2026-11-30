@@ -37,6 +37,30 @@ jobs:
       - name: Final write-time evidence fence
         run: node tests/m-final-write-time-evidence.cjs
 
+      - name: R15 S57-S63 unified upload and FIFO admission
+        run: node tests/r15-s57-s63-unified.cjs
+
+      - name: Batch engine checkpoint integrity
+        run: node tests/r15-batch-engine-checkpoint.cjs
+
+      - name: BM-L cross-branch engine and rule integration
+        run: node tests/bm-l-cross-branch-integration.cjs
+
+      - name: Eight-step site workflow regression
+        run: node tests/m-eight-chain.cjs
+
+      - name: Learned workflow trial and recovery
+        run: node tests/bml-workflow-trial.cjs
+
+      - name: Learned workflow checkpoint persistence
+        run: node tests/bml-workflow-checkpoint.cjs
+
+      - name: BM-L deployment negative cases
+        run: node tests/bm-l-deployment-negative.cjs
+
+      - name: BM-L browser namespace and storage isolation
+        run: node tests/bm-l-browser-namespace.cjs
+
       - name: Four-panel and workspace integration
         run: node tests/v4-workspace-integration.cjs
 
