@@ -265,3 +265,31 @@ CI 最终复核（当前功能检查点 `3c9880dfa81b4ad9e31d193112295e381392c38
 - 本次新增/更新测试覆盖 IKEA 当前能力范围、WIPO 禁止自动化边界、TMview 上传约束。
 - GitHub Actions 第 90—93 次运行仍失败；需继续核实 Job 是否分配 Runner。此结果不计为测试代码失败或 CI 通过。
 - 官方资料核验累计数量仍按既有记录 24/40 计算，本轮是纠正和强化证据边界，不虚增核验数量。
+
+
+## 下一阶段集中推进记录｜平台身份、官方证据与上传边界（2026-11-30）
+
+### 本批整改
+
+1. **AiPrice 品牌统一**：AliPrice 已于 2026-02-05 正式升级品牌为 AiPrice。候选条目改名为“ AiPrice（原 AliPrice）”，官网及图片搜索文档迁移至 aiprice.com；保留原稳定 ID，避免历史记录断链。官方资料确认支持本地上传、粘贴、拖拽、网页图片入口、右键和截图搜索。
+2. **Amazon Lens**：改用 Amazon 官方说明。确认相册上传和视觉相似商品检索入口属于 Amazon Shopping App（iOS/Android）；不再把手机 App 能力推断为桌面网页上传接口。
+3. **eBay Image Search**：改用 eBay 官方 App 产品页，确认手机 App 有 Search with pics 上传找匹配商品；当前标记为 mobile-doc，不启用桌面网页自动适配。
+4. **Pic Detective**：改用官方 Terms。其服务条款为个人非商业使用；将其集成到第三方应用/付费服务须事先取得书面授权。隐私政策还说明临时上传链接可能被持有者访问。镜搜不自动提交、不集成其搜索服务。
+5. **Dreamstime**：改用官方 PhotoEye 资料，但严格区分图片分析（自动分类、对象检测、关键词建议、版权检测）与反向图片搜索。保留 research 状态，不纳入图片搜索执行器入口。
+6. **1688、淘宝、AliExpress**：将 AiPrice 明确标为第三方聚合证据，不把 AiPrice 的能力冒充为各商城自有网页/API 的官方能力。
+7. **360 识图**：复核并修正其目录来源归属，恢复正确的 st.so.com 来源及 2MB、手动交接边界。
+8. **数据镜像**：将上述基础目录修订同步至 `catalog.json`，保留 JS/JSON 等价回归。
+
+### 回归证据
+
+- `tests/engine-registry.cjs`：57/57 断言通过，包含 AiPrice 品牌身份、Amazon/eBay 移动端范围、Pic Detective 商业授权限制、Dreamstime 功能边界、第三方聚合边界、360 来源归属及 JS/JSON 数据一致性。
+- `tests/v4-workspace-integration.cjs`：29/29 静态产品界面契约通过。
+- 104 个正式引擎、40 个待核验候选、10 个独立研究项及 144 项管理总数不变；40 个候选仍全部禁用、不可执行、未通过宿主/采集实测。
+- 官方资料证据记录从 24/40 增至 28/40：新增 AiPrice、Amazon Lens、eBay Image Search、Pic Detective 四项。Dreamstime PhotoEye 虽有官方资料，但它不是反向图片搜索，不计入反搜证据进度；1688/淘宝/AliExpress 仍是第三方聚合证据，不重复计数。
+
+### CI 与发布边界
+
+- 当前检查点：`dc06eebc13281bc5940e527673a65477552c762c`。
+- GitHub Actions 第 104—107 次运行仍失败；最新第 107 次运行 ID：`46391839504`，Job 的 `runner_id=0`、`steps=[]`，仍未进入任何测试步骤。
+- 因此 57/57、29/29 是 V8 内存夹具回放与静态产品契约结果，不是 GitHub Runner 原生测试或 Chromium/Windows Chrome 实机验收。
+- PR #48 继续保持 Draft / TEST-ONLY，禁止合并、打包和发布。实机、104 站点逐站、40 候选宿主与采集、22 项历史 BUG、授权 API 和三轮独立审查门禁仍未关闭。
