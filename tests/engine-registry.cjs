@@ -57,4 +57,9 @@ t('WIPO official image search is manual-only because robot queries and scraping 
 t('TMview upload handoff enforces documented formats and 2MB cap',()=>{const x=R.get('v4-tmview'),h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-tmview');A.equal(x.evidence,'provider-doc');A.equal(x.mode,'manual');A.equal(h.maxBytes,2000000);A.deepEqual(Array.from(h.limits.formats),['jpg','png','gif','tiff']);A.equal(h.limits.minWidthExclusive,100);});
 t('unknown provider upload size remains unspecified instead of assuming 8MB',()=>{const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-getty');A.equal(h.maxBytes,null);A.equal(h.limits.maxBytes,undefined);});
 
+
+t('every manual-mode candidate in the visual lab has a usable handoff record',()=>{const rows=ctx.V4Expansion.catalog(ctx.V4VisualCandidates).filter(x=>x.mode==='manual');A.equal(rows.length,18);for(const x of rows){const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,x.id);A.equal(h.id,x.id);A.equal(h.status,'MANUAL_ONLY');A.ok(h.home.startsWith('https://'));A.ok(h.source.startsWith('https://'));A.ok(h.instruction.length>10);}});
+t('iStock manual handoff is present for its explicit provider-doc override',()=>{const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-istock');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/iStock/);});
+t('RIMG handoff warns against confidential images and unverified retention',()=>{const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-rimg');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/非保密/);A.match(h.instruction,/保留期限未核实/);});
+
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
