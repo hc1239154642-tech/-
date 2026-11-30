@@ -1,3 +1,4 @@
+# Diagnostic trigger: isolate hosted-runner allocation from the full M-144 test matrix.
 name: JingSou Runner Smoke Test
 
 on:
