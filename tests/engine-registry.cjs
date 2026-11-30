@@ -30,4 +30,12 @@ t('registry catalog and nested rows are immutable',()=>{A.ok(Object.isFrozen(R.m
 t('unsupported candidate kind fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).map(x=>({...x}));candidate[0].kind='unknown-kind';A.throws(()=>R.build(formal,candidate),/候选类型未映射/);});
 t('missing research exclusion fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).filter(x=>x.id!=='v4-chatgpt');A.throws(()=>R.build(formal,candidate),/研究候选数量异常/);});
 
+
+t('Copyseeker evidence records the official privacy retention wording conflict',()=>{const x=R.get('v4-copyseeker');A.match(x.note,/24 小时/);A.match(x.note,/表述不一致/);A.ok(x.source.includes('privacy-policy'));});
+t('Kagi entry points to the actual reverse-image page and documents file POST',()=>{const x=R.get('v4-kagi');A.equal(x.home,'https://kagi.com/html');A.match(x.note,/file/);A.match(x.note,/POST/);});
+t('PIXTA official page records the supported file and pixel limits',()=>{const x=R.get('v4-pixta');A.equal(x.source,'https://www.pixtastock.com/c34');A.match(x.note,/8MB/);A.match(x.note,/7000×7000/);});
+t('iStock evidence now points to its official Search by Image guide',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-istock');A.equal(x.source,'https://www.istockphoto.com/search-guide');A.match(x.note,/Search by Image/);});
+t('360 visual search handoff preserves the official 2MB limit',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-360-visual'),h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-360-visual');A.equal(x.mode,'manual');A.equal(h.maxBytes,2000000);A.match(x.note,/2MB/);});
+t('Freepik candidate flags current Magnific product identity for revalidation',()=>A.match(R.get('v4-freepik').note,/Magnific/));
+
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
