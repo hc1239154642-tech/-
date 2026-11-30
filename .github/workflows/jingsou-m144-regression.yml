@@ -1,6 +1,7 @@
 name: JingSou M-144 Registry and UI Regression
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/144-unified-registry-ui-batch
