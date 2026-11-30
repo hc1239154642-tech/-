@@ -15,7 +15,7 @@ const instructions={
  'v4-shutterstock':'使用 Search by Image 相机入口；上传前遵守 5MB/4000px 限制；不得自动购买或授权。',
  'v4-pixta':'上传 JPG/PNG；遵守小于 8MB 且小于 7000×7000 的限制；订阅权限需人工确认。',
  'v4-alamy':'在 Alamy 官方 Search by Image 入口上传 JPG/PNG（不超过 5MB）；结果仅用于定位 Alamy 素材，逐图核验授权条件。',
- 'v4-freepik':'在 Magnific 官方图标搜索页人工上传 JPG/PNG 参考图，查找相似图标；现有官方证据仅确认图标搜索页，不推断为通用图库全站反搜；下载与商用授权逐项核对。',
+ 'v4-freepik':'在 Magnific 官方搜索栏人工上传或拖放参考图片，按照片、矢量、插画、图标、视频、模板等类型筛选平台内视觉相似素材；这不是全网反搜，不自动采集或下载；下载与商用许可逐项核对。',
  'v4-istock':'在 iStock 官方 Search by Image 工具上传参考图，人工查看视觉相似素材；逐项核验素材授权。',
  'v4-pond5':'在 Pond5 官方 Visual Search 中上传或拖放本地图片/视频，人工查看 Pond5 库内视觉相似素材；这不是全网反搜。登录、上传限制与账户/许可边界需人工确认；镜搜不自动提交、采集或下载。',
  'v4-stocksy':'在 Stocksy 官网 Visual Search 中人工拖入自有图片或网页图片；结果仅代表 Stocksy 素材库内的视觉相似匹配，不是全网反搜；逐项核验素材授权，不自动采集或下载。',
