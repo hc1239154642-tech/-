@@ -379,8 +379,11 @@ async function verifySearchReceipt(sample,rule,check){
  const url=origin+rule.path.replace('{operationId}',operationId);
  const receipt=await JingSouScopedLearning.verifyBusinessReceipt({url,operationId,idField:rule.idField,statusField:rule.statusField,expectedStatus:rule.expectedStatus},{site:origin,quality:Q,permitted,current:async()=>await check()===true&&await read()===operationId});
  if(receipt.state!=='supplied-contract-matched')throw Error('搜索回执与当前结果文档不匹配或已经变化');
+ const contract={url,operationId,idField:rule.idField,statusField:rule.statusField,expectedStatus:rule.expectedStatus};
  return {operationId,recheck:async()=>{
   if(!await permitted()||await read()!==operationId)throw Error('搜索操作标识在写入前已变化');
+  const finalReceipt=await JingSouScopedLearning.recheckBusinessReceipt(contract,{site:origin,quality:Q,permitted,current:async()=>await check()===true&&await read()===operationId});
+  if(finalReceipt.state!=='supplied-contract-matched')throw Error('搜索业务回执在写入前已变化或不匹配');
  }};
 }
 async function runWorkflowSamples(plan,rule,check,step,{recover=false,onOpen=()=>{}}={}){
@@ -746,6 +749,8 @@ async function readPublisherImage(sourceUrl,current){
  const declarationCurrent=async()=>await current()===true&&await permitted()&&same((await read(first.documentId)).result,first.result);
  const evidence=await JingSouScopedLearning.verifyPublisherImage(first.result,{quality:Q,load:JingSouHDBackground.descriptor,permitted,current:declarationCurrent});
  return {record:{...evidence,checkedAt:new Date().toISOString()},recheck:async()=>{
+  if(!await declarationCurrent())throw Error('来源图片声明或授权已变化');
+  await JingSouScopedLearning.recheckPublisherImage(first.result,evidence,{quality:Q,load:JingSouHDBackground.descriptor,permitted,current:declarationCurrent});
   if(!await declarationCurrent())throw Error('来源图片声明或授权已变化');
  }};
 }
