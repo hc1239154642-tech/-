@@ -142,7 +142,8 @@ function jingsouEngineDeleted(engineOrId,hidden){
  return typeof id==="string"&&(hidden instanceof Set?hidden:new Set(jingsouNormalizeHiddenKeys(hidden))).has("deleted:"+id);
 }
 function jingsouChangeBuiltinDeletion(previous,ids,action){
- const known=new Set(ENGINE_CATALOG.map(e=>e.id));
+ const managed=globalThis.JingSouEngineRegistry?.managementCatalog;
+ const known=new Set((Array.isArray(managed)?managed:ENGINE_CATALOG).map(e=>e.id));
  if(!Array.isArray(ids)||!ids.length||ids.some(id=>!known.has(id))||!["delete","restore"].includes(action))throw Error("内置网站列表已变化，请重新选择");
  const next=new Set(jingsouNormalizeHiddenKeys(previous));
  for(const id of ids){const key="deleted:"+id;if(action==="delete")next.add(key);else next.delete(key);}

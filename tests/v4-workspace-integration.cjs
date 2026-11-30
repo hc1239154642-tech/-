@@ -1,0 +1,22 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const read=p=>fs.readFileSync(p,'utf8');
+const popup=read('popup.html'),css=read('popup.css'),options=read('options.html'),bg=read('background.js');
+const hub=read('resource/hub.html'),lab=read('visual-v4/index.html');
+let n=0;function t(name,fn){fn();console.log('PASS',++n,name);}
+const tabs=[...popup.matchAll(/class="tab[^"]*" data-tab="([^"]+)"/g)].map(x=>x[1]);
+t('four product panels remain peers in the work view',()=>A.deepEqual(tabs,['reverse','keyword','resource','lab']));
+t('four panel tabs fit one row rather than wrapping to a second row',()=>A.ok(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))')));
+t('resource panel has its own product identity',()=>{A.match(hub,/<h1>镜搜 · 全球视觉资源工作台<\/h1>/);A.match(hub,/资源库、站点规则、学习器与历史资源联动/);});
+t('visual lab is no longer mislabeled as the resource workbench',()=>{A.match(lab,/<h1>全球视觉搜索实验室<\/h1>/);A.doesNotMatch(lab,/原有104项引擎保持不变/);});
+t('Kagi upload page is a sub-experiment, not a duplicate global lab',()=>{const upload=read('research/v4-visual-lab/index.html');A.ok(popup.includes('图片提交实验'));A.ok(upload.includes('<title>镜搜 · 图片提交实验</title>'));A.ok(upload.includes('<h1>图片提交实验（Kagi）</h1>'));});
+t('resource and lab both expose the same registry status control',()=>{A.match(hub,/data-engine-registry-status/);A.match(lab,/data-engine-registry-status/);A.match(hub,/workspace-registry-status\.js/);A.match(lab,/workspace-registry-status\.js/);});
+t('options manager loads the canonical registry before options logic',()=>A.ok(options.indexOf('engine-registry.js')<options.indexOf('options.js')));
+t('MV3 worker loads the same canonical registry before task execution',()=>A.ok(bg.indexOf('engine-registry.js')<bg.indexOf('task-db.js')));
+t('popup keeps the four panels and shared registry script',()=>A.match(popup,/engine-registry\.js/));
+t('popup exposes the shared registry count and direct manager shortcut',()=>{A.match(popup,/data-engine-registry-status data-compact/);A.ok(popup.includes('workspace-registry-status.js'));A.ok(read('workspace-registry-status.js').includes("compact?'管理':'管理 144 条引擎记录'"));A.ok(read('workspace-registry-status.js').includes("options.html#builtinEngineManager"));});
+t('direct manager link opens and scrolls to its section',()=>A.ok(read('options.js').includes('location.hash==="#builtinEngineManager"&&managerAnchor&&!managerAnchor.open')));
+t('manager has responsive rows and candidate evidence styling',()=>{const css=read('options.css');A.ok(css.includes('#builtinManageList .reverse-order-item'));A.ok(css.includes('.builtin-manage-info small'));A.ok(css.includes('@media(max-width:760px)'));});
+t('deleted candidates are removed from popup onboarding and storage restore refreshes it',()=>{const p=read('popup.js');A.ok(p.includes('JingSouEngineRegistry.isDeleted(row.id,state.hiddenEngineKeys)'));A.ok(p.includes('renderCandidatePicker();syncGroupMasters();'));A.ok(popup.includes('人工验证后加入搜索'));});
+t('resource workspace browser title matches its visible product heading',()=>A.ok(hub.includes('<title>镜搜 · 全球视觉资源工作台</title>')));
+console.log('TOTAL',n,'PASS; static product-surface contracts');

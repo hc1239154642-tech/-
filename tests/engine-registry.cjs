@@ -1,0 +1,27 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const read=p=>fs.readFileSync(p,'utf8'),ctx=vm.createContext({URL,console});
+vm.runInContext(read('engines.js'),ctx,{filename:'engines.js'});
+ctx.V4VisualCandidates=require('../research/v4-visual-lab/catalog.js');
+ctx.V4Expansion=require('../research/v4-visual-lab/expansion.js');
+ctx.V4CandidatesN=require('../visual-v4/candidates.js');
+vm.runInContext(read('engine-registry.js'),ctx,{filename:'engine-registry.js'});
+const R=ctx.JingSouEngineRegistry;let n=0;
+function t(name,fn){fn();console.log('PASS',++n,name);}
+t('formal execution catalog remains exactly 104',()=>A.equal(vm.runInContext('ENGINE_CATALOG.length',ctx),104));
+t('management catalog is exactly 144 unique IDs',()=>{A.equal(R.managementCatalog.length,144);A.equal(new Set(R.managementCatalog.map(x=>x.id)).size,144);});
+t('summary separates 104 formal, 40 pending and 10 research-only',()=>A.deepEqual(JSON.parse(JSON.stringify(R.summary)),{total:144,formal:104,pending:40,researchOnly:10,sourceCandidates:50,byCategory:{reverse:53,keyword:65,design:26}}));
+t('all 40 candidates are pending, disabled and non-executable',()=>{A.equal(R.pendingCandidates.length,40);A.ok(R.pendingCandidates.every(x=>x.registryStatus==='pending-review'&&!x.enabled&&!x.executable&&!x.hostVerified&&!x.collectionVerified));});
+t('40 candidate category mapping is complete',()=>A.deepEqual(R.pendingCandidates.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:9,design:20,keyword:11}));
+t('10 API, semantic and mobile research entries remain excluded',()=>A.deepEqual(Array.from(R.excludedResearch,x=>x.id).sort(),['v4-adobe-stock-api','v4-chatgpt','v4-claude','v4-cloudinary','v4-copilot','v4-gemini','v4-google-cloud-vision','v4-naver-smartlens','v4-perplexity','v4-shutterstock-api'].sort()));
+t('formal IDs do not collide with pending candidate IDs',()=>A.equal(R.formalCatalog.some(x=>R.pendingCandidates.some(y=>x.id===y.id)),false));
+t('formal entries retain executable identity',()=>A.ok(R.formalCatalog.every(x=>R.isExecutable(x.id)&&x.registryStatus==='formal')));
+t('candidate cannot enter the formal dispatcher',()=>A.throws(()=>vm.runInContext("jingsouResolveDispatchEngines(['v4-copyseeker'],ENGINE_CATALOG,[],[])",ctx),/未登记/));
+t('candidate tombstone is accepted by the shared management helper',()=>A.ok(vm.runInContext("jingsouChangeBuiltinDeletion([],['v4-copyseeker'],'delete')",ctx).includes('deleted:v4-copyseeker')));
+t('candidate tombstone can be restored',()=>A.deepEqual(Array.from(vm.runInContext("jingsouChangeBuiltinDeletion(['deleted:v4-copyseeker'],['v4-copyseeker'],'restore')",ctx)),[]));
+t('candidate tombstone hides candidate from search onboarding',()=>A.equal(R.isDeleted('v4-copyseeker',['deleted:v4-copyseeker']),true));
+t('restored candidate becomes visible to search onboarding',()=>A.equal(R.isDeleted('v4-copyseeker',[]),false));
+t('research-only item is not affected by ordinary engine management',()=>A.equal(R.isDeleted('v4-chatgpt',['deleted:v4-chatgpt']),false));
+t('duplicate candidate IDs fail closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),dup=[...candidate.slice(0,-1),{...candidate[0]}];A.throws(()=>R.build(formal,dup),/重复 ID/);});
+t('formal-candidate collisions fail closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),collision=[...candidate.slice(1),{...candidate[0],id:formal[0].id}];A.throws(()=>R.build(formal,collision),/ID 冲突/);});
+console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');

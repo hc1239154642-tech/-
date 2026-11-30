@@ -23,7 +23,7 @@ async function init() {
   $("#quickLazy").checked = saved.lazyPreview !== false;
   $("#quickF4").checked = await JingSouF4.enabled().catch(() => false);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if(area==="local"&&changes.hiddenEngineKeys){state.hiddenEngineKeys=jingsouNormalizeHiddenKeys(changes.hiddenEngineKeys.newValue);clearGuidePlan();renderEngines();syncGroupMasters();}
+    if(area==="local"&&changes.hiddenEngineKeys){state.hiddenEngineKeys=jingsouNormalizeHiddenKeys(changes.hiddenEngineKeys.newValue);clearGuidePlan();renderEngines();renderCandidatePicker();syncGroupMasters();}
     if(area==="local"&&(changes.keywordGroups||changes.keywordBuiltinGroups||changes.customEngines)){
       if(changes.keywordGroups)state.keywordGroups=Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
       if(changes.keywordBuiltinGroups)state.keywordBuiltinGroups=changes.keywordBuiltinGroups.newValue&&
@@ -1212,7 +1212,7 @@ function showWorkspaceFrame(button){
  for(const frame of panel.querySelectorAll('iframe[data-src]')){frame.hidden=frame.id!==button.dataset.frame;if(!frame.hidden&&!frame.hasAttribute('src'))frame.src=frame.dataset.src;}
 }
 let candidateEpoch=0,candidateReady=null,candidateObservationKey="";
-function candidateRows(){const rows=JingSouCandidateIntegration.rows(V4VisualCandidates,V4Expansion,V4CandidatesN);return typeof JingSouIMUDiscovery!=="undefined"&&state.tab!=="reverse"?[...rows,...JingSouIMUDiscovery.rows(rows,ENGINE_CATALOG)]:rows;}
+function candidateRows(){const rows=JingSouCandidateIntegration.rows(V4VisualCandidates,V4Expansion,V4CandidatesN).filter(row=>!JingSouEngineRegistry.isDeleted(row.id,state.hiddenEngineKeys));return typeof JingSouIMUDiscovery!=="undefined"&&state.tab!=="reverse"?[...rows,...JingSouIMUDiscovery.rows(rows,ENGINE_CATALOG)]:rows;}
 function renderCandidatePicker(){
  const select=$('#candidateSelect'),prev=select.value,q=$('#candidateQuery').value.trim().toLowerCase();
  const rows=candidateRows().filter(r=>!q||[r.name,r.region,r.id,r.home,r.sourceHost].join(' ').toLowerCase().includes(q));
