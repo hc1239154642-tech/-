@@ -102,7 +102,7 @@ def run_case(browser, url, html, engine_id, name):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path="/usr/bin/chromium", headless=True, args=["--no-sandbox"])
+    browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
     r = run_case(browser, "https://saucenao.com/search.php?db=999", SAUCENAO, "saucenao", "SauceNAO")
     check(len(r) == 1, "SauceNAO only complete resulttable records; excludes upload preview/logo/incomplete cards")
     check(r[0]["sourcePage"] == "https://www.pixiv.net/artworks/12345", "SauceNAO source page is separate from thumbnail")
