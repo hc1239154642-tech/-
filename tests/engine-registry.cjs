@@ -71,4 +71,12 @@ t('IKEA Kreativ room upload is not mislabeled as general reverse image search',(
 t('WIPO prohibition remains manual-only and blocks automation handoff',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-wipo-brand');A.ok(x);A.equal(x.mode,'manual');const h=ctx.V4Expansion.handoff(ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),'v4-wipo-brand');A.ok(h.instruction.includes('不得代为提交或采集'));});
 t('TMview upload limits are exposed as structured constraints',()=>{const h=ctx.V4Expansion.handoff(ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),'v4-tmview');A.equal(h.limits.maxBytes,2000000);A.deepEqual(h.limits.formats,['jpg','png','gif','tiff']);});
 
+
+t('AiPrice rebrand and upload workflows are canonicalized',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-aliprice');A.equal(x.name,'AiPrice（原 AliPrice）');A.ok(x.home.includes('aiprice.com'));A.ok(x.note.includes('2026-02-05'));A.ok(x.note.includes('右键'));});
+t('Amazon Lens is documented as app-only rather than desktop upload',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-amazon');A.equal(x.evidence,'mobile-doc');A.ok(x.note.includes('Amazon Shopping App'));A.ok(x.note.includes('不把 App 功能误标为桌面网页'));});
+t('eBay image search evidence is mobile app only',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-ebay');A.equal(x.evidence,'mobile-doc');A.ok(x.source.includes('pages.ebay.com/mobile-app'));A.ok(x.note.includes('手机 App 上传'));});
+t('Pic Detective commercial integration requires prior written authorization',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-picdetective');A.ok(x.note.includes('书面授权'));A.ok(x.note.includes('不集成其搜索服务'));});
+t('Dreamstime PhotoEye is not misrepresented as reverse image search',()=>{const x=R.get('v4-dreamstime');A.equal(x.evidence,'provider-doc');A.ok(x.note.includes('不是反向图片搜索'));});
+t('1688 Taobao and AliExpress remain third-party aggregation evidence',()=>{for(const id of ['v4-1688','v4-taobao','v4-aliexpress']){const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id===id);A.equal(x.evidence,'community-list');A.ok(x.note.includes('第三方'));}});
+
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
