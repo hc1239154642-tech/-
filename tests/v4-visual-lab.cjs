@@ -11,6 +11,7 @@ t('all candidates disabled and unverified',()=>assert.ok(catalog.every(x=>!x.ena
 t('only Kagi explicit POST',()=>assert.deepEqual(catalog.filter(x=>x.mode==='explicit-post').map(x=>x.id),['v4-kagi']));
 t('official desktop manual evidence',()=>assert.equal(catalog.filter(x=>x.evidence==='provider-doc'&&['manual','explicit-post'].includes(x.mode)).length,20));
 t('Pond5 is manual-only visual similarity, not global reverse search',()=>{const x=catalog.find(x=>x.id==='v4-pond5');assert.equal(x.mode,'manual');assert.match(x.source,/pond5\.com\/help\/en\/articles\/10086049/);assert.match(x.note,/不是全网反搜/);});
+t('Magnific uses current platform-wide visual-search documentation without claiming global reverse search',()=>{const x=catalog.find(x=>x.id==='v4-freepik');assert.equal(x.mode,'manual');assert.match(x.source,/magnific\.com\/ai\/docs\/troubleshooting/);assert.match(x.note,/不是全网反搜/);});
 t('no automatic activation for research-only',()=>assert.ok(catalog.filter(x=>x.evidence!=='provider-doc').every(x=>x.mode==='research')));
 for(const row of catalog)t('source and home URL '+row.id,()=>{for(const u of [row.source,row.home]){const url=new URL(u);assert.equal(url.protocol,'https:');assert.ok(!url.username&&!url.password)}});
 t('fixed destination and field',()=>assert.deepEqual(a.requestFor('v4-kagi'),{id:'v4-kagi',action:'https://kagi.com/reverse/upload',method:'post',enctype:'multipart/form-data',field:'file'}));
