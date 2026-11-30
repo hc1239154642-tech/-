@@ -102,3 +102,25 @@ GitHub Actions 第 1—9 次运行均在约 2—4 秒内失败。第 9 次运行
 
 
 CI 追加复核：本轮后续提交触发第 15—18 次运行，四次均在约 2 秒内结束，Job 均为 `runner_id=0` 且 `steps=[]`。最新第 18 次运行 ID：`46379532824`。因此问题持续存在于 runner 分配/启动之前；本轮已验证的源码和隔离模拟不能替代 CI 与实机验收。
+
+
+## 第四轮集中推进补充（2026-11-30）
+
+审查基线：`a56e3a91078ba791b9b1e6220febaaae776c5ebc`
+
+### 管理器可读性与四面板交互门禁
+
+- 144 项管理器现逐行显示类别、地区和生命周期元数据；候选附加证据来源及核验说明。正式项与候选项可通过 `data-category`、`data-registry-status` 直接进行 DOM 断言。
+- DOM 测试已增加正式/候选行类别与状态检查。
+- 四面板测试已增加面板 ID、三个资源子视图、三个实验室子视图、iframe 懒加载、tab 切换白名单和完整工作台深链检查。
+- CI 的 PR 触发目标已从不存在的 `dev` 修正为本分支实际集成基线 `dev/m-download-verification-fence`；同时保留手动触发。
+- 新增最小 Runner Smoke Test，仅执行 echo、Node 版本和 Python 版本，用来区分 runner 分配故障与项目测试故障。
+
+### Runner 隔离结果
+
+- M-144 回归最新第 23 次运行：`46379938024`，`runner_id=0`、`steps=[]`。
+- 最小 Runner Smoke Test 第 1 次运行：`46379758709`，同样 `runner_id=0`、`steps=[]`。
+- 最小工作流也未执行第一条 echo，说明故障不依赖本项目的 Playwright、Node 测试、Python 测试或第三方 Action 步骤。
+- 目前只能确认 GitHub Actions Job 未获得 Runner，不能从现有只读 API 回执判断具体账户配额、仓库策略或 GitHub 服务端原因。需在 GitHub 仓库 Settings → Actions 及账户 Billing/Actions 页面检查可用性与配额，之后从 Actions 页面手动重跑。
+
+本轮仍不生成安装包、不合并分支。CI Runner 未恢复前，所有自动化执行状态继续标记为环境阻断；源码静态与隔离模拟结果单独保留。
