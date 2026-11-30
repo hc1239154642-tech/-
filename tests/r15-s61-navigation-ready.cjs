@@ -13,6 +13,15 @@ async function run(mode,ok){
 }
 (async()=>{
  for(const m of ['valid','timeout','redirect','pending','same-document'])await run(m,m==='valid');
+ for(const lateStage of ['tab','document']){
+  let clock=0;
+  const chrome={
+   tabs:{get:async()=>{if(lateStage==='tab')clock=601;return {id:7,url:next,status:'complete'};}},
+   scripting:{executeScript:async()=>{clock=601;return [{frameId:0,documentId:'new',result:next}];}},
+  };
+  await A.rejects(R.waitNavigationBound(chrome,7,from,next,'old',{timeoutMs:600,clock:()=>clock}),/PAGE_NAVIGATION_FAILED/);
+  console.log('PASS',++n,'late navigation evidence rejected',lateStage);
+ }
  for(const reload of [false,true]){
   let url=from,doc='old',reads=0;
   const api={currentUrl:async()=>url,bindPage:async(_t,u,expected)=>{A.equal(u,url);if(expected&&expected!==doc)throw Error('RESULT_CONTEXT_CHANGED');return doc;},collect:async()=>{reads++;return [{url:'https://img.test/'+doc}];},pagination:async()=>[{href:next,next:true}],navigate:async()=>{url=next;doc='new';},ready:async(_t,target,previous,ctx)=>{A.equal(target,next);A.equal(previous,from);A.equal(ctx.documentId,'old');return {documentId:'new'};},delay:async()=>{if(reload)doc='reloaded';}};
