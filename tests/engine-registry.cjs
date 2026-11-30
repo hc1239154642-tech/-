@@ -83,4 +83,9 @@ t('1688 Taobao and AliExpress remain third-party aggregation evidence',()=>{for(
 t('canonical JavaScript and JSON candidate catalogs remain byte-equivalent in data',()=>{const json=JSON.parse(read('research/v4-visual-lab/catalog.json'));A.deepEqual(json,ctx.V4VisualCandidates);});
 t('360 visual search source is not contaminated by unrelated provider evidence',()=>{const x=R.get('v4-360-visual');A.equal(x.evidence,'provider-doc');A.equal(x.mode,'manual');A.equal(x.source,'https://st.so.com/');A.ok(x.note.includes('2MB'));});
 
+
+t('Stocksy visual search remains manual and is not a global reverse-search engine',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-stocksy');A.equal(x.mode,'manual');A.ok(x.note.includes('不是全网反搜'));});
+t('Pond5 visual search is limited to its similar-video library',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-pond5');A.ok(x.source.includes('/visual-search'));A.ok(x.note.includes('图库内检索'));A.ok(x.note.includes('不是全网反搜'));});
+t('Alibaba image product search is explicitly a manual handoff',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-alibaba');A.equal(x.mode,'manual');A.ok(x.source.includes('seller.alibaba.com'));A.ok(x.note.includes('Upload Image'));});
+
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
