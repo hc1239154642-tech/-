@@ -219,3 +219,9 @@ Tree SHA：
 - 新提交后 GitHub Actions 已触发 M-144 workflow，但 Job 仍返回 failure，且 GitHub API 返回 steps=null、logs_url=null，日志 BlobNotFound、无 artifacts。
 - 这与测试断言失败不同；本轮标记 ENVIRONMENT_BLOCKED / NOT_RUN，Runner 具体故障原因尚未证实。
 - PR #48 保持 Draft / TEST-ONLY，不合并、不打正式包。四面板与统一管理器仍需 Windows Chrome MV3 实机核验；40 个候选的逐项来源/条款核验仍未全部关闭。
+### 11.4 Magnific（原 Freepik）官方资料更新
+
+- 官方现行帮助文档 https://www.magnific.com/ai/docs/troubleshooting 说明可在搜索栏上传或拖入图片查找视觉相似资源，并支持照片、矢量、插画、图标、视频、模板等类型筛选。
+- v4-freepik 保留历史兼容 ID，但显示名称为 Magnific（原 Freepik）；source 更新为现行帮助文档。能力仍标为人工交接、仅限 Magnific 平台内素材搜索，不宣称全网反搜或自动化 API。
+- 新增 v4-visual-lab.cjs 断言，防止后续又把 Magnific 误标为全网反搜。
+- 当前基准的 V8 隔离复核再次通过：候选 50、manual 21、semantic 4、可选交接 25；21 个 manual 交接协议均有非空说明，4 个语义提示均通过；JS/JSON 目录逐字段一致；统一注册表 144=104+40，另排除研究专用 10 项。
