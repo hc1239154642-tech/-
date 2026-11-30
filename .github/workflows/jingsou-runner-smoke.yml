@@ -21,7 +21,23 @@ jobs:
         run: echo "JingSou runner allocation succeeded: $RUNNER_NAME / $GITHUB_SHA"
       - name: Confirm Node.js runtime
         run: node --version
+      - name: Checkout full repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - name: Confirm Git checkout context
         run: git status --short --branch
       - name: Confirm Python runtime
         run: python --version
+      - name: Isolated unified registry regression
+        run: node tests/engine-registry.cjs
+      - name: Isolated 104-engine evidence matrix regression
+        run: node tests/104-engine-matrix-integrity.cjs
+      - name: Isolated four-panel integration regression
+        run: node tests/v4-workspace-integration.cjs
+      - name: Isolated visual research protocol regression
+        run: node tests/v4-visual-lab.cjs

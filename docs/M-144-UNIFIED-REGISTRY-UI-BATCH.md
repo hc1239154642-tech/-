@@ -463,3 +463,10 @@ Library 中保存有测试包记录：
 - 修复 `tests/legacy-alpha3/legacy.cjs`：缺失历史 JSON 归类 BLOCKED，普通断言错误归类 FAIL；只要不是全部 PASS，进程均返回非零退出码。
 - 对齐原始台账、历史回归快照和 G 支线交接文档：11 月 28 日 22/22 PASS 是历史快照；当前最新材料状态为 20 PASS、BUG-007/014 PARTIAL；22 项真实宿主门禁仍全部 OPEN。
 - 不删除历史记录，不将缺失素材归因于产品代码缺陷，也不把进程退出码 0 单独当作证据通过。
+
+
+## 下一批次｜独立 Node 回归烟测
+
+- 已将统一注册表、104 引擎证据矩阵、四面板集成和视觉实验室协议四组 Node 测试加入独立 Runner Smoke workflow。
+- Smoke workflow 先单独确认 Hosted Runner 分配，再执行 checkout、Node 20 与四组测试；与完整 M-144 workflow 分离，以便区分 Runner 分配失败和测试断言失败。
+- 该流程只生成测试日志，不构建、不发布安装包。
