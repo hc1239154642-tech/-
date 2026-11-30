@@ -363,6 +363,8 @@ CI 最终复核（当前功能检查点 `3c9880dfa81b4ad9e31d193112295e381392c38
 - JS / JSON 候选镜像逐项相同。
 - 完整 50 项实验室目录；20/20 manual handoff 返回 MANUAL_ONLY；4/4 semantic prompt 正常。
 - 对 lab.js 使用隔离 DOM 回放：50/50 条目显示、24 个交接选项、20/20 manual 逐项切换可显示说明和官网链接、4/4 semantic prompt 正常。
+- 对 Options 管理器实际函数区段使用模拟 DOM / Chrome storage / locks 回放：18/18 断言通过，覆盖 144 行渲染、正式/候选状态、官网入口、筛选、删除/恢复、分类全选/反选、取消、存储失败保护、批量删除及恢复全部。
+- 四面板、iframe 懒加载、脚本顺序、统一管理器入口和 MV3 Worker 注册表接线：29/29 静态产品界面契约通过。
 - 104 个正式引擎逐个删除/隐藏/恢复回放通过；候选重复 ID、正式/候选 ID 冲突、未知候选类型和缺失研究排除项均按预期 fail closed。
 
 **证据等级：** 以上是本轮在隔离 JavaScript/DOM harness 中执行的源码回放，不是 GitHub Actions 原生 Node/Playwright 执行，也不是 Windows Chrome MV3 实机验收。不能升级标记为 HOST_VERIFIED。
