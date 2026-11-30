@@ -18,8 +18,10 @@ jobs:
     timeout-minutes: 2
     steps:
       - name: Confirm GitHub-hosted runner allocation
-        run: echo "JingSou runner allocation succeeded."
+        run: echo "JingSou runner allocation succeeded: $RUNNER_NAME / $GITHUB_SHA"
       - name: Confirm Node.js runtime
         run: node --version
+      - name: Confirm Git checkout context
+        run: git status --short --branch
       - name: Confirm Python runtime
         run: python --version
