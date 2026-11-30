@@ -58,6 +58,11 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
    checkBudget();
    let verified=(Array.isArray(images)?images:[]).filter(x=>validImage(x)&&(!x.engineId||x.engineId===engine.id));
    checkBudget();
+   if(verified.length){
+    const deniedAfterCollect=await bounded(()=>blocked(tabId,expected));
+    if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+    if(deniedAfterCollect)throw Error("ACCESS_BLOCKED");
+   }
    if(session)verified=await bounded(()=>session.accept(verified,expected,receipt,checkBudget));
    checkBudget();
    if(verified.length){
