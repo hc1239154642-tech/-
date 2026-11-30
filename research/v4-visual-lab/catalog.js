@@ -9,8 +9,8 @@ const catalog=[
     "mode": "manual",
     "evidence": "provider-doc",
     "home": "https://copyseeker.net/reverse-image-search",
-    "source": "https://copyseeker.net/reverse-image-search",
-    "note": "官方说明支持上传或 URL；独立索引、保留期限和自动采集授权待核。",
+    "source": "https://copyseeker.net/privacy-policy",
+    "note": "官网确认上传或 URL 反搜；隐私政策称图片 24 小时内删除，Terms 称搜索完成后删除，保留表述不一致；额度与自动采集许可待核，仅手动。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -22,9 +22,9 @@ const catalog=[
     "kind": "reverse",
     "mode": "explicit-post",
     "evidence": "provider-doc",
-    "home": "https://kagi.com/",
+    "home": "https://kagi.com/html",
     "source": "https://help.kagi.com/kagi/getting-started/setting-default.html",
-    "note": "官方 file POST；账户、配额和结果页待验证。",
+    "note": "官方反搜端点为 /reverse/upload，需以 file 字段 POST；账户/配额、结果页与自动提交仍待实站验证。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -38,7 +38,7 @@ const catalog=[
     "evidence": "provider-doc",
     "home": "https://unsplash.com/",
     "source": "https://help.unsplash.com/en/articles/4680447-visual-search",
-    "note": "官方视觉搜索；素材许可逐图核验。",
+    "note": "官方支持上传或图片 URL 视觉搜索，并声明不分享或出售上传照片；素材许可仍须逐图核验。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -52,7 +52,7 @@ const catalog=[
     "evidence": "provider-doc",
     "home": "https://stock.adobe.com/",
     "source": "https://helpx.adobe.com/in/stock/web/search-for-assets/find-similar-assets.html",
-    "note": "相机入口上传；商业素材许可与搜索分离。",
+    "note": "官方相机入口支持自有图片上传，可按内容、颜色、构图细化；商业素材许可与检索分离。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -66,7 +66,7 @@ const catalog=[
     "evidence": "provider-doc",
     "home": "https://www.shutterstock.com/",
     "source": "https://www.shutterstock.com/help/en/articles/10617507-does-shutterstock-offer-reverse-search",
-    "note": "官方相机入口；另有授权 API，不能自动购买。",
+    "note": "官方反搜上传，限制 5MB 且每边不超过 4000px；上传内容仅用于反搜分析与相似推荐，不自动购买或授权。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -79,8 +79,8 @@ const catalog=[
     "mode": "manual",
     "evidence": "provider-doc",
     "home": "https://www.pixtastock.com/",
-    "source": "https://www.pixtastock.com/",
-    "note": "官方页面 JPG/PNG、小于8MB、小于7000×7000。",
+    "source": "https://www.pixtastock.com/c34",
+    "note": "官网 Search by Image 支持拖放或选择图片；仅 JPG/PNG、小于 8MB、分辨率小于 7000×7000；订阅可用性待核。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -94,7 +94,7 @@ const catalog=[
     "evidence": "provider-doc",
     "home": "https://www.alamy.com/",
     "source": "https://www.alamy.com/help/picture-research/",
-    "note": "官方相机入口；素材许可与搜索分离。",
+    "note": "官方反向图片搜索支持上传并查找精确/相似授权素材；自动采集及许可需逐项核验。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -108,7 +108,7 @@ const catalog=[
     "evidence": "provider-doc",
     "home": "https://www.freepik.com/",
     "source": "https://www.freepik.com/ai/docs/search-by-image",
-    "note": "官方上传搜索说明；品牌/入口变化需实站确认。",
+    "note": "当前官方帮助页显示为 Magnific 品牌，支持上传/拖放图片找相似素材；Freepik 与 Magnific 产品入口关系、计划限制及自动化仍待核。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
