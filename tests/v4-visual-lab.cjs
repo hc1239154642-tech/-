@@ -9,7 +9,7 @@ t('old baseline 104 IDs',()=>assert.equal(oldIds.length,104));
 t('no new ID collision',()=>assert.equal(new Set([...oldIds,...catalog.map(x=>x.id)]).size,104+catalog.length));
 t('all candidates disabled and unverified',()=>assert.ok(catalog.every(x=>!x.enabled&&!x.hostVerified&&!x.collectionVerified)));
 t('only Kagi explicit POST',()=>assert.deepEqual(catalog.filter(x=>x.mode==='explicit-post').map(x=>x.id),['v4-kagi']));
-t('official desktop manual evidence',()=>assert.equal(catalog.filter(x=>x.evidence==='provider-doc'&&['manual','explicit-post'].includes(x.mode)).length,17));
+t('official desktop manual evidence',()=>assert.equal(catalog.filter(x=>x.evidence==='provider-doc'&&['manual','explicit-post'].includes(x.mode)).length,19));
 t('no automatic activation for research-only',()=>assert.ok(catalog.filter(x=>x.evidence!=='provider-doc').every(x=>x.mode==='research')));
 for(const row of catalog)t('source and home URL '+row.id,()=>{for(const u of [row.source,row.home]){const url=new URL(u);assert.equal(url.protocol,'https:');assert.ok(!url.username&&!url.password)}});
 t('fixed destination and field',()=>assert.deepEqual(a.requestFor('v4-kagi'),{id:'v4-kagi',action:'https://kagi.com/reverse/upload',method:'post',enctype:'multipart/form-data',field:'file'}));
