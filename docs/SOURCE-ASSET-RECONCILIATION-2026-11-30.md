@@ -195,3 +195,27 @@ Tree SHA：
 ### 10.3 仍缺少的外部实物证据
 
 用户实际 Chrome 已安装的扩展目录/ZIP、扩展详情页版本和当前界面截图尚未作为可哈希的原始安装包资产进入本轮审计。因此无法对“用户当时看到的旧版界面”做安装目录逐文件比对，也不能断言实际安装包就是某一个已识别的 4.0.0.24 ZIP。下一次包验收必须从 Chrome 扩展目录导出实际文件并记录 SHA-256，再与本节的 Git Tree 和新生成 ZIP 比较。
+
+## 11. 2026-11-30 候选能力分类复核补记（PR #48 后续 HEAD）
+
+### 11.1 Pond5 能力边界纠正
+
+- 官方帮助中心 https://www.pond5.com/help/en/articles/10086049-searching-using-pond5-visually-similar-search（2026-02-16）明确说明：用户可从本地电脑上传或拖放图片/视频，以视觉相似性查找 Pond5 素材。
+- 原候选目录将 v4-pond5 标为 research，与已确认的人工上传入口不一致。本轮修正为 manual，source 改用官方帮助中心页面。
+- 说明明确限定为 Pond5 库内相似素材搜索，不宣称全网反向图片搜索；自动上传、采集、下载仍未开放。
+- research/v4-visual-lab/catalog.js 与 catalog.json 同步修改，逐 ID/字段比较一致。
+- 新增 tests/v4-visual-lab.cjs 断言，锁定 Pond5 manual 模式、官方来源和“不是全网反搜”的边界。
+
+### 11.2 人工交接回归计数纠正
+
+- 50 项统一候选中，当前模式统计为：manual 21、semantic 4、research 23、explicit-post 1、api-offline 2。
+- 21 个 manual 项均能从 V4Expansion.handoff() 返回 MANUAL_ONLY 和非空操作说明；4 个 semantic 项均能生成带有“景观建筑参考”上下文且包含“不编造”约束的提示词。
+- Pond5 改为 manual 后，人工交接选项由 24 项变为 25 项。原 DOM 回归仍断言 manual=20、handoff=24，属于测试期望值陈旧；已修正为 manual=21、semantic=4、handoff=25。
+- 统一管理注册表隔离构建回归：正式 104、待核验 40、研究排除 10、总计 144；ID 唯一；所有待核验候选仍不可执行、未启用、未标记实站验证。
+- 本轮 V8 隔离执行的候选/注册表专项断言通过；未运行 GitHub Node 20 CI，也未运行真实 Chromium DOM 测试或 Windows Chrome 实机。
+
+### 11.3 CI 当前状态与发布门禁
+
+- 新提交后 GitHub Actions 已触发 M-144 workflow，但 Job 仍返回 failure，且 GitHub API 返回 steps=null、logs_url=null，日志 BlobNotFound、无 artifacts。
+- 这与测试断言失败不同；本轮标记 ENVIRONMENT_BLOCKED / NOT_RUN，Runner 具体故障原因尚未证实。
+- PR #48 保持 Draft / TEST-ONLY，不合并、不打正式包。四面板与统一管理器仍需 Windows Chrome MV3 实机核验；40 个候选的逐项来源/条款核验仍未全部关闭。
