@@ -106,7 +106,7 @@
     "evidence": "provider-doc",
     "home": "https://www.magnific.com/",
     "source": "https://www.magnific.com/blog/search-image-icons/",
-    "note": "官方品牌公告确认 Freepik 已更名为 Magnific；官方文章仅确认图标搜索页支持 JPG/PNG 上传（最大 60MB、最小 224×224），不能据此推断通用图库全站反搜或自动化接口；计划与许可另核。"
+    "note": "官方品牌公告确认 Freepik 已更名为 Magnific；官方文章仅确认图标搜索页支持 JPG/PNG 上传（最大 60MB、最小 224×224），不能据此推断通用图库全站反搜或自动化接口；计划与许可另核。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
