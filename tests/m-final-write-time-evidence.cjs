@@ -14,6 +14,8 @@ async function main(){
  const hub=fs.readFileSync(require.resolve('../resource/hub'),'utf8');
  A.match(hub,/recheckBusinessReceipt\(contract,/);
  A.match(hub,/recheckPublisherImage\(first\.result,evidence,/);
+ A.match(hub,/for\(const image of prior\.images\)await image\.recheck\(\);for\(const proof of prior\.searchReceipts\)await proof\.recheck\(\)/);
+ A.match(hub,/await commit\(\{tree,rules,collectRules:next,collection\},null,false,false,fresh,check\)/);
  A.match(hub,/if\(beforeWrite\)await beforeWrite\(\);\s*await setAndVerify\(update\)/);
  console.log('PASS both live evidence rechecks are wired into the locked pre-write commit fence');
  let reads=0;
@@ -22,6 +24,8 @@ async function main(){
  console.log('PASS stable business receipt rechecked immediately before write');
 
  reads=0;
+ const originalReceipt=await S.verifyBusinessReceipt(contract,{...opts,fetcher:async()=>response('complete')});
+ A.equal(originalReceipt.state,'supplied-contract-matched');
  await A.rejects(()=>S.recheckBusinessReceipt(contract,{...opts,fetcher:async()=>{reads++;return response('pending');}}),/写入前已变化或不匹配/);
  A.equal(reads,2);
  console.log('PASS server status changed after initial verification is rejected');
