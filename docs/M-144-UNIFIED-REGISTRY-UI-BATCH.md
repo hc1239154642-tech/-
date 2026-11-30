@@ -442,3 +442,10 @@ Library 中保存有测试包记录：
 - 将 `V4Expansion.handoff('v4-freepik')` 的旧图标搜索专用说明，更新为当前官方资料支持的图片上传/拖放及平台内视觉相似素材筛选。
 - 保留明确边界：不是全网反搜、不自动采集或下载、商用许可逐项核验。
 - 增加独立断言，检查候选目录与人工交接说明保持同一能力口径。
+
+
+## 本轮追加整改｜40 个候选来源证据分级
+
+- 新增 `docs/M-144-CANDIDATE-EVIDENCE-AUDIT-2026-11-30.md`，记录 40 项来源证据分级、移动端限制、第三方聚合限制和未关闭实站门禁。
+- Etsy 改用官方 canonical 产品公告，明确 iOS App 能力与桌面未知边界。
+- 测试新增 Etsy、eBay、Amazon、Wildberries 的 mobile-only 断言；AliExpress、淘宝、1688 的 community-list 断言；不因第三方工具支持而自动激活目标站点适配。
