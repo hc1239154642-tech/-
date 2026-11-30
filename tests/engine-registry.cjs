@@ -66,4 +66,9 @@ t('RIMG handoff warns against confidential images and unverified retention',()=>
 t('Claude semantic prompt is accepted from the canonical research catalog',()=>{const p=ctx.V4Expansion.prompt('v4-claude','景观建筑');A.match(p,/景观建筑/);A.match(p,/不编造/);});
 t('non-semantic research item cannot generate an AI semantic prompt',()=>A.throws(()=>ctx.V4Expansion.prompt('v4-picdetective','景观建筑'),/不是语义检索候选/));
 
+
+t('IKEA Kreativ room upload is not mislabeled as general reverse image search',()=>{const x=ctx.V4VisualCandidates.find(x=>x.id==='v4-ikea');A.ok(x);A.equal(x.mode,'research');A.ok(x.note.includes('不是通用反向图片搜索'));A.ok(x.source.includes('customer-service/knowledge/'));});
+t('WIPO prohibition remains manual-only and blocks automation handoff',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-wipo-brand');A.ok(x);A.equal(x.mode,'manual');const h=ctx.V4Expansion.handoff(ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),'v4-wipo-brand');A.ok(h.instruction.includes('不得代为提交或采集'));});
+t('TMview upload limits are exposed as structured constraints',()=>{const h=ctx.V4Expansion.handoff(ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),'v4-tmview');A.equal(h.limits.maxBytes,2000000);A.deepEqual(h.limits.formats,['jpg','png','gif','tiff']);});
+
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
