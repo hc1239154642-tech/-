@@ -40,7 +40,7 @@ t('Freepik candidate flags current Magnific product identity for revalidation',(
 
 
 t('Stocksy visual-search source is official and retains manual review status',()=>{const x=R.get('v4-stocksy');A.equal(x.evidence,'provider-doc');A.ok(x.source.includes('support.stocksy.com'));A.equal(x.registryStatus,'pending-review');});
-t('Pond5 official visual-similarity upload evidence is recorded',()=>{const x=R.get('v4-pond5');A.equal(x.evidence,'provider-doc');A.ok(x.source.includes('/searching-using-pond5-visually-similar-search'));A.match(x.note,/图片\/视频/);});
+t('Pond5 official visual-similarity upload evidence is recorded',()=>{const x=R.get('v4-pond5');A.equal(x.evidence,'provider-doc');A.ok(x.source.includes('10086049-searching-using-pond5-visually-similar-search'));A.match(x.note,/图片\/视频/);});
 t('Icons8 official search-by-image and licensing caveats are recorded',()=>{const x=R.get('v4-icons8');A.equal(x.evidence,'provider-doc');A.ok(x.source.includes('icons.docs.icons8.com'));A.match(x.note,/署名/);});
 t('Depositphotos MCP evidence is not mislabeled as a browser upload endpoint',()=>{const x=R.get('v4-depositphotos');A.equal(x.evidence,'provider-doc');A.match(x.note,/不等于网页端通用图片上传入口/);});
 t('Wildberries is correctly retained as mobile-only evidence',()=>{const x=R.get('v4-wildberries');A.equal(x.evidence,'mobile-doc');A.match(x.note,/仅有移动端证据/);});
