@@ -58,8 +58,12 @@ t('TMview upload handoff enforces documented formats and 2MB cap',()=>{const x=R
 t('unknown provider upload size remains unspecified instead of assuming 8MB',()=>{const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-getty');A.equal(h.maxBytes,null);A.equal(h.limits.maxBytes,undefined);});
 
 
-t('every manual-mode candidate in the visual lab has a usable handoff record',()=>{const rows=ctx.V4Expansion.catalog(ctx.V4VisualCandidates).filter(x=>x.mode==='manual');A.equal(rows.length,18);for(const x of rows){const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,x.id);A.equal(h.id,x.id);A.equal(h.status,'MANUAL_ONLY');A.ok(h.home.startsWith('https://'));A.ok(h.source.startsWith('https://'));A.ok(h.instruction.length>10);}});
+t('every manual-mode candidate in the visual lab has a usable handoff record',()=>{const rows=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).filter(x=>x.mode==='manual');A.equal(rows.length,18);const all=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion);for(const x of rows){const h=ctx.V4Expansion.handoff(all,x.id);A.equal(h.id,x.id);A.equal(h.status,'MANUAL_ONLY');A.ok(h.home.startsWith('https://'));A.ok(h.source.startsWith('https://'));A.ok(h.instruction.length>10);}});
 t('iStock manual handoff is present for its explicit provider-doc override',()=>{const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-istock');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/iStock/);});
-t('RIMG handoff warns against confidential images and unverified retention',()=>{const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-rimg');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/非保密/);A.match(h.instruction,/保留期限未核实/);});
+t('RIMG handoff warns against confidential images and unverified retention',()=>{const h=ctx.V4Expansion.handoff(ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),'v4-rimg');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/非保密/);A.match(h.instruction,/保留期限未核实/);});
+
+
+t('Claude semantic prompt is accepted from the canonical research catalog',()=>{const p=ctx.V4Expansion.prompt('v4-claude','景观建筑');A.match(p,/景观建筑/);A.match(p,/不编造/);});
+t('non-semantic research item cannot generate an AI semantic prompt',()=>A.throws(()=>ctx.V4Expansion.prompt('v4-picdetective','景观建筑'),/不是语义检索候选/));
 
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
