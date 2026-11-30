@@ -1,0 +1,2 @@
+29a0957eccc20c07fffdd4795cfa7f416b4f8708d964c534b393728ea78bf2fb  JingSou-4c4eea0-source.zip
+a6aa9c20f6d568bf65d53237e51889c6ca450c4ed9c68e30abdcc104647b2b02  JingSou-4.0.0.24-M-4c4eea0-TEST.zip
