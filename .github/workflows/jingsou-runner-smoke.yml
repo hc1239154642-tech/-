@@ -1,0 +1,24 @@
+name: JingSou Runner Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/144-unified-registry-ui-batch
+    paths:
+      - .github/workflows/jingsou-runner-smoke.yml
+
+permissions:
+  contents: read
+
+jobs:
+  runner-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm GitHub-hosted runner allocation
+        run: echo "JingSou runner allocation succeeded."
+      - name: Confirm Node.js runtime
+        run: node --version
+      - name: Confirm Python runtime
+        run: python --version
