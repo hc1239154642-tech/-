@@ -26,8 +26,7 @@ const instructions={
  'v4-au-design':'在 Australian Design Search 的 Images of a design 中上传设计图；结果仅为检索线索，不构成新颖性或显著性法律判断。',
  'v4-nz-trademark':'在 IPONZ Trade Mark Check 选择 Logo or image check 上传商标图；按识别特征和商品/服务类别人工筛选。',
  'v4-wipo-brand':'只允许用户本人在 WIPO 页面手动上传 JPG/PNG/WebP；WIPO 明确禁止机器人自动查询、抓取及批量下载，镜搜不得代为提交或采集。',
- 'v4-tmview':'点击 TMview 相机入口上传 JPG/PNG/GIF/TIFF；遵守大于 100×100 且不超过 2MB 的限制，可人工选择局部区域。',
- 'v4-alamy':'使用官方 Picture Research 相机入口；逐图查看授权条件。'
+ 'v4-tmview':'点击 TMview 相机入口上传 JPG/PNG/GIF/TIFF；遵守大于 100×100 且不超过 2MB 的限制，可人工选择局部区域。'
 };
 const uploadLimits=Object.freeze({
  'v4-shutterstock':Object.freeze({maxBytes:5000000,maxWidth:4000,maxHeight:4000}),
