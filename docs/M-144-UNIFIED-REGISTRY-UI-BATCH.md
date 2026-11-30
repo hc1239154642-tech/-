@@ -374,3 +374,41 @@ CI 最终复核（当前功能检查点 `3c9880dfa81b4ad9e31d193112295e381392c38
 Run #129（46398920036）失败；读取 Job 得到 steps 为空、日志不可取、无 artifact。对失败 Job 执行一次受控重跑后仍未取得测试步骤。随后以仅注释改动触发独立 Runner Smoke 诊断，同时触发 M-144 workflow；Run #131（46404834980）同样 Job steps 为空、无日志。现有证据指向 Job/Runner 启动阶段，但具体 GitHub 账户策略、配额或服务端原因仍未证实。
 
 PR 继续 Draft / TEST-ONLY；不合并、不生成交付安装包、不发布。Windows Chrome、用户当前安装包身份对照、104 个正式引擎逐站实测、40 个候选逐站核验、22 项历史 BUG、授权 API 许可与真实调用、三轮独立审查仍未关闭。
+
+
+## 2026-11-30｜V4.0.0.24 旧测试包与 M-144 当前源码身份对照
+
+### 已找到的历史测试包记录
+
+Library 中保存有测试包记录：
+- 文件名：JingSou-4.0.0.24-M-4c4eea0-RECTIFIED-TEST.zip
+- 记录 SHA-256：b899d96bf4b16a8549925aa878626633431aa5dbd80726298509d8f9067ef515
+- 文件名中的源码检查点：4c4eea0；该提交也是当前 M-144 PR #48 的 base commit。
+
+注意：当前运行环境无法取得该 Library ZIP 的原始字节（materialize 返回无授权 raw-byte 路径），所以本节没有重新计算 ZIP SHA，也没有声称已检查 ZIP 内部文件。以上 SHA 是已存 checksum 记录，不是本轮重新验算。
+
+### PR base 与当前 PR head 的源码对照
+
+| 项目 | PR base 4c4eea0（V4.0.0.24） | 当前 PR head |
+|---|---|---|
+| Manifest | 4.0.0.24 | 4.0.0.25 |
+| popup 四个面板标签 | 已存在 | 已存在 |
+| engine-registry.js | 文件不存在 | 文件存在 |
+| popup 加载 registry/status | 未加载 | 加载 engine-registry.js 与 workspace-registry-status.js |
+| Options 管理器标题 | 内置搜索引擎管理（删除 / 恢复） | 统一搜索引擎管理（104 正式 + 40 待核验） |
+| Options 加载 registry | 未加载 | 已加载 |
+| MV3 background 加载 registry | 未加载 | 已加载 |
+
+源码回读结果：
+- base 4c4eea0 的 popup.html 已有 reverse / keyword / resource / lab 四个面板标签。因此不能把“旧包没有四面板标签”作为已证实结论。
+- 但 base 4c4eea0 没有 engine-registry.js；popup、Options、background 都没有接入统一注册表状态。
+- base 的 Options 管理器仍是旧的“内置搜索引擎管理（删除 / 恢复）”入口。
+- 当前 PR head 647dd0d… 新增了 engine-registry.js，并把统一注册表加载接入 popup、Options 和 MV3 background；Options 标题及说明已明确 104 正式 + 40 待核验。
+
+### 根因判断
+
+**源码级根因已定位：** 以 4c4eea0 为来源的 V4.0.0.24 测试包早于 M-144 PR #48 的统一注册表集成。即使该包已有四个面板标签，也不可能包含后来新增的 engine-registry.js 和完整 144 项统一管理器接线。用户反馈“仍是旧版管理界面、没有 144 项整合”与该源码身份一致。
+
+**仍未完成的字节级核验：** 由于历史 ZIP 原始字节无法在当前运行环境读取，尚不能重新计算该 ZIP 内 Manifest、popup/options/engine-registry 文件哈希，也不能证明用户此刻浏览器实际加载的文件字节与该 Library 记录完全相同。要完成这一步，需要重新提供用户当前实际安装的 ZIP，或从 Chrome/Brave 当前扩展目录导出的完整扩展文件夹压缩包。
+
+本轮没有生成新安装包；PR #48 仍保持 Draft / TEST-ONLY。
