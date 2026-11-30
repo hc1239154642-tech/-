@@ -313,3 +313,28 @@ CI 最终复核（当前功能检查点 `3c9880dfa81b4ad9e31d193112295e381392c38
 - GitHub Actions 最新仍为 Runner 分配前失败（`runner_id=0`、`steps=[]`），环境阻断持续存在。
 
 本轮没有改变候选默认禁用、不可执行的安全边界；没有启用任何自动上传、自动采集或授权 API；不合并、不打包、不发布。
+
+
+## 第五轮版本身份与构建产物防回退门禁（2026-11-30）
+
+### 本轮整改
+
+1. 将本批统一注册表与四面板测试候选的 Chrome Manifest 版本由 `4.0.0.24` 更新为 `4.0.0.25`，使安装界面读取的 `chrome.runtime.getManifest().version` 与本轮源码迭代相对应。
+2. 更新 `tests/v4-version-identity.py`：将 `4.0.0.25` 纳入合法版本断言，并要求 Manifest 版本与 popup 显示来源一致。
+3. 新增 `tests/build-archive-identity.py`：解压检查临时 ZIP，核对 ZIP CRC、`BUILD-IDENTITY.json` 的源 Commit、Manifest 版本、关键运行文件及四面板/统一管理器入口。
+4. 更新 M-144 Actions：所有既有回归步骤之后，使用 `GITHUB_SHA` 调用 `tools/build_alpha.py` 生成临时 TEST ZIP，再由新测试脚本验证版本和源 Commit 一致，最后删除临时 ZIP 与校验文件。
+5. 临时 ZIP 不上传、不作为安装包交付、不替代 Windows Chrome 实机验收；该步骤仅用于证明“指定 Commit → 构建输入 → ZIP 内容”没有错用旧目录或旧构建产物。
+
+### Git 检查点
+
+- Manifest 版本更新：`84486f9de68bda91fb39714ae2968e650893c4fb`
+- 版本回归断言：`368c2ca6166245d4b36af2e71ec9da0afee3349a`
+- ZIP 同源校验脚本：`5c85b91dd30ff378ba94406b7e38cae0080bc911`
+- Actions 临时构建门禁：`3b2dfea2de30505dfad2ee67a4f18730767c5b47`
+
+### 当前结果与限制
+
+- PR #48 最新源码 Commit：`3b2dfea2de30505dfad2ee67a4f18730767c5b47`。
+- Actions 第 127 次运行（`46398758097`）仍在 Runner 分配前失败；Job 没有可用 steps，不能声称版本测试、构建脚本或 ZIP 校验已在 GitHub Runner 实际执行。
+- 本轮完成的是源码和门禁接入；临时构建、ZIP 反向核验、Windows Chrome 加载与四面板实机显示均待真实执行。
+- PR 继续保持 Draft / TEST-ONLY；不合并、不发布，不向用户交付安装包。
