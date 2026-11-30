@@ -14,16 +14,16 @@
 
 ## 2. Bundle refs 与当前 PR HEAD
 
-当前 PR #48 分支：fix/144-unified-registry-ui-batch，HEAD 19503d4ebefdbf688c3220b049e0a379b7afb162。
+当前 PR #48 分支：fix/144-unified-registry-ui-batch，HEAD 593f1d4a3654080a63048337f3fc46738b3438fe（本轮审计文档提交前；后续仅文档/测试环境接线提交另行记录）。
 
 | Bundle ref | Commit | 当前 PR HEAD 相对该点 | 判断 |
 |---|---|---:|---|
-| dev/bml-fusion | d484c0136f3e79324fde577c799f7cbd380ee3a3 | +128 / 0 behind | 已在当前提交祖先链 |
-| baseline/r313 | fab426951c65114f642a1bd1debf28f1cc00192b | +277 / 0 behind | 已在当前提交祖先链 |
-| dev/bm-l-evidence-fence | 56d0984890a0dd3d3dea9f68b54bde8e20a42b0d | +156 / 0 behind | 已在当前提交祖先链 |
-| dev/bm-l-marker-handoff | 5e98d024ece0e5b1f85aa129238713f42540ee7e | +157 / 0 behind | 已在当前提交祖先链 |
-| dev/bm-l-session-sync | 2383f5993da3f29bac11388cb201118884019665 | +158 / 0 behind | 已在当前提交祖先链 |
-| dev/bml-test-admission | c574947bec71cc1676df239a33a7d5163fa014f8 | +155 / 0 behind | 已在当前提交祖先链 |
+| dev/bml-fusion | d484c0136f3e79324fde577c799f7cbd380ee3a3 | +136 / 0 behind | 已在当前提交祖先链 |
+| baseline/r313 | fab426951c65114f642a1bd1debf28f1cc00192b | +285 / 0 behind | 已在当前提交祖先链 |
+| dev/bm-l-evidence-fence | 56d0984890a0dd3d3dea9f68b54bde8e20a42b0d | +164 / 0 behind | 已在当前提交祖先链 |
+| dev/bm-l-marker-handoff | 5e98d024ece0e5b1f85aa129238713f42540ee7e | +165 / 0 behind | 已在当前提交祖先链 |
+| dev/bm-l-session-sync | 2383f5993da3f29bac11388cb201118884019665 | +166 / 0 behind | 已在当前提交祖先链 |
+| dev/bml-test-admission | c574947bec71cc1676df239a33a7d5163fa014f8 | +163 / 0 behind | 已在当前提交祖先链 |
 | archive/alpha4-pre-pagination | b8cb5d63cfb4fffa0b25586135d30163c065e736 | 不在 GitHub 当前 refs | 单独历史支线，语义逐项核对，不直接合并 |
 
 本轮 Bundle 中没有以下对象：b19a5b7、17205a938096f6c949713aee1bc80b3e2696c25a、b984c1b21fe4cd857f2c5b8a2b8447d758186783、3436dd2。GitHub 当前仓库也无法读取这些对象。它们必须保持 UNVERIFIED_SOURCE / NOT_FOUND，不得由相似文件名或历史报告补造。
@@ -92,3 +92,65 @@ Workflow 已更新，但最新触发仍 runner_id=0、steps=[]，因此这些测
 - CI 未实际执行；本轮未生成安装包；Windows Chrome 实机验收未执行。
 
 最终判断：当前源码主线已包含多项 S51—S56 的后续等效实现，但原始 R15-S56 Git 历史仍不完整。若需要原始提交级别恢复，仍需提供包含 b19a5b7 和 17205a9 的完整 Git Bundle 或原始 .git 仓库。
+
+
+## 8. 2026-11-30 后续复核｜原 R15-S51—S56 补丁的实际应用边界
+
+### 8.1 原补丁的真实应用检查
+
+- 本地文件 JingSou-R15-S51-S56-集中源码.patch SHA256：5333a7de7878cd4b7381a30085046ddc19703897d32a83c305c985d7cc217d5e，16 个路径，+270/-81。
+- 在用户上传 WF Bundle 的 d484c01 工作树上执行 git apply --check：失败。9 个生产文件的上下文不匹配；4 个旧测试文件路径不存在。该结果证明它不能直接应用到 d484c01，不代表补丁本身损坏。
+- 补丁 9 个生产文件的目标 Blob 前缀与当前 PR HEAD 的 9 个对应 Blob 均不一致；因此当前实现不能标为原补丁精确应用。
+- 原基线 b19a5b7、目标提交 17205a9 和前置 Blob 3436dd2 仍未找回。当前处理方式是逐项验证后续实现是否语义承接，不伪造原始提交历史。
+
+### 8.2 原测试与后续测试映射
+
+| 原补丁关注点 | 当前后续源码/测试 | 当前结论 |
+|---|---|---|
+| 正式引擎注册身份、路由防伪、重复/未知/隐藏引擎 | jingsouResolveDispatchEngines；engine-registry.cjs、bm-l-cross-branch-integration.cjs、r15-s57-s63-unified.cjs | 后续实现存在；不是原 Blob |
+| 自定义上传安全、文件控件唯一性、交接后不重复派发 | resource/collector.js 的 customUploadInput；r15-s57-s63-upload-bound.cjs、bml-upload-document-fence.cjs、r15-s57-s63-learned-upload-dom.py、bml-custom-upload-form-fence-dom.py、r15-s62-executable-upload-rules.py | 后续实现与专项测试存在 |
+| 后台 FIFO 网络槽位及取消清理 | network-admission.js；r15-s57-s63-unified.cjs | 后续共享 FIFO 实现；不是旧 gallery-quality.js 函数的原样保留 |
+| 批量任务逐引擎/逐页断点身份 | readBatchEngineCheckpoint、commitBatchPageReceipts；r15-batch-engine-checkpoint.cjs、r15-s61-page-receipts.cjs | 后续实现存在，新增直接断点测试 |
+| 用户经验、样本、人工修正与负面观察 | resource/adaptive.js；m-scoped-consolidation.cjs、resource-adaptive-v3-regression.cjs、r15-s62-rule-feedback-gate.cjs | 后续经验库实现与负面门禁测试存在 |
+| 学习器上传控件、结果变化与文档身份 | resource/learner.js、resource/collector.js；bml-learner-upload-intent.cjs、r15-s57-s63-learned-upload-dom.py、r15-s61-upload-replay.cjs | 后续实现与专项测试存在 |
+| 规则种子 UI 的学习回调 | resource/engine-rule-seed-ui.js 使用 onLearn；r15-template-feedback.cjs、m-scoped-consolidation.cjs | 后续接口存在；仍需实机验证 |
+| 逆向规则来源签名和上传策略版本 | resource/reverse-rule-extractor.js 的 sourceSignature 纳入 uploadPolicy 与 facet 元数据；r15-template-feedback.cjs | 后续版本绑定存在 |
+| 站点结果解析与分页续接 | background.js 专用结果解析；r15-s63-site-result-parsers-dom.py、r15-s63-site-rule-continuation.cjs | 后续站点规则与 DOM 测试存在 |
+
+### 8.3 本轮新增 CI 接线
+
+为避免测试存在却未进入持续回归，本轮将以下 10 个 Node 测试加入 M-144 workflow：
+
+- r15-s57-s63-upload-bound.cjs
+- bml-learner-upload-intent.cjs
+- bml-upload-document-fence.cjs
+- r15-s61-upload-replay.cjs
+- r15-s61-page-receipts.cjs
+- m-scoped-consolidation.cjs
+- resource-adaptive-v3-regression.cjs
+- r15-s62-rule-feedback-gate.cjs
+- r15-template-feedback.cjs
+- r15-s63-site-rule-continuation.cjs
+
+另加入 4 个离线 Playwright DOM 测试：
+
+- r15-s57-s63-learned-upload-dom.py
+- bml-custom-upload-form-fence-dom.py
+- r15-s62-executable-upload-rules.py
+- r15-s63-site-result-parsers-dom.py
+
+上述 4 个 Python 测试已改为使用 Playwright 安装的 Chromium，不再硬编码 /usr/bin/chromium。这只是让 CI 浏览器来源可复现，不代表这些 DOM 测试已经执行通过。
+
+### 8.4 当前实际回归与 CI 状态
+
+- tests/m-final-write-time-evidence.cjs：从当前 PR HEAD 读取生产源码和测试源码，在隔离 V8 harness 中执行，9 项业务回执/图片字节时效断言全部通过；这不是 Node 20 原生 CI。
+- tests/r15-batch-engine-checkpoint.cjs：从当前 PR HEAD 读取 background.js 和测试源码，在隔离 V8 harness 中执行，10 项断点断言全部通过；这不是 Node 20 原生 CI。
+- GitHub Actions Run #164（46429267665）失败；Job 141885015801 的 steps=[]、logs_url=null，取日志返回 BlobNotFound，无 artifact。对该 Job 进行一次受控重跑后仍未出现步骤或日志。
+- 现有证据只能标记为 ENVIRONMENT_BLOCKED / NOT_RUN；具体 Runner/账户/服务端原因未证实，不能归咎于测试代码，也不能标 CI PASS。
+
+## 9. 本轮源码基准与发布边界
+
+- 本轮功能及回归接线基准（本文件更新前）：ffa01293824b775478160f31e87340ff4d6cd1c0。
+- 对照 Bundle refs：d484c01 +136、baseline/r313 +285、bm-l-evidence-fence +164、bm-l-marker-handoff +165、bm-l-session-sync +166、bml-test-admission +163；均为当前 PR HEAD 的祖先。
+- PR #48 继续 Draft / TEST-ONLY；未合并、未生成正式安装包、未完成 Windows Chrome MV3 实机验收。
+- RECTIFICATION 两项写入前复核已集成并完成隔离测试；R15-S51—S56 原始 Git 提交身份仍未恢复。功能语义承接不等于原始历史源码复原。
