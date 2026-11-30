@@ -34,6 +34,6 @@ t('workspace tab switch hides search controls and lazily selects its active ifra
 t('workspace frame switch loads only the selected iframe once',()=>{const a=popupJs.indexOf('function showWorkspaceFrame(button)'),b=popupJs.indexOf('let candidateEpoch',a),fn=popupJs.slice(a,b);A.ok(fn.includes('frame.hidden=frame.id!==button.dataset.frame'));A.ok(fn.includes("if(!frame.hidden&&!frame.hasAttribute('src'))frame.src=frame.dataset.src"));});
 t('full workspace deep link preserves the selected subview',()=>{A.ok(popupJs.includes("workspace=full&tab='+tab+'&frame='+encodeURIComponent(frame)"));A.ok(popupJs.includes("get('frame')"));A.ok(popupJs.includes("if(button)showWorkspaceFrame(button)"));});
 t('workspace status shortcut is separate from panel navigation',()=>{A.ok(popup.includes('data-engine-registry-status data-compact'));A.ok(read('workspace-registry-status.js').includes('chrome.tabs.create'));});
-t('manual CI trigger and actual integration-base PR target are configured',()=>{const w=read('.github/workflows/jingsou-m144-regression.yml');A.ok(w.includes('workflow_dispatch:'));A.ok(w.includes('dev/m-download-verification-fence'));A.ok(!w.includes('      - dev\\n'));});
+t('manual CI trigger and actual integration-base PR target are configured',()=>{const w=read('.github/workflows/jingsou-m144-regression.yml');A.ok(w.includes('workflow_dispatch:'));A.ok(w.includes('dev/m-download-verification-fence'));A.ok(!w.includes('      - dev\n'));});
 
 console.log('TOTAL',n,'PASS; static product-surface contracts');
