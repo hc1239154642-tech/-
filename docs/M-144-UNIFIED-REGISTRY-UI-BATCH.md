@@ -338,3 +338,37 @@ CI 最终复核（当前功能检查点 `3c9880dfa81b4ad9e31d193112295e381392c38
 - Actions 第 127 次运行（`46398758097`）仍在 Runner 分配前失败；Job 没有可用 steps，不能声称版本测试、构建脚本或 ZIP 校验已在 GitHub Runner 实际执行。
 - 本轮完成的是源码和门禁接入；临时构建、ZIP 反向核验、Windows Chrome 加载与四面板实机显示均待真实执行。
 - PR 继续保持 Draft / TEST-ONLY；不合并、不发布，不向用户交付安装包。
+
+
+## 2026-11-30 再回归｜Stocksy / Alibaba 人工交接闭环修复
+
+### 发现与根因
+
+对 PR #48 的实际脚本进行隔离执行时发现，完整候选目录为 50 项，其中 **20 个 manual + 4 个 semantic**。历史测试仍写死 18 个 manual / 22 个交接选项，且 V4Expansion.handoff 的 instructions 字典没有 Stocksy、Alibaba 两项。结果是候选列表可以显示，但用户选择这两个入口时，实验室会抛出“没有人工上传交接协议”。
+
+这属于实际功能缺口，不是 CI Runner 故障。RIMG 原有交接说明存在，保留非保密测试图片和保留期限未核实警告；它不属于本次缺失项。
+
+### 整改
+
+1. 为 Stocksy 增加 MANUAL_ONLY 交接说明，明确只代表 Stocksy 素材库内视觉相似搜索，不是全网反搜；不自动采集或下载。
+2. 为 Alibaba.com 增加 MANUAL_ONLY 交接说明，明确是站内商品图片检索；地区、登录和账户可用性由用户人工确认；不自动上传、提交、采集或下单。
+3. tests/engine-registry.cjs 将完整目录 manual 计数更新为 20，并增加 Stocksy / Alibaba 两项独立交接断言。
+4. tests/v4-visual-lab.cjs 将 manual 计数更新为 20、交接下拉选项更新为 24（20 manual + 4 semantic）。
+5. 同步修正文档中历史 18/18 的手动交接数字。
+
+### 当前隔离执行证据
+
+- 实际加载 engines.js、候选 JS、扩展规则和 engine-registry.js：25 项独立断言通过。
+- 统一目录：144 条唯一记录；104 正式、40 待核验、10 研究隔离；40 个候选仍禁用且不可执行。
+- JS / JSON 候选镜像逐项相同。
+- 完整 50 项实验室目录；20/20 manual handoff 返回 MANUAL_ONLY；4/4 semantic prompt 正常。
+- 对 lab.js 使用隔离 DOM 回放：50/50 条目显示、24 个交接选项、20/20 manual 逐项切换可显示说明和官网链接、4/4 semantic prompt 正常。
+- 104 个正式引擎逐个删除/隐藏/恢复回放通过；候选重复 ID、正式/候选 ID 冲突、未知候选类型和缺失研究排除项均按预期 fail closed。
+
+**证据等级：** 以上是本轮在隔离 JavaScript/DOM harness 中执行的源码回放，不是 GitHub Actions 原生 Node/Playwright 执行，也不是 Windows Chrome MV3 实机验收。不能升级标记为 HOST_VERIFIED。
+
+### 当前 CI 状态
+
+Run #129（46398920036）失败；读取 Job 得到 steps 为空、日志不可取、无 artifact。对失败 Job 执行一次受控重跑后仍未取得测试步骤。随后以仅注释改动触发独立 Runner Smoke 诊断，同时触发 M-144 workflow；Run #131（46404834980）同样 Job steps 为空、无日志。现有证据指向 Job/Runner 启动阶段，但具体 GitHub 账户策略、配额或服务端原因仍未证实。
+
+PR 继续 Draft / TEST-ONLY；不合并、不生成交付安装包、不发布。Windows Chrome、用户当前安装包身份对照、104 个正式引擎逐站实测、40 个候选逐站核验、22 项历史 BUG、授权 API 许可与真实调用、三轮独立审查仍未关闭。
