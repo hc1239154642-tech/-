@@ -124,3 +124,10 @@ CI 追加复核：本轮后续提交触发第 15—18 次运行，四次均在�
 - 目前只能确认 GitHub Actions Job 未获得 Runner，不能从现有只读 API 回执判断具体账户配额、仓库策略或 GitHub 服务端原因。需在 GitHub 仓库 Settings → Actions 及账户 Billing/Actions 页面检查可用性与配额，之后从 Actions 页面手动重跑。
 
 本轮仍不生成安装包、不合并分支。CI Runner 未恢复前，所有自动化执行状态继续标记为环境阻断；源码静态与隔离模拟结果单独保留。
+
+
+### 本轮测试脚本回放补充
+
+- `tests/engine-registry.cjs` 的 20 个断言在当前 V8 隔离环境中逐项回放：20/20 通过。Node `fs/vm/assert` 接口由内存测试夹具模拟，因此该结果不是 GitHub Runner 上的原生 Node 运行记录。
+- `tests/v4-workspace-integration.cjs` 的实际测试脚本在内存夹具中执行：27/27 通过。
+- 这两项补充验证了测试文件自身的断言逻辑与当前源码相符；不能替代 CI 原生运行，也不能替代真实 Chromium DOM / Windows Chrome MV3 验收。
