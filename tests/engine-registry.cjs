@@ -79,4 +79,8 @@ t('Pic Detective commercial integration requires prior written authorization',()
 t('Dreamstime PhotoEye is not misrepresented as reverse image search',()=>{const x=R.get('v4-dreamstime');A.equal(x.evidence,'provider-doc');A.ok(x.note.includes('不是反向图片搜索'));});
 t('1688 Taobao and AliExpress remain third-party aggregation evidence',()=>{for(const id of ['v4-1688','v4-taobao','v4-aliexpress']){const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id===id);A.equal(x.evidence,'community-list');A.ok(x.note.includes('第三方'));}});
 
+
+t('canonical JavaScript and JSON candidate catalogs remain byte-equivalent in data',()=>{const json=JSON.parse(read('research/v4-visual-lab/catalog.json'));A.deepEqual(json,ctx.V4VisualCandidates);});
+t('360 visual search source is not contaminated by unrelated provider evidence',()=>{const x=R.get('v4-360-visual');A.equal(x.evidence,'provider-doc');A.equal(x.mode,'manual');A.equal(x.source,'https://st.so.com/');A.ok(x.note.includes('2MB'));});
+
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
