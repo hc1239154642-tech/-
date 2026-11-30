@@ -16,6 +16,8 @@ const instructions={
  'v4-pixta':'上传 JPG/PNG；遵守小于 8MB 且小于 7000×7000 的限制；订阅权限需人工确认。',
  'v4-alamy':'使用官方 Picture Research 相机入口；逐图查看授权条件。',
  'v4-freepik':'按官方 Search by Image 指引人工上传；确认当前 Magnific 品牌/套餐入口后再用。',
+ 'v4-istock':'在 iStock 官方 Search by Image 工具上传参考图，人工查看视觉相似素材；逐项核验素材授权。',
+ 'v4-rimg':'仅使用非保密测试图片，通过 RIMG 官网人工上传；独立索引、图片转发和保留期限未核实，不上传客户或个人敏感资料。',
  'v4-360-visual':'拖图或通过正规入口上传，官网提示不超过 2MB；仅手动交接。',
  'v4-getty':'在 Getty 官方 Search by Image 入口上传照片，检查相似图库素材；不自动加购或购买。',
  'v4-123rf':'点击相机图标进入 Search by Image，上传或拖放参考图；结果仅代表 123RF 素材库相似结果。',
