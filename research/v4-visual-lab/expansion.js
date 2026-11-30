@@ -1,7 +1,7 @@
 /* V4 isolated, non-network evidence and handoff layer. */
 (function(root){'use strict';
 const extra=[
- {id:'v4-360-visual',name:'360识图',kind:'reverse',region:'中国',home:'https://st.so.com/',source:'https://st.so.com/',mode:'manual',note:'官网明确拖图/截图上传，2MB限制；手动交接。'},
+ {id:'v4-360-visual',name:'360识图',kind:'reverse',region:'中国',home:'https://st.so.com/',source:'https://st.so.com/',mode:'manual',note:'官网明确上传、拖图和 Chrome 截图；不超过 2MB，不支持文字输入；仅手动交接。'},
  {id:'v4-chatgpt',name:'ChatGPT',kind:'semantic',region:'国际',home:'https://chatgpt.com/',source:'https://help.openai.com/en/articles/8555545-uploading-files-and-audio-to-chatgpt',mode:'semantic',note:'图片输入；联网检索与结果来源另验。'},
  {id:'v4-gemini',name:'Gemini',kind:'semantic',region:'国际',home:'https://gemini.google.com/',source:'https://support.google.com/gemini/answer/14903178?hl=en',mode:'semantic',note:'桌面上传；不等于反向图片索引。'},
  {id:'v4-perplexity',name:'Perplexity',kind:'semantic',region:'国际',home:'https://www.perplexity.ai/',source:'https://www.perplexity.ai/help-center/en/articles/10352901-what-is-perplexity-pro',mode:'semantic',note:'官方 Pro 文件上传；配额、图文联合搜索另验。'}
