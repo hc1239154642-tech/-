@@ -37,25 +37,6 @@
   },
   "source_artifacts": [
     {
-      "name": "JingSou-V4.0.0.24-WF-d484c01-DEV (1).bundle",
-      "bytes": 9562436,
-      "sha256": "038c0fa2b963430a0558cf133bf31bf05b9320fbdc01b5c321ad1ee605523083",
-      "verification": "RAW_BYTES_SHA256_AND_GIT_FSCK_VERIFIED",
-      "embedded_head": "d484c0136f3e79324fde577c799f7cbd380ee3a3"
-    },
-    {
-      "name": "JingSou-4.0.0.24-RECTIFICATION.patch",
-      "bytes": 12272,
-      "sha256": "8693215ddcd9668956c41c0307dd17efc161c9234952422587c5673af00b2eba",
-      "verification": "RAW_BYTES_SHA256_VERIFIED"
-    },
-    {
-      "name": "JingSou-R15-S51-S56-集中源码.patch",
-      "bytes": 111722,
-      "sha256": "5333a7de7878cd4b7381a30085046ddc19703897d32a83c305c985d7cc217d5e",
-      "verification": "RAW_BYTES_SHA256_AND_PATCH_STAT_VERIFIED; BASE_NOT_RECOVERED"
-    },
-    {
       "name": "--4600c07cd099fc6599b7587dca7fb2a0959653f6.zip",
       "bytes": 18161170,
       "sha256": null,
@@ -66,6 +47,74 @@
       "bytes": null,
       "sha256": null,
       "verification": "NOT_PROVIDED"
+    },
+    {
+      "name": "JingSou-4.0.0.24-M-4c4eea0-RECTIFIED-TEST.zip",
+      "bytes": null,
+      "sha256": null,
+      "declared_sha256": "b899d96bf4b16a8549925aa878626633431aa5dbd80726298509d8f9067ef515",
+      "verification": "LIBRARY_RECTIFIED_CHECKSUMS_REFERENCE_ONLY; FILE_NOT_FOUND_IN_LIBRARY_LIST"
+    },
+    {
+      "name": "JingSou-4.0.0.24-M-4c4eea0-TEST.zip",
+      "bytes": null,
+      "sha256": null,
+      "declared_sha256": "a6aa9c20f6d568bf65d53237e51889c6ca450c4ed9c68e30abdcc104647b2b02",
+      "verification": "GITHUB_ARCHIVE_CHECKSUM_FILE_ONLY; RAW_ZIP_NOT_FETCHED"
+    },
+    {
+      "name": "JingSou-4.0.0.24-RECTIFICATION.patch",
+      "bytes": 12272,
+      "sha256": "8693215ddcd9668956c41c0307dd17efc161c9234952422587c5673af00b2eba",
+      "verification": "RAW_BYTES_SHA256_VERIFIED"
+    },
+    {
+      "name": "JingSou-4.0.0.24-RECTIFIED-DEV.bundle",
+      "bytes": null,
+      "sha256": null,
+      "declared_sha256": "354aba1d313d00f9ae26c9744d70b0a4ee7df7a3113a0b5b274976b92ff01faf",
+      "verification": "LIBRARY_RECTIFIED_CHECKSUMS_REFERENCE_ONLY; FILE_NOT_FOUND_IN_LIBRARY_LIST"
+    },
+    {
+      "name": "JingSou-4.0.0.24-RECTIFIED-SOURCE.zip",
+      "bytes": null,
+      "sha256": null,
+      "declared_sha256": "f5d5b51f2a8d9f4f14fc0b918922c7bb2a5a7be35512a00d4866af725c9aebe7",
+      "verification": "LIBRARY_RECTIFIED_CHECKSUMS_REFERENCE_ONLY; FILE_NOT_FOUND_IN_LIBRARY_LIST"
+    },
+    {
+      "name": "JingSou-4c4eea0-source.zip",
+      "bytes": null,
+      "sha256": null,
+      "declared_sha256": "29a0957eccc20c07fffdd4795cfa7f416b4f8708d964c534b393728ea78bf2fb",
+      "verification": "GITHUB_ARCHIVE_CHECKSUM_FILE_ONLY; RAW_ZIP_NOT_FETCHED"
+    },
+    {
+      "name": "JingSou-R15-S51-S56-集中源码.patch",
+      "bytes": 111722,
+      "sha256": "5333a7de7878cd4b7381a30085046ddc19703897d32a83c305c985d7cc217d5e",
+      "verification": "RAW_BYTES_SHA256_AND_PATCH_STAT_VERIFIED; BASE_NOT_RECOVERED"
+    },
+    {
+      "name": "JingSou-V4.0.0.24-S61-S63-BML-c574947-DEV(1).bundle",
+      "bytes": 9383633,
+      "sha256": null,
+      "declared_sha256": "e05282f945404ef438b2f299e600fe84a8f3a0fcfdb8a6d9daece34cf8a307ed",
+      "verification": "LIBRARY_SIZE_AND_CHECKSUM_DECLARED; RAW_MATERIALIZATION_NOT_AUTHORIZED"
+    },
+    {
+      "name": "JingSou-V4.0.0.24-S61-S63-BML-c574947-MANIFEST.json",
+      "bytes": 122290,
+      "sha256": null,
+      "declared_sha256": "b9050eea8e2962fa8ebe352d259d86acb1f5f8341141be737577e3a9e8364d11",
+      "verification": "LIBRARY_SIZE_AND_CHECKSUM_DECLARED; RAW_MATERIALIZATION_NOT_AUTHORIZED"
+    },
+    {
+      "name": "JingSou-V4.0.0.24-WF-d484c01-DEV (1).bundle",
+      "bytes": 9562436,
+      "sha256": "038c0fa2b963430a0558cf133bf31bf05b9320fbdc01b5c321ad1ee605523083",
+      "verification": "RAW_BYTES_SHA256_AND_GIT_FSCK_VERIFIED",
+      "embedded_head": "d484c0136f3e79324fde577c799f7cbd380ee3a3"
     }
   ],
   "files": [
