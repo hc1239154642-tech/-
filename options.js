@@ -935,15 +935,18 @@ function renderBuiltinManager(){
  const valid=new Set(rows.map(e=>e.id));for(const id of builtinManageSelected)if(!valid.has(id))builtinManageSelected.delete(id);
  $("#builtinManageCount").textContent="（"+summary.total+" 项："+summary.formal+" 正式 / "+summary.pending+" 待核验 / "+deleted.length+" 已删除）";
  host.replaceChildren(...rows.map(e=>{
-  const row=document.createElement("div");row.className="reverse-order-item";row.dataset.engineId=e.id;
+  const row=document.createElement("div");row.className="reverse-order-item";row.dataset.engineId=e.id;row.dataset.category=e.category||"unknown";row.dataset.registryStatus=e.registryStatus||"formal";
   const check=document.createElement("input");check.type="checkbox";check.checked=builtinManageSelected.has(e.id);check.disabled=builtinManageBusy;check.setAttribute("aria-label","选择 "+e.name);
   check.onchange=()=>{if(check.checked)builtinManageSelected.add(e.id);else builtinManageSelected.delete(e.id);updateBuiltinManagerButtons();};
   const icon=makeSiteIcon(e);
   const info=document.createElement("span");info.className="builtin-manage-info";
   const name=document.createElement("span");name.textContent=e.name+" · "+e.id;name.className="builtin-manage-name";name.title=name.textContent;info.append(name);
   const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review";
+  const categoryLabels={reverse:"以图搜图",keyword:"关键词 / 商品搜索",design:"图库 / 设计素材"};
+  const scope=document.createElement("small");scope.className="builtin-manage-category";
+  scope.textContent=[categoryLabels[e.category]||e.category||"未分类",e.region||""].filter(Boolean).join(" · ");info.append(scope);
   if(pending){
-   const detail=document.createElement("small");
+   const detail=document.createElement("small");detail.className="builtin-manage-evidence";
    const labels={"provider-doc":"官方文档","mobile-doc":"移动端文档","community-list":"第三方目录线索"};
    detail.textContent=[labels[e.evidence]||e.evidence||"",e.note||""].filter(Boolean).join(" · ")||"尚无充分核验证据";
    info.append(detail);
