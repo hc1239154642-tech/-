@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), adapter=globalThis.V4VisualAdapter, catalog=globalThis.V4Expansion.catalog(globalThis.V4VisualCandidates);
+const $=id=>document.getElementById(id), adapter=globalThis.V4VisualAdapter, catalog=globalThis.V4CandidatesN.catalog(globalThis.V4VisualCandidates,globalThis.V4Expansion);
 const add=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;};
 const link=(parent,label,url)=>{const el=add(parent,'a',label);el.href=url;el.target='_blank';el.rel='noopener noreferrer';};
 const evidenceLabels={'provider-doc':'官方说明','mobile-doc':'移动端说明','community-list':'第三方线索'};
@@ -12,7 +12,7 @@ form.addEventListener('submit',async event=>{event.preventDefault();if(busy||!co
 
 const ex=globalThis.V4Expansion;let staged=[];
 for(const x of catalog.filter(x=>x.mode==='manual'||x.mode==='semantic')){const option=add($('handoff'),'option',x.name);option.value=x.id;}
-function refreshHandoff(){const x=catalog.find(x=>x.id===$('handoff').value);if(!x)return;$('handoffLink').href=x.home;$('makePrompt').disabled=x.mode!=='semantic';$('prompt').value='';$('handoffInfo').textContent=x.mode==='semantic'?x.note:ex.handoff(globalThis.V4VisualCandidates,x.id).instruction;}
+function refreshHandoff(){const x=catalog.find(x=>x.id===$('handoff').value);if(!x)return;$('handoffLink').href=x.home;$('makePrompt').disabled=x.mode!=='semantic';$('prompt').value='';$('handoffInfo').textContent=x.mode==='semantic'?x.note:ex.handoff(catalog,x.id).instruction;}
 $('handoff').addEventListener('change',refreshHandoff);refreshHandoff();$('makePrompt').addEventListener('click',()=>{try{$('prompt').value=ex.prompt($('handoff').value,$('goal').value);}catch(e){$('prompt').value=e.message;}});
 $('stage').addEventListener('click',()=>{try{const raw=$('records').value;if(raw.length>2*1024*1024)throw Error('输入超过2 MiB');const data=JSON.parse(raw);const next=$('inputMode').value==='vision'?ex.parseVision(data):ex.manualStage(data);staged=next;$('stageRows').replaceChildren();for(const x of staged.slice(0,100)){const row=add($('stageRows'),'article','');add(row,'p',x.kind+' · 未核验 · 许可未知');add(row,'p',x.imageUrl);if(x.sourceUrl)link(row,'人工核查来源',x.sourceUrl);}$('stageStatus').textContent=`暂存 ${staged.length} 条，显示前100条；未写入原图库。`;$('export').disabled=!staged.length;}catch(e){$('stageStatus').textContent='拒绝导入，保留原暂存：'+e.message;}});
 $('export').addEventListener('click',()=>{if(!staged.length)return;const u=URL.createObjectURL(new Blob([JSON.stringify(ex.exportStage(staged),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=JingSouExportNames.filename('实验室暂存证据',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
