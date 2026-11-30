@@ -156,3 +156,42 @@ Run #167/#168 的 M-144 Job 均为 steps=null、logs_url=null；Runner Smoke Run
 - 对照 Bundle refs（以 06d7a2d 为 HEAD）：d484c01 +138、baseline/r313 +287、bm-l-evidence-fence +166、bm-l-marker-handoff +167、bm-l-session-sync +168、bml-test-admission +165；均为当前 PR HEAD 的祖先。
 - PR #48 继续 Draft / TEST-ONLY；未合并、未生成正式安装包、未完成 Windows Chrome MV3 实机验收。
 - RECTIFICATION 两项写入前复核已集成并完成隔离测试；R15-S51—S56 原始 Git 提交身份仍未恢复。功能语义承接不等于原始历史源码复原。
+
+
+## 10. 2026-11-30 文件树级核对与 UI/版本身份
+
+### 10.1 Git Tree 逐文件哈希对照
+
+对每个检查点的完整递归 Git Tree 读取所有 blob 路径及 SHA，再与当前 PR HEAD 的 Tree 比较。当前 HEAD（本节提交前）为 b8f33e31c577fc8fccbd676cf32e06693fd92650，Tree 为 20b669e6478f626aefa1d9cf94ab3c7c7cde9c1a，共 626 个文件。
+
+| 对照来源 | 来源文件数 | 字节完全相同 | 同路径但内容变化 | 已删除路径 | 当前新增路径 |
+|---|---:|---:|---:|---:|---:|
+| BML c574947 | 487 | 397 | 90 | 0 | 139 |
+| WF d484c01 | 540 | 475 | 65 | 0 | 86 |
+| e514911 | 606 | 550 | 56 | 0 | 20 |
+| 4c4eea0 | 614 | 588 | 26 | 0 | 12 |
+
+Tree SHA：
+- BML c574947：27502d3a9d8a7af0364cd7dda2bbbf4cb3e50c7f
+- WF d484c01：b762c902b39ec173caf745350ccd86df2e0cec65
+- e514911：d73791222824eb4cb77169ac5cdfd28507ef26b5
+- 4c4eea0：41db8f6a01d32daac7dd02995403349557820130
+- 当前 PR HEAD：20b669e6478f626aefa1d9cf94ab3c7c7cde9c1a
+
+**解释边界：** 所有来源路径都仍在当前 Tree 中，没有路径级删除；90 个 BML 文件和 65 个 WF 文件发生了内容变化。这个结果能证明文件路径保留和内容差异，不能单独证明每个变化都正确，也不能证明原始历史补丁逐字恢复。
+
+### 10.2 当前 UI 和插件版本已从源码侧核实
+
+- 4c4eea0 的 manifest.version 是 4.0.0.24；当前 PR HEAD 的 manifest.version 是 4.0.0.25。
+- 当前 popup 有 4 个同级工作面板：reverse、keyword、resource、lab；四个 Panel 容器均存在。
+- Options 中存在 builtinEngineManager，说明包含 104 正式 + 40 待核验的统一管理器。
+- popup.js 和 options.js 从 chrome.runtime.getManifest().version 读取版本；在 popup/options 的源文件中未发现硬编码的 4.0.0.24。
+- 当前 engine-registry.js 含 144 条统一目录统计，workspace-registry-status.js 为工作台提供统一管理入口。
+- tools/build_alpha.py 从传入的 Git Commit 解析 Commit/Tree，使用 git show 读取运行文件，生成 BUILD-IDENTITY.json，并对 ZIP CRC 和每个文件回读做校验。
+- tests/build-archive-identity.py 校验预期 source_commit、Manifest 版本 4.0.0.25、BUILD-IDENTITY、popup/options/engine-registry 等关键文件。
+
+**结论：** 当前 Git 源码已经更新到 4.0.0.25，并包含新版四面板与统一管理器；之前的 4.0.0.24 归档不是当前源码版本。当前仍没有从这条 HEAD 成功生成并验收新的 4.0.0.25 安装包，因为 GitHub Actions Runner 未进入测试步骤。
+
+### 10.3 仍缺少的外部实物证据
+
+用户实际 Chrome 已安装的扩展目录/ZIP、扩展详情页版本和当前界面截图尚未作为可哈希的原始安装包资产进入本轮审计。因此无法对“用户当时看到的旧版界面”做安装目录逐文件比对，也不能断言实际安装包就是某一个已识别的 4.0.0.24 ZIP。下一次包验收必须从 Chrome 扩展目录导出实际文件并记录 SHA-256，再与本节的 Git Tree 和新生成 ZIP 比较。
