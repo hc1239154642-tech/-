@@ -32,12 +32,18 @@ assert.ok(rows.every(x=>x.id&&x.name),'引擎身份字段不得为空');
 assert.deepEqual(rows.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:44,keyword:54,design:6});
 const metadataOnly=new Set(['unknown','engine-id','adapter-family','shared-policy']);
 const dimensions=header.slice(4);
+const liveRequired={
+  reverse:['visual-entry','popup','semantics','upload','method','structure','limits','result-route','result','pagination','negative','errors','recovery','evidence'],
+  keyword:['keyword','popup','semantics','structure','result-route','result','pagination','negative','errors','recovery','evidence'],
+  design:['visual-entry','popup','semantics','upload','method','structure','limits','result-route','result','pagination','negative','errors','recovery','evidence']
+};
 for(const row of rows){
   assert.ok(['true','false'].includes(row.liveVerified),'liveVerified 必须是显式布尔文本：'+row.id);
   for(const key of dimensions)assert.ok(row[key]&&row[key].trim(),'缺少 '+key+'：'+row.id);
   if(row.liveVerified==='true'){
-    const unresolved=dimensions.filter(key=>metadataOnly.has(row[key]));
-    assert.deepEqual(unresolved,[],'不能用未知项/共享策略/适配器家族/引擎身份标记冒充实站验收：'+row.id);
+    const required=liveRequired[row.category]||[];
+    const unresolved=required.filter(key=>metadataOnly.has(row[key]));
+    assert.deepEqual(unresolved,[],'不能用未知项/共享策略/适配器家族/引擎身份标记冒充适用能力的实站验收：'+row.id);
   }
 }
 const unknown=Object.fromEntries(dimensions.map(key=>[key,rows.filter(x=>x[key]==='unknown').length]));

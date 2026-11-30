@@ -45,7 +45,7 @@
 - 矩阵字段结构和 CSV 列数。
 - 104 行、唯一 ID、分类总数。
 - 每个矩阵维度必须有明确状态。
-- 只有每个行为维度都具有具体站点证据值时，才允许 `liveVerified=true`；`unknown`、`engine-id`、`adapter-family`、`shared-policy` 不能冒充实站验证。
+- 只有该类别适用的行为维度都具有具体站点证据值时，才允许 `liveVerified=true`；身份字段 `entry` 不作为验收证据，`keyword` 仅对 keyword 类强制；`unknown`、`engine-id`、`adapter-family`、`shared-policy` 不能冒充实站验证。
 
 当前矩阵仍全部为 `liveVerified=false`，新增测试不会把共享策略误报为逐站通过。
 
@@ -55,3 +55,8 @@
 - GitHub Actions Node 20/Playwright：当前 Job 没有生成任何 steps，仍为 ENVIRONMENT_BLOCKED / NOT_RUN。
 - Windows Chrome MV3：未实机验收。
 - 22 项历史 BUG：本地证据回放不等于真实宿主门禁关闭。
+
+
+### 门禁适用字段修订
+
+`liveVerified` 采用按类别适用字段检查：reverse/design 要求视觉入口、上传、方法、限制等字段；keyword 要求关键词入口与文本检索链路字段。`entry` 仅为引擎身份字段，不作为行为验收证据；避免用不适用字段阻断本可完成的逐站验收。
