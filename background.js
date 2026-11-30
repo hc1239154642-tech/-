@@ -2495,13 +2495,14 @@ async function readGalleryTask(taskId) {
 }
 
 let galleryWriteQueue = Promise.resolve();
-function writeGalleryTask(snapshot, activate = false) {
+function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
   galleryWriteQueue = galleryWriteQueue.catch(() => {}).then(() => JingSouGalleryQuality.withGalleryStorage(navigator.locks,async () => {
     const key = galleryStorageKey(snapshot.taskId);
     const saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
     const merged=JingSouGalleryQuality.preserveGalleryEvidence(snapshot,saved[key]);
     const values = {[key]: merged};
     if (activate || current?.taskId === snapshot.taskId) values.extractedImages = merged;
+    if(!canWrite())return false;
     await chrome.storage.local.set(values);
     return current;
   }));
@@ -2652,6 +2653,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
     "CONTINUATION_STARTED":"EXISTING_RESULTS_STARTED",status:"searching",count:0}]);
   let outcome;
   let totalAdded = 0;
+  let lastPublishedPage = 0;
   const save = (result, progress = false) => {
     const expected=expectedUrl,documentId=boundDocument;
     const write = livePublishQueue.catch(() => {}).then(async()=>{
@@ -2659,7 +2661,8 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
       if(!documentId)throw Error("RESULT_CONTEXT_CHANGED");
       await bindSearchPage(target.id,expected,documentId);
       await verify(expected);
-      return appendExistingEngineResults(taskId,engine,target.id,result,continuePages,progress);
+      return appendExistingEngineResults(taskId,engine,target.id,result,continuePages,progress,
+        () => !progress || !control.stopped);
     });
     livePublishQueue = write;
     return write;
@@ -2691,7 +2694,9 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
           const result = await save({
             images:info.newImages, updatedImages:info.updatedImages, visitedPages:info.page, pages:[info], parsed:info.total, priorAdded:totalAdded, resultPageReceipt:galleryPageReceipt(target.id,info)
           }, true);
+          if(result.stopped)return;
           totalAdded = result.added;
+          lastPublishedPage = info.page;
           void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_PAGE",
             status:"searching",page:info.page,count:totalAdded,
             durationMs:Date.now()-continuationStarted}]);
@@ -2704,6 +2709,11 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
       outcome = {images:await readBoundSearchPage(api,target.id,engine,expectedUrl,{onBound:id=>{boundDocument=id;}}),visitedPages:1};
       outcome.resultPageReceipt=galleryPageReceipt(target.id,{intermediate:false,page:1,pageUrl:expectedUrl,documentId:boundDocument,mode:"first"});
       await verify();
+    }
+    if(continuePages && control.stopped){
+      outcome.stoppedReason="USER_STOPPED";
+      outcome.visitedPages=lastPublishedPage;
+      outcome.pages=outcome.pages.filter(page=>page.page<=lastPublishedPage);
     }
     if(outcome.stoppedReason==="USER_STOPPED"&&!outcome.visitedPages){
       void recordBugTraceBatch([{taskId,engineId,stage:"CONTINUATION_STOPPED",
@@ -2736,7 +2746,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
   }
 }
 
-async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages, progress=false){
+async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages, progress=false, canWrite=()=>true){
   const engineId = engine.id;
   const {images, visitedPages, stoppedReason} = outcome;
   const partial = continuePages&&!progress&&JingSouSearchContinuation.isPartialStop(stoppedReason);
@@ -2768,9 +2778,10 @@ async function appendExistingEngineResults(taskId, engine, tabId, outcome, conti
     manualRecovery:true,count:seen.size,added,parsed:outcome.parsed ?? images.length,
     diagnosis:added?"OK":"DEDUP_ALL"
   }};
-  await writeGalleryTask({
+  const written=await writeGalleryTask({
     ...latest,images:[...prior.values()],engineStatuses:statuses,engineTabs:{...latest.engineTabs,[engineId]:tabId},running:latest.initialSearchRunning===true||Object.values(statuses).some(x=>["pending","searching","continuing"].includes(x.status)),updatedAt:Date.now()
-  });
+  },false,canWrite);
+  if(written===false)return {stopped:true};
   return {added,count:outcome.parsed ?? images.length,total:prior.size,tabId,pages:visitedPages,partial,stopped:stoppedReason==="USER_STOPPED"};
 }
 
