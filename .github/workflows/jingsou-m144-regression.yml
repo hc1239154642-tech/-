@@ -34,6 +34,9 @@ jobs:
       - name: Registry contracts
         run: node tests/engine-registry.cjs
 
+      - name: Final write-time evidence fence
+        run: node tests/m-final-write-time-evidence.cjs
+
       - name: Four-panel and workspace integration
         run: node tests/v4-workspace-integration.cjs
 
