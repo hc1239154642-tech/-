@@ -61,6 +61,36 @@ jobs:
       - name: BM-L browser namespace and storage isolation
         run: node tests/bm-l-browser-namespace.cjs
 
+      - name: R15 bounded upload handoff
+        run: node tests/r15-s57-s63-upload-bound.cjs
+
+      - name: Learner upload intent persistence
+        run: node tests/bml-learner-upload-intent.cjs
+
+      - name: Upload document identity fence
+        run: node tests/bml-upload-document-fence.cjs
+
+      - name: Upload replay and uncertain handoff recovery
+        run: node tests/r15-s61-upload-replay.cjs
+
+      - name: Batch page receipt identity
+        run: node tests/r15-s61-page-receipts.cjs
+
+      - name: Scoped learner experience consolidation
+        run: node tests/m-scoped-consolidation.cjs
+
+      - name: Adaptive feedback regression
+        run: node tests/resource-adaptive-v3-regression.cjs
+
+      - name: Negative rule feedback gate
+        run: node tests/r15-s62-rule-feedback-gate.cjs
+
+      - name: Learned template source revision
+        run: node tests/r15-template-feedback.cjs
+
+      - name: Site rule continuation and pagination
+        run: node tests/r15-s63-site-rule-continuation.cjs
+
       - name: Four-panel and workspace integration
         run: node tests/v4-workspace-integration.cjs
 
@@ -86,6 +116,18 @@ jobs:
 
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
+
+      - name: Learned upload learner DOM regression
+        run: python tests/r15-s57-s63-learned-upload-dom.py
+
+      - name: Custom upload form ownership and safety DOM regression
+        run: python tests/bml-custom-upload-form-fence-dom.py
+
+      - name: Executable upload rules and file handoff DOM regression
+        run: python tests/r15-s62-executable-upload-rules.py
+
+      - name: Site-specific result parser DOM regression
+        run: python tests/r15-s63-site-result-parsers-dom.py
 
       - name: Unified manager DOM regression
         run: python tests/v4-builtin-management-dom.py
