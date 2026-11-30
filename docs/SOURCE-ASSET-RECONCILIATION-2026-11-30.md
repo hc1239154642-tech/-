@@ -59,7 +59,7 @@ Library 中原补丁共 16 个文件，+270/-81。其基线 b19a5b7、目标提�
 | engine-rule-seed-ui.js：学习入口回调 | 当前使用 onLearn，已替代旧 onStage 回调 | 已演进 |
 | reverse-rule-extractor.js：来源签名 | 当前 sourceSignature 纳入 uploadPolicy 和 facet 元数据 | 已演进 |
 
-原始 S56 的两个测试文件（v4-feedback-r15-s51-s56-dom.py、v4-feedback-r15-s51-s56-integration.cjs）不在当前 PR。后续测试已覆盖部分行为：
+原补丁中 4 个被修改的历史测试（v4-feedback-r15-s15-dom.py、s21-dom.py、s31-batch.cjs、s33-legacy.cjs）以及 2 个新增测试（v4-feedback-r15-s51-s56-dom.py、v4-feedback-r15-s51-s56-integration.cjs）均不在当前 PR。后续测试通过新模块和新断言承接了大部分行为，但不是原测试文件的逐字恢复；详细映射见第 8.2 节。
 - r15-s57-s63-unified.cjs：真实 network-admission 模块、FIFO 不越序、取消不重放、上传包装器；
 - bm-l-cross-branch-integration.cjs：104 个正式引擎规则、来源和非部署状态；
 - m-scoped-consolidation.cjs：经验记录、规则反馈和图片观察；
@@ -78,18 +78,19 @@ Library 中原补丁共 16 个文件，+270/-81。其基线 b19a5b7、目标提�
 
 本轮在 PR #48 新增：
 - tests/r15-batch-engine-checkpoint.cjs；
-- 将 r15-s57-s63-unified、batch-engine-checkpoint、bm-l-cross-branch-integration、m-eight-chain、bml-workflow-trial、bml-workflow-checkpoint、bm-l-deployment-negative、bm-l-browser-namespace 加入 M-144 GitHub Actions。
+- 10 个 Node 测试：r15-s57-s63-upload-bound、bml-learner-upload-intent、bml-upload-document-fence、r15-s61-upload-replay、r15-s61-page-receipts、m-scoped-consolidation、resource-adaptive-v3-regression、r15-s62-rule-feedback-gate、r15-template-feedback、r15-s63-site-rule-continuation；
+- 4 个 Playwright DOM 测试：r15-s57-s63-learned-upload-dom、bml-custom-upload-form-fence-dom、r15-s62-executable-upload-rules、r15-s63-site-result-parsers-dom。4 个 DOM 测试已改用 Playwright 管理的 Chromium，不再硬编码 /usr/bin/chromium。
 
-Workflow 已更新，但最新触发仍 runner_id=0、steps=[]，因此这些测试目前均为 NOT_RUN / ENVIRONMENT_BLOCKED，不得记为 PASS。
+Run #167/#168 的 M-144 Job 均为 steps=null、logs_url=null；Runner Smoke Run #3 失败且没有创建任何 Job。日志不可取、无 artifact。因此以上新增测试目前均为 NOT_RUN / ENVIRONMENT_BLOCKED，不得记为 PASS。
 
 ## 7. 当前状态
 
-- 当前 PR #48 HEAD：19503d4ebefdbf688c3220b049e0a379b7afb162。
+- 当前 PR #48 HEAD（本报告更新前）：06d7a2d71db0cee7c1f5ad4f2d9e1a16a2d17d5a。
 - PR 仍为 draft/open，未合并。
 - RECTIFICATION 核心补丁已集成并核对目标 Blob。
 - Alpha4 旧支线判定为后续功能替代，不直接合并。
 - R15-S51—S56 原始提交仍未恢复；功能已有多项后续实现，但原始源码身份不能声称恢复。
-- CI 未实际执行；本轮未生成安装包；Windows Chrome 实机验收未执行。
+- CI 未实际执行；本轮未生成安装包；Windows Chrome 实机验收未执行。M-144 Run #168（46429976148）与 push Run #167（46429966373）均在步骤启动前失败；独立 Runner Smoke Run #3（46429962515）没有 Job。
 
 最终判断：当前源码主线已包含多项 S51—S56 的后续等效实现，但原始 R15-S56 Git 历史仍不完整。若需要原始提交级别恢复，仍需提供包含 b19a5b7 和 17205a9 的完整 Git Bundle 或原始 .git 仓库。
 
@@ -145,12 +146,13 @@ Workflow 已更新，但最新触发仍 runner_id=0、steps=[]，因此这些测
 
 - tests/m-final-write-time-evidence.cjs：从当前 PR HEAD 读取生产源码和测试源码，在隔离 V8 harness 中执行，9 项业务回执/图片字节时效断言全部通过；这不是 Node 20 原生 CI。
 - tests/r15-batch-engine-checkpoint.cjs：从当前 PR HEAD 读取 background.js 和测试源码，在隔离 V8 harness 中执行，10 项断点断言全部通过；这不是 Node 20 原生 CI。
-- GitHub Actions Run #164（46429267665）失败；Job 141885015801 的 steps=[]、logs_url=null，取日志返回 BlobNotFound，无 artifact。对该 Job 进行一次受控重跑后仍未出现步骤或日志。
+- GitHub Actions M-144 Run #168（46429976148）和 Run #167（46429966373）失败；Run #168 Job 141886456214、Run #167 Job 141886794413 均返回 steps=null、logs_url=null；取 Run #168 日志返回 BlobNotFound，无 artifact。对先前 Run #164 的 Job 做过一次受控重跑，仍无步骤或日志。
+- 独立 Runner Smoke Run #3（46429962515）失败且 jobs=[]，说明最小 echo / Node / Python 诊断也没有进入任何 Job 步骤。
 - 现有证据只能标记为 ENVIRONMENT_BLOCKED / NOT_RUN；具体 Runner/账户/服务端原因未证实，不能归咎于测试代码，也不能标 CI PASS。
 
 ## 9. 本轮源码基准与发布边界
 
-- 本轮功能及回归接线基准（本文件更新前）：ffa01293824b775478160f31e87340ff4d6cd1c0。
-- 对照 Bundle refs：d484c01 +136、baseline/r313 +285、bm-l-evidence-fence +164、bm-l-marker-handoff +165、bm-l-session-sync +166、bml-test-admission +163；均为当前 PR HEAD 的祖先。
+- 本轮功能及回归接线基准：ffa01293824b775478160f31e87340ff4d6cd1c0；随后增加 Runner Smoke 诊断提交 06d7a2d71db0cee7c1f5ad4f2d9e1a16a2d17d5a。本报告更新前 PR HEAD 为 06d7a2d。
+- 对照 Bundle refs（以 06d7a2d 为 HEAD）：d484c01 +138、baseline/r313 +287、bm-l-evidence-fence +166、bm-l-marker-handoff +167、bm-l-session-sync +168、bml-test-admission +165；均为当前 PR HEAD 的祖先。
 - PR #48 继续 Draft / TEST-ONLY；未合并、未生成正式安装包、未完成 Windows Chrome MV3 实机验收。
 - RECTIFICATION 两项写入前复核已集成并完成隔离测试；R15-S51—S56 原始 Git 提交身份仍未恢复。功能语义承接不等于原始历史源码复原。
