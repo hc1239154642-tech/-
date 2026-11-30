@@ -7,7 +7,7 @@ const raw=[
 ['v4-imagereverse','ImageReverse','国际','reverse','research','provider-doc','https://imagereverse.net/','https://imagereverse.net/','官网声明上传；不接入人脸功能，保留政策待核。'],
 ['v4-duplichecker','DupliChecker','国际','reverse','research','provider-doc','https://www.duplichecker.com/reverse-image-search.php','https://www.duplichecker.com/reverse-image-search.php','可能聚合其他引擎；不自动上传。'],
 ['v4-reverly','Reverly','国际','reverse','research','provider-doc','https://www.reverly.ai/','https://www.reverly.ai/','独立服务名称；不接入人脸功能，保留政策待核。'],
-['v4-alibaba','Alibaba.com','中国','product','research','provider-doc','https://www.alibaba.com/','https://seller.alibaba.com/businessblogs/ultimate-guide-for-finding-products-by-picture-on-alibaba-px002caqa','官方说明设备图片搜索；桌面入口及授权待核。'],
+['v4-alibaba','Alibaba.com','中国','product','manual','provider-doc','https://www.alibaba.com/','https://seller.alibaba.com/businessblogs/a-current-guide-to-buying-alibabacom-products-that-are-ready-to-ship-px0se665','官方卖家指南明确商品搜索栏可用 Upload Image 从本地图片找产品；人工交接，账户状态、地区可用性及自动化授权仍待核。'],
 ['v4-etsy','Etsy','美国','product','research','mobile-doc','https://www.etsy.com/','https://www.etsy.com/pl/news/cant-describe-what-youre-looking-for-search-with-images-instead-dupe','历史官方移动端说明，当前桌面能力未知。'],
 ['v4-ebay','eBay','美国','product','research','mobile-doc','https://www.ebay.com/','https://pages.ebay.com/mobile-app/','eBay 官方 App 页面确认 Search with pics：用户可在手机 App 上传图片查找匹配商品；当前为移动端入口证据，不推定桌面网页可上传，也不启用浏览器自动提交。'],
 ['v4-aliexpress','AliExpress','中国','product','research','community-list','https://www.aliexpress.com/','https://www.aiprice.com/resources/feature/doc/search_by_image.html','AiPrice 官方说明支持跨平台商品图搜索；这是第三方聚合入口，不证明 AliExpress 自有网页或 API 开放图片搜索。'],
