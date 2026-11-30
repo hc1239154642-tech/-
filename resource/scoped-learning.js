@@ -150,5 +150,17 @@ async function verifyBusinessReceipt(contract,{site:origin,quality,permitted,cur
  const read=async()=>{await check();const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000),max=65536;try{const r=await fetcher(u.href,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});if(!r.ok||r.redirected||r.url&&r.url!==u.href||!/^application\/(?:json|[a-z0-9.+-]+\+json)(?:;|$)/i.test(r.headers.get('content-type')||'')||Number(r.headers.get('content-length')||0)>max)throw Error('无有效业务回执');const reader=r.body?.getReader();if(!reader)throw Error('无回执正文');const decoder=new TextDecoder('utf-8',{fatal:true});let bytes=0,text='';try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>max)throw Error('回执超限');text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}finally{await reader.cancel().catch(()=>{});}const json=JSON.parse(text);if(!json||Array.isArray(json)||typeof json!=='object'||!Object.hasOwn(json,idField)||!Object.hasOwn(json,statusField)||typeof json[idField]!=='string'||typeof json[statusField]!=='string')throw Error('回执字段不符合契约');await check();return [json[idField],json[statusField]];}finally{clearTimeout(timer);}};
  const a=await read(),b=await read();await check();return {state:JSON.stringify(a)!==JSON.stringify(b)?'receipt-changed':a[0]===operationId&&a[1]===expectedStatus?'supplied-contract-matched':'contract-not-matched',reads:2,applicationAccepted:false,associationVerified:false};
 }
-const api={KEY,origins,site,safePage,event,createModel,resolveScopedSelector,compileSupported,compileScopedPlan,probeScopedPlan,scopedDisclosure,scopedField,trialScopedDisclosure,trialScopedSequence,verifyImageCandidate,verifyPublisherImage,verifyBusinessReceipt,start};if(typeof module==='object')module.exports=api;else root.JingSouScopedLearning=api;
+async function recheckBusinessReceipt(contract,options={}){
+ const result=await verifyBusinessReceipt(contract,options);
+ if(result.state!=='supplied-contract-matched')throw Error('搜索业务回执在写入前已变化或不匹配');
+ return result;
+}
+async function recheckPublisherImage(declaration,expected,options={}){
+ if(!expected||expected.authorityVerified!==false||expected.originalVerified!==false)throw Error('来源图片预期证据无效');
+ const fresh=await verifyPublisherImage(declaration,options);
+ const fields=['state','sourcePage','url','width','height','sha256','authorityVerified','originalVerified'];
+ if(fields.some(key=>fresh[key]!==expected[key])||JSON.stringify(fresh.claims)!==JSON.stringify(expected.claims))throw Error('来源图片字节在写入前已变化');
+ return fresh;
+}
+const api={KEY,origins,site,safePage,event,createModel,resolveScopedSelector,compileSupported,compileScopedPlan,probeScopedPlan,scopedDisclosure,scopedField,trialScopedDisclosure,trialScopedSequence,verifyImageCandidate,verifyPublisherImage,verifyBusinessReceipt,recheckPublisherImage,recheckBusinessReceipt,start};if(typeof module==='object')module.exports=api;else root.JingSouScopedLearning=api;
 })(globalThis);
