@@ -149,8 +149,8 @@ const catalog=[
     "mode": "research",
     "evidence": "community-list",
     "home": "https://st.so.com/",
-    "source": "https://github.com/dessant/search-by-image/wiki/Search-engines",
-    "note": "第三方支持目录线索；不代表当前官网可上传、接口已适配或授权已取得。",
+    "source": "https://www.dreamstime.com/photoeye",
+    "note": "官方 PhotoEye 页面展示图片上传 Live Demo，用于自动分类、对象检测、关键词建议和版权检测；这不是反向图片搜索或相似素材查找，故仍不作为图片搜索执行器入口。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
