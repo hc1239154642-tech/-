@@ -7,8 +7,34 @@ const extra=[
  {id:'v4-perplexity',name:'Perplexity',kind:'semantic',region:'国际',home:'https://www.perplexity.ai/',source:'https://www.perplexity.ai/help-center/en/articles/10352901-what-is-perplexity-pro',mode:'semantic',note:'官方 Pro 文件上传；配额、图文联合搜索另验。'}
 ].map(x=>Object.freeze({...x,evidence:'provider-doc',enabled:false,hostVerified:false,collectionVerified:false}));
 function catalog(base){const m=new Map(base.map(x=>[x.id,x]));for(const x of extra)m.set(x.id,x);return [...m.values()];}
-const instructions={ 'v4-copyseeker':'官网选择上传图片，查看来源及相似结果。','v4-unsplash':'使用官网视觉搜索入口，上传图片；逐图核对许可。','v4-adobe-stock':'使用相机入口上传，检查相似素材。','v4-shutterstock':'使用反向图片搜索相机入口；不得自动购买。','v4-pixta':'在官网上传 JPG/PNG；官网限制小于8MB及7000×7000。','v4-alamy':'使用相机入口，检查结果及素材许可。','v4-freepik':'按官方以图搜图说明操作。','v4-360-visual':'拖图或通过正规入口上传，官网提示不超过2MB。'};
-function handoff(base,id){const x=catalog(base).find(x=>x.id===id);if(!x||!Object.hasOwn(instructions,id)||x.mode!=='manual')throw Error('没有人工上传交接协议');return {id:x.id,home:x.home,source:x.source,instruction:instructions[id],status:'MANUAL_ONLY',maxBytes:id==='v4-360-visual'?2000000:8000000};}
+const instructions={
+ 'v4-copyseeker':'在官网选择上传图片或图片 URL，人工检查来源及相似结果；不要提交保密或个人敏感图片。',
+ 'v4-kagi':'按官方 /reverse/upload 流程人工使用；浏览器上传及结果回读尚未验收，不自动提交。',
+ 'v4-unsplash':'使用官网 Visual Search 上传图片；搜索结果只用于定位，逐图核对许可。',
+ 'v4-adobe-stock':'使用相机入口上传自有参考图，按内容/颜色/构图查看相似素材；不自动购买。',
+ 'v4-shutterstock':'使用 Search by Image 相机入口；上传前遵守 5MB/4000px 限制；不得自动购买或授权。',
+ 'v4-pixta':'上传 JPG/PNG；遵守小于 8MB 且小于 7000×7000 的限制；订阅权限需人工确认。',
+ 'v4-alamy':'使用官方 Picture Research 相机入口；逐图查看授权条件。',
+ 'v4-freepik':'按官方 Search by Image 指引人工上传；确认当前 Magnific 品牌/套餐入口后再用。',
+ 'v4-360-visual':'拖图或通过正规入口上传，官网提示不超过 2MB；仅手动交接。',
+ 'v4-getty':'在 Getty 官方 Search by Image 入口上传照片，检查相似图库素材；不自动加购或购买。',
+ 'v4-123rf':'点击相机图标进入 Search by Image，上传或拖放参考图；结果仅代表 123RF 素材库相似结果。',
+ 'v4-vcg':'使用 VCG 官方用图助手，上传 JPG/PNG（小于 50MB）查找相同/相似版权图；网页悬停入口需要官方扩展。',
+ 'v4-graphic-image-park':'使用日本官方图像意匠检索，选择形状/颜色/局部模式；服务公告于 2026-12-28 17:00 停止，不建设长期自动化。',
+ 'v4-au-design':'在 Australian Design Search 的 Images of a design 中上传设计图；结果仅为检索线索，不构成新颖性或显著性法律判断。',
+ 'v4-nz-trademark':'在 IPONZ Trade Mark Check 选择 Logo or image check 上传商标图；按识别特征和商品/服务类别人工筛选。',
+ 'v4-wipo-brand':'只允许用户本人在 WIPO 页面手动上传 JPG/PNG/WebP；WIPO 明确禁止机器人自动查询、抓取及批量下载，镜搜不得代为提交或采集。',
+ 'v4-tmview':'点击 TMview 相机入口上传 JPG/PNG/GIF/TIFF；遵守大于 100×100 且不超过 2MB 的限制，可人工选择局部区域。',
+ 'v4-alamy':'使用官方 Picture Research 相机入口；逐图查看授权条件。'
+};
+const uploadLimits=Object.freeze({
+ 'v4-shutterstock':Object.freeze({maxBytes:5000000,maxWidth:4000,maxHeight:4000}),
+ 'v4-pixta':Object.freeze({maxBytesExclusive:8000000,maxWidthExclusive:7000,maxHeightExclusive:7000,formats:Object.freeze(['jpg','png'])}),
+ 'v4-360-visual':Object.freeze({maxBytes:2000000}),
+ 'v4-vcg':Object.freeze({maxBytesExclusive:50000000,formats:Object.freeze(['jpg','png'])}),
+ 'v4-tmview':Object.freeze({maxBytes:2000000,minWidthExclusive:100,minHeightExclusive:100,formats:Object.freeze(['jpg','png','gif','tiff'])})
+});
+function handoff(base,id){const x=catalog(base).find(x=>x.id===id);if(!x||!Object.hasOwn(instructions,id)||x.mode!=='manual')throw Error('没有人工上传交接协议');const limits=uploadLimits[id]||{};return {id:x.id,home:x.home,source:x.source,instruction:instructions[id],status:'MANUAL_ONLY',maxBytes:limits.maxBytes??null,limits};}
 function prompt(id,goal){if(!extra.some(x=>x.id===id&&x.kind==='semantic'))throw Error('不是语义检索候选');const g=String(goal||'景观建筑参考').trim();if(!g||g.length>200)throw Error('检索目标长度');return `请分析我手动上传的图片，围绕「${g}」提炼可见设计要素，生成中英文搜索词，并在具备联网权限时查找实际案例来源。区分观察、推断和未知；仅列可核验来源网页，不编造图片URL或作者，不识别人脸，不将AI回答当作真实图片资源。` ;}
 function safeUrl(v){if(typeof v!=='string'||v.length>4096||/[\x00-\x20\x7f\\]/.test(v))return '';try{const u=new URL(v);if(u.protocol!=='https:'||u.username||u.password||u.port||u.hostname.includes(':'))return '';const h=u.hostname.toLowerCase().replace(/\.$/,'');if(!h.includes('.')||/\.(?:local|internal|localhost|test|invalid|example|onion|lan|home|corp)$/.test(h)||/^\d+\.\d+\.\d+\.\d+$/.test(h))return '';return v;}catch{return '';}}
 const MAX=1000;
