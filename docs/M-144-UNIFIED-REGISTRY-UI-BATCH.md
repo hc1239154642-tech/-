@@ -412,3 +412,18 @@ Library 中保存有测试包记录：
 **仍未完成的字节级核验：** 由于历史 ZIP 原始字节无法在当前运行环境读取，尚不能重新计算该 ZIP 内 Manifest、popup/options/engine-registry 文件哈希，也不能证明用户此刻浏览器实际加载的文件字节与该 Library 记录完全相同。要完成这一步，需要重新提供用户当前实际安装的 ZIP，或从 Chrome/Brave 当前扩展目录导出的完整扩展文件夹压缩包。
 
 本轮没有生成新安装包；PR #48 仍保持 Draft / TEST-ONLY。
+
+
+## 本轮集中整改补充｜统一人工交接计数与测试门禁
+
+### 已定位并修正
+
+- 当前 50 项候选目录的实际模式计数为 manual 21、semantic 4、research 23、explicit-post 1、api-offline 2；其中 21 个 manual 项对应 21 个 MANUAL_ONLY 交接协议，4 个 semantic 项对应 4 个提示词入口。
+- `tests/engine-registry.cjs` 曾将完整 manual 数量写死为 20，导致候选目录增加 Pond5 等人工入口后，测试会在逐项 handoff 校验前直接失败。
+- 已将该过期断言修正为 21，保留逐条验证，不放宽协议检查。
+
+### 本轮状态
+
+- 源码修改已准备进入 PR #48；Node 20 全量测试仍需 GitHub Actions Runner 实际运行。
+- 最近 M-144 Run #214 的 Job `141925760842` 返回 `steps=[]`，没有执行任何测试步骤；该项继续标记 `ENVIRONMENT_BLOCKED / NOT_RUN`，不归因于本次断言，也不标记 CI PASS。
+- 本轮未执行合并、正式打包或发布。Windows Chrome MV3 实机、104 个正式引擎逐站、40 个候选逐项核验、22 项历史 BUG 和三轮独立审查仍为未关闭门禁。

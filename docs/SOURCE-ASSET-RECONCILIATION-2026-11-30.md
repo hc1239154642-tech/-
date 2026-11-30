@@ -225,3 +225,10 @@ Tree SHA：
 - v4-freepik 保留历史兼容 ID，但显示名称为 Magnific（原 Freepik）；source 更新为现行帮助文档。能力仍标为人工交接、仅限 Magnific 平台内素材搜索，不宣称全网反搜或自动化 API。
 - 新增 v4-visual-lab.cjs 断言，防止后续又把 Magnific 误标为全网反搜。
 - 当前基准的 V8 隔离复核再次通过：候选 50、manual 21、semantic 4、可选交接 25；21 个 manual 交接协议均有非空说明，4 个语义提示均通过；JS/JSON 目录逐字段一致；统一注册表 144=104+40，另排除研究专用 10 项。
+
+## 11.5 集中回归静态复核补充｜人工交接计数断言
+
+- 对照候选源目录、扩展交接白名单和实验室 DOM 测试后，确认完整 50 项候选当前模式计数为 manual 21、semantic 4、research 23、explicit-post 1、api-offline 2。
+- `tests/engine-registry.cjs` 原“所有 manual 候选都有交接协议”断言仍写死 20，与当前目录 21 不一致；这是可确定的测试期望值陈旧，和 GitHub Runner 分配失败是两个独立问题。
+- 已将该断言改为 21；循环仍逐项检查每个 manual 候选均能返回 MANUAL_ONLY、官网/来源 HTTPS 地址及非空交接说明。未删减逐项检查，也未降低候选安全状态要求。
+- 该改动目前属于源码静态整改；在 GitHub Actions Runner 实际执行前，不记录为 Node 20 CI 通过。
