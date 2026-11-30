@@ -15,10 +15,17 @@ function rule(raw){
  }
  if(raw.scopedFrameUrl!==undefined&&raw.scopedFrameUrl!==''){let u;try{u=new URL(raw.scopedFrameUrl);}catch{throw Error('框架来源无效');}if(!r.scopedRoot||r.scopedRoot.includes(' >>> ')||! / > iframe:nth-of-type\([1-9]\d{0,4}\)$/.test(r.scopedRoot)||typeof raw.scopedFrameUrl!=='string'||raw.scopedFrameUrl.length>512||u.href!==raw.scopedFrameUrl||u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||/(?:^|\/)(?:login|signin|signup|account|checkout|payment|captcha|challenge)(?:\/|$)/i.test(decodeURIComponent(u.pathname)))throw Error('仅支持明确的同源公开框架路径');r.scopedFrameUrl=u.href;}
  if(raw.scrollPlan!==undefined){const q=raw.scrollPlan;if(r.scopedFrameUrl||raw.pagination!==undefined||!q||Object.keys(q).sort().join(',')!=='delay,steps'||!Number.isInteger(q.steps)||q.steps<1||q.steps>8||!Number.isInteger(q.delay)||q.delay<100||q.delay>1500)throw Error('滚动规则无效或与分页冲突');r.scrollPlan={steps:q.steps,delay:q.delay};}
- if(raw.pagination!==undefined){const p=raw.pagination;if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.param!=='string'||!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(p.param)||!Number.isInteger(p.pages)||p.pages<2||p.pages>3)throw Error('无效分页配置：2至3页及明确参数名');r.pagination={param:p.param,pages:p.pages};}
+ if(raw.searchReceipt!==undefined){
+  const rcp=raw.searchReceipt;
+  const field=value=>typeof value==='string'&&/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(value)&&!['constructor','prototype','__proto__'].includes(value);
+  if(!rcp||Object.keys(rcp).sort().join(',')!=='expectedStatus,idField,operationSelector,path,statusField'||typeof rcp.operationSelector!=='string'||!rcp.operationSelector.trim()||rcp.operationSelector.length>512||typeof rcp.path!=='string'||rcp.path.length>256||!/^\/(?:[A-Za-z0-9_-]+\/)+\{operationId\}$/.test(rcp.path)||!field(rcp.idField)||!field(rcp.statusField)||rcp.idField===rcp.statusField||typeof rcp.expectedStatus!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(rcp.expectedStatus))throw Error('搜索业务回执配置无效');
+  r.searchReceipt={path:rcp.path,operationSelector:rcp.operationSelector,idField:rcp.idField,statusField:rcp.statusField,expectedStatus:rcp.expectedStatus};
+ }
+ if(raw.publisherImageLimit!==undefined){if(!Number.isInteger(raw.publisherImageLimit)||raw.publisherImageLimit<1||raw.publisherImageLimit>3)throw Error('来源图片核验数量须为1至3');r.publisherImageLimit=raw.publisherImageLimit;}
+ if(raw.pagination!==undefined){const p=raw.pagination;if(!p||typeof p!=='object'||Array.isArray(p)||typeof p.param!=='string'||!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(p.param)||!Number.isInteger(p.pages)||p.pages<2||p.pages>3)throw Error('无效分页配置：2至3页及明确参数名');if(p.nextSelector!==undefined&&(typeof p.nextSelector!=='string'||!p.nextSelector.trim()||p.nextSelector.length>512))throw Error('下一页选择器无效');r.pagination={param:p.param,pages:p.pages,...(p.nextSelector?{nextSelector:p.nextSelector}:{})};}
  return r;
 }
-function validateSelectors(r,doc){for(const k of selectorFields){if(r[k])doc.createDocumentFragment().querySelector(r[k]);}for(const v of Object.values(r.metadata||{}))doc.createDocumentFragment().querySelector(v);return r;}
+function validateSelectors(r,doc){for(const k of selectorFields){if(r[k])doc.createDocumentFragment().querySelector(r[k]);}for(const v of Object.values(r.metadata||{}))doc.createDocumentFragment().querySelector(v);if(r.pagination?.nextSelector)doc.createDocumentFragment().querySelector(r.pagination.nextSelector);if(r.searchReceipt)doc.createDocumentFragment().querySelector(r.searchReceipt.operationSelector);return r;}
 // Explicit numeric query pagination only. Never infer or click an arbitrary next link.
 function pageUrls(rawUrl,raw,template){
  const r=rule(raw),u=new URL(rawUrl);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('无效分页来源');
@@ -36,6 +43,23 @@ function pageUrls(rawUrl,raw,template){
  // Replace only the explicit page value; URLSearchParams.set() would re-encode unrelated fields.
  const segments=u.search.slice(1).split('&'),indices=segments.map((segment,i)=>new URLSearchParams('key='+segment.split('=',1)[0]).get('key')===param?i:-1).filter(i=>i>=0);if(indices.length!==1)throw Error('分页参数位置不唯一');const index=indices[0],part=segments[index],eq=part.indexOf('=');if(eq<0)throw Error('分页参数缺少值');
  const out=[u.href];for(let i=1;i<pages;i++){const next=new URL(u.href),copy=segments.slice();copy[index]=part.slice(0,eq+1)+String(start+i);next.search='?'+copy.join('&');if(next.origin!==u.origin||next.pathname!==u.pathname||next.hash!==u.hash)throw Error('分页改变页面身份');out.push(next.href);}return out;
+}
+// The page supplies evidence for the reviewed transition; it never chooses the target.
+function readSearchOperationId(expected,selector){
+ if(location.href!==expected||window!==window.top||document.prerendering)return null;
+ const rows=document.querySelectorAll(selector);
+ if(rows.length!==1)return null;
+ const id=rows[0].getAttribute('data-operation-id');
+ return typeof id==='string'&&/^[A-Za-z0-9_-]{8,128}$/.test(id)?id:null;
+}
+function verifyNextPageLink(expected,next,selector){
+ if(location.href!==expected||window!==window.top||document.prerendering)return false;
+ const from=new URL(expected),to=new URL(next);
+ if(from.protocol!=='https:'||to.origin!==from.origin||to.pathname!==from.pathname||to.username||to.password||to.hash||to.href!==next||expected===next)return false;
+ const links=document.querySelectorAll(selector),link=links[0];
+ if(links.length!==1||!link.matches('a[href]:not([download])')||link.target&&!/^_self$/i.test(link.target)||link.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true]')||!link.getClientRects().length)return false;
+ for(let node=link;node;node=node.parentElement){const style=getComputedStyle(node);if(style.visibility!=='visible'||Number(style.opacity)===0)return false;}
+ return link.href===next;
 }
 // Infer only a numeric query page step actually observed in two stable result samples.
 // The existing GET template and pageUrls executor remain authoritative. Sample URLs
@@ -283,7 +307,7 @@ async function updatePausedDraft(storage,locks,urlHash,expected,next,verify){
 // script, page-content archive, execution permission or restart-safe lease.
 const LEARN_PAGE_CHAIN_KEY='resourceLearnerPageChainV1',LEARN_PAGE_CHAIN_LIMIT=24,LEARN_PAGE_CHAIN_TTL=8*60*60*1000;
 const PAGE_ROLES=new Set(['home','search','detail','upload','category','other']);
-const PAGE_FEATURE_GROUPS=Object.freeze({search:'input[type=search],form[role=search]',results:'[role=list],main article',image:'main img,article img',detail:'main a[href],article a[href]',pagination:'a[rel=next],button[aria-label*="next" i],button[aria-label*="下一页"]',upload:'input[type=file]',filter:'main select,main input[type=checkbox]'});
+const PAGE_FEATURE_GROUPS=Object.freeze({search:'input[type=search],form[role=search],details > summary:first-child',results:'[role=list],main article',image:'main img,article img',detail:'main a[href],article a[href]',pagination:'a[rel=next],button[aria-label*="next" i],button[aria-label*="下一页"]',upload:'input[type=file]',filter:'main select,main input[type=checkbox]'});
 const PAGE_FEATURES=new Set(['search','results','image','detail','pagination','upload','filter']);
 const PAGE_TRANSITIONS=new Set(['start','manual-navigation','spa-state-observed','search-submit-observed','pagination-observed','detail-opened','upload-result-observed','category-opened']);
 const PAGE_TRANSITION_REQUIREMENTS=Object.freeze({
@@ -408,14 +432,19 @@ async function acknowledgeLearnerUploadIntent(storage,locks,origin,token){
 }
 // A bounded, read-only page feature observation; no text, form values, URL or
 // candidate selectors returned. Labels remain explicitly manual and unverified.
-function inspectPublisherImageDeclaration(expected,imageUrl){
+function inspectPublisherImageDeclaration(expected,imageUrl=null){
  if(location.href!==expected||window!==window.top||document.prerendering||document.querySelector('input[type=password]'))throw Error('来源页上下文变化');
  const clean=raw=>{if(typeof raw!=='string'||!raw.trim()||raw.includes('?')||raw.includes('#'))return null;try{const u=new URL(raw,expected);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&u.href.length<=2048?u.href:null;}catch{return null;}};
- const page=clean(expected),image=clean(imageUrl);if(page!==expected||image!==imageUrl||new URL(page).pathname==='/'||new URL(page).origin!==new URL(image).origin)throw Error('仅核验明确同源公开详情页和图片');
+ const page=clean(expected),discover=imageUrl===null,image=clean(imageUrl);if(page!==expected||new URL(page).pathname==='/'||!discover&&(image!==imageUrl||new URL(page).origin!==new URL(image).origin))throw Error('仅核验明确同源公开详情页和图片');
  const canonical=[...document.querySelectorAll('link[rel~=canonical]')];if(canonical.length>1||canonical.length===1&&clean(canonical[0].getAttribute('href'))!==page)throw Error('来源页声明身份不一致');
- const declarations=new Set();const links=[...document.querySelectorAll('link[rel~=image_src]')];if(links.length>8)throw Error('来源声明歧义');if(links.length===1&&clean(links[0].getAttribute('href'))===image)declarations.add('image-src');
- const nodes=[...document.querySelectorAll('script[type="application/ld+json"]')];if(nodes.length>16)throw Error('结构化声明超限');let seen=0,matched=0;const walk=(v,depth=0)=>{if(depth>8||++seen>256)throw Error('结构化声明超限');if(!v||typeof v!=='object')return;if(Array.isArray(v)){for(const x of v)walk(x,depth+1);return;}if(v['@type']==='ImageObject'||Array.isArray(v['@type'])&&v['@type'].includes('ImageObject')){if(typeof v.contentUrl==='string'&&clean(v.contentUrl)===image)matched++;}for(const k of ['@graph','mainEntity','image','associatedMedia','primaryImageOfPage'])if(Object.hasOwn(v,k))walk(v[k],depth+1);};for(const node of nodes){const text=node.textContent||'';if(text.length>32768)throw Error('结构化声明超限');let data;try{data=JSON.parse(text);}catch{continue;}walk(data);}if(matched===1)declarations.add('imageobject-content-url');
- return {sourcePage:page,url:image,claims:[...declarations].sort(),authorityVerified:false};
+ const candidates=new Map();
+ const add=(value,claim)=>{if(!value)return;const claims=candidates.get(value)||new Set();claims.add(claim);candidates.set(value,claims);};
+ const links=[...document.querySelectorAll('link[rel~=image_src]')];if(links.length>8)throw Error('来源声明歧义');if(discover&&links.length>1)throw Error('来源图片声明不唯一');if(links.length===1)add(clean(links[0].getAttribute('href')),'image-src');
+ const nodes=[...document.querySelectorAll('script[type="application/ld+json"]')];if(nodes.length>16)throw Error('结构化声明超限');let seen=0;const structured=new Map();const walk=(v,depth=0)=>{if(depth>8||++seen>256)throw Error('结构化声明超限');if(!v||typeof v!=='object')return;if(Array.isArray(v)){for(const x of v)walk(x,depth+1);return;}if(v['@type']==='ImageObject'||Array.isArray(v['@type'])&&v['@type'].includes('ImageObject')){const value=clean(v.contentUrl);if(value)structured.set(value,(structured.get(value)||0)+1);}for(const k of ['@graph','mainEntity','image','associatedMedia','primaryImageOfPage'])if(Object.hasOwn(v,k))walk(v[k],depth+1);};for(const node of nodes){const text=node.textContent||'';if(text.length>32768)throw Error('结构化声明超限');let data;try{data=JSON.parse(text);}catch{continue;}walk(data);}for(const [value,count] of structured){if(discover&&count!==1)throw Error('结构化来源图片声明不唯一');if(count===1)add(value,'imageobject-content-url');}
+ if(discover&&candidates.size!==1)throw Error('详情页须有唯一可核验的来源图片声明');
+ const selected=discover?candidates.keys().next().value:image;
+ if(new URL(selected).origin!==new URL(page).origin)throw Error('来源图片须与详情页同源');
+ return {sourcePage:page,url:selected,claims:[...(candidates.get(selected)||[])].sort(),authorityVerified:false};
 }
 function observePageFeatures(expected,groups){
  if(location.href!==expected||window!==window.top||document.prerendering||!groups||Object.keys(groups).length!==7||Object.values(groups).some(s=>typeof s!=='string'||!s||s.length>512))throw Error('页面上下文变化');
@@ -426,7 +455,7 @@ function observePageFeatures(expected,groups){
 // In the extension isolated world the short-lived record keeps actual node identity,
 // so identical-looking replacement nodes cannot inherit the previous observation.
 function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
- const types={trigger:'button[type=button][aria-haspopup=dialog],button[type=button][aria-expanded=false][aria-controls]',search:'input[type=search],form[role=search]',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file]',filter:'select,input[type=checkbox],input[type=radio]'};
+ const types={trigger:'button[type=button][aria-haspopup=dialog],button[type=button][aria-expanded=false][aria-controls]',search:'input[type=search],form[role=search],details > summary:first-child',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file]',filter:'select,input[type=checkbox],input[type=radio]'};
  if(location.href!==expected||window!==window.top||document.prerendering||!Object.hasOwn(types,kind)||typeof token!=='string'||!/^[a-f0-9-]{36}$/i.test(token)||!['pick','verify','click-trigger','image-read'].includes(mode)||!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error('标记上下文或参数无效');
  const key='__jingsouFeatureMarkersV1',now=()=>Date.now(),ttl=5*60*1000;
  const state=globalThis[key]||(globalThis[key]={records:new Map(),active:false});
@@ -477,7 +506,7 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
 // Serialized read-only preflight. A matching structural path is NOT node identity,
 // click permission, a successful submission, or original-image evidence.
 function inspectWorkflowControls(expected,refs){
- const kinds={search:'input[type=search],form[role=search]',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file]',filter:'select,input[type=checkbox],input[type=radio]'};
+ const kinds={search:'input[type=search],form[role=search],details > summary:first-child',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file]',filter:'select,input[type=checkbox],input[type=radio]'};
  if(location.href!==expected||window!==window.top||document.prerendering||!Array.isArray(refs)||refs.length>7||!refs.length)throw Error('动作预检上下文无效');
  const seen=new Set();
  const visible=e=>{if(e.closest('[hidden],[inert],[aria-hidden="true"]')||!e.getClientRects().length)return false;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility!=='visible'||Number(c.opacity)===0)return false;}return true;};
@@ -558,29 +587,51 @@ async function waitNavigationBound(chrome,tabId,previous,next,previousDocument,{
 // Execute only a confirmed native single-field search form. No arbitrary script,
 // submit event, extra fields, or repeated attempt. POST requires explicit action.
 // Legacy GET name retained for existing callers and script identity.
-function submitWorkflowGetForm(expected,selector,key,query,next,postAction=null){
+function submitWorkflowGetForm(expected,selector,key,query,next,postAction=null,pageParam=null){
  const reject=()=>{throw Error('WORKFLOW_FORM_CHANGED: 搜索表单身份或结构不符');};
  if(location.href!==expected||window!==window.top||document.prerendering||document.querySelector('dialog[open],[aria-modal="true"],[aria-busy="true"],[role="alert"],base[target]'))return reject();
  const a=new URL(expected),b=new URL(next),method=postAction===null?'get':'post',destination=postAction===null?b.origin+b.pathname:postAction;
  const safePath=u=>!/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(u.pathname));
  const d=new URL(destination);if(d.href!==destination||d.origin!==a.origin||d.search||d.hash||d.username||d.password||!safePath(a)||!safePath(b)||!safePath(d))return reject();
- if(a.protocol!=='https:'||a.origin!==b.origin||a.href===b.href||a.search||a.hash||a.username||a.password||a.port||b.username||b.password||b.hash||typeof query!=='string'||!query.trim()||query.length>512||/[\x00-\x1f\x7f]/.test(query)||!/^[-A-Za-z0-9_.]{1,64}$/.test(key)||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(key)||(method==='post'?JSON.stringify([...b.searchParams])!==JSON.stringify([[key,query]]):b.search!=='?'+new URLSearchParams([[key,query]]).toString())||typeof selector!=='string'||selector.length>512||!/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/.test(selector))return reject();
+ const params=[...b.searchParams],pageValue=pageParam===null?null:b.searchParams.get(pageParam);
+ if(pageParam!==null&&(method!=='get'||typeof pageParam!=='string'||!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(pageParam)||pageParam===key||! /^(0|[1-9]\d{0,5})$/.test(pageValue||'')||params.length!==2||b.searchParams.getAll(key).length!==1||b.searchParams.get(key)!==query))return reject();
+ const expectedFields=pageParam===null?[[key,query]]:params;
+ if(a.protocol!=='https:'||a.origin!==b.origin||a.href===b.href||a.search||a.hash||a.username||a.password||a.port||b.username||b.password||b.hash||typeof query!=='string'||!query.trim()||query.length>512||/[\x00-\x1f\x7f]/.test(query)||!/^[-A-Za-z0-9_.]{1,64}$/.test(key)||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(key)||(method==='post'?JSON.stringify([...b.searchParams])!==JSON.stringify([[key,query]]):b.search!=='?'+new URLSearchParams(expectedFields).toString())||typeof selector!=='string'||selector.length>512||!/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/.test(selector))return reject();
  const matches=document.querySelectorAll(selector),selected=matches[0],input=selected instanceof HTMLFormElement?Array.from(selected.elements).find(e=>e instanceof HTMLInputElement&&e.name===key):selected,form=input?.form;
  const visible=e=>{if(!e?.isConnected||e.closest('[hidden],[inert],[aria-hidden="true"]')||!e.getClientRects().length)return false;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);if(c.display==='none'||c.visibility!=='visible'||Number(c.opacity)===0)return false;}return true;};
- if(matches.length!==1||!(input instanceof HTMLInputElement)||!form||!form.contains(input)||!['search','text'].includes(input.type)||input.name!==key||input.readOnly||input.matches(':disabled,[aria-disabled=true]')||!visible(input)||!visible(form)||!(input.type==='search'||form.getAttribute('role')==='search')||form.method!==method||form.hasAttribute('method')&&form.getAttribute('method').toLowerCase()!==method||method==='post'&&(form.enctype!=='application/x-www-form-urlencoded'||form.hasAttribute('enctype')&&form.getAttribute('enctype').toLowerCase()!=='application/x-www-form-urlencoded')||form.target&&!/^_self$/i.test(form.target)||form.hasAttribute('novalidate')||form.closest('[contenteditable="true"]')||document.characterSet.toUpperCase()!=='UTF-8'||form.acceptCharset&&!/^utf-?8$/i.test(form.acceptCharset.trim()))return reject();
+ if(matches.length!==1||!(input instanceof HTMLInputElement)||!form||!form.contains(input)||!['search','text'].includes(input.type)||input.name!==key||input.readOnly||input.matches(':disabled,[aria-disabled=true]')||!visible(input)||!visible(form)||input.closest('details:not([open])')||!(input.type==='search'||form.getAttribute('role')==='search')||form.method!==method||form.hasAttribute('method')&&form.getAttribute('method').toLowerCase()!==method||method==='post'&&(form.enctype!=='application/x-www-form-urlencoded'||form.hasAttribute('enctype')&&form.getAttribute('enctype').toLowerCase()!=='application/x-www-form-urlencoded')||form.target&&!/^_self$/i.test(form.target)||form.hasAttribute('novalidate')||form.closest('[contenteditable="true"]')||document.characterSet.toUpperCase()!=='UTF-8'||form.acceptCharset&&!/^utf-?8$/i.test(form.acceptCharset.trim()))return reject();
  const action=new URL(form.getAttribute('action')||a.origin+a.pathname,document.baseURI),controls=Array.from(form.elements);
- if(action.href!==destination||/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(action.pathname))||controls.length>64||controls.some(e=>e!==input&&(e.name||!e.matches('button[type=submit],button:not([type]),input[type=submit]'))||e.matches('[formaction],[formmethod],[formenctype],[formtarget],[formnovalidate]'))||!controls.includes(input)||input.maxLength>=0&&query.length>input.maxLength)return reject();
+ const pageField=pageParam===null?null:controls.find(e=>e.name===pageParam);
+ if(pageParam!==null&&(!(pageField instanceof HTMLInputElement)||pageField.type!=='hidden'||pageField.value!==pageValue||pageField.matches(':disabled,[aria-disabled=true]')||!form.contains(pageField)||pageField.closest('datalist')))return reject();
+ if(action.href!==destination||/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(action.pathname))||controls.length>64||controls.some(e=>e!==input&&e!==pageField&&(e.name||!e.matches('button[type=submit],button:not([type]),input[type=submit]'))||e.matches('[formaction],[formmethod],[formenctype],[formtarget],[formnovalidate],[dirname]'))||!controls.includes(input)||input.maxLength>=0&&query.length>input.maxLength)return reject();
  if(location.href!==expected)return reject();
  // Native submission intentionally bypasses page submit handlers; site JS may
  // still observe navigation/formdata. Exact destination is checked afterwards.
  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,query);
  if(input.value!==query||!input.validity.valid||location.href!==expected)return reject();
+ if(pageField&&JSON.stringify(controls.filter(e=>e===input||e===pageField).map(e=>[e.name,e.value]))!==JSON.stringify(expectedFields))return reject();
  HTMLFormElement.prototype.submit.call(form);return {status:'native-'+method+'-dispatched'};
 }
-async function executeWorkflowGetForm(chrome,tabId,entry,next,selector,key,query,check,postAction=null){
+function openWorkflowSearchDetails(expected,selector,searchSelector){
+ if(location.href!==expected||window!==window.top||document.prerendering||document.querySelector('input[type=password],dialog[open],[aria-modal=true],[aria-busy=true],[role=alert]'))return false;
+ const structural=/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/;
+ if(!structural.test(selector)||!structural.test(searchSelector)||!searchSelector.startsWith(selector+' > '))return false;
+ const rows=document.querySelectorAll(selector),details=rows[0],controls=document.querySelectorAll(searchSelector),control=controls[0];
+ if(rows.length!==1||!(details instanceof HTMLDetailsElement)||details.open||details.hasAttribute('name')||details.closest('[hidden],[inert],[aria-hidden=true],details details')||!details.getClientRects().length||controls.length!==1||!control.matches('form,input[type=search],input[type=text]')||control.closest('details')!==details)return false;
+ const summary=details.querySelector(':scope > summary');
+ if(!summary||summary!==details.firstElementChild||summary.closest('[hidden],[inert],[aria-hidden=true]')||!summary.getClientRects().length)return false;
+ for(let node=summary;node;node=node.parentElement){const style=getComputedStyle(node);if(style.visibility!=='visible'||Number(style.opacity)===0)return false;}
+ details.open=true;
+ return details.open&&control.isConnected&&control.getClientRects().length>0;
+}
+async function executeWorkflowGetForm(chrome,tabId,entry,next,selector,key,query,check,postAction=null,pageParam=null,disclosure=null){
  const row=await executeBound(chrome,tabId,entry,()=>location.href);if(!row.documentId||row.result!==entry||await check()!==true)throw Error('搜索入口文档或授权已变化');
  const tab=await chrome.tabs.get(tabId);if(tab.url!==entry||tab.status!=='complete'||tab.pendingUrl)throw Error('搜索入口已变化');
- let receipt;try{const rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[row.documentId]},func:submitWorkflowGetForm,args:[entry,selector,key,query,next,...(postAction===null?[]:[postAction])]});receipt=Array.isArray(rows)&&rows.length===1?rows[0]:null;}catch(e){throw Error('表单交接未确认；不自动重试：'+e.message);}
+ if(disclosure){
+  const opened=await executeBound(chrome,tabId,entry,openWorkflowSearchDetails,[entry,disclosure,selector],{documentId:row.documentId,beforeAction:check});
+  if(opened.result!==true||await check()!==true)throw Error('搜索展开未确认；未提交表单');
+ }
+ let receipt;try{const rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[row.documentId]},func:submitWorkflowGetForm,args:[entry,selector,key,query,next,...(postAction===null&&pageParam===null?[]:[postAction,pageParam])]});receipt=Array.isArray(rows)&&rows.length===1?rows[0]:null;}catch(e){throw Error('表单交接未确认；不自动重试：'+e.message);}
  if(!receipt||receipt.frameId!==0||receipt.documentId!==row.documentId||receipt.result?.status!==(postAction===null?'native-get-dispatched':'native-post-dispatched'))throw Error('表单交接回执不确定；不自动重试');
  const result=await waitNavigationBound(chrome,tabId,entry,next,row.documentId,{intermediate:postAction});if(await check()!==true)throw Error('表单提交后授权或规则已变化');return result;
 }
@@ -795,5 +846,5 @@ function observeActionTrace(expected,token,mode,remaining=120000){
  document.documentElement.append(mark);for(const n of names)document.addEventListener(n,record,true);window.addEventListener('pagehide',leave,true);timer=setTimeout(()=>state.finish('expired'),duration);watch=setInterval(()=>{if(!valid())leave();else{scanShadows();observeSignals();structure();}},100);scanShadows();lastSignals=signals();structure();return {version:1,state:'recording'};
 }
 
-const api={inspectLearningContexts,inspectPublisherImageDeclaration,observeActionTrace,LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,uploadFlowStep,executeUploadFlow,readPublicOperationId,captureUploadResultBaseline,executeUploadNavigationBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,learnNumericPagination,learnVerifiedSearchTemplate,recoverStableExtraction,collectBoundScroll,scrollBoundStep,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
+const api={readSearchOperationId,verifyNextPageLink,openWorkflowSearchDetails,inspectLearningContexts,inspectPublisherImageDeclaration,observeActionTrace,LEARN_UPLOAD_KEY,LEARN_UPLOAD_LIMIT,uploadIntentList,readUploadIntent,withLearnerUploadIntent,acknowledgeLearnerUploadIntent,LEARN_PAUSED_KEY,LEARN_PAUSED_TTL,LEARN_PAUSED_LIMIT,pausedLearnerDraft,pausedDraftList,updatePausedDraft,LEARN_DRAFT_KEY,LEARN_DRAFT_TTL,draftLabels,draftUrlHash,learnerDraft,draftList,storeLearnerDraft,LEARN_PAGE_CHAIN_KEY,LEARN_PAGE_CHAIN_LIMIT,LEARN_PAGE_CHAIN_TTL,pageObservation,pageChainList,pageChainEvidence,PAGE_CHAIN_EVIDENCE_LIMIT,readPageChainEvidence,storePageObservation,validatePageTransition,PAGE_TRANSITION_REQUIREMENTS,PAGE_FEATURE_GROUPS,observePageRevision,observePageFeatures,markPageFeature,inspectWorkflowControls,workflowControlReceipt,discoverSearchForms,navigateBound,waitNavigationBound,submitWorkflowGetForm,executeWorkflowGetForm,customUploadInput,executeUploadBound,uploadFlowStep,executeUploadFlow,readPublicOperationId,captureUploadResultBaseline,executeUploadNavigationBound,executeBound,diagnose,metadataFields,verifyExtraction,pickCandidate,rule,validateSelectors,pageUrls,learnNumericPagination,learnVerifiedSearchTemplate,recoverStableExtraction,collectBoundScroll,scrollBoundStep,extract,extractScrolling,merge,learn,verify,discover};if(typeof module==='object')module.exports=api;else root.ResourceCollector=api;
 })(globalThis);

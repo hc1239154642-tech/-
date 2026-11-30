@@ -22,7 +22,7 @@ function validate(db){if(!db||db.version!==1||!Array.isArray(db.entries)||db.ent
 function append(db,{site,candidate,rule,decision,terms:labels,observation}){const normalizedLabels=labels===undefined?[]:terms(labels);const next=validate(db);if(next.entries.length>=MAX)throw Error('经验库已满，请先备份；不自动删除历史');const rev=next.entries.length+1;next.entries.push(cleanEntry({id:'r'+rev,rev,site:origin(site),candidate,rule,decision,...(normalizedLabels.length?{terms:normalizedLabels}:{}),...(observation===undefined?{}:{observation})}));return next;}
 function similarity(a,b){const x=fingerprint(a),y=fingerprint(b);return (x.tag===y.tag&&x.tag!=='unknown'?4:0)+(x.title&&x.title===y.title?2:0)+(x.cover===y.cover?1:0);}
 // A coarse structural match is only a ranking hint, never authorization.
-function transferable(a,b){return !a.scopedRoot&&!b.scopedRoot&&!a.scrollPlan&&!b.scrollPlan&&similarity(a,b)>=7&&a.title===b.title&&a.link===b.link&&a.cover===b.cover&&(a.type||'other')===(b.type||'other')&&signature(a.metadata||{})===signature(b.metadata||{})&&signature(a.pagination||null)===signature(b.pagination||null)&&!a.scrollSelector&&!b.scrollSelector&&(a.identifier||'')===(b.identifier||'')&&(a.exclude||'')===(b.exclude||'');}
+function transferable(a,b){return !a.scopedRoot&&!b.scopedRoot&&!a.scrollPlan&&!b.scrollPlan&&!a.publisherImageLimit&&!b.publisherImageLimit&&!a.searchReceipt&&!b.searchReceipt&&similarity(a,b)>=7&&a.title===b.title&&a.link===b.link&&a.cover===b.cover&&(a.type||'other')===(b.type||'other')&&signature(a.metadata||{})===signature(b.metadata||{})&&signature(a.pagination||null)===signature(b.pagination||null)&&!a.scrollSelector&&!b.scrollSelector&&(a.identifier||'')===(b.identifier||'')&&(a.exclude||'')===(b.exclude||'');}
 // The extractor treats omitted type as "other". Keep stored formats unchanged,
 // but resolve ranking, recall and deployment against the same effective identity.
 function effectiveRuleKey(raw){const r=normalizedRule(raw);return signature({...r,type:r.type||'other'});}
@@ -51,7 +51,7 @@ function recall(raw,url,labels=[]){const site=origin(url),wanted=terms(labels),d
 function transferDrafts(raw,url,labels){const target=origin(url),wanted=terms(labels),db=readDb(raw);if(!wanted.length)return [];
  const latest=evidence(db.entries);
  const portable=rule=>{const {pagination,scrollSelector,...fields}=rule;return normalizedRule(fields);}, groups=new Map(),blocked=new Set();
- for(const v of latest.values()){if(v.rule.scopedRoot||v.rule.scrollPlan)continue;const rule=portable(v.rule),key=effectiveRuleKey(rule);if(!v.positive){if(v.entry.site===target)blocked.add(key);else{const group=groups.get(key)||{rule,positive:new Map(),negative:new Set()};group.negative.add(v.entry.site);groups.set(key,group);}continue;}if(v.entry.site===target||!wanted.every(t=>(v.entry.terms||[]).includes(t)))continue;
+ for(const v of latest.values()){if(v.rule.scopedRoot||v.rule.scrollPlan||v.rule.publisherImageLimit||v.rule.searchReceipt)continue;const rule=portable(v.rule),key=effectiveRuleKey(rule);if(!v.positive){if(v.entry.site===target)blocked.add(key);else{const group=groups.get(key)||{rule,positive:new Map(),negative:new Set()};group.negative.add(v.entry.site);groups.set(key,group);}continue;}if(v.entry.site===target||!wanted.every(t=>(v.entry.terms||[]).includes(t)))continue;
   const group=groups.get(key)||{rule,positive:new Map(),negative:new Set()};const previous=group.positive.get(v.entry.site);if(!previous||previous.rev<v.entry.rev)group.positive.set(v.entry.site,v.entry);groups.set(key,group);}
  const out=[];for(const [key,g] of groups){if(blocked.has(key))continue;for(const site of g.negative)g.positive.delete(site);if(!g.positive.size)continue;const entries=[...g.positive.values()].sort((a,b)=>b.rev-a.rev);out.push({rule:g.rule,donors:entries.map(e=>({site:e.site,id:e.id,rev:e.rev})),conflicts:g.negative.size,terms:wanted,latest:entries[0].rev});}
  return out.sort((a,b)=>b.donors.length-a.donors.length||a.conflicts-b.conflicts||b.latest-a.latest).slice(0,8);}
@@ -120,40 +120,59 @@ function workflowDraft(raw,now=Date.now()){
   {id:'submit',state:submit>=0?'observed':'pending'},
   {id:'success',state:result>=0?'observed':'pending'},
   {id:'collect',state:result>=0&&rule?'candidate':'pending'},
-  {id:'pagination',state:pagination>=0&&rule?.pagination?'candidate':'manual-review'},
+  {id:'pagination',state:'manual-review'},
   {id:'original',state:'manual-review'},
   {id:'recovery',state:'pause-manual-review'}
  ];
  const reasons=[];if(observations.some(x=>x.verdict!=='expected'))reasons.push('存在异常或未确认的人工操作观察，须修订并重新核验');if(raw.mode!=='keyword')reasons.push('图片上传不能由此规则包自动执行');if(!template)reasons.push('缺少同源 GET 模板');if(!rule)reasons.push('缺少采集规则');if(submit<0||result<0)reasons.push('缺少同一行为链中的提交及结果观察');if(rule?.pagination&&pagination<0)reasons.push('缺少提交后分页观察');
  // V4 GET / V5 POST are explicit candidates, not imported approvals.
- // Only native single-field forms are executable.
+ // POST permits only the keyword. GET may include one reviewed numeric page field.
  let formReplay=null;
  if(raw.version>=4){
-  const f=raw.formReplay;if(!f||Object.keys(f).sort().join(',')!==(raw.version===5?'actionUrl,entryUrl,method,node':'entryUrl,node')||raw.mode!=='keyword'||!template||submit<1||f.node!==path[submit-1].id)throw Error('V4 表单入口必须对应已观察的关键词提交前节点');
+  const f=raw.formReplay,contractKeys=raw.version===5?['actionUrl','entryUrl','method','node']:['entryUrl','node'];if(f&&Object.hasOwn(f,'disclosure'))contractKeys.push('disclosure');if(!f||Object.keys(f).sort().join(',')!==contractKeys.sort().join(',')||raw.mode!=='keyword'||!template||submit<1||f.node!==path[submit-1].id)throw Error('V4 表单入口必须对应已观察的关键词提交前节点');
   const u=new URL(f.entryUrl),dest=new URL(template.replace('{query}','JINGSOU_WORKFLOW_QUERY'));
   const safePath=x=>!/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(x.pathname));
-  const params=[...dest.searchParams];
-  if(u.href!==f.entryUrl||u.origin!==site||u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||!safePath(u)||!safePath(dest)||params.length!==1||params[0][1]!=='JINGSOU_WORKFLOW_QUERY'||!/^[-A-Za-z0-9_.]{1,64}$/.test(params[0][0])||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(params[0][0])||u.href===dest.href)throw Error('V4/V5 仅支持公开同源单字段表单及确定结果地址');
+  const params=[...dest.searchParams],keyword=params.find(([,value])=>value==='JINGSOU_WORKFLOW_QUERY');
+  const page=raw.version===4?rule?.pagination:null;
+  const validParams=keyword&&(page?params.length===2&&page.param!==keyword[0]&&/^(0|[1-9]\d{0,5})$/.test(dest.searchParams.get(page.param)||''):params.length===1);
+  if(page&&validParams)C.pageUrls(dest.href,rule,template);
+  if(u.href!==f.entryUrl||u.origin!==site||u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||!safePath(u)||!safePath(dest)||!validParams||!/^[-A-Za-z0-9_.]{1,64}$/.test(keyword[0])||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(keyword[0])||u.href===dest.href)throw Error('V4/V5 仅支持公开同源单字段表单及确定结果地址');
   const binding=bindings.find(b=>b.node===f.node&&b.feature==='search');
   if(!binding||!observations.some(o=>o.before.node===f.node&&o.after.node===path[submit].id&&o.before.receipt.controls.some(c=>c.feature==='search'&&c.state==='structural-match')))throw Error('V4 缺少同一提交边的搜索控件及人工观察');
+  const disclosure=f.disclosure;
+  if(Object.hasOwn(f,'disclosure')){
+   const entry=path[submit-1],before=path[submit-2];
+   if(typeof disclosure!=='string'||!disclosure.endsWith(')')||! / > details:nth-of-type\([1-9]\d{0,4}\)$/.test(disclosure)||!binding.selector.startsWith(disclosure+' > ')||entry.transition!=='spa-state-observed'||entry.sameUrlAsPrevious!==true||!before||!observations.some(o=>o.before.node===before.id&&o.after.node===entry.id&&o.verdict==='expected'&&o.before.refs.some(ref=>ref.feature==='search'&&ref.selector===disclosure+' > summary:nth-of-type(1)')&&o.before.receipt.controls.some(c=>c.feature==='search'&&c.state==='structural-match')&&o.after.receipt.controls.some(c=>c.feature==='search'&&c.state==='structural-match')))throw Error('搜索展开需要同页人工确认的展开观察，且搜索控件须位于该 details 内');
+   stages.find(stage=>stage.id==='popup').state=reasons.length?'manual-review':'candidate';
+  }
   if(raw.version===5){
    const action=new URL(f.actionUrl);
    if(f.method!=='POST'||action.href!==f.actionUrl||action.origin!==site||action.protocol!=='https:'||action.username||action.password||action.port||action.search||action.hash||!safePath(action)||rule?.pagination)throw Error('V5 仅支持同源公开单字段 POST；不支持查询参数、敏感入口或自动数字分页');
    formReplay={entryUrl:u.href,node:f.node,method:'POST',actionUrl:action.href};
   }else formReplay={entryUrl:u.href,node:f.node};
+  if(disclosure)formReplay.disclosure=disclosure;
  }
+ if(rule?.searchReceipt&&!formReplay)reasons.push('搜索回执须随正式表单行为链部署');
+ if(rule?.pagination?.nextSelector&&!formReplay)reasons.push('下一页链接核验须随正式表单行为链部署');
+ if(rule?.publisherImageLimit&&!formReplay)reasons.push('来源图片核验须随正式表单行为链部署');
+ const paginationReview=reasons.length?null:rule?.pagination?{
+  kind:'numeric',pages:rule.pagination.pages,keywords:formReplay?2:1,nextSelector:rule.pagination.nextSelector||null
+ }:rule?.scrollPlan?{kind:'scroll',...rule.scrollPlan,keywords:2}:null;
+ if(paginationReview)stages.find(stage=>stage.id==='pagination').state='candidate';
+ const publisherImageCandidate=!!(rule?.publisherImageLimit&&formReplay&&!reasons.length);
+ if(publisherImageCandidate)stages.find(stage=>stage.id==='original').state='candidate';
  const refs=(ids,kinds)=>bindings.filter(b=>ids.includes(b.node)&&kinds.includes(b.feature));
  const entryIds=submit>0?[path[submit-1].id]:[],resultIds=result>=0?[path[result].id]:[],pageIds=pagination>=0?[path[pagination-1].id]:[],detailIds=path.filter(n=>clean(n)&&n.role==='detail').map(n=>n.id);
  const operations=[
  {stage:'entry',action:'locate-control',refs:refs(entryIds,[feature]),execution:'manual-review'},
- {stage:'popup',action:'observe-structure-change',nodes:path.filter(n=>clean(n)&&n.transition==='spa-state-observed').map(n=>n.id),execution:'manual-review'},
+ {stage:'popup',action:formReplay?.disclosure?'open-native-search-details':'observe-structure-change',nodes:path.filter(n=>clean(n)&&n.transition==='spa-state-observed').map(n=>n.id),execution:formReplay?.disclosure&&!reasons.length?'existing-verifier':'manual-review'},
  {stage:'submit',action:formReplay?(formReplay.method==='POST'?'submit-native-post-form':'submit-native-get-form'):raw.mode==='keyword'?'submit-get-template':'manual-upload',execution:!reasons.length?'existing-verifier':'manual-review'},
- {stage:'success',action:'verify-result-samples',refs:refs(resultIds,['results']),execution:!reasons.length?'existing-verifier':'manual-review'},
+ {stage:'success',action:rule?.searchReceipt&&formReplay?'verify-result-samples-and-receipt':'verify-result-samples',refs:refs(resultIds,['results']),execution:!reasons.length?'existing-verifier':'manual-review'},
  {stage:'collect',action:'extract-cards',refs:refs(resultIds,['results','image','detail']),execution:!reasons.length?'existing-verifier':'manual-review'},
- {stage:'pagination',action:rule?.pagination?'bounded-numeric-pages':'review-pagination',refs:refs(pageIds,['pagination']),execution:!reasons.length&&rule?.pagination?'existing-verifier':'manual-review'},
- {stage:'original',action:'review-detail-image',refs:refs(detailIds,['image','detail']),execution:'manual-review'},
+ {stage:'pagination',action:paginationReview?.kind==='scroll'?'bounded-scroll':paginationReview?.nextSelector?'verify-next-link-and-numeric-pages':rule?.pagination?'bounded-numeric-pages':'review-pagination',refs:refs(pageIds,['pagination']),execution:paginationReview?'existing-verifier':'manual-review'},
+ {stage:'original',action:publisherImageCandidate?'verify-publisher-image':'review-detail-image',refs:refs(detailIds,['image','detail']),execution:publisherImageCandidate?'existing-verifier':'manual-review'},
  {stage:'recovery',action:'pause-manual-review',execution:'manual-review'}];
- return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version>=3?{observations}:{}),...(formReplay?{formReplay}:{})},stages,operations,observations:observations.map(workflowObservationSummary),reasons,projection:reasons.length?null:formReplay?.method==='POST'?'keyword-post-collection':'keyword-get-collection',liveVerified:false};
+ return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version>=3?{observations}:{}),...(formReplay?{formReplay}:{})},stages,operations,paginationReview,observations:observations.map(workflowObservationSummary),reasons,projection:reasons.length?null:formReplay?.method==='POST'?'keyword-post-collection':'keyword-get-collection',liveVerified:false};
 }
 // Derived, ordered review of the selected path. Never grants replay rights.
 function workflowEdgeReview(review){
@@ -270,30 +289,37 @@ function workflowPreflightPlan(review,nodeId){
 function parseWorkflow(text,now=Date.now()){if(typeof text!=='string'||new TextEncoder().encode(text).length>WORKFLOW_LIMIT)throw Error('行为链规则包超限');return workflowDraft(JSON.parse(text),now);}
 function workflowProjection(text,now=Date.now()){
  const review=parseWorkflow(text,now);if(!review.projection)throw Error('不能交给正式执行器：'+review.reasons.join('；'));
- const {site,template,rule,previousRule}=review.pack;if(rule.scrollPlan)throw Error('滚动规则须通过资源工作台双页面滚动核验部署');const row={site,template,rule,terms:[]};
+ const {site,template,rule,previousRule}=review.pack;const row={site,template,rule,terms:[]};
  // Use the SAME deployment, negative evidence, sample verification and revision journal path.
  return previousRule?upgradePack([{...row,previousRule}]):multiPack([row]);
 }
 // Explicit trial uses the same registry identity, predecessor and negative-evidence gates.
 // Planning itself never opens a tab or grants permission.
-function samplePageUrls(site,template,rule,first,second){
+function samplePageUrls(site,template,rule,first,second,bothKeywords=false){
  const C=root.ResourceCollector||require('./collector.js'),H=root.ResourceHub||require('./core.js');
  if([first,second].some(q=>typeof q!=='string'||!q.trim()||q.length>512)||first.normalize('NFKC').trim().toLowerCase()===second.normalize('NFKC').trim().toLowerCase())throw Error('请输入两个不同关键词');
- const urls=[first,second].map(q=>H.searchUrl(site,template,q)),pages=[...urls,...C.pageUrls(urls[0],rule,template).slice(1)];
- if(new Set(pages).size!==pages.length||pages.length>4)throw Error('核验地址重复或超限');return {urls,pages};
+ const urls=[first,second].map(q=>H.searchUrl(site,template,q));
+ const firstPages=C.pageUrls(urls[0],rule,template),secondPages=bothKeywords?C.pageUrls(urls[1],rule,template):[urls[1]];
+ const pages=[...urls,...firstPages.slice(1),...secondPages.slice(1)];
+ if(new Set(pages).size!==pages.length||pages.length>6)throw Error('核验地址重复或超限');
+ return {urls,pages,...(secondPages.length>1?{pageGroups:[firstPages,secondPages]}:{})};
 }
 // One compiler shared by trial, verified deployment and normal search.
 function workflowFormAction(review,query,url){
  const f=review.pack.formReplay;if(!f)return null;if(!review.projection)throw Error('表单行为链尚未通过人工观察门禁');
- const selector=review.pack.bindings.find(b=>b.node===f.node&&b.feature==='search').selector,key=[...new URL(review.pack.template.replace('{query}','JINGSOU_WORKFLOW_QUERY')).searchParams.keys()][0];
- const H=root.ResourceHub||require('./core.js');if(typeof query!=='string'||/[\x00-\x1f\x7f]/.test(query)||H.searchUrl({url:review.pack.site},review.pack.template,query)!==url||(f.method==='POST'?JSON.stringify([...new URL(url).searchParams])!==JSON.stringify([[key,query]]):new URL(url).search!==('?'+new URLSearchParams([[key,query]]).toString())))throw Error('V4 原生表单编码与已登记模板不一致，请使用编码一致的关键词');
- return {entryUrl:f.entryUrl,selector,key,query,...(f.method==='POST'?{method:f.method,actionUrl:f.actionUrl}:{})};
+ const selector=review.pack.bindings.find(b=>b.node===f.node&&b.feature==='search').selector;
+ const params=[...new URL(review.pack.template.replace('{query}','JINGSOU_WORKFLOW_QUERY')).searchParams];
+ const [key]=params.find(([,value])=>value==='JINGSOU_WORKFLOW_QUERY'),pageParam=review.pack.rule.pagination?.param;
+ const expected=params.map(([name,value])=>[name,name===key?query:value]);
+ const H=root.ResourceHub||require('./core.js');if(typeof query!=='string'||/[\x00-\x1f\x7f]/.test(query)||H.searchUrl({url:review.pack.site},review.pack.template,query)!==url||(f.method==='POST'?JSON.stringify([...new URL(url).searchParams])!==JSON.stringify(expected):new URL(url).search!==('?'+new URLSearchParams(expected).toString())))throw Error('V4 原生表单编码与已登记模板不一致，请使用编码一致的关键词');
+ return {entryUrl:f.entryUrl,selector,key,query,...(pageParam?{pageParam}:{}),...(f.disclosure?{disclosure:f.disclosure}:{}),...(f.method==='POST'?{method:f.method,actionUrl:f.actionUrl}:{})};
 }
 function workflowTrialPlan(text,sites,templates,existing,experience,first,second,now=Date.now()){
  const pack=workflowProjection(text,now),[row]=deploymentPlan(pack,sites,templates,existing);
  if(rejectedForDeployment(experience,row.site,row.rule))throw Error('存在本站人工反例');
- const plan={row,...samplePageUrls({url:row.site},row.template,row.rule,first,second)};
- const review=parseWorkflow(text,now),f=workflowFormAction(review,first,plan.urls[0]);
+ const review=parseWorkflow(text,now);
+ const plan={row,...samplePageUrls({url:row.site},row.template,row.rule,first,second,!!review.pack.formReplay)};
+ const f=workflowFormAction(review,first,plan.urls[0]);
  if(f){workflowFormAction(review,second,plan.urls[1]);const {query,...action}=f;plan.formReplay={...action,queries:[first,second]};}
  return plan;
 }
@@ -365,14 +391,24 @@ async function formalWorkflowEntry(storage,row,template){
 async function formalWorkflowMarker(storage,row,template){
  const entry=await formalWorkflowEntry(storage,row,template);return entry?{source:entry.workflowSource,revision:entry.rev}:null;
 }
-async function formalWorkflowForm(storage,row,template,rule,query,now=Date.now()){
+async function formalWorkflowReview(storage,row,template,rule,now){
  const entry=await formalWorkflowEntry(storage,row,template);if(!entry)return null;
  if(!rule||entry.site!==origin(row.url)||entry.template!==template||signature(entry.rule)!==signature(normalizedRule(rule)))throw Error('正式 V4 规则与部署记录不一致；禁止降级为直接搜索');
  const db=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],now),head=db.entries.filter(e=>e.pack.site===entry.site&&e.pack.mode==='keyword').at(-1);
  if(!head||signature(await workflowHeadToken(head))!==signature(entry.workflowSource))throw Error('正式 V4 来源修订已变化，须重新核验部署');
  const review=parseWorkflow(JSON.stringify(head.pack),now);if(!review.projection||!review.pack.formReplay||review.pack.template!==template||signature(review.pack.rule)!==signature(entry.rule))throw Error('正式 V4 规则无法编译');
  if(rejectedForDeployment((await storage.get(KEY))[KEY],entry.site,entry.rule))throw Error('正式 V4 存在人工反例');
- return {source:entry.workflowSource,revision:entry.rev,...workflowFormAction(review,query,row.url),...(review.pack.version===5?{workflowText:JSON.stringify(review.pack)}:{})};
+ return {entry,review};
+}
+async function formalWorkflowExport(storage,row,template,rule,now=Date.now()){
+ const resolved=await formalWorkflowReview(storage,row,template,rule,now);
+ return resolved?resolved.review.pack:null;
+}
+async function formalWorkflowForm(storage,row,template,rule,query,now=Date.now()){
+ const resolved=await formalWorkflowReview(storage,row,template,rule,now);
+ if(!resolved)return null;
+ const {entry,review}=resolved;
+ return {source:entry.workflowSource,revision:entry.rev,...workflowFormAction(review,query,row.url),workflowText:JSON.stringify(review.pack)};
 }
 function workflowSource(raw){if(!raw||Object.keys(raw).sort().join(',')!=='rev,sha256'||!Number.isSafeInteger(raw.rev)||raw.rev<1||raw.rev>WORKFLOW_JOURNAL_MAX||typeof raw.sha256!=='string'||!/^[a-f0-9]{64}$/.test(raw.sha256))throw Error('行为链来源修订无效');return {rev:raw.rev,sha256:raw.sha256};}
 async function saveWorkflowRevision(storage,locks,text,expected,site,verify=async()=>true,clock=Date.now){
@@ -389,42 +425,63 @@ async function saveWorkflowRevision(storage,locks,text,expected,site,verify=asyn
   return {status:'saved',rev:row.rev,token:nextToken};
  });
 }
-// One durable trial checkpoint. No executable payload, raw query, page URL,
-// tab/document ID or authorization. Recovery re-verifies existing pages only.
+// A durable checkpoint stores no executable payload, raw query, URL or authorization.
+// Formal collection can record the observed result document for read-only recovery.
 const WORKFLOW_TRIAL_KEY='resourceAdaptiveWorkflowTrialV1';
 function workflowTrialCheckpoint(raw){
  if(raw===undefined)return null;
- if(!raw||Object.keys(raw).sort().join(',')!=='at,completed,digest,phase,recovered,scroll,site,state,total,version'||raw.version!==1||origin(raw.site)!==raw.site||typeof raw.digest!=='string'||!/^[a-f0-9]{64}$/.test(raw.digest)||!Number.isSafeInteger(raw.at)||raw.at<0||!Number.isInteger(raw.total)||raw.total<1||raw.total>4||raw.total===1&&(raw.scroll||raw.recovered)||!Number.isInteger(raw.completed)||raw.completed<0||raw.completed>raw.total||typeof raw.scroll!=='boolean'||typeof raw.recovered!=='boolean'||!['running','failed','verified','acknowledged'].includes(raw.state)||!['pages','recheck','scroll','done'].includes(raw.phase)||((raw.phase!=='pages')&&raw.completed!==raw.total)||raw.phase==='scroll'&&(!raw.scroll||raw.recovered)||raw.phase==='done'&&raw.state!=='verified'&&raw.state!=='acknowledged'||raw.state==='verified'&&raw.phase!=='done')throw Error('试运行检查点损坏，保留原记录');
+ if(!raw||!['at,completed,digest,phase,recovered,scroll,site,state,total,version','at,binding,completed,digest,phase,recovered,scroll,site,state,total,version'].includes(Object.keys(raw).sort().join(','))||raw.version!==1||origin(raw.site)!==raw.site||typeof raw.digest!=='string'||!/^[a-f0-9]{64}$/.test(raw.digest)||!Number.isSafeInteger(raw.at)||raw.at<0||!Number.isInteger(raw.total)||raw.total<1||raw.total>6||raw.total===1&&(raw.scroll||raw.recovered&&!Object.hasOwn(raw,'binding'))||!Number.isInteger(raw.completed)||raw.completed<0||raw.completed>raw.total||typeof raw.scroll!=='boolean'||typeof raw.recovered!=='boolean'||!['running','failed','verified','acknowledged'].includes(raw.state)||!['pages','recheck','scroll','done'].includes(raw.phase)||((raw.phase!=='pages')&&raw.completed!==raw.total)||raw.phase==='scroll'&&(!raw.scroll||raw.recovered)||raw.phase==='done'&&raw.state!=='verified'&&raw.state!=='acknowledged'||raw.state==='verified'&&raw.phase!=='done')throw Error('试运行检查点损坏，保留原记录');
+ if(Object.hasOwn(raw,'binding')){
+  const b=raw.binding;
+  if(raw.total!==1||!b||Object.keys(b).sort().join(',')!=='documentId,tabId'||!Number.isSafeInteger(b.tabId)||b.tabId<0||typeof b.documentId!=='string'||!b.documentId||b.documentId.length>128)throw Error('正式搜索结果文档凭据损坏');
+ }
  return {...raw};
 }
-async function readWorkflowTrialCheckpoint(storage){return workflowTrialCheckpoint((await storage.get(WORKFLOW_TRIAL_KEY))[WORKFLOW_TRIAL_KEY]);}
-async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scroll,recover=false,formalPost=false},action,clock=Date.now){
- if(!storage?.get||!storage?.set||!locks?.request||typeof action!=='function'||typeof scroll!=='boolean'||typeof recover!=='boolean'||!Array.isArray(plan?.pages)||plan.pages.length<(formalPost?1:2)||plan.pages.length>4)throw Error('试运行检查点参数无效');
+function formalWorkflowCheckpointKey(site){return WORKFLOW_TRIAL_KEY+':formal:'+origin(site);}
+async function readWorkflowTrialCheckpoint(storage,key=WORKFLOW_TRIAL_KEY){return workflowTrialCheckpoint((await storage.get(key))[key]);}
+async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scroll,recover=false,formalPost=false,formalGet=false,reuseVerified=false,isolateFormal=false},action,clock=Date.now){
+ const formal=formalPost||formalGet;
+ if(!storage?.get||!storage?.set||!locks?.request||typeof action!=='function'||typeof scroll!=='boolean'||typeof recover!=='boolean'||!Array.isArray(plan?.pages)||plan.pages.length<(formal?1:2)||plan.pages.length>6)throw Error('试运行检查点参数无效');
  const pack=parseWorkflow(text,clock()).pack;
- if(formalPost&&(pack.version!==5||plan.pages.length!==1||scroll||recover||!source))throw Error('正式 POST 检查点参数无效');
- const site=origin(plan.row.site),fingerprint=await digest({pack,plan,source,scroll,...(formalPost?{formalPost:true}:{})});
- return locks.request(WORKFLOW_TRIAL_KEY,{ifAvailable:true},async held=>{
+ if(reuseVerified&&(!formal||!recover))throw Error('只能在正式搜索恢复时复用已核验文档');
+ if(formal&&(formalPost&&formalGet||pack.version!==(formalPost?5:4)||plan.pages.length!==1||scroll||!source))throw Error('正式搜索检查点参数无效');
+ const site=origin(plan.row.site),fingerprint=await digest({pack,plan,source,scroll,...(formalPost?{formalPost:true}:formalGet?{formalGet:true}:{})});
+ let key=WORKFLOW_TRIAL_KEY;
+ if(isolateFormal&&formal){
+  key=formalWorkflowCheckpointKey(site);
+  if(!await readWorkflowTrialCheckpoint(storage,key)){
+   const legacy=await readWorkflowTrialCheckpoint(storage);
+   if(legacy?.total===1&&legacy.site===site&&(recover||['running','failed'].includes(legacy.state)))key=WORKFLOW_TRIAL_KEY;
+  }
+ }
+ return locks.request(key,{ifAvailable:true},async held=>{
   if(!held)throw Error('已有试运行检查点正在执行');
-  let previous=await readWorkflowTrialCheckpoint(storage),row,poisoned=false;
+  let previous=await readWorkflowTrialCheckpoint(storage,key),row,poisoned=false;
   const pending=previous&&['running','failed'].includes(previous.state);
-  if(recover){if(!pending||previous.digest!==fingerprint||previous.site!==site||previous.total!==plan.pages.length)throw Error('恢复需要同一规则、修订、关键词及滚动选项的未确认检查点');}
+  if(recover){
+   const verified=reuseVerified&&previous?.state==='verified';
+   if((!pending&&!verified)||previous.digest!==fingerprint||previous.site!==site||previous.total!==plan.pages.length)throw Error('恢复需要同一规则、修订、关键词及滚动选项的未确认检查点');
+   if(formal&&!previous.binding)throw Error('未记录本次提交抵达的结果文档，请人工核对');
+   if(verified)return action(async()=>{},{...previous.binding});
+  }
   else if(pending)throw Error('已有未确认试运行；请只读复核现有页或人工清除待核对状态');
-  async function write(next){poisoned=true;next=workflowTrialCheckpoint(next);if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(previous))throw Error('试运行检查点已变化');await storage.set({[WORKFLOW_TRIAL_KEY]:next});if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(next))throw Error('试运行检查点写入未确认');previous=next;row=next;poisoned=false;}
-  await write({version:1,site,digest:fingerprint,at:clock(),total:plan.pages.length,completed:0,phase:'pages',state:'running',scroll,recovered:recover});
+  async function write(next){poisoned=true;next=workflowTrialCheckpoint(next);if(signature(await readWorkflowTrialCheckpoint(storage,key))!==signature(previous))throw Error('试运行检查点已变化');await storage.set({[key]:next});if(signature(await readWorkflowTrialCheckpoint(storage,key))!==signature(next))throw Error('试运行检查点写入未确认');previous=next;row=next;poisoned=false;}
+  await write({version:1,site,digest:fingerprint,at:clock(),total:plan.pages.length,completed:0,phase:'pages',state:'running',scroll,recovered:recover,...(formal&&recover?{binding:previous.binding}:{})});
   let open=true,inFlight=null,invalid=false;
-  const step=async(phase,completed)=>{
+  const step=async(phase,completed,binding)=>{
    if(!open)throw Error('试运行检查点执行已结束');
    if(inFlight){invalid=true;throw Error('试运行检查点并发写入');}
+   if(binding!==undefined&&(!formal||recover||row.binding||phase!=='pages'||completed!==0)){invalid=true;throw Error('结果文档凭据写入顺序无效');}
    if(poisoned||row.state!=='running'||!['pages','recheck','scroll'].includes(phase)||!Number.isInteger(completed)||completed<row.completed||completed>row.total||phase!=='pages'&&completed!==row.total||row.phase==='pages'&&(phase==='scroll'||phase==='recheck'&&row.completed!==row.total)||row.phase==='scroll'&&phase!=='scroll'||row.phase==='recheck'&&phase==='pages'||phase==='scroll'&&(!scroll||recover)){invalid=true;throw Error('试运行检查点进度无效');}
-   const pending=write({...row,phase,completed,at:clock()});inFlight=pending;
+   const pending=write({...row,phase,completed,at:clock(),...(binding!==undefined?{binding}:{})});inFlight=pending;
    try{await pending;}catch(error){invalid=true;throw error;}finally{if(inFlight===pending)inFlight=null;}
   };
-  try{const result=await action(step);open=false;if(inFlight){invalid=true;await inFlight;}if(invalid||row.completed!==row.total||row.phase==='pages'||scroll&&!recover&&row.phase!=='scroll')throw Error('试运行检查点未完成');await write({...row,state:'verified',phase:'done',at:clock()});return result;}
+  try{const result=await action(step,formal&&recover?{...row.binding}:null);open=false;if(inFlight){invalid=true;await inFlight;}if(invalid||row.completed!==row.total||row.phase==='pages'||scroll&&!recover&&row.phase!=='scroll')throw Error('试运行检查点未完成');await write({...row,state:'verified',phase:'done',at:clock()});return result;}
   catch(err){open=false;if(inFlight)try{await inFlight;}catch{}if(!poisoned)await write({...row,state:'failed',at:clock()});throw err;}
  });
 }
-async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now){
- return locks.request(WORKFLOW_TRIAL_KEY,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[WORKFLOW_TRIAL_KEY]:next});if(signature(await readWorkflowTrialCheckpoint(storage))!==signature(next))throw Error('人工核对写入未确认');return next;});
+async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now,key=WORKFLOW_TRIAL_KEY){
+ return locks.request(key,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage,key);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[key]:next});if(signature(await readWorkflowTrialCheckpoint(storage,key))!==signature(next))throw Error('人工核对写入未确认');return next;});
 }
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
