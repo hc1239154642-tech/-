@@ -40,6 +40,7 @@ t('Freepik candidate flags current Magnific product identity for revalidation',(
 
 
 t('Stocksy visual-search source is official and retains manual review status',()=>{const x=R.get('v4-stocksy');A.equal(x.evidence,'provider-doc');A.ok(x.source.includes('support.stocksy.com'));A.equal(x.registryStatus,'pending-review');});
+t('Stocksy visual-search has a complete manual-only handoff and stays library-scoped',()=>{const all=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),x=all.find(x=>x.id==='v4-stocksy'),h=ctx.V4Expansion.handoff(all,'v4-stocksy');A.equal(x.mode,'manual');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/不是全网反搜/);A.match(h.instruction,/不自动采集或下载/);});
 t('Pond5 official visual-similarity upload evidence is recorded',()=>{const x=R.get('v4-pond5');A.equal(x.evidence,'provider-doc');A.ok(x.source.includes('10086049-searching-using-pond5-visually-similar-search'));A.match(x.note,/图片\/视频/);});
 t('Icons8 official search-by-image and licensing caveats are recorded',()=>{const x=R.get('v4-icons8');A.equal(x.evidence,'provider-doc');A.ok(x.source.includes('icons.docs.icons8.com'));A.match(x.note,/署名/);});
 t('Depositphotos MCP evidence is not mislabeled as a browser upload endpoint',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-depositphotos');A.equal(x.evidence,'provider-doc');A.match(x.note,/不等于网页端通用图片上传入口/);});
@@ -58,7 +59,7 @@ t('TMview upload handoff enforces documented formats and 2MB cap',()=>{const x=R
 t('unknown provider upload size remains unspecified instead of assuming 8MB',()=>{const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-getty');A.equal(h.maxBytes,null);A.equal(h.limits.maxBytes,undefined);});
 
 
-t('every manual-mode candidate in the visual lab has a usable handoff record',()=>{const rows=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).filter(x=>x.mode==='manual');A.equal(rows.length,18);const all=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion);for(const x of rows){const h=ctx.V4Expansion.handoff(all,x.id);A.equal(h.id,x.id);A.equal(h.status,'MANUAL_ONLY');A.ok(h.home.startsWith('https://'));A.ok(h.source.startsWith('https://'));A.ok(h.instruction.length>10);}});
+t('every manual-mode candidate in the visual lab has a usable handoff record',()=>{const rows=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).filter(x=>x.mode==='manual');A.equal(rows.length,20);const all=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion);for(const x of rows){const h=ctx.V4Expansion.handoff(all,x.id);A.equal(h.id,x.id);A.equal(h.status,'MANUAL_ONLY');A.ok(h.home.startsWith('https://'));A.ok(h.source.startsWith('https://'));A.ok(h.instruction.length>10);}});
 t('iStock manual handoff is present for its explicit provider-doc override',()=>{const h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-istock');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/iStock/);});
 t('RIMG handoff warns against confidential images and unverified retention',()=>{const h=ctx.V4Expansion.handoff(ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),'v4-rimg');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/非保密/);A.match(h.instruction,/保留期限未核实/);});
 
@@ -87,5 +88,6 @@ t('360 visual search source is not contaminated by unrelated provider evidence',
 t('Stocksy visual search remains manual and is not a global reverse-search engine',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-stocksy');A.equal(x.mode,'manual');A.ok(x.note.includes('不是全网反搜'));});
 t('Pond5 visual search is limited to its similar-video library',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-pond5');A.ok(x.source.includes('/visual-search'));A.ok(x.note.includes('图库内检索'));A.ok(x.note.includes('不是全网反搜'));});
 t('Alibaba image product search is explicitly a manual handoff',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-alibaba');A.equal(x.mode,'manual');A.ok(x.source.includes('seller.alibaba.com'));A.ok(x.note.includes('Upload Image'));});
+t('Alibaba Upload Image has a complete manual-only handoff without implying automation permission',()=>{const all=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),x=all.find(x=>x.id==='v4-alibaba'),h=ctx.V4Expansion.handoff(all,'v4-alibaba');A.equal(x.mode,'manual');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/站内商品检索/);A.match(h.instruction,/不自动上传、提交、采集或下单/);});
 
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
