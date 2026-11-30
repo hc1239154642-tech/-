@@ -1,0 +1,85 @@
+"""Exercise the actual verifier and IndexedDB using an isolated Chromium page."""
+import argparse
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from host_browser import browser_options, launch_options
+
+
+def run():
+    args = browser_options(argparse.ArgumentParser(description=__doc__)).parse_args()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(**launch_options(args))
+        try:
+            page = browser.new_page()
+            page.route("http://127.0.0.1:8765/**", lambda route: route.fulfill(
+                content_type="text/html",
+                body='<div id="qualityStats"></div><div id="qualityTasks"></div>',
+            ))
+            page.goto("http://127.0.0.1:8765/")
+            page.evaluate("""() => {
+                globalThis.chrome = {storage: {
+                    local: {get: async () => ({})},
+                    onChanged: {addListener() {}}
+                }};
+            }""")
+            for name in ("download-ledger.js", "quality-core.js", "quality-manager.js"):
+                page.add_script_tag(path=str(ROOT / name))
+
+            page.evaluate("""async () => {
+                const ledger = JingSouDownloadLedger;
+                for (const id of [101, 102]) {
+                    await ledger.put({id, taskId: "t", resultId: "r", status: "completed",
+                        previewWidth: 1, previewHeight: 1});
+                }
+                document.dispatchEvent(new Event("DOMContentLoaded"));
+            }""")
+            page.locator("#qualityTasks input[type=file]").wait_for(state="attached")
+            page.evaluate("""async () => {
+                const select = document.querySelector("#qualityTasks select");
+                const input = document.querySelector("#qualityTasks input");
+                const canvas = Object.assign(document.createElement("canvas"), {width: 1, height: 1});
+                const file = new File([await new Promise(resolve => canvas.toBlob(resolve))], "image.png");
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                input.files = transfer.files;
+                const decode = createImageBitmap;
+                globalThis.createImageBitmap = file => new Promise(resolve => {
+                    globalThis.finishDecode = () => decode(file).then(resolve);
+                });
+                globalThis.confirm = message => {
+                    globalThis.verificationPrompt = message;
+                    return true;
+                };
+                select.value = "101";
+                input.dispatchEvent(new Event("change"));
+                select.value = "102";
+            }""")
+            page.wait_for_function("typeof finishDecode === 'function'")
+            page.evaluate("finishDecode()")
+            page.wait_for_function("JingSouDownloadLedger.checks().then(rows => rows.length === 1)", timeout=5000)
+            assert "#101" in page.evaluate("verificationPrompt")
+            assert page.evaluate("JingSouDownloadLedger.checks().then(rows => rows.map(r => r.downloadId))") == [101]
+
+            rejected = page.evaluate("""async () => {
+                const ledger = JingSouDownloadLedger;
+                await ledger.remove([101]);
+                await ledger.put({id: 103, status: "downloading"});
+                const results = await Promise.allSettled(
+                    [101, 103].map(downloadId => ledger.putCheck({downloadId, status: "verified-pass"}))
+                );
+                return results.every(result => result.status === "rejected") &&
+                    (await ledger.checks()).length === 0;
+            }""")
+            assert rejected, "removed or unfinished attempts must never gain verification evidence"
+            print("PASS selection locked during decode; cleared and unfinished attempts rejected")
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    run()

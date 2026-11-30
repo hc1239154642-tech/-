@@ -63,22 +63,31 @@ function render(){
       const output=el("span","先在浏览器下载记录中确认实际完成，再选择与该 ID 相符的磁盘图片；必须核对下载字节数、文件头及解码像素，不会上传图片。");
       input.addEventListener("change",async()=>{
         const f=input.files?.[0];if(!f)return;
+        const id=sel.value;
+        const record=completed.find(a=>String(a.downloadId)===id);
+        if(!record){input.value="";output.textContent="请选择已完成的下载记录。";return;}
+        input.disabled=true;
+        sel.disabled=true;
         let bitmap;
         try{
           const bytes=new Uint8Array(await f.slice(0,32).arrayBuffer());
           const format=sniff(bytes);
           if(!format)throw new Error("不支持的图像文件头");
           bitmap=await createImageBitmap(f);
-          const id=sel.value,record=completed.find(a=>String(a.downloadId)===id);
           if(!confirm(`确认将所选文件的核验结果关联到下载 ID #${id}？必须先核对文件与下载记录对应。`))return;
           const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size},record);
+          if(globalThis.JingSouDownloadLedger){
+            await JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)});
+          }else{
+            const current=await chrome.storage.local.get("downloadAudit");
+            if(current.downloadAudit?.[id]?.status!=="completed")throw new Error("该下载记录已清理或未完成");
+            await chrome.storage.local.set({downloadQualityChecks:{...checks,[id]:result}});
+          }
           checks={...checks,[id]:result};
-          if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)});
-          await chrome.storage.local.set({downloadQualityChecks:checks});
           output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · ${result.reason} · 来源真实性未证明`;
           render();
         }catch(e){output.textContent="核验失败："+String(e?.message||e);}
-        finally{bitmap?.close?.();input.value="";}
+        finally{bitmap?.close?.();input.value="";input.disabled=false;sel.disabled=false;}
       });
       label.append(sel);details.append(label,input,output);
     }

@@ -51,7 +51,23 @@ const get=id=>action(STORE,"readonly",s=>s.get(Number(id)));
 const list=()=>action(STORE,"readonly",s=>s.getAll());
 const checks=()=>action(CHECKS,"readonly",s=>s.getAll());
 const put=record=>action(STORE,"readwrite",s=>s.put(clean(record)));
-const putCheck=record=>action(CHECKS,"readwrite",s=>s.put(clean(record,true)));
+async function putCheck(record){
+  const check=clean(record,true);
+  const db=await open();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction([STORE,CHECKS],"readwrite");
+    const read=tx.objectStore(STORE).get(check.downloadId);
+    read.onsuccess=()=>{
+      if(read.result?.status==="completed")tx.objectStore(CHECKS).put(check);
+    };
+    tx.oncomplete=()=>{
+      db.close();
+      if(read.result?.status==="completed")resolve(check.downloadId);
+      else reject(Error("该下载记录已清理或未完成"));
+    };
+    tx.onabort=()=>{db.close();reject(tx.error||Error("TX_ABORTED"));};
+  });
+}
 async function migrate(snapshot){
   const rows=Object.values(snapshot&&typeof snapshot==="object"?snapshot:{});
   // No overwrite: preserve newer ledger entries and provenance.
