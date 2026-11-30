@@ -24,4 +24,10 @@ t('restored candidate becomes visible to search onboarding',()=>A.equal(R.isDele
 t('research-only item is not affected by ordinary engine management',()=>A.equal(R.isDeleted('v4-chatgpt',['deleted:v4-chatgpt']),false));
 t('duplicate candidate IDs fail closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),dup=[...candidate.slice(0,-1),{...candidate[0]}];A.throws(()=>R.build(formal,dup),/重复 ID/);});
 t('formal-candidate collisions fail closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),collision=[...candidate.slice(1),{...candidate[0],id:formal[0].id}];A.throws(()=>R.build(formal,collision),/ID 冲突/);});
+
+t('registry summary category totals reconcile to all 144 records',()=>A.equal(Object.values(R.summary.byCategory).reduce((a,b)=>a+b,0),144));
+t('registry catalog and nested rows are immutable',()=>{A.ok(Object.isFrozen(R.managementCatalog));A.ok(Object.isFrozen(R.formalCatalog));A.ok(Object.isFrozen(R.pendingCandidates));A.ok(R.managementCatalog.every(Object.isFrozen));});
+t('unsupported candidate kind fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).map(x=>({...x}));candidate[0].kind='unknown-kind';A.throws(()=>R.build(formal,candidate),/候选类型未映射/);});
+t('missing research exclusion fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).filter(x=>x.id!=='v4-chatgpt');A.throws(()=>R.build(formal,candidate),/研究候选数量异常/);});
+
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
