@@ -2,13 +2,15 @@
 const A=require('node:assert/strict'),fs=require('node:fs');
 const read=p=>fs.readFileSync(p,'utf8');
 const popup=read('popup.html'),css=read('popup.css'),options=read('options.html'),bg=read('background.js');
-const hub=read('resource/hub.html'),lab=read('visual-v4/index.html');
+const hub=read('resource/hub.html'),lab=read('visual-v4/index.html'),researchLab=read('research/v4-visual-lab/index.html'),researchLabJs=read('research/v4-visual-lab/lab.js');
 let n=0;function t(name,fn){fn();console.log('PASS',++n,name);}
 const tabs=[...popup.matchAll(/class="tab[^"]*" data-tab="([^"]+)"/g)].map(x=>x[1]);
 t('four product panels remain peers in the work view',()=>A.deepEqual(tabs,['reverse','keyword','resource','lab']));
 t('four panel tabs fit one row rather than wrapping to a second row',()=>A.ok(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))')));
 t('resource panel has its own product identity',()=>{A.match(hub,/<h1>镜搜 · 全球视觉资源工作台<\/h1>/);A.match(hub,/资源库、站点规则、学习器与历史资源联动/);});
 t('visual lab is no longer mislabeled as the resource workbench',()=>{A.match(lab,/<h1>全球视觉搜索实验室<\/h1>/);A.doesNotMatch(lab,/原有104项引擎保持不变/);});
+t('research lab loads the canonical 50-entry candidate registry before its controller',()=>{const order=['catalog.js','expansion.js','../../visual-v4/candidates.js','lab.js'].map(x=>researchLab.indexOf(x));A.ok(order.every(x=>x>=0));A.ok(order.every((x,i)=>i===0||order[i-1]<x));A.ok(researchLabJs.includes('V4CandidatesN.catalog(globalThis.V4VisualCandidates,globalThis.V4Expansion)'));});
+t('research lab uses the full catalogue for manual handoff and semantic prompt',()=>{A.ok(researchLabJs.includes('ex.handoff(catalog,x.id)'));A.ok(researchLabJs.includes('ex.prompt($(\'handoff\').value,$(\'goal\').value)'));});
 t('Kagi upload page is a sub-experiment, not a duplicate global lab',()=>{const upload=read('research/v4-visual-lab/index.html');A.ok(popup.includes('图片提交实验'));A.ok(upload.includes('<title>镜搜 · 图片提交实验</title>'));A.ok(upload.includes('<h1>图片提交实验（Kagi）</h1>'));});
 t('resource and lab both expose the same registry status control',()=>{A.match(hub,/data-engine-registry-status/);A.match(lab,/data-engine-registry-status/);A.match(hub,/workspace-registry-status\.js/);A.match(lab,/workspace-registry-status\.js/);});
 t('popup loads candidate catalogs before the canonical registry and status helper',()=>{const order=['research/v4-visual-lab/catalog.js','research/v4-visual-lab/expansion.js','visual-v4/candidates.js','engine-registry.js','workspace-registry-status.js','popup.js'].map(x=>popup.indexOf(x));A.ok(order.every(x=>x>=0));A.ok(order.every((x,i)=>i===0||order[i-1]<x));});
