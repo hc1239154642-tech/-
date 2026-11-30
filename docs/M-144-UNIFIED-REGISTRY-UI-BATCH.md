@@ -427,3 +427,11 @@ Library 中保存有测试包记录：
 - 源码修改已准备进入 PR #48；Node 20 全量测试仍需 GitHub Actions Runner 实际运行。
 - 最近 M-144 Run #214 的 Job `141925760842` 返回 `steps=[]`，没有执行任何测试步骤；该项继续标记 `ENVIRONMENT_BLOCKED / NOT_RUN`，不归因于本次断言，也不标记 CI PASS。
 - 本轮未执行合并、正式打包或发布。Windows Chrome MV3 实机、104 个正式引擎逐站、40 个候选逐项核验、22 项历史 BUG 和三轮独立审查仍为未关闭门禁。
+
+
+## 本轮追加整改｜Magnific 与 Pond5 证据断言
+
+- 修正 Magnific 测试：由旧图标搜索博客/60MB 断言，改为当前官方帮助文档、上传/拖放、平台内视觉相似搜索及“不是全网反搜”边界。
+- 修正 Pond5 测试：由旧来源和 research 状态，改为当前官方 Visual Similar Search 帮助中心、manual 状态、库内相似素材边界，并验证 `MANUAL_ONLY` 交接。
+- 与前一提交的 manual=21 计数修正合并看，本轮从测试源码中定位并整改三处陈旧断言；没有删减逐项交接检查。
+- GitHub Actions 仍需真实 Runner 执行这些断言；静态修正不等于测试通过。

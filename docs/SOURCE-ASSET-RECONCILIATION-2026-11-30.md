@@ -232,3 +232,11 @@ Tree SHA：
 - `tests/engine-registry.cjs` 原“所有 manual 候选都有交接协议”断言仍写死 20，与当前目录 21 不一致；这是可确定的测试期望值陈旧，和 GitHub Runner 分配失败是两个独立问题。
 - 已将该断言改为 21；循环仍逐项检查每个 manual 候选均能返回 MANUAL_ONLY、官网/来源 HTTPS 地址及非空交接说明。未删减逐项检查，也未降低候选安全状态要求。
 - 该改动目前属于源码静态整改；在 GitHub Actions Runner 实际执行前，不记录为 Node 20 CI 通过。
+
+
+## 11.6 测试断言与当前官方证据再次对齐
+
+- 进一步逐行检查 `tests/engine-registry.cjs` 时，发现两条与当前目录已更新内容冲突的旧断言：Magnific 仍期待旧图标搜索博客、60MB 限制；Pond5 仍期待旧来源 URL 并标记为 research。
+- 当前目录实际已将 Magnific 更新为现行帮助文档，描述平台内视觉相似搜索；Pond5 已更新为官方 Visual Similar Search 帮助中心，并标记 manual，限制为 Pond5 库内相似素材搜索。
+- 已将两条断言改为核验当前官方来源、当前能力边界和 MANUAL_ONLY 交接协议；不扩大自动化能力、不把图库内检索冒充全网反搜。
+- 连同上一轮修正的 manual=21 计数，当前已静态识别并修正三处会导致测试失败的陈旧期望值。源码更新已提交；原生 Node 20 CI 仍受 Runner 未分配阻断，尚未得到执行回执。
