@@ -16,11 +16,11 @@ for commit in ['41fe53a','818860e','b5f5069']:
  check('historical override rejected '+commit,lambda commit=commit:rejects(prior(commit)))
 for label in ['4.0.0.18 HOST-TEST','4.0.0.21 HOST-TEST','4.0.0.21','',None,'V3 Beta','V2 Alpha']:
  check('V4 display override rejected '+repr(label),lambda label=label:rejects({'version':'4.0.0.21','version_name':label}))
-for version in ['4.0.0.21','4.0.0.22','4.0.0.23','4.0.0.24','5.0.0.0']:
+for version in ['4.0.0.21','4.0.0.22','4.0.0.23','4.0.0.24','4.0.0.25','5.0.0.0']:
  check('no override accepted '+version,lambda version=version:validate_display_version({'version':version}))
 check('historical V3 build compatibility',lambda:validate_display_version({'version':'3.0.0.2','version_name':'legacy'}))
 m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
-assert m['version']=='4.0.0.24' and m['name']=='镜搜'
+assert m['version']=='4.0.0.25' and m['name']=='镜搜'
 old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
 assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
 assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest']
