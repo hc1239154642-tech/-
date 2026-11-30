@@ -456,3 +456,10 @@ Library 中保存有测试包记录：
 - 新增 `tests/104-engine-matrix-integrity.cjs`，检查矩阵字段、104 唯一 ID、分类总数、状态枚举及 liveVerified 证据要求。
 - 将该测试接入 `.github/workflows/jingsou-m144-regression.yml`，放在统一注册表测试之后。
 - 新增 `docs/M-144-104-ENGINE-GAP-AUDIT-2026-11-30.md`，记录未知字段分布和分批适配顺序。此审计是缺口定位，不是逐站适配通过。
+
+
+## 本轮追加整改｜22 项历史 BUG 证据口径与假成功退出码
+
+- 修复 `tests/legacy-alpha3/legacy.cjs`：缺失历史 JSON 归类 BLOCKED，普通断言错误归类 FAIL；只要不是全部 PASS，进程均返回非零退出码。
+- 对齐原始台账、历史回归快照和 G 支线交接文档：11 月 28 日 22/22 PASS 是历史快照；当前最新材料状态为 20 PASS、BUG-007/014 PARTIAL；22 项真实宿主门禁仍全部 OPEN。
+- 不删除历史记录，不将缺失素材归因于产品代码缺陷，也不把进程退出码 0 单独当作证据通过。

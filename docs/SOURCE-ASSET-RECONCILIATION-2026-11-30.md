@@ -263,3 +263,10 @@ Tree SHA：
 - 对 `docs/EF-G-104-engine-rule-matrix.csv` 使用正确 CSV 解析器复核：104 行、104 唯一 ID；reverse 44、keyword 54、design 6；liveVerified=0。
 - 未知字段计数已写入 `docs/M-144-104-ENGINE-GAP-AUDIT-2026-11-30.md`。特别是 popup 70、visual-entry 65、upload/limits 各 62、method 61，结果与恢复/证据类多字段仍有 60 个未知。
 - 新增矩阵完整性测试并接入 M-144 workflow；该测试阻止把 engine-id、adapter-family、shared-policy 等元数据标签冒充真实逐站验收。
+
+
+## 11.10 BUG-22 本地回放证据口径纠正
+
+- 对照原始整改台账、验收核销台账、BUG-22 handoff 与 `tests/legacy-alpha3/legacy.cjs`，发现历史快照 22/22 PASS 与后续 1534/1539（缺 5 项历史 JSON）两种记录分别对应不同时间的素材状态，不能混写成当前全部通过。
+- 发现 legacy.cjs 将用例异常记录为 FAIL 后仍可能退出码 0；已修复为缺文件 BLOCKED/退出码 2、普通断言 FAIL/退出码 1、全 PASS 才退出码 0。
+- 当前状态统一为 20 项本地证据 PASS、BUG-007/014 PARTIAL、22 项真实宿主门禁全部 OPEN。11 月 28 日完整快照保留为历史证据，不作为当前完整素材齐全的证明。
