@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Verify an ephemeral TEST ZIP is built from the requested source commit."""
+import hashlib
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+archive = Path(sys.argv[1])
+expected_commit = sys.argv[2]
+assert archive.is_file(), f"archive missing: {archive}"
+with zipfile.ZipFile(archive) as z:
+    assert z.testzip() is None, "ZIP CRC failure"
+    names = set(z.namelist())
+    assert "manifest.json" in names
+    assert "BUILD-IDENTITY.json" in names
+    manifest = json.loads(z.read("manifest.json"))
+    identity = json.loads(z.read("BUILD-IDENTITY.json"))
+    assert identity["source_commit"] == expected_commit, (identity.get("source_commit"), expected_commit)
+    assert identity["version"] == manifest["version"], (identity.get("version"), manifest["version"])
+    assert manifest["version"] == "4.0.0.25", manifest["version"]
+    for path in ("popup.html", "popup.js", "options.html", "options.js",
+                 "engine-registry.js", "workspace-registry-status.js",
+                 "visual-v4/index.html", "resource/hub.html"):
+        assert path in names, f"missing runtime file: {path}"
+    popup = z.read("popup.html").decode("utf-8")
+    options = z.read("options.html").decode("utf-8")
+    assert 'data-engine-registry-status' in popup, "popup does not expose shared registry status"
+    assert 'id="builtinEngineManager"' in options, "Options unified manager entry missing"
+    print(json.dumps({
+        "result": "PASS",
+        "version": manifest["version"],
+        "source_commit": identity["source_commit"],
+        "runtime_files": len(names),
+        "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+        "publish": "NOT_PUBLISHED"
+    }, ensure_ascii=False))
