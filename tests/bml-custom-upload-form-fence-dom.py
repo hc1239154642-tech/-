@@ -8,7 +8,7 @@ url='https://example.test/search'
 base='<form id="f" method="post" enctype="multipart/form-data" action="https://example.test/find"><input id="file" name="image" type="file" accept="image/*"></form>'
 # All actions use synthetic DOM and local data URI. No network navigation.
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.route('**/*',lambda r:r.abort()); n=0;fail=[]
+ b=p.chromium.launch(args=['--no-sandbox']);page=b.new_page();page.route('**/*',lambda r:r.abort()); n=0;fail=[]
  def run(label,html,pre='',after='',expect=(1,1,True)):
   global n
   page.set_content(html)
