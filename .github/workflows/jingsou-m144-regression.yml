@@ -33,6 +33,8 @@ jobs:
 
       - name: Registry contracts
         run: node tests/engine-registry.cjs
+      - name: 104-engine rule matrix integrity and evidence gate
+        run: node tests/104-engine-matrix-integrity.cjs
 
       - name: Final write-time evidence fence
         run: node tests/m-final-write-time-evidence.cjs

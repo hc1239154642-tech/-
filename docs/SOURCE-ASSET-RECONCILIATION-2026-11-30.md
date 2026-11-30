@@ -256,3 +256,10 @@ Tree SHA：
 - 4 个移动端来源仅能证明 App 入口；3 个 community-list 仅能证明 AiPrice 跨平台聚合能力，不能证明 AliExpress、淘宝、1688 原生开放桌面上传。
 - Etsy 来源链接已规范化为官方产品公告；新增测试锁定 Etsy/eBay/Amazon/Wildberries 移动端范围，以及三家商城第三方聚合证据边界。
 - 40 项全部继续禁用、不可执行、未标记实站验证。来源分级不等于实站适配通过。
+
+
+## 11.9 104 个正式引擎矩阵完整性与缺口复核
+
+- 对 `docs/EF-G-104-engine-rule-matrix.csv` 使用正确 CSV 解析器复核：104 行、104 唯一 ID；reverse 44、keyword 54、design 6；liveVerified=0。
+- 未知字段计数已写入 `docs/M-144-104-ENGINE-GAP-AUDIT-2026-11-30.md`。特别是 popup 70、visual-entry 65、upload/limits 各 62、method 61，结果与恢复/证据类多字段仍有 60 个未知。
+- 新增矩阵完整性测试并接入 M-144 workflow；该测试阻止把 engine-id、adapter-family、shared-policy 等元数据标签冒充真实逐站验收。

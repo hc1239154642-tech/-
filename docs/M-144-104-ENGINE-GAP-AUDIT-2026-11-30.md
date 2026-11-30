@@ -1,0 +1,57 @@
+# M-144｜104 个正式引擎适配缺口审计（2026-11-30）
+
+## 当前事实
+
+读取当前 Git 中的 `docs/EF-G-104-engine-rule-matrix.csv`，按 CSV 正确处理引号和字段后复核：
+
+- 矩阵共 104 行，104 个唯一 ID。
+- 分类：reverse 44、keyword 54、design 6。
+- `liveVerified=true`：0/104。当前没有任何正式引擎可以记为真实网站逐站验收通过。
+- `engine-id`、`adapter-family`、`shared-policy` 仅表示身份、适配家族或共享策略归属，不代表该站点真实入口、上传、提交、解析或分页已通过。
+
+## 关键未知字段
+
+| 字段 | unknown 数量 | 主要风险 |
+|---|---:|---|
+| popup | 70/104 | 真实弹窗/二级入口尚未确认 |
+| visual-entry | 65/104 | 相机、上传、网页图片入口尚未逐站确认 |
+| upload | 62/104 | 文件选择器、拖放、上传限制未确认 |
+| limits | 62/104 | 文件格式、大小、像素限制未确认 |
+| method | 61/104 | GET/POST/表单提交方式未确认 |
+| semantics | 60/104 | 结果是否属于反搜/图库内相似/关键词等语义边界 |
+| structure | 60/104 | 结果 DOM/嵌套结构未确认 |
+| result-route | 60/104 | 提交与结果页/异步结果之间的路由关系未确认 |
+| negative | 60/104 | 空结果、验证码、登录墙、错误页等反例未充分记录 |
+| errors | 60/104 | 错误状态和可观测信号未充分记录 |
+| recovery | 60/104 | 失败后的安全恢复机制未逐站确认 |
+| evidence | 60/104 | 可复核的实站证据链未建立 |
+| result | 47/104 | 结果提取规则未知 |
+| pagination | 47/104 | 数字分页/滚动/续批机制未知 |
+| keyword | 44/104 | 关键词字段及语义尚未逐站核验 |
+
+## 适配家族分批顺序
+
+以下是基于现有矩阵的实施优先级，不是已完成的适配结果：
+
+1. **第一组：主流反向搜索入口**：Google Lens 8 个地域记录、Bing Visual 9 个地域记录、Yandex 20 个地域记录。先确认基础入口，再逐地区验证域名、上传控件、限制、结果结构和异常差异；不得用一个地区通过替代其它地区。
+2. **第二组：Pinterest**：Pinterest Lens 6 个地域记录与 Pinterest 23 个关键词/设计入口记录分开验收，重点防止 Lens、关键词搜索、网页相机入口互相误触发。
+3. **第三组：专业图像/设计检索**：TinEye、Lenso、百度、SauceNAO、Ascii2D、IQDB、商用素材图库和设计专用站点，按能力类型建立独立契约，不强行套用通用上传流程。
+4. **第四组：关键词与区域搜索**：Google/Bing/Yandex 地域站、Yahoo、Naver、SearXNG 及中文设计素材站，分别验证查询参数、跳转、分页和结果提取。
+
+## 本批新增的自动门禁
+
+新增 `tests/104-engine-matrix-integrity.cjs` 并接入 M-144 workflow，校验：
+
+- 矩阵字段结构和 CSV 列数。
+- 104 行、唯一 ID、分类总数。
+- 每个矩阵维度必须有明确状态。
+- 只有每个行为维度都具有具体站点证据值时，才允许 `liveVerified=true`；`unknown`、`engine-id`、`adapter-family`、`shared-policy` 不能冒充实站验证。
+
+当前矩阵仍全部为 `liveVerified=false`，新增测试不会把共享策略误报为逐站通过。
+
+## 未关闭门禁
+
+- 104 个站点真实浏览器逐站验收：0/104。
+- GitHub Actions Node 20/Playwright：当前 Job 没有生成任何 steps，仍为 ENVIRONMENT_BLOCKED / NOT_RUN。
+- Windows Chrome MV3：未实机验收。
+- 22 项历史 BUG：本地证据回放不等于真实宿主门禁关闭。

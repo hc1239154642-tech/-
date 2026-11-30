@@ -449,3 +449,10 @@ Library 中保存有测试包记录：
 - 新增 `docs/M-144-CANDIDATE-EVIDENCE-AUDIT-2026-11-30.md`，记录 40 项来源证据分级、移动端限制、第三方聚合限制和未关闭实站门禁。
 - Etsy 改用官方 canonical 产品公告，明确 iOS App 能力与桌面未知边界。
 - 测试新增 Etsy、eBay、Amazon、Wildberries 的 mobile-only 断言；AliExpress、淘宝、1688 的 community-list 断言；不因第三方工具支持而自动激活目标站点适配。
+
+
+## 本轮追加整改｜104 引擎矩阵门禁
+
+- 新增 `tests/104-engine-matrix-integrity.cjs`，检查矩阵字段、104 唯一 ID、分类总数、状态枚举及 liveVerified 证据要求。
+- 将该测试接入 `.github/workflows/jingsou-m144-regression.yml`，放在统一注册表测试之后。
+- 新增 `docs/M-144-104-ENGINE-GAP-AUDIT-2026-11-30.md`，记录未知字段分布和分批适配顺序。此审计是缺口定位，不是逐站适配通过。
