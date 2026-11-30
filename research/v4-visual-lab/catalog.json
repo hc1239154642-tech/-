@@ -99,14 +99,14 @@
   },
   {
     "id": "v4-freepik",
-    "name": "Freepik",
+    "name": "Magnific（原 Freepik）",
     "region": "西班牙",
     "kind": "stock",
     "mode": "manual",
     "evidence": "provider-doc",
-    "home": "https://www.freepik.com/",
-    "source": "https://www.freepik.com/ai/docs/search-by-image",
-    "note": "当前官方帮助页显示为 Magnific 品牌，支持上传/拖放图片找相似素材；Freepik 与 Magnific 产品入口关系、计划限制及自动化仍待核。",
+    "home": "https://www.magnific.com/",
+    "source": "https://www.magnific.com/blog/search-image-icons/",
+    "note": "官方品牌公告确认 Freepik 已更名为 Magnific；官方文章仅确认图标搜索页支持 JPG/PNG 上传（最大 60MB、最小 224×224），不能据此推断通用图库全站反搜或自动化接口；计划与许可另核。"
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -161,8 +161,8 @@
     "mode": "manual",
     "evidence": "provider-doc",
     "home": "https://www.gettyimages.com/",
-    "source": "https://view.ceros.com/getty-images-services/search-guide-1-1/p/1",
-    "note": "Getty 官方 Search by Image 指南确认可上传照片查找视觉相似素材；人工交接，自动采集和素材许可仍须另行核验。",
+    "source": "https://www.gettyimages.com/search-guide/getting-started",
+    "note": "Getty 官方搜索指南确认可上传照片或视频寻找视觉相似照片/视频；仅人工交接，自动采集和素材许可仍须另行核验。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -175,8 +175,8 @@
     "mode": "manual",
     "evidence": "provider-doc",
     "home": "https://www.istockphoto.com/",
-    "source": "https://www.istockphoto.com/search-guide",
-    "note": "官方 Search by Image 上传入口及视觉相似结果已确认；上传限制、隐私政策和自动适配仍待实测，素材许可逐项核验。",
+    "source": "https://www.istockphoto.com/tools/reverse-image-search",
+    "note": "官方 Reverse Image Search 支持上传照片或视频并返回相似图库素材；仅人工交接，上传限制、隐私政策和自动适配仍待实测，素材许可逐项核验。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
