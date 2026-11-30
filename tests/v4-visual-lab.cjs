@@ -22,6 +22,21 @@ t('research lab loads the shared candidate registry before its controller',()=>{
 t('research lab displays the full registry catalog and uses it for handoff',()=>{const controller=fs.readFileSync(path.join(dir,'lab.js'),'utf8');assert.ok(controller.includes('V4CandidatesN.catalog(globalThis.V4VisualCandidates,globalThis.V4Expansion)'));assert.ok(controller.includes('ex.handoff(catalog,x.id)'));});
 t('semantic prompts validate against the canonical registry',()=>{const expansion=fs.readFileSync(path.join(dir,'expansion.js'),'utf8');assert.ok(expansion.includes('root.V4CandidatesN.catalog(root.V4VisualCandidates,api)'));});
 const js=fs.readFileSync(path.join(dir,'lab.js'),'utf8');t('no network API or persistence',()=>assert.ok(!/\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB)\b/.test(js)));t('no unsafe HTML insertion',()=>assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML/.test(js)));
+
+function labHarness(){
+ class Element{constructor(tag='div'){this.tagName=tag;this.children=[];this.value='';this.textContent='';this.disabled=false;this.handlers={};this.href='';this.files=[];this.checked=false;this.action='https://kagi.com/reverse/upload';this.method='post';this.enctype='multipart/form-data';this.name='file';}append(...xs){for(const x of xs){this.children.push(x);if(this.tagName==='select'&&this.children.length===1)this.value=x.value;}}replaceChildren(...xs){this.children=[...xs];if(this.tagName==='select'&&!xs.length)this.value='';else this.children=[...xs];}addEventListener(k,fn){this.handlers[k]=fn;}}
+ const ids=['kind','evidence','count','rows','kagi','image','consent','send','status','handoff','handoffLink','handoffInfo','makePrompt','prompt','goal','stage','records','inputMode','stageRows','stageStatus','export'];
+ const elements=new Map(ids.map(id=>[id,new Element(['kind','evidence','handoff','inputMode'].includes(id)?'select':id==='kagi'?'form':'div')]));
+ elements.get('goal').value='景观建筑参考';
+ const document={getElementById:id=>elements.get(id)||null,createElement:tag=>new Element(tag),createTextNode:text=>({textContent:text})};
+ const sandbox={document,URL,Uint8Array,console};
+ for(const file of ['catalog.js','adapter.js','expansion.js'])vm.runInNewContext(fs.readFileSync(path.join(dir,file),'utf8'),sandbox,{filename:file});
+ vm.runInNewContext(fs.readFileSync(path.join(root,'visual-v4/candidates.js'),'utf8'),sandbox,{filename:'visual-v4/candidates.js'});
+ vm.runInNewContext(fs.readFileSync(path.join(dir,'lab.js'),'utf8'),sandbox,{filename:'lab.js'});
+ return {sandbox,elements};
+}
+t('lab DOM renders all 50 registry candidates and all manual/semantic handoff choices',()=>{const {sandbox,elements}=labHarness(),all=sandbox.V4CandidatesN.catalog(sandbox.V4VisualCandidates,sandbox.V4Expansion),manual=all.filter(x=>x.mode==='manual'),semantic=all.filter(x=>x.mode==='semantic');assert.equal(all.length,50);assert.equal(elements.get('rows').children.length,50);assert.equal(elements.get('count').textContent,'显示 50 / 50 项 · 全部未实站验收');assert.equal(manual.length,18);assert.equal(semantic.length,4);assert.equal(elements.get('handoff').children.length,22);for(const x of manual){elements.get('handoff').value=x.id;elements.get('handoff').handlers.change();assert.ok(elements.get('handoffInfo').textContent.length>10,x.id);assert.equal(elements.get('handoffLink').href,x.home);}for(const x of semantic){elements.get('handoff').value=x.id;elements.get('handoff').handlers.change();elements.get('makePrompt').handlers.click();assert.ok(elements.get('prompt').value.includes('景观建筑'),x.id);assert.ok(elements.get('prompt').value.includes('不编造'),x.id);}});
+
 for(const filename of ['engines.js','background.js','gallery.js','search-engine-capabilities.js','adapters/upload-runtime.js'])t('M08 historical unchanged '+filename,()=>assert.deepEqual(cp.execFileSync('git',['show','b26060d:'+filename],{cwd:root}),cp.execFileSync('git',['show',base+':'+filename],{cwd:root})));
 t('M01 baseline manifest unchanged at M08',()=>assert.deepEqual(cp.execFileSync('git',['show','b26060d:manifest.json'],{cwd:root}),cp.execFileSync('git',['show',base+':manifest.json'],{cwd:root})));
 console.log('TOTAL',n,'PASS; protocol and static checks only, no real network or DOM');
