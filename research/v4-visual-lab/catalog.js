@@ -289,8 +289,8 @@ const catalog=[
     "mode": "research",
     "evidence": "provider-doc",
     "home": "https://www.ikea.com/",
-    "source": "https://www.ikea.com/global/en/privacy/apps/ikea-place/data-privacy-policy/",
-    "note": "IKEA Place 官方隐私说明记录家具视觉搜索，上传照片用于识别 IKEA 相似商品并在处理后 4 小时内删除；属历史移动应用能力，当前地区/版本可用性未确认。IKEA Kreativ 房间照片上传不是通用反向搜图。",
+    "source": "https://www.ikea.com/us/en/customer-service/knowledge/articles/6bd5e3f8-c72a-4f6c-a66d-3e8085c58c53.html",
+    "note": "当前 IKEA Kreativ 官方支持在 App 与网页上传房间照片（JPEG/PNG/WebP/HEIC，最大 30MB）用于室内布置和家具替换；这是房间设计/商品推荐，不是通用反向图片搜索。旧 IKEA Place 视觉搜商品及 4 小时删除说明属于历史功能，不能混为当前 Kreativ 能力。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
