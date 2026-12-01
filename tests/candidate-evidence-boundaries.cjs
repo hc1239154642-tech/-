@@ -13,6 +13,15 @@ t('exactly 40 source candidates remain review-only in the management registry',(
  A.equal(pending.length,40);
  A.ok(pending.every(x=>x.registryClass==='candidate'&&x.registryStatus==='pending-review'&&x.enabled===false&&x.executable===false&&x.hostVerified===false&&x.collectionVerified===false&&x.verificationState==='NOT_VERIFIED'));
 });
+t('10 API, AI and mobile research-only records stay outside the 144-item executable manager',()=>{
+ A.equal(R.excludedResearch.length,10);
+ A.ok(R.excludedResearch.every(x=>x.registryClass==='research-only'&&x.registryStatus==='research-only'&&x.executable===false));
+ for(const x of R.excludedResearch){
+  A.equal(R.get(x.id),null,'research-only record entered the manager: '+x.id);
+  A.equal(R.isExecutable(x.id),false,'research-only record became executable: '+x.id);
+  A.equal(pending.some(y=>y.id===x.id),false,'research-only record entered pending candidates: '+x.id);
+ }
+});
 t('all 40 candidate home and evidence URLs are safe HTTPS URLs',()=>{
  for(const x of pending)for(const field of ['home','source']){
   const u=new URL(x[field]);A.equal(u.protocol,'https:');A.equal(u.username,'');A.equal(u.password,'');A.equal(u.port,'');A.ok(u.hostname.includes('.'));
