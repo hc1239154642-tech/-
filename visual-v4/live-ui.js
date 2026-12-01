@@ -122,7 +122,7 @@ function setReviewForm(row){
  $('reviewAutomationPolicy').value=row.automationPolicy||'';$('reviewReviewer').value=row.reviewer||'';
  $('reviewDecision').value=row.decision||'pending';$('reviewNotes').value=row.notes||'';
  $('reviewEvidenceUrls').value=(row.evidenceUrls||[]).join('\n');
- for(const [key,id] of Object.entries(checkMap))$(id).checked===true?$(id).checked=true:$(id).checked=!!row.checks?.[key];
+ for(const [key,id] of Object.entries(checkMap))$(id).checked=!!row.checks?.[key];
 }
 function collectReview(){
  const kind=$('reviewProvider').value,base=review.emptyReview(kind);
@@ -161,6 +161,7 @@ async function refreshReview(){
  await refreshAudit();
 }
 $('reviewProvider').onchange=()=>void refreshReview();
+$('apiAuditRefresh').onclick=()=>void refreshAudit();
 $('reviewLoad').onclick=()=>void refreshReview();
 $('reviewSave').onclick=async()=>{
  if(reviewSaving)return;reviewSaving=true;controls();
