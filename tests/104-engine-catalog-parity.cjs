@@ -48,7 +48,12 @@ const bing=family('bing-visual',9);
 A.ok(bing.every(x=>x.mode==='url'&&x.template?.includes('{imageUrl}')),'Bing Visual regional records must retain URL image-search contract');
 const yandex=catalog.filter(x=>x.id==='yandex'||x.id.startsWith('yandex-'));
 A.equal(yandex.length,20,'Yandex reverse + keyword regional records');
-A.equal(new Set(yandex.map(x=>x.template).filter(Boolean)).size,yandex.length,'Yandex regional templates must be unique');
+const yandexManual=yandex.filter(x=>x.id==='yandex-ge'||x.id==='yandex-ge-images');
+A.equal(yandexManual.length,2,'Yandex Georgia entries must remain represented');
+A.ok(yandexManual.every(x=>x.mode==='assist'&&x.home==='https://yandex.com.ge/'&&!x.template),'Yandex Georgia must remain a manual official-home handoff until a regional image endpoint is verified');
+const yandexTemplates=yandex.filter(x=>x.template);
+A.equal(yandexTemplates.length,18,'only 18 Yandex entries currently have verified URL templates');
+A.equal(new Set(yandexTemplates.map(x=>x.template)).size,18,'remaining Yandex URL templates must be unique');
 const pinterest=family('pinterest-lens',6);
 A.ok(pinterest.every(x=>x.mode==='assist'),'Pinterest Lens records remain assist mode until each regional entry is verified');
 for(const x of catalog){
