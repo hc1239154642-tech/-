@@ -116,4 +116,28 @@ t('Alamy official source record does not invent an upload byte limit',()=>{
  const limits=ctx.V4Expansion.uploadLimits?.['v4-alamy']||{};
  A.equal(Object.hasOwn(limits,'maxBytes'),false);
 });
+t('Stocksy official Visual Search remains a design-library manual handoff, not global reverse search',()=>{
+ const x=R.get('v4-stocksy'),h=ctx.V4Expansion.handoff(all,'v4-stocksy');
+ A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'design');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
+ A.equal(x.home,'https://www.stocksy.com/');
+ A.equal(x.source,'https://support.stocksy.com/hc/en-us/articles/38721202824340-Can-I-do-a-Visual-Search');
+ A.match(x.note,/不是全网反搜/);A.match(h.instruction,/不是全网反搜/);
+ A.equal(h.status,'MANUAL_ONLY');A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);
+});
+t('Pond5 official Visual Search image/video search remains a design-library manual handoff',()=>{
+ const x=R.get('v4-pond5'),h=ctx.V4Expansion.handoff(all,'v4-pond5');
+ A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'design');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
+ A.equal(x.home,'https://www.pond5.com/');
+ A.equal(x.source,'https://www.pond5.com/help/en/articles/10086049-searching-using-pond5-visually-similar-search');
+ A.match(x.note,/图片\/视频/);A.match(x.note,/不是全网反搜/);A.match(h.instruction,/不是全网反搜/);
+ A.equal(h.status,'MANUAL_ONLY');A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);
+});
+t('Alibaba.com Upload Image is classified as product search and stays manual-only',()=>{
+ const x=R.get('v4-alibaba'),h=ctx.V4Expansion.handoff(all,'v4-alibaba');
+ A.ok(x);A.equal(x.kind,'product');A.equal(x.category,'keyword');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
+ A.equal(x.home,'https://www.alibaba.com/');
+ A.equal(x.source,'https://seller.alibaba.com/businessblogs/a-current-guide-to-buying-alibabacom-products-that-are-ready-to-ship-px0se665');
+ A.match(x.note,/Upload Image/);A.match(h.instruction,/站内商品检索/);
+ A.equal(h.status,'MANUAL_ONLY');A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);
+});
 console.log('TOTAL',n,'PASS; 40 candidates remain evidence-bounded and non-executable');
