@@ -19,7 +19,7 @@ const instructions={
  'v4-istock':'在 iStock 官方 Search by Image 工具上传参考图，人工查看视觉相似素材；逐项核验素材授权。',
  'v4-pond5':'在 Pond5 官方 Visual Search 中上传或拖放本地图片/视频，人工查看 Pond5 库内视觉相似素材；这不是全网反搜。登录、上传限制与账户/许可边界需人工确认；镜搜不自动提交、采集或下载。',
  'v4-stocksy':'在 Stocksy 官网 Visual Search 中人工拖入自有图片或网页图片；结果仅代表 Stocksy 素材库内的视觉相似匹配，不是全网反搜；逐项核验素材授权，不自动采集或下载。',
- 'v4-rimg':'RIMG 官网说明图片会发送给 Google Lens、Bing Visual Search、Yandex、Lenso.ai 等第三方引擎；用户须先审阅隐私政策与条款，只能用非保密测试图人工操作；转发范围未核实，保留期限未核实，不上传客户或个人敏感资料。',
+ 'v4-rimg':'RIMG 官方隐私政策确认上传图片会发送至 Google Lens、Bing Visual Search、Yandex、Lenso.ai 等第三方引擎；图片处理后短期删除但未公布精确时长，关联上传日志（文件名、IP、时间戳）保留45天；第三方引擎另适用其自身留存政策。仅由用户本人使用非保密测试图人工操作，不上传客户或个人敏感资料。',
  'v4-alibaba':'在 Alibaba.com 搜索栏选择 Upload Image，由用户本人选择非保密产品参考图；该能力用于站内商品检索，地区、登录状态和账户可用性需人工确认；镜搜不自动上传、提交、采集或下单。',
  'v4-360-visual':'拖图或通过正规入口上传，官网提示不超过 2MB；仅手动交接。',
  'v4-getty':'在 Getty 官方 Search by Image 入口上传照片，检查相似图库素材；不自动加购或购买。',

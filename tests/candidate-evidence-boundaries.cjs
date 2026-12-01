@@ -51,6 +51,18 @@ t('every manual candidate has a manual-only, non-automating handoff',()=>{
   A.ok(h.home===x.home&&h.source===x.source&&h.instruction.length>10);
  }
 });
+t('Pic Detective is not eligible for browser automation under its current Terms',()=>{
+ const x=R.get('v4-picdetective');A.equal(x.mode,'research');A.match(x.note,/禁止脚本、机器人及自动化访问/);A.throws(()=>ctx.V4Expansion.handoff(all,'v4-picdetective'),/没有人工上传交接协议/);
+});
+t('Reverly privacy settings and iPhone-only boundary match current official page',()=>{
+ const x=R.get('v4-reverly');A.equal(x.mode,'research');A.match(x.note,/仅提供 iPhone App/);A.match(x.note,/默认关闭/);A.match(x.note,/不会写入其服务器/);A.match(x.note,/用户删除/);
+});
+t('SearchByImage is classified as its own third-party product aggregator',()=>{
+ const x=R.get('v4-searchbyimage');A.equal(x.mode,'research');A.match(x.note,/AliExpress、Alibaba、Amazon、eBay/);A.match(x.note,/不证明各商城原生接口开放/);A.match(x.note,/留存.*尚未核实/);
+});
+t('RIMG privacy record separates 45-day upload logs from image deletion timing',()=>{
+ const x=R.get('v4-rimg'),h=ctx.V4Expansion.handoff(all,'v4-rimg');A.match(x.note,/日志.*45天/);A.match(x.note,/未给出精确时长/);A.match(h.instruction,/非保密测试图/);
+});
 t('WIPO automation prohibition remains explicit and manual-only',()=>{
  const x=R.get('v4-wipo-brand'),h=ctx.V4Expansion.handoff(all,'v4-wipo-brand');
  A.equal(x.mode,'manual');A.match(x.note,/禁止机器人自动查询/);A.match(h.instruction,/不得代为提交或采集/);
