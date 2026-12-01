@@ -23,9 +23,12 @@ with sync_playwright() as p:
       document.querySelector('#siteFilter').addEventListener('input',render);
       window.visible=visible;window.render=render;render();
     }''')
+    n=0
     def ck(ok,label):
+        global n
         assert ok,label
-        print('PASS',label,flush=True)
+        n+=1
+        print('PASS',n,label,flush=True)
     ck(page.locator('#results .search-plan-row').count()==3,'all selected bookmark sites appear as separate task rows')
     ck(page.locator('#results input[type=checkbox]:checked').count()==2,'configured sites are checked by default')
     ck(page.locator('#results input[type=checkbox]:disabled').count()==1,'unsupported site cannot be opened')
@@ -45,6 +48,7 @@ with sync_playwright() as p:
     page.evaluate("targets.clear();render()")
     ck(page.locator('#results input[type=checkbox]:checked').count()==0,'clear removes every search target')
     ck(page.locator('#results a').count()==3,'each bookmark row exposes its corresponding search/home link')
+    page.evaluate("targets=ResourceSearchScope.selectAll(plan);render()")
     page.locator('#siteFilter').fill('lofi')
     ck(page.locator('#results .search-plan-row').count()==1 and 'LoFi FM' in page.locator('#results').inner_text(),'site filter narrows to a matching bookmark title')
     ck(page.locator('#results input[type=checkbox]:checked').count()==1,'filtered row retains its existing selection state')
@@ -66,4 +70,4 @@ with sync_playwright() as p:
     ck(not page.evaluate("ResourceSearchScope.validateSnapshot(plan,'garden','x','flower','x')"),'keyword change invalidates old plan')
     ck(not page.evaluate("ResourceSearchScope.validateSnapshot(plan,'flower','y','flower','x')"),'bookmark selection change invalidates old plan')
     browser.close()
-print('TOTAL 24 PASS; Chromium task-level per-site selection and searchable filter DOM')
+print('TOTAL',n,'PASS; Chromium task-level per-site selection and searchable filter DOM')
