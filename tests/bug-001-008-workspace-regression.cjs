@@ -112,19 +112,59 @@ const R=require('../visual-v4/api-review.js');
  assert.match(tasksJs,/task-progress/);assert.match(tasksJs,/taskVisibleCount/);assert.match(tasksJs,/resultCount/);
  assert.match(tasksCss,/summary-card/);assert.match(tasksCss,/task-progress/);
 
+ const taskCardSource=tasksJs.slice(tasksJs.indexOf('function hasTaskIssue'),tasksJs.indexOf('async function cleanOldTasks'));
+ function fakeElement(tag){
+  return {tag,children:[],style:{},textContent:'',append(...children){this.children.push(...children);},
+   setAttribute(){},addEventListener(){},get childElementCount(){return this.children.length;}};
+ }
+ const renderTask=vm.runInNewContext(taskCardSource+'\nrenderTask',{
+  document:{createElement:fakeElement},text:value=>({...fakeElement('span'),textContent:value}),statusText:value=>value
+ });
+ const taskCard=renderTask({status:'done',total:1,results:[{status:'done',images:[],
+  engineStatuses:{a:{name:'引擎 A',status:'failed',diagnosis:'TIMEOUT'}}}]});
+ const issue=taskCard.children.find(element=>element.className==='task-issues');
+ assert.match(issue.children[1].textContent,/引擎 A · TIMEOUT/);
+ assert.ok(taskCard.children.some(element=>element.children.some(child=>child.textContent==='需核对 1 项')));
+
+ // History deletion must share the worker queue with new searches.
+ const worker=read('background.js');
+ let records=[{id:'old'}],beginWrite,releaseWrite;
+ const writeStarted=new Promise(resolve=>{beginWrite=resolve;});
+ const writeFence=new Promise(resolve=>{releaseWrite=resolve;});
+ const historyStore={get:async()=>({searchHistory:structuredClone(records)}),set:async ({searchHistory})=>{
+  if(searchHistory[0]?.id==='new'&&searchHistory.length===2){beginWrite();await writeFence;}
+  records=structuredClone(searchHistory);
+ }};
+ const historySource=worker.slice(worker.indexOf('let searchHistoryQueue'),worker.indexOf('let diagnosticQueue'));
+ const historyApi=vm.runInNewContext(historySource+'\n({saveSearchHistory,removeSearchHistory})',{chrome:{storage:{local:historyStore}}});
+ const saving=historyApi.saveSearchHistory('new',[],'test','keyword');
+ await writeStarted;
+ const deleting=historyApi.removeSearchHistory(['old']);
+ releaseWrite();
+ await saving;
+ assert.equal(await deleting,1);
+ assert.deepEqual(records.map(record=>record.id),['new']);
+
  // BUG-006: persisted engine counts and terminal-state summaries use actual committed cards.
  const bg=read('background.js'),gallery=read('gallery.js');
  assert.match(bg,/const mergedImages=\[\.\.\.merged\.values\(\)\]/);
  assert.match(bg,/const actualCount=mergedImages\.filter/);
  assert.match(gallery,/reconcileEngineStatuses/);
  assert.match(gallery,/isTerminalEngineStatus/);
+ const reconcile=vm.runInNewContext(gallery.slice(gallery.indexOf('function reconcileEngineStatuses'),gallery.indexOf('function isTerminalEngineStatus'))+'\nreconcileEngineStatuses');
+ const view=reconcile([{engineId:'a'},{engineId:'legacy'}],{a:{status:'searching',count:3,stagedCount:4},b:{status:'failed',count:0}});
+ assert.equal(view.a.count,1);
+ assert.equal(view.a.stagedCount,4);
+ assert.equal(view.b.status,'failed');
+ assert.equal(view.legacy.status,'saved-results');
+ assert.equal(view.legacy.count,1);
  assert.doesNotMatch(gallery,/progress\.filter\(\(item\) => item\.status === "done" \|\| item\.status === "failed"\)/);
 
  // BUG-007: recover from a closed task group by rebuilding only document-verified task tabs.
  assert.match(bg,/ORIGINAL_TASK_GROUP_AMBIGUOUS/);
  assert.match(bg,/TASK_GROUP_REBUILD_FAILED/);
  assert.match(bg,/collectorGroups\.set\(taskId,groupId\)/);
- assert.match(bg,/chrome\.tabs\.group\(\{tabIds\}\)/);
+ assert.match(bg,/chrome\.tabs\.group\(\{tabIds:\[tab.id\]\}\)/);
  assert.doesNotMatch(bg,/原搜索群组已关闭，未创建新群组/);
 
  // BUG-008: API calls carry request/response events into the independent ledger.

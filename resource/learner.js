@@ -277,7 +277,13 @@ if($('startScopedLearning')){
  $('exportScopedLearning').onclick=()=>run(async()=>{if(!scopedTrace)throw Error('先结束记录或读取检查点');const url=URL.createObjectURL(new Blob([JSON.stringify({...scopedTrace,...(scopedHistory.length?{history:scopedHistory}: {})},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('多范围实际操作记录',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
 }
 
-if($('openLearnerStandalone'))$('openLearnerStandalone').addEventListener('click',()=>chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')}));
+const embeddedLearner=new URLSearchParams(location.search).get('embed')==='learner';
+if(embeddedLearner){
+ $('returnToResourceHub').hidden=true;
+ const standalone=$('openLearnerStandalone');
+ standalone.hidden=false;
+ standalone.onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')+(target?'?tab='+encodeURIComponent(target.id):'')});
+}
 $('handoffMarkedImage').onclick=()=>run(async()=>{
  if(!target||!doc||!chrome.storage.session||!navigator.locks?.request)throw Error('缺少当前文档身份或一次性交接存储');
  const {x}=await liveMarker('image','image-read');
@@ -361,5 +367,14 @@ $('compareGallerySourceImage').onclick=()=>run(async()=>{
   out.textContent='观察到较大相似候选 '+candidate.width+'×'+candidate.height+'，请在视觉证据工作台接收。';
  },{wait:false});
 });
+function invalidateIdleTarget(tabId){
+ if(busy||actionChain||actionTraceToken||scopedLearning||target?.id!==tabId)return;
+ target=null;doc=null;clearMarkers();invalidate();
+ say('目标页面已变化，请刷新列表并重新绑定。');
+ $('target').textContent='页面已变化，等待重新绑定';
+ controls();
+}
+chrome.tabs?.onUpdated?.addListener((tabId,change)=>{if(change.url||change.status==='loading')invalidateIdleTarget(tabId);});
+chrome.tabs?.onRemoved?.addListener(invalidateIdleTarget);
 controls();run(async()=>{await refresh();await openGalleryContext();});
 })();

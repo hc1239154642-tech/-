@@ -31,13 +31,28 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,240),
     engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
     status:"started",count:0,batch:Boolean(options.batch),itemCount:Number(options.itemCount)||1};
-  searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(async()=>{
+  return mutateSearchHistory(async()=>{
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
-    if(current.some(item=>item.id===taskId||item.taskId===taskId))return;
+    if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return;
     await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});
   });
+}
+function mutateSearchHistory(action) {
+  searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(action);
   return searchHistoryQueue;
+}
+function removeSearchHistory(ids) {
+  if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
+    throw Error("搜索历史选择无效");
+  const selected=new Set(ids);
+  return mutateSearchHistory(async()=>{
+    const {searchHistory}=await chrome.storage.local.get("searchHistory");
+    const current=Array.isArray(searchHistory)?searchHistory:[];
+    const remaining=current.filter(record=>!selected.has(String(record?.id||record?.taskId||"")));
+    if(remaining.length!==current.length)await chrome.storage.local.set({searchHistory:remaining});
+    return current.length-remaining.length;
+  });
 }
 
 
@@ -116,8 +131,12 @@ const collectorWindows = new Map();
 
 function queueCollectorGroup(tabId, groupKey, title) {
   if (!groupKey) return Promise.resolve();
+  return withCollectorGroup(groupKey,()=>addToCollectorGroup(tabId,groupKey,title));
+}
+
+function withCollectorGroup(groupKey,action){
   const previous = collectorGroupQueue.get(groupKey) || Promise.resolve();
-  const next = previous.catch(() => {}).then(() => addToCollectorGroup(tabId, groupKey, title));
+  const next = previous.catch(() => {}).then(action);
   collectorGroupQueue.set(groupKey, next);
   return next.finally(() => {
     if (collectorGroupQueue.get(groupKey) === next) collectorGroupQueue.delete(groupKey);
@@ -623,6 +642,12 @@ async function openManualVisualHandoff(candidateId,sender){
  return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if(message?.type==="removeSearchHistory"){
+    if(_sender.url?.split("?")[0]!==chrome.runtime.getURL("popup.html"))return;
+    Promise.resolve().then(()=>removeSearchHistory(message.ids))
+      .then(removed=>sendResponse({ok:true,removed}),error=>sendResponse({ok:false,error:error.message}));
+    return true;
+  }
   if(['hdBackgroundStart','hdBackgroundStatus','hdBackgroundStop'].includes(message?.type)){
     if(!hdGallerySender(_sender,message.taskId)){sendResponse({ok:false,error:'图库身份无效'});return;}
     recoveryStartup.then(()=>{const queue=hdBackgroundQueue();return message.type==='hdBackgroundStart'?queue.enqueue(message):message.type==='hdBackgroundStop'?queue.stop(message):queue.status(message.taskId,message.createdAt);}).then(job=>sendResponse({ok:true,job}),error=>sendResponse({ok:false,error:String(error.message||error)}));return true;
@@ -2869,47 +2894,38 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   const known=collectorGroups.get(taskId);
   const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
   const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{})].filter(Number.isInteger);
-  const groups=new Map(),liveTabs=[];
+  const groups=new Map();
+  let windowId;
   for(const id of [...new Set(ids)]){
     const tab=await chrome.tabs.get(id).catch(()=>null);
     if(!tab)continue;
-    liveTabs.push(tab);
+    if(!Number.isInteger(windowId)&&Number.isInteger(tab.windowId))windowId=tab.windowId;
     if(Number.isInteger(tab.groupId)&&tab.groupId>=0){
       const group=await chrome.tabGroups.get(tab.groupId).catch(()=>null);
-      if(!group)throw Error("ORIGINAL_TASK_GROUP_CHANGED: 标签页仍指向无效群组");
-      groups.set(tab.groupId,tab.windowId);
+      if(group?.windowId===tab.windowId)groups.set(tab.groupId,tab.windowId);
     }
   }
   if(knownGroup&&groups.size&&(!groups.has(known)||groups.get(known)!==knownGroup.windowId))
     throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 缓存群组与原任务标签页不一致，请先核对");
   if(groups.size>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同群组，请先核对");
-  const windows=new Set(liveTabs.map(tab=>tab.windowId).filter(Number.isInteger));
-  if(windows.size>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同窗口，请先核对");
-  let windowId=windows.size===1?[...windows][0]:null;
   if(!Number.isInteger(windowId)&&Number.isInteger(fallbackWindowId)){
     const win=await chrome.windows.get(fallbackWindowId).catch(()=>null);
     if(win)windowId=win.id;
   }
-  if(groups.size===0&&knownGroup){
-    groups.set(known,knownGroup.windowId);
-    if(!Number.isInteger(windowId))windowId=knownGroup.windowId;
-  }
+  if(groups.size===0&&knownGroup)groups.set(known,knownGroup.windowId);
   if(groups.size===1){
     const [groupId,groupWindowId]=groups.entries().next().value;
-    if(Number.isInteger(windowId)&&windowId!==groupWindowId)
-      throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务群组窗口不一致");
     collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,groupWindowId);
     await chrome.tabGroups.update(groupId,{collapsed:false}).catch(()=>{});
-    return {groupId,windowId:groupWindowId,tabIds:liveTabs.map(tab=>tab.id),rebuild:false};
+    return {groupId,windowId:groupWindowId};
   }
-  // The original group may have been closed while its result tabs remain
-  // ungrouped. Rebuild one task group from exact document-verified task tabs.
-  // Never guess by title, reuse stale numeric IDs, or merge tabs across windows.
-  return {groupId:null,windowId,tabIds:liveTabs.map(tab=>tab.id),rebuild:true};
+  // A closed group may leave verified tabs ungrouped. Use their window as a
+  // placement hint, without reassigning those tabs.
+  return {groupId:null,windowId};
 }
 
 async function createRetryCollectorTab(url, original, taskId, title) {
-  if(!original||!Array.isArray(original.tabIds))
+  if(!original)
     throw Error("ORIGINAL_TASK_GROUP_UNAVAILABLE: 无法确认原任务标签页");
   let windowId=original.windowId;
   if(!Number.isInteger(windowId)){
@@ -2924,41 +2940,34 @@ async function createRetryCollectorTab(url, original, taskId, title) {
     if(!group||group.windowId!==windowId)groupId=null;
   }
   const tab=await chrome.tabs.create({url,active:false,windowId});
-  if(!tab?.id)throw Error("无法创建后台搜索页面");
+  if(!Number.isInteger(tab?.id))throw Error("无法创建后台搜索页面");
+  let recoveredGroup=groupId===null;
   try{
-    const existing=[];
-    for(const id of original.tabIds){
-      if(id===tab.id)continue;
-      const current=await chrome.tabs.get(id).catch(()=>null);
-      if(!current)continue;
-      if(current.windowId!==windowId)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页窗口已变化");
-      if(groupId===null&&Number.isInteger(current.groupId)&&current.groupId>=0)
-        throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 旧标签页已进入其他群组");
-      if(groupId!==null&&Number.isInteger(current.groupId)&&current.groupId>=0&&current.groupId!==groupId)
-        throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 旧标签页已进入其他群组");
-      existing.push(id);
+    if(groupId!==null){
+      try{
+        await chrome.tabs.group({tabIds:[tab.id],groupId});
+      }catch(error){
+        const [group,current]=await Promise.all([
+          chrome.tabGroups.get(groupId).catch(()=>null),chrome.tabs.get(tab.id).catch(()=>null)
+        ]);
+        if(group||current?.windowId!==windowId||current.groupId!==-1)throw error;
+        groupId=null;recoveredGroup=true;
+      }
     }
-    const tabIds=[...existing,tab.id];
     if(groupId===null){
-      groupId=await chrome.tabs.group({tabIds});
+      // Leave old tabs where the user put them. Rebuild around the new engine only.
+      groupId=await chrome.tabs.group({tabIds:[tab.id]});
       if(!Number.isInteger(groupId)||groupId<0)throw Error("TASK_GROUP_REBUILD_FAILED");
-      await chrome.tabGroups.update(groupId,{title:String(title||"镜搜 · 重新搜索").slice(0,80),color:"blue",collapsed:false});
-    }else{
-      await chrome.tabs.group({tabIds,groupId});
-      await chrome.tabGroups.update(groupId,{collapsed:false});
     }
     const placed=await chrome.tabs.get(tab.id);
     if(placed?.groupId!==groupId||placed.windowId!==windowId)throw Error("ORIGINAL_TASK_GROUP_CHANGED");
-    for(const id of existing){
-      const current=await chrome.tabs.get(id).catch(()=>null);
-      if(current&&(current.groupId!==groupId||current.windowId!==windowId))
-        throw Error("TASK_GROUP_REBUILD_INCOMPLETE");
-    }
+    const appearance=recoveredGroup?{title:String(title||"镜搜 · 重新搜索").slice(0,80),color:"blue",collapsed:false}:{collapsed:false};
+    await chrome.tabGroups.update(groupId,appearance).catch(()=>{});
     collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,windowId);
-    return {tab:placed,groupId,windowId,isolated:false,recoveredGroup:original.rebuild===true};
+    return {tab:placed,groupId,windowId};
   }catch(error){
     const current=await chrome.tabs.get(tab.id).catch(()=>null);
-    if(current&&current.windowId===tab.windowId&&current.url===tab.url&&current.pendingUrl===tab.pendingUrl)
+    if(current&&current.windowId===tab.windowId&&current.url===tab.url&&current.pendingUrl===tab.pendingUrl&&(current.groupId===-1||current.groupId===groupId))
       await chrome.tabs.remove(tab.id).catch(()=>{});
     throw error;
   }
@@ -2978,14 +2987,13 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   const oldTabId=trustedTabs?.[engine.id];
   const oldTabSnapshot=Number.isInteger(oldTabId)?await chrome.tabs.get(oldTabId).catch(()=>null):null;
   const statuses = {...(data.engineStatuses || {})};
-  statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
+  statuses[engine.id] = { ...statuses[engine.id], name: engine.name, status: "searching", stagedCount:0, count:(data.images||[]).filter(item=>item.engineId===engine.id).length };
   const registered=engine;
   engine = asLocalUploadEngine(engine, value);
   const localImage = engine.category==="reverse"&&String(value).startsWith("data:image/");
   // Gallery retry reuses the original input in memory, never a downloaded file.
   // A provider refusing synthetic input fails visibly; no silent disk fallback.
   let tab;
-  let isolated = false;
   const startedAt = Date.now();
   void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_STARTED",
     status:"searching",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
@@ -3002,13 +3010,17 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
       statuses[engine.id].manualRecovery=true;
       await writeGalleryTask({...latest,running:true,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},updatedAt:Date.now()});
     });
-    const recovered=await recoverCollectorGroup(taskId,trustedTabs,engine.id,collectorWindows.get(taskId));
     await assertDispatchSnapshot([registered]);
     const webCheck=JingSouEngineCapabilities.preflight(engine,value);
     if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
-    const created = await createRetryCollectorTab(buildEngineUrl(engine, value),recovered,taskId,data.pageTitle||(`镜搜 · ${engine.name} 重搜`));
+    const created=await withCollectorGroup(taskId,async()=>{
+      const latest=await readGalleryTask(taskId);
+      if(latest?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+      const confirmed=await confirmedGalleryTabs(latest);
+      const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,collectorWindows.get(taskId));
+      return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);
+    });
     tab = created.tab;
-    isolated = created.isolated;
     originalGroupId=created.groupId;originalWindowId=created.windowId;
     if (!tab?.id||!Number.isInteger(originalGroupId)||!Number.isInteger(originalWindowId))
       throw new Error("TASK_GROUP_REBUILD_FAILED");
@@ -3057,7 +3069,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
         const live=await readGalleryTask(taskId);
         if(live?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
         statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
-          maxPages:info.maxPages,batchMode:info.mode,count:seen.size,parsed};
+          maxPages:info.maxPages,batchMode:info.mode,count:(live.images||[]).filter(image=>image.engineId===engine.id).length,stagedCount:seen.size,parsed};
         await writeGalleryTask({
           ...live,engineStatuses:{...live.engineStatuses,[engine.id]:statuses[engine.id]},
           running:true,updatedAt:Date.now()});
@@ -3138,7 +3150,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
       const bindRetained=retainedRetryPage&&samePage&&groupConfirmed&&originalGroupId!==undefined&&
         retained.groupId===originalGroupId&&retained.windowId===tab.windowId&&lease.current()&&
         !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
-      statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",
+      statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",stagedCount:0,
         error: error.message || "重试失败",diagnosis:JingSouUploadConfirmation.classify(error),partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
       await writeGalleryTask({
         ...latest,running:stillRunning(latest,{...latest.engineStatuses,[engine.id]:statuses[engine.id]}),
@@ -3175,8 +3187,11 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     // Keep legacy keyword retry cleanup unchanged.
     if(tab?.id&&!preserveRetryPage){
       const current=await readGalleryTask(taskId).catch(()=>null);
-      const accepted=current?.engineTabs?.[engine.id]===tab.id;
-      if(!accepted){traceCollectorClose(tab.id);await chrome.tabs.remove(tab.id).catch(()=>{});}
+      const claimed=Object.values(current?.engineTabs||{}).includes(tab.id);
+      const live=await chrome.tabs.get(tab.id).catch(()=>null);
+      if(!claimed&&live?.groupId===originalGroupId&&live.windowId===originalWindowId){
+        traceCollectorClose(tab.id);await chrome.tabs.remove(tab.id).catch(()=>{});
+      }
     }
     // Shared group stays available while another engine is still using it.
     // Initial search and subsequent retries share the same group identity.
@@ -3186,7 +3201,6 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
       if(groupId!==undefined&&!preserveRetryPage)await chrome.tabGroups.update(groupId,{collapsed:true}).catch(()=>{});
       collectorGroups.delete(taskId);collectorWindows.delete(taskId);
     }
-    await releaseCollectorTab(isolated);
     // This retry path creates no temporary download.
   }
 }

@@ -80,3 +80,5 @@ button:disabled{opacity:.42}
 #reviewStatus,#apiAuditStatus{font-size:11px;color:#536a83}
 @media(max-width:850px){.api-review-grid{grid-template-columns:1fr}.review-check-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.review-field-grid{grid-template-columns:1fr}.review-check-grid{grid-template-columns:1fr}}
+
+.lab-navigation{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 0}

@@ -1,11 +1,14 @@
 const $ = (selector) => document.querySelector(selector);
-let tasks = [];
+let tasks = [],refreshGeneration=0;
 init();
 
 async function init() {
   $("#cleanTasks").addEventListener("click", cleanOldTasks);
   $("#refreshRecovery").addEventListener("click", refreshRecovery);
-  $("#refreshTasks").addEventListener("click", refresh);
+  $("#refreshTasks").addEventListener("click", refreshTasks);
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if(area==="local"&&changes.batchTaskSignal)void refreshTasks();
+  });
   $("#taskSearch").addEventListener("input", renderTasks);
   $("#taskStatus").addEventListener("change", renderTasks);
   $("#taskSort").addEventListener("change", renderTasks);
@@ -16,16 +19,24 @@ async function init() {
   }
 }
 
+async function refreshTasks(){
+  try{await refresh();}
+  catch{ $("#storageInfo").textContent="任务刷新失败，请重试。"; }
+}
+
 async function refresh() {
-  tasks = (await JingsouTaskDB.list()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const generation=++refreshGeneration;
+  const rows=await JingsouTaskDB.list();
+  const estimate=await navigator.storage?.estimate?.().catch(()=>null)||{};
+  if(generation!==refreshGeneration)return;
+  tasks=rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   const bytes=tasks.reduce((sum,task)=>sum+new Blob([JSON.stringify(task)]).size,0);
-  const estimate=await navigator.storage?.estimate?.()||{};
   $("#storageInfo").textContent=`镜搜任务 ${formatBytes(bytes)} · 浏览器已用 ${formatBytes(estimate.usage||0)} / ${formatBytes(estimate.quota||0)}`;
   const counts={
     total:tasks.length,
     running:tasks.filter(task=>task.status==="running").length,
     done:tasks.filter(task=>task.status==="done").length,
-    attention:tasks.filter(task=>["paused","failed"].includes(task.status)).length
+    attention:tasks.filter(task=>["paused","failed"].includes(task.status)||(Array.isArray(task.results)&&task.results.some(hasTaskIssue))).length
   };
   const summary=$("#summary");summary.replaceChildren();
   for(const [label,value,kind] of [
@@ -56,7 +67,8 @@ function renderTasks(){
   $("#taskGrid").replaceChildren(...(rows.length?rows.map(renderTask):[emptyState(tasks.length?"没有符合条件的任务":"暂无批量任务")]));
 }
 
-function resultCount(task){return (task.results||[]).reduce((sum,item)=>sum+(Array.isArray(item.images)?item.images.length:0),0);}
+function hasTaskIssue(item){return item.status==="failed"||Object.values(item.engineStatuses||{}).some(engine=>["failed","partial"].includes(engine?.status));}
+function resultCount(task){return (Array.isArray(task.results)?task.results:[]).reduce((sum,item)=>sum+(Array.isArray(item.images)?item.images.length:0),0);}
 function renderTask(task){
   const card=document.createElement("article");card.className="task-card";
   const heading=document.createElement("div");heading.className="task-heading";
@@ -67,11 +79,21 @@ function renderTask(task){
   const total=Math.max(0,Number(task.total)||results.length);
   const completed=results.filter(item=>item.status==="done").length;
   const failed=results.filter(item=>item.status==="failed").length;
+  const affected=results.filter(hasTaskIssue).length;
   const processed=Math.min(total,completed+failed);
+  const reasons=new Map();
+  for(const item of results){
+    if(item.status==="failed"&&item.error)reasons.set(item.error,(reasons.get(item.error)||0)+1);
+    for(const [engineId,engine] of Object.entries(item.engineStatuses||{})){
+      if(!["failed","partial"].includes(engine?.status))continue;
+      const reason=`${engine.name||engineId} · ${engine.error||engine.diagnosis||engine.paginationStop||"采集未完成"}`;
+      reasons.set(reason,(reasons.get(reason)||0)+1);
+    }
+  }
   const percent=total?Math.max(0,Math.min(100,Math.round(processed/total*100))):0;
   const count=resultCount(task);
   const meta=document.createElement("div");meta.className="meta";
-  meta.append(text(`进度 ${processed}/${total} 张`),text(`结果 ${count} 张`),text(`失败 ${failed} 项`),text(new Date(task.updatedAt||task.createdAt||Date.now()).toLocaleString()));
+  meta.append(text(`进度 ${processed}/${total} 张`),text(`结果 ${count} 张`),text(`需核对 ${affected} 项`),text(new Date(task.updatedAt||task.createdAt||Date.now()).toLocaleString()));
   const progress=document.createElement("div");progress.className="task-progress";progress.setAttribute("role","progressbar");progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax","100");progress.setAttribute("aria-valuenow",String(percent));
   const bar=document.createElement("span");bar.style.width=percent+"%";progress.append(bar);
   const previews=document.createElement("div");previews.className="previews";
@@ -83,15 +105,38 @@ function renderTask(task){
   const actions=document.createElement("div");actions.className="actions";
   const open=document.createElement("button");open.className="primary";open.textContent="打开任务";open.addEventListener("click",()=>chrome.tabs.create({url:`${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(task.taskId)}`}));
   const remove=document.createElement("button");remove.textContent="删除";remove.disabled=["running","paused"].includes(task.status);remove.title=remove.disabled?"请先取消任务再删除":"删除任务及本地缓存";
-  remove.addEventListener("click",async()=>{if(!confirm("删除该任务及本地图片缓存？"))return;await chrome.runtime.sendMessage({type:"clearBatch",taskId:task.taskId});await refresh();});
-  actions.append(open,remove);card.append(heading,meta,progress,previews,actions);return card;
+  remove.addEventListener("click",async()=>{if(!confirm("删除该任务及本地图片缓存？"))return;await removeTasks([task]);});
+  card.append(heading,meta,progress);
+  if(task.pauseReason||reasons.size){
+    const details=document.createElement("details");details.className="task-issues";
+    const summary=document.createElement("summary");summary.textContent=task.pauseReason||`${reasons.size} 类采集问题`;
+    details.append(summary);
+    for(const [reason,count] of reasons){
+      const line=document.createElement("p");line.textContent=`${reason}（${count} 次）`;details.append(line);
+    }
+    card.append(details);
+  }
+  actions.append(open,remove);card.append(previews,actions);return card;
 }
 
 async function cleanOldTasks(){
   const cutoff=Date.now()-Number($("#cleanAge").value)*86400000;
   const removable=tasks.filter(task=>["done","cancelled","failed"].includes(task.status)&&(task.updatedAt||task.createdAt)<cutoff);
-  for(const task of removable)await chrome.runtime.sendMessage({type:"clearBatch",taskId:task.taskId});
-  await refresh();
+  if(!removable.length)return;
+  if(confirm(`删除 ${removable.length} 个旧任务及本地图片缓存？`))await removeTasks(removable);
+}
+
+async function removeTasks(rows){
+  let failures=0;
+  for(const task of rows){
+    try{
+      const result=await chrome.runtime.sendMessage({type:"clearBatch",taskId:task.taskId});
+      if(!result?.ok)failures++;
+    }catch{failures++;}
+  }
+  await refreshTasks();
+  if(failures)$("#taskActionStatus").textContent=`${failures} 个任务未确认删除。`;
+  else $("#taskActionStatus").textContent=`已删除 ${rows.length} 个任务。`;
 }
 
 function emptyState(message="暂无批量任务"){const node=document.createElement("div");node.className="empty";node.textContent=message;return node;}

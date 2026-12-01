@@ -813,7 +813,7 @@ function reconcileEngineStatuses(images,statuses){
     if(!image?.engineId)continue;
     counts.set(image.engineId,(counts.get(image.engineId)||0)+1);
   }
-  const next={};
+  const next=Object.fromEntries([...counts].map(([id,count])=>[id,{status:"saved-results",count}]));
   for(const [id,status] of Object.entries(statuses||{})){
     const actualCount=counts.get(id)||0;
     const reportedCount=Number.isFinite(Number(status?.count))?Number(status.count):actualCount;
@@ -834,7 +834,7 @@ function applyEngineStatuses() {
     button.title=button.dataset.baseTitle||button.title.split(" | 状态：")[0];
     if (status) {
       const firstResult=status.firstResultMs>0?` · 首批 ${(status.firstResultMs/1000).toFixed(1)}s`:"";
-      const actualCount=state.images.filter(image=>image.engineId===button.dataset.engineId).length;
+      const actualCount=status.count;
       const reportedCount=Number.isFinite(Number(status.reportedCount))?Number(status.reportedCount):actualCount;
       const syncNote=reportedCount!==actualCount?` · 回执 ${reportedCount} 张/图库 ${actualCount} 张（已按图库实数校正）`:` · 图库 ${actualCount} 张`;
       button.title = button.title.split(" | 状态：")[0] + ` | 状态：${statusLabel(status)}${firstResult}${status.page ? ` · 已采第 ${status.page}${status.maxPages ? "/" + status.maxPages : ""} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}${syncNote}`;
@@ -853,7 +853,7 @@ function updateBrandStatuses(){
     const statuses=ids.map(id=>state.engineStatuses[id]?.status||'idle');
     const active=ids.includes(state.activeEngineId);button.classList.toggle('selected-brand',active);
     const count=(...types)=>statuses.filter(s=>types.includes(s)).length;
-    const labels=[[count('searching','continuing','pending'),'进行中'],[count('done','success'),'完成'],[count('no-results'),'无结果'],[count('failed','site-unreachable','verification-required','interrupted','partial'),'需处理']].filter(([n])=>n).map(([n,t])=>t+' '+n);
+    const labels=[[count('saved-results'),'已存'],[count('searching','continuing','pending'),'进行中'],[count('done','success'),'完成'],[count('no-results'),'无结果'],[count('failed','site-unreachable','verification-required','interrupted','partial'),'需处理']].filter(([n])=>n).map(([n,t])=>t+' '+n);
     button.querySelector('.engine-brand-status').textContent=labels.join(' · ');
     button.title=button.querySelector('.engine-brand-name').textContent+' · '+ids.length+' 个入口'+(labels.length?' · '+labels.join(' · '):'')+(active?' · 当前筛选':'');
   });
@@ -862,7 +862,8 @@ function updateBrandStatuses(){
 
 function statusLabel(status) {
   if (status.status === "pending") return "等待搜索";
-  if (status.status === "searching") return "正在搜索…";
+  if (status.status === "searching") return status.stagedCount>0?`正在搜索 · 本轮已收集 ${status.stagedCount} 张，等待提交`:"正在搜索…";
+  if (status.status === "saved-results") return `有 ${status.count} 张已保存结果 · 无搜索回执`;
   if (status.status === "continuing") return `正在续采 · 已保存 ${status.added || 0} 张新图`;
   if (status.status === "done"){
     if(["PAGE_LIMIT","DYNAMIC_NO_NEW_RESULTS","DYNAMIC_NO_CHANGE","SCROLL_AT_END","NO_SCROLL_SURFACE","NO_MORE_RESULTS"].includes(status.paginationStop)) return `本轮已采 ${status.count||0} 张 · 尚未证明网站结果已全部采完；Shift+右击引擎续采`;

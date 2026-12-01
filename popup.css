@@ -9,10 +9,10 @@
 .history-filterbar input,.history-filterbar select{min-width:0;height:31px;padding:5px 8px;border:1px solid #d4deea;border-radius:7px;background:#fff;font-size:12px}
 .history-filterbar span{font-size:11px;color:#64748b;white-space:nowrap}
 .history-list{padding:6px 10px 14px;height:calc(100vh - 218px);min-height:220px;max-height:none;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-content:start;gap:7px}
-.history-card{display:grid;grid-template-columns:18px 54px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:7px;row-gap:2px;border:1px solid #d9e3eb;border-radius:8px;background:#fff;padding:6px 7px;min-width:0;min-height:65px}
+.history-card{display:grid;grid-template-columns:18px 42px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:7px;row-gap:2px;border:1px solid #d9e3eb;border-radius:8px;background:#fff;padding:6px 7px;min-width:0;min-height:54px}
 .history-card.selected{border-color:#488dd8;background:#eef6ff}
 .history-pick{grid-column:1;grid-row:1 / span 2;width:16px;height:16px;accent-color:var(--blue)}
-.history-card>img{grid-column:2;grid-row:1 / span 2;width:54px;height:54px;object-fit:cover;border-radius:5px;background:#f4f5f7}
+.history-card>img{grid-column:2;grid-row:1 / span 2;width:42px;height:42px;object-fit:cover;border-radius:5px;background:#f4f5f7}
 .history-info{min-width:0;color:#667085;font-size:10px;line-height:1.35}
 .history-query{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;color:#334155;margin-top:1px}
 .history-engines{display:flex;flex-wrap:wrap;gap:3px;grid-column:3;grid-row:2;align-self:start}
@@ -113,3 +113,7 @@
 .help-view{padding:24px 18px}.help-view .help-logo{object-fit:contain;background:none}.help-core{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;text-align:left;font-size:12px}.help-view details{text-align:left;border-bottom:1px solid #e5e7eb;padding:8px 0}.help-view details p{font-size:12px;margin:4px 0}.legacy-collection{font-size:12px;color:#667085}.legacy-collection .tool-links{grid-template-columns:repeat(2,1fr)}
 
 .candidate-picker-note{margin:6px 0 9px;color:#64748b;font-size:11px;line-height:1.45}
+
+.history-action-status{margin:0;padding:4px 10px}
+.history-action-status:empty{display:none}
+.history-card .history-info{min-width:0}

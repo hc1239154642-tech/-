@@ -985,7 +985,7 @@ function historyFilteredRows(){
   return (Array.isArray(state.history)?state.history:[]).filter(record=>{
     if(type&&record.type!==type)return false;
     if(!q)return true;
-    const value=[record.value,record.type,record.batch?"批量":"",...(Array.isArray(record.engines)?record.engines:[])].join(" ").toLocaleLowerCase();
+    const value=[record.value,record.type,record.batch?"批量":"",...(Array.isArray(record.engines)?record.engines.flatMap(id=>[id,ENGINE_CATALOG.find(engine=>engine.id===id)?.name||""]):[])].join(" ").toLocaleLowerCase();
     const date=Number.isFinite(Number(record.createdAt))?new Date(record.createdAt).toLocaleString():"";
     return value.includes(q)||date.toLocaleLowerCase().includes(q);
   });
@@ -995,7 +995,7 @@ function updateHistoryControls() {
   for(const id of historySelection) if(!ids.has(id)) historySelection.delete(id);
   const visible=historyFilteredRows(),visibleIds=new Set(visible.map(historyRecordId).filter(Boolean));
   const total=ids.size, selected=historySelection.size, selectedVisible=[...visibleIds].filter(id=>historySelection.has(id)).length;
-  $("#historySelectedCount").textContent="已选 "+selected+" 条";
+  $("#historySelectedCount").textContent="已选 "+selected+" 条"+(selected>selectedVisible?" · 筛选外 "+(selected-selectedVisible)+" 条":"");
   $("#historyVisibleCount").textContent="显示 "+visible.length+" / "+total+" 条";
   $("#deleteSelectedHistory").disabled=selected===0;
   const all=$("#historySelectAll");
@@ -1018,11 +1018,16 @@ async function deleteHistoryWhere(predicate,description) {
   const removing=records.filter(predicate);
   if(!removing.length){await refreshHistory();return;}
   if(!confirm("确定"+description+"？将删除 "+removing.length+" 条搜索历史，此操作不可撤销。"))return;
-  const deleted=new Set(removing.map(historyRecordId));
-  const remaining=records.filter(record=>!deleted.has(historyRecordId(record)));
-  await chrome.storage.local.set({searchHistory:remaining});
-  for(const id of deleted)historySelection.delete(id);
-  state.history=remaining;renderHistory();
+  try{
+    const ids=[...new Set(removing.map(historyRecordId).filter(Boolean))];
+    const result=await chrome.runtime.sendMessage({type:"removeSearchHistory",ids});
+    if(!result?.ok)throw Error(result?.error||"搜索历史删除未确认");
+    for(const id of ids)historySelection.delete(id);
+    await refreshHistory();
+    $("#historyActionStatus").textContent=`已删除 ${result.removed} 条搜索历史`;
+  }catch(error){
+    $("#historyActionStatus").textContent=error.message;
+  }
 }
 async function deleteSelectedHistory() {
   if(!historySelection.size)return;
@@ -1062,6 +1067,7 @@ function renderHistory() {
     card.classList.toggle("selected",checkbox.checked);
     const image=document.createElement("img");
     image.src=record.thumbnail||"icons/icon128.png";
+    image.loading="lazy";
     image.alt=record.type==="reverse"?"以图搜图历史预览":record.type==="keyword-image"?"关键词找图上传参考图片":"关键词搜索历史";
     const info=document.createElement("div");info.className="history-info";
     const stamp=document.createElement("div");stamp.textContent=new Date(record.createdAt).toLocaleString();

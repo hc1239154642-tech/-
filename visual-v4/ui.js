@@ -42,6 +42,8 @@ function catalog(){
   const apiKind=x.id==='v4-adobe-stock-api'?'adobe':x.id==='v4-google-cloud-vision'?'vision':x.id==='v4-shutterstock-api'?'shutterstock':null;
   if(apiKind){const a=add(actions,'a','进入独立 API 审查');a.href='live.html?embed=api&kind='+apiKind;a.target='_blank';a.rel='noopener noreferrer';}
   if(!actions.childElementCount)add(actions,'span',x.mode==='research'?'仅研究资料，不可执行':'等待适配和实站验收');
+  const evidence=add(actions,'button','查看已存证据');evidence.type='button';
+  evidence.addEventListener('click',()=>openCandidateEvidence(x.id));
  }
 }
 const kindValues=[...new Set(cat.map(x=>x.kind).filter(Boolean))].sort();
@@ -51,10 +53,20 @@ catalog();
 for(const x of cat){for(const select of ['provider','viewProvider']){const o=add($(select),'option',x.name);o.value=x.id;}if(x.mode==='semantic'){const o=add($('semantic'),'option',x.name);o.value=x.id;}}
 $('promptButton').onclick=()=>{try{const id=$('semantic').value;if(!cat.some(x=>x.id===id&&x.mode==='semantic'))throw Error('不是可交接语义平台');$('prompt').value=ex.prompt(id==='v4-claude'?'v4-chatgpt':id,$('goal').value,cat);}catch(e){$('prompt').value='拒绝：'+e.message;}};
 $('semantic').onchange=$('goal').oninput=()=>{$('prompt').value='';};
+let requestedReviewGroup=new URLSearchParams(location.search).get('group');
 function current(){return history.groups.find(g=>g.id===$('group').value);}
+function openCandidateEvidence(provider){
+ $('reviewEvidenceSection').scrollIntoView({block:'start'});
+ if(busy||!known)return status('审查组尚未读取，请刷新后重试。');
+ const matching=history.groups.find(group=>group.items.some(item=>item.provider===provider));
+ if(!matching)return status('此候选尚无已保存的审查证据。');
+ $('group').value=matching.id;$('viewProvider').value=provider;
+ $('display').value='saved';$('query').value='';$('kind').value='';page=0;
+ controls();render();
+}
 function controls(){$('save').disabled=busy||!known||!stageValid||!staged.length||pendingProvider!==$('provider').value;$('refresh').disabled=busy;$('stage').disabled=busy;$('group').disabled=busy;$('provider').disabled=busy;$('title').disabled=busy||!!current();}
 function populate(){const selected=$('group').value;$('group').replaceChildren();const o=add($('group'),'option','新建组');o.value='';for(const g of history.groups){const opt=add($('group'),'option',`${g.title} · ${g.items.length} 条 · r${g.rev}`);opt.value=g.id;}if(history.groups.some(g=>g.id===selected))$('group').value=selected;controls();}
-async function refresh(){if(busy)return;busy=true;known=false;controls();try{const r=await chrome.storage.local.get(KEY);history=r[KEY]===undefined?groups.empty():groups.validate(r[KEY]);known=true;populate();const requested=new URLSearchParams(location.search).get('group');if(requested&&history.groups.some(g=>g.id===requested)){$('group').value=requested;$('display').value='saved';}status('独立历史已读取；原图库未修改。');}catch(e){status('历史读取失败，禁止写入：'+e.message);}finally{busy=false;controls();render();}}
+async function refresh(){if(busy)return;busy=true;known=false;controls();try{const r=await chrome.storage.local.get(KEY);history=r[KEY]===undefined?groups.empty():groups.validate(r[KEY]);known=true;populate();const requested=requestedReviewGroup;requestedReviewGroup=null;if(requested&&history.groups.some(g=>g.id===requested)){$('group').value=requested;$('display').value='saved';}status('独立历史已读取；原图库未修改。');}catch(e){status('历史读取失败，禁止写入：'+e.message);}finally{busy=false;controls();render();}}
 function render(){const items=$('display').value==='saved'?current()?.items||[]:staged;const r=groups.view(items,{provider:$('viewProvider').value,kind:$('kind').value,q:$('query').value,sort:$('sort').value});const pages=Math.max(1,Math.ceil(r.length/50));page=Math.min(page,pages-1);$('viewCount').textContent=`${r.length} 条 · ${page+1}/${pages} 页 · 未核验`;$('prev').disabled=page===0;$('next').disabled=page+1>=pages;$('results').replaceChildren();for(const row of r.slice(page*50,(page+1)*50)){const a=add($('results'),'article','');add(a,'p',`${cat.find(x=>x.id===row.provider)?.name||row.provider} · ${row.kind} · 许可未知`);if(row.assetId)add(a,'p','素材 ID：'+row.assetId);link(a,'打开图片地址（访问外站）',row.imageUrl);add(a,'p',row.imageUrl);if(row.sourceUrl)link(a,'原始来源（访问外站）',row.sourceUrl);}}
 $('stage').onclick=()=>{stageValid=false;try{if($('input').value.length>2*1024*1024)throw Error('输入过大');const next=groups.parse($('mode').value,$('provider').value,JSON.parse($('input').value));staged=next;stageValid=true;pendingProvider=$('provider').value;$('display').value='stage';page=0;status(`已暂存 ${next.length} 条，尚未保存`);render();}catch(e){status('拒绝导入，原暂存保留：'+e.message);}controls();};
 function invalidateStage(){stageValid=false;controls();status('输入已变化，需重新校验后才能保存；原暂存仍可查看。');}
