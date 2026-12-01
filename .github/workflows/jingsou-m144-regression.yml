@@ -51,6 +51,8 @@ jobs:
         run: node tests/yandex-ge-entry-policy.cjs
       - name: Yandex live DOM upload selector evidence contract
         run: node tests/yandex-upload-selector-evidence.cjs
+      - name: Yandex KZ live-observed selector runtime contract
+        run: node tests/yandex-kz-visual-entry.cjs
 
       - name: Final write-time evidence fence
         run: node tests/m-final-write-time-evidence.cjs
