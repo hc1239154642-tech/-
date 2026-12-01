@@ -479,3 +479,5 @@ Library 中保存有测试包记录：
 - 来源页面仅允许设置页、视觉搜索实验室及独立图片提交实验页；正式执行器仍只接受 104 个正式引擎 ID，人工候选不会进入 `liveCollectSearches` 或上传运行时。
 - 统一管理器、视觉实验室目录和独立研究实验页改为调用同一后台交接接口。成功回执只表示 `OFFICIAL_PAGE_OPENED`，不代表上传、提交或采集成功；后台仅记录候选 ID、时间、标签页 ID 与打开状态，不记录图片或搜索词。
 - 新增 `tests/manual-handoff-contract.cjs`，覆盖候选身份、HTTPS URL、用户手势、无自动副作用和调用页面白名单；加入完整 M-144 与独立 smoke workflow。
+
+- 独立图片提交实验页已补齐 `engines.js`、`engine-registry.js` 与共享交接模块的加载顺序；其人工上传链接拦截默认导航并向 MV3 worker 发送候选 ID，正式上传仍由用户在外站自行操作。
