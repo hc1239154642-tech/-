@@ -93,6 +93,9 @@ def main():
             except Blocked as exc:
                 report["counts"]["BLOCKED"]+=1
                 report["results"].append({"scope":scope,"id":ident,"status":"BLOCKED","reason":str(exc)})
+            except (ValueError, json.JSONDecodeError) as exc:
+                report["counts"]["FAIL"]+=1
+                report["results"].append({"scope":scope,"id":ident,"status":"FAIL","reason":str(exc)})
     report["accepted"]=report["counts"]=={"PASS":126,"FAIL":0,"BLOCKED":0}
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
