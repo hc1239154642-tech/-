@@ -25,7 +25,7 @@ function root(files=[],pathname='/images'){
 }
 let n=0;function check(name,fn){fn();console.log('PASS',++n,name);}
 check('observed CbirCore KZ input is selected',()=>{
- const x=input();const hit=api.kzSurface(root([x]));A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.deepEqual(JSON.parse(JSON.stringify(hit.metrics.selectorEvidence)),{observed:1,legacy:0});
+ const x=input();const page=root([x]);const hit=api.kzSurface(page);A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.deepEqual(JSON.parse(JSON.stringify(hit.metrics.selectorEvidence)),{observed:1,legacy:0});const routed=api.scan('yandex-kz',page);A.equal(routed.status,'input-ready');A.equal(routed.input,x);
 });
 check('legacy KZ selector remains a fallback',()=>{
  const x=input({kind:'legacy'});const hit=api.kzSurface(root([x]));A.equal(hit.status,'input-ready');A.equal(hit.input,x);A.deepEqual(JSON.parse(JSON.stringify(hit.metrics.selectorEvidence)),{observed:0,legacy:1});
