@@ -6,7 +6,7 @@ const api=context.JingSouVisualEntry;
 function input({kind='observed',files=[],disabled=false,capture=false,accept='image/*',extra={}}={}){
  const attrs={class:kind==='observed'?'CbirCore-FileInput':kind==='legacy'?'image-search__picker':'avatar-upload',
   id:kind==='legacy'?'image-search':'',name:'',accept,...extra};
- return {localName:'input',type:'file',isConnected:true,disabled,files,labels:[],parentElement:null,form:null,
+ return {localName:'input',type:'file',accept,isConnected:true,disabled,files,labels:[],parentElement:null,form:null,
   getAttribute:k=>attrs[k]||null,
   hasAttribute:k=>k==='capture'?capture:Object.hasOwn(attrs,k)&&attrs[k]!==null,
   matches(selector){
