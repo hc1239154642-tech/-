@@ -478,7 +478,7 @@ Library 中保存有测试包记录：
 - MV3 后台新增 `openManualVisualHandoff` 消息，只接收候选 ID，不接受 UI 传入任意 URL；后台重新从 144 条统一注册表解析待核验候选，核对人工模式、官网和证据 URL 后才打开官网。
 - 来源页面仅允许设置页、视觉搜索实验室及独立图片提交实验页；正式执行器仍只接受 104 个正式引擎 ID，人工候选不会进入 `liveCollectSearches` 或上传运行时。
 - 统一管理器、视觉实验室目录和独立研究实验页改为调用同一后台交接接口。成功回执只表示 `OFFICIAL_PAGE_OPENED`，不代表上传、提交或采集成功；后台仅记录候选 ID、时间、标签页 ID 与打开状态，不记录图片或搜索词。
-- 新增 `tests/manual-handoff-contract.cjs`，覆盖候选身份、HTTPS URL、用户手势、无自动副作用和调用页面白名单；加入完整 M-144 与独立 smoke workflow。
+- 新增 `tests/manual-handoff-contract.cjs`，覆盖候选身份、HTTPS URL、用户手势、无自动副作用和调用页面白名单；加入完整 M-144 回归工作流。
 
 - 独立图片提交实验页已补齐 `engines.js`、`engine-registry.js` 与共享交接模块的加载顺序；其人工上传链接拦截默认导航并向 MV3 worker 发送候选 ID，正式上传仍由用户在外站自行操作。
 
@@ -498,3 +498,13 @@ Library 中保存有测试包记录：
 - 第四次真实 Runner 回归：注册表、人工交接、104 矩阵及四面板测试均已通过；随后在真实视觉 UI 初始化测试中发现模拟 DOM 缺少 `addEventListener()`。已补齐事件监听模拟，并新增按钮点击后仅发送候选 ID 到共享 MV3 交接接口的行为测试。
 
 - 第五次真实 Runner 回归：新增人工交接按钮的 UI 初始化与点击路径已执行；随后发现测试把 VM 跨 realm 消息对象直接 `deepStrictEqual`，原型不同导致结构相同仍报错。已改为逐字段、字段数量核验，继续保留“只传候选 ID、不传 URL”的安全断言。
+
+
+## 2026-12-01｜真实 Runner 与完整 M-144 最终回归状态（覆盖此前 Runner 阻断记录）
+
+- **最新完整回归：PASS**。GitHub Actions Run #253，ID `46543810982`，对应源码检查点 `0a2fce367aee41ad292b53649ddb98245840456b`。Job 已实际分配 Hosted Runner，Node 20.20.2、Python、Playwright 和 Chromium 均完成执行。
+- 全量步骤通过：统一注册表（含 144 条目录和全部人工候选交接断言）、人工交接协议单测、104 引擎矩阵完整性、最终写入证据门禁、S57—S63 上传/FIFO、批次检查点、BM-L 规则与八步链、学习器恢复、上传文档身份、分页续采、四面板集成、内置管理 DOM、视觉研究 UI、视觉实验室协议、版本身份、学习器 DOM、上传表单安全 DOM、文件交接 DOM、站点结果解析 DOM、统一管理器 DOM，以及精确提交测试 ZIP 的临时构建/校验。全部为 PASS。
+- 这次通过的测试 ZIP 仅在 CI Runner 中临时构建并校验，**没有发布、没有作为安装包交付**。
+- 之前新增的 branch-only `jingsou-runner-smoke.yml` 在该 PR 分支上反复未生成任何 Job；它不属于基线仓库工作流，已在 `50f830af49d1d15fad640e3987b4116b4e7596ec` 删除，后续以仓库既有 M-144 主工作流作为唯一完整 CI 门禁。
+- 这次 PASS 证明的是当前提交的自动化源码回归、DOM 模拟和 CI 临时 ZIP 校验；**不证明 104 个网站逐站真实运行**。矩阵 `liveVerified` 仍为 0/104；22 项历史 BUG 的真实宿主门禁仍全部 OPEN；BUG-007/014 历史资料仍 PARTIAL；Windows Chrome MV3 实机验收未完成。
+- 因此 PR #48 继续保持 Draft / TEST-ONLY，不合并、不发布正式安装包。下一步转入真实站点适配与 Windows Chrome 实机验证，而不是重复修已通过的注册表测试。
