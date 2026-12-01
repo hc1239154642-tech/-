@@ -8,8 +8,47 @@ async function openManualCandidate(id){
  try{const r=await chrome.runtime.sendMessage({type:'openManualVisualHandoff',candidateId:id});if(!r?.ok||r.status!=='OFFICIAL_PAGE_OPENED')throw Error(r?.error||'官方页面打开未确认');status('已打开官方页面；请本人完成上传。镜搜不会自动上传、提交或采集。');}
  catch(e){status('人工交接失败：'+String(e?.message||e));}
 }
-function catalog(){const q=$('filter').value.toLowerCase();const mode=$('catalogMode').value,sort=$('catalogSort').value;const list=cat.filter(x=>(!mode||x.mode===mode)&&[x.name,x.region,x.kind,x.mode].join(' ').toLowerCase().includes(q));if(sort==='name'||sort==='region')list.sort((a,b)=>a[sort].localeCompare(b[sort]));$('count').textContent=`${list.length}/${cat.length} 项；全部未实站验收`;$('catalog').replaceChildren();for(const x of list){const a=add($('catalog'),'article','');const img=add(a,'img','');img.src='../icons/engines/'+({reverse:'google',stock:'bing',design:'bing',product:'baidu',semantic:'iqdb',api:'ascii2d',registry:'yandex'}[x.kind]||'tineye')+'.png';img.width=24;img.height=24;img.alt='分类图标（非品牌标识）';add(a,'h3',`${x.name} · ${x.region}`);add(a,'p',`${x.mode} · ${x.evidence} · ${x.note}`);link(a,'来源说明',x.source);if(x.mode==='manual'){const b=add(a,'button','人工交接');b.type='button';b.addEventListener('click',()=>void openManualCandidate(x.id));}else if(['semantic','explicit-post'].includes(x.mode)){add(a,'span','　');link(a,'官方入口（人工操作）',x.home);}}}
-$('filter').oninput=$('catalogMode').onchange=$('catalogSort').onchange=catalog;catalog();for(const x of cat){for(const select of ['provider','viewProvider']){const o=add($(select),'option',x.name);o.value=x.id;}if(x.mode==='semantic'){const o=add($('semantic'),'option',x.name);o.value=x.id;}}
+function catalog(){
+ const q=$('filter').value.trim().toLowerCase(),mode=$('catalogMode').value,kind=$('catalogKind').value,evidence=$('catalogEvidence').value,sort=$('catalogSort').value,onlyPending=$('catalogOnlyPending').checked;
+ const list=cat.filter(x=>{
+  if(mode&&x.mode!==mode||kind&&x.kind!==kind||evidence&&x.evidence!==evidence)return false;
+  if(onlyPending&&(x.enabled===true&&x.hostVerified===true&&x.collectionVerified===true))return false;
+  return !q||[x.name,x.region,x.id,x.kind,x.mode,x.home,x.source,x.note].join(' ').toLowerCase().includes(q);
+ });
+ if(sort==='name'||sort==='region')list.sort((a,b)=>String(a[sort]||'').localeCompare(String(b[sort]||''),'zh-CN'));
+ const verified=cat.filter(x=>x.enabled===true&&x.hostVerified===true&&x.collectionVerified===true).length;
+ $('count').textContent=`显示 ${list.length}/${cat.length} 项 · 已完成入口/采集核验 ${verified} 项 · 其余仍待人工验证`;
+ $('catalog').replaceChildren();
+ for(const x of list){
+  const card=add($('catalog'),'article','');card.className='candidate-card';card.dataset.candidateId=x.id;
+  const top=add(card,'div','');top.className='candidate-card-top';
+  const icon=add(top,'img','');icon.src='../icons/engines/'+({reverse:'google',stock:'bing',design:'bing',product:'baidu',semantic:'iqdb',api:'ascii2d',registry:'yandex'}[x.kind]||'tineye')+'.png';icon.width=26;icon.height=26;icon.alt='分类图标（非品牌标识）';
+  const title=add(top,'h3',x.name+' · '+x.region);
+  const tags=add(card,'div','');tags.className='candidate-tags';
+  for(const [label,value] of [['分类',x.kind],['方式',x.mode],['资料',x.evidence]]){const tag=add(tags,'span',label+'：'+value);tag.className='candidate-tag';}
+  const state=add(card,'div','');state.className='candidate-checks';
+  for(const [label,ok] of [['登记',x.enabled===true],['入口',x.hostVerified===true],['采集',x.collectionVerified===true]]){const item=add(state,'span',(ok?'✓ ':'○ ')+label+(ok?'已核验':'待核验'));item.className=ok?'check-pass':'check-pending';}
+  add(card,'p',x.note);
+  const links=add(card,'div','');links.className='candidate-links';
+  if(x.source)link(links,'来源证据',x.source);
+  if(x.home)link(links,'官方入口（人工访问）',x.home);
+  const actions=add(card,'div','');actions.className='candidate-actions';
+  if(x.mode==='manual'){
+   const b=add(actions,'button','人工交接');b.type='button';b.addEventListener('click',()=>void openManualCandidate(x.id));
+  }
+  if(x.mode==='semantic'){
+   const b=add(actions,'button','用此平台生成检索指令');b.type='button';b.addEventListener('click',()=>{$('semantic').value=x.id;$('promptButton').click();$('prompt').scrollIntoView({block:'nearest'});});
+  }
+  const apiKind=x.id==='v4-adobe-stock-api'?'adobe':x.id==='v4-google-cloud-vision'?'vision':x.id==='v4-shutterstock-api'?'shutterstock':null;
+  if(apiKind){const a=add(actions,'a','进入独立 API 审查');a.href='live.html?embed=api&kind='+apiKind;a.target='_blank';a.rel='noopener noreferrer';}
+  if(!actions.childElementCount)add(actions,'span',x.mode==='research'?'仅研究资料，不可执行':'等待适配和实站验收');
+ }
+}
+const kindValues=[...new Set(cat.map(x=>x.kind).filter(Boolean))].sort();
+for(const value of kindValues){const o=add($('catalogKind'),'option',value);o.value=value;}
+$('filter').oninput=$('catalogMode').onchange=$('catalogKind').onchange=$('catalogEvidence').onchange=$('catalogSort').onchange=$('catalogOnlyPending').onchange=catalog;
+catalog();
+for(const x of cat){for(const select of ['provider','viewProvider']){const o=add($(select),'option',x.name);o.value=x.id;}if(x.mode==='semantic'){const o=add($('semantic'),'option',x.name);o.value=x.id;}}
 $('promptButton').onclick=()=>{try{const id=$('semantic').value;if(!cat.some(x=>x.id===id&&x.mode==='semantic'))throw Error('不是可交接语义平台');$('prompt').value=ex.prompt(id==='v4-claude'?'v4-chatgpt':id,$('goal').value,cat);}catch(e){$('prompt').value='拒绝：'+e.message;}};
 $('semantic').onchange=$('goal').oninput=()=>{$('prompt').value='';};
 function current(){return history.groups.find(g=>g.id===$('group').value);}
