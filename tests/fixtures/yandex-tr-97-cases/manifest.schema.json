@@ -32,7 +32,7 @@
         "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
       }
     },
-    "expectedResultRoute": {"type": "string", "minLength": 1, "maxLength": 2048},
+    "expectedResultRoute": {"type": "string", "pattern": "^https://(?:[a-z0-9-]+\\.)*yandex\\.com\\.tr/", "maxLength": 2048},
     "resultCards": {
       "type": "array",
       "minItems": 97,
