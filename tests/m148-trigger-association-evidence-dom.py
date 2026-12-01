@@ -23,7 +23,7 @@ with sync_playwright() as p:
   return page.evaluate("async(token)=>await window.pickPromise",token)
  result=pick('<label id="trigger" for="file">Upload image</label><input id="file" type="file" hidden>','#trigger')
  print('DEBUG label-for result:',result,flush=True)
- check(result['status']=='selected' and result.get('associationEvidence',{}).get('method')=='label-for','label-for trigger maps to actual file input with method evidence')
+ check(result['status']=='selected' and result['associationEvidence']['method']=='label-for','label-for trigger maps to actual file input with method evidence')
  check(result['associationEvidence']['triggerSelector'] and result['associationEvidence']['inputSelector'],'both selectors are included in association evidence')
  token='11111111-1111-4111-8111-111111111111'
  verify=page.evaluate("(token)=>markPageFeature(location.href,'upload',token,'verify')",token)
