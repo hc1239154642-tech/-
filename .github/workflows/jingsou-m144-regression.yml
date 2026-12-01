@@ -14,12 +14,12 @@ permissions:
 
 concurrency:
   group: jingsou-m144-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   registry-and-ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Checkout full history for baseline differential tests
         uses: actions/checkout@v4
@@ -57,6 +57,8 @@ jobs:
         run: node tests/candidate-evidence-boundaries.cjs
       - name: BUG-22 evidence ledger and host acceptance integrity
         run: node tests/bug22-handoff-integrity.cjs
+      - name: M148D 104-engine and BUG22 host acceptance ledger integrity
+        run: node tests/m148d-host-acceptance-ledger.cjs
       - name: Google Lens regional upload-home routing
         run: node tests/google-region-policy.cjs
       - name: Read-only live entry probe contract
@@ -73,6 +75,10 @@ jobs:
         run: node tests/m148-learned-upload-rule-productization.cjs
       - name: M148 Yandex TR retry and gallery ownership contract
         run: node tests/m148-yandex-tr-recovery-gallery-contract.cjs
+      - name: M148 Yandex TR 97-case original corpus and host receipt validator
+        run: python tests/yandex-tr-97case-replay-validator.py
+      - name: M148 executor rule receipt readback contract
+        run: node tests/m148-executor-rule-receipt-readback.cjs
       - name: Yandex KZ live-observed selector runtime contract
         run: node tests/yandex-kz-visual-entry.cjs
 
@@ -173,8 +179,20 @@ jobs:
 
       - name: Read-only live entry-surface probe (43 regional + 4 specialist records)
         id: live-entry-probe
+        timeout-minutes: 8
         continue-on-error: true
         run: python tests/104-engine-entry-probe.py
+
+      - name: Record live entry probe gate without hiding environment blocks
+        if: always()
+        env:
+          PROBE_OUTCOME: ${{ steps.live-entry-probe.outcome }}
+        run: |
+          if [ "$PROBE_OUTCOME" = "success" ]; then
+            echo "- Read-only live entry probe: completed; inspect its artifact for per-site outcomes." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Read-only live entry probe: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); this is not a 104-engine pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload read-only entry-surface evidence
         if: always()
@@ -190,6 +208,9 @@ jobs:
 
       - name: M148 visible upload trigger to real file input DOM regression
         run: python tests/m148-upload-trigger-input-dom.py
+
+      - name: M148 trigger association evidence DOM regression
+        run: python tests/m148-trigger-association-evidence-dom.py
 
       - name: Learned upload learner DOM regression
         run: python tests/r15-s57-s63-learned-upload-dom.py
