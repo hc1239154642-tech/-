@@ -470,3 +470,12 @@ Library 中保存有测试包记录：
 - 已将统一注册表、104 引擎证据矩阵、四面板集成和视觉实验室协议四组 Node 测试加入独立 Runner Smoke workflow。
 - Smoke workflow 先单独确认 Hosted Runner 分配，再执行 checkout、Node 20 与四组测试；与完整 M-144 workflow 分离，以便区分 Runner 分配失败和测试断言失败。
 - 该流程只生成测试日志，不构建、不发布安装包。
+
+
+## 本轮追加整改｜统一人工交接契约（2026-12-01）
+
+- 新增 `visual-v4/manual-handoff.js`，统一定义候选人工交接 envelope：候选 ID、官网/证据 URL、人工操作说明、限制、用户确认状态和禁止自动上传/提交/采集标记。
+- MV3 后台新增 `openManualVisualHandoff` 消息，只接收候选 ID，不接受 UI 传入任意 URL；后台重新从 144 条统一注册表解析待核验候选，核对人工模式、官网和证据 URL 后才打开官网。
+- 来源页面仅允许设置页、视觉搜索实验室及独立图片提交实验页；正式执行器仍只接受 104 个正式引擎 ID，人工候选不会进入 `liveCollectSearches` 或上传运行时。
+- 统一管理器、视觉实验室目录和独立研究实验页改为调用同一后台交接接口。成功回执只表示 `OFFICIAL_PAGE_OPENED`，不代表上传、提交或采集成功；后台仅记录候选 ID、时间、标签页 ID 与打开状态，不记录图片或搜索词。
+- 新增 `tests/manual-handoff-contract.cjs`，覆盖候选身份、HTTPS URL、用户手势、无自动副作用和调用页面白名单；加入完整 M-144 与独立 smoke workflow。
