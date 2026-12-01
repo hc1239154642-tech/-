@@ -36,7 +36,7 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  const collector=fs.readFileSync('resource/collector.js','utf8'),bg=fs.readFileSync('background.js','utf8');
  const negativeDom=fs.readFileSync('tests/r15-s62-executable-upload-rules.py','utf8'),triggerDom=fs.readFileSync('tests/m148-upload-trigger-input-dom.py','utf8'),documentFence=fs.readFileSync('tests/r15-s57-s63-upload-bound.cjs','utf8');
  for(const marker of ['duplicate generic','avatar negative','capture','disabled','already populated'])A.ok(negativeDom.includes(marker),'missing negative sample '+marker);
- A.match(triggerDom,/replace\(n\.cloneNode\(true\)\)/,'trigger replacement counterexample is executed');
+ A.match(triggerDom,/replaceWith\(n\.cloneNode\(true\)\)/,'trigger replacement counterexample is executed');
  A.match(documentFence,/stale document|document changed/i,'cross-document handoff counterexample exists');
  A.match(collector,/executeUploadNavigationBound\(chrome,tabId,url,selector,imageData,flow,documentId,check,uploadRule\)/,'cross-document learned upload carries the same versioned trigger rule');
  A.match(collector,/triggerMatches\(input\)/,'actual upload runtime revalidates trigger-to-input association');
