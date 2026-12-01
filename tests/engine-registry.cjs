@@ -78,7 +78,7 @@ t('iStock manual handoff is present for its explicit provider-doc override',()=>
 t('RIMG handoff discloses third-party search engines and unverified retention',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-rimg'),h=ctx.V4Expansion.handoff(ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),'v4-rimg');A.match(x.note,/Google Lens/);A.match(x.note,/Lenso.ai/);A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/第三方引擎/);A.match(h.instruction,/保留期限未核实/);});
 
 
-t('Claude semantic prompt is accepted from the canonical research catalog',()=>{const p=ctx.V4Expansion.prompt('v4-claude','景观建筑');A.match(p,/景观建筑/);A.match(p,/不编造/);});
+t('Claude semantic prompt is accepted from the canonical research catalog',()=>{const p=ctx.V4Expansion.prompt('v4-claude','景观建筑',ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion));A.match(p,/景观建筑/);A.match(p,/不编造/);});
 t('non-semantic research item cannot generate an AI semantic prompt',()=>A.throws(()=>ctx.V4Expansion.prompt('v4-picdetective','景观建筑'),/不是语义检索候选/));
 
 

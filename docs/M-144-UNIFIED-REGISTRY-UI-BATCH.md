@@ -483,3 +483,10 @@ Library 中保存有测试包记录：
 - 独立图片提交实验页已补齐 `engines.js`、`engine-registry.js` 与共享交接模块的加载顺序；其人工上传链接拦截默认导航并向 MV3 worker 发送候选 ID，正式上传仍由用户在外站自行操作。
 
 - 补充统一注册表回归：遍历全部 `mode=manual` 的待核验候选，逐一验证都能生成同一 `USER_ACTION_REQUIRED / MANUAL_ONLY` 交接 envelope，且自动上传、提交、采集标志始终为 false。
+
+
+## 注册表实跑失败整改｜语义 prompt 模块边界
+
+- 真实 Node 20 Runner 在注册表回归中定位到 `V4Expansion.prompt()` 隐式依赖浏览器 `globalThis.V4CandidatesN`；Node VM 测试上下文与 CommonJS 模块全局隔离，导致 `v4-claude` 未被识别。
+- 将候选目录改为显式参数 `prompt(id, goal, candidateRows)`；视觉搜索实验室与独立研究实验页均传入已构建的规范候选列表；测试也传入相同目录，不再依赖浏览器全局。
+- 这不是删除断言或把 Claude 加入正式执行器；只是将语义候选读取依赖显式化。Claude 仍属于研究/语义候选，不进入 104 个正式执行引擎。
