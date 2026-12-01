@@ -57,6 +57,8 @@ jobs:
         run: node tests/candidate-evidence-boundaries.cjs
       - name: BUG-22 evidence ledger and host acceptance integrity
         run: node tests/bug22-handoff-integrity.cjs
+      - name: M148D 104-engine and BUG22 host acceptance ledger integrity
+        run: node tests/m148d-host-acceptance-ledger.cjs
       - name: Google Lens regional upload-home routing
         run: node tests/google-region-policy.cjs
       - name: Read-only live entry probe contract
