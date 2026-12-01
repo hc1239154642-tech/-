@@ -24,7 +24,7 @@ with sync_playwright() as p:
  def ck(ok,name):
   assert ok,name
   print('PASS',name,flush=True)
- fixture('<button id="uploadBtn" type="button">Upload</button><div><input id="realFile" type="file" accept="image/png" hidden></div>')
+ fixture('<div><button id="uploadBtn" type="button">Upload</button><div><input id="realFile" type="file" accept="image/png" hidden></div></div>')
  result=run()
  ck(result=='','visible trigger maps to the unique real file input and handoff is allowed')
  ck(page.locator('#realFile').evaluate('(n)=>n.files.length')==1,'file input receives exactly one file')
@@ -47,7 +47,7 @@ with sync_playwright() as p:
  result=run(rule('self','#realFile'))
  ck(result=='' and page.locator('#realFile').evaluate('(n)=>n.files.length')==1,'visible file input may be its own explicit trigger')
  fixture('<button id="uploadBtn" type="button">Upload</button><input id="realFile" type="file" accept="image/png">')
- result=run(RULE,replace=True)
+ result=run(rule('unique-document'),replace=True)
  ck('无效' in result and page.locator('#realFile').evaluate('(n)=>n.files.length')==0,'trigger node replacement during asynchronous handoff is rejected')
  b.close()
 print('TOTAL 8 PASS; visible-trigger to real-input binding and replacement fences')
