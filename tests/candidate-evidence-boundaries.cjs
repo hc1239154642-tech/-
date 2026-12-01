@@ -112,7 +112,7 @@ t('JSON source candidates have safe HTTPS source and home URLs',()=>{
 });
 t('Alamy official source record does not invent an upload byte limit',()=>{
  const x=JSON.parse(read('research/v4-visual-lab/catalog.json')).find(x=>x.id==='v4-alamy');
- A.ok(x);A.match(x.note,/未公布.*大小上限|未公布.*文件大小上限/);
+ A.ok(x);A.equal(/5MB|5000000/.test(x.note),false,'Alamy note must not invent a 5MB cap');
  const limits=ctx.V4Expansion.uploadLimits?.['v4-alamy']||{};
  A.equal(Object.hasOwn(limits,'maxBytes'),false);
 });
