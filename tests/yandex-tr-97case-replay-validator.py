@@ -13,77 +13,69 @@ def check(ok,label):
     assert ok,label
     print('PASS',label,flush=True)
 
+baseline=json.loads((ROOT/'docs/YANDEX-TR-2026-11-26-HISTORICAL-BASELINE.json').read_text(encoding='utf-8'))
+check(baseline['historicalRun']['retainedCount']==97 and baseline['historicalRun']['uploadFileInputAcceptedEvents']==4,'immutable historical log records 97 retained results and four upload acceptance events')
+check(baseline['historicalRun']['resultRouteUrlCaptured'] is False and baseline['historicalRun']['galleryCardIdentitiesCaptured'] is False,'historical log does not falsely claim exact route or gallery identity evidence')
+
 with tempfile.TemporaryDirectory() as temp:
-    root=Path(temp)
-    image_root=root/'images';image_root.mkdir()
-    cases=[]
-    for i in range(97):
-        data=('unit-test-only-image-'+str(i)).encode()
-        name=f'case-{i:03}.bin'
-        (image_root/name).write_bytes(data)
-        cases.append({
-            'caseId':f'unit-only-{i:03}',
-            'imageFile':name,
-            'sha256':hashlib.sha256(data).hexdigest(),
-            'region':'yandex-tr',
-            'expectedRoute':'https://yandex.com.tr/gorsel/search?rpt=imageview',
-            'expectedResultCount':2,
-            'expectedGalleryTaskId':f'task-{i}',
-            'expectedEngineId':'yandex-tr',
-            'historicalOutcome':'unit test only; not a historical case'
-        })
-    manifest={'format':mod.FORMAT,'version':1,'region':'yandex-tr','cases':cases}
-    manifest_path=root/'manifest.json'
-    manifest_path.write_text(json.dumps(manifest),encoding='utf-8')
-    loaded,checks=mod.load_manifest(manifest_path,image_root)
-    check(len(checks)==97 and all(x['status']=='READY' for x in checks),'97-row validator accepts complete test-only fixture corpus')
-    receipts=[]
-    for i,row in enumerate(cases):
-        receipts.append({'caseId':row['caseId'],'status':'completed','uploadAttempts':1,
-          'resultRoute':row['expectedRoute'],'tabId':i+1,'documentId':f'doc-{i}',
-          'taskId':f'task-{i}','engineId':'yandex-tr','galleryTaskId':f'task-{i}',
-          'uniqueCardCount':2,'duplicateUploadCount':0,'duplicateCardCount':0,
-          'evidenceRef':f'host-evidence/{i}.json'})
-    replay=root/'replay.json'
-    replay.write_text(json.dumps({'format':mod.REPLAY_FORMAT,'version':1,'region':'yandex-tr',
-      'commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','cases':receipts}),encoding='utf-8')
-    report=mod.validate_replay(loaded,checks,replay)
-    check(report['counts']=={'PASS':97,'FAIL':0,'BLOCKED':0} and report['accepted'],'all 97 receipt records must pass all identity and duplicate fences')
-    receipts[0]['uploadAttempts']=2
-    replay.write_text(json.dumps({'format':mod.REPLAY_FORMAT,'version':1,'region':'yandex-tr',
-      'commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','cases':receipts}),encoding='utf-8')
-    report=mod.validate_replay(loaded,checks,replay)
-    check(report['counts']['FAIL']==1 and not report['accepted'],'duplicate upload attempt is a hard failure')
-    receipts[0]['uploadAttempts']=True
-    replay.write_text(json.dumps({'format':mod.REPLAY_FORMAT,'version':1,'region':'yandex-tr','commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','cases':receipts}),encoding='utf-8')
-    report=mod.validate_replay(loaded,checks,replay)
-    check(report['counts']['FAIL']==1,'boolean upload counter cannot masquerade as one upload')
-    receipts[0]['uploadAttempts']=1
-    receipts[0]['uploadAttempts']=1;receipts[0]['resultRoute']='https://yandex.com.tr/wrong'
-    replay.write_text(json.dumps({'format':mod.REPLAY_FORMAT,'version':1,'region':'yandex-tr',
-      'commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','cases':receipts}),encoding='utf-8')
-    report=mod.validate_replay(loaded,checks,replay)
-    check(report['counts']['FAIL']==1,'wrong CBIR result route is a hard failure')
-    replay.unlink()
-    report=mod.validate_replay(loaded,checks,replay)
-    check(report['counts']['BLOCKED']==97,'missing Windows Chrome receipts block all cases, never pass')
-    (image_root/'case-000.bin').write_bytes(b'tampered')
-    loaded,checks=mod.load_manifest(manifest_path,image_root)
-    check(checks[0]['status']=='FAIL' and checks[0]['reason']=='ORIGINAL_IMAGE_HASH_MISMATCH','original image byte tampering is detected')
-    cases[1]['imageFile']='../escape.bin'
-    manifest_path.write_text(json.dumps(manifest),encoding='utf-8')
+    root=Path(temp);images=root/'images';images.mkdir()
+    input_bytes=b'unit-test-only-original-input'
+    (images/'input.bin').write_bytes(input_bytes)
+    cards=[{'cardKey':hashlib.sha256(f'card-{i}'.encode()).hexdigest(),
+            'imageSha256':hashlib.sha256(f'result-image-{i}'.encode()).hexdigest()} for i in range(97)]
+    hist={'taskId':mod.HISTORICAL_TASK,'sourceLogSha256':mod.HISTORICAL_LOG_SHA256,
+          'retainedCount':97,'failureCount':4,'eventCount':29,'inputBytes':418330,
+          'uploadFileInputAcceptedEvents':4,'finalStatus':'done'}
+    manifest={'format':mod.FORMAT,'version':1,'region':'yandex-tr','historicalRun':hist,
+              'inputImage':{'imageFile':'input.bin','sha256':hashlib.sha256(input_bytes).hexdigest()},
+              'expectedResultRoute':'https://yandex.com.tr/gorsel/search/result',
+              'resultCards':cards}
+    mp=root/'manifest.json';mp.write_text(json.dumps(manifest),encoding='utf-8')
+    loaded,baseline=mod.load_manifest(mp,images)
+    check(baseline['retainedCount']==97 and baseline['uniqueCardCount']==97,'manifest represents one input image and 97 historical result cards')
+    row={'status':'completed','uploadAttempts':1,'resultRoute':manifest['expectedResultRoute'],
+         'tabId':10,'documentId':'document-live-1','taskId':'new-replay-task-1','engineId':'yandex-tr',
+         'galleryTaskId':'new-replay-task-1','retainedCount':97,'uniqueCardCount':97,
+         'duplicateUploadCount':0,'duplicateCardCount':0,'galleryCardKeys':[x['cardKey'] for x in cards],
+         'evidenceRef':'windows-chrome/yandex-tr/replay-1.json'}
+    rp=root/'receipt.json'
+    def write_receipt():
+        rp.write_text(json.dumps({'format':mod.REPLAY_FORMAT,'version':1,'region':'yandex-tr',
+          'commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','case':row}),encoding='utf-8')
+    write_receipt()
+    report=mod.validate_replay(loaded,baseline,rp)
+    check(report['accepted'] and report['counts']=={'PASS':1,'FAIL':0,'BLOCKED':0},'single upload receipt matches all 97 historical card identities and gallery ownership')
+    row['uploadAttempts']=4;write_receipt()
+    report=mod.validate_replay(loaded,baseline,rp)
+    check(report['status']=='FAIL' and 'UPLOAD_ATTEMPT_COUNT_NOT_ONE' in report['reasons'],'historical repeated upload behavior is rejected')
+    row['uploadAttempts']=1;row['galleryTaskId']='other-task';write_receipt()
+    report=mod.validate_replay(loaded,baseline,rp)
+    check('GALLERY_TASK_OWNERSHIP_MISMATCH' in report['reasons'],'wrong gallery task ownership is rejected')
+    row['galleryTaskId']=row['taskId'];row['galleryCardKeys'][0]='0'*64;write_receipt()
+    report=mod.validate_replay(loaded,baseline,rp)
+    check('HISTORICAL_GALLERY_CARD_IDENTITY_MISMATCH' in report['reasons'],'97 result cards are compared by identity, not just count')
+    rp.unlink()
     try:
-        mod.load_manifest(manifest_path,image_root)
-        raise AssertionError('path traversal must be rejected')
-    except ValueError:
-        pass
-    check(True,'image path traversal is rejected')
-    cases[1]['imageFile']='case-001.bin';cases[2]['caseId']=cases[1]['caseId']
-    manifest_path.write_text(json.dumps(manifest),encoding='utf-8')
+        mod.validate_replay(loaded,baseline,rp)
+        raise AssertionError('missing Windows Chrome receipt must block')
+    except mod.BlockedInput as exc:
+        check(str(exc)=='WINDOWS_CHROME_REPLAY_RECEIPT_MISSING','missing host receipt is BLOCKED')
+    missing=root/'missing.json'
     try:
-        mod.load_manifest(manifest_path,image_root)
-        raise AssertionError('duplicate case identity must be rejected')
-    except ValueError:
-        pass
-    check(True,'duplicate historical case identity is rejected')
-print('TOTAL 9 PASS; test-only fixtures do not replace the missing original 97-image history pack')
+        mod.load_manifest(missing,images)
+        raise AssertionError('missing original manifest must block')
+    except mod.BlockedInput as exc:
+        check(str(exc)=='ORIGINAL_97_RESULT_MANIFEST_MISSING','missing original 97-card identity manifest is BLOCKED')
+    manifest['resultCards']=cards[:96];mp.write_text(json.dumps(manifest),encoding='utf-8')
+    try:
+        mod.load_manifest(mp,images)
+        raise AssertionError('missing historical cards must block')
+    except mod.BlockedInput as exc:
+        check(str(exc)=='HISTORICAL_97_RESULT_CARD_IDENTITIES_MISSING','missing one of the 97 historical result identities is BLOCKED')
+    (images/'input.bin').write_bytes(b'tampered');manifest['resultCards']=cards;mp.write_text(json.dumps(manifest),encoding='utf-8')
+    try:
+        mod.load_manifest(mp,images)
+        raise AssertionError('input image hash mismatch must fail')
+    except ValueError as exc:
+        check('SHA-256 mismatch' in str(exc),'original input image tampering is a hard failure')
+print('TOTAL 10 PASS; one upload / 97 historical result identities / real gallery ownership')
