@@ -13,6 +13,10 @@ def check(ok,label):
     assert ok,label
     print('PASS',label,flush=True)
 
+baseline=json.loads((ROOT/'docs/YANDEX-TR-2026-11-26-HISTORICAL-BASELINE.json').read_text(encoding='utf-8'))
+check(baseline['historicalRun']['retainedCount']==97 and baseline['historicalRun']['uploadFileInputAcceptedEvents']==4,'immutable historical log records 97 retained results and four upload acceptance events')
+check(baseline['historicalRun']['resultRouteUrlCaptured'] is False and baseline['historicalRun']['galleryCardIdentitiesCaptured'] is False,'historical log does not falsely claim exact route or gallery identity evidence')
+
 with tempfile.TemporaryDirectory() as temp:
     root=Path(temp);images=root/'images';images.mkdir()
     input_bytes=b'unit-test-only-original-input'
@@ -74,4 +78,4 @@ with tempfile.TemporaryDirectory() as temp:
         raise AssertionError('input image hash mismatch must fail')
     except ValueError as exc:
         check('SHA-256 mismatch' in str(exc),'original input image tampering is a hard failure')
-print('TOTAL 8 PASS; one upload / 97 historical result identities / real gallery ownership')
+print('TOTAL 10 PASS; one upload / 97 historical result identities / real gallery ownership')
