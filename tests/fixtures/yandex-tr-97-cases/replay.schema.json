@@ -15,12 +15,13 @@
     "case": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "tabId", "documentId", "taskId", "engineId", "galleryTaskId", "retainedCount", "uniqueCardCount", "duplicateUploadCount", "duplicateCardCount", "galleryCardKeys", "evidenceRef"],
+      "required": ["status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "resultRouteConfirmed", "tabId", "documentId", "taskId", "engineId", "galleryTaskId", "retainedCount", "uniqueCardCount", "duplicateUploadCount", "duplicateCardCount", "galleryCardKeys", "evidenceRef"],
       "properties": {
         "status": {"enum": ["completed", "failed", "blocked"]},
         "uploadHandoffCount": {"type": "integer", "minimum": 1, "maximum": 2},
         "controlledRecoveryCount": {"type": "integer", "minimum": 0, "maximum": 1},
         "resultRoute": {"type": "string", "minLength": 1},
+        "resultRouteConfirmed": {"const": true},
         "tabId": {"type": "integer", "minimum": 1},
         "documentId": {"type": "string", "minLength": 1},
         "taskId": {"type": "string", "minLength": 1},
