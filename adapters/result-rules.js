@@ -55,6 +55,26 @@ globalThis.JingSouResultRules = {
 // Main keyword entries and exact region candidates share the same parser
 // metadata; the caller retains the requested engine ID. No fuzzy aliases.
 globalThis.JingSouResultRules["bing-images"] = globalThis.JingSouResultRules["bing-visual"];
+
+// Google Images keyword routes use the dedicated Google result-page extractor
+// in collectImagesFromTab. Register that contract explicitly so the 104-engine
+// audit does not confuse a runtime parser path with a missing adapter.
+globalThis.JingSouResultRules["google-images"] = {
+  parser: "google-images",
+  itemSelector: "img",
+  continuation: "legacy-guarded",
+  continuationNote: "Google Images extraction is handled by the guarded Google result-page branch; this is not a verified pagination contract."
+};
+for (const code of ["hk", "jp", "uk", "de", "fr", "ca", "au"]) {
+  globalThis.JingSouResultRules["google-" + code + "-images"] = globalThis.JingSouResultRules["google-images"];
+}
+
+// Yandex keyword-image routes use the same provider DOM/state parser as
+// Yandex reverse-image results. Keep Georgia excluded: its entry is manual-only.
+globalThis.JingSouResultRules["yandex-images"] = globalThis.JingSouResultRules.yandex;
+for (const code of ["ru", "tr", "kz", "by", "uz", "az", "md", "am"]) {
+  globalThis.JingSouResultRules["yandex-" + code + "-images"] = globalThis.JingSouResultRules.yandex;
+}
 globalThis.JingSouResultRules["pinterest"] = { ...globalThis.JingSouResultRules["pinterest-lens"], parser: "pinterest-keyword" };
 for (const code of ["us", "uk", "de", "fr", "jp", "ca", "au", "hk"]) {
   globalThis.JingSouResultRules["bing-visual-" + code] = globalThis.JingSouResultRules["bing-visual"];

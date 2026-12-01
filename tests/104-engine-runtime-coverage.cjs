@@ -48,6 +48,17 @@ const resultRules=context.JingSouResultRules;
 const resolveResult=context.JingSouResolveResultRule;
 const continuation=context.JingSouSearchContinuation;
 assert.ok(upload&&resultRules&&typeof resolveResult==='function'&&continuation&&typeof continuation.continuationPolicy==='function','production adapter rules failed to load');
+
+// Keyword image routes must resolve to their actual provider parser rather
+// than being reported as missing merely because they are separate catalog IDs.
+for (const id of ["google-images","google-hk-images","google-jp-images","google-uk-images","google-de-images","google-fr-images","google-ca-images","google-au-images"]) {
+  assert.equal(resolveResult(id)?.parser,"google-images","Google Images parser alias missing: "+id);
+}
+for (const id of ["yandex-images","yandex-ru-images","yandex-tr-images","yandex-kz-images","yandex-by-images","yandex-uz-images","yandex-az-images","yandex-md-images","yandex-am-images"]) {
+  assert.equal(resolveResult(id)?.parser,"yandex","Yandex Images parser alias missing: "+id);
+}
+assert.equal(resolveResult("yandex-ge-images"),null,"Yandex Georgia manual entry must not inherit an executable result parser");
+
 const FAMILY_ALIAS=/^(?:google-lens-(?:hk|jp|uk|de|fr|ca|au)|bing-visual-(?:us|uk|de|fr|jp|ca|au|hk)|pinterest-lens-(?:us|uk|de|fr|jp))$/;
 const report=rows.map(evidence=>{
   const engine=byId.get(evidence.id);
@@ -70,10 +81,11 @@ const report=rows.map(evidence=>{
     uploadRule:directUpload?'DIRECT':inheritedUpload?'FAMILY_INHERITED':'NONE',
     uploadCanonical:uploadRule?canonical:null,
     uploadSelectors:uploadRule?.selectors||[],
-    resultRule:directResult?'DIRECT':familyResult?'FAMILY_INHERITED':'NONE',
-    resultParser:resolvedResult?.parser||null,
+    resultRule:directResult?'DIRECT':familyResult?'FAMILY_INHERITED':execution==='KEYWORD_SUBMISSION'?'GENERIC_FALLBACK':'NONE',
+    resultParser:resolvedResult?.parser||(execution==='KEYWORD_SUBMISSION'?'legacy-generic':'')||null,
     resultSelector:resolvedResult?.itemSelector||null,
     resultContinuation:resolvedResult?.continuation||'UNSPECIFIED',
+    paginationEvidenceStatus:resolvedResult?.continuation?'DECLARED_RULE':'SAFE_LEGACY_GUARD_ONLY',
     effectiveContinuation,
     resultContinuationEvidence:resolvedResult?.continuationEvidence||null,
     matrixLiveVerified:evidence.liveVerified==='true',
@@ -97,14 +109,15 @@ const summary={
   uploadRule:{direct:report.filter(x=>x.uploadRule==='DIRECT').length,inherited:report.filter(x=>x.uploadRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.uploadRule==='NONE').length,
     reverseApplicable:{direct:report.filter(x=>x.category==='reverse'&&x.uploadRule==='DIRECT').length,inherited:report.filter(x=>x.category==='reverse'&&x.uploadRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.category==='reverse'&&x.uploadRule==='NONE').length},
     nonReverseNotApplicable:report.filter(x=>x.category!=='reverse').length},
-  resultRule:{direct:report.filter(x=>x.resultRule==='DIRECT').length,inherited:report.filter(x=>x.resultRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.resultRule==='NONE').length},
+  resultRule:{direct:report.filter(x=>x.resultRule==='DIRECT').length,inherited:report.filter(x=>x.resultRule==='FAMILY_INHERITED').length,genericFallback:report.filter(x=>x.resultRule==='GENERIC_FALLBACK').length,none:report.filter(x=>x.resultRule==='NONE').length},
   executionMode:{url:report.filter(x=>x.execution==='URL_SUBMISSION').length,assist:report.filter(x=>x.execution==='MANUAL_OR_ASSIST').length,keyword:report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,unknown:report.filter(x=>x.execution==='UNKNOWN_MODE').length},
   paginationContract:{explicit:report.filter(x=>x.effectiveContinuation==='explicit-link-only').length,expandOnly:report.filter(x=>x.effectiveContinuation==='expand-only').length,scrollOnly:report.filter(x=>x.effectiveContinuation==='scroll-only').length,expandThenScroll:report.filter(x=>x.effectiveContinuation==='expand-then-scroll').length,legacyGuarded:report.filter(x=>x.effectiveContinuation==='legacy-guarded').length,unspecified:report.filter(x=>!x.effectiveContinuation||x.effectiveContinuation==='UNSPECIFIED').length},
   counts,records:report,
   gaps:{
     reverseUploadRuleMissing:report.filter(x=>x.category==='reverse'&&x.uploadRule==='NONE').map(x=>({id:x.id,name:x.name,mode:x.mode})),
-    executableResultRuleMissing:report.filter(x=>x.execution!=='MANUAL_OR_ASSIST'&&x.resultRule==='NONE').map(x=>({id:x.id,name:x.name,execution:x.execution})),
-    paginationUnspecified:report.filter(x=>!x.effectiveContinuation||x.effectiveContinuation==='UNSPECIFIED').map(x=>x.id)
+    executableResultRuleMissing:report.filter(x=>x.execution==='URL_SUBMISSION'&&x.resultRule==='NONE').map(x=>({id:x.id,name:x.name,execution:x.execution})),
+    genericResultFallbackOnly:report.filter(x=>x.resultRule==='GENERIC_FALLBACK').map(x=>({id:x.id,name:x.name,execution:x.execution})),
+    paginationEvidenceMissing:report.filter(x=>x.resultContinuation==='UNSPECIFIED').map(x=>x.id)
   },
   acceptance:{siteAdaptationVerified:false,liveVerifiedChanged:false,windowsChromeAcceptance:false}
 };
