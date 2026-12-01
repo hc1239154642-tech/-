@@ -326,7 +326,14 @@ async function jingsouAppendLearnedUploadRuleRevision(storage,locks,engineId,rul
   if(engine.id!==engineId)return engine;
   const history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule];
   const current=history.at(-1);if(!current||nextRule.site!==current.site||nextRule.revision!==current.revision+1||nextRule.ruleId===current.ruleId)throw Error("学习上传规则修订必须递增且保持站点身份");
-  const rows=[...history,nextRule];return {...engine,uploadRuleHistory:rows,uploadRule:nextRule,activeUploadRuleRevision:nextRule.revision,uploadRuleReceipt:{ruleId:nextRule.ruleId,revision:nextRule.revision,sha256:nextRule.sha256,acceptedAt:Date.now()}};
+  const rows=[...history,nextRule];return {...engine,uploadRuleHistory:rows,uploadRule:nextRule,uploadRuleStatus:'active',activeUploadRuleRevision:nextRule.revision,uploadRuleReceipt:{ruleId:nextRule.ruleId,revision:nextRule.revision,sha256:nextRule.sha256,acceptedAt:Date.now()}};
+ }));
+}
+async function jingsouRevokeLearnedUploadRule(storage,locks,engineId){
+ return jingsouMutateCustomEngines(storage,locks,async saved=>saved.map(engine=>{
+  if(engine.id!==engineId)return engine;
+  if(!engine.uploadRule||!engine.uploadRuleReceipt)throw Error("引擎没有可撤销的学习上传规则");
+  return {...engine,uploadRuleStatus:'revoked',uploadRuleReceipt:{...engine.uploadRuleReceipt,revokedAt:Date.now()}};
  }));
 }
 async function jingsouRollbackLearnedUploadRule(storage,locks,engineId,revision){
@@ -335,7 +342,7 @@ async function jingsouRollbackLearnedUploadRule(storage,locks,engineId,revision)
   if(engine.id!==engineId)return engine;
   const history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule],rule=history.find(x=>x?.revision===revision);
   if(!rule)throw Error("指定学习上传规则版本不存在");
-  return {...engine,uploadRule:rule,activeUploadRuleRevision:revision,uploadRuleReceipt:{ruleId:rule.ruleId,revision:rule.revision,sha256:rule.sha256,acceptedAt:Date.now(),rollback:true}};
+  return {...engine,uploadRule:rule,uploadRuleStatus:'active',activeUploadRuleRevision:revision,uploadRuleReceipt:{ruleId:rule.ruleId,revision:rule.revision,sha256:rule.sha256,acceptedAt:Date.now(),rollback:true}};
  }));
 }
 // Learner promotion accepts only a clean, stable HTTPS entry. Built-in reverse
@@ -358,7 +365,7 @@ async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,
     if([...ENGINE_CATALOG,...saved].some(e=>e?.id===id))throw Error("引擎身份冲突");
     if(saved.some(e=>e?.category==="reverse"&&e.mode==="assist"&&e.home===definition.home))throw Error("此上传入口已登记，请在设置中核对原规则");
     if(await verify()!==true)throw Error("双样本或目标文档核验未确认");
-    return [...saved,{id,name:name.trim(),category:"reverse",...definition,uploadRule:verifiedRule,uploadRuleHistory:[verifiedRule],activeUploadRuleRevision:verifiedRule.revision,uploadRuleReceipt:{ruleId:verifiedRule.ruleId,revision:verifiedRule.revision,sha256:verifiedRule.sha256,acceptedAt:Date.now()}}];
+    return [...saved,{id,name:name.trim(),category:"reverse",...definition,uploadRule:verifiedRule,uploadRuleHistory:[verifiedRule],uploadRuleStatus:'active',activeUploadRuleRevision:verifiedRule.revision,uploadRuleReceipt:{ruleId:verifiedRule.ruleId,revision:verifiedRule.revision,sha256:verifiedRule.sha256,acceptedAt:Date.now()}}];
   });
 }
 
@@ -378,6 +385,7 @@ globalThis.jingsouBuildLearnedUploadRule=jingsouBuildLearnedUploadRule;
 globalThis.jingsouVerifyLearnedUploadRule=jingsouVerifyLearnedUploadRule;
 globalThis.jingsouAppendLearnedUploadRuleRevision=jingsouAppendLearnedUploadRuleRevision;
 globalThis.jingsouRollbackLearnedUploadRule=jingsouRollbackLearnedUploadRule;
+globalThis.jingsouRevokeLearnedUploadRule=jingsouRevokeLearnedUploadRule;
 
 // One local icon map for all built-in engines. Generic, locally packaged MIT symbols
 // are used where official redistribution is not verified; custom engines retain text fallback.
