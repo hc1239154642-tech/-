@@ -70,6 +70,13 @@ def load_receipt(path, scope, ident, evidence_root):
     if not isinstance(checks,dict) or set(checks)!=set(required) or any(v not in {"PASS","FAIL","BLOCKED","NOT_APPLICABLE"} for v in checks.values()):
         raise ValueError(f"HOST_CHECK_MATRIX_INVALID:{scope}:{ident}")
     if scope=="engine":
+        caps=row.get("capabilities")
+        if not isinstance(caps,dict) or type(caps.get("imageUpload")) is not bool:
+            raise ValueError(f"ENGINE_CAPABILITIES_MISSING:{ident}")
+        if checks["upload"]=="NOT_APPLICABLE" and caps["imageUpload"] is not False:
+            raise ValueError(f"UPLOAD_NA_WITHOUT_CAPABILITY_EVIDENCE:{ident}")
+        if checks["upload"]!="NOT_APPLICABLE" and caps["imageUpload"] is False:
+            raise ValueError(f"UPLOAD_CHECK_CONTRADICTS_CAPABILITY:{ident}")
         if not isinstance(row.get("engineHost"),str) or not row["engineHost"] or not row.get("taskId") or not row.get("galleryTaskId"):
             raise ValueError(f"ENGINE_HOST_IDENTITY_MISSING:{ident}")
     else:
@@ -103,6 +110,9 @@ def main():
             except Blocked as exc:
                 report["counts"]["BLOCKED"]+=1
                 report["results"].append({"scope":scope,"id":ident,"status":"BLOCKED","reason":str(exc)})
+            except (ValueError, json.JSONDecodeError) as exc:
+                report["counts"]["FAIL"]+=1
+                report["results"].append({"scope":scope,"id":ident,"status":"FAIL","reason":str(exc)})
             except (ValueError, json.JSONDecodeError) as exc:
                 report["counts"]["FAIL"]+=1
                 report["results"].append({"scope":scope,"id":ident,"status":"FAIL","reason":str(exc)})
