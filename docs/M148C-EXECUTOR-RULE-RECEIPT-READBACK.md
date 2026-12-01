@@ -28,4 +28,4 @@
 本地源码合同通过不等于 Windows Chrome 已实测。真实撤销竞态、跨窗口更新、浏览器重启后的版本回读、回滚后重新派发及外部上传前拒绝行为仍需宿主验证。
 
 
-新增 stale configuration fence：执行器除核对规则 receipt 外，还比对当前 custom engine 的 category、home、uploadSelector 和 uploadFlow，并要求 entry 与当前 home 的 HTTPS origin/path 一致。
+新增 stale configuration fence：执行器除核对规则 receipt 外，还比对当前 custom engine 的 category、home、uploadSelector 和 uploadFlow，并要求 entry 与当前 home 均为无 query/hash 的稳定 HTTPS URL，origin/path 完全一致。
