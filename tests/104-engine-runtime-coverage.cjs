@@ -118,7 +118,10 @@ const summary={
     reverseAssistWithoutUploadRule:report.filter(x=>x.category==='reverse'&&x.mode==='assist'&&x.uploadRule==='NONE').map(x=>({id:x.id,name:x.name,mode:x.mode})),
     executableResultRuleMissing:report.filter(x=>x.execution==='URL_SUBMISSION'&&x.resultRule==='NONE').map(x=>({id:x.id,name:x.name,execution:x.execution})),
     genericResultFallbackOnly:report.filter(x=>x.resultRule==='GENERIC_FALLBACK').map(x=>({id:x.id,name:x.name,execution:x.execution})),
-    paginationEvidenceMissing:report.filter(x=>x.resultContinuation==='UNSPECIFIED').map(x=>x.id)
+    paginationEvidenceMissing:report.filter(x=>x.resultContinuation==='UNSPECIFIED').map(x=>x.id),
+    paginationRuleEvidenceMissing:report.filter(x=>x.resultContinuation!=='UNSPECIFIED'&&!(typeof x.resultContinuationEvidence==='string'&&/^https:\/\//.test(x.resultContinuationEvidence))).map(x=>x.id),
+    paginationSiteEvidenceMissing:report.filter(x=>!(typeof x.resultContinuationEvidence==='string'&&/^https:\/\//.test(x.resultContinuationEvidence))).map(x=>x.id),
+    paginationSourceEvidenceCount:report.filter(x=>typeof x.resultContinuationEvidence==='string'&&/^https:\/\//.test(x.resultContinuationEvidence)).length
   },
   acceptance:{siteAdaptationVerified:false,liveVerifiedChanged:false,windowsChromeAcceptance:false}
 };
@@ -136,6 +139,11 @@ assert.equal(report.filter(x=>x.category==='reverse').length,summary.uploadRule.
 assert.deepEqual(summary.gaps.reverseUploadRuleMissing,[],'every URL-mode reverse engine must have an upload rule or be explicitly blocked');
 assert.deepEqual(summary.gaps.reverseAssistWithoutUploadRule.map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual'].sort(),'manual-assist entries must remain separate from executable upload gaps');
 assert.ok(summary.gaps.genericResultFallbackOnly.length>0,'generic keyword fallback must remain visible as a non-site-specific parser risk');
-assert.ok(summary.gaps.paginationEvidenceMissing.length>0,'missing site pagination evidence must remain visible despite the legacy guarded fallback');
+assert.ok(summary.gaps.paginationEvidenceMissing.length>0,'unspecified continuation must remain visible despite the legacy guarded fallback');
+assert.equal(summary.gaps.paginationRuleEvidenceMissing.length,12,'declared continuation rules without a source reference must remain explicit');
+assert.equal(summary.gaps.paginationSiteEvidenceMissing.length,100,'site-specific pagination source coverage must not be inferred from shared legacy guards');
+assert.equal(summary.gaps.paginationSourceEvidenceCount,4,'only source-backed continuation rules count as sourced evidence');
+assert.equal(summary.gaps.genericResultFallbackOnly.length,27,'generic keyword parser fallbacks remain visible as site-specific parser gaps');
+assert.equal(summary.gaps.reverseAssistWithoutUploadRule.length,3,'manual-only reverse assist entries must not silently gain upload execution');
 
 console.log('NOTE: static runtime wiring coverage is not live site adaptation acceptance.');

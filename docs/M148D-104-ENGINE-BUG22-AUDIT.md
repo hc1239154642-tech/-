@@ -43,3 +43,30 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 ## 2026-12-02｜BUG-007 / BUG-014 新增定向回归
 
 新增 tests/bug007-rotation-interaction.cjs 与 tests/bug014-f4-permission.cjs，并接入统一回归工作流。新增覆盖包括图片旋转几何和 popup/gallery Enter 事件；F4 首次安装默认偏好、可选全站权限、持久 content-script 注册、关闭时权限所有权和注册失败回滚。以上为本地逻辑/模拟权限回归，不改变 007/014 的 PARTIAL 状态：原始五份历史回放输入仍缺 下載.json，原生 Chrome 快捷键与授权流程仍待实机。当前资料库已恢复其余四份历史输入到本地工作目录，未入库、未伪造缺失文件。
+
+
+## 2026-12-02｜104 引擎静态运行覆盖缺口复核
+
+本次从 CI 的 104-engine runtime coverage JSON 重新核对，严格区分“代码有规则”与“站点行为有来源证据”：
+
+| 项目 | 数量 | 解释 |
+|---|---:|---|
+| 正式引擎身份 | 104 | 注册表与审计矩阵一一对应 |
+| 已取得逐站实机认证 | 0 | liveVerified 仍为 false |
+| 反向搜索 URL 模式上传规则 | 34 直接 + 7 家族继承 | 静态规则接线；不等于真实网站接受文件 |
+| 反向搜索人工辅助但没有上传规则 | 3 | yandex-ge、znzmo-visual、jjkjnet-visual，继续人工入口，不自动补猜选择器 |
+| 结果解析规则 | 70 直接 + 3 家族继承 | 静态注册，不代表真实结果 DOM 已核验 |
+| 关键词通用解析回退 | 27 | 非站点专用解析器；作为 P1 逐站样本适配缺口 |
+| 分页规则有来源 URL | 4 | TinEye、Lenso、Ascii2D、IQDB；其中后两项为第三方参考，不等于供应商授权 |
+| 已声明分页规则但没有来源 URL | 12 | Google Images 8 个地区及 SauceNAO、知末 SU、集简、搜狗识图等候选；不得称为站点证据 |
+| 仅使用共享 legacy-guarded 且未声明站点分页证据 | 88 | 保守共用门禁，不代表已学到该站点下一页机制 |
+| 没有站点级分页来源证据 | 100 | 12 个已声明但无来源 + 88 个未指定 |
+
+**本轮整改：** 扩展静态覆盖审计输出，新增 paginationRuleEvidenceMissing、paginationSiteEvidenceMissing 和 paginationSourceEvidenceCount；防止仅因代码声明了 continuation 类型就被误记为有来源证据。测试固定核对 12/100/4/27/3 这些缺口计数。不会自动为人工入口添加上传规则，也不会把 generic fallback 升格为站点专用解析器。
+
+**下一批执行顺序：**
+1. 先针对 27 个关键词通用回退站点，取得真实页面样本后再逐站补 parser；无样本保持 fallback。
+2. 对 12 个无来源的已声明分页策略补官方/实站证据；未证实前继续受限。
+3. 对 88 个 legacy-guarded 站点，按品牌/地区分批取得分页 DOM 样本和下一页回执。
+4. 3 个 reverse assist 继续人工模式，待站点真实入口、文件控件与提交结果形成证据链后再考虑转正式上传。
+5. 所有 104 个 Windows Chrome hostAcceptance 继续 OPEN；当前只完成静态覆盖审计和 47 个入口 GET 可达性探测。
