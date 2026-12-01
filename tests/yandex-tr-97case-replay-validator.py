@@ -20,6 +20,7 @@ timeline=baseline.get('historicalTimeline',[])
 stages=[x['stage'] for x in timeline]
 check(stages.count('UPLOAD_FILE_INPUT_SET')==4 and stages.index('YANDEX_RESULT_ROUTE_OBSERVED')<stages.index('RETRY_ROLLED_BACK') and stages.index('CONTINUATION_PAGE')<stages.index('CONTINUATION_DONE'),'historical timeline preserves four accepted input events, late result-route observation before rollback, and 97-result continuation')
 check(next(x for x in timeline if x['stage']=='CONTINUATION_PAGE')['count']==97 and next(x for x in timeline if x['stage']=='CONTINUATION_DONE')['count']==97,'97 results are retained only by the later continuation, not the upload landing');
+check(next(x for x in timeline if x['stage']=='UPLOAD_FILE_INPUT_SET' and x.get('attempt')==3)['offsetMs']==552498 and next(x for x in timeline if x['stage']=='YANDEX_RESULT_ROUTE_OBSERVED')['offsetMs']==586606 and next(x for x in timeline if x['stage']=='CONTINUATION_DONE')['offsetMs']==698787,'historical event offsets match the original millisecond timestamps');
 
 with tempfile.TemporaryDirectory() as temp:
     root=Path(temp);images=root/'images';images.mkdir()
