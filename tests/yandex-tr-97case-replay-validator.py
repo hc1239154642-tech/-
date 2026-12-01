@@ -81,4 +81,4 @@ with tempfile.TemporaryDirectory() as temp:
         raise AssertionError('input image hash mismatch must fail')
     except ValueError as exc:
         check('SHA-256 mismatch' in str(exc),'original input image tampering is a hard failure')
-print('TOTAL 11 PASS; one upload / 97 historical result identities / real gallery ownership')
+print('TOTAL 11 PASS; one original upload + one bounded recovery / 97 historical result identities / real gallery ownership')
