@@ -132,7 +132,9 @@ def validate_replay(manifest: dict, baseline: dict, receipt_path: Path | None,
     if row["duplicateUploadCount"] != 0: failures.append("DUPLICATE_UPLOAD")
     if row["duplicateCardCount"] != baseline["duplicateCardCount"]: failures.append("DUPLICATE_CARD_COUNT_MISMATCH")
     keys = row["galleryCardKeys"]
-    if not isinstance(keys, list) or len(keys) != EXPECTED_RESULTS or len(set(keys)) != EXPECTED_RESULTS or set(keys) != baseline["cardKeys"]:
+    if (not isinstance(keys, list) or len(keys) != EXPECTED_RESULTS or
+            any(not isinstance(x, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", x) for x in keys) or
+            len(set(keys)) != EXPECTED_RESULTS or set(keys) != baseline["cardKeys"]):
         failures.append("HISTORICAL_GALLERY_CARD_IDENTITY_MISMATCH")
     if not isinstance(row["evidenceRef"], str) or not row["evidenceRef"].strip(): failures.append("HOST_EVIDENCE_REFERENCE_MISSING")
     return {"format": REPLAY_FORMAT, "version": 1, "region": "yandex-tr",
