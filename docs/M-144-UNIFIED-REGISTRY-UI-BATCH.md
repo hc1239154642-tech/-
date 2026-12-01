@@ -537,3 +537,46 @@ Library 中保存有测试包记录：
 - 修正 Etsy 官方公告 canonical URL。Getty 的 JS 与 JSON 候选目录同步；自动化回归曾捕获 JS/JSON 不一致，已修正并通过目录一致性断言。
 - 本次通过仅证明源码静态契约、Node/Playwright/Chromium DOM 模拟和 CI 临时包身份校验。40 个候选仍全部禁用/不可执行；104 个正式引擎 `liveVerified=0/104`；22 项历史 BUG 真实宿主门禁仍 OPEN；Windows Chrome MV3 实机验收未完成。
 - PR #48 继续 Draft / TEST-ONLY，不合并、不发布。CI 临时 TEST ZIP 已验证后删除，不是用户安装包。
+
+
+## 第五轮集中推进补充（2026-12-01）
+
+### 统一人工交接运行链
+
+新增 `tests/manual-handoff-runtime.cjs` 并纳入 M-144 workflow，覆盖管理器按钮到 MV3 后台的实际源码函数隔离执行：
+
+- 允许的扩展页面身份与扩展 ID 才能调用人工交接；popup 等未列入白名单的页面拒绝。
+- 后台必须从统一注册表读取待核验候选，并通过共享 `JingSouManualHandoff.create` 校验官网、证据 URL 与候选记录一致。
+- 只打开已登记 HTTPS 官网标签页，不调用上传、提交、采集流程；返回值明确三个自动化动作均为 false。
+- 缺少标签页 ID 时 fail-closed；审计存储失败时明确返回 `auditSaved=false`，不把审计写入失败伪装为成功留痕。
+- 人工交接历史限制为最近 100 条，验证旧记录裁剪边界。
+- Options 管理器仅对 pending + manual 候选显示人工交接按钮，并调用同一后台消息。
+
+本次隔离运行新增 6 组检查通过。它是 Node/V8 对后台函数及管理器调用的隔离测试，不等于 Chrome 原生消息通道、真实标签页与用户手势的 Windows 实机验收。
+
+### 最新 CI 回执
+
+- 检查点：`61e30464b49db00daa6a712aef0d01add7ff8479`
+- GitHub Actions Run #297（`46550336411`）：47 个步骤完成，全部成功。
+- GitHub Actions Run #298（`46550344004`）：同一精确提交再次执行，全部成功。
+- 两次均包含统一注册表、候选安全边界、人工交接契约与后台运行桥接、104 矩阵与目录一致性、R15 上传/FIFO、学习器行为链、四面板、Playwright DOM 与精确提交 TEST ZIP 构建检查。
+- 前一提交 Run #295/#296 的人工交接新测试曾因跨 VM realm 对象原型不同导致断言失败；已修正为对消息对象做 JSON 结构归一化，并由 #297/#298 重新验证通过。旧失败保留为失败反例，不删除。
+
+### 104 正式引擎矩阵现状（按当前 CSV 统计）
+
+- 104 行、104 个唯一 ID；分类 reverse 44、keyword 54、design 6。
+- `liveVerified=true`：0/104；真实网站逐站验收仍未开始形成通过记录。
+- R09 上传限制状态：documented-executable 3；no-numeric-limit-in-official-help 27；pin-based-flow-no-local-file-limit-published 6；desktop-workflow-not-web-upload 1；no-public-web-file-limit-found 2；official-web-formats-only 1；official-image-query-help-no-numeric-limit 1；community-claim-unverified 1；unknown 2；not-applicable 60。
+- R11 结果解析来源：source-reference 57、unknown 47。
+- R12 分页来源：source-reference 57、unknown 47。
+- 上述 source-reference、适配家族与共享策略只表示有参考依据，不是实际 DOM 解析或分页通过。下一批应优先从 Google Lens/Bing/Yandex 主流地域入口开始逐站验证，每个地域独立记录入口、上传、结果、错误和分页证据。
+
+### 原始 22 项 BUG 状态复核
+
+- 当前可复现的本地证据口径：20 项 PASS，BUG-007 与 BUG-014 为 PARTIAL（历史回放缺少 5 份 JSON 输入）。
+- 22 项真实宿主门禁仍全部 OPEN；尤其真实 Chrome 快捷键/首次安装、真实旋转交互、原生队列/重启、104 逐站适配、授权 API 与公共图标分发许可。
+- 原始 1539/1539 是 2026-11-28 历史快照；当前可复核回放为 1534/1539。已修复历史脚本退出码，缺失输入现在 BLOCKED 并返回非零状态。不得补造 5 份历史 JSON，也不得把历史快照当作当前完整通过。
+
+### 本批次结论
+
+统一管理器到人工交接的后台链已增加独立运行级回归；正式执行目录仍保持 104 项，40 个候选仍全部禁用且不可执行。候选来源目录完成 40 项分类盘点，但 Copyseeker、Getty 等来源正文抓取受限，且所有候选都未完成宿主逐站上传/提交/结果验证。下一阶段继续 104 个正式引擎逐站实测与 22 项历史缺口核销；不合并、不发布正式安装包，不把 CI 通过等同于 Windows Chrome 实机通过。
