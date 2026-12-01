@@ -42,6 +42,7 @@ const base={site:'https://example.test/',triggerSelector:'button#upload',inputSe
  A.match(collector,/triggerMatches\(input\)/,'actual upload runtime revalidates trigger-to-input association');
  A.match(bg,/jingsouVerifyLearnedUploadRule\(engine\.uploadRule/,'executor revalidates immutable rule hash');
  A.match(bg,/engine\.uploadRuleReceipt/,'executor requires rule acceptance receipt');
+ A.match(bg,/engine\.uploadRuleStatus!=='active'/,'executor refuses revoked rule versions');
  A.match(bg,/activeUploadRuleRevision!==uploadRule\.revision/,'executor fences stale rule revision');
- console.log('TOTAL 33 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
+ console.log('TOTAL 34 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});
