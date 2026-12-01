@@ -42,7 +42,7 @@ A.equal(Scope.validateSnapshot(plan,'庭院',signature,'花艺',signature),false
 A.equal(Scope.validateSnapshot(plan,'花艺',Scope.selectionKey(new Set([ids[0]])),'花艺',signature),false,'bookmark selection change invalidates plan');
 const hub=fs.readFileSync(path.join(__dirname,'../resource/hub.js'),'utf8');
 const html=fs.readFileSync(path.join(__dirname,'../resource/hub.html'),'utf8');
-A.match(hub,/ResourceHub\\.plan\\(tree,selected,rules,keyword,dedupe\\)/);
+A.match(hub,/ResourceHub\.plan\(tree,selected,rules,keyword,dedupe\)/);
 A.match(hub,/ResourceSearchScope\.selectedRows\(plan,searchTargets\)/,'open action consumes only task-level checked site IDs');
 A.match(hub,/validateSnapshot\(searchPlan,query,searchSelectionKey\(\),searchPlanQuery,searchPlanSelection\)/,'stale query and bookmark selection are fenced');
 A.match(hub,/renderSearchPlan\(rows\)/);
