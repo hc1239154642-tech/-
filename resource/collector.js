@@ -455,7 +455,7 @@ function observePageFeatures(expected,groups){
 // In the extension isolated world the short-lived record keeps actual node identity,
 // so identical-looking replacement nodes cannot inherit the previous observation.
 function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
- const types={trigger:'button[type=button][aria-haspopup=dialog],button[type=button][aria-expanded=false][aria-controls]',search:'input[type=search],form[role=search],details > summary:first-child',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file],label[for],button,[role=button],a[role=button]',filter:'select,input[type=checkbox],input[type=radio]'};
+ const types={trigger:'button[type=button][aria-haspopup=dialog],button[type=button][aria-expanded=false][aria-controls]',search:'input[type=search],[role=searchbox],input[type=text][name],input[type=text][placeholder],input[type=text][aria-label],form[role=search],details > summary:first-child',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file],label[for],button,[role=button],a[role=button]',filter:'select,input[type=checkbox],input[type=radio]'};
  if(location.href!==expected||window!==window.top||document.prerendering||!Object.hasOwn(types,kind)||typeof token!=='string'||!/^[a-f0-9-]{36}$/i.test(token)||!['pick','verify','click-trigger','image-read'].includes(mode)||!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error('标记上下文或参数无效');
  const key='__jingsouFeatureMarkersV1',now=()=>Date.now(),ttl=5*60*1000;
  const state=globalThis[key]||(globalThis[key]={records:new Map(),active:false});
