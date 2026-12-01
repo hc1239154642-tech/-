@@ -179,6 +179,8 @@ jobs:
 
       - name: Learned upload learner DOM regression
         run: python tests/r15-s57-s63-learned-upload-dom.py
+      - name: Gallery to learner provenance and candidate evidence DOM regression
+        run: python tests/bml-learner-image-bridge-dom.py
 
       - name: Custom upload form ownership and safety DOM regression
         run: python tests/bml-custom-upload-form-fence-dom.py
