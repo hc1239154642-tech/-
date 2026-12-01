@@ -27,7 +27,8 @@ with sync_playwright() as p:
     url=page.url
     token='01234567-0123-4123-8123-012345678901'
     page.evaluate('(x)=>{window.__pending=window.__pick(location.href,"upload",x,"pick",10000)}',token)
-    box=page.locator('#uploadBtn').bounding_box()\n    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+    box=page.locator('#uploadBtn').bounding_box()
+    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
     result=page.evaluate('window.__pending')
     ck(result['status']=='selected','visible Turkish upload trigger selects hidden Yandex file input')
     ck(result['selector'].find('input')>=0 and result['control']=='input[type=file]','returned selector targets the real file input, not the visible button')
