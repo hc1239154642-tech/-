@@ -33,6 +33,8 @@ jobs:
 
       - name: Registry contracts
         run: node tests/engine-registry.cjs
+      - name: Unified manual handoff contract
+        run: node tests/manual-handoff-contract.cjs
       - name: 104-engine rule matrix integrity and evidence gate
         run: node tests/104-engine-matrix-integrity.cjs
 

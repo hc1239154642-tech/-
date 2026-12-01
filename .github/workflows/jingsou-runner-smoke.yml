@@ -35,6 +35,8 @@ jobs:
         run: python --version
       - name: Isolated unified registry regression
         run: node tests/engine-registry.cjs
+      - name: Isolated manual handoff contract regression
+        run: node tests/manual-handoff-contract.cjs
       - name: Isolated 104-engine evidence matrix regression
         run: node tests/104-engine-matrix-integrity.cjs
       - name: Isolated four-panel integration regression
