@@ -318,7 +318,7 @@ async function jingsouVerifyLearnedUploadRule(raw,{site,inputSelector}={}){
  const core=learnedUploadRuleCore(Object.fromEntries(Object.entries(raw).filter(([k])=>k!=='sha256')));
  if(site&&core.site!==site||inputSelector&&core.inputSelector!==inputSelector)throw Error("学习上传规则与当前网站或文件控件不一致");
  const bytes=new TextEncoder().encode(JSON.stringify(core)),hash=await crypto.subtle.digest('SHA-256',bytes),actual=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
- if(actual!==raw.sha256)throw Error("学习上传规则哈希不一致");return core;
+ if(actual!==raw.sha256)throw Error("学习上传规则哈希不一致");return {...core,sha256:actual};
 }
 async function jingsouAppendLearnedUploadRuleRevision(storage,locks,engineId,rule){
  const nextRule=await jingsouVerifyLearnedUploadRule(rule);
