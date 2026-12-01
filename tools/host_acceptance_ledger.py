@@ -27,7 +27,7 @@ def parse_time(value):
     except ValueError:
         return False
 
-def evidence_ok(rows):
+def evidence_ok(rows, root: Path):
     if not isinstance(rows, list) or len(rows) < 2:
         return False
     seen=set()
@@ -45,7 +45,7 @@ def evidence_ok(rows):
         seen.add(key)
     return True
 
-def load_receipt(path, scope, ident):
+def load_receipt(path, scope, ident, evidence_root):
     if not path.is_file():
         raise Blocked(f"HOST_RECEIPT_MISSING:{scope}:{ident}")
     row=json.loads(path.read_text(encoding="utf-8"))
@@ -53,7 +53,7 @@ def load_receipt(path, scope, ident):
         raise ValueError(f"RECEIPT_IDENTITY_MISMATCH:{scope}:{ident}")
     if not SHA.fullmatch(str(row.get("commitSha",""))) or not row.get("browserVersion") or not row.get("extensionVersion") or row.get("os")!="Windows" or row.get("browser")!="Chrome" or not parse_time(row.get("observedAt")):
         raise ValueError(f"HOST_ENVIRONMENT_OR_COMMIT_MISSING:{scope}:{ident}")
-    if not evidence_ok(row.get("evidence")):
+    if not evidence_ok(row.get("evidence"), evidence_root):
         raise ValueError(f"HOST_EVIDENCE_INCOMPLETE:{scope}:{ident}")
     checks=row.get("checks")
     required=ENGINE_CHECKS if scope=="engine" else BUG_CHECKS
@@ -83,7 +83,7 @@ def main():
         for item in items:
             ident=item["id"];path=args.receipts/f"{scope}-{ident}.json"
             try:
-                r=load_receipt(path,scope,ident)
+                r=load_receipt(path,scope,ident,args.receipts)
                 vals=list(r["checks"].values())
                 status="FAIL" if "FAIL" in vals else "BLOCKED" if "BLOCKED" in vals else "PASS"
                 if scope=="engine" and status=="PASS" and (r["checks"]["upload"] not in {"PASS","NOT_APPLICABLE"} or r["checks"]["siteAccepted"]!="PASS" or r["checks"]["resultRoute"]!="PASS" or r["checks"]["collection"]!="PASS" or r["checks"]["galleryOwnership"]!="PASS"):
