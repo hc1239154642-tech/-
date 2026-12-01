@@ -82,6 +82,7 @@ with tempfile.TemporaryDirectory() as temp:
         raise AssertionError('missing historical cards must block')
     except mod.BlockedInput as exc:
         check(str(exc)=='HISTORICAL_97_RESULT_CARD_IDENTITIES_MISSING','missing one of the 97 historical result identities is BLOCKED')
+    manifest['resultCards']=cards;mp.write_text(json.dumps(manifest),encoding='utf-8')
     missing_result=images/'result-000.bin';saved_result=missing_result.read_bytes();missing_result.unlink()
     try:
         mod.load_manifest(mp,images)
