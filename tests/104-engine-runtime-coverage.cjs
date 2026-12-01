@@ -81,10 +81,11 @@ const report=rows.map(evidence=>{
     uploadRule:directUpload?'DIRECT':inheritedUpload?'FAMILY_INHERITED':'NONE',
     uploadCanonical:uploadRule?canonical:null,
     uploadSelectors:uploadRule?.selectors||[],
-    resultRule:directResult?'DIRECT':familyResult?'FAMILY_INHERITED':'NONE',
-    resultParser:resolvedResult?.parser||null,
+    resultRule:directResult?'DIRECT':familyResult?'FAMILY_INHERITED':execution==='KEYWORD_SUBMISSION'?'GENERIC_FALLBACK':'NONE',
+    resultParser:resolvedResult?.parser||(execution==='KEYWORD_SUBMISSION'?'legacy-generic':'')||null,
     resultSelector:resolvedResult?.itemSelector||null,
     resultContinuation:resolvedResult?.continuation||'UNSPECIFIED',
+    paginationEvidenceStatus:resolvedResult?.continuation?'DECLARED_RULE':'SAFE_LEGACY_GUARD_ONLY',
     effectiveContinuation,
     resultContinuationEvidence:resolvedResult?.continuationEvidence||null,
     matrixLiveVerified:evidence.liveVerified==='true',
@@ -108,14 +109,15 @@ const summary={
   uploadRule:{direct:report.filter(x=>x.uploadRule==='DIRECT').length,inherited:report.filter(x=>x.uploadRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.uploadRule==='NONE').length,
     reverseApplicable:{direct:report.filter(x=>x.category==='reverse'&&x.uploadRule==='DIRECT').length,inherited:report.filter(x=>x.category==='reverse'&&x.uploadRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.category==='reverse'&&x.uploadRule==='NONE').length},
     nonReverseNotApplicable:report.filter(x=>x.category!=='reverse').length},
-  resultRule:{direct:report.filter(x=>x.resultRule==='DIRECT').length,inherited:report.filter(x=>x.resultRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.resultRule==='NONE').length},
+  resultRule:{direct:report.filter(x=>x.resultRule==='DIRECT').length,inherited:report.filter(x=>x.resultRule==='FAMILY_INHERITED').length,genericFallback:report.filter(x=>x.resultRule==='GENERIC_FALLBACK').length,none:report.filter(x=>x.resultRule==='NONE').length},
   executionMode:{url:report.filter(x=>x.execution==='URL_SUBMISSION').length,assist:report.filter(x=>x.execution==='MANUAL_OR_ASSIST').length,keyword:report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,unknown:report.filter(x=>x.execution==='UNKNOWN_MODE').length},
   paginationContract:{explicit:report.filter(x=>x.effectiveContinuation==='explicit-link-only').length,expandOnly:report.filter(x=>x.effectiveContinuation==='expand-only').length,scrollOnly:report.filter(x=>x.effectiveContinuation==='scroll-only').length,expandThenScroll:report.filter(x=>x.effectiveContinuation==='expand-then-scroll').length,legacyGuarded:report.filter(x=>x.effectiveContinuation==='legacy-guarded').length,unspecified:report.filter(x=>!x.effectiveContinuation||x.effectiveContinuation==='UNSPECIFIED').length},
   counts,records:report,
   gaps:{
     reverseUploadRuleMissing:report.filter(x=>x.category==='reverse'&&x.uploadRule==='NONE').map(x=>({id:x.id,name:x.name,mode:x.mode})),
-    executableResultRuleMissing:report.filter(x=>x.execution!=='MANUAL_OR_ASSIST'&&x.resultRule==='NONE').map(x=>({id:x.id,name:x.name,execution:x.execution})),
-    paginationUnspecified:report.filter(x=>!x.effectiveContinuation||x.effectiveContinuation==='UNSPECIFIED').map(x=>x.id)
+    executableResultRuleMissing:report.filter(x=>x.execution==='URL_SUBMISSION'&&x.resultRule==='NONE').map(x=>({id:x.id,name:x.name,execution:x.execution})),
+    genericResultFallbackOnly:report.filter(x=>x.resultRule==='GENERIC_FALLBACK').map(x=>({id:x.id,name:x.name,execution:x.execution})),
+    paginationEvidenceMissing:report.filter(x=>x.resultContinuation==='UNSPECIFIED').map(x=>x.id)
   },
   acceptance:{siteAdaptationVerified:false,liveVerifiedChanged:false,windowsChromeAcceptance:false}
 };
