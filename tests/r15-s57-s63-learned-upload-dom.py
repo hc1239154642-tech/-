@@ -18,6 +18,7 @@ with sync_playwright() as p:
  def trial():
   page.click('#bind');page.wait_for_function("!document.querySelector('#discover').disabled")
   page.click('#discover');page.wait_for_function("!document.querySelector('#pick').disabled");page.click('#pick');page.wait_for_function("!document.querySelector('#saveExperience').disabled")
+  page.locator('#markerKind').evaluate("e=>{const d=e.closest('details');if(d)d.open=true}")
   page.select_option('#markerKind','upload');page.click('#markFeature');page.wait_for_function("document.querySelector('#markerEvidence').textContent.includes('upload')")
   page.click('#useMarkedUpload');page.wait_for_function("document.querySelector('#uploadSelector').value==='#search'")
   page.evaluate("document.querySelector('#uploadSelector').closest('details').open=true")
