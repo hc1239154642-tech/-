@@ -54,8 +54,8 @@
   try{
    const u=new URL(site.url);
    if(!['https:','http:'].includes(u.protocol)||u.username||u.password||!u.hostname)return null;
-   const host=u.hostname.toLowerCase().replace(/^www\\./,'');
-   if(!host||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal')||/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host))return null;
+   const host=u.hostname.toLowerCase().replace(/^www\./,'');
+   if(!host||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal')||/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host))return null;
    return 'https://www.google.com/search?q='+encodeURIComponent('site:'+host+' '+keyword.trim());
   }catch{return null;}
  }
