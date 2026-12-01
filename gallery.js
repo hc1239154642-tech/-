@@ -2279,15 +2279,6 @@ function getChosenMaxUrlImage() {
 
 function localHdDescriptor(url){return pixelDescriptor(url,bitmap=>{const canvas=document.createElement('canvas');canvas.width=36;canvas.height=32;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('CANVAS_UNAVAILABLE');const rect=JingSouVisualScore.fitRect(bitmap.width,bitmap.height,36,32);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,36,32);ctx.drawImage(bitmap,rect.x,rect.y,rect.width,rect.height);return {width:bitmap.width,height:bitmap.height,features:JingSouVisualScore.features(ctx.getImageData(0,0,36,32).data,36,32)};},true);}
 async function localHdDimensions(url,authorize=async()=>{}){await authorize();localHdCache??=JingSouHDRules.createProbeCache();return localHdCache.measure(url,value=>pixelDescriptor(value,bitmap=>({width:bitmap.width,height:bitmap.height}),true));}
-// Imported evidence joins the same HD comparison UI; only a completed content comparison is persisted as a separate receipt.
-let learnerImageImportGeneration=0;
-if($('#learnerImageEvidenceFile'))$('#learnerImageEvidenceFile').onchange=async event=>{
- const generation=++learnerImageImportGeneration;
- const input=event.target,file=input.files[0],out=$('#learnerImageEvidenceStatus');input.value='';if(!file)return;out.textContent='';
- const task=state.taskId,createdAt=Number(state.taskCreatedAt)||0,image=getChosenMaxUrlImage();if(localHdBusy||!image||state.selected.size!==1){out.textContent='请先只选中一张图库图片，且其他核验已结束。';return;}
- const id=resultSelectionId(image),preview=image.url,source=JSON.stringify([image.sourcePage,image.sourcePages]),current=()=>{const row=getChosenMaxUrlImage();return generation===learnerImageImportGeneration&&state.taskId===task&&(Number(state.taskCreatedAt)||0)===createdAt&&state.selected.size===1&&row&&row.engineId===image.engineId&&resultSelectionId(row)===id&&row.url===preview&&JSON.stringify([row.sourcePage,row.sourcePages])===source;};
- try{if(file.size>8192)throw Error('图片观察证据超限');const pack=JingSouGalleryQuality.parseLearnerImageEvidence(await file.text());if(!current()||localHdBusy)throw Error('选中图片或任务已变化');const candidate=JingSouGalleryQuality.learnerImageCandidate(pack,image);showLocalHdRules(image,{candidate,current,pack,createdAt});out.textContent='已交接候选；观察尺寸 '+pack.width+'×'+pack.height+' 尚未复核，请主动比较。';}catch(e){if(generation===learnerImageImportGeneration)out.textContent='未交接：'+String(e.message||e);}
-};
 function showLocalHdRules(image,learned=null){
  const generated=learned?[learned.candidate]:JingSouHDRules.combinedCandidates(image,state.images).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url));
  // No external query service. If no rule matches, retain existing public image links as unverified candidates.
