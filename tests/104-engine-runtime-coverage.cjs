@@ -112,5 +112,5 @@ console.log(JSON.stringify({
 assert.equal(report.length,104,'runtime audit must cover all formal engines');
 assert.equal(report.filter(x=>x.execution==='UNKNOWN_MODE').length,0,'all production catalog modes must be classified');
 assert.equal(report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,report.filter(x=>x.mode==='keyword').length,'all keyword-mode engines must be classified as keyword submission');
-assert.equal(report.filter(x=>x.category==='reverse').length,report.filter(x=>x.uploadRule==='DIRECT'||x.uploadRule==='FAMILY_INHERITED'||x.uploadRule==='NONE').length,'reverse upload applicability must be counted explicitly');
+assert.equal(report.filter(x=>x.category==='reverse').length,summary.uploadRule.reverseApplicable.direct+summary.uploadRule.reverseApplicable.inherited+summary.uploadRule.reverseApplicable.none,'reverse upload applicability must be counted explicitly');
 console.log('NOTE: static runtime wiring coverage is not live site adaptation acceptance.');
