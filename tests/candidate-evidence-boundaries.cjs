@@ -87,4 +87,33 @@ t('candidate IDs are not installed as executable upload or result adapters',()=>
 t('candidate IDs cannot enter the formal dispatcher',()=>{
  for(const x of pending)A.equal(R.isExecutable(x.id),false,x.id+' became executable');
 });
+t('27-record source catalog JSON stays in exact identity and evidence parity with its JS source',()=>{
+ const json=JSON.parse(read('research/v4-visual-lab/catalog.json'));
+ A.equal(json.length,ctx.V4VisualCandidates.length);
+ const byId=new Map(json.map(x=>[x.id,x]));
+ A.equal(byId.size,json.length,'JSON source catalog contains duplicate IDs');
+ for(const source of ctx.V4VisualCandidates){
+  const row=byId.get(source.id);
+  A.ok(row,'JSON source catalog missing '+source.id);
+  for(const key of ['name','region','kind','mode','evidence','home','source','note'])
+   A.equal(row[key],source[key],source.id+' JSON/JS drift: '+key);
+  A.equal(row.enabled,false,source.id+' JSON candidate unexpectedly enabled');
+  A.equal(row.hostVerified,false,source.id+' JSON candidate unexpectedly host verified');
+  A.equal(row.collectionVerified,false,source.id+' JSON candidate unexpectedly collection verified');
+ }
+});
+t('JSON source candidates have safe HTTPS source and home URLs',()=>{
+ const json=JSON.parse(read('research/v4-visual-lab/catalog.json'));
+ for(const row of json)for(const key of ['home','source']){
+  const u=new URL(row[key]);A.equal(u.protocol,'https:',row.id+' '+key);
+  A.equal(u.username,'',row.id+' '+key);A.equal(u.password,'',row.id+' '+key);
+  A.equal(u.port,'',row.id+' '+key);
+ }
+});
+t('Alamy official source record does not invent an upload byte limit',()=>{
+ const x=JSON.parse(read('research/v4-visual-lab/catalog.json')).find(x=>x.id==='v4-alamy');
+ A.ok(x);A.match(x.note,/未公布.*大小上限|未公布.*文件大小上限/);
+ const limits=ctx.V4Expansion.uploadLimits?.['v4-alamy']||{};
+ A.equal(Object.hasOwn(limits,'maxBytes'),false);
+});
 console.log('TOTAL',n,'PASS; 40 candidates remain evidence-bounded and non-executable');
