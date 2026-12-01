@@ -669,6 +669,8 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
   if(trigger instanceof HTMLLabelElement){linked=trigger.control;if(!linked&&trigger.htmlFor)linked=document.getElementById(trigger.htmlFor);}
   if(!linked&&trigger.getAttribute('for'))linked=document.getElementById(trigger.getAttribute('for'));
   if(!linked){for(let node=trigger.parentElement,depth=0;node&&depth<7;node=node.parentElement,depth++){const rows=[...node.querySelectorAll('input[type=file]')];if(rows.length===1){linked=rows[0];break;}if(rows.length>1)return false;}}
+  if(!linked){const all=[...document.querySelectorAll('input[type=file]')];if(all.length===1)linked=all[0];}
+  if(trigger!==input&&!(trigger instanceof HTMLLabelElement)&&!trigger.getAttribute('for')&&!/upload|image|photo|file|browse|choose|select|görsel|yükle|图片|上传|选择/i.test([trigger.getAttribute('aria-label'),trigger.getAttribute('title'),trigger.getAttribute('data-testid'),trigger.getAttribute('data-test-id'),trigger.textContent].filter(Boolean).join(' ')))return false;
   return linked===input&&input.matches('input[type=file]')&&input.matches(selector);
  };
  // File events may invoke site handlers; only an explicit learned submit rule may submit. Bind the
