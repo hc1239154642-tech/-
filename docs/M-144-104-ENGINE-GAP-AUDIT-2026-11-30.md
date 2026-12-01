@@ -120,3 +120,11 @@ Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（
 **发现并修正：** 原 yandex-kz 上传规则只使用 input[type=file]#image-search.image-search__picker，与当前 KZ 页观察到的 CbirCore-FileInput 不匹配；其余 Yandex 地区原来使用过宽的 input[type=file]。现对 9 个可自动上传的 Yandex reverse 地区统一将 input.CbirCore-FileInput[type=file] 设为首选 selector，并保留旧通用/哈萨克选择器作为兼容 fallback。没有新增自动点击或提交，也没有把 keyword 页面自动纳入反搜上传执行器。新增独立契约测试，核对 9 个地区规则及 KZ fallback。
 
 **限制：** 文件控件是隐藏的，DOM 观察不等于扩展可安全写入文件，也不证明服务器收到图片、业务搜索成功或结果解析正确。该整改只改善 selector 优先级；Yandex 9 个地区的实际上传、成功回执、结果、分页仍需逐站实机验收。所有 104 个矩阵 liveVerified 继续 false。
+
+## 2026-12-01｜Yandex 适配器 selector 整改回归回执
+
+- 检查点：7b11519b419a9d77b4d757cc5bd75c1bf2da9586
+- Run #321（46556257387）与 Run #322（46556264252）：两次均 52/52 步骤成功。
+- 新增 Yandex selector 契约检查通过：9 个自动反搜地区优先使用只读探测观察到的 input.CbirCore-FileInput[type=file]；KZ 保留旧 selector 作为 fallback；Georgia 不进入自动上传能力组。
+- 43 条入口探测仍为只读观察，不进行文件选择、点击或提交；所有 104 行 liveVerified 保持 false。
+- 新增 selector 是基于 GitHub Runner 公共页面的 DOM 快照，尚未在用户 Windows Chrome、登录态、不同语言/AB 实验和真实上传链中验证；若实机出现不同 class 或 shadow root，应记录失败样本后再调整。
