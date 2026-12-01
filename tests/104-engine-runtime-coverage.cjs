@@ -70,6 +70,8 @@ const report=rows.map(evidence=>{
     resultRule:directResult?'DIRECT':familyResult?'FAMILY_INHERITED':'NONE',
     resultParser:resolvedResult?.parser||null,
     resultSelector:resolvedResult?.itemSelector||null,
+    resultContinuation:resolvedResult?.continuation||'UNSPECIFIED',
+    resultContinuationEvidence:resolvedResult?.continuationEvidence||null,
     matrixLiveVerified:evidence.liveVerified==='true',
     matrixResult:evidence.result,
     matrixPagination:evidence.pagination,
@@ -90,6 +92,7 @@ const summary={
   liveVerified:report.filter(x=>x.matrixLiveVerified).length,
   uploadRule:{direct:report.filter(x=>x.uploadRule==='DIRECT').length,inherited:report.filter(x=>x.uploadRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.uploadRule==='NONE').length},
   resultRule:{direct:report.filter(x=>x.resultRule==='DIRECT').length,inherited:report.filter(x=>x.resultRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.resultRule==='NONE').length},
+  paginationContract:{explicit:report.filter(x=>x.resultContinuation==='explicit-link-only').length,expandOnly:report.filter(x=>x.resultContinuation==='expand-only').length,unspecified:report.filter(x=>x.resultContinuation==='UNSPECIFIED').length},
   counts,records:report,
   acceptance:{siteAdaptationVerified:false,liveVerifiedChanged:false,windowsChromeAcceptance:false}
 };
