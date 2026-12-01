@@ -127,3 +127,15 @@
 - Privacy Policy 摘要标注 2026-10-28 更新，上传图 24 小时内删除；Terms 摘要标注 2026-11-21 更新，称搜索完成后删除并列出最大 20MB。Terms 未给精确时限，两种描述不构成直接冲突。
 - 本轮直接打开产品页、Privacy Policy、Terms 均返回 403；只记录索引摘要，不宣称已人工核验正文。20MB 不写入自动上传限制，等待正文/实站复核。
 - 镜搜自动化授权和真实上传、提交、结果解析、分页均未验证；继续保持 manual、disabled、non-executable。
+
+
+## 2026-12-02｜Copyseeker 与 Getty 来源阻断复核
+
+本次重新查找此前因 403/抓取失败而未能直接核验的两项官方资料。结论只更新来源证据，不提升浏览器适配或自动化状态。
+
+| 候选 | 新取得的可核验资料 | 当前结论与边界 |
+|---|---|---|
+| Copyseeker | 官方法文 Terms： https://copyseeker.net/fr/terms-of-service ，页面显示更新日期 2026-09-12；明确网页反向图片搜索、搜索完成后自动删除上传图片、最大 20MB，并允许个人或商业用途但须遵守条款。官方产品页索引摘要显示 JPEG/PNG/WebP/GIF 上传/拖放/图片 URL，搜索数据 24 小时内删除。 | 产品英文页与 Privacy Policy 本轮仍无法直接读取；不把索引摘要当作隐私政策正文。20MB 仅作为人工资料记录，不写入自动上传限制。Terms 中个人/商业用途不等于授权第三方浏览器自动化；继续 manual、disabled、non-executable。 |
+| Getty Images | Getty Images Services 的 Search Guide： https://view.ceros.com/getty-images-services/dei-search-guide ，由 Ceros 承载；正文明确“Use Search by Image to upload a photo and find visually similar content”，并说明可查看类似图像/视频。 | 已确认 Getty 素材库内视觉相似搜索能力；指南未说明上传格式、文件大小或镜搜自动化许可。来源 URL 改为可读取的指南；继续 manual、disabled、non-executable，不自动上传、采集或购买。 |
+
+**核验范围修订：** 此前“Copyseeker、Getty 官方正文均无法核验”的阻断不再适用于上述功能/条款资料：Getty 的 Search Guide 正文已可读取；Copyseeker 的法文 Terms 正文已可读取，但 Privacy Policy 与英文产品页仍受限。该结论不是 40 个候选实站验证，也不代表 40 个候选均获得自动化许可。

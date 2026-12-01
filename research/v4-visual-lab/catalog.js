@@ -11,8 +11,8 @@ const catalog=[
     "home": "https://copyseeker.net/reverse-image-search",
     "source": "https://copyseeker.net/reverse-image-search",
     "privacySource": "https://copyseeker.net/privacy-policy",
-    "termsSource": "https://copyseeker.net/terms-of-service",
-    "note": "官方域名索引摘要显示 Reverse Image Search 支持上传、拖放及图片 URL，格式为 JPEG/PNG/WebP/GIF。隐私政策（2026-10-28）索引摘要称上传图片 24 小时内自动删除；Terms（2026-11-21）索引摘要称搜索完成后删除，并列出最大 20MB，但未给出更精确时限，两者不构成直接冲突。三个官方页面本轮直接打开均返回 403，正文仍需人工复核；镜搜自动化/第三方集成授权及实站流程仍待核，仅人工交接。",
+    "termsSource": "https://copyseeker.net/fr/terms-of-service",
+    "note": "官方 Reverse Image Search 页面说明支持文件上传/拖放及图片 URL，格式 JPEG/PNG/WebP/GIF；官方法文 Terms 页面（2026-09-12）确认网页反向图片搜索、搜索完成后自动删除上传图片，并列出最大 20MB，且允许个人或商业用途但仍须遵守条款。官方隐私政策正文本轮仍返回 403；产品页英文路径也受抓取限制，日文官方索引页可见 24 小时删除说明。上述资料不构成镜搜第三方自动化授权，继续仅人工交接，不配置自动上传限制。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -165,8 +165,8 @@ const catalog=[
     "mode": "manual",
     "evidence": "provider-doc",
     "home": "https://www.gettyimages.com/",
-    "source": "https://www.gettyimages.com/search-guide/getting-started",
-    "note": "Getty 官方 Search Guide 来源链接已登记，但当前资料抓取无法打开正文，上传类型、限制及入口状态未能复核；仅保留用户本人打开官方指南核对的人工入口，不自动上传、采集或购买。",
+    "source": "https://view.ceros.com/getty-images-services/dei-search-guide",
+    "note": "Getty Images 官方 Search Guide（Getty Images Services 内容，由 Ceros 承载）明确写明可使用 Search by Image 上传照片查找视觉相似内容，并可进一步查看类似图像/视频；该指南未给出上传格式、文件大小限制或第三方自动化授权。仅保留 Getty 素材库内视觉相似搜索的人工交接，不自动上传、采集或购买。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
