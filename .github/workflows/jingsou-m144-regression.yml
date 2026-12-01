@@ -81,6 +81,10 @@ jobs:
         run: node tests/m148-yandex-tr-recovery-gallery-contract.cjs
       - name: M148 Yandex TR 97-case original corpus and host receipt validator
         run: python tests/yandex-tr-97case-replay-validator.py
+      - name: M149 original-only Yandex TR 97-card manifest preparation
+        run: python tests/m149-yandex-97-manifest-preparation.py
+      - name: M149 Yandex TR manifest preparation syntax
+        run: python -m py_compile tools/prepare_yandex_tr_97case_manifest.py
       - name: M148 executor rule receipt readback contract
         run: node tests/m148-executor-rule-receipt-readback.cjs
       - name: Yandex KZ live-observed selector runtime contract
