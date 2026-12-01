@@ -307,7 +307,7 @@ async function updatePausedDraft(storage,locks,urlHash,expected,next,verify){
 // script, page-content archive, execution permission or restart-safe lease.
 const LEARN_PAGE_CHAIN_KEY='resourceLearnerPageChainV1',LEARN_PAGE_CHAIN_LIMIT=24,LEARN_PAGE_CHAIN_TTL=8*60*60*1000;
 const PAGE_ROLES=new Set(['home','search','detail','upload','category','other']);
-const PAGE_FEATURE_GROUPS=Object.freeze({search:'input[type=search],form[role=search],details > summary:first-child',results:'[role=list],main article',image:'main img,article img',detail:'main a[href],article a[href]',pagination:'a[rel=next],button[aria-label*="next" i],button[aria-label*="下一页"]',upload:'input[type=file]',filter:'main select,main input[type=checkbox]'});
+const PAGE_FEATURE_GROUPS=Object.freeze({search:'input[type=search],[role=searchbox],input[type=text][name],input[type=text][placeholder],input[type=text][aria-label],form[role=search],details > summary:first-child',results:'[role=list],main article',image:'main img,article img',detail:'main a[href],article a[href]',pagination:'a[rel=next],button[aria-label*="next" i],button[aria-label*="下一页"]',upload:'input[type=file]',filter:'main select,main input[type=checkbox]'});
 const PAGE_FEATURES=new Set(['search','results','image','detail','pagination','upload','filter']);
 const PAGE_TRANSITIONS=new Set(['start','manual-navigation','spa-state-observed','search-submit-observed','pagination-observed','detail-opened','upload-result-observed','category-opened']);
 const PAGE_TRANSITION_REQUIREMENTS=Object.freeze({
