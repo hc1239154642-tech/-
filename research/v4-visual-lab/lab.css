@@ -1,3 +1,15 @@
 :root{font-family:system-ui,sans-serif;color:#17232d;background:#f4f6f7;line-height:1.6}body{margin:0}main{max-width:900px;margin:auto;padding:32px 20px}header{border-bottom:2px solid #263c4c;margin-bottom:24px}.eyebrow{font-size:12px;letter-spacing:2px;color:#526d80}h1{font-size:30px;margin:4px 0}h2{font-size:20px}section{background:white;border:1px solid #d6dfe4;padding:22px;margin-bottom:18px;border-radius:8px}label,input[type=file]{display:block}input[type=file]{margin:8px 0 14px;max-width:100%}.consent{margin:12px 0}button,select{font:inherit;padding:6px 12px}button{background:#263c4c;color:white;border:0;border-radius:4px}button:disabled{opacity:.5}output{display:block;margin-top:12px;color:#52616b}.filters{display:flex;gap:16px;flex-wrap:wrap}article{padding:12px 0;border-top:1px solid #d6dfe4}article h3,article p{margin:4px 0}a{color:#24577b}
 
 textarea{display:block;width:100%;box-sizing:border-box;margin:12px 0;font:inherit} article p{overflow-wrap:anywhere} #handoffInfo{min-height:2em}
+
+.learner-candidate-section{border-color:#cbd8e8;background:linear-gradient(180deg,#fff,#f8fbff)}
+.candidate-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.candidate-section-heading h2{margin:0}
+.candidate-section-heading p{margin:4px 0;color:#62748a;font-size:12px}
+.candidate-status-tag{flex:none;padding:4px 8px;border-radius:99px;background:#edf3fa;color:#47617d;font-size:11px}
+.learner-candidate-card{padding:10px 12px;margin:7px 0;border:1px solid #dce5ef;border-radius:8px;background:#fff}
+.learner-candidate-card strong{font-size:13px;color:#253d59}
+.learner-candidate-card p{margin:4px 0;font-size:11px;overflow-wrap:anywhere}
+.learner-candidate-card a{color:#315f98;overflow-wrap:anywhere}
+.candidate-actions{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+@media(max-width:620px){.candidate-section-heading{flex-direction:column}}
