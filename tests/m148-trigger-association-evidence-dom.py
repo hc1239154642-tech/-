@@ -5,6 +5,7 @@ src=(ROOT/'resource/collector.js').read_text(encoding='utf-8')
 start=src.index('function markPageFeature(')
 end=src.index('// Serialized read-only preflight.',start)
 fn=src[start:end]
+fn=fn.replace('function block(ev){','function block(ev){(window.__pickDebug ||= []).push(ev.type+\':\'+ev.isTrusted+\':\'+ev.button);')
 def check(ok,label):
  assert ok,label
  print('PASS',label,flush=True)
@@ -31,7 +32,7 @@ with sync_playwright() as p:
   page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
   return page.evaluate("async(token)=>await window.pickPromise",token)
  result=pick('<label id="trigger" for="file">Upload image</label><input id="file" type="file" hidden>','#trigger')
- print('DEBUG label-for result:',result,flush=True)
+ print('DEBUG label-for result:',result,'events:',page.evaluate('()=>window.__pickDebug||[]'),flush=True)
  check(result.get('status')=='selected' and result.get('associationEvidence',{}).get('method')=='label-for','label-for trigger maps to actual file input with method evidence')
  check(result.get('associationEvidence',{}).get('triggerSelector') and result.get('associationEvidence',{}).get('inputSelector'),'both selectors are included in association evidence')
  token='11111111-1111-4111-8111-111111111111'
