@@ -20,7 +20,7 @@ t('all 40 candidate home and evidence URLs are safe HTTPS URLs',()=>{
 });
 t('all 40 candidates retain only declared evidence classes and review modes',()=>{
  A.ok(pending.every(x=>['provider-doc','mobile-doc','community-list'].includes(x.evidence)));
- A.ok(pending.every(x=>['manual','research'].includes(x.mode)));
+ A.ok(pending.every(x=>['manual','research','explicit-post','api-offline'].includes(x.mode)));
 });
 t('source evidence counts reconcile to the 40-candidate audit',()=>{
  const counts=pending.reduce((o,x)=>(o[x.evidence]=(o[x.evidence]||0)+1,o),{});
@@ -37,6 +37,9 @@ t('third-party aggregation evidence never upgrades to target-site native upload'
  A.equal(rows.length,3);
  A.ok(rows.every(x=>x.mode==='research'&&/第三方/.test(x.note)));
  A.ok(rows.every(x=>!Object.hasOwn(ctx.V4Expansion,'handoff')||!ctx.V4Expansion.instructions?.[x.id]));
+});
+t('explicit POST and offline API research candidates remain non-executable until separate authorization and live verification',()=>{
+ for(const x of pending.filter(x=>['explicit-post','api-offline'].includes(x.mode))){A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);}
 });
 t('every manual candidate has a manual-only, non-automating handoff',()=>{
  const rows=pending.filter(x=>x.mode==='manual');
