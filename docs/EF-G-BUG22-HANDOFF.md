@@ -54,3 +54,10 @@ BUGCHAIN_DIR=/mnt/data/jingsou-historical-replay node tests/legacy-alpha3/legacy
 ```
 
 该命令会运行完整 legacy-alpha3 回归并输出 historical-replay 结果；本轮只完成原始文件恢复和结构盘点，没有运行完整 legacy-alpha3 测试，也没有进行 Windows Chrome 原生快捷键验收。
+
+
+### 2026-12-02 补充：1537 项旧回归通过
+
+旧回归最初的 3 个 FAIL 来自测试将 mode=assist 的 yandex-ge-images 当成可执行 keyword 模板。现已改为仅 mode=keyword 进入正式关键词 URL 验证，并单独断言 assist 记录仍无 template、仅打开 home、被路由守卫拒绝。当前 TEST 包本地运行 1537/1537 PASS。Yandex GE 仍是人工入口，没有被错误升格为自动关键词引擎。
+
+BUG-007：10 个旋转角度旧测试通过；新增 popup/gallery Enter 与画布尺寸专项测试已进入 CI。历史文件只记录 6 次 ROTATION_PREPARED 且角度均为 0°，不能据此证明非零旋转结果。BUG-014：F4 权限生命周期模拟测试 7/7 已进入 CI；五份历史文件没有明确 F4/快捷键事件，仍需 Chrome 实机验证。
