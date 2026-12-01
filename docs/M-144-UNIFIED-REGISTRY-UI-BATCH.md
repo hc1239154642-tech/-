@@ -481,3 +481,5 @@ Library 中保存有测试包记录：
 - 新增 `tests/manual-handoff-contract.cjs`，覆盖候选身份、HTTPS URL、用户手势、无自动副作用和调用页面白名单；加入完整 M-144 与独立 smoke workflow。
 
 - 独立图片提交实验页已补齐 `engines.js`、`engine-registry.js` 与共享交接模块的加载顺序；其人工上传链接拦截默认导航并向 MV3 worker 发送候选 ID，正式上传仍由用户在外站自行操作。
+
+- 补充统一注册表回归：遍历全部 `mode=manual` 的待核验候选，逐一验证都能生成同一 `USER_ACTION_REQUIRED / MANUAL_ONLY` 交接 envelope，且自动上传、提交、采集标志始终为 false。

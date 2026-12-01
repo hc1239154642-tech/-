@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict'),H=require('../../visual-v4/manual-handoff.js');
+const A=require('node:assert/strict'),H=require('../visual-v4/manual-handoff.js');
 const row={id:'v4-stocksy',name:'Stocksy',category:'design',registryClass:'candidate',registryStatus:'pending-review',mode:'manual',enabled:false,executable:false,home:'https://www.stocksy.com/',source:'https://support.stocksy.com/hc/en-us/articles/38721202824340-Can-I-do-a-Visual-Search'};
 const registry={pendingCandidates:[row],get:id=>id===row.id?row:null};
 const expansion={handoff:(_rows,id)=>({id,home:row.home,source:row.source,instruction:'在 Stocksy 官网人工上传；不是全网反搜。',status:'MANUAL_ONLY',limits:{maxBytes:null}})};
