@@ -151,7 +151,7 @@ jobs:
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
 
-      - name: Read-only live entry-surface probe (43 priority regional records)
+      - name: Read-only live entry-surface probe (43 regional + 4 specialist records)
         id: live-entry-probe
         continue-on-error: true
         run: python tests/104-engine-entry-probe.py
