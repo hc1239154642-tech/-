@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
         row={"format":mod.FORMAT,"version":1,"scope":scope,"id":ident,"commitSha":"a"*40,
              "browserVersion":"Chrome 158","extensionVersion":"4.0.0.25","os":"Windows","browser":"Chrome",
              "observedAt":"2026-12-01T10:00:00Z","evidence":ev,"checks":checks}
-        if scope=="engine":row.update({"engineHost":"example.test","taskId":"task-"+ident,"galleryTaskId":"task-"+ident,"capabilities":{"imageUpload":True}})
+        if scope=="engine":row.update({"engineHost":"example.test","taskId":"task-"+ident,"galleryTaskId":"task-"+ident,"capabilities":{"imageUpload":True,"keywordSearch":True}})
         else:row.update({"reproductionInput":"original fixture ref","expectedBehavior":"expected","observedBehavior":"observed"})
         (receipts/f"{scope}-{ident}.json").write_text(json.dumps(row),encoding="utf-8")
     for row in engines:write("engine",row["id"],engine_checks)
@@ -47,14 +47,14 @@ with tempfile.TemporaryDirectory() as tmp:
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==1,"tampered evidence SHA-256 is FAIL")
     row["evidence"][0]["sha256"]=ev[0]["sha256"]
-    row["checks"]["upload"]="NOT_APPLICABLE";row["capabilities"]["imageUpload"]=False
+    row["checks"]["upload"]="NOT_APPLICABLE";row["checks"]["keyword"]="NOT_APPLICABLE";row["capabilities"]["imageUpload"]=False;row["capabilities"]["keywordSearch"]=False
     (receipts/"engine-"+engines[0]["id"]+".json").write_text(json.dumps(row))
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==0,"not-applicable upload requires explicit no-upload capability evidence")
-    row["capabilities"]["imageUpload"]=True
+    row["capabilities"]["imageUpload"]=True;row["capabilities"]["keywordSearch"]=True
     (receipts/"engine-"+engines[0]["id"]+".json").write_text(json.dumps(row))
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==1,"upload N/A cannot contradict declared upload capability")
-print("TOTAL 6 PASS; strict host receipt evidence, SHA-256, N/A capability and BLOCKED fences")
+print("TOTAL 6 PASS; strict host receipt evidence, SHA-256, capability declarations and BLOCKED fences")
