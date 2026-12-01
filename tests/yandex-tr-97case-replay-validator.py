@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as temp:
               'resultCards':cards}
     mp=root/'manifest.json';mp.write_text(json.dumps(manifest),encoding='utf-8')
     loaded,baseline=mod.load_manifest(mp,images)
-    check(baseline['retainedCount']==97 and baseline['uniqueCardCount']==97,'manifest represents one input image and 97 historical result cards')
+    check(baseline['retainedCount']==97 and baseline['uniqueCardCount']==97,'synthetic fixture manifest represents one input image and 97 fixture result cards')
     row={'status':'completed','uploadHandoffCount':1,'controlledRecoveryCount':0,'resultRoute':'https://yandex.com.tr/images/search?cbir_id=test-only','resultRouteConfirmed':True,
          'tabId':10,'documentId':'document-live-1','taskId':'new-replay-task-1','engineId':'yandex-tr',
          'galleryTaskId':'new-replay-task-1','retainedCount':97,'uniqueCardCount':97,
@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as temp:
           'commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','case':row}),encoding='utf-8')
     write_receipt()
     report=mod.validate_replay(loaded,baseline,rp)
-    check(report['accepted'] and report['counts']=={'PASS':1,'FAIL':0,'BLOCKED':0},'single upload receipt matches all 97 historical card identities and gallery ownership')
+    check(report['accepted'] and report['counts']=={'PASS':1,'FAIL':0,'BLOCKED':0},'synthetic receipt fixture matches all 97 fixture card identities and gallery ownership')
     row['resultRouteConfirmed']=False;write_receipt()
     report=mod.validate_replay(loaded,baseline,rp)
     check('RESULT_ROUTE_UNCONFIRMED_OR_WRONG_REGION' in report['reasons'],'result route must be explicitly confirmed by the Yandex TR runtime matcher')
@@ -102,4 +102,4 @@ with tempfile.TemporaryDirectory() as temp:
         raise AssertionError('input image hash mismatch must fail')
     except ValueError as exc:
         check('SHA-256 mismatch' in str(exc),'original input image tampering is a hard failure')
-print('TOTAL 15 PASS; one original upload + one bounded recovery / 97 historical result identities / real gallery ownership')
+print('TOTAL 15 PASS; synthetic validator fixtures only; no original 97-card corpus replay or Windows Chrome acceptance')
