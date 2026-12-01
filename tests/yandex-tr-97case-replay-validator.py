@@ -82,10 +82,23 @@ with tempfile.TemporaryDirectory() as temp:
         raise AssertionError('missing historical cards must block')
     except mod.BlockedInput as exc:
         check(str(exc)=='HISTORICAL_97_RESULT_CARD_IDENTITIES_MISSING','missing one of the 97 historical result identities is BLOCKED')
+    missing_result=images/'result-000.bin';saved_result=missing_result.read_bytes();missing_result.unlink()
+    try:
+        mod.load_manifest(mp,images)
+        raise AssertionError('missing original result image must block')
+    except mod.BlockedInput as exc:
+        check(str(exc).startswith('HISTORICAL_RESULT_IMAGE_MISSING:'),'missing one of the 97 original result images is BLOCKED')
+    missing_result.write_bytes(b'tampered-result-image')
+    try:
+        mod.load_manifest(mp,images)
+        raise AssertionError('tampered result image must fail')
+    except ValueError as exc:
+        check('historical result image SHA-256 mismatch' in str(exc),'historical result image byte tampering is a hard failure')
+    missing_result.write_bytes(saved_result)
     (images/'input.bin').write_bytes(b't'*418330);manifest['resultCards']=cards;mp.write_text(json.dumps(manifest),encoding='utf-8')
     try:
         mod.load_manifest(mp,images)
         raise AssertionError('input image hash mismatch must fail')
     except ValueError as exc:
         check('SHA-256 mismatch' in str(exc),'original input image tampering is a hard failure')
-print('TOTAL 13 PASS; one original upload + one bounded recovery / 97 historical result identities / real gallery ownership')
+print('TOTAL 15 PASS; one original upload + one bounded recovery / 97 historical result identities / real gallery ownership')
