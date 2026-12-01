@@ -5,7 +5,7 @@ ctx.globalThis=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync('engine
 const storage={data:{customEngines:[]},async get(k){return Object.fromEntries((Array.isArray(k)?k:[k]).map(x=>[x,structuredClone(this.data[x])]))},async set(v){Object.assign(this.data,structuredClone(v));}};
 const locks={request:async(_k,fn)=>fn()};
 const sha=async value=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).toString('hex');
-const base={site:'https://example.test/',triggerSelector:'button#upload',inputSelector:'input[type=file]#search-file',samples:[
+const base={site:'https://example.test',triggerSelector:'button#upload',inputSelector:'input[type=file]#search-file',samples:[
  {sampleId:'sample-11111111-1111-4111-8111-111111111111',documentHash:'a'.repeat(64),added:2},
  {sampleId:'sample-22222222-2222-4222-8222-222222222222',documentHash:'b'.repeat(64),added:3}
 ]};
