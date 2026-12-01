@@ -35,20 +35,20 @@ with tempfile.TemporaryDirectory() as tmp:
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     rc=mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(rc==0 and report["accepted"] and report["counts"]=={"PASS":126,"FAIL":0,"BLOCKED":0},"126 complete receipts with hashed evidence pass")
-    (receipts/"engine-"+engines[0]["id"]+".json").unlink()
+    (receipts/("engine-"+engines[0]["id"]+".json")).unlink()
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["BLOCKED"]==1 and not report["accepted"],"missing receipt remains BLOCKED, never PASS")
     write("engine",engines[0]["id"],engine_checks)
-    row=json.loads((receipts/"engine-"+engines[0]["id"]+".json").read_text())
+    row=json.loads((receipts/("engine-"+engines[0]["id"]+".json")).read_text())
     row["evidence"][0]["sha256"]="0"*64
-    (receipts/"engine-"+engines[0]["id"]+".json").write_text(json.dumps(row))
+    (receipts/("engine-"+engines[0]["id"]+".json")).write_text(json.dumps(row))
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==1,"tampered evidence SHA-256 is FAIL")
     row["evidence"][0]["sha256"]=ev[0]["sha256"]
     row["checks"]["upload"]="NOT_APPLICABLE";row["checks"]["keyword"]="NOT_APPLICABLE";row["capabilities"]["imageUpload"]=False;row["capabilities"]["keywordSearch"]=False
-    (receipts/"engine-"+engines[0]["id"]+".json").write_text(json.dumps(row))
+    (receipts/("engine-"+engines[0]["id"]+".json")).write_text(json.dumps(row))
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==0,"not-applicable upload requires explicit no-upload capability evidence")
