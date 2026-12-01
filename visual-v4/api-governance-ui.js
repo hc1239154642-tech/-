@@ -2,7 +2,7 @@
 (function(){'use strict';
 const $=id=>document.getElementById(id),G=globalThis.JingSouApiGovernance,R=globalThis.JingSouEngineRegistry;
 if(!G||!R||!$('apiGovernanceList'))return;
-const ids=G.candidateIds(R.excludedResearch),label=id=>R.get(id)?.name||id;
+const ids=G.candidateIds(R.apiGovernanceCandidates),label=id=>R.get(id)?.name||id;
 let db=null,selected=null,busy=false;
 const fields=['officialUrl','docsUrl','termsUrl','authType','capability','originalPermission','downloadPermission','commercialPermission','quota','rateLimit','dataRetention','evidenceDate','reviewer','reviewNotes'];
 const say=s=>{$('apiGovernanceStatus').textContent=s;};
