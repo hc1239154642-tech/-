@@ -13,7 +13,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunsplit
 
 from playwright.async_api import async_playwright
 
@@ -54,19 +54,36 @@ def choose_targets(rows):
         if family is None:
             continue
         raw_home = row.get("home")
-        if raw_home:
+        template = row.get("template")
+        # Probe the provider's documented entry path without carrying any
+        # image URL or query text payload into the request.
+        use_template_path = bool(template) and (
+            family in ("google", "yandex") or not raw_home
+        )
+        if use_template_path:
+            safe_template = re.sub(r"\\{[^}]+\\}", "probe", template)
+            parsed_template = urlparse(safe_template)
+            if parsed_template.scheme != "https" or not parsed_template.hostname:
+                continue
+            safe_query = [
+                (key, value) for key, value in parse_qsl(parsed_template.query, keep_blank_values=True)
+                if "{" not in value and "}" not in value
+            ]
+            url = urlunsplit((parsed_template.scheme, parsed_template.netloc,
+                              parsed_template.path or "/", urlencode(safe_query), ""))
+            entry_basis = "template-path-without-search-payload"
+        elif raw_home:
             url = raw_home
             entry_basis = "catalog-home"
-        else:
-            template = row.get("template")
-            if not template:
-                continue
-            safe_template = re.sub(r"\{[^}]+\}", "probe", template)
+        elif template:
+            safe_template = re.sub(r"\\{[^}]+\\}", "probe", template)
             parsed = urlparse(safe_template)
             if parsed.scheme != "https" or not parsed.hostname:
                 continue
             url = f"{parsed.scheme}://{parsed.netloc}/"
             entry_basis = "template-origin-root-fallback"
+        else:
+            continue
         parsed = urlparse(url)
         if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
             continue

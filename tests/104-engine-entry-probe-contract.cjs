@@ -11,6 +11,9 @@ for(const forbidden of [/\.set_input_files\s*\(/,/\.click\s*\(/,/\.fill\s*\(/,/\
 }
 A.match(py,/bodyTextLength/);
 A.match(py,/uploadControlLabels/);
+A.match(py,/template-path-without-search-payload/);
+A.match(py,/parse_qsl/);
+A.match(py,/if \"{\" not in value and \"}\" not in value/);
 A.match(py,/CHALLENGE_OR_BLOCKED/);
 A.match(py,/NETWORK_OR_NAVIGATION_BLOCKED/);
 console.log('PASS read-only public entry probe contract; 43 targets; no upload, click, submit or liveVerified promotion');
