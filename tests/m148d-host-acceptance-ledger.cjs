@@ -1,0 +1,22 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+function csv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else if(c==='"')quoted=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'){row.push(cell);if(row.some(x=>x!==''))rows.push(row);row=[];cell='';}else if(c!=='\r')cell+=c;}if(cell||row.length){row.push(cell);rows.push(row);}return rows;}
+const matrix=csv(fs.readFileSync('docs/EF-G-104-engine-rule-matrix.csv','utf8'));
+const ledger=csv(fs.readFileSync('docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv','utf8'));
+const report=fs.readFileSync('docs/EF-G-BUG22-HANDOFF.md','utf8');
+const workflow=fs.readFileSync('.github/workflows/jingsou-m144-regression.yml','utf8');
+A.equal(matrix.length-1,104,'formal source matrix contains exactly 104 engines');
+A.ok(matrix.slice(1).every(r=>r[3]==='false'),'all 104 liveVerified flags remain false until host evidence');
+const engineRows=ledger.slice(1).filter(r=>r[0]==='engine'),bugRows=ledger.slice(1).filter(r=>r[0]==='bug');
+A.equal(engineRows.length,104,'host ledger has 104 separate engine rows');
+A.ok(engineRows.every(r=>r[4]==='OPEN'),'no engine host gate is falsely closed');
+A.equal(bugRows.length,22,'host ledger preserves exactly 22 original BUG IDs');
+A.equal(bugRows.filter(r=>r[3]==='PASS').length,20,'20 historical local statuses remain PASS');
+A.deepEqual(bugRows.filter(r=>r[3]==='PARTIAL').map(r=>r[1]).sort(),['007','014']);
+A.ok(bugRows.every(r=>r[4]==='OPEN'),'all 22 host acceptance gates remain open');
+A.match(report,/22\/22 的 Windows Chrome 宿主门禁仍为 OPEN/);
+A.match(workflow,/timeout-minutes: 60/);
+A.match(workflow,/timeout-minutes: 8/);
+A.match(workflow,/cancel-in-progress: false/);
+A.match(workflow,/BLOCKED\/INCOMPLETE/);
+console.log('TOTAL 13 PASS; 104 engine + BUG22 host ledger integrity and CI timeout fencing');
