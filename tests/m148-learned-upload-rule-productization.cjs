@@ -18,7 +18,7 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,triggerSelector:''}),/选择器/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0]]}),/两个独立文档/);
  await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,negativeEvidence:{suite:'missing',cases:[]}}),/负例证据/);
- const registered=await ctx.jingsouRegisterLearnedUpload(storage,locks,{name:'Demo visual search',url:base.site,selector:base.inputSelector,id:'custom-11111111-1111-4111-8111-111111111111',uploadRule:rule,verify:async()=>true});
+ const registered=await ctx.jingsouRegisterLearnedUpload(storage,locks,{name:'Demo visual search',url:base.site+'/',selector:base.inputSelector,id:'custom-11111111-1111-4111-8111-111111111111',uploadRule:rule,verify:async()=>true});
  A.equal(registered.length,1);let engine=registered[0];
  A.equal(engine.uploadRuleReceipt.sha256,rule.sha256);A.equal(engine.activeUploadRuleRevision,1);A.equal(engine.uploadRuleStatus,'active');
  const next=await ctx.jingsouBuildLearnedUploadRule({...base,ruleId:'upload-rule-33333333-3333-4333-8333-333333333333',samples:[
