@@ -56,3 +56,8 @@ Status: source changes committed on an isolated feature branch; automated CI and
 3. Verify Yandex TR in Windows Chrome with the same non-sensitive test image: local upload, exact CBIR route, upload receipt, result page, image collection, task/engine/card provenance, no duplicate upload after late results.
 4. Continue the learner's end-to-end two-independent-sample rule lifecycle and preserve trigger/input association in the versioned rule contract before formal collector admission.
 5. Keep all unverified results TEST-ONLY; do not merge PR #48 to `dev` or publish a release package.
+
+### Round 4 — Search field visual discovery
+
+- Expanded the existing search marker to accept `input[type=search]`, `role=searchbox`, common named/placeholder/ARIA-labelled text inputs, same-page search forms and disclosure summaries.
+- Added Chromium DOM assertions for selecting and revalidating a generic text search field. This remains user-directed point-and-mark, not blind auto-detection or form submission.
