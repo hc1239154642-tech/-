@@ -127,6 +127,8 @@ function bindEvents() {
   $("#deleteSelectedHistory").addEventListener("click", deleteSelectedHistory);
   $("#historySelectAll").addEventListener("change", toggleHistorySelectAll);
   $("#historyDateRange").addEventListener("change", updateHistoryControls);
+  $("#historySearch").addEventListener("input", renderHistory);
+  $("#historyType").addEventListener("change", renderHistory);
   $("#deleteHistoryRange").addEventListener("click", deleteHistoryByDate);
   $("#openTasks").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("tasks.html") }));
   $("#openDiagnostics").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("diagnostics.html") }));
@@ -977,15 +979,28 @@ function historyDateIds(records, days, now = Date.now()) {
     return Number.isFinite(date) && date>=cutoff && date<=now;
   }).map(historyRecordId).filter(Boolean));
 }
+function historyFilteredRows(){
+  const q=String($("#historySearch")?.value||"").trim().toLocaleLowerCase();
+  const type=$("#historyType")?.value||"";
+  return (Array.isArray(state.history)?state.history:[]).filter(record=>{
+    if(type&&record.type!==type)return false;
+    if(!q)return true;
+    const value=[record.value,record.type,record.batch?"批量":"",...(Array.isArray(record.engines)?record.engines:[])].join(" ").toLocaleLowerCase();
+    const date=Number.isFinite(Number(record.createdAt))?new Date(record.createdAt).toLocaleString():"";
+    return value.includes(q)||date.toLocaleLowerCase().includes(q);
+  });
+}
 function updateHistoryControls() {
   const ids=new Set(state.history.map(historyRecordId).filter(Boolean));
   for(const id of historySelection) if(!ids.has(id)) historySelection.delete(id);
-  const total=ids.size, selected=historySelection.size;
-  $("#historySelectedCount").textContent="已选 "+selected+" 条 · 共 "+total+" 条";
+  const visible=historyFilteredRows(),visibleIds=new Set(visible.map(historyRecordId).filter(Boolean));
+  const total=ids.size, selected=historySelection.size, selectedVisible=[...visibleIds].filter(id=>historySelection.has(id)).length;
+  $("#historySelectedCount").textContent="已选 "+selected+" 条";
+  $("#historyVisibleCount").textContent="显示 "+visible.length+" / "+total+" 条";
   $("#deleteSelectedHistory").disabled=selected===0;
   const all=$("#historySelectAll");
-  all.checked=total>0&&selected===total;
-  all.indeterminate=selected>0&&selected<total;
+  all.checked=visibleIds.size>0&&selectedVisible===visibleIds.size;
+  all.indeterminate=selectedVisible>0&&selectedVisible<visibleIds.size;
   const matching=historyDateIds(state.history,$("#historyDateRange").value);
   const byDate=$("#deleteHistoryRange");
   byDate.disabled=matching.size===0;
@@ -993,10 +1008,8 @@ function updateHistoryControls() {
   $("#clearHistory").disabled=total===0;
 }
 function toggleHistorySelectAll(event) {
-  historySelection.clear();
-  if(event.target.checked) for(const record of state.history){
-    const id=historyRecordId(record);if(id)historySelection.add(id);
-  }
+  const visibleIds=new Set(historyFilteredRows().map(historyRecordId).filter(Boolean));
+  for(const id of visibleIds){if(event.target.checked)historySelection.add(id);else historySelection.delete(id);}
   renderHistory();
 }
 async function deleteHistoryWhere(predicate,description) {
@@ -1027,11 +1040,12 @@ async function deleteHistoryByDate() {
 }
 function renderHistory() {
   const container=$("#historyList");
-  const rows=Array.isArray(state.history)?state.history:[];
+  const allRows=Array.isArray(state.history)?state.history:[];
+  const rows=historyFilteredRows();
   if(!rows.length){
     container.replaceChildren();
     const empty=document.createElement("p");empty.className="history-empty";
-    empty.textContent="暂无搜索历史。新的搜索任务启动时会自动记录。";
+    empty.textContent=allRows.length?"没有符合当前筛选条件的历史记录。":"暂无搜索历史。新的搜索任务启动时会自动记录。";
     container.append(empty);updateHistoryControls();return;
   }
   container.replaceChildren(...rows.map(record=>{
