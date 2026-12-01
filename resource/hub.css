@@ -53,3 +53,5 @@
 
 .resource-content .search-plan-pagination{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:6px;border-top:1px solid #e4ebf3}
 .resource-content .search-plan-pagination span{font-size:11px;color:#61748a}
+
+.resource-content #results .search-plan-row[data-status="fallback"]{background:#f4f8ff;border-color:#d7e3f2}
