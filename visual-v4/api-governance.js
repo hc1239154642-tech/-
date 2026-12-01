@@ -1,0 +1,27 @@
+/* API governance ledger: review evidence is separate from executable engine configuration. */
+(function(root){'use strict';
+const KEY='jingsouApiGovernanceV1',SCHEMA=1,MAX=100;
+const TYPES=['api-key','oauth2','bearer-token','subscription-key','none','unknown'];
+const CAPS=['reverse-image','keyword-image','stock-search','product-image','visual-index','unknown'];
+const plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const text=(v,n=2000)=>typeof v==='string'&&v.trim().length>0&&v.length<=n&&!/[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]/.test(v);
+function https(v){try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.href===v;}catch{return false;}}
+function candidateIds(rows){return new Set(rows.filter(x=>x?.kind==='api').map(x=>x.id));}
+function record(raw,ids){
+ if(!plain(raw)||!ids.has(raw.engineId))throw Error('API候选不属于统一引擎注册表');
+ const required=['officialUrl','docsUrl','termsUrl','authType','capability','originalPermission','downloadPermission','commercialPermission','quota','rateLimit','dataRetention','evidenceDate','reviewer','reviewNotes'];
+ for(const k of required)if(!(k in raw))throw Error('缺少审查字段：'+k);
+ for(const k of ['officialUrl','docsUrl','termsUrl'])if(!https(raw[k]))throw Error(k+' 必须是官方 HTTPS 地址');
+ if(!TYPES.includes(raw.authType)||!CAPS.includes(raw.capability))throw Error('授权方式或搜索能力无效');
+ for(const k of ['originalPermission','downloadPermission','commercialPermission'])if(!['yes','no','limited','unknown'].includes(raw[k]))throw Error('权限结论无效：'+k);
+ for(const k of ['quota','rateLimit','dataRetention','reviewNotes'])if(!text(raw[k],4000))throw Error('审查说明不能为空：'+k);
+ if(!text(raw.reviewer,100)||!Number.isSafeInteger(raw.evidenceDate)||raw.evidenceDate<0)throw Error('审查人或证据日期无效');
+ const complete=raw.originalPermission!=='unknown'&&raw.downloadPermission!=='unknown'&&raw.commercialPermission!=='unknown'&&raw.authType!=='unknown'&&raw.capability!=='unknown';
+ return {schema:SCHEMA,engineId:raw.engineId,officialUrl:raw.officialUrl,docsUrl:raw.docsUrl,termsUrl:raw.termsUrl,authType:raw.authType,capability:raw.capability,originalPermission:raw.originalPermission,downloadPermission:raw.downloadPermission,commercialPermission:raw.commercialPermission,quota:raw.quota,rateLimit:raw.rateLimit,dataRetention:raw.dataRetention,evidenceDate:raw.evidenceDate,reviewer:raw.reviewer,reviewNotes:raw.reviewNotes,status:raw.status==='rejected'?'rejected':complete?'pending-review':'incomplete',updatedAt:Number.isSafeInteger(raw.updatedAt)?raw.updatedAt:Date.now(),liveVerified:false,adapterVerified:false,executable:false};
+}
+function validate(raw,ids){if(raw===undefined)return {schema:SCHEMA,records:[]};if(!plain(raw)||raw.schema!==SCHEMA||!Array.isArray(raw.records)||raw.records.length>MAX)throw Error('API审查库损坏，禁止覆盖');const seen=new Set(),rows=raw.records.map(x=>{const r=record(x,ids);if(seen.has(r.engineId))throw Error('同一引擎重复记录');seen.add(r.engineId);if(!['incomplete','pending-review','rejected'].includes(x.status)&&x.status!=='verified')throw Error('审查状态无效');if(x.status==='verified'&&!['yes','no','limited'].includes(x.originalPermission))throw Error('缺少权限结论');return {...r,status:x.status,reviewNotes:r.reviewNotes,liveVerified:false,adapterVerified:false,executable:false};});return {schema:SCHEMA,records:rows};}
+async function read(storage,ids){const raw=(await storage.get(KEY))[KEY];return validate(raw,ids);}
+async function save(storage,locks,ids,raw){if(!locks?.request)throw Error('共享锁不可用');const next=record(raw,ids);return locks.request(KEY,async()=>{const before=await read(storage,ids),old=before.records.find(x=>x.engineId===next.engineId);if(old&&raw.expectedUpdatedAt!==old.updatedAt)throw Error('记录已变化，请刷新后再编辑');if(!old&&raw.expectedUpdatedAt!==null&&raw.expectedUpdatedAt!==undefined)throw Error('新记录状态不匹配');if(!old&&before.records.length>=MAX)throw Error('审查库已满');const rows=[...before.records.filter(x=>x.engineId!==next.engineId),next];const state={schema:SCHEMA,records:rows};await storage.set({[KEY]:state});const after=await read(storage,ids);const saved=after.records.find(x=>x.engineId===next.engineId);if(!saved||JSON.stringify(saved)!==JSON.stringify(next))throw Error('写入回读不一致');return saved;});}
+async function review(storage,locks,ids,id,expectedUpdatedAt,decision,reviewer,notes){if(!['verified','rejected'].includes(decision))throw Error('审核结论无效');return locks.request(KEY,async()=>{const db=await read(storage,ids),old=db.records.find(x=>x.engineId===id);if(!old||old.updatedAt!==expectedUpdatedAt)throw Error('记录已变化');if(decision==='verified'&&(old.status!=='pending-review'||[old.originalPermission,old.downloadPermission,old.commercialPermission].includes('unknown')||!https(old.officialUrl)||!https(old.docsUrl)||!https(old.termsUrl)))throw Error('证据不完整，不能审核通过');const next={...old,status:decision,reviewer:text(reviewer,100)?reviewer:old.reviewer,reviewNotes:text(notes,4000)?notes:old.reviewNotes,updatedAt:Date.now(),liveVerified:false,adapterVerified:false,executable:false};const state={schema:SCHEMA,records:db.records.map(x=>x.engineId===id?next:x)};await storage.set({[KEY]:state});const check=await read(storage,ids),saved=check.records.find(x=>x.engineId===id);if(saved.status!==decision||saved.executable!==false)throw Error('审核回读失败');return saved;});}
+const api={KEY,SCHEMA,TYPES,CAPS,candidateIds,record,validate,read,save,review};if(typeof module==='object'&&module.exports)module.exports=api;else root.JingSouApiGovernance=api;
+})(globalThis);
