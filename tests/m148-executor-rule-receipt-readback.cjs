@@ -1,0 +1,27 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const bg=fs.readFileSync('background.js','utf8');
+const start=bg.indexOf('async function readCurrentLearnedUploadRule('),end=bg.indexOf('async function fillCustomReverseUpload(',start);
+A.ok(start>=0&&end>start,'executor receipt reader exists');
+const source=bg.slice(start,end);
+const rule={ruleId:'upload-rule-11111111-1111-4111-8111-111111111111',revision:2,sha256:'a'.repeat(64),site:'https://example.test',inputSelector:'#file'};
+const receipt={ruleId:rule.ruleId,revision:2,sha256:rule.sha256,acceptedAt:1234};
+const engine={id:'custom-11111111-1111-4111-8111-111111111111',uploadSelector:'#file',uploadRule:rule,uploadRuleStatus:'active',activeUploadRuleRevision:2,uploadRuleReceipt:receipt,uploadRuleHistory:[{...rule,revision:1,sha256:'b'.repeat(64)},rule]};
+let row={...engine};
+const ctx={chrome:{storage:{local:{get:async()=>({customEngines:[row]})}}},jingsouVerifyLearnedUploadRule:async r=>({...r}),URL,Error};
+vm.createContext(ctx);vm.runInContext(source+';globalThis.readCurrentLearnedUploadRule=readCurrentLearnedUploadRule;',ctx);
+(async()=>{
+ const accepted=await ctx.readCurrentLearnedUploadRule(engine,'https://example.test/');
+ A.equal(accepted.rule.revision,2);A.equal(accepted.receipt.sha256,'a'.repeat(64));
+ row={...engine,uploadRuleStatus:'revoked'};
+ await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/'),/REVOKED/);
+ row={...engine,uploadRuleReceipt:{...receipt,revision:1}};
+ await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/'),/RECEIPT_MISMATCH/);
+ row={...engine,activeUploadRuleRevision:3};
+ await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/'),/RECEIPT_MISMATCH/);
+ row={...engine,uploadRuleHistory:[engine.uploadRuleHistory[0]]};
+ await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/'),/RECEIPT_MISMATCH/);
+ row={...engine};engine.uploadRuleReceipt={...receipt,revision:1};
+ await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/'),/STALE_SNAPSHOT/);
+ console.log('TOTAL 6 PASS; executor re-readback, revoked/stale/mismatched rule receipts');
+})().catch(e=>{console.error(e);process.exitCode=1});
