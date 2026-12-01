@@ -1,0 +1,114 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {webcrypto}=require('node:crypto');
+globalThis.crypto=globalThis.crypto||webcrypto;
+const root=path.resolve(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const parseFiles=[
+ 'background.js','gallery.js','popup.js','tasks.js','resource/hub.js','resource/learner.js',
+ 'visual-v4/ui.js','visual-v4/live-ui.js','visual-v4/live-api.js','visual-v4/api-review.js',
+ 'visual-v4/image-candidate-handoff.js','embedded-workspace.js'
+];
+for(const file of parseFiles)new vm.Script(read(file),{filename:file});
+
+function fakeStorage(seed={}){
+ const data={...seed};
+ return {data,get:async key=>typeof key==='string'?{[key]:data[key]}:Object.fromEntries((Array.isArray(key)?key:Object.keys(key||{})).map(k=>[k,data[k]])),set:async value=>Object.assign(data,value)};
+}
+const locks={request:async(_name,fn)=>fn()};
+const H=require('../visual-v4/image-candidate-handoff.js');
+const R=require('../visual-v4/api-review.js');
+(async()=>{
+ // BUG-003/008: learner entry, independent page and one-time image handoff.
+ const popup=read('popup.html'),embed=read('embedded-workspace.js'),learner=read('resource/learner.html'),learnerJs=read('resource/learner.js');
+ assert.match(popup,/resourceLearnerFrame/);
+ assert.match(popup,/resource\/learner\.html\?embed=learner/);
+ assert.match(embed,/learner/);
+ assert.match(learner,/openLearnerStandalone/);
+ assert.match(learner,/handoffMarkedImage/);
+ assert.match(learnerJs,/JingSouImageCandidateHandoff\.make/);
+ const now=Date.now();
+ const pending=H.make({sourcePage:'https://example.com/search?q=private-term',sourceTabId:42,sourceDocumentId:'doc-42',imageUrl:'https://cdn.example.com/ref.jpg',width:1200,height:800},now);
+ assert.equal(pending.sourcePage,'https://example.com/search');
+ assert.equal(pending.status,'pending-handoff');
+ assert.equal(H.validPending(pending,now+1),true);
+ assert.throws(()=>H.make({sourcePage:'https://example.com/search',sourceTabId:42,sourceDocumentId:'doc-42',imageUrl:'https://cdn.example.com/ref.jpg?token=secret',width:1200,height:800},now),/图片地址/);
+ const session=fakeStorage(),local=fakeStorage();
+ await H.put(session,locks,pending);
+ assert.equal((await H.receive(session,pending.token,now+10)).candidateId,pending.candidateId);
+ assert.throws(()=>H.receive(session,pending.token,pending.expiresAt+1),/过期/);
+ const saved=await H.accept(session,local,locks,pending.token,now+20);
+ assert.equal(saved.status,'received-unverified');
+ assert.equal(saved.verification,'UNVERIFIED');
+ assert.equal(saved.originalVerified,false);
+ assert.equal((await H.list(local)).length,1);
+ assert.equal(H.exportRecord(saved).productionImport,false);
+ assert.equal(Object.hasOwn(saved,'token'),false);
+ assert.throws(()=>H.receive(session,pending.token,now+30),/不存在/);
+
+ // BUG-008: independent authorization review cannot be approved without every evidence gate.
+ const draft=R.emptyReview('adobe',now);
+ assert.throws(()=>R.validateReview({...draft,decision:'approved'}),/EVIDENCE_INCOMPLETE/);
+ const approved={...draft,decision:'approved',reviewer:'QA reviewer',
+  termsUrl:'https://provider.example/terms',privacyUrl:'https://provider.example/privacy',
+  retention:'已从官方政策页核实并记录期限',licenseDownload:'已区分缩略图、许可与下载权限',
+  pricingQuota:'已核实账号配额与计费方式',rateLimit:'已核实请求速率与并发限制',
+  automationPolicy:'已核实自动化和第三方集成许可',
+  evidenceUrls:['https://provider.example/terms','https://provider.example/privacy'],
+  checks:Object.fromEntries(R.checkKeys.map(k=>[k,true]))};
+ assert.equal(R.validateReview(approved).decision,'approved');
+ assert.throws(()=>R.validateReview({...approved,notes:'Bearer abcdefghijklmnop'}),/INVALID/);
+ const reviewStore=fakeStorage(),auditStore=fakeStorage();
+ const savedReview=await R.saveReview(reviewStore,locks,{...draft,termsUrl:'https://provider.example/terms',privacyUrl:'https://provider.example/privacy',evidenceUrls:['https://provider.example/terms','https://provider.example/privacy']},now+50);
+ assert.equal(savedReview.revision,1);
+ assert.equal((await R.listReviews(reviewStore)).length,1);
+ const event={eventId:crypto.randomUUID(),taskId:crypto.randomUUID(),provider:R.providers.adobe.id,at:now+60,sequence:1,
+  stage:'RESPONSE_RECEIVED',method:'POST',origin:R.providers.adobe.origin,path:'/Rest/Media/1/Search/Files',
+  httpStatus:200,contentType:'application/json',responseBytes:512,resultCount:null,errorCode:null,admission:'acquired'};
+ await R.appendAudit(auditStore,locks,event);
+ assert.equal((await R.listAudit(auditStore)).length,1);
+ assert.throws(()=>R.auditEvent({...event,credential:'do-not-store'}),/INVALID/);
+ assert.throws(()=>R.auditEvent({...event,path:'/Rest/Media/1/Search/Files?api_key=secret'}),/INVALID/);
+ assert.equal(R.exportBundle(await R.listReviews(reviewStore),await R.listAudit(auditStore)).productionApproval,false);
+
+ // BUG-001/002/004/005: the actual shipped pages contain the new workspaces and controls.
+ const hub=read('resource/hub.html'),hubCss=read('resource/hub.css');
+ const lab=read('visual-v4/index.html'),labUi=read('visual-v4/ui.js'),labCss=read('research/v4-visual-lab/lab.css');
+ const popupJs=read('popup.js'),popupCss=read('popup.css'),tasksHtml=read('tasks.html'),tasksJs=read('tasks.js'),tasksCss=read('tasks.css');
+ assert.match(hub,/resource-workspace-nav/);assert.match(hub,/resource-workspace/);assert.match(hub,/historyArchivePanel/);
+ assert.match(hubCss,/resource-bookmarks/);assert.match(hubCss,/resource-content #resources/);
+ assert.match(lab,/catalogKind/);assert.match(lab,/catalogEvidence/);assert.match(lab,/catalogOnlyPending/);
+ assert.match(lab,/学习器图片候选交接/);assert.match(lab,/live\.html\?embed=api/);
+ assert.match(labUi,/catalogKind/);assert.match(labUi,/collectionVerified/);assert.match(labUi,/openManualCandidate/);
+ assert.match(labCss,/candidate-grid/);assert.match(labCss,/api-review-grid/);
+ assert.match(popupJs,/historyFilteredRows/);assert.match(popupJs,/historyVisibleCount/);
+ assert.match(popupCss,/height:calc\(100vh - 218px\)/);assert.match(popupCss,/history-filterbar/);
+ assert.match(tasksHtml,/taskStatus/);assert.match(tasksHtml,/taskSort/);assert.match(tasksHtml,/refreshTasks/);
+ assert.match(tasksJs,/task-progress/);assert.match(tasksJs,/taskVisibleCount/);assert.match(tasksJs,/resultCount/);
+ assert.match(tasksCss,/summary-card/);assert.match(tasksCss,/task-progress/);
+
+ // BUG-006: persisted engine counts and terminal-state summaries use actual committed cards.
+ const bg=read('background.js'),gallery=read('gallery.js');
+ assert.match(bg,/const mergedImages=\[\.\.\.merged\.values\(\)\]/);
+ assert.match(bg,/const actualCount=mergedImages\.filter/);
+ assert.match(gallery,/reconcileEngineStatuses/);
+ assert.match(gallery,/isTerminalEngineStatus/);
+ assert.doesNotMatch(gallery,/progress\.filter\(\(item\) => item\.status === "done" \|\| item\.status === "failed"\)/);
+
+ // BUG-007: recover from a closed task group by rebuilding only document-verified task tabs.
+ assert.match(bg,/ORIGINAL_TASK_GROUP_AMBIGUOUS/);
+ assert.match(bg,/TASK_GROUP_REBUILD_FAILED/);
+ assert.match(bg,/collectorGroups\.set\(taskId,groupId\)/);
+ assert.match(bg,/chrome\.tabs\.group\(\{tabIds\}\)/);
+ assert.doesNotMatch(bg,/原搜索群组已关闭，未创建新群组/);
+
+ // BUG-008: API calls carry request/response events into the independent ledger.
+ const liveApi=read('visual-v4/live-api.js'),liveUi=read('visual-v4/live-ui.js'),liveHtml=read('visual-v4/live.html');
+ assert.match(liveApi,/onAudit/);assert.match(liveApi,/RESPONSE_RECEIVED/);assert.match(liveApi,/RESPONSE_VALIDATED/);assert.match(liveApi,/RESULTS_PARSED/);
+ assert.match(liveUi,/appendAudit/);assert.match(liveUi,/saveReview/);assert.match(liveUi,/NETWORK_SLOT_ACQUIRED/);
+ assert.match(liveHtml,/apiReviewSection/);assert.match(liveHtml,/reviewDecision/);assert.match(liveHtml,/apiAuditRows/);
+ console.log('BUG-001—008 workspace, learner handoff, task/status, group recovery and independent API evidence: PASS');
+})().catch(error=>{console.error(error);process.exitCode=1;});
