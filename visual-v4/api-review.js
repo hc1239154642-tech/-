@@ -22,6 +22,12 @@ const providers=Object.freeze({
   authMethod:'Bearer Token；供应商文档要求应用获准启用 Computer Vision 能力。',
   scope:'当前客户端 POST /v2/cv/images 上传图片，再 GET /v2/cv/similar/images 查询相似结果。',
   searchCapability:'Computer Vision 相似图片/视频搜索；服务端启用权限、配额及可用范围须人工核实。'
+ }),
+ cloudinary:Object.freeze({id:'v4-cloudinary',name:'Cloudinary Visual Search',origin:'https://api.cloudinary.com',
+  docs:['https://cloudinary.com/documentation/visual_search','https://cloudinary.com/documentation/admin_api'],
+  authMethod:'官方账户 API Key / API Secret；密钥必须保存在受保护的服务端，不应嵌入浏览器扩展。',
+  scope:'仅审查用户自有 Cloudinary 账户及已建立索引的媒体资源；不等同于全网图片反向搜索。',
+  searchCapability:'自有媒体库视觉相似检索；需核实账户产品计划、索引配置、权限及 API 可用性。'
  })
 });
 const checkKeys=['officialDocs','terms','privacy','authentication','permissionScope','searchCapability','imageHandling','retention','licenseDownload','pricingQuota','rateLimit','automationPolicy'];
