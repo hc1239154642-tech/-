@@ -525,3 +525,15 @@ Library 中保存有测试包记录：
 - 候选官方来源复核 18 项；Alamy 未公布的 5MB 限制已删除并通过回归。40 项完整逐条证据审查仍未完成。
 - 仍未关闭：104 个正式引擎真实网站逐站验证 `0/104`；22 项历史 BUG 真实宿主门禁仍 OPEN；Windows Chrome MV3 实机验收未完成；候选仍全部禁用。
 - PR #48 继续 Draft / TEST-ONLY，不合并、不发布正式安装包。Run #263 的 TEST ZIP 只在 Runner 临时生成、核验并删除，不构成用户可安装交付。
+
+
+## 2026-12-01｜40 候选证据边界整改与完整回归 Run #291
+
+- **完整 M-144 回归 PASS**：Run #291 / `46549253409`，源码检查点 `047356246beba53f0585c70cd91d776d66a7c179`。Node 20、全部 registry/手动交接/104 矩阵/104 目录一致性/40 候选证据边界/Google Lens 区域策略/学习器/上传/分页/四面板/DOM 回归及 CI 临时 TEST ZIP 身份校验均通过。
+- 新增 `tests/candidate-evidence-boundaries.cjs`，逐项检查 40 个 pending 候选：来源类别、HTTPS URL、禁用/不可执行状态、移动端与第三方聚合证据不升级、21 个 manual handoff、WIPO 禁止自动查询、RIMG 隐私边界、正式上传/结果规则隔离。
+- 候选官方来源盘点补充：18 项此前已复核，新增 19 项页面/条款核对；3 个 marketplace 候选继续以 community-list 证据标记。来源类别总数保持 provider-doc 33、mobile-doc 4、community-list 3。Copyseeker 和 Getty 正文抓取受限，已明确保留待人工核对，不冒充正文验证完成。
+- 修正 RIMG 隐私记录：上传图处理后短期删除但未公布精确时长；关联上传日志（文件名、IP、时间戳）保留 45 天。Reverly 的当前政策为 iPhone App、JPG/JPEG/PNG，搜索历史默认关闭时图片不写入服务器，开启后保留至用户删除；不再沿用旧的一周留存说法。Reversely 与 Reverly 分开登记。
+- 修正 ImageReverse 和 DupliChecker 未获官方支持的文件大小/第三方搜索断言；移除未经核实的 12MB、20MB 和 Google/Bing/Yandex 结果来源说法。Getty 的官方 Search Guide 无法抓取，改为仅由用户本人打开页面核验的人工入口。
+- 修正 Etsy 官方公告 canonical URL。Getty 的 JS 与 JSON 候选目录同步；自动化回归曾捕获 JS/JSON 不一致，已修正并通过目录一致性断言。
+- 本次通过仅证明源码静态契约、Node/Playwright/Chromium DOM 模拟和 CI 临时包身份校验。40 个候选仍全部禁用/不可执行；104 个正式引擎 `liveVerified=0/104`；22 项历史 BUG 真实宿主门禁仍 OPEN；Windows Chrome MV3 实机验收未完成。
+- PR #48 继续 Draft / TEST-ONLY，不合并、不发布。CI 临时 TEST ZIP 已验证后删除，不是用户安装包。
