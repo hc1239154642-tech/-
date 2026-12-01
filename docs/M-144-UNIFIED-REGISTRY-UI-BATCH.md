@@ -806,3 +806,11 @@ Copyseeker 页面正文仍需人工核验；Getty Search Guide 也仍受直接�
 ### 发布状态
 
 三条支线仅合并到 M-144 集成分支；PR #48 仍保持 Open，未合并至 dev。没有生成正式发布包，不得将临时 TEST ZIP、静态审计或模拟 DOM 测试称为 Windows Chrome 实机验收。
+### D｜反搜结果页路由负向门禁（第二轮新增）
+
+- 在生产 collectImagesFromTab 离线 DOM 回归中增加 Google Lens、Yandex Images、Pinterest Lens、Lenso 四类首页反例；首页 Logo、推广图或普通站点图片不得被误识别为搜索结果。
+- 支线 PR #54；合并检查点 3a7fb99cbe8729cbcd79ab10f63ba5ccd4e51cca。
+- Actions Run 46600743251，Job 142481040792，62/62 步骤成功；结果解析 DOM 回归 10/10，新增四个负向路由断言全部通过。
+- 构建回执仍为 TEST-ONLY：Manifest 4.0.0.25，195 个运行文件，ZIP SHA-256 fb7791e1b05cf66d69ce430444b9cdd9aea2b6d7afd705fe709a4f0fb1bfb0bf；未发布。
+
+- D 支线只证明离线 DOM 反例门禁有效，不证明四家网站的实时上传、登录态、提交、结果采集或分页已通过。
