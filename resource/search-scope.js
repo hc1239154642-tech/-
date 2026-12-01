@@ -38,11 +38,11 @@
  }
  function renderPlan(container,rows,ids,onChange){
   if(!container||typeof container.replaceChildren!=='function'||typeof onChange!=='function')throw Error('搜索计划界面参数无效');
-  container.replaceChildren();
+  let currentIds=new Set(ids);container.replaceChildren();
   for(const row of rows){
    const ready=row.status==='ready',item=document.createElement('div');item.className='search-plan-row';item.dataset.status=ready?'ready':'unconfigured';
    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=ready&&ids.has(row.id);check.disabled=!ready;check.dataset.siteId=row.id;
-   if(ready)check.addEventListener('change',()=>onChange(toggle(rows,ids,row.id,check.checked)));
+   if(ready)check.addEventListener('change',()=>{currentIds=toggle(rows,currentIds,row.id,check.checked);onChange(new Set(currentIds));});
    label.append(check,document.createTextNode(row.title||'未命名网站'));
    const meta=document.createElement('span');meta.className='search-plan-meta';meta.textContent=(Array.isArray(row.path)?row.path.join(' / '):'')+(ready?' · 已配置搜索模板':' · 未配置搜索模板');
    if(typeof row.url==='string'&&row.url){const a=document.createElement('a');a.textContent=ready?'打开搜索入口':'打开网站主页';a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';meta.append(a);}
