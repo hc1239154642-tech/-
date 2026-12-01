@@ -120,7 +120,19 @@ async def inspect_target(browser, target, semaphore):
                 title: document.title || '',
                 fileInputCount: files.length,
                 visibleFileInputCount: files.filter(visible).length,
+                fileInputDetails: files.slice(0,12).map(el => ({
+                  id: el.id || '',
+                  name: el.getAttribute('name') || '',
+                  accept: el.getAttribute('accept') || '',
+                  ariaLabel: el.getAttribute('aria-label') || '',
+                  className: String(el.className || '').slice(0,160),
+                  visible: visible(el)
+                })),
                 formCount: document.forms.length,
+                formRoutes: [...document.forms].slice(0,12).map(form => {
+                  try { const u=new URL(form.action || location.href, location.href); return {method:(form.method || 'get').toUpperCase(), actionPath:u.origin+u.pathname}; }
+                  catch { return {method:(form.method || 'get').toUpperCase(), actionPath:'INVALID'}; }
+                }),
                 uploadControlLabels: controls,
                 challengeSignal: /captcha|unusual traffic|verify you are human|access denied|automated quer(?:y|ies)|robot check|验证您是真人|访问被拒绝/i.test(body),
                 authSignal: /sign in|log in|登录|注册/i.test(body),
