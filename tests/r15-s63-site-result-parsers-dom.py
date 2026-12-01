@@ -14,6 +14,10 @@ RULES = {
     "ascii2d": {"parser": "ascii2d", "itemSelector": "div.row.item-box", "continuation": "explicit-link-only"},
     "iqdb": {"parser": "iqdb", "itemSelector": "#pages > div > table,#more1 > div.pages > div > table", "continuation": "explicit-link-only"},
     "tineye": {"parser": "tineye", "itemSelector": ".match,.match-row", "continuation": "explicit-link-only"},
+    "google-lens": {"parser": "lens", "itemSelector": "a[href],img"},
+    "yandex": {"parser": "yandex", "itemSelector": ".serp-item,[data-bem]"},
+    "pinterest-lens": {"parser": "pinterest", "itemSelector": '[data-test-id="pin"],a[href*="/pin/"]'},
+    "lenso": {"parser": "lenso", "itemSelector": "[class*='result'],[class*='image'],article"},
 }
 
 SAUCENAO = """<!doctype html><html><body>
@@ -128,5 +132,18 @@ with sync_playwright() as p:
 
     r = run_case(browser, "https://iqdb.org/?url=https%3A%2F%2Fiqdb.org%2Fuserdata%2Fquery.jpg", IQDB_EMPTY, "iqdb", "IQDB")
     check(len(r) == 0, "IQDB no-relevant-matches page returns no false results")
+
+    landing = """<!doctype html><html><body>
+      <header><img src="https://static.example/logo.png" alt="logo"></header>
+      <main><img src="https://static.example/promo.jpg" width="1200" height="800" alt="homepage promotion"></main>
+    </body></html>"""
+    r = run_case(browser, "https://lens.google.com/", landing, "google-lens", "Google Lens")
+    check(len(r) == 0, "Google Lens landing page rejects unrelated site chrome and promotional images")
+    r = run_case(browser, "https://yandex.com/images/", landing, "yandex", "Yandex")
+    check(len(r) == 0, "Yandex image landing page without a result route rejects unrelated images")
+    r = run_case(browser, "https://www.pinterest.com/", landing, "pinterest-lens", "Pinterest Lens")
+    check(len(r) == 0, "Pinterest home page is not misclassified as a Lens result page")
+    r = run_case(browser, "https://lenso.ai/", landing, "lenso", "Lenso")
+    check(len(r) == 0, "Lenso home page is not misclassified as a search result page")
     browser.close()
 print("TOTAL 16/16")
