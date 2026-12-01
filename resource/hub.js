@@ -151,7 +151,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];try{if(f)await appendImpo
 $('all').onclick=()=>{selected=new Set(ResourceHub.flatten(tree).filter(n=>!n.disabled).map(n=>n.id));render();};$('none').onclick=()=>{selected.clear();render();};
 $('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成搜索计划。');for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
 function makePlan(dedupe=true){try{return ResourceHub.plan(tree,selected,rules,$('keyword').value,dedupe);}catch(e){status('无效搜索关键词：'+e.message);return null;}}
-$('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan(false);if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；默认勾选已配置网站，可逐站调整后再打开。');};
+$('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan();if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；默认勾选已配置网站，可逐站调整后再打开。');};
 $('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectAll(searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invert(searchPlan,searchTargets);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchClear').onclick=()=>{searchTargets.clear();renderCurrentSearchPlan();updateSearchScopeStatus();};
@@ -200,7 +200,7 @@ async function openSearches(recover=false){
  if(busy||!loaded)return status('请等待初始化或保存');
  const query=$('keyword').value;
  let plan,rows;
- if(recover){plan=makePlan(false);if(!plan)return;rows=plan.filter(x=>x.status==='ready');}
+ if(recover){plan=makePlan();if(!plan)return;rows=plan.filter(x=>x.status==='ready');}
  else{
   if(!ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection))return status('搜索计划已过期；请重新生成后再打开。');
   plan=searchPlan;rows=ResourceSearchScope.selectedRows(plan,searchTargets);
