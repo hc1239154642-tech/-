@@ -112,3 +112,11 @@
 **解释边界：** file input 只证明当前只读 DOM 中存在文件控件，不代表该控件可见、可交互、可接受文件或成功上传；可见按钮文字也不等于上传成功。Google/Pinterest 重定向、Yandex 不同地区的控件差异和 Bing 个别地区 DOM 均须在 Windows Chrome 中继续核验。矩阵所有 104 行 liveVerified 仍为 false；本次 43 条探测只提供入口页面证据，不改变任何站点验收状态。
 
 Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（GitHub Actions 保存 14 天）。
+
+## 2026-12-01｜Yandex 文件控件结构证据与适配器收敛（Run #319）
+
+在只读模板入口路径探测中，Yandex 20 条 reverse/keyword 记录全部 HTTP 可达，其中 18 条页面存在文件输入控件。18 条控件均观察到 className 为 CbirCore-FileInput、accept 为 image/*；国际页和部分关键词页可见“Image search / Upload image”文字，其余页面为隐藏文件输入，需用户操作入口和上传链路实测。Georgia 两条 manual-assist 首页没有文件输入。
+
+**发现并修正：** 原 yandex-kz 上传规则只使用 input[type=file]#image-search.image-search__picker，与当前 KZ 页观察到的 CbirCore-FileInput 不匹配；其余 Yandex 地区原来使用过宽的 input[type=file]。现对 9 个可自动上传的 Yandex reverse 地区统一将 input.CbirCore-FileInput[type=file] 设为首选 selector，并保留旧通用/哈萨克选择器作为兼容 fallback。没有新增自动点击或提交，也没有把 keyword 页面自动纳入反搜上传执行器。新增独立契约测试，核对 9 个地区规则及 KZ fallback。
+
+**限制：** 文件控件是隐藏的，DOM 观察不等于扩展可安全写入文件，也不证明服务器收到图片、业务搜索成功或结果解析正确。该整改只改善 selector 优先级；Yandex 9 个地区的实际上传、成功回执、结果、分页仍需逐站实机验收。所有 104 个矩阵 liveVerified 继续 false。

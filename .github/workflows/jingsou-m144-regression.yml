@@ -49,6 +49,8 @@ jobs:
         run: node tests/104-engine-entry-probe-contract.cjs
       - name: Yandex Georgia manual-entry route boundary
         run: node tests/yandex-ge-entry-policy.cjs
+      - name: Yandex live DOM upload selector evidence contract
+        run: node tests/yandex-upload-selector-evidence.cjs
 
       - name: Final write-time evidence fence
         run: node tests/m-final-write-time-evidence.cjs
