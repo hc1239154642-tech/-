@@ -61,3 +61,12 @@ Status: source changes committed on an isolated feature branch; automated CI and
 
 - Expanded the existing search marker to accept `input[type=search]`, `role=searchbox`, common named/placeholder/ARIA-labelled text inputs, same-page search forms and disclosure summaries.
 - Added Chromium DOM assertions for selecting and revalidating a generic text search field. This remains user-directed point-and-mark, not blind auto-detection or form submission.
+
+## Latest CI evidence — 2026-12-01
+
+- Commit under test: `616d2e3db36c1ad17c78b0063e927f6d9d0a585b`.
+- GitHub Actions Run `46609213550`: **64/64 workflow steps completed; job success; no failed steps**.
+- M146 Node source-contract test: PASS.
+- M146 Chromium visual picker DOM test: **9/9 PASS**, including generic search input marking, hidden Yandex file input mapping, exact trigger-node identity revalidation, replacement invalidation, ambiguous multi-file rejection, and overlay cancellation cleanup.
+- Exact-commit TEST ZIP build and archive identity verification completed; artifact is retained by Actions as TEST-ONLY, not a public release.
+- These are source/DOM regression results only. No live Yandex TR upload, server acceptance receipt, real result collection, gallery provenance or Windows Chrome host test was performed. Those gates remain OPEN.
