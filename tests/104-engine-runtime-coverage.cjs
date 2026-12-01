@@ -23,7 +23,7 @@ function loadScripts(){
   const context={console};
   context.globalThis=context;
   vm.createContext(context);
-  for(const file of ['engines.js','adapters/upload-rules.js','adapters/result-rules.js'])
+  for(const file of ['engines.js','adapters/upload-rules.js','adapters/result-rules.js','search-continuation.js'])
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
   return context;
 }
@@ -46,7 +46,8 @@ for(const engine of catalog)assert.ok(rows.some(row=>row.id===engine.id),'produc
 const upload=context.JingSouUploadRules;
 const resultRules=context.JingSouResultRules;
 const resolveResult=context.JingSouResolveResultRule;
-assert.ok(upload&&resultRules&&typeof resolveResult==='function','production adapter rules failed to load');
+const continuation=context.JingSouSearchContinuation;
+assert.ok(upload&&resultRules&&typeof resolveResult==='function'&&continuation&&typeof continuation.continuationPolicy==='function','production adapter rules failed to load');
 const FAMILY_ALIAS=/^(?:google-lens-(?:hk|jp|uk|de|fr|ca|au)|bing-visual-(?:us|uk|de|fr|jp|ca|au|hk)|pinterest-lens-(?:us|uk|de|fr|jp))$/;
 const report=rows.map(evidence=>{
   const engine=byId.get(evidence.id);
@@ -60,7 +61,9 @@ const report=rows.map(evidence=>{
   let execution;
   if(engine.mode==='url')execution='URL_SUBMISSION';
   else if(engine.mode==='assist')execution='MANUAL_OR_ASSIST';
+  else if(engine.mode==='keyword')execution='KEYWORD_SUBMISSION';
   else execution='UNKNOWN_MODE';
+  const effectiveContinuation=continuation.continuationPolicy(engine);
   return {
     id:engine.id,name:engine.name,category:engine.category,mode:engine.mode||'unknown',
     execution,
@@ -71,6 +74,7 @@ const report=rows.map(evidence=>{
     resultParser:resolvedResult?.parser||null,
     resultSelector:resolvedResult?.itemSelector||null,
     resultContinuation:resolvedResult?.continuation||'UNSPECIFIED',
+    effectiveContinuation,
     resultContinuationEvidence:resolvedResult?.continuationEvidence||null,
     matrixLiveVerified:evidence.liveVerified==='true',
     matrixResult:evidence.result,
@@ -80,7 +84,7 @@ const report=rows.map(evidence=>{
 });
 const counts={};
 for(const row of report){
-  const key=row.execution+'|upload:'+row.uploadRule+'|result:'+row.resultRule;
+  const key=row.execution+'|upload:'+row.uploadRule+'|result:'+row.resultRule+'|continuation:'+row.effectiveContinuation;
   counts[key]=(counts[key]||0)+1;
 }
 const summary={
@@ -90,9 +94,12 @@ const summary={
   scope:'static runtime wiring audit only; no provider page navigation, upload, submit, result collection or Windows host acceptance',
   total:report.length,
   liveVerified:report.filter(x=>x.matrixLiveVerified).length,
-  uploadRule:{direct:report.filter(x=>x.uploadRule==='DIRECT').length,inherited:report.filter(x=>x.uploadRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.uploadRule==='NONE').length},
+  uploadRule:{direct:report.filter(x=>x.uploadRule==='DIRECT').length,inherited:report.filter(x=>x.uploadRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.uploadRule==='NONE').length,
+    reverseApplicable:{direct:report.filter(x=>x.category==='reverse'&&x.uploadRule==='DIRECT').length,inherited:report.filter(x=>x.category==='reverse'&&x.uploadRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.category==='reverse'&&x.uploadRule==='NONE').length},
+    nonReverseNotApplicable:report.filter(x=>x.category!=='reverse').length},
   resultRule:{direct:report.filter(x=>x.resultRule==='DIRECT').length,inherited:report.filter(x=>x.resultRule==='FAMILY_INHERITED').length,none:report.filter(x=>x.resultRule==='NONE').length},
-  paginationContract:{explicit:report.filter(x=>x.resultContinuation==='explicit-link-only').length,expandOnly:report.filter(x=>x.resultContinuation==='expand-only').length,unspecified:report.filter(x=>x.resultContinuation==='UNSPECIFIED').length},
+  executionMode:{url:report.filter(x=>x.execution==='URL_SUBMISSION').length,assist:report.filter(x=>x.execution==='MANUAL_OR_ASSIST').length,keyword:report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,unknown:report.filter(x=>x.execution==='UNKNOWN_MODE').length},
+  paginationContract:{explicit:report.filter(x=>x.effectiveContinuation==='explicit-link-only').length,expandOnly:report.filter(x=>x.effectiveContinuation==='expand-only').length,scrollOnly:report.filter(x=>x.effectiveContinuation==='scroll-only').length,expandThenScroll:report.filter(x=>x.effectiveContinuation==='expand-then-scroll').length,legacyGuarded:report.filter(x=>x.effectiveContinuation==='legacy-guarded').length,unspecified:report.filter(x=>!x.effectiveContinuation||x.effectiveContinuation==='UNSPECIFIED').length},
   counts,records:report,
   acceptance:{siteAdaptationVerified:false,liveVerifiedChanged:false,windowsChromeAcceptance:false}
 };
@@ -102,4 +109,8 @@ console.log(JSON.stringify({
   report:out,total:summary.total,liveVerified:summary.liveVerified,
   uploadRule:summary.uploadRule,resultRule:summary.resultRule,counts
 },null,2));
+assert.equal(report.length,104,'runtime audit must cover all formal engines');
+assert.equal(report.filter(x=>x.execution==='UNKNOWN_MODE').length,0,'all production catalog modes must be classified');
+assert.equal(report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,report.filter(x=>x.category==='keyword'||x.category==='design').length,'keyword/design engines must not be mislabeled unknown');
+assert.equal(report.filter(x=>x.category==='reverse').length,report.filter(x=>x.uploadRule==='DIRECT'||x.uploadRule==='FAMILY_INHERITED'||x.uploadRule==='NONE').length,'reverse upload applicability must be counted explicitly');
 console.log('NOTE: static runtime wiring coverage is not live site adaptation acceptance.');
