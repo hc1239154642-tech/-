@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
 
 const activeBatchTasks = new Set();
 
@@ -158,9 +158,9 @@ function uploadHome(engine) {
   // Match the user-verified v1.19.2 entry points. These home pages expose
   // the visual-search controls that lead to the actual result routes.
   if (engine.id.startsWith("google-lens")) {
-    const home=new URL(/^google-lens-(?:hk|uk|jp)$/.test(engine.id)?"https://www.google.com.hk/":"https://www.google.com/");
-    try{const template=new URL(engine.template);for(const key of ["hl","gl"]){const value=template.searchParams.get(key);if(value)home.searchParams.set(key,value);}}catch{}
-    return home.href;
+    const regionalHome=JingSouGoogleRegionPolicy.home(engine);
+    if(!regionalHome)throw Error("GOOGLE_REGION_HOME_UNRESOLVED");
+    return regionalHome;
   }
   // Turkish Yandex's ordinary /gorsel/ homepage may expose only text image
   // search. Its public CBIR entry displays the explicit "Görsel yükle"

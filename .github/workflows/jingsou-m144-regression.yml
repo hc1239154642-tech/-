@@ -39,6 +39,8 @@ jobs:
         run: node tests/104-engine-matrix-integrity.cjs
       - name: 104-engine production catalog parity and regional separation
         run: node tests/104-engine-catalog-parity.cjs
+      - name: Google Lens regional upload-home routing
+        run: node tests/google-region-policy.cjs
 
       - name: Final write-time evidence fence
         run: node tests/m-final-write-time-evidence.cjs

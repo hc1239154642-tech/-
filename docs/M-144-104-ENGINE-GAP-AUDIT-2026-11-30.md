@@ -67,3 +67,11 @@
 - 新增独立测试 `tests/104-engine-catalog-parity.cjs`，直接读取生产 `engines.js` 的 `ENGINE_CATALOG`，与 `docs/EF-G-104-engine-rule-matrix.csv` 比较 104 个 ID、名称、分类及数量。
 - 增加 Google Lens 8 项、Bing Visual 9 项、Yandex 20 项、Pinterest Lens 6 项的地域记录数量和 URL 模板隔离检查，防止矩阵与正式目录漂移，或把一个地区的配置误当成所有地区相同。
 - 这只是生产目录/证据矩阵一致性检查，不会把 `liveVerified` 改为 true，也不替代逐地区实站验收。
+
+
+## Google Lens 区域入口整改（本轮）
+
+- 旧 `uploadHome()` 将 Google Lens 英国、日本地区也指向 `google.com.hk`，未遵循各自 `hl/gl` 区域模板。
+- 新增 `adapters/google-region-policy.js`，将 8 个区域 ID 映射到对应 Google 搜索域名：国际 `.com`、香港 `.com.hk`、日本 `.co.jp`、英国 `.co.uk`、德国 `.de`、法国 `.fr`、加拿大 `.ca`、澳大利亚 `.com.au`；同时从该引擎自身模板复制 `hl/gl`。
+- 后台本地图片上传入口改为调用统一策略，未知地区 ID 或无效模板 fail-closed。新增 Node 测试验证 8 个 ID 的 host、hl/gl 和未知 ID 拒绝。
+- 这是入口 URL 路由配置修正，不是 Google Lens 实站上传/结果采集验收；`liveVerified` 保持 false，仍需逐地区在 Windows Chrome 中验证实际重定向、上传控件和结果链。
