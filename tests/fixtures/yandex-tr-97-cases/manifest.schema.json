@@ -1,31 +1,49 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "JingSou Yandex TR 97-case historical manifest",
+  "title": "JingSou Yandex TR historical 97-result baseline",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "version", "region", "cases"],
+  "required": ["format", "version", "region", "historicalRun", "inputImage", "expectedResultRoute", "resultCards"],
   "properties": {
-    "format": {"const": "jingsou-yandex-tr-97-case-manifest"},
+    "format": {"const": "jingsou-yandex-tr-97-result-baseline"},
     "version": {"const": 1},
     "region": {"const": "yandex-tr"},
-    "cases": {
+    "historicalRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["taskId", "sourceLogSha256", "retainedCount", "failureCount", "eventCount", "inputBytes", "uploadFileInputAcceptedEvents", "finalStatus"],
+      "properties": {
+        "taskId": {"const": "d8a70fe0-8543-4efe-bdc7-359476e2f10b"},
+        "sourceLogSha256": {"const": "98d722554e99aa980e1966bfa6d5cabc156f77d49203de704bd9a7c6c1fee5de"},
+        "retainedCount": {"const": 97},
+        "failureCount": {"const": 4},
+        "eventCount": {"const": 29},
+        "inputBytes": {"const": 418330},
+        "uploadFileInputAcceptedEvents": {"const": 4},
+        "finalStatus": {"const": "done"}
+      }
+    },
+    "inputImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["imageFile", "sha256"],
+      "properties": {
+        "imageFile": {"type": "string", "minLength": 1, "maxLength": 500},
+        "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
+      }
+    },
+    "expectedResultRoute": {"type": "string", "minLength": 1, "maxLength": 2048},
+    "resultCards": {
       "type": "array",
       "minItems": 97,
       "maxItems": 97,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["caseId", "imageFile", "sha256", "region", "expectedRoute", "expectedResultCount", "historicalOutcome"],
+        "required": ["cardKey", "imageSha256"],
         "properties": {
-          "caseId": {"type": "string", "minLength": 1, "maxLength": 120},
-          "imageFile": {"type": "string", "minLength": 1, "maxLength": 500},
-          "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
-          "region": {"const": "yandex-tr"},
-          "expectedRoute": {"type": "string", "minLength": 1, "maxLength": 2048},
-          "expectedResultCount": {"type": ["integer", "null"], "minimum": 0},
-          "expectedGalleryTaskId": {"type": ["string", "null"]},
-          "expectedEngineId": {"type": ["string", "null"]},
-          "historicalOutcome": {"type": "string", "minLength": 1, "maxLength": 2000}
+          "cardKey": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+          "imageSha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
         }
       }
     }
