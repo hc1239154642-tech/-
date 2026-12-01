@@ -12,7 +12,7 @@ Status: implementation committed to isolated branch `feat/m147-bookmark-site-sea
 ## M-147 implementation
 
 1. Add a dedicated `resource/search-scope.js` model for ready-site filtering, individual toggles, select-all, invert, selection signatures, stale-plan checks, and safe DOM row rendering.
-2. Keep bookmark-tree selection as the source scope for generating a plan. Every valid selected bookmark remains a distinct row; plan generation uses `dedupe=false` so separate bookmark identities are not silently collapsed by equal URLs.
+2. Keep bookmark-tree selection as the source scope for generating a plan. Selected bookmarks are converted through the existing URL deduplication policy, so repeated identical search URLs do not create duplicate tabs; distinct site search URLs remain individually selectable.
 3. Each configured row has its own checkbox, title, folder path, and search-entry link. Unconfigured sites are visible but disabled for keyword execution; their homepage can still be opened manually.
 4. Generated plans default to all configured rows checked, then allow users to uncheck individual sites, select all configured, invert, or clear.
 5. The “Open checked sites” action consumes only the task-level selected IDs. It no longer recomputes and blindly opens every configured bookmark site.
