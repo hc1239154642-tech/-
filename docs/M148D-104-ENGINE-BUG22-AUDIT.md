@@ -75,3 +75,10 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 ## 2026-12-02｜五份历史回放原件全部恢复
 
 通过对个人资料库进行宽词检索，补回此前遗漏的 下載.json。现有原始文件为 2026-11-25-17-38.json、2026-11-25-17-15.json、下載.json、下載 (1).json、21a182e4-e07f-4011-8ad5-fcb52d647793.json，合计 51 条 engine chain。结构盘点发现 6 条 ROTATION_PREPARED 记录，rotationAngle 均为 0；没有明确的 F4/shortcut/keydown 事件字段。legacy.cjs 支持 BUGCHAIN_DIR，完整回放命令为 BUGCHAIN_DIR=/mnt/data/jingsou-historical-replay node tests/legacy-alpha3/legacy.cjs。当前仅完成输入恢复和结构盘点，尚未执行完整回放或 Windows Chrome 原生验收，BUG-007/014 继续 PARTIAL。
+
+
+## 2026-12-02｜Yandex GE 三项旧回归失败根因核销
+
+使用当前 TEST 包的 engines.js / keyword-result-route-guard.js 和历史 legacy-alpha3 测试副本，发现 3 个失败均来自测试分类错误：旧测试将所有 category != reverse 的记录都当作可执行关键词引擎，误把 yandex-ge-images（mode=assist、无 template、明确手动入口）纳入关键词 URL 模板检查。运行时守卫返回 BAD_ENGINE_TEMPLATE 是预期的 fail-closed 行为，不是应该补造模板的缺陷。
+
+修正 tests/legacy-alpha3/legacy.cjs：正式关键词路由只遍历 mode=keyword；另增加 assist-route 断言，要求 yandex-ge-images 继续返回 home，且 keyword-result-route-guard 拒绝把它当作正式关键词路由。新增 tests/assist-mode-keyword-route-boundary.cjs 并接入 CI，覆盖全部正式 keyword 模板及 Yandex GE 手动边界。禁止为消除测试失败而给 Yandex GE 填入未经验证的搜索模板。

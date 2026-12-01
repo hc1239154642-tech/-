@@ -79,6 +79,8 @@ jobs:
         run: node tests/m148-bookmark-dispatch-queue.cjs
       - name: M150 bookmark site filter and visible-only selection
         run: node tests/m150-bookmark-site-filter.cjs
+      - name: Yandex Georgia manual keyword assist route boundary
+        run: node tests/assist-mode-keyword-route-boundary.cjs
       - name: M148 versioned learner upload rule and executor receipt contract
         run: node tests/m148-learned-upload-rule-productization.cjs
       - name: M148 Yandex TR retry and gallery ownership contract
