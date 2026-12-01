@@ -66,11 +66,11 @@ function clearSearchPlan(message='搜索范围或规则已变化，请重新生�
  $('searchScopeStatus').textContent=message;
 }
 function updateSearchScopeStatus(){
- const native=ResourceSearchScope.readyRows(searchPlan).length,fallback=searchPlan.filter(x=>x.status==='fallback').length,picked=ResourceSearchScope.selectedRows(searchPlan,searchTargets);
+ const native=ResourceSearchScope.readyRows(searchPlan).length,fallback=searchPlan.filter(x=>x.status==='fallback').length,openable=ResourceSearchScope.openableRows(searchPlan).length,picked=ResourceSearchScope.selectedRows(searchPlan,searchTargets);
  const unconfigured=searchPlan.filter(x=>x.status==='unconfigured').length;
  $('searchScopeStatus').textContent='本次计划 '+searchPlan.length+' 个书签网站：原生搜索 '+native+'，Google 定向搜索 '+fallback+'，不可搜索 '+unconfigured+'；当前勾选 '+picked.length+' 个。'+(picked.length>10?' 最多一次打开10站，请减少勾选。':'');
  $('open').disabled=!picked.length||picked.length>10;
- $('searchSelectAll').disabled=!ready.length;$('searchInvert').disabled=!ready.length;$('searchClear').disabled=!searchTargets.size;
+ $('searchSelectAll').disabled=!openable;$('searchInvert').disabled=!openable;$('searchClear').disabled=!searchTargets.size;
  $('searchTargetControls').hidden=!searchPlan.length;
 }
 function renderCurrentSearchPlan(){
