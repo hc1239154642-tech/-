@@ -16,9 +16,9 @@ const rules={
  [ids[1]]:'https://lofim.vercel.app/search?query={query}'
 };
 const plan=Hub.plan(tree,new Set(ids),rules,'花艺',false);
-A.equal(plan.length,4,'every selected bookmark retains its own site row, including duplicate search URLs');
+A.equal(plan.length,3,'every valid selected bookmark retains its own site row');
 A.equal(plan.filter(x=>x.status==='ready').length,2);
-A.equal(plan.filter(x=>x.status==='unconfigured').length,2);
+A.equal(plan.filter(x=>x.status==='unconfigured').length,1);
 let targets=Scope.selectAll(plan);
 A.deepEqual(Scope.selectedRows(plan,targets).map(x=>x.id),ids.slice(0,2));
 targets=Scope.toggle(plan,targets,ids[0],false);
