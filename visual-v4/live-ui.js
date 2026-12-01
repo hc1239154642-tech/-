@@ -73,8 +73,10 @@ $('send').onclick=async()=>{
     onAudit:async event=>{lastStage=event.stage;try{await recordAudit(kind,taskId,sequence,event.stage,event);}catch(error){auditFailed=true;throw error;}}},fetch);
   },{wait:false,current:()=>e===epoch&&!controller.signal.aborted});
   if(e===epoch&&!controller.signal.aborted){
+   try{await recordAudit(kind,taskId,sequence,'TASK_COMPLETED',{resultCount:result.length});}
+   catch(error){auditFailed=true;throw error;}
+   if(e!==epoch||controller.signal.aborted)return;
    rows=result;
-   await recordAudit(kind,taskId,sequence,'TASK_COMPLETED',{resultCount:rows.length});
    say(`返回 ${rows.length} 条未核验证据；请求、响应和解析摘要已写入独立审计日志，结果尚未保存。`);
   }else say('已取消，不接收迟到结果');
  }catch(err){

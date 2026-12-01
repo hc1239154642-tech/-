@@ -2279,6 +2279,29 @@ function getChosenMaxUrlImage() {
 
 function localHdDescriptor(url){return pixelDescriptor(url,bitmap=>{const canvas=document.createElement('canvas');canvas.width=36;canvas.height=32;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('CANVAS_UNAVAILABLE');const rect=JingSouVisualScore.fitRect(bitmap.width,bitmap.height,36,32);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,36,32);ctx.drawImage(bitmap,rect.x,rect.y,rect.width,rect.height);return {width:bitmap.width,height:bitmap.height,features:JingSouVisualScore.features(ctx.getImageData(0,0,36,32).data,36,32)};},true);}
 async function localHdDimensions(url,authorize=async()=>{}){await authorize();localHdCache??=JingSouHDRules.createProbeCache();return localHdCache.measure(url,value=>pixelDescriptor(value,bitmap=>({width:bitmap.width,height:bitmap.height}),true));}
+if(new URLSearchParams(location.search).get("review")==="legacy"){
+ for(const id of ["learnerImageEvidencePanel","apiEvidencePanel"])$("#"+id).hidden=false;
+}
+$("#learnSelectedGalleryImage").onclick=async event=>{
+ const button=event.currentTarget,out=$("#galleryLearningStatus");
+ const image=getChosenMaxUrlImage(),taskId=state.taskId,createdAt=state.taskCreatedAt;
+ const current=()=>state.taskId===taskId&&state.taskCreatedAt===createdAt&&state.selected.size===1&&getChosenMaxUrlImage()===image;
+ button.disabled=true;
+ try{
+  if(!image||!current())throw Error("请先选中一张图片");
+  const H=JingSouImageCandidateHandoff,Q=JingSouGalleryQuality;
+  const provenance=H.gallerySelection(taskId,createdAt,image);
+  if(!Q.publicHttpsUrl(provenance.sourceUrl)||!Q.publicHttpsUrl(provenance.imageUrl))throw Error("学习台仅接受公开图片和详情页");
+  const snapshot=await Q.readGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current});
+  if(!H.matchesGallerySelection(provenance,snapshot))throw Error("图库任务或图片已变化");
+  const token=await H.storeGallerySelection(chrome.storage.session,navigator.locks,provenance,current);
+  if(!current())throw Error("图库选择已变化，请重新打开");
+  await chrome.tabs.create({url:chrome.runtime.getURL("resource/learner.html")+"?gallerySelection="+token});
+  out.textContent="已打开学习台";
+ }catch(error){out.textContent=error.message;}
+ finally{button.disabled=false;}
+};
+
 // Imported evidence joins the same HD comparison UI; only a completed content comparison is persisted as a separate receipt.
 let learnerImageImportGeneration=0;
 if($('#learnerImageEvidenceFile'))$('#learnerImageEvidenceFile').onchange=async event=>{

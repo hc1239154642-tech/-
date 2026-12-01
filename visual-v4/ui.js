@@ -83,7 +83,13 @@ controls();refresh();
   const source=document.createElement('p');link(source,'打开来源页面',row.sourcePage);
   const image=document.createElement('p');link(image,'打开图片候选',row.imageUrl);
   const note=document.createElement('p');note.textContent='来源：'+row.sourceOrigin+'；原图认证：否；不自动下载或导入正式图库。';
-  card.append(title,meta,source,image,note);container.append(card);
+  const identity=document.createElement('p');
+  identity.textContent=row.provenance
+   ? '图库来源 '+row.provenance.taskId+' · '+row.provenance.engineId+' · '+row.provenance.resultId
+   : '外部观察';
+  const receipt=document.createElement('p');
+  receipt.textContent='候选 '+row.candidateId+' · 目标 独立视觉证据库'+(row.acceptedAt?' · 已接收 '+new Date(row.acceptedAt).toLocaleString():' · 待接收');
+  card.append(title,meta,source,image,identity,receipt,note);container.append(card);
  }
  function updateControls(){$id('learnerCandidateAccept').disabled=!pending;$id('learnerCandidateExport').disabled=!selected;}
  async function refresh(){

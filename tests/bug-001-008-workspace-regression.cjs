@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const {webcrypto}=require('node:crypto');
-globalThis.crypto=globalThis.crypto||webcrypto;
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const parseFiles=[
@@ -39,7 +39,7 @@ const R=require('../visual-v4/api-review.js');
  const session=fakeStorage(),local=fakeStorage();
  await H.put(session,locks,pending);
  assert.equal((await H.receive(session,pending.token,now+10)).candidateId,pending.candidateId);
- assert.throws(()=>H.receive(session,pending.token,pending.expiresAt+1),/过期/);
+ await assert.rejects(H.receive(session,pending.token,pending.expiresAt+1),/过期/);
  const saved=await H.accept(session,local,locks,pending.token,now+20);
  assert.equal(saved.status,'received-unverified');
  assert.equal(saved.verification,'UNVERIFIED');
@@ -47,7 +47,27 @@ const R=require('../visual-v4/api-review.js');
  assert.equal((await H.list(local)).length,1);
  assert.equal(H.exportRecord(saved).productionImport,false);
  assert.equal(Object.hasOwn(saved,'token'),false);
- assert.throws(()=>H.receive(session,pending.token,now+30),/不存在/);
+ await assert.rejects(H.receive(session,pending.token,now+30),/不存在/);
+
+ const galleryImage={engineId:'pinterest',resultId:'pinterest:0',url:'https://cdn.example.com/preview.jpg',
+  sourcePage:'https://example.com/detail',width:320,height:240};
+ const provenance=H.gallerySelection('task-1',now,galleryImage);
+ const snapshot={taskId:'task-1',createdAt:now,images:[galleryImage]};
+ assert.equal(H.matchesGallerySelection(provenance,snapshot),true);
+ assert.equal(H.matchesGallerySelection(provenance,{...snapshot,createdAt:now+1}),false);
+ assert.equal(H.matchesGallerySelection(provenance,{...snapshot,images:[{...galleryImage,engineId:'other'}]}),false);
+ await assert.rejects(H.storeGallerySelection(session,locks,provenance,()=>false),/变化/);
+ const selectionToken=await H.storeGallerySelection(session,locks,provenance,()=>true);
+ assert.deepEqual(await H.readGallerySelection(session,selectionToken),provenance);
+ const candidate={sourcePage:provenance.sourceUrl,sourceTabId:43,sourceDocumentId:'doc-43',
+  imageUrl:'https://cdn.example.com/large.jpg',width:1200,height:800,provenance};
+ assert.throws(()=>H.make({...candidate,sourcePage:'https://other.example.com/detail'}),/不一致/);
+ const linked=H.make(candidate);
+ await H.put(session,locks,linked);
+ const receipt=await H.accept(session,local,locks,linked.token);
+ assert.equal(receipt.candidateId,linked.candidateId);
+ assert.deepEqual(receipt.provenance,provenance);
+ assert.deepEqual(H.exportRecord(receipt).candidate.provenance,provenance);
 
  // BUG-008: independent authorization review cannot be approved without every evidence gate.
  const draft=R.emptyReview('adobe',now);
@@ -70,6 +90,8 @@ const R=require('../visual-v4/api-review.js');
   httpStatus:200,contentType:'application/json',responseBytes:512,resultCount:null,errorCode:null,admission:'acquired'};
  await R.appendAudit(auditStore,locks,event);
  assert.equal((await R.listAudit(auditStore)).length,1);
+ assert.equal(R.kindForId(event.provider),'adobe');
+ assert.throws(()=>R.auditEvent({...event,origin:R.providers.vision.origin}),/INVALID/);
  assert.throws(()=>R.auditEvent({...event,credential:'do-not-store'}),/INVALID/);
  assert.throws(()=>R.auditEvent({...event,path:'/Rest/Media/1/Search/Files?api_key=secret'}),/INVALID/);
  assert.equal(R.exportBundle(await R.listReviews(reviewStore),await R.listAudit(auditStore)).productionApproval,false);

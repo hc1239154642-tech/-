@@ -32,6 +32,7 @@ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab]
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const textSafe=(x,max=2000)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x)&&!/(?:Bearer\s+[A-Za-z0-9._~+\/=\-]{8,}|AIza[0-9A-Za-z_\-]{20,}|(?:api[_-]?key|client[_-]?secret|access[_-]?token)\s*[:=]\s*\S+)/i.test(x);
 function httpsUrl(raw){if(raw==='')return '';if(!textSafe(raw,2048))throw Error('审查证据 URL 无效');let u;try{u=new URL(raw);}catch{throw Error('审查证据 URL 无效');}if(u.protocol!=='https:'||u.username||u.password||u.hash)throw Error('审查证据 URL 必须是无凭据的 HTTPS 地址');return u.href;}
+function kindForId(id){return Object.keys(providers).find(kind=>providers[kind].id===id);}
 function provider(kind){if(!Object.hasOwn(providers,kind))throw Error('未知授权 API');return providers[kind];}
 function emptyReview(kind,now=Date.now()){
  const p=provider(kind);
@@ -75,9 +76,10 @@ async function saveReview(storage,locks,input,now=Date.now()){
 async function listReviews(storage){return reviewRows((await storage.get(REVIEW_KEY))[REVIEW_KEY]);}
 function auditEvent(input){
  const keys=['eventId','taskId','provider','at','sequence','stage','method','origin','path','httpStatus','contentType','responseBytes','resultCount','errorCode','admission'];
- if(!input||Object.keys(input).sort().join(',')!==keys.slice().sort().join(',')||!uuid(input.eventId)||!uuid(input.taskId)||!Object.values(providers).some(p=>p.id===input.provider)||
+ const kind=kindForId(input?.provider);
+ if(!input||Object.keys(input).sort().join(',')!==keys.slice().sort().join(',')||!uuid(input.eventId)||!uuid(input.taskId)||!kind||
   !int(input.at,0,8640000000000000)||!int(input.sequence,1,100000)||!stages.has(input.stage)||
-  !(input.method===null||['GET','POST'].includes(input.method))||!(input.origin===null||Object.values(providers).some(p=>p.origin===input.origin))||
+  !(input.method===null||['GET','POST'].includes(input.method))||!(input.origin===null||input.origin===providers[kind].origin)||
   !(input.path===null||typeof input.path==='string'&&input.path.startsWith('/')&&input.path.length<=160&&!input.path.includes('?'))||
   !(input.httpStatus===null||int(input.httpStatus,100,599))||!textSafe(input.contentType||'',120)||
   !(input.responseBytes===null||int(input.responseBytes,0,2*1024*1024))||!(input.resultCount===null||int(input.resultCount,0,200))||
@@ -98,6 +100,6 @@ async function appendAudit(storage,locks,input){
 }
 async function listAudit(storage){return auditRows((await storage.get(AUDIT_KEY))[AUDIT_KEY]);}
 function exportBundle(reviews,audit){return {schema:'jingsou-v4-independent-api-review-1',productionApproval:false,exportedAt:Date.now(),reviews:reviewRows(reviews),auditEvents:auditRows(audit)};}
-const api={REVIEW_KEY,AUDIT_KEY,providers,checkKeys,emptyReview,validateReview,saveReview,listReviews,appendAudit,listAudit,auditEvent,exportBundle};
+const api={REVIEW_KEY,AUDIT_KEY,providers,kindForId,checkKeys,emptyReview,validateReview,saveReview,listReviews,appendAudit,listAudit,auditEvent,exportBundle};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.V4ApiReview=api;
 })(globalThis);

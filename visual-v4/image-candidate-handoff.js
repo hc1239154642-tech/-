@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const SESSION_KEY='jingsouLearnerImageHandoffV1';
+const GALLERY_KEY='jingsouGalleryLearningSelectionV1';
 const STORE_KEY='jingsouLearnerImageCandidatesV1';
 const SESSION_LOCK='jingsou:learner-image-handoff:v1';
 const STORE_LOCK='jingsou:learner-image-candidates:v1';
@@ -20,20 +21,76 @@ function imageUrl(raw){
  if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash)throw Error('图片地址含非公开参数或不是 HTTPS，不能自动交接');
  return u.href;
 }
+function gallerySelection(taskId,createdAt,image){
+ const identity=value=>typeof value==='string'&&value.trim()&&value.length<=512;
+ if(!identity(taskId)||!int(createdAt,1,8640000000000000)||!identity(image?.engineId)||!identity(image?.resultId))
+  throw Error('原图库任务、引擎或结果身份不完整');
+ const source=image.sourcePage;
+ if(sourceUrl(source)!==source)throw Error('详情页地址须为公开 HTTPS 地址且不含参数');
+ const width=int(image.width,1,100000)?image.width:null,height=int(image.height,1,100000)?image.height:null;
+ return {taskId,createdAt,engineId:image.engineId,resultId:image.resultId,imageId:image.resultId,
+  imageUrl:imageUrl(image.url),sourceUrl:source,width,height};
+}
+function validGallerySelection(value){
+ try{
+  const normalized=gallerySelection(value.taskId,value.createdAt,{...value,url:value.imageUrl,sourcePage:value.sourceUrl});
+  return Object.keys(normalized).length===Object.keys(value).length&&Object.entries(normalized).every(([key,v])=>value[key]===v);
+ }catch{return false;}
+}
+function matchesGallerySelection(value,snapshot){
+ if(!validGallerySelection(value)||snapshot?.taskId!==value.taskId||Number(snapshot.createdAt)!==value.createdAt||!Array.isArray(snapshot.images))return false;
+ const matches=snapshot.images.filter(x=>x.resultId===value.resultId);
+ if(matches.length!==1)return false;
+ try{
+  const live=gallerySelection(value.taskId,value.createdAt,matches[0]);
+  // Dimensions may be filled in by the gallery after the source is recorded.
+  return Object.entries(live).every(([key,v])=>value[key]===v||((key==='width'||key==='height')&&value[key]===null));
+ }catch{return false;}
+}
+async function storeGallerySelection(storage,locks,row,current){
+ if(!storage?.get||!storage?.set||!locks?.request||!validGallerySelection(row))throw Error('图库来源交接不可用');
+ return locks.request(GALLERY_KEY,async()=>{
+  const raw=(await storage.get(GALLERY_KEY))[GALLERY_KEY];
+  if(raw!==undefined&&!Array.isArray(raw))throw Error('图库来源交接存储异常');
+  if(!current())throw Error('图库选择已变化');
+  const token=crypto.randomUUID(),expiresAt=Date.now()+TTL;
+  const next=[...(raw||[]).filter(x=>x?.expiresAt>Date.now()),{token,expiresAt,row}].slice(-MAX_PENDING);
+  await storage.set({[GALLERY_KEY]:next});
+  await readGallerySelection(storage,token);
+  return token;
+ });
+}
+async function readGallerySelection(storage,token){
+ if(!storage?.get||!uuid(token))throw Error('图库来源令牌无效');
+ const raw=(await storage.get(GALLERY_KEY))[GALLERY_KEY];
+ const entry=Array.isArray(raw)&&raw.find(x=>x?.token===token);
+ if(!entry||!int(entry.expiresAt,Date.now()+1,Date.now()+TTL)||!validGallerySelection(entry.row))
+  throw Error('图库来源不存在或已过期');
+ return entry.row;
+}
+function validProvenance(row){
+ return row.provenance===undefined||
+  (validGallerySelection(row.provenance)&&row.provenance.sourceUrl===row.sourcePage);
+}
+function recordKeys(row,keys){
+ return Object.keys(row).sort().join(',')===(row.provenance===undefined?keys:keys+',provenance').split(',').sort().join(',');
+}
 function make(input,now=Date.now()){
  if(!input||typeof input!=='object'||!int(input.sourceTabId,0,2147483647)||
   typeof input.sourceDocumentId!=='string'||!input.sourceDocumentId||input.sourceDocumentId.length>180||
   !int(input.width,1,100000)||!int(input.height,1,100000)||!int(now,0,8640000000000000))throw Error('图片候选身份或自然尺寸无效');
  const page=sourceUrl(input.sourcePage),image=imageUrl(input.imageUrl);
+ if(!validProvenance({sourcePage:page,provenance:input.provenance}))throw Error('图库来源与观察页面不一致');
  return {schema:1,candidateId:crypto.randomUUID(),token:crypto.randomUUID(),createdAt:now,expiresAt:now+TTL,
   sourceOrigin:new URL(page).origin,sourcePage:page,sourceTabId:input.sourceTabId,sourceDocumentId:input.sourceDocumentId,
   imageUrl:image,imageHost:new URL(image).hostname,width:input.width,height:input.height,
+  ...(input.provenance===undefined?{}:{provenance:input.provenance}),
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'pending-handoff'};
 }
 function validPending(x,now=Date.now()){
  try{
   const keys='candidateId,createdAt,expiresAt,imageHost,imageUrl,height,license,originalVerified,schema,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,token,verification,width';
-  if(!x||Object.keys(x).sort().join(',')!==keys.split(',').sort().join(',')||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
+  if(!x||!recordKeys(x,keys)||!validProvenance(x)||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
    !int(x.createdAt,0,8640000000000000)||!int(x.expiresAt,x.createdAt,x.createdAt+TTL)||x.expiresAt<=now||
    !int(x.sourceTabId,0,2147483647)||typeof x.sourceDocumentId!=='string'||!x.sourceDocumentId||x.sourceDocumentId.length>180||
    !int(x.width,1,100000)||!int(x.height,1,100000)||x.verification!=='UNVERIFIED'||x.license!=='UNKNOWN'||x.originalVerified!==false||x.status!=='pending-handoff')return false;
@@ -46,14 +103,13 @@ function savedRows(raw){
  if(!Array.isArray(raw)||raw.length>MAX_SAVED)throw Error('学习器图片候选库结构异常');
  const seen=new Set();
  return raw.map(x=>{
-  const pending={...x,expiresAt:(x.acceptedAt||x.createdAt)+TTL,status:'pending-handoff'};
   if(!validSaved(x)||seen.has(x.candidateId))throw Error('学习器图片候选记录无效');
   seen.add(x.candidateId);return {...x};
  });
 }
 function validSaved(x){
  try{
-  if(!x||Object.keys(x).sort().join(',')!=='acceptedAt,candidateId,createdAt,height,imageHost,imageUrl,license,originalVerified,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,verification,width'||
+  if(!x||!recordKeys(x,'acceptedAt,candidateId,createdAt,height,imageHost,imageUrl,license,originalVerified,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,verification,width')||!validProvenance(x)||
    !uuid(x.candidateId)||!int(x.createdAt,0,8640000000000000)||!int(x.acceptedAt,x.createdAt,8640000000000000)||
    !int(x.sourceTabId,0,2147483647)||typeof x.sourceDocumentId!=='string'||!x.sourceDocumentId||x.sourceDocumentId.length>180||
    !int(x.width,1,100000)||!int(x.height,1,100000)||x.verification!=='UNVERIFIED'||x.license!=='UNKNOWN'||x.originalVerified!==false||x.status!=='received-unverified')return false;
@@ -91,6 +147,7 @@ async function accept(session,local,locks,token,now=Date.now()){
   const accepted={candidateId:row.candidateId,createdAt:row.createdAt,acceptedAt:now,
    sourceOrigin:row.sourceOrigin,sourcePage:row.sourcePage,sourceTabId:row.sourceTabId,sourceDocumentId:row.sourceDocumentId,
    imageUrl:row.imageUrl,imageHost:row.imageHost,width:row.width,height:row.height,
+   ...(row.provenance===undefined?{}:{provenance:row.provenance}),
    verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'};
   const next=[...rows,accepted];
   await local.set({[STORE_KEY]:next});
@@ -114,7 +171,7 @@ function exportRecord(row){
  return {schema:'jingsou-learner-image-candidate-1',productionImport:false,candidate:{...row,
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'}};
 }
-const api={SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,list,validPending,validSaved,exportRecord};
+const api={gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,list,validPending,validSaved,exportRecord};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.JingSouImageCandidateHandoff=api;
 })(globalThis);

@@ -969,6 +969,14 @@ function renderBuiltinManager(){
   if(pending&&e.mode==="manual"){
    const handoff=document.createElement("button");handoff.type="button";handoff.className="builtin-manage-open";handoff.textContent="人工交接";handoff.disabled=builtinManageBusy;handoff.setAttribute("aria-label",e.name+" 人工交接");handoff.onclick=()=>void openManagedManualHandoff(e);actions.append(handoff);
   }
+  const apiKind=pending&&!removed&&globalThis.V4ApiReview?.kindForId(e.id);
+  if(apiKind){
+   const review=document.createElement("a");
+   review.href=chrome.runtime.getURL("visual-v4/live.html")+"?embed=api&kind="+encodeURIComponent(apiKind);
+   review.target="_blank";review.rel="noopener noreferrer";
+   review.textContent="官方 API 接入审查";
+   actions.append(review);
+  }
   const action=document.createElement("button");action.type="button";action.textContent=removed?"恢复":"删除";action.disabled=builtinManageBusy;action.onclick=()=>void changeBuiltinDeletion([e.id],removed?"restore":"delete");actions.append(action);
   row.append(check,icon,info,status,actions);return row;
  }));updateBuiltinManagerButtons();

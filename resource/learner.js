@@ -1,5 +1,6 @@
 (function(){'use strict';
 const $=id=>document.getElementById(id),fields=['card','title','link','cover','scopedRoot'];let target=null,doc=null,candidates=[],originalRule=null,checked=null,busy=false,listed=new Map(),uploadObservation=null,formCandidates=[];const uploadTrials=[],markers=new Map();let scopedLearning=null,scopedTrace=null,scopedHistory=[];let paginationSample=null,searchEntrySample=null;let uploadMarker=null,actionTrace=null,actionTraceToken=null,actionTraceDoc=null,actionChain=null,actionChainResult=null;
+let gallerySource=null;
 // Two distinct documents, same stable entry and selector, same result rule.
 // Observation is not remote acceptance certification. Nothing here auto-uploads.
 function currentUploadFlow(){const text=$('uploadFlow')?.value.trim();if(!text)return undefined;const raw=JSON.parse(text),r=rule();if(r.scopedRoot&&!raw.navigation)throw Error('嵌套图片结果须绑定明确同源独立结果页');const keys=Object.keys(raw).sort().join(',');if(!['steps,submitSelector','coverOrigins,steps,submitSelector','navigation,steps,submitSelector','coverOrigins,navigation,steps,submitSelector','navigation,receipt,steps,submitSelector','coverOrigins,navigation,receipt,steps,submitSelector'].includes(keys))throw Error('复杂上传操作序列须符合 steps、submitSelector、可选 coverOrigins、navigation、receipt');const {coverOrigins,...plan}=raw;return jingsouNormalizeUploadFlow({version:1,...plan,resultRule:{card:r.card,title:r.title,link:r.link,cover:r.cover,...(r.scopedRoot?{scopedRoot:r.scopedRoot}:{}),...(coverOrigins!==undefined?{coverOrigins}:{})}});}
@@ -8,7 +9,7 @@ function promotionReady(){const key=uploadTrialKey();return !!(key&&checked?.doc
 function recordUploadTrial(added){const key=uploadTrialKey();if(!key||!doc)return;for(let i=uploadTrials.length-1;i>=0;i--)if(uploadTrials[i].key===key&&uploadTrials[i].doc===doc)uploadTrials.splice(i,1);if(added>=2&&checked?.doc===doc&&checked.unique>=2){uploadTrials.push({key,doc});if(uploadTrials.length>12)uploadTrials.shift();}}
 const say=s=>{$('status').textContent=s;};
 function controls(){for(const [id,disabled] of [['startActionChain',busy||!target||!!actionChain||!!actionTraceToken],['stopActionChain',!actionChain],['exportActionChain',!!actionChain||!actionChainResult],['useActionChainDraft',busy||!!actionChain||!(actionChainResult?.inferred?.uploadDraft?.ready||actionChainResult?.inferred?.uploadDraft?.editable)||target?.origin!==actionChainResult?.trace?.site],['useActionChainCollection',busy||!!actionChain||actionChainResult?.inferred?.collectionDrafts?.length!==1||target?.origin!==actionChainResult?.trace?.site]])if($(id))$(id).disabled=disabled;for(const [id,disabled] of [['startActionTrace',busy||!target||!!actionTraceToken||!!actionChain],['stopActionTrace',busy||!actionTraceToken],['inferWorkflow',busy||!target||!!actionTraceToken],['exportInferredWorkflow',busy||!target||!!actionTraceToken]])if($(id))$(id).disabled=disabled;for(const id of ['refreshWorkflowHistory','loadWorkflowRevision','saveWorkflowRevision','workflowHistory'])if($(id))$(id).disabled=busy||!target;for(const id of ['bind','refreshTabs','tabChoice','candidates',...fields,'experienceDecision','experienceReason'])$(id).disabled=busy;$('markFeature').disabled=busy||!target;for(const [id,kind] of [['trialWorkflowTrigger','trigger'],['useMarkedUpload','upload'],['inspectMarkedImage','image'],['exportMarkedImage','image'],['handoffMarkedImage','image']])if($(id))$(id).disabled=busy||!target||!markers.has(kind);const attach=$('attachWorkflowMarkers');if(attach)attach.disabled=busy||!target||!markers.size||!chrome.storage.session;$('recordPageNode').disabled=busy||!target||!chrome.storage.session;const pageExport=$('exportPageChain');if(pageExport)pageExport.disabled=busy||!target||!chrome.storage.session||pageExport.dataset.hasEvidence!=='true';$('markerKind').disabled=busy||!target;$('verifyMarkers').disabled=busy||!target||!markers.size;$('discover').disabled=busy||!target;$('pick').disabled=busy||!candidates.length;$('sample').disabled=busy||!originalRule;$('saveExperience').disabled=busy||!checked;$('export').disabled=busy||!checked||checked.unique<2;$('handoff').disabled=$('export').disabled;$('pickFieldAction').disabled=busy||!originalRule;$('pickField').disabled=busy;$('testUpload').disabled=busy||!target||(!checked&&!$('uploadFlow')?.value.trim())||!$('uploadFile').files.length||!$('uploadSelector').value.trim();$('checkUpload').disabled=busy||!uploadObservation?.status||uploadObservation.doc!==doc||!!uploadObservation.flow;$('ackUploadIntent').disabled=busy||!target;$('uploadSelector').disabled=busy;if($('uploadFlow'))$('uploadFlow').disabled=busy;$('uploadFile').disabled=busy;$('registerUpload').disabled=busy||!promotionReady();$('uploadEngineName').disabled=busy;$('discoverForms').disabled=busy||!target;$('formCandidates').disabled=busy||!formCandidates.length;$('copyFormTemplate').disabled=busy||!formCandidates.length;$('handoffFormTemplate').disabled=busy||!formCandidates.length;for(const id of ['observePage','pageTransition','saveLearnerDraft','resumeLearnerDraft','deleteLearnerDraft','savePausedDraft','resumePausedDraft','deletePausedDraft','siteTags','pageType','featureTags','pagePredecessor'])$(id).disabled=busy||!target;}
-function clearMarkers(){markers.clear();if(uploadMarker)$('uploadSelector').value='';uploadMarker=null;$('markerEvidence').textContent='';if($('workflowImageStatus'))$('workflowImageStatus').textContent='';}
+function clearMarkers(){const compare=$('compareGallerySourceImage');if(compare)compare.hidden=!(gallerySource?.tabId===target?.id&&gallerySource?.sourceUrl===target?.url&&gallerySource);markers.clear();if(uploadMarker)$('uploadSelector').value='';uploadMarker=null;$('markerEvidence').textContent='';if($('workflowImageStatus'))$('workflowImageStatus').textContent='';}
 function invalidate(){checked=null;uploadObservation=null;$('samples').textContent='';controls();}
 function safe(tab){try{const u=new URL(tab.url);return Number.isInteger(tab.id)&&['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&tab.status==='complete'&&!tab.pendingUrl?{id:tab.id,url:u.href,origin:u.origin}:null;}catch{return null;}}
 async function run(fn){if(scopedLearning){say('请先结束授权多范围记录');return;}if(actionChain){say('请先结束多页面操作记录');return;}if(busy)return;busy=true;controls();try{await fn();}catch(e){say('未完成：'+e.message);}finally{busy=false;controls();}}
@@ -282,11 +283,83 @@ $('handoffMarkedImage').onclick=()=>run(async()=>{
  const {x}=await liveMarker('image','image-read');
  const currentUrl=await read(()=>location.href,[]);
  if(currentUrl!==target.url)throw Error('来源页面已变化，请重新绑定并点选图片');
- const record=JingSouImageCandidateHandoff.make({sourcePage:target.url,sourceTabId:target.id,sourceDocumentId:doc,imageUrl:x.url,width:x.width,height:x.height});
+ let provenance;
+ if(gallerySource&&target.id===gallerySource.tabId&&target.url===gallerySource.sourceUrl){
+  const {tabId,...selection}=gallerySource;
+  await verifyGallerySource(selection);
+  const observed=await liveMarker('image','image-read');
+  if(observed.x?.url!==x.url||observed.x?.width!==x.width||observed.x?.height!==x.height)throw Error('候选图片已变化');
+  provenance=selection;
+ }
+ const record=JingSouImageCandidateHandoff.make({sourcePage:target.url,sourceTabId:target.id,sourceDocumentId:doc,imageUrl:x.url,width:x.width,height:x.height,provenance});
  const token=await JingSouImageCandidateHandoff.put(chrome.storage.session,navigator.locks,record);
  const opened=await chrome.tabs.create({url:chrome.runtime.getURL('visual-v4/index.html')+'?embed=evidence&imageHandoff='+encodeURIComponent(token)});
  if(!Number.isInteger(opened?.id))throw Error('候选已暂存，但视觉证据工作台未能打开；5分钟内可从原学习台重新交接');
  say('图片候选已送入视觉证据工作台；状态为未核验，未导入正式图库，也未下载原图。');
 });
-controls();run(refresh);
+async function verifyGallerySource(row){
+ const H=JingSouImageCandidateHandoff;
+ const snapshot=await JingSouGalleryQuality.readGalleryEvidence(chrome.storage.local,navigator.locks,{taskId:row.taskId,createdAt:row.createdAt,current:()=>true});
+ if(!H.matchesGallerySelection(row,snapshot))throw Error('原图库任务或图片已变化');
+}
+async function openGalleryContext(){
+ const params=new URLSearchParams(location.search),token=params.get('gallerySelection');
+ if(!token)return;
+ const panel=$('galleryLearningContext'),out=$('galleryLearningSource');
+ panel.hidden=false;
+ try{
+  const row=await JingSouImageCandidateHandoff.readGallerySelection(chrome.storage.session,token);
+  await verifyGallerySource(row);
+  if(!JingSouGalleryQuality.publicHttpsUrl(row.sourceUrl)||!JingSouGalleryQuality.publicHttpsUrl(row.imageUrl))throw Error('来源地址不在公开地址范围');
+  gallerySource=row;
+  out.textContent=row.engineId+' · '+row.resultId+' · '+new URL(row.sourceUrl).hostname;
+  const back=$('returnToLearningGallery');
+  back.href=chrome.runtime.getURL('gallery.html')+'?task='+encodeURIComponent(row.taskId);
+  back.hidden=false;
+  const open=$('openGalleryLearningSource');
+  open.disabled=false;
+  open.onclick=()=>run(async()=>{
+   await verifyGallerySource(row);
+   const tab=await chrome.tabs.create({url:row.sourceUrl});
+   if(!Number.isInteger(tab?.id))throw Error('来源标签未打开');
+   gallerySource={...row,tabId:tab.id};
+   $('compareGallerySourceImage').hidden=true;
+   out.textContent='已打开来源标签 '+tab.id+'。加载完成后请刷新列表并绑定该标签。';
+  });
+ }catch(error){out.textContent='图库来源不可用：'+error.message;}
+}
+$('compareGallerySourceImage').onclick=()=>run(async()=>{
+ if(!gallerySource||target?.id!==gallerySource.tabId||target.url!==gallerySource.sourceUrl)throw Error('请先绑定原图库的来源详情页');
+ const {tabId,...selection}=gallerySource,Q=JingSouGalleryQuality,C=ResourceCollector;
+ const previewOrigin=new URL(selection.imageUrl).origin;
+ const origins=[...new Set([target.origin,previewOrigin])].map(o=>o+'/*');
+ if(!await chrome.permissions.request({origins}))throw Error('来源页或预览图未授权');
+ const allowed=()=>chrome.permissions.contains({origins});
+ const out=$('galleryLearningSource');
+ const H=JingSouImageCandidateHandoff;
+ await JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'learner:gallery-source-image',async()=>{
+  await verifyGallerySource(selection);
+  const declaration=await read(C.inspectPublisherImageDeclaration,[target.url], [previewOrigin]);
+  if(!Q.publicHttpsUrl(declaration.url)||declaration.url===selection.imageUrl)throw Error('详情页未提供不同的公开候选图');
+  const load=async url=>{
+   if(!await allowed())throw Error('来源访问授权已变化');
+   return JingSouHDBackground.descriptor(url,{digest:true});
+  };
+  const preview=await load(selection.imageUrl),candidate=await load(declaration.url);
+  const result=JingSouHDRules.comparePreview(preview,candidate,JingSouVisualScore.similarity);
+  if(result.status!=='SIMILAR_CANDIDATE')throw Error('候选未通过像素和内容核验：'+result.status);
+  const previewAgain=await load(selection.imageUrl),candidateAgain=await load(declaration.url);
+  if(preview.sha256!==previewAgain.sha256||candidate.sha256!==candidateAgain.sha256)throw Error('图片内容在核验期间变化');
+  await verifyGallerySource(selection);
+  const latest=await read(C.inspectPublisherImageDeclaration,[target.url], [previewOrigin]);
+  if(JSON.stringify(latest)!==JSON.stringify(declaration))throw Error('详情页声明已变化');
+  const record=H.make({sourcePage:selection.sourceUrl,sourceTabId:tabId,sourceDocumentId:doc,
+   imageUrl:declaration.url,width:candidate.width,height:candidate.height,provenance:selection});
+  const token=await H.put(chrome.storage.session,navigator.locks,record);
+  const tab=await chrome.tabs.create({url:chrome.runtime.getURL('visual-v4/index.html')+'?embed=evidence&imageHandoff='+token});
+  if(!Number.isInteger(tab?.id))throw Error('候选已暂存，证据工作台未打开');
+  out.textContent='观察到较大相似候选 '+candidate.width+'×'+candidate.height+'，请在视觉证据工作台接收。';
+ },{wait:false});
+});
+controls();run(async()=>{await refresh();await openGalleryContext();});
 })();

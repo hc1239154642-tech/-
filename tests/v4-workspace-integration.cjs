@@ -7,7 +7,7 @@ let n=0;function t(name,fn){fn();console.log('PASS',++n,name);}
 const tabs=[...popup.matchAll(/class="tab[^"]*" data-tab="([^"]+)"/g)].map(x=>x[1]);
 t('four product panels remain peers in the work view',()=>A.deepEqual(tabs,['reverse','keyword','resource','lab']));
 t('four panel tabs fit one row rather than wrapping to a second row',()=>A.ok(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))')));
-t('resource panel has its own product identity',()=>{A.match(hub,/<h1>全球视觉资源工作台<\/h1>/);A.match(hub,/JINGSOU \/ RESOURCE WORKSPACE/);A.match(hub,/resource-workspace-nav/);});
+t('resource panel has its own product identity',()=>{A.match(hub,/<header class="resource-workspace-header">/);A.match(hub,/JINGSOU \/ RESOURCE WORKSPACE/);A.match(hub,/resource-workspace-nav/);for(const id of ['bookmarkPanel','resourceSearch','rules','collectRules','historyArchivePanel','resources']){A.ok(hub.includes('href="#'+id+'"'));A.ok(hub.includes('id="'+id+'"'));}});
 t('visual lab is no longer mislabeled as the resource workbench',()=>{A.match(lab,/<h1>全球视觉搜索实验室<\/h1>/);A.doesNotMatch(lab,/原有104项引擎保持不变/);});
 t('research lab loads the canonical 50-entry candidate registry before its controller',()=>{const order=['catalog.js','expansion.js','../../visual-v4/candidates.js','lab.js'].map(x=>researchLab.indexOf(x));A.ok(order.every(x=>x>=0));A.ok(order.every((x,i)=>i===0||order[i-1]<x));A.ok(researchLabJs.includes('V4CandidatesN.catalog(globalThis.V4VisualCandidates,globalThis.V4Expansion)'));});
 t('research lab uses the full catalogue for manual handoff and semantic prompt',()=>{A.ok(researchLabJs.includes('ex.handoff(catalog,x.id)'));A.ok(researchLabJs.includes('ex.prompt($(\'handoff\').value,$(\'goal\').value,catalog)'));});
@@ -29,7 +29,7 @@ t('direct manager link opens and scrolls to its section',()=>A.ok(read('options.
 t('manager has responsive rows and candidate evidence styling',()=>{const css=read('options.css');A.ok(css.includes('#builtinManageList .reverse-order-item'));A.ok(css.includes('.builtin-manage-info small'));A.ok(css.includes('@media(max-width:760px)'));});
 t('unified manager exposes category, region and lifecycle metadata per row',()=>{const p=read('options.js');A.ok(p.includes('row.dataset.category=e.category||"unknown"'));A.ok(p.includes('row.dataset.registryStatus=e.registryStatus||"formal"'));A.ok(p.includes('categoryLabels[e.category]||e.category||"未分类"'));A.ok(p.includes('e.region||""'));});
 t('deleted candidates are removed from popup onboarding and storage restore refreshes it',()=>{const p=read('popup.js');A.ok(p.includes('JingSouEngineRegistry.isDeleted(row.id,state.hiddenEngineKeys)'));A.ok(p.includes('renderCandidatePicker();syncGroupMasters();'));A.ok(popup.includes('人工验证后加入搜索'));});
-t('resource workspace browser title and refreshed product heading identify the same workspace',()=>{A.ok(hub.includes('<title>镜搜 · 全球视觉资源工作台</title>'));A.ok(hub.includes('<h1>全球视觉资源工作台</h1>'));});
+t('resource workspace browser title and refreshed product heading identify the same workspace',()=>{const heading=hub.match(/<h1>([^<]+)<\/h1>/)?.[1];A.match(heading??'',/资源工作台/);A.equal(hub.match(/<title>([^<]+)<\/title>/)?.[1],`镜搜 · ${heading}`);});
 
 const popupJs=read('popup.js');
 t('workspace panel IDs map one-to-one to the four tab IDs',()=>{for(const id of tabs)A.equal([...popup.matchAll(new RegExp('id="'+id+'Panel"','g'))].length,1);});
