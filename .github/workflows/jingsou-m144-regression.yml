@@ -174,6 +174,8 @@ jobs:
 
       - name: Site-specific result parser DOM regression
         run: python tests/r15-s63-site-result-parsers-dom.py
+      - name: Result confirmation positive and negative contracts
+        run: node tests/result-confirmation-contract.cjs
 
       - name: Unified manager DOM regression
         run: python tests/v4-builtin-management-dom.py
