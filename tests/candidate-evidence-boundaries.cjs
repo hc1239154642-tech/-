@@ -1,0 +1,72 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const read=p=>fs.readFileSync(p,'utf8'),ctx=vm.createContext({URL,console});
+vm.runInContext(read('engines.js'),ctx,{filename:'engines.js'});
+ctx.V4VisualCandidates=require('../research/v4-visual-lab/catalog.js');
+ctx.V4Expansion=require('../research/v4-visual-lab/expansion.js');
+ctx.V4CandidatesN=require('../visual-v4/candidates.js');
+vm.runInContext(read('engine-registry.js'),ctx,{filename:'engine-registry.js'});
+const R=ctx.JingSouEngineRegistry,all=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion);
+let n=0;function t(name,fn){fn();console.log('PASS',++n,name);}
+const pending=R.pendingCandidates;
+t('exactly 40 source candidates remain review-only in the management registry',()=>{
+ A.equal(pending.length,40);
+ A.ok(pending.every(x=>x.registryClass==='candidate'&&x.registryStatus==='pending-review'&&x.enabled===false&&x.executable===false&&x.hostVerified===false&&x.collectionVerified===false&&x.verificationState==='NOT_VERIFIED'));
+});
+t('all 40 candidate home and evidence URLs are safe HTTPS URLs',()=>{
+ for(const x of pending)for(const field of ['home','source']){
+  const u=new URL(x[field]);A.equal(u.protocol,'https:');A.equal(u.username,'');A.equal(u.password,'');A.equal(u.port,'');A.ok(u.hostname.includes('.'));
+ }
+});
+t('all 40 candidates retain only declared evidence classes and review modes',()=>{
+ A.ok(pending.every(x=>['provider-doc','mobile-doc','community-list'].includes(x.evidence)));
+ A.ok(pending.every(x=>['manual','research'].includes(x.mode)));
+});
+t('source evidence counts reconcile to the 40-candidate audit',()=>{
+ const counts=pending.reduce((o,x)=>(o[x.evidence]=(o[x.evidence]||0)+1,o),{});
+ A.deepEqual(counts,{'provider-doc':33,'mobile-doc':4,'community-list':3});
+});
+t('mobile-only evidence never upgrades to a desktop upload handoff',()=>{
+ const rows=pending.filter(x=>x.evidence==='mobile-doc');
+ A.equal(rows.length,4);
+ A.ok(rows.every(x=>x.mode==='research'));
+ A.ok(rows.every(x=>/App|iOS|Android|手机|移动端/.test(x.note)));
+});
+t('third-party aggregation evidence never upgrades to target-site native upload',()=>{
+ const rows=pending.filter(x=>x.evidence==='community-list');
+ A.equal(rows.length,3);
+ A.ok(rows.every(x=>x.mode==='research'&&/第三方/.test(x.note)));
+ A.ok(rows.every(x=>!Object.hasOwn(ctx.V4Expansion,'handoff')||!ctx.V4Expansion.instructions?.[x.id]));
+});
+t('every manual candidate has a manual-only, non-automating handoff',()=>{
+ const rows=pending.filter(x=>x.mode==='manual');
+ A.ok(rows.length>0);
+ for(const x of rows){
+  const h=ctx.V4Expansion.handoff(all,x.id);
+  A.equal(h.id,x.id);A.equal(h.status,'MANUAL_ONLY');
+  A.equal(h.automatedUpload,undefined);A.equal(h.automatedSubmit,undefined);A.equal(h.automatedCollection,undefined);
+  A.ok(h.home===x.home&&h.source===x.source&&h.instruction.length>10);
+ }
+});
+t('manual handoff instructions do not imply automated purchase or download',()=>{
+ for(const x of pending.filter(x=>x.mode==='manual')){
+  const h=ctx.V4Expansion.handoff(all,x.id);
+  A.ok(!/自动购买|自动下单|自动下载|自动授权/.test(h.instruction),x.id+' has unsafe purchase/download wording');
+ }
+});
+t('WIPO automation prohibition remains explicit and manual-only',()=>{
+ const x=R.get('v4-wipo-brand'),h=ctx.V4Expansion.handoff(all,'v4-wipo-brand');
+ A.equal(x.mode,'manual');A.match(x.note,/禁止机器人自动查询/);A.match(h.instruction,/不得代为提交或采集/);
+});
+t('RIMG third-party forwarding and confidential-image warning remain explicit',()=>{
+ const x=R.get('v4-rimg'),h=ctx.V4Expansion.handoff(all,'v4-rimg');
+ A.equal(x.mode,'manual');A.match(x.note,/Google Lens/);A.match(h.instruction,/非保密测试图/);A.match(h.instruction,/保留期限未核实/);
+});
+t('candidate IDs are not installed as executable upload or result adapters',()=>{
+ const upload=read('adapters/upload-rules.js'),results=read('adapters/result-rules.js');
+ for(const x of pending){A.equal(upload.includes(x.id),false,'candidate entered upload adapter: '+x.id);A.equal(results.includes(x.id),false,'candidate entered result adapter: '+x.id);}
+});
+t('candidate IDs cannot enter the formal dispatcher',()=>{
+ for(const x of pending)A.equal(R.isExecutable(x.id),false,x.id+' became executable');
+});
+console.log('TOTAL',n,'PASS; 40 candidates remain evidence-bounded and non-executable');
