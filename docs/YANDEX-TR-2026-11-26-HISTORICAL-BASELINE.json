@@ -37,5 +37,117 @@
     "97 historical result image SHA-256 values",
     "Windows Chrome replay receipt with tabId/documentId/taskId/galleryTaskId",
     "captured exact result-route URL"
-  ]
+  ],
+  "historicalTimeline": [
+    {
+      "atMs": 1795656026250,
+      "offsetMs": 60560,
+      "stage": "UPLOAD_FILE_INPUT_SET",
+      "attempt": 1,
+      "uploadBytes": 418330,
+      "fileInputAccepted": 1
+    },
+    {
+      "atMs": 1795656043434,
+      "offsetMs": 77744,
+      "stage": "YANDEX_TR_LANDING_DETECTED",
+      "attempt": 1
+    },
+    {
+      "atMs": 1795656049273,
+      "offsetMs": 83583,
+      "stage": "YANDEX_TR_REUPLOAD_STARTED",
+      "attempt": 1
+    },
+    {
+      "atMs": 1795656049299,
+      "offsetMs": 83609,
+      "stage": "UPLOAD_FILE_INPUT_SET",
+      "attempt": 2,
+      "uploadBytes": 418330,
+      "fileInputAccepted": 1
+    },
+    {
+      "atMs": 1795656061786,
+      "offsetMs": 96096,
+      "stage": "YANDEX_TR_LANDING_DETECTED",
+      "attempt": 2
+    },
+    {
+      "atMs": 1795656066405,
+      "offsetMs": 100715,
+      "stage": "YANDEX_TR_REUPLOAD_FAILED",
+      "attempt": 2
+    },
+    {
+      "atMs": 1795656066408,
+      "offsetMs": 100718,
+      "stage": "WAIT_YANDEX_CBIR",
+      "status": "failed",
+      "errorCode": "YANDEX_TR_LANDING_STUCK"
+    },
+    {
+      "atMs": 1795656518188,
+      "offsetMs": 552498,
+      "stage": "UPLOAD_FILE_INPUT_SET",
+      "attempt": 3,
+      "uploadBytes": 418330,
+      "fileInputAccepted": 1
+    },
+    {
+      "atMs": 1795656536059,
+      "offsetMs": 570369,
+      "stage": "YANDEX_TR_REUPLOAD_STARTED",
+      "attempt": 3
+    },
+    {
+      "atMs": 1795656536409,
+      "offsetMs": 570719,
+      "stage": "UPLOAD_FILE_INPUT_SET",
+      "attempt": 4,
+      "uploadBytes": 418330,
+      "fileInputAccepted": 1
+    },
+    {
+      "atMs": 1795656549134,
+      "offsetMs": 583444,
+      "stage": "YANDEX_TR_LANDING_DETECTED",
+      "attempt": 4
+    },
+    {
+      "atMs": 1795656552296,
+      "offsetMs": 586606,
+      "stage": "YANDEX_RESULT_ROUTE_OBSERVED"
+    },
+    {
+      "atMs": 1795656553444,
+      "offsetMs": 587754,
+      "stage": "YANDEX_TR_REUPLOAD_FAILED",
+      "attempt": 4
+    },
+    {
+      "atMs": 1795656553629,
+      "offsetMs": 587939,
+      "stage": "RETRY_ROLLED_BACK",
+      "errorCode": "RESULT_CONTEXT_CHANGED"
+    },
+    {
+      "atMs": 1795656657706,
+      "offsetMs": 692016,
+      "stage": "CONTINUATION_STARTED"
+    },
+    {
+      "atMs": 1795656658106,
+      "offsetMs": 692416,
+      "stage": "CONTINUATION_PAGE",
+      "count": 97
+    },
+    {
+      "atMs": 1795656664477,
+      "offsetMs": 698787,
+      "stage": "CONTINUATION_DONE",
+      "count": 97
+    }
+  ],
+  "historicalTimelineBasis": "Exact stage timestamps copied from the Yandex TR chain in the privacy-filtered source log; offsets are relative to the first PENDING event at 1795655965690. Diagnostic evidence only; exact result URL, original input bytes, 97 card identities and gallery ownership remain absent."
 }

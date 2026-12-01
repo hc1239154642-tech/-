@@ -50,3 +50,34 @@ python tools/yandex_tr_97case_replay.py --manifest tests/fixtures/yandex-tr-97-c
 ```
 
 Missing manifest/input image/card identities/route/receipt is `BLOCKED`. Hash mismatch, repeated upload, wrong route, wrong gallery ownership, duplicate cards or identity mismatch is `FAIL`. Only one original upload plus at most one controlled landing recovery (only when no result route has been observed), zero duplicate uploads, 97/97 card identities and verified gallery ownership returns `accepted: true`.
+
+## Exact Yandex TR event chronology
+
+The source chain timestamps are retained in `historicalTimeline` in the immutable baseline JSON. Offsets below are measured from the first `PENDING` event; they are copied from the original privacy-filtered log, not inferred from the current implementation.
+
+| Offset | Original event | What it establishes |
+|---:|---|---|
+| +60.560 s | `UPLOAD_FILE_INPUT_SET` | First 418,330-byte file accepted by the input |
+| +77.744 s | `YANDEX_TR_LANDING_DETECTED` | Upload landing surface was observed |
+| +83.583 s | `YANDEX_TR_REUPLOAD_STARTED` | A second handoff began |
+| +83.609 s | `UPLOAD_FILE_INPUT_SET` | Second file-input acceptance |
+| +100.715 s | `YANDEX_TR_REUPLOAD_FAILED` | Recovery path failed |
+| +100.718 s | `WAIT_YANDEX_CBIR / YANDEX_TR_LANDING_STUCK` | Original task failed before collecting results |
+| +552.498 s | `UPLOAD_FILE_INPUT_SET` | Later retry accepted the input again |
+| +570.369 s | `YANDEX_TR_REUPLOAD_STARTED` | A fourth handoff began |
+| +570.719 s | `UPLOAD_FILE_INPUT_SET` | Fourth file-input acceptance |
+| +583.444 s | `YANDEX_TR_LANDING_DETECTED` | The retry landing surface was observed again |
+| +586.606 s | `YANDEX_RESULT_ROUTE_OBSERVED` | A result route was observed; exact URL was privacy-filtered |
+| +587.754 s | `YANDEX_TR_REUPLOAD_FAILED` | Retry failure was recorded after route observation |
+| +587.939 s | `RETRY_ROLLED_BACK / RESULT_CONTEXT_CHANGED` | Retry rolled back after result-context change |
+| +692.016 s | `CONTINUATION_STARTED` | The task resumed later without another upload |
+| +692.416 s | `CONTINUATION_PAGE` | Continuation retained 97 results |
+| +698.787 s | `CONTINUATION_DONE` | Task completed with 97 retained results |
+
+
+
+
+
+
+
+**Engineering implication:** result-route observation must take precedence over any further upload attempt. Once a matching result route is observed, the same task must resume result collection against the same task/engine/tab/document context; it must not treat the landing state as a reason to upload again. The original record does not prove gallery ownership or duplicate-free card identity, so those remain separate replay checks.
