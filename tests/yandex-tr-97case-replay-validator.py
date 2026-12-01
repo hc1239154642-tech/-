@@ -19,10 +19,14 @@ check(baseline['historicalRun']['resultRouteUrlCaptured'] is False and baseline[
 
 with tempfile.TemporaryDirectory() as temp:
     root=Path(temp);images=root/'images';images.mkdir()
-    input_bytes=b'unit-test-only-original-input'
+    input_bytes=b'i'*418330
     (images/'input.bin').write_bytes(input_bytes)
-    cards=[{'cardKey':hashlib.sha256(f'card-{i}'.encode()).hexdigest(),
-            'imageSha256':hashlib.sha256(f'result-image-{i}'.encode()).hexdigest()} for i in range(97)]
+    cards=[]
+    for i in range(97):
+        result_bytes=f'result-image-{i}'.encode();result_file=f'result-{i:03}.bin'
+        (images/result_file).write_bytes(result_bytes)
+        cards.append({'cardKey':hashlib.sha256(f'card-{i}'.encode()).hexdigest(),
+                      'imageFile':result_file,'imageSha256':hashlib.sha256(result_bytes).hexdigest()})
     hist={'taskId':mod.HISTORICAL_TASK,'sourceLogSha256':mod.HISTORICAL_LOG_SHA256,
           'retainedCount':97,'failureCount':4,'eventCount':29,'inputBytes':418330,
           'uploadFileInputAcceptedEvents':4,'finalStatus':'done'}
@@ -35,7 +39,7 @@ with tempfile.TemporaryDirectory() as temp:
     row={'status':'completed','uploadHandoffCount':1,'controlledRecoveryCount':0,'resultRoute':'https://yandex.com.tr/images/search?cbir_id=test-only','resultRouteConfirmed':True,
          'tabId':10,'documentId':'document-live-1','taskId':'new-replay-task-1','engineId':'yandex-tr',
          'galleryTaskId':'new-replay-task-1','retainedCount':97,'uniqueCardCount':97,
-         'duplicateUploadCount':0,'duplicateCardCount':0,'galleryCardKeys':[x['cardKey'] for x in cards],
+         'duplicateUploadCount':0,'duplicateCardCount':0,'galleryCards':[{'cardKey':x['cardKey'],'imageSha256':x['imageSha256']} for x in cards],
          'evidenceRef':'windows-chrome/yandex-tr/replay-1.json'}
     rp=root/'receipt.json'
     def write_receipt():
@@ -57,9 +61,9 @@ with tempfile.TemporaryDirectory() as temp:
     row['uploadHandoffCount']=1;row['controlledRecoveryCount']=0;row['galleryTaskId']='other-task';write_receipt()
     report=mod.validate_replay(loaded,baseline,rp)
     check('GALLERY_TASK_OWNERSHIP_MISMATCH' in report['reasons'],'wrong gallery task ownership is rejected')
-    row['galleryTaskId']=row['taskId'];row['galleryCardKeys'][0]='0'*64;write_receipt()
+    row['galleryTaskId']=row['taskId'];row['galleryCards'][0]['imageSha256']='0'*64;write_receipt()
     report=mod.validate_replay(loaded,baseline,rp)
-    check('HISTORICAL_GALLERY_CARD_IDENTITY_MISMATCH' in report['reasons'],'97 result cards are compared by identity, not just count')
+    check('HISTORICAL_GALLERY_IMAGE_HASH_MISMATCH' in report['reasons'],'97 result cards are compared by card identity and image SHA-256, not just count')
     rp.unlink()
     try:
         mod.validate_replay(loaded,baseline,rp)
@@ -78,10 +82,10 @@ with tempfile.TemporaryDirectory() as temp:
         raise AssertionError('missing historical cards must block')
     except mod.BlockedInput as exc:
         check(str(exc)=='HISTORICAL_97_RESULT_CARD_IDENTITIES_MISSING','missing one of the 97 historical result identities is BLOCKED')
-    (images/'input.bin').write_bytes(b'tampered');manifest['resultCards']=cards;mp.write_text(json.dumps(manifest),encoding='utf-8')
+    (images/'input.bin').write_bytes(b't'*418330);manifest['resultCards']=cards;mp.write_text(json.dumps(manifest),encoding='utf-8')
     try:
         mod.load_manifest(mp,images)
         raise AssertionError('input image hash mismatch must fail')
     except ValueError as exc:
         check('SHA-256 mismatch' in str(exc),'original input image tampering is a hard failure')
-print('TOTAL 12 PASS; one original upload + one bounded recovery / 97 historical result identities / real gallery ownership')
+print('TOTAL 13 PASS; one original upload + one bounded recovery / 97 historical result identities / real gallery ownership')
