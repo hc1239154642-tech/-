@@ -162,7 +162,7 @@
     "evidence": "provider-doc",
     "home": "https://www.gettyimages.com/",
     "source": "https://www.gettyimages.com/search-guide/getting-started",
-    "note": "Getty 官方搜索指南确认可上传照片或视频寻找视觉相似照片/视频；仅人工交接，自动采集和素材许可仍须另行核验。",
+    "note": "Getty 官方 Search Guide 来源链接已登记，但当前资料抓取无法打开正文，上传类型、限制及入口状态未能复核；仅保留用户本人打开官方指南核对的人工入口，不自动上传、采集或购买。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
