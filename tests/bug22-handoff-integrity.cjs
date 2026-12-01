@@ -1,0 +1,18 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const file=fs.readFileSync('docs/EF-G-BUG22-HANDOFF.md','utf8');
+const rows=file.split(/\r?\n/).filter(line=>/^\|\s*(?:000A|000B|\d{3})\s*\|/.test(line));
+const parsed=rows.map(line=>{const cells=line.split('|').map(x=>x.trim());return {id:cells[1],status:cells[4],hostGate:cells[5]};});
+A.equal(parsed.length,22,'历史 BUG 台账必须保留 22 个唯一编号');
+A.equal(new Set(parsed.map(x=>x.id)).size,22,'历史 BUG 编号重复');
+A.deepEqual(parsed.map(x=>x.id),['000A','000B',...Array.from({length:20},(_,i)=>String(i+1).padStart(3,'0'))]);
+A.equal(parsed.filter(x=>x.status==='PASS').length,20,'本地证据 PASS 数量必须明确');
+A.deepEqual(parsed.filter(x=>x.status==='PARTIAL').map(x=>x.id),['007','014'],'缺少历史输入的两项必须保留 PARTIAL');
+A.ok(parsed.every(x=>x.hostGate&&x.hostGate!=='—'),'每项必须保留独立实机验收事项');
+A.match(file,/所有真实宿主门禁均 OPEN/,'不得把本地回放替代真实宿主验收');
+A.match(file,/1534\/1539/,'保留当前可用历史素材回放数量');
+A.match(file,/缺失 5 项历史 JSON/,'明确记录缺失历史输入');
+A.match(file,/PARTIAL_MISSING_5_HISTORY_FILES/,'缺失历史素材不能伪装为通过');
+A.match(file,/返回退出码 2/,'存在 BLOCKED 时必须非零退出');
+A.match(file,/全部 PASS 才返回 0/,'仅全部通过时允许零退出码');
+console.log('PASS BUG-22 ledger integrity: 22 IDs; 20 local PASS; 007/014 PARTIAL; all host gates OPEN');
