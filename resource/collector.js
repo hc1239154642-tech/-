@@ -657,11 +657,12 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
  const ancestors=input=>{const out=[];for(let n=input,i=0;n&&i<6;n=n.parentElement,i++)out.push(evidence(n));const scope=input.closest('form,[role=dialog],dialog');if(scope)out.push(evidence(scope));return out.join(' ');};
  const blocked=()=>/(?:^|\/)(?:login|signin|signup|captcha|challenge)(?:\/|$)/i.test(location.pathname)||!!document.querySelector('input[type=password],iframe[src*=captcha i]');
  const safe=(input,hasFile=false)=>!blocked()&&input.isConnected&&!input.matches(':disabled,[capture],[aria-disabled=true]')&&(hasFile||!input.files?.length)&&!/video|audio/i.test(input.accept)&&!negative.test(ancestors(input));
+ let boundTrigger=null;
  const triggerMatches=input=>{
   if(!uploadRule)return true;
   if(uploadRule.relation!=='visible-trigger-to-file-input-v1'||uploadRule.inputSelector!==selector||typeof uploadRule.triggerSelector!=='string')return false;
   let triggers;try{triggers=[...document.querySelectorAll(uploadRule.triggerSelector)];}catch{return false;}
-  if(triggers.length!==1)return false;const trigger=triggers[0];
+  if(triggers.length!==1)return false;const trigger=triggers[0];if(boundTrigger&&trigger!==boundTrigger)return false;boundTrigger=trigger;
   if(!trigger.isConnected||!trigger.getClientRects().length||trigger.matches(':disabled,[aria-disabled=true]')||trigger.closest('[hidden],[inert],[aria-hidden=true]')||getComputedStyle(trigger).visibility!=='visible')return false;
   if(trigger===input)return input.matches('input[type=file]')&&input.matches(selector);
   let linked=null;
