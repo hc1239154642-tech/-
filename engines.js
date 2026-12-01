@@ -165,7 +165,7 @@ function jingsouResolveDispatchEngines(requested,catalog,custom,hidden){
  const out=[],seen=new Set();for(const selection of requested){const id=typeof selection==="string"?selection:selection?.id,e=index.get(id);if(typeof id!=="string"||duplicates.has(id)||!e)throw Error("引擎未登记或身份冲突，请刷新搜索列表");if(typeof selection!=="string"&&selection.category!==undefined&&selection.category!==e.category)throw Error("引擎类型已变化，请刷新搜索列表");if(seen.has(id))continue;seen.add(id);if(jingsouEngineHidden(e,hidden))continue;
   if(!catalog.some(x=>x.id===id)){
    if(!id.startsWith("custom-")||!['reverse','keyword','design'].includes(e.category))throw Error("自定义引擎注册格式无效");
-   if(e.category==='reverse')customReverseDefinition(e.mode,e.home||e.template,"",e.uploadSelector,e.uploadFlow);
+   if(e.category==='reverse')customReverseDefinition(e.mode,e.home||e.template,"",e.uploadSelector,e.uploadFlow,e.uploadRule);
    else{const template=e.template,marker='JINGSOU_REGISTRY_QUERY';if(e.mode!=='keyword'||typeof template!=='string'||template.includes(marker)||template.split('{query}').length!==2)throw Error("自定义搜索模板无效");const u=new URL(template.replace('{query}',marker));if(u.protocol!=='https:'||u.username||u.password||u.hostname.includes(marker.toLowerCase())||u.hash.includes(marker)||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error("自定义搜索模板身份无效");}
   }
   out.push({...e});}
