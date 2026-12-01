@@ -87,6 +87,8 @@ jobs:
         run: python -m py_compile tools/prepare_yandex_tr_97case_manifest.py
       - name: M148 executor rule receipt readback contract
         run: node tests/m148-executor-rule-receipt-readback.cjs
+      - name: M148 photo evidence byte proof and gallery synchronization
+        run: node tests/m148-photo-evidence-sync.cjs
       - name: Yandex KZ live-observed selector runtime contract
         run: node tests/yandex-kz-visual-entry.cjs
 
@@ -158,7 +160,7 @@ jobs:
 
       - name: Syntax check modified runtime modules
         run: |
-          for file in background.js gallery.js popup.js tasks.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
+          for file in background.js gallery.js gallery-quality.js popup.js tasks.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
             node --check "$file"
           done
 

@@ -652,10 +652,9 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
 
 // Browser user-click initiation. Probe a bounded set of previews and reference.
 // A decoded image must have readable pixels; any failed fetch is UNVERIFIED.
-function imageOrigin(url){
- const u=JingSouGalleryQuality.publicHttpsUrl(url);
- return u?u.origin+"/*":"";
-}
+function imageOrigin(url){const u=JingSouGalleryQuality.publicHttpsUrl(url);return u?u.origin+"/*":"";}
+function originalCandidateOrigins(images){const origins=new Set();for(const image of images||[]){const selected=JingSouGalleryQuality.chooseOriginalCandidate(image);for(const url of selected.urls||[]){const origin=imageOrigin(url);if(origin)origins.add(origin);}}return [...origins];}
+async function requestOriginalCandidateOrigins(images){const origins=originalCandidateOrigins(images);if(origins.length&&!await chrome.permissions.request({origins}))throw Error("未获准读取原图候选站点；照片证据未更新");return origins;}
 async function pixelDescriptor(raw,decodeFrame,hd=false){
  const byteLimit=hd?16*1024*1024:6*1024*1024;
  const u=String(raw||"");
@@ -1492,9 +1491,11 @@ function makeCard(image, index, fetchIndex=index) {
     singleProgress("running",0,null,"单张核验：最多3个原图候选");
     originalSize.textContent="正在依次核验原图候选（最多3个）…";
     try{
+      await requestOriginalCandidateOrigins([image]);
       const checked=await JingSouGalleryQuality.verifyCandidates(image,
         url=>measureOriginalImage(url,8000),
         {maxCandidates:3,isCancelled:()=>!auditCurrent()});
+      const photoEvidenceRecords=["verified-large","verified-below-threshold"].includes(checked.status)?[JingSouGalleryQuality.photoEvidenceRecord(image,checked,{taskId,createdAt})]:[];
       if(checked.status==="cancelled"||!auditCurrent()){
         originalSize.textContent="任务已切换，本次原图核验结果未写入";
         singleProgress("cancelled",0,checked,"任务已切换");
@@ -1510,11 +1511,11 @@ function makeCard(image, index, fetchIndex=index) {
       let matched=0;
       const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(current=>{
         if(resultSelectionId(current)!==selectionId||String(current.url||"")!==preview)return current;
-        const patch=JingSouGalleryQuality.guardedVerificationPatch(current,auditIdentity,checked);
+        const patch=JingSouGalleryQuality.guardedVerificationPatch(current,auditIdentity,checked,{taskId,createdAt});
         if(!Object.keys(patch).length)return current;
         matched++;
         return {...current,...patch};
-      })});
+      }),photoEvidenceRecords});
       if(!committed||!matched){originalSize.textContent="图库或图片已更新，本次结果未确认";singleProgress("cancelled",0,checked,"图片已更新");return;}
       if(state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){singleProgress("cancelled",0,checked,"任务已切换");return;}
       const images=committed.images;
@@ -1523,7 +1524,9 @@ function makeCard(image, index, fetchIndex=index) {
       const label=checked.status==="verified-large"?"原图实际像素达4MP":
         checked.status==="verified-below-threshold"?"已读取原图但未达4MP":
         checked.status==="no-original"?"无可核验原图":"所有候选均未读取到有效像素";
-      $("#summary").textContent=label+" · 尝试 "+checked.attempted+
+      const savedImage=images.find(row=>resultSelectionId(row)===selectionId);
+      const syncLabel=savedImage?.photoEvidenceSyncStatus==="synced"?" · 照片证据已同步":" · 照片证据同步未确认";
+      $("#summary").textContent=label+syncLabel+" · 尝试 "+checked.attempted+
         " 个候选 · 失败 "+checked.failed+" 个；未核验不代表低清晰度";
       singleProgress("done",1,checked,"单张核验完成");
     }catch(error){
@@ -1571,7 +1574,8 @@ function makeCard(image, index, fetchIndex=index) {
     // Original pixels and semantic similarity are independent evidence types.
     evidence.originalQuality=JingSouGalleryQuality.verifiedOriginalMatches(image)
       ?("原图已核验 "+dims.width+" × "+dims.height+
-        (quality.status==="verified-large"?" · 达到4MP":" · 未达4MP"))
+        (quality.status==="verified-large"?" · 达到4MP":" · 未达4MP")+
+        (image.photoEvidenceSyncStatus==="synced"?" · 照片证据已同步":" · 照片证据同步待确认"))
       :verification==="no-original"?"无独立可核验原图"
       :verification==="unverified"?"原图核验失败或受限，不能判定低清"
       :"原图像素未核验";
@@ -1630,7 +1634,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  const batchNotice=" · 自动连续分批，每批30张";
  const progress=$("#highResolutionProgress");
  const counts={total:targets.length,completed:0,large:0,below:0,noOriginal:0,
-   failed:0,attempted:0,recovered:0};
+   failed:0,attempted:0,recovered:0,evidenceSynced:0};
  const show=(phase,message="")=>JingSouHDProgress.update(progress,{...counts,phase,message});
  if(!targets.length){
    status.textContent="没有可核验的图库图片";
@@ -1654,6 +1658,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  let cancelled=false;
  let totalApplied=0;
  try{
+  await requestOriginalCandidateOrigins(snapshots.map(shot=>shot.image));
   for(let offset=0;offset<snapshots.length;offset+=30){
    if(hdStopRequested||state.running){show("cancelled","已保留前面批次；再次执行可继续未核验项");status.textContent="已停止："+counts.completed+"/"+counts.total+"；已写入 "+totalApplied+" 张";return;}
    const batchShots=snapshots.slice(offset,offset+30),results=new Map();
@@ -1689,24 +1694,26 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
      return;
    }
    const expected=new Map(batchShots.map(x=>[x.id,x]));
+   const photoEvidenceRecords=batchShots.flatMap(shot=>{const checked=results.get(shot.id);return checked&&["verified-large","verified-below-threshold"].includes(checked.status)?[JingSouGalleryQuality.photoEvidenceRecord(shot.image,checked,{taskId,createdAt})]:[];});
    let applied=0;
    const update=image=>{
      const id=resultSelectionId(image),shot=expected.get(id),checked=results.get(id);
      if(!shot||!checked||String(image.url||"")!==shot.preview)return image;
-     const patch=JingSouGalleryQuality.guardedVerificationPatch(image,shot.auditIdentity,checked);
+     const patch=JingSouGalleryQuality.guardedVerificationPatch(image,shot.auditIdentity,checked,{taskId,createdAt});
      if(!Object.keys(patch).length)return image;
      applied++;
      return {...image,...patch};
    };
-   const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(update)});
+   const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(update),photoEvidenceRecords});
    if(!committed||state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){show("cancelled","任务切换；本批未确认");return;}
    const images=committed.images;
+   counts.evidenceSynced+=images.filter(image=>expected.has(resultSelectionId(image))&&results.get(resultSelectionId(image))&&["verified-large","verified-below-threshold"].includes(results.get(resultSelectionId(image)).status)&&image.photoEvidenceSyncStatus==="synced").length;
    totalApplied+=applied;state.images=images;render();
   }
    show(totalApplied===counts.completed?"done":"error","写入 "+totalApplied+"/"+counts.completed+" 张；未能读取的图片不等于低分辨率");
    status.textContent="核验完成 "+counts.completed+"/"+counts.total+" · 已写入 "+totalApplied+" 张"+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
      " · 无独立原图 "+counts.noOriginal+" · 无法核验 "+counts.failed+
-     " · 尝试候选 "+counts.attempted+" · 回退成功 "+counts.recovered;
+     " · 照片证据同步 "+counts.evidenceSynced+" 张 · 尝试候选 "+counts.attempted+" · 回退成功 "+counts.recovered;
  }catch(error){
    show("error","核验未全部完成，请查看诊断日志");
    status.textContent="高清核验异常，中断于 "+counts.completed+"/"+counts.total+
@@ -1718,27 +1725,26 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  }
 }
 
-function measureOriginalImage(url,timeoutMs=8000) {
- return new Promise((resolve,reject)=>{
-   if(!imageOrigin(url)){reject(Error("INVALID_ORIGINAL_URL"));return;}
-   const sample=new Image();
-   let settled=false;
-   const finish=(error,dimensions)=>{
-     if(settled)return;settled=true;
-     clearTimeout(timer);
-     sample.onload=null;sample.onerror=null;
-     if(error)reject(error);else resolve(dimensions);
-   };
-   const timer=setTimeout(()=>{sample.src="";finish(Error("TIMEOUT_OR_UNAVAILABLE"));},timeoutMs);
-   sample.referrerPolicy="no-referrer";
-   sample.onload=()=>{
-     const width=sample.naturalWidth,height=sample.naturalHeight;
-     if(width>0&&height>0)finish(null,{width,height});
-     else finish(Error("NO_VALID_PIXELS"));
-   };
-   sample.onerror=()=>finish(Error("IMAGE_LOAD_FAILED_OR_BLOCKED"));
-   sample.src=url;
- });
+async function measureOriginalImage(url,timeoutMs=8000){
+ const candidate=JingSouGalleryQuality.publicHttpsUrl(url);if(!candidate)throw Error("INVALID_ORIGINAL_URL");
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  const response=await fetch(candidate.href,{credentials:"omit",referrerPolicy:"no-referrer",redirect:"follow",cache:"no-store",signal:controller.signal});
+  if(!response.ok)throw Error("HTTP_"+response.status);
+  const final=JingSouGalleryQuality.publicHttpsUrl(response.url||candidate.href);if(!final)throw Error("UNSAFE_ORIGINAL_REDIRECT");
+  const finalOrigin=imageOrigin(final.href);if(!finalOrigin||!await chrome.permissions.contains({origins:[finalOrigin]}))throw Error("REDIRECT_ORIGIN_PERMISSION_MISSING");
+  const mimeType=String(response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+  if(!/^image\/(?:jpeg|png|webp|gif|bmp|avif|tiff?)$/.test(mimeType))throw Error("NOT_RASTER_IMAGE");
+  if(Number(response.headers.get("content-length")||0)>16*1024*1024)throw Error("TOO_LARGE");
+  const chunks=[];let total=0;
+  if(response.body?.getReader){const reader=response.body.getReader();try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>16*1024*1024)throw Error("TOO_LARGE");chunks.push(value);}}finally{await reader.cancel().catch(()=>{});}}
+  else{const buffer=await response.arrayBuffer();total=buffer.byteLength;if(total>16*1024*1024)throw Error("TOO_LARGE");if(total)chunks.push(new Uint8Array(buffer));}
+  if(!total)throw Error("EMPTY_IMAGE");const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  const dimensions=JingSouPixelsV3.rasterSize(bytes);if(!dimensions||!JingSouHDRules.validDimensions(...dimensions))throw Error("UNSUPPORTED_OR_OVERSIZE_RASTER");
+  const bitmap=await createImageBitmap(new Blob([bytes],{type:mimeType}));try{if(bitmap.width!==dimensions[0]||bitmap.height!==dimensions[1]||!JingSouHDRules.validDimensions(bitmap.width,bitmap.height))throw Error("DECODED_DIMENSIONS_MISMATCH");}finally{bitmap.close();}
+  const digest=await crypto.subtle.digest("SHA-256",bytes),sha256=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  return {width:dimensions[0],height:dimensions[1],byteEvidence:{sha256,byteLength:total,mimeType,finalUrl:final.href,method:"fetched-bytes-sha256-v1"}};
+ }finally{clearTimeout(timer);}
 }
 
 function getImageSourcePage(image) {
