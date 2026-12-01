@@ -761,3 +761,48 @@ Copyseeker 页面正文仍需人工核验；Getty Search Guide 也仍受直接�
 - 三家 API 的真实账号许可、真实请求/响应及结果归属未完成。
 - 22 项历史 BUG 真实宿主门禁、Windows Chrome 实机核销和三轮独立审查未完成。
 - CI 成功、临时 TEST ZIP 成功不代表实机验收、正式发布许可或 PR 可合并。
+## M-145｜三支线并发整改与阶段合并（2026-12-01）
+
+本轮从 M-144 最新 PR HEAD 94dd59ac5f0e10422d0406f7f5ca109da64de7fa 派生三条独立支线，分别开发、运行完整 M-144 Actions 回归，再顺序合并回 fix/144-unified-registry-ui-batch。三条支线 PR 均已合并到该集成分支；PR #48 仍未合并到 dev。
+
+### A｜104 引擎结果解析与证据审计
+
+- Google Images 8 个区域目录登记 google-images 解析器映射；Yandex Images 国际及 8 个区域目录复用现有 Yandex 结果解析器。
+- Yandex Georgia 图片入口保持 manual-only，不继承可执行解析器。
+- 104 运行时覆盖审计区分站点解析器、keyword legacy generic fallback 和真正缺失的可执行解析规则；另独立输出缺少站点分页证据的引擎 ID。
+- 进一步修正上传缺口分类：只有 reverse + mode=url + 无上传规则才计为可执行上传缺口；reverse + mode=assist 单独列为人工辅助边界，避免把有意禁用的手动入口当成程序缺陷。
+- 支线 PR #51；合并检查点 80b2fb4683926dd913bfc27a3605686be127f60d；解析器审计增强提交 27f314b62586f0b6933ee88626d98cd41144453b；后续分类修订 08b702ec50ccd8a0c687321022ac6ab741eed7b2。
+
+### B｜图库→学习台来源身份交接
+
+- 新增来源详情页 URL 变化、预览图片 URL 变化、图库任务 createdAt 变化三个失败反例。
+- 旧引擎身份反例继续保留；上述情况均不得再次打开学习器。
+- 支线 PR #52；合并检查点 6ed9f50c6bdcea574771672f66b2749cc5426ff1。
+
+### C｜统一管理器研究专用项隔离
+
+- 新增 10 个 API、AI 与移动端研究专用记录隔离测试。
+- 断言研究专用记录不进入 144 项管理器、不进入 40 个待核验候选、不进入正式执行器。
+- 支线 PR #53；合并检查点 819511fbb856129e999095c41f31c48f5f305d。
+
+### 支线 Actions 回归结果
+
+- A：Run 46599853476，Job 142478040161，62/62 步骤成功；运行时审计、Playwright DOM 和精确 TEST ZIP 构建步骤均通过。
+- B：Run 46599614937，Job 142477232671，62/62 步骤成功；图库→学习台来源交接 DOM 回归 14/14，通过模拟存储/权限，不代表 Windows Chrome 实机。
+- C：Run 46599619350，Job 142477246720，62/62 步骤成功；40 候选证据边界测试 24/24，10 项研究专用隔离断言通过。
+- 三个支线均使用完整 M-144 工作流；支线 Actions 成功不替代三支线合并后的最终集成回归。
+
+### 当前仍未关闭的门禁
+
+- 104 个正式引擎 liveVerified 仍为 0/104。47 个入口只读导航可达仅证明 GET/DOM 可达，不代表图片上传、关键词提交、结果采集或分页通过。
+- 27 个 keyword/design 引擎仍依赖 legacy generic result fallback；它不是逐站解析器证据，需继续按站点补齐真实结果契约。
+- 47 个正式引擎缺少明确站点分页证据；legacy-guarded 是保守策略，不是分页已验收。
+- 3 个 reverse/assist 入口无自动上传规则是人工辅助边界，不应强行自动化。
+- 40 个候选仍为 pending-review、disabled、non-executable；Copyseeker/Gettty 等页面正文受限的证据仍需人工复核。
+- BUG-22 台账仍是 20 项本地 PASS、007/014 PARTIAL，所有真实宿主门禁 OPEN。
+- Windows Chrome MV3 实机、三家 API 真实账号/许可/请求响应、原图权威认证及三轮独立审查仍未完成。
+- 后续提交 08b702ec 对 reverse/assist 与 reverse/url 上传缺口进行进一步分类，尚未在支线 62 步完整 Actions 中获得独立回执；须纳入下一次集成回归。
+
+### 发布状态
+
+三条支线仅合并到 M-144 集成分支；PR #48 仍保持 Open，未合并至 dev。没有生成正式发布包，不得将临时 TEST ZIP、静态审计或模拟 DOM 测试称为 Windows Chrome 实机验收。
