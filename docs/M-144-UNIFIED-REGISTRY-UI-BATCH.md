@@ -668,3 +668,34 @@ Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（
 - 43/43 仅表示入口页面导航可达。Google Lens 无搜索负载时跳转 Google 通用主页；Pinterest Lens 六个入口均跳转各自主页；这些事实不能标记上传通过。
 - 104 个正式引擎矩阵 `liveVerified` 仍为 0/104；22 项真实宿主门禁仍 OPEN；Windows Chrome 实机、结果解析、分页、原图及下载验收未关闭。
 - PR #48 继续 Draft / TEST-ONLY，不合并、不发布正式安装包。
+
+
+## 第八轮集中推进｜站点入口控件只读证据增强（2026-12-01）
+
+### 本轮目的
+
+第六轮入口探测仅记录文件控件和按钮文字，无法完整回答“当前页面上实际出现了哪个视觉搜索入口、它的 DOM 身份是什么”。本轮扩展只读探测记录，不执行点击、上传、提交、登录或采集。
+
+### 探测增强
+
+`tests/104-engine-entry-probe.py` 新增 `visualEntryCandidates`：对可见按钮、role=button、按钮链接记录 tag、aria-label、title、data-test-id/data-testid、id、class 和少量 SVG path 特征；只保存有限条目，不保存页面正文、图片、Cookie、截图或用户输入。同步扩展探测契约测试。
+
+### Run #337 实际结果
+
+- 检查点：`f6e39dca07a0f25baf1b1e9659f52bd240cf303d`
+- Run #337 / `46561150764`：53 个步骤全部成功，包含新增探测契约、此前 Yandex KZ 运行时修复、43 条 Playwright 只读探测、全量 Node/DOM 回归和精确提交 TEST ZIP 临时构建核验。
+- 43 条入口全部可达（Google 8、Bing 9、Yandex 20、Pinterest 6）。
+- Google 8 个区域入口在不带图片搜索负载时最终均转到 `www.google.com/?olud`；页面可见 `Search by image` 入口（主要 DOM 身份为 `id=ow16`），但此探测没有点击入口。
+- Bing 9 个区域入口均有文件输入；美国、英国、日本、加拿大、澳大利亚等可观察到 `id=sb_sbi` 的“Search using an image”入口，法语页观察到法语标签；德国/香港的可见入口标签在本次采样中未提取到，不能据此判定入口不存在。
+- Pinterest 6 个地区入口均重定向至地区主页；本次匿名只读 DOM 观察没有发现 Lens 文件控件或可见 Lens 搜索入口。登录态/账户差异未测试，不能直接把匿名页面结果当作用户 Chrome 实机失败。
+- Yandex KZ 的模板页仍观察到隐藏 `CbirCore-FileInput`，并已由上一轮生产专用分支接入。
+
+### Artifact
+
+- 名称：`jingsou-104-entry-surface-f6e39dca07a0f25baf1b1e9659f52bd240cf303d`
+- SHA-256：`64aad7027cedcff464677626b2c1531d7ec972e553a45976b5ae500a9b40e689`
+- 保留至：2026-12-15。
+
+### 当前结论与下一步
+
+本轮只增加入口控件的可观测证据，不改变任何 `liveVerified`。Google/Bing 的入口控件还需在用户 Chrome 登录态验证点击后文件输入、文件交接和服务端结果；Pinterest 需单独检查登录态与 Lens 入口是否可用。Yandex 各地区仍需上传、业务回执、结果解析、分页及原图闭环。104 个正式引擎 `liveVerified` 仍为 0/104；22 项真实宿主门禁仍 OPEN；PR #48 保持 Draft / TEST-ONLY，不合并、不发布。
