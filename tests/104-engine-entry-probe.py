@@ -61,8 +61,7 @@ def choose_targets(rows):
             family in ("google", "yandex") or not raw_home
         )
         if use_template_path:
-            safe_template = re.sub(r"\\{[^}]+\\}", "probe", template)
-            parsed_template = urlparse(safe_template)
+            parsed_template = urlparse(template)
             if parsed_template.scheme != "https" or not parsed_template.hostname:
                 continue
             safe_query = [
@@ -76,8 +75,7 @@ def choose_targets(rows):
             url = raw_home
             entry_basis = "catalog-home"
         elif template:
-            safe_template = re.sub(r"\\{[^}]+\\}", "probe", template)
-            parsed = urlparse(safe_template)
+            parsed = urlparse(template)
             if parsed.scheme != "https" or not parsed.hostname:
                 continue
             url = f"{parsed.scheme}://{parsed.netloc}/"
