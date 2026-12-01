@@ -69,6 +69,10 @@ jobs:
         run: node tests/m146-yandex-tr-and-visual-picker-contract.cjs
       - name: M147 bookmark per-site search selection and stale-plan contract
         run: node tests/m147-bookmark-site-search-selection.cjs
+      - name: M148 versioned learner upload rule and executor receipt contract
+        run: node tests/m148-learned-upload-rule-productization.cjs
+      - name: M148 Yandex TR retry and gallery ownership contract
+        run: node tests/m148-yandex-tr-recovery-gallery-contract.cjs
       - name: Yandex KZ live-observed selector runtime contract
         run: node tests/yandex-kz-visual-entry.cjs
 
@@ -183,6 +187,9 @@ jobs:
 
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
+
+      - name: M148 visible upload trigger to real file input DOM regression
+        run: python tests/m148-upload-trigger-input-dom.py
 
       - name: Learned upload learner DOM regression
         run: python tests/r15-s57-s63-learned-upload-dom.py
