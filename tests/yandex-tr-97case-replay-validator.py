@@ -16,6 +16,10 @@ def check(ok,label):
 baseline=json.loads((ROOT/'docs/YANDEX-TR-2026-11-26-HISTORICAL-BASELINE.json').read_text(encoding='utf-8'))
 check(baseline['historicalRun']['retainedCount']==97 and baseline['historicalRun']['uploadFileInputAcceptedEvents']==4,'immutable historical log records 97 retained results and four upload acceptance events')
 check(baseline['historicalRun']['resultRouteUrlCaptured'] is False and baseline['historicalRun']['galleryCardIdentitiesCaptured'] is False,'historical log does not falsely claim exact route or gallery identity evidence')
+timeline=baseline.get('historicalTimeline',[])
+stages=[x['stage'] for x in timeline]
+check(stages.count('UPLOAD_FILE_INPUT_SET')==4 and stages.index('YANDEX_RESULT_ROUTE_OBSERVED')<stages.index('RETRY_ROLLED_BACK') and stages.index('CONTINUATION_PAGE')<stages.index('CONTINUATION_DONE'),'historical timeline preserves four accepted input events, late result-route observation before rollback, and 97-result continuation')
+check(next(x for x in timeline if x['stage']=='CONTINUATION_PAGE')['count']==97 and next(x for x in timeline if x['stage']=='CONTINUATION_DONE')['count']==97,'97 results are retained only by the later continuation, not the upload landing');
 
 with tempfile.TemporaryDirectory() as temp:
     root=Path(temp);images=root/'images';images.mkdir()
