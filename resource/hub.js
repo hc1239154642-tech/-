@@ -74,19 +74,11 @@ function updateSearchScopeStatus(){
  $('searchTargetControls').hidden=!searchPlan.length;
 }
 function renderSearchPlan(rows){
- searchPlan=rows;searchPlanQuery=$('keyword').value;searchPlanSelection=searchSelectionKey();
- searchTargets=ResourceSearchScope.selectAll(rows);
- const root=$('results');root.replaceChildren();
- const sites=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x]));
- for(const row of rows){
-  const ready=row.status==='ready',site=sites.get(row.id),d=elem('div');d.className='search-plan-row';d.dataset.status=ready?'ready':'unconfigured';
-  const label=elem('label'),check=elem('input');check.type='checkbox';check.checked=ready;check.disabled=!ready;
-  if(ready)check.onchange=()=>{try{searchTargets=ResourceSearchScope.toggle(searchPlan,searchTargets,row.id,check.checked);updateSearchScopeStatus();}catch(e){check.checked=!check.checked;status('搜索目标未修改：'+e.message);}};
-  label.append(check,document.createTextNode(row.title||'未命名网站'));
-  const meta=elem('span');meta.className='search-plan-meta';meta.textContent=(site?.path||[]).join(' / ')+(ready?' · 已配置搜索模板':' · 未配置搜索模板');
-  if(row.url){const a=elem('a',ready?'打开搜索入口':'打开网站主页');a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';meta.append(a);}
-  d.append(label,meta);root.append(d);
- }
+ const paths=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x.path||[]]));
+ searchPlan=rows.map(row=>({...row,path:paths.get(row.id)||[]}));
+ searchPlanQuery=$('keyword').value;searchPlanSelection=searchSelectionKey();
+ searchTargets=ResourceSearchScope.selectAll(searchPlan);
+ ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});
  updateSearchScopeStatus();
 }
 function render(){
@@ -155,10 +147,9 @@ $('all').onclick=()=>{selected=new Set(ResourceHub.flatten(tree).filter(n=>!n.di
 $('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成搜索计划。');for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
 function makePlan(dedupe=true){try{return ResourceHub.plan(tree,selected,rules,$('keyword').value,dedupe);}catch(e){status('无效搜索关键词：'+e.message);return null;}}
 $('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan(false);if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；默认勾选已配置网站，可逐站调整后再打开。');};
-$('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectAll(searchPlan);for(const c of $('results').querySelectorAll('input[type=checkbox]'))c.checked=!c.disabled;updateSearchScopeStatus();};
-$('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invert(searchPlan,searchTargets);for(const c of $('results').querySelectorAll('input[type=checkbox]'))if(!c.disabled)c.checked=searchTargets.has(c.closest('.search-plan-row')?.querySelector('label')?.textContent);renderSearchPlanChecks();updateSearchScopeStatus();};
-$('searchClear').onclick=()=>{searchTargets.clear();for(const c of $('results').querySelectorAll('input[type=checkbox]'))c.checked=false;updateSearchScopeStatus();};
-function renderSearchPlanChecks(){const checks=[...$('results').querySelectorAll('.search-plan-row')];for(let i=0;i<checks.length;i++){const c=checks[i].querySelector('input[type=checkbox]');if(c&&!c.disabled)c.checked=searchTargets.has(searchPlan[i]?.id);}}
+$('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectAll(searchPlan);ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});updateSearchScopeStatus();};
+$('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invert(searchPlan,searchTargets);ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});updateSearchScopeStatus();};
+$('searchClear').onclick=()=>{searchTargets.clear();ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});updateSearchScopeStatus();};
 async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false}={}){
  const A=ResourceAdaptive,C=ResourceCollector,origin=new URL(row.url).origin;
  const formalPost=action.method==='POST',formalGet=!formalPost&&(checkpointGet||recover);
