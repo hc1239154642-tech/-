@@ -28,12 +28,11 @@ with tempfile.TemporaryDirectory() as temp:
           'uploadFileInputAcceptedEvents':4,'finalStatus':'done'}
     manifest={'format':mod.FORMAT,'version':1,'region':'yandex-tr','historicalRun':hist,
               'inputImage':{'imageFile':'input.bin','sha256':hashlib.sha256(input_bytes).hexdigest()},
-              'expectedResultRoute':'https://yandex.com.tr/gorsel/search/result',
               'resultCards':cards}
     mp=root/'manifest.json';mp.write_text(json.dumps(manifest),encoding='utf-8')
     loaded,baseline=mod.load_manifest(mp,images)
     check(baseline['retainedCount']==97 and baseline['uniqueCardCount']==97,'manifest represents one input image and 97 historical result cards')
-    row={'status':'completed','uploadHandoffCount':1,'controlledRecoveryCount':0,'resultRoute':manifest['expectedResultRoute'],
+    row={'status':'completed','uploadHandoffCount':1,'controlledRecoveryCount':0,'resultRoute':'https://yandex.com.tr/images/search?cbir_id=test-only','resultRouteConfirmed':True,
          'tabId':10,'documentId':'document-live-1','taskId':'new-replay-task-1','engineId':'yandex-tr',
          'galleryTaskId':'new-replay-task-1','retainedCount':97,'uniqueCardCount':97,
          'duplicateUploadCount':0,'duplicateCardCount':0,'galleryCardKeys':[x['cardKey'] for x in cards],
@@ -45,6 +44,10 @@ with tempfile.TemporaryDirectory() as temp:
     write_receipt()
     report=mod.validate_replay(loaded,baseline,rp)
     check(report['accepted'] and report['counts']=={'PASS':1,'FAIL':0,'BLOCKED':0},'single upload receipt matches all 97 historical card identities and gallery ownership')
+    row['resultRouteConfirmed']=False;write_receipt()
+    report=mod.validate_replay(loaded,baseline,rp)
+    check('RESULT_ROUTE_UNCONFIRMED_OR_WRONG_REGION' in report['reasons'],'result route must be explicitly confirmed by the Yandex TR runtime matcher')
+    row['resultRouteConfirmed']=True
     row['uploadHandoffCount']=2;row['controlledRecoveryCount']=1;write_receipt()
     report=mod.validate_replay(loaded,baseline,rp)
     check(report['accepted'],'one explicit controlled recovery is allowed after a stable landing timeout')
@@ -81,4 +84,4 @@ with tempfile.TemporaryDirectory() as temp:
         raise AssertionError('input image hash mismatch must fail')
     except ValueError as exc:
         check('SHA-256 mismatch' in str(exc),'original input image tampering is a hard failure')
-print('TOTAL 11 PASS; one original upload + one bounded recovery / 97 historical result identities / real gallery ownership')
+print('TOTAL 12 PASS; one original upload + one bounded recovery / 97 historical result identities / real gallery ownership')
