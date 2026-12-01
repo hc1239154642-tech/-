@@ -36,9 +36,19 @@ def evidence_ok(rows, root: Path):
             return False
         if item["kind"] not in {"screenshot", "diagnostic", "trace", "export", "log"}:
             return False
-        if not isinstance(item["path"], str) or not item["path"] or item["path"].startswith(("/", "\\")) or ".." in Path(item["path"]).parts:
+        if not isinstance(item["path"], str) or not item["path"] or "\\" in item["path"] or Path(item["path"]).is_absolute() or ".." in Path(item["path"]).parts:
             return False
         if not isinstance(item["sha256"], str) or not HASH.fullmatch(item["sha256"]):
+            return False
+        target=(root/item["path"]).resolve()
+        try:
+            target.relative_to(root.resolve())
+        except ValueError:
+            return False
+        if not target.is_file():
+            return False
+        import hashlib
+        if hashlib.sha256(target.read_bytes()).hexdigest().lower()!=item["sha256"].lower():
             return False
         key=(item["kind"],item["path"])
         if key in seen: return False
