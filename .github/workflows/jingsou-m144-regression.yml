@@ -55,6 +55,8 @@ jobs:
           retention-days: 14
       - name: 40-candidate evidence boundaries and manual-only safety
         run: node tests/candidate-evidence-boundaries.cjs
+      - name: BUG-22 evidence ledger and host acceptance integrity
+        run: node tests/bug22-handoff-integrity.cjs
       - name: Google Lens regional upload-home routing
         run: node tests/google-region-policy.cjs
       - name: Read-only live entry probe contract
