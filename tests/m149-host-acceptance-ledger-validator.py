@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==0,"not-applicable upload requires explicit no-upload capability evidence")
     row["capabilities"]["imageUpload"]=True;row["capabilities"]["keywordSearch"]=True
-    (receipts/"engine-"+engines[0]["id"]+".json").write_text(json.dumps(row))
+    (receipts/("engine-"+engines[0]["id"]+".json")).write_text(json.dumps(row))
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==1,"upload N/A cannot contradict declared upload capability")
