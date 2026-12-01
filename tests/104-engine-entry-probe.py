@@ -19,8 +19,8 @@ from playwright.async_api import async_playwright
 
 FAMILIES = ("google", "bing", "yandex", "pinterest")
 EXPECTED = {"google": 8, "bing": 9, "yandex": 20, "pinterest": 6}
-TIMEOUT_MS = 14000
-CONCURRENCY = 5
+TIMEOUT_MS = 20000
+CONCURRENCY = 3
 OUTPUT = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "jingsou-104-entry-surface-probe.json"
 
 
