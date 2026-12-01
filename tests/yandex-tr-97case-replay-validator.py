@@ -54,6 +54,11 @@ with tempfile.TemporaryDirectory() as temp:
       'commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','cases':receipts}),encoding='utf-8')
     report=mod.validate_replay(loaded,checks,replay)
     check(report['counts']['FAIL']==1 and not report['accepted'],'duplicate upload attempt is a hard failure')
+    receipts[0]['uploadAttempts']=True
+    replay.write_text(json.dumps({'format':mod.REPLAY_FORMAT,'version':1,'region':'yandex-tr','commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','cases':receipts}),encoding='utf-8')
+    report=mod.validate_replay(loaded,checks,replay)
+    check(report['counts']['FAIL']==1,'boolean upload counter cannot masquerade as one upload')
+    receipts[0]['uploadAttempts']=1
     receipts[0]['uploadAttempts']=1;receipts[0]['resultRoute']='https://yandex.com.tr/wrong'
     replay.write_text(json.dumps({'format':mod.REPLAY_FORMAT,'version':1,'region':'yandex-tr',
       'commitSha':'a'*40,'browserVersion':'Chrome 158','extensionVersion':'4.0.0.25','cases':receipts}),encoding='utf-8')
@@ -81,4 +86,4 @@ with tempfile.TemporaryDirectory() as temp:
     except ValueError:
         pass
     check(True,'duplicate historical case identity is rejected')
-print('TOTAL 8 PASS; test-only fixtures do not replace the missing original 97-image history pack')
+print('TOTAL 9 PASS; test-only fixtures do not replace the missing original 97-image history pack')
