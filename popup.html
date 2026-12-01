@@ -79,8 +79,18 @@
 
   <section id="historyView" class="view">
     <div class="view-title"><h2>搜索历程</h2><div><button id="openDiagnostics" title="搜索诊断与引擎健康">诊断</button><button id="openTasks" title="批量任务管理">任务</button></div></div>
+    <div class="history-filterbar" role="search">
+      <input id="historySearch" type="search" maxlength="180" placeholder="搜索关键词、引擎或日期…" aria-label="筛选搜索历史">
+      <select id="historyType" aria-label="按搜索类型筛选">
+        <option value="">全部类型</option>
+        <option value="reverse">以图搜图</option>
+        <option value="keyword-image">关键词找图（图片）</option>
+        <option value="keyword">关键词搜索</option>
+      </select>
+      <span id="historyVisibleCount" aria-live="polite">显示 0 / 0 条</span>
+    </div>
     <div class="history-toolbar" role="group" aria-label="历史记录管理">
-      <label class="history-select-all"><input id="historySelectAll" type="checkbox"> 全选</label>
+      <label class="history-select-all"><input id="historySelectAll" type="checkbox"> 全选当前筛选</label>
       <span id="historySelectedCount" aria-live="polite">已选 0 条</span>
       <button id="deleteSelectedHistory" type="button" disabled>删除所选</button>
       <select id="historyDateRange" aria-label="按日期选择要删除的搜索历史">
