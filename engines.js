@@ -366,7 +366,7 @@ async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,
     if(saved.some(e=>e?.category==="reverse"&&e.mode==="assist"&&e.home===definition.home))throw Error("此上传入口已登记，请在设置中核对原规则");
     if(await verify()!==true)throw Error("双样本或目标文档核验未确认");
     const row={id,name:name.trim(),category:"reverse",...definition};
-    if(!verifiedRule)return [...saved,{...row,uploadRuleStatus:'legacy-unversioned'}];
+    if(!verifiedRule)return [...saved,row];
     return [...saved,{...row,uploadRule:verifiedRule,uploadRuleHistory:[verifiedRule],uploadRuleStatus:'active',activeUploadRuleRevision:verifiedRule.revision,uploadRuleReceipt:{ruleId:verifiedRule.ruleId,revision:verifiedRule.revision,sha256:verifiedRule.sha256,acceptedAt:Date.now()}}];
   });
 }
