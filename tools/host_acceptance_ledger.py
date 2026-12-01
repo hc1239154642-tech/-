@@ -77,11 +77,15 @@ def load_receipt(path, scope, ident, evidence_root):
             raise ValueError(f"UPLOAD_NA_WITHOUT_CAPABILITY_EVIDENCE:{ident}")
         if checks["upload"]!="NOT_APPLICABLE" and caps["imageUpload"] is False:
             raise ValueError(f"UPLOAD_CHECK_CONTRADICTS_CAPABILITY:{ident}")
+        if checks["duplicateUpload"]=="NOT_APPLICABLE" and caps["imageUpload"] is not False:
+            raise ValueError(f"DUPLICATE_UPLOAD_NA_WITHOUT_CAPABILITY_EVIDENCE:{ident}")
+        if checks["duplicateUpload"]!="NOT_APPLICABLE" and caps["imageUpload"] is False:
+            raise ValueError(f"DUPLICATE_UPLOAD_CHECK_CONTRADICTS_CAPABILITY:{ident}")
         if checks["keyword"]=="NOT_APPLICABLE" and caps["keywordSearch"] is not False:
             raise ValueError(f"KEYWORD_NA_WITHOUT_CAPABILITY_EVIDENCE:{ident}")
         if checks["keyword"]!="NOT_APPLICABLE" and caps["keywordSearch"] is False:
             raise ValueError(f"KEYWORD_CHECK_CONTRADICTS_CAPABILITY:{ident}")
-        if any(v=="NOT_APPLICABLE" for k,v in checks.items() if k not in {"keyword","upload"}):
+        if any(v=="NOT_APPLICABLE" for k,v in checks.items() if k not in {"keyword","upload","duplicateUpload"}):
             raise ValueError(f"UNSUPPORTED_NOT_APPLICABLE_CHECK:{ident}")
         if not isinstance(row.get("engineHost"),str) or not row["engineHost"] or not row.get("taskId") or not row.get("galleryTaskId"):
             raise ValueError(f"ENGINE_HOST_IDENTITY_MISSING:{ident}")
@@ -109,7 +113,7 @@ def main():
                 r=load_receipt(path,scope,ident,args.receipts)
                 vals=list(r["checks"].values())
                 status="FAIL" if "FAIL" in vals else "BLOCKED" if "BLOCKED" in vals else "PASS"
-                if scope=="engine" and status=="PASS" and (r["checks"]["upload"] not in {"PASS","NOT_APPLICABLE"} or r["checks"]["siteAccepted"]!="PASS" or r["checks"]["resultRoute"]!="PASS" or r["checks"]["collection"]!="PASS" or r["checks"]["duplicateUpload"]!="PASS" or r["checks"]["galleryOwnership"]!="PASS" or r.get("taskId")!=r.get("galleryTaskId")):
+                if scope=="engine" and status=="PASS" and (r["checks"]["upload"] not in {"PASS","NOT_APPLICABLE"} or r["checks"]["siteAccepted"]!="PASS" or r["checks"]["resultRoute"]!="PASS" or r["checks"]["collection"]!="PASS" or r["checks"]["duplicateUpload"] not in {"PASS","NOT_APPLICABLE"} or r["checks"]["galleryOwnership"]!="PASS" or r.get("taskId")!=r.get("galleryTaskId")):
                     status="FAIL"
                 report["counts"][status]+=1
                 report["results"].append({"scope":scope,"id":ident,"status":status,"commitSha":r["commitSha"],"evidenceCount":len(r["evidence"]),"checks":r["checks"]})
