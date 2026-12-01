@@ -75,6 +75,8 @@ jobs:
         run: node tests/m148-learned-upload-rule-productization.cjs
       - name: M148 Yandex TR retry and gallery ownership contract
         run: node tests/m148-yandex-tr-recovery-gallery-contract.cjs
+      - name: M148 Yandex TR 97-case original corpus and host receipt validator
+        run: python tests/yandex-tr-97case-replay-validator.py
       - name: M148 executor rule receipt readback contract
         run: node tests/m148-executor-rule-receipt-readback.cjs
       - name: Yandex KZ live-observed selector runtime contract
