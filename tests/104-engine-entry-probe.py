@@ -61,7 +61,7 @@ def choose_targets(rows):
             template = row.get("template")
             if not template:
                 continue
-            safe_template = re.sub(r"\\{[^}]+\\}", "probe", template)
+            safe_template = re.sub(r"\{[^}]+\}", "probe", template)
             parsed = urlparse(safe_template)
             if parsed.scheme != "https" or not parsed.hostname:
                 continue
