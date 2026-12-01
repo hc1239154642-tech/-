@@ -17,7 +17,7 @@ function input({kind='observed',files=[],disabled=false,capture=false,accept='im
   },
   closest:()=>null,getRootNode:()=>({})};
 }
-function root(files=[],pathname='/images/search'){
+function root(files=[],pathname='/images'){
  return {location:{protocol:'https:',hostname:'yandex.kz',pathname},querySelectorAll(selector){
   if(selector==="input[type='file']"||selector==="input[type=file]")return files;
   return [];
