@@ -13,7 +13,7 @@ from pathlib import Path
 FORMAT = "jingsou-host-acceptance"
 SHA = re.compile(r"^[a-f0-9]{40}$")
 HASH = re.compile(r"^[a-fA-F0-9]{64}$")
-ENGINE_CHECKS = ("entry", "keyword", "upload", "siteAccepted", "resultRoute", "collection", "pagination", "negative", "recovery", "galleryOwnership")
+ENGINE_CHECKS = ("entry", "keyword", "upload", "siteAccepted", "resultRoute", "collection", "pagination", "negative", "recovery", "duplicateUpload", "galleryOwnership")
 BUG_CHECKS = ("reproduction", "fixedBehavior", "regression", "adjacentRegression")
 
 class Blocked(Exception): pass
@@ -30,7 +30,7 @@ def parse_time(value):
 def evidence_ok(rows, root: Path):
     if not isinstance(rows, list) or len(rows) < 2:
         return False
-    seen=set()
+    seen=set(); kinds=set()
     for item in rows:
         if not isinstance(item, dict) or set(item) != {"kind", "path", "sha256"}:
             return False
@@ -52,8 +52,8 @@ def evidence_ok(rows, root: Path):
             return False
         key=(item["kind"],item["path"])
         if key in seen: return False
-        seen.add(key)
-    return True
+        seen.add(key);kinds.add(item["kind"])
+    return len(kinds)>=2
 
 def load_receipt(path, scope, ident, evidence_root):
     if not path.is_file():
@@ -71,12 +71,18 @@ def load_receipt(path, scope, ident, evidence_root):
         raise ValueError(f"HOST_CHECK_MATRIX_INVALID:{scope}:{ident}")
     if scope=="engine":
         caps=row.get("capabilities")
-        if not isinstance(caps,dict) or type(caps.get("imageUpload")) is not bool:
+        if not isinstance(caps,dict) or set(caps)!={"imageUpload","keywordSearch"} or type(caps.get("imageUpload")) is not bool or type(caps.get("keywordSearch")) is not bool or not any(caps.values()):
             raise ValueError(f"ENGINE_CAPABILITIES_MISSING:{ident}")
         if checks["upload"]=="NOT_APPLICABLE" and caps["imageUpload"] is not False:
             raise ValueError(f"UPLOAD_NA_WITHOUT_CAPABILITY_EVIDENCE:{ident}")
         if checks["upload"]!="NOT_APPLICABLE" and caps["imageUpload"] is False:
             raise ValueError(f"UPLOAD_CHECK_CONTRADICTS_CAPABILITY:{ident}")
+        if checks["keyword"]=="NOT_APPLICABLE" and caps["keywordSearch"] is not False:
+            raise ValueError(f"KEYWORD_NA_WITHOUT_CAPABILITY_EVIDENCE:{ident}")
+        if checks["keyword"]!="NOT_APPLICABLE" and caps["keywordSearch"] is False:
+            raise ValueError(f"KEYWORD_CHECK_CONTRADICTS_CAPABILITY:{ident}")
+        if any(v=="NOT_APPLICABLE" for k,v in checks.items() if k not in {"keyword","upload"}):
+            raise ValueError(f"UNSUPPORTED_NOT_APPLICABLE_CHECK:{ident}")
         if not isinstance(row.get("engineHost"),str) or not row["engineHost"] or not row.get("taskId") or not row.get("galleryTaskId"):
             raise ValueError(f"ENGINE_HOST_IDENTITY_MISSING:{ident}")
     else:
@@ -103,7 +109,7 @@ def main():
                 r=load_receipt(path,scope,ident,args.receipts)
                 vals=list(r["checks"].values())
                 status="FAIL" if "FAIL" in vals else "BLOCKED" if "BLOCKED" in vals else "PASS"
-                if scope=="engine" and status=="PASS" and (r["checks"]["upload"] not in {"PASS","NOT_APPLICABLE"} or r["checks"]["siteAccepted"]!="PASS" or r["checks"]["resultRoute"]!="PASS" or r["checks"]["collection"]!="PASS" or r["checks"]["galleryOwnership"]!="PASS"):
+                if scope=="engine" and status=="PASS" and (r["checks"]["upload"] not in {"PASS","NOT_APPLICABLE"} or r["checks"]["siteAccepted"]!="PASS" or r["checks"]["resultRoute"]!="PASS" or r["checks"]["collection"]!="PASS" or r["checks"]["duplicateUpload"]!="PASS" or r["checks"]["galleryOwnership"]!="PASS" or r.get("taskId")!=r.get("galleryTaskId")):
                     status="FAIL"
                 report["counts"][status]+=1
                 report["results"].append({"scope":scope,"id":ident,"status":status,"commitSha":r["commitSha"],"evidenceCount":len(r["evidence"]),"checks":r["checks"]})
