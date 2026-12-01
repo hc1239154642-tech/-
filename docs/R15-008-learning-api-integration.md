@@ -11,10 +11,10 @@
 
 ### 2. 授权 API 进入统一引擎注册工作区
 - 主面板实验室仅保留「引擎注册与研发审查」入口；API 现场试验页与 Kagi 手动上传试验页不再作为普通用户的并列导航。
-- 新增 `visual-v4/api-governance.js` 与 `api-governance-ui.js`，在统一引擎注册工作区中按 API 候选 ID 管理审查记录。
+- 复用既有 `visual-v4/api-review.js` 的独立审查版本与脱敏请求审计能力，并将审查表单从 API 实验页迁入统一引擎注册工作区；新增 `api-review-ui.js` 只负责该表单，不重复建设第二套审查数据库。
 - 审查字段：官方产品入口、官方开发文档、官方条款、认证方式、搜索能力、原图权限、下载权限、商业使用权限、配额/计费、速率限制、图片留存、证据日期、审核人和结论。
-- 审查记录采用本地锁、结构校验、写入回读及版本冲突保护；不保存 API Key、OAuth Token 或其他凭据。
-- 统一注册表增加 `apiGovernanceCandidates` 与研究候选 ID 查找。API 候选可通过统一注册表身份查询，但仍保持 `research-only`、`executable:false`，不计入 144 个可执行/待接入引擎数量。
+- 审查记录采用本地锁、结构校验、追加版本、写入回读及版本冲突保护；审计不保存 API Key、OAuth Token、图片字节、请求正文或原始响应。
+- 统一注册表增加 `apiGovernanceCandidates` 与研究候选 ID 查找。Adobe Stock、Google Cloud Vision、Shutterstock 和 Cloudinary 四个 API 候选可通过统一注册表身份查询，但仍保持 `research-only`、`executable:false`，不计入 144 个可执行/待接入引擎数量。
 - 「审核通过」仅代表人工审查结论，不会自动添加到正式执行器。真实授权请求、适配器、结果归属回读及独立验收全部通过后，才允许另行设计正式接入流程。
 
 ### 3. 图片候选交接的当前边界
@@ -24,7 +24,7 @@
 
 ## 新增测试
 
-`tests/api-governance-test.js` 覆盖：
+`tests/api-governance-test.js` 覆盖既有 API 审查库：
 - 未知授权字段导致不完整状态；
 - HTTPS 官方来源及统一注册 ID 校验；
 - 完整审查资料进入待人工审核；
