@@ -928,6 +928,13 @@ async function openManagedEngineUrl(value,label){
   $("#builtinManageStatus").textContent=(label||"打开来源")+"失败："+String(error?.message||error);
  }
 }
+async function openManagedManualHandoff(engine){
+ try{
+  const result=await chrome.runtime.sendMessage({type:"openManualVisualHandoff",candidateId:engine.id});
+  if(!result?.ok||result.status!=="OFFICIAL_PAGE_OPENED")throw Error(result?.error||"官方页面打开未确认");
+  $("#builtinManageStatus").textContent="已打开 "+engine.name+" 官方页面；后续上传由你本人完成，镜搜不会自动上传、提交或采集。";
+ }catch(error){$("#builtinManageStatus").textContent="人工交接失败："+String(error?.message||error);}
+}
 function renderBuiltinManager(){
  const host=$("#builtinManageList");if(!host)return;
  const catalog=builtinManagementCatalog(),summary=globalThis.JingSouEngineRegistry?.summary||{total:ENGINE_CATALOG.length,formal:ENGINE_CATALOG.length,pending:0};
@@ -958,6 +965,9 @@ function renderBuiltinManager(){
   }
   if(pending&&e.source){
    const source=document.createElement("button");source.type="button";source.className="builtin-manage-open";source.textContent="证据";source.disabled=builtinManageBusy;source.setAttribute("aria-label","打开 "+e.name+" 来源证据");source.onclick=()=>void openManagedEngineUrl(e.source,"打开证据");actions.append(source);
+  }
+  if(pending&&e.mode==="manual"){
+   const handoff=document.createElement("button");handoff.type="button";handoff.className="builtin-manage-open";handoff.textContent="人工交接";handoff.disabled=builtinManageBusy;handoff.setAttribute("aria-label",e.name+" 人工交接");handoff.onclick=()=>void openManagedManualHandoff(e);actions.append(handoff);
   }
   const action=document.createElement("button");action.type="button";action.textContent=removed?"恢复":"删除";action.disabled=builtinManageBusy;action.onclick=()=>void changeBuiltinDeletion([e.id],removed?"restore":"delete");actions.append(action);
   row.append(check,icon,info,status,actions);return row;
