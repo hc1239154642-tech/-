@@ -42,7 +42,7 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 
 ## 2026-12-02｜BUG-007 / BUG-014 新增定向回归
 
-新增 tests/bug007-rotation-interaction.cjs 与 tests/bug014-f4-permission.cjs，并接入统一回归工作流。新增覆盖包括图片旋转几何和 popup/gallery Enter 事件；F4 首次安装默认偏好、可选全站权限、持久 content-script 注册、关闭时权限所有权和注册失败回滚。以上为本地逻辑/模拟权限回归，不改变 007/014 的 PARTIAL 状态：原始五份历史回放输入仍缺 下載.json，原生 Chrome 快捷键与授权流程仍待实机。当前资料库已恢复其余四份历史输入到本地工作目录，未入库、未伪造缺失文件。
+新增 tests/bug007-rotation-interaction.cjs 与 tests/bug014-f4-permission.cjs，并接入统一回归工作流。新增覆盖包括图片旋转几何和 popup/gallery Enter 事件；F4 首次安装默认偏好、可选全站权限、持久 content-script 注册、关闭时权限所有权和注册失败回滚。以上为本地逻辑/模拟权限回归，不改变 007/014 的 PARTIAL 状态：原始五份历史回放输入现已全部找到并恢复到本地工作目录，共 51 条 engine chain；六条 ROTATION_PREPARED 均记录 0°，未发现明确 F4/shortcut 事件。完整 legacy-alpha3 回放尚未执行，原生 Chrome 快捷键与授权流程仍待实机。文件未入库、未伪造。
 
 
 ## 2026-12-02｜104 引擎静态运行覆盖缺口复核
@@ -70,3 +70,8 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 3. 对 88 个 legacy-guarded 站点，按品牌/地区分批取得分页 DOM 样本和下一页回执。
 4. 3 个 reverse assist 继续人工模式，待站点真实入口、文件控件与提交结果形成证据链后再考虑转正式上传。
 5. 所有 104 个 Windows Chrome hostAcceptance 继续 OPEN；当前只完成静态覆盖审计和 47 个入口 GET 可达性探测。
+
+
+## 2026-12-02｜五份历史回放原件全部恢复
+
+通过对个人资料库进行宽词检索，补回此前遗漏的 下載.json。现有原始文件为 2026-11-25-17-38.json、2026-11-25-17-15.json、下載.json、下載 (1).json、21a182e4-e07f-4011-8ad5-fcb52d647793.json，合计 51 条 engine chain。结构盘点发现 6 条 ROTATION_PREPARED 记录，rotationAngle 均为 0；没有明确的 F4/shortcut/keydown 事件字段。legacy.cjs 支持 BUGCHAIN_DIR，完整回放命令为 BUGCHAIN_DIR=/mnt/data/jingsou-historical-replay node tests/legacy-alpha3/legacy.cjs。当前仅完成输入恢复和结构盘点，尚未执行完整回放或 Windows Chrome 原生验收，BUG-007/014 继续 PARTIAL。

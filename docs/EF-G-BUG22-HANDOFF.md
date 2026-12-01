@@ -42,4 +42,15 @@
 - 新增 BUG-007 定向测试：角度归一化、边界尺寸、原图 0° 保持、90° 旋转画布、非法源/解码失败/超限，以及 popup/gallery 的左转、右转、重置、Enter 提交和非 Enter 不触发。
 - 新增 BUG-014 定向测试：首次安装默认偏好、未授权时不得误报启用、用户拒绝、显式授权、持久监听注册、关闭时仅撤销 F4 自己取得的权限、保留原先已有权限、注册失败回滚。
 - 上述新增测试是 Node/VM 模拟 Chrome 权限和 DOM 事件回归，不等于原生快捷键或浏览器权限实机验证；BUG-007 / BUG-014 的宿主门禁继续 OPEN。
-- 历史回放输入盘点：用户资料库现可找到 4/5 个原始 JSON（2026-11-25-17-38.json、2026-11-25-17-15.json、下載 (1).json、21a182e4-e07f-4011-8ad5-fcb52d647793.json）；仍缺 下載.json。四份文件已恢复到本轮工作容器的 /mnt/data/jingsou-historical-replay/，没有复制进 Git 仓库。legacy.cjs 已支持 BUGCHAIN_DIR 环境变量，可用该目录重放；缺少第五份时整体状态仍为 BLOCKED/PARTIAL，不改成 PASS。
+- 历史回放输入盘点：再次按“下載”检索后，五份原始 JSON 已全部从个人资料库找到，并恢复到本轮工作容器 /mnt/data/jingsou-historical-replay/：2026-11-25-17-38.json、2026-11-25-17-15.json、下載.json、下載 (1).json、21a182e4-e07f-4011-8ad5-fcb52d647793.json。五份共 51 条 engine chain；其中 6 条 ROTATION_PREPARED 均记录 rotationAngle=0，未发现明确的 F4/shortcut/keydown 事件字段。文件未复制进 Git 仓库。legacy.cjs 已支持 BUGCHAIN_DIR 环境变量，可用该目录执行精确历史回放；本轮已完成输入恢复与结构盘点，但尚未执行 legacy.cjs 全套回放，因此不把 007/014 提升为 PASS。
+
+
+### 2026-12-02 补充：历史回放输入恢复完成
+
+原先记录的 4/5 结论已修正。最后一份 下載.json 已在个人资料库的宽词检索中找到。当前工作目录现有 5/5 原件，五份 JSON 合计 51 条 engine chain。六条 ROTATION_PREPARED 记录均为 0°，历史材料没有明确 F4 快捷键事件。下一步可在本地仓库根目录执行：
+
+```bash
+BUGCHAIN_DIR=/mnt/data/jingsou-historical-replay node tests/legacy-alpha3/legacy.cjs
+```
+
+该命令会运行完整 legacy-alpha3 回归并输出 historical-replay 结果；本轮只完成原始文件恢复和结构盘点，没有运行完整 legacy-alpha3 测试，也没有进行 Windows Chrome 原生快捷键验收。
