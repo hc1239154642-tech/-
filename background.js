@@ -961,7 +961,7 @@ async function readCurrentLearnedUploadRule(engine,entry){
  if(!Array.isArray(rows))throw Error('LEARNED_UPLOAD_RULE_REGISTRY_UNAVAILABLE');
  const current=rows.find(x=>x?.id===id);
  if(!current||current.uploadRuleStatus!=='active'||!current.uploadRule||!current.uploadRuleReceipt)throw Error('LEARNED_UPLOAD_RULE_REVOKED_OR_MISSING');
- const entryUrl=new URL(entry),snapshotHome=new URL(engine.home),currentHome=new URL(current.home);
+ let entryUrl,snapshotHome,currentHome;try{entryUrl=new URL(entry);snapshotHome=new URL(engine.home);currentHome=new URL(current.home);}catch{throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');}
  if(current.category!=='reverse'||current.home!==engine.home||current.uploadSelector!==engine.uploadSelector||JSON.stringify(current.uploadFlow??null)!==JSON.stringify(engine.uploadFlow??null)||currentHome.protocol!=='https:'||currentHome.origin!==entryUrl.origin||currentHome.pathname!==entryUrl.pathname||currentHome.search||currentHome.hash||currentHome.username||currentHome.password||snapshotHome.origin!==currentHome.origin||snapshotHome.pathname!==currentHome.pathname)throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');
  const rule=await jingsouVerifyLearnedUploadRule(current.uploadRule,{site:entryUrl.origin,inputSelector:current.uploadSelector});
  const receipt=current.uploadRuleReceipt,history=Array.isArray(current.uploadRuleHistory)?current.uploadRuleHistory:[current.uploadRule];
