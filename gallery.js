@@ -63,7 +63,7 @@ async function init() {
   // Search terms belong in the live search editor, NOT the publisher-text
   // filter. Auto-filling the filter can hide valid results and falsely show 0.
   // Existing text filtering remains opt-in via the separate toolbar.
-  state.engineStatuses = extractedImages.engineStatuses || {};
+  state.engineStatuses = reconcileEngineStatuses(state.images,extractedImages.engineStatuses || {});
   state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
@@ -399,7 +399,7 @@ function handleStorageUpdate(changes, areaName) {
   else if(next.taskId&&next.taskId!==state.taskId)state.textConstraints=null;
   if(next.taskId&&next.taskId!==galleryKeywordCurrentTask)
     setupGalleryKeywordBar(next.taskId,next.searchValue||"",next.engineCategory||state.engineCategory);
-  state.engineStatuses = next.engineStatuses || {};
+  state.engineStatuses = reconcileEngineStatuses(state.images,next.engineStatuses || {});
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
   state.taskId = next.taskId || "";
@@ -807,6 +807,26 @@ async function calculateVisualSimilarity(scopeImages=null){
 
 function inferEngineCategory(statuses) { const id = Object.keys(statuses || {}).find((value) => ENGINE_CATALOG.some((engine) => engine.id === value)); return ENGINE_CATALOG.find((engine) => engine.id === id)?.category || "reverse"; }
 
+function reconcileEngineStatuses(images,statuses){
+  const counts=new Map();
+  for(const image of Array.isArray(images)?images:[]){
+    if(!image?.engineId)continue;
+    counts.set(image.engineId,(counts.get(image.engineId)||0)+1);
+  }
+  const next={};
+  for(const [id,status] of Object.entries(statuses||{})){
+    const actualCount=counts.get(id)||0;
+    const reportedCount=Number.isFinite(Number(status?.count))?Number(status.count):actualCount;
+    next[id]={...status,count:actualCount,
+      ...(reportedCount!==actualCount?{reportedCount}: {reportedCount:undefined})};
+  }
+  return next;
+}
+
+function isTerminalEngineStatus(status){
+  return ["done","success","partial","failed","interrupted","site-unreachable","verification-required","no-results","manual","opened","input-set"].includes(status);
+}
+
 function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
     const status = state.engineStatuses[button.dataset.engineId];
@@ -814,7 +834,10 @@ function applyEngineStatuses() {
     button.title=button.dataset.baseTitle||button.title.split(" | 状态：")[0];
     if (status) {
       const firstResult=status.firstResultMs>0?` · 首批 ${(status.firstResultMs/1000).toFixed(1)}s`:"";
-      button.title = button.title.split(" | 状态：")[0] + ` | 状态：${statusLabel(status)}${firstResult}${status.page ? ` · 已采第 ${status.page}${status.maxPages ? "/" + status.maxPages : ""} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}`;
+      const actualCount=state.images.filter(image=>image.engineId===button.dataset.engineId).length;
+      const reportedCount=Number.isFinite(Number(status.reportedCount))?Number(status.reportedCount):actualCount;
+      const syncNote=reportedCount!==actualCount?` · 回执 ${reportedCount} 张/图库 ${actualCount} 张（已按图库实数校正）`:` · 图库 ${actualCount} 张`;
+      button.title = button.title.split(" | 状态：")[0] + ` | 状态：${statusLabel(status)}${firstResult}${status.page ? ` · 已采第 ${status.page}${status.maxPages ? "/" + status.maxPages : ""} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}${syncNote}`;
     }else button.title+=" | 状态：尚未搜索";
     const angle=state.engineSourceOverrides?.[button.dataset.engineId]?.rotationInfo?.rotationAngle;
     if(Number.isFinite(angle))button.title+=` · 本引擎参考图旋转 ${angle}°`;
@@ -830,7 +853,7 @@ function updateBrandStatuses(){
     const statuses=ids.map(id=>state.engineStatuses[id]?.status||'idle');
     const active=ids.includes(state.activeEngineId);button.classList.toggle('selected-brand',active);
     const count=(...types)=>statuses.filter(s=>types.includes(s)).length;
-    const labels=[[count('searching','continuing','pending'),'进行中'],[count('done'),'完成'],[count('failed','site-unreachable','verification-required','interrupted','partial'),'异常']].filter(([n])=>n).map(([n,t])=>t+' '+n);
+    const labels=[[count('searching','continuing','pending'),'进行中'],[count('done','success'),'完成'],[count('no-results'),'无结果'],[count('failed','site-unreachable','verification-required','interrupted','partial'),'需处理']].filter(([n])=>n).map(([n,t])=>t+' '+n);
     button.querySelector('.engine-brand-status').textContent=labels.join(' · ');
     button.title=button.querySelector('.engine-brand-name').textContent+' · '+ids.length+' 个入口'+(labels.length?' · '+labels.join(' · '):'')+(active?' · 当前筛选':'');
   });
@@ -854,6 +877,9 @@ function statusLabel(status) {
   if (status.status === "site-unreachable") return "站点不可达：该地区网站连接失败，已停止当前搜索；不属于图片解析失败。";
   if (status.status === "verification-required") return "需要人工验证：请在对应搜索网站完成验证后再采集，插件不绕过网站验证。";
   if (status.status === "failed") return `失败 (${status.diagnosis || status.stage || "未知"})：${status.error || "无法采集"}`;
+  if (status.status === "success") return `完成，发现 ${status.count || 0} 张`;
+  if (status.status === "no-results") return "已完成，但没有发现新图片";
+  if (status.status === "manual" || status.status === "opened" || status.status === "input-set") return "已打开网站，等待人工完成或核验";
   return "点击按需搜索";
 }
 
@@ -1224,7 +1250,7 @@ function render() {
     .filter(([,value]) => value?.diagnosis && value.diagnosis !== "OK")
     .map(([id,value]) => (value.name || id) + ": " + value.diagnosis);
   const progress = Object.values(state.engineStatuses);
-  const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
+  const finished = progress.filter((item) => isTerminalEngineStatus(item.status)).length;
   const qualityCounts=JingSouGalleryQuality.explain(state.images);
   $("#summary").textContent=state.quickFilter==="large"?
     "高清大图：显示 "+state.visible.length+" 张（已核验原图≥4MP "+qualityCounts["verified-large"]+
@@ -2486,7 +2512,7 @@ async function sendToKeywordSearch() {
 
 function updateSummary() {
   const progress = Object.values(state.engineStatuses);
-  const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
+  const finished = progress.filter((item) => isTerminalEngineStatus(item.status)).length;
   $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
   updateSelectionBar();
 }
