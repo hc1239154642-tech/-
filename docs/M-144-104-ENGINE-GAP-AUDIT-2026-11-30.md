@@ -60,3 +60,10 @@
 ### 门禁适用字段修订
 
 `liveVerified` 采用按类别适用字段检查：reverse/design 要求视觉入口、上传、方法、限制等字段；keyword 要求关键词入口与文本检索链路字段。`entry` 仅为引擎身份字段，不作为行为验收证据；避免用不适用字段阻断本可完成的逐站验收。
+
+
+## 下一批次｜正式引擎目录与 104 矩阵双向一致性门禁
+
+- 新增独立测试 `tests/104-engine-catalog-parity.cjs`，直接读取生产 `engines.js` 的 `ENGINE_CATALOG`，与 `docs/EF-G-104-engine-rule-matrix.csv` 比较 104 个 ID、名称、分类及数量。
+- 增加 Google Lens 8 项、Bing Visual 9 项、Yandex 20 项、Pinterest Lens 6 项的地域记录数量和 URL 模板隔离检查，防止矩阵与正式目录漂移，或把一个地区的配置误当成所有地区相同。
+- 这只是生产目录/证据矩阵一致性检查，不会把 `liveVerified` 改为 true，也不替代逐地区实站验收。
