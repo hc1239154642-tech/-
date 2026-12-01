@@ -41,6 +41,18 @@ jobs:
         run: node tests/104-engine-matrix-integrity.cjs
       - name: 104-engine production catalog parity and regional separation
         run: node tests/104-engine-catalog-parity.cjs
+      - name: 104-engine runtime rule coverage audit (static, not live acceptance)
+        env:
+          JING_SOU_RUNTIME_AUDIT_OUT: ${{ runner.temp }}/jingsou-104-runtime-coverage.json
+        run: node tests/104-engine-runtime-coverage.cjs
+      - name: Upload 104-engine runtime coverage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-104-runtime-coverage-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-104-runtime-coverage.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: 40-candidate evidence boundaries and manual-only safety
         run: node tests/candidate-evidence-boundaries.cjs
       - name: Google Lens regional upload-home routing
