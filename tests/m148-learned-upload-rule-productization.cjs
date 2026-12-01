@@ -16,6 +16,9 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,sha256:'0'.repeat(64)}),/哈希不一致/);
  await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,triggerSelector:'button#other'}),/关联结构证据/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0],{...base.samples[1],documentHash:base.samples[0].documentHash}]}),/双独立样本/);
+ await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0],{...base.samples[1],sampleId:base.samples[0].sampleId}]}),/双独立样本/);
+ await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:base.samples.map(x=>({...x,association:{...x.association,inputSelector:'input[type=file]#other'}}))}),/关联结构证据/);
+ await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:base.samples.map(x=>({...x,association:{...x.association,triggerStructureHash:'bad'}}))}),/关联结构证据/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,triggerSelector:''}),/选择器/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0]]}),/两个独立文档/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:base.samples.map(x=>({...x,association:{...x.association,triggerSelector:'button#wrong'}}))}),/关联结构证据/);
@@ -48,5 +51,5 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  A.match(bg,/engine\.uploadRuleReceipt/,'executor requires rule acceptance receipt');
  A.match(bg,/current\.uploadRuleStatus!=='active'/,'executor refuses revoked rule versions');
  A.match(bg,/current\.activeUploadRuleRevision!==rule\.revision/,'executor fences stale rule revision');
- console.log('TOTAL 37 PASS; per-sample trigger/input evidence, dual independent documents, negative cases, receipt, readback, revision and rollback');
+ console.log('TOTAL 40 PASS; per-sample trigger/input evidence, dual independent documents, negative cases, receipt, readback, revision and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});
