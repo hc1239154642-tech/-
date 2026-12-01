@@ -46,7 +46,7 @@ A.match(hub,/ResourceHub\.plan\(tree,selected,rules,keyword,dedupe\)/);
 A.match(hub,/ResourceSearchScope\.selectedRows\(plan,searchTargets\)/,'open action consumes only task-level checked site IDs');
 A.match(hub,/validateSnapshot\(searchPlan,query,searchSelectionKey\(\),searchPlanQuery,searchPlanSelection\)/,'stale query and bookmark selection are fenced');
 A.match(hub,/renderSearchPlan\(rows\)/);
-A.match(hub,/row\.searchMode==='google-site'/,'Google fallback opens as a plain search URL, not a learned native form submission');
+A.match(hub,/target\.searchMode==='google-site'/,'Google fallback opens as a plain search URL, not a learned native form submission');
 A.match(hub,/openable=ResourceSearchScope\.openableRows\(searchPlan\)\.length/,'toolbar enablement counts native and fallback rows');
 A.match(hub,/searchPlan\.slice\(start,start\+100\)/,'large plans render at most 100 site rows per page');
 for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear','searchPlanPagination'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
