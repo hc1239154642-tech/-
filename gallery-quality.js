@@ -387,7 +387,7 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
     if(!matches.length)return image;
     if(matches.length!==1||used.has(matches[0].evidenceId))throw Error('照片证据与图库图片身份不唯一');
     const row=matches[0],bytes=validOriginalByteEvidence(image.originalByteEvidence);
-    if(image.verifiedOriginal!==true||image.verifiedOriginalUrl!==row.candidateUrl||image.originalWidth!==row.width||image.originalHeight!==row.height||!bytes||bytes.sha256!==row.sha256||image.photoEvidenceId!==row.evidenceId)throw Error('照片证据与图库验证结果不一致');
+    if(image.originalVerified!==true||image.verifiedOriginalUrl!==row.candidateUrl||image.originalWidth!==row.width||image.originalHeight!==row.height||!bytes||bytes.sha256!==row.sha256||image.photoEvidenceId!==row.evidenceId)throw Error('照片证据与图库验证结果不一致');
     used.add(row.evidenceId);return {...image,photoEvidenceSyncStatus:'synced'};
    });
    if(used.size!==photoEvidenceRecords.length)throw Error('照片证据未能唯一关联到图库图片');
