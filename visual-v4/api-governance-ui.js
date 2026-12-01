@@ -1,0 +1,20 @@
+/* Integrated into the 144-engine registry workspace; never exposes credentials or calls APIs. */
+(function(){'use strict';
+const $=id=>document.getElementById(id),G=globalThis.JingSouApiGovernance,R=globalThis.JingSouEngineRegistry;
+if(!G||!R||!$('apiGovernanceList'))return;
+const ids=G.candidateIds(R.apiGovernanceCandidates),label=id=>R.get(id)?.name||id;
+let db=null,selected=null,busy=false;
+const fields=['officialUrl','docsUrl','termsUrl','authType','capability','originalPermission','downloadPermission','commercialPermission','quota','rateLimit','dataRetention','evidenceDate','reviewer','reviewNotes'];
+const say=s=>{$('apiGovernanceStatus').textContent=s;};
+function fill(row){selected=row||null;for(const id of fields){const el=$(id);if(!el)continue;el.value=row?(id==='evidenceDate'?new Date(row.evidenceDate).toISOString().slice(0,10):row[id]??''):id==='evidenceDate'?new Date().toISOString().slice(0,10):'';} $('apiGovernanceEngine').value=row?.engineId||'';controls();}
+function controls(){for(const id of ['apiGovernanceEngine',...fields,'apiGovernanceSave','apiGovernanceVerify','apiGovernanceReject','apiGovernanceRefresh'])$(id).disabled=busy||(!ids.size);$('apiGovernanceVerify').disabled=busy||!selected||selected.status!=='pending-review';$('apiGovernanceReject').disabled=busy||!selected;}
+function draw(){const box=$('apiGovernanceList');box.replaceChildren();for(const row of db.records){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p'),b=document.createElement('button');h.textContent=label(row.engineId);p.textContent=row.status+' · '+row.authType+' · '+row.capability+' · 原图 '+row.originalPermission+' · 下载 '+row.downloadPermission+' · 商用 '+row.commercialPermission+' · 执行器：未接入';b.type='button';b.textContent='编辑审查记录';b.onclick=()=>fill(row);card.append(h,p,b);box.append(card);} $('apiGovernanceCount').textContent=db.records.length+' / '+ids.size+' 个 API 候选已登记审查；未登记不代表不合规。';}
+async function refresh(){if(busy)return;busy=true;controls();try{db=await G.read(chrome.storage.local,ids);draw();say('已读取统一引擎注册表中的 API 候选审查记录。审核状态不等于可执行授权。');}catch(e){say('读取失败，禁止覆盖：'+e.message);}finally{busy=false;controls();}}
+function value(){const out={engineId:$('apiGovernanceEngine').value};for(const id of fields){const v=$(id).value;out[id]=id==='evidenceDate'?Date.parse(v+'T00:00:00Z'):v;}out.status='pending-review';out.expectedUpdatedAt=selected?.updatedAt??null;return out;}
+$('apiGovernanceEngine').replaceChildren();for(const id of ids){const o=document.createElement('option');o.value=id;o.textContent=label(id);$('apiGovernanceEngine').append(o);}
+$('apiGovernanceEngine').onchange=()=>{fill(db?.records.find(x=>x.engineId===$('apiGovernanceEngine').value)||null);};
+$('apiGovernanceSave').onclick=async()=>{if(busy)return;busy=true;controls();try{const row=value();const saved=await G.save(chrome.storage.local,navigator.locks,ids,row);selected=saved;db=await G.read(chrome.storage.local,ids);draw();fill(saved);say('审查资料已保存并回读；状态：'+saved.status+'。仍未接入执行器。');}catch(e){say('保存未确认：'+e.message);}finally{busy=false;controls();}};
+async function decide(status){if(!selected||busy)return;if(!confirm(status==='verified'?'确认官方来源、文档、许可、权限、配额及留存条件均已人工核实？通过仅表示审查通过，不会启用引擎。':'确认将该 API 候选标记为不符合接入条件？'))return;busy=true;controls();try{const row=await G.review(chrome.storage.local,navigator.locks,ids,selected.engineId,selected.updatedAt,status,$('reviewer').value,$('reviewNotes').value);db=await G.read(chrome.storage.local,ids);draw();fill(row);say(status==='verified'?'审查通过；仍需真实授权测试、适配器接入、结果回读和独立验收，当前不可执行。':'已拒绝接入；不会进入正式搜索。');}catch(e){say('审核未确认：'+e.message);}finally{busy=false;controls();}}
+$('apiGovernanceVerify').onclick=()=>decide('verified');$('apiGovernanceReject').onclick=()=>decide('rejected');$('apiGovernanceRefresh').onclick=refresh;
+fill(null);refresh();
+})();
