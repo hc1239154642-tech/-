@@ -39,15 +39,19 @@ function build(formalCatalog,candidateCatalog){
  uniqueIds(managementCatalog,'统一管理目录');
  const byCategory={reverse:0,keyword:0,design:0};
  for(const row of managementCatalog)byCategory[row.category]=(byCategory[row.category]||0)+1;
- const byId=new Map(managementCatalog.map(row=>[row.id,row]));
  const excludedResearch=Object.freeze(excluded.map(row=>Object.freeze({...row,registryClass:'research-only',registryStatus:'research-only',executable:false})));
- const summary=Object.freeze({total:managementCatalog.length,formal:formal.length,pending:pending.length,researchOnly:excludedResearch.length,sourceCandidates:candidateCatalog.length,byCategory:Object.freeze(byCategory)});
+ // Research-only API candidates share the same canonical IDs and lookup surface,
+ // but remain outside the 144 executable/search-management count until separately approved.
+ const byId=new Map([...managementCatalog,...excludedResearch].map(row=>[row.id,row]));
+ const apiGovernanceCandidates=Object.freeze(excludedResearch.filter(row=>row.kind==='api'));
+ const summary=Object.freeze({total:managementCatalog.length,formal:formal.length,pending:pending.length,researchOnly:excludedResearch.length,apiGovernance:apiGovernanceCandidates.length,sourceCandidates:candidateCatalog.length,byCategory:Object.freeze(byCategory)});
  return Object.freeze({
   schema:'jingsou-engine-registry-1',
   managementCatalog,
   formalCatalog:Object.freeze(formal),
   pendingCandidates:Object.freeze(pending),
   excludedResearch,
+  apiGovernanceCandidates,
   summary,
   build,
   get(id){return byId.get(id)||null;},

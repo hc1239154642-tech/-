@@ -1,0 +1,34 @@
+name: JingSou R15-008 API review integration
+on:
+  pull_request:
+    branches:
+      - fix/144-unified-registry-ui-batch
+    paths:
+      - 'engine-registry.js'
+      - 'visual-v4/api-review.js'
+      - 'visual-v4/api-review-ui.js'
+      - 'visual-v4/index.html'
+      - 'tests/api-governance-test.js'\n      - 'tests/bug-001-008-workspace-regression.cjs'\n      - 'tests/v4-workspace-integration.cjs'
+      - '.github/workflows/r15-008-api-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  api-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          set -euo pipefail
+          node --check engine-registry.js
+          node --check visual-v4/api-review.js
+          node --check visual-v4/api-review-ui.js
+          node --check resource/learner.js
+          node --check gallery.js
+      - name: API governance and audit regression
+        run: node tests/api-governance-test.js

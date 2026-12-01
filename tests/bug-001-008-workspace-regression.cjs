@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const parseFiles=[
  'background.js','gallery.js','popup.js','tasks.js','resource/hub.js','resource/learner.js',
- 'visual-v4/ui.js','visual-v4/live-ui.js','visual-v4/live-api.js','visual-v4/api-review.js',
+ 'visual-v4/ui.js','visual-v4/live-ui.js','visual-v4/live-api.js','visual-v4/api-review.js','visual-v4/api-review-ui.js',
  'visual-v4/image-candidate-handoff.js','embedded-workspace.js'
 ];
 for(const file of parseFiles)new vm.Script(read(file),{filename:file});
