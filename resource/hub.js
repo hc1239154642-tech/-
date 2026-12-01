@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0;
+const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
 // Local, bounded observations. Separate from resource/task commits; no search terms, page URLs or raw errors.
 const HEALTH=KEY+'RuleHealth',HEALTH_LIMIT=100;let healthRenderEpoch=0;
@@ -62,7 +62,7 @@ function selectedEditorSites(){const sites=ResourceHub.flatten(tree).filter(n=>s
 function searchSelectionKey(){return ResourceSearchScope.selectionKey(selected);}
 function clearSearchPlan(message='搜索范围或规则已变化，请重新生成搜索计划。'){
  searchPlan=[];searchTargets.clear();searchPlanQuery=null;searchPlanSelection=null;
- $('results').replaceChildren();$('open').disabled=true;$('searchTargetControls').hidden=true;
+ $('results').replaceChildren();$('searchPlanPagination').replaceChildren();$('searchPlanPagination').hidden=true;$('open').disabled=true;$('searchTargetControls').hidden=true;
  $('searchScopeStatus').textContent=message;
 }
 function updateSearchScopeStatus(){
@@ -73,13 +73,18 @@ function updateSearchScopeStatus(){
  $('searchSelectAll').disabled=!ready.length;$('searchInvert').disabled=!ready.length;$('searchClear').disabled=!searchTargets.size;
  $('searchTargetControls').hidden=!searchPlan.length;
 }
+function renderCurrentSearchPlan(){
+ const start=searchPlanPage*100,pageRows=searchPlan.slice(start,start+100);
+ ResourceSearchScope.renderPlan($('results'),pageRows,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});
+ const nav=$('searchPlanPagination');nav.replaceChildren();const pages=Math.ceil(searchPlan.length/100);nav.hidden=pages<=1;
+ if(pages>1){const prev=elem('button','上一页'),next=elem('button','下一页');prev.type=next.type='button';prev.disabled=searchPlanPage===0;next.disabled=searchPlanPage+1>=pages;prev.onclick=()=>{if(searchPlanPage>0){searchPlanPage--;renderCurrentSearchPlan();}};next.onclick=()=>{if(searchPlanPage+1<pages){searchPlanPage++;renderCurrentSearchPlan();}};nav.append(prev,elem('span','第 '+(searchPlanPage+1)+' / '+pages+' 页 · 显示 '+(start+1)+'–'+Math.min(start+100,searchPlan.length)+' / '+searchPlan.length+' 站'),next);}
+}
 function renderSearchPlan(rows){
  const paths=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x.path||[]]));
  searchPlan=rows.map(row=>({...row,path:paths.get(row.id)||[]}));
- searchPlanQuery=$('keyword').value;searchPlanSelection=searchSelectionKey();
+ searchPlanPage=0;searchPlanQuery=$('keyword').value;searchPlanSelection=searchSelectionKey();
  searchTargets=ResourceSearchScope.selectAll(searchPlan);
- ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});
- updateSearchScopeStatus();
+ renderCurrentSearchPlan();updateSearchScopeStatus();
 }
 function render(){
  clearSearchPlan('书签选择或资源库发生变化；请重新生成搜索计划。');const root=$('tree');root.replaceChildren();const leaves=ResourceHub.flatten(tree),large=leaves.length>1000;
@@ -147,7 +152,7 @@ $('all').onclick=()=>{selected=new Set(ResourceHub.flatten(tree).filter(n=>!n.di
 $('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成搜索计划。');for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
 function makePlan(dedupe=true){try{return ResourceHub.plan(tree,selected,rules,$('keyword').value,dedupe);}catch(e){status('无效搜索关键词：'+e.message);return null;}}
 $('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan(false);if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；默认勾选已配置网站，可逐站调整后再打开。');};
-$('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectAll(searchPlan);ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});updateSearchScopeStatus();};
+$('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectAll(searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invert(searchPlan,searchTargets);ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});updateSearchScopeStatus();};
 $('searchClear').onclick=()=>{searchTargets.clear();ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});updateSearchScopeStatus();};
 async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false}={}){
