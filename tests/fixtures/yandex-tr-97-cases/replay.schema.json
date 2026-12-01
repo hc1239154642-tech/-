@@ -20,7 +20,7 @@
         "status": {"enum": ["completed", "failed", "blocked"]},
         "uploadHandoffCount": {"type": "integer", "minimum": 1, "maximum": 2},
         "controlledRecoveryCount": {"type": "integer", "minimum": 0, "maximum": 1},
-        "resultRoute": {"type": "string", "minLength": 1},
+        "resultRoute": {"type": "string", "pattern": "^https://(?:www\\.)?yandex\\.com\\.tr/", "maxLength": 2048},
         "resultRouteConfirmed": {"const": true},
         "tabId": {"type": "integer", "minimum": 1},
         "documentId": {"type": "string", "minLength": 1},
