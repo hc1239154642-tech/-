@@ -39,6 +39,6 @@ A.match(hub,/ResourceHub\.plan\(tree,selected,rules,\$\('keyword'\)\.value,dedup
 A.match(hub,/ResourceSearchScope\.selectedRows\(plan,searchTargets\)/,'open action consumes only task-level checked site IDs');
 A.match(hub,/validateSnapshot\(searchPlan,query,searchSelectionKey\(\),searchPlanQuery,searchPlanSelection\)/,'stale query and bookmark selection are fenced');
 A.match(hub,/renderSearchPlan\(rows\)/);
-for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
+for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear','searchPlanPagination'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
 A.ok(html.includes('<script src="search-scope.js"></script>'),'shared search-scope module is loaded before hub');
-console.log('TOTAL 21 PASS; explicit bookmark-to-site search scope and stale-plan fences');
+console.log('TOTAL 23 PASS; explicit bookmark-to-site search scope and stale-plan fences');
