@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp:
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==1,"tampered evidence SHA-256 is FAIL")
     row["evidence"][0]["sha256"]=ev[0]["sha256"]
-    row["checks"]["upload"]="NOT_APPLICABLE";row["checks"]["keyword"]="NOT_APPLICABLE";row["capabilities"]["imageUpload"]=False;row["capabilities"]["keywordSearch"]=False
+    row["checks"]["upload"]="NOT_APPLICABLE";row["checks"]["keyword"]="PASS";row["capabilities"]["imageUpload"]=False;row["capabilities"]["keywordSearch"]=True
     (receipts/("engine-"+engines[0]["id"]+".json")).write_text(json.dumps(row))
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
