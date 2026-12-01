@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Read-only public entry-surface probe for the first 43 production engine records.
+
+This is NOT an upload, submit, result-parser, pagination, or host-acceptance test.
+It opens public landing/entry URLs only, uses an ephemeral browser context, stores
+no cookies/body/screenshots, and never changes liveVerified in the rule matrix.
+"""
+import asyncio
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.async_api import async_playwright
+
+FAMILIES = ("google", "bing", "yandex", "pinterest")
+EXPECTED = {"google": 8, "bing": 9, "yandex": 20, "pinterest": 6}
+TIMEOUT_MS = 14000
+CONCURRENCY = 5
+OUTPUT = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "jingsou-104-entry-surface-probe.json"
+
+
+def load_catalog():
+    js = r"""
+const fs=require('node:fs'),vm=require('node:vm');
+const sandbox={URL,globalThis:{}};
+vm.runInNewContext(fs.readFileSync('engines.js','utf8'),sandbox);
+const rows=sandbox.globalThis.ENGINE_CATALOG || sandbox.ENGINE_CATALOG;
+if(!Array.isArray(rows)) throw new Error('ENGINE_CATALOG unavailable');
+process.stdout.write(JSON.stringify(rows));
+"""
+    raw = subprocess.run(["node", "-e", js], check=True, capture_output=True, text=True).stdout
+    return json.loads(raw)
+
+
+def choose_targets(rows):
+    chosen = []
+    for row in rows:
+        ident = str(row.get("id", ""))
+        category = row.get("category")
+        family = None
+        if ident.startswith("google-lens") and category == "reverse":
+            family = "google"
+        elif ident.startswith("bing-visual") and category == "reverse":
+            family = "bing"
+        elif ident.startswith("yandex") and category in ("reverse", "keyword"):
+            family = "yandex"
+        elif ident.startswith("pinterest-lens") and category == "reverse":
+            family = "pinterest"
+        if family is None:
+            continue
+        raw_home = row.get("home")
+        if raw_home:
+            url = raw_home
+            entry_basis = "catalog-home"
+        else:
+            template = row.get("template")
+            if not template:
+                continue
+            safe_template = re.sub(r"\\{[^}]+\\}", "probe", template)
+            parsed = urlparse(safe_template)
+            if parsed.scheme != "https" or not parsed.hostname:
+                continue
+            url = f"{parsed.scheme}://{parsed.netloc}/"
+            entry_basis = "template-origin-root-fallback"
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+            continue
+        chosen.append({
+            "id": ident, "name": row.get("name", ident),
+            "category": category, "family": family,
+            "url": url, "entryBasis": entry_basis,
+        })
+    return chosen
+
+
+async def inspect_target(browser, target, semaphore):
+    async with semaphore:
+        context = await browser.new_context(
+            locale="en-US", ignore_https_errors=False,
+            service_workers="block", accept_downloads=False,
+        )
+        page = await context.new_page()
+        page.set_default_navigation_timeout(TIMEOUT_MS)
+        started = datetime.now(timezone.utc).isoformat()
+        record = {**target, "checkedAt": started, "status": "BLOCKED"}
+        try:
+            response = await page.goto(target["url"], wait_until="domcontentloaded", timeout=TIMEOUT_MS)
+            await page.wait_for_timeout(700)
+            snapshot = await page.evaluate("""() => {
+              const visible = el => {
+                const r=el.getBoundingClientRect(), s=getComputedStyle(el);
+                return r.width>0 && r.height>0 && s.visibility!=='hidden' && s.display!=='none';
+              };
+              const files=[...document.querySelectorAll('input[type=file]')];
+              const controls=[...document.querySelectorAll('button,[role=button],input[type=button],input[type=submit]')]
+                .filter(visible).map(el => (el.innerText || el.getAttribute('aria-label') || el.value || '').trim())
+                .filter(Boolean).filter(x => /upload|image|photo|picture|camera|上传|图片|照片|相机/i.test(x)).slice(0,12);
+              const body=(document.body?.innerText || '').slice(0,5000);
+              return {
+                title: document.title || '',
+                fileInputCount: files.length,
+                visibleFileInputCount: files.filter(visible).length,
+                formCount: document.forms.length,
+                uploadControlLabels: controls,
+                challengeSignal: /captcha|unusual traffic|verify you are human|access denied|automated quer(?:y|ies)|robot check|验证您是真人|访问被拒绝/i.test(body),
+                authSignal: /sign in|log in|登录|注册/i.test(body),
+                bodyTextLength: (document.body?.innerText || '').length
+              };
+            }""")
+            status_code = response.status if response else None
+            record.update(snapshot)
+            record["httpStatus"] = status_code
+            record["finalUrl"] = page.url
+            record["redirected"] = page.url.rstrip("/") != target["url"].rstrip("/")
+            if snapshot["challengeSignal"]:
+                record["status"] = "CHALLENGE_OR_BLOCKED"
+            elif status_code is not None and status_code >= 400:
+                record["status"] = "HTTP_ERROR"
+            elif status_code is not None and 200 <= status_code < 400:
+                record["status"] = "ENTRY_REACHABLE"
+            else:
+                record["status"] = "NO_HTTP_RECEIPT"
+        except Exception as exc:
+            message = str(exc).splitlines()[0][:220]
+            record["status"] = "NETWORK_OR_NAVIGATION_BLOCKED"
+            record["errorClass"] = type(exc).__name__
+            record["error"] = message
+            record["finalUrl"] = page.url
+        finally:
+            await context.close()
+        return record
+
+
+async def main():
+    rows = load_catalog()
+    targets = choose_targets(rows)
+    counts = {family: sum(x["family"] == family for x in targets) for family in FAMILIES}
+    if counts != EXPECTED:
+        raise SystemExit(f"priority target count mismatch: expected={EXPECTED}, actual={counts}")
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        sem = asyncio.Semaphore(CONCURRENCY)
+        results = await asyncio.gather(*(inspect_target(browser, item, sem) for item in targets))
+        await browser.close()
+    summary = {
+        "schema": "jingsou-readonly-entry-surface-probe-v1",
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "commit": os.environ.get("GITHUB_SHA", "local-unpinned"),
+        "scope": "public landing/entry URL GET only; no upload, click, submit, collection, pagination or authentication",
+        "countsByFamily": counts,
+        "countsByStatus": {},
+        "records": results,
+        "acceptance": {
+            "liveVerifiedChanged": False,
+            "siteAdapterAcceptance": False,
+            "windowsChromeAcceptance": False,
+        },
+    }
+    for row in results:
+        summary["countsByStatus"][row["status"]] = summary["countsByStatus"].get(row["status"], 0) + 1
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({
+        "artifact": str(OUTPUT), "countsByFamily": counts,
+        "countsByStatus": summary["countsByStatus"],
+        "note": "Reachability only. File-input presence/absence is not upload acceptance.",
+    }, ensure_ascii=False))
+    print("RESULTS", json.dumps([
+        {"id": x["id"], "status": x["status"], "http": x.get("httpStatus"),
+         "finalHost": urlparse(x.get("finalUrl", "")).hostname,
+         "fileInputs": x.get("fileInputCount")}
+        for x in results
+    ], ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

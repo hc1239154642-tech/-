@@ -129,6 +129,20 @@ jobs:
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
 
+      - name: Read-only live entry-surface probe (43 priority regional records)
+        id: live-entry-probe
+        continue-on-error: true
+        run: python tests/104-engine-entry-probe.py
+
+      - name: Upload read-only entry-surface evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-104-entry-surface-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-104-entry-surface-probe.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Learned upload learner DOM regression
         run: python tests/r15-s57-s63-learned-upload-dom.py
 

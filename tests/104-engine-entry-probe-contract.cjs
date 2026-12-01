@@ -1,0 +1,16 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const py=fs.readFileSync('tests/104-engine-entry-probe.py','utf8');
+A.match(py,/EXPECTED = \{"google": 8, "bing": 9, "yandex": 20, "pinterest": 6\}/);
+A.match(py,/page\.goto\(target\["url"\]/);
+A.match(py,/liveVerifiedChanged": False/);
+A.match(py,/siteAdapterAcceptance": False/);
+A.match(py,/windowsChromeAcceptance": False/);
+for(const forbidden of [/\.set_input_files\s*\(/,/\.click\s*\(/,/\.fill\s*\(/,/\.check\s*\(/,/\.screenshot\s*\(/,/\.evaluate\([^\n]*fetch\s*\(/]){
+ A.doesNotMatch(py,forbidden,'read-only entry probe must not interact with providers: '+forbidden);
+}
+A.match(py,/bodyTextLength/);
+A.match(py,/uploadControlLabels/);
+A.match(py,/CHALLENGE_OR_BLOCKED/);
+A.match(py,/NETWORK_OR_NAVIGATION_BLOCKED/);
+console.log('PASS read-only public entry probe contract; 43 targets; no upload, click, submit or liveVerified promotion');
