@@ -29,6 +29,8 @@
 
 ## 4. 104 引擎与 BUG22 宿主核销
 
+最新 47 条公开入口探测仅证明 47/47 的 HTTP 200 入口可达（43 个区域记录 + 4 个专用反搜记录）；另外 57 个正式引擎未探测。该探测没有上传、点击、提交、采集、分页或认证，104 行的 Windows Chrome hostAcceptance 仍全部 OPEN，不能将入口可达当作站点适配通过。
+
 新增 `tools/host_acceptance_ledger.py` 与 `tests/m149-host-acceptance-ledger-validator.py`：
 
 - 核验 104 个正式 engineId 与原始 22 个 bugId，不重新编号。
