@@ -8,7 +8,7 @@ on:
       - 'visual-v4/api-review.js'
       - 'visual-v4/api-review-ui.js'
       - 'visual-v4/index.html'
-      - 'tests/api-governance-test.js'
+      - 'tests/api-governance-test.js'\n      - 'tests/bug-001-008-workspace-regression.cjs'\n      - 'tests/v4-workspace-integration.cjs'
       - '.github/workflows/r15-008-api-review.yml'
   workflow_dispatch:
 permissions:
