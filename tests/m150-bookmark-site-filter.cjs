@@ -36,4 +36,4 @@ A.ok(html.includes('id="searchSiteFilter"'));
 A.ok(html.includes('全选当前筛选'));
 A.ok(html.includes('反选当前筛选'));
 A.ok(html.includes('只过滤列表，不改变已选范围'));
-console.log('TOTAL 20 PASS; bookmark-site filtering preserves hidden selections and only toggles visible matches');
+console.log('PASS bookmark-site filtering preserves hidden selections and only toggles visible matches');
