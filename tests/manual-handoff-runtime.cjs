@@ -13,7 +13,7 @@ const expansion={handoff:(_rows,key)=>key===id?{id,home:row.home,source:row.sour
 function fixture({senderUrl=base+'options.html',senderId='abcdefghijklmnop',tab={id:7},storageFail=false,history=[]}={}){
  let tabs=0,sets=0,stored=history.slice();
  const ctx={JingSouManualHandoff:H,JingSouEngineRegistry:registry,V4Expansion:expansion,Date,Error,
-  chrome:{runtime:{id:'abcdefghijklmnop',getURL:()=>base},tabs:{create:async opts=>{tabs++;A.deepEqual(opts,{url:row.home,active:true});return tab;}},storage:{local:{
+  chrome:{runtime:{id:'abcdefghijklmnop',getURL:()=>base},tabs:{create:async opts=>{tabs++;A.deepEqual(JSON.parse(JSON.stringify(opts)),{url:row.home,active:true});return tab;}},storage:{local:{
    get:async key=>{A.equal(key,'manualHandoffHistory');if(storageFail)throw Error('storage unavailable');return {manualHandoffHistory:stored};},
    set:async value=>{sets++;if(storageFail)throw Error('storage unavailable');stored=value.manualHandoffHistory;}
   }}}
