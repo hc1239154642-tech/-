@@ -24,7 +24,8 @@
   },
   "replayAcceptance": {
     "expectedRetainedCount": 97,
-    "maxUploadAttempts": 1,
+    "maxUploadHandoffs": 2,
+    "maxControlledRecoveryHandoffs": 1,
     "requiredDuplicateUploadCount": 0,
     "requiredGalleryTaskIdEqualsTaskId": true,
     "requiresExactResultRouteEvidence": true,
