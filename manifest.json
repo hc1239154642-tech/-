@@ -70,7 +70,6 @@
     "https://yandex.by/*",
     "https://yandex.uz/*",
     "https://yandex.az/*",
-    "https://yandex.ge/*",
     "https://yandex.md/*",
     "https://yandex.com.am/*",
     "https://tineye.com/*",
@@ -102,7 +101,8 @@
     "https://google.de/*",
     "https://google.fr/*",
     "https://google.ca/*",
-    "https://google.com.au/*"
+    "https://google.com.au/*",
+    "https://yandex.com.ge/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -119,7 +119,6 @@
         "https://yandex.by/*",
         "https://yandex.uz/*",
         "https://yandex.az/*",
-        "https://yandex.ge/*",
         "https://yandex.md/*",
         "https://yandex.com.am/*",
         "https://tineye.com/*",

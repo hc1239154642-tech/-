@@ -10,7 +10,6 @@ globalThis.JingSouResultRules = {
   "yandex-by": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "yandex-uz": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "yandex-az": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
-  "yandex-ge": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "yandex-md": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "yandex-am": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "google-lens": { parser: "lens", itemSelector: "a[href],img" },

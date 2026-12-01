@@ -47,6 +47,8 @@ jobs:
         run: node tests/google-region-policy.cjs
       - name: Read-only live entry probe contract
         run: node tests/104-engine-entry-probe-contract.cjs
+      - name: Yandex Georgia manual-entry route boundary
+        run: node tests/yandex-ge-entry-policy.cjs
 
       - name: Final write-time evidence fence
         run: node tests/m-final-write-time-evidence.cjs

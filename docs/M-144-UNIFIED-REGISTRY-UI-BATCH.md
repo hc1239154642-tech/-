@@ -580,3 +580,19 @@ Library 中保存有测试包记录：
 ### 本批次结论
 
 统一管理器到人工交接的后台链已增加独立运行级回归；正式执行目录仍保持 104 项，40 个候选仍全部禁用且不可执行。候选来源目录完成 40 项分类盘点，但 Copyseeker、Getty 等来源正文抓取受限，且所有候选都未完成宿主逐站上传/提交/结果验证。下一阶段继续 104 个正式引擎逐站实测与 22 项历史缺口核销；不合并、不发布正式安装包，不把 CI 通过等同于 Windows Chrome 实机通过。
+
+
+
+## 第六轮集中推进补充（2026-12-01）
+
+### 43 条优先区域入口只读探测
+
+新增 Playwright 只读入口探测和 14 天 Actions artifact，覆盖 Google Lens 8、Bing Visual 9、Yandex reverse/keyword 20、Pinterest Lens 6。Run #303 对精确源码提交完成：43 条入口 HTTP 可达 41 条、导航/DNS 阻断 2 条；2 条均为旧 Yandex Georgia 域名 `yandex.ge`。探测不上传、不点击、不提交、不采集，故不提升任何 `liveVerified`。
+
+### Yandex Georgia 路由整改
+
+核对 Yandex 官方 `https://yandex.com.ge/` 首页，其 Images 链接跳转全球 `https://yandex.com/images/`。旧 `yandex.ge` 无 DNS，目录中两条 GE 引擎改为 `mode=assist` 并打开官方 `.com.ge` 首页；删除失效主机的上传/结果解析适配映射和内容脚本注入，取消自动上传家族信任。保留原引擎 ID 与 104 行矩阵，矩阵明确标记手动入口和全球图片服务边界，`liveVerified=false`。
+
+### 边界
+
+43/43 探测只是公开入口页面的 HTTP/DOM 可达性快照；不能替代真实 Lens/Visual Search 上传、提交、成功回执、结果解析、分页、下载原图、Windows Chrome MV3 或用户登录态验证。后续应优先把入口探测从首页升级为经官方文档确认的实际入口页只读检查，再逐站人工/实机执行完整八步行为链。

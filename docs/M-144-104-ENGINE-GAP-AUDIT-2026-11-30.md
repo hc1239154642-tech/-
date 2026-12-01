@@ -75,3 +75,26 @@
 - 新增 `adapters/google-region-policy.js`，将 8 个区域 ID 映射到对应 Google 搜索域名：国际 `.com`、香港 `.com.hk`、日本 `.co.jp`、英国 `.co.uk`、德国 `.de`、法国 `.fr`、加拿大 `.ca`、澳大利亚 `.com.au`；同时从该引擎自身模板复制 `hl/gl`。
 - 后台本地图片上传入口改为调用统一策略，未知地区 ID 或无效模板 fail-closed。新增 Node 测试验证 8 个 ID 的 host、hl/gl 和未知 ID 拒绝。
 - 这是入口 URL 路由配置修正，不是 Google Lens 实站上传/结果采集验收；`liveVerified` 保持 false，仍需逐地区在 Windows Chrome 中验证实际重定向、上传控件和结果链。
+
+
+## 2026-12-01｜43 个优先区域入口只读探测（GitHub Actions Run #303）
+
+新增 `tests/104-engine-entry-probe.py`，通过临时 Playwright Chromium 对第一组区域目录进行只读 GET 页面探测，不上传文件、不点击、不提交、不采集结果、不登录，不写入 `liveVerified`。范围为 Google Lens 8、Bing Visual 9、Yandex reverse/keyword 20、Pinterest Lens 6，共 43 条正式目录记录。报告作为 Actions artifact 保存 14 天。
+
+- 入口 HTTP 可达：41/43。
+- 导航/DNS 阻断：2/43，均为 `yandex.ge`，分别对应 `yandex-ge` 与 `yandex-ge-images`。
+- Google Lens 8 条首页来源均跳转至 `www.google.com/?olud`；这只说明通用入口根域会按地区/会话重定向，不能证明 Lens 上传路径或地区结果差异。
+- Bing 9 条首页入口均返回 HTTP 200；8 条区域首页可见至少一个文件输入控件，基础 bing-visual 首页根入口未见文件输入控件。控件存在不等于上传成功。
+- Yandex 的国际、RU、TR、KZ、BY、UZ、AZ、MD、AM 入口均返回 HTTP 200；GE 的旧 `yandex.ge` 两条均 DNS 不可解析。
+- Pinterest Lens 6 个地域入口均返回 HTTP 200；本探测打开的是主页/入口，不证明 Lens 上传面板存在。
+
+### Yandex Georgia 路由更正
+
+官方 Georgia 首页 `https://yandex.com.ge/` 可访问，页面的 Images 服务链接指向全球 `https://yandex.com/images/`，没有证据支持原目录中的 `yandex.ge/images/search`。因此：
+
+- `yandex-ge` 和 `yandex-ge-images` 保留原 ID，但改为 `mode=assist`、手动打开 `https://yandex.com.ge/`；不再伪装为地区专用自动上传/关键词路由。
+- 删除失效 `yandex.ge` 的上传主机、文件控件和结果解析映射；移除其内容脚本注入与旧主机权限，增加官方 `.com.ge` 首页权限声明。
+- 能力目录不再把 Georgia 手动入口归入受信任的 Yandex 自动上传家族。
+- 104 矩阵对应两行仍保持 `liveVerified=false`，并明确标注手动入口及全球图片服务跳转边界。
+
+来源：Yandex Georgia 官方首页及其 Images 链接；Yandex 官方浏览器帮助说明图片搜索是 Yandex Images 能力。该修正仅是安全入口降级，不是 GE 图片搜索/上传/结果解析验收。
