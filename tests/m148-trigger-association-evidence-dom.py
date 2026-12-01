@@ -6,6 +6,9 @@ start=src.index('function markPageFeature(')
 end=src.index('// Serialized read-only preflight.',start)
 fn=src[start:end]
 fn=fn.replace('function block(ev){','function block(ev){(window.__pickDebug ||= []).push(ev.type+\':\'+ev.isTrusted+\':\'+ev.button);')
+fn=fn.replace('const e=top?.closest(types[kind]);','const e=top?.closest(types[kind]);(window.__pickDebug ||= []).push(\'hit:\'+(top?.tagName||\'none\')+\':\'+(e?.tagName||\'none\')+\':\'+(e?visible(e):false)+\':\'+(e?!!uploadTargetFor(e):false));');
+fn=fn.replace('const picked=hit(ev);if(!picked)return;','const picked=hit(ev);(window.__pickDebug ||= []).push(\'picked:\'+(picked?.tagName||\'none\'));if(!picked)return;');
+fn=fn.replace('const selector=selectorFor(e),shape=structure(e),triggerSelector=','const selector=selectorFor(e),shape=structure(e),triggerSelector=');
 def check(ok,label):
  assert ok,label
  print('PASS',label,flush=True)
