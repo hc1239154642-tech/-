@@ -116,8 +116,21 @@ async def inspect_target(browser, target, semaphore):
                 .filter(visible).map(el => (el.innerText || el.getAttribute('aria-label') || el.value || '').trim())
                 .filter(Boolean).filter(x => /upload|image|photo|picture|camera|上传|图片|照片|相机/i.test(x)).slice(0,12);
               const body=(document.body?.innerText || '').slice(0,5000);
+              const visualEntryCandidates=[...document.querySelectorAll('button,[role=button],a[role=button]')]
+                .filter(visible).map(el => ({
+                  tag:el.tagName,
+                  ariaLabel:(el.getAttribute('aria-label')||'').slice(0,120),
+                  title:(el.getAttribute('title')||'').slice(0,120),
+                  testId:(el.getAttribute('data-test-id')||el.getAttribute('data-testid')||'').slice(0,120),
+                  id:(el.id||'').slice(0,120),
+                  className:String(el.className||'').slice(0,180),
+                  svgPaths:[...el.querySelectorAll('svg path')].slice(0,3).map(path=>String(path.getAttribute('d')||'').slice(0,100))
+                })).filter(x=>/lens|image|visual|camera|search|upload|photo|picture/i.test(
+                  [x.ariaLabel,x.title,x.testId,x.id,x.className].join(' ')
+                )||x.svgPaths.some(d=>d.startsWith('M2 19c0 1.1.9 2 2 2h11v2H4'))).slice(0,20);
               return {
                 title: document.title || '',
+                visualEntryCandidates,
                 fileInputCount: files.length,
                 visibleFileInputCount: files.filter(visible).length,
                 fileInputDetails: files.slice(0,12).map(el => ({

@@ -11,6 +11,9 @@ for(const forbidden of [/\.set_input_files\s*\(/,/\.click\s*\(/,/\.fill\s*\(/,/\
 }
 A.match(py,/bodyTextLength/);
 A.match(py,/uploadControlLabels/);
+A.match(py,/visualEntryCandidates/);
+A.match(py,/svgPaths/);
+A.match(py,/data-test-id/);
 A.match(py,/fileInputDetails/);
 A.match(py,/formRoutes/);
 A.match(py,/accept: el.getAttribute\('accept'\)/);
