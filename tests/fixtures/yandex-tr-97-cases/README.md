@@ -1,37 +1,42 @@
-# Yandex TR 97-case historical corpus — NOT PRESENT
+# Yandex TR — 2026-11-26 historical 97-result baseline
 
-The integration repository currently contains no original 97-image corpus, no 97-row case-ID/hash manifest, and no per-case expected-result record. This directory intentionally contains no synthetic replacement images.
+The recovered source `2026-11-26-09-32.json` is a privacy-filtered diagnostic record, not an image pack. Its SHA-256 is `98d722554e99aa980e1966bfa6d5cabc156f77d49203de704bd9a7c6c1fee5de`.
 
-When the original history pack is supplied, place it here without renaming the source files and add a manifest with exactly 97 unique records. Required fields per record:
+## What the source actually proves
 
-- caseId: stable historical case identity
-- imageFile: relative path to the original image
-- sha256: SHA-256 of the original bytes
-- region: yandex-tr
-- expectedRoute: expected CBIR result route or an explicitly recorded failure route
-- expectedResultCount: historical expected count, nullable only when the source record has no count
-- expectedGalleryTaskId / expectedEngineId: when present in the original record
-- historicalOutcome: original recorded outcome, not a newly inferred result
+- One historical Yandex TR task: `d8a70fe0-8543-4efe-bdc7-359476e2f10b`.
+- One uploaded input image, 418,330 bytes.
+- Final retained result count: 97; final task status: `done`.
+- Four `UPLOAD_FILE_INPUT_SET` accepted events occurred across the original attempt and reupload/retry path.
+- First recovery stalled with `YANDEX_TR_LANDING_STUCK`; later retry rolled back with `RESULT_CONTEXT_CHANGED`.
+- The log contains a `YANDEX_RESULT_ROUTE_OBSERVED` event, but privacy filtering omitted the exact URL.
+- It does not contain the original input image bytes/hash, the 97 result-card identities, the 97 result image hashes, or gallery task ownership.
 
-The real-device replay must record actual upload attempts, server/result route, tab/document identity, task/engine/gallery ownership, duplicate upload count, duplicate card count and failure code for each case.
+The 97 means **97 retained result cards from one input image**, not 97 independent upload input images. Do not reinterpret this historical task as a 97-image upload corpus.
 
-Acceptance is exactly 97/97 case identities accounted for, with per-case PASS / FAIL / BLOCKED. Missing original images, hashes or expected outcomes remain BLOCKED. Do not generate synthetic cases to satisfy the count.
+## Immutable reference
 
-## M148B validator and real-device replay
+`docs/YANDEX-TR-2026-11-26-HISTORICAL-BASELINE.json` records the source log hash and the facts above. Keep this historical baseline immutable; do not rewrite the original 4 upload events as a one-upload success.
 
-The repository still does **not** contain the original 97 images. Do not create a production `manifest.json` until the original source pack and its historical outcomes are available.
+## Missing original comparison material
 
-Schemas:
-- `manifest.schema.json`: exact 97 original image identities and SHA-256 values.
-- `replay.schema.json`: Windows Chrome case receipts bound to commit, Chrome version and extension version.
+The repository intentionally has no production `manifest.json` yet. The exact missing material is:
+1. the original uploaded input image (418,330 bytes) and SHA-256;
+2. an export/snapshot of the 97 retained result cards, each with a stable card identity and original image SHA-256;
+3. the exact result-route URL captured during the original run;
+4. Windows Chrome replay receipt containing tabId, documentId, taskId, engineId, galleryTaskId, upload attempt count and duplicate counters.
 
-Validator:
+Do not fill these fields with synthetic or newly searched images. Unit tests use temporary test-only byte strings and result identities; they are not the historical baseline.
+
+## Schemas and validator
+
+- `manifest.schema.json`: one original input image plus exactly 97 historical result-card identities.
+- `replay.schema.json`: one Windows Chrome replay receipt for a new task.
+- `tools/yandex_tr_97case_replay.py`: validates source image SHA-256, exact 97-card identity set, exact result route, single upload, result count, duplicate upload/card counts and gallery task ownership.
+
+Example on Windows:
 ```powershell
-python tools/yandex_tr_97case_replay.py --manifest tests/fixtures/yandex-tr-97-cases/manifest.json --images-root tests/fixtures/yandex-tr-97-cases/images --receipts artifacts/yandex-tr-97-replay.json --output artifacts/yandex-tr-97-validation.json
+python tools/yandex_tr_97case_replay.py --manifest tests/fixtures/yandex-tr-97-cases/manifest.json --images-root tests/fixtures/yandex-tr-97-cases/images --receipt artifacts/yandex-tr-97-replay.json --output artifacts/yandex-tr-97-validation.json --browser-version "Chrome <version>" --extension-version "4.0.0.25"
 ```
 
-The tool validates original image bytes before replay receipts. It requires one unique receipt per case, exactly one upload attempt, the expected TR result route, stable tab/document/task identity, engine ID `yandex-tr`, correct gallery task ownership, zero duplicate uploads and zero duplicate cards. Expected result counts are checked when the historical source supplied them.
-
-Missing original images or missing Windows Chrome receipts are `BLOCKED`; mismatched bytes, route, engine, task ownership, duplicate uploads/cards or result counts are `FAIL`. Only 97/97 PASS produces `accepted: true`.
-
-The Python unit test creates short-lived **test-only** byte fixtures in a temporary directory to test the validator. They are not committed and are never used as historical case replacements.
+Missing manifest/input image/card identities/route/receipt is `BLOCKED`. Hash mismatch, repeated upload, wrong route, wrong gallery ownership, duplicate cards or identity mismatch is `FAIL`. Only one clean upload with 97/97 card identities and verified gallery ownership returns `accepted: true`.
