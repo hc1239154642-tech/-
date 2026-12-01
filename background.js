@@ -2594,7 +2594,17 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
       for(const image of existing.images||[])if(image.engineId===engineId)merged.set(image.resultId,image);
       if(Number.isInteger(existing.engineTabs?.[engineId]))tabs[engineId]=existing.engineTabs[engineId];
     }
-    await writeGalleryTask({ ...base, images: [...merged.values()], engineTabs:tabs,
+    const mergedImages=[...merged.values()];
+    // The gallery image collection is the source of truth for visible result
+    // counts. Reconcile each engine receipt against the exact committed cards
+    // before persisting the shared task snapshot.
+    for(const [engineId,status] of Object.entries(statuses)){
+      const actualCount=mergedImages.filter(image=>image.engineId===engineId).length;
+      const reportedCount=Number.isFinite(Number(status?.count))?Number(status.count):actualCount;
+      statuses[engineId]={...status,count:actualCount,
+        ...(reportedCount!==actualCount?{reportedCount}: {reportedCount:undefined})};
+    }
+    await writeGalleryTask({ ...base, images: mergedImages, engineTabs:tabs,
       engineStatuses: statuses, initialSearchRunning:running,
       running:running||Object.values(statuses).some(x=>["searching","pending","continuing"].includes(x.status)), updatedAt: Date.now() });
     return true;
