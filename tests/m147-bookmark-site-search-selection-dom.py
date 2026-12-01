@@ -46,4 +46,4 @@ with sync_playwright() as p:
     ck(not page.evaluate("ResourceSearchScope.validateSnapshot(plan,'garden','x','flower','x')"),'keyword change invalidates old plan')
     ck(not page.evaluate("ResourceSearchScope.validateSnapshot(plan,'flower','y','flower','x')"),'bookmark selection change invalidates old plan')
     browser.close()
-print('TOTAL 13 PASS; Chromium task-level per-site selection DOM')
+print('TOTAL 15 PASS; Chromium task-level per-site selection DOM')
