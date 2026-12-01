@@ -28,6 +28,16 @@ The repository intentionally has no production `manifest.json` yet. The exact mi
 
 Do not fill these fields with synthetic or newly searched images. Unit tests use temporary test-only byte strings and result identities; they are not the historical baseline.
 
+## Preparing a real original manifest
+
+After recovering the original input image and 97 original result images, prepare a CSV with exactly two columns, `cardKey,imageFile`, and 97 rows. `cardKey` must be the original stable gallery-card identity (64-character SHA-256 or the exact canonical identity hash used by the export); `imageFile` is a path relative to the images root. Store the original input image directly inside the images root; it must be exactly 418,330 bytes.
+
+```powershell
+python tools/prepare_yandex_tr_97case_manifest.py --input-image tests/fixtures/yandex-tr-97-cases/images/input-original.png --cards-csv tests/fixtures/yandex-tr-97-cases/cards.csv --images-root tests/fixtures/yandex-tr-97-cases/images --output tests/fixtures/yandex-tr-97-cases/manifest.json
+```
+
+The tool computes SHA-256 from the supplied original bytes, refuses missing/duplicate IDs, wrong card counts, traversal and wrong input size, and never fetches or fabricates images. It only prepares the manifest; the separate replay validator still requires a Windows Chrome receipt.
+
 ## Schemas and validator
 
 - `manifest.schema.json`: one original input image plus exactly 97 historical result-card identities and original result image files.
