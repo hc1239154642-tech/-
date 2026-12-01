@@ -699,3 +699,27 @@ Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（
 ### 当前结论与下一步
 
 本轮只增加入口控件的可观测证据，不改变任何 `liveVerified`。Google/Bing 的入口控件还需在用户 Chrome 登录态验证点击后文件输入、文件交接和服务端结果；Pinterest 需单独检查登录态与 Lens 入口是否可用。Yandex 各地区仍需上传、业务回执、结果解析、分页及原图闭环。104 个正式引擎 `liveVerified` 仍为 0/104；22 项真实宿主门禁仍 OPEN；PR #48 保持 Draft / TEST-ONLY，不合并、不发布。
+
+
+## 第九轮集中推进｜Copyseeker 官方证据校正与双目录一致性（2026-12-01）
+
+### 本轮复核
+
+从官方域名索引摘要获得 Copyseeker Reverse Image Search、Privacy Policy、Terms 三页的内容摘录；尝试直接打开三页均返回 HTTP 403。因此本轮能确认的是官方域名索引摘要内容，不能声称已人工打开并核对页面正文。
+
+- Reverse Image Search 索引摘要：支持本地上传、拖放及图片 URL；JPEG、PNG、WebP、GIF。
+- Privacy Policy 索引摘要，标注 2026-10-28 更新：上传图片在 24 小时内自动删除。
+- Terms 索引摘要，标注 2026-11-21 更新：搜索完成后删除上传图片，并列出最大 20MB 服务限制；未给出比 Privacy Policy 更精确的删除时限。
+- 两种表述不是直接冲突：Terms 的“搜索完成后”没有明确时限，Privacy Policy 给出 24 小时上限。20MB 目前只作为 Terms 摘要中的服务限制记录，不加入自动上传拦截器，待页面正文及实站复核。
+- 镜搜第三方自动化/集成授权、登录态、提交回执、结果采集与分页仍未验证；候选保持 manual、禁用、不可执行。
+
+### 源码与回归
+
+- 同步 `research/v4-visual-lab/catalog.js` 与 `catalog.json`：主来源改为反向搜索产品页，分别增加 `privacySource` 与 `termsSource`，备注明确索引摘要与 403 正文访问限制。
+- 新增候选证据边界断言，防止把索引摘要冒充正文访问成功。
+- 更新注册表中陈旧的“留存表述冲突”断言；保留 JavaScript/JSON 双目录一致性门禁。
+- 完整回归 Run #345（`46562301511`）与 Run #346（`46562308009`）对精确提交 `d4c8ff32c52e2973ea8fc8602d14c10d5e1bef14` 双通过；每次 53 步全部成功。注册表 73/73 PASS，40 候选边界 17/17 PASS。
+
+### 仍未关闭
+
+Copyseeker 页面正文仍需人工核验；Getty Search Guide 也仍受直接抓取限制。不得将来源索引摘要提升为官方正文核验完成，更不得把候选资料核对提升为浏览器上传/结果验收。
