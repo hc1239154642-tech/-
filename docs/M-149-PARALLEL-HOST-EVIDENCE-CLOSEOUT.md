@@ -9,7 +9,7 @@
 - 上传可见触发器与真实 `input[type=file]` 的关系进入规则证据；记录 self / label-for / unique-ancestor / unique-document 方法、两端结构哈希和文档身份哈希。
 - 两个样本必须来自不同文档、不同 sampleId；每个样本的 trigger/input 关联字段必须与规则顶层一致。
 - 双样本只证明结构可重复观察，不代表网站接受了上传；仍需站点接收与结果归属的真实证据。
-- 本轮修复 DOM 选择器点选器的底层命中解析：不再只检查 `elementsFromPoint()[1]`，而是在覆盖层之后的命中栈中逐项查找可见、可唯一关联的真实目标。这个改动针对 M148 CI 中 label-for 测试返回 timeout 的实际失败。
+- 本轮修复 DOM 选择器点选器的底层命中解析：命中检测临时关闭覆盖层的 pointer-events 后读取真实底层 `elementFromPoint`，恢复覆盖层后再解析 label/button 与真实 file input；同时不在 pointerdown/mousedown 阶段提前 preventDefault，避免标签默认文件选择行为导致后续可信 click 丢失。这个改动针对 M148 CI 中 label-for 测试返回 timeout 的实际失败。
 - 新增嵌套 label 文本样本，防止只在标签空白区域可用。
 
 ## 2. 统一执行器规则交接
