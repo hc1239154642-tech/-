@@ -44,9 +44,9 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  A.match(documentFence,/stale document|document changed/i,'cross-document handoff counterexample exists');
  A.match(collector,/executeUploadNavigationBound\(chrome,tabId,url,selector,imageData,flow,documentId,check,uploadRule\)/,'cross-document learned upload carries the same versioned trigger rule');
  A.match(collector,/triggerMatches\(input\)/,'actual upload runtime revalidates trigger-to-input association');
- A.match(bg,/jingsouVerifyLearnedUploadRule\(engine\.uploadRule/,'executor revalidates immutable rule hash');
+ A.match(bg,/readCurrentLearnedUploadRule\\(engine,entry\\.href\\)/,'executor re-reads the current rule and receipt before upload');
  A.match(bg,/engine\.uploadRuleReceipt/,'executor requires rule acceptance receipt');
- A.match(bg,/engine\.uploadRuleStatus!=='active'/,'executor refuses revoked rule versions');
- A.match(bg,/activeUploadRuleRevision!==uploadRule\.revision/,'executor fences stale rule revision');
+ A.match(bg,/current\\.uploadRuleStatus!=='active'/,'executor refuses revoked rule versions');
+ A.match(bg,/current\\.activeUploadRuleRevision!==rule\\.revision/,'executor fences stale rule revision');
  console.log('TOTAL 37 PASS; per-sample trigger/input evidence, dual independent documents, negative cases, receipt, readback, revision and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});
