@@ -62,27 +62,34 @@ function selectedEditorSites(){const sites=ResourceHub.flatten(tree).filter(n=>s
 function searchSelectionKey(){return ResourceSearchScope.selectionKey(selected);}
 function clearSearchPlan(message='搜索范围或规则已变化，请重新生成搜索计划。'){
  searchPlan=[];searchTargets.clear();searchPlanQuery=null;searchPlanSelection=null;searchPlanPage=0;
+ if($('searchSiteFilter'))$('searchSiteFilter').value='';
  $('results').replaceChildren();$('searchPlanPagination').replaceChildren();$('searchPlanPagination').hidden=true;$('open').disabled=true;$('searchTargetControls').hidden=true;
  $('searchScopeStatus').textContent=message;
 }
+function filteredSearchPlan(){return ResourceSearchScope.filterRows(searchPlan,$('searchSiteFilter')?.value||'');}
 function updateSearchScopeStatus(){
  const native=ResourceSearchScope.readyRows(searchPlan).length,fallback=searchPlan.filter(x=>x.status==='fallback').length,openable=ResourceSearchScope.openableRows(searchPlan).length,picked=ResourceSearchScope.selectedRows(searchPlan,searchTargets);
+ const visible=filteredSearchPlan(),visibleOpenable=ResourceSearchScope.openableRows(visible).length,visiblePicked=ResourceSearchScope.selectedRows(visible,searchTargets).length;
  const unconfigured=searchPlan.filter(x=>x.status==='unconfigured').length;
- $('searchScopeStatus').textContent='本次计划 '+searchPlan.length+' 个书签网站：原生搜索 '+native+'，Google 定向搜索 '+fallback+'，不可搜索 '+unconfigured+'；当前勾选 '+picked.length+' 个。'+(picked.length>10?' 最多一次打开10站，请减少勾选。':'');
+ $('searchScopeStatus').textContent='本次计划 '+searchPlan.length+' 个书签网站：原生搜索 '+native+'，Google 定向搜索 '+fallback+'，不可搜索 '+unconfigured+'；当前筛选显示 '+visible.length+' 个；已勾选 '+picked.length+' 个（筛选内 '+visiblePicked+' 个）。'+(picked.length>10?' 最多一次打开10站，请减少勾选。':'');
  $('open').disabled=!picked.length||picked.length>10;
- $('searchSelectAll').disabled=!openable;$('searchInvert').disabled=!openable;$('searchClear').disabled=!searchTargets.size;
+ $('searchSelectAll').disabled=!visibleOpenable;$('searchInvert').disabled=!visibleOpenable;$('searchClear').disabled=!searchTargets.size;
  $('searchTargetControls').hidden=!searchPlan.length;
 }
 function renderCurrentSearchPlan(){
- const start=searchPlanPage*100,pageRows=searchPlan.slice(start,start+100);
+ const filtered=filteredSearchPlan(),pages=Math.ceil(filtered.length/100);
+ searchPlanPage=Math.max(0,Math.min(searchPlanPage,Math.max(0,pages-1)));
+ const start=searchPlanPage*100,pageRows=filtered.slice(start,start+100);
  ResourceSearchScope.renderPlan($('results'),pageRows,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});
- const nav=$('searchPlanPagination');nav.replaceChildren();const pages=Math.ceil(searchPlan.length/100);nav.hidden=pages<=1;
- if(pages>1){const prev=elem('button','上一页'),next=elem('button','下一页');prev.type=next.type='button';prev.disabled=searchPlanPage===0;next.disabled=searchPlanPage+1>=pages;prev.onclick=()=>{if(searchPlanPage>0){searchPlanPage--;renderCurrentSearchPlan();}};next.onclick=()=>{if(searchPlanPage+1<pages){searchPlanPage++;renderCurrentSearchPlan();}};nav.append(prev,elem('span','第 '+(searchPlanPage+1)+' / '+pages+' 页 · 显示 '+(start+1)+'–'+Math.min(start+100,searchPlan.length)+' / '+searchPlan.length+' 站'),next);}
+ if(!filtered.length&&searchPlan.length)$('results').append(elem('p','没有匹配的网站；清空筛选即可恢复完整列表。'));
+ const nav=$('searchPlanPagination');nav.replaceChildren();nav.hidden=pages<=1;
+ if(pages>1){const prev=elem('button','上一页'),next=elem('button','下一页');prev.type=next.type='button';prev.disabled=searchPlanPage===0;next.disabled=searchPlanPage+1>=pages;prev.onclick=()=>{if(searchPlanPage>0){searchPlanPage--;renderCurrentSearchPlan();}};next.onclick=()=>{if(searchPlanPage+1<pages){searchPlanPage++;renderCurrentSearchPlan();}};nav.append(prev,elem('span','第 '+(searchPlanPage+1)+' / '+pages+' 页 · 显示 '+(start+1)+'–'+Math.min(start+100,filtered.length)+' / '+filtered.length+' 个匹配网站（总计划 '+searchPlan.length+'）'),next);}
 }
 function renderSearchPlan(rows){
  const paths=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x.path||[]]));
  searchPlan=rows.map(row=>({...row,path:paths.get(row.id)||[]}));
  searchPlanPage=0;searchPlanQuery=$('keyword').value;searchPlanSelection=searchSelectionKey();
+ $('searchSiteFilter').value='';
  searchTargets=ResourceSearchScope.selectAll(searchPlan);
  renderCurrentSearchPlan();updateSearchScopeStatus();
 }
@@ -152,8 +159,9 @@ $('all').onclick=()=>{selected=new Set(ResourceHub.flatten(tree).filter(n=>!n.di
 $('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成搜索计划。');for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
 function makePlan(dedupe=true){try{const keyword=$('keyword').value,sites=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x]));return ResourceHub.plan(tree,selected,rules,keyword,dedupe).map(row=>{if(row.status==='ready')return {...row,searchMode:'native'};const fallback=ResourceSearchScope.googleSiteUrl(sites.get(row.id),keyword);return fallback?{...row,url:fallback,status:'fallback',searchMode:'google-site'}:row;});}catch(e){status('无效搜索关键词：'+e.message);return null;}}
 $('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan();if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；原生模板优先，未配置的公开网站使用 Google site: 备用，可逐站调整后再打开。');};
-$('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectAll(searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
-$('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invert(searchPlan,searchTargets);renderCurrentSearchPlan();updateSearchScopeStatus();};
+$('searchSiteFilter').oninput=()=>{searchPlanPage=0;renderCurrentSearchPlan();updateSearchScopeStatus();};
+$('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectVisible(filteredSearchPlan(),searchTargets,searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
+$('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invertVisible(filteredSearchPlan(),searchTargets,searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchClear').onclick=()=>{searchTargets.clear();renderCurrentSearchPlan();updateSearchScopeStatus();};
 async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false,admitted=false}={}){
  const A=ResourceAdaptive,C=ResourceCollector,origin=new URL(row.url).origin;

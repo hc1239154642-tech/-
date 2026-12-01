@@ -62,5 +62,29 @@
  function validateSnapshot(rows,keyword,selection,expectedKeyword,expectedSelection){
   return Array.isArray(rows)&&rows.length>0&&typeof keyword==='string'&&keyword===expectedKeyword&&selection===expectedSelection;
  }
- return Object.freeze({readyRows,openableRows,selectionKey,selectedRows,selectAll,invert,toggle,renderPlan,googleSiteUrl,validateSnapshot});
+ function filterRows(rows,query){
+  if(!Array.isArray(rows))throw Error('搜索计划无效');
+  const q=String(query||'').trim().toLocaleLowerCase();
+  if(!q)return rows.slice();
+  return rows.filter(row=>{
+   if(!row||typeof row!=='object')return false;
+   const fields=[row.id,row.title,row.url,...(Array.isArray(row.path)?row.path:[])];
+   return fields.some(value=>typeof value==='string'&&value.toLocaleLowerCase().includes(q));
+  });
+ }
+ function selectVisible(rows,ids,universe=rows){
+  if(!(ids instanceof Set))throw Error('搜索目标选择无效');
+  const valid=new Set(openableRows(universe).map(row=>row.id)),visible=new Set(openableRows(rows).map(row=>row.id));
+  const next=new Set([...ids].filter(id=>valid.has(id)));
+  for(const id of visible)next.add(id);
+  return next;
+ }
+ function invertVisible(rows,ids,universe=rows){
+  if(!(ids instanceof Set))throw Error('搜索目标选择无效');
+  const valid=new Set(openableRows(universe).map(row=>row.id)),visible=new Set(openableRows(rows).map(row=>row.id));
+  const next=new Set([...ids].filter(id=>valid.has(id)));
+  for(const id of visible){if(next.has(id))next.delete(id);else next.add(id);}
+  return next;
+ }
+ return Object.freeze({readyRows,openableRows,selectionKey,selectedRows,selectAll,invert,toggle,renderPlan,filterRows,selectVisible,invertVisible,googleSiteUrl,validateSnapshot});
 });

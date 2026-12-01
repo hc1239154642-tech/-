@@ -49,6 +49,6 @@ A.match(hub,/renderSearchPlan\(rows\)/);
 A.match(hub,/target\.searchMode==='google-site'/,'Google fallback opens as a plain search URL, not a learned native form submission');
 A.match(hub,/openable=ResourceSearchScope\.openableRows\(searchPlan\)\.length/,'toolbar enablement counts native and fallback rows');
 A.match(hub,/searchPlan\.slice\(start,start\+100\)/,'large plans render at most 100 site rows per page');
-for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear','searchPlanPagination'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
+for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear','searchPlanPagination','searchSiteFilter'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
 A.ok(html.includes('<script src="search-scope.js"></script>'),'shared search-scope module is loaded before hub');
 console.log('TOTAL 30 PASS; native + Google site fallback + per-site selection and stale-plan fences');

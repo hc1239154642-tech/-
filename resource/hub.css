@@ -55,3 +55,7 @@
 .resource-content .search-plan-pagination span{font-size:11px;color:#61748a}
 
 .resource-content #results .search-plan-row[data-status="fallback"]{background:#f4f8ff;border-color:#d7e3f2}
+
+.resource-content .search-target-controls{align-items:center;flex-wrap:wrap}
+.resource-content .search-target-controls label{margin:0;font-size:11px;color:#385574;font-weight:650}
+.resource-content #searchSiteFilter{flex:1 1 240px;min-width:180px;max-width:420px;margin:0;padding:6px 9px;border:1px solid #cbd8e6;border-radius:6px;background:#fff;font-size:12px}

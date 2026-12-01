@@ -77,6 +77,8 @@ jobs:
         run: node tests/m147-bookmark-site-search-selection.cjs
       - name: M148 selected bookmark targets use the shared FIFO dispatcher
         run: node tests/m148-bookmark-dispatch-queue.cjs
+      - name: M150 bookmark site filter and visible-only selection
+        run: node tests/m150-bookmark-site-filter.cjs
       - name: M148 versioned learner upload rule and executor receipt contract
         run: node tests/m148-learned-upload-rule-productization.cjs
       - name: M148 Yandex TR retry and gallery ownership contract
