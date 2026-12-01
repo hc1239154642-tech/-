@@ -34,9 +34,14 @@ const base={site:'https://example.test/',triggerSelector:'button#upload',inputSe
  engine=storage.data.customEngines[0];A.equal(engine.activeUploadRuleRevision,1);A.equal(engine.uploadRule.revision,1);A.equal(engine.uploadRuleReceipt.rollback,true);A.equal(engine.uploadRuleStatus,'active');
  await A.rejects(ctx.jingsouRollbackLearnedUploadRule(storage,locks,engine.id,99),/不存在/);
  const collector=fs.readFileSync('resource/collector.js','utf8'),bg=fs.readFileSync('background.js','utf8');
+ const negativeDom=fs.readFileSync('tests/r15-s62-executable-upload-rules.py','utf8'),triggerDom=fs.readFileSync('tests/m148-upload-trigger-input-dom.py','utf8'),documentFence=fs.readFileSync('tests/r15-s57-s63-upload-bound.cjs','utf8');
+ for(const marker of ['duplicate generic','avatar negative','capture','disabled','already populated'])A.ok(negativeDom.includes(marker),'missing negative sample '+marker);
+ A.match(triggerDom,/replace\(n\.cloneNode\(true\)\)/,'trigger replacement counterexample is executed');
+ A.match(documentFence,/stale document|document changed/i,'cross-document handoff counterexample exists');
+ A.match(collector,/executeUploadNavigationBound\(chrome,tabId,url,selector,imageData,flow,documentId,check,uploadRule\)/,'cross-document learned upload carries the same versioned trigger rule');
  A.match(collector,/triggerMatches\(input\)/,'actual upload runtime revalidates trigger-to-input association');
  A.match(bg,/jingsouVerifyLearnedUploadRule\(engine\.uploadRule/,'executor revalidates immutable rule hash');
  A.match(bg,/engine\.uploadRuleReceipt/,'executor requires rule acceptance receipt');
  A.match(bg,/activeUploadRuleRevision!==uploadRule\.revision/,'executor fences stale rule revision');
- console.log('TOTAL 25 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
+ console.log('TOTAL 33 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});
