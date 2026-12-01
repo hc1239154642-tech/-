@@ -723,3 +723,41 @@ Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（
 ### 仍未关闭
 
 Copyseeker 页面正文仍需人工核验；Getty Search Guide 也仍受直接抓取限制。不得将来源索引摘要提升为官方正文核验完成，更不得把候选资料核对提升为浏览器上传/结果验收。
+
+## 2026-12-01｜图库→学习台交接回归接入与 M-144 CI 实跑（Run #46597439976）
+
+### 源码整改
+
+- tests/bml-learner-image-bridge-dom.py 改用 Playwright 管理的 Chromium，不再硬编码 /usr/bin/chromium。
+- 测试导出文件名读取当前 manifest.json 的版本，并将该版本注入页面 chrome.runtime.getManifest() 测试桩；避免断言永久锁定 4.0.0.24/4.0.0.25。
+- 将该图库→学习台来源身份、候选证据及反例 DOM 回归正式接入 .github/workflows/jingsou-m144-regression.yml。此前测试文件存在但未进入完整 workflow。
+
+### Git 检查点
+
+- 测试环境修复：bb902c26154c4ebfa35ad01f2b14789d4f1142a2
+- Manifest 版本动态读取：22360f65b7f811a3ce4ff892d6765020ef09536d
+- Workflow 接线：2b4c025951691b96696382e9dbb8189670e7ce35（PR #48 当前 HEAD）
+
+### 原生 Actions 结果
+
+- Run：46597439976，Job 142469986597，结论 success。
+- Job 创建成功，Node 20、Python 3.11、Playwright 和 Chromium 安装成功；全工作流步骤全部成功。
+- 40 候选边界、104 矩阵/目录、统一注册表、八步行为链、学习器恢复、API 审计、写入时效证据、四面板、历史 BUG 台账等 Node 回归均通过。
+- Playwright：学习器上传/交接 8 项通过；图库→学习台来源交接 11 项通过；自定义上传表单 52/52；执行上传规则 17/17；站点结果解析 16/16；统一管理器 26 项通过。
+- 47 个入口只读导航全部可达（Google 8、Bing 9、Yandex 20、Pinterest 6、专用入口 4）。这只证明当前 Runner 的 GET/DOM 可达性，不是上传/提交/采集通过。
+
+### 精确构建回执（TEST-ONLY）
+
+- Actions PR merge ref：90f62a66643365990bf4b6d1da47eb8813396a18，父提交为当前 PR HEAD 2b4c025951691b96696382e9dbb8189670e7ce35 与基线 4c4eea04387953b037c2add4a928e849e973936a。
+- Manifest：4.0.0.25；运行文件 195；ZIP 内文件 CRC 和精确回读通过。
+- ZIP SHA-256：de63d0024777c4da794e2c2149e82496b4b73a80f774e3f051f68e02d816fdc7；Actions 上传 artifact SHA-256：4e86efb71335c0b95097450f9ee51d7e196fc35859249fd029aad843d9cc4410。
+- Artifact：jingsou-m144-windows-chrome-test-90f62a66643365990bf4b6d1da47eb8813396a18，仅用于 Windows Chrome 实机测试，不是正式发布包。
+
+### 未关闭门禁
+
+- 104 个正式引擎的 47 项只读入口可达，不等于 104 逐站八步行为链验收；矩阵 liveVerified 仍不得批量升级。
+- 40 候选来源盘点已形成证据分级，但 Getty/Copyseeker 页面正文抓取受限，部分候选仍需人工正文复核；全部候选保持禁用/不可执行。
+- 学习器双样本规则提炼、反例验证、正式采集器版本化接收/撤销/回滚尚未完成。
+- 三家 API 的真实账号许可、真实请求/响应及结果归属未完成。
+- 22 项历史 BUG 真实宿主门禁、Windows Chrome 实机核销和三轮独立审查未完成。
+- CI 成功、临时 TEST ZIP 成功不代表实机验收、正式发布许可或 PR 可合并。
