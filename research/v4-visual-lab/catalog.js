@@ -9,8 +9,10 @@ const catalog=[
     "mode": "manual",
     "evidence": "provider-doc",
     "home": "https://copyseeker.net/reverse-image-search",
-    "source": "https://copyseeker.net/privacy-policy",
-    "note": "官网确认上传或 URL 反搜；隐私政策称图片 24 小时内删除，Terms 称搜索完成后删除，保留表述不一致；额度与自动采集许可待核，仅手动。",
+    "source": "https://copyseeker.net/reverse-image-search",
+    "privacySource": "https://copyseeker.net/privacy-policy",
+    "termsSource": "https://copyseeker.net/terms-of-service",
+    "note": "官方 Reverse Image Search 页面确认支持上传、拖放及图片 URL，格式为 JPEG/PNG/WebP/GIF。隐私政策（2026-10-28）称上传图片 24 小时内自动删除；Terms（2026-11-21）称搜索完成后删除，并列出最大 20MB，但未给出更精确时限，两者不构成直接冲突。镜搜自动化/第三方集成授权及实站流程仍待核，仅人工交接。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false

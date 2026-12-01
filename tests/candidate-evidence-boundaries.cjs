@@ -51,6 +51,15 @@ t('every manual candidate has a manual-only, non-automating handoff',()=>{
   A.ok(h.home===x.home&&h.source===x.source&&h.instruction.length>10);
  }
 });
+t('Copyseeker official search, privacy and Terms sources remain distinct and manual-only',()=>{
+ const x=R.get('v4-copyseeker');A.equal(x.mode,'manual');
+ A.equal(x.source,'https://copyseeker.net/reverse-image-search');
+ A.equal(x.privacySource,'https://copyseeker.net/privacy-policy');
+ A.equal(x.termsSource,'https://copyseeker.net/terms-of-service');
+ A.match(x.note,/JPEG\/PNG\/WebP\/GIF/);A.match(x.note,/24 小时内自动删除/);
+ A.match(x.note,/最大 20MB/);A.match(x.note,/不构成直接冲突/);
+ A.equal(x.enabled,false);A.equal(x.executable,false);
+});
 t('Pic Detective is not eligible for browser automation under its current Terms',()=>{
  const x=R.get('v4-picdetective');A.equal(x.mode,'research');A.match(x.note,/禁止脚本、机器人及自动化访问/);A.throws(()=>ctx.V4Expansion.handoff(all,'v4-picdetective'),/没有人工上传交接协议/);
 });
