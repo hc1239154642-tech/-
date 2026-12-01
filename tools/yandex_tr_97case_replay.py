@@ -110,18 +110,19 @@ def validate_replay(manifest: dict, baseline: dict, receipt_path: Path | None,
     if extension_version and payload["extensionVersion"] != extension_version:
         raise ValueError("extension version mismatch")
     row = payload.get("case")
-    required = {"status", "uploadAttempts", "resultRoute", "tabId", "documentId", "taskId",
+    required = {"status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "tabId", "documentId", "taskId",
                 "engineId", "galleryTaskId", "retainedCount", "uniqueCardCount",
                 "duplicateUploadCount", "duplicateCardCount", "galleryCardKeys", "evidenceRef"}
     if not isinstance(row, dict) or set(row) != required:
         raise BlockedInput("REPLAY_RECEIPT_FIELDS_MISSING")
     if row["status"] != "completed":
         raise BlockedInput("WINDOWS_CHROME_REPLAY_NOT_COMPLETED")
-    for key in ("uploadAttempts", "tabId", "retainedCount", "uniqueCardCount", "duplicateUploadCount", "duplicateCardCount"):
+    for key in ("uploadHandoffCount", "controlledRecoveryCount", "tabId", "retainedCount", "uniqueCardCount", "duplicateUploadCount", "duplicateCardCount"):
         if not isinstance(row[key], int) or isinstance(row[key], bool):
             raise ValueError("invalid integer receipt field: " + key)
     failures = []
-    if row["uploadAttempts"] != 1: failures.append("UPLOAD_ATTEMPT_COUNT_NOT_ONE")
+    if row["uploadHandoffCount"] not in (1, 2): failures.append("UPLOAD_HANDOFF_COUNT_OUT_OF_BOUNDS")
+    if row["controlledRecoveryCount"] != row["uploadHandoffCount"] - 1: failures.append("CONTROLLED_RECOVERY_COUNT_MISMATCH")
     if row["engineId"] != "yandex-tr": failures.append("ENGINE_ID_MISMATCH")
     if row["resultRoute"] != manifest["expectedResultRoute"]: failures.append("RESULT_ROUTE_MISMATCH")
     if row["tabId"] < 1 or not isinstance(row["documentId"], str) or not row["documentId"].strip(): failures.append("TAB_DOCUMENT_ID_MISSING")
@@ -140,7 +141,7 @@ def validate_replay(manifest: dict, baseline: dict, receipt_path: Path | None,
     return {"format": REPLAY_FORMAT, "version": 1, "region": "yandex-tr",
             "historicalTaskId": HISTORICAL_TASK, "replayTaskId": row["taskId"],
             "expectedRetainedCount": EXPECTED_RESULTS,
-            "expectedUploadAttempts": 1, "expectedGalleryCardIdentities": EXPECTED_RESULTS,
+            "maximumUploadHandoffs": 2, "maximumControlledRecoveryHandoffs": 1, "expectedGalleryCardIdentities": EXPECTED_RESULTS,
             "status": "FAIL" if failures else "PASS", "reasons": failures,
             "counts": {"PASS": 0 if failures else 1, "FAIL": 1 if failures else 0, "BLOCKED": 0},
             "accepted": not failures}
