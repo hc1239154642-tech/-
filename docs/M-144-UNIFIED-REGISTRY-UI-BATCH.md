@@ -626,3 +626,45 @@ Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（
 - 新增 Yandex selector 契约检查通过：9 个自动反搜地区优先使用只读探测观察到的 input.CbirCore-FileInput[type=file]；KZ 保留旧 selector 作为 fallback；Georgia 不进入自动上传能力组。
 - 43 条入口探测仍为只读观察，不进行文件选择、点击或提交；所有 104 行 liveVerified 保持 false。
 - 新增 selector 是基于 GitHub Runner 公共页面的 DOM 快照，尚未在用户 Windows Chrome、登录态、不同语言/AB 实验和真实上传链中验证；若实机出现不同 class 或 shadow root，应记录失败样本后再调整。
+
+
+## 第七轮集中推进｜Yandex KZ 实际运行入口选择器对齐（2026-12-01）
+
+### 根因
+
+第六轮只读入口探测的 43 条记录全部返回 HTTP 200。Yandex KZ 的实际模板入口为 `https://yandex.kz/images/search?rpt=imageview`，页面 DOM 中存在隐藏文件控件：`class=CbirCore-FileInput`、`accept=image/*`。此前已把 9 个 Yandex 上传规则的首选 selector 更新为 `input.CbirCore-FileInput[type=file]`，但代码复核发现 KZ 在 `JingSouVisualEntry.scan()` 中走专用 `kzSurface()` 分支；该分支仍只识别旧的 `#image-search.image-search__picker`，因此上传规则文件的更新并未实际进入 KZ 运行时。
+
+### 源码修复
+
+- `kzSurface()` 现在优先识别只读 DOM 观察到的 `input.CbirCore-FileInput[type=file]`。
+- 保留旧 `input[type=file]#image-search.image-search__picker` 作为兼容 fallback，不删除历史站点版本支持。
+- 只接受唯一且通过 `safeFileInput` 检查的控件；普通无关 file input 不会被误选。
+- 重复控件返回 ambiguous；disabled、capture、非图片 accept 返回 unsafe；已存在文件的控件返回 busy，不再误判为 unsafe 或重复写入。
+- 保持 KZ 专用路由与站点身份校验；不增加自动点击、自动提交或上传重试。
+
+### 新增回归
+
+新增 `tests/yandex-kz-visual-entry.cjs` 并接入完整 M-144 工作流，7 项通过：
+
+1. 当前观察到的 CbirCore 控件可被选中；并验证生产 `scan('yandex-kz')` 路由确实调用该分支。
+2. 旧 KZ selector 仍可作为 fallback。
+3. 观察到的 selector 与旧 selector 同时存在时拒绝歧义。
+4. 不会选择普通无关文件输入。
+5. disabled、capture、非图片控件均 fail closed。
+6. 已有文件的控件被识别为 busy，不会重复交接。
+7. 错误域名/路由不接受控件。
+
+### 精确提交回归回执
+
+- 源码检查点：`8775e292c48fc5053e3011a5bed98469c3e672ad`
+- GitHub Actions Run #333 / `46560587732`：53 个步骤全部成功。
+- 新增 KZ 运行时契约：7/7 PASS；此前 Yandex 9 地区 selector 规则契约仍通过。
+- 同次 43 条入口只读探测：Google 8、Bing 9、Yandex 20、Pinterest 6，全部 43/43 页面导航可达。
+- Artifact：`jingsou-104-entry-surface-8775e292c48fc5053e3011a5bed98469c3e672ad`，SHA-256 `745e78cb18723f266771837c79884e91dbdb4ac2ec4a3d0177b9a58028535819`，保留至 2026-12-15。
+
+### 仍未通过的边界
+
+- 只读探测在 Yandex KZ 页面发现隐藏 `CbirCore-FileInput`，不是本地文件写入、服务器接收或结果确认；本轮测试使用 DOM 结构夹具，不是用户 Windows Chrome 实际上传。
+- 43/43 仅表示入口页面导航可达。Google Lens 无搜索负载时跳转 Google 通用主页；Pinterest Lens 六个入口均跳转各自主页；这些事实不能标记上传通过。
+- 104 个正式引擎矩阵 `liveVerified` 仍为 0/104；22 项真实宿主门禁仍 OPEN；Windows Chrome 实机、结果解析、分页、原图及下载验收未关闭。
+- PR #48 继续 Draft / TEST-ONLY，不合并、不发布正式安装包。
