@@ -65,6 +65,8 @@ jobs:
         run: node tests/yandex-ge-entry-policy.cjs
       - name: Yandex live DOM upload selector evidence contract
         run: node tests/yandex-upload-selector-evidence.cjs
+      - name: M146 Yandex TR recovery and visual picker contracts
+        run: node tests/m146-yandex-tr-and-visual-picker-contract.cjs
       - name: Yandex KZ live-observed selector runtime contract
         run: node tests/yandex-kz-visual-entry.cjs
 
@@ -136,7 +138,7 @@ jobs:
 
       - name: Syntax check modified runtime modules
         run: |
-          for file in background.js gallery.js popup.js tasks.js resource/hub.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
+          for file in background.js gallery.js popup.js tasks.js resource/hub.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
             node --check "$file"
           done
 
@@ -179,6 +181,8 @@ jobs:
 
       - name: Learned upload learner DOM regression
         run: python tests/r15-s57-s63-learned-upload-dom.py
+      - name: M146 visual upload picker hidden-input DOM regression
+        run: python tests/m146-visual-upload-picker-dom.py
       - name: Gallery to learner provenance and candidate evidence DOM regression
         run: python tests/bml-learner-image-bridge-dom.py
 
