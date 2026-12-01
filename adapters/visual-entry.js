@@ -325,7 +325,7 @@
   const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
   const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
   const exact=[...new Set([...observed,...legacy])];
-  const eligible=exact.filter(n=>safeFileInput(n)&&!n.closest?.("[inert]"));
+  const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0,
     selectorEvidence:{observed:observed.length,legacy:legacy.length}};
   if(exact.length>1)return {status:"ambiguous",metrics};
