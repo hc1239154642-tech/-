@@ -57,7 +57,7 @@ t('Copyseeker official search, privacy and Terms sources remain distinct and man
  A.equal(x.privacySource,'https://copyseeker.net/privacy-policy');
  A.equal(x.termsSource,'https://copyseeker.net/terms-of-service');
  A.match(x.note,/JPEG\/PNG\/WebP\/GIF/);A.match(x.note,/24 小时内自动删除/);
- A.match(x.note,/最大 20MB/);A.match(x.note,/不构成直接冲突/);
+ A.match(x.note,/最大 20MB/);A.match(x.note,/不构成直接冲突/);A.match(x.note,/返回 403/);
  A.equal(x.enabled,false);A.equal(x.executable,false);
 });
 t('Pic Detective is not eligible for browser automation under its current Terms',()=>{

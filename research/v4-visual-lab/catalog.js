@@ -12,7 +12,7 @@ const catalog=[
     "source": "https://copyseeker.net/reverse-image-search",
     "privacySource": "https://copyseeker.net/privacy-policy",
     "termsSource": "https://copyseeker.net/terms-of-service",
-    "note": "官方 Reverse Image Search 页面确认支持上传、拖放及图片 URL，格式为 JPEG/PNG/WebP/GIF。隐私政策（2026-10-28）称上传图片 24 小时内自动删除；Terms（2026-11-21）称搜索完成后删除，并列出最大 20MB，但未给出更精确时限，两者不构成直接冲突。镜搜自动化/第三方集成授权及实站流程仍待核，仅人工交接。",
+    "note": "官方域名索引摘要显示 Reverse Image Search 支持上传、拖放及图片 URL，格式为 JPEG/PNG/WebP/GIF。隐私政策（2026-10-28）索引摘要称上传图片 24 小时内自动删除；Terms（2026-11-21）索引摘要称搜索完成后删除，并列出最大 20MB，但未给出更精确时限，两者不构成直接冲突。三个官方页面本轮直接打开均返回 403，正文仍需人工复核；镜搜自动化/第三方集成授权及实站流程仍待核，仅人工交接。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false

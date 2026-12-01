@@ -32,7 +32,7 @@ t('unsupported candidate kind fails closed',()=>{const formal=vm.runInContext('E
 t('missing research exclusion fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).filter(x=>x.id!=='v4-chatgpt');A.throws(()=>R.build(formal,candidate),/研究候选数量异常/);});
 
 
-t('Copyseeker evidence records the official privacy retention wording conflict',()=>{const x=R.get('v4-copyseeker');A.match(x.note,/24 小时/);A.match(x.note,/表述不一致/);A.ok(x.source.includes('privacy-policy'));});
+t('Copyseeker indexed official evidence is separated from inaccessible page-body verification',()=>{const x=R.get('v4-copyseeker');A.match(x.note,/24 小时/);A.match(x.note,/不构成直接冲突/);A.match(x.note,/返回 403/);A.equal(x.source,'https://copyseeker.net/reverse-image-search');A.equal(x.privacySource,'https://copyseeker.net/privacy-policy');A.equal(x.termsSource,'https://copyseeker.net/terms-of-service');});
 t('Kagi entry points to the actual reverse-image page and documents file POST',()=>{const x=R.get('v4-kagi');A.equal(x.home,'https://kagi.com/html');A.match(x.note,/file/);A.match(x.note,/POST/);});
 t('PIXTA official page records the supported file and pixel limits',()=>{const x=R.get('v4-pixta');A.equal(x.source,'https://www.pixtastock.com/c34');A.match(x.note,/8MB/);A.match(x.note,/7000×7000/);});
 t('iStock evidence points to the official reverse-image search feature page',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-istock');A.equal(x.source,'https://www.istockphoto.com/tools/reverse-image-search');A.match(x.note,/上传照片或视频/);});
