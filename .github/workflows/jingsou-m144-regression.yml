@@ -91,6 +91,10 @@ jobs:
         run: node tests/m148-executor-rule-receipt-readback.cjs
       - name: M148 photo evidence byte proof and gallery synchronization
         run: node tests/m148-photo-evidence-sync.cjs
+      - name: BUG-007 rotation geometry and popup/gallery Enter interaction
+        run: node tests/bug007-rotation-interaction.cjs
+      - name: BUG-014 F4 default and permission lifecycle
+        run: node tests/bug014-f4-permission.cjs
       - name: Yandex KZ live-observed selector runtime contract
         run: node tests/yandex-kz-visual-entry.cjs
 
