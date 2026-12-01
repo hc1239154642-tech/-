@@ -39,4 +39,4 @@ Example on Windows:
 python tools/yandex_tr_97case_replay.py --manifest tests/fixtures/yandex-tr-97-cases/manifest.json --images-root tests/fixtures/yandex-tr-97-cases/images --receipt artifacts/yandex-tr-97-replay.json --output artifacts/yandex-tr-97-validation.json --browser-version "Chrome <version>" --extension-version "4.0.0.25"
 ```
 
-Missing manifest/input image/card identities/route/receipt is `BLOCKED`. Hash mismatch, repeated upload, wrong route, wrong gallery ownership, duplicate cards or identity mismatch is `FAIL`. Only one clean upload with 97/97 card identities and verified gallery ownership returns `accepted: true`.
+Missing manifest/input image/card identities/route/receipt is `BLOCKED`. Hash mismatch, repeated upload, wrong route, wrong gallery ownership, duplicate cards or identity mismatch is `FAIL`. Only one original upload plus at most one controlled landing recovery (only when no result route has been observed), zero duplicate uploads, 97/97 card identities and verified gallery ownership returns `accepted: true`.
