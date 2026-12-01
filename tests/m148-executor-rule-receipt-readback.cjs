@@ -29,7 +29,10 @@ vm.createContext(ctx);vm.runInContext(source+';globalThis.readCurrentLearnedUplo
  await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/'),/STALE_SNAPSHOT/);
  row={...engine,uploadSelector:'#other'};
  await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/'),/STALE_SNAPSHOT/);
+ row={...engine};
+ await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/?campaign=old'),/STALE_SNAPSHOT/);
+ await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://other.example/'),/STALE_SNAPSHOT/);
  row={...engine};engine.uploadRuleReceipt={...receipt,revision:1};
  await A.rejects(ctx.readCurrentLearnedUploadRule(engine,'https://example.test/'),/STALE_SNAPSHOT/);
- console.log('TOTAL 10 PASS; executor re-readback, revoked/stale/mismatched rule receipts');
+ console.log('TOTAL 12 PASS; executor re-readback, revoked/stale/mismatched rule receipts');
 })().catch(e=>{console.error(e);process.exitCode=1});
