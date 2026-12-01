@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only public entry-surface probe for the first 43 production engine records.
+"""Read-only public entry-surface probe for 43 priority regional and 4 specialist production records.
 
 This is NOT an upload, submit, result-parser, pagination, or host-acceptance test.
 It opens public landing/entry URLs only, uses an ephemeral browser context, stores
@@ -17,8 +17,9 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunsplit
 
 from playwright.async_api import async_playwright
 
-FAMILIES = ("google", "bing", "yandex", "pinterest")
-EXPECTED = {"google": 8, "bing": 9, "yandex": 20, "pinterest": 6}
+FAMILIES = ("google", "bing", "yandex", "pinterest", "specialized")
+EXPECTED = {"google": 8, "bing": 9, "yandex": 20, "pinterest": 6, "specialized": 4}
+SPECIALIZED_IDS = {"lianty", "3d66-image", "znzmo-visual", "jjkjnet-visual"}
 TIMEOUT_MS = 20000
 CONCURRENCY = 3
 OUTPUT = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "jingsou-104-entry-surface-probe.json"
@@ -51,6 +52,8 @@ def choose_targets(rows):
             family = "yandex"
         elif ident.startswith("pinterest-lens") and category == "reverse":
             family = "pinterest"
+        if family is None and ident in SPECIALIZED_IDS and category == "reverse":
+            family = "specialized"
         if family is None:
             continue
         raw_home = row.get("home")
@@ -182,6 +185,9 @@ async def main():
     counts = {family: sum(x["family"] == family for x in targets) for family in FAMILIES}
     if counts != EXPECTED:
         raise SystemExit(f"priority target count mismatch: expected={EXPECTED}, actual={counts}")
+    observed_specialized={x["id"] for x in targets if x["family"]=="specialized"}
+    if observed_specialized != SPECIALIZED_IDS:
+        raise SystemExit(f"specialized target identity mismatch: {observed_specialized}")
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         sem = asyncio.Semaphore(CONCURRENCY)
@@ -191,7 +197,7 @@ async def main():
         "schema": "jingsou-readonly-entry-surface-probe-v1",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "commit": os.environ.get("GITHUB_SHA", "local-unpinned"),
-        "scope": "public landing/entry URL GET only; no upload, click, submit, collection, pagination or authentication",
+        "scope": "public landing/entry URL GET only for 43 regional records plus 4 specialist reverse-search records; no upload, click, submit, collection, pagination or authentication",
         "countsByFamily": counts,
         "countsByStatus": {},
         "records": results,
@@ -208,7 +214,7 @@ async def main():
     print(json.dumps({
         "artifact": str(OUTPUT), "countsByFamily": counts,
         "countsByStatus": summary["countsByStatus"],
-        "note": "Reachability only. File-input presence/absence is not upload acceptance.",
+        "note": "Reachability only. File-input presence/absence is not upload acceptance; specialist records are prioritized gap probes, not live acceptance.",
     }, ensure_ascii=False))
     print("RESULTS", json.dumps([
         {"id": x["id"], "status": x["status"], "http": x.get("httpStatus"),
