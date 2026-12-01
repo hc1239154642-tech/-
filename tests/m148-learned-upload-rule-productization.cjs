@@ -6,8 +6,8 @@ const storage={data:{customEngines:[]},async get(k){return Object.fromEntries((A
 const locks={request:async(_k,fn)=>fn()};
 const sha=async value=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))).toString('hex');
 const base={site:'https://example.test',triggerSelector:'button#upload',inputSelector:'input[type=file]#search-file',samples:[
- {sampleId:'sample-11111111-1111-4111-8111-111111111111',documentHash:'a'.repeat(64),added:2},
- {sampleId:'sample-22222222-2222-4222-8222-222222222222',documentHash:'b'.repeat(64),added:3}
+ {sampleId:'sample-11111111-1111-4111-8111-111111111111',documentHash:'a'.repeat(64),added:2,association:{relation:'visible-trigger-to-file-input-v1',method:'label-for',triggerSelector:'button#upload',inputSelector:'input[type=file]#search-file',triggerStructureHash:'c'.repeat(64),inputStructureHash:'d'.repeat(64)}},
+ {sampleId:'sample-22222222-2222-4222-8222-222222222222',documentHash:'b'.repeat(64),added:3,association:{relation:'visible-trigger-to-file-input-v1',method:'unique-ancestor',triggerSelector:'button#upload',inputSelector:'input[type=file]#search-file',triggerStructureHash:'e'.repeat(64),inputStructureHash:'f'.repeat(64)}}
 ]};
 (async()=>{
  const rule=await ctx.jingsouBuildLearnedUploadRule(base);
@@ -17,6 +17,9 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0],{...base.samples[1],documentHash:base.samples[0].documentHash}]}),/双独立样本/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,triggerSelector:''}),/选择器/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0]]}),/两个独立文档/);
+ await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:base.samples.map(x=>({...x,association:{...x.association,triggerSelector:'button#wrong'}}))}),/关联结构证据/);
+ await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:base.samples.map(x=>({...x,association:{...x.association,method:'guessed'}}))}),/关联结构证据/);
+ await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:base.samples.map(x=>({...x,association:{...x.association,inputStructureHash:'not-a-hash'}}))}),/关联结构证据/);
  await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,negativeEvidence:{suite:'missing',cases:[]}}),/负例证据/);
  const registered=await ctx.jingsouRegisterLearnedUpload(storage,locks,{name:'Demo visual search',url:base.site+'/',selector:base.inputSelector,id:'custom-11111111-1111-4111-8111-111111111111',uploadRule:rule,verify:async()=>true});
  A.equal(registered.length,1);let engine=registered[0];
@@ -44,5 +47,5 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  A.match(bg,/engine\.uploadRuleReceipt/,'executor requires rule acceptance receipt');
  A.match(bg,/engine\.uploadRuleStatus!=='active'/,'executor refuses revoked rule versions');
  A.match(bg,/activeUploadRuleRevision!==uploadRule\.revision/,'executor fences stale rule revision');
- console.log('TOTAL 34 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
+ console.log('TOTAL 37 PASS; per-sample trigger/input evidence, dual independent documents, negative cases, receipt, readback, revision and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});

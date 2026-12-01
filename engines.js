@@ -303,10 +303,15 @@ function learnedUploadRuleCore(raw){
  if(raw.relation!=="visible-trigger-to-file-input-v1")throw Error("触发器关联方式未知");
  if(!Array.isArray(raw.samples)||raw.samples.length!==2)throw Error("必须提供两个独立文档样本");
  const ids=new Set(),docs=new Set();
- for(const row of raw.samples){if(!row||Object.keys(row).sort().join(',')!=='added,documentHash,sampleId'||!/^sample-[a-f0-9-]{36}$/i.test(row.sampleId)||ids.has(row.sampleId)||!/^([a-f0-9]{64})$/i.test(row.documentHash)||docs.has(row.documentHash)||!Number.isInteger(row.added)||row.added<2)throw Error("双独立样本证据无效");ids.add(row.sampleId);docs.add(row.documentHash);}
+ for(const row of raw.samples){
+  if(!row||Object.keys(row).sort().join(',')!=='added,association,documentHash,sampleId'||!/^sample-[a-f0-9-]{36}$/i.test(row.sampleId)||ids.has(row.sampleId)||!/^([a-f0-9]{64})$/i.test(row.documentHash)||docs.has(row.documentHash)||!Number.isInteger(row.added)||row.added<2)throw Error("双独立样本证据无效");
+  const a=row.association;
+  if(!a||Object.keys(a).sort().join(',')!=='inputSelector,inputStructureHash,method,relation,triggerSelector,triggerStructureHash'||a.relation!==raw.relation||a.inputSelector!==raw.inputSelector||a.triggerSelector!==raw.triggerSelector||!['self','label-for','unique-ancestor','unique-document'].includes(a.method)||!/^([a-f0-9]{64})$/i.test(a.triggerStructureHash||'')||!/^([a-f0-9]{64})$/i.test(a.inputStructureHash||''))throw Error("样本缺少触发器与真实 input 的关联结构证据");
+  ids.add(row.sampleId);docs.add(row.documentHash);
+ }
  const n=raw.negativeEvidence;
  if(!n||Object.keys(n).sort().join(',')!=='cases,suite'||n.suite!=="upload-input-negative-v1"||!Array.isArray(n.cases)||JSON.stringify([...n.cases].sort())!==JSON.stringify([...LEARNED_UPLOAD_NEGATIVE_CASES].sort()))throw Error("上传规则缺少完整负例证据");
- return {schemaVersion:raw.schemaVersion,ruleId:raw.ruleId,revision:raw.revision,site:raw.site,triggerSelector:raw.triggerSelector,inputSelector:raw.inputSelector,relation:raw.relation,samples:raw.samples.map(x=>({sampleId:x.sampleId,documentHash:x.documentHash,added:x.added})),negativeEvidence:{suite:n.suite,cases:[...n.cases].sort()},createdAt:raw.createdAt};
+ return {schemaVersion:raw.schemaVersion,ruleId:raw.ruleId,revision:raw.revision,site:raw.site,triggerSelector:raw.triggerSelector,inputSelector:raw.inputSelector,relation:raw.relation,samples:raw.samples.map(x=>({sampleId:x.sampleId,documentHash:x.documentHash,added:x.added,association:{relation:x.association.relation,method:x.association.method,triggerSelector:x.association.triggerSelector,inputSelector:x.association.inputSelector,triggerStructureHash:x.association.triggerStructureHash,inputStructureHash:x.association.inputStructureHash}})),negativeEvidence:{suite:n.suite,cases:[...n.cases].sort()},createdAt:raw.createdAt};
 }
 async function jingsouBuildLearnedUploadRule({site,triggerSelector,inputSelector,samples,createdAt=Date.now(),ruleId='upload-rule-'+crypto.randomUUID()}){
  const core=learnedUploadRuleCore({schemaVersion:1,ruleId,revision:1,site,triggerSelector,inputSelector,relation:'visible-trigger-to-file-input-v1',samples,negativeEvidence:{suite:'upload-input-negative-v1',cases:[...LEARNED_UPLOAD_NEGATIVE_CASES]},createdAt});
