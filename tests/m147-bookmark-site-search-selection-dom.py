@@ -27,7 +27,7 @@ with sync_playwright() as p:
     ck(page.locator('#results .search-plan-row').count()==3,'all selected bookmark sites appear as separate task rows')
     ck(page.locator('#results input[type=checkbox]:checked').count()==2,'configured sites are checked by default')
     ck(page.locator('#results input[type=checkbox]:disabled').count()==1,'unsupported site cannot be opened')
-    ck(page.locator('#results [data-status=fallback]').inner_text().includes('Google 定向搜索'),'unconfigured public bookmark is explicitly labelled as Google site fallback')
+    ck('Google 定向搜索' in page.locator('#results [data-status=fallback]').inner_text(),'unconfigured public bookmark is explicitly labelled as Google site fallback')
     page.locator('#results input[data-site-id="0.0"]').uncheck()
     ck(page.locator('#status').inner_text()=='1','individual uncheck updates the actual target ID set')
     ck(page.evaluate("ResourceSearchScope.selectedRows(plan,targets).map(x=>x.id)")==['0.1'],'open target set contains only the chosen bookmark site')
