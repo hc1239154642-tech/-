@@ -114,7 +114,8 @@ const summary={
   paginationContract:{explicit:report.filter(x=>x.effectiveContinuation==='explicit-link-only').length,expandOnly:report.filter(x=>x.effectiveContinuation==='expand-only').length,scrollOnly:report.filter(x=>x.effectiveContinuation==='scroll-only').length,expandThenScroll:report.filter(x=>x.effectiveContinuation==='expand-then-scroll').length,legacyGuarded:report.filter(x=>x.effectiveContinuation==='legacy-guarded').length,unspecified:report.filter(x=>!x.effectiveContinuation||x.effectiveContinuation==='UNSPECIFIED').length},
   counts,records:report,
   gaps:{
-    reverseUploadRuleMissing:report.filter(x=>x.category==='reverse'&&x.uploadRule==='NONE').map(x=>({id:x.id,name:x.name,mode:x.mode})),
+    reverseUploadRuleMissing:report.filter(x=>x.category==='reverse'&&x.mode==='url'&&x.uploadRule==='NONE').map(x=>({id:x.id,name:x.name,mode:x.mode})),
+    reverseAssistWithoutUploadRule:report.filter(x=>x.category==='reverse'&&x.mode==='assist'&&x.uploadRule==='NONE').map(x=>({id:x.id,name:x.name,mode:x.mode})),
     executableResultRuleMissing:report.filter(x=>x.execution==='URL_SUBMISSION'&&x.resultRule==='NONE').map(x=>({id:x.id,name:x.name,execution:x.execution})),
     genericResultFallbackOnly:report.filter(x=>x.resultRule==='GENERIC_FALLBACK').map(x=>({id:x.id,name:x.name,execution:x.execution})),
     paginationEvidenceMissing:report.filter(x=>x.resultContinuation==='UNSPECIFIED').map(x=>x.id)
