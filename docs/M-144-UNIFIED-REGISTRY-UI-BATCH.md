@@ -490,3 +490,5 @@ Library 中保存有测试包记录：
 - 真实 Node 20 Runner 在注册表回归中定位到 `V4Expansion.prompt()` 隐式依赖浏览器 `globalThis.V4CandidatesN`；Node VM 测试上下文与 CommonJS 模块全局隔离，导致 `v4-claude` 未被识别。
 - 将候选目录改为显式参数 `prompt(id, goal, candidateRows)`；视觉搜索实验室与独立研究实验页均传入已构建的规范候选列表；测试也传入相同目录，不再依赖浏览器全局。
 - 这不是删除断言或把 Claude 加入正式执行器；只是将语义候选读取依赖显式化。Claude 仍属于研究/语义候选，不进入 104 个正式执行引擎。
+
+- 第二次真实 Runner 回归：语义 prompt 显式传入候选目录后，注册表测试通过至第 70 项；随后发现 Pond5 的旧断言仍要求 `/visual-search` 路径，与当前已核实的官方帮助中心 canonical URL 不一致。已将断言改为精确官方 URL，并核对图库内相似搜索语义，不降低证据要求。

@@ -100,7 +100,7 @@ t('360 visual search source is not contaminated by unrelated provider evidence',
 
 
 t('Stocksy visual search remains manual and is not a global reverse-search engine',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-stocksy');A.equal(x.mode,'manual');A.ok(x.note.includes('不是全网反搜'));});
-t('Pond5 visual search is limited to its similar-video library',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-pond5');A.ok(x.source.includes('/visual-search'));A.ok(x.note.includes('图库内检索'));A.ok(x.note.includes('不是全网反搜'));});
+t('Pond5 visual search is limited to its similar-video library',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-pond5');A.equal(x.source,'https://www.pond5.com/help/en/articles/10086049-searching-using-pond5-visually-similar-search');A.ok(x.note.includes('库内相似素材搜索'));A.ok(x.note.includes('不是全网反搜'));});
 t('Alibaba image product search is explicitly a manual handoff',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-alibaba');A.equal(x.mode,'manual');A.ok(x.source.includes('seller.alibaba.com'));A.ok(x.note.includes('Upload Image'));});
 t('Alibaba Upload Image has a complete manual-only handoff without implying automation permission',()=>{const all=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),x=all.find(x=>x.id==='v4-alibaba'),h=ctx.V4Expansion.handoff(all,'v4-alibaba');A.equal(x.mode,'manual');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/站内商品检索/);A.match(h.instruction,/不自动上传、提交、采集或下单/);});
 
