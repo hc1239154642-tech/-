@@ -475,7 +475,7 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
  const uploadAssociation=(trigger,input)=>{
   if(trigger===input)return 'self';
   if(trigger instanceof HTMLLabelElement&&trigger.control===input||trigger?.getAttribute('for')&&document.getElementById(trigger.getAttribute('for'))===input)return 'label-for';
-  for(let node=trigger?.parentElement,depth=0;node&&depth<7;node=node.parentElement,depth++){const files=[...node.querySelectorAll('input[type=file]')].filter(n=>!blocked(n));if(files.length===1&&files[0]===input)return 'unique-ancestor';if(files.length>1)return 'unknown';}
+  for(let node=trigger?.parentElement,depth=0;node&&node!==document.body&&node!==document.documentElement&&depth<7;node=node.parentElement,depth++){const files=[...node.querySelectorAll('input[type=file]')].filter(n=>!blocked(n));if(files.length===1&&files[0]===input)return 'unique-ancestor';if(files.length>1)return 'unknown';}
   const all=[...document.querySelectorAll('input[type=file]')].filter(n=>!blocked(n));return all.length===1&&all[0]===input?'unique-document':'unknown';
  };
  if(mode!=='pick'){
