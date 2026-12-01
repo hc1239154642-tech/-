@@ -41,4 +41,4 @@ A.match(hub,/validateSnapshot\(searchPlan,query,searchSelectionKey\(\),searchPla
 A.match(hub,/renderSearchPlan\(rows\)/);
 for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
 A.ok(html.includes('<script src="search-scope.js"></script>'),'shared search-scope module is loaded before hub');
-console.log('TOTAL 15 PASS; explicit bookmark-to-site search scope and stale-plan fences');
+console.log('TOTAL 21 PASS; explicit bookmark-to-site search scope and stale-plan fences');
