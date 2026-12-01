@@ -50,4 +50,4 @@ A.match(hub,/row\.searchMode==='google-site'/,'Google fallback opens as a plain 
 A.match(hub,/searchPlan\.slice\(start,start\+100\)/,'large plans render at most 100 site rows per page');
 for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear','searchPlanPagination'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
 A.ok(html.includes('<script src="search-scope.js"></script>'),'shared search-scope module is loaded before hub');
-console.log('TOTAL 27 PASS; native + Google site fallback + per-site selection and stale-plan fences');
+console.log('TOTAL 29 PASS; native + Google site fallback + per-site selection and stale-plan fences');
