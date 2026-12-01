@@ -48,6 +48,17 @@ const resultRules=context.JingSouResultRules;
 const resolveResult=context.JingSouResolveResultRule;
 const continuation=context.JingSouSearchContinuation;
 assert.ok(upload&&resultRules&&typeof resolveResult==='function'&&continuation&&typeof continuation.continuationPolicy==='function','production adapter rules failed to load');
+
+// Keyword image routes must resolve to their actual provider parser rather
+// than being reported as missing merely because they are separate catalog IDs.
+for (const id of ["google-images","google-hk-images","google-jp-images","google-uk-images","google-de-images","google-fr-images","google-ca-images","google-au-images"]) {
+  assert.equal(resolveResult(id)?.parser,"google-images","Google Images parser alias missing: "+id);
+}
+for (const id of ["yandex-images","yandex-ru-images","yandex-tr-images","yandex-kz-images","yandex-by-images","yandex-uz-images","yandex-az-images","yandex-md-images","yandex-am-images"]) {
+  assert.equal(resolveResult(id)?.parser,"yandex","Yandex Images parser alias missing: "+id);
+}
+assert.equal(resolveResult("yandex-ge-images"),null,"Yandex Georgia manual entry must not inherit an executable result parser");
+
 const FAMILY_ALIAS=/^(?:google-lens-(?:hk|jp|uk|de|fr|ca|au)|bing-visual-(?:us|uk|de|fr|jp|ca|au|hk)|pinterest-lens-(?:us|uk|de|fr|jp))$/;
 const report=rows.map(evidence=>{
   const engine=byId.get(evidence.id);
