@@ -954,16 +954,30 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
 
 // Legacy custom upload uses the same document-binding guard as the learner.
 // This is an explicit, one-shot input handoff, not proof of site acceptance.
+async function readCurrentLearnedUploadRule(engine,entry){
+ const id=engine?.id;
+ if(typeof id!=='string'||!id)throw Error('LEARNED_UPLOAD_RULE_ID_MISSING');
+ const saved=await chrome.storage.local.get('customEngines'),rows=saved.customEngines;
+ if(!Array.isArray(rows))throw Error('LEARNED_UPLOAD_RULE_REGISTRY_UNAVAILABLE');
+ const current=rows.find(x=>x?.id===id);
+ if(!current||current.uploadRuleStatus!=='active'||!current.uploadRule||!current.uploadRuleReceipt)throw Error('LEARNED_UPLOAD_RULE_REVOKED_OR_MISSING');
+ const rule=await jingsouVerifyLearnedUploadRule(current.uploadRule,{site:new URL(entry).origin,inputSelector:current.uploadSelector});
+ const receipt=current.uploadRuleReceipt,history=Array.isArray(current.uploadRuleHistory)?current.uploadRuleHistory:[current.uploadRule];
+ if(current.activeUploadRuleRevision!==rule.revision||receipt.ruleId!==rule.ruleId||receipt.revision!==rule.revision||receipt.sha256!==rule.sha256||!history.some(x=>x?.ruleId===rule.ruleId&&x?.revision===rule.revision&&x?.sha256===rule.sha256))throw Error('LEARNED_UPLOAD_RULE_RECEIPT_MISMATCH');
+ // A caller holding an older menu snapshot must not silently execute a newer or revoked rule.
+ const snapshot=engine.uploadRuleReceipt;
+ if(!snapshot||snapshot.ruleId!==receipt.ruleId||snapshot.revision!==receipt.revision||snapshot.sha256!==receipt.sha256||engine.activeUploadRuleRevision!==current.activeUploadRuleRevision)throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');
+ return {engine:current,rule,receipt:{ruleId:receipt.ruleId,revision:receipt.revision,sha256:receipt.sha256,acceptedAt:receipt.acceptedAt,rollback:receipt.rollback===true}};
+}
 async function fillCustomReverseUpload(tabId,engine,dataUrl,expectedUrl,options={}){
  await waitForTabReady(tabId,18000);const tab=await chrome.tabs.get(tabId),entry=new URL(tab.url),home=new URL(engine.home);
  if(entry.href!==expectedUrl||engine.uploadFlow&&entry.href!==home.href||entry.origin!==home.origin||entry.pathname!==home.pathname||entry.username||entry.password||tab.pendingUrl)throw Error('自定义上传目标已变化');
- let uploadRule=null;
+ let uploadRule=null,uploadReceipt=null;
  if(engine.uploadRule){
-  uploadRule=await jingsouVerifyLearnedUploadRule(engine.uploadRule,{site:entry.origin,inputSelector:engine.uploadSelector});
-  const receipt=engine.uploadRuleReceipt,history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule];
-  if(engine.uploadRuleStatus!=='active'||!receipt||receipt.ruleId!==uploadRule.ruleId||receipt.revision!==uploadRule.revision||receipt.sha256!==engine.uploadRule.sha256||engine.activeUploadRuleRevision!==uploadRule.revision||!history.some(x=>x.ruleId===uploadRule.ruleId&&x.revision===uploadRule.revision&&x.sha256===uploadRule.sha256))throw Error('学习上传规则接收回执或当前版本不一致');
+  const accepted=await readCurrentLearnedUploadRule(engine,entry.href);
+  engine=accepted.engine;uploadRule=accepted.rule;uploadReceipt=accepted.receipt;
  }
- const bound={...options,...(uploadRule?{uploadRule}:{})};
+ const bound={...options,...(uploadRule?{uploadRule,uploadRuleReceipt:uploadReceipt}:{})};
  if(engine.uploadFlow)return ResourceCollector.withLearnerUploadIntent(chrome.storage.local,navigator.locks,entry.origin,()=>ResourceCollector.executeUploadFlow(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,engine.uploadFlow,bound),{releaseVerified:true});
  return ResourceCollector.executeUploadBound(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,bound);
 }
