@@ -27,7 +27,7 @@ with sync_playwright() as p:
     url=page.url
     token='01234567-0123-4123-8123-012345678901'
     page.evaluate('(x)=>{window.__pending=window.__pick(location.href,"upload",x,"pick",10000)}',token)
-    page.locator('#uploadBtn').click()
+    box=page.locator('#uploadBtn').bounding_box()\n    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
     result=page.evaluate('window.__pending')
     ck(result['status']=='selected','visible Turkish upload trigger selects hidden Yandex file input')
     ck(result['selector'].find('input')>=0 and result['control']=='input[type=file]','returned selector targets the real file input, not the visible button')
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     page.add_script_tag(content=picker+';window.__pick=markPageFeature;')
     token2='11234567-1234-4123-8123-012345678901'
     page.evaluate('(x)=>{window.__pending=window.__pick(location.href,"upload",x,"pick",5000)}',token2)
-    page.locator('#ambiguousBtn').click()
+    box=page.locator('#ambiguousBtn').bounding_box()\n    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
     # Ambiguous selection is swallowed; Escape exits without recording a rule.
     page.keyboard.press('Escape')
     cancelled=page.evaluate('window.__pending')
