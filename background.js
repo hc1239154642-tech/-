@@ -912,7 +912,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
       if(options.isCurrent&&!options.isCurrent())throw Error("SEARCH_TASK_CHANGED");
       await assertDispatchSnapshot([engine]);
       const searchValue = engine.mode === "url" ? sourceUrl || value : value;
-      const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector, engine.uploadFlow);
+      const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector, engine.uploadFlow, engine.uploadRule);
       const origin = new URL(definition.home || definition.template).origin;
       if (!await chrome.permissions.contains({origins: [origin + "/*"]})) throw Error("请在扩展的网站访问设置中授权该网站");
       if (definition.mode === "url") {
@@ -957,8 +957,15 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
 async function fillCustomReverseUpload(tabId,engine,dataUrl,expectedUrl,options={}){
  await waitForTabReady(tabId,18000);const tab=await chrome.tabs.get(tabId),entry=new URL(tab.url),home=new URL(engine.home);
  if(entry.href!==expectedUrl||engine.uploadFlow&&entry.href!==home.href||entry.origin!==home.origin||entry.pathname!==home.pathname||entry.username||entry.password||tab.pendingUrl)throw Error('自定义上传目标已变化');
- if(engine.uploadFlow)return ResourceCollector.withLearnerUploadIntent(chrome.storage.local,navigator.locks,entry.origin,()=>ResourceCollector.executeUploadFlow(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,engine.uploadFlow,options),{releaseVerified:true});
- return ResourceCollector.executeUploadBound(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,options);
+ let uploadRule=null;
+ if(engine.uploadRule){
+  uploadRule=await jingsouVerifyLearnedUploadRule(engine.uploadRule,{site:entry.origin,inputSelector:engine.uploadSelector});
+  const receipt=engine.uploadRuleReceipt,history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule];
+  if(!receipt||receipt.ruleId!==uploadRule.ruleId||receipt.revision!==uploadRule.revision||receipt.sha256!==engine.uploadRule.sha256||engine.activeUploadRuleRevision!==uploadRule.revision||!history.some(x=>x.ruleId===uploadRule.ruleId&&x.revision===uploadRule.revision&&x.sha256===uploadRule.sha256))throw Error('学习上传规则接收回执或当前版本不一致');
+ }
+ const bound={...options,...(uploadRule?{uploadRule}:{})};
+ if(engine.uploadFlow)return ResourceCollector.withLearnerUploadIntent(chrome.storage.local,navigator.locks,entry.origin,()=>ResourceCollector.executeUploadFlow(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,engine.uploadFlow,bound),{releaseVerified:true});
+ return ResourceCollector.executeUploadBound(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,bound);
 }
 
 
