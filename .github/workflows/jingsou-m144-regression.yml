@@ -59,6 +59,8 @@ jobs:
         run: node tests/bug22-handoff-integrity.cjs
       - name: M148D 104-engine and BUG22 host acceptance ledger integrity
         run: node tests/m148d-host-acceptance-ledger.cjs
+      - name: M148D 104-engine stage-by-stage execution matrix integrity
+        run: node tests/m148d-104-engine-stage-matrix.cjs
       - name: Google Lens regional upload-home routing
         run: node tests/google-region-policy.cjs
       - name: Read-only live entry probe contract
