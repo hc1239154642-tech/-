@@ -12,7 +12,7 @@ const paths=Object.freeze({adobe:Object.freeze({POST:'/Rest/Media/1/Search/Files
 function assertResponseType(r){const type=String(r?.headers?.get?.('content-type')||'').trim();if(!/^application\/(?:json|[a-z0-9.+-]+\+json)(?:\s*;|$)/i.test(type))throw Error('供应商响应 Content-Type 不是 JSON');const length=r.headers?.get?.('content-length');if(length!==null&&length!==undefined){if(!/^\d+$/.test(String(length)))throw Error('供应商响应长度声明无效');if(Number(length)>MAX_RESPONSE_BYTES)throw Error('响应超过 2 MiB');}}
 function assertResponseRoute(r,expectedUrl){if(!r?.url)return;let actual,expected;try{actual=new URL(r.url);expected=new URL(expectedUrl);}catch{throw Error('供应商响应地址无效');}if(actual.origin!==expected.origin||actual.pathname!==expected.pathname||actual.search!==expected.search||actual.username||actual.password||actual.hash||actual.protocol!=='https:')throw Error('供应商响应发生非预期跨域或路径跳转');}
 async function cancelAndReject(r,error){try{await r?.body?.cancel();}catch{}throw error;}
-async function readResponse(r,{expectedUrl=null}={}){if(!r||!Number.isInteger(r.status)||typeof r.ok!=='boolean')throw Error('供应商响应对象无效');if(!r.ok)return cancelAndReject(r,Error('供应商 HTTP '+r.status));try{assertResponseType(r);if(expectedUrl)assertResponseRoute(r,expectedUrl);}catch(e){return cancelAndReject(r,e);}if(!r.body||typeof r.body.getReader!=='function')throw Error('无法读取受限响应');const reader=r.body.getReader();let n=0;const chunks=[];try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>MAX_RESPONSE_BYTES)throw Error('响应超过 2 MiB');chunks.push(value);}}finally{try{await reader.cancel()}catch{} reader.releaseLock();}const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength;}try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('供应商响应不是有效 JSON');}}
+async function readResponse(r,{expectedUrl=null,onRead=null}={}){if(!r||!Number.isInteger(r.status)||typeof r.ok!=='boolean')throw Error('供应商响应对象无效');if(!r.ok)return cancelAndReject(r,Error('供应商 HTTP '+r.status));try{assertResponseType(r);if(expectedUrl)assertResponseRoute(r,expectedUrl);}catch(e){return cancelAndReject(r,e);}if(!r.body||typeof r.body.getReader!=='function')throw Error('无法读取受限响应');const reader=r.body.getReader();let n=0;const chunks=[];try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>MAX_RESPONSE_BYTES)throw Error('响应超过 2 MiB');chunks.push(value);}}finally{try{await reader.cancel()}catch{} reader.releaseLock();}if(typeof onRead==='function')await onRead(n);const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength;}try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('供应商响应不是有效 JSON');}}
 function exactObjectKeys(value,keys){return Boolean(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')===keys.slice().sort().join(','));}
 function exactQuery(url,expected){const actual=[...url.searchParams.entries()].sort((a,b)=>a[0].localeCompare(b[0])||a[1].localeCompare(b[1])),want=expected.slice().sort((a,b)=>a[0].localeCompare(b[0])||a[1].localeCompare(b[1]));if(JSON.stringify(actual)!==JSON.stringify(want))throw Error('供应商请求参数不符合固定契约');}
 function base64Body(value){return typeof value==='string'&&value.length>0&&value.length<=Math.ceil(C.MAX*4/3)+4&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value);}
@@ -37,7 +37,62 @@ function assertRequestRoute(kind,r){
  }else throw Error('Shutterstock 请求方法不符合固定契约');
  return u;
 }
-async function run({kind,bytes,mime,credential,consent,signal},fetcher){const p=get(kind),first=request(kind,bytes,mime,credential,consent);if(typeof fetcher!=='function')throw Error('无网络客户端');async function send(r){if(signal?.aborted)throw Error('已取消');const u=assertRequestRoute(kind,r);const response=await fetcher(u.href,{method:r.method,headers:r.headers,body:r.body,signal,redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});return readResponse(response,{expectedUrl:u.href});}
-let d=await send(first);if(kind==='shutterstock'){const r=C.similar(d);d=await send({url:r.url,method:'GET',headers:{Authorization:'Bearer '+secret(credential)}});}let rows=kind==='adobe'?adobeResults(d):kind==='vision'?E.parseVision(d):C.results(d,E.safeUrl);return rows.map(x=>({provider:p.id,imageUrl:x.imageUrl,sourceUrl:x.sourceUrl||'',kind:x.kind,assetId:x.assetId||'',verification:'UNVERIFIED',license:'UNKNOWN'}));}
+async function run({kind,bytes,mime,credential,consent,signal,onAudit},fetcher){
+ const p=get(kind),first=request(kind,bytes,mime,credential,consent);
+ if(typeof fetcher!=='function')throw Error('无网络客户端');
+ let lastRoute=null;
+ const errorCode=error=>{
+  const message=String(error?.message||'');
+  const http=message.match(/^供应商 HTTP (\d{3})$/);
+  if(http){const n=Number(http[1]);return n>=500?'HTTP_5XX':`HTTP_${n}`;}
+  if(signal?.aborted||message.includes('已取消'))return 'ABORTED';
+  if(message.includes('路由')||message.includes('跳转'))return 'INVALID_ROUTE';
+  return 'INVALID_RESPONSE';
+ };
+ async function emit(event){
+  if(typeof onAudit!=='function')return;
+  await onAudit({provider:p.id,...event});
+ }
+ async function send(r){
+  if(signal?.aborted){await emit({stage:'CANCELLED',method:r.method,origin:null,path:null,httpStatus:null,contentType:'',responseBytes:null,errorCode:'ABORTED'});throw Error('已取消');}
+  const u=assertRequestRoute(kind,r);lastRoute=u;
+  await emit({stage:'REQUEST_STARTED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:null,contentType:'',responseBytes:null,errorCode:null});
+  let response;
+  try{
+   response=await fetcher(u.href,{method:r.method,headers:r.headers,body:r.body,signal,redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+  }catch(error){
+   await emit({stage:'REQUEST_FAILED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:null,contentType:'',responseBytes:null,errorCode:signal?.aborted?'ABORTED':'NETWORK_ERROR'});
+   throw error;
+  }
+  const contentType=String(response?.headers?.get?.('content-type')||'').slice(0,120);
+  const rawLength=response?.headers?.get?.('content-length');
+  const declared=rawLength!==null&&rawLength!==undefined&&/^\d+$/.test(String(rawLength))?Number(rawLength):null;
+  await emit({stage:'RESPONSE_RECEIVED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:Number.isInteger(response?.status)?response.status:null,contentType,responseBytes:declared!==null&&declared<=MAX_RESPONSE_BYTES?declared:null,errorCode:null});
+  let actualBytes=null;
+  try{
+   const data=await readResponse(response,{expectedUrl:u.href,onRead:n=>{actualBytes=n;}});
+   await emit({stage:'RESPONSE_VALIDATED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:response.status,contentType,responseBytes:actualBytes,errorCode:null});
+   return data;
+  }catch(error){
+   await emit({stage:'REQUEST_FAILED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:response.status,contentType,responseBytes:actualBytes,errorCode:errorCode(error)});
+   throw error;
+  }
+ }
+ try{
+  let data=await send(first);
+  if(kind==='shutterstock'){
+   const next=C.similar(data);
+   data=await send({url:next.url,method:'GET',headers:{Authorization:'Bearer '+secret(credential)}});
+  }
+  const rows=kind==='adobe'?adobeResults(data):kind==='vision'?E.parseVision(data):C.results(data,E.safeUrl);
+  await emit({stage:'RESULTS_PARSED',method:lastRoute?null:null,origin:lastRoute?.origin||null,path:lastRoute?.pathname||null,httpStatus:null,contentType:'',responseBytes:null,resultCount:rows.length,errorCode:null});
+  return rows.map(x=>({provider:p.id,imageUrl:x.imageUrl,sourceUrl:x.sourceUrl||'',kind:x.kind,assetId:x.assetId||'',verification:'UNVERIFIED',license:'UNKNOWN'}));
+ }catch(error){
+  if(typeof onAudit==='function'){
+   try{await emit({stage:'REQUEST_FAILED',method:null,origin:lastRoute?.origin||null,path:lastRoute?.pathname||null,httpStatus:null,contentType:'',responseBytes:null,errorCode:errorCode(error)});}catch{}
+  }
+  throw error;
+ }
+}
 const api={providers,get,request,adobeResults,run,readResponse,assertRequestRoute,assertResponseRoute,assertResponseType,MAX_RESPONSE_BYTES};if(typeof module==='object'&&module.exports)module.exports=api;else root.V4LiveAPI=api;
 })(globalThis);
