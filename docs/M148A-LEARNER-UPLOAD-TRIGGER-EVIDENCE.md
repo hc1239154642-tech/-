@@ -16,12 +16,13 @@ M146 已能让用户点选可见上传按钮/标签，并临时解析到唯一�
 6. 规则构建器校验两个 sampleId 和 documentHash 均不同，且每个样本关联字段必须与规则顶层网站、触发器、input 选择器一致。
 7. 登记流程真正调用 `jingsouBuildLearnedUploadRule` 并把生成的版本化规则交给 `jingsouRegisterLearnedUpload`；不再仅登记旧的未版本化 selector。
 8. 正式执行器继续验证 rule hash、当前 revision、接收回执和状态；M148C 另行补充存储回读防陈旧快照。
+9. 正式文件交接时，运行时重新识别 `self`、`label-for`、`unique-ancestor` 或 `unique-document` 关联方法，并要求该方法至少出现在当前版本的两个独立样本之一；不在样本证据中的关联方式直接拒绝。异步读取图片前后、文件赋值后均再次检查同一触发器节点和真实 input。
 
 ## 反例验证
 
 保留并纳入现有负例套件：多个文件 input、头像/个人资料上传、已填充 input、capture input、禁用 input、触发器节点替换、跨文档身份变化。新增规则测试拒绝缺失关联证据、错误关联 selector、未知关联方法和无效结构哈希。
 
-Chromium DOM 测试覆盖 label-for、唯一祖先、直接 input、自身文档唯一 input、多个 input 歧义和触发器替换。测试临时 fixture 仅用于自动化，不代表任何真实站点通过。
+Chromium DOM 测试覆盖 label-for、唯一祖先、直接 input、自身文档唯一 input、多个 input 歧义、触发器替换，以及“当前关联方法未被双样本学习”时拒绝文件交接。测试临时 fixture 仅用于自动化，不代表任何真实站点通过。
 
 ## 仍未关闭
 
