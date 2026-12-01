@@ -23,7 +23,11 @@ with sync_playwright() as p:
   page.click('#useMarkedUpload');page.wait_for_function("document.querySelector('#uploadSelector').value==='#search'")
   page.evaluate("document.querySelector('#uploadSelector').closest('details').open=true")
   page.locator('#uploadFile').set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':png})
-  page.click('#testUpload');page.wait_for_function("!document.querySelector('#checkUpload').disabled")
+  page.click('#testUpload')
+  try: page.wait_for_function("!document.querySelector('#checkUpload').disabled")
+  except Exception:
+   print('UPLOAD_TRIAL_DEBUG',page.evaluate("()=>Object.fromEntries(['status','uploadStatus','markerEvidence','uploadSelector','testUpload','checkUpload','registerUpload'].map(id=>{const e=document.querySelector('#'+id);return [id,e?{text:e.textContent,value:e.value,disabled:e.disabled,files:e.files?.length}:null]}))"),flush=True)
+   raise
   page.click('#checkUpload');page.wait_for_function("document.querySelector('#uploadStatus').textContent.includes('新增不同资源 2') && !document.querySelector('#bind').disabled")
  trial();ck(page.locator('#registerUpload').is_disabled(),'one document does not authorize promotion')
  page.locator('#uploadFile').set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':png});page.click('#testUpload');page.wait_for_function("document.querySelector('#status').textContent.includes('未核对上传') && !document.querySelector('#bind').disabled");ck(page.evaluate('uploads===1&&db[ResourceCollector.LEARN_UPLOAD_KEY].length===1'),'unresolved intent blocks repeat upload');page.click('#ackUploadIntent');page.wait_for_function("db[ResourceCollector.LEARN_UPLOAD_KEY].length===0 && !document.querySelector('#bind').disabled")
