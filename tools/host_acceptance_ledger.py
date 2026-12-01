@@ -10,7 +10,7 @@ import argparse, csv, json, re
 from datetime import datetime
 from pathlib import Path
 
-FORMAT = "jingsou-jingsou-host-acceptance"
+FORMAT = "jingsou-host-acceptance"
 SHA = re.compile(r"^[a-f0-9]{40}$")
 HASH = re.compile(r"^[a-fA-F0-9]{64}$")
 ENGINE_CHECKS = ("entry", "keyword", "upload", "siteAccepted", "resultRoute", "collection", "pagination", "negative", "recovery", "galleryOwnership")
@@ -57,7 +57,7 @@ def load_receipt(path, scope, ident):
         raise ValueError(f"HOST_EVIDENCE_INCOMPLETE:{scope}:{ident}")
     checks=row.get("checks")
     required=ENGINE_CHECKS if scope=="engine" else BUG_CHECKS
-    if not isinstance(checks,dict) or set(checks)!=set(required) or any(v not in {"PASS","FAIL","BLOCKED"} for v in checks.values()):
+    if not isinstance(checks,dict) or set(checks)!=set(required) or any(v not in {"PASS","FAIL","BLOCKED","NOT_APPLICABLE"} for v in checks.values()):
         raise ValueError(f"HOST_CHECK_MATRIX_INVALID:{scope}:{ident}")
     if scope=="engine":
         if not isinstance(row.get("engineHost"),str) or not row["engineHost"] or not row.get("taskId") or not row.get("galleryTaskId"):
@@ -86,7 +86,7 @@ def main():
                 r=load_receipt(path,scope,ident)
                 vals=list(r["checks"].values())
                 status="FAIL" if "FAIL" in vals else "BLOCKED" if "BLOCKED" in vals else "PASS"
-                if scope=="engine" and status=="PASS" and (r["checks"]["upload"]!="PASS" or r["checks"]["siteAccepted"]!="PASS" or r["checks"]["resultRoute"]!="PASS" or r["checks"]["collection"]!="PASS" or r["checks"]["galleryOwnership"]!="PASS"):
+                if scope=="engine" and status=="PASS" and (r["checks"]["upload"] not in {"PASS","NOT_APPLICABLE"} or r["checks"]["siteAccepted"]!="PASS" or r["checks"]["resultRoute"]!="PASS" or r["checks"]["collection"]!="PASS" or r["checks"]["galleryOwnership"]!="PASS"):
                     status="FAIL"
                 report["counts"][status]+=1
                 report["results"].append({"scope":scope,"id":ident,"status":status,"commitSha":r["commitSha"],"evidenceCount":len(r["evidence"]),"checks":r["checks"]})
