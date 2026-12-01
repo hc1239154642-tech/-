@@ -46,7 +46,8 @@ with sync_playwright() as p:
     page.add_script_tag(content=picker+';window.__pick=markPageFeature;')
     token2='11234567-1234-4123-8123-012345678901'
     page.evaluate('(x)=>{window.__pending=window.__pick(location.href,"upload",x,"pick",5000)}',token2)
-    box=page.locator('#ambiguousBtn').bounding_box()\n    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+    box=page.locator('#ambiguousBtn').bounding_box()
+    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
     # Ambiguous selection is swallowed; Escape exits without recording a rule.
     page.keyboard.press('Escape')
     cancelled=page.evaluate('window.__pending')
