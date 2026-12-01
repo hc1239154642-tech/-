@@ -22,7 +22,7 @@ The 97 means **97 retained result cards from one input image**, not 97 independe
 
 The repository intentionally has no production `manifest.json` yet. The exact missing material is:
 1. the original uploaded input image (418,330 bytes) and SHA-256;
-2. an export/snapshot of the 97 retained result cards, each with a stable card identity and original image SHA-256;
+2. an export/snapshot of the 97 retained result cards, each with a stable card identity, original result image file and SHA-256;
 3. the exact result-route URL captured during the original run;
 4. Windows Chrome replay receipt containing tabId, documentId, taskId, engineId, galleryTaskId, upload attempt count and duplicate counters.
 
@@ -30,9 +30,9 @@ Do not fill these fields with synthetic or newly searched images. Unit tests use
 
 ## Schemas and validator
 
-- `manifest.schema.json`: one original input image plus exactly 97 historical result-card identities.
+- `manifest.schema.json`: one original input image plus exactly 97 historical result-card identities and original result image files.
 - `replay.schema.json`: one Windows Chrome replay receipt for a new task.
-- `tools/yandex_tr_97case_replay.py`: validates source image SHA-256, exact 97-card identity set, exact result route, single upload, result count, duplicate upload/card counts and gallery task ownership.
+- `tools/yandex_tr_97case_replay.py`: validates source image SHA-256, exact 97-card identity and image-hash set, exact runtime-confirmed result route, one initial upload plus at most one controlled recovery, result count, duplicate upload/card counts and gallery task ownership.
 
 Example on Windows:
 ```powershell
