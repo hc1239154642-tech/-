@@ -814,3 +814,13 @@ Copyseeker 页面正文仍需人工核验；Getty Search Guide 也仍受直接�
 - 构建回执仍为 TEST-ONLY：Manifest 4.0.0.25，195 个运行文件，ZIP SHA-256 fb7791e1b05cf66d69ce430444b9cdd9aea2b6d7afd705fe709a4f0fb1bfb0bf；未发布。
 
 - D 支线只证明离线 DOM 反例门禁有效，不证明四家网站的实时上传、登录态、提交、结果采集或分页已通过。
+### E｜104 引擎审计缺口语义校准（第二轮新增）
+
+- 将 reverse + mode=url 的真实可执行上传缺口，与 reverse + mode=assist 的人工辅助入口分开统计。
+- 新增断言：URL-mode reverse 缺少上传规则必须为 0；三个 assist 入口 yandex-ge、znzmo-visual、jjkjnet-visual 单独列示，不误报为自动上传缺陷。
+- 结果解析缺口区分直接/家族规则、legacy generic fallback 与真正缺失；分页安全回退与站点分页证据缺失分开统计。
+- 审计实跑：reverseUploadRuleMissing=0；reverseAssistWithoutUploadRule=3；executableResultRuleMissing=0；genericResultFallbackOnly=27；paginationEvidenceMissing=47；liveVerified 仍为 0/104。
+- 27 个 generic fallback 不是站点专用解析器，也不算逐站通过；47 个分页证据缺失仍需按站点核验。保守 legacy-guarded 策略不等于分页验收。
+- 支线 PR #55；合并检查点 a863e0981c5d00d158b2a8607132601b429187bc。
+- Actions Run 46601185459，Job 142482497908，62/62 步骤成功。审计断言通过；结果页负向 DOM 回归 10/10；构建 4.0.0.25 TEST-ONLY 包通过精确回读。
+- 本次 TEST ZIP SHA-256：b44174c2e8f892483d710e50df4b34d094c69a3f7ee46ef0f0c300f20394ffc3；source commit c5ca7b9dce47f7366cbd2b1ca4695ddc66bfff1d；未发布。
