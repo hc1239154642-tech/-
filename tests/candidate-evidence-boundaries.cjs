@@ -55,7 +55,7 @@ t('Pic Detective is not eligible for browser automation under its current Terms'
  const x=R.get('v4-picdetective');A.equal(x.mode,'research');A.match(x.note,/禁止脚本、机器人及自动化访问/);A.throws(()=>ctx.V4Expansion.handoff(all,'v4-picdetective'),/没有人工上传交接协议/);
 });
 t('Reverly privacy settings and iPhone-only boundary match current official page',()=>{
- const x=R.get('v4-reverly');A.equal(x.mode,'research');A.match(x.note,/仅提供 iPhone App/);A.match(x.note,/默认关闭/);A.match(x.note,/不会写入其服务器/);A.match(x.note,/用户删除/);
+ const x=R.get('v4-reverly');A.equal(x.mode,'research');A.match(x.note,/仅提供 iPhone App/);A.match(x.note,/默认关闭/);A.match(x.note,/图片不写入服务器/);A.match(x.note,/用户删除/);
 });
 t('SearchByImage is classified as its own third-party product aggregator',()=>{
  const x=R.get('v4-searchbyimage');A.equal(x.mode,'research');A.match(x.note,/AliExpress、Alibaba、Amazon、eBay/);A.match(x.note,/不证明各商城原生接口开放/);A.match(x.note,/留存.*尚未核实/);

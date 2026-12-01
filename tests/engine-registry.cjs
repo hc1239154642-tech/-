@@ -54,7 +54,7 @@ t('AliExpress Taobao and 1688 third-party aggregator evidence cannot activate na
 
 
 
-t('Getty Images official Search by Image source and manual-only status are recorded',()=>{const x=R.get('v4-getty'),h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-getty');A.equal(x.evidence,'provider-doc');A.equal(x.mode,'manual');A.equal(x.source,'https://www.gettyimages.com/search-guide/getting-started');A.match(x.note,/照片或视频/);A.equal(h.status,'MANUAL_ONLY');});
+t('Getty Images official Search by Image source and manual-only status are recorded',()=>{const x=R.get('v4-getty'),h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-getty');A.equal(x.evidence,'provider-doc');A.equal(x.mode,'manual');A.equal(x.source,'https://www.gettyimages.com/search-guide/getting-started');A.match(x.note,/无法打开正文/);A.equal(h.status,'MANUAL_ONLY');});
 t('123RF official reverse-search page supports upload and drag-drop manual handoff',()=>{const x=R.get('v4-123rf'),h=ctx.V4Expansion.handoff(ctx.V4VisualCandidates,'v4-123rf');A.equal(x.evidence,'provider-doc');A.equal(x.mode,'manual');A.equal(x.source,'https://www.123rf.com/reverse-search/');A.equal(h.status,'MANUAL_ONLY');});
 
 t('Alamy official reverse search handoff records JPG PNG but does not invent an undocumented file-size limit',()=>{const x=R.get('v4-alamy'),h=ctx.V4Expansion.handoff(ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),'v4-alamy');A.equal(x.source,'https://www.alamy.com/help/picture-research/');A.equal(h.status,'MANUAL_ONLY');A.equal(h.maxBytes,null);A.equal(Object.hasOwn(h.limits,'maxBytes'),false);A.deepEqual(Array.from(h.limits.formats),['jpg','png']);});
