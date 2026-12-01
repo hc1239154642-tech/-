@@ -17,7 +17,7 @@ const base={site:'https://example.test/',triggerSelector:'button#upload',inputSe
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0],{...base.samples[1],documentHash:base.samples[0].documentHash}]}),/双独立样本/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,triggerSelector:''}),/选择器/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0]]}),/两个独立文档/);
- await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,negativeEvidence:{suite:'missing',cases:[]}}),/未知字段/);
+ await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,negativeEvidence:{suite:'missing',cases:[]}}),/负例证据/);
  const registered=await ctx.jingsouRegisterLearnedUpload(storage,locks,{name:'Demo visual search',url:base.site,selector:base.inputSelector,id:'custom-11111111-1111-4111-8111-111111111111',uploadRule:rule,verify:async()=>true});
  A.equal(registered.length,1);let engine=registered[0];
  A.equal(engine.uploadRuleReceipt.sha256,rule.sha256);A.equal(engine.activeUploadRuleRevision,1);
@@ -37,5 +37,5 @@ const base={site:'https://example.test/',triggerSelector:'button#upload',inputSe
  A.match(bg,/jingsouVerifyLearnedUploadRule\(engine\.uploadRule/,'executor revalidates immutable rule hash');
  A.match(bg,/engine\.uploadRuleReceipt/,'executor requires rule acceptance receipt');
  A.match(bg,/activeUploadRuleRevision!==uploadRule\.revision/,'executor fences stale rule revision');
- console.log('TOTAL 18 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
+ console.log('TOTAL 22 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});
