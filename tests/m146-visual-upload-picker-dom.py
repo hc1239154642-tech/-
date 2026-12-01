@@ -18,6 +18,19 @@ with sync_playwright() as p:
     browser=p.chromium.launch(args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1000,'height':700})
     page.set_content('''<!doctype html><html><body>
+      <input id="searchBox" type="text" name="q" placeholder="Search images">
+    </body></html>''')
+    page.add_script_tag(content=picker+';window.__pick=markPageFeature;')
+    search_token='21234567-1234-4123-8123-012345678901'
+    page.evaluate('(x)=>{window.__searchPending=window.__pick(location.href,"search",x,"pick",10000)}',search_token)
+    box=page.locator('#searchBox').bounding_box()
+    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+    search_result=page.evaluate('window.__searchPending')
+    ck(search_result['status']=='selected' and 'input' in search_result['selector'],'generic text search field can be visually marked')
+    search_verified=page.evaluate('(x)=>window.__pick(location.href,"search",x,"verify",10000)',search_token)
+    ck(search_verified['status']=='current','search field marker can be structurally revalidated')
+
+    page.set_content('''<!doctype html><html><body>
       <section id="uploadArea">
         <button id="uploadBtn" type="button">Görsel yükle</button>
         <input id="yandexFile" class="CbirCore-FileInput" type="file" style="display:none">
