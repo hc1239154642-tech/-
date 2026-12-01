@@ -15,7 +15,7 @@
     "case": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "resultRouteConfirmed", "tabId", "documentId", "taskId", "engineId", "galleryTaskId", "retainedCount", "uniqueCardCount", "duplicateUploadCount", "duplicateCardCount", "galleryCardKeys", "evidenceRef"],
+      "required": ["status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "resultRouteConfirmed", "tabId", "documentId", "taskId", "engineId", "galleryTaskId", "retainedCount", "uniqueCardCount", "duplicateUploadCount", "duplicateCardCount", "galleryCards", "evidenceRef"],
       "properties": {
         "status": {"enum": ["completed", "failed", "blocked"]},
         "uploadHandoffCount": {"type": "integer", "minimum": 1, "maximum": 2},
@@ -31,7 +31,7 @@
         "uniqueCardCount": {"type": "integer", "minimum": 0},
         "duplicateUploadCount": {"type": "integer", "minimum": 0},
         "duplicateCardCount": {"type": "integer", "minimum": 0},
-        "galleryCardKeys": {"type": "array", "minItems": 97, "maxItems": 97, "items": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}},
+        "galleryCards": {"type": "array", "minItems": 97, "maxItems": 97, "items": {"type": "object", "additionalProperties": false, "required": ["cardKey", "imageSha256"], "properties": {"cardKey": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}, "imageSha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}}}},
         "evidenceRef": {"type": "string", "minLength": 1}
       }
     }
