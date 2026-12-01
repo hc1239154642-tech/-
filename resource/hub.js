@@ -61,7 +61,7 @@ const bookmarkOpen=new Set(),bookmarkShown=new Map();let bookmarkEditorPage=0;
 function selectedEditorSites(){const sites=ResourceHub.flatten(tree).filter(n=>selected.has(n.id)&&!n.disabled);if(ResourceHub.flatten(tree).length<=1000)return sites;bookmarkEditorPage=Math.max(0,Math.min(bookmarkEditorPage,Math.ceil(sites.length/20)-1));return sites.slice(bookmarkEditorPage*20,bookmarkEditorPage*20+20);}
 function searchSelectionKey(){return ResourceSearchScope.selectionKey(selected);}
 function clearSearchPlan(message='搜索范围或规则已变化，请重新生成搜索计划。'){
- searchPlan=[];searchTargets.clear();searchPlanQuery=null;searchPlanSelection=null;
+ searchPlan=[];searchTargets.clear();searchPlanQuery=null;searchPlanSelection=null;searchPlanPage=0;
  $('results').replaceChildren();$('searchPlanPagination').replaceChildren();$('searchPlanPagination').hidden=true;$('open').disabled=true;$('searchTargetControls').hidden=true;
  $('searchScopeStatus').textContent=message;
 }
@@ -153,8 +153,8 @@ $('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成�
 function makePlan(dedupe=true){try{return ResourceHub.plan(tree,selected,rules,$('keyword').value,dedupe);}catch(e){status('无效搜索关键词：'+e.message);return null;}}
 $('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan(false);if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；默认勾选已配置网站，可逐站调整后再打开。');};
 $('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectAll(searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
-$('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invert(searchPlan,searchTargets);ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});updateSearchScopeStatus();};
-$('searchClear').onclick=()=>{searchTargets.clear();ResourceSearchScope.renderPlan($('results'),searchPlan,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});updateSearchScopeStatus();};
+$('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invert(searchPlan,searchTargets);renderCurrentSearchPlan();updateSearchScopeStatus();};
+$('searchClear').onclick=()=>{searchTargets.clear();renderCurrentSearchPlan();updateSearchScopeStatus();};
 async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false}={}){
  const A=ResourceAdaptive,C=ResourceCollector,origin=new URL(row.url).origin;
  const formalPost=action.method==='POST',formalGet=!formalPost&&(checkpointGet||recover);
