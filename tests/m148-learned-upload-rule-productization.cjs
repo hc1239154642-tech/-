@@ -13,7 +13,8 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  const rule=await ctx.jingsouBuildLearnedUploadRule(base);
  A.equal(rule.schemaVersion,1);A.equal(rule.revision,1);A.equal(rule.relation,'visible-trigger-to-file-input-v1');
  A.equal((await ctx.jingsouVerifyLearnedUploadRule(rule,{site:base.site,inputSelector:base.inputSelector})).sha256,rule.sha256);
- await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,triggerSelector:'button#other'}),/哈希不一致/);
+ await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,sha256:'0'.repeat(64)}),/哈希不一致/);
+ await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,triggerSelector:'button#other'}),/关联结构证据/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0],{...base.samples[1],documentHash:base.samples[0].documentHash}]}),/双独立样本/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,triggerSelector:''}),/选择器/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:[base.samples[0]]}),/两个独立文档/);
