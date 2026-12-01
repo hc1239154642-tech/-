@@ -50,3 +50,6 @@
 .resource-content #results .search-plan-row .search-plan-meta a{margin-left:6px}
 .resource-content #results .search-plan-row[data-status="unconfigured"]{background:#fffaf1;border-color:#eadfc9}
 .resource-content #results .search-plan-row[data-status="unconfigured"] label{color:#80623a}
+
+.resource-content .search-plan-pagination{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:6px;border-top:1px solid #e4ebf3}
+.resource-content .search-plan-pagination span{font-size:11px;color:#61748a}
