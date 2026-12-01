@@ -16,6 +16,7 @@ A.ok(i>=0&&j>i,'visual picker implementation exists');
 const picker=collector.slice(i,j);
 for(const marker of ['label[for],button,[role=button],a[role=button]','uploadTriggerFor','uploadTargetFor','triggerSelector','validMarkedElement','triggerElement'])A.ok(picker.includes(marker),'missing visual upload mapping '+marker);
 A.ok(picker.includes('files.length!==1'),'ambiguous multi-file scope fails closed');
+A.ok(picker.includes('input[type=text][name]')&&picker.includes('[role=searchbox]'),'common text search fields can be visually marked');
 A.ok(picker.includes('uploadTriggerFor(r.element)===r.triggerElement'),'verification binds to the exact selected trigger node');
 console.log('PASS M146 Yandex TR historical route, selector, result parser and guarded retry/late-result recovery');
 console.log('PASS M146 visual picker maps visible upload trigger to unique hidden file input and revalidates trigger identity');
