@@ -62,7 +62,10 @@ def load_manifest(path: Path, image_root: Path) -> tuple[dict, dict]:
     image_path = image_root / rel
     if not image_path.is_file():
         raise BlockedInput("ORIGINAL_UPLOADED_INPUT_IMAGE_MISSING")
-    digest = hashlib.sha256(image_path.read_bytes()).hexdigest()
+    input_bytes = image_path.read_bytes()
+    if len(input_bytes) != hist["inputBytes"]:
+        raise ValueError("original input image byte size mismatch")
+    digest = hashlib.sha256(input_bytes).hexdigest()
     if digest.lower() != image["sha256"].lower():
         raise ValueError("original input image SHA-256 mismatch")
 
@@ -74,17 +77,24 @@ def load_manifest(path: Path, image_root: Path) -> tuple[dict, dict]:
     seen = set()
     hashes = []
     for row in cards:
-        if not isinstance(row, dict) or set(row) != {"cardKey", "imageSha256"}:
+        if not isinstance(row, dict) or set(row) != {"cardKey", "imageFile", "imageSha256"}:
             raise ValueError("historical result card record schema mismatch")
         key, image_hash = row["cardKey"], row["imageSha256"]
         if not isinstance(key, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", key) or key in seen:
             raise ValueError("historical result card key missing, invalid or duplicated")
         if not isinstance(image_hash, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", image_hash):
             raise ValueError("historical result image SHA-256 invalid")
+        rel_result = safe_relative_path(row["imageFile"])
+        result_path = image_root / rel_result
+        if not result_path.is_file():
+            raise BlockedInput("HISTORICAL_RESULT_IMAGE_MISSING:" + key)
+        actual_hash = hashlib.sha256(result_path.read_bytes()).hexdigest()
+        if actual_hash.lower() != image_hash.lower():
+            raise ValueError("historical result image SHA-256 mismatch:" + key)
         seen.add(key)
         hashes.append(image_hash.lower())
     unique_hashes = set(hashes)
-    baseline = {"cardKeys": seen, "retainedCount": len(cards),
+    baseline = {"cardKeys": seen, "cardHashes": {row["cardKey"]: row["imageSha256"].lower() for row in cards}, "retainedCount": len(cards),
                 "uniqueCardCount": len(unique_hashes),
                 "duplicateCardCount": len(cards) - len(unique_hashes),
                 "inputSha256": digest}
@@ -111,7 +121,7 @@ def validate_replay(manifest: dict, baseline: dict, receipt_path: Path | None,
     row = payload.get("case")
     required = {"status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "resultRouteConfirmed", "tabId", "documentId", "taskId",
                 "engineId", "galleryTaskId", "retainedCount", "uniqueCardCount",
-                "duplicateUploadCount", "duplicateCardCount", "galleryCardKeys", "evidenceRef"}
+                "duplicateUploadCount", "duplicateCardCount", "galleryCards", "evidenceRef"}
     if not isinstance(row, dict) or set(row) != required:
         raise BlockedInput("REPLAY_RECEIPT_FIELDS_MISSING")
     if row["status"] != "completed":
@@ -136,11 +146,23 @@ def validate_replay(manifest: dict, baseline: dict, receipt_path: Path | None,
     if row["uniqueCardCount"] != baseline["uniqueCardCount"]: failures.append("UNIQUE_CARD_COUNT_MISMATCH")
     if row["duplicateUploadCount"] != 0: failures.append("DUPLICATE_UPLOAD")
     if row["duplicateCardCount"] != baseline["duplicateCardCount"]: failures.append("DUPLICATE_CARD_COUNT_MISMATCH")
-    keys = row["galleryCardKeys"]
-    if (not isinstance(keys, list) or len(keys) != EXPECTED_RESULTS or
-            any(not isinstance(x, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", x) for x in keys) or
-            len(set(keys)) != EXPECTED_RESULTS or set(keys) != baseline["cardKeys"]):
+    gallery_cards = row["galleryCards"]
+    actual_cards = {}
+    if not isinstance(gallery_cards, list) or len(gallery_cards) != EXPECTED_RESULTS:
         failures.append("HISTORICAL_GALLERY_CARD_IDENTITY_MISMATCH")
+    else:
+        for card in gallery_cards:
+            if (not isinstance(card, dict) or set(card) != {"cardKey", "imageSha256"} or
+                    not isinstance(card.get("cardKey"), str) or
+                    not re.fullmatch(r"[a-fA-F0-9]{64}", card["cardKey"]) or
+                    not isinstance(card.get("imageSha256"), str) or
+                    not re.fullmatch(r"[a-fA-F0-9]{64}", card["imageSha256"]) or
+                    card["cardKey"] in actual_cards):
+                failures.append("HISTORICAL_GALLERY_CARD_IDENTITY_MISMATCH")
+                break
+            actual_cards[card["cardKey"]] = card["imageSha256"].lower()
+        if not failures and actual_cards != baseline["cardHashes"]:
+            failures.append("HISTORICAL_GALLERY_IMAGE_HASH_MISMATCH")
     if not isinstance(row["evidenceRef"], str) or not row["evidenceRef"].strip(): failures.append("HOST_EVIDENCE_REFERENCE_MISSING")
     return {"format": REPLAY_FORMAT, "version": 1, "region": "yandex-tr",
             "historicalTaskId": HISTORICAL_TASK, "replayTaskId": row["taskId"],
