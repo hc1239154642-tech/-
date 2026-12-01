@@ -473,7 +473,7 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
  const structure=e=>{const out=[],stack=[e];while(stack.length){const n=stack.pop();if(out.length>=256||n.children.length>256)return null;out.push([n.localName,n.children.length,Array.from(Object.keys(types)).filter(k=>n.matches(types[k]))]);for(let i=n.children.length-1;i>=0;i--)stack.push(n.children[i]);}return JSON.stringify(out);};
  const stale=()=>({status:'stale'});
  if(mode!=='pick'){
-  const r=state.records.get(kind);if(!r||r.token!==token||r.url!==expected||r.scope!==scope||r.until<now()||!validMarkedElement(r.element)||selectorFor(r.element)!==r.selector||structure(r.element)!==r.shape){if(r?.token===token)state.records.delete(kind);return stale();}
+  const r=state.records.get(kind),triggerValid=kind!=='upload'||!r?.triggerSelector||selectorFor(uploadTriggerFor(r.element))===r.triggerSelector;if(!r||r.token!==token||r.url!==expected||r.scope!==scope||r.until<now()||!validMarkedElement(r.element)||selectorFor(r.element)!==r.selector||!triggerValid||structure(r.element)!==r.shape){if(r?.token===token)state.records.delete(kind);return stale();}
   if(mode==='verify')return {status:'current',selector:r.selector};
   const e=r.element;
   if(mode==='image-read'){
