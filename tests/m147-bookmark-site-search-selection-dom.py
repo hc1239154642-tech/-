@@ -7,7 +7,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     page=browser.new_page()
     page.set_content('''<!doctype html><html><body>
-      <p id="status" role="status"></p><div id="results"></div>
+      <p id="status" role="status"></p><input id="siteFilter" type="search"><div id="results"></div>
     </body></html>''')
     page.add_script_tag(content=source)
     page.evaluate('''()=>{
@@ -18,8 +18,10 @@ with sync_playwright() as p:
       ];
       window.plan=plan;
       window.targets=ResourceSearchScope.selectAll(plan);
-      const render=()=>ResourceSearchScope.renderPlan(document.querySelector('#results'),plan,targets,next=>{targets=next;document.querySelector('#status').textContent=String(ResourceSearchScope.selectedRows(plan,targets).length);});
-      window.render=render;render();
+      const visible=()=>ResourceSearchScope.filterRows(plan,document.querySelector('#siteFilter').value);
+      const render=()=>ResourceSearchScope.renderPlan(document.querySelector('#results'),visible(),targets,next=>{targets=next;document.querySelector('#status').textContent=String(ResourceSearchScope.selectedRows(plan,targets).length);});
+      document.querySelector('#siteFilter').addEventListener('input',render);
+      window.visible=visible;window.render=render;render();
     }''')
     def ck(ok,label):
         assert ok,label
@@ -43,8 +45,25 @@ with sync_playwright() as p:
     page.evaluate("targets.clear();render()")
     ck(page.locator('#results input[type=checkbox]:checked').count()==0,'clear removes every search target')
     ck(page.locator('#results a').count()==3,'each bookmark row exposes its corresponding search/home link')
+    page.locator('#siteFilter').fill('lofi')
+    ck(page.locator('#results .search-plan-row').count()==1 and 'LoFi FM' in page.locator('#results').inner_text(),'site filter narrows to a matching bookmark title')
+    ck(page.locator('#results input[type=checkbox]:checked').count()==1,'filtered row retains its existing selection state')
+    page.locator('#results input[data-site-id="0.1"]').uncheck()
+    page.locator('#siteFilter').fill('')
+    ck(page.locator('#results .search-plan-row').count()==3,'clearing filter restores every planned bookmark')
+    ck(page.locator('#results input[data-site-id="0.0"]').is_checked() and not page.locator('#results input[data-site-id="0.1"]').is_checked(),'filtering and unchecking preserve hidden site selections')
+    page.locator('#siteFilter').fill('音乐')
+    ck(page.locator('#results .search-plan-row').count()==3,'folder-path filter matches bookmark directory')
+    page.locator('#siteFilter').fill('hifini.com')
+    ck(page.locator('#results .search-plan-row').count()==1,'domain filter matches exact bookmark URL text')
+    page.evaluate("targets=ResourceSearchScope.selectVisible(visible(),targets,plan);render()")
+    ck(page.evaluate("ResourceSearchScope.selectedRows(plan,targets).map(x=>x.id)")==['0.0'],'select visible filter does not clear previously hidden selections')
+    page.evaluate("targets=ResourceSearchScope.invertVisible(visible(),targets,plan);render()")
+    ck(page.evaluate("ResourceSearchScope.selectedRows(plan,targets).map(x=>x.id)")==[],'invert visible toggles only currently filtered matches')
+    page.locator('#siteFilter').fill('not-a-bookmark')
+    ck(page.locator('#results .search-plan-row').count()==0,'no-match filter yields an empty result list')
     ck(page.evaluate("ResourceSearchScope.validateSnapshot(plan,'flower','x','flower','x')"),'unchanged keyword and bookmark selection preserve plan')
     ck(not page.evaluate("ResourceSearchScope.validateSnapshot(plan,'garden','x','flower','x')"),'keyword change invalidates old plan')
     ck(not page.evaluate("ResourceSearchScope.validateSnapshot(plan,'flower','y','flower','x')"),'bookmark selection change invalidates old plan')
     browser.close()
-print('TOTAL 16 PASS; Chromium task-level per-site selection DOM')
+print('TOTAL 24 PASS; Chromium task-level per-site selection and searchable filter DOM')
