@@ -798,7 +798,7 @@ Copyseeker 页面正文仍需人工核验；Getty Search Guide 也仍受直接�
 - 27 个 keyword/design 引擎仍依赖 legacy generic result fallback；它不是逐站解析器证据，需继续按站点补齐真实结果契约。
 - 47 个正式引擎缺少明确站点分页证据；legacy-guarded 是保守策略，不是分页已验收。
 - 3 个 reverse/assist 入口无自动上传规则是人工辅助边界，不应强行自动化。
-- 40 个候选仍为 pending-review、disabled、non-executable；Copyseeker/Gettty 等页面正文受限的证据仍需人工复核。
+- 40 个候选仍为 pending-review、disabled、non-executable；Copyseeker/Getty 等页面正文受限的证据仍需人工复核。
 - BUG-22 台账仍是 20 项本地 PASS、007/014 PARTIAL，所有真实宿主门禁 OPEN。
 - Windows Chrome MV3 实机、三家 API 真实账号/许可/请求响应、原图权威认证及三轮独立审查仍未完成。
 - 后续提交 08b702ec 对 reverse/assist 与 reverse/url 上传缺口进行进一步分类，尚未在支线 62 步完整 Actions 中获得独立回执；须纳入下一次集成回归。
