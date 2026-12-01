@@ -3,7 +3,7 @@
   "title": "JingSou Yandex TR historical 97-result baseline",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "version", "region", "historicalRun", "inputImage", "expectedResultRoute", "resultCards"],
+  "required": ["format", "version", "region", "historicalRun", "inputImage", "resultCards"],
   "properties": {
     "format": {"const": "jingsou-yandex-tr-97-result-baseline"},
     "version": {"const": 1},
@@ -32,7 +32,6 @@
         "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
       }
     },
-    "expectedResultRoute": {"type": "string", "pattern": "^https://(?:[a-z0-9-]+\\.)*yandex\\.com\\.tr/", "maxLength": 2048},
     "resultCards": {
       "type": "array",
       "minItems": 97,
