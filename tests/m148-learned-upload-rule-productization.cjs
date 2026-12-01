@@ -20,7 +20,7 @@ const base={site:'https://example.test/',triggerSelector:'button#upload',inputSe
  await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,negativeEvidence:{suite:'missing',cases:[]}}),/负例证据/);
  const registered=await ctx.jingsouRegisterLearnedUpload(storage,locks,{name:'Demo visual search',url:base.site,selector:base.inputSelector,id:'custom-11111111-1111-4111-8111-111111111111',uploadRule:rule,verify:async()=>true});
  A.equal(registered.length,1);let engine=registered[0];
- A.equal(engine.uploadRuleReceipt.sha256,rule.sha256);A.equal(engine.activeUploadRuleRevision,1);
+ A.equal(engine.uploadRuleReceipt.sha256,rule.sha256);A.equal(engine.activeUploadRuleRevision,1);A.equal(engine.uploadRuleStatus,'active');
  const next=await ctx.jingsouBuildLearnedUploadRule({...base,ruleId:'upload-rule-33333333-3333-4333-8333-333333333333',samples:[
  {...base.samples[0],sampleId:'sample-44444444-4444-4444-8444-444444444444'},
  {...base.samples[1],sampleId:'sample-55555555-5555-4555-8555-555555555555'}
@@ -29,13 +29,14 @@ const base={site:'https://example.test/',triggerSelector:'button#upload',inputSe
  const core={...rev2};delete core.sha256;const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(core)));rev2.sha256=Buffer.from(digest).toString('hex');
  await ctx.jingsouAppendLearnedUploadRuleRevision(storage,locks,engine.id,rev2);
  engine=storage.data.customEngines[0];A.equal(engine.activeUploadRuleRevision,2);A.equal(engine.uploadRuleHistory.length,2);A.equal(engine.uploadRuleReceipt.revision,2);
+ await ctx.jingsouRevokeLearnedUploadRule(storage,locks,engine.id);engine=storage.data.customEngines[0];A.equal(engine.uploadRuleStatus,'revoked');
  await ctx.jingsouRollbackLearnedUploadRule(storage,locks,engine.id,1);
- engine=storage.data.customEngines[0];A.equal(engine.activeUploadRuleRevision,1);A.equal(engine.uploadRule.revision,1);A.equal(engine.uploadRuleReceipt.rollback,true);
+ engine=storage.data.customEngines[0];A.equal(engine.activeUploadRuleRevision,1);A.equal(engine.uploadRule.revision,1);A.equal(engine.uploadRuleReceipt.rollback,true);A.equal(engine.uploadRuleStatus,'active');
  await A.rejects(ctx.jingsouRollbackLearnedUploadRule(storage,locks,engine.id,99),/不存在/);
  const collector=fs.readFileSync('resource/collector.js','utf8'),bg=fs.readFileSync('background.js','utf8');
  A.match(collector,/triggerMatches\(input\)/,'actual upload runtime revalidates trigger-to-input association');
  A.match(bg,/jingsouVerifyLearnedUploadRule\(engine\.uploadRule/,'executor revalidates immutable rule hash');
  A.match(bg,/engine\.uploadRuleReceipt/,'executor requires rule acceptance receipt');
  A.match(bg,/activeUploadRuleRevision!==uploadRule\.revision/,'executor fences stale rule revision');
- console.log('TOTAL 22 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
+ console.log('TOTAL 25 PASS; dual-sample versioned upload rule, negative evidence, receipt, readback, revision and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});
