@@ -10,6 +10,9 @@ A.ok(matrix.slice(1).every(r=>r[3]==='false'),'all 104 liveVerified flags remain
 const engineRows=ledger.slice(1).filter(r=>r[0]==='engine'),bugRows=ledger.slice(1).filter(r=>r[0]==='bug');
 A.equal(engineRows.length,104,'host ledger has 104 separate engine rows');
 A.ok(engineRows.every(r=>r[4]==='OPEN'),'no engine host gate is falsely closed');
+const stageColumns=['entry_status','keyword_search_status','image_upload_status','file_input_status','site_acceptance_status','result_route_status','result_collection_status','pagination_status','negative_case_status','recovery_status','gallery_ownership_status','windows_receipt_ref'];
+A.deepEqual(ledger[0].slice(7),stageColumns,'host ledger exposes each independent live acceptance stage');
+A.ok(engineRows.every(r=>r.slice(7,18).every(v=>v==='OPEN')&&r[18]===''),'all 104 engine stages remain explicitly OPEN without fabricated evidence');
 A.equal(bugRows.length,22,'host ledger preserves exactly 22 original BUG IDs');
 A.equal(bugRows.filter(r=>r[3]==='PASS').length,20,'20 historical local statuses remain PASS');
 A.deepEqual(bugRows.filter(r=>r[3]==='PARTIAL').map(r=>r[1]).sort(),['007','014']);
