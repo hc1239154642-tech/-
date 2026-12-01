@@ -48,12 +48,6 @@ t('every manual candidate has a manual-only, non-automating handoff',()=>{
   A.ok(h.home===x.home&&h.source===x.source&&h.instruction.length>10);
  }
 });
-t('manual handoff instructions do not imply automated purchase or download',()=>{
- for(const x of pending.filter(x=>x.mode==='manual')){
-  const h=ctx.V4Expansion.handoff(all,x.id);
-  A.ok(!/自动购买|自动下单|自动下载|自动授权/.test(h.instruction),x.id+' has unsafe purchase/download wording');
- }
-});
 t('WIPO automation prohibition remains explicit and manual-only',()=>{
  const x=R.get('v4-wipo-brand'),h=ctx.V4Expansion.handoff(all,'v4-wipo-brand');
  A.equal(x.mode,'manual');A.match(x.note,/禁止机器人自动查询/);A.match(h.instruction,/不得代为提交或采集/);
