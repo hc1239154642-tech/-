@@ -69,7 +69,7 @@ t('WIPO automation prohibition remains explicit and manual-only',()=>{
 });
 t('RIMG third-party forwarding and confidential-image warning remain explicit',()=>{
  const x=R.get('v4-rimg'),h=ctx.V4Expansion.handoff(all,'v4-rimg');
- A.equal(x.mode,'manual');A.match(x.note,/Google Lens/);A.match(h.instruction,/非保密测试图/);A.match(h.instruction,/保留期限未核实/);
+ A.equal(x.mode,'manual');A.match(x.note,/Google Lens/);A.match(h.instruction,/非保密测试图/);A.match(h.instruction,/日志.*45天/);A.match(h.instruction,/精确时长/);
 });
 t('candidate IDs are not installed as executable upload or result adapters',()=>{
  const upload=read('adapters/upload-rules.js'),results=read('adapters/result-rules.js');
