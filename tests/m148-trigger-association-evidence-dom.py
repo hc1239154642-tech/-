@@ -21,8 +21,10 @@ with sync_playwright() as p:
   page.evaluate("(token)=>{window.pickPromise=markPageFeature(location.href,'upload',token,'pick',3000)}",token)
   page.locator(selector).click()
   return page.evaluate("async(token)=>await window.pickPromise",token)
- result=pick('<label id="trigger" for="file">Upload image</label><input id="file" type="file" hidden>','#trigger')
- check(result['status']=='selected' and result['associationEvidence']['method']=='label-for','label-for trigger maps to actual file input with method evidence')
+ result=pick('<label id="trigger" for="file" style="display:block;width:180px;height:44px;padding:8px;">Upload image</label><input id="file" type="file" hidden>','#trigger')
+ if not (result.get('status')=='selected' and result.get('associationEvidence',{}).get('method')=='label-for'):
+  raise AssertionError('label-for trigger association evidence mismatch: '+repr(result))
+ check(True,'label-for trigger maps to actual file input with method evidence')
  check(result['associationEvidence']['triggerSelector'] and result['associationEvidence']['inputSelector'],'both selectors are included in association evidence')
  token='11111111-1111-4111-8111-111111111111'
  verify=page.evaluate("(token)=>markPageFeature(location.href,'upload',token,'verify')",token)
