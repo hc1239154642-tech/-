@@ -24,7 +24,7 @@
 
 - 保持原始日志基线不可变；不得把 4 次历史接收事件改写成一次成功。
 - 97 代表 97 张历史结果卡，不代表 97 张上传输入图。
-- 现有 `tools/yandex_tr_97case_replay.py` 要求原图、97 张原始结果图、卡片身份、图片哈希、准确 TR 结果路由和 Windows Chrome 回执；缺任何原始资料均为 BLOCKED，不得用新搜图或合成测试图替代。
+- 新增 `tools/prepare_yandex_tr_97case_manifest.py`，只从原始输入图、97 张原始结果图和原始 cardKey CSV 计算 manifest；它不下载或合成素材。现有 `tools/yandex_tr_97case_replay.py` 再核验原图、97 张原始结果图、卡片身份、图片哈希、准确 TR 结果路由和 Windows Chrome 回执；缺任何原始资料均为 BLOCKED，不得用新搜图或合成测试图替代。
 - 新实机回放最多一次初始上传 + 一次受控恢复；零重复上传、97/97 卡片身份与图片哈希对照、图库 taskId 归属一致才可 PASS。
 
 ## 4. 104 引擎与 BUG22 宿主核销
