@@ -1,0 +1,28 @@
+'use strict';
+const A=require('node:assert/strict'),Scope=require('../resource/search-scope'),Dispatch=require('../resource/bookmark-dispatch'),fs=require('node:fs'),path=require('node:path');
+const rows=[
+ {id:'a',title:'Site A',url:'https://a.example.com/search?q=landscape',status:'ready',searchMode:'native'},
+ {id:'b',title:'Site B',url:'https://www.google.com/search?q=site%3Ab.example.com+landscape',status:'fallback',searchMode:'google-site'},
+ {id:'c',title:'Site C',url:'https://c.example.com/search?query=landscape',status:'ready',searchMode:'native'}
+];
+const selected=new Set(['a','c']),picked=Scope.selectedRows(rows,selected),signature=JSON.stringify(['tree-v1',Scope.selectionKey(selected)]);
+const plan=Dispatch.build(picked,'landscape',signature,'dispatch-1',Date.now());
+let n=0;const pass=name=>console.log('PASS',++n,name);
+async function main(){
+ A.deepEqual(plan.targets.map(x=>x.id),['a','c']);pass('only explicitly selected bookmark sites enter dispatch');
+ A.equal(Dispatch.matches(plan,picked,'landscape',signature),true);A.equal(Dispatch.matches(plan,picked,'new keyword',signature),false);A.equal(Dispatch.matches(plan,[rows[0]],'landscape',signature),false);A.equal(Dispatch.matches(plan,[rows[0],{...rows[2],url:'https://other.example.com/'}],'landscape',signature),false);pass('keyword, selected IDs and target URL changes invalidate dispatch');
+ A.throws(()=>Dispatch.build([], 'landscape',signature,'x'),/1至10/);A.throws(()=>Dispatch.build(rows.concat(rows), 'landscape',signature,'x'),/1至10/);A.throws(()=>Dispatch.build(rows.slice(0,1).concat(rows[0]),'landscape',signature,'x'),/重复/);pass('empty, oversized and duplicate target sets are rejected');
+ A.throws(()=>Dispatch.build([{...rows[0],url:'https://user:pass@example.com/'}],'landscape',signature,'x'),/不安全/);A.throws(()=>Dispatch.build([{...rows[0],url:'http://localhost/'}],'landscape',signature,'x'),/不安全/);A.throws(()=>Dispatch.build([{...rows[0],status:'fallback'}],'landscape',signature,'x'),/模式/);pass('unsafe URL and mismatched native/fallback state fail closed');
+ let order=[],admitted=[];
+ const result=await Dispatch.dispatch(plan,{isCurrent:()=>true,admit:async(target,run)=>{admitted.push(target.id);return run();},execute:async target=>{order.push(target.id);return {tabId:target.id};}});
+ A.deepEqual(admitted,['a','c']);A.deepEqual(order,['a','c']);A.equal(result.completed,2);A.equal(result.failed,0);pass('selected targets run serially through the injected shared admission queue');
+ const isolated=await Dispatch.dispatch(plan,{isCurrent:()=>true,admit:async(target,run)=>run(),execute:async target=>{if(target.id==='a')throw Error('one-site failure');return target.id;}});
+ A.equal(isolated.failed,1);A.equal(isolated.completed,1);A.deepEqual(isolated.results.map(x=>x.status),['failed','completed']);pass('one site failure is isolated and later selected site continues');
+ let currentChecks=0;
+ const stale=await Dispatch.dispatch(plan,{isCurrent:()=>++currentChecks===1,admit:async(target,run)=>run(),execute:async target=>target.id});
+ A.equal(stale.completed,1);A.equal(stale.stopped,true);A.equal(stale.results[1].status,'stale');pass('stale plan stops later dispatch without retry');
+ const hub=fs.readFileSync(path.join(__dirname,'../resource/hub.js'),'utf8'),html=fs.readFileSync(path.join(__dirname,'../resource/hub.html'),'utf8');
+ A.match(hub,/ResourceBookmarkDispatch\.build\(rows,query,selectionSignature,crypto\.randomUUID\(\)\)/);A.match(hub,/ResourceBookmarkDispatch\.dispatch\(dispatch,/);A.match(hub,/JingSouNetworkAdmission\.run\(chrome\.storage\.local,navigator\.locks,'resource:bookmark:'/);A.match(hub,/runFormalSearch\(row,query,action,\{recover,admitted:true\}\)/);A.match(html,/<script src="bookmark-dispatch\.js"><\/script>/);pass('resource hub uses shared FIFO admission for native and Google-site bookmark searches');
+ console.log('TOTAL',n,'PASS; bookmark selection and keyword dispatch share the formal network admission queue');
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -75,6 +75,8 @@ jobs:
         run: node tests/m146-yandex-tr-and-visual-picker-contract.cjs
       - name: M147 bookmark per-site search selection and stale-plan contract
         run: node tests/m147-bookmark-site-search-selection.cjs
+      - name: M148 selected bookmark targets use the shared FIFO dispatcher
+        run: node tests/m148-bookmark-dispatch-queue.cjs
       - name: M148 versioned learner upload rule and executor receipt contract
         run: node tests/m148-learned-upload-rule-productization.cjs
       - name: M148 Yandex TR retry and gallery ownership contract

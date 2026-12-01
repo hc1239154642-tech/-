@@ -1,0 +1,44 @@
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.ResourceBookmarkDispatch=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const MAX_TARGETS=10;
+ function safeTargetUrl(value){
+  try{const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,'');
+   if(!['https:','http:'].includes(u.protocol)||u.username||u.password||!host||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal')||host.endsWith('.test')||host.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(host))return null;
+   return u.href;
+  }catch{return null;}
+ }
+ function build(rows,query,selectionSignature,requestId,createdAt=Date.now()){
+  if(!Array.isArray(rows)||!rows.length||rows.length>MAX_TARGETS)throw Error('书签搜索目标必须为1至10个');
+  if(typeof query!=='string'||!query.trim()||query.length>512)throw Error('关键词无效');
+  if(typeof selectionSignature!=='string'||!selectionSignature||selectionSignature.length>8192)throw Error('书签选择签名无效');
+  if(typeof requestId!=='string'||!requestId||requestId.length>128||!Number.isSafeInteger(createdAt)||createdAt<1)throw Error('搜索派发身份无效');
+  const seen=new Set(),targets=rows.map(row=>{
+   if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id))throw Error('书签目标身份重复或无效');
+   seen.add(row.id);
+   const native=row.searchMode==='native'&&row.status==='ready',fallback=row.searchMode==='google-site'&&row.status==='fallback';
+   if(!native&&!fallback)throw Error('书签搜索模式与计划状态不匹配');
+   const url=safeTargetUrl(row.url);if(!url)throw Error('书签搜索网址不安全');
+   return Object.freeze({id:row.id,title:String(row.title||row.id).slice(0,180),url,searchMode:row.searchMode,status:row.status});
+  });
+  return Object.freeze({schema:1,requestId,query,selectionSignature,createdAt,targets:Object.freeze(targets)});
+ }
+ function matches(plan,rows,query,selectionSignature){
+  if(!plan||plan.schema!==1||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||rows.length!==plan.targets.length)return false;
+  return rows.every((row,index)=>{const target=plan.targets[index];return row?.id===target.id&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
+ }
+ async function dispatch(plan,{admit,execute,isCurrent=()=>true}={}){
+  if(!plan||plan.schema!==1||!Array.isArray(plan.targets)||typeof admit!=='function'||typeof execute!=='function'||typeof isCurrent!=='function')throw Error('书签搜索派发参数无效');
+  const results=[];
+  for(const target of plan.targets){
+   if(!isCurrent(plan)){results.push({id:target.id,status:'stale',error:'搜索计划已变化'});break;}
+   try{const value=await admit(target,()=>execute(target,plan));results.push({id:target.id,status:'completed',value});}
+   catch(error){results.push({id:target.id,status:'failed',error:String(error?.message||error).slice(0,180)});}
+  }
+  return {requestId:plan.requestId,total:plan.targets.length,completed:results.filter(x=>x.status==='completed').length,failed:results.filter(x=>x.status==='failed').length,stopped:results.some(x=>x.status==='stale'),results};
+ }
+ return Object.freeze({MAX_TARGETS,safeTargetUrl,build,matches,dispatch});
+});
