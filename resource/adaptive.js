@@ -243,11 +243,33 @@ function joinActionArchives(rows){if(!Array.isArray(rows)||rows.length<2||rows.l
 // Build explicitly bounded evidence chains. UI state is not a network receipt;
 // recovery and original-image clues are never promoted to certification.
 function actionEvidenceReview(raw){const chain=validateActionSnapshot(raw),rows=[];for(const [i,segment] of chain.segments.entries()){let pending=null,error=null;for(const [j,e] of segment.events.entries()){const ref={document:i+1,step:j+1};if(['file','submit','submit-trigger'].includes(e.kind))pending=ref;if(pending&&['busy-ended','result-container','route'].includes(e.kind))rows.push({kind:'success-candidate',from:pending,to:ref,signal:e.kind,serverAccepted:false});if(e.kind==='alert-present'||e.signals.alert)error=ref;if(error&&e.kind==='alert-cleared'){rows.push({kind:'recovery-candidate',from:error,to:ref,signal:e.kind,retryAuthorized:false});error=null;}if(['download-link','image-candidate'].includes(e.kind))rows.push({kind:'original-candidate',from:ref,to:ref,signal:e.kind,originalCertified:false});}}return {version:1,rows,missing:['server-receipt','original-source-proof','recovery-replay-proof'],deployable:false,liveVerified:false};}
+const ACTION_CHAIN_STAGE_REQUIREMENTS=Object.freeze({
+ entry:['唯一且可见的真实搜索/上传入口','同源站点、标签页和文档身份复核'],
+ popup:['弹窗由哪一个入口动作触发','打开与关闭状态在同一行为边中关联'],
+ submit:['本次关键词或文件提交与目标表单关联','不保存敏感字段值、文件内容或凭据'],
+ success:['与本次提交关联的服务器业务回执','提交前后新旧结果差异及失败反例'],
+ collect:['两个独立文档中的结果卡片样本','字段唯一性、来源链接和重复项回读'],
+ pagination:['下一页/滚动后的新文档或新结果回执','有界页数、断点身份和重复页检查'],
+ original:['实际获取的原图响应字节及 SHA-256','最终地址、像素、MIME 与来源链分别核验'],
+ recovery:['失败原因分类及恢复前后状态','副作用操作的人工确认、禁止盲目重放']
+});
+const ACTION_CHAIN_MISSING_PROOFS=Object.freeze([
+ 'entry-unique-control-proof','popup-causal-edge-proof','submit-operation-proof',
+ 'server-business-receipt','collection-independent-sample-proof',
+ 'pagination-continuation-receipt','original-byte-source-proof','recovery-side-effect-proof'
+]);
+function actionChainStageReview(stages){
+ return {version:1,stages:WORKFLOW_STAGES.map(stage=>{
+  const candidates=(stages?.[stage]||[]).slice(0,64).map(x=>({step:x.step,document:x.document,selector:x.selector,action:x.action}));
+  return {stage,observationStatus:candidates.length?'candidate-observed':'no-observation',candidateCount:candidates.length,candidates,proofStatus:'not-established',requiredEvidence:[...ACTION_CHAIN_STAGE_REQUIREMENTS[stage]],executorGate:'blocked'};
+ }),missingProofs:[...ACTION_CHAIN_MISSING_PROOFS],deployable:false,liveVerified:false};
+}
 function inferActionChain(chain){
  const stages=Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,[]])),actions=[];let previous=null;
  for(const [i,s] of chain.segments.entries()){previous=null;for(const e of s.events){const a={step:actions.length+1,document:i+1,...e,requiresHumanReview:true};actions.push(a);const add=(k,h)=>stages[k].push({step:a.step,document:a.document,selector:a.selector,action:h,state:'recorded-candidate'});
  if(['click','open-trigger','search-control','upload-control'].includes(e.kind))add('entry',e.kind+'-candidate');if(e.kind==='modal-opened'||e.kind==='modal-closed')add('popup',e.kind);else if(previous&&!previous.signals.modal&&e.signals.modal)add('popup','modal-observed-after-prior-action');if(['field','choice','select-choice','check-choice','file','submit','submit-trigger'].includes(e.kind))add('submit',e.kind);if(e.kind==='result-container'){add('collect','repeated-card-container-candidate');add('success','result-structure-not-success-proof');}if(['result-card','result-title','result-link','result-cover','result-no-cover'].includes(e.kind))add('collect',e.kind+'-candidate');if(e.kind==='route')add('success','same-origin-route-change-not-success-proof');if(e.kind==='pagination'||e.kind==='scroll'||e.kind==='next-control')add('pagination',e.kind);if(['link','image-candidate','download-link'].includes(e.kind))add('original','link-or-image-needs-source-review');if(e.kind==='alert-cleared')add('recovery','alert-cleared-not-recovery-proof');if(e.signals.alert||['unsupported','alert-present'].includes(e.kind))add('recovery','inspect-alert-or-unsupported');if(e.kind==='busy-started')add('success','busy-started-not-success-proof');if(e.kind==='busy-ended'||previous?.signals.busy&&!e.signals.busy)add('success','busy-cleared-not-success-proof');previous=e;}}
- return {collectionDrafts:inferCollectionDrafts(chain),uploadDraft:inferUploadDraft(actions,chain),format:'jingsou-multi-document-action-candidate',version:1,site:chain.site,actions,stages,missing:WORKFLOW_STAGES.filter(k=>!stages[k].length),gaps:chain.segments.map((s,i)=>({document:i+1,end:s.end,complete:s.complete})),liveVerified:false,deployable:false};
+ const stageReview=actionChainStageReview(stages);
+ return {collectionDrafts:inferCollectionDrafts(chain),uploadDraft:inferUploadDraft(actions,chain),format:'jingsou-multi-document-action-candidate',version:1,site:chain.site,actions,stages,stageReview,missing:WORKFLOW_STAGES.filter(k=>!stages[k].length),gaps:chain.segments.map((s,i)=>({document:i+1,end:s.end,complete:s.complete})),liveVerified:false,deployable:false};
 }
 // Produce a real editable schema candidate, never authorize replay. Field values
 // are deliberately not learned; an explicit human choice is needed for each.
