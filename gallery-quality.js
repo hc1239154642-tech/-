@@ -7,7 +7,7 @@ const MIN_LARGE_PIXELS=4000000;
 function positive(v){if(typeof v!=="number"&&!(typeof v==="string"&&/^\d+$/.test(v.trim())))return 0;const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:0;}
 function measuredPixels(w,h){return Number.isSafeInteger(w)&&w>0&&Number.isSafeInteger(h)&&h>0&&Number.isSafeInteger(w*h)?w*h:0;}
 function validOriginalByteEvidence(value){
- if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).sort().join(",")!=="byteLength,finalUrl,mimeType,method,sha256")return null;
+ if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).sort().join(",")!=="byteLength,finalUrl,method,mimeType,sha256")return null;
  if(!Number.isSafeInteger(value.byteLength)||value.byteLength<1||value.byteLength>16*1024*1024||typeof value.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(value.sha256)||typeof value.mimeType!=="string"||!/^image\/(?:jpeg|png|webp|gif|bmp|avif|tiff?)$/i.test(value.mimeType)||value.method!=="fetched-bytes-sha256-v1")return null;
  const finalUrl=publicHttpsUrl(value.finalUrl);if(!finalUrl||finalUrl.href!==value.finalUrl)return null;
  return {byteLength:value.byteLength,finalUrl:finalUrl.href,mimeType:value.mimeType.toLowerCase(),method:value.method,sha256:value.sha256.toLowerCase()};

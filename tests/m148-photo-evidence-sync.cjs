@@ -3,8 +3,6 @@ const A=require('node:assert/strict'),Q=require('../gallery-quality');
 const bytes={sha256:'a'.repeat(64),byteLength:2048,mimeType:'image/png',finalUrl:'https://cdn.example.com/full.png',method:'fetched-bytes-sha256-v1'};
 const image={resultId:'r1',engineId:'bing',url:'https://cdn.example.com/preview.png',sourcePage:'https://site.example.com/item/1',sourcePages:['https://site.example.com/item/1'],originalUrl:'https://cdn.example.com/full.png',originalCandidateUrls:['https://cdn.example.com/full.png'],width:400,height:300};
 const checked={status:'verified-large',url:image.originalUrl,width:2400,height:1800,reason:'actual decoded bytes',byteEvidence:bytes},context={taskId:'task-1',createdAt:100},now=Date.now();
-const preview=Q.publicHttpsUrl(image.url),candidate=Q.publicHttpsUrl(checked.url),normalizedBytes=Q.validOriginalByteEvidence(checked.byteEvidence),decision=Q.verifiedDecision(checked.width,checked.height);
-console.log('PHOTO_EVIDENCE_DIAG',JSON.stringify({taskId:context.taskId,createdAt:context.createdAt,now,engineId:image.engineId,resultId:image.resultId,preview:preview?.href,previewExact:preview?.href===image.url,candidate:candidate?.href,candidateExact:candidate?.href===checked.url,bytes:normalizedBytes,decision,status:checked.status,decisionMatches:decision.status===checked.status}));
 const record=Q.photoEvidenceRecord(image,checked,context,now);
 let n=0;const pass=name=>console.log('PASS',++n,name);
 async function main(){
