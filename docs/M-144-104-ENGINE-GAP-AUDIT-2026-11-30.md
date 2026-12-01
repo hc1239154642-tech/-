@@ -128,3 +128,23 @@ Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（
 - 新增 Yandex selector 契约检查通过：9 个自动反搜地区优先使用只读探测观察到的 input.CbirCore-FileInput[type=file]；KZ 保留旧 selector 作为 fallback；Georgia 不进入自动上传能力组。
 - 43 条入口探测仍为只读观察，不进行文件选择、点击或提交；所有 104 行 liveVerified 保持 false。
 - 新增 selector 是基于 GitHub Runner 公共页面的 DOM 快照，尚未在用户 Windows Chrome、登录态、不同语言/AB 实验和真实上传链中验证；若实机出现不同 class 或 shadow root，应记录失败样本后再调整。
+
+
+## 2026-12-01｜扩展至 47 条的区域与专业引擎入口只读探测（Run 46568004363）
+
+在原 43 条 Google Lens、Bing Visual、Yandex、Pinterest 区域记录之外，新增 4 个专业反搜入口：链图云（lianty）、3D溜溜（3d66-image）、知末（znzmo-visual）、集简（jjkjnet-visual）。探测仍只执行公开入口 GET 与只读 DOM 观察，不登录、不点击、不选择文件、不提交、不采集结果、不翻页；不会修改 `liveVerified`。
+
+- 总计 47/47 条入口均收到 HTTP 200。
+- 43 条区域记录仍为 Google 8、Bing 9、Yandex 20、Pinterest 6。
+- 4 条专业记录均可访问，但不能据此认定搜索流程已通过：
+  - **链图云**：最终地址为 `https://www.lianty.com/#/`；观察到 2 个可见 file input，同时页面文本命中登录/注册类词语。尚未确认其是否要求官方客户端、文件控件是否可用于当前网页工作流、提交和结果回执。
+  - **3D溜溜**：首页 HTTP 200；观察到 2 个隐藏 file input、0 个可见 file input，页面文本命中登录/注册类词语。隐藏控件不作为自动上传依据，需先核实官方交互入口和登录要求。
+  - **知末**：入口 HTTP 200；未发现 file input，唯一相关可见控件是“图片或文字生成 3D 模型”类入口，不是已证实的搜图上传控件。不得误把 3D 模型生成当作以图搜图。
+  - **集简**：入口 HTTP 200，但重定向到 `/Home/User/login`；未发现 file input 或可见图片上传控件。登录后入口及权限仍未知。
+- 全部 47 条记录中，34 条页面存在 file input，但仅 1 条记录存在可见 file input；18 条页面出现与图片搜索相关的可见控件标签。控件数量/标签均不是上传成功或业务结果证据。
+
+**适配决策：** 不根据这次只读探测盲目新增选择器或提交动作。链图云和 3D溜溜继续保持现有 assist/人工辅助边界；知末与集简继续等待人工确认的真实搜索入口和双样本 DOM 证据；缺少稳定结果结构的引擎不补猜测型 parser。下一步需要在 Windows Chrome 中由用户登录并人工打开真实搜图入口，分别记录入口、文件控件、提交后结果页、首批结果卡及分页证据，再决定是否升级正式适配。
+
+Artifact：`jingsou-104-entry-surface-6747690f2950680a98b6bf23e537dadf3b1bcd6d`（GitHub Actions 保存 14 天）。
+
+**边界：** 该探测证明 47 个公开入口页面在本次 GitHub Runner 会话中可达；不证明桌面端权限、登录态、文件上传、服务端接收、结果解析、分页或 Windows Chrome 实机验收。104 个正式引擎的 `liveVerified` 仍为 0/104。
