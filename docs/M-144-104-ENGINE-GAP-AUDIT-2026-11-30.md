@@ -98,3 +98,17 @@
 - 104 矩阵对应两行仍保持 `liveVerified=false`，并明确标注手动入口及全球图片服务跳转边界。
 
 来源：Yandex Georgia 官方首页及其 Images 链接；Yandex 官方浏览器帮助说明图片搜索是 Yandex Images 能力。该修正仅是安全入口降级，不是 GE 图片搜索/上传/结果解析验收。
+
+## 2026-12-01｜实际模板入口路径只读复测（GitHub Actions Run #315）
+
+第二版探测已从单纯首页/根域改为读取生产目录中的正式模板路径，并移除 URL 图片参数、查询文字等搜索负载；保留安全地区参数（例如 hl/gl、market、rpt）。对每条记录只执行页面导航和 DOM 只读观察，不上传、不点击、不提交、不登录、不采集结果。
+
+- Google Lens：8/8 页面导航可达；7/8 页面检测到 file input；8/8 检测到“Search by image”相关可见控件标签。所有地区模板在当前无图片参数时最终均跳转到 Google 通用主页 www.google.com/?olud，因此地区上传/结果差异仍未验证。
+- Bing Visual：9/9 页面导航可达；9/9 检测到 file input；7/9 有可见图片搜索相关控件标签。德国、日本页面在 14 秒超时版本曾失败，改为并发 3 路、20 秒导航超时后均返回。
+- Yandex：20/20 页面导航可达；18/20 检测到 file input。国际、RU、TR、KZ、BY、UZ、AZ、MD、AM 各自模板页面均可导航；GE 两项现在是官方 .com.ge 手动入口，没有上传控件，未再使用失效 .ge 主机。
+- Pinterest Lens：6/6 首页导航可达，但全部重定向到各自 Pinterest 根主页；0/6 检测到 file input 或可见图片上传控件。不能据此宣称 Lens 上传入口已通过。
+- 总计：43/43 导航可达；34/43 检测到 file input；17/43 检测到可见图片搜索相关控件标签。
+
+**解释边界：** file input 只证明当前只读 DOM 中存在文件控件，不代表该控件可见、可交互、可接受文件或成功上传；可见按钮文字也不等于上传成功。Google/Pinterest 重定向、Yandex 不同地区的控件差异和 Bing 个别地区 DOM 均须在 Windows Chrome 中继续核验。矩阵所有 104 行 liveVerified 仍为 false；本次 43 条探测只提供入口页面证据，不改变任何站点验收状态。
+
+Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（GitHub Actions 保存 14 天）。
