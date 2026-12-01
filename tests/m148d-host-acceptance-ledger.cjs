@@ -14,7 +14,7 @@ A.equal(bugRows.length,22,'host ledger preserves exactly 22 original BUG IDs');
 A.equal(bugRows.filter(r=>r[3]==='PASS').length,20,'20 historical local statuses remain PASS');
 A.deepEqual(bugRows.filter(r=>r[3]==='PARTIAL').map(r=>r[1]).sort(),['007','014']);
 A.ok(bugRows.every(r=>r[4]==='OPEN'),'all 22 host acceptance gates remain open');
-A.match(report,/22\/22 的 Windows Chrome 宿主门禁仍为 OPEN/);
+A.match(report,/22 项真实宿主门禁仍全部 OPEN/);
 A.match(workflow,/timeout-minutes: 60/);
 A.match(workflow,/timeout-minutes: 8/);
 A.match(workflow,/cancel-in-progress: false/);

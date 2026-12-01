@@ -16,6 +16,7 @@ with sync_playwright() as p:
  page.add_script_tag(content=fn)
  def pick(html,selector):
   page.set_content(html)
+  page.add_script_tag(content=fn)
   token='11111111-1111-4111-8111-111111111111'
   page.evaluate("(token)=>{window.pickPromise=markPageFeature(location.href,'upload',token,'pick',3000)}",token)
   page.locator(selector).click()
@@ -33,11 +34,13 @@ with sync_playwright() as p:
  result=pick('<div><button id="trigger" type="button">Upload image</button></div><div><input id="file" type="file" hidden></div>','#trigger')
  check(result['associationEvidence']['method']=='unique-document','single document-level input fallback is explicitly recorded')
  page.set_content('<div><button id="trigger" type="button">Upload image</button><input id="one" type="file"><input id="two" type="file"></div>')
+ page.add_script_tag(content=fn)
  page.evaluate("()=>{window.pickPromise=markPageFeature(location.href,'upload','11111111-1111-4111-8111-111111111111','pick',3000)}")
  page.locator('#trigger').click()
  check(not page.evaluate("()=>window.__jingsouFeatureMarkersV1?.records?.has('upload')"),'ambiguous multiple inputs do not create a marker')
  page.keyboard.press('Escape')
  page.set_content('<label id="trigger" for="file">Upload image</label><input id="file" type="file" hidden>')
+ page.add_script_tag(content=fn)
  page.evaluate("()=>{window.pickPromise=markPageFeature(location.href,'upload','11111111-1111-4111-8111-111111111111','pick',3000)}")
  page.locator('#trigger').click()
  page.evaluate("()=>document.querySelector('#trigger').replaceWith(document.querySelector('#trigger').cloneNode(true))")

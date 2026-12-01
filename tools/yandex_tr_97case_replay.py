@@ -122,16 +122,22 @@ def validate_replay(manifest: dict, image_checks: list[dict], receipts_path: Pat
                             "reason": "RECEIPT_FIELDS_MISSING", "missing": missing})
             continue
         failures = []
+        integer_fields = ("uploadAttempts", "tabId", "uniqueCardCount", "duplicateUploadCount", "duplicateCardCount")
+        for key in integer_fields:
+            if not isinstance(receipt[key], int) or isinstance(receipt[key], bool):
+                failures.append("INVALID_INTEGER_" + key.upper())
         if receipt["status"] != "completed": failures.append("REPLAY_NOT_COMPLETED")
         if receipt["uploadAttempts"] != 1: failures.append("UPLOAD_ATTEMPT_COUNT_NOT_ONE")
         if receipt["engineId"] != (case.get("expectedEngineId") or ENGINE_ID): failures.append("ENGINE_ID_MISMATCH")
         if receipt["resultRoute"] != case["expectedRoute"]: failures.append("RESULT_ROUTE_MISMATCH")
-        if not receipt["tabId"] or not receipt["documentId"] or not receipt["taskId"]: failures.append("TAB_DOCUMENT_TASK_ID_MISSING")
+        if not isinstance(receipt["tabId"], int) or isinstance(receipt["tabId"], bool) or receipt["tabId"] < 1: failures.append("TAB_ID_INVALID")
+        if not isinstance(receipt["documentId"], str) or not receipt["documentId"].strip() or not isinstance(receipt["taskId"], str) or not receipt["taskId"].strip(): failures.append("TAB_DOCUMENT_TASK_ID_MISSING")
+        if not isinstance(receipt["galleryTaskId"], str) or not receipt["galleryTaskId"].strip(): failures.append("GALLERY_TASK_ID_MISSING")
         if case.get("expectedGalleryTaskId") and receipt["galleryTaskId"] != case["expectedGalleryTaskId"]: failures.append("GALLERY_TASK_OWNERSHIP_MISMATCH")
         if not case.get("expectedGalleryTaskId") and receipt["galleryTaskId"] != receipt["taskId"]: failures.append("GALLERY_TASK_OWNERSHIP_MISMATCH")
         if receipt["duplicateUploadCount"] != 0: failures.append("DUPLICATE_UPLOAD")
         if receipt["duplicateCardCount"] != 0: failures.append("DUPLICATE_RESULT_CARD")
-        if not isinstance(receipt["uniqueCardCount"], int) or receipt["uniqueCardCount"] < 0: failures.append("UNIQUE_CARD_COUNT_INVALID")
+        if not isinstance(receipt["uniqueCardCount"], int) or isinstance(receipt["uniqueCardCount"], bool) or receipt["uniqueCardCount"] < 0: failures.append("UNIQUE_CARD_COUNT_INVALID")
         expected = case["expectedResultCount"]
         if expected is not None and receipt["uniqueCardCount"] != expected: failures.append("RESULT_COUNT_MISMATCH")
         if not isinstance(receipt["evidenceRef"], str) or not receipt["evidenceRef"].strip(): failures.append("EVIDENCE_REFERENCE_MISSING")
