@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import re
+from urllib.parse import urlsplit
 from pathlib import Path, PurePosixPath
 
 FORMAT = "jingsou-yandex-tr-97-result-baseline"
@@ -39,7 +40,7 @@ def load_manifest(path: Path, image_root: Path) -> tuple[dict, dict]:
         raise BlockedInput("ORIGINAL_97_RESULT_MANIFEST_MISSING")
     pack = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(pack, dict) or set(pack) != {
-        "format", "version", "region", "historicalRun", "inputImage", "expectedResultRoute", "resultCards"
+        "format", "version", "region", "historicalRun", "inputImage", "resultCards"
     }:
         raise ValueError("manifest top-level schema mismatch")
     if pack["format"] != FORMAT or pack["version"] != 1 or pack["region"] != "yandex-tr":
@@ -52,8 +53,6 @@ def load_manifest(path: Path, image_root: Path) -> tuple[dict, dict]:
     }
     if hist != expected_hist:
         raise ValueError("historical run reference does not match the immutable 2026-11-26 log")
-    if not isinstance(pack["expectedResultRoute"], str) or not pack["expectedResultRoute"].startswith("https://"):
-        raise BlockedInput("EXACT_YANDEX_TR_RESULT_ROUTE_NOT_CAPTURED")
     image = pack["inputImage"]
     if not isinstance(image, dict) or set(image) != {"imageFile", "sha256"}:
         raise ValueError("inputImage schema mismatch")
@@ -110,7 +109,7 @@ def validate_replay(manifest: dict, baseline: dict, receipt_path: Path | None,
     if extension_version and payload["extensionVersion"] != extension_version:
         raise ValueError("extension version mismatch")
     row = payload.get("case")
-    required = {"status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "tabId", "documentId", "taskId",
+    required = {"status", "uploadHandoffCount", "controlledRecoveryCount", "resultRoute", "resultRouteConfirmed", "tabId", "documentId", "taskId",
                 "engineId", "galleryTaskId", "retainedCount", "uniqueCardCount",
                 "duplicateUploadCount", "duplicateCardCount", "galleryCardKeys", "evidenceRef"}
     if not isinstance(row, dict) or set(row) != required:
@@ -124,7 +123,12 @@ def validate_replay(manifest: dict, baseline: dict, receipt_path: Path | None,
     if row["uploadHandoffCount"] not in (1, 2): failures.append("UPLOAD_HANDOFF_COUNT_OUT_OF_BOUNDS")
     if row["controlledRecoveryCount"] != row["uploadHandoffCount"] - 1: failures.append("CONTROLLED_RECOVERY_COUNT_MISMATCH")
     if row["engineId"] != "yandex-tr": failures.append("ENGINE_ID_MISMATCH")
-    if row["resultRoute"] != manifest["expectedResultRoute"]: failures.append("RESULT_ROUTE_MISMATCH")
+    try:
+        route = urlsplit(row["resultRoute"])
+        if route.scheme != "https" or route.hostname not in ("yandex.com.tr", "www.yandex.com.tr") or row["resultRouteConfirmed"] is not True:
+            failures.append("RESULT_ROUTE_UNCONFIRMED_OR_WRONG_REGION")
+    except Exception:
+        failures.append("RESULT_ROUTE_INVALID")
     if row["tabId"] < 1 or not isinstance(row["documentId"], str) or not row["documentId"].strip(): failures.append("TAB_DOCUMENT_ID_MISSING")
     if not isinstance(row["taskId"], str) or not row["taskId"].strip() or row["taskId"] == HISTORICAL_TASK: failures.append("NEW_REPLAY_TASK_ID_INVALID")
     if not isinstance(row["galleryTaskId"], str) or row["galleryTaskId"] != row["taskId"]: failures.append("GALLERY_TASK_OWNERSHIP_MISMATCH")
