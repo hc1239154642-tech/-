@@ -161,6 +161,7 @@ async function refreshReview(){
  await refreshAudit();
 }
 $('reviewProvider').onchange=()=>void refreshReview();
+$('apiAuditRefresh').onclick=()=>void refreshAudit();
 $('reviewLoad').onclick=()=>void refreshReview();
 $('reviewSave').onclick=async()=>{
  if(reviewSaving)return;reviewSaving=true;controls();
