@@ -496,7 +496,7 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
  if(state.active||document.visibilityState!=='visible'||scope===false)return {status:'unavailable'};
  state.active=true;state.records.delete(kind);
  return new Promise(resolve=>{
-  const overlay=document.createElement('div');overlay.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:auto!important;cursor:crosshair!important;';overlay.setAttribute('data-jingsou-feature-picker','');
+  const overlay=document.createElement('div');overlay.style.cssText='all:initial!important;display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;pointer-events:auto!important;cursor:crosshair!important;';overlay.setAttribute('data-jingsou-feature-picker','');
   const shadow=overlay.attachShadow({mode:'closed'}),tip=document.createElement('div'),outline=document.createElement('div');
   tip.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#15263c;color:white;font:14px system-ui;pointer-events:none;';tip.textContent='镜搜：点选 '+kind+' 对应元素，Esc 取消（只读）';
   outline.style.cssText='position:fixed;display:none;box-sizing:border-box;border:3px solid #2778ff;pointer-events:none;';shadow.append(outline,tip);

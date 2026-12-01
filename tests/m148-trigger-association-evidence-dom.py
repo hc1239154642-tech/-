@@ -19,7 +19,16 @@ with sync_playwright() as p:
   page.add_script_tag(content=fn)
   token='11111111-1111-4111-8111-111111111111'
   page.evaluate("(token)=>{window.pickPromise=markPageFeature(location.href,'upload',token,'pick',3000)}",token)
-  page.locator(selector).click()
+  box=page.locator(selector).bounding_box()
+  probe=page.evaluate("""({x,y})=>{
+    const overlay=document.querySelector('[data-jingsou-feature-picker]');
+    const top=document.elementFromPoint(x,y);
+    const rect=overlay?.getBoundingClientRect();
+    return {overlay:!!overlay,fullViewport:!!rect&&rect.width>=innerWidth&&rect.height>=innerHeight,
+      topIsOverlay:top===overlay||top?.getRootNode()?.host===overlay,topTag:top?.tagName||''};
+  }""",{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2})
+  check(probe['overlay'] and probe['fullViewport'] and probe['topIsOverlay'],'picker overlay covers the visible target as a full-viewport hit surface: '+str(probe))
+  page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
   return page.evaluate("async(token)=>await window.pickPromise",token)
  result=pick('<label id="trigger" for="file">Upload image</label><input id="file" type="file" hidden>','#trigger')
  check(result.get('status')=='selected' and result.get('associationEvidence',{}).get('method')=='label-for','label-for trigger maps to actual file input with method evidence')
