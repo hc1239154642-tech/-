@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JingSou Yandex TR 97-case historical manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "region", "cases"],
+  "properties": {
+    "format": {"const": "jingsou-yandex-tr-97-case-manifest"},
+    "version": {"const": 1},
+    "region": {"const": "yandex-tr"},
+    "cases": {
+      "type": "array",
+      "minItems": 97,
+      "maxItems": 97,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["caseId", "imageFile", "sha256", "region", "expectedRoute", "expectedResultCount", "historicalOutcome"],
+        "properties": {
+          "caseId": {"type": "string", "minLength": 1, "maxLength": 120},
+          "imageFile": {"type": "string", "minLength": 1, "maxLength": 500},
+          "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+          "region": {"const": "yandex-tr"},
+          "expectedRoute": {"type": "string", "minLength": 1, "maxLength": 2048},
+          "expectedResultCount": {"type": ["integer", "null"], "minimum": 0},
+          "expectedGalleryTaskId": {"type": ["string", "null"]},
+          "expectedEngineId": {"type": ["string", "null"]},
+          "historicalOutcome": {"type": "string", "minLength": 1, "maxLength": 2000}
+        }
+      }
+    }
+  }
+}
