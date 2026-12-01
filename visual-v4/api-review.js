@@ -31,7 +31,7 @@ const errorCodes=new Set(['HTTP_400','HTTP_401','HTTP_403','HTTP_404','HTTP_413'
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const textSafe=(x,max=2000)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x)&&!/(?:Bearer\s+[A-Za-z0-9._~+\/=\-]{8,}|AIza[0-9A-Za-z_\-]{20,}|(?:api[_-]?key|client[_-]?secret|access[_-]?token)\s*[:=]\s*\S+)/i.test(x);
-function httpsUrl(raw){if(raw==='')return '';if(!textSafe(raw,2048))throw Error('审查证据 URL 无效');let u;try{u=new URL(raw);}catch{throw Error('审查证据 URL 无效');}if(u.protocol!=='https:'||u.username||u.password||u.hash)return '';return u.href;}
+function httpsUrl(raw){if(raw==='')return '';if(!textSafe(raw,2048))throw Error('审查证据 URL 无效');let u;try{u=new URL(raw);}catch{throw Error('审查证据 URL 无效');}if(u.protocol!=='https:'||u.username||u.password||u.hash)throw Error('审查证据 URL 必须是无凭据的 HTTPS 地址');return u.href;}
 function provider(kind){if(!Object.hasOwn(providers,kind))throw Error('未知授权 API');return providers[kind];}
 function emptyReview(kind,now=Date.now()){
  const p=provider(kind);
