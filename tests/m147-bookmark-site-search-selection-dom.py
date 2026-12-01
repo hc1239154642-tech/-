@@ -13,7 +13,7 @@ with sync_playwright() as p:
     page.evaluate('''()=>{
       const plan=[
         {id:'0.0',title:'Hifini',url:'https://hifini.com/search?q=flower',status:'ready',path:['书签列','音乐']},
-        {id:'0.1',title:'LoFi FM',url:'https://lofim.vercel.app/search?query=flower',status:'ready',path:['书签列','音乐']},
+        {id:'0.1',title:'LoFi FM',url:'https://www.google.com/search?q=site%3Alofim.vercel.app%20flower',status:'fallback',path:['书签列','音乐']},
         {id:'0.2',title:'FreePD',url:'https://freepd.com/',status:'unconfigured',path:['书签列','音乐']}
       ];
       window.plan=plan;
@@ -26,7 +26,8 @@ with sync_playwright() as p:
         print('PASS',label,flush=True)
     ck(page.locator('#results .search-plan-row').count()==3,'all selected bookmark sites appear as separate task rows')
     ck(page.locator('#results input[type=checkbox]:checked').count()==2,'configured sites are checked by default')
-    ck(page.locator('#results input[type=checkbox]:disabled').count()==1,'unconfigured site cannot be opened')
+    ck(page.locator('#results input[type=checkbox]:disabled').count()==1,'unsupported site cannot be opened')
+    ck(page.locator('#results [data-status=fallback]').inner_text().includes('Google 定向搜索'),'unconfigured public bookmark is explicitly labelled as Google site fallback')
     page.locator('#results input[data-site-id="0.0"]').uncheck()
     ck(page.locator('#status').inner_text()=='1','individual uncheck updates the actual target ID set')
     ck(page.evaluate("ResourceSearchScope.selectedRows(plan,targets).map(x=>x.id)")==['0.1'],'open target set contains only the chosen bookmark site')
@@ -46,4 +47,4 @@ with sync_playwright() as p:
     ck(not page.evaluate("ResourceSearchScope.validateSnapshot(plan,'garden','x','flower','x')"),'keyword change invalidates old plan')
     ck(not page.evaluate("ResourceSearchScope.validateSnapshot(plan,'flower','y','flower','x')"),'bookmark selection change invalidates old plan')
     browser.close()
-print('TOTAL 15 PASS; Chromium task-level per-site selection DOM')
+print('TOTAL 16 PASS; Chromium task-level per-site selection DOM')
