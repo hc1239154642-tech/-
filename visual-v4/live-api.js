@@ -40,7 +40,7 @@ function assertRequestRoute(kind,r){
 async function run({kind,bytes,mime,credential,consent,signal,onAudit},fetcher){
  const p=get(kind),first=request(kind,bytes,mime,credential,consent);
  if(typeof fetcher!=='function')throw Error('无网络客户端');
- let lastRoute=null;
+ let lastRoute=null,lastResponseStatus=null,lastResponseContentType='',lastResponseBytes=null,failedAudit=false;
  const errorCode=error=>{
   const message=String(error?.message||'');
   const http=message.match(/^供应商 HTTP (\d{3})$/);
@@ -61,20 +61,20 @@ async function run({kind,bytes,mime,credential,consent,signal,onAudit},fetcher){
   try{
    response=await fetcher(u.href,{method:r.method,headers:r.headers,body:r.body,signal,redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
   }catch(error){
-   await emit({stage:'REQUEST_FAILED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:null,contentType:'',responseBytes:null,errorCode:signal?.aborted?'ABORTED':'NETWORK_ERROR'});
+   failedAudit=true;await emit({stage:'REQUEST_FAILED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:null,contentType:'',responseBytes:null,errorCode:signal?.aborted?'ABORTED':'NETWORK_ERROR'});
    throw error;
   }
   const contentType=String(response?.headers?.get?.('content-type')||'').slice(0,120);
   const rawLength=response?.headers?.get?.('content-length');
   const declared=rawLength!==null&&rawLength!==undefined&&/^\d+$/.test(String(rawLength))?Number(rawLength):null;
-  await emit({stage:'RESPONSE_RECEIVED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:Number.isInteger(response?.status)?response.status:null,contentType,responseBytes:declared!==null&&declared<=MAX_RESPONSE_BYTES?declared:null,errorCode:null});
+  lastResponseStatus=Number.isInteger(response?.status)?response.status:null;lastResponseContentType=contentType;lastResponseBytes=declared!==null&&declared<=MAX_RESPONSE_BYTES?declared:null;await emit({stage:'RESPONSE_RECEIVED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:lastResponseStatus,contentType,responseBytes:lastResponseBytes,errorCode:null});
   let actualBytes=null;
   try{
    const data=await readResponse(response,{expectedUrl:u.href,onRead:n=>{actualBytes=n;}});
-   await emit({stage:'RESPONSE_VALIDATED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:response.status,contentType,responseBytes:actualBytes,errorCode:null});
+   lastResponseBytes=actualBytes;await emit({stage:'RESPONSE_VALIDATED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:response.status,contentType,responseBytes:actualBytes,errorCode:null});
    return data;
   }catch(error){
-   await emit({stage:'REQUEST_FAILED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:response.status,contentType,responseBytes:actualBytes,errorCode:errorCode(error)});
+   failedAudit=true;await emit({stage:'REQUEST_FAILED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:response.status,contentType,responseBytes:actualBytes,errorCode:errorCode(error)});
    throw error;
   }
  }
@@ -85,11 +85,11 @@ async function run({kind,bytes,mime,credential,consent,signal,onAudit},fetcher){
    data=await send({url:next.url,method:'GET',headers:{Authorization:'Bearer '+secret(credential)}});
   }
   const rows=kind==='adobe'?adobeResults(data):kind==='vision'?E.parseVision(data):C.results(data,E.safeUrl);
-  await emit({stage:'RESULTS_PARSED',method:lastRoute?null:null,origin:lastRoute?.origin||null,path:lastRoute?.pathname||null,httpStatus:null,contentType:'',responseBytes:null,resultCount:rows.length,errorCode:null});
+  await emit({stage:'RESULTS_PARSED',method:null,origin:lastRoute?.origin||null,path:lastRoute?.pathname||null,httpStatus:lastResponseStatus,contentType:lastResponseContentType,responseBytes:lastResponseBytes,resultCount:rows.length,errorCode:null});
   return rows.map(x=>({provider:p.id,imageUrl:x.imageUrl,sourceUrl:x.sourceUrl||'',kind:x.kind,assetId:x.assetId||'',verification:'UNVERIFIED',license:'UNKNOWN'}));
  }catch(error){
-  if(typeof onAudit==='function'){
-   try{await emit({stage:'REQUEST_FAILED',method:null,origin:lastRoute?.origin||null,path:lastRoute?.pathname||null,httpStatus:null,contentType:'',responseBytes:null,errorCode:errorCode(error)});}catch{}
+  if(typeof onAudit==='function'&&!failedAudit){
+   try{await emit({stage:'REQUEST_FAILED',method:null,origin:lastRoute?.origin||null,path:lastRoute?.pathname||null,httpStatus:lastResponseStatus,contentType:lastResponseContentType,responseBytes:lastResponseBytes,errorCode:errorCode(error)});failedAudit=true;}catch{}
   }
   throw error;
  }
