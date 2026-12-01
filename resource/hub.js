@@ -151,7 +151,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];try{if(f)await appendImpo
 $('all').onclick=()=>{selected=new Set(ResourceHub.flatten(tree).filter(n=>!n.disabled).map(n=>n.id));render();};$('none').onclick=()=>{selected.clear();render();};
 $('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成搜索计划。');for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
 function makePlan(dedupe=true){try{const keyword=$('keyword').value,sites=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x]));return ResourceHub.plan(tree,selected,rules,keyword,dedupe).map(row=>{if(row.status==='ready')return {...row,searchMode:'native'};const fallback=ResourceSearchScope.googleSiteUrl(sites.get(row.id),keyword);return fallback?{...row,url:fallback,status:'fallback',searchMode:'google-site'}:row;});}catch(e){status('无效搜索关键词：'+e.message);return null;}}
-$('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan();if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；默认勾选已配置网站，可逐站调整后再打开。');};
+$('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan();if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；原生模板优先，未配置的公开网站使用 Google site: 备用，可逐站调整后再打开。');};
 $('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectAll(searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invert(searchPlan,searchTargets);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchClear').onclick=()=>{searchTargets.clear();renderCurrentSearchPlan();updateSearchScopeStatus();};
@@ -208,7 +208,7 @@ async function openSearches(recover=false){
  if(!rows.length)return status('没有已配置的搜索');
  if(recover&&rows.length!==1)return status('请选择一个待复核站点并输入原关键词');
  if(rows.length>10)return status('请缩小范围至10站以内');
- if(!recover&&!confirm('打开 '+rows.length+' 个网站搜索？已部署的 V4/V5 规则会实际提交学习到的 GET/POST 搜索表单。'))return;
+ if(!recover){const fallbackCount=rows.filter(x=>x.searchMode==='google-site').length;if(!confirm('打开 '+rows.length+' 个网站搜索？其中 '+fallbackCount+' 个使用 Google site: 定向搜索（只打开 Google 结果页）；其余原生搜索按已部署规则执行。'))return;}
  busy=true;
  try{
   let ok=0;const failures=[];
