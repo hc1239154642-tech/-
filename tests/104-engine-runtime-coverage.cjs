@@ -101,13 +101,19 @@ const summary={
   executionMode:{url:report.filter(x=>x.execution==='URL_SUBMISSION').length,assist:report.filter(x=>x.execution==='MANUAL_OR_ASSIST').length,keyword:report.filter(x=>x.execution==='KEYWORD_SUBMISSION').length,unknown:report.filter(x=>x.execution==='UNKNOWN_MODE').length},
   paginationContract:{explicit:report.filter(x=>x.effectiveContinuation==='explicit-link-only').length,expandOnly:report.filter(x=>x.effectiveContinuation==='expand-only').length,scrollOnly:report.filter(x=>x.effectiveContinuation==='scroll-only').length,expandThenScroll:report.filter(x=>x.effectiveContinuation==='expand-then-scroll').length,legacyGuarded:report.filter(x=>x.effectiveContinuation==='legacy-guarded').length,unspecified:report.filter(x=>!x.effectiveContinuation||x.effectiveContinuation==='UNSPECIFIED').length},
   counts,records:report,
+  gaps:{
+    reverseUploadRuleMissing:report.filter(x=>x.category==='reverse'&&x.uploadRule==='NONE').map(x=>({id:x.id,name:x.name,mode:x.mode})),
+    executableResultRuleMissing:report.filter(x=>x.execution!=='MANUAL_OR_ASSIST'&&x.resultRule==='NONE').map(x=>({id:x.id,name:x.name,execution:x.execution})),
+    paginationUnspecified:report.filter(x=>!x.effectiveContinuation||x.effectiveContinuation==='UNSPECIFIED').map(x=>x.id)
+  },
   acceptance:{siteAdaptationVerified:false,liveVerifiedChanged:false,windowsChromeAcceptance:false}
 };
 const out=process.env.JING_SOU_RUNTIME_AUDIT_OUT||'/tmp/jingsou-104-runtime-coverage.json';
 fs.writeFileSync(out,JSON.stringify(summary,null,2)+'\n');
 console.log(JSON.stringify({
   report:out,total:summary.total,liveVerified:summary.liveVerified,
-  uploadRule:summary.uploadRule,resultRule:summary.resultRule,counts
+  uploadRule:summary.uploadRule,resultRule:summary.resultRule,
+  gaps:summary.gaps,counts
 },null,2));
 assert.equal(report.length,104,'runtime audit must cover all formal engines');
 assert.equal(report.filter(x=>x.execution==='UNKNOWN_MODE').length,0,'all production catalog modes must be classified');
