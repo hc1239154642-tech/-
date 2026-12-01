@@ -221,7 +221,7 @@ if($('trialWorkflowTrigger'))$('trialWorkflowTrigger').onclick=()=>run(async()=>
 if($('useMarkedUpload'))$('useMarkedUpload').onclick=()=>run(async()=>{const {r,x}=await liveMarker('upload','verify');if(x?.status!=='current'||x.selector!==r.selector)throw Error('上传控件已失效');$('uploadSelector').value=r.selector;uploadMarker={...r};uploadObservation=null;say('已引用当前点选上传控件；仍须选择测试图并明确确认交接。');});
 if($('inspectMarkedImage'))$('inspectMarkedImage').onclick=()=>run(async()=>{const out=$('workflowImageStatus');out.textContent='';const {x}=await liveMarker('image','image-read');const Q=JingSouGalleryQuality;if(x?.status!=='image-observed'||!Q.publicHttpsUrl(x.url)||!Number.isSafeInteger(x.width)||!Number.isSafeInteger(x.height)||x.width<=0||x.height<=0)throw Error('没有可用的已加载 HTTPS 图片');const result=Q.classify({url:x.url,width:x.width,height:x.height});out.textContent=JSON.stringify({url:x.url,width:x.width,height:x.height,quality:result.status,originalVerified:false},null,2);say('已读取当前图片候选及自然尺寸；未证明原图身份，不写入规则或图库。');});
 
-if($('exportMarkedImage'))$('exportMarkedImage').onclick=()=>run(async()=>{if(!confirm('将当前详情页和图片的公开地址、观察尺寸保存为本地 JSON？仅供图库人工比对，不认证原图；请勿分享私人地址。'))return;const {x}=await liveMarker('image','image-read'),pack=JingSouGalleryQuality.learnerImageEvidence(target.url,x),blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('学习器图片观察证据',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);say('已导出图片观察证据；请在对应正式图库选中一张同来源图片后导入核验。');});
+
 
 function applyDraft(d){if($('uploadFlow'))$('uploadFlow').value='';clearMarkers();resetCandidates();clearForms();uploadTrials.length=0;$('uploadSelector').value='';$('uploadFile').value='';$('uploadStatus').textContent='';$('pageEvidence').textContent='';setLabels(d.labels);for(const f of fields)$(f).value=d.rule?.[f]||'';originalRule=d.rule;}
 async function pausedContext(){if(!target)throw Error('先确认目标');const C=ResourceCollector,hash=await C.draftUrlHash(target.url),rows=C.pausedDraftList((await chrome.storage.local.get(C.LEARN_PAUSED_KEY))[C.LEARN_PAUSED_KEY]),old=rows.find(x=>x.urlHash===hash)||null;if(old&&old.origin!==target.origin)throw Error('持久草稿网站身份不符');return {C,hash,old};}
@@ -286,7 +286,7 @@ $('handoffMarkedImage').onclick=()=>run(async()=>{
  const token=await JingSouImageCandidateHandoff.put(chrome.storage.session,navigator.locks,record);
  const opened=await chrome.tabs.create({url:chrome.runtime.getURL('visual-v4/index.html')+'?embed=evidence&imageHandoff='+encodeURIComponent(token)});
  if(!Number.isInteger(opened?.id))throw Error('候选已暂存，但视觉证据工作台未能打开；5分钟内可从原学习台重新交接');
- say('图片候选已送入视觉证据工作台；状态为未核验，未导入正式图库，也未下载原图。');
+ say('图片候选已送入统一视觉规则学习队列；尚未形成规则，需关联详情页声明、第二个独立样本和失败反例。');
 });
 controls();run(refresh);
 })();
