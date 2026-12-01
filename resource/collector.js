@@ -670,14 +670,18 @@ async function customUploadInput(expectedUrl,selector,imageData,markerToken=null
   let triggers;try{triggers=[...document.querySelectorAll(uploadRule.triggerSelector)];}catch{return false;}
   if(triggers.length!==1)return false;const trigger=triggers[0];if(boundTrigger&&trigger!==boundTrigger)return false;boundTrigger=trigger;
   if(!trigger.isConnected||!trigger.getClientRects().length||trigger.matches(':disabled,[aria-disabled=true]')||trigger.closest('[hidden],[inert],[aria-hidden=true]')||getComputedStyle(trigger).visibility!=='visible')return false;
-  if(trigger===input)return input.matches('input[type=file]')&&input.matches(selector);
-  let linked=null;
-  if(trigger instanceof HTMLLabelElement){linked=trigger.control;if(!linked&&trigger.htmlFor)linked=document.getElementById(trigger.htmlFor);}
-  if(!linked&&trigger.getAttribute('for'))linked=document.getElementById(trigger.getAttribute('for'));
-  if(!linked){for(let node=trigger.parentElement,depth=0;node&&depth<7;node=node.parentElement,depth++){const rows=[...node.querySelectorAll('input[type=file]')];if(rows.length===1){linked=rows[0];break;}if(rows.length>1)return false;}}
-  if(!linked){const all=[...document.querySelectorAll('input[type=file]')];if(all.length===1)linked=all[0];}
-  if(trigger!==input&&!(trigger instanceof HTMLLabelElement)&&!trigger.getAttribute('for')&&!/upload|image|photo|file|browse|choose|select|görsel|yükle|图片|上传|选择/i.test([trigger.getAttribute('aria-label'),trigger.getAttribute('title'),trigger.getAttribute('data-testid'),trigger.getAttribute('data-test-id'),trigger.textContent].filter(Boolean).join(' ')))return false;
-  return linked===input&&input.matches('input[type=file]')&&input.matches(selector);
+  let linked=null,method=null;
+  if(trigger===input){linked=input;method='self';}
+  else{
+   if(trigger instanceof HTMLLabelElement){linked=trigger.control;if(!linked&&trigger.htmlFor)linked=document.getElementById(trigger.htmlFor);}
+   if(!linked&&trigger.getAttribute('for'))linked=document.getElementById(trigger.getAttribute('for'));
+   if(linked===input)method='label-for';
+   if(!linked){for(let node=trigger.parentElement,depth=0;node&&depth<7;node=node.parentElement,depth++){const rows=[...node.querySelectorAll('input[type=file]')];if(rows.length===1){linked=rows[0];method='unique-ancestor';break;}if(rows.length>1)return false;}}
+   if(!linked){const all=[...document.querySelectorAll('input[type=file]')];if(all.length===1){linked=all[0];method='unique-document';}}
+   if(!(trigger instanceof HTMLLabelElement)&&!trigger.getAttribute('for')&&!/upload|image|photo|file|browse|choose|select|görsel|yükle|图片|上传|选择/i.test([trigger.getAttribute('aria-label'),trigger.getAttribute('title'),trigger.getAttribute('data-testid'),trigger.getAttribute('data-test-id'),trigger.textContent].filter(Boolean).join(' ')))return false;
+  }
+  const learnedMethods=Array.isArray(uploadRule.samples)?uploadRule.samples.map(sample=>sample?.association?.method):[];
+  return linked===input&&input.matches('input[type=file]')&&input.matches(selector)&&['self','label-for','unique-ancestor','unique-document'].includes(method)&&learnedMethods.includes(method);
  };
  // File events may invoke site handlers; only an explicit learned submit rule may submit. Bind the
  // associated form (including external form= owners), its effective destination
