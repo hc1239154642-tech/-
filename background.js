@@ -2894,17 +2894,20 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   const known=collectorGroups.get(taskId);
   const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
   const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{})].filter(Number.isInteger);
-  const groups=new Map();
+  const groups=new Map(),windows=new Set();
   let windowId;
   for(const id of [...new Set(ids)]){
     const tab=await chrome.tabs.get(id).catch(()=>null);
     if(!tab)continue;
-    if(!Number.isInteger(windowId)&&Number.isInteger(tab.windowId))windowId=tab.windowId;
+    if(Number.isInteger(tab.windowId))windows.add(tab.windowId);
     if(Number.isInteger(tab.groupId)&&tab.groupId>=0){
       const group=await chrome.tabGroups.get(tab.groupId).catch(()=>null);
       if(group?.windowId===tab.windowId)groups.set(tab.groupId,tab.windowId);
     }
   }
+  if(windows.size>1)
+    throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同窗口，请先核对");
+  if(windows.size===1)windowId=windows.values().next().value;
   if(knownGroup&&groups.size&&(!groups.has(known)||groups.get(known)!==knownGroup.windowId))
     throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 缓存群组与原任务标签页不一致，请先核对");
   if(groups.size>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同群组，请先核对");
