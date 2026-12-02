@@ -163,7 +163,7 @@ $('searchSiteFilter').oninput=()=>{searchPlanPage=0;renderCurrentSearchPlan();up
 $('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectVisible(filteredSearchPlan(),searchTargets,searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invertVisible(filteredSearchPlan(),searchTargets,searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchClear').onclick=()=>{searchTargets.clear();renderCurrentSearchPlan();updateSearchScopeStatus();};
-async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false,admitted=false}={}){
+async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false,admitted=false,searchTaskId='',targetRunId=''}={}){
  const A=ResourceAdaptive,C=ResourceCollector,origin=new URL(row.url).origin;
  const formalPost=action.method==='POST',formalGet=!formalPost&&(checkpointGet||recover);
  const check=async()=>{
