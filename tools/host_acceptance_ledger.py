@@ -61,7 +61,7 @@ def evidence_ok(rows, root: Path):
         seen_paths.add(resolved);seen_hashes.add(digest);kinds.add(item["kind"])
     return len(kinds)>=2
 
-def load_receipt(path, scope, ident, evidence_root):
+def load_receipt(path, scope, ident, evidence_root, expected_commit, expected_extension_version):
     if not path.is_file():
         raise Blocked(f"HOST_RECEIPT_MISSING:{scope}:{ident}")
     row=json.loads(path.read_text(encoding="utf-8"))
@@ -69,6 +69,8 @@ def load_receipt(path, scope, ident, evidence_root):
         raise ValueError(f"RECEIPT_IDENTITY_MISMATCH:{scope}:{ident}")
     if not SHA.fullmatch(str(row.get("commitSha",""))) or not row.get("browserVersion") or not row.get("extensionVersion") or row.get("os")!="Windows" or row.get("browser")!="Chrome" or not parse_time(row.get("observedAt")):
         raise ValueError(f"HOST_ENVIRONMENT_OR_COMMIT_MISSING:{scope}:{ident}")
+    if row["commitSha"]!=expected_commit or row["extensionVersion"]!=expected_extension_version:
+        raise ValueError(f"HOST_RECEIPT_BUILD_IDENTITY_MISMATCH:{scope}:{ident}")
     if not evidence_ok(row.get("evidence"), evidence_root):
         raise ValueError(f"HOST_EVIDENCE_INCOMPLETE:{scope}:{ident}")
     checks=row.get("checks")
@@ -102,7 +104,11 @@ def main():
     ap.add_argument("--ledger",type=Path,default=Path("docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv"))
     ap.add_argument("--receipts",type=Path,required=True,help="directory containing engine-<id>.json and bug-<id>.json")
     ap.add_argument("--output",type=Path,required=True)
+    ap.add_argument("--expected-commit",required=True,help="exact 40-character source commit installed in Windows Chrome")
+    ap.add_argument("--expected-extension-version",required=True,help="exact manifest version installed in Windows Chrome")
     args=ap.parse_args()
+    if not SHA.fullmatch(args.expected_commit) or not args.expected_extension_version.strip():
+        raise ValueError("EXPECTED_BUILD_IDENTITY_INVALID")
     with args.ledger.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))
     engines=[r for r in rows if r["domain"]=="engine"]; bugs=[r for r in rows if r["domain"]=="bug"]
     if len(engines)!=104 or len(bugs)!=22 or len({r["id"] for r in engines})!=104 or len({r["id"] for r in bugs})!=22:
@@ -134,7 +140,7 @@ def main():
         for item in items:
             ident=item["id"];path=args.receipts/f"{scope}-{ident}.json"
             try:
-                r=load_receipt(path,scope,ident,args.receipts)
+                r=load_receipt(path,scope,ident,args.receipts,args.expected_commit,args.expected_extension_version)
                 vals=list(r["checks"].values())
                 status="FAIL" if "FAIL" in vals else "BLOCKED" if "BLOCKED" in vals else "PASS"
                 if scope=="engine" and status=="PASS" and (r["checks"]["upload"] not in {"PASS","NOT_APPLICABLE"} or r["checks"]["siteAccepted"]!="PASS" or r["checks"]["resultRoute"]!="PASS" or r["checks"]["collection"]!="PASS" or r["checks"]["duplicateUpload"]!="PASS" or r["checks"]["galleryOwnership"]!="PASS" or r.get("taskId")!=r.get("galleryTaskId")):
