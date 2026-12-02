@@ -1,0 +1,55 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const Identity=require('../resource/identity.js');
+const Scope=require('../resource/search-scope.js');
+const Dispatch=require('../resource/bookmark-dispatch.js');
+const root=path.join(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const hub=read('resource/hub.js'),html=read('resource/hub.html'),background=read('background.js'),workflow=read('.github/workflows/jingsou-m144-regression.yml');
+assert.equal(fs.existsSync(path.join(root,'resource/search-dispatch.js')),false,'a second bookmark dispatcher must not be present');
+assert.match(hub,/ResourceBookmarkDispatch\.build\(/);
+assert.match(hub,/ResourceBookmarkDispatch\.dispatch\(/);
+assert.doesNotMatch(hub,/ResourceSearchDispatch/);
+assert.match(hub,/JingSouNetworkAdmission\.run\(/);
+assert.match(hub,/runFormalSearch\(/);
+assert.match(hub,/dispatchStatus:'verified'/);
+assert.match(hub,/dispatchStatus:'opened'/);
+assert.match(hub,/bookmarkSearchHistoryStart/);
+assert.match(hub,/bookmarkSearchHistoryUpdate/);
+assert.match(background,/bookmarkSearchHistoryStart/);
+assert.match(background,/bookmarkSearchHistoryUpdate/);
+assert.match(background,/openedCount/);
+assert.ok(html.indexOf('src="identity.js"')<html.indexOf('src="bookmark-dispatch.js"'));
+assert.match(workflow,/m148-bookmark-dispatch-queue\.cjs/);
+assert.match(workflow,/m148-photo-evidence-sync\.cjs/);
+assert.match(workflow,/m150-photo-batch-recovery\.cjs/);
+assert.doesNotMatch(workflow,/m150-resource-search-dispatch\.cjs/);
+assert.equal(typeof Identity.bookmarkTargetRunId,'function');
+assert.equal(typeof Identity.photoEvidenceId,'function');
+assert.equal(typeof Identity.actionEventId,'function');
+const selected=new Set(['site-a','site-c']);
+const rows=[
+ {id:'site-a',title:'A',url:'https://a.example/search?q=tree',status:'ready',searchMode:'native'},
+ {id:'site-b',title:'B',url:'https://www.google.com/search?q=site%3Ab.example+tree',status:'fallback',searchMode:'google-site'},
+ {id:'site-c',title:'C',url:'https://c.example/search?q=tree',status:'ready',searchMode:'native'}
+];
+const picked=Scope.selectedRows(rows,selected),signature=JSON.stringify(['tree',Scope.selectionKey(selected)]);
+const plan=Dispatch.build(picked,'tree',signature,'m153-test-request',1000);
+assert.deepEqual(plan.targets.map(x=>x.id),['site-a','site-c']);
+assert.equal(plan.targets[0].targetRunId,Identity.bookmarkTargetRunId(plan.searchTaskId,'site-a'));
+(async()=>{
+ const verified=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async()=>({dispatchStatus:'verified'})});
+ assert.equal(verified.completed,2);assert.equal(verified.opened,0);
+ const opened=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async()=>({dispatchStatus:'opened'})});
+ assert.equal(opened.completed,0);assert.equal(opened.opened,2);
+ for(const invalid of ['results-read','completed','collected',undefined]){
+  const rejected=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async()=>invalid?({dispatchStatus:invalid}):({tabId:1})});
+  assert.equal(rejected.completed,0);assert.equal(rejected.failed,2);
+ }
+ let calls=0;
+ const stale=await Dispatch.dispatch(plan,{isCurrent:()=>++calls===1,admit:async(_target,run)=>run(),execute:async()=>({dispatchStatus:'verified'})});
+ assert.equal(stale.completed,1);assert.equal(stale.stopped,true);assert.equal(stale.results[1].status,'stale');
+ console.log('M153 dispatcher uniqueness and receipt contract: PASS');
+})().catch(error=>{console.error(error);process.exitCode=1;});
