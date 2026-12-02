@@ -104,3 +104,27 @@
 测试首轮发现 `3d66` 的 catalog category 是 `design`，但执行 mode 是 `keyword`。静态运行覆盖的 generic fallback 按执行模式分类，因此不能把 category 强制限制为 `keyword`。现已修正目标生成器和完整性测试：以 `mode=keyword` 为行为依据，保留 ID、HTTPS 和无 parser 门禁。Run #1252 的失败保留记录，Run #1259 负责复验。
 
 同时增强分页审计：精确核对 88 个未声明站点级 continuation 的记录，以及 12 个虽声明 continuation 但没有来源 URL 的具体引擎 ID。
+
+- Swisscows：HTTP 200；仅 1 个粗粒度容器候选，需二级核验。
+- Yahoo 台湾：HTTP 500；阻断。
+- Leptons SearXNG：HTTP 502；阻断。
+- PaulGo：HTTP 200；发现 4 类重复候选容器，进入二级核验。
+- Naver：HTTP 200；发现 7 类重复候选容器，进入二级核验。
+
+### 第五批：DuckDuckGo Images、Flickr、Yahoo 香港、3D66、集简
+
+- DuckDuckGo Images：HTTP 200，但最终跳转至 418 错误页；不是结果页。
+- Flickr：HTTP 200；发现 3 类候选容器，进入二级核验。
+- Yahoo 香港：HTTP 500；阻断。
+- 3D66：HTTP 200，但无可见图片及结果卡；不适配。
+- 集简：HTTP 404；阻断。
+
+### 第六批：知末 3D、知末 SU、知末 CAD、知末图片
+
+- 四个入口均 HTTP 403；本次环境下均阻断，不推断永久不可用，也不补造登录/上传规则。
+
+**本轮判断：** 14 个站点均完成只读探测。Swisscows、PaulGo、Naver、Flickr 的粗粒度结果有进一步核验价值；其它站点暂不新增 parser。所有探测仍保持 `liveVerified=false`、`siteAdapterAcceptance=false`、`paginationEvidenceVerified=false`。
+
+### 下一步二级结构核验
+
+新增有界节点采样，针对 Swisscows、PaulGo、Naver、Flickr 的粗粒度候选选择器，逐节点记录图片/链接数量及脱敏来源路径；只公开 GET + 初始 DOM 读取，不点击、不滚动、不下载。只有节点样本能证明一条独立结果记录对应图片与来源链接，才评估建立 parser。
