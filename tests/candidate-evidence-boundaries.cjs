@@ -197,6 +197,19 @@ t('official provider evidence recheck batch 01 preserves source URLs and capabil
   A.equal(x.enabled,false,id+' must stay disabled');A.equal(x.executable,false,id+' must stay non-executable');
  }
 });
+t('Wildberries, Etsy, eBay and Amazon mobile-only image search evidence never upgrades to desktop execution',()=>{
+ const expected={
+  'v4-wildberries':{source:'https://t.me/s/rwb_press_service',parts:['мобильном приложении','поиска товаров по картинке','браузерная автоматизация не подтверждена']},
+  'v4-etsy':{source:'https://www.etsy.com/news/cant-describe-what-youre-looking-for-search-with-images-instead-dupe',parts:['iOS App','десктопный веб-вход']},
+  'v4-ebay':{source:'https://pages.ebay.com/mobile-app/',parts:['Search with pics','手机 App','桌面网页可上传']},
+  'v4-amazon':{source:'https://www.aboutamazon.com/news/retail/how-to-use-amazon-lens',parts:['Amazon Lens','Amazon Shopping App','iOS/Android']}
+ };
+ for(const [id,spec] of Object.entries(expected)){
+  const x=R.get(id);A.ok(x,'missing '+id);A.equal(x.evidence,'mobile-doc');A.equal(x.mode,'research');
+  A.equal(x.source,spec.source);for(const part of spec.parts)A.ok(x.note.includes(part),id+' missing '+part);
+  A.equal(x.enabled,false);A.equal(x.executable,false);A.ok(!ctx.V4Expansion.handoff(all,id));
+ }
+});
 t('IKEA room-photo upload remains research-only and cannot become a reverse-image handoff',()=>{
  const x=R.get('v4-ikea');A.ok(x);A.equal(x.mode,'research');A.ok(x.note.includes('JPEG/PNG/WebP/HEIC'));
  A.match(x.note,/最大 30MB/);A.match(x.note,/不是通用反向图片搜索/);
