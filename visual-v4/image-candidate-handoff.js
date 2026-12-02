@@ -72,8 +72,19 @@ function validProvenance(row){
  return row.provenance===undefined||
   (validGallerySelection(row.provenance)&&row.provenance.sourceUrl===row.sourcePage);
 }
+function validDetail(row){
+ if(row.detailCandidateUrl===undefined)return true;
+ try{
+  const d=new URL(row.detailCandidateUrl),p=new URL(row.sourcePage);
+  return typeof row.detailCandidateUrl==='string'&&row.detailCandidateUrl.length<=2048&&
+   d.href===row.detailCandidateUrl&&d.protocol==='https:'&&d.origin===p.origin&&
+   !d.username&&!d.password&&!d.port&&!d.search&&!d.hash&&d.pathname!=='/'&&d.pathname!==p.pathname&&
+   !/(?:^|[/])(?:account|login|logout|signin|signup|register|profile|checkout|cart|payment|delete|upload|download|subscribe|captcha|challenge)(?:[/]|$)/i.test(decodeURIComponent(d.pathname));
+ }catch{return false;}
+}
 function recordKeys(row,keys){
- return Object.keys(row).sort().join(',')===(row.provenance===undefined?keys:keys+',provenance').split(',').sort().join(',');
+ const optional=['provenance','detailCandidateUrl'].filter(k=>row[k]!==undefined);
+ return Object.keys(row).sort().join(',')===keys.split(',').concat(optional).sort().join(',');
 }
 function make(input,now=Date.now()){
  if(!input||typeof input!=='object'||!int(input.sourceTabId,0,2147483647)||
@@ -81,16 +92,18 @@ function make(input,now=Date.now()){
   !int(input.width,1,100000)||!int(input.height,1,100000)||!int(now,0,8640000000000000))throw Error('图片候选身份或自然尺寸无效');
  const page=sourceUrl(input.sourcePage),image=imageUrl(input.imageUrl);
  if(!validProvenance({sourcePage:page,provenance:input.provenance}))throw Error('图库来源与观察页面不一致');
+ if(!validDetail({sourcePage:page,detailCandidateUrl:input.detailCandidateUrl}))throw Error('关联详情链接候选无效');
  return {schema:1,candidateId:crypto.randomUUID(),token:crypto.randomUUID(),createdAt:now,expiresAt:now+TTL,
   sourceOrigin:new URL(page).origin,sourcePage:page,sourceTabId:input.sourceTabId,sourceDocumentId:input.sourceDocumentId,
   imageUrl:image,imageHost:new URL(image).hostname,width:input.width,height:input.height,
   ...(input.provenance===undefined?{}:{provenance:input.provenance}),
+  ...(input.detailCandidateUrl===undefined?{}:{detailCandidateUrl:input.detailCandidateUrl}),
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'pending-handoff'};
 }
 function validPending(x,now=Date.now()){
  try{
   const keys='candidateId,createdAt,expiresAt,imageHost,imageUrl,height,license,originalVerified,schema,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,token,verification,width';
-  if(!x||!recordKeys(x,keys)||!validProvenance(x)||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
+  if(!x||!recordKeys(x,keys)||!validProvenance(x)||!validDetail(x)||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
    !int(x.createdAt,0,8640000000000000)||!int(x.expiresAt,x.createdAt,x.createdAt+TTL)||x.expiresAt<=now||
    !int(x.sourceTabId,0,2147483647)||typeof x.sourceDocumentId!=='string'||!x.sourceDocumentId||x.sourceDocumentId.length>180||
    !int(x.width,1,100000)||!int(x.height,1,100000)||x.verification!=='UNVERIFIED'||x.license!=='UNKNOWN'||x.originalVerified!==false||x.status!=='pending-handoff')return false;
@@ -109,7 +122,7 @@ function savedRows(raw){
 }
 function validSaved(x){
  try{
-  if(!x||!recordKeys(x,'acceptedAt,candidateId,createdAt,height,imageHost,imageUrl,license,originalVerified,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,verification,width')||!validProvenance(x)||
+  if(!x||!recordKeys(x,'acceptedAt,candidateId,createdAt,height,imageHost,imageUrl,license,originalVerified,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,verification,width')||!validProvenance(x)||!validDetail(x)||
    !uuid(x.candidateId)||!int(x.createdAt,0,8640000000000000)||!int(x.acceptedAt,x.createdAt,8640000000000000)||
    !int(x.sourceTabId,0,2147483647)||typeof x.sourceDocumentId!=='string'||!x.sourceDocumentId||x.sourceDocumentId.length>180||
    !int(x.width,1,100000)||!int(x.height,1,100000)||x.verification!=='UNVERIFIED'||x.license!=='UNKNOWN'||x.originalVerified!==false||x.status!=='received-unverified')return false;
@@ -120,7 +133,7 @@ function validSaved(x){
 // One lock order for every terminal action: session, then saved ledger.
 // A rejected token cannot race an acceptance; a failed queue cleanup remains retryable.
 function sameEvidence(a,b){
- const keys=['candidateId','createdAt','sourceOrigin','sourcePage','sourceTabId','sourceDocumentId','imageUrl','imageHost','width','height'];
+ const keys=['candidateId','createdAt','sourceOrigin','sourcePage','sourceTabId','sourceDocumentId','imageUrl','imageHost','width','height','detailCandidateUrl'];
  return keys.every(k=>a[k]===b[k])&&
   ((a.provenance===undefined&&b.provenance===undefined)||
    (a.provenance!==undefined&&b.provenance!==undefined&&
@@ -169,6 +182,7 @@ async function accept(session,local,locks,token,now=Date.now()){
     sourceOrigin:row.sourceOrigin,sourcePage:row.sourcePage,sourceTabId:row.sourceTabId,sourceDocumentId:row.sourceDocumentId,
     imageUrl:row.imageUrl,imageHost:row.imageHost,width:row.width,height:row.height,
     ...(row.provenance===undefined?{}:{provenance:row.provenance}),
+    ...(row.detailCandidateUrl===undefined?{}:{detailCandidateUrl:row.detailCandidateUrl}),
     verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'};
    const next=[...rows,accepted];
    await local.set({[STORE_KEY]:next});
