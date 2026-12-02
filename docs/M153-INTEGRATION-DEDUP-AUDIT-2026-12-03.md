@@ -187,6 +187,15 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - 测试已接入既有 M153 focused workflow；本轮尚未获得可执行 Runner 的测试步骤，不能标记 PASS。
 
 
+
+### 10.4 精确 CI 回执
+
+- 最新精确 PR head：`0abbc383b1fe6c331396dc7a7c960e1d86ed0f43`。
+- Push Focused Run：`46985093806`；Push 主集成 Run：`46985093804`。
+- PR Focused Run：`46985109405`；PR 主集成 Run：`46985109419`。
+- 四个 job 均为 job-level failure，GitHub 返回 `steps=null`、`logs_url=null`；没有执行 Checkout / Setup Node / 测试步骤。
+- 本轮幂等、冲突拒绝、并发单赢家、写后回读测试均为 `NOT RUN / RUNNER STARTUP BLOCKED`。不得将 job failure 误判为代码断言失败，也不得标记 PASS。
+
 ## 8. 下一步
 
 1. 对本分支最新精确提交执行完整 Actions，先看新增测试真实结果。
