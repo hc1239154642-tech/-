@@ -198,7 +198,7 @@ t('official provider evidence recheck batch 01 preserves source URLs and capabil
  }
 });
 t('IKEA room-photo upload remains research-only and cannot become a reverse-image handoff',()=>{
- const x=R.get('v4-ikea');A.ok(x);A.equal(x.mode,'research');A.match(x.note,/JPEG\\/PNG\\/WebP\\/HEIC/);
+ const x=R.get('v4-ikea');A.ok(x);A.equal(x.mode,'research');A.ok(x.note.includes('JPEG/PNG/WebP/HEIC'));
  A.match(x.note,/最大 30MB/);A.match(x.note,/不是通用反向图片搜索/);
  A.equal(x.enabled,false);A.equal(x.executable,false);A.ok(!ctx.V4Expansion.handoff(all,'v4-ikea'));
 });
