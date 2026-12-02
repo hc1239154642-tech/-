@@ -6,6 +6,9 @@ start=src.index('function markPageFeature(')
 end=src.index('// Serialized read-only preflight.',start)
 fn=src[start:end]
 fn=fn.replace('function block(ev){','function block(ev){(window.__pickEvents ||= []).push(ev.type+":"+ev.isTrusted+":"+ev.defaultPrevented);')
+ fn=fn.replace('if(nodes[0]!==overlay){changed();return null;}','if(nodes[0]!==overlay){(window.__pickHits ||= []).push("not-overlay:"+(nodes[0]?.tagName||"none"));changed();return null;}')
+ fn=fn.replace('const e=top?.closest(types[kind]);return e&&(kind===\'upload\'?visible(e)&&!!uploadTargetFor(e):visible(e))?e:null;','const e=top?.closest(types[kind]);(window.__pickHits ||= []).push("hit:"+(top?.tagName||"none")+":"+(e?.tagName||"none")+":"+(e?visible(e):false)+":"+(e?!!uploadTargetFor(e):false));return e&&(kind===\'upload\'?visible(e)&&!!uploadTargetFor(e):visible(e))?e:null;')
+ fn=fn.replace('const picked=hit(ev);if(!picked)return;','const picked=hit(ev);(window.__pickHits ||= []).push("picked:"+(picked?.tagName||"none"));if(!picked)return;')
 def check(ok,label):
  assert ok,label
  print('PASS',label,flush=True)
@@ -34,6 +37,7 @@ with sync_playwright() as p:
  result=pick('<label id="trigger" for="file">Upload image</label><input id="file" type="file" hidden>','#trigger')
  print('DEBUG label-for result:',result,flush=True)
  print('DEBUG picker events:',page.evaluate("()=>window.__pickEvents||[]"),flush=True)
+ print('DEBUG picker hits:',page.evaluate("()=>window.__pickHits||[]"),flush=True)
  check(result.get('status')=='selected' and result.get('associationEvidence',{}).get('method')=='label-for','label-for trigger maps to actual file input with method evidence')
  check(result.get('associationEvidence',{}).get('triggerSelector') and result.get('associationEvidence',{}).get('inputSelector'),'both selectors are included in association evidence')
  token='11111111-1111-4111-8111-111111111111'
