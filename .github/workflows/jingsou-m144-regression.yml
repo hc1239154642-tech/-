@@ -268,6 +268,8 @@ jobs:
 
       - name: Dogpile and Qwant bounded card-detail probe contract
         run: node tests/104-engine-keyword-card-detail-probe-contract.cjs
+      - name: M151 result-card evidence classifier boundary tests
+        run: python tests/104-engine-keyword-card-detail-classification.py
 
       - name: Prepare Dogpile and Qwant card-detail targets
         run: node tests/104-engine-keyword-card-detail-targets.cjs > "$RUNNER_TEMP/jingsou-keyword-card-detail-targets.json"
