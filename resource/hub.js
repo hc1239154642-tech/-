@@ -197,7 +197,7 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
    const searchReceiptProof=rule.searchReceipt?await verifySearchReceipt(sample,rule.searchReceipt,check):null;
    await recheckRulePages([sample],rule,check);
    await check();
-   return {...sample,searchReceiptProof};
+   return {...sample,searchTaskId,targetRunId,searchReceiptProof};
   };
   if(!formalPost&&!formalGet)return read();
   const plan={row:{site:origin,id:row.id},pages:[row.url],action:{source:action.source,revision:action.revision,method:action.method,actionUrl:action.actionUrl}};
@@ -222,6 +222,8 @@ async function openSearches(recover=false){
  const targetSelection=ResourceSearchScope.selectionKey(new Set(rows.map(row=>row.id)));
  const selectionSignature=JSON.stringify([treeSelection,targetSelection]);
  const dispatch=ResourceBookmarkDispatch.build(rows,query,selectionSignature,crypto.randomUUID());
+ let historyStarted=false,historyUpdated=false;
+ try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});historyStarted=ack?.recorded===true;}catch{}
  const isCurrent=()=>{
   if($('keyword').value!==query||searchSelectionKey()!==treeSelection)return false;
   if(recover){
@@ -243,18 +245,21 @@ async function openSearches(recover=false){
     await assertBase();
     const row=rows.find(item=>item.id===target.id);
     if(!row)throw Error('目标网站已失效');
-    if(target.searchMode==='google-site')return chrome.tabs.create({url:row.url,active:false});
+    if(target.searchMode==='google-site'){const tab=await chrome.tabs.create({url:row.url,active:false});return {searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,tabId:tab.id,searchMode:'google-site'};}
     const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
     if(recover&&!action)throw Error('请选择原正式表单搜索规则');
-    if(action)return runFormalSearch(row,query,action,{recover,admitted:true});
-    return chrome.tabs.create({url:row.url,active:false});
+    if(action)return runFormalSearch(row,query,action,{recover,admitted:true,searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId});
+    const tab=await chrome.tabs.create({url:row.url,active:false});return {searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,tabId:tab.id,searchMode:'native-open-only'};
    }
   });
   const failures=result.results.filter(item=>item.status==='failed').map(item=>{
    const target=dispatch.targets.find(row=>row.id===item.id);
    return (target?.title||item.id)+'：'+String(item.error||'未确认').slice(0,160);
   });
-  status((recover?'原结果页只读复核 ':'打开 ')+result.completed+'/'+dispatch.targets.length+' 个网站；全部目标经统一 FIFO 搜索准入队列派发。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):''));
+  const historyTargets=dispatch.targets.map(target=>{const outcome=result.results.find(x=>x.id===target.id);return {id:target.id,targetRunId:target.targetRunId,title:target.title,url:target.url,searchMode:target.searchMode,status:outcome?.status||'stale',errorCode:outcome?.status==='failed'?'TARGET_FAILED':outcome?.status==='stale'?'PLAN_STALE':''};});
+ const historyStatus=result.stopped?'cancelled':result.failed===0?'completed':result.completed>0?'partial':'failed';
+ try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate',searchTaskId:dispatch.searchTaskId,status:historyStatus,targets:historyTargets});historyUpdated=ack?.updated===true;}catch{}
+ status((recover?'原结果页只读复核 ':'打开 ')+result.completed+'/'+dispatch.targets.length+' 个网站；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO 派发。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':'未确认'));
  }finally{busy=false;}
 }
 $('open').onclick=()=>openSearches();
