@@ -75,15 +75,19 @@
    try{rows.push({store:'photoEvidenceLedger',key:row.evidenceId,record:row,refs:I.validateRefs(row.identity)});}
    catch{invalidIdentity++;}
   }
+  rows.sort((a,b)=>(a.store+'|'+a.key).localeCompare(b.store+'|'+b.key));
   const plan=await M.plan({namespace,rows,existing:all?.[M.KEY],now}),audit=await read(storage);
   if(invalidIdentity)plan.unresolved.push({legacyKey:'invalid-identity-records:'+invalidIdentity,reason:'IDENTITY_ENVELOPE_INVALID'});
   if(audit.conflicts)plan.conflicts.push({legacyKey:'cross-module-source-conflicts:'+audit.conflicts,reason:'IDENTITY_REFERENCE_MISMATCH'});
-  return {version:1,namespace,plan,scanned,mapped:rows.length,unmappedLegacy,invalidIdentity,dualRead:audit};
+  return {version:1,namespace,plannedAt:now,plan,scanned,mapped:rows.length,unmappedLegacy,invalidIdentity,dualRead:audit};
  }
  async function commitMigration(storage,locks,proposal){
-  if(!proposal||proposal.version!==1||proposal.invalidIdentity||!proposal.plan||proposal.plan.unresolved?.length||
+  if(!proposal||proposal.version!==1||!Number.isSafeInteger(proposal.plannedAt)||proposal.invalidIdentity||!proposal.plan||proposal.plan.unresolved?.length||
     proposal.plan.conflicts?.length||proposal.plan.ambiguous?.length||!proposal.plan.additions?.length)throw Error('MIGRATION_PLAN_NOT_CLEAN');
-  return M.commit(storage,locks,proposal.plan);
+  const fresh=await planMigration(storage,{namespace:proposal.namespace,now:proposal.plannedAt});
+  if(fresh.invalidIdentity||fresh.unmappedLegacy!==proposal.unmappedLegacy||JSON.stringify(fresh.plan)!==JSON.stringify(proposal.plan))
+   throw Error('MIGRATION_SOURCE_CHANGED');
+  return M.commit(storage,locks,fresh.plan);
  }
  async function readMigration(storage){return M.read(storage);}
  async function read(storage,{maxRows=MAX}={}){
