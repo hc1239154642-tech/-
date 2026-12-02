@@ -144,3 +144,34 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 3. 对 Flickr 做一次更窄单卡 DOM 关系核验；其余站点不重复探测。
 4. 继续对照 M150 照片证据和学习器事件接口，只补主线缺少的调用方/回归，不复制生产模块。
 5. 只有精确 CI 回执、源码复核和独立审查均完成，才提交后续集成建议；本轮不合并、不发布。
+
+## 9. P1｜人工交接与正式执行器统一入口（本轮新增）
+
+### 现状审计
+- 原有 `JingSouManualHandoff` 已负责核验候选身份、官方 HTTPS 主页、来源证据、人工说明，并明确禁止自动上传/提交/采集。
+- 原有 `JingSouLabBridge.request()` 只处理正式目录中的 file / URL / keyword 请求；manual 候选无法通过同一入口。
+- unified manager、visual lab、research lab 分别直接发送 `openManualVisualHandoff`，正式执行器则使用 `labRunFormalSearch`，存在两个消息入口。
+- `image-candidate-handoff.js` 是独立的非生产候选台账，不得与正式搜索上传授权混同；本轮不将其导入正式执行器。
+
+### 本轮源码整改
+- 在 `visual-v4/formal-bridge.js` 新增 `manualRequest()`，将人工候选转换为统一的 `labRunFormalSearch` 消息信封。
+- 信封只允许 `type / mode / action / engineId / consent` 五个字段；拒绝 data URL、图片、关键词、上传参数或其它附加字段。
+- 后台 `runLabFormalSearch()` 增加 manual-only 分支：再次核验注册表与人工协议后，只调用 `openManualVisualHandoff()` 打开官方页面，不进入 `liveCollectSearches()`，不调用正式上传、提交、结果采集。
+- unified manager、visual lab、research lab 三处 UI 已改用同一 `JingSouLabBridge.manualRequest()` 与同一 worker 消息入口。
+- options 与 research lab 页面补载 shared formal bridge；旧 `openManualVisualHandoff` 消息处理保留为兼容入口，不改变原行为。
+- 新增负例：未勾选同意、候选已启用/非 manual、错误 mode、附带图片 payload 均拒绝；增加 worker dispatch 回归，要求 manual 路径不触发正式搜索执行器。
+
+### 本轮变更文件
+`visual-v4/formal-bridge.js`, `background.js`, `visual-v4/ui.js`, `options.js`, `options.html`, `research/v4-visual-lab/lab.js`, `research/v4-visual-lab/index.html`, `tests/manual-handoff-contract.cjs`, `tests/manual-handoff-runtime.cjs`, 两份 GitHub Actions workflow。
+
+### 验收状态
+- 源码已提交到 PR #94 分支；未合并。
+- 已加入既有 M-144 和 M153 workflows 的测试步骤与语法检查。
+- PR #48 基线 CI 曾完整通过；本轮 PR #94 最新 head `67786497ef1589195495c11295d38d4686b7aa52` 的 push / pull_request 主集成与 Focused runs（`46982073332`, `46982073383`, `46982083205`, `46982083287`）均为 job-level failure，`steps=null`、`logs_url=null`，仍是 Runner startup 阻断，新增测试没有被执行。
+- 因此本轮只记为源码整改已提交、CI NOT VERIFIED；不是测试 PASS，也不是 Windows Chrome 实机验收。
+
+### 下一批次
+1. 先恢复 GitHub Actions 可执行 Runner，精确 head 重跑 manual handoff contract/runtime、M153 contract 与完整 M-144 回归。
+2. 若测试执行后失败，最小化失败案例修复；不跳过、不弱化任何手动授权或禁止自动上传断言。
+3. 继续将人工完成上传后的“结果页人工确认→只读采集授权→ResourceCatalog”做成显式二阶段交接；必须要求用户主动确认当前结果页，绑定 tab/documentId/origin/engineId，并保持候选默认不可执行。
+4. 再开展 104 个正式引擎逐站适配和 22 项历史 BUG 宿主核销；静态矩阵与 CI 合同不能替代 Windows Chrome 实测。
