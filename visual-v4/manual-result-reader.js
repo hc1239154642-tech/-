@@ -146,7 +146,8 @@ function createReader(deps){
   if(grant.status==='READ_ONLY_STRUCTURE_CAPTURED'){
    const previous=snapshots.find(item=>item?.grantToken===request.grantToken&&item?.snapshot);
    const stored=previous?.snapshot;
-   if(!stored||typeof grant.snapshotId!=='string'||stored.snapshotId!==grant.snapshotId)
+   if(!stored||typeof grant.snapshotId!=='string'||stored.snapshotId!==grant.snapshotId||
+      !Number.isSafeInteger(stored.capturedAt)||stored.capturedAt<grant.authorizedAt||stored.capturedAt>grant.expiresAt)
     throw Error('结构样本已标记完成但回执缺失或身份不一致；请重新确认结果页');
    const reconstructed=normalizeSnapshot({
     schema:'jingsou-manual-page-structure-probe-1',origin:stored.origin,pathname:expectedPage.pathname,
