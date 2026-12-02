@@ -38,10 +38,11 @@ test('bookmark gallery identity flows into byte verification, evidence ledger an
  const evidence=await Q.readPhotoEvidenceLedger(storage);assert.equal(evidence.total,1);assert.deepEqual(evidence.entries[0].identity,record.identity);
  const report=await R.read(storage);
  assert.equal(report.galleryVerified,1);assert.equal(report.ledgerEntries,1);assert.equal(report.matched,1);
- assert.equal(report.galleryOnly,0);assert.equal(report.ledgerOnly,0);assert.equal(report.conflicts,0);assert.equal(report.consistent,true);
+ assert.equal(report.galleryOnly,0);assert.equal(report.ledgerOnly,0);assert.equal(report.conflicts,0);assert.equal(report.consistent,true);assert.equal(report.identityMappings,0);assert.equal(report.identityIndexMissing,2);
  const proposal=await R.planMigration(storage);assert.equal(proposal.scanned,3);assert.equal(proposal.mapped,2);assert.equal(proposal.unmappedLegacy,1);assert.equal(proposal.plan.additions.length,2);assert.equal(proposal.dualRead.consistent,true);
  const locks={request:async(_key,fn)=>fn()},saved=await R.commitMigration(storage,locks,proposal),migrated=await R.readMigration(storage);
  assert.equal(saved.added,2);assert.equal(saved.readback,true);assert.equal(migrated.entries.length,2);assert.equal(Object.hasOwn(data['galleryTask:legacy-task'].images[0],'identity'),false);
+ const after=await R.read(storage);assert.equal(after.identityMappings,2);assert.equal(after.identityIndexMissing,0);assert.equal(after.identityIndexConflicts,0);assert.equal(after.consistent,true);
  storedGallery.images[0].title='changed after migration preview';await assert.rejects(()=>R.commitMigration(storage,locks,proposal),/MIGRATION_SOURCE_CHANGED/);
 });
 test('identity mismatch is never reported as fully consistent or auto-repaired',async()=>{
