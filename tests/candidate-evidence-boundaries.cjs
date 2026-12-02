@@ -172,4 +172,40 @@ t('Alibaba.com Upload Image is classified as product search and stays manual-onl
  A.match(x.note,/Upload Image/);A.match(h.instruction,/站内商品检索/);
  A.equal(h.status,'MANUAL_ONLY');A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);
 });
+t('official provider evidence recheck batch 01 preserves source URLs and capability boundaries',()=>{
+ const expected={
+  'v4-unsplash':{source:'https://help.unsplash.com/en/articles/4680447-visual-search',parts:['上传或图片 URL','不分享或出售']},
+  'v4-adobe-stock':{source:'https://helpx.adobe.com/in/stock/web/search-for-assets/find-similar-assets.html',parts:['自有图片上传','颜色','构图']},
+  'v4-shutterstock':{source:'https://www.shutterstock.com/help/en/articles/10617507-does-shutterstock-offer-reverse-search',parts:['5MB','4000px','相似推荐']},
+  'v4-pixta':{source:'https://www.pixtastock.com/c34',parts:['小于 8MB','7000×7000','仅订阅计划可用']},
+  'v4-alamy':{source:'https://www.alamy.com/help/picture-research/',parts:['精确/相似授权素材']},
+  'v4-freepik':{source:'https://www.magnific.com/ai/docs/troubleshooting',parts:['全部 Magnific 计划','视觉相似资源','不是全网反搜']},
+  'v4-360-visual':{source:'https://st.so.com/',parts:['2MB','Chrome 截图','不支持文字输入']},
+  'v4-istock':{source:'https://www.istockphoto.com/tools/reverse-image-search',parts:['照片或视频','相似图库素材']},
+  'v4-123rf':{source:'https://www.123rf.com/reverse-search/',parts:['相机入口','上传和拖放图片','不等于全网反搜']},
+  'v4-vcg':{source:'https://explugins.vcg.com/',parts:['JPG/PNG','小于 50MB','人工交接']},
+  'v4-icons8':{source:'https://icons.docs.icons8.com/',parts:['Search by Image','署名','不是全网反搜']},
+  'v4-au-design':{source:'https://search.ipaustralia.gov.au/designs/search/quick',parts:['视觉相似度','新颖性/显著性法律判断']},
+  'v4-nz-trademark':{source:'https://www.iponz.govt.nz/get-ip/trade-marks/search/',parts:['AI 提取特征','新西兰商标']},
+  'v4-wipo-brand':{source:'https://www.wipo.int/en/web/global-brand-database/faqs_branddb',parts:['JPG/PNG/WebP','不保留上传图片','禁止机器人自动查询']},
+  'v4-tmview':{source:'https://www.tmdn.org/static/tmdsview/tmview/helpFiles/en/help.html',parts:['JPG/PNG/GIF/TIFF','100×100','2MB']},
+  'v4-graphic-image-park':{source:'https://www.graphic-image.inpit.go.jp/',parts:['形状、颜色和局部图像搜索','2026-12-28 17:00']}
+ };
+ for(const [id,spec] of Object.entries(expected)){
+  const x=R.get(id);A.ok(x,'missing '+id);A.equal(x.source,spec.source,id+' official source URL');
+  for(const part of spec.parts)A.ok(x.note.includes(part),id+' evidence boundary missing: '+part);
+  A.equal(x.enabled,false,id+' must stay disabled');A.equal(x.executable,false,id+' must stay non-executable');
+ }
+});
+t('IKEA room-photo upload remains research-only and cannot become a reverse-image handoff',()=>{
+ const x=R.get('v4-ikea');A.ok(x);A.equal(x.mode,'research');A.match(x.note,/JPEG\\/PNG\\/WebP\\/HEIC/);
+ A.match(x.note,/最大 30MB/);A.match(x.note,/不是通用反向图片搜索/);
+ A.equal(x.enabled,false);A.equal(x.executable,false);A.ok(!ctx.V4Expansion.handoff(all,'v4-ikea'));
+});
+t('JavaScript and JSON visual candidate catalogs remain synchronized for evidence-bearing fields',()=>{
+ const json=JSON.parse(read('research/v4-visual-lab/catalog.json'));
+ const keys=['id','name','mode','evidence','source','home','note'];
+ const project=rows=>Array.from(rows,row=>keys.map(key=>row[key]??null));
+ A.deepEqual(project(ctx.V4VisualCandidates),project(json));
+});
 console.log('TOTAL',n,'PASS; 40 candidates remain evidence-bounded and non-executable');
