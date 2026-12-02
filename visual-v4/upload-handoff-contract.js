@@ -50,7 +50,7 @@
   if(!validate(contract))throw Error('UPLOAD_HANDOFF_CONTRACT_INVALID');
   const status=STATUSES.has(evidence.phase)?evidence.phase:STATUSES.has(evidence.status)?evidence.status:contract.status;
   const count=Number(evidence.images);
-  return Object.freeze({schema:SCHEMA,handoffId:contract.handoffId,engineId:contract.engineId,...(contract.taskId?{taskId:contract.taskId}:{}),mode:contract.mode,operation:contract.operation,status,
+  return Object.freeze({schema:SCHEMA,handoffId:contract.handoffId,engineId:contract.engineId,...(contract.taskId?{taskId:contract.taskId}:{}),mode:contract.mode,operation:contract.operation,status,startedAt:contract.startedAt,
    requiresUserGesture:true,automatedUpload:contract.automatedUpload,automatedSubmit:false,automatedCollection:false,
    handoffAttempted:evidence.handoffAttempted===true,fileInputAccepted:evidence.fileInputAccepted===true,siteAccepted:evidence.siteAccepted===true,
    siteResultRoute:evidence.siteResultRoute===true,resultImages:Number.isSafeInteger(count)&&count>0?Math.min(100000,count):0,
