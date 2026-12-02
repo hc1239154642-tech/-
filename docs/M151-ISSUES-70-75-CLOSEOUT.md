@@ -140,3 +140,30 @@ GitHub Actions Run 46822859251 完成 47 条区域/专业入口只读探测，47
 5. 正式发布前的独立审查、许可证与第三方资产审查。
 
 当前 PR #83 仍为 Draft / TEST-ONLY，不合并 dev/main，不发布正式版本。CI 全绿只关闭自动化回归门禁；Windows Chrome 实机和真实网站业务回执仍由下一轮继续关闭。
+
+
+## Round 5 — 宿主回执证据防伪与 BUG22 完整本地回放（2026-12-02）
+
+### 宿主验收账本校验器
+
+- 在 `tools/host_acceptance_ledger.py` 发现并修复三类证据完整性缺陷：同一解析文件路径可用不同 kind 重复登记；同一字节内容可复制到不同路径伪装独立证据；没有时区的本地时间可冒充明确观测时刻。
+- 修复后以 resolved path 与 SHA-256 双重去重；`observedAt` 必须是带 UTC/offset 的 ISO 时间。
+- 新增四项对抗断言：UTC 与 +08:00 合法、naive 时间拒绝、重复路径拒绝、相同字节副本拒绝。
+- GitHub Actions Run `46848300491`，提交 `bc623979c45288147e9338e5095356764b33e4fb`：**110/110 PASS**。宿主账本校验步骤 10 PASS；模拟的 126 份完整回执通过，缺失回执仍 BLOCKED，篡改 SHA 仍 FAIL。
+- 这仅证明校验器和模拟回执合同正确；没有生成或接受任何真实 Windows Chrome 宿主回执。
+
+### BUG22 历史套件
+
+- 恢复的五份原始历史 JSON SHA-256 全部匹配原始记录；不提交原始数据。
+- 使用 4.0.0.25 TEST 包中的 202 个运行时文件执行完整历史套件：**1539 PASS / 0 FAIL / 0 BLOCKED（PASS_LOCAL）**。
+- 首次失败的 3 项是 Yandex Georgia `yandex-ge-images` 手动入口被旧测试错误当成关键词模板；已在 `tests/legacy-alpha3/legacy.cjs` 中按 `mode=assist` 单独验证，不更改生产引擎行为。
+- 测试修正提交：`b1de47b52f21ea7e2031247db31f7e79c2422f6e`。首次 1536/3 失败保留，复测 1539/0 通过，不覆盖历史。
+- 本轮完整本地回放不替代 GitHub CI、Windows Chrome 或真实网站验收。
+
+### 仍未关闭
+
+- BUG-007 旋转与 BUG-014 F4：完整本地套件现已通过，但 Windows Chrome 原生交互仍未验收，保持 PARTIAL。
+- 104 个正式引擎：逐站真实上传、关键词提交、站点接受、采集、分页、原图字节证据仍 NOT_RUN。
+- 22 项 BUG：真实宿主门禁仍 22/22 OPEN。
+- Windows Chrome 原生 storage/IndexedDB、完全退出重启、跨窗口恢复：NOT_RUN。
+- 独立审查与第三方资产/许可证审查仍 OPEN；当前包仅为私有 TEST，不得公开发布。
