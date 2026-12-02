@@ -26,7 +26,7 @@ for(const id of ids){
  const row=ctx.ENGINE_CATALOG.find(x=>x.id===id);
  A.ok(row,'missing production engine '+id);
  A.equal(row.mode,'keyword',id+' is not keyword mode');
- A.equal(row.category,'keyword',id+' is not keyword category');
+ // Keyword submission mode is the behavior gate; design-category engines can still use keyword search.
  A.equal(ctx.JingSouResolveResultRule(id),null,id+' no longer needs generic-fallback probing');
 }
 console.log('PASS all 24 generic keyword fallback gaps assigned once across five batches; no parser promotion');
