@@ -1076,6 +1076,12 @@ function renderHistory() {
       (record.type==="keyword-image"?"关键词找图 · 上传参考图片 · ":"")+
       (record.value||(record.type==="reverse"?"图片搜索":"关键词搜索"));
     info.append(stamp,query);
+    if(record.bookmarkSearch&&Array.isArray(record.bookmarkTargets)){
+      const targets=document.createElement('div');targets.className='history-bookmark-targets';
+      const labels={queued:'待执行',completed:'已打开／执行',failed:'失败',stale:'计划失效'};
+      targets.textContent='书签网站：'+record.bookmarkTargets.map(target=>(target.title||target.host)+'（'+target.host+'，'+(labels[target.status]||'未知')+'）').join('；');
+      info.append(targets);
+    }
     const icons=document.createElement("div");icons.className="history-engines";
     (Array.isArray(record.engines)?record.engines:[]).slice(0,10).forEach(engineId=>{
       const path=engineIcon(engineId);
