@@ -34,7 +34,11 @@ with sync_playwright() as p:
   checkbox=page.locator('#tree input[type=checkbox]').first
   assert checkbox.count()==1,'fixture must expose one visible bookmark checkbox'
   if not checkbox.is_checked(): checkbox.check()
+  before=page.evaluate("""()=>({loaded,busy,selected:[...selected],keyword:$('keyword').value,tree:ResourceHub.flatten(tree).map(x=>({id:x.id,url:x.url})),checks:[...document.querySelectorAll('#tree input[type=checkbox]')].map(x=>({checked:x.checked,disabled:x.disabled})),rules:{...rules},planLength:searchPlan.length,planQuery:searchPlanQuery,planSelection:searchPlanSelection,currentSelection:searchSelectionKey(),openDisabled:$('open').disabled,status:$('searchScopeStatus').textContent})""")
+  print('DEBUG before plan '+json.dumps(before,ensure_ascii=False))
   page.evaluate("$('plan').click()")
+  after=page.evaluate("""()=>({loaded,busy,selected:[...selected],keyword:$('keyword').value,planLength:searchPlan.length,planQuery:searchPlanQuery,planSelection:searchPlanSelection,currentSelection:searchSelectionKey(),openDisabled:$('open').disabled,status:$('searchScopeStatus').textContent})""")
+  print('DEBUG after plan '+json.dumps(after,ensure_ascii=False))
   assert page.locator('#open').is_enabled(),page.locator('#searchScopeStatus').text_content()
   page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
  def recover(q):
