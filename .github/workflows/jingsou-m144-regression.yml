@@ -58,6 +58,8 @@ jobs:
         run: node tests/m151-bookmark-gallery-bridge.cjs
       - name: M151 bookmark search task, gallery and history wiring
         run: node tests/m151-bookmark-search-integration.cjs
+      - name: M151 bookmark finalization partial and completed history receipt regression
+        run: node tests/m151-bookmark-search-finalize-receipt.cjs
       - name: M151 large bookmark tree partial selection stress
         run: node tests/m151-bookmark-tree-scale.cjs
       - name: M150 unified recorder session regression
