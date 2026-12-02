@@ -99,10 +99,13 @@ function candidates(image){
 }
 function verifiedOriginalMatches(image){
  const url=String(image?.verifiedOriginalUrl||"").trim();
- if(image?.originalVerified!==true||!url||!measuredPixels(image.originalWidth,image.originalHeight))return false;
- // Verification belongs to the CURRENT preferred URL, not an old variant
- // retained in originalCandidateUrls after an engine refresh.
- // Legacy dimensions without verifiedOriginalUrl cannot prove original quality.
+ const byteProof=image?.originalBytesVerified===true&&Number.isSafeInteger(image.originalByteLength)&&image.originalByteLength>0&&
+   image.originalByteLength<=30*1024*1024&&/^[a-f0-9]{64}$/.test(String(image.originalSha256||''))&&
+   ['PNG','JPEG','GIF','WebP','AVIF','BMP'].includes(image.originalFormat)&&image.originalBytesVerifiedUrl===url;
+ if(image?.originalVerified!==true||!byteProof||!url||!measuredPixels(image.originalWidth,image.originalHeight))return false;
+ // Verification belongs to the CURRENT preferred URL, not an old variant.
+ // Pixel-only legacy records remain visible as historical observations but are
+ // not accepted as fully verified original-byte evidence.
  const current=chooseOriginalCandidate(image);
  return current.status==="candidate"&&current.url===url;
 }
