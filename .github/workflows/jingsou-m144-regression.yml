@@ -116,6 +116,8 @@ jobs:
 
       - name: Eight-step site workflow regression
         run: node tests/m-eight-chain.cjs
+      - name: Action-chain evidence review learner UI regression
+        run: node tests/g-action-chain-ui.cjs
 
       - name: Learned workflow trial and recovery
         run: node tests/bml-workflow-trial.cjs
