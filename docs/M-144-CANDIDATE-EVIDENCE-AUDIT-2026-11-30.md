@@ -16,24 +16,26 @@
 | 来源类型 | 数量 | 含义 |
 |---|---:|---|
 | provider-doc | 33 | 候选服务/产品自身的官方文档、帮助中心或官方页面 |
-| mobile-doc | 4 | 官方来源只证明移动 App 能力，不能推定桌面网页上传 |
-| community-list | 3 | 第三方聚合工具说明，不证明目标商城原生支持 |
+| mobile-doc | 7 | 官方来源只证明移动 App 能力，不能推定桌面网页上传 |
+| community-list | 0 | 已无仅依赖第三方聚合列表的普通候选 |
 | 合计 | 40 | 全部仍待真实宿主验证 |
 
 ## 需要特别保留的边界
 
-### 官方移动端证据（4）
+### 官方移动端证据（7）
 
 - Etsy：官方 2022 产品公告确认 iOS App 上传/拍摄图片进行 Etsy 市集内视觉相似搜索；该公告不证明当前 Android 或桌面网页入口。
 - eBay：官方 App 页面确认 Search with pics；只按移动端能力登记，不推断桌面网页上传。
+- AliExpress：官方 Google Play 应用列表明确列出 Visual search by photo；仅证明移动 App 能力。
+- 淘宝：Alibaba Group 官方年报说明 Taobao App 搜索支持上传照片及扫描二维码/条码；仅证明移动 App 能力。
+- 1688：官方 Google Play 应用列表明确列出图片搜索；仅证明移动 App 能力。
 - Amazon：官方 Amazon Lens 资料确认 Amazon Shopping App 可从相册上传图片查找 Amazon 商品；不推断桌面网页入口。
 - Wildberries：RWB 官方新闻渠道确认移动应用图片搜商品；不推断桌面浏览器能力。
 
-### 第三方聚合证据（3）
+### 第三方聚合工具（独立候选，不作为目标商城证据）
 
-- AliExpress、淘宝、1688 当前引用 AiPrice 的跨平台图片搜索说明。
-- AiPrice 官方资料证明的是 AiPrice 扩展可以跨平台检索，不是三个商城各自官方开放图片上传接口。
-- 三项继续标记 community-list / research，不允许因此启用站点专用自动上传适配器。
+- AiPrice 与 SearchByImage.com 各自作为独立第三方聚合服务登记；其跨平台检索能力不证明 AliExpress、淘宝、1688 等目标商城开放原生桌面网页接口。
+- AliExpress、淘宝、1688 的证据分类现为各自官方移动 App 资料（mobile-doc），仍保持 research、disabled、non-executable；不得据此启用桌面网页自动上传。
 
 ### 官方资料存在但不构成通用反搜（示例）
 
@@ -49,14 +51,27 @@
 - Etsy 来源 URL 从非规范化的地区路径修正为 Etsy 官方英文产品公告 canonical URL。
 - Etsy 备注明确 iOS App 已有官方公告；Android、桌面网页和地区可用性仍未知。
 - 新增回归断言锁定 Etsy、eBay、Amazon、Wildberries 的移动端证据边界。
-- 新增回归断言锁定 AliExpress、淘宝、1688 的第三方聚合证据边界，避免误升为目标商城官方能力。
+- AliExpress、淘宝、1688 的三项来源从旧的 community-list 误分类修正为各自官方移动 App 证据（mobile-doc）；三项仍是 research-only，不推断桌面网页或浏览器自动化能力。
+- Stocksy、Pond5、Alibaba.com 补充官方能力证据：Stocksy 与 Pond5 均为素材库内视觉相似搜索，分类为 design/stock；Alibaba Upload Image 属站内商品检索，分类为 keyword/product。三项都保持 manual-only、disabled、non-executable，不混称全网反搜。
+- 新增回归断言锁定上述来源身份、能力范围及非自动化边界；40 个候选仍不得自动执行。
+
+
+### 2026-12-02｜Stocksy、Pond5、Alibaba 官方能力补充
+
+| 候选 | 官方资料支持的能力 | 正式分类 | 不可推断的能力 |
+|---|---|---|---|
+| Stocksy | [官方 Visual Search 帮助](https://support.stocksy.com/hc/en-us/articles/38721202824340-Can-I-do-a-Visual-Search)允许将 Stocksy 素材或网页自有参考图拖入搜索栏，返回相似结果 | stock / design / manual / provider-doc | 不代表全网反搜、第三方自动化许可或自动采集授权 |
+| Pond5 | [官方 Visual Search 帮助](https://www.pond5.com/help/en/articles/10086049-searching-using-pond5-visually-similar-search)允许上传/拖放本地图片或视频，查找 Pond5 库内相似素材 | stock / design / manual / provider-doc | 不代表全网反搜、账户无条件可用或自动化许可 |
+| Alibaba.com | [官方卖家指南](https://seller.alibaba.com/businessblogs/a-current-guide-to-buying-alibabacom-products-that-are-ready-to-ship-px0se665)确认商品搜索栏可用 Upload Image 从本地图片找产品 | product / keyword / manual / provider-doc | 不代表全网反搜、所有地区/账户均可用或第三方自动化许可 |
+
+三项均保持 `enabled=false`、`executable=false`、`hostVerified=false`、`collectionVerified=false`。这些资料只支持产品能力分类和人工交接，不构成真实浏览器适配、上传回执、结果采集或自动化授权验收。
 
 ## 验收状态
 
 - 来源身份/能力边界：已完成静态分级与来源链接核对；不是 40 个站点的实机验证。
 - 候选执行权限：全部保持关闭。
 - 真实站点登录、地区、上传控件、提交、结果解析、分页和原图验证：未执行。
-- Node 20 / Playwright CI：因 GitHub Actions Job 未生成任何 step，当前为 ENVIRONMENT_BLOCKED / NOT_RUN。
+- Node 20 / Playwright CI：2026-12-02 Run `46834923090` 已实际执行 109 个步骤，其中 97 项通过；40 候选证据边界、104 引擎矩阵/目录、BUG-22 台账、47 条入口只读探测均通过。唯一失败为 `Learned upload learner DOM regression`：测试夹具遗漏 `chrome.tabs.update` mock，生产 `markFeature` 正常调用该 Chrome API 后测试等待超时；已在测试夹具补齐 mock 并增加失败诊断，Run `46836480269` 正在排队重跑。该失败不是候选能力或生产上传已验收的证据。
 - Windows Chrome MV3 实机：未验收。
 
 不得将本报告的静态来源分级写成 40/40 实站通过。
@@ -127,3 +142,64 @@
 - Privacy Policy 摘要标注 2026-10-28 更新，上传图 24 小时内删除；Terms 摘要标注 2026-11-21 更新，称搜索完成后删除并列出最大 20MB。Terms 未给精确时限，两种描述不构成直接冲突。
 - 本轮直接打开产品页、Privacy Policy、Terms 均返回 403；只记录索引摘要，不宣称已人工核验正文。20MB 不写入自动上传限制，等待正文/实站复核。
 - 镜搜自动化授权和真实上传、提交、结果解析、分页均未验证；继续保持 manual、disabled、non-executable。
+
+
+## 2026-12-02｜Copyseeker 与 Getty 官方来源再核验（非实站验收）
+
+| 候选 | 官方来源及本次可核验内容 | 限制与执行边界 |
+|---|---|---|
+| Copyseeker | Privacy Policy（2026-10-28 更新）称上传图用于反搜的临时处理，并在 24 小时内自动删除；How-to 官方指南（2026-11-09 更新）列出 JPG/PNG/WebP/GIF/BMP/TIFF、单图最大 20MB；Terms（2026-11-21 更新）也列出 20MB 上限，并说明可用于个人或商业目的，但禁止未经授权的商业滥用。 | 修正旧记录中“仅个人非商业使用”的过时结论；隐私政策与 Terms 的删除表述粒度不同，采用隐私政策的明确 24 小时上限作为保守口径。Terms 未明确授权机器人/浏览器扩展自动化，故仍保持 research / manual-only，不进入正式自动执行器。 |
+| Getty Images | Getty Images Services Search Guide 明确说明 Search by Image 可上传照片并查找 Getty 库内视觉相似内容；当前官方搜索索引可读到该段落，已补足此前抓取失败的来源证据。 | 仅证明 Getty 库内视觉相似搜索；未证明全网反搜。该 Search Guide 未给出文件大小/格式、自动化许可或 API 规则，仍保持 research / manual-only。Getty AI Generator 的 reference-image 上传能力是另一功能，不得混作 Search by Image 的限制或授权。 |
+
+**本次证据边界：** Copyseeker 官方来源：Privacy Policy、Terms of Service、How-to Guides；Getty 官方来源：Getty Images Services Search Guide。来源正文可由官方域名搜索索引读取，不等于浏览器实站流程已验证。候选仍全部禁用，不生成自动上传规则、不推断自动化授权。
+
+
+
+## 2026-12-02 CI 合同门禁
+
+GitHub Actions Run 46820511119 的 40-candidate evidence boundaries and manual-only safety 步骤 28 PASS，73 条候选证据边界断言通过。该结果只证明候选分类、来源边界和人工/自动化安全约束；不代表 40 个候选均完成实站验证。Copyseeker 与 Getty 来源补充见上文 2026-12-02 小节。
+
+
+### Copyseeker API 补充（2026-12-02）
+
+官方 Developers 页面给出 Reverse Image Search API：GET /reverse-image-search?imageUrl=...，通过 X-API-Key 鉴权，返回结构化 Pages 结果。该接口以可访问的 imageUrl 为输入，不是本地文件 multipart 上传接口。Terms 覆盖网站、Chrome 扩展、API 等服务形态，并允许合法的一般反向图片搜索；同时禁止未授权商业用途、隐私侵犯、系统干扰等行为。Privacy Policy 对上传图的明确删除时限为 24 小时。
+
+- API 可作为未来独立适配方向，但必须有用户授权的 API Key、正式套餐/额度、可访问图片 URL 和数据处理许可。
+- 当前未提供 API Key；不得将本地文件擅自上传到第三方临时图床来伪造 imageUrl。
+- Terms 的 20MB 是服务层限制；How-to Monitor 指南列出的 JPG/PNG/WebP/GIF/BMP/TIFF 是 Monitor 功能的上传格式，不得未经验证推广到普通 Reverse Image Search 表单。
+- 因此候选仍为 MANUAL_ONLY；若未来接入，只能按官方 API 合同开发，不得把 DOM 自动化视为 API 授权。
+
+
+
+### Copyseeker 反搜功能页的文件格式证据校正
+
+2026-12-02 进一步直接核对 Copyseeker 官方 Reverse Image Search 产品页：普通反向图片搜索明确支持 JPEG、PNG、WebP、GIF，并声明上传图片在 24 小时内删除。Terms 对服务上传图设置 20MB 上限。此前将 Monitor 指南的 BMP/TIFF 格式列表扩展到普通反搜的风险已消除：普通反搜仅记录上述四种格式；BMP/TIFF 仅记录为 Monitor 指南所列格式，不推广到反搜表单。
+
+官方 Developers/API 页面显示 GET /reverse-image-search，以 imageUrl 参数和 X-API-Key 传入图片地址，返回 Pages 结果。该 API 是 URL 输入，不证明存在本地二进制上传的反搜 API。当前无用户 API Key，因此仍不接入 API，不上传本地图片到第三方图床。
+
+
+
+## 2026-12-02｜Copyseeker / Getty 证据目录二次纠偏
+
+本轮按最新可检索的官方页面内容，纠正候选 JS/JSON 目录与早期审计文字之间的证据漂移。早期“403 / 仅个人非商业 / Getty Search Guide 无正文”作为当时的历史记录保留，不再作为当前结论。
+
+### Copyseeker
+
+- 官方产品页：`https://copyseeker.net/reverse-image-search`，支持从设备上传、拖放或图片 URL；普通 Reverse Image Search 页面明确列出 JPEG、PNG、WebP、GIF，并称上传图 24 小时内删除。
+- 官方 Privacy Policy（2026-10-28）：上传图片在 24 小时内自动删除。
+- 官方 Terms（2026-11-21）：允许个人或商业用途，但禁止未经授权的商业用途；服务图片大小上限 20MB。
+- 官方 Reverse Image Search API 产品页：当前可检索页面摘要称可通过图片 URL 或二进制上传走 REST API。此前“API 只支持 imageUrl、不是本地二进制上传”的结论不再可靠，已从候选目录移除。由于 API 页面完整请求方法、multipart 字段、认证和套餐尚未获得可重复的完整合同，仍不得推断镜搜已获自动化授权。
+- 当前没有用户提供的 API Key 或套餐授权；保持 `mode=manual`、`enabled=false`、`executable=false`。不把官方产品能力等同于镜搜集成许可。
+
+### Getty Images
+
+- 将旧的通用 Search Guide 链接替换为 Getty Images Services Search Guide 当前可检索的页面：`https://view.ceros.com/getty-images-services/search-guide-1-1/p/1`。
+- 指南说明可拖放或上传照片查找 Getty 库内视觉相似图片/视频。它只证明 Getty 自有素材库内搜索，不是全网反搜。
+- 未找到可支持的文件格式、大小限制、浏览器自动化许可或 API 合同；继续保持人工交接、disabled、non-executable。
+
+### 同步与回归
+
+- 已同步 `research/v4-visual-lab/catalog.js` 与 `catalog.json`。
+- 已更新 `tests/candidate-evidence-boundaries.cjs`：校验 Copyseeker 产品/隐私/Terms/API 来源分离、20MB 与 24 小时边界、API 尚未获授权；校验 Getty 仅限图库内视觉相似检索且不授予自动化权限；JSON/JS parity 纳入新增来源字段。
+- 本次只修正来源证据和目录合同，不改变 40 个候选的数量、分类或执行权限。所有候选仍 disabled、non-executable、pending-review。
+- 以上官方页面内容来自本轮可检索页面正文/摘要；部分官方页面的直接打开仍受抓取限制。来源复核不是网站登录、上传、提交、结果解析或 Windows Chrome 实机验收。

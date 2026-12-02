@@ -10,7 +10,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.set_default_timeout(7000);page.route('**/*',lambda r:r.abort());page.set_content(html)
  page.evaluate('''()=>{window.fixture={resourceHubAlphaV1:{tree:[{title:'A',url:'https://example.org/'}],rules:{0:'https://example.org/search?q={query}'},collectRules:{}}};window.tabs=[];window.writes=[];window.scans=0;window.created=0;window.allow=true;window.allowContains=true;window.revokeOnCheckpoint=false;window.confirm=()=>true;Object.defineProperty(crypto,'randomUUID',{value:()=> '11111111-1111-4111-8111-111111111111',configurable:true});Object.defineProperty(navigator,'locks',{value:{request:async(k,opts,f)=>typeof opts==='function'?opts({name:k}):f({name:k})},configurable:true});window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>{writes.push(...Object.keys(o));Object.assign(fixture,structuredClone(o));if(window.revokeOnCheckpoint&&o.resourceHubAlphaV1Pending?.completed?.length){window.allowContains=false;window.revokeOnCheckpoint=false}}}},permissions:{request:async()=>allow,contains:async()=>allow&&allowContains},tabs:{query:async()=>structuredClone(tabs),get:async id=>structuredClone(tabs.find(t=>t.id===id)),create:async({url})=>{const t={id:++created,url,status:'complete'};tabs.push(t);return t}},scripting:{executeScript:async o=>{const t=tabs.find(x=>x.id===o.target.tabId);if(o.func.name==='extract'&&scans+1===window.faultAt&&window.fault==='document')t.replaced=true;if(o.func.name==='extract'&&scans+1===window.faultAt&&window.fault==='permission')window.allowContains=false;const d='doc-'+t.id+(t.submitted?'-result':'')+(t.replaced?'-replaced':'');if(o.target.documentIds&&o.target.documentIds[0]!==d)throw Error('wrong document');if(o.func.name==='submitWorkflowGetForm'){window.submits=(window.submits||0)+1;if(window.uncertain)return [];t.url=o.args[4];t.submitted=true;return [{frameId:0,documentId:d,result:{status:o.args[5]?'native-post-dispatched':'native-get-dispatched'}}];}if(o.func.name==='extract'&&window.revokeOnExtract){window.allowContains=false;window.revokeOnExtract=false;}const result=o.func.name==='extract'?(scans++,Array.from({length:2},(_,i)=>({title:'Sample '+i,url:'https://example.org/item/'+t.id+'/'+i+(window.fault==='content'&&scans===window.faultAt?'-changed':'')}))):t.url;return [{frameId:0,documentId:d,result}]}},runtime:{getManifest:()=>({version:'4.0.0.24'})}}}''')
  if paged:page.evaluate("fixture.resourceHubAlphaV1.rules['0']+='&page=1'")
- for f in ['bookmark-import.js','resource/core.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/adaptive.js','search-continuation.js','export-names.js','network-admission.js','resource/hub.js']:page.add_script_tag(content=(root/f).read_text())
+ for f in ['bookmark-import.js','resource/core.js','resource/search-scope.js','resource/identity.js','resource/identity-migration.js','resource/collector.js','resource/catalog.js','resource/visual.js','research/history-store.js','resource/history-bridge.js','resource/history-outbox.js','resource/adaptive.js','search-continuation.js','export-names.js','network-admission.js','resource/search-dispatch.js','resource/hub.js']:page.add_script_tag(content=(root/f).read_text())
  page.wait_for_function('loaded&&!busy');page.evaluate("document.querySelector('#keyword').value='wood';document.querySelector('#multiRuleSecond').value='stone'")
  # Actual handler integration: Python SHA-256 bridge for insecure about:blank.
  page.expose_function('fixtureSha256',lambda data:list(hashlib.sha256(bytes(data)).digest()))
@@ -27,7 +27,14 @@ with sync_playwright() as p:
  def save(p,token=None):
   return page.evaluate('''([p,token])=>ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(p),token,p.site)''',[p,token])['token']
  def run(q):
-  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q);page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
+  # Match hub.html dependencies and the visible UI selection -> plan -> dispatch path.
+  page.evaluate('''q=>$('keyword').value=q''',q)
+  checkbox=page.locator('#tree input[type=checkbox]').first
+  assert checkbox.count()==1,'fixture must expose one visible bookmark checkbox'
+  if not checkbox.is_checked(): checkbox.check()
+  page.evaluate("$('plan').click()")
+  assert page.locator('#open').is_enabled(),page.locator('#searchScopeStatus').text_content()
+  page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
  def recover(q):
   page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
   page.evaluate("$('recoverFormalSearch').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
@@ -113,23 +120,23 @@ with sync_playwright() as p:
  token=save(pack)
  assert '已提交并回读' in deploy(pack),page.locator('#multiRuleStatus').text_content()
  assert page.evaluate('''submits===2&&created===2&&scans===6&&fixture[ResourceAdaptive.JOURNAL_KEY].entries[0].formReplay===true''');print('PASS deployment executes two actual-handler form submissions and persists marker')
- assert '打开 1/1' in run('glass'),page.locator('#status').text_content();assert page.evaluate('submits===3&&created===3');print('PASS normal search uses deployed form, not direct template')
- assert '打开 0/1' in run('glass') and page.evaluate('submits===3&&created===3');print('PASS duplicate result not submitted')
+ assert '1/1 项已派发' in run('glass'),page.locator('#status').text_content();assert page.evaluate('submits===3&&created===3');print('PASS normal search uses deployed form, not direct template')
+ assert '0/1 项已派发' in run('glass') and page.evaluate('submits===3&&created===3');print('PASS duplicate result not submitted')
  if not post:
-  assert '打开 0/1' in run('two words') and page.evaluate('submits===3&&created===3');print('PASS incompatible encoding refused without navigation')
+  assert '0/1 项已派发' in run('two words') and page.evaluate('submits===3&&created===3');print('PASS incompatible encoding refused without navigation')
  else:
   assert page.evaluate('''async()=>{const a=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,{id:'0',url:'https://example.org/search?q=two%20words'},rules['0'],collectRules['0'],'two words');return a.method==='POST'&&a.actionUrl==='https://example.org/query'}''');print('PASS POST supports multiword result URL encoding')
  newer=json.loads(json.dumps(pack));newer['notes']['entry']='修订';token2=save(newer,token)
  assert '来源修订已变化' in run('brick') and page.evaluate('submits===3&&created===3');print('PASS changed draft blocks normal search without GET fallback')
  page.evaluate('tabs=[]');page.evaluate("$('keyword').value='wood'")
  assert '已提交并回读' in deploy(newer),page.locator('#multiRuleStatus').text_content();assert page.evaluate('''fixture[ResourceAdaptive.JOURNAL_KEY].entries[1].action==='reverify'&&submits===5''');print('PASS unchanged collection selectors allow action revalidation')
- assert '打开 1/1' in run('brick') and page.evaluate('submits===6');print('PASS revised rule runs from new head')
- page.evaluate('allow=false');assert '打开 0/1' in run('steel') and page.evaluate('submits===6');print('PASS revoked permission blocks action')
- page.evaluate('allow=true;window.uncertain=true');assert '打开 0/1' in run('steel') and page.evaluate('submits===7');print('PASS uncertain submission never retried or downgraded')
+ assert '1/1 项已派发' in run('brick') and page.evaluate('submits===6');print('PASS revised rule runs from new head')
+ page.evaluate('allow=false');assert '0/1 项已派发' in run('steel') and page.evaluate('submits===6');print('PASS revoked permission blocks action')
+ page.evaluate('allow=true;window.uncertain=true');assert '0/1 项已派发' in run('steel') and page.evaluate('submits===7');print('PASS uncertain submission never retried or downgraded')
  assert page.evaluate('''async()=>{const A=ResourceAdaptive,b=await A.journalBackup(fixture[A.JOURNAL_KEY]);try{await A.journalRestorePlan(undefined,b);return false}catch(e){return /不能导入/.test(e.message)}}''');print('PASS backup cannot authorize new form replay')
  if post:
   assert page.evaluate('fixture[ResourceAdaptive.formalWorkflowCheckpointKey(\'https://example.org\')].state==="failed"&&fixture[ResourceAdaptive.formalWorkflowCheckpointKey(\'https://example.org\')].total===1')
-  page.evaluate('window.uncertain=false');assert '打开 0/1' in run('different') and page.evaluate('submits===7');print('PASS formal POST pending intent blocks a fresh dispatch after uncertain receipt')
+  page.evaluate('window.uncertain=false');assert '0/1 项已派发' in run('different') and page.evaluate('submits===7');print('PASS formal POST pending intent blocks a fresh dispatch after uncertain receipt')
   page.evaluate("$('workflowTrialCheckpointAck').click()");page.wait_for_function('!busy');assert page.evaluate('fixture[ResourceAdaptive.formalWorkflowCheckpointKey(\'https://example.org\')].state==="acknowledged"');print('PASS existing manual acknowledgement releases POST pending state without replay')
  # New source-fence cases exercise the real collection/resume handlers.
  page.evaluate('allow=true;window.uncertain=false')
@@ -170,13 +177,13 @@ with sync_playwright() as p:
  # Re-deploy the latest draft and exercise the actual normal search handler.
  page.evaluate('tabs=[];allowContains=true;window.fault=null');page.evaluate("$('keyword').value='wood'")
  assert '已提交并回读' in deploy(third),page.locator('#multiRuleStatus').text_content()
- before=page.evaluate('({scans,submits})');assert '打开 1/1' in run('stable-readback')
+ before=page.evaluate('({scans,submits})');assert '1/1 项已派发' in run('stable-readback')
  assert page.evaluate('scans')==before['scans']+2 and page.evaluate('submits')==before['submits']+1
  print('PASS formal search independently reads result twice')
  for fault in ['content','document','permission']:
   before=page.evaluate('({scans,submits})');page.evaluate('''f=>{window.fault=f;window.faultAt=scans+2;allowContains=true}''',fault)
   result=run('fault-'+fault)
-  assert '打开 0/1' in result,(fault,result)
+  assert '0/1 项已派发' in result,(fault,result)
   assert page.evaluate('submits')==before['submits']+1,(fault,'replayed')
   if post:
    assert page.evaluate('fixture[ResourceAdaptive.formalWorkflowCheckpointKey(\'https://example.org\')].state==="failed"'),fault
@@ -283,7 +290,7 @@ with sync_playwright() as p:
  button.click();page.wait_for_function('!busy')
  assert page.get_by_role('link',name='查看来源声明图片').count()==1
  assert page.get_by_text('原图身份未确认',exact=False).count()==1
- assert page.evaluate('imageReads===2&&submits')==before
+ assert page.evaluate('imageReads===4&&submits')==before
  assert page.evaluate('''()=>{const saved=fixture.resourceHubAlphaV1.collection,b=saved.batches[0],x=b.items[0],e=x.publisherImage;
   if(e?.sourcePage!==x.url||e.sha256!=='a'.repeat(64)||e.originalVerified!==false||b.items.slice(1).some(i=>i.publisherImage))return false;
   const corrupt=structuredClone(saved);corrupt.batches[0].items[0].publisherImage.sourcePage='https://example.org/other';
@@ -316,12 +323,14 @@ with sync_playwright() as p:
  print('PASS a declaration change after both byte checks prevents deployment commit')
  page.evaluate("changeDeclarationAt=Infinity;imageReads=0;tabs=[];$('keyword').value='wood'")
  assert '已提交并回读' in deploy(image_rule),page.locator('#multiRuleStatus').text_content()
- assert page.evaluate('imageReads')==4
+ # Two pages each require two initial byte reads and two write-lock rechecks.
+ assert page.evaluate('imageReads')==8
  print('PASS image rule deployment verifies both sample details and preserves old revision on failure')
  page.evaluate('imageReads=0')
  before=page.evaluate('submits')
  assert '已保存本次结果' in collect('formal-image','collectFormalSearch')
- assert page.evaluate('imageReads')==4 and page.evaluate('submits')==before+1
+ # Collection likewise double-reads each detail, then rechecks each proof before commit.
+ assert page.evaluate('imageReads')==8 and page.evaluate('submits')==before+1
  assert page.evaluate('fixture.resourceHubAlphaV1.collection.batches[0].items.map(i=>!!i.publisherImage)')==[True,True,False]
  print('PASS deployed image rule verifies bounded detail items during formal collection')
  old=page.evaluate('structuredClone(fixture.resourceHubAlphaV1)')
@@ -334,7 +343,7 @@ with sync_playwright() as p:
  page.wait_for_function('!busy')
  trial_status=page.locator('#workflowTrialStatus').text_content()
  assert '两个关键词的窗口滚动核验通过' in trial_status and '来源图片核验 2 个详情页' in trial_status,trial_status
- assert page.evaluate('imageReads===4&&fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY].phase==="done"')
+ assert page.evaluate('imageReads===8&&fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY].phase==="done"'),'expected 8 trial descriptor reads (2 keywords x 2 detail pages x 2 reads) and phase done; got '+json.dumps(page.evaluate('({imageReads,phase:fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY]?.phase,status:document.querySelector(\'#workflowTrialStatus\')?.textContent||\'\'})'),ensure_ascii=False)
  assert page.evaluate('fixture.resourceHubAlphaV1')==old
  print('PASS local trial checks declared scroll and images without changing the resource library')
  page.evaluate("changeClaim=true;imageReads=0;$('keyword').value='verify-failure-one';$('multiRuleSecond').value='verify-failure-two';$('trialSavedWorkflow').click()")
@@ -385,7 +394,7 @@ with sync_playwright() as p:
  $('keyword').value='entry-test-one';$('multiRuleSecond').value='entry-test-two';
  }''')
  assert '已提交并回读' in deploy_saved(),page.locator('#multiRuleStatus').text_content()
- assert page.evaluate('disclosures===2&&imageReads===4&&receiptReads===4')
+ counts=page.evaluate('({disclosures,imageReads,receiptReads})');assert counts=={'disclosures':2,'imageReads':8,'receiptReads':8},f'workflow handoff count mismatch: {counts}'
  page.evaluate('window.blockDisclosure=true')
  before=page.evaluate('submits')
  assert '搜索展开未确认' in collect('entry-closed','collectFormalSearch')
@@ -396,7 +405,7 @@ with sync_playwright() as p:
  page.evaluate('blockDisclosure=false;imageReads=0')
  assert '已保存本次结果' in collect('entry-full','collectFormalSearch')
  assert page.evaluate('submits')==before+1
- assert page.evaluate('disclosures===3&&imageReads===4&&fixture.resourceHubAlphaV1.collection.batches[0].items.length===3')
+ counts=page.evaluate('({disclosures,imageReads,items:fixture.resourceHubAlphaV1.collection.batches[0].items.length})');assert counts=={'disclosures':3,'imageReads':8,'items':3},f'completed collection evidence count mismatch: {counts}'
  print('PASS saved workflow opens the reviewed search disclosure, submits, verifies results, collects, scrolls and saves images')
  page.evaluate("window.fault='content';window.faultAt=scans+2;imageReads=0")
  assert '搜索并采集未确认' in collect('entry-recover','collectFormalSearch')
@@ -404,7 +413,7 @@ with sync_playwright() as p:
  before=page.evaluate('({submits,disclosures})')
  assert '已保存本次结果' in collect('entry-recover','recoverFormalCollection')
  assert page.evaluate('({submits,disclosures})')==before
- assert page.evaluate('imageReads===4&&fixture.resourceHubAlphaV1.collection.batches[0].items.length===3')
+ counts=page.evaluate('({imageReads,items:fixture.resourceHubAlphaV1.collection.batches[0].items.length})');assert counts=={'imageReads':8,'items':3},f'recovery collection evidence count mismatch: {counts}'
  print('PASS the same saved rule recovers the result and finishes collection without reopening the entry or resubmitting')
  old=page.evaluate('structuredClone(fixture.resourceHubAlphaV1)')
  before=page.evaluate('({submits,receiptReads})')

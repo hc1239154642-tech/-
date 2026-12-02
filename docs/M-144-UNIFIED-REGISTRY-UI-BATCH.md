@@ -824,3 +824,15 @@ Copyseeker 页面正文仍需人工核验；Getty Search Guide 也仍受直接�
 - 支线 PR #55；合并检查点 a863e0981c5d00d158b2a8607132601b429187bc。
 - Actions Run 46601185459，Job 142482497908，62/62 步骤成功。审计断言通过；结果页负向 DOM 回归 10/10；构建 4.0.0.25 TEST-ONLY 包通过精确回读。
 - 本次 TEST ZIP SHA-256：b44174c2e8f892483d710e50df4b34d094c69a3f7ee46ef0f0c300f20394ffc3；source commit c5ca7b9dce47f7366cbd2b1ca4695ddc66bfff1d；未发布。
+
+
+## 2026-12-02｜M151 后续集成回归对照（历史 M-144 结论不覆盖）
+
+本节仅更新后续回归证据，不改写上方 M-144 支线历史记录。
+
+- Run `46834923090`：109 步中 97 步成功；40 候选证据边界、104 引擎目录/规则矩阵、BUG-22 台账完整性、Windows Chrome 回执校验器语法均通过。
+- 47 条公开入口只读探测和 20 个优先站点延迟 DOM/iframe 只读探测通过；没有真实上传/提交/采集。104 个正式引擎 `liveVerified=0/104`。
+- M151 #70—#75 的身份、图库证据、书签搜索历史、动作录制、学习器规则交接及批量恢复合同测试已通过；正式 GET、分页、POST、V5、工作流试验 DOM 测试通过。
+- 唯一失败：R15 学习器上传 DOM 测试夹具遗漏 `chrome.tabs.update` 模拟，已补齐并增加诊断，等待下一轮完整 CI 回归。不是生产上传能力已验收。
+- PR #48 保持 OPEN，不合并；M151 PR #83 仍为 Draft。两线共享文件差异持续核对，候选证据分类已同步到 M151：provider-doc 33、mobile-doc 7、community-list 0。40 个候选仍全部 pending-review、disabled、non-executable。
+- 不生成正式发布包；下一门禁为学习器 DOM 回归全绿、统一管理器 DOM 回归、完整集成回归及 Windows Chrome 实机回执。

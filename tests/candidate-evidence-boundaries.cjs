@@ -60,14 +60,24 @@ t('every manual candidate has a manual-only, non-automating handoff',()=>{
   A.ok(h.home===x.home&&h.source===x.source&&h.instruction.length>10);
  }
 });
-t('Copyseeker official search, privacy and Terms sources remain distinct and manual-only',()=>{
+t('Copyseeker product, privacy, Terms and API evidence remain distinct and manual-only',()=>{
  const x=R.get('v4-copyseeker');A.equal(x.mode,'manual');
  A.equal(x.source,'https://copyseeker.net/reverse-image-search');
  A.equal(x.privacySource,'https://copyseeker.net/privacy-policy');
  A.equal(x.termsSource,'https://copyseeker.net/terms-of-service');
+ A.equal(x.apiSource,'https://copyseeker.net/reverse-image-search-api');
  A.match(x.note,/JPEG\/PNG\/WebP\/GIF/);A.match(x.note,/24 小时内自动删除/);
- A.match(x.note,/最大 20MB/);A.match(x.note,/不构成直接冲突/);A.match(x.note,/返回 403/);
- A.equal(x.enabled,false);A.equal(x.executable,false);
+ A.match(x.note,/个人或商业用途/);A.match(x.note,/未经授权的商业用途/);A.match(x.note,/20MB/);
+ A.match(x.note,/图片 URL 或二进制上传/);A.match(x.note,/未提供 API Key/);
+ A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);
+});
+t('Getty Search Guide evidence is library-scoped and does not grant browser automation',()=>{
+ const x=R.get('v4-getty');
+ A.equal(x.mode,'manual');
+ A.equal(x.source,'https://view.ceros.com/getty-images-services/search-guide-1-1/p/1');
+ A.match(x.note,/拖放或上传照片/);A.match(x.note,/Getty 库内视觉相似/);
+ A.match(x.note,/不是全网反搜/);A.match(x.note,/自动化许可/);
+ A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);
 });
 t('Pic Detective is not eligible for browser automation under its current Terms',()=>{
  const x=R.get('v4-picdetective');A.equal(x.mode,'research');A.match(x.note,/禁止脚本、机器人及自动化访问/);A.throws(()=>ctx.V4Expansion.handoff(all,'v4-picdetective'),/没有人工上传交接协议/);
@@ -104,7 +114,7 @@ t('27-record source catalog JSON stays in exact identity and evidence parity wit
  for(const source of ctx.V4VisualCandidates){
   const row=byId.get(source.id);
   A.ok(row,'JSON source catalog missing '+source.id);
-  for(const key of ['name','region','kind','mode','evidence','home','source','note'])
+  for(const key of ['name','region','kind','mode','evidence','home','source','privacySource','termsSource','apiSource','note'])
    A.equal(row[key],source[key],source.id+' JSON/JS drift: '+key);
   A.equal(row.enabled,false,source.id+' JSON candidate unexpectedly enabled');
   A.equal(row.hostVerified,false,source.id+' JSON candidate unexpectedly host verified');

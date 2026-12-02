@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/upload-handoff-contract.js", "visual-v4/manual-handoff.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/identity-migration.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
 
 const activeBatchTasks = new Set();
 
@@ -41,6 +41,18 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
 function mutateSearchHistory(action) {
   searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(action);
   return searchHistoryQueue;
+}
+async function updateSearchHistoryReceipt(taskId,status,count,galleryTaskId=null){
+ if(typeof taskId!=="string"||!/^[0-9a-f-]{36}$/i.test(taskId)||!["started","completed","partial","failed","interrupted"].includes(status)||!Number.isSafeInteger(count)||count<0||count>1000000||galleryTaskId!==null&&(typeof galleryTaskId!=="string"||!/^[0-9a-f-]{36}$/i.test(galleryTaskId)))throw Error("搜索历史回执无效");
+ return mutateSearchHistory(async()=>{
+  const {searchHistory}=await chrome.storage.local.get("searchHistory"),rows=Array.isArray(searchHistory)?searchHistory:[],index=rows.findIndex(x=>x?.taskId===taskId||x?.id===taskId);
+  if(index<0)return {saved:false,reason:"HISTORY_RECORD_NOT_FOUND"};
+  const prior=rows[index],now=Date.now(),nextRecord={...prior,status,count,updatedAt:now,...(status==="started"?{}:{completedAt:now}),...(galleryTaskId?{galleryTaskId}:{})};if(status==="started")delete nextRecord.completedAt;
+  const next=rows.slice();next[index]=nextRecord;await chrome.storage.local.set({searchHistory:next});
+  const actual=(await chrome.storage.local.get("searchHistory")).searchHistory?.find(x=>(x?.taskId===taskId||x?.id===taskId));
+  if(!actual||actual.status!==status||actual.count!==count||actual.updatedAt!==now||status!=="started"&&actual.completedAt!==now||status==="started"&&Object.hasOwn(actual,"completedAt")||galleryTaskId&&actual.galleryTaskId!==galleryTaskId)throw Error("搜索历史回执写入未确认");
+  return {saved:true,status:actual.status,count:actual.count,galleryTaskId:actual.galleryTaskId||null};
+ });
 }
 function removeSearchHistory(ids) {
   if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
@@ -631,15 +643,16 @@ async function openManualVisualHandoff(candidateId,sender){
  const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,candidateId);
  const tab=await chrome.tabs.create({url:handoff.targetUrl,active:true});
  if(!Number.isInteger(tab?.id))throw Error('官方页面打开未确认');
+ const handoffReceipt=JingSouUploadHandoffContract.receipt(handoff.contract,{status:'OFFICIAL_PAGE_OPENED'});
  let auditSaved=false;
  try{
   const saved=await chrome.storage.local.get('manualHandoffHistory');
   const previous=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
-  const item={engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,status:'OFFICIAL_PAGE_OPENED'};
+  const item={engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,status:'OFFICIAL_PAGE_OPENED',handoffReceipt};
   await chrome.storage.local.set({manualHandoffHistory:[...previous.slice(-99),item]});
   auditSaved=true;
  }catch{}
- return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+ return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false,handoffReceipt};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if(message?.type==="removeSearchHistory"){
@@ -730,6 +743,23 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     runLabFormalSearch(message,_sender)
       .then(result=>sendResponse({ok:true,...result}))
       .catch(error=>sendResponse({ok:false,error:error.message||"正式搜索启动失败"}));
+    return true;
+  }
+  if(message.type==="resourceBookmarkSearchHistoryStart"&&_sender.id===chrome.runtime.id&&_sender.url?.startsWith(chrome.runtime.getURL("resource/hub.html"))){
+    (async()=>{
+      if(typeof message.taskId!=="string"||!/^[0-9a-f-]{36}$/i.test(message.taskId)||typeof message.query!=="string"||!message.query.trim()||message.query.length>512||!Array.isArray(message.targets)||message.targets.length<1||message.targets.length>10||message.targets.some(x=>!x||typeof x.id!=="string"||!x.id||x.id.length>256)||new Set(message.targets.map(x=>x.id)).size!==message.targets.length)throw Error("书签搜索历史起始参数无效");
+      await saveSearchHistory(message.taskId,message.targets.map(x=>({id:x.id})),message.query,"keyword");
+      const {searchHistory,historyEnabled}=await chrome.storage.local.get(["searchHistory","historyEnabled"]),row=(Array.isArray(searchHistory)?searchHistory:[]).find(x=>x?.taskId===message.taskId||x?.id===message.taskId);
+      if(historyEnabled===false)return {ok:true,saved:false,disabled:true};
+      if(!row||row.value!==message.query||!Array.isArray(row.engines)||JSON.stringify(row.engines)!==JSON.stringify(message.targets.map(x=>x.id)))throw Error("书签搜索历史起始回读不一致");
+      return {ok:true,saved:true,status:row.status};
+    })().then(sendResponse).catch(error=>sendResponse({ok:false,error:error.message||"书签搜索历史写入失败"}));
+    return true;
+  }
+  if(message.type==="resourceBookmarkSearchHistoryComplete"&&_sender.id===chrome.runtime.id&&_sender.url?.startsWith(chrome.runtime.getURL("resource/hub.html"))){
+    updateSearchHistoryReceipt(message.taskId,message.status,message.count,message.galleryTaskId||null)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"书签搜索历史回执失败"}));
     return true;
   }
   if (message.type === "liveCollectSearches") {
@@ -2115,7 +2145,7 @@ async function injectUploadAdapter(tabId,entry,isCurrent,documentId){
     const t=await requireCollectorTab(tabId);
     if(t.url!==entry||t.pendingUrl)throw Error("UPLOAD_TARGET_CHANGED");
     try{
-      const rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},files:["adapters/upload-rules.js","adapters/visual-entry.js","adapters/upload-confirmation.js","adapters/upload-runtime.js"]});
+      const rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},files:["visual-v4/upload-handoff-contract.js","adapters/upload-rules.js","adapters/visual-entry.js","adapters/upload-confirmation.js","adapters/upload-runtime.js"]});
       const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
       if(!row||row.frameId!==0||row.documentId!==documentId)throw Error("UPLOAD_TARGET_CHANGED");
       return;
@@ -2258,7 +2288,7 @@ async function openVisualUploadPicker(tabId,engineId=""){
 }
 
 async function setTrustedFileInput(tabId, filePath, engineId="", taskId="",assertCurrent=async()=>{}) {
-  const uploadState=JingSouUploadConfirmation.make({engineId});
+  const uploadState=JingSouUploadConfirmation.make({engineId,taskId});
   await assertCurrent();
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
@@ -3398,7 +3428,7 @@ async function processBatchTask(taskId) {
    if(generation===null)generation=task.createdAt;
    if(task.createdAt!==generation)return;
    const index=task.results.findIndex(x=>x.status!=="done");
-   if(index<0){await mutateBatchTask(taskId,t=>{if(t.createdAt!==generation||t.status!=="running"||t.results.some(x=>x.status!=="done"))return false;t.status="done";delete t.pauseReason;});return;}
+   if(index<0){await mutateBatchTask(taskId,t=>{if(t.createdAt!==generation||t.status!=="running"||t.results.some(x=>x.status!=="done"))return false;t.status="done";delete t.pauseReason;});await updateBatchSearchHistory(taskId);return;}
    const attempt=crypto.randomUUID();
    try{
     if(task.results[index].status!=="pending"||task.results[index].attempt)throw Error("未确认的旧尝试，请暂停后人工恢复");
@@ -3458,6 +3488,7 @@ async function processBatchTask(taskId) {
      if(t.status!=="running")return;
      t.status="paused";t.pauseReason="执行未确认："+String(error?.message||"未知错误").slice(0,240)+"；已确认结果保留，请手动继续。";
     });
+    await updateBatchSearchHistory(taskId).catch(error=>console.warn("批量中断历史回执未确认",taskId,error));
     return;
    }
   }
@@ -3513,12 +3544,20 @@ async function controlBatchTask(message) {
    }
    task.status="running";delete task.pauseReason;
   }
-  task.updatedAt=Date.now();await saveBatchTask(task,{explicitBatchRetry});return {status:task.status};
+  task.updatedAt=Date.now();await saveBatchTask(task,{explicitBatchRetry});await updateBatchSearchHistory(taskId).catch(error=>console.warn("批量控制历史回执未确认",taskId,error));return {status:task.status};
  });
  if(result.status==="running")processBatchTask(taskId).catch(console.error);
  return result;
 }
 
+async function updateBatchSearchHistory(taskId){
+ const task=await JingsouTaskDB.get(taskId).catch(()=>null);if(!task)return {saved:false,reason:"BATCH_TASK_NOT_FOUND"};
+ const rows=Array.isArray(task.results)?task.results:[],count=rows.reduce((n,x)=>n+(Array.isArray(x?.images)?x.images.length:0),0);
+ const hasFailure=rows.some(row=>Object.values(row?.engineStatuses||{}).some(x=>["failed","partial","error"].includes(x?.status)));
+ const status=task.status==="running"?"started":task.status==="done"?(hasFailure?"partial":"completed"):
+  task.status==="failed"?"failed":["paused","cancelled"].includes(task.status)?"interrupted":"started";
+ return updateSearchHistoryReceipt(taskId,status,count,null);
+}
 async function resumePendingBatchTasks() {
  // After a browser restart, an unconfirmed item may have already uploaded
  // externally. Keep its last checkpoint; never automatically resend it.
@@ -3528,7 +3567,7 @@ async function resumePendingBatchTasks() {
   for(const item of t.results)if(item.status==="searching"||item.status==="pending"&&item.attempt){item.status="pending";delete item.attempt;}
   if(t.status==="running"||!t.pauseReason)t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
   t.status="paused";
- });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);throw error;}
+ });await updateBatchSearchHistory(task.taskId).catch(error=>console.warn("批量重启历史回执未确认",task.taskId,error));}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);throw error;}
 }
 
 async function cleanupExpiredBatchTasks(days = 30) {

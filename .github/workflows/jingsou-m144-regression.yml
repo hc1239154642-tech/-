@@ -1,19 +1,22 @@
-name: JingSou M-144 Registry and UI Regression
+name: JingSou M151 Integrated Regression
 
 on:
   workflow_dispatch:
   push:
     branches:
       - fix/144-unified-registry-ui-batch
+      - feat/m148-total-p0-02-identity-byte-evidence
+      - feat/m148-integrated-round1
   pull_request:
     branches:
       - dev/m-download-verification-fence
+      - feat/m149-parallel-host-evidence-closeout-v6
 
 permissions:
   contents: read
 
 concurrency:
-  group: jingsou-m144-${{ github.ref }}
+  group: jingsou-m151-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -33,10 +36,44 @@ jobs:
 
       - name: Registry contracts
         run: node tests/engine-registry.cjs
+      - name: M148 shared identity contract and actual-byte SHA-256
+        run: node tests/m148-identity-contract.cjs
+      - name: M151 append-only identity migration and dual-read contract
+        run: node tests/m151-identity-migration.cjs
+      - name: M148 action recorder session and event identity
+        run: node tests/m148-action-event-identity.cjs
+      - name: M150 selected bookmark dispatch contract
+        run: node tests/m150-resource-search-dispatch.cjs
+      - name: M151 bookmark search history start and completion receipts
+        run: node tests/m151-bookmark-search-history.cjs
+      - name: M151 batch restart checkpoint and history trace regression
+        run: node tests/m151-batch-recovery-history.cjs
+      - name: M150 actual image byte evidence and photo ledger
+        run: node tests/m150-photo-evidence-sync.cjs
+      - name: M151 gallery and photo evidence dual-read audit
+        run: node tests/m151-photo-evidence-dual-read.cjs
+      - name: M151 shared identity envelope from gallery through byte evidence
+        run: node tests/m151-photo-evidence-identity-envelope.cjs
+      - name: M151 selected bookmark collection to gallery bridge
+        run: node tests/m151-bookmark-gallery-bridge.cjs
+      - name: M151 bookmark search task, gallery and history wiring
+        run: node tests/m151-bookmark-search-integration.cjs
+      - name: M151 bookmark finalization partial and completed history receipt regression
+        run: node tests/m151-bookmark-search-finalize-receipt.cjs
+      - name: M151 large bookmark tree partial selection stress
+        run: node tests/m151-bookmark-tree-scale.cjs
+      - name: M150 unified recorder session regression
+        run: node tests/m150-unified-action-session.cjs
+      - name: M151 action recorder SPA navigation permission and checkpoint lifecycle
+        run: node tests/m151-action-recorder-lifecycle.cjs
       - name: Unified manual handoff contract
         run: node tests/manual-handoff-contract.cjs
       - name: Manual handoff background runtime and UI bridge
         run: node tests/manual-handoff-runtime.cjs
+      - name: Unified manual and formal upload handoff contract
+        run: node tests/upload-handoff-contract.cjs
+      - name: Unified manual handoff receipt through background runtime
+        run: node tests/manual-handoff-runtime-v1.cjs
       - name: 104-engine rule matrix integrity and evidence gate
         run: node tests/104-engine-matrix-integrity.cjs
       - name: 104-engine production catalog parity and regional separation
@@ -67,6 +104,8 @@ jobs:
         run: node tests/google-region-policy.cjs
       - name: Read-only live entry probe contract
         run: node tests/104-engine-entry-probe-contract.cjs
+      - name: Delayed DOM and iframe entry probe safety contract
+        run: node tests/104-engine-dynamic-entry-probe-contract.cjs
       - name: Yandex Georgia manual-entry route boundary
         run: node tests/yandex-ge-entry-policy.cjs
       - name: Yandex live DOM upload selector evidence contract
@@ -106,6 +145,12 @@ jobs:
 
       - name: Learned workflow checkpoint persistence
         run: node tests/bml-workflow-checkpoint.cjs
+      - name: M151 eight-step site workflow compile and negative evidence gates
+        run: node tests/bml-site-workflow.cjs
+      - name: M151 learner workflow correction and evidence UI
+        run: node tests/bml-site-workflow-ui.cjs
+      - name: M151 versioned workflow journal and formal rule handoff
+        run: node tests/bml-workflow-journal.cjs
 
       - name: BM-L deployment negative cases
         run: node tests/bm-l-deployment-negative.cjs
@@ -154,7 +199,7 @@ jobs:
 
       - name: Syntax check modified runtime modules
         run: |
-          for file in background.js gallery.js popup.js tasks.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
+          for file in background.js gallery.js gallery-quality.js resource/identity.js resource/adaptive.js popup.js tasks.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
             node --check "$file"
           done
 
@@ -174,12 +219,17 @@ jobs:
 
       - name: Version identity regression
         run: python tests/v4-version-identity.py
+      - name: M149 delayed DOM probe syntax
+        run: python -m py_compile tests/104-engine-dynamic-entry-probe.py
 
       - name: Install Playwright
         run: python -m pip install --upgrade pip playwright
 
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
+
+      - name: M151 IndexedDB batch task persistence across reload and tabs
+        run: python tests/m151-batch-indexeddb-restart-dom.py
 
       - name: Read-only live entry-surface probe (43 regional + 4 specialist records)
         id: live-entry-probe
@@ -207,14 +257,52 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Read-only delayed DOM and iframe entry probe (20 priority sites)
+        id: dynamic-entry-probe
+        timeout-minutes: 8
+        continue-on-error: true
+        run: python tests/104-engine-dynamic-entry-probe.py
+
+      - name: Upload delayed DOM entry evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-104-dynamic-entry-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-104-dynamic-entry-probe.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
+
+      - name: M151 actual bookmark tree to selected keyword search DOM regression
+        run: python tests/m151-bookmark-search-selection-dom.py
 
       - name: M148 visible upload trigger to real file input DOM regression
         run: python tests/m148-upload-trigger-input-dom.py
 
       - name: M148 trigger association evidence DOM regression
         run: python tests/m148-trigger-association-evidence-dom.py
+      - name: M151 eight-step workflow preflight DOM regression
+        run: python tests/bml-workflow-preflight-dom.py
+      - name: M151 workflow V4 form discovery DOM regression
+        run: python tests/bml-workflow-v4-form-dom.py
+      - name: M151 workflow V4 formal GET handoff DOM regression
+        run: python tests/bml-workflow-v4-formal-dom.py
+      - name: M151 workflow V4 pagination handoff DOM regression
+        env:
+          WF_PAGE: "1"
+        run: python tests/bml-workflow-v4-formal-dom.py
+      - name: M151 workflow V4 POST handoff DOM regression
+        env:
+          WF_POST: "1"
+        run: python tests/bml-workflow-v4-formal-dom.py
+      - name: M151 workflow V5 POST boundary DOM regression
+        run: python tests/bml-workflow-v5-post-boundary-dom.py
+      - name: M151 workflow V5 POST actual DOM regression
+        run: python tests/bml-workflow-v5-post-dom.py
+      - name: M151 workflow trial DOM and network admission regression
+        run: python tests/bml-workflow-trial-dom.py
 
       - name: Learned upload learner DOM regression
         run: python tests/r15-s57-s63-learned-upload-dom.py
@@ -237,19 +325,22 @@ jobs:
       - name: Unified manager DOM regression
         run: python tests/v4-builtin-management-dom.py
 
+      - name: M151 TEST artifact path and identity wiring
+        run: python tests/build-workflow-artifact-paths.py
+
       - name: Build and verify exact-commit TEST ZIP (ephemeral, not published)
         run: |
-          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/jingsou-m144-smoke.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
-          python tests/build-archive-identity.py "$RUNNER_TEMP/jingsou-m144-smoke.zip" "$GITHUB_SHA"
+          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/jingsou-m151-test.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
+          python tests/build-archive-identity.py "$RUNNER_TEMP/jingsou-m151-test.zip" "$GITHUB_SHA"
 
       - name: Upload verified Windows Chrome TEST package (not a release)
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: jingsou-m144-windows-chrome-test-${{ github.sha }}
+          name: jingsou-m151-windows-chrome-test-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/jingsou-m144-smoke.zip
-            ${{ runner.temp }}/jingsou-m144-smoke.zip.sha256
+            ${{ runner.temp }}/jingsou-m151-test.zip
+            ${{ runner.temp }}/jingsou-m151-test.zip.sha256
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
