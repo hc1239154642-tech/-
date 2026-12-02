@@ -88,11 +88,28 @@
    if(before.entries.length!==proposed.baseCount)throw Error('MIGRATION_BASE_CHANGED');
    for(const raw of proposed.additions){const x=entry(raw),prior=map.get(x.legacyKey);if(prior)throw Error('MIGRATION_IDEMPOTENCY_CONFLICT');map.set(x.legacyKey,x);}
    if(map.size>LIMIT)throw Error('MIGRATION_LEDGER_LIMIT');
-   const next={version:1,entries:[...map.values()]};
-   await storage.set({[KEY]:next});
-   const actual=ledger((await storage.get(KEY))[KEY]);
-   if(JSON.stringify(actual)!==JSON.stringify(next))throw Error('MIGRATION_READBACK_FAILED');
-   return {version:1,added:proposed.additions.length,total:actual.entries.length,readback:true};
+   const next={version:1,entries:[...map.values()]};let attempted=false;
+   try{
+    attempted=true;await storage.set({[KEY]:next});
+    const actual=ledger((await storage.get(KEY))[KEY]);
+    if(JSON.stringify(actual)!==JSON.stringify(next))throw Error('MIGRATION_READBACK_FAILED');
+    return {version:1,added:proposed.additions.length,total:actual.entries.length,readback:true};
+   }catch(error){
+    if(attempted){
+     try{
+      const currentRaw=(await storage.get(KEY))[KEY];
+      if(JSON.stringify(currentRaw)===JSON.stringify(next)){
+       await storage.set({[KEY]:before});
+       const restored=ledger((await storage.get(KEY))[KEY]);
+       if(JSON.stringify(restored)!==JSON.stringify(before))throw Error('MIGRATION_ROLLBACK_READBACK_FAILED');
+      }else{
+       const current=ledger(currentRaw);
+       if(JSON.stringify(current)!==JSON.stringify(before))throw Error('MIGRATION_ROLLBACK_CONFLICT');
+      }
+     }catch(rollbackError){const failure=new Error('MIGRATION_ROLLBACK_FAILED');failure.cause=rollbackError;throw failure;}
+    }
+    throw error;
+   }
   });
  }
  async function read(storage){if(!storage?.get)throw Error('MIGRATION_STORAGE_UNAVAILABLE');return ledger((await storage.get(KEY))[KEY]);}
