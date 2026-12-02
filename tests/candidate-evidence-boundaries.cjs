@@ -199,8 +199,8 @@ t('official provider evidence recheck batch 01 preserves source URLs and capabil
 });
 t('Wildberries, Etsy, eBay and Amazon mobile-only image search evidence never upgrades to desktop execution',()=>{
  const expected={
-  'v4-wildberries':{source:'https://t.me/s/rwb_press_service',parts:['мобильном приложении','поиска товаров по картинке','браузерная автоматизация не подтверждена']},
-  'v4-etsy':{source:'https://www.etsy.com/news/cant-describe-what-youre-looking-for-search-with-images-instead-dupe',parts:['iOS App','десктопный веб-вход']},
+  'v4-wildberries':{source:'https://t.me/s/rwb_press_service',parts:['手机应用','以图搜商品','移动端证据','桌面入口与浏览器自动化未确认']},
+  'v4-etsy':{source:'https://www.etsy.com/news/cant-describe-what-youre-looking-for-search-with-images-instead-dupe',parts:['iOS App','桌面网页入口','保持 research']},
   'v4-ebay':{source:'https://pages.ebay.com/mobile-app/',parts:['Search with pics','手机 App','桌面网页可上传']},
   'v4-amazon':{source:'https://www.aboutamazon.com/news/retail/how-to-use-amazon-lens',parts:['Amazon Lens','Amazon Shopping App','iOS/Android']}
  };
