@@ -136,7 +136,7 @@ const R=require('../visual-v4/api-review.js');
   records=structuredClone(searchHistory);
  }};
  const historySource=worker.slice(worker.indexOf('let searchHistoryQueue'),worker.indexOf('let diagnosticQueue'));
- const historyApi=vm.runInNewContext(historySource+'\n({saveSearchHistory,removeSearchHistory,updateBookmarkSearchHistory})',{chrome:{storage:{local:historyStore}},JingSouIdentity:require('../resource/identity.js')});
+ const historyApi=vm.runInNewContext(historySource+'\n({saveSearchHistory,removeSearchHistory,updateBookmarkSearchHistory})',{chrome:{storage:{local:historyStore}},JingSouIdentity:require('../resource/identity.js'),URL});
  const saving=historyApi.saveSearchHistory('new',[],'test','keyword');
  await writeStarted;
  const deleting=historyApi.removeSearchHistory(['old']);
