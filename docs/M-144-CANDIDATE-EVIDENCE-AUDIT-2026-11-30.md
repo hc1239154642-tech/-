@@ -143,3 +143,14 @@
 ## 2026-12-02 CI 合同门禁
 
 GitHub Actions Run 46820511119 的 40-candidate evidence boundaries and manual-only safety 步骤 28 PASS，73 条候选证据边界断言通过。该结果只证明候选分类、来源边界和人工/自动化安全约束；不代表 40 个候选均完成实站验证。Copyseeker 与 Getty 来源补充见上文 2026-12-02 小节。
+
+
+### Copyseeker API 补充（2026-12-02）
+
+官方 Developers 页面给出 Reverse Image Search API：GET /reverse-image-search?imageUrl=...，通过 X-API-Key 鉴权，返回结构化 Pages 结果。该接口以可访问的 imageUrl 为输入，不是本地文件 multipart 上传接口。Terms 覆盖网站、Chrome 扩展、API 等服务形态，并允许合法的一般反向图片搜索；同时禁止未授权商业用途、隐私侵犯、系统干扰等行为。Privacy Policy 对上传图的明确删除时限为 24 小时。
+
+- API 可作为未来独立适配方向，但必须有用户授权的 API Key、正式套餐/额度、可访问图片 URL 和数据处理许可。
+- 当前未提供 API Key；不得将本地文件擅自上传到第三方临时图床来伪造 imageUrl。
+- Terms 的 20MB 是服务层限制；How-to Monitor 指南列出的 JPG/PNG/WebP/GIF/BMP/TIFF 是 Monitor 功能的上传格式，不得未经验证推广到普通 Reverse Image Search 表单。
+- 因此候选仍为 MANUAL_ONLY；若未来接入，只能按官方 API 合同开发，不得把 DOM 自动化视为 API 授权。
+
