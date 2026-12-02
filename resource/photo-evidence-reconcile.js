@@ -103,7 +103,7 @@
   const legacyRows=[],taskIdentityConflicts=[],migration=await M.read(storage),migrationEntries=migration.entries.filter(x=>x.namespace==='jingsou-photo-evidence-v1'),migrationMap=new Map(migrationEntries.map(x=>[x.legacyKey,x]));
   let identityIndexMissing=0,identityIndexConflicts=0;
   const checkMigration=async(store,key,record,refs)=>{
-   const legacyKey=M.legacyKey(store,key),entry=migrationMap.get(legacyKey);
+   const legacyKey=M.legacyKey('jingsou-photo-evidence-v1',store,key),entry=migrationMap.get(legacyKey);
    if(!entry){identityIndexMissing++;return;}
    try{const fingerprint=await M.fingerprint(record);if(JSON.stringify(entry.refs)!==JSON.stringify(refs)||entry.sourceFingerprint!==fingerprint){
     identityIndexConflicts++;taskIdentityConflicts.push({identityKey:'migration:'+legacyKey,reason:'MIGRATION_SOURCE_FINGERPRINT_MISMATCH'});}}
