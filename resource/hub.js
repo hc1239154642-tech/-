@@ -802,12 +802,40 @@ async function collectFormalSearch(recover=false){
 if($('collectFormalSearch'))$('collectFormalSearch').onclick=()=>collectFormalSearch();
 if($('recoverFormalCollection'))$('recoverFormalCollection').onclick=()=>collectFormalSearch(true);
 async function collectResources(retry=false){
- if(busy||!loaded)return;if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');const query=$('keyword').value,scrolling=$('scrollCollect').checked,selection=new Set(selected);busy=true;try{const prior=collection;const expectedSearchTaskId=retry?(prior?.searchTaskId||null):null;const planned=await collectionPlan(query,selection,scrolling,expectedSearchTaskId,retry&&!expectedSearchTaskId);let {rows,fullPlan}=planned;
- if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selection],[...selected]))throw Error('采集参数在规划期间已变化，请重新发起');
- if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
- if(!confirmPages(rows))return status('已取消分页采集');const origins=[...new Set(rows.map(x=>new URL(x.url).origin+'/*'))];
-  if(!await chrome.permissions.request({origins}))return status('未授权采集');await executeTask(newTask(retry?'retry':'new',query,fullPlan,prior,planned.searchTaskId),rows,scrolling,false);
- }catch(e){status(e.message+'；未确认完成，请核对已保存资源及任务记录；如需恢复请刷新。');}finally{busy=false;}
+ if(busy||!loaded)return;
+ if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');
+ const query=$('keyword').value,scrolling=$('scrollCollect').checked;
+ let selection=new Set(selected),prior=collection,bookmarkContext=null,verifiedSamples=null;
+ busy=true;
+ try{
+  if(!retry){
+   bookmarkContext=activeBookmarkSearch;
+   if(!bookmarkContext||bookmarkContext.query!==query){const stored=await chrome.storage.local.get('resourceBookmarkSearchContext');bookmarkContext=stored.resourceBookmarkSearchContext||null;}
+   if(bookmarkContext?.query===query&&Array.isArray(bookmarkContext.targets)&&bookmarkContext.targets.length){
+    const ids=bookmarkContext.targets.filter(t=>selection.has(t.id)).map(t=>t.id);
+    if(!ids.length)throw Error('本次已验证书签搜索目标与当前书签选择没有交集；请恢复对应书签选择');
+    if(collection?.searchTaskId===bookmarkContext.searchTaskId)throw Error('本次书签搜索任务已经采集；如有失败站点，请使用原任务重试');
+    verifiedSamples=activeBookmarkSearch?.searchTaskId===bookmarkContext.searchTaskId?activeBookmarkSearch.samples:null;
+    if(!verifiedSamples||ids.some(id=>!verifiedSamples[id]))throw Error('本次搜索的文档级样本不在当前工作台会话中；请重新执行书签搜索后再采集，禁止从旧标签页猜测接续');
+    selection=new Set(ids);
+    if(!confirm('将只采集本次书签搜索已验证的 '+ids.length+' 个网站，并沿用原 searchTaskId / targetRunId / 文档样本。继续？'))return status('已取消采集');
+   }else bookmarkContext=null;
+  }else if(prior?.searchTaskId){
+   const context=activeBookmarkSearch;
+   if(!context||context.searchTaskId!==prior.searchTaskId||!context.samples)throw Error('原书签搜索的文档级样本已不在当前会话；请重新搜索后建立新采集任务，不能盲目重放旧任务');
+   verifiedSamples=context.samples;
+  }
+  const expectedSearchTaskId=retry?(prior?.searchTaskId||null):(bookmarkContext?.searchTaskId||null);
+  const planned=await collectionPlan(query,selection,scrolling,expectedSearchTaskId,!expectedSearchTaskId);
+  let {rows,fullPlan}=planned;
+  if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selection],retry?[...selected]:[...selection]))throw Error('采集参数在规划期间已变化，请重新发起');
+  if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
+  if(!confirmPages(rows))return status('已取消分页采集');
+  const origins=[...new Set(rows.map(x=>new URL(x.url).origin+'/*'))];
+  if(!await chrome.permissions.request({origins}))return status('未授权采集');
+  await executeTask(newTask(retry?'retry':'new',query,fullPlan,prior,planned.searchTaskId),rows,scrolling,false,null,verifiedSamples);
+ }catch(e){status(e.message+'；未确认完成，请核对已保存资源及任务记录；如需恢复请刷新。');}
+ finally{busy=false;}
 }
 $('resumeTask').onclick=async()=>{
  if(busy||!loaded||!pendingTask)return;busy=true;try{
