@@ -12,7 +12,7 @@ const registry={pendingCandidates:[row],get:key=>key===id?row:null};
 const expansion={handoff:(_rows,key)=>key===id?{id,home:row.home,source:row.source,instruction:'人工上传至 Stocksy；仅限图库内视觉相似结果。',status:'MANUAL_ONLY',limits:{}}:null};
 function fixture({senderUrl=base+'options.html',senderId='abcdefghijklmnop',tab={id:7},storageFail=false,history=[]}={}){
  let tabs=0,sets=0,stored=history.slice();
- const ctx={JingSouManualHandoff:H,JingSouEngineRegistry:registry,V4Expansion:expansion,Date,Error,crypto:{randomUUID:(()=>{let n=0;return()=>('00000000-0000-4000-8000-'+String(++n).padStart(12,'0'));})()},navigator:{locks:{request:async(_key,fn)=>fn()}},
+ const ctx={JingSouManualHandoff:H,JingSouEngineRegistry:registry,V4Expansion:expansion,Date,Error,URL,crypto:{randomUUID:(()=>{let n=0;return()=>('00000000-0000-4000-8000-'+String(++n).padStart(12,'0'));})()},navigator:{locks:{request:async(_key,fn)=>fn()}},
   chrome:{runtime:{id:'abcdefghijklmnop',getURL:()=>base},tabs:{create:async opts=>{tabs++;A.deepEqual(JSON.parse(JSON.stringify(opts)),{url:row.home,active:true});return tab;}},storage:{local:{
    get:async key=>{A.equal(key,'manualHandoffHistory');if(storageFail)throw Error('storage unavailable');return {manualHandoffHistory:stored};},
    set:async value=>{sets++;if(storageFail)throw Error('storage unavailable');stored=value.manualHandoffHistory;}
