@@ -6,6 +6,7 @@ const MAX_COUNT=100000,MAX_SIGNATURES=20,MAX_SCAN_NODES=2500,MAX_SCAN_IMAGES=300
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function probeDocument(){
+ const MAX_COUNT=100000,MAX_SCAN_NODES=2500,MAX_SCAN_IMAGES=3000;
  const safeCount=value=>Math.max(0,Math.min(MAX_COUNT,Number.isFinite(value)?Math.floor(value):0));
  const count=selector=>{try{return safeCount(document.querySelectorAll(selector).length);}catch{return 0;}};
  const images=document.images||[];
