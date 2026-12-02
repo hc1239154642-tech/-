@@ -123,7 +123,7 @@ Artifact：`jingsou-keyword-card-detail-batch4-...`，文件 `jingsou-keyword-ca
 
 ## 7. 尚未验证与禁止宣称通过
 
-- PR #94 精确 head `7f1758d7545b1ad4d8db1606b6035339a31d30e8` 的 Run `46977575745` 与一次 rerun 均未创建可执行 steps（`steps=null`、`logs_url=null`）；已记录 `ENVIRONMENT_BLOCKED / NOT_RUN`，不是代码测试失败。\n- 本 M153 新增测试尚未取得本分支精确 Commit 的 GitHub Actions 回执。
+- PR #94 精确 head `7f1758d7545b1ad4d8db1606b6035339a31d30e8` 的 Run `46977575745` 与一次 rerun 均未创建可执行 steps（`steps=null`、`logs_url=null`）；已记录 `ENVIRONMENT_BLOCKED / NOT_RUN`，不是代码测试失败。\n- 本 M153 新增测试的 GitHub Actions job 已触发，但没有执行步骤或可下载日志；测试本身仍未验证。
 - 本地执行尚未完成；不得将文件已提交等同测试通过。
 - Windows Chrome 实机、Service Worker 休眠/重启、原生存储、真实网站搜索、104 引擎逐站、22 项 BUG 宿主核销仍未关闭。
 - 40 个候选仍是来源证据审计，不代表实站验收。
