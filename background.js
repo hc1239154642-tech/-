@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/identity-migration.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/upload-handoff-contract.js", "visual-v4/manual-handoff.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/identity-migration.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
 
 const activeBatchTasks = new Set();
 
@@ -643,15 +643,16 @@ async function openManualVisualHandoff(candidateId,sender){
  const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,candidateId);
  const tab=await chrome.tabs.create({url:handoff.targetUrl,active:true});
  if(!Number.isInteger(tab?.id))throw Error('官方页面打开未确认');
+ const handoffReceipt=JingSouUploadHandoffContract.receipt(handoff.contract,{status:'OFFICIAL_PAGE_OPENED'});
  let auditSaved=false;
  try{
   const saved=await chrome.storage.local.get('manualHandoffHistory');
   const previous=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
-  const item={engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,status:'OFFICIAL_PAGE_OPENED'};
+  const item={engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,status:'OFFICIAL_PAGE_OPENED',handoffReceipt};
   await chrome.storage.local.set({manualHandoffHistory:[...previous.slice(-99),item]});
   auditSaved=true;
  }catch{}
- return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+ return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false,handoffReceipt};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if(message?.type==="removeSearchHistory"){
@@ -2287,7 +2288,7 @@ async function openVisualUploadPicker(tabId,engineId=""){
 }
 
 async function setTrustedFileInput(tabId, filePath, engineId="", taskId="",assertCurrent=async()=>{}) {
-  const uploadState=JingSouUploadConfirmation.make({engineId});
+  const uploadState=JingSouUploadConfirmation.make({engineId,taskId});
   await assertCurrent();
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
