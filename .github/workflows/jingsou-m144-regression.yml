@@ -234,6 +234,8 @@ jobs:
         run: node tests/104-engine-keyword-result-probe-contract.cjs
       - name: 104-engine observed keyword result adapters remain evidence-gated
         run: node tests/104-engine-keyword-result-adapter-evidence.cjs
+      - name: Exact coverage of all 24 generic keyword parser gaps
+        run: node tests/104-engine-keyword-probe-batch-integrity.cjs
 
       - name: Prepare read-only keyword result probe targets
         run: node tests/104-engine-keyword-result-probe-targets.cjs > "$RUNNER_TEMP/jingsou-104-keyword-targets.json"
