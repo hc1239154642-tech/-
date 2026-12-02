@@ -848,12 +848,12 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null)
    try{const plan=checkpoint.plan.find(p=>p.id===row.id);await saveHealth({siteId:row.id,origin:new URL(plan.url).origin,ruleKey:plan.ruleKey,at:Date.now(),state:outcome.batch?'collected':diagnostic?.status||'unverified-failure',diagnostic});}catch{healthFailures++;}
   }
   if(checkpoint.completed.length!==checkpoint.plan.length)throw Error('任务仍有未处理站点');
-  const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;
+  const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;let bookmarkReceipt='';
   if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;const verifySources=async()=>{for(const batch of batches){const planned=checkpoint.plan.find(p=>p.id===batch.siteId);await collectionWorkflowCheck(planned,checkpoint.query,JSON.parse(planned.ruleKey).workflow??null);}};
    const save=()=>commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive,null,verifySources);
    // Match the deployment lock order: workflow journal -> experience -> hub.
    // Hold the source locks through the final write, not only the last read.
-   if(globalThis.ResourceAdaptive)await navigator.locks.request(ResourceAdaptive.WORKFLOW_JOURNAL_KEY,()=>navigator.locks.request(ResourceAdaptive.KEY,save));else await save();collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();let bookmarkReceipt='';try{bookmarkReceipt=await finalizeBookmarkSearchTask(checkpoint,collection)||'';}catch(e){bookmarkReceipt='书签图库/历史回执未确认：'+(e?.message||String(e));}}
+   if(globalThis.ResourceAdaptive)await navigator.locks.request(ResourceAdaptive.WORKFLOW_JOURNAL_KEY,()=>navigator.locks.request(ResourceAdaptive.KEY,save));else await save();collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();try{bookmarkReceipt=await finalizeBookmarkSearchTask(checkpoint,collection)||'';}catch(e){bookmarkReceipt='书签图库/历史回执未确认：'+(e?.message||String(e));}}
   else await writePending(checkpoint,null);
   status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':'')+(bookmarkReceipt?'；'+bookmarkReceipt:''));
   await renderHealth();
