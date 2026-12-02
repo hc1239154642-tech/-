@@ -7,9 +7,9 @@ const hub=fs.readFileSync(require('node:path').join(__dirname,'../resource/hub.j
 const start=hub.indexOf('async function finalizeBookmarkSearchTask('),end=hub.indexOf('// Local, bounded observations.',start);
 assert.ok(start>=0&&end>start,'bookmark gallery/history finalizer must remain extractable');
 const source=hub.slice(start,end);
-async function runFinalize({complete,historySaved=true,receiptSaved=true}){
+async function runFinalize({complete,historySaved=true,receiptSaved=true,historyStatus=historySaved?'started':'disabled'}){
  const task={taskId:'11111111-1111-4111-8111-111111111111',status:'opened',query:'red pavilion',createdAt:100,
-  historySaved,historyStatus:historySaved?'started':'disabled',targets:[{id:'site-a',title:'Site A'}]};
+  historySaved,historyStatus,targets:[{id:'site-a',title:'Site A'}]};
  let written=null,sent=null,persisted=0;
  const context={
   readBookmarkSearchTask:async()=>task,
@@ -41,6 +41,16 @@ test('a missing history acknowledgement leaves the task pending and never report
  const r=await runFinalize({complete:true,historySaved:true,receiptSaved:false});
  assert.equal(r.sent.status,'completed');assert.equal(r.written.status,'partial');
  assert.equal(r.written.historyStatus,'pending');assert.match(r.result,/尚未全部闭环/);
+});
+test('a failed history-start receipt blocks completion even when collection and gallery succeed',async()=>{
+ const r=await runFinalize({complete:true,historySaved:false,historyStatus:'failed',receiptSaved:false});
+ assert.equal(r.sent,null);assert.equal(r.written.historyStatus,'failed');
+ assert.equal(r.written.status,'partial');assert.match(r.result,/尚未全部闭环/);
+});
+test('an unconfirmed history-start receipt is not treated as disabled history',async()=>{
+ const r=await runFinalize({complete:true,historySaved:false,historyStatus:'pending',receiptSaved:false});
+ assert.equal(r.sent,null);assert.equal(r.written.historyStatus,'pending');
+ assert.equal(r.written.status,'partial');assert.match(r.result,/尚未全部闭环/);
 });
 test('a task without history persistence does not invent a history receipt',async()=>{
  const r=await runFinalize({complete:true,historySaved:false,receiptSaved:false});
