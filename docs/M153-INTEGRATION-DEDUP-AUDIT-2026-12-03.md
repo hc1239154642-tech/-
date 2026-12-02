@@ -174,6 +174,19 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - 两个 job 均 job-level failure，`steps=null`、`logs_url=null`；没有进入 Checkout / Node 测试。
 - 状态：`NOT RUN / RUNNER STARTUP BLOCKED`。不是测试失败，也不是测试通过。
 
+
+### 10.3 第三轮：采集回执幂等、冲突拒绝与写后回读
+
+- 已将每个书签目标在同一 searchTaskId 下的首次持久采集事实设为不可变终态：`collected / empty / failed`。
+- 完全相同的重复回执返回成功但不重复写入；状态或数量不同的旧/冲突回执整批拒绝，避免 last-write-wins 覆盖。
+- 多目标回写仍允许补齐尚未有采集事实的目标；已终态目标必须与既有回执完全一致。
+- 搜索历史写入后新增 `chrome.storage.local.get('searchHistory')` 写后回读，只有与预期完整数组一致才返回 `updated=true`；回读不一致返回 false，UI 必须提示未确认。
+- 测试夹具改为 Promise 队列，新增完全重复回执、冲突旧回执、并发冲突回执单赢家、写后回读不一致等反例。
+- 该终态不可变策略限定在同一 searchTaskId；如需重新采集或纠正结果，应创建新的搜索任务身份，不复用旧任务覆盖事实。
+- 修改文件：`background.js`、`tests/m153-bookmark-collection-history.cjs`。
+- 测试已接入既有 M153 focused workflow；本轮尚未获得可执行 Runner 的测试步骤，不能标记 PASS。
+
+
 ## 8. 下一步
 
 1. 对本分支最新精确提交执行完整 Actions，先看新增测试真实结果。
