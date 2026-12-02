@@ -34,3 +34,15 @@
 5. CI 环境阻断、用户素材缺失、网站登录/验证码限制均记 BLOCKED，不得记 PASS。
 
 本文件仅建立审计和执行门禁；没有执行任何 Windows Chrome 网站上传或宿主操作。
+
+
+## 2026-12-02 宿主回执校验器 R2 加固
+
+- 回执账本 104 个 engineId 必须与 `docs/EF-G-104-engine-rule-matrix.csv` 完全同集；22 个 bugId 必须与原始 `docs/EF-G-BUG22-HANDOFF.md` 完全同集。仅数量正确不再足够。
+- 每份回执必须绑定同一份目标构建身份。校验命令必须显式提供：
+  `--expected-commit <Windows Chrome 实际安装包对应的40位源码提交SHA>`
+  `--expected-extension-version <实际安装的 manifest version>`
+  混入其他提交或版本的回执判 FAIL，不能拼接成一个通过批次。
+- 证据文件要求解析后路径唯一、SHA-256 唯一，且至少两种证据类型；时间必须是带 UTC/offset 的 ISO 时间。
+- 对抗测试覆盖错误引擎 ID、错误 BUG ID、混合 commit、混合扩展版本、重复证据路径/字节、无时区时间、缺失回执和篡改 SHA。
+- 上述校验器只判断证据格式和一致性，不替代 104 个网站的真实操作，也不自动把 OPEN 台账改成 PASS。
