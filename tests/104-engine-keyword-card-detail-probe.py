@@ -25,6 +25,32 @@ def safe_path(value):
         return urlunsplit((p.scheme,p.netloc,p.path,"",""))
     except Exception:return ""
 
+def classify_result_cards(candidates, origin):
+    """Conservative evidence only; never treats a generic wrapper as a result card."""
+    own_host=(urlsplit(origin).hostname or "").lower()
+    ignored={"facebook.com","www.facebook.com","x.com","twitter.com","play.google.com",
+             "itunes.apple.com","apps.apple.com","www.youtube.com"}
+    accepted=[]
+    for candidate in candidates or []:
+        for sample in candidate.get("samples",[]):
+            image_hosts=set()
+            for value in sample.get("imagePaths",[]):
+                host=(urlsplit(value).hostname or "").lower()
+                if host and host!=own_host:
+                    image_hosts.add(host)
+            result_link_hosts=set()
+            for value in sample.get("linkPaths",[]):
+                host=(urlsplit(value).hostname or "").lower()
+                if host and host!=own_host and host not in ignored:
+                    result_link_hosts.add(host)
+            if (int(sample.get("textLength",0))>=40 and int(sample.get("imageCount",0))>0
+                    and int(sample.get("linkCount",0))>=2 and image_hosts and len(result_link_hosts)>=2):
+                accepted.append({"selector":candidate.get("selector",""),
+                                 "externalImageHosts":sorted(image_hosts),
+                                 "externalResultLinkHosts":sorted(result_link_hosts)})
+    return accepted
+
+
 async def inspect(browser,target):
     context=await browser.new_context(locale="en-US",timezone_id="UTC",viewport={"width":1365,"height":900})
     page=await context.new_page()
@@ -65,6 +91,18 @@ async def inspect(browser,target):
         }""",target["selectors"])
         row["titleLength"]=len(await page.title())
         row["bodyTextLength"]=len(await page.locator("body").inner_text(timeout=3000))
+        accepted=classify_result_cards(row.get("candidates",[]),target["url"])
+        row["resultCardCandidateCount"]=len(accepted)
+        row["resultCardEvidence"]=accepted[:12]
+        path=urlsplit(row.get("finalOriginPath","")).path or "/"
+        if "/blocked" in path:
+            row["status"]="ACCESS_BLOCKED"
+        elif path=="/" and not accepted:
+            row["status"]="HOME_OR_SHELL_ONLY"
+        elif accepted:
+            row["status"]="RESULT_CARD_CANDIDATES"
+        else:
+            row["status"]="NO_RESULT_CARD_EVIDENCE"
     except Exception as exc:
         row["errorClass"]=type(exc).__name__
         row["error"]="navigation or DOM inspection failed; URL query and page content omitted"
