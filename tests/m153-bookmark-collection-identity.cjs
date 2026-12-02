@@ -34,4 +34,8 @@ assert.match(hub,/\.\.\.bookmarkIdentity/);
 assert.match(hub,/checkpoint\.searchTaskId\?\{searchTaskId:checkpoint\.searchTaskId\}/);
 assert.match(hub,/本次书签搜索已验证的/);
 assert.match(hub,/文档级样本不在当前工作台会话中/);
+assert.match(hub,/searchTaskId:bookmarkContext\.searchTaskId,targetRunId:bookmarkContext\.targetRunById\.get\(row\.id\)/);
+assert.match(hub,/row\.searchTaskId\?\{searchTaskId:row\.searchTaskId,targetRunId:row\.targetRunId\}:\{\}/);
+assert.match(hub,/if\(task\.searchTaskId&&remaining\.length\)/);
+assert.match(hub,/executeTask\(task,remaining,scrolling,true,null,verifiedSamples\)/);
 console.log('M153 bookmark-search to collection-task identity contract: PASS');
