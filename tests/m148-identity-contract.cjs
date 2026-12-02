@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {webcrypto}=require('node:crypto');
+const I=require('../resource/identity.js');
+let seq=0;
+const cryptoProvider={randomUUID:()=> '00000000-0000-4000-8000-'+String(++seq).padStart(12,'0')};
+(async()=>{
+ const set=I.createIdentitySet(cryptoProvider);
+ assert.equal(I.validateRefs(set).searchTaskId,set.searchTaskId);
+ assert.notEqual(set.searchTaskId,set.engineRunId);
+ assert.notEqual(set.galleryId,set.galleryItemId);
+ assert.match(I.createActionEventId(set.sessionId,'document-A',1),/^event:/);
+ assert.throws(()=>I.createActionEventId(set.sessionId,'document-A',0));
+ assert.throws(()=>I.createId('unknown',cryptoProvider));
+ assert.throws(()=>I.createId('task',{}));
+ assert.throws(()=>I.validateRefs({...set,engineRunId:set.searchTaskId}));
+ assert.throws(()=>I.validateRefs({...set,assetId:'asset:sha256:not-a-hash'}));
+ assert.equal(I.assertSha256('A'.repeat(64),'A'.repeat(64)),'a'.repeat(64));
+ const bytes=new TextEncoder().encode('same image bytes');
+ const asset=await I.assetIdFromBytes(bytes,webcrypto);
+ assert.equal(asset,'asset:sha256:'+require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+ assert.equal(await I.assetIdFromBytes(bytes,webcrypto),asset);
+ assert.notEqual(await I.assetIdFromBytes(new TextEncoder().encode('different bytes'),webcrypto),asset);
+ await assert.rejects(()=>I.assetIdFromBytes(new Uint8Array(0),webcrypto));
+ await assert.rejects(()=>I.assetIdFromBytes('https://example.test/image.jpg',webcrypto));
+ console.log('M148 identity contract: 14 assertions PASS');
+})().catch(e=>{console.error(e);process.exitCode=1;});
