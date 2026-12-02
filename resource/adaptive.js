@@ -207,6 +207,7 @@ function inferWorkflowSequence(raw,trace=null,now=Date.now()){
 // instructions. Missing/late receipts and document changes remain explicit.
 function createActionChain(site,tabId,now=Date.now()){
  if(new URL(site).origin!==site||!site.startsWith('https://')||!Number.isInteger(tabId)||tabId<0)throw Error('连续记录目标无效');
+ const sessionId=globalThis.JingSouIdentity?.createId?.('session')||null;
  const deadline=now+120000,segments=[];let active=true,total=0,reason='recording';
  const finish=r=>{active=false;reason=r;};
  const attach=(token,doc,at=Date.now())=>{if(!active||at>=deadline||total>=64||segments.length>=8||!(/^[a-f0-9-]{36}$/i.test(token))||typeof doc!=='string'||!doc)throw Error('连续记录已结束或达到上限');if(segments.some(s=>s.token===token||s.doc===doc))throw Error('重复记录文档');const prev=segments.at(-1);if(prev&&!prev.end)prev.end='navigation-unconfirmed';segments.push({token,doc,events:[],end:null,expected:null});};
@@ -214,17 +215,38 @@ function createActionChain(site,tabId,now=Date.now()){
   if(m.kind==='event'){const e=m.event;if(!e||Object.keys(e).sort().join(',')!=='kind,selector,signals'||!['click','link','field','choice','file','submit','submit-trigger','pagination','scroll','unsupported','route','open-trigger','search-control','upload-control','next-control','image-candidate','result-container','result-card','result-title','result-link','result-cover','select-choice','check-choice','modal-opened','modal-closed','busy-started','busy-ended','alert-present','alert-cleared','download-link','result-no-cover'].includes(e.kind)||!(e.selector===null&&['scroll','route','modal-opened','modal-closed','busy-started','busy-ended','alert-present','alert-cleared','result-no-cover'].includes(e.kind)||typeof e.selector==='string'&&e.selector.length<=512&&/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/.test(e.selector))||!e.signals||Object.keys(e.signals).sort().join(',')!=='alert,busy,modal'||Object.values(e.signals).some(v=>typeof v!=='boolean')||m.seq<1||s.events.some(x=>x.seq===m.seq)||total>=64||s.expected!==null&&m.seq>s.expected)return false;const edge={'modal-opened':['modal',true],'modal-closed':['modal',false],'busy-started':['busy',true],'busy-ended':['busy',false],'alert-present':['alert',true],'alert-cleared':['alert',false]}[e.kind];if(edge&&(e.selector!==null||e.signals[edge[0]]!==edge[1])||e.kind==='result-no-cover'&&e.selector!==null)return false;s.events.push({seq:m.seq,event:{kind:e.kind,selector:e.selector,signals:{...e.signals}}});total++;return true;}
   if(!['stopped','expired','limit','context-changed','navigation'].includes(m.kind)||m.event!==null||s.expected!==null||s.events.some(x=>x.seq>m.seq))return false;s.end=m.kind;s.expected=m.seq;return true;
  };
- const result=()=>({version:1,site,state:reason,segments:segments.map(s=>{const rows=[...s.events].sort((a,b)=>a.seq-b.seq);return {events:rows.map(r=>r.event),end:s.end||'unconfirmed',complete:s.expected!==null&&s.expected===rows.length&&rows.every((r,i)=>r.seq===i+1)};}),deployable:false,liveVerified:false});
+ const result=()=>({version:1,site,state:reason,...(sessionId?{sessionId}:{}),segments:segments.map((s,index)=>{const rows=[...s.events].sort((a,b)=>a.seq-b.seq);return {events:rows.map(r=>({...r.event,...(sessionId?{eventId:globalThis.JingSouIdentity.createActionEventId(sessionId,'document-'+(index+1),r.seq)}:{})})),end:s.end||'unconfirmed',complete:s.expected!==null&&s.expected===rows.length&&rows.every((r,i)=>r.seq===i+1)};}),deployable:false,liveVerified:false});
  return {attach,receive,finish,result,active:()=>active,full:()=>total>=64,deadline,hasDocument:d=>segments.some(s=>s.doc===d)};
 }
 // Only sanitized observation data survives a restart. Never persist live tokens,
 // tab/document identifiers, URLs, input values, or a grant to replay actions.
 const ACTION_ARCHIVE_KEY='resourceActionArchivesV1',ACTION_ARCHIVE_TTL=30*86400000;
 function validateActionSnapshot(trace){
- if(!trace||Object.keys(trace).sort().join(',')!=='deployable,liveVerified,segments,site,state,version'||trace.version!==1||trace.deployable!==false||trace.liveVerified!==false||!['recording','stopped','expired','limit','scope-ended','document-revisited','observation-interrupted','context-changed','tab-closed','permission-changed','recovered'].includes(trace.state)||!Array.isArray(trace.segments)||trace.segments.length>8)throw Error('记录快照无效');
- const m=createActionChain(trace.site,0,0);let count=0;for(const [i,seg] of trace.segments.entries()){
-  if(!seg||Object.keys(seg).sort().join(',')!=='complete,end,events'||!Array.isArray(seg.events)||typeof seg.complete!=='boolean'||!['stopped','expired','limit','context-changed','navigation','navigation-unconfirmed','unconfirmed'].includes(seg.end)||seg.complete&&!['stopped','expired','limit','context-changed','navigation'].includes(seg.end)||(count+=seg.events.length)>64)throw Error('记录分段无效');
-  const token='00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),doc='archive-'+i,sender={tab:{id:0},frameId:0,documentId:doc,url:trace.site};m.attach(token,doc,1);for(const [j,event] of seg.events.entries())if(!m.receive({type:'jingsouActionChain',token,kind:'event',seq:j+1,event},sender,2))throw Error('记录事件无效');
+ const legacy='deployable,liveVerified,segments,site,state,version';
+ const withSession='deployable,liveVerified,segments,sessionId,site,state,version';
+ const keys=trace&&Object.keys(trace).sort().join(',');
+ const hasSession=keys===withSession;
+ if(!trace||keys!==legacy&&!hasSession||trace.version!==1||trace.deployable!==false||trace.liveVerified!==false||
+    hasSession&&(typeof trace.sessionId!=='string'||!/^session:[a-f0-9-]{36}$/i.test(trace.sessionId))||
+    !['recording','stopped','expired','limit','scope-ended','document-revisited','observation-interrupted','context-changed','tab-closed','permission-changed','recovered'].includes(trace.state)||
+    !Array.isArray(trace.segments)||trace.segments.length>8)throw Error('记录快照无效');
+ const m=createActionChain(trace.site,0,0);let count=0;
+ for(const [i,seg] of trace.segments.entries()){
+  if(!seg||Object.keys(seg).sort().join(',')!=='complete,end,events'||!Array.isArray(seg.events)||typeof seg.complete!=='boolean'||
+     !['stopped','expired','limit','context-changed','navigation','navigation-unconfirmed','unconfirmed'].includes(seg.end)||
+     seg.complete&&!['stopped','expired','limit','context-changed','navigation'].includes(seg.end)||(count+=seg.events.length)>64)throw Error('记录分段无效');
+  const token='00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),doc='archive-'+i,
+    sender={tab:{id:0},frameId:0,documentId:doc,url:trace.site};
+  m.attach(token,doc,1);
+  for(const [j,raw] of seg.events.entries()){
+   if(!raw||!['kind,selector,signals','eventId,kind,selector,signals'].includes(Object.keys(raw).sort().join(',')))throw Error('记录事件字段无效');
+   const event={kind:raw.kind,selector:raw.selector,signals:raw.signals};
+   if(hasSession){
+    const expected='event:'+JSON.stringify([trace.sessionId,'document-'+(i+1),j+1]);
+    if(raw.eventId!==expected)throw Error('记录事件身份不匹配');
+   }else if(Object.prototype.hasOwnProperty.call(raw,'eventId'))throw Error('旧记录不得混入未绑定事件身份');
+   if(!m.receive({type:'jingsouActionChain',token,kind:'event',seq:j+1,event},sender,2))throw Error('记录事件无效');
+  }
  }
  return JSON.parse(JSON.stringify(trace));
 }
