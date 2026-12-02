@@ -2145,7 +2145,7 @@ async function injectUploadAdapter(tabId,entry,isCurrent,documentId){
     const t=await requireCollectorTab(tabId);
     if(t.url!==entry||t.pendingUrl)throw Error("UPLOAD_TARGET_CHANGED");
     try{
-      const rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},files:["adapters/upload-rules.js","adapters/visual-entry.js","adapters/upload-confirmation.js","adapters/upload-runtime.js"]});
+      const rows=await chrome.scripting.executeScript({target:{tabId,documentIds:[documentId]},files:["visual-v4/upload-handoff-contract.js","adapters/upload-rules.js","adapters/visual-entry.js","adapters/upload-confirmation.js","adapters/upload-runtime.js"]});
       const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
       if(!row||row.frameId!==0||row.documentId!==documentId)throw Error("UPLOAD_TARGET_CHANGED");
       return;
