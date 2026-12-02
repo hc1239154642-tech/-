@@ -173,8 +173,17 @@ if($('startActionChain')){
   session.updated=(id,change,tab)=>{
    if(id!==session.tab||session.stopping)return;
    if(change.url){
-    if(!session.multiPage){void stopChain('context-changed');return;}
     try{if(new URL(change.url).origin!==session.site){void stopChain('scope-ended');return;}}catch{void stopChain('scope-ended');return;}
+    if(!session.multiPage){
+     if(tab?.status!=='complete')return;
+     session.pending=session.pending.then(async()=>{
+      if(session.stopping)return;
+      const current=safe(await chrome.tabs.get(session.tab));if(!current){void stopChain('tab-closed');return;}
+      const bound=await ResourceCollector.executeBound(chrome,current.id,current.url,()=>location.href,[],{beforeAction:allowed});
+      if(bound.documentId!==session.last?.doc)void stopChain('context-changed');
+     }).catch(()=>{if(!session.stopping)void stopChain('observation-interrupted');});
+     return;
+    }
    }
    if(change.status==='complete'||change.url&&tab?.status==='complete')schedule();
   };
