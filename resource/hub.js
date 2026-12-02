@@ -1,6 +1,35 @@
 'use strict';
 const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
+function photoEvidenceUrlLabel(value){try{const u=new URL(value);return u.origin+u.pathname.slice(0,100);}catch{return '无来源地址';}}
+function renderPhotoEvidenceLedger(result){
+ const box=$('photoEvidenceRows'),statusBox=$('photoEvidenceStatus');if(!box||!statusBox)return;
+ box.replaceChildren();
+ statusBox.textContent='权威账本共 '+result.total+' 条；本次回读 '+result.entries.length+' 条。账本损坏或读取失败不会降级为成功。';
+ if(!result.entries.length){box.append(elem('p','没有符合筛选条件的照片证据记录。'));return;}
+ for(const row of result.entries){
+  const card=elem('article'),title=elem('h3',row.engineId+' · '+row.width+' × '+row.height+' · '+row.format);
+  const meta=elem('p','状态：'+row.status+'；字节：'+row.byteLength+'；验证时间：'+new Date(row.verifiedAt).toLocaleString());
+  const ids=elem('p','任务：'+row.taskId+'；资产：'+row.assetId);
+  const digest=elem('p','SHA-256：'+row.sha256);
+  const source=elem('p','来源：'+photoEvidenceUrlLabel(row.sourceUrl||row.candidateUrl));
+  card.append(title,meta,ids,digest,source);
+  if(row.sourceUrl){const a=elem('a','打开来源网页');a.href=row.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}
+  const original=elem('p','原图响应：'+photoEvidenceUrlLabel(row.finalUrl));
+  card.append(original);
+  const link=elem('a','打开已核验原图');link.href=row.finalUrl;link.target='_blank';link.rel='noopener noreferrer';card.append(link);
+  box.append(card);
+ }
+}
+async function refreshPhotoEvidenceLedger(){
+ const api=globalThis.JingSouGalleryQuality;
+ if(!api?.readPhotoEvidenceLedger)throw Error('照片证据读取接口未加载');
+ const taskId=$('photoEvidenceTaskFilter')?.value.trim()||null;
+ const result=await api.readPhotoEvidenceLedger(chrome.storage.local,{taskId,limit:100});
+ renderPhotoEvidenceLedger(result);
+ return result;
+}
+
 // Local, bounded observations. Separate from resource/task commits; no search terms, page URLs or raw errors.
 const HEALTH=KEY+'RuleHealth',HEALTH_LIMIT=100;let healthRenderEpoch=0;
 function healthEntry(raw){
