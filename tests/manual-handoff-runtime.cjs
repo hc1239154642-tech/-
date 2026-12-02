@@ -32,6 +32,20 @@ function fixture({senderUrl=base+'options.html',senderId='abcdefghijklmnop',tab=
  f=fixture();await A.rejects(f.call('v4-not-registered'),/待核验记录/);A.equal(f.tabs,0);console.log('PASS unknown or research-only candidate cannot open through manual handoff');
  f=fixture({tab:{}});await A.rejects(f.call(),/打开未确认/);A.equal(f.tabs,1);A.equal(f.sets,0);console.log('PASS missing tab identity fails closed before audit write');
  f=fixture({storageFail:true});out=await f.call();A.equal(out.status,'OFFICIAL_PAGE_OPENED');A.equal(out.auditSaved,false);A.equal(out.automatedUpload,false);console.log('PASS storage failure is reported as auditSaved=false without implying upload or collection');
+ const bridge=require('../visual-v4/formal-bridge.js');
+ const runStart=source.indexOf('async function runLabFormalSearch(message,sender){'),runEnd=source.indexOf('\n// Only the URLs proved by the learned upload receipt',runStart);
+ A.ok(runStart>=0&&runEnd>runStart,'shared worker formal dispatch must exist');
+ let manualOpens=0,formalSearches=0;
+ const dispatchCtx={JingSouLabBridge:bridge,JingSouEngineRegistry:registry,V4Expansion:expansion,
+  openManualVisualHandoff:async(candidate,sender)=>{manualOpens++;A.equal(candidate,id);return {status:'OFFICIAL_PAGE_OPENED',automatedUpload:false,automatedSubmit:false,automatedCollection:false};},
+  liveCollectSearches:async()=>{formalSearches++;throw Error('manual handoff must not enter formal upload executor');}
+ };
+ vm.createContext(dispatchCtx);vm.runInContext(source.slice(runStart,runEnd)+';globalThis.__runLabFormalSearch=runLabFormalSearch;',dispatchCtx);
+ const request=bridge.manualRequest(registry,expansion,{type:'labRunFormalSearch',mode:'manual',action:'open-official-page',engineId:id,consent:true});
+ const routed=await dispatchCtx.__runLabFormalSearch(request,{id:'abcdefghijklmnop',url:base+'visual-v4/index.html'});
+ A.equal(routed.status,'OFFICIAL_PAGE_OPENED');A.equal(manualOpens,1);A.equal(formalSearches,0);
+ await A.rejects(()=>dispatchCtx.__runLabFormalSearch({...request,value:'data:image/png;base64,AAAA'},{id:'abcdefghijklmnop',url:base+'visual-v4/index.html'}),/请求无效/);
+ A.equal(manualOpens,1);console.log('PASS shared formal dispatch routes manual-only candidates to official page without invoking upload/search executor');
  const options=fs.readFileSync('options.js','utf8');
  A.match(options,/async function openManagedManualHandoff\(engine\)[\s\S]*?JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion/);
  A.match(options,/type:\"labRunFormalSearch\",mode:\"manual\",action:\"open-official-page\"/);
