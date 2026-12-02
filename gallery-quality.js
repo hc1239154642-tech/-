@@ -242,7 +242,7 @@ function photoEvidenceRecord(image,checked,context,now=Date.now()){
  const record={format:"jingsou-photo-evidence",version:2,searchTaskId:taskId,engineRunId:JSON.stringify([taskId,image.engineId]),galleryId:taskId,galleryItemId:identity,assetId:"asset:sha256:"+bytes.sha256,evidenceId,verificationId:"verification:"+evidenceId,sourceId,sourceUrl:sourcePage,identity,taskId,createdAt,engineId:image.engineId,resultId,previewUrl:preview.href,sourcePage,sourcePages,candidateUrl:candidate.href,finalUrl:bytes.finalUrl,width:checked.width,height:checked.height,byteLength:bytes.byteLength,mimeType:bytes.mimeType,sha256:bytes.sha256,method:bytes.method,status:checked.status,verifiedAt:now};
  if(JSON.stringify(record).length>12288)throw Error("照片证据记录超限");return record;
 }
-const PHOTO_EVIDENCE_V1_KEYS="byteLength,candidateUrl,createdAt,engineId,evidenceId,finalUrl,format,height,identity,method,mimeType,previewUrl,resultId,sha256,sourcePage,sourcePages,status,taskId,verifiedAt,version";
+const PHOTO_EVIDENCE_V1_KEYS="byteLength,candidateUrl,createdAt,engineId,evidenceId,finalUrl,format,height,identity,method,mimeType,previewUrl,resultId,sha256,sourcePage,sourcePages,status,taskId,verifiedAt,version,width";
 const PHOTO_EVIDENCE_V2_KEYS="assetId,byteLength,candidateUrl,createdAt,engineId,engineRunId,evidenceId,finalUrl,format,galleryId,galleryItemId,height,identity,method,mimeType,previewUrl,resultId,searchTaskId,sha256,sourceId,sourcePage,sourcePages,sourceUrl,status,taskId,verifiedAt,verificationId,version,width";
 function validPhotoEvidenceRecord(record){
  try{
@@ -400,7 +400,7 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
     if(matches.length!==1||used.has(matches[0].evidenceId))throw Error('照片证据与图库图片身份不唯一');
     const row=matches[0],bytes=validOriginalByteEvidence(image.originalByteEvidence);
     if(image.originalVerified!==true||image.verifiedOriginalUrl!==row.candidateUrl||image.originalWidth!==row.width||image.originalHeight!==row.height||!bytes||bytes.sha256!==row.sha256||image.photoEvidenceId!==row.evidenceId)throw Error('照片证据与图库验证结果不一致');
-    used.add(row.evidenceId);return {...image,photoEvidenceSyncStatus:'synced'};
+    used.add(row.evidenceId);return {...image,searchTaskId:row.searchTaskId,engineRunId:row.engineRunId,galleryId:row.galleryId,galleryItemId:row.galleryItemId,assetId:row.assetId,evidenceId:row.evidenceId,verificationId:row.verificationId,sourceId:row.sourceId,sourceUrl:row.sourceUrl,photoEvidenceSyncStatus:'synced'};
    });
    if(used.size!==photoEvidenceRecords.length)throw Error('照片证据未能唯一关联到图库图片');
    const oldLedger=normalizePhotoEvidenceLedger((await storage.get(PHOTO_EVIDENCE_KEY))[PHOTO_EVIDENCE_KEY]);
