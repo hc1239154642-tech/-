@@ -1718,27 +1718,38 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  }
 }
 
-function measureOriginalImage(url,timeoutMs=8000) {
- return new Promise((resolve,reject)=>{
-   if(!imageOrigin(url)){reject(Error("INVALID_ORIGINAL_URL"));return;}
-   const sample=new Image();
-   let settled=false;
-   const finish=(error,dimensions)=>{
-     if(settled)return;settled=true;
-     clearTimeout(timer);
-     sample.onload=null;sample.onerror=null;
-     if(error)reject(error);else resolve(dimensions);
-   };
-   const timer=setTimeout(()=>{sample.src="";finish(Error("TIMEOUT_OR_UNAVAILABLE"));},timeoutMs);
-   sample.referrerPolicy="no-referrer";
-   sample.onload=()=>{
-     const width=sample.naturalWidth,height=sample.naturalHeight;
-     if(width>0&&height>0)finish(null,{width,height});
-     else finish(Error("NO_VALID_PIXELS"));
-   };
-   sample.onerror=()=>finish(Error("IMAGE_LOAD_FAILED_OR_BLOCKED"));
-   sample.src=url;
- });
+async function measureOriginalImage(url,timeoutMs=8000) {
+ if(!imageOrigin(url))throw Error("INVALID_ORIGINAL_URL");
+ if(!globalThis.JingSouIdentity?.assetIdFromBytes)throw Error("BYTE_IDENTITY_MODULE_UNAVAILABLE");
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ let bitmap=null;
+ try{
+   const response=await fetch(url,{method:"GET",credentials:"omit",cache:"no-store",
+     redirect:"follow",referrerPolicy:"no-referrer",signal:controller.signal});
+   if(!response.ok)throw Error("HTTP_"+response.status);
+   if(response.type==="opaque")throw Error("OPAQUE_RESPONSE_NO_BYTE_EVIDENCE");
+   if(!imageOrigin(response.url||url))throw Error("UNSAFE_REDIRECTED_IMAGE_URL");
+   const declared=Number(response.headers.get("content-length")||0);
+   if(declared>64*1024*1024)throw Error("IMAGE_BYTE_LIMIT_EXCEEDED");
+   const blob=await response.blob();
+   if(!blob.size||blob.size>64*1024*1024)throw Error("IMAGE_BYTE_LENGTH_INVALID");
+   const bytes=await blob.arrayBuffer();
+   const format=sniffImageFormat(new Uint8Array(bytes,0,Math.min(32,bytes.byteLength)));
+   if(!format)throw Error("IMAGE_MAGIC_BYTES_UNSUPPORTED");
+   bitmap=await createImageBitmap(blob);
+   if(!bitmap.width||!bitmap.height)throw Error("NO_VALID_PIXELS");
+   const assetId=await JingSouIdentity.assetIdFromBytes(bytes);
+   const sha256=assetId.slice("asset:sha256:".length);
+   return {width:bitmap.width,height:bitmap.height,byteLength:blob.size,format,sha256,assetId,
+     resolvedUrl:response.url||url};
+ }catch(error){
+   if(controller.signal.aborted)throw Error("TIMEOUT_OR_ABORTED");
+   throw error;
+ }finally{
+   clearTimeout(timer);
+   bitmap?.close?.();
+ }
 }
 
 function getImageSourcePage(image) {
