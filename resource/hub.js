@@ -272,6 +272,7 @@ async function openSearches(recover=false){
  }finally{busy=false;}
 }
 if($('photoEvidenceRefresh'))$('photoEvidenceRefresh').onclick=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据回读失败：'+e.message;}};
+if($('photoEvidenceAudit'))$('photoEvidenceAudit').onclick=async()=>{const out=$('photoEvidenceAuditStatus');if(!out||busy)return;out.textContent='正在读取图库与照片证据账本；只读核对，不修改历史。';try{const report=await JingSouPhotoEvidenceReconcile.read(chrome.storage.local);out.textContent='双读核对：图集已验证 '+report.galleryVerified+' 条；证据账本 '+report.ledgerEntries+' 条；一致 '+report.matched+' 条；仅图集 '+report.galleryOnly+' 条；仅账本 '+report.ledgerOnly+' 条；身份/内容冲突 '+report.conflicts+' 条。'+(report.consistent?'身份映射一致；未自动迁移旧记录。':'存在冲突，已保留原记录，禁止自动覆盖。');}catch(e){out.textContent='双读核对未完成：'+e.message+'；未修改任何记录。';}};
 if($('photoEvidenceTaskFilter'))$('photoEvidenceTaskFilter').onchange=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据回读失败：'+e.message;}};
 $('open').onclick=()=>openSearches();
 if($('recoverFormalSearch'))$('recoverFormalSearch').onclick=()=>openSearches(true);
