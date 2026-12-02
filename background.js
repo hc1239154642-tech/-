@@ -43,7 +43,7 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,240),
     engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
     engineRuns:(engines||[]).filter(engine=>engine?.id).map(engine=>({engineId:engine.id,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)})),
-    status:"started",count:0,batch:Boolean(options.batch),itemCount:bookmarkSearch?bookmarkTargets.length:Number(options.itemCount)||1,bookmarkSearch,bookmarkTargets};
+    status:"started",count:0,openedCount:0,batch:Boolean(options.batch),itemCount:bookmarkSearch?bookmarkTargets.length:Number(options.itemCount)||1,bookmarkSearch,bookmarkTargets};
   return mutateSearchHistory(async()=>{
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
@@ -56,13 +56,13 @@ function mutateSearchHistory(action) {
   return searchHistoryQueue;
 }
 async function updateBookmarkSearchHistory(taskId,status,rows){
- if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','cancelled','failed'].includes(status)||!Array.isArray(rows)||rows.length>10)return false;
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||rows.length>10)return false;
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
   const record=current[index],byId=new Map(rows.map(row=>[row?.id,row]));
-  const targets=record.bookmarkTargets.map(old=>{const row=byId.get(old.bookmarkId);if(!row||row.targetRunId!==old.targetRunId)return old;const nextStatus=['completed','failed','stale'].includes(row.status)?row.status:old.status,errorCode=['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')?(row.errorCode||''):old.errorCode;return {...old,status:nextStatus,errorCode};});
-  const updated={...record,status,count:targets.filter(x=>x.status==='completed').length,completedAt:Date.now(),bookmarkTargets:targets};
+  const targets=record.bookmarkTargets.map(old=>{const row=byId.get(old.bookmarkId);if(!row||row.targetRunId!==old.targetRunId)return old;const nextStatus=['completed','opened','failed','stale'].includes(row.status)?row.status:old.status,errorCode=['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')?(row.errorCode||''):old.errorCode;return {...old,status:nextStatus,errorCode};});
+  const updated={...record,status,count:targets.filter(x=>x.status==='completed').length,openedCount:targets.filter(x=>x.status==='opened').length,completedAt:Date.now(),bookmarkTargets:targets};
   const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});return true;
  });
 }
