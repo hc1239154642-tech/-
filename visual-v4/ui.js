@@ -15,7 +15,7 @@ async function confirmManualCandidate(id){
   const r=await chrome.runtime.sendMessage(message);
   if(!r?.ok||r.status!=='RESULTS_PAGE_CONFIRMED')throw Error(r?.error||'结果页身份确认未完成');
   manualOpenedTabs.delete(id);catalog();
-  status('结果页身份已确认：'+r.origin+' · 文档 '+r.documentId.slice(0,12)+'；仅授予5分钟只读身份授权，尚未采集图片。');
+  status('结果页身份已确认：'+r.origin+' · 文档 '+r.documentId.slice(0,12)+'；只读身份凭证有效5分钟；Chrome 单站权限会保留，需在扩展管理中撤销。尚未采集图片。');
  }catch(e){status('结果页确认失败：'+String(e?.message||e));}
 }
 async function openManualCandidate(id){
