@@ -95,6 +95,8 @@ jobs:
         run: node tests/m148-executor-rule-receipt-readback.cjs
       - name: M148 photo evidence byte proof and gallery synchronization
         run: node tests/m148-photo-evidence-sync.cjs
+      - name: M150 canonical cross-module entity identity contract
+        run: node tests/m150-identity-contract.cjs
       - name: BUG-007 rotation geometry and popup/gallery Enter interaction
         run: node tests/bug007-rotation-interaction.cjs
       - name: BUG-014 F4 default and permission lifecycle
