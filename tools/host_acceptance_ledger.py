@@ -107,6 +107,28 @@ def main():
     engines=[r for r in rows if r["domain"]=="engine"]; bugs=[r for r in rows if r["domain"]=="bug"]
     if len(engines)!=104 or len(bugs)!=22 or len({r["id"] for r in engines})!=104 or len({r["id"] for r in bugs})!=22:
         raise ValueError("SOURCE_LEDGER_IDENTITY_OR_COUNT_MISMATCH")
+    # The host ledger must reconcile to the authoritative product catalog and
+    # original BUG handoff, not merely contain 104/22 unique arbitrary IDs.
+    matrix_path=Path("docs/EF-G-104-engine-rule-matrix.csv")
+    with matrix_path.open(encoding="utf-8-sig",newline="") as f:
+        matrix_rows=list(csv.DictReader(f))
+    source_engine_ids=[r.get("id","") for r in matrix_rows]
+    if len(source_engine_ids)!=104 or len(set(source_engine_ids))!=104:
+        raise ValueError("FORMAL_ENGINE_SOURCE_MATRIX_INVALID")
+    if set(source_engine_ids)!={r["id"] for r in engines}:
+        raise ValueError("HOST_LEDGER_ENGINE_ID_SET_MISMATCH")
+    bug_source=Path("docs/EF-G-BUG22-HANDOFF.md").read_text(encoding="utf-8")
+    bug_pattern=re.compile(r"^(?:000A|000B|00[1-9]|0(?:1[0-9]|20))$")
+    source_bug_ids=[]
+    for line in bug_source.splitlines():
+        if line.startswith("|"):
+            cells=line.split("|")
+            if len(cells)>1 and bug_pattern.fullmatch(cells[1].strip()):
+                source_bug_ids.append(cells[1].strip())
+    if len(source_bug_ids)!=22 or len(set(source_bug_ids))!=22:
+        raise ValueError("ORIGINAL_BUG_SOURCE_HANDOFF_INVALID")
+    if set(source_bug_ids)!={r["id"] for r in bugs}:
+        raise ValueError("HOST_LEDGER_BUG_ID_SET_MISMATCH")
     report={"format":FORMAT,"version":1,"sourceLedger":{"engines":104,"bugs":22},"counts":{"PASS":0,"FAIL":0,"BLOCKED":0},"results":[]}
     for scope,items in (("engine",engines),("bug",bugs)):
         for item in items:
