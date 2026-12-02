@@ -100,7 +100,7 @@
   }
   const alias=all?.extractedImages;
   if(alias?.taskId&&!tasks.has(alias.taskId)&&Array.isArray(alias.images))tasks.set(alias.taskId,alias);
-  const legacyRows=[],taskIdentityConflicts=[],migration=await M.read(storage),migrationMap=new Map(migration.entries.map(x=>[x.legacyKey,x]));
+  const legacyRows=[],taskIdentityConflicts=[],migration=await M.read(storage),migrationEntries=migration.entries.filter(x=>x.namespace==='jingsou-photo-evidence-v1'),migrationMap=new Map(migrationEntries.map(x=>[x.legacyKey,x]));
   let identityIndexMissing=0,identityIndexConflicts=0;
   const checkMigration=async(store,key,record,refs)=>{
    const legacyKey=M.legacyKey(store,key),entry=migrationMap.get(legacyKey);
@@ -142,7 +142,7 @@
   const count=source=>result.records.filter(x=>x.source===source).length;
   const matched=count('dual-equal'),galleryOnly=count('legacy'),ledgerOnly=count('canonical'),conflicts=result.conflicts.length;
   return {version:1,galleryVerified:legacyRows.length,ledgerEntries:canonicalRows.length,matched,galleryOnly,ledgerOnly,
-   identityMappings:migration.entries.length,identityIndexMissing,identityIndexConflicts,
+   identityMappings:migrationEntries.length,identityIndexMissing,identityIndexConflicts,
    conflicts,consistent:conflicts===0&&galleryOnly===0&&ledgerOnly===0&&identityIndexConflicts===0,conflictRows:result.conflicts.slice(0,200),
    unresolvedLegacy:galleryOnly+ledgerOnly+conflicts};
  }
