@@ -148,3 +148,20 @@ Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（
 Artifact：`jingsou-104-entry-surface-6747690f2950680a98b6bf23e537dadf3b1bcd6d`（GitHub Actions 保存 14 天）。
 
 **边界：** 该探测证明 47 个公开入口页面在本次 GitHub Runner 会话中可达；不证明桌面端权限、登录态、文件上传、服务端接收、结果解析、分页或 Windows Chrome 实机验收。104 个正式引擎的 `liveVerified` 仍为 0/104。
+
+
+## 2026-12-02｜五站关键词结果页观察后的首批专用解析器
+
+来源为 CI 只读 GET/初始 DOM artifact：`jingsou-104-keyword-result-surface-dbf227d63f05470c763c119017b6012483fd2409`，SHA-256 `7f228e7ef828c1c9ae567096ebe7c1ebbdc51e4c379d889975db90943b91ba1c`。不含页面 HTML、用户图片、查询历史或登录凭据。
+
+| engineId | 观察到的结构 | 本轮决定 |
+|---|---|---|
+| baidu-images | `.cos-masonry-container-item` 32 个，30 个同时含图片与链接 | 新增百度图片专用 rule，运行时限定 image.baidu.com/search/index，要求图片预览和通过 publisherPageUrl 验证的来源页 |
+| sogou-images | `.img-layout` 46 个，46 个含图片与链接 | 新增搜狗图片独立 parser，限定 pic.sogou.com/pics；不复用旧 sogou-visual 的不同 selector |
+| so-images | `.cell` 30 个，30 个含图片与链接 | 新增 360 图片独立 parser，限定 image.so.com/i |
+| duckduckgo-images | 页面可达，但没有图片结果卡片候选 | 不加 parser，保持 fallback/blocked |
+| flickr | `.photo-list-photo-view` 25 个图片容器，但容器内来源链接为 0 | 不加 parser，等待图片与来源页关系证据 |
+
+新增 parser 均要求真实预览图与经来源 URL 校验的页面链接同时存在，避免把孤立图片、图标、上传预览或搜索页装饰误收为结果。当前观察没有任何分页候选，三项新增规则不声明分页能力。
+
+**验收边界：** 本轮只是基于观察结构补充专用解析器及合同测试；没有重新执行网站查询、点击、滚动、上传、翻页或采集。CI 的只读 artifact 不包含真实完整 DOM 树；动态 CSS 类可能变化。新增规则的 parser contract 通过不等于网站实测通过。104 引擎矩阵 liveVerified 仍为 0/104；百度/搜狗/360 的真实结果卡采集与 Windows Chrome 仍待验收，DuckDuckGo/Flickr 保持阻断。

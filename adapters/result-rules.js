@@ -18,6 +18,12 @@ globalThis.JingSouResultRules = {
   "google-lens-uk": { parser: "lens", itemSelector: "a[href],img" },
   "google-lens-de": { parser: "lens", itemSelector: "a[href],img" },
   baidu: { parser: "baidu", itemSelector: "[data-objurl],[data-imgurl],.graph-image-card,.imgitem" },
+  // Public GET/DOM probe 2026-12-02: 30 result-card candidates on image.baidu.com.
+  // The runtime still validates a real image + source anchor before admitting a card.
+  "baidu-images": { parser: "baidu", itemSelector: ".cos-masonry-container-item,.img-cell-w6C5O" },
+  // Separate keyword-image routes: do not reuse the unrelated legacy visual-search selector.
+  "sogou-images": { parser: "sogou-images", itemSelector: ".img-layout" },
+  "so-images": { parser: "so-images", itemSelector: ".cell" },
   tineye: { parser: "tineye", itemSelector: ".match,.match-row", continuation: "explicit-link-only", continuationEvidence: "https://tineye.com/faq/", continuationNote: "Sort controls are not pagination; follow only a visible explicit next-page link." },
   lenso: {
     parser: "lenso", itemSelector: "[class*='result'],[class*='image'],article",

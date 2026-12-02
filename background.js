@@ -4139,6 +4139,43 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         add(preview, original, source, img.alt || img.title, img.naturalWidth || img.width, img.naturalHeight || img.height,"",img);
       }
     }
+    if (rule.parser === "baidu" && location.hostname === "image.baidu.com" && /^\\/search\\/index\\/?$/i.test(location.pathname)) {
+      for(const item of document.querySelectorAll(rule.itemSelector)){
+        const img=item.matches("img")?item:item.querySelector("img");
+        const link=item.matches("a[href]")?item:item.querySelector("a[href]")||item.closest("a[href]");
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,item.getAttribute("data-objurl"),item.getAttribute("data-imgurl"),
+          img?.getAttribute("data-original"),img?.getAttribute("data-full"))||preview;
+        const source=publisherPageUrl(link?.href||"");
+        if(!preview||!source)continue;
+        add(preview,original,source,img.alt||img.title||"",img.naturalWidth||img.width||0,
+          img.naturalHeight||img.height||0,item.innerText||"",img);
+      }
+    }
+    if (rule.parser === "sogou-images" && location.hostname === "pic.sogou.com" && /^\\/pics\\/?$/i.test(location.pathname)) {
+      for(const item of document.querySelectorAll(rule.itemSelector)){
+        const img=item.querySelector("img"),link=item.matches("a[href]")?item:item.querySelector("a[href]");
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,img?.getAttribute("data-original"),img?.getAttribute("data-full"),
+          img?.getAttribute("data-src"))||preview;
+        const source=publisherPageUrl(link?.href||"");
+        if(!preview||!source)continue;
+        add(preview,original,source,img.alt||img.title||"",img.naturalWidth||img.width||0,
+          img.naturalHeight||img.height||0,item.innerText||"",img);
+      }
+    }
+    if (rule.parser === "so-images" && location.hostname === "image.so.com" && /^\\/i\\/?$/i.test(location.pathname)) {
+      for(const item of document.querySelectorAll(rule.itemSelector)){
+        const img=item.querySelector("img"),link=item.matches("a[href]")?item:item.querySelector("a[href]");
+        const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
+        const original=bestImageCandidate(img,img?.getAttribute("data-original"),img?.getAttribute("data-full"),
+          img?.getAttribute("data-src"))||preview;
+        const source=publisherPageUrl(link?.href||"");
+        if(!preview||!source)continue;
+        add(preview,original,source,img.alt||img.title||"",img.naturalWidth||img.width||0,
+          img.naturalHeight||img.height||0,item.innerText||"",img);
+      }
+    }
     if (rule.parser === "baidu") document.querySelectorAll(rule.itemSelector).forEach((item) => { const img = item.matches("img") ? item : item.querySelector("img"); const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||""; const original=bestImageCandidate(img,item.getAttribute("data-objurl")||item.getAttribute("data-imgurl"))||preview; add(preview||original,original,item.closest("a[href]")?.href||item.querySelector("a[href]")?.href,img?.alt,img?.naturalWidth,img?.naturalHeight,"",img); });
     if (rule.parser === "tineye") document.querySelectorAll(rule.itemSelector).forEach((item) => {
       const img=item.querySelector("img"),links=[...item.querySelectorAll("a[href]")];
