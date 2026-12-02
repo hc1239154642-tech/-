@@ -46,3 +46,12 @@
 ## 第三批探测排期
 
 下一批五个通用关键词回退站点：Startpage、Dogpile、Qwant、Oscobo、Gibiru。继续采用公开 GET + 初始 DOM 只读检查，不做登录、点击、上传、提交、滚动或下载。
+
+
+## CI Run #1176 最终回执
+
+- Workflow Run：`46872630644`，93/93 steps PASS。
+- 40 候选证据边界、144 注册表、104 矩阵、书签筛选/派发、学习器、图片证据、22 项 BUG 本地台账、全部 DOM 回归及归档身份构建均通过。
+- 47 个入口只读探测步骤完成并上传 artifact；此步骤完成只表示探测流程完成，逐站 HTTP 状态仍须读 artifact。
+- 第二批五站只读探测步骤完成并上传 artifact；逐站结果为 2 个 HTTP 200、3 个 HTTP 错误，0 个站点取得可接入结果卡。
+- exact-commit TEST ZIP 构建及 archive identity 检查通过；该 ZIP 是 CI TEST artifact，不是 Windows Chrome 实机验收，也不是正式发布包。
