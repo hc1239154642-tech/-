@@ -64,8 +64,6 @@ jobs:
         run: node tests/m150-unified-action-session.cjs
       - name: M151 action recorder SPA navigation permission and checkpoint lifecycle
         run: node tests/m151-action-recorder-lifecycle.cjs
-      - name: M151 action recorder SPA navigation permission and checkpoint lifecycle
-        run: node tests/m151-action-recorder-lifecycle.cjs
       - name: Unified manual handoff contract
         run: node tests/manual-handoff-contract.cjs
       - name: Manual handoff background runtime and UI bridge
