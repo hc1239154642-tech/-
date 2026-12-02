@@ -76,3 +76,9 @@
 ## 第四批候选
 
 下一批优先：Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。仍按只读 GET/DOM 探测推进。
+
+
+
+## 第四批探测实施记录
+
+第四批目标生成器、只读 DOM 探测器及安全契约已接入统一 CI，执行顺序位于 Dogpile/Qwant 二级结构核验之后。目标为 Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。结果产出独立 artifact；即使单站 HTTP 阻断，仍继续后续源码/DOM回归。当前尚未取得本批逐站运行回执，不预写结果，不添加任何 parser。
