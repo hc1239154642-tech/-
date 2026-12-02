@@ -139,7 +139,7 @@ function candidates(image){
 }
 function verifiedOriginalMatches(image){
  const url=String(image?.verifiedOriginalUrl||"").trim();
- const byteProof=image?.originalBytesVerified===true&&Number.isSafeInteger(image.originalByteLength)&&image.originalByteLength>0&&
+ const byteProof=image?.originalBytesVerified===true&&image?.assetId==='asset:sha256:'+String(image.originalSha256||'')&&Number.isSafeInteger(image.originalByteLength)&&image.originalByteLength>0&&
    image.originalByteLength<=30*1024*1024&&/^[a-f0-9]{64}$/.test(String(image.originalSha256||''))&&
    ['PNG','JPEG','GIF','WebP','AVIF','BMP'].includes(image.originalFormat)&&image.originalBytesVerifiedUrl===url;
  if(image?.originalVerified!==true||!byteProof||!url||!measuredPixels(image.originalWidth,image.originalHeight))return false;
@@ -241,7 +241,7 @@ function dominantProbeFailure(categories){
 function candidateKey(image){const selected=chooseOriginalCandidate(image);return JSON.stringify([selected.status,selected.urls]);}
 // Snapshot the exact card, source membership, candidate ordering and existing
 // audit state before asynchronous probing. A second window may finish first.
-const ORIGINAL_AUDIT_FIELDS=['originalWidth','originalHeight','originalVerified','verifiedOriginalUrl','originalBytesVerified','originalByteLength','originalFormat','originalSha256','originalBytesVerifiedUrl','originalBytesFinalUrl','originalVerificationInputKey','originalVerificationCandidateKey','originalVerificationStatus','originalVerificationFailure','originalVerificationReason'];
+const ORIGINAL_AUDIT_FIELDS=['originalWidth','originalHeight','originalVerified','verifiedOriginalUrl','originalBytesVerified','originalByteLength','originalFormat','originalSha256','assetId','originalBytesVerifiedUrl','originalBytesFinalUrl','originalVerificationInputKey','originalVerificationCandidateKey','originalVerificationStatus','originalVerificationFailure','originalVerificationReason'];
 function originalAuditIdentity(image){return JSON.stringify([image?.resultId||'',image?.engineId||'',image?.url||'',image?.sourcePage||'',Array.isArray(image?.sourcePages)?image.sourcePages:[],candidateKey(image),ORIGINAL_AUDIT_FIELDS.map(k=>image?.[k]??null)]);}
 // A comparison can only authorize an advisory download for the same unique
 // current card. Keep source and candidate provenance bound to the read snapshot.
@@ -282,7 +282,7 @@ function verificationPatch(image,checked){
      originalVerificationInputKey:candidateKey(image),originalWidth:checked.width,originalHeight:checked.height,
      originalVerified:true,verifiedOriginalUrl:checked.url,originalBytesVerified:bytesVerified,
      originalByteLength:bytesVerified?b.byteLength:0,originalFormat:bytesVerified?b.format:'',
-     originalSha256:bytesVerified?b.sha256:'',originalBytesVerifiedUrl:bytesVerified?checked.url:'',
+     originalSha256:bytesVerified?b.sha256:'',assetId:bytesVerified?'asset:sha256:'+b.sha256:'',originalBytesVerifiedUrl:bytesVerified?checked.url:'',
      originalBytesFinalUrl:bytesVerified?(b.finalUrl||checked.url):'',
      originalVerificationStatus:checked.status,originalVerificationFailure:dominantProbeFailure(checked.failureCategories),
      originalVerificationReason:checked.reason};
@@ -385,7 +385,7 @@ function cleanPhotoEvidenceRecord(raw){
    typeof raw.resultId!=='string'||!raw.resultId||raw.resultId.length>2048||
    typeof raw.engineId!=='string'||!raw.engineId||raw.engineId.length>128||
    typeof raw.evidenceId!=='string'||!raw.evidenceId||raw.evidenceId.length>4096||
-   typeof raw.sha256!=='string'||!/^[a-f0-9]{64}$/.test(raw.sha256)||raw.assetId!=='sha256:'+raw.sha256||
+   typeof raw.sha256!=='string'||!/^[a-f0-9]{64}$/.test(raw.sha256)||raw.assetId!=='asset:sha256:'+raw.sha256||
    !Number.isSafeInteger(raw.taskCreatedAt)||raw.taskCreatedAt<0||!Number.isSafeInteger(raw.verifiedAt)||raw.verifiedAt<1||
    !Number.isSafeInteger(raw.width)||raw.width<1||!Number.isSafeInteger(raw.height)||raw.height<1||
    !Number.isSafeInteger(raw.byteLength)||raw.byteLength<1||raw.byteLength>30*1024*1024||
@@ -408,7 +408,7 @@ function photoEvidenceRecord(image,checked,{taskId,createdAt},now=Date.now()){
  const optional=value=>{const u=publicHttpsUrl(value);return u&&u.href===value?value:'';};
  const source=optional(image.sourcePage)||(Array.isArray(image.sourcePages)?image.sourcePages.map(optional).find(Boolean):'')||'';
  return cleanPhotoEvidenceRecord({version:1,evidenceId:JSON.stringify([taskId,resultId,b.sha256,now]),
-  assetId:'sha256:'+b.sha256,taskId,taskCreatedAt:createdAt,galleryId:taskId,
+  assetId:'asset:sha256:'+b.sha256,taskId,taskCreatedAt:createdAt,galleryId:taskId,
   galleryItemId:JSON.stringify([taskId,String(image.engineId||''),resultId]),resultId,engineId:String(image.engineId||''),
   sourceUrl:source,previewUrl:optional(image.url),candidateUrl:candidate.href,finalUrl:final.href,
   width:checked.width,height:checked.height,format:b.format,byteLength:b.byteLength,sha256:b.sha256,
