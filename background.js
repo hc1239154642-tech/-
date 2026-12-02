@@ -610,21 +610,24 @@ async function dispatchBookmarkSearch(message,sender){
  const source=chrome.runtime.getURL('resource/hub.html');
  if(sender?.id!==chrome.runtime.id||typeof sender.url!=='string'||sender.url.split(/[?#]/)[0]!==source)throw Error('书签搜索派发来源无效');
  const request=ResourceBookmarkDispatch.prepare({query:message.query,targets:message.targets});
- const taskId=crypto.randomUUID(),results=[],tabs=[];
- for(const target of request.targets){
-  try{
-   const tab=await chrome.tabs.create({url:target.searchUrl,active:false});
-   if(!tab?.id)throw Error('浏览器未返回搜索标签身份');
-   tabs.push({tabId:tab.id,siteId:target.id,siteName:target.title,origin:target.origin,taskId,source:'bookmark',createdAt:Date.now()});
-   results.push({id:target.id,title:target.title,status:'opened',tabId:tab.id});
-  }catch(error){results.push({id:target.id,title:target.title,status:'failed',error:String(error?.message||error).slice(0,240)});}
- }
- if(tabs.length>1&&chrome.tabs.group){
-  try{const groupId=await chrome.tabs.group({tabIds:tabs.map(x=>x.tabId)});await chrome.tabGroups.update(groupId,{title:'镜搜 · 书签定向搜索',color:'blue'});}
-  catch(error){for(const row of results)if(row.status==='opened')row.groupWarning=String(error?.message||error).slice(0,160);}
- }
- if(tabs.length)await chrome.storage.local.set({lastSearchTabs:tabs});
- return {taskId,requestedCount:request.targets.length,dispatchedCount:tabs.length,results};
+ const taskId=crypto.randomUUID();
+ return admitSearchNetwork('bookmark-dispatch:'+taskId,async()=>{
+  const results=[],tabs=[];
+  for(const target of request.targets){
+   try{
+    const tab=await chrome.tabs.create({url:target.searchUrl,active:false});
+    if(!tab?.id)throw Error('浏览器未返回搜索标签身份');
+    tabs.push({tabId:tab.id,siteId:target.id,siteName:target.title,origin:target.origin,taskId,source:'bookmark',createdAt:Date.now()});
+    results.push({id:target.id,title:target.title,status:'opened',tabId:tab.id});
+   }catch(error){results.push({id:target.id,title:target.title,status:'failed',error:String(error?.message||error).slice(0,240)});}
+  }
+  if(tabs.length>1&&chrome.tabs.group){
+   try{const groupId=await chrome.tabs.group({tabIds:tabs.map(x=>x.tabId)});await chrome.tabGroups.update(groupId,{title:'镜搜 · 书签定向搜索',color:'blue'});}
+   catch(error){for(const row of results)if(row.status==='opened')row.groupWarning=String(error?.message||error).slice(0,160);}
+  }
+  if(tabs.length)await chrome.storage.local.set({lastSearchTabs:tabs});
+  return {taskId,requestedCount:request.targets.length,dispatchedCount:tabs.length,results};
+ });
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message && message.type === "dispatchBookmarkSearch") {
