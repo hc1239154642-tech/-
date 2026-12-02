@@ -10,7 +10,7 @@
     "source": "https://copyseeker.net/reverse-image-search",
     "privacySource": "https://copyseeker.net/privacy-policy",
     "termsSource": "https://copyseeker.net/fr/terms-of-service",
-    "note": "官方 Reverse Image Search 页面说明支持文件上传/拖放及图片 URL，格式 JPEG/PNG/WebP/GIF；官方法文 Terms 页面（2026-09-12）确认网页反向图片搜索、搜索完成后自动删除上传图片，并列出最大 20MB，且允许个人或商业用途但仍须遵守条款。官方隐私政策正文本轮仍返回 403；产品页英文路径也受抓取限制，日文官方索引页可见 24 小时删除说明。上述资料不构成镜搜第三方自动化授权，继续仅人工交接，不配置自动上传限制。",
+    "note": "官方 Reverse Image Search 页面说明支持文件上传/拖放及图片 URL，格式 JPEG/PNG/WebP/GIF；官方法文 Terms 页面（2026-10-17）确认网页反向图片搜索、搜索完成后自动删除上传图片，并列出最大 20MB，且允许个人或商业用途但仍须遵守条款。官方隐私政策正文本轮仍无法读取；官方日文索引摘要另显示搜索数据 24 小时内删除。上述资料不构成镜搜第三方自动化授权，继续仅人工交接，不配置自动上传限制。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -80,7 +80,7 @@
     "evidence": "provider-doc",
     "home": "https://www.pixtastock.com/",
     "source": "https://www.pixtastock.com/c34",
-    "note": "官网 Search by Image 支持拖放或选择图片；仅 JPG/PNG、小于 8MB、分辨率小于 7000×7000；订阅可用性待核。",
+    "note": "官网 Search by Image 支持拖放或选择图片；仅 JPG/PNG、小于 8MB、分辨率小于 7000×7000，且官方页面明确仅订阅计划可用。订阅资格、实站登录状态和浏览器自动化许可仍未核；仅人工交接。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -272,11 +272,11 @@
     "name": "Icons8",
     "region": "国际",
     "kind": "stock",
-    "mode": "research",
+    "mode": "manual",
     "evidence": "provider-doc",
     "home": "https://icons8.com/",
     "source": "https://icons.docs.icons8.com/",
-    "note": "官方文档确认 Search by Image 可上传参考图查找相似图标、插画和照片；下载格式、免费额度及署名/商标许可需逐项核验。",
+    "note": "官方文档确认 Search by Image 可上传参考图查找相似图标、插画和照片；免费 Logos/Popular/Characters 类别仍需署名，Logo 与 Characters 的商业使用需与商标权利人确认。仅 Icons8 素材库内视觉搜索，不是全网反搜；仅人工交接。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -318,10 +318,12 @@
     "evidence": "provider-doc",
     "home": "https://www.graphic-image.inpit.go.jp/",
     "source": "https://www.graphic-image.inpit.go.jp/",
-    "note": "日本特许厅/INPIT 官方图像意匠检索，支持形状、颜色和局部图像搜索；已公告 2026-12-28 17:00 停止服务，仅短期人工交接，不开发长期自动适配。",
+    "note": "日本特许厅/INPIT 官方图像意匠检索，支持形状、颜色和局部图像搜索；INPIT 官方公告确认 2026-12-28 17:00（日本时间）停止服务，J-PlatPat 意匠检索继续可用。仅短期人工交接，不开发长期自动适配。",
     "enabled": false,
     "hostVerified": false,
-    "collectionVerified": false
+    "collectionVerified": false,
+    "retirementSource": "https://www.inpit.go.jp/info/graphic-image/others/20260713.html",
+    "retirementAt": "2026-12-28T17:00:00+09:00"
   },
   {
     "id": "v4-au-design",

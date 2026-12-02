@@ -33,19 +33,24 @@ t('all 40 candidates retain only declared evidence classes and review modes',()=
 });
 t('source evidence counts reconcile to the 40-candidate audit',()=>{
  const counts=pending.reduce((o,x)=>(o[x.evidence]=(o[x.evidence]||0)+1,o),{});
- A.deepEqual(counts,{'provider-doc':33,'mobile-doc':4,'community-list':3});
+ A.deepEqual(counts,{'provider-doc':33,'mobile-doc':7});
 });
 t('mobile-only evidence never upgrades to a desktop upload handoff',()=>{
  const rows=pending.filter(x=>x.evidence==='mobile-doc');
- A.equal(rows.length,4);
+ A.equal(rows.length,7);
  A.ok(rows.every(x=>x.mode==='research'));
  A.ok(rows.every(x=>/App|iOS|Android|手机|移动端/.test(x.note)));
 });
-t('third-party aggregation evidence never upgrades to target-site native upload',()=>{
- const rows=pending.filter(x=>x.evidence==='community-list');
- A.equal(rows.length,3);
- A.ok(rows.every(x=>x.mode==='research'&&/第三方/.test(x.note)));
- A.ok(rows.every(x=>!Object.hasOwn(ctx.V4Expansion,'handoff')||!ctx.V4Expansion.instructions?.[x.id]));
+t('no candidate remains supported only by third-party community aggregation evidence',()=>{
+ A.equal(pending.filter(x=>x.evidence==='community-list').length,0);
+});
+t('AliExpress, Taobao and 1688 now have official mobile evidence but remain research-only',()=>{
+ const expected={
+  'v4-aliexpress':'https://play.google.com/store/apps/details?id=ru.aliexpress.buyer',
+  'v4-taobao':'https://data.alibabagroup.com/ecms-files/886023430/c330302f-bfdd-4c79-a5ac-614446292e68.pdf#page=23',
+  'v4-1688':'https://play.google.com/store/apps/details?hl=zh_CN&id=com.alibaba.lite'
+ };
+ for(const [id,source] of Object.entries(expected)){const x=R.get(id);A.equal(x.evidence,'mobile-doc');A.equal(x.mode,'research');A.equal(x.source,source);A.equal(x.enabled,false);A.equal(x.executable,false);A.match(x.note,/官方.*App|官方年报/);}
 });
 t('explicit POST and offline API research candidates remain non-executable until separate authorization and live verification',()=>{
  for(const x of pending.filter(x=>['explicit-post','api-offline'].includes(x.mode))){A.equal(x.enabled,false);A.equal(x.executable,false);A.equal(R.isExecutable(x.id),false);}
@@ -66,7 +71,7 @@ t('Copyseeker official product, privacy and accessible localized Terms evidence 
  A.equal(x.privacySource,'https://copyseeker.net/privacy-policy');
  A.equal(x.termsSource,'https://copyseeker.net/fr/terms-of-service');
  A.match(x.note,/JPEG\/PNG\/WebP\/GIF/);A.match(x.note,/搜索完成后自动删除/);
- A.match(x.note,/最大 20MB/);A.match(x.note,/2026-09-12/);A.match(x.note,/隐私政策正文.*403/);
+ A.match(x.note,/最大 20MB/);A.match(x.note,/2026-10-17/);A.match(x.note,/隐私政策正文.*无法读取/);
  A.match(x.note,/不构成镜搜第三方自动化授权/);
  A.equal(x.enabled,false);A.equal(x.executable,false);
 });
@@ -88,7 +93,16 @@ t('SearchByImage is classified as its own third-party product aggregator',()=>{
  const x=R.get('v4-searchbyimage');A.equal(x.mode,'research');A.match(x.note,/AliExpress、Alibaba、Amazon、eBay/);A.match(x.note,/不证明各商城原生接口开放/);A.match(x.note,/留存.*尚未核实/);
 });
 t('RIMG privacy record separates 45-day upload logs from image deletion timing',()=>{
- const x=R.get('v4-rimg'),h=ctx.V4Expansion.handoff(all,'v4-rimg');A.match(x.note,/日志.*45天/);A.match(x.note,/未给出精确时长/);A.match(h.instruction,/非保密测试图/);
+ const x=R.get('v4-rimg'),h=ctx.V4Expansion.handoff(all,'v4-rimg');A.equal(x.privacySource,'https://rimg.us/docs/privacy.html');A.match(x.note,/Google Lens/);A.match(x.note,/日志.*45天/);A.match(x.note,/未给出精确时长/);A.match(h.instruction,/非保密测试图/);
+});
+t('Icons8 official Search by Image is now a library-scoped manual handoff',()=>{
+ const x=R.get('v4-icons8'),h=ctx.V4Expansion.handoff(all,'v4-icons8');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');A.match(x.note,/上传参考图/);A.match(x.note,/署名/);A.match(x.note,/商标权利人/);A.equal(h.status,'MANUAL_ONLY');A.equal(x.enabled,false);A.equal(x.executable,false);
+});
+t('PIXTA official Search by Image limits include subscription-only access',()=>{
+ const x=R.get('v4-pixta');A.equal(x.mode,'manual');A.match(x.note,/小于 8MB/);A.match(x.note,/7000×7000/);A.match(x.note,/仅订阅计划可用/);
+});
+t('Graphic Image Park is a time-limited manual source with official retirement evidence',()=>{
+ const x=R.get('v4-graphic-image-park'),h=ctx.V4Expansion.handoff(all,'v4-graphic-image-park');A.equal(x.retirementAt,'2026-12-28T17:00:00+09:00');A.equal(x.retirementSource,'https://www.inpit.go.jp/info/graphic-image/others/20260713.html');A.equal(x.mode,'manual');A.match(x.note,/2026-12-28 17:00/);A.equal(h.status,'MANUAL_ONLY');A.equal(x.enabled,false);A.equal(x.executable,false);
 });
 t('WIPO automation prohibition remains explicit and manual-only',()=>{
  const x=R.get('v4-wipo-brand'),h=ctx.V4Expansion.handoff(all,'v4-wipo-brand');
@@ -113,7 +127,7 @@ t('27-record source catalog JSON stays in exact identity and evidence parity wit
  for(const source of ctx.V4VisualCandidates){
   const row=byId.get(source.id);
   A.ok(row,'JSON source catalog missing '+source.id);
-  for(const key of ['name','region','kind','mode','evidence','home','source','note'])
+  for(const key of ['name','region','kind','mode','evidence','home','source','note','retirementSource','retirementAt'])
    A.equal(row[key],source[key],source.id+' JSON/JS drift: '+key);
   A.equal(row.enabled,false,source.id+' JSON candidate unexpectedly enabled');
   A.equal(row.hostVerified,false,source.id+' JSON candidate unexpectedly host verified');

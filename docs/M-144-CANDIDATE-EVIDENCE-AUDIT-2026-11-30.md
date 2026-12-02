@@ -16,8 +16,8 @@
 | 来源类型 | 数量 | 含义 |
 |---|---:|---|
 | provider-doc | 33 | 候选服务/产品自身的官方文档、帮助中心或官方页面 |
-| mobile-doc | 4 | 官方来源只证明移动 App 能力，不能推定桌面网页上传 |
-| community-list | 3 | 第三方聚合工具说明，不证明目标商城原生支持 |
+| mobile-doc | 7 | 官方来源只证明移动 App 能力，不能推定桌面网页上传 |
+| community-list | 0 | 已无仅依赖第三方聚合列表的候选 |
 | 合计 | 40 | 全部仍待真实宿主验证 |
 
 ## 需要特别保留的边界
@@ -139,3 +139,39 @@
 | Getty Images | Getty Images Services 的 Search Guide： https://view.ceros.com/getty-images-services/dei-search-guide ，由 Ceros 承载；正文明确“Use Search by Image to upload a photo and find visually similar content”，并说明可查看类似图像/视频。 | 已确认 Getty 素材库内视觉相似搜索能力；指南未说明上传格式、文件大小或镜搜自动化许可。来源 URL 改为可读取的指南；继续 manual、disabled、non-executable，不自动上传、采集或购买。 |
 
 **核验范围修订：** 此前“Copyseeker、Getty 官方正文均无法核验”的阻断不再适用于上述功能/条款资料：Getty 的 Search Guide 正文已可读取；Copyseeker 的法文 Terms 正文已可读取，但 Privacy Policy 与英文产品页仍受限。该结论不是 40 个候选实站验证，也不代表 40 个候选均获得自动化许可。
+
+
+## 2026-12-02｜40 个候选官方来源分级复核收束（非实站验收）
+
+本轮把此前 3 个 community-list 候选改为可追溯的官方移动端证据，并补齐候选条目的功能边界、使用限制和服务退役信息。
+
+### 最新来源分级
+
+| 来源类型 | 数量 | 最新结论 |
+|---|---:|---|
+| provider-doc | 33 | 官方产品页、帮助中心、条款、隐私政策、官方企业年报等 |
+| mobile-doc | 7 | 官方 App 商店页面/官方移动产品公告/官方移动应用说明；不推定桌面网页能力 |
+| community-list | 0 | 40 个候选不再有仅依赖第三方聚合说明的条目 |
+| 合计 | 40 | 40/40 来源分级完成；0/40 实站自动化验收 |
+
+### 三个原 community-list 候选的来源升级
+
+- **AliExpress**：改用 Google Play 官方应用列表；发布者为 ALIEXPRESS CIS HOLDING PTE. LTD.，说明支持 Visual search by photo。仅移动 App 证据，桌面网页和公开 API 仍未确认。
+- **淘宝**：改用 Alibaba Group FY2022 官方年报；说明 Taobao App 搜索支持上传照片及二维码/条码扫描。仅移动 App 证据，不推定桌面网页上传。
+- **1688**：改用 Google Play 官方 1688AI版应用列表；发布者为 1688.com，说明可上传商品图片查找同款/相似商品。仅移动 App 证据，不推定桌面网页或浏览器自动化。
+
+### 本轮其他证据修订
+
+- **Copyseeker**：官方法文 Terms 页面更新日期改为 2026-10-17；正文说明搜索完成后自动删除上传图片，最大 20MB。官方隐私政策正文仍未能读取；索引摘要中的 24 小时删除信息单独标注，不混作 Terms 正文。继续 manual。
+- **Icons8**：官方文档明确 Search by Image 可用上传图片查找相似图标/插画/照片；免费类别署名及 Logos/Characters 商标权利人许可提醒写入记录。升级为 manual handoff，不进入自动执行器。
+- **PIXTA**：官方页面确认 JPG/PNG、小于 8MB、分辨率小于 7000×7000，且 Search by Image 仅订阅计划可用。
+- **RIMG**：增加直接 Privacy Policy 来源链接；明确上传图片处理后短期删除（未公布精确时长），上传日志中的重命名文件名、IP、时间戳最多保留 45 天，并发往第三方搜索引擎。
+- **Graphic Image Park**：新增官方退役公告来源与固定退役时间 2026-12-28 17:00（日本时间）；仅短期人工交接，退役后应从可用入口中移除。
+
+### 权限与验收边界
+
+- 40 个候选全部仍为 `pending-review`、`enabled=false`、`executable=false`、`hostVerified=false`、`collectionVerified=false`。
+- 7 个 mobile-doc 候选全部保持 `research`，不提供桌面上传适配。
+- Icons8 虽升级为 manual handoff，也只允许用户打开官方图库自行操作；不自动上传、提交、采集或下载。
+- Kagi explicit POST 端点继续只作来源记录，未完成账户授权、真实请求/响应和第三方许可核验前不可执行。
+- 40/40 来源分级完成不等于 40/40 网站可用或实机通过；真实登录、地区、上传、提交、结果解析、分页、原图和权限仍待逐站验证。
