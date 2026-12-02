@@ -31,4 +31,4 @@ for(const row of formal){
 }
 console.log('PASS Yandex Georgia remains manual-only; assist records are excluded from executable keyword-template validation');
 console.log('PASS',formal.length,'formal keyword engines pass three encoded-query route checks');
-console.log('TOTAL',formal.length*3+7,'PASS');
+console.log('PASS assist-mode keyword route boundary and formal keyword URL checks complete');
