@@ -3,10 +3,11 @@
  * "file-set" never means the website accepted the upload.
  */
 (function(root,factory){
- const api=factory();
+ const Contract=typeof module==='object'&&module.exports?require('../visual-v4/upload-handoff-contract.js'):root.JingSouUploadHandoffContract;
+ const api=factory(Contract);
  if(root)root.JingSouUploadConfirmation=api;
  if(typeof module==="object"&&module.exports)module.exports=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(Contract){
 "use strict";
 const EVENTS=new Set([
  "ENTRY_FOUND","INPUT_READY","HANDOFF_ATTEMPTED","HANDOFF_UNVERIFIED","FILE_SET","INPUT_REPLACED","INPUT_EMPTY",
@@ -26,7 +27,8 @@ function classify(input){
  if(/LOGIN|SIGN.IN|LOG.IN/.test(str))return "LOGIN_REQUIRED";
  return "UNKNOWN";
 }
-function make({engineId="",startedAt=Date.now(),clock=()=>Date.now()}={}){
+function make({engineId="",taskId="",startedAt=Date.now(),clock=()=>Date.now()}={}){
+ if(!Contract?.formal||!Contract?.receipt)throw Error('UPLOAD_HANDOFF_CONTRACT_UNAVAILABLE');
  const id=typeof engineId==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(engineId)
   ?engineId:"other";
  let phase="STARTED",evidence="",lastAt=startedAt;
@@ -57,14 +59,18 @@ function make({engineId="",startedAt=Date.now(),clock=()=>Date.now()}={}){
    if(kind==="FAILED"||kind==="CANCELLED"){failed=true;evidence=classify(code);}
    return snapshot();
  };
- const snapshot=()=>({
-   engineId:id,phase,fileInputAccepted:uploaded,handoffAttempted:attempted,siteAccepted:accepted,
-   siteResultRoute:route,images:results,
-   confirmed:route&&results>0&&!failed,
-   failed,errorCode:failed?evidence:"",
-   elapsedMs:Math.max(0,Math.round(clock()-startedAt)),
-   steps:steps.map(x=>({...x}))
- });
+ const snapshot=()=>{
+   const formal=Contract.formal({engineId:id,taskId,startedAt,status:phase});
+   const handoffContract=Contract.receipt(formal,{phase,handoffAttempted:attempted,fileInputAccepted:uploaded,siteAccepted:accepted,siteResultRoute:route,images:results,errorCode:failed?evidence:""});
+   return {
+    engineId:id,phase,fileInputAccepted:uploaded,handoffAttempted:attempted,siteAccepted:accepted,
+    siteResultRoute:route,images:results,
+    confirmed:route&&results>0&&!failed,
+    failed,errorCode:failed?evidence:"",
+    elapsedMs:Math.max(0,Math.round(clock()-startedAt)),
+    steps:steps.map(x=>({...x})),handoffContract
+   };
+ };
  const expired=({current=clock(),handoffStatus=""}={})=>{
    if(route||results>0)return "";
    const elapsed=Math.max(0,current-startedAt);
