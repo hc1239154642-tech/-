@@ -130,7 +130,9 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 
 ## 7. 尚未验证与禁止宣称通过
 
-- PR #94 精确 head `7f1758d7545b1ad4d8db1606b6035339a31d30e8` 的 Run `46977575745` 与一次 rerun 均未创建可执行 steps（`steps=null`、`logs_url=null`）；已记录 `ENVIRONMENT_BLOCKED / NOT_RUN`，不是代码测试失败。\n- 最新已核对 head `10173b835ec9c6ed9b87b84253212af889fae959` 后续仍需查询精确 CI；此前 head `b54900f3c710e420bcacb4545bc6b0c1c22e9281` 的主集成 Run `46980003711` 与 Focused Run `46980003691` 均为 job-level failure，`steps=null`、`logs_url=null`，未执行测试。更新后的精确 head 未取得可执行步骤前，新增测试状态仍为 NOT VERIFIED。
+- PR #94 head `0d1c5c40d3949497f3a1d7f8f7d700b88a6389af` 对应主集成 Run `46980317814` 与 Focused Run `46980317712`；两个 job 均 job-level failure，`steps=null`、`logs_url=null`，未进入 Checkout / Node / 测试步骤。
+- 当前已回读 PR head `b255223ee1d19a0f3fffdd75a03b7dd8d64d989b`，未取得该精确提交的 Actions run。此前多次 rerun 也没有产生步骤日志。
+- 因此本轮新增测试统一标记为 `NOT VERIFIED / RUNNER STARTUP BLOCKED`；不是 PASS，也没有证据将其归因为源码测试失败。
 - 本地执行尚未完成；不得将文件已提交等同测试通过。
 - Windows Chrome 实机、Service Worker 休眠/重启、原生存储、真实网站搜索、104 引擎逐站、22 项 BUG 宿主核销仍未关闭。
 - 40 个候选仍是来源证据审计，不代表实站验收。
