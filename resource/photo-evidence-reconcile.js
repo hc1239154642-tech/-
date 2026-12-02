@@ -54,6 +54,33 @@
    width:row.width,height:row.height,sourceUrl:row.sourceUrl||'',previewUrl:row.previewUrl||'',
    candidateUrl:row.candidateUrl,finalUrl:row.finalUrl};
  }
+ async function planMigration(storage,{namespace='jingsou-photo-evidence-v1',now=Date.now()}={}){
+  if(!storage?.get)throw Error('MIGRATION_STORAGE_UNAVAILABLE');
+  const all=await storage.get(null),rows=[];let scanned=0,unmappedLegacy=0,invalidIdentity=0;
+  for(const [storageKey,task] of Object.entries(all||{})){
+   if(!storageKey.startsWith('galleryTask:')||!task||!Array.isArray(task.images))continue;
+   for(let i=0;i<task.images.length;i++){
+    const image=task.images[i];scanned++;if(!image?.identity){unmappedLegacy++;continue;}
+    try{const refs=I.validateRefs(image.identity);rows.push({store:'galleryTask',key:String(task.taskId||storageKey.slice(12))+':'+String(image.resultId||i),
+      record:{taskId:task.taskId||'',createdAt:task.createdAt||0,resultId:image.resultId||'',engineId:image.engineId||'',assetId:image.assetId||''},refs});}
+    catch{invalidIdentity++;}
+   }
+  }
+  const evidence=Q.photoEvidenceLedger(all?.[Q.PHOTO_EVIDENCE_KEY]);
+  for(const row of evidence.entries){scanned++;if(!row.identity){unmappedLegacy++;continue;}
+   try{rows.push({store:'photoEvidenceLedger',key:row.evidenceId,record:row,refs:I.validateRefs(row.identity)});}
+   catch{invalidIdentity++;}
+  }
+  const plan=await M.plan({namespace,rows,existing:all?.[M.KEY],now});
+  if(invalidIdentity)plan.unresolved.push({legacyKey:'invalid-identity-records:'+invalidIdentity,reason:'IDENTITY_ENVELOPE_INVALID'});
+  return {version:1,namespace,plan,scanned,mapped:rows.length,unmappedLegacy,invalidIdentity};
+ }
+ async function commitMigration(storage,locks,proposal){
+  if(!proposal||proposal.version!==1||proposal.invalidIdentity||!proposal.plan||proposal.plan.unresolved?.length||
+    proposal.plan.conflicts?.length||proposal.plan.ambiguous?.length||!proposal.plan.additions?.length)throw Error('MIGRATION_PLAN_NOT_CLEAN');
+  return M.commit(storage,locks,proposal.plan);
+ }
+ async function readMigration(storage){return M.read(storage);}
  async function read(storage,{maxRows=MAX}={}){
   if(!storage?.get)throw Error('PHOTO_EVIDENCE_AUDIT_STORAGE_UNAVAILABLE');
   if(!Number.isInteger(maxRows)||maxRows<1||maxRows>MAX)throw Error('PHOTO_EVIDENCE_AUDIT_LIMIT_INVALID');
@@ -88,5 +115,5 @@
    conflicts,consistent:result.consistent&&galleryOnly===0&&ledgerOnly===0,conflictRows:result.conflicts.slice(0,200),
    unresolvedLegacy:galleryOnly+conflicts};
  }
- return Object.freeze({read,galleryIdentity,galleryCommon,ledgerCommon,MAX});
+ return Object.freeze({read,planMigration,commitMigration,readMigration,galleryIdentity,galleryCommon,ledgerCommon,MAX});
 });
