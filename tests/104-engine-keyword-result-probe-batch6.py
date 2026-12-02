@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only keyword-result DOM surface probe for the batch6 batch of five generic-fallback engines.
+"""Read-only keyword-result DOM surface probe for the batch6 of five generic-fallback engines.
 
 This sends one public GET query per site, reads the initial result-page DOM only,
 and records structural selector candidates. It never clicks, scrolls, uploads,
@@ -19,7 +19,7 @@ TARGETS_FILE = Path(os.environ.get("JING_SOU_KEYWORD_PROBE_TARGETS", "/tmp/jings
 OUTPUT = Path(os.environ.get("JING_SOU_KEYWORD_PROBE_OUTPUT", "/tmp/jingsou-104-keyword-result-probe.json"))
 TIMEOUT_MS = 30000
 CONCURRENCY = 2
-EXPECTED = ["znzmo-3d","znzmo-su","znzmo-cad","znzmo-picture"]
+EXPECTED = {"znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"}
 
 
 def safe_origin_path(value):
