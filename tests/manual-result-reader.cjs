@@ -152,6 +152,14 @@ function fixture(options={}){
  A.equal(f.writes,1);
  console.log('PASS valid grant reads one top-frame snapshot, rechecks document identity, writes/readbacks once and replays idempotently');
 
+ f=fixture();await f.call();f.store.manualResultPageGrants[0].automatedUpload=true;
+ await A.rejects(f.call(),/状态或绑定关系无效/);A.equal(f.scriptCalls,2);
+ console.log('PASS duplicate replay rejects a tampered grant with automated-upload permission');
+
+ f=fixture();await f.call();f.store.manualResultPageSnapshots[0].snapshot.counts.images=-1;
+ await A.rejects(f.call(),/计数越界/);A.equal(f.scriptCalls,2);
+ console.log('PASS duplicate replay rejects a corrupted stored structure snapshot');
+
  f=fixture({now:NOW+300000});
  await A.rejects(f.call(),/已过期/);A.equal(f.scriptCalls,0);A.equal(f.writes,0);
  console.log('PASS expired five-minute grant is rejected before DOM access');
@@ -204,5 +212,5 @@ function fixture(options={}){
  await A.rejects(f.call(),/写后回读未确认/);A.equal(f.writes,1);
  console.log('PASS storage readback mismatch is not acknowledged as captured');
 
- console.log('TOTAL 17 CONTRACT / RUNTIME ASSERTION GROUPS; isolated Node harness, not Windows Chrome host acceptance');
+ console.log('TOTAL 19 CONTRACT / RUNTIME ASSERTION GROUPS; isolated Node harness, not Windows Chrome host acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});
