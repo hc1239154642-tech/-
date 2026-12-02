@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - fix/144-unified-registry-ui-batch
+      - fix/m153-integration-dedup-audit
   pull_request:
     branches:
       - dev/m-download-verification-fence
