@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only keyword-result DOM surface probe for the second batch of five generic-fallback engines.
+"""Read-only keyword-result DOM surface probe for the third batch of five generic-fallback engines.
 
 This sends one public GET query per site, reads the initial result-page DOM only,
 and records structural selector candidates. It never clicks, scrolls, uploads,
@@ -19,7 +19,7 @@ TARGETS_FILE = Path(os.environ.get("JING_SOU_KEYWORD_PROBE_TARGETS", "/tmp/jings
 OUTPUT = Path(os.environ.get("JING_SOU_KEYWORD_PROBE_OUTPUT", "/tmp/jingsou-104-keyword-result-probe.json"))
 TIMEOUT_MS = 30000
 CONCURRENCY = 2
-EXPECTED = {"mungfali", "xiaohongshu", "huaban", "wechat-search", "yahoo-web"}
+EXPECTED = {"startpage", "dogpile", "qwant", "oscobo", "gibiru"}
 
 
 def safe_origin_path(value):
@@ -125,7 +125,7 @@ async def main():
     summary = {
         "schema": "jingsou-keyword-result-surface-probe",
         "version": 1,
-        "scope": "second batch of five generic-fallback keyword engines; public GET only; no interaction",
+        "scope": "third batch of five generic-fallback keyword engines; public GET only; no interaction",
         "targetCount": len(records),
         "countsByStatus": {status: sum(1 for row in records if row["status"] == status) for status in sorted({row["status"] for row in records})},
         "liveVerified": False,
