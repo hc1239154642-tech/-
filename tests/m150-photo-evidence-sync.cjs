@@ -58,3 +58,37 @@ test('storage write failure does not return a successful commit',async()=>{
  const f=fixture();f.storage.set=async()=>{throw Error('simulated storage failure');};
  await assert.rejects(()=>Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'task-1',createdAt:100,current:()=>true,transform:()=>[patchImage()],photoEvidenceRecords:[record()]}),/simulated storage failure/);
 });
+
+const {webcrypto,createHash}=require('node:crypto');
+function jpegBytes(){return Uint8Array.from([255,216,255,217]);}
+function fakeResponse(bytes,{url='https://cdn.example/original.jpg',status=200,type='cors',length=null}={}){
+ return {ok:status>=200&&status<300,status,type,url,headers:{get:name=>name==='content-length'?length:null},blob:async()=>new Blob([bytes],{type:'image/jpeg'})};
+}
+test('original byte reader fetches real bytes, hashes SHA-256 and decodes pixels',async()=>{
+ const bytes=jpegBytes(),calls=[];
+ const result=await Q.readOriginalImageBytes('https://cdn.example/original.jpg',{
+  fetcher:async(url,options)=>{calls.push({url,options});return fakeResponse(bytes);},
+  cryptoProvider:webcrypto,bitmapFactory:async()=>({width:2400,height:1800,close(){}})});
+ assert.equal(result.byteLength,bytes.byteLength);assert.equal(result.format,'JPEG');
+ assert.equal(result.sha256,createHash('sha256').update(bytes).digest('hex'));
+ assert.equal(result.width,2400);assert.equal(calls[0].options.credentials,'omit');
+ assert.equal(calls[0].options.referrerPolicy,'no-referrer');assert.equal(calls[0].options.redirect,'follow');
+});
+test('original byte reader rejects HTTP errors, opaque responses and unsafe redirects',async()=>{
+ const bytes=jpegBytes(),base={cryptoProvider:webcrypto,bitmapFactory:async()=>({width:10,height:10,close(){}})};
+ await assert.rejects(()=>Q.readOriginalImageBytes('https://cdn.example/a.jpg',{...base,fetcher:async()=>fakeResponse(bytes,{status:403})}),/HTTP_403/);
+ await assert.rejects(()=>Q.readOriginalImageBytes('https://cdn.example/a.jpg',{...base,fetcher:async()=>fakeResponse(bytes,{type:'opaque'})}),/OPAQUE/);
+ await assert.rejects(()=>Q.readOriginalImageBytes('https://cdn.example/a.jpg',{...base,fetcher:async()=>fakeResponse(bytes,{url:'http://evil.example/a.jpg'})}),/UNSAFE_REDIRECT/);
+});
+test('original byte reader rejects over-limit, non-image bytes and invalid pixels',async()=>{
+ const base={cryptoProvider:webcrypto,bitmapFactory:async()=>({width:10,height:10,close(){}})};
+ await assert.rejects(()=>Q.readOriginalImageBytes('https://cdn.example/a.jpg',{...base,maxBytes:1024,fetcher:async()=>fakeResponse(new Uint8Array(1025))}),/TOO_LARGE/);
+ await assert.rejects(()=>Q.readOriginalImageBytes('https://cdn.example/a.jpg',{...base,fetcher:async()=>fakeResponse(new Uint8Array([1,2,3,4]))}),/UNSUPPORTED_IMAGE/);
+ await assert.rejects(()=>Q.readOriginalImageBytes('https://cdn.example/a.jpg',{...base,fetcher:async()=>fakeResponse(jpegBytes()),bitmapFactory:async()=>({width:0,height:10,close(){}})}),/DIMENSIONS/);
+});
+test('pixel-only legacy records are not classified as verified original bytes',()=>{
+ const legacy={...image,originalVerified:true,verifiedOriginalUrl:image.originalCandidateUrl,originalWidth:2400,originalHeight:1800};
+ assert.equal(Q.verifiedOriginalMatches(legacy),false);
+ const fully={...legacy,originalBytesVerified:true,originalByteLength:123456,originalFormat:'JPEG',originalSha256:'a'.repeat(64),originalBytesVerifiedUrl:image.originalCandidateUrl};
+ assert.equal(Q.verifiedOriginalMatches(fully),true);
+});
