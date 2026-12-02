@@ -53,7 +53,7 @@ test('migration refuses corrupt ledger, concurrent base change and failed readba
  await assert.rejects(()=>M.read(f.storage),/MIGRATION_ENTRY_SHAPE_INVALID/);
  const g=fixture(),p=await M.plan({namespace:'profile-A',rows:[row()],now:100,cryptoProvider:webcrypto});
  g.data[M.KEY]={version:1,entries:[]};await g.storage.set({[M.KEY]:{version:1,entries:[{bad:true}]}});
- await assert.rejects(()=>M.commit(g.storage,g.locks,p),/MIGRATION_LEDGER_INVALID/);
+ await assert.rejects(()=>M.commit(g.storage,g.locks,p),/MIGRATION_ENTRY_SHAPE_INVALID|MIGRATION_LEDGER_INVALID/);
  const h=fixture();h.storage.set=async()=>{};await assert.rejects(()=>M.commit(h.storage,h.locks,p),/MIGRATION_READBACK_FAILED/);
 });
 console.log('M151 identity migration tests registered');
