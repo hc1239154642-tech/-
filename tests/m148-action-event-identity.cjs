@@ -22,4 +22,13 @@ const legacy={version:1,site:'https://example.test',state:'stopped',
  segments:[{events:[event],end:'stopped',complete:true}],deployable:false,liveVerified:false};
 assert.equal(R.validateActionSnapshot(legacy).segments.length,1,'legacy snapshots remain readable');
 assert.throws(()=>R.validateActionSnapshot({...trace,extra:'not-allowed'}));
-console.log('M148 P0-03 action event identity: 9 assertions PASS');
+
+const normalized=R.normalizeActionTraceForWorkflow({version:1,state:trace.state,sessionId:trace.sessionId,events:trace.segments[0].events});
+assert.equal(normalized.sessionId,trace.sessionId);
+assert.equal(normalized.events[0].eventId,trace.segments[0].events[0].eventId,'eight-step trace retains original event identity');
+const brokenWorkflowTrace=structuredClone(normalized);brokenWorkflowTrace.events[0].eventId='event:forged';
+assert.throws(()=>R.normalizeActionTraceForWorkflow(brokenWorkflowTrace),'eight-step inference rejects a detached event identity');
+const legacyWorkflowTrace=R.normalizeActionTraceForWorkflow({version:1,state:'stopped',events:[event]});
+assert.equal(legacyWorkflowTrace.events.length,1,'legacy recorder trace remains readable');
+
+console.log('M148 P0-03 action event identity and P0-04 eight-step handoff: 13 assertions PASS');
