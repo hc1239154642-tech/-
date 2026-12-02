@@ -20,7 +20,7 @@ with sync_playwright() as p:
   page.select_option('#markerKind','upload');page.click('#markFeature');page.wait_for_function("document.querySelector('#markerEvidence').textContent.includes('upload')");page.click('#useMarkedUpload');page.wait_for_function("document.querySelector('#uploadSelector').value==='#search'")
   page.click('#discover');page.wait_for_function("!document.querySelector('#pick').disabled");page.click('#pick');page.wait_for_function("!document.querySelector('#saveExperience').disabled")
   page.evaluate("document.querySelector('#uploadSelector').closest('details').open=true")
-  page.fill('#uploadSelector','#search');page.locator('#uploadFile').set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':png})
+  page.locator('#uploadFile').set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':png})
   page.click('#testUpload');page.wait_for_function("!document.querySelector('#checkUpload').disabled")
   page.click('#checkUpload');page.wait_for_function("document.querySelector('#uploadStatus').textContent.includes('新增不同资源 2') && !document.querySelector('#bind').disabled")
  trial();ck(page.locator('#registerUpload').is_disabled(),'one document does not authorize promotion')
