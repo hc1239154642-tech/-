@@ -18,6 +18,12 @@ A.throws(()=>H.create({get:()=>({...row,mode:'research'}),pendingCandidates:[row
 A.throws(()=>H.create({get:()=>({...row,executable:true}),pendingCandidates:[row]},expansion,row.id),/待核验记录/);
 A.throws(()=>H.create({get:()=>({...row,home:'javascript:alert(1)'}),pendingCandidates:[row]},expansion,row.id),/HTTPS/);
 A.throws(()=>H.create(registry,{handoff:()=>({id:row.id,home:'https://evil.example/',source:row.source,instruction:'x',status:'MANUAL_ONLY'})},row.id),/不一致/);
+const confirmation=B.manualConfirmationRequest(registry,expansion,{type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:row.id,tabId:7,consent:true});
+A.deepEqual(confirmation,{type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:row.id,tabId:7,consent:true});
+A.throws(()=>B.manualConfirmationRequest(registry,expansion,{type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:row.id,tabId:7,consent:false}),/请求无效/);
+A.throws(()=>B.manualConfirmationRequest(registry,expansion,{type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:row.id,tabId:7,consent:true,documentId:'forged'}),/请求无效/);
+A.throws(()=>B.manualConfirmationRequest(registry,expansion,{type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:row.id,tabId:-1,consent:true}),/请求无效/);
+A.throws(()=>B.manualConfirmationRequest({get:()=>({...row,enabled:true}),pendingCandidates:[row]},expansion,{type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:row.id,tabId:7,consent:true}),/待核验记录/);
 const base='chrome-extension://abcdefghijklmnop/';
 A.equal(H.senderAllowed({id:'abcdefghijklmnop',url:base+'options.html'},'abcdefghijklmnop',base),true);
 A.equal(H.senderAllowed({id:'abcdefghijklmnop',url:base+'visual-v4/index.html'},'abcdefghijklmnop',base),true);
