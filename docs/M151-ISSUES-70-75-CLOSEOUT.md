@@ -90,3 +90,12 @@
 GitHub Actions Run 46822859251 完成 47 条区域/专业入口只读探测，47/47 HTTP 200、状态 ENTRY_REACHABLE。Google Lens 8 条与 Pinterest Lens 6 条静态 HTML 均未发现 file input；Bing 9/9 各发现 1 个；Yandex 20 条中 18 条各发现 1 个，Georgia 两条为 0；专业站点 4 条中 Lianty/3D66 各 2 个，ZNZMO/JJKJNET 为 0。
 
 这只是 HTTP 可达与静态响应观察，不等于浏览器动态 DOM、上传、提交或结果采集通过。104 个引擎真实宿主验收仍 OPEN。详见 docs/M149-READONLY-ENTRY-PROBE-2026-12-02.md。
+
+
+## Formal GET / 图库证据回归整改（2026-12-02）
+
+- DOM 测试夹具补齐 hub.html 实际依赖：search-scope、identity、identity-migration、history-bridge、search-dispatch 等；测试通过可见书签 checkbox 选择 → 生成新计划 → 正式派发，不再直接篡改闭包选择状态。
+- 正式采集状态曾出现真实 ReferenceError：bookmarkReceipt 在 if 块内声明、块外使用。已将回执变量提升到采集状态函数作用域；回执缺失时不得报告全部闭环。
+- 高清来源声明采用双读：每个详情页先独立读取两次，再在写入前重新核验。两条样本详情成功部署需要 8 次 descriptor 读取；两关键词试验各核验两个详情页，同样需要 8 次。测试按实际证据链修正计数，不减少双读或写前复核。
+- 本轮当前最新提交 862f19786e1d12f28a535c9ff0e26d6e5bafdb61 已重新触发完整 CI；最终结果待该运行完成。此前失败均保留为首次失败证据。
+
