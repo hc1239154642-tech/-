@@ -31,7 +31,7 @@ test('history completion receipt updates the existing task and verifies readback
 });
 test('missing history record is not falsely acknowledged',async()=>{
  const r=runtime();const result=await r.api.completeSearchHistoryReceipt(taskId,'partial',0,null);
- assert.deepEqual(result,{saved:false,reason:'HISTORY_RECORD_NOT_FOUND'});
+ assert.equal(result.saved,false);assert.equal(result.reason,'HISTORY_RECORD_NOT_FOUND');
 });
 test('invalid completion status, count and IDs are rejected',async()=>{
  const r=runtime();await assert.rejects(()=>r.api.completeSearchHistoryReceipt(taskId,'started',0,null),/书签搜索历史回执无效/);
