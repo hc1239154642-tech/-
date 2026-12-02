@@ -36,6 +36,16 @@ test('gallery storage is append-only, idempotent and refuses same-task payload c
  const changed={...built.task,images:built.task.images.map(x=>({...x,title:'changed'}))};
  await assert.rejects(()=>B.persist(f.storage,f.locks,changed),/BOOKMARK_GALLERY_IDENTITY_CONFLICT/);
 });
+test('gallery retry appends new result cards without erasing prior verification evidence',async()=>{
+ const f=fixture(),taskId='11111111-1111-4111-8111-111111111111';
+ const first=await B.build({taskId,query:'q',createdAt:100,targets:[targets[0]],batches:[{siteId:'bookmark-a',site:'A',items:[batches[0].items[0]]}],cryptoProvider:webcrypto});
+ await B.persist(f.storage,f.locks,first.task);
+ const key='galleryTask:'+taskId;f.data[key].images[0]={...f.data[key].images[0],originalVerified:true,originalBytesVerified:true,originalSha256:'a'.repeat(64),assetId:'asset:sha256:'+'a'.repeat(64)};
+ const second=await B.build({taskId,query:'q',createdAt:100,targets:[targets[0]],batches:[{siteId:'bookmark-a',site:'A',items:[batches[0].items[0],{title:'第二张',url:'https://a.example/item/3',cover:'https://cdn.example/3.jpg',type:'image',identifier:'a3'}]}],cryptoProvider:webcrypto});
+ const saved=await B.persist(f.storage,f.locks,second.task);
+ assert.equal(saved.task.images.length,2);assert.equal(saved.task.images[0].originalVerified,true);assert.equal(saved.task.images[0].originalBytesVerified,true);
+ assert.equal(saved.task.images[1].originalBytesVerified,false);
+});
 test('storage readback failure cannot claim a gallery was saved',async()=>{
  const f=fixture();f.storage.set=async()=>{};
  const built=await B.build({taskId:'11111111-1111-4111-8111-111111111111',query:'q',createdAt:100,targets:[targets[0]],batches,cryptoProvider:webcrypto});
