@@ -42,13 +42,20 @@ A.equal(Scope.validateSnapshot(plan,'庭院',signature,'花艺',signature),false
 A.equal(Scope.validateSnapshot(plan,'花艺',Scope.selectionKey(new Set([ids[0]])),'花艺',signature),false,'bookmark selection change invalidates plan');
 const hub=fs.readFileSync(path.join(__dirname,'../resource/hub.js'),'utf8');
 const html=fs.readFileSync(path.join(__dirname,'../resource/hub.html'),'utf8');
+const dispatcher=fs.readFileSync(path.join(__dirname,'../resource/search-dispatch.js'),'utf8');
 A.match(hub,/ResourceHub\.plan\(tree,selected,rules,keyword,dedupe\)/);
 A.match(hub,/ResourceSearchScope\.selectedRows\(plan,searchTargets\)/,'open action consumes only task-level checked site IDs');
 A.match(hub,/validateSnapshot\(searchPlan,query,searchSelectionKey\(\),searchPlanQuery,searchPlanSelection\)/,'stale query and bookmark selection are fenced');
 A.match(hub,/renderSearchPlan\(rows\)/);
-A.match(hub,/row\.searchMode==='google-site'/,'Google fallback opens as a plain search URL, not a learned native form submission');
+A.match(dispatcher,/mode==='native'&&row\.status!=='ready'\|\|mode==='google-site'&&row\.status!=='fallback'/,'native and Google site fallback remain separate capability classes');
+A.match(hub,/runFallback:async row=>/,'Google fallback is routed through the isolated dispatcher callback');
 A.match(hub,/openable=ResourceSearchScope\.openableRows\(searchPlan\)\.length/,'toolbar enablement counts native and fallback rows');
 A.match(hub,/searchPlan\.slice\(start,start\+100\)/,'large plans render at most 100 site rows per page');
 for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear','searchPlanPagination'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
 A.ok(html.includes('<script src="search-scope.js"></script>'),'shared search-scope module is loaded before hub');
 console.log('TOTAL 30 PASS; native + Google site fallback + per-site selection and stale-plan fences');
+
+A.match(dispatcher,/\['verified','results-read','opened'\]/,'dispatch outcomes must distinguish verified, observed results and tab-open only');
+A.match(hub,/evidence\?\.searchReceiptProof\?'verified':'results-read'/,'formal result capture is not promoted to verified without explicit receipt proof');
+A.match(hub,/已打开 .*已读取结果 .*已验证 .*失败 .*未执行/,'UI exposes separate opened, observed, verified, failed and not-run counts');
+A.ok(!/status==='completed'/.test(hub),'generic completed status must not disguise tab opening as search success');

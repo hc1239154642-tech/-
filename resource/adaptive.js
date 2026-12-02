@@ -182,6 +182,35 @@ function workflowEdgeReview(review){
 // Append a new observation without losing the V4/V5 form contract.
 // Compile only the observations, not executable commands. A missing or failed
 // edge is retained explicitly. The current deploy/compiler contract is unchanged.
+function normalizeActionTraceForWorkflow(trace){
+ const keys=trace&&Object.keys(trace).sort().join(',');
+ const hasSession=keys==='events,sessionId,state,version';
+ if(!trace||keys!=='events,state,version'&&!hasSession||trace.version!==1||
+    !['stopped','expired','limit','scope-ended','document-revisited','observation-interrupted','context-changed','tab-closed','permission-changed','recovered'].includes(trace.state)||
+    !Array.isArray(trace.events)||trace.events.length>64||
+    hasSession&&(typeof trace.sessionId!=='string'||!/^session:[a-f0-9-]{36}$/i.test(trace.sessionId)))throw Error('操作记录无效或上下文已丢失');
+ const allowed=new Set(['click','link','field','choice','file','submit','submit-trigger','pagination','scroll','unsupported','route','open-trigger','search-control','upload-control','next-control','image-candidate','result-container','result-card','result-title','result-link','result-cover','select-choice','check-choice','modal-opened','modal-closed','busy-started','busy-ended','alert-present','alert-cleared','download-link','result-no-cover']);
+ const selectorPattern=/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/;
+ const nullKinds=new Set(['scroll','route','modal-opened','modal-closed','busy-started','busy-ended','alert-present','alert-cleared','result-no-cover']);
+ let previousSeq=0;const seen=new Set();
+ const events=trace.events.map(e=>{
+  const eventKeys=e&&Object.keys(e).sort().join(',');
+  const hasEventId=eventKeys==='eventId,kind,selector,signals';
+  if(!e||eventKeys!=='kind,selector,signals'&&!hasEventId||!allowed.has(e.kind)||
+    !(e.selector===null&&nullKinds.has(e.kind)||typeof e.selector==='string'&&e.selector.length<=512&&selectorPattern.test(e.selector))||
+    !e.signals||Object.keys(e.signals).sort().join(',')!=='alert,busy,modal'||Object.values(e.signals).some(v=>typeof v!=='boolean'))throw Error('操作记录结构无效');
+  if(hasSession&&!hasEventId||hasEventId&&!hasSession)throw Error('动作事件身份缺失或不匹配');
+  let eventId=null;
+  if(hasEventId){
+   if(typeof e.eventId!=='string'||!e.eventId.startsWith('event:'))throw Error('动作事件身份无效');
+   let ref;try{ref=JSON.parse(e.eventId.slice(6));}catch{throw Error('动作事件身份无效');}
+   if(!Array.isArray(ref)||ref.length!==3||ref[0]!==trace.sessionId||ref[1]!=='document-1'||!Number.isSafeInteger(ref[2])||ref[2]<1||ref[2]<=previousSeq||seen.has(e.eventId))throw Error('动作事件身份与会话/顺序不匹配');
+   previousSeq=ref[2];seen.add(e.eventId);eventId=e.eventId;
+  }
+  return {...(eventId?{eventId}:{}),kind:e.kind,selector:e.selector,signals:{...e.signals}};
+ });
+ return {version:1,state:trace.state,...(hasSession?{sessionId:trace.sessionId}:{}),events};
+}
 function inferWorkflowSequence(raw,trace=null,now=Date.now()){
  const review=workflowDraft(raw,now),pack=review.pack,path=workflowPath(pack.evidence,pack.terminal),edges=workflowEdgeReview(review),byNode=new Map(path.map(n=>[n.id,n])),stages=Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,[]]));
  for(const edge of edges){const a=byNode.get(edge.from),b=byNode.get(edge.to),o=edge.signals||{},supported=edge.state==='expected';const ref=(node,feature)=>pack.bindings?.find(x=>x.node===node.id&&x.feature===feature)?.selector||null;
@@ -194,19 +223,20 @@ function inferWorkflowSequence(raw,trace=null,now=Date.now()){
   if(o.alertPresent||edge.state==='unexpected'||edge.state==='uncertain')add('recovery','pause-and-review');
  }
  const ordered=edges.map(e=>({step:e.step,transition:e.transition,state:e.state,from:e.from,to:e.to}));
- let actions=[];if(trace!==null){
-  if(!trace||Object.keys(trace).sort().join(',')!=='events,state,version'||trace.version!==1||!['stopped','expired','limit'].includes(trace.state)||!Array.isArray(trace.events)||trace.events.length>64)throw Error('操作记录无效或上下文已丢失');
-  actions=trace.events.map((e,i)=>{if(!e||Object.keys(e).sort().join(',')!=='kind,selector,signals'||!['click','link','field','choice','file','submit','submit-trigger','pagination','scroll','unsupported'].includes(e.kind)||!(e.selector===null&&e.kind==='scroll'||typeof e.selector==='string'&&e.selector.length<=512&&/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/.test(e.selector))||!e.signals||Object.keys(e.signals).sort().join(',')!=='alert,busy,modal'||Object.values(e.signals).some(v=>typeof v!=='boolean'))throw Error('操作记录结构无效');const stageHint=({click:'entry-or-popup',link:'navigation-or-detail',field:'submit-field',choice:'submit-field',file:'upload',submit:'submit', 'submit-trigger':'submit',pagination:'pagination',scroll:'pagination-or-browse',unsupported:'unknown'})[e.kind];return {step:i+1,kind:e.kind,stageHint,selector:e.selector,signals:{...e.signals},requiresHumanReview:true};});
+ let actions=[],sessionId=null;if(trace!==null){
+  const normalized=normalizeActionTraceForWorkflow(trace);sessionId=normalized.sessionId||null;
+  actions=normalized.events.map((e,i)=>{const stageHint=({click:'entry-or-popup','open-trigger':'popup-trigger','search-control':'search-entry','upload-control':'upload-entry',link:'navigation-or-detail',field:'submit-field',choice:'submit-field','select-choice':'select-choice','check-choice':'check-choice',file:'upload',submit:'submit','submit-trigger':'submit',pagination:'pagination','next-control':'next-page',scroll:'pagination-or-browse',route:'route-change','modal-opened':'modal-opened','modal-closed':'modal-closed','busy-started':'busy-started','busy-ended':'busy-ended','alert-present':'alert-present','alert-cleared':'alert-cleared','result-container':'result-container','result-card':'result-card','result-title':'result-title','result-link':'result-link','result-cover':'result-cover','result-no-cover':'result-no-cover','image-candidate':'image-candidate','download-link':'download-link',unsupported:'unknown'})[e.kind]||'unknown';return {step:i+1,...(sessionId?{sessionId}:{}),...(e.eventId?{eventId:e.eventId}:{}),kind:e.kind,stageHint,selector:e.selector,signals:{...e.signals},requiresHumanReview:true};});
  }
- const hints={click:['entry','popup'],link:['original'],field:['submit'],choice:['submit'],file:['submit'],submit:['submit'],'submit-trigger':['submit'],pagination:['pagination'],scroll:['pagination'],unsupported:['recovery']};for(const a of actions)for(const k of hints[a.kind])stages[k].push({step:a.step,action:a.stageHint,selector:a.selector,state:'recorded-candidate'});
+ const hints={click:['entry','popup'],'open-trigger':['popup','entry'],'search-control':['entry'],'upload-control':['entry','submit'],link:['original'],field:['submit'],choice:['submit'],'select-choice':['submit'],'check-choice':['submit'],file:['submit'],submit:['submit'],'submit-trigger':['submit'],pagination:['pagination'],'next-control':['pagination'],scroll:['pagination'],route:['success'],'modal-opened':['popup'],'modal-closed':['popup'],'busy-started':['success'],'busy-ended':['success'],'alert-present':['recovery'],'alert-cleared':['recovery'],'result-container':['success','collect'],'result-card':['collect'],'result-title':['collect'],'result-link':['collect'],'result-cover':['collect'],'result-no-cover':['collect'],'image-candidate':['original'],'download-link':['original'],unsupported:['recovery']};for(const a of actions)for(const k of hints[a.kind]||['recovery'])stages[k].push({step:a.step,action:a.stageHint,selector:a.selector,state:'recorded-candidate',...(a.eventId?{eventId:a.eventId}:{}),...(a.sessionId?{sessionId:a.sessionId}:{})});
  const notes={...pack.notes};for(const k of WORKFLOW_STAGES)if(!notes[k].trim())notes[k]=stages[k].length?stages[k].map(e=>`${e.step}:${e.action}(${e.state})`).join('；').slice(0,400):'尚无对应观察证据，需人工补充与核验';
- return {version:1,site:pack.site,ordered,actions,stages,notes,missing:WORKFLOW_STAGES.filter(k=>!stages[k].some(e=>e.state==='human-observed')),liveVerified:false,deployable:false};
+ return {version:1,site:pack.site,...(sessionId?{sessionId}:{}),ordered,actions,stages,notes,missing:WORKFLOW_STAGES.filter(k=>!stages[k].some(e=>e.state==='human-observed')),liveVerified:false,deployable:false};
 }
 
 // Local, bounded same-origin observation. Segments are deliberately not replay
 // instructions. Missing/late receipts and document changes remain explicit.
 function createActionChain(site,tabId,now=Date.now()){
  if(new URL(site).origin!==site||!site.startsWith('https://')||!Number.isInteger(tabId)||tabId<0)throw Error('连续记录目标无效');
+ const sessionId=globalThis.JingSouIdentity?.createId?.('session')||null;
  const deadline=now+120000,segments=[];let active=true,total=0,reason='recording';
  const finish=r=>{active=false;reason=r;};
  const attach=(token,doc,at=Date.now())=>{if(!active||at>=deadline||total>=64||segments.length>=8||!(/^[a-f0-9-]{36}$/i.test(token))||typeof doc!=='string'||!doc)throw Error('连续记录已结束或达到上限');if(segments.some(s=>s.token===token||s.doc===doc))throw Error('重复记录文档');const prev=segments.at(-1);if(prev&&!prev.end)prev.end='navigation-unconfirmed';segments.push({token,doc,events:[],end:null,expected:null});};
@@ -214,17 +244,38 @@ function createActionChain(site,tabId,now=Date.now()){
   if(m.kind==='event'){const e=m.event;if(!e||Object.keys(e).sort().join(',')!=='kind,selector,signals'||!['click','link','field','choice','file','submit','submit-trigger','pagination','scroll','unsupported','route','open-trigger','search-control','upload-control','next-control','image-candidate','result-container','result-card','result-title','result-link','result-cover','select-choice','check-choice','modal-opened','modal-closed','busy-started','busy-ended','alert-present','alert-cleared','download-link','result-no-cover'].includes(e.kind)||!(e.selector===null&&['scroll','route','modal-opened','modal-closed','busy-started','busy-ended','alert-present','alert-cleared','result-no-cover'].includes(e.kind)||typeof e.selector==='string'&&e.selector.length<=512&&/^body(?: > [a-z][a-z0-9-]*:nth-of-type\([1-9]\d{0,4}\)){1,16}$/.test(e.selector))||!e.signals||Object.keys(e.signals).sort().join(',')!=='alert,busy,modal'||Object.values(e.signals).some(v=>typeof v!=='boolean')||m.seq<1||s.events.some(x=>x.seq===m.seq)||total>=64||s.expected!==null&&m.seq>s.expected)return false;const edge={'modal-opened':['modal',true],'modal-closed':['modal',false],'busy-started':['busy',true],'busy-ended':['busy',false],'alert-present':['alert',true],'alert-cleared':['alert',false]}[e.kind];if(edge&&(e.selector!==null||e.signals[edge[0]]!==edge[1])||e.kind==='result-no-cover'&&e.selector!==null)return false;s.events.push({seq:m.seq,event:{kind:e.kind,selector:e.selector,signals:{...e.signals}}});total++;return true;}
   if(!['stopped','expired','limit','context-changed','navigation'].includes(m.kind)||m.event!==null||s.expected!==null||s.events.some(x=>x.seq>m.seq))return false;s.end=m.kind;s.expected=m.seq;return true;
  };
- const result=()=>({version:1,site,state:reason,segments:segments.map(s=>{const rows=[...s.events].sort((a,b)=>a.seq-b.seq);return {events:rows.map(r=>r.event),end:s.end||'unconfirmed',complete:s.expected!==null&&s.expected===rows.length&&rows.every((r,i)=>r.seq===i+1)};}),deployable:false,liveVerified:false});
+ const result=()=>({version:1,site,state:reason,...(sessionId?{sessionId}:{}),segments:segments.map((s,index)=>{const rows=[...s.events].sort((a,b)=>a.seq-b.seq);return {events:rows.map(r=>({...r.event,...(sessionId?{eventId:globalThis.JingSouIdentity.createActionEventId(sessionId,'document-'+(index+1),r.seq)}:{})})),end:s.end||'unconfirmed',complete:s.expected!==null&&s.expected===rows.length&&rows.every((r,i)=>r.seq===i+1)};}),deployable:false,liveVerified:false});
  return {attach,receive,finish,result,active:()=>active,full:()=>total>=64,deadline,hasDocument:d=>segments.some(s=>s.doc===d)};
 }
 // Only sanitized observation data survives a restart. Never persist live tokens,
 // tab/document identifiers, URLs, input values, or a grant to replay actions.
 const ACTION_ARCHIVE_KEY='resourceActionArchivesV1',ACTION_ARCHIVE_TTL=30*86400000;
 function validateActionSnapshot(trace){
- if(!trace||Object.keys(trace).sort().join(',')!=='deployable,liveVerified,segments,site,state,version'||trace.version!==1||trace.deployable!==false||trace.liveVerified!==false||!['recording','stopped','expired','limit','scope-ended','document-revisited','observation-interrupted','context-changed','tab-closed','permission-changed','recovered'].includes(trace.state)||!Array.isArray(trace.segments)||trace.segments.length>8)throw Error('记录快照无效');
- const m=createActionChain(trace.site,0,0);let count=0;for(const [i,seg] of trace.segments.entries()){
-  if(!seg||Object.keys(seg).sort().join(',')!=='complete,end,events'||!Array.isArray(seg.events)||typeof seg.complete!=='boolean'||!['stopped','expired','limit','context-changed','navigation','navigation-unconfirmed','unconfirmed'].includes(seg.end)||seg.complete&&!['stopped','expired','limit','context-changed','navigation'].includes(seg.end)||(count+=seg.events.length)>64)throw Error('记录分段无效');
-  const token='00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),doc='archive-'+i,sender={tab:{id:0},frameId:0,documentId:doc,url:trace.site};m.attach(token,doc,1);for(const [j,event] of seg.events.entries())if(!m.receive({type:'jingsouActionChain',token,kind:'event',seq:j+1,event},sender,2))throw Error('记录事件无效');
+ const legacy='deployable,liveVerified,segments,site,state,version';
+ const withSession='deployable,liveVerified,segments,sessionId,site,state,version';
+ const keys=trace&&Object.keys(trace).sort().join(',');
+ const hasSession=keys===withSession;
+ if(!trace||keys!==legacy&&!hasSession||trace.version!==1||trace.deployable!==false||trace.liveVerified!==false||
+    hasSession&&(typeof trace.sessionId!=='string'||!/^session:[a-f0-9-]{36}$/i.test(trace.sessionId))||
+    !['recording','stopped','expired','limit','scope-ended','document-revisited','observation-interrupted','context-changed','tab-closed','permission-changed','recovered'].includes(trace.state)||
+    !Array.isArray(trace.segments)||trace.segments.length>8)throw Error('记录快照无效');
+ const m=createActionChain(trace.site,0,0);let count=0;
+ for(const [i,seg] of trace.segments.entries()){
+  if(!seg||Object.keys(seg).sort().join(',')!=='complete,end,events'||!Array.isArray(seg.events)||typeof seg.complete!=='boolean'||
+     !['stopped','expired','limit','context-changed','navigation','navigation-unconfirmed','unconfirmed'].includes(seg.end)||
+     seg.complete&&!['stopped','expired','limit','context-changed','navigation'].includes(seg.end)||(count+=seg.events.length)>64)throw Error('记录分段无效');
+  const token='00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),doc='archive-'+i,
+    sender={tab:{id:0},frameId:0,documentId:doc,url:trace.site};
+  m.attach(token,doc,1);
+  for(const [j,raw] of seg.events.entries()){
+   if(!raw||!['kind,selector,signals','eventId,kind,selector,signals'].includes(Object.keys(raw).sort().join(',')))throw Error('记录事件字段无效');
+   const event={kind:raw.kind,selector:raw.selector,signals:raw.signals};
+   if(hasSession){
+    const expected='event:'+JSON.stringify([trace.sessionId,'document-'+(i+1),j+1]);
+    if(raw.eventId!==expected)throw Error('记录事件身份不匹配');
+   }else if(Object.prototype.hasOwnProperty.call(raw,'eventId'))throw Error('旧记录不得混入未绑定事件身份');
+   if(!m.receive({type:'jingsouActionChain',token,kind:'event',seq:j+1,event},sender,2))throw Error('记录事件无效');
+  }
  }
  return JSON.parse(JSON.stringify(trace));
 }
@@ -483,5 +534,5 @@ async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scrol
 async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now,key=WORKFLOW_TRIAL_KEY){
  return locks.request(key,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage,key);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[key]:next});if(signature(await readWorkflowTrialCheckpoint(storage,key))!==signature(next))throw Error('人工核对写入未确认');return next;});
 }
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,normalizeActionTraceForWorkflow,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);

@@ -1630,7 +1630,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  const batchNotice=" · 自动连续分批，每批30张";
  const progress=$("#highResolutionProgress");
  const counts={total:targets.length,completed:0,large:0,below:0,noOriginal:0,
-   failed:0,attempted:0,recovered:0};
+   failed:0,attempted:0,recovered:0,bytesVerified:0};
  const show=(phase,message="")=>JingSouHDProgress.update(progress,{...counts,phase,message});
  if(!targets.length){
    status.textContent="没有可核验的图库图片";
@@ -1649,10 +1649,10 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  const stopButton=$("#stopHighResolution");stopButton.hidden=false;stopButton.disabled=false;stopButton.onclick=()=>{hdStopRequested=true;stopButton.disabled=true;status.textContent="正在完成当前批次并保存，随后停止";};
  button.disabled=true;
  button.textContent="核验中…";
- show("running","最多3张图片并发，每张依次尝试最多3个原图候选");
- status.textContent="正在核验 0/"+snapshots.length+" 张"+batchNotice+"；仅实测像素可证明原图≥4MP";
+ show("running","最多3张图片并发；逐个候选读取真实字节、SHA-256及解码像素");
+ status.textContent="正在核验 0/"+snapshots.length+" 张"+batchNotice+"；需实际字节、SHA-256和像素同时核验才确认原图≥4MP";
  let cancelled=false;
- let totalApplied=0;
+ let totalApplied=0,totalEvidenceSynced=0;
  try{
   for(let offset=0;offset<snapshots.length;offset+=30){
    if(hdStopRequested||state.running){show("cancelled","已保留前面批次；再次执行可继续未核验项");status.textContent="已停止："+counts.completed+"/"+counts.total+"；已写入 "+totalApplied+" 张";return;}
@@ -1671,6 +1671,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
      }
      if(checked.status==="cancelled"||!auditCurrent()){cancelled=true;return;}
      counts.attempted+=Number(checked.attempted)||0;
+     if(checked.byteEvidence?.sha256&&checked.byteEvidence?.byteLength>0)counts.bytesVerified++;
      results.set(shot.id,checked);
      if(checked.status==="verified-large")counts.large++;
      else if(checked.status==="verified-below-threshold")counts.below++;
@@ -1689,28 +1690,32 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
      return;
    }
    const expected=new Map(batchShots.map(x=>[x.id,x]));
-   let applied=0;
+   let applied=0;const photoEvidenceRecords=[];
    const update=image=>{
      const id=resultSelectionId(image),shot=expected.get(id),checked=results.get(id);
      if(!shot||!checked||String(image.url||"")!==shot.preview)return image;
      const patch=JingSouGalleryQuality.guardedVerificationPatch(image,shot.auditIdentity,checked);
      if(!Object.keys(patch).length)return image;
+     const evidence=JingSouGalleryQuality.photoEvidenceRecord(image,checked,{taskId,createdAt});
+     if(evidence)photoEvidenceRecords.push(evidence);
      applied++;
      return {...image,...patch};
    };
-   const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(update)});
+   const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(update),photoEvidenceRecords});
    if(!committed||state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){show("cancelled","任务切换；本批未确认");return;}
    const images=committed.images;
-   totalApplied+=applied;state.images=images;render();
+   totalApplied+=applied;totalEvidenceSynced+=photoEvidenceRecords.length;state.images=images;render();
   }
-   show(totalApplied===counts.completed?"done":"error","写入 "+totalApplied+"/"+counts.completed+" 张；未能读取的图片不等于低分辨率");
-   status.textContent="核验完成 "+counts.completed+"/"+counts.total+" · 已写入 "+totalApplied+" 张"+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
+   const evidenceComplete=totalApplied===counts.completed&&totalEvidenceSynced===counts.bytesVerified;
+   show(evidenceComplete?"done":"error","图集写入 "+totalApplied+"/"+counts.completed+" 张；字节证据 "+totalEvidenceSynced+"/"+counts.bytesVerified+" 条");
+   status.textContent=(evidenceComplete?"核验与照片证据同步完成 ":"核验结果未全部同步 ")+counts.completed+"/"+counts.total+" · 图集已写入 "+totalApplied+" 张 · 实际字节核验 "+counts.bytesVerified+" 张 · 照片证据已同步 "+totalEvidenceSynced+" 条"+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
      " · 无独立原图 "+counts.noOriginal+" · 无法核验 "+counts.failed+
      " · 尝试候选 "+counts.attempted+" · 回退成功 "+counts.recovered;
  }catch(error){
-   show("error","核验未全部完成，请查看诊断日志");
-   status.textContent="高清核验异常，中断于 "+counts.completed+"/"+counts.total+
-     " 张；未完成部分不计成功";
+   show("error","本批提交未确认；不得显示全链路成功");
+   const reason=String(error?.message||"未知错误").slice(0,180);
+   status.textContent="高清核验/证据提交中断于 "+counts.completed+"/"+counts.total+
+     " 张；本批图集与照片证据回读未全部确认。原因："+reason+"；未完成部分不计成功";
  }finally{
    highResolutionVerificationRunning=false;hdStopRequested=false;stopButton.hidden=true;
    button.disabled=false;
@@ -1719,26 +1724,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
 }
 
 function measureOriginalImage(url,timeoutMs=8000) {
- return new Promise((resolve,reject)=>{
-   if(!imageOrigin(url)){reject(Error("INVALID_ORIGINAL_URL"));return;}
-   const sample=new Image();
-   let settled=false;
-   const finish=(error,dimensions)=>{
-     if(settled)return;settled=true;
-     clearTimeout(timer);
-     sample.onload=null;sample.onerror=null;
-     if(error)reject(error);else resolve(dimensions);
-   };
-   const timer=setTimeout(()=>{sample.src="";finish(Error("TIMEOUT_OR_UNAVAILABLE"));},timeoutMs);
-   sample.referrerPolicy="no-referrer";
-   sample.onload=()=>{
-     const width=sample.naturalWidth,height=sample.naturalHeight;
-     if(width>0&&height>0)finish(null,{width,height});
-     else finish(Error("NO_VALID_PIXELS"));
-   };
-   sample.onerror=()=>finish(Error("IMAGE_LOAD_FAILED_OR_BLOCKED"));
-   sample.src=url;
- });
+ return JingSouGalleryQuality.readOriginalImageBytes(url,{timeoutMs});
 }
 
 function getImageSourcePage(image) {
