@@ -71,4 +71,28 @@ test('resource hub exposes explicit preview and commit controls for the append-o
  assert.match(js,/JingSouPhotoEvidenceReconcile\.planMigration/);assert.match(js,/JingSouPhotoEvidenceReconcile\.commitMigration/);
  assert.match(js,/navigator\.locks/);assert.match(js,/原始图库和照片证据账本未被修改/);
 });
+test('same original bytes referenced by two galleries retain one asset identity and separate evidence versions under concurrent writes',async()=>{
+ const sha='c'.repeat(64),candidate='https://images.example/original.jpg',engineId='pinterest-us',records=[],tasks=[];
+ for(const taskId of ['33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444']){
+  const built=await B.build({taskId,query:'shared asset',createdAt:1700000000000,
+   targets:[{id:engineId,title:'Pinterest US',searchMode:'native'}],
+   batches:[{siteId:engineId,site:'Pinterest US',items:[{title:'Shared pavilion',url:'https://www.pinterest.com/pin/shared-asset/',cover:'https://images.example/preview.jpg',type:'image',identifier:'shared-pin'}]}],
+   cryptoProvider:webcrypto});
+  const image=built.task.images[0],source={...image,originalCandidateUrls:[candidate]};
+  const checked={url:candidate,width:3000,height:2000,status:'verified-large',reason:'byte digest matched',
+   byteEvidence:{byteLength:12345,sha256:sha,format:'JPEG',finalUrl:candidate},failureCategories:[]};
+  const patch=Q.verificationPatch(source,checked),verified={...source,...patch};
+  records.push(Q.photoEvidenceRecord(verified,checked,{taskId,createdAt:built.task.createdAt},patch.originalVerifiedAt));
+  tasks.push({...built.task,images:[verified]});
+ }
+ const data={};for(const task of tasks)data['galleryTask:'+task.taskId]=task;
+ const storage={async get(keys){if(keys===null)return {...data};if(typeof keys==='string')return {[keys]:data[keys]};return Object.fromEntries((keys||[]).map(k=>[k,data[k]]));},async set(value){Object.assign(data,value);}};
+ let tail=Promise.resolve();const locks={request(_key,fn){const next=tail.then(fn);tail=next.catch(()=>{});return next;}};
+ await Promise.all(tasks.map((task,i)=>Q.commitGalleryEvidence(storage,locks,{taskId:task.taskId,createdAt:task.createdAt,current:()=>true,transform:images=>images,photoEvidenceRecords:[records[i]]})));
+ const evidence=await Q.readPhotoEvidenceLedger(storage);assert.equal(evidence.total,2);
+ assert.equal(new Set(evidence.entries.map(x=>x.assetId)).size,1);
+ assert.equal(new Set(evidence.entries.map(x=>x.evidenceId)).size,2);
+ assert.equal(new Set(evidence.entries.map(x=>x.galleryId)).size,2);
+ const report=await R.read(storage);assert.equal(report.matched,2);assert.equal(report.conflicts,0);assert.equal(report.consistent,true);
+});
 console.log('M151 shared identity envelope tests registered');
