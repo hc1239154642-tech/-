@@ -192,5 +192,5 @@ function fixture(options={}){
  await A.rejects(f.call(),/写后回读未确认/);A.equal(f.writes,1);
  console.log('PASS storage readback mismatch is not acknowledged as captured');
 
- console.log('TOTAL 16 CONTRACT / RUNTIME ASSERTION GROUPS; isolated Node harness, not Windows Chrome host acceptance');
+ console.log('TOTAL 14 CONTRACT / RUNTIME ASSERTION GROUPS; isolated Node harness, not Windows Chrome host acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});
