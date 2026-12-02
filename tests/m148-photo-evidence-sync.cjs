@@ -17,7 +17,7 @@ async function main(){
  const commit=(records=[record],current=()=>true)=>Q.commitGalleryEvidence(storage,locks,{taskId:context.taskId,createdAt:context.createdAt,current,transform:rows=>rows,photoEvidenceRecords:records});
   const saved=await commit();A.equal(saved.images[0].photoEvidenceSyncStatus,'synced');A.equal(saved.images[0].assetId,record.assetId);A.equal(saved.images[0].galleryItemId,record.galleryItemId);A.equal(saved.images[0].verificationId,record.verificationId);A.equal(saved.images[0].searchTaskId,context.taskId);A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,1);A.deepEqual(data.extractedImages,data[key]);A.deepEqual(await Q.readPhotoEvidence(storage,locks,context),[record]);pass('gallery and photo evidence commit and readback together');
  const before=writes;await commit();A.equal(writes,before);A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,1);pass('duplicate verification is idempotent');
- const savedBeforeIdentityConflict=structuredClone(data);data[key].images[0].assetId='asset:sha256:'+'f'.repeat(64);await A.rejects(()=>commit([record]),/跨模块身份/);data=savedBeforeIdentityConflict;pass('conflicting asset identity cannot be silently rebound');
+ const savedBeforeIdentityConflict=structuredClone(data);data[key].images[0].galleryItemId='wrong-gallery-item';await A.rejects(()=>commit([record]),/跨模块身份/);data=savedBeforeIdentityConflict;pass('conflicting asset identity cannot be silently rebound');
  const changedBytes={...bytes,sha256:'b'.repeat(64)};
  const changedChecked={...checked,byteEvidence:changedBytes};
  const changedRecord=Q.photoEvidenceRecord(image,changedChecked,context,now);
