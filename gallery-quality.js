@@ -99,7 +99,23 @@ function candidates(image){
 }
 function verifiedOriginalMatches(image){
  const url=String(image?.verifiedOriginalUrl||"").trim();
- if(image?.originalVerified!==true||!url||!measuredPixels(image.originalWidth,image.originalHeight))return false;
+ const sha=String(image?.originalSha256||"").toLowerCase();
+ const bytes=image?.originalByteLength,format=String(image?.originalFormat||"");
+ let resolved="";try{const u=new URL(String(image?.originalResolvedUrl||""));if(!["https:","http:"].includes(u.protocol)||u.username||u.password)return false;resolved=u.href;}catch{return false;}
+ if(image?.originalVerified!==true||!url||!resolved||!measuredPixels(image.originalWidth,image.originalHeight)||
+    !/^[a-f0-9]{64}$/.test(sha)||image?.assetId!=="asset:sha256:"+sha||
+    !Number.isSafeInteger(bytes)||bytes<1||bytes>64*1024*1024||
+    !["PNG","JPEG","GIF","WebP","AVIF","BMP"].includes(format)||
+    typeof image?.evidenceId!=="string"||!image.evidenceId.startsWith("evidence:")||
+    typeof image?.verificationId!=="string"||!image.verificationId.startsWith("verification:")||
+    !Number.isSafeInteger(image?.originalVerifiedAt)||image.originalVerifiedAt<1||
+    !Array.isArray(image?.verificationHistory)||!image.verificationHistory.length||image.verificationHistory.length>20)return false;
+ const last=image.verificationHistory[image.verificationHistory.length-1];
+ if(!last||last.evidenceId!==image.evidenceId||last.verificationId!==image.verificationId||
+    last.assetId!==image.assetId||last.sha256!==sha||last.byteLength!==bytes||
+    last.format!==format||last.sourceUrl!==url||last.resolvedUrl!==resolved||
+    last.width!==image.originalWidth||last.height!==image.originalHeight||
+    last.verifiedAt!==image.originalVerifiedAt)return false;
  // Verification belongs to the CURRENT preferred URL, not an old variant
  // retained in originalCandidateUrls after an engine refresh.
  // Legacy dimensions without verifiedOriginalUrl cannot prove original quality.
@@ -172,9 +188,16 @@ async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARG
      const loaded=await loader(url);
      if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
      const decision=verifiedDecision(loaded?.width,loaded?.height,minPixels);
+     const sha=typeof loaded?.sha256==="string"?loaded.sha256.toLowerCase():"";
+     const format=String(loaded?.format||""),byteLength=loaded?.byteLength;
+     let resolvedUrl="";try{const u=new URL(String(loaded?.resolvedUrl||""));if(["https:","http:"].includes(u.protocol)&&!u.username&&!u.password)resolvedUrl=u.href;}catch{}
+     const byteEvidence=/^[a-f0-9]{64}$/.test(sha)&&loaded?.assetId==="asset:sha256:"+sha&&!!resolvedUrl&&
+       Number.isSafeInteger(byteLength)&&byteLength>0&&byteLength<=64*1024*1024&&
+       ["PNG","JPEG","GIF","WebP","AVIF","BMP"].includes(format);
      if(decision.status==="unverified"){recordFailure("INVALID_PIXELS");continue;}
+     if(!byteEvidence){recordFailure("BYTE_EVIDENCE_MISSING_OR_INVALID");continue;}
      const entry={url,width:decision.width,height:decision.height,pixels:decision.pixels,
-       status:decision.status};
+       byteLength,format,sha256:sha,assetId:loaded.assetId,resolvedUrl,status:decision.status};
      if(!best||entry.pixels>best.pixels)best=entry;
      if(entry.status==="verified-large")break;
    }catch(error){
@@ -196,7 +219,7 @@ function dominantProbeFailure(categories){
 function candidateKey(image){const selected=chooseOriginalCandidate(image);return JSON.stringify([selected.status,selected.urls]);}
 // Snapshot the exact card, source membership, candidate ordering and existing
 // audit state before asynchronous probing. A second window may finish first.
-const ORIGINAL_AUDIT_FIELDS=['originalWidth','originalHeight','originalVerified','verifiedOriginalUrl','originalVerificationInputKey','originalVerificationCandidateKey','originalVerificationStatus','originalVerificationFailure','originalVerificationReason'];
+const ORIGINAL_AUDIT_FIELDS=['originalWidth','originalHeight','originalByteLength','originalFormat','originalSha256','assetId','originalResolvedUrl','evidenceId','verificationId','originalVerifiedAt','verificationHistory','originalVerified','verifiedOriginalUrl','originalVerificationInputKey','originalVerificationCandidateKey','originalVerificationStatus','originalVerificationFailure','originalVerificationReason'];
 function originalAuditIdentity(image){return JSON.stringify([image?.resultId||'',image?.engineId||'',image?.url||'',image?.sourcePage||'',Array.isArray(image?.sourcePages)?image.sourcePages:[],candidateKey(image),ORIGINAL_AUDIT_FIELDS.map(k=>image?.[k]??null)]);}
 // A comparison can only authorize an advisory download for the same unique
 // current card. Keep source and candidate provenance bound to the read snapshot.
@@ -230,11 +253,32 @@ function guardedVerificationPatch(image,identity,checked){
 function verificationPatch(image,checked){
  if(checked?.status==="verified-large"||checked?.status==="verified-below-threshold"){
    const existing=candidates(image);
-   if(!existing.includes(checked.url)||verifiedDecision(checked.width,checked.height).status!==checked.status)return {};
+   const sha=typeof checked.sha256==="string"?checked.sha256.toLowerCase():"";
+   const byteLength=checked.byteLength,format=String(checked.format||"");
+   let resolvedUrl="";try{const u=new URL(String(checked.resolvedUrl||""));if(["https:","http:"].includes(u.protocol)&&!u.username&&!u.password)resolvedUrl=u.href;}catch{}
+   if(!existing.includes(checked.url)||verifiedDecision(checked.width,checked.height).status!==checked.status||
+      !/^[a-f0-9]{64}$/.test(sha)||checked.assetId!=="asset:sha256:"+sha||
+      !Number.isSafeInteger(byteLength)||byteLength<1||byteLength>64*1024*1024||
+      !["PNG","JPEG","GIF","WebP","AVIF","BMP"].includes(format)||!resolvedUrl)return {};
+   const identity=globalThis.JingSouIdentity;
+   const makeId=kind=>identity?.createId?identity.createId(kind):
+     (globalThis.crypto?.randomUUID?kind+":"+globalThis.crypto.randomUUID():null);
+   const evidenceId=checked.evidenceId||image?.evidenceId||makeId("evidence");
+   const verificationId=checked.verificationId||makeId("verification");
+   const verifiedAt=checked.verifiedAt||Date.now();
+   if(!evidenceId||!verificationId||!Number.isSafeInteger(verifiedAt)||verifiedAt<1)return {};
+   const prior=Array.isArray(checked.verificationHistory)?checked.verificationHistory:
+     (Array.isArray(image?.verificationHistory)?image.verificationHistory:[]);
+   const record={evidenceId,verificationId,assetId:checked.assetId,sourceUrl:checked.url,resolvedUrl,
+     width:checked.width,height:checked.height,byteLength,format,sha256:sha,verifiedAt,
+     method:"fetch+magic-bytes+decode+sha256"};
+   const history=prior.some(x=>x?.verificationId===verificationId)?prior.slice(-20):[...prior.slice(-19),record];
    const ordered=[checked.url,...existing.filter(url=>url!==checked.url)];
-   return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
+   return {evidenceId,verificationId,originalVerifiedAt:verifiedAt,verificationHistory:history,
+     originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
      originalVerificationInputKey:candidateKey(image),
      originalWidth:checked.width,originalHeight:checked.height,
+     originalByteLength:byteLength,originalFormat:format,originalSha256:sha,assetId:checked.assetId,originalResolvedUrl:resolvedUrl,
      originalVerified:true,verifiedOriginalUrl:checked.url,
      originalVerificationStatus:checked.status,
      originalVerificationFailure:dominantProbeFailure(checked.failureCategories),
@@ -258,7 +302,10 @@ function retainAudit(fresh,saved){
  if(verifiedOriginalMatches(saved)){
    const patch=verificationPatch(fresh,{status:verifiedDecision(saved.originalWidth,saved.originalHeight).status,
      url:saved.verifiedOriginalUrl,width:saved.originalWidth,height:saved.originalHeight,
-     reason:saved.originalVerificationReason});
+     byteLength:saved.originalByteLength,format:saved.originalFormat,sha256:saved.originalSha256,
+     assetId:saved.assetId,resolvedUrl:saved.originalResolvedUrl,evidenceId:saved.evidenceId,
+     verificationId:saved.verificationId,verifiedAt:saved.originalVerifiedAt,
+     verificationHistory:saved.verificationHistory,reason:saved.originalVerificationReason});
    if(!patch.originalVerified)return fresh;
    return {...fresh,...patch,originalVerificationFailure:saved.originalVerificationFailure||""};
  }

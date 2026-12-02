@@ -31,6 +31,9 @@ with sync_playwright() as p:
   page.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
   return page.evaluate("async(token)=>await window.pickPromise",token)
  result=pick('<label id="trigger" for="file">Upload image</label><input id="file" type="file" hidden>','#trigger')
+ print('DEBUG label-for result:',result,flush=True)
+ print('DEBUG picker events:',page.evaluate("()=>window.__pickEvents||[]"),flush=True)
+ print('DEBUG picker hits:',page.evaluate("()=>window.__pickHits||[]"),flush=True)
  check(result.get('status')=='selected' and result.get('associationEvidence',{}).get('method')=='label-for','label-for trigger maps to actual file input with method evidence')
  check(result.get('associationEvidence',{}).get('triggerSelector') and result.get('associationEvidence',{}).get('inputSelector'),'both selectors are included in association evidence')
  token='11111111-1111-4111-8111-111111111111'

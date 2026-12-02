@@ -5,9 +5,11 @@ on:
   push:
     branches:
       - fix/144-unified-registry-ui-batch
+      - feat/m148-total-p0-02-identity-byte-evidence
   pull_request:
     branches:
       - dev/m-download-verification-fence
+      - feat/m149-parallel-host-evidence-closeout-v6
 
 permissions:
   contents: read
@@ -33,6 +35,12 @@ jobs:
 
       - name: Registry contracts
         run: node tests/engine-registry.cjs
+      - name: M148 shared identity contract and actual-byte SHA-256
+        run: node tests/m148-identity-contract.cjs
+      - name: M148 gallery byte-evidence positive and negative regression
+        run: node tests/m148-gallery-byte-evidence.cjs
+      - name: M148 action recorder session and event identity
+        run: node tests/m148-action-event-identity.cjs
       - name: Unified manual handoff contract
         run: node tests/manual-handoff-contract.cjs
       - name: Manual handoff background runtime and UI bridge
@@ -154,7 +162,7 @@ jobs:
 
       - name: Syntax check modified runtime modules
         run: |
-          for file in background.js gallery.js popup.js tasks.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
+          for file in background.js gallery.js gallery-quality.js resource/identity.js resource/adaptive.js popup.js tasks.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
             node --check "$file"
           done
 
