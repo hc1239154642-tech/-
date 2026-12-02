@@ -36,9 +36,9 @@ test('browser restart pauses uncertain inputs, preserves confirmed images and ne
   {taskId:'11111111-1111-4111-8111-111111111113',status:'done',createdAt:12,results:[{status:'done',images:[{}]}]}
  ];
  const store=new Map(tasks.map(x=>[x.taskId,structuredClone(x)])),history=[];
- const context={JingsouTaskDB:{async list(){return [...store.values()];}},activeBatchTasks:new Set(),
+ const context={JingsouTaskDB:{async list(){return [...store.values()];},async get(id){return store.get(id)||null;}},activeBatchTasks:new Set(),
   mutateBatchTask:async(id,fn)=>{const row=store.get(id);fn(row);return row;},
-  updateBatchSearchHistory:async id=>{history.push(id);return {saved:true};},console:{warn(){} }};
+  updateSearchHistoryReceipt:async(id,status,count)=>{history.push(id);return {saved:true,status,count};},console:{warn(){} }};
  vm.runInNewContext(defs+'\nthis.run=resumePendingBatchTasks;',context);
  await context.run();
  const a=store.get(tasks[0].taskId);
