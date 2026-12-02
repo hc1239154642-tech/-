@@ -933,7 +933,7 @@ async function openManagedManualHandoff(engine){
   const message=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,{type:"labRunFormalSearch",mode:"manual",action:"open-official-page",engineId:engine.id,consent:true});
   const result=await chrome.runtime.sendMessage(message);
   if(!result?.ok||result.status!=="OFFICIAL_PAGE_OPENED")throw Error(result?.error||"官方页面打开未确认");
-  $("#builtinManageStatus").textContent="已打开 "+engine.name+" 官方页面；后续上传由你本人完成，镜搜不会自动上传、提交或采集。";
+  $("#builtinManageStatus").textContent="已打开 "+engine.name+" 官方页面；"+(result.auditSaved===true?"交接记录已保存。":"但交接审计记录未能保存，请检查本地存储。")+"后续上传由你本人完成，镜搜不会自动上传、提交或采集。";
  }catch(error){$("#builtinManageStatus").textContent="人工交接失败："+String(error?.message||error);}
 }
 function renderBuiltinManager(){
