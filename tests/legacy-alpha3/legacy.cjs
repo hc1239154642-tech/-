@@ -6,7 +6,17 @@ vm.runInThisContext(fs.readFileSync(path.join(R,'engines.js'),'utf8'));
 const cat=ENGINE_CATALOG,rev=cat.filter(e=>e.category==='reverse'),kw=cat.filter(e=>e.category!=='reverse');
 const order=load('reverse-engine-order.js'),sel=load('gallery-selection.js'),ks=load('gallery-keyword-engine-selection.js'),trans=load('group-settings-transfer.js'),guard=load('keyword-result-route-guard.js'),read=load('search-result-readiness.js'),confirm=load('adapters/result-confirmation.js'),up=load('adapters/upload-confirmation.js'),recover=load('adapters/read-recovery.js'),cap=load('search-engine-capabilities.js'),prov=load('adapters/provider-readiness.js'),cont=load('search-continuation.js'),rot=load('image-rotation.js'),dual=load('dual-search.js'),quality=load('gallery-quality.js'),qc=load('quality-core.js'),bug=load('diagnostic-bugchain.js');
 await t('catalog','catalog unique IDs',()=>A.equal(new Set(cat.map(x=>x.id)).size,cat.length));
-for(const e of kw)for(const q of ['景观 PPT','a&b=+/#%','日本 庭院'])await t('keyword-route',`${e.id}:${q}`,()=>{const u=buildEngineUrl(e,q);A.equal(new URL(u).protocol,'https:');A.equal(guard.check(e,u,q).valid,true,JSON.stringify(guard.check(e,u,q)))});
+for(const e of kw)for(const q of ['景观 PPT','a&b=+/#%','日本 庭院'])await t('keyword-route',`${e.id}:${q}`,()=>{
+ const u=buildEngineUrl(e,q);
+ if(e.mode==='assist'){
+  // Manual-entry engines intentionally have no keyword template. Their
+  // homepage must remain a manual handoff, never be misreported as a query URL.
+  A.equal(typeof e.template,'undefined');A.equal(u,e.home);
+  A.equal(new URL(u).protocol,'https:');A.equal(guard.check(e,u,q).valid,false);
+ }else{
+  A.equal(new URL(u).protocol,'https:');A.equal(guard.check(e,u,q).valid,true,JSON.stringify(guard.check(e,u,q)));
+ }
+});
 for(const e of rev){await t('reverse-catalog',e.id,()=>{A.ok(/^https:\/\//.test(buildEngineUrl(e,'https://example.org/p.png')));A.equal(cap.describe({...e,category:'keyword'}).trustedUpload,false)}); for(const mode of ['live','retry','batch'])for(const local of [true,false])await t('dispatch',`${e.id}:${mode}:${local}`,()=>{const p=prov.plan({engine:e,capability:cap.describe(e),local,trusted:local,mode});A.ok(['delay','visual','pinterest','route','yandex'].includes(p.kind));if(!local)A.notEqual(p.kind,'visual')})}
 const ids=rev.map(x=>x.id);for(let i=0;i<ids.length;i++){for(const d of [-1,1])await t('order',`${ids[i]}:${d}`,()=>{const x=order.shift(ids,cat,ids[i],d);A.deepEqual([...x].sort(),[...ids].sort());A.equal(x.indexOf(ids[i]),Math.min(ids.length-1,Math.max(0,i+d)));A.equal(ids[i],rev[i].id)})}
 for(const e of cat)await t('visibility',e.id,()=>{const k=jingsouEngineVisibilityKey(e);const h=jingsouChangeVisibility([],[e.id],'hide');A.equal(jingsouEngineHidden(e,h),true);for(const f of cat)A.equal(jingsouEngineHidden(f,h),jingsouEngineVisibilityKey(f)===k);A.deepEqual(jingsouChangeVisibility(h,[e.id],'show'),[])});
