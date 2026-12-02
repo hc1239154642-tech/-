@@ -128,7 +128,7 @@ function fixture(options={}){
   }}
  };
  const reader=R.createReader({chrome,registry,expansion,bridge:B,handoff:H,
-  locks:{request:async(_name,fn)=>fn()},now:()=>options.now??NOW,uuid:()=> 'snap-1'});
+  locks:options.noLock?null:{request:async(_name,fn)=>fn()},now:()=>options.now??NOW,uuid:()=> 'snap-1'});
  return {call:()=>reader.read(options.message||message,options.sender||sender),store,
   get writes(){return writes;},get scriptCalls(){return scriptCalls;},get permissionCalls(){return permissionCalls;},get tabCalls(){return tabCalls;}};
 }
@@ -159,6 +159,18 @@ function fixture(options={}){
  f=fixture({permission:false});
  await A.rejects(f.call(),/权限已撤销/);A.equal(f.scriptCalls,0);A.equal(f.writes,0);
  console.log('PASS revoked optional host permission blocks page read');
+
+ f=fixture({permissionSequence:[true,true,false]});
+ await A.rejects(f.call(),/写入锁内已变化/);A.equal(f.writes,0);
+ console.log('PASS permission revocation while waiting for the storage lock is caught');
+
+ f=fixture({noLock:true});
+ await A.rejects(f.call(),/安全写入锁不可用/);A.equal(f.scriptCalls,0);
+ console.log('PASS missing storage lock fails before DOM access');
+
+ f=fixture({grant:{authorizedAt:NOW+1,expiresAt:NOW+300001}});
+ await A.rejects(f.call(),/状态或绑定关系无效/);A.equal(f.scriptCalls,0);
+ console.log('PASS future-dated authorization grant is rejected');
 
  f=fixture({permissionSequence:[true,false]});
  await A.rejects(f.call(),/权限已变化/);A.equal(f.scriptCalls,2);A.equal(f.writes,0);
@@ -192,5 +204,5 @@ function fixture(options={}){
  await A.rejects(f.call(),/写后回读未确认/);A.equal(f.writes,1);
  console.log('PASS storage readback mismatch is not acknowledged as captured');
 
- console.log('TOTAL 14 CONTRACT / RUNTIME ASSERTION GROUPS; isolated Node harness, not Windows Chrome host acceptance');
+ console.log('TOTAL 17 CONTRACT / RUNTIME ASSERTION GROUPS; isolated Node harness, not Windows Chrome host acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});
