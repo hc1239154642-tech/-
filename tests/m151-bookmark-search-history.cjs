@@ -13,7 +13,7 @@ function runtime(initial={}){
   async set(values){Object.assign(data,values);}
  };
  const context={chrome:{storage:{local:storage}},searchHistoryQueue:Promise.resolve(),createHistoryThumbnail:async()=>'',console};
- vm.runInNewContext(definitions+'\nthis.api={saveSearchHistory,completeSearchHistoryReceipt};',context);
+ vm.runInNewContext(definitions+'\nthis.api={saveSearchHistory,updateSearchHistoryReceipt};',context);
  return {api:context.api,data,storage};
 }
 const targets=[{id:'bookmark-a',title:'站点 A'},{id:'bookmark-b',title:'站点 B'}];
@@ -25,7 +25,7 @@ test('bookmark search start receipt records only selected site IDs and query',as
 });
 test('history completion receipt updates the existing task and verifies readback',async()=>{
  const r=runtime({historyEnabled:true});await r.api.saveSearchHistory(taskId,targets,'red house','keyword');
- const result=await r.api.completeSearchHistoryReceipt(taskId,'completed',17,taskId);
+ const result=await r.api.updateSearchHistoryReceipt(taskId,'completed',17,taskId);
  assert.equal(result.saved,true);assert.equal(result.status,'completed');assert.equal(result.count,17);
  assert.equal(r.data.searchHistory[0].galleryTaskId,taskId);assert.ok(r.data.searchHistory[0].completedAt>0);
 });
@@ -34,7 +34,7 @@ test('missing history record is not falsely acknowledged',async()=>{
  assert.equal(result.saved,false);assert.equal(result.reason,'HISTORY_RECORD_NOT_FOUND');
 });
 test('invalid completion status, count and IDs are rejected',async()=>{
- const r=runtime();await assert.rejects(()=>r.api.completeSearchHistoryReceipt(taskId,'started',0,null),/书签搜索历史回执无效/);
+ const r=runtime();await assert.rejects(()=>r.api.completeSearchHistoryReceipt(taskId,'started',0,null),/搜索历史回执无效/);
  await assert.rejects(()=>r.api.completeSearchHistoryReceipt(taskId,'completed',-1,null),/书签搜索历史回执无效/);
  await assert.rejects(()=>r.api.completeSearchHistoryReceipt('bad','completed',0,null),/书签搜索历史回执无效/);
 });
@@ -46,5 +46,11 @@ test('concurrent history completions serialize without losing records',async()=>
 });
 test('history disabled remains disabled and does not fabricate a record',async()=>{
  const r=runtime({historyEnabled:false});await r.api.saveSearchHistory(taskId,targets,'q','keyword');assert.equal(r.data.searchHistory,undefined);
+});
+test('resuming a batch returns its history receipt to started without a completion timestamp',async()=>{
+ const r=runtime({historyEnabled:true});await r.api.saveSearchHistory(taskId,targets,'batch query','image');
+ await r.api.updateSearchHistoryReceipt(taskId,'interrupted',3,null);
+ await r.api.updateSearchHistoryReceipt(taskId,'started',3,null);
+ const row=r.data.searchHistory[0];assert.equal(row.status,'started');assert.equal(row.count,3);assert.equal(Object.hasOwn(row,'completedAt'),false);
 });
 console.log('M151 bookmark search history receipt tests registered');
