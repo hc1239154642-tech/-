@@ -1720,33 +1720,8 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  }
 }
 
-async function measureOriginalImage(url,timeoutMs=8000) {
- if(!imageOrigin(url))throw Error("INVALID_ORIGINAL_URL");
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
- try{
-  const response=await fetch(url,{method:"GET",credentials:"omit",redirect:"follow",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal});
-  if(!response.ok)throw Error("HTTP_"+response.status);
-  if(response.type==="opaque")throw Error("OPAQUE_RESPONSE_NO_BYTE_EVIDENCE");
-  const finalUrl=response.url||url;if(!imageOrigin(finalUrl))throw Error("UNSAFE_REDIRECT_URL");
-  const declared=Number(response.headers.get("content-length")||0);
-  if(Number.isFinite(declared)&&declared>30*1024*1024)throw Error("ORIGINAL_BYTES_TOO_LARGE");
-  const blob=await response.blob();
-  if(!blob.size||blob.size>30*1024*1024)throw Error("ORIGINAL_BYTES_TOO_LARGE_OR_EMPTY");
-  const bytes=await blob.arrayBuffer(),format=sniffImageFormat(new Uint8Array(bytes,0,Math.min(bytes.byteLength,32)));
-  if(!format)throw Error("UNSUPPORTED_IMAGE_BYTES");
-  if(!globalThis.crypto?.subtle?.digest)throw Error("SHA256_UNAVAILABLE");
-  const digest=await crypto.subtle.digest("SHA-256",bytes);
-  const sha256=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
-  const bitmap=await createImageBitmap(blob);
-  try{
-   const width=bitmap.width,height=bitmap.height;
-   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>50000000)throw Error("IMAGE_DIMENSIONS_OUT_OF_RANGE");
-   return {width,height,byteLength:bytes.byteLength,format,sha256,finalUrl};
-  }finally{bitmap.close?.();}
- }catch(error){
-  if(controller.signal.aborted)throw Error("TIMEOUT_OR_UNAVAILABLE");
-  throw error;
- }finally{clearTimeout(timer);}
+function measureOriginalImage(url,timeoutMs=8000) {
+ return JingSouGalleryQuality.readOriginalImageBytes(url,{timeoutMs});
 }
 
 function getImageSourcePage(image) {
