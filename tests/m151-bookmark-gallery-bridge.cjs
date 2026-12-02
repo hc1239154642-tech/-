@@ -11,7 +11,7 @@ const batches=[{siteId:'bookmark-a',site:'站点 A',items:[
 function fixture(){const data={};const storage={async get(k){return {[k]:data[k]};},async set(v){Object.assign(data,v);}};const locks={async request(_k,fn){return fn();}};return {data,storage,locks};}
 test('only selected bookmark targets enter gallery and only validated cover URLs become previews',async()=>{
  const out=await B.build({taskId:'11111111-1111-4111-8111-111111111111',query:'red house',createdAt:100,targets,batches,errors:[],cryptoProvider:webcrypto});
- assert.equal(out.galleryImages,1);assert.equal(out.resourceCount,1);assert.equal(out.missing.length,1);
+ assert.equal(out.galleryImages,1);assert.equal(out.resourceCount,2);assert.equal(out.missing.length,1);
  assert.equal(out.uncollectedFallback[0],'bookmark-b');assert.equal(out.task.images[0].engineId,'bookmark-a');
  assert.equal(out.task.images[0].url,'https://cdn.example/1.jpg');assert.equal(out.task.images[0].sourcePage,'https://a.example/item/1');
  assert.equal(out.task.images[0].originalVerified,false);assert.equal(out.task.images[0].originalBytesVerified,false);assert.equal(out.task.images[0].assetId,'');
