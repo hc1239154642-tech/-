@@ -82,3 +82,15 @@
 ## 第四批探测实施记录
 
 第四批目标生成器、只读 DOM 探测器及安全契约已接入统一 CI，执行顺序位于 Dogpile/Qwant 二级结构核验之后。目标为 Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。结果产出独立 artifact；即使单站 HTTP 阻断，仍继续后续源码/DOM回归。当前尚未取得本批逐站运行回执，不预写结果，不添加任何 parser。
+
+
+
+## 第五、六批探测排期（已接入 CI）
+
+在第四批之后继续覆盖剩余 generic fallback 目录，仍只对正式 keyword 模式且没有站点专用 parser 的条目执行只读探测：
+
+**第五批（5 个）**：DuckDuckGo Images（`duckduckgo-images`）、Flickr（`flickr`）、Yahoo 香港（`yahoo-hk`）、3D66（`3d66`）、集简（`jjkjnet`）。
+
+**第六批（4 个）**：知末 3D（`znzmo-3d`）、知末 SU（`znzmo-su`）、知末 CAD（`znzmo-cad`）、知末图片（`znzmo-picture`）。
+
+第五、六批已增加独立目标生成器、探测脚本、安全契约和 artifact 上传步骤。目标若已被上游登记为站点专用 parser，生成器会 fail-closed，阻止重复探测。任何批次都不自动写入 parser 或 liveVerified。
