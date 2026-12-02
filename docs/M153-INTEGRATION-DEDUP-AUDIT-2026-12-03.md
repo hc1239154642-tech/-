@@ -158,6 +158,22 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - 该测试已提交但尚未取得可执行 Actions 步骤；不能记为 PASS。
 - 若 historyEnabled=false 或原搜索历史记录不存在，后台返回 updated=false，资源库已提交事实仍保留，UI 会提示历史回写未确认；不伪造搜索历史记录。
 
+### 10.1 第二轮发现：拒绝格式正确但不属于任务的目标 ID
+
+- 复核 `updateBookmarkCollectionHistory()` 发现原逻辑只验证 targetRunId 可由传入的 taskId + row.id 计算，却没有验证 row.id / targetRunId 是否确实存在于该任务原始 `bookmarkTargets`。
+- 因此格式正确的未知站点可能被忽略映射，但后台仍返回 `updated=true`，形成假成功回执。
+- 已修复：在任何存储写入前，要求每条回写记录都能精确匹配该历史任务已有的 `bookmarkId + targetRunId`；任一未知目标即整批拒绝。
+- 已增加回归：合法格式但未登记的 ghost target 拒绝；混合合法目标与 ghost target 时整批拒绝，且不得部分写入历史。
+- 修改文件：`background.js`、`tests/m153-bookmark-collection-history.cjs`。
+- 该修复仍未取得实际 Node 执行回执，不能标记 PASS。
+
+### 10.2 最新精确 CI 回执
+
+- 最新精确 PR head：`b76129dbee376fe89f113aff0b86510ce62461a7`。
+- Focused Run：`46984141259`；主集成 Run：`46984141210`。
+- 两个 job 均 job-level failure，`steps=null`、`logs_url=null`；没有进入 Checkout / Node 测试。
+- 状态：`NOT RUN / RUNNER STARTUP BLOCKED`。不是测试失败，也不是测试通过。
+
 ## 8. 下一步
 
 1. 对本分支最新精确提交执行完整 Actions，先看新增测试真实结果。
