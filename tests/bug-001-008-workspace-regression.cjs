@@ -136,7 +136,7 @@ const R=require('../visual-v4/api-review.js');
   records=structuredClone(searchHistory);
  }};
  const historySource=worker.slice(worker.indexOf('let searchHistoryQueue'),worker.indexOf('let diagnosticQueue'));
- const historyApi=vm.runInNewContext(historySource+'\n({saveSearchHistory,removeSearchHistory})',{chrome:{storage:{local:historyStore}},JingSouIdentity:require('../resource/identity.js')});
+ const historyApi=vm.runInNewContext(historySource+'\n({saveSearchHistory,removeSearchHistory,updateBookmarkSearchHistory})',{chrome:{storage:{local:historyStore}},JingSouIdentity:require('../resource/identity.js')});
  const saving=historyApi.saveSearchHistory('new',[],'test','keyword');
  await writeStarted;
  const deleting=historyApi.removeSearchHistory(['old']);
@@ -144,6 +144,11 @@ const R=require('../visual-v4/api-review.js');
  await saving;
  assert.equal(await deleting,1);
  assert.deepEqual(records.map(record=>record.id),['new']);
+ const bookmarkTask='bookmark-task-000000000000000000000000',bookmarkId='bookmark-node-1',Identity=require('../resource/identity.js'),targetRunId=Identity.bookmarkTargetRunId(bookmarkTask,bookmarkId);
+ const recorded=await historyApi.saveSearchHistory(bookmarkTask,[],'landscape','keyword',{bookmarkSearch:true,bookmarkTargets:[{id:bookmarkId,targetRunId,title:'Site A',url:'https://a.example.com/search',searchMode:'native'}]});
+ assert.equal(recorded,true);let bookmarkRecord=records.find(record=>record.taskId===bookmarkTask);assert.equal(bookmarkRecord.searchTaskId,bookmarkTask);assert.equal(bookmarkRecord.bookmarkSearch,true);assert.equal(bookmarkRecord.bookmarkTargets[0].host,'a.example.com');assert.equal(JSON.stringify(bookmarkRecord).includes('https://'),false);
+ const updated=await historyApi.updateBookmarkSearchHistory(bookmarkTask,'partial',[{id:bookmarkId,targetRunId,status:'completed',errorCode:''}]);assert.equal(updated,true);bookmarkRecord=records.find(record=>record.taskId===bookmarkTask);assert.equal(bookmarkRecord.status,'partial');assert.equal(bookmarkRecord.count,1);assert.equal(bookmarkRecord.bookmarkTargets[0].status,'completed');
+
 
  // BUG-006: persisted engine counts and terminal-state summaries use actual committed cards.
  const bg=read('background.js'),gallery=read('gallery.js');
