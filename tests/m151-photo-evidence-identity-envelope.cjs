@@ -12,7 +12,7 @@ test('bookmark gallery identity flows into byte verification, evidence ledger an
  const taskId='11111111-1111-4111-8111-111111111111',engineId='pinterest-us';
  const built=await B.build({taskId,query:'garden pavilion',createdAt:1700000000000,
   targets:[{id:engineId,title:'Pinterest US',searchMode:'native'}],
-  batches:[{siteId:engineId,site:'Pinterest US',items:[{title:'Garden pavilion',url:'https://images.example/preview.jpg',sourcePage:'https://www.pinterest.com/pin/123456789/',type:'image',identifier:'pin-123'}]}],
+  batches:[{siteId:engineId,site:'Pinterest US',items:[{title:'Garden pavilion',url:'https://www.pinterest.com/pin/123456789/',cover:'https://images.example/preview.jpg',type:'image',identifier:'pin-123'}]}],
   cryptoProvider:webcrypto});
  const gallery=built.task,image=gallery.images[0],candidate='https://images.example/original.jpg';
  assert.equal(image.identity.searchTaskId,taskId);assert.equal(image.identity.galleryId,gallery.galleryId);
@@ -47,7 +47,7 @@ test('identity mismatch is never reported as fully consistent or auto-repaired',
  const taskId='22222222-2222-4222-8222-222222222222',engineId='pinterest-us';
  const built=await B.build({taskId,query:'garden pavilion',createdAt:1700000000000,
   targets:[{id:engineId,title:'Pinterest US',searchMode:'native'}],
-  batches:[{siteId:engineId,site:'Pinterest US',items:[{title:'Garden pavilion',url:'https://images.example/preview.jpg',sourcePage:'https://www.pinterest.com/pin/123456789/',type:'image',identifier:'pin-123'}]}],
+  batches:[{siteId:engineId,site:'Pinterest US',items:[{title:'Garden pavilion',url:'https://www.pinterest.com/pin/123456789/',cover:'https://images.example/preview.jpg',type:'image',identifier:'pin-123'}]}],
   cryptoProvider:webcrypto});
  const image=built.task.images[0],candidate='https://images.example/original.jpg',sha='b'.repeat(64);
  const checked={url:candidate,width:3000,height:2000,status:'verified-large',reason:'ok',byteEvidence:{byteLength:12345,sha256:sha,format:'JPEG',finalUrl:candidate},failureCategories:[]};
