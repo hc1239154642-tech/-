@@ -326,6 +326,76 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: batch5 five-engine keyword result probe contract
+        run: node tests/104-engine-keyword-result-probe-batch5-contract.cjs
+
+      - name: Prepare batch5 read-only keyword result targets
+        run: node tests/104-engine-keyword-result-probe-batch5-targets.cjs > "$RUNNER_TEMP/jingsou-104-keyword-targets-batch5.json"
+
+      - name: Read-only keyword result surface probe (DuckDuckGo Images, Flickr, Yahoo Hong Kong, 3D66, JJkjnet)
+        id: keyword-result-probe-batch5
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          JING_SOU_KEYWORD_PROBE_TARGETS: ${{ runner.temp }}/jingsou-104-keyword-targets-batch5.json
+          JING_SOU_KEYWORD_PROBE_OUTPUT: ${{ runner.temp }}/jingsou-104-keyword-result-probe-batch5.json
+        run: python tests/104-engine-keyword-result-probe-batch5.py
+
+      - name: Record batch5 keyword probe gate
+        if: always()
+        env:
+          PROBE_OUTCOME: ${{ steps.keyword-result-probe-batch5.outcome }}
+        run: |
+          if [ "$PROBE_OUTCOME" = "success" ]; then
+            echo "- batch5 keyword result probe: completed; DOM evidence only, no adapter or pagination acceptance." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- batch5 keyword result probe: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); no site-adaptation pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload batch5 keyword result evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-104-keyword-result-surface-batch5-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-104-keyword-result-probe-batch5.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: batch6 five-engine keyword result probe contract
+        run: node tests/104-engine-keyword-result-probe-batch6-contract.cjs
+
+      - name: Prepare batch6 read-only keyword result targets
+        run: node tests/104-engine-keyword-result-probe-batch6-targets.cjs > "$RUNNER_TEMP/jingsou-104-keyword-targets-batch6.json"
+
+      - name: Read-only keyword result surface probe (Zhimo 3D, Zhimo SU, Zhimo CAD, Zhimo Picture)
+        id: keyword-result-probe-batch6
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          JING_SOU_KEYWORD_PROBE_TARGETS: ${{ runner.temp }}/jingsou-104-keyword-targets-batch6.json
+          JING_SOU_KEYWORD_PROBE_OUTPUT: ${{ runner.temp }}/jingsou-104-keyword-result-probe-batch6.json
+        run: python tests/104-engine-keyword-result-probe-batch6.py
+
+      - name: Record batch6 keyword probe gate
+        if: always()
+        env:
+          PROBE_OUTCOME: ${{ steps.keyword-result-probe-batch6.outcome }}
+        run: |
+          if [ "$PROBE_OUTCOME" = "success" ]; then
+            echo "- batch6 keyword result probe: completed; DOM evidence only, no adapter or pagination acceptance." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- batch6 keyword result probe: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); no site-adaptation pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload batch6 keyword result evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-104-keyword-result-surface-batch6-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-104-keyword-result-probe-batch6.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
 
