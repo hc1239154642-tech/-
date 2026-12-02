@@ -101,3 +101,42 @@ GitHub Actions Run 46822859251 完成 47 条区域/专业入口只读探测，47
 - 第二次正式 GET DOM 回归测得完整采集包含两个详情页时 `disclosures=3, imageReads=8, items=3`；已修正为 8。第三次回归测得失败检查点恢复后同样 `imageReads=8, items=3`，旧断言仍误写为 4；已同步修正恢复断言为 8。新搜索、完整采集、失败恢复三条路径均保留双读和写入前再次核验，不因重试减少证据强度。
 - 本轮当前最新提交 862f19786e1d12f28a535c9ff0e26d6e5bafdb61 已重新触发完整 CI；最终结果待该运行完成。此前失败均保留为首次失败证据。
 
+
+
+## Round 4 — 统一上传依赖、构建身份与完整 CI 收束（2026-12-02）
+
+### 本轮源码整改
+
+- **正式上传依赖注入**：修复目标网页 ISOLATED world 缺少共享 handoff contract 的问题。background.js 的目标页 files 顺序固定为 `visual-v4/upload-handoff-contract.js → adapters/upload-rules.js → adapters/visual-entry.js → adapters/upload-confirmation.js → adapters/upload-runtime.js`。Service Worker importScripts 不再被误认为会自动共享到目标页面。
+- **学习器 DOM 夹具**：离线 Chromium 夹具改用本地拦截的 HTTPS origin，保留 secure context，避免 about:blank 无法提供 Web Crypto 时误判生产代码。
+- **真实用户操作回归**：正式 GET DOM 测试使用可见书签 checkbox 选择站点，再重新生成签名计划后派发；不再直接篡改闭包 Set/Map。
+- **构建身份**：工作流显示名称、TEST ZIP 名称和 Artifact 名称统一为 M151；增加 build → identity verify → upload → SHA-256 sidecar 路径一致性静态测试。曾出现构建输出已改名、身份校验仍引用旧 M144 文件的失败，已修复并建立门禁。
+
+### 最新完整回归
+
+- GitHub Actions Run：`46843696937`。
+- PR 分支提交：`e5971c13f9b7e8c57f5c7f3571c4830a2c9f5476`。
+- Actions 实际构建的 PR merge commit：`c5c3fb694cc79098ea368e4d34b9000e82190696`。
+- 结果：**110/110 PASS**，包括 104 引擎注册表、M151 #70–#75、八步学习、上传与回执、书签逐站选择 DOM、GET/POST/分页、图库证据、统一管理器、TEST ZIP 身份校验与 Artifact 上传。
+- TEST 包内 BUILD-IDENTITY.json 的 source_commit 与 Actions 实际 checkout merge commit 一致；ZIP CRC 和逐文件回读通过。
+- TEST ZIP：`jingsou-m151-test.zip`；Manifest 版本 `4.0.0.25`；SHA-256：`eec55ce6504fa6f636d6233c23c6a34d1e2c3ae5087db505c90c7475a5680e0a`。
+- Artifact 外层 ZIP SHA-256：`e8454b7cdd10632bdb24b734ee760346b52a33a5a3c608da3f591530dfd3a696`。
+- Build identity 明确标记 TEST-ONLY、host_acceptance=NOT_RUN、independent_review=NOT_RUN；不得视为正式发布包。
+
+### 104 引擎证据边界
+
+- 静态运行时覆盖审计包含 104 条记录，但 `liveVerified=0`，`siteAdaptationVerified=false`，`windowsChromeAcceptance=false`。这是目录/规则完整性审计，不是 104 站逐站适配通过。
+- 47 条区域/专业入口静态探测：47/47 HTTP 200、ENTRY_REACHABLE。
+- 20 条优先站点延迟 DOM/iframe 探测：20/20 ENTRY_REACHABLE，但仍不等于上传成功。
+- 关键观察：Google Lens 8 个区域动态页面均观察到隐藏 file input；Pinterest Lens 6 个区域动态探测均未观察到 file input；Yandex Georgia 未观察到 file input；Lianty 观察到 2 个可见 file input；3D66 观察到 2 个隐藏 file input；ZNZMO 有 1 个隐藏 file input；JJKJNET 路由到登录页且未观察到 file input。
+- 上述数据只证明入口可达和当时 DOM 状态；未执行图片上传、提交、结果采集、分页和原图字节核验。不得将 ENTRY_REACHABLE 升级为 LIVE_VERIFIED。
+
+### 尚未关闭的最终门禁
+
+1. Windows Chrome 实机安装、原生 storage/IndexedDB、浏览器完全退出重启、跨窗口恢复与真实用户操作回执。
+2. 104 个正式引擎逐站完成上传/关键词提交/成功判定/采集/分页/原图证据的真实网站验收；现有 20 个动态入口探测不替代该工作。
+3. 22 项历史 BUG 的逐项实机核销与独立审查。
+4. 六条 M151 支线的 Windows Chrome 端到端实机交叉验收。
+5. 正式发布前的独立审查、许可证与第三方资产审查。
+
+当前 PR #83 仍为 Draft / TEST-ONLY，不合并 dev/main，不发布正式版本。CI 全绿只关闭自动化回归门禁；Windows Chrome 实机和真实网站业务回执仍由下一轮继续关闭。
