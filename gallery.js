@@ -1734,7 +1734,7 @@ async function verifyHighResolutionSelectionLocked(scopeImages=null,scope="selec
      return {...image,...patch};
    };
    const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(update),photoEvidenceRecords});
-   if(!committed||state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){show("cancelled","任务切换；本批未确认");return;}
+   if(!committed||state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){if(batchQueueId)await photoBatchQueueUpsert(taskId,createdAt,batchQueueId,"interrupted",counts.completed,counts.total,counts.completed,"TASK_CHANGED");show("cancelled","任务切换；本批未确认");return;}
    const images=committed.images;
    await photoBatchQueueUpsert(taskId,createdAt,batchQueueId,'running',counts.completed,counts.total,counts.completed,'');
    counts.evidenceSynced+=images.filter(image=>expected.has(resultSelectionId(image))&&results.get(resultSelectionId(image))&&["verified-large","verified-below-threshold"].includes(results.get(resultSelectionId(image)).status)&&image.photoEvidenceSyncStatus==="synced").length;
