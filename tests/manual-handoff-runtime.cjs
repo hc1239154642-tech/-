@@ -103,6 +103,7 @@ function fixture({senderUrl=base+'options.html',senderId='abcdefghijklmnop',tab=
  A.ok(options.includes('manualConfirmationRequest')&&options.includes('确认结果页'),'unified manager must expose explicit result confirmation');
  A.ok(research.includes('manualConfirmationRequest')&&research.includes('confirmHandoff'),'research lab must expose explicit result confirmation');
  A.match(source,/confirmManualVisualResultsPage\(message,_sender\)/);
+ A.equal(/message\?\.type===\"openManualVisualHandoff\"/.test(source),false,'legacy direct handoff message route must not remain alongside the shared formal bridge');
  console.log('PASS unified manager exposes handoff only for pending manual candidates and calls the shared worker action');
  console.log('TOTAL 6 PASS; isolated background/UI bridge mock, not Windows Chrome host acceptance');
 })().catch(e=>{console.error(e);process.exitCode=1;});
