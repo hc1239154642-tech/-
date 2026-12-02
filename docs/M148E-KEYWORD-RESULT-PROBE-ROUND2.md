@@ -55,3 +55,24 @@
 - 47 个入口只读探测步骤完成并上传 artifact；此步骤完成只表示探测流程完成，逐站 HTTP 状态仍须读 artifact。
 - 第二批五站只读探测步骤完成并上传 artifact；逐站结果为 2 个 HTTP 200、3 个 HTTP 错误，0 个站点取得可接入结果卡。
 - exact-commit TEST ZIP 构建及 archive identity 检查通过；该 ZIP 是 CI TEST artifact，不是 Windows Chrome 实机验收，也不是正式发布包。
+
+
+## 第三批探测回执（CI Run #1186 / 2026-12-02）
+
+| 站点 | HTTP/状态 | DOM 观察 | 结论 |
+|---|---|---|---|
+| Startpage | 200 / RESULT_SURFACE_REACHED | 最终路径落在 `cdn.startpage.com/.../blocked.html` | 200 是阻断页，不是搜索结果 |
+| Dogpile | 200 / RESULT_SURFACE_REACHED | `.flex`、`.w-full`、`.flex-col`、`.relative` 等候选节点同时包含图片和链接 | 可能含结果卡，但 utility class 过宽，必须逐节点核验 |
+| Qwant | 200 / RESULT_SURFACE_REACHED | `.-w5ei`、`._6wOas` 等候选节点同时包含图片和链接 | 可能含结果卡，但 class 哈希化且候选混杂，必须逐节点核验 |
+| Oscobo | 200 / RESULT_SURFACE_REACHED | 0 张可见图片、6 个链接 | 无图片结果卡证据 |
+| Gibiru | 200 / RESULT_SURFACE_REACHED | 1 张可见图片、4 个链接 | 不足以证明重复结果卡结构 |
+
+**本批结果：** 5/5 返回 HTTP 200，但 0/5 可直接接入 parser。Startpage 是明确阻断页；Dogpile/Qwant 只进入二级结构核验，不因“候选 class 同时有图片和链接”直接认定为结果卡。无站点被标记 liveVerified 或 siteAdapterAcceptance。
+
+## Dogpile / Qwant 二级结构核验
+
+新增 `tests/104-engine-keyword-card-detail-targets.cjs`、`tests/104-engine-keyword-card-detail-probe.py` 与安全契约测试。对上一轮观察到的候选 class 进行有限可见节点采样，记录节点层级、图片/链接数量及脱敏后的来源路径；允许 1.2 秒静态等待 SPA hydration，不执行任何点击或滚动。只有二级样本能证明每个独立节点对应一条完整图片+来源记录，才进入 parser 实现。
+
+## 第四批候选
+
+下一批优先：Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。仍按只读 GET/DOM 探测推进。
