@@ -169,6 +169,10 @@ function fixture(options={}){
  await A.rejects(f.call(),/结果页已导航/);A.equal(f.writes,1);A.equal(f.scriptCalls,2);
  console.log('PASS consumed grant cannot replay against a credential-bearing result-page URL');
 
+ f=fixture({permissionSequence:[true,true,true,true,false]});await f.call();
+ await A.rejects(f.call(),/权限已撤销/);A.equal(f.writes,1);A.equal(f.scriptCalls,3);
+ console.log('PASS consumed grant replay is rejected if host permission is revoked after identity probing');
+
  f=fixture();await f.call();f.store.manualResultPageGrants[0].automatedUpload=true;
  await A.rejects(f.call(),/状态或绑定关系无效/);A.equal(f.scriptCalls,2);
  console.log('PASS duplicate replay rejects a tampered grant with automated-upload permission');
@@ -229,5 +233,5 @@ function fixture(options={}){
  await A.rejects(f.call(),/写后回读未确认/);A.equal(f.writes,1);
  console.log('PASS storage readback mismatch is not acknowledged as captured');
 
- console.log('TOTAL 20 CONTRACT / RUNTIME ASSERTION GROUPS; isolated Node harness, not Windows Chrome host acceptance');
+ console.log('TOTAL 21 CONTRACT / RUNTIME ASSERTION GROUPS; isolated Node harness, not Windows Chrome host acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});
