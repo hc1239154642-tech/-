@@ -101,7 +101,7 @@ async def inspect_target(browser, target, semaphore):
             record.update(dom)
         except Exception as exc:
             record["errorClass"] = type(exc).__name__
-            record["error"] = str(exc).replace(target.get("url", ""), target["origin"] + target["path"])[:180]
+            record["error"] = "navigation failed; URL and query redacted"
             record["finalOriginPath"] = safe_origin_path(page.url)
         finally:
             await page.close()
