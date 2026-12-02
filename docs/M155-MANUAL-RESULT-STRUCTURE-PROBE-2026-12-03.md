@@ -94,3 +94,32 @@
 2. 在用户提供的真实结果页中，选定一个具体站点和一张具体结果卡，人工确认缩略图、详情链接和来源关系。
 3. 仅在证据能证明一对一关系时，建立该站点的专用 parser profile；不从通用 class 签名自动生成规则。
 4. parser 输出仍标记 \`UNVERIFIED\`，经双读、来源核验、反例和人工复核后，才讨论正式执行器交接。
+
+
+## 6. M155-A 安全复核补充：已消费凭证的幂等回放
+
+在复核原有重放路径时发现：原逻辑会验证已保存结构样本的完整性，但在返回 duplicate 回执前，没有重新确认当前标签页仍是原 documentId。这样虽然不会再次读取 DOM，却可能把旧页面样本返回给已经导航到新文档的调用方，造成“旧证据被误认为当前页面证据”。
+
+本次修正：
+- 已消费 grant 的 duplicate 回放，先重新核对 engineId、tabId、handoffId、documentId 及人工确认历史。
+- 重新核对当前标签页 HTTPS origin、精确 pathname 和 complete 状态。
+- 重新核对单站 host permission；在 document identity probe 前后各检查一次。
+- 仅执行顶层 isolated-world identity probe，不重新扫描 DOM，不创建第二份结构样本。
+- documentId、路径、权限或历史记录任一变化，均拒绝回放旧样本；不写入、不延长授权、不自动重试。
+
+新增回归：
+- 已消费 grant 的 documentId 改变时拒绝回放。
+- 同源但 pathname 改变时拒绝回放。
+- 合法幂等回放只执行 identity probe，不再次执行结构扫描，且写入次数保持一次。
+- 保留原有 tampered grant、损坏快照、权限撤销等反例。
+
+代码检查点：`dcd522e8a3f9b46634a98b7516dbba6862786347`。
+测试检查点：`ea49ffbac3988ad834a69b37c689ca063b300afa`。
+
+### 精确 CI 回执
+- M144 Run `46995728351`；Focused Run `46995728374`。
+- 两个 job 均 job-level failure，重跑请求已接受，但重跑后仍返回 `steps=null`、`logs_url=null`。
+- 测试没有进入 Checkout / Node 步骤；本次新增回归仍为 `NOT RUN / RUNNER STARTUP BLOCKED`，不能标记 PASS 或断言失败。
+
+### 尚未关闭的 M155 范围
+本次只修复结构证据回放的身份边界，不等同于图片结果卡解析。缩略图、详情链接、原图候选 URL、自然尺寸及来源关系仍须从真实站点的实际结果页取得样本后逐站建立 profile。不得从通用 tag/class 统计自动推断 parser，也不得将 URL 或图片数量当作搜索成功证明。
