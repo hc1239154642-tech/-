@@ -701,10 +701,10 @@ async function bookmarkContextForCollection(query,siteIds,expectedSearchTaskId=n
  if(!siteIds.length||siteIds.some(id=>!targetRunById.has(id)))return null;
  return {searchTaskId:context.searchTaskId,targetRunById};
 }
-async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=null){
+async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=null,ignoreBookmarkContext=false){
  let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
  if(!rows.length||rows.length>10)throw Error('请选择1至10个已配置采集规则的网站');
- const bookmarkContext=await bookmarkContextForCollection(query,rows.map(x=>x.id),expectedSearchTaskId);
+ const bookmarkContext=ignoreBookmarkContext?null:await bookmarkContextForCollection(query,rows.map(x=>x.id),expectedSearchTaskId);
  if(bookmarkContext)rows=rows.map(row=>({...row,targetRunId:bookmarkContext.targetRunById.get(row.id)}));
  for(const row of rows){if(scrolling&&row.rule.scopedRoot&&!row.rule.scrollPlan)throw Error('嵌套采集不支持顶层滚动，请取消滚动选项');row.pages=ResourceCollector.pageUrls(row.url,row.rule,rules[row.id]);row.workflow=await collectionWorkflowMarker(row);}
  if(rows.reduce((n,x)=>n+x.pages.length-1,0)>10)throw Error('本次额外分页最多10页，请缩小搜索范围');
@@ -777,7 +777,7 @@ async function collectFormalSearch(recover=false){
  };
  busy=true;
  try{
-  const {rows,fullPlan}=await collectionPlan(query,new Set(selection),scrolling),[row]=rows;
+  const {rows,fullPlan,searchTaskId}=await collectionPlan(query,new Set(selection),scrolling,null,true),[row]=rows;
   if(!row.workflow)throw Error('请先核验并部署该站的正式搜索规则');
   if(scrolling&&row.pages.length>1)throw Error('正式数字分页请取消滚动采集');
   const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
@@ -787,7 +787,7 @@ async function collectFormalSearch(recover=false){
   if(!confirm(message+imageNotice)||!confirmPages(rows))return status('已取消采集');
   if(!await chrome.permissions.request({origins:[new URL(row.url).origin+'/*']}))return status('未授权搜索并采集');
   checkInputs();
-  const checkpoint=newTask('new',query,fullPlan,null);
+  const checkpoint=newTask('new',query,fullPlan,null,searchTaskId);
   const sample=await runFormalSearch(row,query,action,{checkInputs,recover,reuseVerified:recover,checkpointGet:true});
   checkInputs();
   await executeTask(checkpoint,rows,scrolling,false,{sample,checkInputs});
@@ -797,18 +797,18 @@ async function collectFormalSearch(recover=false){
 if($('collectFormalSearch'))$('collectFormalSearch').onclick=()=>collectFormalSearch();
 if($('recoverFormalCollection'))$('recoverFormalCollection').onclick=()=>collectFormalSearch(true);
 async function collectResources(retry=false){
- if(busy||!loaded)return;if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');const query=$('keyword').value,scrolling=$('scrollCollect').checked,selection=new Set(selected);busy=true;try{const planned=await collectionPlan(query,selection,scrolling);let {rows,fullPlan}=planned;
+ if(busy||!loaded)return;if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');const query=$('keyword').value,scrolling=$('scrollCollect').checked,selection=new Set(selected);busy=true;try{const prior=collection;const expectedSearchTaskId=retry?(prior?.searchTaskId||null):null;const planned=await collectionPlan(query,selection,scrolling,expectedSearchTaskId,retry&&!expectedSearchTaskId);let {rows,fullPlan}=planned;
  if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selection],[...selected]))throw Error('采集参数在规划期间已变化，请重新发起');
- const prior=collection;if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
+ if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
  if(!confirmPages(rows))return status('已取消分页采集');const origins=[...new Set(rows.map(x=>new URL(x.url).origin+'/*'))];
-  if(!await chrome.permissions.request({origins}))return status('未授权采集');await executeTask(newTask(retry?'retry':'new',query,fullPlan,prior),rows,scrolling,false);
+  if(!await chrome.permissions.request({origins}))return status('未授权采集');await executeTask(newTask(retry?'retry':'new',query,fullPlan,prior,planned.searchTaskId),rows,scrolling,false);
  }catch(e){status(e.message+'；未确认完成，请核对已保存资源及任务记录；如需恢复请刷新。');}finally{busy=false;}
 }
 $('resumeTask').onclick=async()=>{
  if(busy||!loaded||!pendingTask)return;busy=true;try{
   const task=ResourceCatalog.task(pendingTask);if(!same(task,pendingTask)||task.base!==canonical(snapshot))throw Error('任务记录或原资源库已变化，不能恢复');const sites=new Map(ResourceHub.flatten(tree).map(n=>[n.id,n]));for(const row of task.completed)if(row.batch)ResourceCatalog.assertBatchSource(row.batch,sites.get(row.batch.siteId));
   const flags=task.plan.map(p=>JSON.parse(p.ruleKey).scrolling);if(flags.some(x=>typeof x!=='boolean'||x!==flags[0]))throw Error('恢复任务滚动参数损坏');const scrolling=flags[0],selection=new Set(task.plan.map(p=>p.id));
-  const {rows,fullPlan}=await collectionPlan(task.query,selection,scrolling);if(!same(fullPlan,task.plan))throw Error('查询、站点或规则已变化，不能恢复');
+  const {rows,fullPlan}=await collectionPlan(task.query,selection,scrolling,task.searchTaskId||null,!task.searchTaskId);if(!same(fullPlan,task.plan))throw Error('查询、站点或规则已变化，不能恢复');
   if(task.mode==='retry'){ResourceCatalog.retryPlan(collection,task.query,fullPlan);for(const batch of collection.batches)if(!task.completed.some(o=>o.id===batch.siteId&&same(o.batch,batch)))throw Error('历史成功批次不一致，不能恢复');}
   const done=new Set(task.completed.map(o=>o.id)),remaining=rows.filter(r=>!done.has(r.id));if(!confirmPages(remaining))return status('已取消恢复');
   const origins=[...new Set(remaining.map(r=>new URL(r.url).origin+'/*'))];if(origins.length&&!await chrome.permissions.request({origins}))return status('未授权恢复');
