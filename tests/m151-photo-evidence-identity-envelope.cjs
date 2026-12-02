@@ -1,5 +1,7 @@
 'use strict';
 const test=require('node:test');
+const fs=require('node:fs');
+const path=require('node:path');
 const assert=require('node:assert/strict');
 const {webcrypto}=require('node:crypto');
 const I=require('../resource/identity.js');
@@ -58,5 +60,12 @@ test('identity mismatch is never reported as fully consistent or auto-repaired',
  assert.equal(report.consistent,false);assert.ok(report.conflicts>0);
  const proposal=await R.planMigration(storage);assert.ok(proposal.plan.conflicts.length>0);
  await assert.rejects(()=>R.commitMigration(storage,{request:async(_key,fn)=>fn()},proposal),/MIGRATION_PLAN_NOT_CLEAN/);
+});
+test('resource hub exposes explicit preview and commit controls for the append-only identity index',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../resource/hub.html'),'utf8');
+ const js=fs.readFileSync(path.join(__dirname,'../resource/hub.js'),'utf8');
+ assert.match(html,/id="photoEvidenceMigrationPlan"/);assert.match(html,/id="photoEvidenceMigrationCommit"/);
+ assert.match(js,/JingSouPhotoEvidenceReconcile\.planMigration/);assert.match(js,/JingSouPhotoEvidenceReconcile\.commitMigration/);
+ assert.match(js,/navigator\.locks/);assert.match(js,/原始图库和照片证据账本未被修改/);
 });
 console.log('M151 shared identity envelope tests registered');
