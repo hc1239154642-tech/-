@@ -4,6 +4,7 @@ const {webcrypto,createHash}=require('node:crypto');
 const bytes={sha256:'a'.repeat(64),byteLength:2048,mimeType:'image/png',finalUrl:'https://cdn.example.com/full.png',method:'fetched-bytes-sha256-v1'};
 const image={resultId:'r1',engineId:'bing',url:'https://cdn.example.com/preview.png',sourcePage:'https://site.example.com/item/1',sourcePages:['https://site.example.com/item/1'],originalUrl:'https://cdn.example.com/full.png',originalCandidateUrls:['https://cdn.example.com/full.png'],width:400,height:300};
 const checked={status:'verified-large',url:image.originalUrl,width:2400,height:1800,reason:'actual decoded bytes',byteEvidence:bytes},context={taskId:'task-1',createdAt:100},now=Date.now();
+const record=Q.photoEvidenceRecord(image,checked,context,now);
 const gallerySource=fs.readFileSync('gallery.js','utf8');
 const measureStart=gallerySource.indexOf('async function measureOriginalImage('),measureEnd=gallerySource.indexOf('\nfunction getImageSourcePage',measureStart);
 A.ok(measureStart>=0&&measureEnd>measureStart,'production byte acquisition function must remain extractable');
