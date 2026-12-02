@@ -71,3 +71,15 @@
 - 当前分支最新提交为 `2b28e196b61e36f7ca495764787e9165ee887eee`。GitHub Actions 尚未为此最新提交提供新的回归回执，因此本轮新增代码不能标记 CI PASS。
 - Windows Chrome 原生扩展实机、真实书签逐站结果、浏览器完整退出后重启和跨模块历史真实数据迁移仍未验收。
 - 本轮不生成安装包、不合并到 dev/main。下一轮先取得最新提交的完整 CI 结果，按失败最小化逐项修复，再进入真实站点与 Windows Chrome 验收。
+
+
+## Round 3 — 人工上传交接与正式执行器统一（2026-12-02）
+
+状态：源码接口已接通；本轮 GitHub Actions Run 46820511119 的对应合同与运行时步骤 20–23 全部 PASS；Windows Chrome 实机仍 NOT_RUN。
+
+- 新增共享 schema：jingsou-upload-handoff-v1。人工候选与正式执行器都输出同一结构的 handoff contract / receipt。
+- MANUAL_ONLY：只允许打开已登记官方页面；automatedUpload / automatedSubmit / automatedCollection 全部 false。回执不保存 targetUrl/evidenceUrl，审计历史只保存脱敏 handoffReceipt。
+- FORMAL_EXECUTOR：只描述正式上传执行器已授权的本地图片交接；automatedUpload=true，但 submit/collection 仍分别为 false，不能把“文件已设置”冒充网站已接受或结果已采集。
+- adapters/upload-confirmation.js 在每个状态快照中附加相同 schema 的 handoffContract；手动交接也由相同契约生成状态回执。
+- 新增 shared contract、manual runtime receipt、formal state receipt 测试；CI 已覆盖 MANUAL_ONLY 不得升级为自动上传、正式执行器不得伪造提交/采集回执、站点接受必须有明确证据。
+- 下一步继续检查正式执行器的真实上传链路和结果回执；本次通过只证明合同/运行时模拟测试，不证明 104 个站点已获自动化授权或真实网站上传通过。
