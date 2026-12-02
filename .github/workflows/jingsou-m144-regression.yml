@@ -46,6 +46,8 @@ jobs:
         run: node tests/m150-resource-search-dispatch.cjs
       - name: M151 bookmark search history start and completion receipts
         run: node tests/m151-bookmark-search-history.cjs
+      - name: M151 batch restart checkpoint and history trace regression
+        run: node tests/m151-batch-recovery-history.cjs
       - name: M150 actual image byte evidence and photo ledger
         run: node tests/m150-photo-evidence-sync.cjs
       - name: M151 gallery and photo evidence dual-read audit
