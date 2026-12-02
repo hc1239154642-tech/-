@@ -231,6 +231,8 @@ jobs:
 
       - name: Third-batch five-engine keyword result probe contract
         run: node tests/104-engine-keyword-result-probe-contract.cjs
+      - name: M152 keyword result status classifier boundary tests
+        run: python tests/104-engine-keyword-result-probe-classification.py
       - name: 104-engine observed keyword result adapters remain evidence-gated
         run: node tests/104-engine-keyword-result-adapter-evidence.cjs
 
