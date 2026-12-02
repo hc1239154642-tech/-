@@ -130,6 +130,8 @@ function fixture(options={}){
  const reader=R.createReader({chrome,registry,expansion,bridge:B,handoff:H,
   locks:options.noLock?null:{request:async(_name,fn)=>fn()},now:()=>options.now??NOW,uuid:()=> 'snap-1'});
  return {call:()=>reader.read(options.message||message,options.sender||sender),store,
+  setIdentityDocumentId:value=>{options.identityDocumentId=value;},
+  setUrl:value=>{options.url=value;},
   get writes(){return writes;},get scriptCalls(){return scriptCalls;},get permissionCalls(){return permissionCalls;},get tabCalls(){return tabCalls;}};
 }
 (async()=>{
@@ -148,9 +150,20 @@ function fixture(options={}){
  const calls=f.scriptCalls,again=await f.call();
  A.equal(again.duplicate,true);
  A.equal(again.snapshot.snapshotId,'snap-1');
- A.equal(f.scriptCalls,calls,'same grant replay returns the immutable saved sample without reading again');
+ A.equal(f.scriptCalls,calls+1,'same grant replay performs identity-only probe, never a second structure scan');
+ A.equal(f.permissionCalls,4,'replay checks host permission both before and after identity probe');
  A.equal(f.writes,1);
- console.log('PASS valid grant reads one top-frame snapshot, rechecks document identity, writes/readbacks once and replays idempotently');
+ console.log('PASS valid grant reads one top-frame snapshot, rechecks document identity, writes/readbacks once and replays only after live identity verification');
+
+ f=fixture();await f.call();f.setIdentityDocumentId('doc-after-navigation');
+ await A.rejects(f.call(),/当前 documentId 与已消费凭证不一致/);
+ A.equal(f.writes,1);A.equal(f.scriptCalls,3);
+ console.log('PASS consumed grant cannot replay a prior sample into a different documentId');
+
+ f=fixture();await f.call();f.setUrl('https://www.stocksy.com/another-page');
+ await A.rejects(f.call(),/结果页已导航/);
+ A.equal(f.scriptCalls,2);A.equal(f.writes,1);
+ console.log('PASS consumed grant cannot replay after same-origin path navigation');
 
  f=fixture();await f.call();f.store.manualResultPageGrants[0].automatedUpload=true;
  await A.rejects(f.call(),/状态或绑定关系无效/);A.equal(f.scriptCalls,2);
