@@ -131,6 +131,12 @@ jobs:
 
       - name: Learned workflow checkpoint persistence
         run: node tests/bml-workflow-checkpoint.cjs
+      - name: M151 eight-step site workflow compile and negative evidence gates
+        run: node tests/bml-site-workflow.cjs
+      - name: M151 learner workflow correction and evidence UI
+        run: node tests/bml-site-workflow-ui.cjs
+      - name: M151 versioned workflow journal and formal rule handoff
+        run: node tests/bml-workflow-journal.cjs
 
       - name: BM-L deployment negative cases
         run: node tests/bm-l-deployment-negative.cjs
