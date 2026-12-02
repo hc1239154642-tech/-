@@ -236,7 +236,7 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
   4. 扩展必须已取得该单一 origin 的 optional host permission；
   5. 仅对顶层 frame 注入只读探针，核对 URL、origin、readyState 与 Chrome 返回的 documentId；
   6. 写入 `manualHandoffHistory` 和 `manualResultPageGrants` 后必须回读核验。
-- 授权记录绑定 `engineId + handoffId + tabId + documentId + origin`，有效期 5 分钟；保存页面路径但不保存查询参数。
+- 身份授权记录绑定 `engineId + handoffId + tabId + documentId + origin`，有效期 5 分钟；保存页面路径但不保存查询参数。Chrome optional host permission 本身不会随 grant 自动到期，会一直保留到用户在扩展权限管理中撤销；三个 UI 已明确提示这一点，不能把 5 分钟 grant 误称为 5 分钟浏览器权限。
 - 三个入口已增加第二阶段交互：Visual Lab、统一引擎管理器、Research Lab。用户必须在明确点击时同意单站读取权限；拒绝授权、跨域跳转、身份缺失均 fail closed。
 - 当前只完成页面身份确认与短时只读授权，不读取图片列表、不下载图片、不写入正式图库，也不触发自动上传或提交。
 
@@ -245,6 +245,11 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - `tests/manual-handoff-contract.cjs`：严格消息字段、consent、tabId、候选状态验证。
 - `tests/manual-handoff-runtime.cjs`：新增同源结果页成功、跨域拒绝、权限未授予、documentId 缺失、未登记 tab、非 allowlist sender 等运行时反例，并检查三个 UI 均暴露显式确认入口。
 - 以上测试继续由 M153 Focused 与 M144 完整集成 workflow 执行。
+
+#### 11.3A 权限生命周期修正
+- 复核 Chrome 权限模型后明确区分两件事：`manualResultPageGrants` 的身份凭证 5 分钟到期；Chrome `optional host permission` 不会自动到期。
+- Visual Lab、统一引擎管理器和 Research Lab 的成功状态已改为明确提示用户：浏览器单站权限会保留，需在扩展管理中主动撤销。
+- 后续只读采集必须校验短时 grant 和当前 host permission 两者；grant 过期后即使 host permission 仍存在，也不得采集。
 
 #### 11.4 当前边界与后续
 
