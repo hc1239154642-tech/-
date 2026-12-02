@@ -638,6 +638,8 @@ async function collectSite(row,scrolling,check=null,verified=null,pageSamples=nu
  if(!site||site.disabled||new URL(site.url).origin!==new URL(row.url).origin)throw Error('采集来源身份已变化');
  const sourceIdentity=site.sourceNamespace&&site.browserId?{namespace:site.sourceNamespace,browserId:site.browserId,origin:new URL(site.url).origin}:null;
  const provenance=sourceIdentity?{sourceIdentity}:{};
+ const bookmarkIdentity=row.searchTaskId?{searchTaskId:row.searchTaskId,targetRunId:row.targetRunId}:{};
+ if(row.searchTaskId&&row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(row.searchTaskId,row.id))throw Error('书签采集目标身份不匹配');
  const r=row.rule,urls=row.pages,items=new Map();
  if((r.pagination?.nextSelector||r.searchReceipt)&&!verified)throw Error('此分页规则须使用正式搜索并采集');let pagesRead=0,prefetch=null;const preload=!!$('prefetchPages')?.checked&&!r.pagination?.nextSelector;
  const guarded=async()=>{if(check&&await check()!==true)throw Error('采集规则或授权已变化');};await guarded();
@@ -650,7 +652,7 @@ async function collectSite(row,scrolling,check=null,verified=null,pageSamples=nu
   if(tab.id!==current.id)throw Error('已核验结果标签页已变化');
   return readResultTab(tab,urls[0],r,true,current.documentId,check);
  };
- if(urls.length===1)return {siteId:row.id,site:row.title,items:await firstPage(),...provenance};
+ if(urls.length===1)return {siteId:row.id,site:row.title,items:await firstPage(),...provenance,...bookmarkIdentity};
  try{for(const url of urls){if(items.size>=200)break;await guarded();let tab;if(pagesRead>0){if(pageSamples&&r.pagination?.nextSelector)await checkNextPageLink(pageSamples.at(-1),url,r,check);if(prefetch){const pending=await prefetch;prefetch=null;if(!pending.ok)throw pending.error;tab=pending.tab;const current=await chrome.tabs.get(tab.id);if(current.url!==url||current.status!=='complete'||current.pendingUrl&&current.pendingUrl!==url)throw Error('预加载页面上下文变化');}else tab=await pageTab(url);}
   // Do not prefetch from an unverified first result page. At most one explicit
   // next tab can load while a subsequent page is read. No arbitrary links.
@@ -665,7 +667,7 @@ async function collectSite(row,scrolling,check=null,verified=null,pageSamples=nu
   const count=items.size;
   for(const x of values){const href=new URL(x.url).href,key=JSON.stringify([href,x.type||"other",x.identifier||""]);if(items.size<200&&!items.has(key))items.set(key,{...x,url:href});}
   if(items.size===count)throw Error('分页未产生新资源；未提交该站新增结果');pagesRead++;
- }await guarded();return {siteId:row.id,site:row.title,items:[...items.values()],...provenance};}finally{if(prefetch)await prefetch;}
+ }await guarded();return {siteId:row.id,site:row.title,items:[...items.values()],...provenance,...bookmarkIdentity};}finally{if(prefetch)await prefetch;}
 }
 // The collection task snapshots the same deployed action revision as search.
 // Legacy selector-only tasks retain their exact ruleKey shape. No auto submit.
@@ -705,7 +707,7 @@ async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=nul
  let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
  if(!rows.length||rows.length>10)throw Error('请选择1至10个已配置采集规则的网站');
  const bookmarkContext=ignoreBookmarkContext?null:await bookmarkContextForCollection(query,rows.map(x=>x.id),expectedSearchTaskId);
- if(bookmarkContext)rows=rows.map(row=>({...row,targetRunId:bookmarkContext.targetRunById.get(row.id)}));
+ if(bookmarkContext)rows=rows.map(row=>({...row,searchTaskId:bookmarkContext.searchTaskId,targetRunId:bookmarkContext.targetRunById.get(row.id)}));
  for(const row of rows){if(scrolling&&row.rule.scopedRoot&&!row.rule.scrollPlan)throw Error('嵌套采集不支持顶层滚动，请取消滚动选项');row.pages=ResourceCollector.pageUrls(row.url,row.rule,rules[row.id]);row.workflow=await collectionWorkflowMarker(row);}
  if(rows.reduce((n,x)=>n+x.pages.length-1,0)>10)throw Error('本次额外分页最多10页，请缩小搜索范围');
  const fullPlan=rows.map(x=>({id:x.id,url:x.url,ruleKey:JSON.stringify({rule:x.rule,scrolling,...(x.workflow?{workflow:x.workflow}:{})}),...(bookmarkContext?{targetRunId:x.targetRunId}:{})}));if(fullPlan.some(x=>x.ruleKey.length>4096))throw Error("采集规则序列化超限");return {rows,fullPlan,searchTaskId:bookmarkContext?.searchTaskId||null};
@@ -756,7 +758,7 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null)
   }
   if(checkpoint.completed.length!==checkpoint.plan.length)throw Error('任务仍有未处理站点');
   const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;
-  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;const verifySources=async()=>{for(const batch of batches){const planned=checkpoint.plan.find(p=>p.id===batch.siteId);await collectionWorkflowCheck(planned,checkpoint.query,JSON.parse(planned.ruleKey).workflow??null);}};
+  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan,...(checkpoint.searchTaskId?{searchTaskId:checkpoint.searchTaskId}:{})});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;const verifySources=async()=>{for(const batch of batches){const planned=checkpoint.plan.find(p=>p.id===batch.siteId);await collectionWorkflowCheck(planned,checkpoint.query,JSON.parse(planned.ruleKey).workflow??null);}};
    const save=()=>commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive,null,verifySources);
    // Match the deployment lock order: workflow journal -> experience -> hub.
    // Hold the source locks through the final write, not only the last read.
