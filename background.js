@@ -42,15 +42,15 @@ function mutateSearchHistory(action) {
   searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(action);
   return searchHistoryQueue;
 }
-async function completeSearchHistoryReceipt(taskId,status,count,galleryTaskId=null){
- if(typeof taskId!=="string"||!/^[0-9a-f-]{36}$/i.test(taskId)||!["completed","partial","failed","interrupted"].includes(status)||!Number.isSafeInteger(count)||count<0||count>10000||galleryTaskId!==null&&(typeof galleryTaskId!=="string"||!/^[0-9a-f-]{36}$/i.test(galleryTaskId)))throw Error("书签搜索历史回执无效");
+async function updateSearchHistoryReceipt(taskId,status,count,galleryTaskId=null){
+ if(typeof taskId!=="string"||!/^[0-9a-f-]{36}$/i.test(taskId)||!["started","completed","partial","failed","interrupted"].includes(status)||!Number.isSafeInteger(count)||count<0||count>10000||galleryTaskId!==null&&(typeof galleryTaskId!=="string"||!/^[0-9a-f-]{36}$/i.test(galleryTaskId)))throw Error("搜索历史回执无效");
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get("searchHistory"),rows=Array.isArray(searchHistory)?searchHistory:[],index=rows.findIndex(x=>x?.taskId===taskId||x?.id===taskId);
   if(index<0)return {saved:false,reason:"HISTORY_RECORD_NOT_FOUND"};
-  const prior=rows[index],nextRecord={...prior,status,count,completedAt:Date.now(),...(galleryTaskId?{galleryTaskId}:{})};
+  const prior=rows[index],now=Date.now(),nextRecord={...prior,status,count,updatedAt:now,...(status==="started"?{}:{completedAt:now}),...(galleryTaskId?{galleryTaskId}:{})};if(status==="started")delete nextRecord.completedAt;
   const next=rows.slice();next[index]=nextRecord;await chrome.storage.local.set({searchHistory:next});
   const actual=(await chrome.storage.local.get("searchHistory")).searchHistory?.find(x=>(x?.taskId===taskId||x?.id===taskId));
-  if(!actual||actual.status!==status||actual.count!==count||actual.completedAt!==nextRecord.completedAt||galleryTaskId&&actual.galleryTaskId!==galleryTaskId)throw Error("书签搜索历史回执写入未确认");
+  if(!actual||actual.status!==status||actual.count!==count||actual.updatedAt!==now||status!=="started"&&actual.completedAt!==now||status==="started"&&Object.hasOwn(actual,"completedAt")||galleryTaskId&&actual.galleryTaskId!==galleryTaskId)throw Error("搜索历史回执写入未确认");
   return {saved:true,status:actual.status,count:actual.count,galleryTaskId:actual.galleryTaskId||null};
  });
 }
@@ -756,7 +756,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if(message.type==="resourceBookmarkSearchHistoryComplete"&&_sender.id===chrome.runtime.id&&_sender.url?.startsWith(chrome.runtime.getURL("resource/hub.html"))){
-    completeSearchHistoryReceipt(message.taskId,message.status,message.count,message.galleryTaskId||null)
+    updateSearchHistoryReceipt(message.taskId,message.status,message.count,message.galleryTaskId||null)
       .then(result=>sendResponse({ok:true,...result}))
       .catch(error=>sendResponse({ok:false,error:error.message||"书签搜索历史回执失败"}));
     return true;
@@ -3548,6 +3548,14 @@ async function controlBatchTask(message) {
  return result;
 }
 
+async function updateBatchSearchHistory(taskId){
+ const task=await JingsouTaskDB.get(taskId).catch(()=>null);if(!task)return {saved:false,reason:"BATCH_TASK_NOT_FOUND"};
+ const rows=Array.isArray(task.results)?task.results:[],count=rows.reduce((n,x)=>n+(Array.isArray(x?.images)?x.images.length:0),0);
+ const statuses=Object.values(task.engineStatuses||{}),hasFailure=statuses.some(x=>["failed","partial","error"].includes(x?.status));
+ const status=task.status==="running"?"started":task.status==="done"?(hasFailure?"partial":"completed"):
+  task.status==="failed"?"failed":["paused","cancelled"].includes(task.status)?"interrupted":"started";
+ return updateSearchHistoryReceipt(taskId,status,count,null);
+}
 async function resumePendingBatchTasks() {
  // After a browser restart, an unconfirmed item may have already uploaded
  // externally. Keep its last checkpoint; never automatically resend it.
