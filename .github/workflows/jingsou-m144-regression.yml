@@ -223,6 +223,29 @@ jobs:
           name: jingsou-104-entry-surface-${{ github.sha }}
           path: ${{ runner.temp }}/jingsou-104-entry-surface-probe.json
           if-no-files-found: warn
+
+      - name: Five-engine keyword result probe contract
+        run: node tests/104-engine-keyword-result-probe-contract.cjs
+
+      - name: Prepare read-only keyword result probe targets
+        run: node tests/104-engine-keyword-result-probe-targets.cjs > "$RUNNER_TEMP/jingsou-104-keyword-targets.json"
+
+      - name: Read-only keyword result surface probe (five generic-fallback engines)
+        id: keyword-result-probe
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          JING_SOU_KEYWORD_PROBE_TARGETS: ${{ runner.temp }}/jingsou-104-keyword-targets.json
+          JING_SOU_KEYWORD_PROBE_OUTPUT: ${{ runner.temp }}/jingsou-104-keyword-result-probe.json
+        run: python tests/104-engine-keyword-result-probe.py
+
+      - name: Upload read-only keyword result evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-104-keyword-result-surface-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-104-keyword-result-probe.json
+          if-no-files-found: warn
           retention-days: 14
 
       - name: M147 bookmark per-site search target DOM regression
