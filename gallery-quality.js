@@ -420,6 +420,15 @@ function photoEvidenceLedger(raw){
  const seen=new Map(),entries=raw.entries.map(row=>{const x=cleanPhotoEvidenceRecord(row);if(seen.has(x.evidenceId))throw Error('照片证据库存在重复身份');seen.set(x.evidenceId,x);return x;});
  return {version:1,entries};
 }
+async function readPhotoEvidenceLedger(storage,{taskId=null,assetId=null,limit=1000}={}){
+ if(!storage||typeof storage.get!=='function')throw Error('照片证据存储不可用');
+ if(taskId!==null&&(typeof taskId!=='string'||!taskId||taskId.length>180))throw Error('照片证据任务筛选无效');
+ if(assetId!==null&&(typeof assetId!=='string'||!/^asset:sha256:[a-f0-9]{64}$/.test(assetId)))throw Error('照片资产筛选无效');
+ if(!Number.isInteger(limit)||limit<1||limit>PHOTO_EVIDENCE_LIMIT)throw Error('照片证据读取上限无效');
+ const raw=(await storage.get(PHOTO_EVIDENCE_KEY))[PHOTO_EVIDENCE_KEY];
+ const ledger=photoEvidenceLedger(raw),filtered=ledger.entries.filter(x=>(taskId===null||x.taskId===taskId)&&(assetId===null||x.assetId===assetId));
+ return {version:1,total:filtered.length,entries:filtered.slice(-limit).reverse()};
+}
 function mergePhotoEvidence(raw,records,taskId,createdAt,images){
  const ledger=photoEvidenceLedger(raw),map=new Map(ledger.entries.map(x=>[x.evidenceId,x]));let changed=false;
  const counts=new Map();for(const image of images){const id=String(image?.resultId||'');counts.set(id,(counts.get(id)||0)+1);}
@@ -489,5 +498,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {PHOTO_EVIDENCE_KEY,photoEvidenceRecord,photoEvidenceLedger,readOriginalImageBytes,sniffRasterFormat,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {PHOTO_EVIDENCE_KEY,photoEvidenceRecord,photoEvidenceLedger,readPhotoEvidenceLedger,readOriginalImageBytes,sniffRasterFormat,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
