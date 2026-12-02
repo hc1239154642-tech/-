@@ -124,19 +124,12 @@ function createReader(deps){
   const grant=[...grants].reverse().find(item=>item?.token===request.grantToken);
   if(!grant)throw Error('只读身份凭证不存在；请重新确认结果页');
   if(!Number.isSafeInteger(grant.expiresAt)||grant.expiresAt<=now())throw Error('只读身份凭证已过期；请重新确认结果页');
-  const snapshots=Array.isArray(saved.manualResultPageSnapshots)?saved.manualResultPageSnapshots:[];
-  if(grant.status==='READ_ONLY_STRUCTURE_CAPTURED'){
-   const previous=snapshots.find(item=>item?.grantToken===request.grantToken&&item?.snapshot);
-   if(!previous)throw Error('结构样本已标记完成但回执缺失；请重新打开并确认结果页');
-   return {status:'READ_ONLY_STRUCTURE_CAPTURED',snapshot:previous.snapshot,duplicate:true,readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
-  }
-  if(grant.status!=='READ_ONLY_PAGE_CONFIRMED'||grant.readOnly!==true||
-     grant.automatedUpload!==false||grant.automatedSubmit!==false||grant.automatedCollection!==false||
+  if(!['READ_ONLY_PAGE_CONFIRMED','READ_ONLY_STRUCTURE_CAPTURED'].includes(grant.status)||
+     grant.readOnly!==true||grant.automatedUpload!==false||grant.automatedSubmit!==false||grant.automatedCollection!==false||
      grant.engineId!==request.engineId||grant.tabId!==request.tabId||typeof grant.documentId!=='string'||
      !grant.documentId||grant.documentId.length>180||typeof grant.handoffId!=='string'||!grant.handoffId||
      !Number.isSafeInteger(grant.authorizedAt)||grant.authorizedAt>now()||grant.expiresAt!==grant.authorizedAt+5*60*1000)
    throw Error('只读身份凭证状态或绑定关系无效');
-  if(!locks?.request)throw Error('浏览器安全写入锁不可用；未读取页面结构');
   const candidate=handoff.create(registry,expansion,request.engineId);
   const expectedOrigin=new URL(candidate.targetUrl).origin;
   let expectedPage;
@@ -149,6 +142,22 @@ function createReader(deps){
    item?.tabId===request.tabId&&item?.status==='RESULTS_PAGE_CONFIRMED'&&item?.documentId===grant.documentId&&
    item?.targetOrigin===grant.origin&&item?.grantExpiresAt===grant.expiresAt);
   if(!confirmed)throw Error('人工交接确认记录已变化；请重新确认结果页');
+  const snapshots=Array.isArray(saved.manualResultPageSnapshots)?saved.manualResultPageSnapshots:[];
+  if(grant.status==='READ_ONLY_STRUCTURE_CAPTURED'){
+   const previous=snapshots.find(item=>item?.grantToken===request.grantToken&&item?.snapshot);
+   const stored=previous?.snapshot;
+   if(!stored||typeof grant.snapshotId!=='string'||stored.snapshotId!==grant.snapshotId)
+    throw Error('结构样本已标记完成但回执缺失或身份不一致；请重新确认结果页');
+   const reconstructed=normalizeSnapshot({
+    schema:'jingsou-manual-page-structure-probe-1',origin:stored.origin,pathname:expectedPage.pathname,
+    readyState:'complete',counts:stored.counts,signatures:stored.signatures,truncated:stored.truncated
+   },grant,stored.capturedAt);
+   if(JSON.stringify({...reconstructed,snapshotId:stored.snapshotId})!==JSON.stringify(stored))
+    throw Error('已保存结构样本完整性复核失败；拒绝返回损坏回执');
+   return {status:'READ_ONLY_STRUCTURE_CAPTURED',snapshot:stored,duplicate:true,readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+  }
+  if(grant.status!=='READ_ONLY_PAGE_CONFIRMED')throw Error('只读身份凭证状态无效');
+  if(!locks?.request)throw Error('浏览器安全写入锁不可用；未读取页面结构');
   const originPattern=grant.origin+'/*';
   const inspectTab=async()=>{
    const tab=await chrome.tabs.get(request.tabId);
