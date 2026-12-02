@@ -96,3 +96,8 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 - BUG-007 专项旋转交互测试通过；BUG-014 F4 权限生命周期模拟测试 7/7 通过。历史 JSON 本身不含非零旋转与 F4 快捷键事件，故专项测试与历史证据分别记录。
 - 最新 TEST 包 source_commit=778b33f1d28366eae725e4d7d3df818f4e19d7a3；对应 Push/PR CI 均通过。
 - 22 项 host_status 全部维持 OPEN；本地 PASS 不能替代 Windows Chrome 实机、第三方网站、真实授权与交互回执。
+
+
+## 2026-12-02｜47 个入口 GET 探测复测
+
+当前 TEST 包的只读入口探测结果为 46/47 ENTRY_REACHABLE；唯一未达为 znzmo-visual（https://su.znzmo.com/），已将该站单独延长到 45,000ms，仍以 TimeoutError 结束，未获得 HTTP 回执。探测仍只做页面 GET/DOM 读取，不执行点击、上传、提交、结果采集或翻页。此结果只表示当前探测环境下入口网络/导航受阻，不推断网站永久不可用，也不把它改成自动上传规则。

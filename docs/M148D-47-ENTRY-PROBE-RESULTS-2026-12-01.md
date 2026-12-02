@@ -26,3 +26,8 @@ This proves only that the public entry pages were reachable and the DOM exposed 
 `docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv` records all 104 formal engine identities. The 47 probe targets are labelled `ENTRY_REACHABLE`; the other 57 are `NOT_PROBED`. All 104 rows retain `hostAcceptance=OPEN`. Every upload, trigger/input association, server acceptance, result route, parser, pagination, original-image, gallery ownership, duplicate, counterexample and recovery gate remains `NOT_RUN`.
 
 The separate 22-BUG ledger is maintained in `docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv`. No entry-probe status is promoted to a site-adapter or Windows Chrome pass.
+
+
+## 2026-12-02 复测补充
+
+复测仍为 46/47 入口可达。znzmo-visual 单站从默认 20 秒延长至 45 秒后仍然 TimeoutError，未获得 HTTP 状态码。其余 46 个入口均达到 DOMContentLoaded。全程没有执行上传、点击、搜索提交、采集或分页；因此该结果仅是入口 GET 可达性，不是搜索或采集验收。
