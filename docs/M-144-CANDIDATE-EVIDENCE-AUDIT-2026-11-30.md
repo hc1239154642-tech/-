@@ -162,3 +162,29 @@ GitHub Actions Run 46820511119 的 40-candidate evidence boundaries and manual-o
 
 官方 Developers/API 页面显示 GET /reverse-image-search，以 imageUrl 参数和 X-API-Key 传入图片地址，返回 Pages 结果。该 API 是 URL 输入，不证明存在本地二进制上传的反搜 API。当前无用户 API Key，因此仍不接入 API，不上传本地图片到第三方图床。
 
+
+
+## 2026-12-02｜Copyseeker / Getty 证据目录二次纠偏
+
+本轮按最新可检索的官方页面内容，纠正候选 JS/JSON 目录与早期审计文字之间的证据漂移。早期“403 / 仅个人非商业 / Getty Search Guide 无正文”作为当时的历史记录保留，不再作为当前结论。
+
+### Copyseeker
+
+- 官方产品页：`https://copyseeker.net/reverse-image-search`，支持从设备上传、拖放或图片 URL；普通 Reverse Image Search 页面明确列出 JPEG、PNG、WebP、GIF，并称上传图 24 小时内删除。
+- 官方 Privacy Policy（2026-10-28）：上传图片在 24 小时内自动删除。
+- 官方 Terms（2026-11-21）：允许个人或商业用途，但禁止未经授权的商业用途；服务图片大小上限 20MB。
+- 官方 Reverse Image Search API 产品页：当前可检索页面摘要称可通过图片 URL 或二进制上传走 REST API。此前“API 只支持 imageUrl、不是本地二进制上传”的结论不再可靠，已从候选目录移除。由于 API 页面完整请求方法、multipart 字段、认证和套餐尚未获得可重复的完整合同，仍不得推断镜搜已获自动化授权。
+- 当前没有用户提供的 API Key 或套餐授权；保持 `mode=manual`、`enabled=false`、`executable=false`。不把官方产品能力等同于镜搜集成许可。
+
+### Getty Images
+
+- 将旧的通用 Search Guide 链接替换为 Getty Images Services Search Guide 当前可检索的页面：`https://view.ceros.com/getty-images-services/search-guide-1-1/p/1`。
+- 指南说明可拖放或上传照片查找 Getty 库内视觉相似图片/视频。它只证明 Getty 自有素材库内搜索，不是全网反搜。
+- 未找到可支持的文件格式、大小限制、浏览器自动化许可或 API 合同；继续保持人工交接、disabled、non-executable。
+
+### 同步与回归
+
+- 已同步 `research/v4-visual-lab/catalog.js` 与 `catalog.json`。
+- 已更新 `tests/candidate-evidence-boundaries.cjs`：校验 Copyseeker 产品/隐私/Terms/API 来源分离、20MB 与 24 小时边界、API 尚未获授权；校验 Getty 仅限图库内视觉相似检索且不授予自动化权限；JSON/JS parity 纳入新增来源字段。
+- 本次只修正来源证据和目录合同，不改变 40 个候选的数量、分类或执行权限。所有候选仍 disabled、non-executable、pending-review。
+- 以上官方页面内容来自本轮可检索页面正文/摘要；部分官方页面的直接打开仍受抓取限制。来源复核不是网站登录、上传、提交、结果解析或 Windows Chrome 实机验收。
