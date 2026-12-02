@@ -843,9 +843,9 @@ $('resumeTask').onclick=async()=>{
   const flags=task.plan.map(p=>JSON.parse(p.ruleKey).scrolling);if(flags.some(x=>typeof x!=='boolean'||x!==flags[0]))throw Error('恢复任务滚动参数损坏');const scrolling=flags[0],selection=new Set(task.plan.map(p=>p.id));
   const {rows,fullPlan}=await collectionPlan(task.query,selection,scrolling,task.searchTaskId||null,!task.searchTaskId);if(!same(fullPlan,task.plan))throw Error('查询、站点或规则已变化，不能恢复');
   if(task.mode==='retry'){ResourceCatalog.retryPlan(collection,task.query,fullPlan);for(const batch of collection.batches)if(!task.completed.some(o=>o.id===batch.siteId&&same(o.batch,batch)))throw Error('历史成功批次不一致，不能恢复');}
-  const done=new Set(task.completed.map(o=>o.id)),remaining=rows.filter(r=>!done.has(r.id));if(!confirmPages(remaining))return status('已取消恢复');
+  const done=new Set(task.completed.map(o=>o.id)),remaining=rows.filter(r=>!done.has(r.id));let verifiedSamples=null;if(task.searchTaskId&&remaining.length){const context=activeBookmarkSearch;if(!context||context.searchTaskId!==task.searchTaskId||!context.samples||remaining.some(row=>!context.samples[row.id]))throw Error('原书签搜索的文档级样本已不在当前会话；不能从旧标签页恢复，请重新搜索');verifiedSamples=context.samples;}if(!confirmPages(remaining))return status('已取消恢复');
   const origins=[...new Set(remaining.map(r=>new URL(r.url).origin+'/*'))];if(origins.length&&!await chrome.permissions.request({origins}))return status('未授权恢复');
-  selected=selection;$('keyword').value=task.query;$('scrollCollect').checked=scrolling;render();await executeTask(task,remaining,scrolling,true);
+  selected=selection;$('keyword').value=task.query;$('scrollCollect').checked=scrolling;render();await executeTask(task,remaining,scrolling,true,null,verifiedSamples);
  }catch(e){status('未恢复：'+e.message);}finally{busy=false;}
 };
 $('discardTask').onclick=async()=>{
