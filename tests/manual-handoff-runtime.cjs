@@ -33,14 +33,14 @@ function fixture({senderUrl=base+'options.html',senderId='abcdefghijklmnop',tab=
  f=fixture({tab:{}});await A.rejects(f.call(),/打开未确认/);A.equal(f.tabs,1);A.equal(f.sets,0);console.log('PASS missing tab identity fails closed before audit write');
  f=fixture({storageFail:true});out=await f.call();A.equal(out.status,'OFFICIAL_PAGE_OPENED');A.equal(out.auditSaved,false);A.equal(out.automatedUpload,false);console.log('PASS storage failure is reported as auditSaved=false without implying upload or collection');
  const options=fs.readFileSync('options.js','utf8');
- A.match(options,/async function openManagedManualHandoff\(engine\)[\\s\\S]*?JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion/);
+ A.match(options,/async function openManagedManualHandoff\(engine\)[\s\S]*?JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion/);
  A.match(options,/type:\"labRunFormalSearch\",mode:\"manual\",action:\"open-official-page\"/);
  const visual=fs.readFileSync('visual-v4/ui.js','utf8'),research=fs.readFileSync('research/v4-visual-lab/lab.js','utf8'),optionsHtml=fs.readFileSync('options.html','utf8'),researchHtml=fs.readFileSync('research/v4-visual-lab/index.html','utf8');
  A.match(visual,/JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion/);
  A.match(research,/JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion/);
  A.match(optionsHtml,/visual-v4\/formal-bridge\.js/);
  A.match(researchHtml,/visual-v4\/formal-bridge\.js/);
- A.match(source,/if\(message\?\.mode===\"manual\"\)[\\s\\S]*?JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion,message\)[\\s\\S]*?openManualVisualHandoff\(request\.engineId,sender\)/);
+ A.match(source,/if\(message\?\.mode===\"manual\"\)[\s\S]*?JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion,message\)[\s\S]*?openManualVisualHandoff\(request\.engineId,sender\)/);
 
  A.match(options,/if\(pending&&e\.mode==="manual"\)[\s\S]*?人工交接/);
  console.log('PASS unified manager exposes handoff only for pending manual candidates and calls the shared worker action');
