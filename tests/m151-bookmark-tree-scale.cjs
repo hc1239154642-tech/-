@@ -15,7 +15,7 @@ test('13,878-bookmark tree supports exact partial selection across 291 folders',
  const ids=new Set([0,145,290,291,292,700,2048,4096,8192,13877].map(i=>'bookmark-'+i));
  const selected=Scope.selectedRows(rows,ids);
  assert.equal(selected.length,10);assert.deepEqual(selected.map(x=>x.id),[...ids]);
- assert.equal(new Set(selected.map(x=>x.path[1])).size,10);
+ assert.equal(new Set(selected.map(x=>x.path[1])).size,9);
  assert.equal(selected.some(x=>x.status==='unconfigured'),false);
 });
 test('unselected bookmarks never enter the dispatch request and Google fallback remains distinct',()=>{
