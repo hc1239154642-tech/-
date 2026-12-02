@@ -48,6 +48,8 @@ jobs:
         run: node tests/m150-photo-evidence-sync.cjs
       - name: M151 gallery and photo evidence dual-read audit
         run: node tests/m151-photo-evidence-dual-read.cjs
+      - name: M151 selected bookmark collection to gallery bridge
+        run: node tests/m151-bookmark-gallery-bridge.cjs
       - name: M150 unified recorder session regression
         run: node tests/m150-unified-action-session.cjs
       - name: Unified manual handoff contract
