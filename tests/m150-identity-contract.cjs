@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict'),I=require('../resource/identity.js');
+const A=require('node:assert/strict'),fs=require('node:fs'),I=require('../resource/identity.js');
 const task='task-001',engine='pinterest',result='result-17',preview='https://cdn.example.test/preview.jpg',source='https://www.example.test/item/17',sha='a'.repeat(64),candidate='https://cdn.example.test/full.jpg',finalUrl='https://cdn.example.test/full.jpg';
 A.equal(I.searchTaskId(task),task);
 A.equal(I.engineRunId(task,engine),JSON.stringify([task,engine]));
@@ -17,4 +17,10 @@ A.throws(()=>I.assetId('not-a-hash'));
 A.throws(()=>I.documentRef(9));
 A.throws(()=>I.actionEventId('s','document-9',1));
 A.equal(I.sourceId(''),null);
-console.log('M150 cross-module identity contract: 18/18 PASS');
+const hub=fs.readFileSync('resource/hub.html','utf8'),learner=fs.readFileSync('resource/learner.html','utf8'),gallery=fs.readFileSync('gallery.html','utf8'),background=fs.readFileSync('background.js','utf8');
+A.ok(hub.indexOf('src="identity.js"')<hub.indexOf('src="adaptive.js"'));
+A.ok(learner.indexOf('src="identity.js"')<learner.indexOf('src="adaptive.js"'));
+A.ok(gallery.indexOf('src="resource/identity.js"')<gallery.indexOf('src="gallery-quality.js"'));
+A.ok(background.indexOf('"resource/identity.js"')<background.indexOf('"gallery-quality.js"'));
+
+console.log('M150 cross-module identity contract: 22/22 PASS');
