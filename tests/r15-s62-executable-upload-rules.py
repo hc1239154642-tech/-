@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 R=Path(os.environ.get('RUNTIME',Path(__file__).resolve().parents[1])); results=[]
+background=(R/'background.js').read_text()
+assert 'files:["visual-v4/upload-handoff-contract.js","adapters/upload-rules.js","adapters/visual-entry.js","adapters/upload-confirmation.js","adapters/upload-runtime.js"]' in background, 'target-page injection must load the shared handoff contract before confirmation/runtime'
 sources=[(R/f).read_text() for f in ['visual-v4/upload-handoff-contract.js','adapters/upload-rules.js','adapters/upload-confirmation.js','adapters/visual-entry.js','adapters/upload-runtime.js']]
 with sync_playwright() as p:
  b=p.chromium.launch(args=['--no-sandbox']); page=b.new_page();page.route('**/*',lambda route:route.abort())
