@@ -38,7 +38,7 @@ test('conflicting content under the same evidence identity is rejected',async()=
 });
 test('evidence cannot be attached to a different task snapshot',async()=>{
  const f=fixture();f.data['galleryTask:other']={taskId:'other',createdAt:100,images:[image]};
- await assert.rejects(()=>Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'other',createdAt:100,current:()=>true,transform:rows=>rows,photoEvidenceRecords:[record()]}),/不匹配/);
+ await assert.rejects(()=>Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'other',createdAt:100,current:()=>true,transform:rows=>rows,photoEvidenceRecords:[record()]}),/身份不唯一/);
  assert.equal(f.data[Q.PHOTO_EVIDENCE_KEY],undefined);
 });
 test('evidence cannot be committed unless the gallery card contains matching byte proof',async()=>{
@@ -89,6 +89,6 @@ test('original byte reader rejects over-limit, non-image bytes and invalid pixel
 test('pixel-only legacy records are not classified as verified original bytes',()=>{
  const legacy={...image,originalVerified:true,verifiedOriginalUrl:image.originalCandidateUrl,originalWidth:2400,originalHeight:1800};
  assert.equal(Q.verifiedOriginalMatches(legacy),false);
- const fully={...legacy,originalBytesVerified:true,originalByteLength:123456,originalFormat:'JPEG',originalSha256:'a'.repeat(64),originalBytesVerifiedUrl:image.originalCandidateUrl};
+ const fully={...legacy,originalBytesVerified:true,originalByteLength:123456,originalFormat:'JPEG',originalSha256:'a'.repeat(64),assetId:'asset:sha256:'+'a'.repeat(64),originalBytesVerifiedUrl:image.originalCandidateUrl};
  assert.equal(Q.verifiedOriginalMatches(fully),true);
 });
