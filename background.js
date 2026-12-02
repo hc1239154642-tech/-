@@ -67,6 +67,34 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
  });
 }
 
+async function updateBookmarkCollectionHistory(taskId,rows){
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ const seen=new Set();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['collected','empty','failed'].includes(row.collectionStatus)||!Number.isSafeInteger(row.itemCount)||row.itemCount<0||row.itemCount>200||
+     row.collectionStatus==='collected'&&row.itemCount<1||row.collectionStatus!=='collected'&&row.itemCount!==0)return false;
+  seen.add(row.id);
+ }
+ return mutateSearchHistory(async()=>{
+  const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
+  const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
+  const record=current[index],targets=record.bookmarkTargets.map(old=>{
+   const row=rows.find(item=>item.id===old.bookmarkId);
+   if(!row||row.targetRunId!==old.targetRunId)return old;
+   return {...old,collectionStatus:row.collectionStatus,collectedCount:row.itemCount,collectionUpdatedAt:Date.now()};
+  });
+  const attempted=targets.filter(x=>['collected','empty','failed'].includes(x.collectionStatus));
+  const succeeded=attempted.filter(x=>x.collectionStatus==='collected');
+  const failed=attempted.filter(x=>x.collectionStatus==='failed');
+  const empty=attempted.filter(x=>x.collectionStatus==='empty');
+  const collectionStatus=!attempted.length?'not-started':failed.length?(succeeded.length||empty.length?'partial':'failed'):empty.length?'partial': 'collected';
+  const updated={...record,collectionStatus,collectedCount:succeeded.reduce((n,x)=>n+(x.collectedCount||0),0),
+   collectionSucceededTargets:succeeded.length,collectionFailedTargets:failed.length,
+   collectionAttemptedTargets:attempted.length,collectionCompletedAt:Date.now(),bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});return true;
+ });
+}
 function removeSearchHistory(ids) {
   if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
     throw Error("搜索历史选择无效");
@@ -667,7 +695,7 @@ async function openManualVisualHandoff(candidateId,sender){
  return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'){
+  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{
       const taskId=JingSouIdentity.searchTaskId(String(message.searchTaskId||''));
@@ -675,6 +703,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
         const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
         return {ok:true,recorded:recorded===true};
+      }
+      if(message.type==='bookmarkSearchCollectionUpdate'){
+        const updated=await updateBookmarkCollectionHistory(taskId,message.targets);
+        return {ok:true,updated};
       }
       const updated=await updateBookmarkSearchHistory(taskId,message.status,message.targets);
       return {ok:true,updated};
