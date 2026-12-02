@@ -105,6 +105,8 @@ jobs:
         run: node tests/m153-bookmark-collection-identity.cjs
       - name: M153 collected facts persist separately in bookmark history
         run: node tests/m153-bookmark-collection-history.cjs
+      - name: M153 bookmark search dispatch receipt immutability regression
+        run: node tests/m153-bookmark-search-history.cjs
       - name: M150 unified single/multi-document action session regression
         run: node --test tests/m150-unified-action-session.cjs
       - name: M150 persistent photo batch recovery contract
