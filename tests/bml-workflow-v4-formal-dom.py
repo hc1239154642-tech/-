@@ -27,16 +27,17 @@ with sync_playwright() as p:
  def save(p,token=None):
   return page.evaluate('''([p,token])=>ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(p),token,p.site)''',[p,token])['token']
   def run(q):
-   # Match the actual hub.html dependency chain: select through the visible
-   # bookmark checkbox, regenerate the plan, then invoke the normal dispatcher.
+   # Match hub.html dependencies and the visible UI selection -> plan -> dispatch path.
    page.evaluate('''q=>$('keyword').value=q''',q)
    checkbox=page.locator('#tree input[type=checkbox]').first
    assert checkbox.count()==1,'fixture must expose one visible bookmark checkbox'
    if not checkbox.is_checked(): checkbox.check()
    page.evaluate("$('plan').click()")
    assert page.locator('#open').is_enabled(),page.locator('#searchScopeStatus').text_content()
-   page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
-  page.evaluate("$('recoverFormalSearch').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
+   page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
+  def recover(q):
+   page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
+   page.evaluate("$('recoverFormalSearch').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
  def collect(q,button='collect'):
   page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q);page.evaluate(f"$('"+button+"').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
  if paged:
