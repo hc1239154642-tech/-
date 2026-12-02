@@ -56,4 +56,20 @@ test('migration refuses corrupt ledger, concurrent base change and failed readba
  await assert.rejects(()=>M.commit(g.storage,g.locks,p),/MIGRATION_ENTRY_SHAPE_INVALID|MIGRATION_LEDGER_INVALID/);
  const h=fixture();h.storage.set=async()=>{};await assert.rejects(()=>M.commit(h.storage,h.locks,p),/MIGRATION_READBACK_FAILED/);
 });
+test('failed readback rolls back only our own sidecar write and verifies the old ledger',async()=>{
+ const data={},before={version:1,entries:[]};let reads=0,sets=0;
+ const storage={async get(){reads++;if(reads===2)return {[M.KEY]:before};return {[M.KEY]:data[M.KEY];},
+  async set(v){sets++;Object.assign(data,v);}};
+ const p=await M.plan({namespace:'profile-A',rows:[row()],now:100,cryptoProvider:webcrypto});
+ await assert.rejects(()=>M.commit(storage,{request:async(_k,fn)=>fn()},p),/MIGRATION_READBACK_FAILED/);
+ assert.equal(sets,2);assert.deepEqual(data[M.KEY],before);
+});
+test('migration never rolls back a foreign writer mutation',async()=>{
+ const data={};const p=await M.plan({namespace:'profile-A',rows:[row()],now:100,cryptoProvider:webcrypto});
+ const foreign=await M.plan({namespace:'profile-B',rows:[row('foreign')],now:101,cryptoProvider:webcrypto});
+ const foreignLedger={version:1,entries:foreign.additions};let writes=0;
+ const storage={async get(){return {[M.KEY]:data[M.KEY];},async set(v){writes++;Object.assign(data,v);if(writes===1)data[M.KEY]=foreignLedger;}};
+ await assert.rejects(()=>M.commit(storage,{request:async(_k,fn)=>fn()},p),/MIGRATION_ROLLBACK_FAILED/);
+ assert.deepEqual(data[M.KEY],foreignLedger);assert.equal(writes,1);
+});
 console.log('M151 identity migration tests registered');
