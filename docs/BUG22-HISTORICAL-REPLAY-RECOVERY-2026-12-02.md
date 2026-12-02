@@ -37,3 +37,18 @@
 - 这不关闭 BUG-007/014；两项继续标记 PARTIAL，直至完整脚本通过并完成 Windows Chrome 实机验收。
 - 22 项真实宿主门禁仍全部 OPEN。
 - 11 月 28 日历史 1539/1539 结果和 11 月 30 日 1534/1539 缺失输入结果均保留，不覆盖历史证据。
+
+
+## 完整历史回归复跑（2026-12-02，追加记录）
+
+- 运行层级：`PASS_LOCAL`；未冒充 GitHub Actions 或 Windows Chrome 宿主验收。
+- 运行环境：Linux 容器，Node.js v22.16.0；运行时取自已校验的 M151 TEST ZIP。
+- 运行时身份：JingSou `4.0.0.25`，source commit `c5c3fb694cc79098ea368e4d34b9000e82190696`，source tree `88003714892629536ea383ba1b1eba9d712574fb`，202 个运行时文件。
+- 输入：以上五份个人 Library 原始 JSON；五份 SHA-256 均与本文件上方清单一致，原始 JSON 未上传 Git。
+- 完整历史套件：**1539 PASS / 0 FAIL / 0 BLOCKED**。包括目录、关键词路由、上传派发、排序、显示隐藏、设置导入、Shift 多选、旋转、结果路由、提交回执、重试、恢复、分页、高清证据及五份历史回放。
+- 首次复跑保留的失败：1536 PASS / 3 FAIL / 0 BLOCKED。三项全部来自 `yandex-ge-images`：该条目实际 `mode=assist`，是格鲁吉亚手动入口，没有关键词模板；旧测试却把所有非反向引擎都当作可自动关键词模板，错误要求 `guard.check(...).valid=true`。
+- 根因分类：**测试假设过时，不是生产引擎路由缺陷**。依据：当前正式目录将该引擎明确登记为 `mode=assist`、仅有 `home=https://yandex.com.ge/`，不声明 `template`；这与格鲁吉亚手动入口边界一致。
+- 修正：`tests/legacy-alpha3/legacy.cjs` 对 `mode=assist` 单独验证：无自动关键词模板、URL 等于登记主页、HTTPS 安全、关键词路由守卫拒绝自动派发；普通 `mode=keyword` 仍执行原有三组关键词断言。没有放宽普通关键词引擎断言，也没有把手动入口伪装成自动搜索。
+- 修正后重新运行：**1539 PASS / 0 FAIL / 0 BLOCKED**。保留首次失败结果，不覆盖。
+- 回归测试修正 Git commit：`b1de47b52f21ea7e2031247db31f7e79c2422f6e`。
+- 本地完整套件通过不关闭 BUG-007 旋转及 BUG-014 F4 的 Windows Chrome 原生交互门禁；两项仍为 `PARTIAL`，22 项宿主门禁仍 `OPEN`。
