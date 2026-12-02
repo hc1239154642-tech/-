@@ -44,6 +44,21 @@ function task(raw){
  }
  return {version:raw.version,mode:raw.mode,base:raw.base,query:raw.query,startedAt:raw.startedAt,plan,completed,...(searchTaskId?{searchTaskId}:{})};
 }
+// Bind a verified bookmark-search sample to the exact task, target and live result document before collection.
+function assertBookmarkSample(row,sample){
+ if(!row||typeof row!=='object')throw Error('书签采集行无效');
+ if(!row.searchTaskId){
+  if(row.targetRunId!==undefined)throw Error('书签采集目标缺少搜索任务身份');
+  return true;
+ }
+ if(typeof row.id!=='string'||row.targetRunId!==Identity.bookmarkTargetRunId(row.searchTaskId,row.id)||
+    !sample||sample.searchTaskId!==row.searchTaskId||sample.targetRunId!==row.targetRunId||
+    !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
+    typeof sample.url!=='string'||!url(sample.url)||new URL(sample.url).origin!==new URL(row.url).origin||
+    !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)
+  throw Error('书签搜索结果样本与采集任务身份或文档不匹配');
+ return true;
+}
 // Shared origin and capture-time identity fence for restore and task recovery.
 function assertBatchSource(b,site){if(!site||site.disabled||b.items.some(x=>new URL(x.url).origin!==new URL(site.url).origin)||b.sourceIdentity&&(b.sourceIdentity.namespace!==site.sourceNamespace||b.sourceIdentity.browserId!==site.browserId||b.sourceIdentity.origin!==new URL(site.url).origin))throw Error('采集来源与书签不一致');}
 // Portable archive validation: no imported code, no implicit remapping of site IDs.
@@ -63,5 +78,5 @@ function library(d,hub,collector,legacy=false){
  if(collection?.plan)for(const p of collection.plan){const site=sites.get(p.id);if(!site||site.disabled||new URL(p.url).origin!==new URL(site.url).origin)throw Error('重试计划来源与书签不一致');}
  return {tree,rules,collectRules,collection};
 }
-const api={types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
+const api={types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
 })(globalThis);
