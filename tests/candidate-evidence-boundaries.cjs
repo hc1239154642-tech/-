@@ -65,13 +65,13 @@ t('every manual candidate has a manual-only, non-automating handoff',()=>{
   A.ok(h.home===x.home&&h.source===x.source&&h.instruction.length>10);
  }
 });
-t('Copyseeker official product, privacy and accessible localized Terms evidence remain distinct and manual-only',()=>{
+t('Copyseeker official product, privacy and searchable localized Terms summaries remain distinct and manual-only',()=>{
  const x=R.get('v4-copyseeker');A.equal(x.mode,'manual');
  A.equal(x.source,'https://copyseeker.net/reverse-image-search');
  A.equal(x.privacySource,'https://copyseeker.net/privacy-policy');
  A.equal(x.termsSource,'https://copyseeker.net/fr/terms-of-service');
  A.match(x.note,/JPEG\/PNG\/WebP\/GIF/);A.match(x.note,/搜索完成后自动删除/);
- A.match(x.note,/最大 20MB/);A.match(x.note,/2026-10-17/);A.match(x.note,/隐私政策正文.*无法读取/);
+ A.match(x.note,/最大 20MB/);A.match(x.note,/Terms 搜索结果摘要.*2026-10-17/);A.match(x.note,/隐私政策正文.*无法读取/);
  A.match(x.note,/不构成镜搜第三方自动化授权/);
  A.equal(x.enabled,false);A.equal(x.executable,false);
 });

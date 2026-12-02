@@ -25,6 +25,7 @@ const instructions={
  'v4-getty':'打开 Getty 官方 Search Guide，由用户本人核对当前账户/地区是否提供 Search by Image；若入口不可见或条件不符即停止，不自动上传、采集、加购或购买。',
  'v4-123rf':'点击相机图标进入 Search by Image，上传或拖放参考图；结果仅代表 123RF 素材库相似结果。',
  'v4-vcg':'使用 VCG 官方用图助手，上传 JPG/PNG（小于 50MB）查找相同/相似版权图；网页悬停入口需要官方扩展。',
+ 'v4-icons8':'打开 Icons8 官网 Search by Image，用户本人上传参考图查找 Icons8 图标/插画/照片库内相似素材；免费类别按官方要求署名，Logo/Characters 商业使用需先核对商标权利人许可；不自动采集或下载。',
  'v4-graphic-image-park':'使用日本官方图像意匠检索，选择形状/颜色/局部模式；服务公告于 2026-12-28 17:00 停止，不建设长期自动化。',
  'v4-au-design':'在 Australian Design Search 的 Images of a design 中上传设计图；结果仅为检索线索，不构成新颖性或显著性法律判断。',
  'v4-nz-trademark':'在 IPONZ Trade Mark Check 选择 Logo or image check 上传商标图；按识别特征和商品/服务类别人工筛选。',
