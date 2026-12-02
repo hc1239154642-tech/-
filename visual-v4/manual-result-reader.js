@@ -6,7 +6,7 @@ const MAX_COUNT=100000,MAX_SIGNATURES=20,MAX_SCAN_NODES=2500,MAX_SCAN_IMAGES=300
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function probeDocument(){
- const MAX_COUNT=100000,MAX_SCAN_NODES=2500,MAX_SCAN_IMAGES=3000;
+ const MAX_COUNT=100000,MAX_SIGNATURES=20,MAX_SCAN_NODES=2500,MAX_SCAN_IMAGES=3000;
  const safeCount=value=>Math.max(0,Math.min(MAX_COUNT,Number.isFinite(value)?Math.floor(value):0));
  const count=selector=>{try{return safeCount(document.querySelectorAll(selector).length);}catch{return 0;}};
  const images=document.images||[];
@@ -27,18 +27,21 @@ function probeDocument(){
   if(!classes.length)continue;
   const key=tag+'|'+classes.join('|');
   let item=groups.get(key);
-  if(!item){item={tag,classes,count:0,samples:[]};groups.set(key,item);}
+  if(!item){item={tag,classes,count:0,nodes:[]};groups.set(key,item);}
   item.count++;
-  if(item.samples.length<2){
-   let imageDescendants=0,linkDescendants=0;
-   try{imageDescendants=safeCount(node.getElementsByTagName('img').length);}catch{}
-   try{linkDescendants=safeCount(node.getElementsByTagName('a').length);}catch{}
-   item.samples.push({childCount:safeCount(node.children?.length||0),imageDescendants,linkDescendants});
-  }
+  if(item.nodes.length<2)item.nodes.push(node);
  }
  const signatures=[...groups.values()].filter(item=>item.count>=2)
   .sort((a,b)=>b.count-a.count||a.tag.localeCompare(b.tag)||a.classes.join('.').localeCompare(b.classes.join('.')))
-  .slice(0,MAX_SIGNATURES);
+  .slice(0,MAX_SIGNATURES).map(item=>({
+   tag:item.tag,classes:item.classes,count:item.count,
+   samples:item.nodes.map(node=>{
+    let imageDescendants=0,linkDescendants=0;
+    try{imageDescendants=safeCount(node.getElementsByTagName('img').length);}catch{}
+    try{linkDescendants=safeCount(node.getElementsByTagName('a').length);}catch{}
+    return {childCount:safeCount(node.children?.length||0),imageDescendants,linkDescendants};
+   })
+  }));
  return {
   schema:'jingsou-manual-page-structure-probe-1',
   origin:String(location.origin||''),
