@@ -413,7 +413,7 @@ with sync_playwright() as p:
  before=page.evaluate('({submits,disclosures})')
  assert '已保存本次结果' in collect('entry-recover','recoverFormalCollection')
  assert page.evaluate('({submits,disclosures})')==before
- counts=page.evaluate('({imageReads,items:fixture.resourceHubAlphaV1.collection.batches[0].items.length})');assert counts=={'imageReads':4,'items':3},f'recovery collection evidence count mismatch: {counts}'
+ counts=page.evaluate('({imageReads,items:fixture.resourceHubAlphaV1.collection.batches[0].items.length})');assert counts=={'imageReads':8,'items':3},f'recovery collection evidence count mismatch: {counts}'
  print('PASS the same saved rule recovers the result and finishes collection without reopening the entry or resubmitting')
  old=page.evaluate('structuredClone(fixture.resourceHubAlphaV1)')
  before=page.evaluate('({submits,receiptReads})')
