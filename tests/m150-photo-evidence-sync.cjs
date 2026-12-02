@@ -86,6 +86,16 @@ test('original byte reader rejects over-limit, non-image bytes and invalid pixel
  await assert.rejects(()=>Q.readOriginalImageBytes('https://cdn.example/a.jpg',{...base,fetcher:async()=>fakeResponse(new Uint8Array([1,2,3,4]))}),/UNSUPPORTED_IMAGE/);
  await assert.rejects(()=>Q.readOriginalImageBytes('https://cdn.example/a.jpg',{...base,fetcher:async()=>fakeResponse(jpegBytes()),bitmapFactory:async()=>({width:0,height:10,close(){}})}),/DIMENSIONS/);
 });
+test('photo evidence reader returns the same validated ledger to other views',async()=>{
+ const f=fixture(),row=record();
+ await Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'task-1',createdAt:100,current:()=>true,transform:()=>[patchImage()],photoEvidenceRecords:[row]});
+ const all=await Q.readPhotoEvidenceLedger(f.storage);
+ assert.equal(all.total,1);assert.equal(all.entries[0].assetId,row.assetId);
+ const byTask=await Q.readPhotoEvidenceLedger(f.storage,{taskId:'task-1'});
+ assert.equal(byTask.total,1);assert.equal(byTask.entries[0].evidenceId,row.evidenceId);
+ assert.equal((await Q.readPhotoEvidenceLedger(f.storage,{taskId:'other'})).total,0);
+ await assert.rejects(()=>Q.readPhotoEvidenceLedger(f.storage,{assetId:'sha256:bad'}));
+});
 test('pixel-only legacy records are not classified as verified original bytes',()=>{
  const legacy={...image,originalVerified:true,verifiedOriginalUrl:image.originalCandidateUrl,originalWidth:2400,originalHeight:1800};
  assert.equal(Q.verifiedOriginalMatches(legacy),false);
