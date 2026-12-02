@@ -42,6 +42,18 @@ function mutateSearchHistory(action) {
   searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(action);
   return searchHistoryQueue;
 }
+async function completeSearchHistoryReceipt(taskId,status,count,galleryTaskId=null){
+ if(typeof taskId!=="string"||!/^[0-9a-f-]{36}$/i.test(taskId)||!["completed","partial","failed","interrupted"].includes(status)||!Number.isSafeInteger(count)||count<0||count>10000||galleryTaskId!==null&&(typeof galleryTaskId!=="string"||!/^[0-9a-f-]{36}$/i.test(galleryTaskId)))throw Error("书签搜索历史回执无效");
+ return mutateSearchHistory(async()=>{
+  const {searchHistory}=await chrome.storage.local.get("searchHistory"),rows=Array.isArray(searchHistory)?searchHistory:[],index=rows.findIndex(x=>x?.taskId===taskId||x?.id===taskId);
+  if(index<0)return {saved:false,reason:"HISTORY_RECORD_NOT_FOUND"};
+  const prior=rows[index],nextRecord={...prior,status,count,completedAt:Date.now(),...(galleryTaskId?{galleryTaskId}:{})};
+  const next=rows.slice();next[index]=nextRecord;await chrome.storage.local.set({searchHistory:next});
+  const actual=(await chrome.storage.local.get("searchHistory")).searchHistory?.find(x=>(x?.taskId===taskId||x?.id===taskId));
+  if(!actual||actual.status!==status||actual.count!==count||actual.completedAt!==nextRecord.completedAt||galleryTaskId&&actual.galleryTaskId!==galleryTaskId)throw Error("书签搜索历史回执写入未确认");
+  return {saved:true,status:actual.status,count:actual.count,galleryTaskId:actual.galleryTaskId||null};
+ });
+}
 function removeSearchHistory(ids) {
   if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
     throw Error("搜索历史选择无效");
@@ -730,6 +742,23 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     runLabFormalSearch(message,_sender)
       .then(result=>sendResponse({ok:true,...result}))
       .catch(error=>sendResponse({ok:false,error:error.message||"正式搜索启动失败"}));
+    return true;
+  }
+  if(message.type==="resourceBookmarkSearchHistoryStart"&&_sender.id===chrome.runtime.id&&_sender.url?.startsWith(chrome.runtime.getURL("resource/hub.html"))){
+    (async()=>{
+      if(typeof message.taskId!=="string"||!/^[0-9a-f-]{36}$/i.test(message.taskId)||typeof message.query!=="string"||!message.query.trim()||message.query.length>512||!Array.isArray(message.targets)||message.targets.length<1||message.targets.length>10||message.targets.some(x=>!x||typeof x.id!=="string"||!x.id||x.id.length>256)||new Set(message.targets.map(x=>x.id)).size!==message.targets.length)throw Error("书签搜索历史起始参数无效");
+      await saveSearchHistory(message.taskId,message.targets.map(x=>({id:x.id})),message.query,"keyword");
+      const {searchHistory,historyEnabled}=await chrome.storage.local.get(["searchHistory","historyEnabled"]),row=(Array.isArray(searchHistory)?searchHistory:[]).find(x=>x?.taskId===message.taskId||x?.id===message.taskId);
+      if(historyEnabled===false)return {ok:true,saved:false,disabled:true};
+      if(!row||row.value!==message.query||!Array.isArray(row.engines)||JSON.stringify(row.engines)!==JSON.stringify(message.targets.map(x=>x.id)))throw Error("书签搜索历史起始回读不一致");
+      return {ok:true,saved:true,status:row.status};
+    })().then(sendResponse).catch(error=>sendResponse({ok:false,error:error.message||"书签搜索历史写入失败"}));
+    return true;
+  }
+  if(message.type==="resourceBookmarkSearchHistoryComplete"&&_sender.id===chrome.runtime.id&&_sender.url?.startsWith(chrome.runtime.getURL("resource/hub.html"))){
+    completeSearchHistoryReceipt(message.taskId,message.status,message.count,message.galleryTaskId||null)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:error.message||"书签搜索历史回执失败"}));
     return true;
   }
   if (message.type === "liveCollectSearches") {
