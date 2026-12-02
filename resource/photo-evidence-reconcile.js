@@ -67,10 +67,10 @@
    if(canonicalRows.length>maxRows)throw Error('PHOTO_EVIDENCE_AUDIT_CAPACITY');
   }
   const result=M.dualRead(legacyRows,canonicalRows),count=source=>result.records.filter(x=>x.source===source).length;
-  return {version:1,galleryVerified:legacyRows.length,ledgerEntries:canonicalRows.length,
-   matched:count('dual-equal'),galleryOnly:count('legacy'),ledgerOnly:count('canonical'),
-   conflicts:result.conflicts.length,consistent:result.consistent,conflictRows:result.conflicts.slice(0,200),
-   unresolvedLegacy:legacyRows.length-count('dual-equal')-count('legacy')};
+  const matched=count('dual-equal'),galleryOnly=count('legacy'),ledgerOnly=count('canonical'),conflicts=result.conflicts.length;
+  return {version:1,galleryVerified:legacyRows.length,ledgerEntries:canonicalRows.length,matched,galleryOnly,ledgerOnly,
+   conflicts,consistent:result.consistent&&galleryOnly===0&&ledgerOnly===0,conflictRows:result.conflicts.slice(0,200),
+   unresolvedLegacy:galleryOnly+conflicts};
  }
  return Object.freeze({read,galleryIdentity,galleryCommon,ledgerCommon,MAX});
 });
