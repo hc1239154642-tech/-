@@ -5,6 +5,46 @@
 "use strict";
 const MIN_LARGE_PIXELS=4000000;
 function positive(v){if(typeof v!=="number"&&!(typeof v==="string"&&/^\d+$/.test(v.trim())))return 0;const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:0;}
+
+function sniffRasterFormat(raw){
+ const b=raw instanceof Uint8Array?raw:new Uint8Array(raw),ascii=(i,n)=>Array.from(b.slice(i,i+n),x=>String.fromCharCode(x)).join('');
+ if(b.length>=8&&b[0]===137&&ascii(1,3)==='PNG'&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10)return 'PNG';
+ if(b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255)return 'JPEG';
+ if(b.length>=6&&['GIF87a','GIF89a'].includes(ascii(0,6)))return 'GIF';
+ if(b.length>=12&&ascii(0,4)==='RIFF'&&ascii(8,4)==='WEBP')return 'WebP';
+ if(b.length>=12&&ascii(4,4)==='ftyp'&&/^(avif|avis)$/.test(ascii(8,4)))return 'AVIF';
+ if(b.length>=2&&b[0]===66&&b[1]===77)return 'BMP';
+ return '';
+}
+async function readOriginalImageBytes(url,{fetcher=globalThis.fetch,cryptoProvider=globalThis.crypto,bitmapFactory=globalThis.createImageBitmap,timeoutMs=8000,maxBytes=30*1024*1024}={}){
+ const candidate=publicHttpsUrl(url);
+ if(!candidate||candidate.href!==url||candidate.port)throw Error('INVALID_ORIGINAL_URL');
+ if(typeof fetcher!=='function'||typeof bitmapFactory!=='function'||!cryptoProvider?.subtle?.digest)throw Error('BYTE_VERIFICATION_UNAVAILABLE');
+ if(!Number.isInteger(timeoutMs)||timeoutMs<500||timeoutMs>30000||!Number.isSafeInteger(maxBytes)||maxBytes<1024||maxBytes>30*1024*1024)throw Error('BYTE_VERIFICATION_LIMIT_INVALID');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  const response=await fetcher(candidate.href,{method:'GET',credentials:'omit',redirect:'follow',referrerPolicy:'no-referrer',cache:'no-store',signal:controller.signal});
+  if(!response?.ok)throw Error('HTTP_'+String(response?.status||'UNKNOWN'));
+  if(response.type==='opaque')throw Error('OPAQUE_RESPONSE_NO_BYTE_EVIDENCE');
+  const finalUrl=String(response.url||candidate.href),final=publicHttpsUrl(finalUrl);
+  if(!final||final.href!==finalUrl||final.port)throw Error('UNSAFE_REDIRECT_URL');
+  const declared=Number(response.headers?.get?.('content-length')||0);
+  if(Number.isFinite(declared)&&declared>maxBytes)throw Error('ORIGINAL_BYTES_TOO_LARGE');
+  const blob=await response.blob();
+  if(!blob?.size||blob.size>maxBytes)throw Error('ORIGINAL_BYTES_TOO_LARGE_OR_EMPTY');
+  const bytes=await blob.arrayBuffer(),format=sniffRasterFormat(new Uint8Array(bytes,0,Math.min(bytes.byteLength,32)));
+  if(!format)throw Error('UNSUPPORTED_IMAGE_BYTES');
+  const digest=await cryptoProvider.subtle.digest('SHA-256',bytes);
+  const sha256=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+  const bitmap=await bitmapFactory(blob);
+  try{
+   const width=bitmap?.width,height=bitmap?.height;
+   if(!Number.isSafeInteger(width)||width<1||!Number.isSafeInteger(height)||height<1||width*height>50000000)throw Error('IMAGE_DIMENSIONS_OUT_OF_RANGE');
+   return {width,height,byteLength:bytes.byteLength,format,sha256,finalUrl};
+  }finally{bitmap?.close?.();}
+ }catch(error){if(controller.signal.aborted)throw Error('TIMEOUT_OR_UNAVAILABLE');throw error;}
+ finally{clearTimeout(timer);}
+}
 function measuredPixels(w,h){return Number.isSafeInteger(w)&&w>0&&Number.isSafeInteger(h)&&h>0&&Number.isSafeInteger(w*h)?w*h:0;}
 function probeFailureCategory(error){
  // Browser image loading hides HTTP response codes. Never fabricate a 403/404:
@@ -449,5 +489,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {PHOTO_EVIDENCE_KEY,photoEvidenceRecord,photoEvidenceLedger,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {PHOTO_EVIDENCE_KEY,photoEvidenceRecord,photoEvidenceLedger,readOriginalImageBytes,sniffRasterFormat,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });
