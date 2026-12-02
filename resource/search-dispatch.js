@@ -24,9 +24,9 @@
    byId.set(row.id,row);
   }
   if(ids.length>maxTargets)throw Error('一次最多派发 '+maxTargets+' 个网站');
-  const targets=ids.map(id=>{
-   const row=byId.get(id);
-   if(!row)throw Error('选择中包含已失效的网站目标');
+  if(ids.some(id=>!byId.has(id)))throw Error('选择中包含已失效的网站目标');
+  const selected=new Set(ids);
+  const targets=plan.filter(row=>selected.has(row.id)).map(row=>{
    const mode=row.searchMode||(row.status==='fallback'?'google-site':row.status==='ready'?'native':'');
    if(!['native','google-site'].includes(mode))throw Error('所选网站没有可执行搜索方式');
    if(mode==='native'&&row.status!=='ready'||mode==='google-site'&&row.status!=='fallback')throw Error('网站搜索能力标记与计划状态不一致');
