@@ -78,5 +78,49 @@ function candidate(overrides={}){
  A.equal(exported.candidate.originalVerified,false);
  console.log('PASS export explicitly marks productionImport=false and retains unverified boundary');
 
- console.log('TOTAL 7 PASS; isolated Node storage/lock harness, not browser or production integration acceptance');
+ const fresh=memory(),archive=memory(),locks=fresh.locks;
+ let r=candidate();
+ await H.put(fresh.storage,locks,r);
+ A.equal((await H.reject(fresh.storage,archive.storage,locks,r.token)).status,'rejected');
+ await A.rejects(()=>H.accept(fresh.storage,archive.storage,locks,r.token),/不存在/);
+ A.equal((await H.list(archive.storage)).length,0);
+ console.log('PASS rejection consumes token without creating or deleting saved evidence');
+
+ r=candidate();await H.put(fresh.storage,locks,r);
+ const race=await Promise.allSettled([H.reject(fresh.storage,archive.storage,locks,r.token),H.accept(fresh.storage,archive.storage,locks,r.token)]);
+ A.equal(race.filter(x=>x.status==='fulfilled').length,1);
+ A.equal((await H.list(archive.storage)).length,0);
+ r=candidate();await H.put(fresh.storage,locks,r);
+ const race2=await Promise.allSettled([H.accept(fresh.storage,archive.storage,locks,r.token),H.reject(fresh.storage,archive.storage,locks,r.token)]);
+ A.equal(race2.filter(x=>x.status==='fulfilled').length,1);
+ A.equal((await H.list(archive.storage)).length,1);
+ console.log('PASS accept/reject races serialize with exactly one terminal outcome in either order');
+
+ const forged={...r,token:crypto.randomUUID(),width:r.width+1};
+ await H.put(fresh.storage,locks,forged);
+ await A.rejects(()=>H.accept(fresh.storage,archive.storage,locks,forged.token),/身份冲突/);
+ A.equal((await H.list(archive.storage))[0].width,r.width);
+ await A.rejects(()=>H.reject(fresh.storage,archive.storage,locks,forged.token),/已归档/);
+ console.log('PASS candidate ID collision cannot overwrite or delete archived observation');
+
+ const full=memory(),pending=[];
+ for(let i=0;i<8;i++){const x=candidate();pending.push(x);await H.put(full.storage,full.locks,x);}
+ await A.rejects(()=>H.put(full.storage,full.locks,candidate()),/队列已满/);
+ for(const x of pending)A.equal((await H.receive(full.storage,x.token)).candidateId,x.candidateId);
+ console.log('PASS full queue never silently evicts unresolved candidates');
+
+ const another=candidate({sourcePage:'https://www.stocksy.com/detail/42',sourceDocumentId:'doc-2',width:1200,height:800});
+ await H.put(session.storage,session.locks,another);await H.accept(session.storage,local.storage,local.locks,another.token);
+ const grouped=H.groupCandidates(await H.list(local.storage));
+ A.equal(grouped.length,1);A.equal(grouped[0].sourcePages.length,2);
+ A.equal(grouped[0].observations.length,2);A.equal(grouped[0].dimensionConflict,true);
+ A.equal(grouped[0].originalVerified,false);A.equal(grouped[0].verification,'UNVERIFIED');
+ console.log('PASS exact URL grouping retains all source and dimension observations, flags conflicts, makes no byte identity claim');
+
+ const corrupt=memory();corrupt.data.set(H.SESSION_KEY,[{token:'invalid'}]);
+ await A.rejects(()=>H.put(corrupt.storage,corrupt.locks,candidate()),/队列损坏/);
+ A.deepEqual(corrupt.data.get(H.SESSION_KEY),[{token:'invalid'}]);
+ console.log('PASS corrupt queue is protected from silent replacement');
+
+ console.log('TOTAL 13 PASS; isolated Node storage/lock harness, not browser or production integration acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});
