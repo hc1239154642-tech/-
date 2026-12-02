@@ -84,10 +84,16 @@
  async function commitMigration(storage,locks,proposal){
   if(!proposal||proposal.version!==1||!Number.isSafeInteger(proposal.plannedAt)||proposal.invalidIdentity||!proposal.plan||proposal.plan.unresolved?.length||
     proposal.plan.conflicts?.length||proposal.plan.ambiguous?.length||!proposal.plan.additions?.length)throw Error('MIGRATION_PLAN_NOT_CLEAN');
-  const fresh=await planMigration(storage,{namespace:proposal.namespace,now:proposal.plannedAt});
-  if(fresh.invalidIdentity||fresh.unmappedLegacy!==proposal.unmappedLegacy||JSON.stringify(fresh.plan)!==JSON.stringify(proposal.plan))
-   throw Error('MIGRATION_SOURCE_CHANGED');
-  return M.commit(storage,locks,fresh.plan);
+  // Serialize the final source snapshot and sidecar append against the same
+  // gallery-storage lock used by byte-evidence writers. Otherwise an existing
+  // gallery/evidence row could change after the fresh plan but before the
+  // append-only fingerprint index commits, creating a permanent stale mapping.
+  return Q.withGalleryStorage(locks,async()=>{
+   const fresh=await planMigration(storage,{namespace:proposal.namespace,now:proposal.plannedAt});
+   if(fresh.invalidIdentity||fresh.unmappedLegacy!==proposal.unmappedLegacy||JSON.stringify(fresh.plan)!==JSON.stringify(proposal.plan))
+    throw Error('MIGRATION_SOURCE_CHANGED');
+   return M.commit(storage,locks,fresh.plan);
+  });
  }
  async function readMigration(storage){return M.read(storage);}
  async function read(storage,{maxRows=MAX}={}){
