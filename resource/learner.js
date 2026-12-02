@@ -336,7 +336,7 @@ if(embeddedLearner){
 $('handoffMarkedImage').onclick=()=>run(async()=>{
  if(!target||!doc||!chrome.storage.session||!navigator.locks?.request)throw Error('缺少当前文档身份或一次性交接存储');
  const bound={tabId:target.id,url:target.url,documentId:doc};
- const {x}=await liveMarker('image','image-read');
+ const {x}=await liveMarker('image','image-relation-read');
  const Q=JingSouGalleryQuality;
  if(x?.status!=='image-observed'||!Q.publicHttpsUrl(x.url)||!Number.isSafeInteger(x.width)||!Number.isSafeInteger(x.height)||x.width<1||x.height<1)throw Error('缺少有效的已加载图片观察');
  const currentUrl=await read(()=>location.href,[]);
@@ -349,10 +349,10 @@ $('handoffMarkedImage').onclick=()=>run(async()=>{
  }
  // All marked-image handoffs, not only gallery-origin observations, must
  // confirm the same loaded candidate twice in the same bound document.
- const observed=await liveMarker('image','image-read');
- if(observed.x?.status!=='image-observed'||observed.x.url!==x.url||observed.x.width!==x.width||observed.x.height!==x.height||
+ const observed=await liveMarker('image','image-relation-read');
+ if(observed.x?.status!=='image-observed'||observed.x.url!==x.url||observed.x.width!==x.width||observed.x.height!==x.height||observed.x.detailCandidateUrl!==x.detailCandidateUrl||
     target?.id!==bound.tabId||target.url!==bound.url||doc!==bound.documentId)throw Error('候选图片或页面文档已变化');
- const record=JingSouImageCandidateHandoff.make({sourcePage:bound.url,sourceTabId:bound.tabId,sourceDocumentId:bound.documentId,imageUrl:x.url,width:x.width,height:x.height,provenance});
+ const record=JingSouImageCandidateHandoff.make({sourcePage:bound.url,sourceTabId:bound.tabId,sourceDocumentId:bound.documentId,imageUrl:x.url,width:x.width,height:x.height,provenance,detailCandidateUrl:x.detailCandidateUrl});
  const token=await JingSouImageCandidateHandoff.put(chrome.storage.session,navigator.locks,record);
  const opened=await chrome.tabs.create({url:chrome.runtime.getURL('visual-v4/index.html')+'?embed=evidence&imageHandoff='+encodeURIComponent(token)});
  if(!Number.isInteger(opened?.id))throw Error('候选已暂存，但视觉证据工作台未能打开；5分钟内可从原学习台重新交接');
