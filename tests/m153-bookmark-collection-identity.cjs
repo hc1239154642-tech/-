@@ -50,7 +50,7 @@ assert.match(hub,/searchTaskId:bookmarkContext\.searchTaskId,targetRunId:bookmar
 assert.match(hub,/row\.searchTaskId\?\{searchTaskId:row\.searchTaskId,targetRunId:row\.targetRunId\}:\{\}/);
 assert.match(hub,/if\(task\.searchTaskId&&remaining\.length\)/);
 assert.match(hub,/executeTask\(task,remaining,scrolling,true,null,verifiedSamples\)/);
-assert.match(hub,/ResourceCatalog\\.assertBookmarkSample\\(row,verified\\)/);
-assert.match(hub,/x\\.value\\.searchTaskId===dispatch\\.searchTaskId/);
-assert.match(hub,/x\\.value\\.sample\\.targetRunId===x\\.targetRunId/);
+assert.match(hub,/ResourceCatalog\.assertBookmarkSample\(row,verified\)/);
+assert.match(hub,/x\.value\.searchTaskId===dispatch\.searchTaskId/);
+assert.match(hub,/x\.value\.sample\.targetRunId===x\.targetRunId/);
 console.log('M153 bookmark-search to collection-task identity contract: PASS');
