@@ -22,15 +22,17 @@ def parse_time(value):
     if not isinstance(value, str) or not value:
         return False
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return True
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        # Host evidence must identify an unambiguous instant, not a local wall
+        # clock whose timezone cannot be reconstructed during later audits.
+        return parsed.tzinfo is not None and parsed.utcoffset() is not None
     except ValueError:
         return False
 
 def evidence_ok(rows, root: Path):
     if not isinstance(rows, list) or len(rows) < 2:
         return False
-    seen=set(); kinds=set()
+    seen_paths=set(); seen_hashes=set(); kinds=set()
     for item in rows:
         if not isinstance(item, dict) or set(item) != {"kind", "path", "sha256"}:
             return False
@@ -50,9 +52,13 @@ def evidence_ok(rows, root: Path):
         import hashlib
         if hashlib.sha256(target.read_bytes()).hexdigest().lower()!=item["sha256"].lower():
             return False
-        key=(item["kind"],item["path"])
-        if key in seen: return False
-        seen.add(key);kinds.add(item["kind"])
+        # Evidence identity is the resolved file plus its bytes, not the
+        # caller-supplied label. Otherwise one screenshot can be relabelled as
+        # both a screenshot and a trace to satisfy the two-kind requirement.
+        resolved=str(target)
+        digest=item["sha256"].lower()
+        if resolved in seen_paths or digest in seen_hashes: return False
+        seen_paths.add(resolved);seen_hashes.add(digest);kinds.add(item["kind"])
     return len(kinds)>=2
 
 def load_receipt(path, scope, ident, evidence_root):
