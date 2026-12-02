@@ -251,6 +251,12 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - Visual Lab、统一引擎管理器和 Research Lab 的成功状态已改为明确提示用户：浏览器单站权限会保留，需在扩展管理中主动撤销。
 - 后续只读采集必须校验短时 grant 和当前 host permission 两者；grant 过期后即使 host permission 仍存在，也不得采集。
 
+#### 11.3B 精确 CI 回执
+- 精确 head：`7d285feb7bc93863f2c50d610d1f85f013c52855`。
+- M144 主集成 Run：`46987750811`；M153 Focused Run：`46987750786`。
+- 两个 job 均 job-level failure，GitHub 返回 `steps=null`、`logs_url=null`；重跑请求已被接受，但最新可读回执仍没有测试步骤和日志。
+- 因此本轮 M154 contract/runtime 与完整集成仍为 `NOT RUN / RUNNER STARTUP BLOCKED`，不是 PASS，也不是断言失败。
+
 #### 11.4 当前边界与后续
 
 - 当前第一批只接受与候选官方入口完全同源的结果页；合法跨子域/区域域名跳转暂不自动放行，须逐站提供明确 allowlist 和证据。
