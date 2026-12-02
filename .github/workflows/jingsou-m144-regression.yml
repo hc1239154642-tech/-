@@ -39,6 +39,8 @@ jobs:
         run: node tests/manual-handoff-contract.cjs
       - name: Manual handoff background runtime and UI bridge
         run: node tests/manual-handoff-runtime.cjs
+      - name: M155 bounded read-only manual result structure regression
+        run: node tests/manual-result-reader.cjs
       - name: 104-engine rule matrix integrity and evidence gate
         run: node tests/104-engine-matrix-integrity.cjs
       - name: 104-engine production catalog parity and regional separation
