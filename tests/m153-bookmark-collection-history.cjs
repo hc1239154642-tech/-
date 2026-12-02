@@ -12,12 +12,12 @@ const record={taskId:task,bookmarkSearch:true,status:'completed',count:2,openedC
  {bookmarkId:'site-a',targetRunId:id(task,'site-a'),status:'completed',collectionStatus:undefined},
  {bookmarkId:'site-b',targetRunId:id(task,'site-b'),status:'failed',collectionStatus:undefined}
 ]};
-function fixture(){
- let writes=0;const store={searchHistory:[JSON.parse(JSON.stringify(record))]};
+function fixture(options={}){
+ let writes=0,queue=Promise.resolve();const store={searchHistory:[JSON.parse(JSON.stringify(record))]};
  const ctx={JingSouIdentity:{bookmarkTargetRunId:id},chrome:{storage:{local:{
-  get:async key=>({[key]:store[key]}),
+  get:async key=>options.corruptReadback&&writes>0?{[key]:[]}:{[key]:store[key]},
   set:async value=>{writes++;Object.assign(store,value);}
- }}},mutateSearchHistory:fn=>fn()};
+ }}},mutateSearchHistory:fn=>{queue=queue.catch(()=>{}).then(fn);return queue;}};
  vm.createContext(ctx);vm.runInContext(source.slice(start,end)+';globalThis.updateBookmarkCollectionHistory=updateBookmarkCollectionHistory;',ctx);
  return {call:(...args)=>ctx.updateBookmarkCollectionHistory(...args),store,get writes(){return writes;}};
 }
@@ -50,6 +50,28 @@ function fixture(){
  f=fixture();
  A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:0}]),false);
  A.equal(f.writes,0);console.log('PASS collected with zero items rejected');
+ f=fixture();
+ const receipt=[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:7}];
+ A.equal(await f.call(task,receipt),true);
+ A.equal(f.writes,1);
+ A.equal(await f.call(task,receipt),true,'exact replay must be idempotent');
+ A.equal(f.writes,1,'idempotent replay must not rewrite history');
+ A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'failed',itemCount:0}]),false,'conflicting stale receipt must not overwrite committed collection');
+ A.equal(f.writes,1);
+ A.equal(f.store.searchHistory[0].bookmarkTargets[0].collectionStatus,'collected');
+ console.log('PASS collection receipt replay is idempotent and conflicting stale receipt cannot overwrite it');
+ f=fixture();
+ const concurrent=await Promise.all([
+  f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:5}]),
+  f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'failed',itemCount:0}])
+ ]);
+ A.equal(concurrent.filter(Boolean).length,1,'serialized concurrent conflicting receipts must have one winner');
+ A.equal(f.writes,1);
+ console.log('PASS concurrent conflicting receipts serialize without last-write-wins overwrite');
+ f=fixture({corruptReadback:true});
+ A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:4}]),false,'readback mismatch must not report success');
+ A.equal(f.writes,1);
+ console.log('PASS storage readback mismatch is reported as unconfirmed');
  f=fixture();
  A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3}]),true);
  A.equal(f.store.searchHistory[0].collectionStatus,'partial','subset success must not claim whole task collected');
