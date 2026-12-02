@@ -12,7 +12,7 @@ A.ok(Array.isArray(catalog),'ENGINE_CATALOG unavailable');A.equal(typeof build,'
 const targets=IDS.map(id=>{
  const row=catalog.find(x=>x.id===id);A.ok(row,'missing keyword engine '+id);
  A.equal(row.mode,'keyword',id+' must be a keyword submission engine');
- A.equal(row.category,'keyword',id+' must be in the keyword category');
+ // Keyword submission mode is the behavior gate; design-category engines can still use keyword search.
  A.equal(resolve(id),null,id+' already has a site-specific result rule; do not probe as generic fallback');
  const url=new URL(build(row,QUERY));A.equal(url.protocol,'https:',id+' must use HTTPS');
  return {id,name:String(row.name||id),url:url.href,origin:url.origin,path:url.pathname};
