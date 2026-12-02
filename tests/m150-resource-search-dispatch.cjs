@@ -23,6 +23,19 @@ test('target cap is enforced',()=>assert.throws(()=>request(['a','b','c'],{maxTa
 test('dispatch isolates per-site failures and stops after stale plan',async()=>{
  const r=request(['a','b','c']);const called=[];let valid=true;
  const out=await D.dispatch(r,{isCurrent:async()=>valid,runNative:async row=>{called.push(row.id);if(row.id==='a')throw Error('site down');return {tabId:2};},runFallback:async row=>{called.push(row.id);valid=false;return {tabId:3};}});
- assert.deepEqual(called,['a','b']);assert.equal(out.results[0].status,'failed');assert.equal(out.results[1].status,'completed');assert.equal(out.results[2].status,'not-run');assert.equal(out.stopped,true);
+ assert.deepEqual(called,['a','b']);assert.equal(out.results[0].status,'failed');assert.equal(out.results[1].status,'opened');assert.equal(out.results[2].status,'not-run');assert.equal(out.stopped,true);
 });
 test('blank and overlong keyword reject',()=>{assert.throws(()=>request(['a'],{query:' ',expectedQuery:' '}));assert.throws(()=>request(['a'],{query:'x'.repeat(513),expectedQuery:'x'.repeat(513)}));});
+
+test('opened, collected and verified are distinct outcomes',async()=>{
+ const r=request(['a','c']);let calls=0;
+ const out=await D.dispatch(r,{runNative:async row=>{calls++;return row.id==='a'?{status:'collected',items:[1,2]}:{status:'verified',proof:{receipt:true}};},runFallback:async()=>({status:'opened'})});
+ assert.deepEqual(out.results.map(x=>x.status),['collected','verified']);
+ assert.equal(calls,2);
+});
+test('a tab-open receipt is never promoted to verified search',async()=>{
+ const r=request(['a']);
+ const out=await D.dispatch(r,{runNative:async()=>({tabId:123}),runFallback:async()=>({status:'opened',tabId:123})});
+ assert.equal(out.results[0].status,'opened');
+ assert.notEqual(out.results[0].status,'verified');
+});
