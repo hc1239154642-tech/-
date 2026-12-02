@@ -5,7 +5,7 @@ const add=(p,t,s)=>{const e=document.createElement(t);e.textContent=s;p.append(e
 function link(p,s,url){if(!ex.safeUrl(url))return;const a=add(p,'a',s);a.href=url;a.target='_blank';a.rel='noopener noreferrer';}
 const status=s=>{$('status').textContent=s;};
 async function openManualCandidate(id){
- try{const message=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,{type:'labRunFormalSearch',mode:'manual',action:'open-official-page',engineId:id,consent:true});const r=await chrome.runtime.sendMessage(message);if(!r?.ok||r.status!=='OFFICIAL_PAGE_OPENED')throw Error(r?.error||'官方页面打开未确认');status('已打开官方页面；请本人完成上传。镜搜不会自动上传、提交或采集。');}
+ try{const message=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,{type:'labRunFormalSearch',mode:'manual',action:'open-official-page',engineId:id,consent:true});const r=await chrome.runtime.sendMessage(message);if(!r?.ok||r.status!=='OFFICIAL_PAGE_OPENED')throw Error(r?.error||'官方页面打开未确认');status((r.auditSaved===true?'已打开官方页面；交接记录已保存。':'已打开官方页面，但交接审计记录未能保存，请检查本地存储。')+'请本人完成上传。镜搜不会自动上传、提交或采集。');}
  catch(e){status('人工交接失败：'+String(e?.message||e));}
 }
 function catalog(){
