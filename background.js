@@ -43,7 +43,7 @@ function mutateSearchHistory(action) {
   return searchHistoryQueue;
 }
 async function updateSearchHistoryReceipt(taskId,status,count,galleryTaskId=null){
- if(typeof taskId!=="string"||!/^[0-9a-f-]{36}$/i.test(taskId)||!["started","completed","partial","failed","interrupted"].includes(status)||!Number.isSafeInteger(count)||count<0||count>10000||galleryTaskId!==null&&(typeof galleryTaskId!=="string"||!/^[0-9a-f-]{36}$/i.test(galleryTaskId)))throw Error("搜索历史回执无效");
+ if(typeof taskId!=="string"||!/^[0-9a-f-]{36}$/i.test(taskId)||!["started","completed","partial","failed","interrupted"].includes(status)||!Number.isSafeInteger(count)||count<0||count>1000000||galleryTaskId!==null&&(typeof galleryTaskId!=="string"||!/^[0-9a-f-]{36}$/i.test(galleryTaskId)))throw Error("搜索历史回执无效");
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get("searchHistory"),rows=Array.isArray(searchHistory)?searchHistory:[],index=rows.findIndex(x=>x?.taskId===taskId||x?.id===taskId);
   if(index<0)return {saved:false,reason:"HISTORY_RECORD_NOT_FOUND"};
@@ -3427,7 +3427,7 @@ async function processBatchTask(taskId) {
    if(generation===null)generation=task.createdAt;
    if(task.createdAt!==generation)return;
    const index=task.results.findIndex(x=>x.status!=="done");
-   if(index<0){await mutateBatchTask(taskId,t=>{if(t.createdAt!==generation||t.status!=="running"||t.results.some(x=>x.status!=="done"))return false;t.status="done";delete t.pauseReason;});return;}
+   if(index<0){await mutateBatchTask(taskId,t=>{if(t.createdAt!==generation||t.status!=="running"||t.results.some(x=>x.status!=="done"))return false;t.status="done";delete t.pauseReason;});await updateBatchSearchHistory(taskId);return;}
    const attempt=crypto.randomUUID();
    try{
     if(task.results[index].status!=="pending"||task.results[index].attempt)throw Error("未确认的旧尝试，请暂停后人工恢复");
@@ -3487,6 +3487,7 @@ async function processBatchTask(taskId) {
      if(t.status!=="running")return;
      t.status="paused";t.pauseReason="执行未确认："+String(error?.message||"未知错误").slice(0,240)+"；已确认结果保留，请手动继续。";
     });
+    await updateBatchSearchHistory(taskId).catch(error=>console.warn("批量中断历史回执未确认",taskId,error));
     return;
    }
   }
@@ -3542,7 +3543,7 @@ async function controlBatchTask(message) {
    }
    task.status="running";delete task.pauseReason;
   }
-  task.updatedAt=Date.now();await saveBatchTask(task,{explicitBatchRetry});return {status:task.status};
+  task.updatedAt=Date.now();await saveBatchTask(task,{explicitBatchRetry});await updateBatchSearchHistory(taskId).catch(error=>console.warn("批量控制历史回执未确认",taskId,error));return {status:task.status};
  });
  if(result.status==="running")processBatchTask(taskId).catch(console.error);
  return result;
@@ -3551,7 +3552,7 @@ async function controlBatchTask(message) {
 async function updateBatchSearchHistory(taskId){
  const task=await JingsouTaskDB.get(taskId).catch(()=>null);if(!task)return {saved:false,reason:"BATCH_TASK_NOT_FOUND"};
  const rows=Array.isArray(task.results)?task.results:[],count=rows.reduce((n,x)=>n+(Array.isArray(x?.images)?x.images.length:0),0);
- const statuses=Object.values(task.engineStatuses||{}),hasFailure=statuses.some(x=>["failed","partial","error"].includes(x?.status));
+ const hasFailure=rows.some(row=>Object.values(row?.engineStatuses||{}).some(x=>["failed","partial","error"].includes(x?.status)));
  const status=task.status==="running"?"started":task.status==="done"?(hasFailure?"partial":"completed"):
   task.status==="failed"?"failed":["paused","cancelled"].includes(task.status)?"interrupted":"started";
  return updateSearchHistoryReceipt(taskId,status,count,null);
@@ -3565,7 +3566,7 @@ async function resumePendingBatchTasks() {
   for(const item of t.results)if(item.status==="searching"||item.status==="pending"&&item.attempt){item.status="pending";delete item.attempt;}
   if(t.status==="running"||!t.pauseReason)t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
   t.status="paused";
- });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);throw error;}
+ });await updateBatchSearchHistory(task.taskId).catch(error=>console.warn("批量重启历史回执未确认",task.taskId,error));}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);throw error;}
 }
 
 async function cleanupExpiredBatchTasks(days = 30) {
