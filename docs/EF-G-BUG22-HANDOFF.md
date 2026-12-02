@@ -68,7 +68,7 @@ BUG-007：10 个旋转角度旧测试通过；新增 popup/gallery Enter 与画�
 **本地核销：22/22 PASS。真实宿主验收：22/22 OPEN。** 本地核销 PASS 不代表 Windows Chrome 宿主验收关闭。
 
 - 最新 TEST 包版本 4.0.0.25，BUILD-IDENTITY source_commit=`778b33f1d28366eae725e4d7d3df818f4e19d7a3`，host_acceptance=NOT_RUN。
-- 使用该提交的扩展运行文件及五份恢复的原始历史 JSON 进行本地回归：1537/1537 PASS、0 FAIL；5/5 历史输入断言通过，51 条 engine chain 完整读取。
+- 五份原始 JSON：5/5 全部恢复；共 51 条 engine chain。使用该提交的扩展运行文件进行本地回归：1537/1537 PASS、0 FAIL；5/5 历史输入断言通过。
 - 回放输出中的 failed/partial 是历史失败记录，照实保留；“历史输入读取与回放断言通过”不表示历史任务本身全部成功。
 - 该提交对应 GitHub Actions Push 与 PR 均 success；注册表、104 引擎静态审计、40 候选边界、M147/M150 书签搜索、BUG-007/014 专项测试和精确提交 TEST 包构建均通过。
 - Yandex GE 的 3 个旧失败来自把 `mode=assist` 人工入口误当成正式关键词模板。现仅 `mode=keyword` 执行正式关键词 URL 校验，并单独断言 GE 无 template、仅开放 home、路由守卫拒绝自动关键词执行；最新测试 1537/1537 通过，GE 仍保持人工入口。
