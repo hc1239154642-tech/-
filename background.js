@@ -88,7 +88,7 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const succeeded=attempted.filter(x=>x.collectionStatus==='collected');
   const failed=attempted.filter(x=>x.collectionStatus==='failed');
   const empty=attempted.filter(x=>x.collectionStatus==='empty');
-  const collectionStatus=!attempted.length?'not-started':failed.length?(succeeded.length||empty.length?'partial':'failed'):empty.length?'partial': 'collected';
+  const collectionStatus=!attempted.length?'not-started':attempted.length<targets.length?'partial':failed.length?(succeeded.length||empty.length?'partial':'failed'):empty.length?(empty.length===attempted.length?'empty':'partial'):'collected';
   const updated={...record,collectionStatus,collectedCount:succeeded.reduce((n,x)=>n+(x.collectedCount||0),0),
    collectionSucceededTargets:succeeded.length,collectionFailedTargets:failed.length,
    collectionAttemptedTargets:attempted.length,collectionCompletedAt:Date.now(),bookmarkTargets:targets};
