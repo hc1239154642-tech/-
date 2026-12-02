@@ -27,10 +27,13 @@ with sync_playwright() as p:
  def save(p,token=None):
   return page.evaluate('''([p,token])=>ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(p),token,p.site)''',[p,token])['token']
  def run(q):
-  # The production UI requires a fresh, signed target plan after every keyword
-  # change. Exercise that real prerequisite instead of bypassing it in the DOM
-  # fixture; opening directly with an empty/stale plan is correctly rejected.
-  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
+  # Use the visible bookmark checkbox exactly as a user would, then build a
+  # fresh signed plan for this keyword before dispatch. Do not mutate the
+  # closure's selection Set directly or bypass the product UI.
+  page.evaluate('''q=>$('keyword').value=q''',q)
+  checkbox=page.locator('#tree input[type=checkbox]').first
+  assert checkbox.count()==1,'fixture must expose one visible bookmark checkbox'
+  if not checkbox.is_checked(): checkbox.check()
   page.evaluate("$('plan').click()")
   assert page.locator('#open').is_enabled(),page.locator('#searchScopeStatus').text_content()
   page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
