@@ -29,8 +29,8 @@ test('blank and overlong keyword reject',()=>{assert.throws(()=>request(['a'],{q
 
 test('opened, collected and verified are distinct outcomes',async()=>{
  const r=request(['a','c']);let calls=0;
- const out=await D.dispatch(r,{runNative:async row=>{calls++;return row.id==='a'?{status:'collected',items:[1,2]}:{status:'verified',proof:{receipt:true}};},runFallback:async()=>({status:'opened'})});
- assert.deepEqual(out.results.map(x=>x.status),['collected','verified']);
+ const out=await D.dispatch(r,{runNative:async row=>{calls++;return row.id==='a'?{status:'results-read',items:[1,2]}:{status:'verified',proof:{receipt:true}};},runFallback:async()=>({status:'opened'})});
+ assert.deepEqual(out.results.map(x=>x.status),['results-read','verified']);
  assert.equal(calls,2);
 });
 test('a tab-open receipt is never promoted to verified search',async()=>{
