@@ -26,4 +26,12 @@ assert.match(hub,/ignoreBookmarkContext\?null:await bookmarkContextForCollection
 assert.match(hub,/newTask\(retry\?'retry':'new',query,fullPlan,prior,planned\.searchTaskId\)/);
 assert.match(hub,/collectionPlan\(task\.query,selection,scrolling,task\.searchTaskId\|\|null,!task\.searchTaskId\)/);
 assert.match(hub,/collectionPlan\(query,new Set\(selection\),scrolling,null,true\)/);
+assert.match(hub,/activeBookmarkSearch=verifiedResults\\.length\\?\\{\\.\\.\\.context,samples:Object\\.fromEntries/);
+assert.match(hub,/resourceBookmarkSearchContext:context/);
+assert.match(hub,/verifiedSamples\\?\\.\\[row\\.id\\]/);
+assert.match(hub,/collectSite\\(row,scrolling,check,verified,pageSamples\\)/);
+assert.match(hub,/\\.\\.\\.bookmarkIdentity/);
+assert.match(hub,/checkpoint\\.searchTaskId\\?\\{searchTaskId:checkpoint\\.searchTaskId\\}/);
+assert.match(hub,/本次书签搜索已验证的/);
+assert.match(hub,/文档级样本不在当前工作台会话中/);
 console.log('M153 bookmark-search to collection-task identity contract: PASS');
