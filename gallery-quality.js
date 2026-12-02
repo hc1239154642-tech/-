@@ -102,7 +102,8 @@ function verifiedOriginalMatches(image){
  const sha=String(image?.originalSha256||"").toLowerCase();
  const format=String(image?.originalFormat||"");
  const bytes=image?.originalByteLength;
- if(image?.originalVerified!==true||!url||!measuredPixels(image.originalWidth,image.originalHeight)||
+ let resolved="";try{const u=new URL(String(image?.originalResolvedUrl||""));if(!["https:","http:"].includes(u.protocol)||u.username||u.password)return false;resolved=u.href;}catch{return false;}
+ if(image?.originalVerified!==true||!url||!resolved||!measuredPixels(image.originalWidth,image.originalHeight)||
     !/^[a-f0-9]{64}$/.test(sha)||image?.assetId!=="asset:sha256:"+sha||
     !Number.isSafeInteger(bytes)||bytes<1||bytes>64*1024*1024||
     !["PNG","JPEG","GIF","WebP","AVIF","BMP"].includes(format))return false;
@@ -181,13 +182,14 @@ async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARG
      const sha=typeof loaded?.sha256==="string"?loaded.sha256.toLowerCase():"";
      const format=String(loaded?.format||"");
      const byteLength=loaded?.byteLength;
-     const byteEvidence=/^[a-f0-9]{64}$/.test(sha)&&loaded?.assetId==="asset:sha256:"+sha&&
+     let resolvedUrl="";try{const u=new URL(String(loaded?.resolvedUrl||""));if(["https:","http:"].includes(u.protocol)&&!u.username&&!u.password)resolvedUrl=u.href;}catch{}
+     const byteEvidence=/^[a-f0-9]{64}$/.test(sha)&&loaded?.assetId==="asset:sha256:"+sha&&!!resolvedUrl&&
        Number.isSafeInteger(byteLength)&&byteLength>0&&byteLength<=64*1024*1024&&
        ["PNG","JPEG","GIF","WebP","AVIF","BMP"].includes(format);
      if(decision.status==="unverified"){recordFailure("INVALID_PIXELS");continue;}
      if(!byteEvidence){recordFailure("BYTE_EVIDENCE_MISSING_OR_INVALID");continue;}
      const entry={url,width:decision.width,height:decision.height,pixels:decision.pixels,
-       byteLength,format,sha256:sha,assetId:loaded.assetId,status:decision.status};
+       byteLength,format,sha256:sha,assetId:loaded.assetId,resolvedUrl,status:decision.status};
      if(!best||entry.pixels>best.pixels)best=entry;
      if(entry.status==="verified-large")break;
    }catch(error){
@@ -253,7 +255,7 @@ function verificationPatch(image,checked){
    return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
      originalVerificationInputKey:candidateKey(image),
      originalWidth:checked.width,originalHeight:checked.height,
-     originalByteLength:byteLength,originalFormat:format,originalSha256:sha,assetId:checked.assetId,
+     originalByteLength:byteLength,originalFormat:format,originalSha256:sha,assetId:checked.assetId,originalResolvedUrl:resolvedUrl,
      originalVerified:true,verifiedOriginalUrl:checked.url,
      originalVerificationStatus:checked.status,
      originalVerificationFailure:dominantProbeFailure(checked.failureCategories),
@@ -277,7 +279,8 @@ function retainAudit(fresh,saved){
  if(verifiedOriginalMatches(saved)){
    const patch=verificationPatch(fresh,{status:verifiedDecision(saved.originalWidth,saved.originalHeight).status,
      url:saved.verifiedOriginalUrl,width:saved.originalWidth,height:saved.originalHeight,
-     reason:saved.originalVerificationReason});
+     byteLength:saved.originalByteLength,format:saved.originalFormat,sha256:saved.originalSha256,
+     assetId:saved.assetId,resolvedUrl:saved.originalResolvedUrl,reason:saved.originalVerificationReason});
    if(!patch.originalVerified)return fresh;
    return {...fresh,...patch,originalVerificationFailure:saved.originalVerificationFailure||""};
  }
