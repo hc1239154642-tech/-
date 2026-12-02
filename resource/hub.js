@@ -92,7 +92,7 @@ async function finalizeBookmarkSearchTask(checkpoint,nextCollection){
    status:requestedHistoryStatus,count:built.resourceCount,galleryTaskId:galleryImages?task.taskId:null});}catch{}
  }
  const historyStatus=task.historySaved?(historyReceipt?.saved?requestedHistoryStatus:'pending'):task.historyStatus;
- const complete=!!(built.complete&&galleryResult?.saved&&galleryOpened&&historyReceipt?.saved);
+ const complete=!!(built.complete&&galleryResult?.saved&&galleryOpened&&(!task.historySaved||historyReceipt?.saved));
  const next={...task,status:complete?'completed':'partial',collectionStatus:built.complete?'complete':'partial',
   resourceCount:built.resourceCount,galleryTaskId:galleryImages?task.taskId:null,galleryImages,galleryOpened,
   missingTargets:built.missing,uncollectedFallback:built.uncollectedFallback,historyStatus};
