@@ -51,11 +51,11 @@ function candidate(overrides={}){
  A.equal((await session.storage.get(H.SESSION_KEY))[H.SESSION_KEY].length,0);
  console.log('PASS duplicate candidate acceptance is idempotent and consumes the second token');
 
- await A.rejects(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'http://www.stocksy.com/search',
+ A.throws(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'http://www.stocksy.com/search',
   imageUrl:'https://images.stocksy.com/a.jpg',width:100,height:100}),/来源页面地址/);
- await A.rejects(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'https://www.stocksy.com/search',
+ A.throws(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'https://www.stocksy.com/search',
   imageUrl:'https://images.stocksy.com/a.jpg?token=secret',width:100,height:100}),/非公开参数/);
- await A.rejects(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'https://www.stocksy.com/search',
+ A.throws(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'https://www.stocksy.com/search',
   imageUrl:'https://images.stocksy.com/a.jpg',width:0,height:100}),/自然尺寸无效/);
  console.log('PASS insecure schemes, credential-bearing image parameters and missing natural dimensions are rejected');
 
