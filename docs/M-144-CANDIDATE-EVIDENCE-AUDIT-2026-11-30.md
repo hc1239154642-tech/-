@@ -71,7 +71,7 @@
 - 来源身份/能力边界：已完成静态分级与来源链接核对；不是 40 个站点的实机验证。
 - 候选执行权限：全部保持关闭。
 - 真实站点登录、地区、上传控件、提交、结果解析、分页和原图验证：未执行。
-- Node 20 / Playwright CI：因 GitHub Actions Job 未生成任何 step，当前为 ENVIRONMENT_BLOCKED / NOT_RUN。
+- Node 20 / Playwright CI：2026-12-02 Run `46834923090` 已实际执行 109 个步骤，其中 97 项通过；40 候选证据边界、104 引擎矩阵/目录、BUG-22 台账、47 条入口只读探测均通过。唯一失败为 `Learned upload learner DOM regression`：测试夹具遗漏 `chrome.tabs.update` mock，生产 `markFeature` 正常调用该 Chrome API 后测试等待超时；已在测试夹具补齐 mock 并增加失败诊断，Run `46836480269` 正在排队重跑。该失败不是候选能力或生产上传已验收的证据。
 - Windows Chrome MV3 实机：未验收。
 
 不得将本报告的静态来源分级写成 40/40 实站通过。
