@@ -17,4 +17,4 @@ A.throws(()=>I.assetId('not-a-hash'));
 A.throws(()=>I.documentRef(9));
 A.throws(()=>I.actionEventId('s','document-9',1));
 A.equal(I.sourceId(''),null);
-console.log('M150 cross-module identity contract: 15/15 PASS');
+console.log('M150 cross-module identity contract: 18/18 PASS');
