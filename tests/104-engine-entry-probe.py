@@ -103,11 +103,15 @@ async def inspect_target(browser, target, semaphore):
             service_workers="block", accept_downloads=False,
         )
         page = await context.new_page()
-        page.set_default_navigation_timeout(TIMEOUT_MS)
+        # ZNZMO's public landing host was the only navigation timeout in the
+        # previous read-only batch. Give that one host a longer GET-only window;
+        # do not retry any click, upload, submit, collection or pagination.
+        timeout_ms = 45000 if target["id"] == "znzmo-visual" else TIMEOUT_MS
+        page.set_default_navigation_timeout(timeout_ms)
         started = datetime.now(timezone.utc).isoformat()
-        record = {**target, "checkedAt": started, "status": "BLOCKED"}
+        record = {**target, "checkedAt": started, "status": "BLOCKED", "navigationTimeoutMs": timeout_ms}
         try:
-            response = await page.goto(target["url"], wait_until="domcontentloaded", timeout=TIMEOUT_MS)
+            response = await page.goto(target["url"], wait_until="domcontentloaded", timeout=timeout_ms)
             await page.wait_for_timeout(700)
             snapshot = await page.evaluate("""() => {
               const visible = el => {
