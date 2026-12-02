@@ -173,7 +173,7 @@ function workflowDraft(raw,now=Date.now()){
    formReplay={entryUrl:u.href,node:f.node,method:'POST',actionUrl:action.href};
   }else if(raw.version>=6&&f.method==='GET'){
    const action=new URL(f.actionUrl);if(action.href!==dest.href||action.origin!==site||action.protocol!=='https:'||action.username||action.password||action.port||!safePath(action))throw Error('V6 GET 动作地址必须与已审查模板及同源结果地址完全一致');formReplay={entryUrl:u.href,node:f.node,method:'GET',actionUrl:action.href};
-  }else formReplay={entryUrl:u.href,node:f.node};
+  }else if(raw.version>=6)throw Error('V6 表单方法仅允许已核验的 GET 或 POST');else formReplay={entryUrl:u.href,node:f.node};
   if(disclosure)formReplay.disclosure=disclosure;
  }
  if(raw.version>=4&&raw.version<6&&raw.formReplay===null)throw Error('V4/V5 规则包必须包含已观察表单入口');if(raw.version>=6&&!formReplay)reasons.push('缺少同源表单入口人工确认');
