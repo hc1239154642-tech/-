@@ -33,7 +33,7 @@ test('replaying the same verification receipt is idempotent',async()=>{
 test('conflicting content under the same evidence identity is rejected',async()=>{
  const f=fixture(),row=record();
  await Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'task-1',createdAt:100,current:()=>true,transform:()=>[patchImage()],photoEvidenceRecords:[row]});
- const conflict={...row,byteLength:row.byteLength+1};
+ const conflict={...row,sourceUrl:'https://other.example/changed-source'};
  await assert.rejects(()=>Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'task-1',createdAt:100,current:()=>true,transform:rows=>rows,photoEvidenceRecords:[conflict]}),/身份内容冲突/);
 });
 test('evidence cannot be attached to a different task snapshot',async()=>{
