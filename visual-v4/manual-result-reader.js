@@ -155,6 +155,37 @@ function createReader(deps){
    },grant,stored.capturedAt);
    if(JSON.stringify({...reconstructed,snapshotId:stored.snapshotId})!==JSON.stringify(stored))
     throw Error('已保存结构样本完整性复核失败；拒绝返回损坏回执');
+   // A saved sample is immutable, but its old grant must never be replayed
+   // as if it described the tab's current document after a navigation.
+   if(grant.engineId!==request.engineId||grant.tabId!==request.tabId||
+      typeof grant.documentId!=='string'||!grant.documentId||
+      grant.readOnly!==true||grant.automatedUpload!==false||
+      grant.automatedSubmit!==false||grant.automatedCollection!==false)
+    throw Error('已消费凭证绑定关系无效；请重新确认结果页');
+   const replayHistory=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
+   if(!replayHistory.some(item=>item?.handoffId===grant.handoffId&&item?.engineId===request.engineId&&
+      item?.tabId===request.tabId&&item?.status==='RESULTS_PAGE_CONFIRMED'&&
+      item?.documentId===grant.documentId&&item?.targetOrigin===grant.origin&&
+      item?.grantExpiresAt===grant.expiresAt))
+    throw Error('已消费凭证的人工确认记录已变化');
+   const replayTab=await chrome.tabs.get(request.tabId);
+   let livePage;try{livePage=new URL(replayTab?.url||'');}catch{throw Error('结果页已变化；旧结构样本不可复用');}
+   if(replayTab?.id!==request.tabId||replayTab.status!=='complete'||
+      livePage.protocol!=='https:'||livePage.origin!==grant.origin||
+      livePage.origin+livePage.pathname!==grant.pageUrl)
+    throw Error('结果页已导航；旧结构样本不可复用');
+   const replayPermission={origins:[grant.origin+'/*']};
+   if(await chrome.permissions.contains(replayPermission)!==true)
+    throw Error('Chrome 单站读取权限已撤销；旧结构样本不可复用');
+   const replayIdentity=await chrome.scripting.executeScript({target:{tabId:request.tabId,frameIds:[0]},
+    world:'ISOLATED',func:probeDocumentIdentity});
+   const replayObserved=replayIdentity?.[0];
+   if(replayObserved?.frameId!==0||replayObserved.documentId!==grant.documentId||
+      replayObserved.result?.origin!==grant.origin||replayObserved.result?.pathname!==expectedPage.pathname||
+      replayObserved.result?.readyState!=='complete')
+    throw Error('当前 documentId 与已消费凭证不一致；旧结构样本不可复用');
+   if(await chrome.permissions.contains(replayPermission)!==true)
+    throw Error('Chrome 单站读取权限已撤销；旧结构样本不可复用');
    return {status:'READ_ONLY_STRUCTURE_CAPTURED',snapshot:stored,duplicate:true,readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
   }
   if(grant.status!=='READ_ONLY_PAGE_CONFIRMED')throw Error('只读身份凭证状态无效');
