@@ -935,7 +935,7 @@ async function confirmManagedManualResults(engine,tabId){
   const message=JingSouLabBridge.manualConfirmationRequest(JingSouEngineRegistry,V4Expansion,{type:"confirmManualVisualResultsPage",mode:"manual",action:"confirm-results-page",engineId:engine.id,tabId,consent:true});
   const result=await chrome.runtime.sendMessage(message);
   if(!result?.ok||result.status!=="RESULTS_PAGE_CONFIRMED")throw Error(result?.error||"结果页身份确认未完成");
-  $("#builtinManageStatus").textContent=engine.name+" 结果页身份已确认："+result.origin+"；仅5分钟只读身份授权，尚未采集图片。";
+  $("#builtinManageStatus").textContent=engine.name+" 结果页身份已确认："+result.origin+"；只读身份凭证有效5分钟；Chrome 单站权限会保留，需在扩展管理中撤销。尚未采集图片。";
  }catch(error){$("#builtinManageStatus").textContent="结果页确认失败："+String(error?.message||error);}
 }
 async function openManagedManualHandoff(engine){
