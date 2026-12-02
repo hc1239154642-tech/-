@@ -100,11 +100,22 @@
   }
   const alias=all?.extractedImages;
   if(alias?.taskId&&!tasks.has(alias.taskId)&&Array.isArray(alias.images))tasks.set(alias.taskId,alias);
-  const legacyRows=[],taskIdentityConflicts=[];
+  const legacyRows=[],taskIdentityConflicts=[],migration=await M.read(storage),migrationMap=new Map(migration.entries.map(x=>[x.legacyKey,x]));
+  let identityIndexMissing=0,identityIndexConflicts=0;
+  const checkMigration=async(store,key,record,refs)=>{
+   const legacyKey=M.legacyKey(store,key),entry=migrationMap.get(legacyKey);
+   if(!entry){identityIndexMissing++;return;}
+   try{const fingerprint=await M.fingerprint(record);if(JSON.stringify(entry.refs)!==JSON.stringify(refs)||entry.sourceFingerprint!==fingerprint){
+    identityIndexConflicts++;taskIdentityConflicts.push({identityKey:'migration:'+legacyKey,reason:'MIGRATION_SOURCE_FINGERPRINT_MISMATCH'});}}
+   catch{identityIndexConflicts++;taskIdentityConflicts.push({identityKey:'migration:'+legacyKey,reason:'MIGRATION_SOURCE_FINGERPRINT_INVALID'});}
+  };
   for(const [taskId,task] of tasks){
-   for(const image of task.images){
-    if(image.identity&&task.identity){const refs=readIdentity(image.identity,taskId,image.assetId||null);
-     if(refs===false||refs.searchTaskId!==task.identity.searchTaskId||refs.galleryId!==task.identity.galleryId||refs.sessionId!==task.identity.sessionId){
+   for(let index=0;index<task.images.length;index++){
+    const image=task.images[index];
+    if(image.identity){const refs=readIdentity(image.identity,taskId,image.assetId||null);
+     if(refs===false){identityIndexConflicts++;taskIdentityConflicts.push({identityKey:'gallery-task:'+taskId+':'+String(image.resultId||''),reason:'GALLERY_ITEM_IDENTITY_INVALID'});continue;}
+     await checkMigration('galleryTask',taskId+':'+String(image.resultId||index),{taskId,createdAt:task.createdAt||0,image},refs);
+     if(task.identity&&(refs.searchTaskId!==task.identity.searchTaskId||refs.galleryId!==task.identity.galleryId||refs.sessionId!==task.identity.sessionId)){
       taskIdentityConflicts.push({identityKey:'gallery-task:'+taskId+':'+String(image.resultId||''),reason:'GALLERY_TASK_IDENTITY_MISMATCH'});continue;}}
     if(!Q.verifiedOriginalMatches(image))continue;
     const identityKey=galleryIdentity(taskId,image),value=galleryCommon(image,taskId);
@@ -115,6 +126,8 @@
   }
   const ledger=Q.photoEvidenceLedger(all?.[Q.PHOTO_EVIDENCE_KEY]),canonicalRows=[];
   for(const row of ledger.entries){
+   if(row.identity){const refs=readIdentity(row.identity,row.taskId,row.assetId);if(refs===false){identityIndexConflicts++;taskIdentityConflicts.push({identityKey:'photo-evidence:'+row.evidenceId,reason:'PHOTO_EVIDENCE_IDENTITY_INVALID'});continue;}
+    await checkMigration('photoEvidenceLedger',row.evidenceId,row,refs);}
    const value=ledgerCommon(row);if(!value)continue;
    const identityKey=galleryIdentity(row.taskId,{engineId:row.engineId,resultId:row.resultId,identity:row.identity,assetId:row.assetId});
    if(!identityKey)continue;
@@ -129,8 +142,9 @@
   const count=source=>result.records.filter(x=>x.source===source).length;
   const matched=count('dual-equal'),galleryOnly=count('legacy'),ledgerOnly=count('canonical'),conflicts=result.conflicts.length;
   return {version:1,galleryVerified:legacyRows.length,ledgerEntries:canonicalRows.length,matched,galleryOnly,ledgerOnly,
-   conflicts,consistent:conflicts===0&&galleryOnly===0&&ledgerOnly===0,conflictRows:result.conflicts.slice(0,200),
-   unresolvedLegacy:galleryOnly+conflicts};
+   identityMappings:migration.entries.length,identityIndexMissing,identityIndexConflicts,
+   conflicts,consistent:conflicts===0&&galleryOnly===0&&ledgerOnly===0&&identityIndexConflicts===0,conflictRows:result.conflicts.slice(0,200),
+   unresolvedLegacy:galleryOnly+ledgerOnly+conflicts};
  }
  return Object.freeze({read,planMigration,commitMigration,readMigration,galleryIdentity,galleryCommon,ledgerCommon,MAX});
 });
