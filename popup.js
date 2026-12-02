@@ -1078,7 +1078,7 @@ function renderHistory() {
     info.append(stamp,query);
     if(record.bookmarkSearch&&Array.isArray(record.bookmarkTargets)){
       const targets=document.createElement('div');targets.className='history-bookmark-targets';
-      const labels={queued:'待执行',completed:'已打开／执行',failed:'失败',stale:'计划失效'};
+      const labels={queued:'待执行',completed:'搜索已验证',opened:'仅打开 Google 定向结果页',failed:'搜索失败',stale:'计划失效'};
       targets.textContent='书签网站：'+record.bookmarkTargets.map(target=>(target.title||target.host)+'（'+target.host+'，'+(labels[target.status]||'未知')+'）').join('；');
       info.append(targets);
     }
