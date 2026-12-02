@@ -70,6 +70,10 @@ jobs:
         run: node tests/manual-handoff-contract.cjs
       - name: Manual handoff background runtime and UI bridge
         run: node tests/manual-handoff-runtime.cjs
+      - name: Unified manual and formal upload handoff contract
+        run: node tests/upload-handoff-contract.cjs
+      - name: Unified manual handoff receipt through background runtime
+        run: node tests/manual-handoff-runtime-v1.cjs
       - name: 104-engine rule matrix integrity and evidence gate
         run: node tests/104-engine-matrix-integrity.cjs
       - name: 104-engine production catalog parity and regional separation
