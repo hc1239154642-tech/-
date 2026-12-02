@@ -10,7 +10,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.set_default_timeout(7000);page.route('**/*',lambda r:r.abort());page.set_content(html)
  page.evaluate('''()=>{window.fixture={resourceHubAlphaV1:{tree:[{title:'A',url:'https://example.org/'}],rules:{0:'https://example.org/search?q={query}'},collectRules:{}}};window.tabs=[];window.writes=[];window.scans=0;window.created=0;window.allow=true;window.allowContains=true;window.revokeOnCheckpoint=false;window.confirm=()=>true;Object.defineProperty(crypto,'randomUUID',{value:()=> '11111111-1111-4111-8111-111111111111',configurable:true});Object.defineProperty(navigator,'locks',{value:{request:async(k,opts,f)=>typeof opts==='function'?opts({name:k}):f({name:k})},configurable:true});window.chrome={storage:{local:{get:async k=>({[k]:structuredClone(fixture[k])}),set:async o=>{writes.push(...Object.keys(o));Object.assign(fixture,structuredClone(o));if(window.revokeOnCheckpoint&&o.resourceHubAlphaV1Pending?.completed?.length){window.allowContains=false;window.revokeOnCheckpoint=false}}}},permissions:{request:async()=>allow,contains:async()=>allow&&allowContains},tabs:{query:async()=>structuredClone(tabs),get:async id=>structuredClone(tabs.find(t=>t.id===id)),create:async({url})=>{const t={id:++created,url,status:'complete'};tabs.push(t);return t}},scripting:{executeScript:async o=>{const t=tabs.find(x=>x.id===o.target.tabId);if(o.func.name==='extract'&&scans+1===window.faultAt&&window.fault==='document')t.replaced=true;if(o.func.name==='extract'&&scans+1===window.faultAt&&window.fault==='permission')window.allowContains=false;const d='doc-'+t.id+(t.submitted?'-result':'')+(t.replaced?'-replaced':'');if(o.target.documentIds&&o.target.documentIds[0]!==d)throw Error('wrong document');if(o.func.name==='submitWorkflowGetForm'){window.submits=(window.submits||0)+1;if(window.uncertain)return [];t.url=o.args[4];t.submitted=true;return [{frameId:0,documentId:d,result:{status:o.args[5]?'native-post-dispatched':'native-get-dispatched'}}];}if(o.func.name==='extract'&&window.revokeOnExtract){window.allowContains=false;window.revokeOnExtract=false;}const result=o.func.name==='extract'?(scans++,Array.from({length:2},(_,i)=>({title:'Sample '+i,url:'https://example.org/item/'+t.id+'/'+i+(window.fault==='content'&&scans===window.faultAt?'-changed':'')}))):t.url;return [{frameId:0,documentId:d,result}]}},runtime:{getManifest:()=>({version:'4.0.0.24'})}}}''')
  if paged:page.evaluate("fixture.resourceHubAlphaV1.rules['0']+='&page=1'")
- for f in ['bookmark-import.js','resource/core.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/adaptive.js','search-continuation.js','export-names.js','network-admission.js','resource/hub.js']:page.add_script_tag(content=(root/f).read_text())
+ for f in ['bookmark-import.js','resource/core.js','resource/search-scope.js','resource/identity.js','resource/identity-migration.js','resource/collector.js','resource/catalog.js','resource/visual.js','research/history-store.js','resource/history-bridge.js','resource/history-outbox.js','resource/adaptive.js','search-continuation.js','export-names.js','network-admission.js','resource/search-dispatch.js','resource/hub.js']:page.add_script_tag(content=(root/f).read_text())
  page.wait_for_function('loaded&&!busy');page.evaluate("document.querySelector('#keyword').value='wood';document.querySelector('#multiRuleSecond').value='stone'")
  # Actual handler integration: Python SHA-256 bridge for insecure about:blank.
  page.expose_function('fixtureSha256',lambda data:list(hashlib.sha256(bytes(data)).digest()))
@@ -26,23 +26,16 @@ with sync_playwright() as p:
   return page.locator('#multiRuleStatus').text_content()
  def save(p,token=None):
   return page.evaluate('''([p,token])=>ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(p),token,p.site)''',[p,token])['token']
- def run(q):
-  # Use the visible bookmark checkbox exactly as a user would, then build a
-  # fresh signed plan for this keyword before dispatch. Do not mutate the
-  # closure's selection Set directly or bypass the product UI.
-  page.evaluate('''q=>$('keyword').value=q''',q)
-  checkbox=page.locator('#tree input[type=checkbox]').first
-  assert checkbox.count()==1,'fixture must expose one visible bookmark checkbox'
-  if not checkbox.is_checked(): checkbox.check()
-  before=page.evaluate("""()=>({loaded,busy,selected:[...selected],keyword:$('keyword').value,tree:ResourceHub.flatten(tree).map(x=>({id:x.id,url:x.url})),checks:[...document.querySelectorAll('#tree input[type=checkbox]')].map(x=>({checked:x.checked,disabled:x.disabled})),rules:{...rules},planLength:searchPlan.length,planQuery:searchPlanQuery,planSelection:searchPlanSelection,currentSelection:searchSelectionKey(),openDisabled:$('open').disabled,status:$('searchScopeStatus').textContent})""")
-  print('DEBUG before plan '+json.dumps(before,ensure_ascii=False))
-  page.evaluate("$('plan').click()")
-  after=page.evaluate("""()=>({loaded,busy,selected:[...selected],keyword:$('keyword').value,planLength:searchPlan.length,planQuery:searchPlanQuery,planSelection:searchPlanSelection,currentSelection:searchSelectionKey(),openDisabled:$('open').disabled,status:$('searchScopeStatus').textContent})""")
-  print('DEBUG after plan '+json.dumps(after,ensure_ascii=False))
-  assert page.locator('#open').is_enabled(),page.locator('#searchScopeStatus').text_content()
-  page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
- def recover(q):
-  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
+  def run(q):
+   # Match the actual hub.html dependency chain: select through the visible
+   # bookmark checkbox, regenerate the plan, then invoke the normal dispatcher.
+   page.evaluate('''q=>$('keyword').value=q''',q)
+   checkbox=page.locator('#tree input[type=checkbox]').first
+   assert checkbox.count()==1,'fixture must expose one visible bookmark checkbox'
+   if not checkbox.is_checked(): checkbox.check()
+   page.evaluate("$('plan').click()")
+   assert page.locator('#open').is_enabled(),page.locator('#searchScopeStatus').text_content()
+   page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
   page.evaluate("$('recoverFormalSearch').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
  def collect(q,button='collect'):
   page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q);page.evaluate(f"$('"+button+"').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
