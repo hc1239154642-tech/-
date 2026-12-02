@@ -219,6 +219,7 @@ t('IKEA room-photo upload remains research-only and cannot become a reverse-imag
 t('Depositphotos is promoted only to bounded manual stock-library handoff after official upload proof',()=>{
  const x=R.get('v4-depositphotos');A.ok(x);A.equal(x.mode,'manual');
  A.equal(x.source,'https://depositphotos.com/search-by-image.html');
+ A.equal(x.home,'https://depositphotos.com/search-by-image.html');
  A.match(x.note,/JPG\/PNG\/WebP\/BMP\/TIFF/);A.match(x.note,/最大 10MB/);A.match(x.note,/站内素材检索/);
  A.equal(x.enabled,false);A.equal(x.executable,false);
  const h=ctx.V4Expansion.handoff(all,'v4-depositphotos');
