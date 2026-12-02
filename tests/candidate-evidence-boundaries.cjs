@@ -40,7 +40,7 @@ t('mobile-only evidence never upgrades to a desktop upload handoff',()=>{
  A.equal(rows.length,7);
  A.ok(rows.every(x=>x.mode==='research'));
  A.ok(rows.every(x=>/App|iOS|Android|手机|移动端/.test(x.note)));
- A.ok(rows.every(x=>!ctx.V4Expansion.handoff(all,x.id)),'mobile-only evidence must not create a desktop manual handoff');
+ for(const x of rows)A.throws(()=>ctx.V4Expansion.handoff(all,x.id),/没有人工上传交接协议/);
 });
 t('no candidate remains supported only by third-party community aggregation evidence',()=>{
  A.equal(pending.filter(x=>x.evidence==='community-list').length,0);
@@ -208,13 +208,13 @@ t('Wildberries, Etsy, eBay and Amazon mobile-only image search evidence never up
  for(const [id,spec] of Object.entries(expected)){
   const x=R.get(id);A.ok(x,'missing '+id);A.equal(x.evidence,'mobile-doc');A.equal(x.mode,'research');
   A.equal(x.source,spec.source);for(const part of spec.parts)A.ok(x.note.includes(part),id+' missing '+part);
-  A.equal(x.enabled,false);A.equal(x.executable,false);A.ok(!ctx.V4Expansion.handoff(all,id));
+  A.equal(x.enabled,false);A.equal(x.executable,false);A.throws(()=>ctx.V4Expansion.handoff(all,id),/没有人工上传交接协议/);
  }
 });
 t('IKEA room-photo upload remains research-only and cannot become a reverse-image handoff',()=>{
  const x=R.get('v4-ikea');A.ok(x);A.equal(x.mode,'research');A.ok(x.note.includes('JPEG/PNG/WebP/HEIC'));
  A.match(x.note,/最大 30MB/);A.match(x.note,/不是通用反向图片搜索/);
- A.equal(x.enabled,false);A.equal(x.executable,false);A.ok(!ctx.V4Expansion.handoff(all,'v4-ikea'));
+ A.equal(x.enabled,false);A.equal(x.executable,false);A.throws(()=>ctx.V4Expansion.handoff(all,'v4-ikea'),/没有人工上传交接协议/);
 });
 t('Depositphotos is promoted only to bounded manual stock-library handoff after official upload proof',()=>{
  const x=R.get('v4-depositphotos');A.ok(x);A.equal(x.mode,'manual');
@@ -243,7 +243,7 @@ t('remaining provider evidence batch 02 preserves uncertainty, privacy and no-au
   const x=R.get(id);A.ok(x,'missing '+id);A.equal(x.mode,spec.mode,id+' mode');
   for(const part of spec.parts)A.ok(x.note.includes(part),id+' missing '+part);
   A.equal(x.enabled,false,id+' must remain disabled');A.equal(x.executable,false,id+' must remain non-executable');
-  if(spec.mode!=='manual')A.ok(!ctx.V4Expansion.handoff(all,id),id+' must not create a handoff');
+  if(spec.mode!=='manual')A.throws(()=>ctx.V4Expansion.handoff(all,id),/没有人工上传交接协议/);
  }
 });
 t('JavaScript and JSON visual candidate catalogs remain synchronized for evidence-bearing fields',()=>{
