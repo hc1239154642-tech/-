@@ -138,3 +138,8 @@
 
 **本次证据边界：** Copyseeker 官方来源：Privacy Policy、Terms of Service、How-to Guides；Getty 官方来源：Getty Images Services Search Guide。来源正文可由官方域名搜索索引读取，不等于浏览器实站流程已验证。候选仍全部禁用，不生成自动上传规则、不推断自动化授权。
 
+
+
+## 2026-12-02 CI 合同门禁
+
+GitHub Actions Run 46820511119 的 40-candidate evidence boundaries and manual-only safety 步骤 28 PASS，73 条候选证据边界断言通过。该结果只证明候选分类、来源边界和人工/自动化安全约束；不代表 40 个候选均完成实站验证。Copyseeker 与 Getty 来源补充见上文 2026-12-02 小节。
