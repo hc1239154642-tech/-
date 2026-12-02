@@ -34,7 +34,7 @@ for(const [id,host,path,parser] of [
  A.ok(at>=0,'runtime parser branch missing '+id);
  const tail=background.slice(at,at+1500);
  A.ok(tail.includes('location.hostname === "'+host+'"'),'host fence missing '+id);
- A.ok(tail.includes(path),'path fence missing '+id);
+ const escapedPath=path.replaceAll('/','\\/');A.ok(tail.includes(escapedPath),'path fence missing '+id);
  A.ok(tail.includes('publisherPageUrl'),'source-page validation missing '+id);
  A.ok(tail.includes('if(!preview||!source)continue'),'incomplete cards must be rejected '+id);
 }
