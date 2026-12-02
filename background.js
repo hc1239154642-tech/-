@@ -79,7 +79,9 @@ async function updateBookmarkCollectionHistory(taskId,rows){
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
-  const record=current[index],targets=record.bookmarkTargets.map(old=>{
+  const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  if(rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId)))return false;
+  const targets=knownTargets.map(old=>{
    const row=rows.find(item=>item.id===old.bookmarkId);
    if(!row||row.targetRunId!==old.targetRunId)return old;
    return {...old,collectionStatus:row.collectionStatus,collectedCount:row.itemCount,collectionUpdatedAt:Date.now()};
