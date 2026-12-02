@@ -39,3 +39,11 @@
 ## 2026-11-30 后续复核更正
 
 后续复核发现最新可用历史回放口径为 1534/1539，缺少 5 项历史 JSON。`tests/legacy-alpha3/legacy.cjs` 原先对用例异常只记录 FAIL，不改变进程退出码，造成退出码 0 的假成功。本轮已修复：缺少输入标记 BLOCKED 并返回退出码 2，普通断言失败返回退出码 1。当前 BUG-007、BUG-014 记为 PARTIAL，其余 20 项本地证据 PASS；22 项真实宿主门禁仍全部 OPEN。11 月 28 日原始完整快照保留为历史记录，不再用作当前完整性结论。
+
+
+## 2026-12-02 历史输入恢复与局部复跑
+
+- 原先缺失的 5 份 JSON 已从个人 Library 恢复至本地临时目录 /mnt/data/legacy-recovery/；未上传到公开仓库。
+- 当前版本 diagnostic-bugchain.js 的历史重建子集复跑：5/5 文件 PASS，合计 51 条 engine chain、634 条 stage event、62 条 diagnostic event；各文件重建链数量与原始 JSON 一致。
+- 本次只运行历史重建子集，不等同于 tests/legacy-alpha3/legacy.cjs 完整 1539 项测试；完整套件当前仍 NOT_RUN。
+- 11 月 28 日 1539/1539 历史快照保留；11 月 30 日 1534/1539 缺输入记录保留为当时证据，不覆盖。当前输入恢复后，BUG-007/014 仍 PARTIAL，等待完整套件重跑及实机核验。
