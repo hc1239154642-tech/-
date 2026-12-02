@@ -60,6 +60,7 @@ function fixture(){
  A.equal(f.writes,0);console.log('PASS unknown search task cannot receive collection facts');
  const hub=fs.readFileSync('resource/hub.js','utf8');
  A.match(hub,/type:'bookmarkSearchCollectionUpdate',searchTaskId:checkpoint\.searchTaskId/);
+ A.match(hub,/collectionHistorySaved===false\?\(successes\?/);
  A.ok(hub.indexOf('await save();collection=next;')<hub.indexOf("type:'bookmarkSearchCollectionUpdate'"),'collection history must update after durable ResourceCatalog commit');
  const bg=source;
  A.match(bg,/bookmarkSearchCollectionUpdate/);
