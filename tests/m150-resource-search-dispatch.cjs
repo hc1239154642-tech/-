@@ -21,8 +21,12 @@ test('unsafe URL and credentials reject',()=>{
 });
 test('target cap is enforced',()=>assert.throws(()=>request(['a','b','c'],{maxTargets:2})));
 test('opening a tab is not reported as a completed search',async()=>{
- const r=request(['a']);const out=await D.dispatch(r,{runNative:async()=>({kind:'native-search-url',tabId:2}),runFallback:async()=>({tabId:3})});
+ const r=request(['a']);const out=await D.dispatch(r,{runNative:async()=>({kind:'native-search-url',status:'opened',tabId:2}),runFallback:async()=>({status:'opened',tabId:3})});
  assert.equal(out.results[0].status,'opened');
+ const ambiguous=await D.dispatch(r,{runNative:async()=>({kind:'native-search-url',tabId:2}),runFallback:async()=>({})});
+ assert.equal(ambiguous.results[0].status,'unverified');
+ const contradictory=await D.dispatch(r,{runNative:async()=>({status:'failed',tabId:2}),runFallback:async()=>({})});
+ assert.equal(contradictory.results[0].status,'unverified');
 });
 test('only a document-bound positive result receipt is completed',async()=>{
  const r=request(['a']);const out=await D.dispatch(r,{runNative:async()=>({status:'verified-complete',evidence:{resultCount:2,documentId:'doc-1'}}),runFallback:async()=>({})});
