@@ -60,7 +60,7 @@ async def inspect(browser,target):
     try:
         response=await page.goto(target["url"],wait_until="domcontentloaded",timeout=TIMEOUT_MS)
         row["httpStatus"]=response.status if response else None
-        row["status"]="RESULT_SURFACE_REACHED" if response and 200<=response.status<400 else "HTTP_ERROR"
+        row["status"]="HTTP_OK_PENDING_DOM" if response and 200<=response.status<400 else "HTTP_ERROR"
         # A bounded wait allows SPA hydration but performs no user interaction.
         await page.wait_for_timeout(1200)
         row["finalOriginPath"]=safe_path(page.url)
@@ -104,6 +104,8 @@ async def inspect(browser,target):
         else:
             row["status"]="NO_RESULT_CARD_EVIDENCE"
     except Exception as exc:
+        if row.get("httpStatus") and 200<=row["httpStatus"]<400:
+            row["status"]="DOM_INSPECTION_FAILED"
         row["errorClass"]=type(exc).__name__
         row["error"]="navigation or DOM inspection failed; URL query and page content omitted"
         row["finalOriginPath"]=safe_path(page.url)
