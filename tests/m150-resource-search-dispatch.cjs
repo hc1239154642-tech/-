@@ -20,9 +20,19 @@ test('unsafe URL and credentials reject',()=>{
  for(const url of ['javascript:alert(1)','https://u:p@x.example/','file:///tmp/a'])assert.throws(()=>D.createRequest({plan:[{id:'x',url,status:'ready',searchMode:'native'}],selectedIds:['x'],query:'x',expectedQuery:'x',selectionSignature:'s',expectedSelectionSignature:'s',taskId:'task-12345678'}));
 });
 test('target cap is enforced',()=>assert.throws(()=>request(['a','b','c'],{maxTargets:2})));
+test('opening a tab is not reported as a completed search',async()=>{
+ const r=request(['a']);const out=await D.dispatch(r,{runNative:async()=>({kind:'native-search-url',tabId:2}),runFallback:async()=>({tabId:3})});
+ assert.equal(out.results[0].status,'opened');
+});
+test('only a document-bound positive result receipt is completed',async()=>{
+ const r=request(['a']);const out=await D.dispatch(r,{runNative:async()=>({status:'verified-complete',evidence:{resultCount:2,documentId:'doc-1'}}),runFallback:async()=>({})});
+ assert.equal(out.results[0].status,'completed');
+ const bad=await D.dispatch(r,{runNative:async()=>({status:'verified-complete',evidence:{resultCount:0,documentId:'doc-1'}}),runFallback:async()=>({})});
+ assert.equal(bad.results[0].status,'unverified');
+});
 test('dispatch isolates per-site failures and stops after stale plan',async()=>{
  const r=request(['a','b','c']);const called=[];let valid=true;
  const out=await D.dispatch(r,{isCurrent:async()=>valid,runNative:async row=>{called.push(row.id);if(row.id==='a')throw Error('site down');return {tabId:2};},runFallback:async row=>{called.push(row.id);valid=false;return {tabId:3};}});
- assert.deepEqual(called,['a','b']);assert.equal(out.results[0].status,'failed');assert.equal(out.results[1].status,'completed');assert.equal(out.results[2].status,'not-run');assert.equal(out.stopped,true);
+ assert.deepEqual(called,['a','b']);assert.equal(out.results[0].status,'failed');assert.equal(out.results[1].status,'opened');assert.equal(out.results[2].status,'not-run');assert.equal(out.stopped,true);
 });
 test('blank and overlong keyword reject',()=>{assert.throws(()=>request(['a'],{query:' ',expectedQuery:' '}));assert.throws(()=>request(['a'],{query:'x'.repeat(513),expectedQuery:'x'.repeat(513)}));});
