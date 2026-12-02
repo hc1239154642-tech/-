@@ -100,15 +100,36 @@ Artifact：`jingsou-keyword-card-detail-batch4-...`，文件 `jingsou-keyword-ca
 - 将 M153 审计分支加入 push 触发范围。
 - 保留现有主线所有步骤，不删减历史门禁。
 
-## 6. 尚未验证与禁止宣称通过
+## 6. 新确认的 P0 集成缺口：书签搜索回执没有进入持久资源采集
 
-- 本 M153 新增测试尚未取得本分支精确 Commit 的 GitHub Actions 回执。
+从 PR #48 当前 `resource/hub.js` 生产代码逐段回读确认：
+
+1. `openSearches()` 调用 `runFormalSearch()`，后者返回 `sample`（含采集到的 items、document-bound 样本及可选业务回执证明）。
+2. `openSearches()` 将派发结果用于计算 verified/opened/failed，并通过 background 更新 `searchHistory`；每站历史只保存身份、URL、模式、状态和错误码。
+3. 该路径没有调用 `ResourceCatalog.restore`、`executeTask` 或 `commit`，也没有将 `sample.items` 写入资源工作台的 `collection.batches`。
+4. 资源持久采集走另一条 `collectResources()/collectionPlan()/executeTask()` 路径；单站正式搜索并采集走 `collectFormalSearch()`。两者与多站 `openSearches()` 不是同一个提交事务。
+5. `bookmarkContextForCollection()` 能从历史中找已完成的目标，但目前依赖当前树选择与历史已完成目标集合一致；搜索计划中的二次筛选 `searchTargets` 并没有自动成为后续 collectionPlan 的选择集。
+
+因此，当前 `verified` 只证明该站的正式关键词流程取得了满足规则的结果样本，不代表样本已持久化到 Resource Hub 资源库，更不代表进入镜搜统一图片图库。该差异必须在 UI 和验收口径中明确，不能把 verified 计作 gallery collected。
+
+### 后续集成要求（不重写现有执行器）
+
+- 为一次书签搜索建立唯一的 searchTaskId / targetRunId 贯穿派发、结果样本、采集任务、历史和资源批次。
+- 让多站派发结果交接给现有 ResourceCatalog 持久采集流程；只允许把同一次搜索、同一 documentId、同一规则 revision 的样本交接，不重新提交 POST，也不从不相关的旧标签页读取结果。
+- 搜索目标必须沿用最终二次筛选后的 selected target IDs；不得回退到左侧树的更大选择集。
+- 每站分别记录 `opened`、`verified`、`collected`、`failed` 的不同事实，但不要把它们压成一个成功字段；如已有统一状态枚举，先对齐现有接口，不另造重复账本。
+- ResourceCatalog 写入必须复用现有 pending checkpoint、公共 Network Admission、Storage Lock、写后回读和失败恢复；写入成功后才能标记 collected。
+- 图片图库与 Photo Evidence Ledger 的同步属于后续单独门禁；不得将 ResourceCatalog 条目冒充原图字节验证或 Gallery 资产证据。
+
+## 7. 尚未验证与禁止宣称通过
+
+- PR #94 精确 head `7f1758d7545b1ad4d8db1606b6035339a31d30e8` 的 Run `46977575745` 与一次 rerun 均未创建可执行 steps（`steps=null`、`logs_url=null`）；已记录 `ENVIRONMENT_BLOCKED / NOT_RUN`，不是代码测试失败。\n- 本 M153 新增测试尚未取得本分支精确 Commit 的 GitHub Actions 回执。
 - 本地执行尚未完成；不得将文件已提交等同测试通过。
 - Windows Chrome 实机、Service Worker 休眠/重启、原生存储、真实网站搜索、104 引擎逐站、22 项 BUG 宿主核销仍未关闭。
 - 40 个候选仍是来源证据审计，不代表实站验收。
 - 任何测试 ZIP 只可作为 TEST artifact，不是正式交付包。
 
-## 7. 下一步
+## 8. 下一步
 
 1. 对本分支最新精确提交执行完整 Actions，先看新增测试真实结果。
 2. 若失败，最小化失败案例并修复；不绕过断言、不降级门禁。
