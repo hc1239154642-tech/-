@@ -66,7 +66,7 @@
    for(let i=0;i<task.images.length;i++){
     const image=task.images[i];scanned++;if(!image?.identity){unmappedLegacy++;continue;}
     try{const refs=I.validateRefs(image.identity);rows.push({store:'galleryTask',key:taskId+':'+String(image.resultId||i),
-      record:{taskId,createdAt:task.createdAt||0,resultId:image.resultId||'',engineId:image.engineId||'',assetId:image.assetId||''},refs});}
+      record:{taskId,createdAt:task.createdAt||0,image},refs});}
     catch{invalidIdentity++;}
    }
   }
