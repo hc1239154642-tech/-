@@ -10,7 +10,7 @@
  const SCHEMA='jingsou-upload-handoff-v1';
  const MODES=new Set(['MANUAL_ONLY','FORMAL_EXECUTOR']);
  const OPERATIONS=new Set(['OPEN_OFFICIAL_PAGE','UPLOAD_LOCAL_IMAGE']);
- const STATUSES=new Set(['USER_ACTION_REQUIRED','PREPARING','ENTRY_FOUND','INPUT_READY','HANDOFF_ATTEMPTED','HANDOFF_UNVERIFIED','FILE_SET','INPUT_REPLACED','INPUT_EMPTY','SITE_ACCEPTED','RESULT_ROUTE','RESULT_IMAGES','FAILED','CANCELLED','OFFICIAL_PAGE_OPENED']);
+ const STATUSES=new Set(['STARTED','USER_ACTION_REQUIRED','PREPARING','ENTRY_FOUND','INPUT_READY','HANDOFF_ATTEMPTED','HANDOFF_UNVERIFIED','FILE_SET','INPUT_REPLACED','INPUT_EMPTY','SITE_ACCEPTED','RESULT_ROUTE','RESULT_IMAGES','FAILED','CANCELLED','OFFICIAL_PAGE_OPENED']);
  const id=(value,max=180)=>typeof value==='string'&&value.length>0&&value.length<=max&&/^[A-Za-z0-9_-]+$/.test(value);
  const https=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.hostname.includes('.')?u.href:null;}catch{return null;}};
  function base({handoffId,engineId,taskId='',mode,operation,status,startedAt=0,requiresUserGesture=true,targetUrl='',evidenceUrl=''}={}){
