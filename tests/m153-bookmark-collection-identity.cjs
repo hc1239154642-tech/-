@@ -20,6 +20,7 @@ assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchT
 assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,documentId:''}),/身份或文档不匹配/);
 assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,id:-1}),/身份或文档不匹配/);
 assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,url:'https://other.example/search'}),/身份或文档不匹配/);
+assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,pages:['https://site-a.example/other?q=landscape'],searchTaskId:taskId,targetRunId},sample),/身份或文档不匹配/);
 assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,url:'https://site-a.example/other-search'}),/身份或文档不匹配/);
 assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,items:[sample.items[0]]}),/身份或文档不匹配/);
 const batch={siteId:siteId,site:'Site A',items:[{title:'Result A',url:'https://site-a.example/item/1',type:'other',identifier:''}],searchTaskId:taskId,targetRunId};
