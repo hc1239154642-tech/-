@@ -323,12 +323,14 @@ with sync_playwright() as p:
  print('PASS a declaration change after both byte checks prevents deployment commit')
  page.evaluate("changeDeclarationAt=Infinity;imageReads=0;tabs=[];$('keyword').value='wood'")
  assert '已提交并回读' in deploy(image_rule),page.locator('#multiRuleStatus').text_content()
- assert page.evaluate('imageReads')==4
+ # Two pages each require two initial byte reads and two write-lock rechecks.
+ assert page.evaluate('imageReads')==8
  print('PASS image rule deployment verifies both sample details and preserves old revision on failure')
  page.evaluate('imageReads=0')
  before=page.evaluate('submits')
  assert '已保存本次结果' in collect('formal-image','collectFormalSearch')
- assert page.evaluate('imageReads')==4 and page.evaluate('submits')==before+1
+ # Collection likewise double-reads each detail, then rechecks each proof before commit.
+ assert page.evaluate('imageReads')==8 and page.evaluate('submits')==before+1
  assert page.evaluate('fixture.resourceHubAlphaV1.collection.batches[0].items.map(i=>!!i.publisherImage)')==[True,True,False]
  print('PASS deployed image rule verifies bounded detail items during formal collection')
  old=page.evaluate('structuredClone(fixture.resourceHubAlphaV1)')
