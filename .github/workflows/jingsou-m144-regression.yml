@@ -239,6 +239,17 @@ jobs:
           JING_SOU_KEYWORD_PROBE_OUTPUT: ${{ runner.temp }}/jingsou-104-keyword-result-probe.json
         run: python tests/104-engine-keyword-result-probe.py
 
+      - name: Record keyword result probe gate without hiding site blocks
+        if: always()
+        env:
+          PROBE_OUTCOME: ${{ steps.keyword-result-probe.outcome }}
+        run: |
+          if [ "$PROBE_OUTCOME" = "success" ]; then
+            echo "- Five-engine keyword result probe: completed; inspect its DOM candidate artifact. No adapter or pagination acceptance was granted." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Five-engine keyword result probe: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); this is not a site-adaptation pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload read-only keyword result evidence
         if: always()
         uses: actions/upload-artifact@v4

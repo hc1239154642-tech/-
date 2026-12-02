@@ -71,9 +71,9 @@ async def inspect_target(browser, target, semaphore):
                 for(const node of nodes){imageDescendants+=node.querySelectorAll('img').length;linkDescendants+=node.querySelectorAll('a[href]').length;}
                 return {selector:'.'+x.token,count:x.count,sampleTag:x.sampleTag,imageDescendants,linkDescendants};
               });
-              const paginationRegex=/^(next|next page|more|load more|show more|下一页|下页|后页|更多)$/i;
+              const paginationRegex=/\\b(next|next page|more|load more|show more|previous|prev)\\b|下一页|下页|后页|更多/i;
               const pagination=[];
-              for(const el of document.querySelectorAll('a[rel~="next"],a[aria-label],button[aria-label],a[title],button[title],button')){
+              for(const el of document.querySelectorAll('a[href],button')){
                 if(!visible(el))continue;
                 const label=String(el.getAttribute('aria-label')||el.getAttribute('title')||el.innerText||'').replace(/\\s+/g,' ').trim().slice(0,48);
                 if(!paginationRegex.test(label))continue;
