@@ -1,0 +1,55 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {webcrypto}=require('node:crypto');
+const I=require('../resource/identity.js');
+const B=require('../resource/bookmark-gallery-bridge.js');
+const Q=require('../gallery-quality.js');
+const R=require('../resource/photo-evidence-reconcile.js');
+test('bookmark gallery identity flows into byte verification, evidence ledger and cross-module dual read',async()=>{
+ const taskId='11111111-1111-4111-8111-111111111111',engineId='pinterest-us';
+ const built=await B.build({taskId,query:'garden pavilion',createdAt:1700000000000,
+  targets:[{id:engineId,title:'Pinterest US',searchMode:'native'}],
+  batches:[{engineId,status:'completed',items:[{title:'Garden pavilion',url:'https://images.example/preview.jpg',sourcePage:'https://www.pinterest.com/pin/123456789/',type:'image',identifier:'pin-123'}]}],
+  cryptoProvider:webcrypto});
+ const gallery=built.task,image=gallery.images[0],candidate='https://images.example/original.jpg';
+ assert.equal(image.identity.searchTaskId,taskId);assert.equal(image.identity.galleryId,gallery.galleryId);
+ assert.equal(image.identity.assetId,null);assert.ok(image.identity.engineRunId&&image.identity.sourceId&&image.identity.sessionId);
+ const sourceImage={...image,originalCandidateUrls:[candidate],originalCandidateUrl:candidate};
+ const sha='a'.repeat(64),checked={url:candidate,width:3000,height:2000,status:'verified-large',reason:'byte digest matched',
+  byteEvidence:{byteLength:12345,sha256:sha,format:'JPEG',finalUrl:candidate},failureCategories:[]};
+ const patch=Q.verificationPatch(sourceImage,checked);
+ assert.equal(patch.assetId,'asset:sha256:'+sha);assert.equal(patch.identity.assetId,'asset:sha256:'+sha);
+ assert.notEqual(patch.identity.evidenceId,image.identity.evidenceId);
+ assert.notEqual(patch.identity.verificationId,image.identity.verificationId);
+ const verified={...sourceImage,...patch};
+ const record=Q.photoEvidenceRecord(verified,checked,{taskId,createdAt:gallery.createdAt},patch.originalVerifiedAt);
+ assert.equal(record.identity.searchTaskId,taskId);assert.equal(record.identity.galleryId,gallery.galleryId);
+ assert.equal(record.identity.galleryItemId,verified.identity.galleryItemId);assert.equal(record.identity.engineRunId,verified.identity.engineRunId);
+ assert.equal(record.identity.assetId,verified.assetId);assert.equal(record.evidenceId,verified.identity.evidenceId);
+ assert.deepEqual(Q.cleanPhotoEvidenceRecord(record).identity,record.identity);
+ const ledger=Q.mergePhotoEvidence(null,record,{taskId,createdAt:gallery.createdAt});
+ const storedGallery={...gallery,images:[verified]};
+ const data={['galleryTask:'+taskId]:storedGallery,photoEvidenceLedger:ledger};
+ const storage={async get(){return data;}};
+ const report=await R.read(storage);
+ assert.equal(report.galleryVerified,1);assert.equal(report.ledgerEntries,1);assert.equal(report.matched,1);
+ assert.equal(report.galleryOnly,0);assert.equal(report.ledgerOnly,0);assert.equal(report.conflicts,0);assert.equal(report.consistent,true);
+});
+test('identity mismatch is never reported as fully consistent or auto-repaired',async()=>{
+ const taskId='22222222-2222-4222-8222-222222222222',engineId='pinterest-us';
+ const built=await B.build({taskId,query:'garden pavilion',createdAt:1700000000000,
+  targets:[{id:engineId,title:'Pinterest US',searchMode:'native'}],
+  batches:[{engineId,status:'completed',items:[{title:'Garden pavilion',url:'https://images.example/preview.jpg',sourcePage:'https://www.pinterest.com/pin/123456789/',type:'image',identifier:'pin-123'}]}],
+  cryptoProvider:webcrypto});
+ const image=built.task.images[0],candidate='https://images.example/original.jpg',sha='b'.repeat(64);
+ const checked={url:candidate,width:3000,height:2000,status:'verified-large',reason:'ok',byteEvidence:{byteLength:12345,sha256:sha,format:'JPEG',finalUrl:candidate},failureCategories:[]};
+ const patch=Q.verificationPatch({...image,originalCandidateUrls:[candidate]},checked),verified={...image,originalCandidateUrls:[candidate],...patch};
+ const record=Q.photoEvidenceRecord(verified,checked,{taskId,createdAt:built.task.createdAt},patch.originalVerifiedAt);
+ const ledger=Q.mergePhotoEvidence(null,record,{taskId,createdAt:built.task.createdAt});
+ const wrong={...verified,identity:I.validateRefs({...verified.identity,galleryId:'gallery:other'})};
+ const storage={async get(){return {['galleryTask:'+taskId]:{...built.task,images:[wrong]},photoEvidenceLedger:ledger};}};
+ const report=await R.read(storage);
+ assert.equal(report.consistent,false);assert.ok(report.galleryOnly+report.ledgerOnly+report.conflicts>0);
+});
+console.log('M151 shared identity envelope tests registered');
