@@ -218,6 +218,9 @@ jobs:
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
 
+      - name: M151 IndexedDB batch task persistence across reload and tabs
+        run: python tests/m151-batch-indexeddb-restart-dom.py
+
       - name: Read-only live entry-surface probe (43 regional + 4 specialist records)
         id: live-entry-probe
         timeout-minutes: 8
