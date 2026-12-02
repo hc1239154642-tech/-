@@ -6,9 +6,9 @@ start=src.index('function markPageFeature(')
 end=src.index('// Serialized read-only preflight.',start)
 fn=src[start:end]
 fn=fn.replace('function block(ev){','function block(ev){(window.__pickEvents ||= []).push(ev.type+":"+ev.isTrusted+":"+ev.defaultPrevented);')
- fn=fn.replace('if(nodes[0]!==overlay){changed();return null;}','if(nodes[0]!==overlay){(window.__pickHits ||= []).push("not-overlay:"+(nodes[0]?.tagName||"none"));changed();return null;}')
- fn=fn.replace('const e=top?.closest(types[kind]);return e&&(kind===\'upload\'?visible(e)&&!!uploadTargetFor(e):visible(e))?e:null;','const e=top?.closest(types[kind]);(window.__pickHits ||= []).push("hit:"+(top?.tagName||"none")+":"+(e?.tagName||"none")+":"+(e?visible(e):false)+":"+(e?!!uploadTargetFor(e):false));return e&&(kind===\'upload\'?visible(e)&&!!uploadTargetFor(e):visible(e))?e:null;')
- fn=fn.replace('const picked=hit(ev);if(!picked)return;','const picked=hit(ev);(window.__pickHits ||= []).push("picked:"+(picked?.tagName||"none"));if(!picked)return;')
+fn=fn.replace('if(nodes[0]!==overlay){changed();return null;}','if(nodes[0]!==overlay){(window.__pickHits ||= []).push("not-overlay:"+(nodes[0]?.tagName||"none"));changed();return null;}')
+fn=fn.replace('const e=top?.closest(types[kind]);return e&&(kind===\'upload\'?visible(e)&&!!uploadTargetFor(e):visible(e))?e:null;','const e=top?.closest(types[kind]);(window.__pickHits ||= []).push("hit:"+(top?.tagName||"none")+":"+(e?.tagName||"none")+":"+(e?visible(e):false)+":"+(e?!!uploadTargetFor(e):false));return e&&(kind===\'upload\'?visible(e)&&!!uploadTargetFor(e):visible(e))?e:null;')
+fn=fn.replace('const picked=hit(ev);if(!picked)return;','const picked=hit(ev);(window.__pickHits ||= []).push("picked:"+(picked?.tagName||"none"));if(!picked)return;')
 def check(ok,label):
  assert ok,label
  print('PASS',label,flush=True)
