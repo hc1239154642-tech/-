@@ -44,21 +44,28 @@
    engines:targets.map(t=>({id:t.id,name:t.title})),engineStatuses,images,sourceImage:'',engineTabs:{}};
   return {task,resourceCount,galleryImages:images.length,missing,uncollectedFallback,complete:missing.length===0&&images.length>0};
  }
+ function sameItem(a,b){return plain(a)&&plain(b)&&a.resultId===b.resultId&&a.engineId===b.engineId&&a.url===b.url&&a.sourcePage===b.sourcePage&&a.title===b.title;}
  function sameGallery(a,b){
-  if(!plain(a)||!plain(b)||a.taskId!==b.taskId||a.createdAt!==b.createdAt||a.searchValue!==b.searchValue||!Array.isArray(a.images)||!Array.isArray(b.images)||a.images.length!==b.images.length)return false;
-  const key=x=>JSON.stringify([x.resultId,x.engineId,x.url,x.sourcePage,x.title]);
-  const right=new Set(b.images.map(key));return a.images.every(x=>right.has(key(x)));
+  if(!plain(a)||!plain(b)||a.taskId!==b.taskId||a.createdAt!==b.createdAt||a.searchValue!==b.searchValue||!Array.isArray(a.images)||!Array.isArray(b.images))return false;
+  const right=new Map(b.images.map(x=>[x.resultId,x]));return a.images.every(x=>sameItem(x,right.get(x.resultId)));
+ }
+ function mergeGallery(prior,incoming){
+  if(!plain(prior)||!plain(incoming)||prior.taskId!==incoming.taskId||prior.createdAt!==incoming.createdAt||prior.searchValue!==incoming.searchValue||!Array.isArray(prior.images)||!Array.isArray(incoming.images))throw Error('BOOKMARK_GALLERY_IDENTITY_CONFLICT');
+  const rows=new Map(prior.images.map(x=>[x.resultId,x]));
+  for(const image of incoming.images){const old=rows.get(image.resultId);if(old&&!sameItem(old,image))throw Error('BOOKMARK_GALLERY_RESULT_CONFLICT');if(!old)rows.set(image.resultId,image);}
+  const statuses={...(prior.engineStatuses||{}),...(incoming.engineStatuses||{})};
+  const images=[...rows.values()].map(image=>{const old=prior.images.find(x=>x.resultId===image.resultId);return old?{...image,...old}:image;});
+  return {...prior,...incoming,images,engineStatuses:statuses,updatedAt:Math.max(Number(prior.updatedAt)||0,Number(incoming.updatedAt)||0)};
  }
  async function persist(storage,locks,task){
   if(!storage?.get||!storage?.set||!locks?.request||!plain(task)||typeof task.taskId!=='string')throw Error('BOOKMARK_GALLERY_STORAGE_UNAVAILABLE');
   const key='galleryTask:'+task.taskId;
   return locks.request('JingSouBookmarkGallery:'+task.taskId,async()=>{
-   const prior=(await storage.get(key))[key];
-   if(prior){if(!sameGallery(prior,task))throw Error('BOOKMARK_GALLERY_IDENTITY_CONFLICT');return {saved:true,created:false,task:prior};}
-   await storage.set({[key]:task});
+   const prior=(await storage.get(key))[key],next=prior?mergeGallery(prior,task):task;
+   await storage.set({[key]:next});
    const actual=(await storage.get(key))[key];
-   if(!sameGallery(actual,task)||actual.images.some((x,i)=>x.resultId!==task.images[i].resultId||x.originalBytesVerified!==false))throw Error('BOOKMARK_GALLERY_READBACK_FAILED');
-   return {saved:true,created:true,task:actual};
+   if(!sameGallery(actual,next)||actual.images.some(x=>x.originalBytesVerified!==false&&x.originalBytesVerified!==true))throw Error('BOOKMARK_GALLERY_READBACK_FAILED');
+   return {saved:true,created:!prior,task:actual};
   });
  }
  return Object.freeze({MAX_TARGETS,MAX_IMAGES,safeUrl,digest,build,persist,sameGallery});
