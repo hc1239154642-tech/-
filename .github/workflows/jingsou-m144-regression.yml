@@ -101,6 +101,8 @@ jobs:
         run: node tests/m150-identity-contract.cjs
       - name: M153 single bookmark dispatcher and receipt contract
         run: node tests/m153-dispatcher-uniqueness.cjs
+      - name: M153 bookmark search to collection task identity contract
+        run: node tests/m153-bookmark-collection-identity.cjs
       - name: M150 unified single/multi-document action session regression
         run: node --test tests/m150-unified-action-session.cjs
       - name: M150 persistent photo batch recovery contract
