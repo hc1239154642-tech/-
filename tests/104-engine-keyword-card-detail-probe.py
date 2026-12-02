@@ -63,8 +63,8 @@ async def inspect(browser,target):
           }
           return out;
         }""",target["selectors"])
-        row["titleLength"]=await page.title().then(lambda x:len(x)) if False else len(await page.title())
-        row["bodyTextLength"]=await page.locator("body").inner_text(timeout=3000).then(lambda x:len(x)) if False else len(await page.locator("body").inner_text(timeout=3000))
+        row["titleLength"]=len(await page.title())
+        row["bodyTextLength"]=len(await page.locator("body").inner_text(timeout=3000))
     except Exception as exc:
         row["errorClass"]=type(exc).__name__
         row["error"]="navigation or DOM inspection failed; URL query and page content omitted"
