@@ -33,6 +33,8 @@ jobs:
         run: node tests/m153-dispatcher-uniqueness.cjs
       - name: Verify unified manual handoff contract and runtime dispatch
         run: node tests/manual-handoff-contract.cjs && node tests/manual-handoff-runtime.cjs
+      - name: Verify bounded read-only manual result structure capture
+        run: node tests/manual-result-reader.cjs
       - name: Verify single/multi-document action-session persistence
         run: node --test tests/m150-unified-action-session.cjs
       - name: Verify bookmark search sample identity and no-resubmit collection handoff
