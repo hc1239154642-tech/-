@@ -1619,7 +1619,33 @@ function makeCard(image, index, fetchIndex=index) {
 // A completed run records the exact observed pixel dimensions and failure reason.
 let highResolutionVerificationRunning=false,hdStopRequested=false;
 let highResolutionCardVerificationRunning=false;
+const photoVerifyWorkerId='gallery-tab:'+crypto.randomUUID();
+async function photoBatchQueueUpsert(taskId,createdAt,batchId,status,completed,total,checkpoint,lastError=''){
+ const Q=globalThis.JingSouPersistentTaskQueue;if(!Q||!navigator.locks?.request)throw Error('PHOTO_BATCH_QUEUE_UNAVAILABLE');
+ const input={id:batchId,kind:'batch',ownerId:taskId,status,createdAt,updatedAt:Date.now(),progress:{completed,total},checkpoint,requiresUserAction:status==='paused'||status==='interrupted',lastError};
+ return Q.upsert(chrome.storage.local,navigator.locks,input,status==='running'?photoVerifyWorkerId:null);
+}
+async function startPhotoBatchQueue(taskId,createdAt,total){
+ const Q=globalThis.JingSouPersistentTaskQueue;if(!Q)throw Error('PHOTO_BATCH_QUEUE_UNAVAILABLE');
+ const existing=await Q.list(chrome.storage.local);
+ for(const row of existing.entries.filter(x=>x.kind==='batch'&&x.id.startsWith('batch:photo-verify:')&&x.ownerId===taskId&&x.status==='running')){
+  await Q.upsert(chrome.storage.local,navigator.locks,{...row,status:'interrupted',updatedAt:Date.now(),workerId:null,requiresUserAction:true,lastError:'WORKER_RESTARTED'},null);
+ }
+ const batchId='batch:photo-verify:'+taskId+':'+Date.now().toString(36);
+ await photoBatchQueueUpsert(taskId,createdAt,batchId,'running',0,total,0,'');
+ return batchId;
+}
 async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
+ const taskId=state.taskId;if(!taskId)return;
+ if(!navigator.locks?.request){$('#highResolutionStatus').textContent='当前浏览器不支持安全批量互斥，已停止核验';return;}
+ try{
+  return await navigator.locks.request('jingsou:photo-verification:'+taskId,{ifAvailable:true},async lock=>{
+   if(!lock){$('#highResolutionStatus').textContent='该图库已有批量核验正在运行，请勿重复启动';return;}
+   return verifyHighResolutionSelectionLocked(scopeImages,scope);
+  });
+ }catch(error){$('#highResolutionStatus').textContent='批量核验未启动：'+String(error?.message||error).slice(0,160);}
+}
+async function verifyHighResolutionSelectionLocked(scopeImages=null,scope="selected"){
  const button=$("#verifyHighResolution"),status=$("#highResolutionStatus");
  if(highResolutionVerificationRunning||highResolutionCardVerificationRunning||state.running||localHdBusy){
    status.textContent="正在核验另一张图片，请等待当前核验结束";
@@ -1650,6 +1676,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
      variants:[...(image.variants||[])]}
  }));
  highResolutionVerificationRunning=true;hdStopRequested=false;
+ let batchQueueId='';
  const stopButton=$("#stopHighResolution");stopButton.hidden=false;stopButton.disabled=false;stopButton.onclick=()=>{hdStopRequested=true;stopButton.disabled=true;status.textContent="正在完成当前批次并保存，随后停止";};
  button.disabled=true;
  button.textContent="核验中…";
@@ -1658,9 +1685,10 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  let cancelled=false;
  let totalApplied=0;
  try{
+  batchQueueId=await startPhotoBatchQueue(taskId,createdAt,snapshots.length);
   await requestOriginalCandidateOrigins(snapshots.map(shot=>shot.image));
   for(let offset=0;offset<snapshots.length;offset+=30){
-   if(hdStopRequested||state.running){show("cancelled","已保留前面批次；再次执行可继续未核验项");status.textContent="已停止："+counts.completed+"/"+counts.total+"；已写入 "+totalApplied+" 张";return;}
+   if(hdStopRequested||state.running){if(batchQueueId)await photoBatchQueueUpsert(taskId,createdAt,batchQueueId,'paused',counts.completed,counts.total,counts.completed,'USER_STOPPED');show("cancelled","已保留前面批次；再次执行可继续未核验项");status.textContent="已停止："+counts.completed+"/"+counts.total+"；已写入 "+totalApplied+" 张";return;}
    const batchShots=snapshots.slice(offset,offset+30),results=new Map();
    await JingSouGalleryQuality.mapLimit(batchShots,3,async shot=>{
      if(!auditCurrent()){cancelled=true;return;}
@@ -1689,6 +1717,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
        " · 未达4MP "+counts.below+" · 无法核验 "+counts.failed;
    });
    if(cancelled||!auditCurrent()){
+     if(batchQueueId)await photoBatchQueueUpsert(taskId,createdAt,batchQueueId,'interrupted',counts.completed,counts.total,counts.completed,'TASK_CHANGED');
      show("cancelled","任务切换；停止写入旧任务");
      status.textContent="任务已切换，核验中止；已提交的前序批次保留";
      return;
@@ -1707,14 +1736,17 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
    const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(update),photoEvidenceRecords});
    if(!committed||state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){show("cancelled","任务切换；本批未确认");return;}
    const images=committed.images;
+   await photoBatchQueueUpsert(taskId,createdAt,batchQueueId,'running',counts.completed,counts.total,counts.completed,'');
    counts.evidenceSynced+=images.filter(image=>expected.has(resultSelectionId(image))&&results.get(resultSelectionId(image))&&["verified-large","verified-below-threshold"].includes(results.get(resultSelectionId(image)).status)&&image.photoEvidenceSyncStatus==="synced").length;
    totalApplied+=applied;state.images=images;render();
   }
+   await photoBatchQueueUpsert(taskId,createdAt,batchQueueId,'done',counts.completed,counts.total,counts.completed,'');
    show(totalApplied===counts.completed?"done":"error","写入 "+totalApplied+"/"+counts.completed+" 张；未能读取的图片不等于低分辨率");
    status.textContent="核验完成 "+counts.completed+"/"+counts.total+" · 已写入 "+totalApplied+" 张"+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
      " · 无独立原图 "+counts.noOriginal+" · 无法核验 "+counts.failed+
      " · 照片证据同步 "+counts.evidenceSynced+" 张 · 尝试候选 "+counts.attempted+" · 回退成功 "+counts.recovered;
  }catch(error){
+   if(batchQueueId)await photoBatchQueueUpsert(taskId,createdAt,batchQueueId,'failed',counts.completed,counts.total,counts.completed,'PHOTO_VERIFY_FAILED').catch(()=>{});
    show("error","核验未全部完成，请查看诊断日志");
    status.textContent="高清核验异常，中断于 "+counts.completed+"/"+counts.total+
      " 张；未完成部分不计成功";
