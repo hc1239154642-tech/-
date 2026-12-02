@@ -343,7 +343,7 @@ with sync_playwright() as p:
  page.wait_for_function('!busy')
  trial_status=page.locator('#workflowTrialStatus').text_content()
  assert '两个关键词的窗口滚动核验通过' in trial_status and '来源图片核验 2 个详情页' in trial_status,trial_status
- assert page.evaluate('imageReads===4&&fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY].phase==="done"')
+ assert page.evaluate('imageReads===4&&fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY].phase==="done"'),'expected 4 trial descriptor reads and phase done; got '+json.dumps(page.evaluate('({imageReads,phase:fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY]?.phase,status:document.querySelector(\'#workflowTrialStatus\')?.textContent||\'\'})'),ensure_ascii=False)
  assert page.evaluate('fixture.resourceHubAlphaV1')==old
  print('PASS local trial checks declared scroll and images without changing the resource library')
  page.evaluate("changeClaim=true;imageReads=0;$('keyword').value='verify-failure-one';$('multiRuleSecond').value='verify-failure-two';$('trialSavedWorkflow').click()")
