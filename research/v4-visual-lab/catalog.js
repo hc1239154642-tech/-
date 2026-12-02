@@ -110,7 +110,7 @@ const catalog=[
     "evidence": "provider-doc",
     "home": "https://www.magnific.com/",
     "source": "https://www.magnific.com/ai/docs/troubleshooting",
-    "note": "Magnific 官方帮助文档确认可在搜索栏上传或拖入图片查找视觉相似资源，并可按照片、矢量、插画、图标、视频、模板等类型筛选；这是 Magnific 平台内素材搜索，不是全网反搜。Freepik 品牌/域名迁移需注意，下载与商用许可逐项核对。",
+    "note": "Magnific 官方帮助文档确认 Search by image 可在搜索栏上传或拖入图片查找视觉相似资源，适用于全部 Magnific 计划；结果可按照片、矢量、插画、图标、视频、模板等类别筛选。这是 Magnific 平台内素材搜索，不是全网反搜。Freepik 品牌/域名迁移需注意，下载与商用许可逐项核对。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
