@@ -16,11 +16,11 @@ test('dual-read confirms the gallery and authoritative ledger carry the same byt
 });
 test('legacy verified gallery proof without ledger evidence is reported as gallery-only',async()=>{
  const f=fixture(),out=await R.read(f.storage);
- assert.equal(out.galleryVerified,1);assert.equal(out.ledgerEntries,0);assert.equal(out.galleryOnly,1);
+ assert.equal(out.galleryVerified,1);assert.equal(out.ledgerEntries,0);assert.equal(out.galleryOnly,1);assert.equal(out.consistent,false);
 });
 test('canonical evidence without a retained gallery snapshot is reported as ledger-only',async()=>{
  const f=fixture();delete f.data['galleryTask:task-1'];f.data[Q.PHOTO_EVIDENCE_KEY]={version:1,entries:[record()]};
- const out=await R.read(f.storage);assert.equal(out.galleryVerified,0);assert.equal(out.ledgerOnly,1);
+ const out=await R.read(f.storage);assert.equal(out.galleryVerified,0);assert.equal(out.ledgerOnly,1);assert.equal(out.consistent,false);
 });
 test('same gallery item with changed SHA or dimensions is a hard dual-read conflict',async()=>{
  const f=fixture(),changed={...checked,byteEvidence:{...checked.byteEvidence,sha256:'b'.repeat(64)}};
