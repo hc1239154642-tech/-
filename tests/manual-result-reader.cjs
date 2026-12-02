@@ -151,7 +151,7 @@ function fixture(options={}){
  A.equal(again.duplicate,true);
  A.equal(again.snapshot.snapshotId,'snap-1');
  A.equal(f.scriptCalls,calls+1,'same grant replay performs identity-only probe, never a second structure scan');
- A.equal(f.permissionCalls,4,'replay checks host permission both before and after identity probe');
+ A.equal(f.permissionCalls,5,'initial read checks permission before, after and inside the write lock; replay checks before and after identity probe');
  A.equal(f.writes,1);
  console.log('PASS valid grant reads one top-frame snapshot, rechecks document identity, writes/readbacks once and replays only after live identity verification');
 
