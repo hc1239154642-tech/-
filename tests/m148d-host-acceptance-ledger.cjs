@@ -14,12 +14,12 @@ const stageColumns=['entry_status','keyword_search_status','image_upload_status'
 A.deepEqual(ledger[0].slice(7),stageColumns,'host ledger exposes each independent live acceptance stage');
 A.ok(engineRows.every(r=>r.slice(7,18).every(v=>v==='OPEN')&&r[18]===''),'all 104 engine stages remain explicitly OPEN without fabricated evidence');
 A.equal(bugRows.length,22,'host ledger preserves exactly 22 original BUG IDs');
-A.equal(bugRows.filter(r=>r[3]==='PASS').length,20,'20 historical local statuses remain PASS');
-A.deepEqual(bugRows.filter(r=>r[3]==='PARTIAL').map(r=>r[1]).sort(),['007','014']);
+A.equal(bugRows.filter(r=>r[3]==='PASS').length,22,'all 22 historical local statuses are PASS');
+A.equal(bugRows.filter(r=>r[3]==='PARTIAL').length,0,'no historical local BUG remains PARTIAL after replay closure');
 A.ok(bugRows.every(r=>r[4]==='OPEN'),'all 22 host acceptance gates remain open');
 A.match(report,/22 项真实宿主门禁仍全部 OPEN/);
 A.match(workflow,/timeout-minutes: 60/);
 A.match(workflow,/timeout-minutes: 8/);
 A.match(workflow,/cancel-in-progress: false/);
 A.match(workflow,/BLOCKED\/INCOMPLETE/);
-console.log('TOTAL 13 PASS; 104 engine + BUG22 host ledger integrity and CI timeout fencing');
+console.log('TOTAL 13 PASS; 104 engine + BUG22 local PASS / host OPEN ledger integrity and CI timeout fencing');

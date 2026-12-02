@@ -13,9 +13,9 @@
 ## 原始 22 项 BUG
 
 - 原编号沿用 `docs/EF-G-BUG22-HANDOFF.md`，不重新编号。
-- 当前本地记录为 20 项 PASS、007/014 两项 PARTIAL。
+- 截至 2026-12-02，当前本地核销为 22/22 PASS；007/014 已补齐历史输入并完成定向模拟回归。22/22 Windows Chrome 宿主门禁仍 OPEN。
 - 22/22 的 Windows Chrome 宿主门禁仍为 OPEN。
-- 007 旋转、014 F4 默认开启仍缺失完整历史回放材料/实机交互证据，不能提升为 PASS。
+- 007/014 的本地核销现为 PASS；非零角度旋转原生交互、F4 原生快捷键授权及首次安装仍待实机，不能关闭 host gate。
 - 新增 CSV 对 22 项逐项保留 local status 与 host status 两个独立字段。
 
 ## CI 回归调度整改
@@ -87,3 +87,12 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 ## 2026-12-02｜legacy-alpha3 全量本地回归结果
 
 使用当前 Windows Chrome TEST 包中的运行时代码，及个人资料库恢复的五份历史 JSON，执行 legacy-alpha3 测试副本。最初 1539 项中 3 项失败，根因是测试把 yandex-ge-images 的 mode=assist 误纳入正式 keyword 模板验证。修正分类后，加入 assist-route 边界断言，最终 1537/1537 PASS、0 FAIL、0 BLOCKED；分类统计：keyword-route 177、assist-route 1、reverse-catalog 44、dispatch 264、order 88、visibility 105、selection 64、result-confirmation 448、upload-retry 160、read-recovery 96、historical-replay 5，其他组全部通过。该本地结果不是 Windows Chrome 实机验收；CI 对仓库当前脚本的复核仍在运行。
+
+
+## 2026-12-02｜B 支线 22 项本地核销更新
+
+- 原始 22 项本地状态统一为 PASS：此前 20 项 PASS、007/014 PARTIAL 的状态已由五份历史原件恢复、1537/1537 本地回归和两项专项测试补齐。
+- 五份原始 JSON：5/5；51 条 engine chain 完整读取；本轮 1537/1537 本地断言 PASS、0 FAIL。
+- BUG-007 专项旋转交互测试通过；BUG-014 F4 权限生命周期模拟测试 7/7 通过。历史 JSON 本身不含非零旋转与 F4 快捷键事件，故专项测试与历史证据分别记录。
+- 最新 TEST 包 source_commit=778b33f1d28366eae725e4d7d3df818f4e19d7a3；对应 Push/PR CI 均通过。
+- 22 项 host_status 全部维持 OPEN；本地 PASS 不能替代 Windows Chrome 实机、第三方网站、真实授权与交互回执。

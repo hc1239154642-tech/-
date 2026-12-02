@@ -1,6 +1,6 @@
 # 原始22项 BUG 最终本地证据复核与 G 支线交接
 
-以原始《整改台账.md》及《验收核销台账-R15.md》为唯一编号依据；所有真实宿主门禁均 OPEN。历史回放脚本曾出现“退出码为0但内部缺少5项素材”的假成功；已修复测试脚本，使缺失输入显示 BLOCKED 并返回非零退出码。
+以原始《整改台账.md》及《验收核销台账-R15.md》为唯一编号依据。截至 2026-12-02，本地核销 22/22 PASS；所有真实宿主门禁仍 OPEN。历史回放脚本曾出现“退出码为0但内部缺少5项素材”的假成功；已修复测试脚本，使缺失输入显示 BLOCKED 并返回非零退出码。
 
 | BUG | 范围 | 关联本地脚本 | 本地状态 | G 支线剩余验收 |
 |---|---|---|---|---|
@@ -12,14 +12,14 @@
 | 004 | 工具栏 | v4-feedback-r14-dom.py（PASS） | PASS | 窄窗口工具栏实机视觉 |
 | 005 | 30 张续批 | v4-feedback-r14.cjs（PASS）、r15-s61-resume-link.cjs（PASS） | PASS | 真实30张续批、重开、跨页并发 |
 | 006 | 全局任务/UI | recovery-r15-integration.cjs（PASS）、r15-s61-s63-persistence-fence.cjs（PASS） | PASS | 原生全局队列、接管和状态一致性 |
-| 007 | 旋转 | v4-feedback-r14-dom.py（PASS）、legacy.cjs（PARTIAL_MISSING_5_HISTORY_FILES） | PARTIAL | 旋转和 Enter 实机交互 |
+| 007 | 旋转 | v4-feedback-r14-dom.py（PASS）、legacy.cjs（1537/1537 PASS）、bug007-rotation-interaction.cjs（PASS） | PASS | 非零角度旋转和 Enter 原生交互实机验收 |
 | 008 | 搜索引擎 | r15-s61-upload-replay.cjs（PASS）、r15-s61-dynamic-replay.cjs（PASS）、r15-s62-specialized-handoff.py（PASS）、r15-s62-drag-handoff.py（PASS） | PASS | 真实逐站适配、失败日志实测；不确定会话保留暂停 |
 | 009 | 查看已选 | v4-feedback-r14-dom.py（PASS） | PASS | 跨页选择、定位及恢复实机 |
 | 010 | 学习器 | r15-s57-s63-learned-upload-dom.py（PASS）、r15-s62-rule-feedback-gate.cjs（PASS） | PASS | 真实网页学习、双文档和规则部署 |
 | 011 | 资源工作台 | r15-s62-hub-bound.cjs（PASS）、resource-pagination-dom.py（PASS）、resource-alpha7-dual-dom.py（PASS） | PASS | 真实站点采集、滚动及证据闭环 |
 | 012 | 搜索实验室 | r15-s62-lab-formal-bridge.cjs（PASS）、r15-s62-lab-formal-dom.py（PASS）、v4-p-live.cjs（PASS） | PASS | 103个网页入口已接入（含16个本地图片入口），链图云客户端专用；授权API及实验结果真实测试 |
 | 013 | 统一引擎管理 | v4-builtin-management.cjs（PASS）、v4-feedback-r15-s43-engine-seeds.cjs（PASS）、r15-s62-lab-formal-bridge.cjs（PASS） | PASS | 104引擎逐站适配；研究候选不自动入库 |
-| 014 | F4 默认开启 | v4-r13-extraction-dom.py（PASS）、legacy.cjs（PARTIAL_MISSING_5_HISTORY_FILES） | PARTIAL | F4 原生快捷键授权及默认首次安装 |
+| 014 | F4 默认开启 | v4-r13-extraction-dom.py（PASS）、legacy.cjs（1537/1537 PASS）、bug014-f4-permission.cjs（7/7 PASS，模拟权限生命周期） | PASS | F4 原生快捷键授权及首次安装实机验收 |
 | 015 | 遗留采集入口 | r15-s62-legacy-page-unification.cjs（PASS）、r15-s62-hub-bound.cjs（PASS）、r15-s62-lab-formal-bridge.cjs（PASS） | PASS | 专用上传共用正式执行器；授权API保持权限边界且证据只读；原生运行验证 |
 | 016 | 关于与帮助 | v4-version-identity.py（PASS）、host-scope-icon-dom.py（PASS）、host-bug-round2-dom.py（PASS） | PASS | 帮助说明与实际功能一致、最终视觉 |
 | 017 | 无效选项 | r15-gather-settings.cjs（PASS）、v4-feedback-r14-dom.py（PASS） | PASS | 全部设置效果穷举及原生验证 |
@@ -61,3 +61,23 @@ BUGCHAIN_DIR=/mnt/data/jingsou-historical-replay node tests/legacy-alpha3/legacy
 旧回归最初的 3 个 FAIL 来自测试将 mode=assist 的 yandex-ge-images 当成可执行 keyword 模板。现已改为仅 mode=keyword 进入正式关键词 URL 验证，并单独断言 assist 记录仍无 template、仅打开 home、被路由守卫拒绝。当前 TEST 包本地运行 1537/1537 PASS。Yandex GE 仍是人工入口，没有被错误升格为自动关键词引擎。
 
 BUG-007：10 个旋转角度旧测试通过；新增 popup/gallery Enter 与画布尺寸专项测试已进入 CI。历史文件只记录 6 次 ROTATION_PREPARED 且角度均为 0°，不能据此证明非零旋转结果。BUG-014：F4 权限生命周期模拟测试 7/7 已进入 CI；五份历史文件没有明确 F4/快捷键事件，仍需 Chrome 实机验证。
+
+
+## 2026-12-02｜B 支线 22 项本地核销收束（当前状态）
+
+**本地核销：22/22 PASS。真实宿主验收：22/22 OPEN。** 本地核销 PASS 不代表 Windows Chrome 宿主验收关闭。
+
+- 最新 TEST 包版本 4.0.0.25，BUILD-IDENTITY source_commit=`778b33f1d28366eae725e4d7d3df818f4e19d7a3`，host_acceptance=NOT_RUN。
+- 使用该提交的扩展运行文件及五份恢复的原始历史 JSON 进行本地回归：1537/1537 PASS、0 FAIL；5/5 历史输入断言通过，51 条 engine chain 完整读取。
+- 回放输出中的 failed/partial 是历史失败记录，照实保留；“历史输入读取与回放断言通过”不表示历史任务本身全部成功。
+- 该提交对应 GitHub Actions Push 与 PR 均 success；注册表、104 引擎静态审计、40 候选边界、M147/M150 书签搜索、BUG-007/014 专项测试和精确提交 TEST 包构建均通过。
+- Yandex GE 的 3 个旧失败来自把 `mode=assist` 人工入口误当成正式关键词模板。现仅 `mode=keyword` 执行正式关键词 URL 校验，并单独断言 GE 无 template、仅开放 home、路由守卫拒绝自动关键词执行；最新测试 1537/1537 通过，GE 仍保持人工入口。
+- BUG-007：旋转角度归一化/边界测试 10 项通过；popup/gallery 旋转、重置、Enter 提交与非 Enter 不触发专项测试通过。五份历史资料的 6 条 ROTATION_PREPARED 均为 0°，不能据此证明非零角度实机操作。
+- BUG-014：F4 首次安装偏好、权限拒绝、显式授权、持久监听注册、权限所有权和失败回滚模拟测试 7/7 通过。五份历史资料没有 F4/shortcut/keydown 事件字段，不能据此证明原生快捷键工作。
+
+### 核销边界
+
+- 000A、000B、001—020：本地证据 PASS。
+- 007、014：历史输入恢复后，专项本地回归 PASS。
+- 原始 22 项 Windows Chrome 宿主门禁：全部 OPEN。仍需真实 Windows Chrome 安装环境、真实页面/权限、真实图片旋转与 F4 首次安装交互、原始截图/日志和回执。
+- TEST 包为私有测试候选，不是正式发布包；host_acceptance=NOT_RUN，independent_review=NOT_RUN，公开分发许可仍 BLOCKED。
