@@ -1,4 +1,4 @@
-name: JingSou M-144 Registry and UI Regression
+name: JingSou M151 Integrated Regression
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: jingsou-m144-${{ github.ref }}
+  group: jingsou-m151-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -324,14 +324,14 @@ jobs:
 
       - name: Build and verify exact-commit TEST ZIP (ephemeral, not published)
         run: |
-          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/jingsou-m144-smoke.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
+          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/jingsou-m151-test.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
           python tests/build-archive-identity.py "$RUNNER_TEMP/jingsou-m144-smoke.zip" "$GITHUB_SHA"
 
       - name: Upload verified Windows Chrome TEST package (not a release)
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: jingsou-m144-windows-chrome-test-${{ github.sha }}
+          name: jingsou-m151-windows-chrome-test-${{ github.sha }}
           path: |
             ${{ runner.temp }}/jingsou-m144-smoke.zip
             ${{ runner.temp }}/jingsou-m144-smoke.zip.sha256
