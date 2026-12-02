@@ -56,6 +56,16 @@ function fixture(){
  A.equal(f.store.searchHistory[0].collectionAttemptedTargets,1);
  console.log('PASS subset collection remains partial until all search targets are accounted for');
  f=fixture();
+ A.equal(await f.call(task,[{id:'ghost-site',targetRunId:id(task,'ghost-site'),collectionStatus:'collected',itemCount:3}]),false);
+ A.equal(f.writes,0);console.log('PASS correctly formed but unregistered bookmark target rejected');
+ f=fixture();
+ A.equal(await f.call(task,[
+  {id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3},
+  {id:'ghost-site',targetRunId:id(task,'ghost-site'),collectionStatus:'collected',itemCount:4}
+ ]),false);
+ A.equal(f.writes,0);A.equal(f.store.searchHistory[0].collectionStatus,undefined);
+ console.log('PASS mixed valid and unknown target rows reject atomically without partial history mutation');
+ f=fixture();
  A.equal(await f.call('unknown-task',[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3}]),false);
  A.equal(f.writes,0);console.log('PASS unknown search task cannot receive collection facts');
  const hub=fs.readFileSync('resource/hub.js','utf8');
