@@ -290,7 +290,6 @@ with sync_playwright() as p:
  button.click();page.wait_for_function('!busy')
  assert page.get_by_role('link',name='查看来源声明图片').count()==1
  assert page.get_by_text('原图身份未确认',exact=False).count()==1
- print('DEBUG publisher-image first '+json.dumps(page.evaluate('({imageReads,submits,status:document.querySelector(\'#resourceStatus\')?.textContent||\'\'})'),ensure_ascii=False)+' before='+str(before))
  assert page.evaluate('imageReads===4&&submits')==before
  assert page.evaluate('''()=>{const saved=fixture.resourceHubAlphaV1.collection,b=saved.batches[0],x=b.items[0],e=x.publisherImage;
   if(e?.sourcePage!==x.url||e.sha256!=='a'.repeat(64)||e.originalVerified!==false||b.items.slice(1).some(i=>i.publisherImage))return false;
