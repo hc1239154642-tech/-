@@ -4,11 +4,18 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const hub=fs.readFileSync(require('node:path').join(__dirname,'../resource/hub.js'),'utf8');
 const bg=fs.readFileSync(require('node:path').join(__dirname,'../background.js'),'utf8');
+const dispatch=fs.readFileSync(require('node:path').join(__dirname,'../resource/search-dispatch.js'),'utf8');
 test('resource hub dispatches only task-selected bookmark rows and syncs the same target set for collection',()=>{
  assert.match(hub,/ResourceSearchScope\.selectedRows\(plan,searchTargets\)/);
  assert.match(hub,/ResourceSearchDispatcher\.createRequest\(\{plan,selectedIds,query/);
  assert.match(hub,/selected=new Set\(selectedIds\);render\(\)/);
  assert.match(hub,/searchMode==='google-site'/);
+});
+test('dispatch status distinguishes formal result evidence from opened-only navigation',()=>{
+ assert.match(hub,/ResourceSearchDispatcher\.classifyResult\(x\)/);
+ assert.match(hub,/dispatchVerified/);assert.match(hub,/dispatchOpened/);
+ assert.match(dispatch,/result\.kind==='google-site'\)return 'opened'/);
+ assert.match(dispatch,/receipt\.items\.length>=2\)return 'verified'/);
 });
 test('bookmark search persists one task identity before dispatch and restores without replay',()=>{
  assert.match(hub,/startBookmarkSearchTask\(request\)/);
