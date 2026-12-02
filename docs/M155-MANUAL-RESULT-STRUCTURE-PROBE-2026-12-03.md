@@ -1,0 +1,96 @@
+# M155｜人工结果页只读结构证据（2026-12-03）
+
+## 1. 基线与范围
+
+- 主集成：PR #48，基线分支 \`fix/144-unified-registry-ui-batch\`
+- 集中整改：PR #94，分支 \`fix/m153-integration-dedup-audit\`
+- M154 交接确认基线：\`8bbfa196fce42f39df1b5113dd2a1070b93dfff7\`
+- 本批目标：将 M154 的短时只读身份授权，推进为一次明确点击触发、受限、可回读的页面结构证据采样。
+- 不新增第二套执行器、图库、ResourceCatalog 或历史数据库；不合并、不发布、不生成安装包。
+
+## 2. 本批源码实现
+
+### 2.1 新增统一只读读取器
+
+新增 \`visual-v4/manual-result-reader.js\`，由 MV3 Service Worker 在 \`formal-bridge.js\` 之后加载。
+
+读取前必须同时满足：
+
+1. 消息来自扩展内 allowlist 的 Research Lab 页面。
+2. 请求只有固定字段：type、mode、action、engineId、tabId、grantToken、consent；拒绝附加页面内容、图片 URL 或执行参数。
+3. 候选仍是注册表中 \`pending-review + manual + disabled + non-executable\` 的人工候选。
+4. grant 尚未超过 5 分钟有效期，并绑定 engineId、handoffId、tabId、documentId、origin、page path。
+5. \`manualHandoffHistory\` 仍保留同一结果页确认回执。
+6. 当前标签页加载完成，HTTPS origin 与 path 均未改变。
+7. Chrome 对该单一 origin 的 optional host permission 在读取前后均有效。
+
+读取只针对顶层 frame，使用 isolated world。结构读取后再执行一次 document identity probe，复核 documentId、origin、path 和 readyState；身份变化即拒绝保存。
+
+### 2.2 采样内容边界
+
+只采集以下结构统计：
+
+- 图片总数、已加载图片数、有布局尺寸的图片数及本次图片扫描数。
+- 链接、视频、source、picture、article、figure、li、button、file input 数量。
+- 最多 2,500 个候选容器节点中的重复 tag/class 签名，最多保留 20 种签名；每种最多 2 个结构样本。
+- 节点扫描或图片扫描超限时明确标记 truncated。
+
+明确不读取、不保存：
+
+- 页面正文、标题、可见文字、表单值。
+- 图片 src/currentSrc、链接 href、原图 URL、data URL。
+- URL 查询参数、fragment、登录态、Cookie、账户资料。
+- iframe 内部页面。
+
+结构签名仅包含 tag、有限 class token、重复数量、子节点数、图片后代数和链接后代数。它是未核验的研究证据，不是图片结果卡，不是来源关系，不是原图证明。
+
+### 2.3 授权和持久化
+
+- 使用 M154 已建立的 \`manualResultPageGrants\`，不创建第二种权限凭证。
+- 每个 grant 只允许成功保存一份结构样本；完全相同的重放返回原样本，不再次读取 DOM。
+- 成功后 grant 状态变为 \`READ_ONLY_STRUCTURE_CAPTURED\`。
+- 样本写入 \`manualResultPageSnapshots\`，最多保留 30 份；写入后必须完整回读核验。
+- 任何身份变化、权限撤销、grant 过期、storage 回读不一致均 fail closed。
+
+### 2.4 Research Lab 交互
+
+- 先由用户打开官方页面并本人完成上传、提交。
+- 用户明确点击“我已完成上传，确认结果页”。
+- 只有确认成功后，“只读检查结果页结构”按钮才启用。
+- 用户再次明确点击读取；页面只显示计数和重复结构签名。
+- 成功后按钮关闭，grant 不重复读取。
+- UI 明确提示：未生成 parser、未采集图片、未下载、未写入正式图库。
+
+## 3. 回归覆盖
+
+新增 \`tests/manual-result-reader.cjs\`，覆盖：
+
+- 请求字段、consent、grant token、tabId、候选状态。
+- 结构数据规范化、跨域/错误路径、计数越界、非法 class。
+- DOM probe 对重复结构的有界扫描，且不返回页面文字或 URL。
+- 合法 grant 的顶层读取、documentId 二次核验、写后回读。
+- 过期 grant、权限缺失、读取期间权限撤销。
+- 跨域导航、同源路径变化、documentId 变化。
+- 旧交接回执、未授权扩展 sender、storage 回读不一致。
+- 同一 grant 的重放幂等，不重复读取。
+
+测试已接入 M153 focused workflow 和 M144 主集成 workflow；主集成语法门禁增加新读取器。
+
+## 4. 当前验收边界
+
+本批是本地源码和自动化契约实现，不代表以下事项已经通过：
+
+- GitHub Actions 实际执行（需以本批精确 commit 的 run/job/steps 为准）。
+- Windows Chrome 真实页面及 MV3 Service Worker 休眠/唤醒实机验收。
+- Stocksy、Pond5、Alibaba 等各站的结果卡识别、图片—详情链接一对一关系。
+- 逐站 parser、分页规则、原图获取规则、下载质量与 Gallery 入库。
+- 104 个正式引擎逐站验收及 22 项历史 BUG 宿主核销。
+
+不得将结构样本数量或页面中存在图片，宣称为 parser、搜索结果或采集通过。
+
+## 5. 下一批处理方向
+
+1. 先取得本批精确 CI 回执；Runner 未启动时单独记录基础设施阻断，不伪报测试 PASS。
+2. 在用户提供的真实结果页中，选定一个具体站点和一张具体结果卡，人工确认缩略图、详情链接和来源关系。
+3. 仅在证据能证明一对一关系时，建立该站点的专用 parser profile；不从通用 class 签名自动生成规则。
+4. parser 输出仍标记 \`UNVERIFIED\`，经双读、来源核验、反例和人工复核后，才讨论正式执行器交接。
