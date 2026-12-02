@@ -42,7 +42,8 @@
    if(await isCurrent()!==true){stopped=true;results.push({id:row.id,title:row.title,status:'not-run',error:'搜索计划已变化'});continue;}
    try{
     const receipt=row.searchMode==='google-site'?await runFallback(row,request):await runNative(row,request);
-    results.push({id:row.id,title:row.title,status:'completed',kind:row.searchMode,receipt:receipt??null});
+    const outcome=receipt&&['verified','collected','opened'].includes(receipt.status)?receipt.status:'opened';
+    results.push({id:row.id,title:row.title,status:outcome,kind:row.searchMode,receipt:receipt??null});
    }catch(error){results.push({id:row.id,title:row.title,status:'failed',kind:row.searchMode,error:String(error?.message||error).slice(0,240)});}
   }
   return Object.freeze({taskId:request.taskId,results:Object.freeze(results),stopped});
