@@ -897,6 +897,10 @@ async function assertEngineVisible(engine){return (await filterNewSearchEngines(
 // The lab may only select a currently registered built-in definition; research
 // candidates and arbitrary executable fields never cross this boundary.
 async function runLabFormalSearch(message,sender){
+ if(message?.mode==="manual"){
+  const request=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,message);
+  return openManualVisualHandoff(request.engineId,sender);
+ }
  if(sender?.id!==chrome.runtime.id||typeof sender.url!=="string"||sender.url.split(/[?#]/)[0]!==chrome.runtime.getURL("visual-v4/index.html"))throw Error("实验室调用来源无效");
  if(typeof message?.engineId!=="string"||!ENGINE_CATALOG.some(e=>e.id===message.engineId))throw Error("正式引擎未登记");
  const [engine]=await filterNewSearchEngines([message.engineId]);
