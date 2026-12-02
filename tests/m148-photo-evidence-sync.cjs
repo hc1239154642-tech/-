@@ -1,10 +1,41 @@
 'use strict';
-const A=require('node:assert/strict'),Q=require('../gallery-quality');
+const A=require('node:assert/strict'),Q=require('../gallery-quality'),fs=require('node:fs'),vm=require('node:vm');
+const {webcrypto,createHash}=require('node:crypto');
 const bytes={sha256:'a'.repeat(64),byteLength:2048,mimeType:'image/png',finalUrl:'https://cdn.example.com/full.png',method:'fetched-bytes-sha256-v1'};
 const image={resultId:'r1',engineId:'bing',url:'https://cdn.example.com/preview.png',sourcePage:'https://site.example.com/item/1',sourcePages:['https://site.example.com/item/1'],originalUrl:'https://cdn.example.com/full.png',originalCandidateUrls:['https://cdn.example.com/full.png'],width:400,height:300};
 const checked={status:'verified-large',url:image.originalUrl,width:2400,height:1800,reason:'actual decoded bytes',byteEvidence:bytes},context={taskId:'task-1',createdAt:100},now=Date.now();
-const record=Q.photoEvidenceRecord(image,checked,context,now);
+const gallerySource=fs.readFileSync('gallery.js','utf8');
+const measureStart=gallerySource.indexOf('async function measureOriginalImage('),measureEnd=gallerySource.indexOf('\nfunction getImageSourcePage',measureStart);
+A.ok(measureStart>=0&&measureEnd>measureStart,'production byte acquisition function must remain extractable');
 let n=0;const pass=name=>console.log('PASS',++n,name);
+function byteReader(chunks){
+ let index=0,cancelled=false;
+ return {getReader:()=>({read:async()=>index<chunks.length?{done:false,value:chunks[index++]}:{done:true},cancel:async()=>{cancelled=true;}}),wasCancelled:()=>cancelled};
+}
+function makeResponse({url='https://cdn.example.com/full.png',mime='image/png',contentLength='5',chunks=[new Uint8Array([1,2,3]),new Uint8Array([4,5])],ok=true,status=200}={}){
+ const body=byteReader(chunks);
+ return {ok,status,url,headers:{get:name=>name==='content-type'?mime:name==='content-length'?contentLength:null},body:body.getReader?{getReader:body.getReader}:null,_body:body};
+}
+function makeMeasureContext(options={}){
+ const calls=[],permissions={allowed:options.allowed!==false,contains:async({origins})=>permissions.allowed&&origins.includes('https://cdn.example.com')};
+ const ctx={JingSouGalleryQuality:Q,JingSouPixelsV3:{rasterSize:()=>[2400,1800]},JingSouHDRules:{validDimensions:()=>true},
+  imageOrigin:url=>new URL(url).origin,chrome:{permissions},fetch:async(url,init)=>{calls.push({url,init});return (options.response||makeResponse)();},
+  createImageBitmap:async()=>({width:options.bitmapWidth||2400,height:options.bitmapHeight||1800,close(){ctx.bitmapClosed=true;}}),
+  Blob,AbortController,setTimeout,clearTimeout,crypto:webcrypto,Uint8Array,URL};
+ vm.runInNewContext(gallerySource.slice(measureStart,measureEnd),ctx);
+ return {ctx,calls,permissions};
+}
+async function testActualByteAcquisition(){
+ const {ctx,calls}=makeMeasureContext(),result=await ctx.measureOriginalImage('https://cdn.example.com/full.png');
+ const expected=createHash('sha256').update(Buffer.from([1,2,3,4,5])).digest('hex');
+ A.equal(result.width,2400);A.equal(result.height,1800);A.equal(result.byteEvidence.sha256,expected);A.equal(result.byteEvidence.byteLength,5);A.equal(result.byteEvidence.finalUrl,'https://cdn.example.com/full.png');A.equal(result.byteEvidence.method,'fetched-bytes-sha256-v1');
+ A.equal(calls.length,1);A.equal(calls[0].init.credentials,'omit');A.equal(calls[0].init.referrerPolicy,'no-referrer');A.equal(calls[0].init.redirect,'follow');A.equal(calls[0].init.cache,'no-store');A.equal(ctx.bitmapClosed,true);pass('production byte acquisition hashes the exact fetched stream and verifies decoded dimensions');
+ const badMime=makeMeasureContext({response:()=>makeResponse({mime:'text/html'})});await A.rejects(()=>badMime.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/NOT_RASTER_IMAGE/);pass('HTML masquerading as an original image is rejected');
+ const denied=makeMeasureContext({allowed:false});await A.rejects(()=>denied.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/REDIRECT_ORIGIN_PERMISSION_MISSING/);pass('final redirect origin without host permission is rejected');
+ const badRedirect=makeMeasureContext({response:()=>makeResponse({url:'http://127.0.0.1/private.png'})});await A.rejects(()=>badRedirect.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/UNSAFE_ORIGINAL_REDIRECT/);pass('unsafe final redirect cannot produce byte evidence');
+ const oversized=makeMeasureContext({response:()=>makeResponse({contentLength:String(17*1024*1024)})});await A.rejects(()=>oversized.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/TOO_LARGE/);pass('oversized original response is rejected before evidence creation');
+ const mismatch=makeMeasureContext({bitmapWidth:2399});await A.rejects(()=>mismatch.ctx.measureOriginalImage('https://cdn.example.com/full.png'),/DECODED_DIMENSIONS_MISMATCH/);A.equal(mismatch.ctx.bitmapClosed,true);pass('decoded dimensions must match raster-header dimensions and bitmap is closed');
+}
 async function main(){
  A.equal(Q.validOriginalByteEvidence(bytes).sha256,bytes.sha256);pass('strict original byte evidence accepted');
  for(const bad of [null,{...bytes,sha256:'url-only'},{...bytes,byteLength:0},{...bytes,byteLength:17*1024*1024},{...bytes,finalUrl:'http://cdn.example.com/full.png'},{...bytes,mimeType:'image/svg+xml'},{...bytes,method:'image-element-only'}])A.equal(Q.validOriginalByteEvidence(bad),null);
@@ -15,7 +46,7 @@ async function main(){
  let data={[key]:structuredClone(snap),extractedImages:structuredClone(snap)},writes=0,drop=false;
  const storage={get:async k=>({[k]:structuredClone(data[k])}),set:async o=>{writes++;if(!drop)Object.assign(data,structuredClone(o));}},locks={request:async(k,fn)=>fn()};
  const commit=(records=[record],current=()=>true)=>Q.commitGalleryEvidence(storage,locks,{taskId:context.taskId,createdAt:context.createdAt,current,transform:rows=>rows,photoEvidenceRecords:records});
-  const saved=await commit();A.equal(saved.images[0].photoEvidenceSyncStatus,'synced');A.equal(saved.images[0].assetId,record.assetId);A.equal(saved.images[0].galleryItemId,record.galleryItemId);A.equal(saved.images[0].verificationId,record.verificationId);A.equal(saved.images[0].searchTaskId,context.taskId);A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,1);A.deepEqual(data.extractedImages,data[key]);A.deepEqual(await Q.readPhotoEvidence(storage,locks,context),[record]);pass('gallery and photo evidence commit and readback together');
+ const saved=await commit();A.equal(saved.images[0].photoEvidenceSyncStatus,'synced');A.equal(saved.images[0].assetId,record.assetId);A.equal(saved.images[0].galleryItemId,record.galleryItemId);A.equal(saved.images[0].verificationId,record.verificationId);A.equal(saved.images[0].searchTaskId,context.taskId);A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,1);A.deepEqual(data.extractedImages,data[key]);A.deepEqual(await Q.readPhotoEvidence(storage,locks,context),[record]);pass('gallery and photo evidence commit and readback together');
  const before=writes;await commit();A.equal(writes,before);A.equal(data[Q.PHOTO_EVIDENCE_KEY].records.length,1);pass('duplicate verification is idempotent');
  const savedBeforeIdentityConflict=structuredClone(data);data[key].images[0].galleryItemId='wrong-gallery-item';await A.rejects(()=>commit([record]),/跨模块身份/);data=savedBeforeIdentityConflict;pass('conflicting asset identity cannot be silently rebound');
  const changedBytes={...bytes,sha256:'b'.repeat(64)};
@@ -35,6 +66,7 @@ async function main(){
  drop=true;await A.rejects(commit([thirdRecord]),/未确认/);drop=false;A.deepEqual(data,beforeFailedWrite);pass('failed storage readback is not reported as success');
  const tampered={...record,sha256:'c'.repeat(64)};A.equal(Q.validPhotoEvidenceRecord(tampered),false);pass('tampered SHA-256 is rejected');
  data[key]={...snap,images:[{...image,...patch,originalWidth:2401}]};await A.rejects(commit(),/不一致/);pass('photo evidence cannot attach to changed dimensions');
+ await testActualByteAcquisition();
  console.log('TOTAL',n,'PASS');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
