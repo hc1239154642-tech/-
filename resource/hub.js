@@ -804,8 +804,8 @@ if($('recoverFormalCollection'))$('recoverFormalCollection').onclick=()=>collect
 async function collectResources(retry=false){
  if(busy||!loaded)return;
  if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');
- const query=$('keyword').value,scrolling=$('scrollCollect').checked;
- let selection=new Set(selected),prior=collection,bookmarkContext=null,verifiedSamples=null;
+ const query=$('keyword').value,scrolling=$('scrollCollect').checked,initialSelection=[...selected];
+ let selection=new Set(initialSelection),prior=collection,bookmarkContext=null,verifiedSamples=null;
  busy=true;
  try{
   if(!retry){
@@ -828,7 +828,7 @@ async function collectResources(retry=false){
   const expectedSearchTaskId=retry?(prior?.searchTaskId||null):(bookmarkContext?.searchTaskId||null);
   const planned=await collectionPlan(query,selection,scrolling,expectedSearchTaskId,!expectedSearchTaskId);
   let {rows,fullPlan}=planned;
-  if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selection],retry?[...selected]:[...selection]))throw Error('采集参数在规划期间已变化，请重新发起');
+  if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selected],initialSelection))throw Error('采集参数在规划期间已变化，请重新发起');
   if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
   if(!confirmPages(rows))return status('已取消分页采集');
   const origins=[...new Set(rows.map(x=>new URL(x.url).origin+'/*'))];
