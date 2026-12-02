@@ -6,7 +6,7 @@ A.deepEqual(targets.targets.map(x=>x.id),['startpage','dogpile','qwant','oscobo'
 A.ok(targets.targets.every(x=>x.url.startsWith('https://')&&x.origin.startsWith('https://')&&!x.url.includes('#')));
 const py=fs.readFileSync('tests/104-engine-keyword-result-probe.py','utf8');
 A.match(py,/page\.goto\(target\["url"\], wait_until="domcontentloaded", timeout=TIMEOUT_MS\)/);
-A.match(py,/classCandidates/);A.match(py,/resultCardCandidates/);A.match(py,/paginationCandidates/);
+A.match(py,/classCandidates/);A.match(py,/resultCardCandidates/);A.match(py,/paginationCandidates/);A.match(py,/classify_probe_status/);A.match(py,/STRUCTURAL_CANDIDATES_UNVERIFIED/);A.match(py,/HOME_OR_SHELL_ONLY/);A.match(py,/NO_RESULT_STRUCTURE/);A.match(py,/ACCESS_BLOCKED/);A.match(py,/DOM_INSPECTION_FAILED/);A.doesNotMatch(py,/RESULT_SURFACE_REACHED/);
 A.match(py,/liveVerified": False/);A.match(py,/siteAdapterAcceptance": False/);A.match(py,/paginationEvidenceVerified": False/);
 A.match(py,/safe_origin_path/);A.match(py,/URL and query redacted/);A.match(py,/urlunsplit\(\(parsed\.scheme, parsed\.netloc, parsed\.path, "", ""\)\)/);
 for(const forbidden of [/\.click\s*\(/,/\.fill\s*\(/,/\.press\s*\(/,/\.set_input_files\s*\(/,/\.screenshot\s*\(/,/\.scroll_into_view_if_needed\s*\(/,/networkidle/]){
