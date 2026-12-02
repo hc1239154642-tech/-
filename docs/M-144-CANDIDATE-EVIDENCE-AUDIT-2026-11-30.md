@@ -127,3 +127,14 @@
 - Privacy Policy 摘要标注 2026-10-28 更新，上传图 24 小时内删除；Terms 摘要标注 2026-11-21 更新，称搜索完成后删除并列出最大 20MB。Terms 未给精确时限，两种描述不构成直接冲突。
 - 本轮直接打开产品页、Privacy Policy、Terms 均返回 403；只记录索引摘要，不宣称已人工核验正文。20MB 不写入自动上传限制，等待正文/实站复核。
 - 镜搜自动化授权和真实上传、提交、结果解析、分页均未验证；继续保持 manual、disabled、non-executable。
+
+
+## 2026-12-02｜Copyseeker 与 Getty 官方来源再核验（非实站验收）
+
+| 候选 | 官方来源及本次可核验内容 | 限制与执行边界 |
+|---|---|---|
+| Copyseeker | Privacy Policy（2026-10-28 更新）称上传图用于反搜的临时处理，并在 24 小时内自动删除；How-to 官方指南（2026-11-09 更新）列出 JPG/PNG/WebP/GIF/BMP/TIFF、单图最大 20MB；Terms（2026-11-21 更新）也列出 20MB 上限，并说明可用于个人或商业目的，但禁止未经授权的商业滥用。 | 修正旧记录中“仅个人非商业使用”的过时结论；隐私政策与 Terms 的删除表述粒度不同，采用隐私政策的明确 24 小时上限作为保守口径。Terms 未明确授权机器人/浏览器扩展自动化，故仍保持 research / manual-only，不进入正式自动执行器。 |
+| Getty Images | Getty Images Services Search Guide 明确说明 Search by Image 可上传照片并查找 Getty 库内视觉相似内容；当前官方搜索索引可读到该段落，已补足此前抓取失败的来源证据。 | 仅证明 Getty 库内视觉相似搜索；未证明全网反搜。该 Search Guide 未给出文件大小/格式、自动化许可或 API 规则，仍保持 research / manual-only。Getty AI Generator 的 reference-image 上传能力是另一功能，不得混作 Search by Image 的限制或授权。 |
+
+**本次证据边界：** Copyseeker 官方来源：Privacy Policy、Terms of Service、How-to Guides；Getty 官方来源：Getty Images Services Search Guide。来源正文可由官方域名搜索索引读取，不等于浏览器实站流程已验证。候选仍全部禁用，不生成自动上传规则、不推断自动化授权。
+
