@@ -100,9 +100,12 @@
   }
   const alias=all?.extractedImages;
   if(alias?.taskId&&!tasks.has(alias.taskId)&&Array.isArray(alias.images))tasks.set(alias.taskId,alias);
-  const legacyRows=[];
+  const legacyRows=[],taskIdentityConflicts=[];
   for(const [taskId,task] of tasks){
    for(const image of task.images){
+    if(image.identity&&task.identity){const refs=readIdentity(image.identity,taskId,image.assetId||null);
+     if(refs===false||refs.searchTaskId!==task.identity.searchTaskId||refs.galleryId!==task.identity.galleryId||refs.sessionId!==task.identity.sessionId){
+      taskIdentityConflicts.push({identityKey:'gallery-task:'+taskId+':'+String(image.resultId||''),reason:'GALLERY_TASK_IDENTITY_MISMATCH'});continue;}}
     if(!Q.verifiedOriginalMatches(image))continue;
     const identityKey=galleryIdentity(taskId,image),value=galleryCommon(image,taskId);
     if(!identityKey||!value)continue;
@@ -118,7 +121,7 @@
    canonicalRows.push({identityKey,fingerprint:await M.fingerprint(value),value:row});
    if(canonicalRows.length>maxRows)throw Error('PHOTO_EVIDENCE_AUDIT_CAPACITY');
   }
-  const result=M.dualRead(legacyRows,canonicalRows),sourceGroups=new Map(),sourceKey=row=>JSON.stringify([row.value?.taskId||row.value?.identity?.searchTaskId||'',row.value?.engineId||'',row.value?.resultId||'']);
+  const result=M.dualRead(legacyRows,canonicalRows);result.conflicts.push(...taskIdentityConflicts);const sourceGroups=new Map(),sourceKey=row=>JSON.stringify([row.value?.taskId||row.value?.identity?.searchTaskId||'',row.value?.engineId||'',row.value?.resultId||'']);
   for(const [source,rows] of [['gallery',legacyRows],['ledger',canonicalRows]])for(const row of rows){const key=sourceKey(row);if(!key||key==='["","",""]')continue;let group=sourceGroups.get(key);if(!group){group={gallery:[],ledger:[]};sourceGroups.set(key,group);}group[source].push(row);}
   for(const [key,group] of sourceGroups){if(group.gallery.length>1||group.ledger.length>1){result.conflicts.push({identityKey:'source:'+key,reason:'DUPLICATE_SOURCE_ITEM'});continue;}
    const a=group.gallery[0],b=group.ledger[0];if(a&&b&&a.identityKey!==b.identityKey)
