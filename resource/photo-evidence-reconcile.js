@@ -1,22 +1,34 @@
 /* Read-only dual-read audit between legacy verified gallery cards and the photo evidence ledger. */
 (function(root,factory){
  const common=typeof module==='object'&&module.exports
-  ?[require('./identity-migration.js'),require('../gallery-quality.js')]
-  :[root.JingSouIdentityMigration,root.JingSouGalleryQuality];
- const api=factory(common[0],common[1]);
+  ?[require('./identity-migration.js'),require('../gallery-quality.js'),require('./identity.js')]
+  :[root.JingSouIdentityMigration,root.JingSouGalleryQuality,root.JingSouIdentity];
+ const api=factory(common[0],common[1],common[2]);
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.JingSouPhotoEvidenceReconcile=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(M,Q){
+})(typeof globalThis!=='undefined'?globalThis:this,function(M,Q,I){
  'use strict';
  if(!M?.dualRead||!M?.fingerprint||!Q?.photoEvidenceLedger||!Q?.verifiedOriginalMatches)throw Error('identity migration and gallery quality modules must load first');
  const MAX=20000;
  const publicUrl=value=>{const u=Q.publicHttpsUrl(value);return u&&u.href===value?value:'';};
+ function readIdentity(raw,taskId,assetId){
+  if(raw===undefined||raw===null)return null;
+  try{const refs=I.validateRefs(raw);if(refs.searchTaskId!==taskId||refs.assetId!==assetId)return false;return refs;}catch{return false;}
+ }
  function galleryIdentity(taskId,image){
   const resultId=String(image?.resultId||''),engineId=String(image?.engineId||'');
   if(!taskId||!resultId||!engineId||taskId.length>180||resultId.length>2048||engineId.length>256)return null;
-  return JSON.stringify([taskId,engineId,resultId]);
+  const refs=readIdentity(image?.identity,taskId,image?.assetId||null);
+  if(refs===false)return null;
+  return refs?JSON.stringify([refs.searchTaskId,refs.galleryId,refs.galleryItemId]):JSON.stringify([taskId,engineId,resultId]);
  }
- function galleryCommon(image){
+ function identityFields(refs,taskId,engineId,resultId){
+  return {searchTaskId:refs?.searchTaskId||taskId,engineRunId:refs?.engineRunId||'',
+   galleryId:refs?.galleryId||taskId,galleryItemId:refs?.galleryItemId||JSON.stringify([taskId,engineId,resultId]),
+   evidenceId:refs?.evidenceId||'',sourceId:refs?.sourceId||'',verificationId:refs?.verificationId||'',
+   sessionId:refs?.sessionId||'',identity:refs||null};
+ }
+ function galleryCommon(image,taskId){
   const candidate=publicUrl(image.originalBytesVerifiedUrl||image.verifiedOriginalUrl||'');
   if(!candidate)return null;
   const finalUrl=publicUrl(image.originalBytesFinalUrl||candidate);
@@ -29,12 +41,16 @@
      !Number.isSafeInteger(image.originalWidth)||image.originalWidth<1||
      !Number.isSafeInteger(image.originalHeight)||image.originalHeight<1||
      image.assetId!=='asset:sha256:'+image.originalSha256)return null;
-  return {assetId:image.assetId,sha256:image.originalSha256,byteLength:image.originalByteLength,
+  const refs=readIdentity(image.identity,taskId,image.assetId);if(refs===false)return null;
+  return {...identityFields(refs,taskId,String(image.engineId||''),String(image.resultId||'')),
+   assetId:image.assetId,sha256:image.originalSha256,byteLength:image.originalByteLength,
    format:image.originalFormat,width:image.originalWidth,height:image.originalHeight,
    sourceUrl,previewUrl,candidateUrl:candidate,finalUrl};
  }
  function ledgerCommon(row){
-  return {assetId:row.assetId,sha256:row.sha256,byteLength:row.byteLength,format:row.format,
+  const refs=readIdentity(row.identity,row.taskId,row.assetId);if(refs===false)return null;
+  return {...identityFields(refs,row.taskId,row.engineId,row.resultId),
+   assetId:row.assetId,sha256:row.sha256,byteLength:row.byteLength,format:row.format,
    width:row.width,height:row.height,sourceUrl:row.sourceUrl||'',previewUrl:row.previewUrl||'',
    candidateUrl:row.candidateUrl,finalUrl:row.finalUrl};
  }
@@ -52,7 +68,7 @@
   for(const [taskId,task] of tasks){
    for(const image of task.images){
     if(!Q.verifiedOriginalMatches(image))continue;
-    const identityKey=galleryIdentity(taskId,image),value=galleryCommon(image);
+    const identityKey=galleryIdentity(taskId,image),value=galleryCommon(image,taskId);
     if(!identityKey||!value)continue;
     legacyRows.push({identityKey,fingerprint:await M.fingerprint(value),value:{taskId,engineId:image.engineId,resultId:image.resultId,...value}});
     if(legacyRows.length>maxRows)throw Error('PHOTO_EVIDENCE_AUDIT_CAPACITY');
@@ -62,7 +78,9 @@
   for(const row of ledger.entries){
    const identityKey=galleryIdentity(row.taskId,{engineId:row.engineId,resultId:row.resultId});
    if(!identityKey)continue;
-   const value=ledgerCommon(row);
+   const value=ledgerCommon(row);if(!value)continue;
+   const identityKey=galleryIdentity(row.taskId,{engineId:row.engineId,resultId:row.resultId,identity:row.identity,assetId:row.assetId});
+   if(!identityKey)continue;
    canonicalRows.push({identityKey,fingerprint:await M.fingerprint(value),value:row});
    if(canonicalRows.length>maxRows)throw Error('PHOTO_EVIDENCE_AUDIT_CAPACITY');
   }
