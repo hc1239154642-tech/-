@@ -1,0 +1,35 @@
+name: M153 Focused Contract Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/m153-integration-dedup-audit
+  pull_request:
+    branches:
+      - fix/144-unified-registry-ui-batch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jingsou-m153-focused-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  m153-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify single bookmark dispatcher and receipt semantics
+        run: node tests/m153-dispatcher-uniqueness.cjs
+      - name: Verify single/multi-document action-session persistence
+        run: node --test tests/m150-unified-action-session.cjs
