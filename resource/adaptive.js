@@ -190,7 +190,7 @@ function normalizeActionTraceForWorkflow(trace){
     !Array.isArray(trace.events)||trace.events.length>64||
     hasSession&&(typeof trace.sessionId!=='string'||!/^session:[a-f0-9-]{36}$/i.test(trace.sessionId)))throw Error('操作记录无效或上下文已丢失');
  const allowed=new Set(['click','link','field','choice','file','submit','submit-trigger','pagination','scroll','unsupported','route','open-trigger','search-control','upload-control','next-control','image-candidate','result-container','result-card','result-title','result-link','result-cover','select-choice','check-choice','modal-opened','modal-closed','busy-started','busy-ended','alert-present','alert-cleared','download-link','result-no-cover']);
- const selectorPattern=new RegExp('^body(?: > [a-z][a-z0-9-]*:nth-of-type\\\\([1-9]\\\\d{0,4}\\\\)){1,16}
+ const selectorPattern=new RegExp('^body(?: > [a-z][a-z0-9-]*:nth-of-type\\([1-9]\\d{0,4}\\)){1,16}$');
  const review=workflowDraft(raw,now),pack=review.pack,path=workflowPath(pack.evidence,pack.terminal),edges=workflowEdgeReview(review),byNode=new Map(path.map(n=>[n.id,n])),stages=Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,[]]));
  for(const edge of edges){const a=byNode.get(edge.from),b=byNode.get(edge.to),o=edge.signals||{},supported=edge.state==='expected';const ref=(node,feature)=>pack.bindings?.find(x=>x.node===node.id&&x.feature===feature)?.selector||null;
   const add=(stage,action,selector=null)=>stages[stage].push({step:edge.step,action,selector,state:supported?'human-observed':edge.state});
