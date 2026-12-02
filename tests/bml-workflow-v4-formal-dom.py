@@ -123,7 +123,7 @@ with sync_playwright() as p:
  assert '来源修订已变化' in run('brick') and page.evaluate('submits===3&&created===3');print('PASS changed draft blocks normal search without GET fallback')
  page.evaluate('tabs=[]');page.evaluate("$('keyword').value='wood'")
  assert '已提交并回读' in deploy(newer),page.locator('#multiRuleStatus').text_content();assert page.evaluate('''fixture[ResourceAdaptive.JOURNAL_KEY].entries[1].action==='reverify'&&submits===5''');print('PASS unchanged collection selectors allow action revalidation')
- assert '打开 1/1' in run('brick') and page.evaluate('submits===6');print('PASS revised rule runs from new head')
+ assert '1/1 项已派发' in run('brick') and page.evaluate('submits===6');print('PASS revised rule runs from new head')
  page.evaluate('allow=false');assert '打开 0/1' in run('steel') and page.evaluate('submits===6');print('PASS revoked permission blocks action')
  page.evaluate('allow=true;window.uncertain=true');assert '打开 0/1' in run('steel') and page.evaluate('submits===7');print('PASS uncertain submission never retried or downgraded')
  assert page.evaluate('''async()=>{const A=ResourceAdaptive,b=await A.journalBackup(fixture[A.JOURNAL_KEY]);try{await A.journalRestorePlan(undefined,b);return false}catch(e){return /不能导入/.test(e.message)}}''');print('PASS backup cannot authorize new form replay')
@@ -170,7 +170,7 @@ with sync_playwright() as p:
  # Re-deploy the latest draft and exercise the actual normal search handler.
  page.evaluate('tabs=[];allowContains=true;window.fault=null');page.evaluate("$('keyword').value='wood'")
  assert '已提交并回读' in deploy(third),page.locator('#multiRuleStatus').text_content()
- before=page.evaluate('({scans,submits})');assert '打开 1/1' in run('stable-readback')
+ before=page.evaluate('({scans,submits})');assert '1/1 项已派发' in run('stable-readback')
  assert page.evaluate('scans')==before['scans']+2 and page.evaluate('submits')==before['submits']+1
  print('PASS formal search independently reads result twice')
  for fault in ['content','document','permission']:
