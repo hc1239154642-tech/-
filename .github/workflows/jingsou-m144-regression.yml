@@ -325,7 +325,7 @@ jobs:
       - name: Build and verify exact-commit TEST ZIP (ephemeral, not published)
         run: |
           python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/jingsou-m151-test.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
-          python tests/build-archive-identity.py "$RUNNER_TEMP/jingsou-m144-smoke.zip" "$GITHUB_SHA"
+          python tests/build-archive-identity.py "$RUNNER_TEMP/jingsou-m151-test.zip" "$GITHUB_SHA"
 
       - name: Upload verified Windows Chrome TEST package (not a release)
         if: success()
@@ -333,8 +333,8 @@ jobs:
         with:
           name: jingsou-m151-windows-chrome-test-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/jingsou-m144-smoke.zip
-            ${{ runner.temp }}/jingsou-m144-smoke.zip.sha256
+            ${{ runner.temp }}/jingsou-m151-test.zip
+            ${{ runner.temp }}/jingsou-m151-test.zip.sha256
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
