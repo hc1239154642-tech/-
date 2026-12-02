@@ -5,7 +5,7 @@ function prepare(raw,hub=root.ResourceHub){
  if(!hub||typeof hub.searchUrl!=='function')throw Error('BOOKMARK_SEARCH_VALIDATOR_UNAVAILABLE');
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!=='query,targets')throw Error('书签搜索请求结构无效');
  const query=raw.query;
- if(typeof query!=='string'||!query.trim()||query.length>512||/[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]/.test(query))throw Error('关键词无效');
+ if(typeof query!=='string'||!query.trim()||query.length>512||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(query))throw Error('关键词无效');
  if(!Array.isArray(raw.targets)||raw.targets.length<1||raw.targets.length>10)throw Error('书签搜索目标必须为1至10个');
  const ids=new Set(),origins=new Map(),targets=[];
  for(const item of raw.targets){
