@@ -85,13 +85,13 @@ async function finalizeBookmarkSearchTask(checkpoint,nextCollection){
   const tabs=await chrome.tabs.query({}),tab=tabs.find(x=>x.url===url);
   if(tab)galleryOpened=true;else{const opened=await chrome.tabs.create({url,active:true});galleryOpened=Number.isInteger(opened?.id);}
  }
+ const requestedHistoryStatus=built.complete&&galleryResult?.saved&&galleryOpened?'completed':'partial';
  let historyReceipt=null;
  if(task.historySaved){
   try{historyReceipt=await chrome.runtime.sendMessage({type:'resourceBookmarkSearchHistoryComplete',taskId:task.taskId,
-   status:built.complete&&galleryResult?.saved&&galleryOpened?'completed':'partial',
-   count:built.resourceCount,galleryTaskId:galleryImages?task.taskId:null});}catch{}
+   status:requestedHistoryStatus,count:built.resourceCount,galleryTaskId:galleryImages?task.taskId:null});}catch{}
  }
- const historyStatus=task.historySaved?(historyReceipt?.saved?'completed':'pending'):task.historyStatus;
+ const historyStatus=task.historySaved?(historyReceipt?.saved?requestedHistoryStatus:'pending'):task.historyStatus;
  const complete=!!(built.complete&&galleryResult?.saved&&galleryOpened&&historyReceipt?.saved);
  const next={...task,status:complete?'completed':'partial',collectionStatus:built.complete?'complete':'partial',
   resourceCount:built.resourceCount,galleryTaskId:galleryImages?task.taskId:null,galleryImages,galleryOpened,
