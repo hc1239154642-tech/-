@@ -20,6 +20,13 @@ with tempfile.TemporaryDirectory() as tmp:
     with ledger.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))
     engines=[r for r in rows if r["domain"]=="engine"];bugs=[r for r in rows if r["domain"]=="bug"]
     check(len(engines)==104 and len(bugs)==22,"source ledger contains exactly 104 engine and 22 original bug identities")
+    check(mod.parse_time("2026-12-01T10:00:00Z") and mod.parse_time("2026-12-01T18:00:00+08:00"),"UTC and offset-aware host timestamps are accepted")
+    check(not mod.parse_time("2026-12-01T10:00:00"),"timezone-naive host timestamps are rejected")
+    duplicate_path=[{"kind":"screenshot","path":"screen.png","sha256":ev[0]["sha256"]},{"kind":"trace","path":"screen.png","sha256":ev[0]["sha256"]}]
+    check(not mod.evidence_ok(duplicate_path,receipts),"one file cannot be relabelled as two evidence kinds")
+    (receipts/"screen-copy.png").write_bytes(b"screen")
+    duplicate_bytes=[{"kind":"screenshot","path":"screen.png","sha256":ev[0]["sha256"]},{"kind":"trace","path":"screen-copy.png","sha256":ev[0]["sha256"]}]
+    check(not mod.evidence_ok(duplicate_bytes,receipts),"copied identical bytes cannot masquerade as independent evidence")
     engine_checks={k:"PASS" for k in mod.ENGINE_CHECKS}
     bug_checks={k:"PASS" for k in mod.BUG_CHECKS}
     def write(scope,ident,checks):
@@ -57,4 +64,4 @@ with tempfile.TemporaryDirectory() as tmp:
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==1,"upload N/A cannot contradict declared upload capability")
-print("TOTAL 6 PASS; strict host receipt evidence, SHA-256, capability declarations and BLOCKED fences")
+print("TOTAL 10 PASS; strict host receipt evidence, unique artifact identity, timezone-aware timestamps, capability declarations and BLOCKED fences")
