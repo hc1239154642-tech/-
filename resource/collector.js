@@ -456,7 +456,7 @@ function observePageFeatures(expected,groups){
 // so identical-looking replacement nodes cannot inherit the previous observation.
 function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
  const types={trigger:'button[type=button][aria-haspopup=dialog],button[type=button][aria-expanded=false][aria-controls]',search:'input[type=search],[role=searchbox],input[type=text][name],input[type=text][placeholder],input[type=text][aria-label],form[role=search],details > summary:first-child',results:'main,article,[role=list],[role=grid]',image:'img',detail:'a[href]',pagination:'a[rel=next],button,[role=button]',upload:'input[type=file],label[for],button,[role=button],a[role=button]',filter:'select,input[type=checkbox],input[type=radio]'};
- if(location.href!==expected||window!==window.top||document.prerendering||!Object.hasOwn(types,kind)||typeof token!=='string'||!/^[a-f0-9-]{36}$/i.test(token)||!['pick','verify','click-trigger','image-read'].includes(mode)||!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error('标记上下文或参数无效');
+ if(location.href!==expected||window!==window.top||document.prerendering||!Object.hasOwn(types,kind)||typeof token!=='string'||!/^[a-f0-9-]{36}$/i.test(token)||!['pick','verify','click-trigger','image-read','image-relation-read'].includes(mode)||!Number.isInteger(timeout)||timeout<100||timeout>30000)throw Error('标记上下文或参数无效');
  const key='__jingsouFeatureMarkersV1',now=()=>Date.now(),ttl=5*60*1000;
  const state=globalThis[key]||(globalThis[key]={records:new Map(),active:false});
  for(const [k,v] of state.records)if(v.until<now())state.records.delete(k);
@@ -482,10 +482,26 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
   const r=state.records.get(kind),triggerValid=kind!=='upload'||!r?.triggerSelector||(uploadTriggerFor(r.element)===r.triggerElement&&selectorFor(uploadTriggerFor(r.element))===r.triggerSelector&&structure(r.triggerElement)===r.triggerShape);if(!r||r.token!==token||r.url!==expected||r.scope!==scope||r.until<now()||!validMarkedElement(r.element)||selectorFor(r.element)!==r.selector||!triggerValid||structure(r.element)!==r.shape){if(r?.token===token)state.records.delete(kind);return stale();}
   if(mode==='verify')return {status:'current',selector:r.selector,...(kind==='upload'?{triggerSelector:r.triggerSelector,associationEvidence:r.associationEvidence}:{})};
   const e=r.element;
-  if(mode==='image-read'){
+  if(mode==='image-read'||mode==='image-relation-read'){
    if(kind!=='image'||!e.complete||!Number.isSafeInteger(e.naturalWidth)||!Number.isSafeInteger(e.naturalHeight)||!e.naturalWidth||!e.naturalHeight)return {status:'unavailable'};
    const raw=e.currentSrc;if(!raw||raw.length>8192)return {status:'unavailable'};let u;try{u=new URL(raw);}catch{return {status:'unavailable'};}if(u.protocol!=='https:'||u.username||u.password)return {status:'unavailable'};
-   return {status:'image-observed',url:u.href,width:e.naturalWidth,height:e.naturalHeight};
+   const observation={status:'image-observed',url:u.href,width:e.naturalWidth,height:e.naturalHeight};
+   if(mode==='image-read')return observation;
+   // Only the explicitly picked image's enclosing link is observed. No
+   // generic card inference, navigation, network access or original claim.
+   const anchor=e.closest('a[href]');
+   try{
+    const page=new URL(expected),detail=new URL(anchor?.href||'');
+    const images=anchor?.querySelectorAll('img');
+    const path=decodeURIComponent(detail.pathname);
+    if(anchor&&visible(anchor)&&!anchor.hasAttribute('download')&&!anchor.matches('[role=button]')&&
+       images?.length===1&&images[0]===e&&detail.protocol==='https:'&&detail.origin===page.origin&&
+       !detail.username&&!detail.password&&!detail.port&&!detail.search&&!detail.hash&&detail.href.length<=2048&&
+       detail.pathname!=='/'&&detail.pathname!==page.pathname&&
+       !/(?:^|\\/)(?:account|login|logout|signin|signup|register|profile|checkout|cart|payment|delete|upload|download|subscribe|captcha|challenge)(?:\\/|$)/i.test(path))
+     observation.detailCandidateUrl=detail.href;
+   }catch{}
+   return observation;
   }
   // A live, explicitly picked non-form dialog/expand button only. Never replay
   // imported selectors, submit a form, or retry after an uncertain dispatch.
