@@ -2307,7 +2307,7 @@ async function setTrustedFileInput(tabId, filePath, engineId="", taskId="",asser
             const accept=(node.getAttribute('accept')||'').toLowerCase();
             if(node.disabled||node.hasAttribute('capture')||/avatar|profile|account|video|audio|attachment|document/.test(label)||/video|audio/.test(accept))
               return {node,score:-100};
-            let score=/image\\/|\\.(?:jpe?g|png|webp|gif)/.test(accept)?5:0;
+            let score=/image\/|\.(?:jpe?g|png|webp|gif)/.test(accept)?5:0;
             if(/lens|encoded_image|image.?search|search.?by.?image/.test(label))score+=12;
             else if(/image|photo|picture/.test(label))score+=4;
             if(node.closest?.('[role="dialog"],[role="search"]'))score+=3;
@@ -4139,7 +4139,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         add(preview, original, source, img.alt || img.title, img.naturalWidth || img.width, img.naturalHeight || img.height,"",img);
       }
     }
-    if (rule.parser === "baidu" && location.hostname === "image.baidu.com" && /^\\/search\\/index\\/?$/i.test(location.pathname)) {
+    if (rule.parser === "baidu" && location.hostname === "image.baidu.com" && /^\/search\/index\/?$/i.test(location.pathname)) {
       for(const item of document.querySelectorAll(rule.itemSelector)){
         const img=item.matches("img")?item:item.querySelector("img");
         const link=item.matches("a[href]")?item:item.querySelector("a[href]")||item.closest("a[href]");
@@ -4152,7 +4152,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
           img.naturalHeight||img.height||0,item.innerText||"",img);
       }
     }
-    if (rule.parser === "sogou-images" && location.hostname === "pic.sogou.com" && /^\\/pics\\/?$/i.test(location.pathname)) {
+    if (rule.parser === "sogou-images" && location.hostname === "pic.sogou.com" && /^\/pics\/?$/i.test(location.pathname)) {
       for(const item of document.querySelectorAll(rule.itemSelector)){
         const img=item.querySelector("img"),link=item.matches("a[href]")?item:item.querySelector("a[href]");
         const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
@@ -4164,7 +4164,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
           img.naturalHeight||img.height||0,item.innerText||"",img);
       }
     }
-    if (rule.parser === "so-images" && location.hostname === "image.so.com" && /^\\/i\\/?$/i.test(location.pathname)) {
+    if (rule.parser === "so-images" && location.hostname === "image.so.com" && /^\/i\/?$/i.test(location.pathname)) {
       for(const item of document.querySelectorAll(rule.itemSelector)){
         const img=item.querySelector("img"),link=item.matches("a[href]")?item:item.querySelector("a[href]");
         const preview=img?.currentSrc||img?.getAttribute("src")||img?.getAttribute("data-src")||"";
