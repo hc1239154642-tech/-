@@ -72,6 +72,32 @@ test('resource hub exposes explicit preview and commit controls for the append-o
  assert.match(js,/JingSouPhotoEvidenceReconcile\.planMigration/);assert.match(js,/JingSouPhotoEvidenceReconcile\.commitMigration/);
  assert.match(js,/navigator\.locks/);assert.match(js,/原始图库和照片证据账本未被修改/);
 });
+test('identity migration holds the shared gallery lock across source fingerprint recheck and append-only commit',async()=>{
+ const taskId='55555555-5555-4555-8555-555555555555',identity=I.createIdentitySet(webcrypto);
+ const image={resultId:'item-1',engineId:'engine-a',url:'https://images.example/preview.jpg',assetId:null,identity};
+ const task={taskId,createdAt:1700000000000,identity,images:[image]};
+ const data={['galleryTask:'+taskId]:task};let galleryLocked=false,mutateNextSnapshot=false,mutationBlocked=false;
+ const storage={async get(keys){
+  if(keys===null){
+   const snapshot=structuredClone(data);
+   if(mutateNextSnapshot){mutateNextSnapshot=false;if(galleryLocked)mutationBlocked=true;else data['galleryTask:'+taskId].images[0].title='raced-update';}
+   return snapshot;
+  }
+  if(typeof keys==='string')return {[keys]:data[keys]};
+  return Object.fromEntries((keys||[]).map(key=>[key,data[key]]));
+ },async set(values){Object.assign(data,values);}};
+ const locks={async request(key,fn){
+  if(key==='jingsou:gallery-storage:v1'){const prior=galleryLocked;galleryLocked=true;try{return await fn();}finally{galleryLocked=prior;}}
+  return fn();
+ }};
+ const proposal=await R.planMigration(storage);assert.equal(proposal.plan.additions.length,1);
+ mutateNextSnapshot=true;
+ const saved=await R.commitMigration(storage,locks,proposal);
+ assert.equal(saved.added,1);assert.equal(mutationBlocked,true);
+ assert.equal(data['galleryTask:'+taskId].images[0].title,undefined);
+ const report=await R.read(storage);assert.equal(report.identityIndexMissing,0);
+ assert.equal(report.identityIndexConflicts,0);assert.equal(report.consistent,true);
+});
 test('same original bytes referenced by two galleries retain one asset identity and separate evidence versions under concurrent writes',async()=>{
  const sha='c'.repeat(64),candidate='https://images.example/original.jpg',engineId='pinterest-us',records=[],tasks=[];
  for(const taskId of ['33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444']){
