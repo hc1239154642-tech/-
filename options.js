@@ -928,12 +928,30 @@ async function openManagedEngineUrl(value,label){
   $("#builtinManageStatus").textContent=(label||"打开来源")+"失败："+String(error?.message||error);
  }
 }
+async function confirmManagedManualResults(engine,tabId){
+ try{
+  const origin=new URL(engine.home).origin,granted=await chrome.permissions.request({origins:[origin+"/*"]});
+  if(!granted)throw Error("未授予该网站读取权限；没有读取页面内容。");
+  const message=JingSouLabBridge.manualConfirmationRequest(JingSouEngineRegistry,V4Expansion,{type:"confirmManualVisualResultsPage",mode:"manual",action:"confirm-results-page",engineId:engine.id,tabId,consent:true});
+  const result=await chrome.runtime.sendMessage(message);
+  if(!result?.ok||result.status!=="RESULTS_PAGE_CONFIRMED")throw Error(result?.error||"结果页身份确认未完成");
+  $("#builtinManageStatus").textContent=engine.name+" 结果页身份已确认："+result.origin+"；仅5分钟只读身份授权，尚未采集图片。";
+ }catch(error){$("#builtinManageStatus").textContent="结果页确认失败："+String(error?.message||error);}
+}
 async function openManagedManualHandoff(engine){
  try{
   const message=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,{type:"labRunFormalSearch",mode:"manual",action:"open-official-page",engineId:engine.id,consent:true});
   const result=await chrome.runtime.sendMessage(message);
   if(!result?.ok||result.status!=="OFFICIAL_PAGE_OPENED")throw Error(result?.error||"官方页面打开未确认");
-  $("#builtinManageStatus").textContent="已打开 "+engine.name+" 官方页面；"+(result.auditSaved===true?"交接记录已保存。":"但交接审计记录未能保存，请检查本地存储。")+"后续上传由你本人完成，镜搜不会自动上传、提交或采集。";
+  const row=Array.from(document.querySelectorAll("#builtinManageList [data-engine-id]")).find(x=>x.dataset.engineId===engine.id);
+  const actions=row?.querySelector(".builtin-manage-actions");
+  if(row&&actions){
+   row.dataset.manualTabId=String(result.tabId);
+   let confirm=actions.querySelector("[data-manual-result-confirm]");
+   if(!confirm){confirm=document.createElement("button");confirm.type="button";confirm.className="builtin-manage-open";confirm.dataset.manualResultConfirm="true";confirm.textContent="确认结果页";actions.append(confirm);}
+   confirm.onclick=()=>void confirmManagedManualResults(engine,result.tabId);
+  }
+  $("#builtinManageStatus").textContent="已打开 "+engine.name+" 官方页面；"+(result.auditSaved===true?"交接记录已保存。":"但交接审计记录未能保存，请检查本地存储。")+"请本人完成上传和搜索；完成后返回此处点击“确认结果页”。镜搜不会自动上传或提交。";
  }catch(error){$("#builtinManageStatus").textContent="人工交接失败："+String(error?.message||error);}
 }
 function renderBuiltinManager(){
