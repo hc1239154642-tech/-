@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - dev/m-download-verification-fence
+      - feat/m149-parallel-host-evidence-closeout-v6
 
 permissions:
   contents: read
