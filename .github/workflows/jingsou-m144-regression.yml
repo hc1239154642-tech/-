@@ -104,6 +104,8 @@ jobs:
         run: node tests/google-region-policy.cjs
       - name: Read-only live entry probe contract
         run: node tests/104-engine-entry-probe-contract.cjs
+      - name: Delayed DOM and iframe entry probe safety contract
+        run: node tests/104-engine-dynamic-entry-probe-contract.cjs
       - name: Yandex Georgia manual-entry route boundary
         run: node tests/yandex-ge-entry-policy.cjs
       - name: Yandex live DOM upload selector evidence contract
@@ -217,6 +219,8 @@ jobs:
 
       - name: Version identity regression
         run: python tests/v4-version-identity.py
+      - name: M149 delayed DOM probe syntax
+        run: python -m py_compile tests/104-engine-dynamic-entry-probe.py
 
       - name: Install Playwright
         run: python -m pip install --upgrade pip playwright
@@ -250,6 +254,21 @@ jobs:
         with:
           name: jingsou-104-entry-surface-${{ github.sha }}
           path: ${{ runner.temp }}/jingsou-104-entry-surface-probe.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Read-only delayed DOM and iframe entry probe (20 priority sites)
+        id: dynamic-entry-probe
+        timeout-minutes: 8
+        continue-on-error: true
+        run: python tests/104-engine-dynamic-entry-probe.py
+
+      - name: Upload delayed DOM entry evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-104-dynamic-entry-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-104-dynamic-entry-probe.json
           if-no-files-found: warn
           retention-days: 14
 
