@@ -5,7 +5,7 @@ with sync_playwright() as p:
  browser=p.chromium.launch(args=['--no-sandbox'])
  context=browser.new_context()
  page=context.new_page()
- page.route('http://localhost:8765/**',lambda r:r.fulfill(status=200,content_type='text/html',body='<!doctype html><html><body>IndexedDB restart fixture</body></html>'))
+ context.route('http://localhost:8765/**',lambda r:r.fulfill(status=200,content_type='text/html',body='<!doctype html><html><body>IndexedDB restart fixture</body></html>'))
  page.goto('http://localhost:8765/')
  page.add_script_tag(path=str(ROOT/'task-db.js'))
  task={
