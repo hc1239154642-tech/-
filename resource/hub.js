@@ -253,22 +253,25 @@ async function openSearches(recover=false){
    runNative:async row=>{
     const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
     if(recover&&!action)throw Error('请选择原正式表单搜索规则');
-    if(action)return runFormalSearch(row,query,action,{recover});
+    if(action){
+     const evidence=await runFormalSearch(row,query,action,{recover});
+     return {status:evidence?.searchReceiptProof?'verified':'collected',kind:'formal-result-capture',evidence};
+    }
     const tab=await chrome.tabs.create({url:row.url,active:false});
     if(!Number.isInteger(tab?.id))throw Error('原生搜索标签页创建未确认');
-    return {kind:'native-search-url',tabId:tab.id};
+    return {status:'opened',kind:'native-search-url',tabId:tab.id};
    },
    runFallback:async row=>{
     const url=new URL(row.url);
     if(!['www.google.com','www.google.co.jp','www.google.co.uk','www.google.com.hk'].includes(url.hostname)||!url.pathname.startsWith('/search')||!url.searchParams.get('q')?.startsWith('site:'))throw Error('Google site: 定向搜索地址无效');
     const tab=await chrome.tabs.create({url:url.href,active:false});
     if(!Number.isInteger(tab?.id))throw Error('Google 定向搜索标签页创建未确认');
-    return {kind:'google-site-search',tabId:tab.id};
+    return {status:'opened',kind:'google-site-search',tabId:tab.id};
    }
   });
-  const ok=dispatch.results.filter(x=>x.status==='completed').length;
-  const failures=dispatch.results.filter(x=>x.status!=='completed').map(x=>(x.title||x.id)+'：'+x.error);
-  status('书签搜索任务 '+request.taskId+'：'+ok+'/'+request.targets.length+' 项已派发；'+(dispatch.stopped?'任务因计划变化停止；':'')+'Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项；未归档采集。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
+  const count=s=>dispatch.results.filter(x=>x.status===s).length;
+  const failures=dispatch.results.filter(x=>x.status==='failed'||x.status==='not-run').map(x=>(x.title||x.id)+'：'+(x.error||'未执行'));
+  status('书签搜索任务 '+request.taskId+'：已打开 '+count('opened')+'，已采集 '+count('collected')+'，已验证 '+count('verified')+'，失败 '+count('failed')+'，未执行 '+count('not-run')+'。打开页面不代表搜索成功；'+(dispatch.stopped?'任务因计划变化停止；':'')+'Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
  }finally{busy=false;}
 }
 if($('photoEvidenceRefresh'))$('photoEvidenceRefresh').onclick=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据回读失败：'+e.message;}};
