@@ -196,6 +196,19 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - 四个 job 均为 job-level failure，GitHub 返回 `steps=null`、`logs_url=null`；没有执行 Checkout / Setup Node / 测试步骤。
 - 本轮幂等、冲突拒绝、并发单赢家、写后回读测试均为 `NOT RUN / RUNNER STARTUP BLOCKED`。不得将 job failure 误判为代码断言失败，也不得标记 PASS。
 
+
+### 10.5 同步加固搜索派发历史回执
+
+- 对照 Resource Hub 的真实调用发现，`updateBookmarkSearchHistory()` 同样是同一 searchTaskId 的一次性终态回执；原实现忽略未知目标和重复目标，并允许后续消息覆盖已结束的派发结果。
+- 已改为要求回执目标数量与原始任务完全一致，逐条校验 bookmarkId / targetRunId，拒绝未知、重复、缺失目标及 status/errorCode 不匹配。
+- 同一任务的完全相同重复回执幂等成功但不重复写入；任何不同的后续回执拒绝，防止旧消息降级 completed / opened 状态。
+- 搜索历史写入后增加完整数组写后回读；未核实则返回 false。
+- 新增 `tests/m153-bookmark-search-history.cjs`，覆盖目标身份、未知/重复/缺失目标、错误码、幂等重放、冲突回执、并发单赢家和回读失败。
+- 新测试已接入 M153 focused workflow 与 M144 完整集成 workflow。
+- 修改文件：`background.js`、新测试文件、两份 workflow。
+- 该测试仍需 GitHub Actions 实际执行，不能以接入 workflow 代替 PASS。
+
+
 ## 8. 下一步
 
 1. 对本分支最新精确提交执行完整 Actions，先看新增测试真实结果。
