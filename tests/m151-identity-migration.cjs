@@ -58,7 +58,7 @@ test('migration refuses corrupt ledger, concurrent base change and failed readba
 });
 test('failed readback rolls back only our own sidecar write and verifies the old ledger',async()=>{
  const data={},before={version:1,entries:[]};let reads=0,sets=0;
- const storage={async get(){reads++;if(reads===2)return {[M.KEY]:before};return {[M.KEY]:data[M.KEY];},
+ const storage={async get(){reads++;if(reads===2)return {[M.KEY]:before};return {[M.KEY]:data[M.KEY]};,
   async set(v){sets++;Object.assign(data,v);}};
  const p=await M.plan({namespace:'profile-A',rows:[row()],now:100,cryptoProvider:webcrypto});
  await assert.rejects(()=>M.commit(storage,{request:async(_k,fn)=>fn()},p),/MIGRATION_READBACK_FAILED/);
