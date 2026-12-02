@@ -1630,7 +1630,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  const batchNotice=" · 自动连续分批，每批30张";
  const progress=$("#highResolutionProgress");
  const counts={total:targets.length,completed:0,large:0,below:0,noOriginal:0,
-   failed:0,attempted:0,recovered:0};
+   failed:0,attempted:0,recovered:0,bytesVerified:0};
  const show=(phase,message="")=>JingSouHDProgress.update(progress,{...counts,phase,message});
  if(!targets.length){
    status.textContent="没有可核验的图库图片";
@@ -1671,6 +1671,7 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
      }
      if(checked.status==="cancelled"||!auditCurrent()){cancelled=true;return;}
      counts.attempted+=Number(checked.attempted)||0;
+     if(checked.byteEvidence?.sha256&&checked.byteEvidence?.byteLength>0)counts.bytesVerified++;
      results.set(shot.id,checked);
      if(checked.status==="verified-large")counts.large++;
      else if(checked.status==="verified-below-threshold")counts.below++;
@@ -1705,14 +1706,16 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
    const images=committed.images;
    totalApplied+=applied;totalEvidenceSynced+=photoEvidenceRecords.length;state.images=images;render();
   }
-   show(totalApplied===counts.completed?"done":"error","图集写入 "+totalApplied+"/"+counts.completed+" 张；照片字节证据同步 "+totalEvidenceSynced+" 条");
-   status.textContent="核验完成 "+counts.completed+"/"+counts.total+" · 图集已写入 "+totalApplied+" 张 · 照片证据已同步 "+totalEvidenceSynced+" 条"+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
+   const evidenceComplete=totalApplied===counts.completed&&totalEvidenceSynced===counts.bytesVerified;
+   show(evidenceComplete?"done":"error","图集写入 "+totalApplied+"/"+counts.completed+" 张；字节证据 "+totalEvidenceSynced+"/"+counts.bytesVerified+" 条");
+   status.textContent=(evidenceComplete?"核验与照片证据同步完成 ":"核验结果未全部同步 ")+counts.completed+"/"+counts.total+" · 图集已写入 "+totalApplied+" 张 · 实际字节核验 "+counts.bytesVerified+" 张 · 照片证据已同步 "+totalEvidenceSynced+" 条"+"：原图≥4MP "+counts.large+" · 未达4MP "+counts.below+
      " · 无独立原图 "+counts.noOriginal+" · 无法核验 "+counts.failed+
      " · 尝试候选 "+counts.attempted+" · 回退成功 "+counts.recovered;
  }catch(error){
-   show("error","核验未全部完成，请查看诊断日志");
-   status.textContent="高清核验异常，中断于 "+counts.completed+"/"+counts.total+
-     " 张；未完成部分不计成功";
+   show("error","本批提交未确认；不得显示全链路成功");
+   const reason=String(error?.message||"未知错误").slice(0,180);
+   status.textContent="高清核验/证据提交中断于 "+counts.completed+"/"+counts.total+
+     " 张；本批图集与照片证据回读未全部确认。原因："+reason+"；未完成部分不计成功";
  }finally{
    highResolutionVerificationRunning=false;hdStopRequested=false;stopButton.hidden=true;
    button.disabled=false;
