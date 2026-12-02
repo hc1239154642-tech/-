@@ -266,6 +266,30 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Dogpile and Qwant bounded card-detail probe contract
+        run: node tests/104-engine-keyword-card-detail-probe-contract.cjs
+
+      - name: Prepare Dogpile and Qwant card-detail targets
+        run: node tests/104-engine-keyword-card-detail-targets.cjs > "$RUNNER_TEMP/jingsou-keyword-card-detail-targets.json"
+
+      - name: Read-only Dogpile and Qwant card-detail DOM probe
+        id: keyword-card-detail-probe
+        timeout-minutes: 4
+        continue-on-error: true
+        env:
+          JING_SOU_CARD_DETAIL_TARGETS: ${{ runner.temp }}/jingsou-keyword-card-detail-targets.json
+          JING_SOU_CARD_DETAIL_OUTPUT: ${{ runner.temp }}/jingsou-keyword-card-detail.json
+        run: python tests/104-engine-keyword-card-detail-probe.py
+
+      - name: Upload bounded card-detail evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-keyword-card-detail-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-keyword-card-detail.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
 
