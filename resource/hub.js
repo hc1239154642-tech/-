@@ -176,16 +176,23 @@ async function openSearches(recover=false){
  if(!recover&&!confirm('打开 '+rows.length+' 个网站搜索？已部署的 V4/V5 规则会实际提交学习到的 GET/POST 搜索表单。'))return;
  busy=true;
  try{
-  let ok=0;const failures=[];
+  let ok=0;const failures=[],plainRows=[];
   for(const row of rows){
    try{
     await assertBase();
     const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
     if(recover&&!action)throw Error('请选择原正式表单搜索规则');
-    if(action)await runFormalSearch(row,query,action,{recover});
-    else await chrome.tabs.create({url:row.url,active:false});
-    ok++;
+    if(action){await runFormalSearch(row,query,action,{recover});ok++;}
+    else plainRows.push(row);
    }catch(e){failures.push(row.title+'：'+String(e.message||e).slice(0,160));}
+  }
+  if(plainRows.length){
+   const sites=new Map(ResourceHub.flatten(tree).map(site=>[site.id,site]));
+   const targets=plainRows.map(row=>{const site=sites.get(row.id);if(!site||site.disabled||!rules[row.id])throw Error('书签目标已变化，请重新生成搜索任务');return {id:row.id,title:row.title,siteUrl:site.url,template:rules[row.id],expectedUrl:row.url};});
+   const result=await chrome.runtime.sendMessage({type:'dispatchBookmarkSearch',query,targets});
+   if(!result?.ok)throw Error(result?.error||'统一书签搜索派发未确认');
+   ok+=result.dispatchedCount||0;
+   for(const item of result.results||[])if(item.status!=='opened')failures.push(item.title+'：'+(item.error||'未确认'));
   }
   status((recover?'原结果页只读复核 ':'打开 ')+ok+'/'+rows.length+' 个网站；未归档采集。'+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):''));
  }finally{busy=false;}
