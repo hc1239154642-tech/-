@@ -48,7 +48,30 @@ $('exportPageChain').onclick=()=>run(async()=>{if(!target||!chrome.storage.sessi
 // Editable data-only workflow draft. The original collector, not this UI, owns execution.
 const workflowControlRefs=[],workflowObservedEdges=[];let workflowBefore=null,workflowBase=null;
 const workflowNames={entry:'搜索入口',popup:'弹窗/展开',submit:'提交搜索',success:'搜索成功',collect:'结果采集',pagination:'分页',original:'来源图片／原图',recovery:'错误恢复'};
-function showWorkflow(review){if($('workflowPublisherImages'))$('workflowPublisherImages').value=String(review.pack.rule?.publisherImageLimit||0);$('workflowStatus').textContent=review.stages.map(x=>workflowNames[x.id]+'：'+({'observed':'人工观察','candidate':'待双样本核验','pending':'缺少证据','manual-review':'待人工核验','pause-manual-review':'暂停、人工核对'}[x.state]||x.state)).join('\n')+'\n'+(review.projection?(review.pack.formReplay?('可进入原生 '+(review.pack.formReplay.method||'GET')+' 表单试运行；须双样本核验后正式部署。'):'可进入正式 GET＋采集子流程核验；其余步骤未自动执行。'):review.reasons.join('；'))+'\n结构化控件引用：'+(review.pack.bindings?.length||0)+'；仅供复核，不自动点击。\n人工操作前后观察：'+review.observations.length+'；人工观察≠认证。';const steps=ResourceAdaptive.workflowEdgeReview(review),labels={expected:'人工符合预期',unexpected:'异常／失败',uncertain:'尚未确认',unobserved:'待观察', 'needs-controls':'待补控件／有效节点'};const transitions={'manual-navigation':'手动导航','spa-state-observed':'页面状态变化','search-submit-observed':'提交搜索','pagination-observed':'分页','detail-opened':'打开详情','upload-result-observed':'上传后结果','category-opened':'进入分类'};$('workflowStatus').textContent+='\n逐边观察（仅人工证据）：'+(steps.length?'\n'+steps.map(e=>e.step+'. '+(transitions[e.transition]||e.transition)+'：'+labels[e.state]+(e.signals?.modalOpened?' · 弹窗出现':'')+(e.signals?.modalClosed?' · 弹窗关闭':'')+(e.signals?.busyAppeared?' · 忙碌出现':'')+(e.signals?.busyCleared?' · 忙碌消退':'')+(e.signals?.alertPresent?' · 有警示':'')).join('\n'):'尚无后续节点');}
+function renderWorkflowStageControls(review){
+ const host=$('workflowStageReviewControls');if(!host)return;host.replaceChildren();
+ const verdicts=[['uncertain','待确认'],['confirmed','人工确认'],['not-applicable','不适用'],['rejected','不符合'],['missing','缺失证据']];
+ for(const stage of review.stages){
+  const row=document.createElement('div');row.className='workflow-stage-review-row';
+  const title=document.createElement('strong');title.textContent=workflowNames[stage.id]||stage.id;row.append(title);
+  const verdict=document.createElement('select');verdict.id='workflowStageVerdict-'+stage.id;verdict.setAttribute('aria-label',title.textContent+'人工判定');
+  for(const [value,label] of verdicts){const option=document.createElement('option');option.value=value;option.textContent=label;verdict.append(option);}
+  verdict.value=stage.manualVerdict==='unreviewed'?'uncertain':stage.manualVerdict;row.append(verdict);
+  const evidence=document.createElement('select');evidence.id='workflowStageEvidence-'+stage.id;evidence.setAttribute('aria-label',title.textContent+'证据节点');
+  const empty=document.createElement('option');empty.value='';empty.textContent='选择机器观察节点';evidence.append(empty);
+  for(const node of stage.evidenceOptions||[]){const option=document.createElement('option');option.value=node.id;option.textContent=node.id+' · '+node.role+' · '+node.transition;evidence.append(option);}
+  evidence.value=stage.evidenceNode||'';row.append(evidence);
+  const status=document.createElement('span');status.textContent='机器观察：'+(stage.machineObserved?'有':'无')+'；推断候选：'+(stage.inferredCandidate?'有':'无')+'；缺失证据：'+(stage.missingEvidence?'是':'否');row.append(status);
+  host.append(row);
+ }
+}
+function showWorkflow(review){
+ if($('workflowPublisherImages'))$('workflowPublisherImages').value=String(review.pack.rule?.publisherImageLimit||0);
+ $('workflowStatus').textContent=review.stages.map(x=>workflowNames[x.id]+'：'+({'observed':'机器已观察','candidate':'推断候选','pending':'缺少证据','manual-review':'待人工核验','pause-manual-review':'暂停、人工核对'}[x.state]||x.state)+'；人工判定：'+(x.manualVerdict==='confirmed'?'已确认':x.manualVerdict==='not-applicable'?'不适用':x.manualVerdict==='unreviewed'?'未判定':'待确认')).join('\n')+'\n'+(review.projection?(review.pack.formReplay?('可进入原生 '+(review.pack.formReplay.method||'GET')+' 表单试运行；须双样本核验后正式部署。'):'可进入正式 GET＋采集子流程核验；其余步骤未自动执行。'):review.reasons.join('；'))+'\n结构化控件引用：'+(review.pack.bindings?.length||0)+'；仅供复核，不自动点击。\n人工操作前后观察：'+review.observations.length+'；人工观察≠认证。';
+ const steps=ResourceAdaptive.workflowEdgeReview(review),labels={expected:'人工符合预期',unexpected:'异常／失败',uncertain:'尚未确认',unobserved:'待观察','needs-controls':'待补控件／有效节点'},transitions={'manual-navigation':'手动导航','spa-state-observed':'页面状态变化','search-submit-observed':'提交搜索','pagination-observed':'分页','detail-opened':'打开详情','upload-result-observed':'上传后结果','category-opened':'进入分类'};
+ $('workflowStatus').textContent+='\n逐边观察（仅人工证据）：'+(steps.length?'\n'+steps.map(e=>e.step+'. '+(transitions[e.transition]||e.transition)+'：'+labels[e.state]+(e.signals?.modalOpened?' · 弹窗出现':'')+(e.signals?.modalClosed?' · 弹窗关闭':'')+(e.signals?.busyAppeared?' · 忙碌出现':'')+(e.signals?.busyCleared?' · 忙碌消退':'')+(e.signals?.alertPresent?' · 有警示':'')).join('\n'):'尚无后续节点');
+ renderWorkflowStageControls(review);
+}
 function currentWorkflow(){const r=ResourceAdaptive.parseWorkflow($('workflowJson').value);if(!target||r.pack.site!==target.origin)throw Error('草稿来源与绑定网站不一致');if(r.pack.rule)ResourceCollector.validateSelectors(r.pack.rule,document);return r;}
 if($('useObservedNextPage'))$('useObservedNextPage').onclick=()=>run(async()=>{
  const {pack}=currentWorkflow();
@@ -186,6 +209,15 @@ if($('startActionChain')){
 }
 if($('startActionTrace'))$('startActionTrace').onclick=()=>run(async()=>{if(!target||actionTraceToken)throw Error('请绑定目标或先结束记录');if(!await chrome.permissions.request({origins:[target.origin+'/*']}))throw Error('未授权');if(!confirm('开始在当前网站记录2分钟只读结构操作？不会记录输入值或文件信息，不自动执行。'))return;actionTrace=null;const token=crypto.randomUUID(),r=await read(ResourceCollector.observeActionTrace,[target.url,token,'start']);if(r?.state!=='recording')throw Error('记录未启动');actionTraceToken=token;actionTraceDoc=doc;await chrome.tabs.update(target.id,{active:true});$('actionTraceStatus').textContent='记录已启动，完成手动操作后返回此窗口结束。';});
 if($('stopActionTrace'))$('stopActionTrace').onclick=()=>run(async()=>{if(!actionTraceToken)throw Error('没有当前文档操作记录');const token=actionTraceToken,boundDoc=actionTraceDoc;actionTraceToken=null;actionTraceDoc=null;actionTrace=null;if(doc!==boundDoc)throw Error('文档已变化，记录已放弃，请重新绑定');const r=await read(ResourceCollector.observeActionTrace,[target.url,token,'stop']);if(!['stopped','expired','limit'].includes(r?.state))throw Error('操作记录上下文已丢失');actionTrace=r;$('actionTraceStatus').textContent=JSON.stringify(r,null,2);});
+if($('applyWorkflowStageReviews'))$('applyWorkflowStageReviews').onclick=()=>run(async()=>{
+ const {pack}=currentWorkflow(),stageVerdicts={};
+ for(const stage of ResourceAdaptive.WORKFLOW_STAGES){const verdict=$('workflowStageVerdict-'+stage)?.value||'uncertain',node=$('workflowStageEvidence-'+stage)?.value||null,reason=$('workflowNote-'+stage)?.value.trim()||'';stageVerdicts[stage]={verdict,node,reason};}
+ let formReplay=pack.formReplay||null;
+ if(formReplay&&!formReplay.method)formReplay={...formReplay,method:'GET',actionUrl:pack.template?.replace('{query}','JINGSOU_WORKFLOW_QUERY')||''};
+ const next=ResourceAdaptive.workflowDraft({...pack,version:6,bindings:pack.bindings||[],observations:pack.observations||[],formReplay,stageVerdicts});
+ $('workflowJson').value=JSON.stringify(next.pack,null,2);showWorkflow(next);
+ say(next.projection?'八步人工判定已保存；仍须双独立样本、负例和正式执行器回执。':'八步判定已保存，但未确认步骤继续阻断正式执行器：'+next.reasons.join('；'));
+});
 if($('inferWorkflow'))$('inferWorkflow').onclick=()=>run(async()=>{if(!actionChainResult?.trace)throw Error('请先完成统一动作录制');const review=currentWorkflow(),inferred=ResourceAdaptive.inferActionChain(actionChainResult.trace),next=ResourceAdaptive.workflowDraft({...review.pack,notes:inferred.notes});$('workflowJson').value=JSON.stringify(next.pack,null,2);showWorkflow(next);for(const k of ResourceAdaptive.WORKFLOW_STAGES)$('workflowNote-'+k).value=next.pack.notes[k];$('actionTraceStatus').textContent=JSON.stringify(inferred,null,2);say('已从统一动作事件提炼八步说明候选；未授权部署或执行。');});
 if($('exportInferredWorkflow'))$('exportInferredWorkflow').onclick=()=>run(async()=>{if(actionChain)throw Error('先结束统一动作录制');if(!actionChainResult?.trace)throw Error('请先完成统一动作录制');const review=currentWorkflow(),inferred=ResourceAdaptive.inferActionChain(actionChainResult.trace);if(!confirm('导出统一动作事件、八步说明和缺失证据？仅供人工修订与核验，不是执行授权。请勿分享私人说明。'))return;const blob=new Blob([JSON.stringify({format:'jingsou-action-sequence-candidate',version:2,workflow:review.pack,inferred,recording:actionChainResult.trace},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('统一动作录制与八步候选',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);say('已导出非可执行的统一动作与八步候选。');});
 if($('reviewWorkflow'))$('reviewWorkflow').onclick=()=>run(async()=>showWorkflow(currentWorkflow()));
