@@ -343,7 +343,7 @@ async function openSearches(recover=false){
    bookmarkTask=await saveBookmarkSearchDispatch(bookmarkTask,dispatch);
    selected=new Set(selectedIds);render();
    status('书签搜索任务 '+request.taskId+'：'+ok+'/'+request.targets.length+' 项已派发；正式规则结果回执 '+(bookmarkTask.dispatchVerified||0)+' 项；仅打开网页 '+(bookmarkTask.dispatchOpened||0)+' 项（含 Google site:，不计为搜索成功）。已将同一批网站同步为后续采集范围；下一步执行“采集已打开的搜索结果”，完成后自动归入图库并回写历史。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
-  }else status('书签搜索复核任务 '+request.taskId+'：'+ok+'/'+request.targets.length+' 项已派发。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
+  }else status('复核 '+ok+'/'+request.targets.length+' 项已派发。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
  }catch(error){
   if(bookmarkTask)await writeBookmarkSearchTask({...bookmarkTask,status:'failed',dispatchFailures:request.targets.length,dispatchError:'DISPATCH_FAILED'},bookmarkTask.taskId).catch(()=>{});
   status('书签搜索未完成：'+(error?.message||String(error))+'；任务回执保留，未报告成功。');
