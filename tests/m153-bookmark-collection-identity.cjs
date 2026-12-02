@@ -13,6 +13,12 @@ const plan=[{id:siteId,url:'https://site-a.example/search?q=landscape',ruleKey:J
 const valid=Catalog.task({version:2,mode:'new',base:'snapshot-v1',query:'landscape',startedAt:new Date().toISOString(),plan,completed:[],searchTaskId:taskId});
 assert.equal(valid.searchTaskId,taskId);
 assert.equal(valid.plan[0].targetRunId,targetRunId);
+const batch={siteId:siteId,site:'Site A',items:[{title:'Result A',url:'https://site-a.example/item/1',type:'other',identifier:''}],searchTaskId:taskId,targetRunId};
+const restored=Catalog.restore({query:'landscape',requested:1,batches:[batch],errors:[],createdAt:new Date().toISOString(),plan,searchTaskId:taskId});
+assert.ok(restored);
+assert.equal(restored.searchTaskId,taskId);
+assert.equal(restored.batches[0].targetRunId,targetRunId);
+assert.equal(Catalog.restore({query:'landscape',requested:1,batches:[batch],errors:[],createdAt:new Date().toISOString(),plan}),null);
 assert.throws(()=>Catalog.task({version:1,mode:'new',base:'snapshot-v1',query:'landscape',startedAt:new Date().toISOString(),plan,completed:[]}),/计划损坏/);
 assert.throws(()=>Catalog.task({version:2,mode:'new',base:'snapshot-v1',query:'landscape',startedAt:new Date().toISOString(),plan:[{...plan[0],targetRunId:'forged'}],completed:[],searchTaskId:taskId}),/计划损坏/);
 assert.match(hub,/async function collectionPlan\(query,selection,scrolling,expectedSearchTaskId=null,ignoreBookmarkContext=false\)/);
