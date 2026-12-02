@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', BOOKMARK_TASK='resourceHubBookmarkSearchTaskV1', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0;
+const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', BOOKMARK_TASK='resourceHubBookmarkSearchTaskV1', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,photoEvidenceMigrationProposal=null,photoEvidenceMigrationBusy=false;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
 function photoEvidenceUrlLabel(value){try{const u=new URL(value);return u.origin+u.pathname.slice(0,100);}catch{return '无来源地址';}}
 function renderPhotoEvidenceLedger(result){
@@ -352,6 +352,31 @@ async function openSearches(recover=false){
 if($('photoEvidenceRefresh'))$('photoEvidenceRefresh').onclick=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据回读失败：'+e.message;}};
 if($('photoEvidenceAudit'))$('photoEvidenceAudit').onclick=async()=>{const out=$('photoEvidenceAuditStatus');if(!out||busy)return;out.textContent='正在读取图库与照片证据账本；只读核对，不修改历史。';try{const report=await JingSouPhotoEvidenceReconcile.read(chrome.storage.local);out.textContent='双读核对：图集已验证 '+report.galleryVerified+' 条；证据账本 '+report.ledgerEntries+' 条；一致 '+report.matched+' 条；仅图集 '+report.galleryOnly+' 条；仅账本 '+report.ledgerOnly+' 条；身份/内容冲突 '+report.conflicts+' 条。'+(report.consistent?'图库与证据账本双读完全一致。':report.conflicts?'存在身份/内容冲突，已保留原记录，禁止自动覆盖。':'存在单边历史记录，尚未完整同步；保留旧记录，未自动迁移。');}catch(e){out.textContent='双读核对未完成：'+e.message+'；未修改任何记录。';}};
 if($('photoEvidenceTaskFilter'))$('photoEvidenceTaskFilter').onchange=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据回读失败：'+e.message;}};
+if($('photoEvidenceMigrationPlan'))$('photoEvidenceMigrationPlan').onclick=async()=>{
+ const out=$('photoEvidenceMigrationStatus'),commit=$('photoEvidenceMigrationCommit');if(!out||photoEvidenceMigrationBusy)return;
+ photoEvidenceMigrationBusy=true;commit.disabled=true;photoEvidenceMigrationProposal=null;out.textContent='正在扫描图库与照片证据账本的共享身份；仅生成只读迁移计划。';
+ try{
+  const proposal=await JingSouPhotoEvidenceReconcile.planMigration(chrome.storage.local);
+  photoEvidenceMigrationProposal=proposal;
+  const p=proposal.plan,clean=!proposal.invalidIdentity&&!p.unresolved.length&&!p.conflicts.length&&!p.ambiguous.length&&p.additions.length>0;
+  commit.disabled=!clean||!navigator.locks?.request;
+  out.textContent='身份迁移预览：扫描 '+proposal.scanned+' 条；完整身份 '+proposal.mapped+' 条；新增映射 '+p.additions.length+' 条；已存在 '+p.unchanged.length+' 条；未映射旧记录 '+proposal.unmappedLegacy+' 条；身份损坏 '+proposal.invalidIdentity+' 条；冲突 '+p.conflicts.length+' 条；重复键 '+p.ambiguous.length+' 条；未解决 '+p.unresolved.length+' 条。'+(clean?'可写入独立追加索引；原图库和证据账本不会被改写。':'当前计划不可提交；缺失或冲突记录保持原样。');
+ }catch(e){out.textContent='身份迁移预览失败：'+e.message+'；未修改任何记录。';}
+ finally{photoEvidenceMigrationBusy=false;}
+};
+if($('photoEvidenceMigrationCommit'))$('photoEvidenceMigrationCommit').onclick=async()=>{
+ const out=$('photoEvidenceMigrationStatus'),commit=$('photoEvidenceMigrationCommit'),proposal=photoEvidenceMigrationProposal;
+ if(!out||photoEvidenceMigrationBusy||!proposal)return;
+ photoEvidenceMigrationBusy=true;commit.disabled=true;out.textContent='正在写入独立身份映射索引并执行回读校验。';
+ try{
+  const result=await JingSouPhotoEvidenceReconcile.commitMigration(chrome.storage.local,navigator.locks,proposal);
+  const ledger=await JingSouPhotoEvidenceReconcile.readMigration(chrome.storage.local);
+  out.textContent='身份映射索引写入成功并回读一致：新增 '+result.added+' 条；索引总计 '+ledger.entries.length+' 条。旧图库、历史和照片证据记录未被覆盖。未映射旧记录仍保留，需后续单独处理。';
+  photoEvidenceMigrationProposal=null;
+ }catch(e){
+  out.textContent='身份映射索引提交失败：'+e.message+'。原始图库和照片证据账本未被修改；若出现 MIGRATION_ROLLBACK_FAILED，需保留现场并先核对索引状态。';
+ }finally{photoEvidenceMigrationBusy=false;}
+};
 $('open').onclick=()=>openSearches();
 if($('recoverFormalSearch'))$('recoverFormalSearch').onclick=()=>openSearches(true);
 (async()=>{try{
