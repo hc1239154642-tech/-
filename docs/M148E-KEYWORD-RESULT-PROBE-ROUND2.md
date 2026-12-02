@@ -81,7 +81,7 @@
 
 ## 第四批探测实施记录
 
-第四批目标生成器、只读 DOM 探测器及安全契约已接入统一 CI，执行顺序位于 Dogpile/Qwant 二级结构核验之后。目标为 Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。结果产出独立 artifact；即使单站 HTTP 阻断，仍继续后续源码/DOM回归。当前尚未取得本批逐站运行回执，不预写结果，不添加任何 parser。
+第四批目标生成器、只读 DOM 探测器及安全契约已接入统一 CI，执行顺序位于 Dogpile/Qwant 二级结构核验之后。目标为 Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。随后 CI Run #1259 已取得逐站回执，详见下方第四至第六批结果。
 
 
 
@@ -105,7 +105,7 @@
 
 同时增强分页审计：精确核对 88 个未声明站点级 continuation 的记录，以及 12 个虽声明 continuation 但没有来源 URL 的具体引擎 ID。
 
-- Swisscows：HTTP 200；仅 1 个粗粒度容器候选，需二级核验。
+## 第四至第六批探测回执（CI Run #1259）\n\n### 第四批：Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver\n\n- Swisscows：HTTP 200；仅 1 个粗粒度容器候选，需二级核验。
 - Yahoo 台湾：HTTP 500；阻断。
 - Leptons SearXNG：HTTP 502；阻断。
 - PaulGo：HTTP 200；发现 4 类重复候选容器，进入二级核验。
