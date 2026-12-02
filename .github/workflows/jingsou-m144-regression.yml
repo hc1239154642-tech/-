@@ -229,7 +229,7 @@ jobs:
           path: ${{ runner.temp }}/jingsou-104-entry-surface-probe.json
           if-no-files-found: warn
 
-      - name: Second-batch five-engine keyword result probe contract
+      - name: Third-batch five-engine keyword result probe contract
         run: node tests/104-engine-keyword-result-probe-contract.cjs
       - name: 104-engine observed keyword result adapters remain evidence-gated
         run: node tests/104-engine-keyword-result-adapter-evidence.cjs
@@ -237,7 +237,7 @@ jobs:
       - name: Prepare read-only keyword result probe targets
         run: node tests/104-engine-keyword-result-probe-targets.cjs > "$RUNNER_TEMP/jingsou-104-keyword-targets.json"
 
-      - name: Read-only keyword result surface probe (Mungfali, Xiaohongshu, Huaban, WeChat, Yahoo)
+      - name: Read-only keyword result surface probe (Startpage, Dogpile, Qwant, Oscobo, Gibiru)
         id: keyword-result-probe
         timeout-minutes: 6
         continue-on-error: true
@@ -252,9 +252,9 @@ jobs:
           PROBE_OUTCOME: ${{ steps.keyword-result-probe.outcome }}
         run: |
           if [ "$PROBE_OUTCOME" = "success" ]; then
-            echo "- Second-batch five-engine keyword result probe: completed; inspect its DOM candidate artifact. No adapter or pagination acceptance was granted." >> "$GITHUB_STEP_SUMMARY"
+            echo "- Third-batch five-engine keyword result probe: completed; inspect its DOM candidate artifact. No adapter or pagination acceptance was granted." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "- Second-batch five-engine keyword result probe: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); this is not a site-adaptation pass." >> "$GITHUB_STEP_SUMMARY"
+            echo "- Third-batch five-engine keyword result probe: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); this is not a site-adaptation pass." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload read-only keyword result evidence
