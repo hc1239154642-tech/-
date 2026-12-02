@@ -45,7 +45,7 @@
     const proof=receipt?.status==='verified-complete'&&receipt?.evidence&&
       Number.isSafeInteger(receipt.evidence.resultCount)&&receipt.evidence.resultCount>0&&
       typeof receipt.evidence.documentId==='string'&&receipt.evidence.documentId.length>0;
-    const opened=receipt?.status==='opened'||Number.isInteger(receipt?.tabId);
+    const opened=receipt?.status==='opened'&&Number.isInteger(receipt?.tabId);
     const status=proof?'completed':opened?'opened':'unverified';
     results.push({id:row.id,title:row.title,status,kind:row.searchMode,
       ...(status==='unverified'?{error:'搜索结果缺少可核验回执'}:{}),receipt:receipt??null});
