@@ -39,8 +39,8 @@ async function writeBookmarkSearchTask(next,expectedTaskId=null){
  return navigator.locks.request(BOOKMARK_TASK,async()=>{
   const prior=await readBookmarkSearchTask();
   if(expectedTaskId&&prior?.taskId!==expectedTaskId)throw Error('书签搜索任务已变化');
-  const pending=['dispatching','opened','partial','collecting'];
-  if(prior&&prior.taskId!==next.taskId&&pending.includes(prior.status))throw Error('上一书签搜索任务尚未完成闭环');
+  const pending=prior&&(['dispatching','opened','collecting'].includes(prior.status)||prior.status==='partial'&&prior.collectionStatus==='pending');
+  if(prior&&prior.taskId!==next.taskId&&pending)throw Error('上一书签搜索任务尚未完成闭环');
   await chrome.storage.local.set({[BOOKMARK_TASK]:next});
   const saved=await readBookmarkSearchTask();if(!saved||JSON.stringify(saved)!==JSON.stringify(next))throw Error('书签搜索任务回读不一致');
   return saved;
@@ -49,7 +49,7 @@ async function writeBookmarkSearchTask(next,expectedTaskId=null){
 async function startBookmarkSearchTask(request){
  const task={version:1,taskId:request.taskId,query:request.query,createdAt:Date.now(),
   targets:request.targets.map(x=>({id:x.id,title:x.title,searchMode:x.searchMode})),selectionSignature:searchSelectionKey(),
-  dispatch:[],status:'dispatching',historySaved:false,historyStatus:'pending',resourceCount:0,
+  dispatch:[],status:'dispatching',collectionStatus:'pending',historySaved:false,historyStatus:'pending',resourceCount:0,
   galleryTaskId:null,galleryImages:0,galleryOpened:false,missingTargets:[]};
  await writeBookmarkSearchTask(task);
  try{
@@ -356,7 +356,8 @@ if($('recoverFormalSearch'))$('recoverFormalSearch').onclick=()=>openSearches(tr
 (async()=>{try{
  const saved=(await chrome.storage.local.get(KEY))[KEY];snapshot=saved??null;snapshotKnown=true;pendingTask=await readPending();renderPending();
  if(saved!==undefined&&saved!==null){try{const checked=ResourceCatalog.library({tree:saved.tree,rules:saved.rules??{},collectRules:saved.collectRules??{},collection:saved.collection??null},ResourceHub,ResourceCollector,true);for(const r of Object.values(checked.collectRules))ResourceCollector.validateSelectors(r,document);({tree,rules,collectRules,collection}=checked);}catch(e){throw Error('已保存资源库或规则损坏，已禁止写入；可导入有效备份：'+e.message);}if(collection){catalog=ResourceCatalog.aggregate(collection.batches);showContext();renderCatalog();}}
- busy=true;try{await drainHistory();loaded=true;render();historyControls();await renderHealth();}finally{busy=false;historyControls();}
+ const bookmarkRecovery=await readBookmarkSearchTask();if(bookmarkRecovery&&bookmarkRecovery.collectionStatus==='pending'&&['dispatching','opened','partial'].includes(bookmarkRecovery.status)){const available=new Set(ResourceHub.flatten(tree).map(x=>x.id));if(bookmarkRecovery.targets.every(x=>available.has(x.id))){selected=new Set(bookmarkRecovery.targets.map(x=>x.id));if(!$('keyword').value)$('keyword').value=bookmarkRecovery.query;}}
+ busy=true;try{await drainHistory();loaded=true;render();historyControls();if(bookmarkRecovery&&bookmarkRecovery.collectionStatus==='pending')status('发现待完成书签搜索任务 '+bookmarkRecovery.taskId+'；已恢复原网站选择。检查已打开标签页后执行采集；不会自动重放搜索提交。');await renderHealth();}finally{busy=false;historyControls();}
 }catch(e){status('读取失败：'+e.message);}})();
 
 // Feedback is only accepted while the same document and evidence remain available.
