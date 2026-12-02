@@ -235,7 +235,7 @@ t('remaining provider evidence batch 02 preserves uncertainty, privacy and no-au
   'v4-rimg':{mode:'manual',parts:['Google Lens','Yandex','保留45天','非保密图片']},
   'v4-reversely':{mode:'research',parts:['Reverse Image Search','bots/scripts','保持 research']},
   'v4-imagereverse':{mode:'research',parts:['最多保留30天','Face Recognition','不得上传未经授权或敏感图片']},
-  'v4-duplichecker':{mode:'research',parts:['付费页面列出 20MB','第三方数据流仍需核实','Face Search']},
+  'v4-duplichecker':{mode:'research',parts:['最大文件 20MB','第三方数据流仍需核实','Face Search']},
   'v4-reverly':{mode:'research',parts:['官方网页提供 Reverse Image Search','最大 20MB','FAQ 列 JPG/JPEG/PNG','不识别个人']},
   'v4-aliprice':{mode:'research',parts:['本地图片上传','跨平台聚合工具','不代表各目标商城原生接口开放']},
   'v4-searchbyimage':{mode:'research',parts:['PC/手机上传','跨平台聚合服务','留存、第三方转发和自动化使用条款尚未核实']}
