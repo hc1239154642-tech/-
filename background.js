@@ -81,10 +81,22 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
   if(rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId)))return false;
-  const targets=knownTargets.map(old=>{
-   const row=rows.find(item=>item.id===old.bookmarkId);
+  // A target's first durable collection receipt is immutable for this search task.
+  // Exact retries are idempotent; a conflicting/stale receipt cannot overwrite it.
+  for(const row of rows){
+   const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
+   if(['collected','empty','failed'].includes(old.collectionStatus)&&
+      (old.collectionStatus!==row.collectionStatus||old.collectedCount!==row.itemCount))return false;
+  }
+  const pending=rows.filter(row=>{
+   const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
+   return !['collected','empty','failed'].includes(old.collectionStatus);
+  });
+  if(!pending.length)return true;
+  const now=Date.now(),targets=knownTargets.map(old=>{
+   const row=pending.find(item=>item.id===old.bookmarkId);
    if(!row||row.targetRunId!==old.targetRunId)return old;
-   return {...old,collectionStatus:row.collectionStatus,collectedCount:row.itemCount,collectionUpdatedAt:Date.now()};
+   return {...old,collectionStatus:row.collectionStatus,collectedCount:row.itemCount,collectionUpdatedAt:now};
   });
   const attempted=targets.filter(x=>['collected','empty','failed'].includes(x.collectionStatus));
   const succeeded=attempted.filter(x=>x.collectionStatus==='collected');
@@ -93,8 +105,12 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const collectionStatus=!attempted.length?'not-started':attempted.length<targets.length?'partial':failed.length?(succeeded.length||empty.length?'partial':'failed'):empty.length?(empty.length===attempted.length?'empty':'partial'):'collected';
   const updated={...record,collectionStatus,collectedCount:succeeded.reduce((n,x)=>n+(x.collectedCount||0),0),
    collectionSucceededTargets:succeeded.length,collectionFailedTargets:failed.length,
-   collectionAttemptedTargets:attempted.length,collectionCompletedAt:Date.now(),bookmarkTargets:targets};
-  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});return true;
+   collectionAttemptedTargets:attempted.length,collectionCompletedAt:now,bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;
+  await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+  return true;
  });
 }
 function removeSearchHistory(ids) {
