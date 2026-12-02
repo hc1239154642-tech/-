@@ -76,8 +76,6 @@
   }
   const ledger=Q.photoEvidenceLedger(all?.[Q.PHOTO_EVIDENCE_KEY]),canonicalRows=[];
   for(const row of ledger.entries){
-   const identityKey=galleryIdentity(row.taskId,{engineId:row.engineId,resultId:row.resultId});
-   if(!identityKey)continue;
    const value=ledgerCommon(row);if(!value)continue;
    const identityKey=galleryIdentity(row.taskId,{engineId:row.engineId,resultId:row.resultId,identity:row.identity,assetId:row.assetId});
    if(!identityKey)continue;
