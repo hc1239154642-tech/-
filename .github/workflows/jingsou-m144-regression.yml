@@ -322,6 +322,9 @@ jobs:
       - name: Unified manager DOM regression
         run: python tests/v4-builtin-management-dom.py
 
+      - name: M151 TEST artifact path and identity wiring
+        run: python tests/build-workflow-artifact-paths.py
+
       - name: Build and verify exact-commit TEST ZIP (ephemeral, not published)
         run: |
           python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/jingsou-m151-test.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
