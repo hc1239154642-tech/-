@@ -52,7 +52,7 @@ function candidate(overrides={}){
  console.log('PASS duplicate candidate acceptance is idempotent and consumes the second token');
 
  A.throws(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'http://www.stocksy.com/search',
-  imageUrl:'https://images.stocksy.com/a.jpg',width:100,height:100}),/来源页面地址/);
+  imageUrl:'https://images.stocksy.com/a.jpg',width:100,height:100}),/公开 HTTPS 来源页面/);
  A.throws(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'https://www.stocksy.com/search',
   imageUrl:'https://images.stocksy.com/a.jpg?token=secret',width:100,height:100}),/非公开参数/);
  A.throws(()=>H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:'https://www.stocksy.com/search',
