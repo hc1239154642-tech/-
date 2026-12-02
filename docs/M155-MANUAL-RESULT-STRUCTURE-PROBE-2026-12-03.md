@@ -123,3 +123,26 @@
 
 ### 尚未关闭的 M155 范围
 本次只修复结构证据回放的身份边界，不等同于图片结果卡解析。缩略图、详情链接、原图候选 URL、自然尺寸及来源关系仍须从真实站点的实际结果页取得样本后逐站建立 profile。不得从通用 tag/class 统计自动推断 parser，也不得将 URL 或图片数量当作搜索成功证明。
+
+
+## 7. M155-E/F/G 候选账本合约回归补齐
+
+复核现有 `visual-v4/image-candidate-handoff.js` 后，确认它已经提供独立的非生产候选账本及一次性交接接口，但此前没有专门测试文件接入 focused workflow。本轮不新建第二套图库，也不把该账本误报为已接通真实网页采集。
+
+新增：
+- `tests/image-candidate-handoff.cjs`：覆盖来源参数清理、HTTPS 限制、自然尺寸门槛、一次性交接、重复候选幂等、过期令牌、未知字段拒绝、禁止候选自行升级状态、`productionImport=false`。
+- `.github/workflows/m153-focused-regression.yml`：新增独立 Node 20 测试步骤。
+
+### 代码与 CI 回执
+- 测试文件提交：`2026415b7ed76fb13eb0d1bdb21903ec21c25f82`
+- Workflow 接入提交：`de61383a961b6057570f1f47d027884b85df44be`
+- Push Run M144：`46997568593`
+- Push Run Focused：`46997568591`
+- 两个 job 均 job-level failure，`steps=null`、`logs_url=null`；本次新增 Node 测试没有执行。状态：`NOT RUN / RUNNER STARTUP BLOCKED`。
+
+### 尚未完成的真实产品链路
+- `manual-result-reader.js` 目前只读有限结构计数及 class 签名；没有读取图片 URL、详情页 href 或卡片关系。
+- `image-candidate-handoff.js` 目前是候选账本接口，不等于结果页读取器已经调用它。
+- Research Lab 当前只有结构检查按钮，未提供独立的“只读提取图片候选”用户确认动作。
+- 因此 M155-B/C/D/G 仍未完成真实页面闭环。下一步必须新增独立用户手势授权的候选读取动作，绑定原 grant 的 engineId / tabId / documentId / origin / pathname，并将读取结果先写入候选账本；禁止自动进入 ResourceCatalog。
+- 没有真实结果页样本时，不创建 Stocksy/Pond5/Alibaba 的站点 parser，不从 class 签名推断图片卡片，不把 `img.src` 直接认定为原图。原图关系必须以实际详情页与图片内容双读证据确认。
