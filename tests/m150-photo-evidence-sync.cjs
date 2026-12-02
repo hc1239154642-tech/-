@@ -48,7 +48,7 @@ test('evidence cannot be committed unless the gallery card contains matching byt
 });
 test('duplicate gallery identities block evidence sync',async()=>{
  const f=fixture();f.data['galleryTask:task-1'].images=[image,{...image}];
- await assert.rejects(()=>Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'task-1',createdAt:100,current:()=>true,transform:()=>[patchImage(),{...image}],photoEvidenceRecords:[record()]}),/不匹配/);
+ await assert.rejects(()=>Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'task-1',createdAt:100,current:()=>true,transform:()=>[patchImage(),{...image}],photoEvidenceRecords:[record()]}),/身份不唯一/);
 });
 test('corrupt evidence ledger is not silently overwritten',async()=>{
  const f=fixture();f.data[Q.PHOTO_EVIDENCE_KEY]={version:1,entries:[{bad:true}]};
