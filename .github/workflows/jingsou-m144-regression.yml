@@ -97,6 +97,8 @@ jobs:
         run: node tests/m148-photo-evidence-sync.cjs
       - name: M150 canonical cross-module entity identity contract
         run: node tests/m150-identity-contract.cjs
+      - name: M150 persistent photo batch recovery contract
+        run: node tests/m150-photo-batch-recovery.cjs
       - name: BUG-007 rotation geometry and popup/gallery Enter interaction
         run: node tests/bug007-rotation-interaction.cjs
       - name: BUG-014 F4 default and permission lifecycle
