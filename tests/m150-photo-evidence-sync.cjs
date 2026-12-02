@@ -38,8 +38,8 @@ test('conflicting content under the same evidence identity is rejected',async()=
 });
 test('evidence cannot be attached to a different task snapshot',async()=>{
  const f=fixture();f.data['galleryTask:other']={taskId:'other',createdAt:100,images:[image]};
- const result=await Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'other',createdAt:100,current:()=>true,transform:rows=>rows,photoEvidenceRecords:[record()]});
- assert.equal(result,null);assert.equal(f.data[Q.PHOTO_EVIDENCE_KEY],undefined);
+ await assert.rejects(()=>Q.commitGalleryEvidence(f.storage,f.locks,{taskId:'other',createdAt:100,current:()=>true,transform:rows=>rows,photoEvidenceRecords:[record()]}),/不匹配/);
+ assert.equal(f.data[Q.PHOTO_EVIDENCE_KEY],undefined);
 });
 test('evidence cannot be committed unless the gallery card contains matching byte proof',async()=>{
  const f=fixture(),row=record();
