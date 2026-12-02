@@ -26,3 +26,11 @@ test('dispatch isolates per-site failures and stops after stale plan',async()=>{
  assert.deepEqual(called,['a','b']);assert.equal(out.results[0].status,'failed');assert.equal(out.results[1].status,'completed');assert.equal(out.results[2].status,'not-run');assert.equal(out.stopped,true);
 });
 test('blank and overlong keyword reject',()=>{assert.throws(()=>request(['a'],{query:' ',expectedQuery:' '}));assert.throws(()=>request(['a'],{query:'x'.repeat(513),expectedQuery:'x'.repeat(513)}));});
+
+test('formal rule receipts are verified; URL-only and Google site: dispatches are opened-only',()=>{
+ assert.equal(D.classifyResult({status:'completed',kind:'native',receipt:{documentId:'doc-1',items:[{url:'https://a.example/1'},{url:'https://a.example/2'}]}}),'verified');
+ assert.equal(D.classifyResult({status:'completed',kind:'native',receipt:{kind:'native-search-url',tabId:4}}),'opened');
+ assert.equal(D.classifyResult({status:'completed',kind:'google-site',receipt:{documentId:'doc-2',items:[{},{}]}}),'opened');
+ assert.equal(D.classifyResult({status:'failed',kind:'native',receipt:null}),'failed');
+ assert.equal(D.classifyResult({status:'not-run',kind:'native',receipt:null}),'failed');
+});
