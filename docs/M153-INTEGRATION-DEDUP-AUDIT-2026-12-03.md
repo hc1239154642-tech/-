@@ -100,47 +100,37 @@ Artifact：`jingsou-keyword-card-detail-batch4-...`，文件 `jingsou-keyword-ca
 - 将 M153 审计分支加入 push 触发范围。
 - 保留现有主线所有步骤，不删减历史门禁。
 
-## 6. 新确认的 P0 集成缺口：书签搜索回执没有进入持久资源采集
+## 6. 书签搜索 → ResourceCatalog 的安全交接（本轮已接线，待 CI/实机验收）
 
-从 PR #48 当前 `resource/hub.js` 生产代码逐段回读确认：
+M153 已在现有模块之间补上显式两阶段交接，不新增第二套采集器：
 
-1. `openSearches()` 调用 `runFormalSearch()`，后者返回 `sample`（含采集到的 items、document-bound 样本及可选业务回执证明）。
-2. `openSearches()` 将派发结果用于计算 verified/opened/failed，并通过 background 更新 `searchHistory`；每站历史只保存身份、URL、模式、状态和错误码。
-3. 该路径没有调用 `ResourceCatalog.restore`、`executeTask` 或 `commit`，也没有将 `sample.items` 写入资源工作台的 `collection.batches`。
-4. 资源持久采集走另一条 `collectResources()/collectionPlan()/executeTask()` 路径；单站正式搜索并采集走 `collectFormalSearch()`。两者与多站 `openSearches()` 不是同一个提交事务。
-5. `bookmarkContextForCollection()` 能从历史中找已完成的目标，但目前依赖当前树选择与历史已完成目标集合一致；搜索计划中的二次筛选 `searchTargets` 并没有自动成为后续 collectionPlan 的选择集。
+1. `openSearches()` 只有在 background 历史开始与更新均取得回执后，才从真实 `verified` 结果建立上下文；每条样本必须匹配本次 `searchTaskId`、`targetRunId`、tabId、documentId 和至少两个结果项。
+2. `resourceBookmarkSearchContext` 只持久化任务及目标身份；完整 DOM 样本只保留在当前 Resource Hub 页面内存，不把 Chrome documentId 或可执行回调写入持久存储。
+3. 点击现有资源采集操作时，使用本次已验证目标与当前书签选择的交集作为采集范围，并要求用户确认；不再回退到更大的左侧树选择集。
+4. 如果工作台刷新/重启后只剩身份记录而没有原始文档样本，明确停止接续并要求重新搜索；不从旧标签页猜测恢复。
+5. `collectionPlan()` 将 searchTaskId / targetRunId 写入版本 2 任务；`newTask()`、`ResourceCatalog.task()`、待恢复 checkpoint 和最终 `ResourceCatalog.restore()` 保持同一身份。
+6. `collectSite()` 通过 `ResourceCatalog.assertBookmarkSample()` 与 `captureRuleSample()` 复核同一 tabId、documentId、精确结果 URL 和样本内容；不重新提交 POST。
+7. 多站采集继续复用公共 Network Admission、Collection Lock、pending checkpoint、Storage Lock、规则 revision 检查、写后回读；同时复核 searchReceiptProof、分页证据及已配置的 publisher image。
+8. ResourceCatalog batch 本身保存 searchTaskId / targetRunId；任务恢复只允许在原文档样本仍在当前会话时继续，重启后不盲目复用旧文档。
 
-因此，当前 `verified` 只证明该站的正式关键词流程取得了满足规则的结果样本，不代表样本已持久化到 Resource Hub 资源库，更不代表进入镜搜统一图片图库。该差异必须在 UI 和验收口径中明确，不能把 verified 计作 gallery collected。
+### 当前仍然未完成的边界
 
-### 后续集成要求（不重写现有执行器）
+- 这是“书签搜索样本 → ResourceCatalog 资源批次”的显式两阶段流程；用户仍需确认并点击采集，不是在打开搜索页时自动提交资源库。
+- background `searchHistory` 目前记录搜索状态；尚未把 ResourceCatalog 的持久采集结果回写为独立的 collected 事实。后续必须通过同一 searchTaskId 关联，不能把 verified 改名冒充 collected。
+- ResourceCatalog 是资源工作台的 URL/元数据资源库，不等于镜搜统一图片 Gallery，也不等于 Photo Evidence Ledger 的原图字节核验。图库资产和照片证据账本同步仍是单独门禁。
+- 刷新后丢失内存样本时会安全停止；跨 Service Worker/页面重启的文档级恢复尚未实现，不能宣称支持。
 
-- 为一次书签搜索建立唯一的 searchTaskId / targetRunId 贯穿派发、结果样本、采集任务、历史和资源批次。
-- 让多站派发结果交接给现有 ResourceCatalog 持久采集流程；只允许把同一次搜索、同一 documentId、同一规则 revision 的样本交接，不重新提交 POST，也不从不相关的旧标签页读取结果。
-- 搜索目标必须沿用最终二次筛选后的 selected target IDs；不得回退到左侧树的更大选择集。
-- 每站分别记录 `opened`、`verified`、`collected`、`failed` 的不同事实，但不要把它们压成一个成功字段；如已有统一状态枚举，先对齐现有接口，不另造重复账本。
-- ResourceCatalog 写入必须复用现有 pending checkpoint、公共 Network Admission、Storage Lock、写后回读和失败恢复；写入成功后才能标记 collected。
-- 图片图库与 Photo Evidence Ledger 的同步属于后续单独门禁；不得将 ResourceCatalog 条目冒充原图字节验证或 Gallery 资产证据。
+### 6.1 第二轮身份门禁
 
-## 6.1 第二轮：书签样本身份与禁止重复提交
-
-继续逐行审查 PR #94 新增的搜索→资源工作台交接代码，发现需要再加一道 P0 身份门禁：不能只验证 sample 有 documentId/items，还必须证明 sample 本身属于当前 searchTaskId、targetRunId 和当前书签目标。
-
-已在现有 `ResourceCatalog` 增加纯校验接口 `assertBookmarkSample(row, sample)`，没有创建第二个采集模块。它在正式采集前检查：
-- row 的 targetRunId 必须由同一 searchTaskId + siteId 确定；
-- sample.searchTaskId / sample.targetRunId 必须与 row 完全一致；
-- sample 必须有有效 tabId、documentId；
-- sample URL 必须与当前采集来源同源；
-- sample 必须包含 2–200 条结果，不能把空结果或单条结果伪装为已验证样本。
-
-`openSearches()` 的 verifiedResults 过滤也加强为双层身份核对：执行器回执和 sample 自身都必须匹配当前 searchTaskId / targetRunId；不满足的样本不会进入 activeBookmarkSearch。
-
-新增负例覆盖：跨任务、伪造 targetRunId、空 documentId、无效 tabId、跨域 sample、少于两条结果、伪造 batch searchTaskId / targetRunId，以及任务恢复时的身份不一致。还检查书签结果交接路径不再次调用 `runFormalSearch()`，避免重复提交搜索表单。
-
-Focused workflow 已增加第三个测试步骤 `tests/m153-bookmark-collection-identity.cjs`。此处仍须以真实 Actions 执行回执为准。
+- `ResourceCatalog.assertBookmarkSample(row, sample)` 校验 row 的 targetRunId 必须由同一 searchTaskId + siteId 确定；sample 的 searchTaskId / targetRunId 必须完全一致。
+- sample 必须包含有效 tabId、documentId；sample URL 必须与 row.url 完全一致（不是仅同源）；结果项数量必须为 2–200。
+- `openSearches()` 的 verifiedResults 同时核对执行器回执与 sample 自身的 task/target 身份，不匹配的样本不进入当前会话上下文。
+- 回归负例覆盖跨任务、伪造 targetRunId、空 documentId、无效 tabId、跨域和同源异 URL 样本、少于两条结果、伪造 batch 身份，以及任务恢复时的身份不一致。
+- 该门禁仍需精确 Commit 的 GitHub Actions 和 Windows Chrome 真实页面验收；源码接线不等于通过。
 
 ## 7. 尚未验证与禁止宣称通过
 
-- PR #94 精确 head `7f1758d7545b1ad4d8db1606b6035339a31d30e8` 的 Run `46977575745` 与一次 rerun 均未创建可执行 steps（`steps=null`、`logs_url=null`）；已记录 `ENVIRONMENT_BLOCKED / NOT_RUN`，不是代码测试失败。\n- 最新已核对 head `b54900f3c710e420bcacb4545bc6b0c1c22e9281` 对应主集成 Run `46980003711` 与 Focused Run `46980003691`，两个 job 仍返回 `steps=null`、`logs_url=null`。新增的样本身份门禁和第三项测试尚未取得精确新 head 的可执行 CI 回执；测试状态仍为 NOT VERIFIED。
+- PR #94 精确 head `7f1758d7545b1ad4d8db1606b6035339a31d30e8` 的 Run `46977575745` 与一次 rerun 均未创建可执行 steps（`steps=null`、`logs_url=null`）；已记录 `ENVIRONMENT_BLOCKED / NOT_RUN`，不是代码测试失败。\n- 最新已核对 head `10173b835ec9c6ed9b87b84253212af889fae959` 后续仍需查询精确 CI；此前 head `b54900f3c710e420bcacb4545bc6b0c1c22e9281` 的主集成 Run `46980003711` 与 Focused Run `46980003691` 均为 job-level failure，`steps=null`、`logs_url=null`，未执行测试。更新后的精确 head 未取得可执行步骤前，新增测试状态仍为 NOT VERIFIED。
 - 本地执行尚未完成；不得将文件已提交等同测试通过。
 - Windows Chrome 实机、Service Worker 休眠/重启、原生存储、真实网站搜索、104 引擎逐站、22 项 BUG 宿主核销仍未关闭。
 - 40 个候选仍是来源证据审计，不代表实站验收。
