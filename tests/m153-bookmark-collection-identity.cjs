@@ -26,6 +26,9 @@ const restored=Catalog.restore({query:'landscape',requested:1,batches:[batch],er
 assert.ok(restored);
 assert.equal(restored.searchTaskId,taskId);
 assert.equal(restored.batches[0].targetRunId,targetRunId);
+assert.equal(Catalog.restore({query:'landscape',requested:1,batches:[{...batch,searchTaskId:'other-task'}],errors:[],createdAt:new Date().toISOString(),plan,searchTaskId:taskId}),null);
+assert.equal(Catalog.restore({query:'landscape',requested:1,batches:[{...batch,targetRunId:'forged'}],errors:[],createdAt:new Date().toISOString(),plan,searchTaskId:taskId}),null);
+assert.throws(()=>Catalog.task({version:2,mode:'new',base:'snapshot-v1',query:'landscape',startedAt:new Date().toISOString(),plan,completed:[{id:siteId,batch:{...batch,targetRunId:'forged'}}],searchTaskId:taskId}),/结果损坏|来源不匹配/);
 assert.equal(Catalog.restore({query:'landscape',requested:1,batches:[batch],errors:[],createdAt:new Date().toISOString(),plan}),null);
 assert.throws(()=>Catalog.task({version:1,mode:'new',base:'snapshot-v1',query:'landscape',startedAt:new Date().toISOString(),plan,completed:[]}),/计划损坏/);
 assert.throws(()=>Catalog.task({version:2,mode:'new',base:'snapshot-v1',query:'landscape',startedAt:new Date().toISOString(),plan:[{...plan[0],targetRunId:'forged'}],completed:[],searchTaskId:taskId}),/计划损坏/);
@@ -53,4 +56,7 @@ assert.match(hub,/executeTask\(task,remaining,scrolling,true,null,verifiedSample
 assert.match(hub,/ResourceCatalog\.assertBookmarkSample\(row,verified\)/);
 assert.match(hub,/x\.value\.searchTaskId===dispatch\.searchTaskId/);
 assert.match(hub,/x\.value\.sample\.targetRunId===x\.targetRunId/);
+const collectionStart=hub.indexOf('async function collectResources('),collectionEnd=hub.indexOf("$('resumeTask').onclick",collectionStart);
+assert.ok(collectionStart>=0&&collectionEnd>collectionStart);
+assert.doesNotMatch(hub.slice(collectionStart,collectionEnd),/runFormalSearch\\(/,'bookmark result handoff must not submit the search form again');
 console.log('M153 bookmark-search to collection-task identity contract: PASS');
