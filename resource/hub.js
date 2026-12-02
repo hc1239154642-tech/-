@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0;
+const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', BOOKMARK_TASK='resourceHubBookmarkSearchTaskV1', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
 function photoEvidenceUrlLabel(value){try{const u=new URL(value);return u.origin+u.pathname.slice(0,100);}catch{return '无来源地址';}}
 function renderPhotoEvidenceLedger(result){
@@ -28,6 +28,75 @@ async function refreshPhotoEvidenceLedger(){
  const result=await api.readPhotoEvidenceLedger(chrome.storage.local,{taskId,limit:100});
  renderPhotoEvidenceLedger(result);
  return result;
+}
+async function readBookmarkSearchTask(){
+ const raw=(await chrome.storage.local.get(BOOKMARK_TASK))[BOOKMARK_TASK];if(raw==null)return null;
+ if(!raw||raw.version!==1||typeof raw.taskId!=='string'||!/^[0-9a-f-]{36}$/i.test(raw.taskId)||typeof raw.query!=='string'||!raw.query.trim()||raw.query.length>512||!Number.isSafeInteger(raw.createdAt)||!Array.isArray(raw.targets)||raw.targets.length<1||raw.targets.length>10||!Array.isArray(raw.dispatch)||!['dispatching','opened','partial','collecting','completed','failed'].includes(raw.status))throw Error('书签搜索任务记录损坏');
+ if(new Set(raw.targets.map(x=>x?.id)).size!==raw.targets.length||raw.targets.some(x=>!x||typeof x.id!=='string'||!x.id||!['native','google-site'].includes(x.searchMode)))throw Error('书签搜索任务目标损坏');
+ return raw;
+}
+async function writeBookmarkSearchTask(next,expectedTaskId=null){
+ return navigator.locks.request(BOOKMARK_TASK,async()=>{
+  const prior=await readBookmarkSearchTask();
+  if(expectedTaskId&&prior?.taskId!==expectedTaskId)throw Error('书签搜索任务已变化');
+  const pending=['dispatching','opened','partial','collecting'];
+  if(prior&&prior.taskId!==next.taskId&&pending.includes(prior.status))throw Error('上一书签搜索任务尚未完成闭环');
+  await chrome.storage.local.set({[BOOKMARK_TASK]:next});
+  const saved=await readBookmarkSearchTask();if(!saved||JSON.stringify(saved)!==JSON.stringify(next))throw Error('书签搜索任务回读不一致');
+  return saved;
+ });
+}
+async function startBookmarkSearchTask(request){
+ const task={version:1,taskId:request.taskId,query:request.query,createdAt:Date.now(),
+  targets:request.targets.map(x=>({id:x.id,title:x.title,searchMode:x.searchMode})),selectionSignature:searchSelectionKey(),
+  dispatch:[],status:'dispatching',historySaved:false,historyStatus:'pending',resourceCount:0,
+  galleryTaskId:null,galleryImages:0,galleryOpened:false,missingTargets:[]};
+ await writeBookmarkSearchTask(task);
+ try{
+  const receipt=await chrome.runtime.sendMessage({type:'resourceBookmarkSearchHistoryStart',taskId:task.taskId,query:task.query,targets:task.targets});
+  task.historySaved=receipt?.saved===true;task.historyStatus=receipt?.saved?'started':receipt?.disabled?'disabled':'failed';
+ }catch{task.historyStatus='failed';}
+ return writeBookmarkSearchTask(task,task.taskId);
+}
+async function saveBookmarkSearchDispatch(task,dispatch){
+ const rows=dispatch.results.map(x=>({id:x.id,status:x.status,kind:x.kind||'',tabId:Number.isInteger(x.receipt?.tabId)?x.receipt.tabId:Number.isInteger(x.receipt?.id)?x.receipt.id:null,
+  sampleCount:Array.isArray(x.receipt?.items)?x.receipt.items.length:0}));
+ const ok=rows.filter(x=>x.status==='completed').length,failed=rows.length-ok;
+ return writeBookmarkSearchTask({...task,dispatch:rows,status:ok===rows.length&&!dispatch.stopped?'opened':ok?'partial':'failed',
+  dispatchCount:ok,dispatchFailures:failed,stopped:dispatch.stopped===true},task.taskId);
+}
+async function finalizeBookmarkSearchTask(checkpoint,nextCollection){
+ const task=await readBookmarkSearchTask();
+ if(!task||!['opened','partial','collecting'].includes(task.status)||task.query!==checkpoint?.query||!Array.isArray(checkpoint?.plan)||!Array.isArray(nextCollection?.batches))return null;
+ const targetIds=new Set(task.targets.map(x=>x.id));
+ if(checkpoint.plan.some(x=>!targetIds.has(x.id)))return null;
+ const batches=nextCollection.batches.filter(x=>targetIds.has(x.siteId));
+ const collected=new Set(batches.map(x=>x.siteId));
+ const errors=task.targets.filter(x=>!collected.has(x.id)).map(x=>({id:x.id,error:'NOT_COLLECTED'}));
+ const built=await JingSouBookmarkGalleryBridge.build({taskId:task.taskId,query:task.query,createdAt:task.createdAt,targets:task.targets,batches,errors});
+ const galleryKey='galleryTask:'+task.taskId,existing=(await chrome.storage.local.get(galleryKey))[galleryKey];
+ let galleryResult=null;
+ if(built.galleryImages||existing)galleryResult=await JingSouBookmarkGalleryBridge.persist(chrome.storage.local,navigator.locks,built.task);
+ const galleryImages=galleryResult?.task?.images?.length||0;
+ let galleryOpened=false;
+ if(galleryImages){
+  const url=chrome.runtime.getURL('gallery.html')+'?task='+encodeURIComponent(task.taskId);
+  const tabs=await chrome.tabs.query({}),tab=tabs.find(x=>x.url===url);
+  if(tab)galleryOpened=true;else{const opened=await chrome.tabs.create({url,active:true});galleryOpened=Number.isInteger(opened?.id);}
+ }
+ let historyReceipt=null;
+ if(task.historySaved){
+  try{historyReceipt=await chrome.runtime.sendMessage({type:'resourceBookmarkSearchHistoryComplete',taskId:task.taskId,
+   status:built.complete&&galleryResult?.saved&&galleryOpened?'completed':'partial',
+   count:built.resourceCount,galleryTaskId:galleryImages?task.taskId:null});}catch{}
+ }
+ const historyStatus=task.historySaved?(historyReceipt?.saved?'completed':'pending'):task.historyStatus;
+ const complete=!!(built.complete&&galleryResult?.saved&&galleryOpened&&historyReceipt?.saved);
+ const next={...task,status:complete?'completed':'partial',collectionStatus:built.complete?'complete':'partial',
+  resourceCount:built.resourceCount,galleryTaskId:galleryImages?task.taskId:null,galleryImages,galleryOpened,
+  missingTargets:built.missing,uncollectedFallback:built.uncollectedFallback,historyStatus};
+ await writeBookmarkSearchTask(next,task.taskId);
+ return '书签搜索闭环：资源 '+built.resourceCount+' 条；图库图片 '+galleryImages+' 张；未采集网站 '+built.missing.length+' 个；历史回执 '+historyStatus+'；'+(complete?'全部回读通过。':'尚未全部闭环，未标记成功。');
 }
 
 // Local, bounded observations. Separate from resource/task commits; no search terms, page URLs or raw errors.
