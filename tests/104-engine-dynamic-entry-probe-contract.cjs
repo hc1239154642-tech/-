@@ -2,12 +2,12 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync('tests/104-engine-dynamic-entry-probe.py','utf8');
-const ids=[
- 'google-lens','google-lens-hk','google-lens-jp','google-lens-uk','google-lens-de','google-lens-fr','google-lens-ca','google-lens-au',
- 'pinterest-lens','pinterest-lens-us','pinterest-lens-uk','pinterest-lens-de','pinterest-lens-fr','pinterest-lens-jp',
- 'yandex-ge','yandex-ge-images','lianty','3d66-image','znzmo-visual','jjkjnet-visual'
-];
-for(const id of ids)assert.ok(source.includes('"'+id+'"'),'dynamic probe target missing: '+id);
+assert.match(source,/f"google-lens\\{suffix\\}"/);
+assert.match(source,/f"pinterest-lens\\{suffix\\}"/);
+for(const suffix of ['','-hk','-jp','-uk','-de','-fr','-ca','-au'])assert.ok(source.includes('"'+suffix+'"'),'Google regional suffix missing: '+suffix);
+for(const suffix of ['','-us','-uk','-de','-fr','-jp'])assert.ok(source.includes('"'+suffix+'"'),'Pinterest regional suffix missing: '+suffix);
+for(const id of ['yandex-ge','yandex-ge-images','lianty','3d66-image','znzmo-visual','jjkjnet-visual'])
+ assert.ok(source.includes('"'+id+'"'),'dynamic probe target missing: '+id);
 assert.match(source,/DELAY_MS\s*=\s*\(700,\s*3200\)/);
 assert.match(source,/for frame in page\.frames/);
 assert.match(source,/page\.wait_for_timeout\(delay\)/);
