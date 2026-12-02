@@ -54,3 +54,8 @@ A.match(hub,/searchPlan\.slice\(start,start\+100\)/,'large plans render at most 
 for(const id of ['searchScopeStatus','searchSelectAll','searchInvert','searchClear','searchPlanPagination'])A.ok(html.includes('id="'+id+'"'),'missing '+id);
 A.ok(html.includes('<script src="search-scope.js"></script>'),'shared search-scope module is loaded before hub');
 console.log('TOTAL 30 PASS; native + Google site fallback + per-site selection and stale-plan fences');
+
+A.match(dispatcher,/\['verified','results-read','opened'\]/,'dispatch outcomes must distinguish verified, observed results and tab-open only');
+A.match(hub,/evidence\?\.searchReceiptProof\?'verified':'results-read'/,'formal result capture is not promoted to verified without explicit receipt proof');
+A.match(hub,/已打开 .*已读取结果 .*已验证 .*失败 .*未执行/,'UI exposes separate opened, observed, verified, failed and not-run counts');
+A.ok(!/status==='completed'/.test(hub),'generic completed status must not disguise tab opening as search success');
