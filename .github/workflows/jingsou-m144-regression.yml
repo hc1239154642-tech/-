@@ -248,6 +248,26 @@ jobs:
 
       - name: M148 trigger association evidence DOM regression
         run: python tests/m148-trigger-association-evidence-dom.py
+      - name: M151 eight-step workflow preflight DOM regression
+        run: python tests/bml-workflow-preflight-dom.py
+      - name: M151 workflow V4 form discovery DOM regression
+        run: python tests/bml-workflow-v4-form-dom.py
+      - name: M151 workflow V4 formal GET handoff DOM regression
+        run: python tests/bml-workflow-v4-formal-dom.py
+      - name: M151 workflow V4 pagination handoff DOM regression
+        env:
+          WF_PAGE: "1"
+        run: python tests/bml-workflow-v4-formal-dom.py
+      - name: M151 workflow V4 POST handoff DOM regression
+        env:
+          WF_POST: "1"
+        run: python tests/bml-workflow-v4-formal-dom.py
+      - name: M151 workflow V5 POST boundary DOM regression
+        run: python tests/bml-workflow-v5-post-boundary-dom.py
+      - name: M151 workflow V5 POST actual DOM regression
+        run: python tests/bml-workflow-v5-post-dom.py
+      - name: M151 workflow trial DOM and network admission regression
+        run: python tests/bml-workflow-trial-dom.py
 
       - name: Learned upload learner DOM regression
         run: python tests/r15-s57-s63-learned-upload-dom.py
