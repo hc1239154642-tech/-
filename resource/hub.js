@@ -770,7 +770,7 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,
 }
   else await writePending(checkpoint,null);
   if(checkpoint.searchTaskId){const collectionTargets=checkpoint.completed.map(done=>{const planned=checkpoint.plan.find(p=>p.id===done.id);return planned?{id:done.id,targetRunId:planned.targetRunId,collectionStatus:done.batch?(done.batch.items?.length?'collected':'empty'):'failed',itemCount:done.batch?.items?.length||0}:null;}).filter(Boolean);try{const receipt=await chrome.runtime.sendMessage({type:'bookmarkSearchCollectionUpdate',searchTaskId:checkpoint.searchTaskId,targets:collectionTargets});collectionHistorySaved=receipt?.ok===true&&receipt.updated===true;}catch{collectionHistorySaved=false;}}
-  status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':'')+(collectionHistorySaved===false?'；资源已保存，但搜索历史的 collected 状态回写未确认':'')+(collectionHistorySaved===true?'；搜索历史已回写独立 collected 状态':''));
+  status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':'')+(collectionHistorySaved===false?(successes?'；资源已保存，但搜索历史的 collected 状态回写未确认':'；本次未产生成功资源批次，搜索历史的失败状态回写未确认'):'')+(collectionHistorySaved===true?'；搜索历史已回写独立 collected 状态':''));
   await renderHealth();
  });
 }
