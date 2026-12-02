@@ -1,6 +1,7 @@
 /* One safe handoff contract shared by research UI, manager UI and MV3 worker. */
 (function(root){
 'use strict';
+const Contract=typeof module==='object'&&module.exports?require('./upload-handoff-contract.js'):root.JingSouUploadHandoffContract;
 const ALLOWED_SENDER_PATHS=new Set(['/options.html','/visual-v4/index.html','/research/v4-visual-lab/index.html']);
 function httpsUrl(value,label){
  let u;try{u=new URL(value);}catch{throw Error(label+' 地址无效');}
@@ -16,7 +17,9 @@ function create(registry,expansion,id){
  const targetUrl=httpsUrl(spec.home,'官网'),evidenceUrl=httpsUrl(spec.source,'证据');
  if(targetUrl!==httpsUrl(row.home,'候选官网')||evidenceUrl!==httpsUrl(row.source,'候选证据'))throw Error('人工交接来源与注册表记录不一致');
  if(typeof spec.instruction!=='string'||!spec.instruction.trim()||spec.instruction.length>1200)throw Error('人工交接说明无效');
- return Object.freeze({schema:'jingsou-manual-handoff-1',engineId:row.id,engineName:row.name,category:row.category,action:'OPEN_OFFICIAL_PAGE',status:'USER_ACTION_REQUIRED',targetUrl,evidenceUrl,instruction:spec.instruction,limits:spec.limits||Object.freeze({}),executionMode:'MANUAL_ONLY',automatedUpload:false,automatedSubmit:false,automatedCollection:false,requiresUserGesture:true});
+ if(!Contract?.manual)throw Error('统一上传交接契约不可用');
+ const contract=Contract.manual({candidateId:id,engineId:row.id,engineName:row.name,category:row.category,targetUrl,evidenceUrl});
+ return Object.freeze({schema:'jingsou-manual-handoff-1',engineId:row.id,engineName:row.name,category:row.category,action:'OPEN_OFFICIAL_PAGE',status:'USER_ACTION_REQUIRED',targetUrl,evidenceUrl,instruction:spec.instruction,limits:spec.limits||Object.freeze({}),executionMode:'MANUAL_ONLY',automatedUpload:false,automatedSubmit:false,automatedCollection:false,requiresUserGesture:true,contract});
 }
 function senderAllowed(sender,extensionId,extensionBaseUrl){
  if(!sender||sender.id!==extensionId||typeof sender.url!=='string')return false;
