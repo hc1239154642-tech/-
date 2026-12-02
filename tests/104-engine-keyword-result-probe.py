@@ -30,6 +30,20 @@ def safe_origin_path(value):
         return ""
 
 
+def classify_probe_status(http_status, final_origin_path, dom):
+    """Separate transport success from page structure; never call HTTP 200 a result page."""
+    if not isinstance(http_status,int) or http_status<200 or http_status>=400:
+        return "HTTP_ERROR"
+    path=urlsplit(final_origin_path or "").path or "/"
+    if "/blocked" in path.lower() or dom.get("challengeSignal"):
+        return "ACCESS_BLOCKED"
+    if dom.get("resultCardCandidates"):
+        return "STRUCTURAL_CANDIDATES_UNVERIFIED"
+    if path=="/":
+        return "HOME_OR_SHELL_ONLY"
+    return "NO_RESULT_STRUCTURE"
+
+
 async def inspect_target(browser, target, semaphore):
     async with semaphore:
         context = await browser.new_context(locale="en-US", timezone_id="UTC", viewport={"width": 1365, "height": 900})
@@ -41,7 +55,7 @@ async def inspect_target(browser, target, semaphore):
             "origin": target["origin"],
             "entryPath": target["path"],
             "checkedAt": started,
-            "status": "BLOCKED",
+            "status": "NAVIGATION_PENDING",
             "navigationTimeoutMs": TIMEOUT_MS,
             "liveVerified": False,
             "siteAdapterAcceptance": False,
@@ -50,7 +64,7 @@ async def inspect_target(browser, target, semaphore):
         try:
             response = await page.goto(target["url"], wait_until="domcontentloaded", timeout=TIMEOUT_MS)
             record["httpStatus"] = response.status if response else None
-            record["status"] = "RESULT_SURFACE_REACHED" if response and 200 <= response.status < 400 else "HTTP_ERROR"
+            record["status"] = "HTTP_OK_PENDING_DOM" if response and 200 <= response.status < 400 else "HTTP_ERROR"
             record["finalOriginPath"] = safe_origin_path(page.url)
             dom = await page.evaluate("""() => {
               const visible = el => { const r=el.getBoundingClientRect(), s=getComputedStyle(el); return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'; };
@@ -99,7 +113,11 @@ async def inspect_target(browser, target, semaphore):
               };
             }""")
             record.update(dom)
+            record["resultCardCandidateCount"] = len(dom.get("resultCardCandidates", []))
+            record["status"] = classify_probe_status(record.get("httpStatus"), record.get("finalOriginPath"), dom)
         except Exception as exc:
+            if record.get("httpStatus") and 200 <= record["httpStatus"] < 400:
+                record["status"] = "DOM_INSPECTION_FAILED"
             record["errorClass"] = type(exc).__name__
             record["error"] = "navigation failed; URL and query redacted"
             record["finalOriginPath"] = safe_origin_path(page.url)
