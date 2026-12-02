@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0;
+const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,activeBookmarkSearch=null;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
 // Local, bounded observations. Separate from resource/task commits; no search terms, page URLs or raw errors.
 const HEALTH=KEY+'RuleHealth',HEALTH_LIMIT=100;let healthRenderEpoch=0;
@@ -681,13 +681,36 @@ async function collectionWorkflowCheck(row,query,marker){
   if(!action||!same({source:action.source,revision:action.revision},marker)||!await chrome.permissions.contains({origins:[new URL(row.url).origin+'/*']}))throw Error('正式 V4 采集规则或授权已变化');}
  return true;
 }
-async function collectionPlan(query,selection,scrolling){
- let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
- if(!rows.length||rows.length>10)throw Error('请选择1至10个已配置采集规则的网站');for(const row of rows){if(scrolling&&row.rule.scopedRoot&&!row.rule.scrollPlan)throw Error('嵌套采集不支持顶层滚动，请取消滚动选项');row.pages=ResourceCollector.pageUrls(row.url,row.rule,rules[row.id]);row.workflow=await collectionWorkflowMarker(row);}
- if(rows.reduce((n,x)=>n+x.pages.length-1,0)>10)throw Error('本次额外分页最多10页，请缩小搜索范围');
- const fullPlan=rows.map(x=>({id:x.id,url:x.url,ruleKey:JSON.stringify({rule:x.rule,scrolling,...(x.workflow?{workflow:x.workflow}:{})})}));if(fullPlan.some(x=>x.ruleKey.length>4096))throw Error("采集规则序列化超限");return {rows,fullPlan};
+async function bookmarkContextForCollection(query,siteIds,expectedSearchTaskId=null){
+ let context=activeBookmarkSearch;
+ if(expectedSearchTaskId||!context||context.query!==query){
+  const stored=await chrome.storage.local.get(['resourceBookmarkSearchContext','searchHistory']);
+  if(expectedSearchTaskId){
+   const record=(stored.searchHistory||[]).find(x=>x?.bookmarkSearch===true&&x.searchTaskId===expectedSearchTaskId&&x.value===query);
+   context=record?{searchTaskId:record.searchTaskId,query:record.value,targets:(record.bookmarkTargets||[]).filter(x=>x.status==='completed').map(x=>({id:x.bookmarkId,targetRunId:x.targetRunId}))}:null;
+  }else{
+   context=stored.resourceBookmarkSearchContext||null;
+   if(!context||context.query!==query){
+    const record=(stored.searchHistory||[]).find(x=>x?.bookmarkSearch===true&&x.value===query&&(x.bookmarkTargets||[]).some(t=>siteIds.includes(t.bookmarkId)&&t.status==='completed'));
+    context=record?{searchTaskId:record.searchTaskId,query:record.value,targets:(record.bookmarkTargets||[]).filter(x=>x.status==='completed').map(x=>({id:x.bookmarkId,targetRunId:x.targetRunId}))}:null;
+   }
+  }
+ }
+ if(!context||context.query!==query||expectedSearchTaskId&&context.searchTaskId!==expectedSearchTaskId)return null;
+ const targetRunById=new Map((context.targets||[]).map(x=>[x.id,x.targetRunId]));
+ if(!siteIds.length||siteIds.some(id=>!targetRunById.has(id)))return null;
+ return {searchTaskId:context.searchTaskId,targetRunById};
 }
-function newTask(mode,query,plan,prior){return ResourceCatalog.task({version:1,mode,base:canonical(snapshot),query,startedAt:new Date().toISOString(),plan,completed:mode==='retry'?prior.batches.map(b=>({id:b.siteId,batch:b})):[]});}
+async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=null){
+ let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
+ if(!rows.length||rows.length>10)throw Error('请选择1至10个已配置采集规则的网站');
+ const bookmarkContext=await bookmarkContextForCollection(query,rows.map(x=>x.id),expectedSearchTaskId);
+ if(bookmarkContext)rows=rows.map(row=>({...row,targetRunId:bookmarkContext.targetRunById.get(row.id)}));
+ for(const row of rows){if(scrolling&&row.rule.scopedRoot&&!row.rule.scrollPlan)throw Error('嵌套采集不支持顶层滚动，请取消滚动选项');row.pages=ResourceCollector.pageUrls(row.url,row.rule,rules[row.id]);row.workflow=await collectionWorkflowMarker(row);}
+ if(rows.reduce((n,x)=>n+x.pages.length-1,0)>10)throw Error('本次额外分页最多10页，请缩小搜索范围');
+ const fullPlan=rows.map(x=>({id:x.id,url:x.url,ruleKey:JSON.stringify({rule:x.rule,scrolling,...(x.workflow?{workflow:x.workflow}:{})}),...(bookmarkContext?{targetRunId:x.targetRunId}:{})}));if(fullPlan.some(x=>x.ruleKey.length>4096))throw Error("采集规则序列化超限");return {rows,fullPlan,searchTaskId:bookmarkContext?.searchTaskId||null};
+}
+function newTask(mode,query,plan,prior,searchTaskId=null){return ResourceCatalog.task({version:searchTaskId?2:1,mode,base:canonical(snapshot),query,startedAt:new Date().toISOString(),plan,...(searchTaskId?{searchTaskId}:{}),completed:mode==='retry'?prior.batches.map(b=>({id:b.siteId,batch:b})):[]});}
 async function executeTask(checkpoint,rows,scrolling,resume,formal=null){
  // Fully staged tasks have no network work: commit only the durable snapshot.
  if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume);
