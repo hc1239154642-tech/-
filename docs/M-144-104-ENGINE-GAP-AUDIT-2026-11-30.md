@@ -148,3 +148,18 @@ Artifact：jingsou-104-entry-surface-18d5f22615190643d483d77dd4eef822eefc1e78（
 Artifact：`jingsou-104-entry-surface-6747690f2950680a98b6bf23e537dadf3b1bcd6d`（GitHub Actions 保存 14 天）。
 
 **边界：** 该探测证明 47 个公开入口页面在本次 GitHub Runner 会话中可达；不证明桌面端权限、登录态、文件上传、服务端接收、结果解析、分页或 Windows Chrome 实机验收。104 个正式引擎的 `liveVerified` 仍为 0/104。
+
+
+## 2026-12-02｜M151 集成回归状态校准
+
+GitHub Actions Run `46834923090` 实际执行 109 个步骤，97 项成功，唯一失败为学习器上传 DOM 测试夹具缺少 `chrome.tabs.update` mock；不是 104 引擎生产规则失败。
+
+- 104 引擎规则矩阵完整性、生产目录一致性、运行时规则覆盖静态审计及证据上传：PASS。
+- 40 候选来源边界与 manual-only 安全门禁：PASS；候选仍全部 disabled、non-executable。
+- BUG-22 证据台账及宿主验收完整性：PASS；这只证明台账字段/门禁没有被伪造为已验收，不代表 22 项全部关闭。
+- Windows Chrome 严格宿主回执校验器及语法：PASS；尚无本轮 Windows Chrome 实机回执。
+- 43 区域 + 4 专业入口的只读探测、20 个优先站点延迟 DOM/iframe 只读探测：PASS。没有登录、选文件、上传、提交或结果采集。
+- `liveVerified` 仍为 **0/104**；47 个公开入口可达和 20 个延迟 DOM 可观察，不等于 104 个引擎真实搜索通过。
+- 学习器上传 DOM 测试已补齐 `chrome.tabs.update` mock，并增加失败诊断；后续 CI 重跑通过前，不声明学习器回归关闭。
+
+当前下一步仍是先完成学习器 DOM 回归，再继续其余 DOM 门禁及最终 Windows Chrome 实机验收。禁止用静态矩阵、只读探测、离线 DOM 或回执校验器替代真实宿主验收。
