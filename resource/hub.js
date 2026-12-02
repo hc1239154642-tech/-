@@ -199,31 +199,47 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
 async function openSearches(recover=false){
  if(busy||!loaded)return status('请等待初始化或保存');
  const query=$('keyword').value;
- let plan,rows;
- if(recover){plan=makePlan();if(!plan)return;rows=plan.filter(x=>x.status==='ready');}
+ let plan,rows,selectedIds;
+ if(recover){plan=makePlan();if(!plan)return;rows=plan.filter(x=>x.status==='ready');selectedIds=rows.map(x=>x.id);}
  else{
   if(!ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection))return status('搜索计划已过期；请重新生成后再打开。');
-  plan=searchPlan;rows=ResourceSearchScope.selectedRows(plan,searchTargets);
+  plan=searchPlan;rows=ResourceSearchScope.selectedRows(plan,searchTargets);selectedIds=[...searchTargets];
  }
  if(!rows.length)return status('没有已配置的搜索');
  if(recover&&rows.length!==1)return status('请选择一个待复核站点并输入原关键词');
  if(rows.length>10)return status('请缩小范围至10站以内');
- if(!recover){const fallbackCount=rows.filter(x=>x.searchMode==='google-site').length;if(!confirm('打开 '+rows.length+' 个网站搜索？其中 '+fallbackCount+' 个使用 Google site: 定向搜索（只打开 Google 结果页）；其余原生搜索按已部署规则执行。'))return;}
+ const selectionSignature=recover?ResourceSearchScope.selectionKey(new Set(selectedIds)):searchSelectionKey();
+ const request=ResourceSearchDispatcher.createRequest({plan,selectedIds,query,expectedQuery:query,selectionSignature,expectedSelectionSignature:recover?selectionSignature:searchPlanSelection,taskId:crypto.randomUUID(),maxTargets:10});
+ if(!recover){const fallbackCount=request.targets.filter(x=>x.searchMode==='google-site').length;if(!confirm('执行 '+request.targets.length+' 个已选网站搜索？其中 '+fallbackCount+' 个使用 Google site: 定向搜索（只打开 Google 结果页）；其余使用网站原生搜索规则。未选网站不会派发。'))return;}
  busy=true;
  try{
-  let ok=0;const failures=[];
-  for(const row of rows){
-   try{
-    await assertBase();
-    if(row.searchMode==='google-site'){await chrome.tabs.create({url:row.url,active:false});ok++;continue;}
+  const dispatch=await ResourceSearchDispatcher.dispatch(request,{
+   isCurrent:async()=>{
+    try{
+     await assertBase();
+     if($('keyword').value!==query)return false;
+     return recover||ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection);
+    }catch{return false;}
+   },
+   runNative:async row=>{
     const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
     if(recover&&!action)throw Error('请选择原正式表单搜索规则');
-    if(action)await runFormalSearch(row,query,action,{recover});
-    else await chrome.tabs.create({url:row.url,active:false});
-    ok++;
-   }catch(e){failures.push(row.title+'：'+String(e.message||e).slice(0,160));}
-  }
-  status((recover?'原结果页只读复核 ':'打开 ')+ok+'/'+rows.length+' 个网站；未归档采集。'+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):''));
+    if(action)return runFormalSearch(row,query,action,{recover});
+    const tab=await chrome.tabs.create({url:row.url,active:false});
+    if(!Number.isInteger(tab?.id))throw Error('原生搜索标签页创建未确认');
+    return {kind:'native-search-url',tabId:tab.id};
+   },
+   runFallback:async row=>{
+    const url=new URL(row.url);
+    if(!['www.google.com','www.google.co.jp','www.google.co.uk','www.google.com.hk'].includes(url.hostname)||!url.pathname.startsWith('/search')||!url.searchParams.get('q')?.startsWith('site:'))throw Error('Google site: 定向搜索地址无效');
+    const tab=await chrome.tabs.create({url:url.href,active:false});
+    if(!Number.isInteger(tab?.id))throw Error('Google 定向搜索标签页创建未确认');
+    return {kind:'google-site-search',tabId:tab.id};
+   }
+  });
+  const ok=dispatch.results.filter(x=>x.status==='completed').length;
+  const failures=dispatch.results.filter(x=>x.status!=='completed').map(x=>(x.title||x.id)+'：'+x.error);
+  status('书签搜索任务 '+request.taskId+'：'+ok+'/'+request.targets.length+' 项已派发；'+(dispatch.stopped?'任务因计划变化停止；':'')+'Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项；未归档采集。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
  }finally{busy=false;}
 }
 $('open').onclick=()=>openSearches();
