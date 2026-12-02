@@ -216,6 +216,36 @@ t('IKEA room-photo upload remains research-only and cannot become a reverse-imag
  A.match(x.note,/最大 30MB/);A.match(x.note,/不是通用反向图片搜索/);
  A.equal(x.enabled,false);A.equal(x.executable,false);A.ok(!ctx.V4Expansion.handoff(all,'v4-ikea'));
 });
+t('Depositphotos is promoted only to bounded manual stock-library handoff after official upload proof',()=>{
+ const x=R.get('v4-depositphotos');A.ok(x);A.equal(x.mode,'manual');
+ A.equal(x.source,'https://depositphotos.com/search-by-image.html');
+ A.match(x.note,/JPG\/PNG\/WebP\/BMP\/TIFF/);A.match(x.note,/最大 10MB/);A.match(x.note,/站内素材检索/);
+ A.equal(x.enabled,false);A.equal(x.executable,false);
+ const h=ctx.V4Expansion.handoff(all,'v4-depositphotos');
+ A.equal(h.status,'MANUAL_ONLY');A.equal(h.maxBytes,10000000);
+ A.deepEqual(Array.from(h.limits.formats),['jpg','png','webp','bmp','tiff']);
+});
+t('remaining provider evidence batch 02 preserves uncertainty, privacy and no-automation boundaries',()=>{
+ const rows={
+  'v4-copyseeker':{mode:'manual',parts:['完整条款与隐私政策正文当前无法读取','不能据此认定商业用途','不上传保密/敏感图片']},
+  'v4-kagi':{mode:'explicit-post',parts:['/reverse/upload','file 字段 POST','仍待实站验证']},
+  'v4-dreamstime':{mode:'research',parts:['自动分类','对象检测','不是反向图片搜索']},
+  'v4-picdetective':{mode:'research',parts:['个人非商业使用','禁止脚本、机器人及自动化访问','一天过期']},
+  'v4-rimg':{mode:'manual',parts:['Google Lens','Yandex','保留45天','非保密图片']},
+  'v4-reversely':{mode:'research',parts:['Reverse Image Search','bots/scripts','保持 research']},
+  'v4-imagereverse':{mode:'research',parts:['最多保留30天','Face Recognition','不得上传未经授权或敏感图片']},
+  'v4-duplichecker':{mode:'research',parts:['付费页面列出 20MB','第三方数据流仍需核实','Face Search']},
+  'v4-reverly':{mode:'research',parts:['官方网页提供 Reverse Image Search','最大 20MB','FAQ 列 JPG/JPEG/PNG','不识别个人']},
+  'v4-aliprice':{mode:'research',parts:['本地图片上传','跨平台聚合工具','不代表各目标商城原生接口开放']},
+  'v4-searchbyimage':{mode:'research',parts:['PC/手机上传','跨平台聚合服务','留存、第三方转发和自动化使用条款尚未核实']}
+ };
+ for(const [id,spec] of Object.entries(rows)){
+  const x=R.get(id);A.ok(x,'missing '+id);A.equal(x.mode,spec.mode,id+' mode');
+  for(const part of spec.parts)A.ok(x.note.includes(part),id+' missing '+part);
+  A.equal(x.enabled,false,id+' must remain disabled');A.equal(x.executable,false,id+' must remain non-executable');
+  if(spec.mode!=='manual')A.ok(!ctx.V4Expansion.handoff(all,id),id+' must not create a handoff');
+ }
+});
 t('JavaScript and JSON visual candidate catalogs remain synchronized for evidence-bearing fields',()=>{
  const json=JSON.parse(read('research/v4-visual-lab/catalog.json'));
  const keys=['id','name','mode','evidence','source','home','note'];
