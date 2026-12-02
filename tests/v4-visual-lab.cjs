@@ -9,7 +9,7 @@ t('old baseline 104 IDs',()=>assert.equal(oldIds.length,104));
 t('no new ID collision',()=>assert.equal(new Set([...oldIds,...catalog.map(x=>x.id)]).size,104+catalog.length));
 t('all candidates disabled and unverified',()=>assert.ok(catalog.every(x=>!x.enabled&&!x.hostVerified&&!x.collectionVerified)));
 t('only Kagi explicit POST',()=>assert.deepEqual(catalog.filter(x=>x.mode==='explicit-post').map(x=>x.id),['v4-kagi']));
-t('official desktop manual evidence',()=>assert.equal(catalog.filter(x=>x.evidence==='provider-doc'&&['manual','explicit-post'].includes(x.mode)).length,20));
+t('official desktop manual evidence allowlist',()=>assert.deepEqual(catalog.filter(x=>x.evidence==='provider-doc'&&['manual','explicit-post'].includes(x.mode)).map(x=>x.id).sort(),['v4-123rf','v4-360-visual','v4-adobe-stock','v4-alamy','v4-au-design','v4-copyseeker','v4-freepik','v4-getty','v4-graphic-image-park','v4-icons8','v4-istock','v4-kagi','v4-nz-trademark','v4-pixta','v4-pond5','v4-shutterstock','v4-stocksy','v4-tmview','v4-unsplash','v4-vcg','v4-wipo-brand'].sort()));
 t('Pond5 is manual-only visual similarity, not global reverse search',()=>{const x=catalog.find(x=>x.id==='v4-pond5');assert.equal(x.mode,'manual');assert.match(x.source,/pond5\.com\/help\/en\/articles\/10086049/);assert.match(x.note,/不是全网反搜/);});
 t('Magnific uses current platform-wide visual-search documentation without claiming global reverse search',()=>{const x=catalog.find(x=>x.id==='v4-freepik');assert.equal(x.mode,'manual');assert.match(x.source,/magnific\.com\/ai\/docs\/troubleshooting/);assert.match(x.note,/不是全网反搜/);});
 t('no automatic activation for research-only',()=>assert.ok(catalog.filter(x=>x.evidence!=='provider-doc').every(x=>x.mode==='research')));
