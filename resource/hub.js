@@ -218,7 +218,7 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
    const searchReceiptProof=rule.searchReceipt?await verifySearchReceipt(sample,rule.searchReceipt,check):null;
    await recheckRulePages([sample],rule,check);
    await check();
-   return {...sample,searchReceiptProof};
+   return {...sample,searchReceiptProof,status:'verified-complete',evidence:{resultCount:sample.items.length,documentId:binding.documentId,sourceUrl:row.url}};
   };
   if(!formalPost&&!formalGet)return read();
   const plan={row:{site:origin,id:row.id},pages:[row.url],action:{source:action.source,revision:action.revision,method:action.method,actionUrl:action.actionUrl}};
@@ -256,19 +256,20 @@ async function openSearches(recover=false){
     if(action)return runFormalSearch(row,query,action,{recover});
     const tab=await chrome.tabs.create({url:row.url,active:false});
     if(!Number.isInteger(tab?.id))throw Error('原生搜索标签页创建未确认');
-    return {kind:'native-search-url',tabId:tab.id};
+    return {kind:'native-search-url',status:'opened',tabId:tab.id};
    },
    runFallback:async row=>{
     const url=new URL(row.url);
     if(!['www.google.com','www.google.co.jp','www.google.co.uk','www.google.com.hk'].includes(url.hostname)||!url.pathname.startsWith('/search')||!url.searchParams.get('q')?.startsWith('site:'))throw Error('Google site: 定向搜索地址无效');
     const tab=await chrome.tabs.create({url:url.href,active:false});
     if(!Number.isInteger(tab?.id))throw Error('Google 定向搜索标签页创建未确认');
-    return {kind:'google-site-search',tabId:tab.id};
+    return {kind:'google-site-search',status:'opened',tabId:tab.id};
    }
   });
-  const ok=dispatch.results.filter(x=>x.status==='completed').length;
-  const failures=dispatch.results.filter(x=>x.status!=='completed').map(x=>(x.title||x.id)+'：'+x.error);
-  status('书签搜索任务 '+request.taskId+'：'+ok+'/'+request.targets.length+' 项已派发；'+(dispatch.stopped?'任务因计划变化停止；':'')+'Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项；未归档采集。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
+  const count=state=>dispatch.results.filter(x=>x.status===state).length;
+  const verified=count('completed'),opened=count('opened'),unverified=count('unverified'),failed=count('failed'),notRun=count('not-run');
+  const issues=dispatch.results.filter(x=>['unverified','failed','not-run'].includes(x.status)).map(x=>(x.title||x.id)+'：'+(x.error||x.status));
+  status('书签搜索任务 '+request.taskId+'：结果已核验 '+verified+'，仅打开网站 '+opened+'，未取得回执 '+unverified+'，失败 '+failed+'，未执行 '+notRun+'。'+(dispatch.stopped?'任务因计划变化停止；':'')+'Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项。'+(issues.length?'待处理：'+issues.join('；'):''));
  }finally{busy=false;}
 }
 if($('photoEvidenceRefresh'))$('photoEvidenceRefresh').onclick=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据回读失败：'+e.message;}};
