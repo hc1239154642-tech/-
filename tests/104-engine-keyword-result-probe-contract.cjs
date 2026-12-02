@@ -2,7 +2,7 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process');
 const targets=JSON.parse(cp.execFileSync('node',['tests/104-engine-keyword-result-probe-targets.cjs'],{encoding:'utf8'}));
 A.equal(targets.schema,1);
-A.deepEqual(targets.targets.map(x=>x.id),['mungfali','xiaohongshu','huaban','wechat-search','yahoo-web']);
+A.deepEqual(targets.targets.map(x=>x.id),['startpage','dogpile','qwant','oscobo','gibiru']);
 A.ok(targets.targets.every(x=>x.url.startsWith('https://')&&x.origin.startsWith('https://')&&!x.url.includes('#')));
 const py=fs.readFileSync('tests/104-engine-keyword-result-probe.py','utf8');
 A.match(py,/page\.goto\(target\["url"\], wait_until="domcontentloaded", timeout=TIMEOUT_MS\)/);
