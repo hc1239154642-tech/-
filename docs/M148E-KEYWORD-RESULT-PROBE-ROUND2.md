@@ -27,3 +27,22 @@
 5. 所有 104 个 Windows Chrome 宿主验收状态继续 OPEN。
 
 本批次不代表五站适配通过，也不代表 24 个通用回退缺口已经关闭。
+
+
+## 第二批探测回执（CI Run #1176 / 2026-12-02）
+
+只读 GET/DOM 探测结果：
+
+| 站点 | HTTP/状态 | 可见 DOM 观察 | 结论 |
+|---|---|---|---|
+| Mungfali | 403 / HTTP_ERROR | 无可见图片、链接或结果卡 | 环境/站点阻断；不猜测适配器 |
+| 小红书 | 200 / RESULT_SURFACE_REACHED | 2 张可见图片、7 个链接；没有满足图片+来源链接的重复结果卡候选 | 只到达页面壳层，未取得可用解析证据 |
+| 花瓣 | 405 / HTTP_ERROR | 3 张图片、1 个链接，但 HTTP 方法被拒绝 | 阻断，不改用未证实接口 |
+| 微信搜一搜 | 200 / RESULT_SURFACE_REACHED | 页面正文、图片、链接均为 0 | 空页面，不构成结果页证据 |
+| Yahoo 网页 | 500 / HTTP_ERROR | 无有效 DOM 结果 | 服务端错误，保持阻断 |
+
+**本批结果：** 2/5 只读导航返回 200，0/5 取得可接入的结果卡结构；未新增 parser、未改变任何 liveVerified / siteAdapterAcceptance / paginationEvidenceVerified 状态。
+
+## 第三批探测排期
+
+下一批五个通用关键词回退站点：Startpage、Dogpile、Qwant、Oscobo、Gibiru。继续采用公开 GET + 初始 DOM 只读检查，不做登录、点击、上传、提交、滚动或下载。
