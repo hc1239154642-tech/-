@@ -130,9 +130,8 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 
 ## 7. 尚未验证与禁止宣称通过
 
-- PR #94 head `0d1c5c40d3949497f3a1d7f8f7d700b88a6389af` 对应主集成 Run `46980317814` 与 Focused Run `46980317712`；两个 job 均 job-level failure，`steps=null`、`logs_url=null`，未进入 Checkout / Node / 测试步骤。
-- 当前已回读 PR head `b255223ee1d19a0f3fffdd75a03b7dd8d64d989b`，未取得该精确提交的 Actions run。此前多次 rerun 也没有产生步骤日志。
-- 因此本轮新增测试统一标记为 `NOT VERIFIED / RUNNER STARTUP BLOCKED`；不是 PASS，也没有证据将其归因为源码测试失败。
+- 最新 PR #94 head `1909f8a6acfb99c2d92a18db6b012b86472a4f79` 对应 push 主集成 Run `46980492498`、push Focused Run `46980492456`、PR Focused Run `46980506543`。三个 job 均 job-level failure，GitHub 返回 `steps=null`、`logs_url=null`，没有进入 Checkout / Node / 测试步骤。
+- 多次重新触发后仍无执行步骤和日志；当前判定 `NOT VERIFIED / RUNNER STARTUP BLOCKED`。这不是代码测试失败，也绝不能记作 PASS。
 - 本地执行尚未完成；不得将文件已提交等同测试通过。
 - Windows Chrome 实机、Service Worker 休眠/重启、原生存储、真实网站搜索、104 引擎逐站、22 项 BUG 宿主核销仍未关闭。
 - 40 个候选仍是来源证据审计，不代表实站验收。
