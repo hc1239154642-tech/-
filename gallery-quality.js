@@ -400,7 +400,7 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
     if(!matches.length)return image;
     if(matches.length!==1||used.has(matches[0].evidenceId))throw Error('照片证据与图库图片身份不唯一');
     const row=matches[0],bytes=validOriginalByteEvidence(image.originalByteEvidence);
-    if(image.originalVerified!==true||image.verifiedOriginalUrl!==row.candidateUrl||image.originalWidth!==row.width||image.originalHeight!==row.height||!bytes||bytes.sha256!==row.sha256||image.photoEvidenceId!==row.evidenceId)throw Error('照片证据与图库验证结果不一致');
+    if(image.originalVerified!==true||image.verifiedOriginalUrl!==row.candidateUrl||image.originalWidth!==row.width||image.originalHeight!==row.height||!bytes||bytes.sha256!==row.sha256||image.photoEvidenceId!==row.evidenceId||(image.searchTaskId&&image.searchTaskId!==row.searchTaskId)||(image.galleryId&&image.galleryId!==row.galleryId)||(image.galleryItemId&&image.galleryItemId!==row.galleryItemId)||(image.engineRunId&&image.engineRunId!==row.engineRunId)||(image.assetId&&image.assetId!==row.assetId)||(image.evidenceId&&image.evidenceId!==row.evidenceId)||(image.verificationId&&image.verificationId!==row.verificationId)||(image.sourceId&&image.sourceId!==row.sourceId)||(image.sourceUrl&&image.sourceUrl!==row.sourceUrl))throw Error('照片证据与图库跨模块身份或验证结果不一致');
     used.add(row.evidenceId);return {...image,searchTaskId:row.searchTaskId,engineRunId:row.engineRunId,galleryId:row.galleryId,galleryItemId:row.galleryItemId,assetId:row.assetId,evidenceId:row.evidenceId,verificationId:row.verificationId,sourceId:row.sourceId,sourceUrl:row.sourceUrl,photoEvidenceSyncStatus:'synced'};
    });
    if(used.size!==photoEvidenceRecords.length)throw Error('照片证据未能唯一关联到图库图片');
