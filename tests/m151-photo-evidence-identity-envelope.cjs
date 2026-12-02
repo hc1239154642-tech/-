@@ -39,6 +39,7 @@ test('bookmark gallery identity flows into byte verification, evidence ledger an
  const proposal=await R.planMigration(storage);assert.equal(proposal.scanned,3);assert.equal(proposal.mapped,2);assert.equal(proposal.unmappedLegacy,1);assert.equal(proposal.plan.additions.length,2);assert.equal(proposal.dualRead.consistent,true);
  const locks={request:async(_key,fn)=>fn()},saved=await R.commitMigration(storage,locks,proposal),migrated=await R.readMigration(storage);
  assert.equal(saved.added,2);assert.equal(saved.readback,true);assert.equal(migrated.entries.length,2);assert.equal(Object.hasOwn(data['galleryTask:legacy-task'].images[0],'identity'),false);
+ storedGallery.images[0].title='changed after migration preview';await assert.rejects(()=>R.commitMigration(storage,locks,proposal),/MIGRATION_SOURCE_CHANGED/);
 });
 test('identity mismatch is never reported as fully consistent or auto-repaired',async()=>{
  const taskId='22222222-2222-4222-8222-222222222222',engineId='pinterest-us';
