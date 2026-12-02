@@ -1,11 +1,11 @@
 'use strict';
-const A=require('node:assert/strict'),H=require('../visual-v4/manual-handoff.js');
+const A=require('node:assert/strict'),H=require('../visual-v4/manual-handoff.js'),C=require('../visual-v4/upload-handoff-contract.js');
 const row={id:'v4-stocksy',name:'Stocksy',category:'design',registryClass:'candidate',registryStatus:'pending-review',mode:'manual',enabled:false,executable:false,home:'https://www.stocksy.com/',source:'https://support.stocksy.com/hc/en-us/articles/38721202824340-Can-I-do-a-Visual-Search'};
 const registry={pendingCandidates:[row],get:id=>id===row.id?row:null};
 const expansion={handoff:(_rows,id)=>({id,home:row.home,source:row.source,instruction:'在 Stocksy 官网人工上传；不是全网反搜。',status:'MANUAL_ONLY',limits:{maxBytes:null}})};
 const h=H.create(registry,expansion,row.id);
 A.equal(h.schema,'jingsou-manual-handoff-1');A.equal(h.action,'OPEN_OFFICIAL_PAGE');A.equal(h.status,'USER_ACTION_REQUIRED');A.equal(h.executionMode,'MANUAL_ONLY');
-A.equal(h.automatedUpload,false);A.equal(h.automatedSubmit,false);A.equal(h.automatedCollection,false);A.equal(h.requiresUserGesture,true);
+A.equal(C.validate(h.contract),true);A.equal(h.contract.mode,'MANUAL_ONLY');A.equal(h.contract.operation,'OPEN_OFFICIAL_PAGE');A.equal(h.automatedUpload,false);A.equal(h.automatedSubmit,false);A.equal(h.automatedCollection,false);A.equal(h.requiresUserGesture,true);
 A.equal(h.targetUrl,row.home);A.equal(h.evidenceUrl,row.source);
 A.throws(()=>H.create(registry,expansion,'v4-etsy'),/待核验记录/);
 A.throws(()=>H.create({get:()=>({...row,mode:'research'}),pendingCandidates:[row]},expansion,row.id),/待核验记录/);
