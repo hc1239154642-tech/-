@@ -215,9 +215,11 @@ async function openSearches(recover=false){
  try{
   const dispatch=await ResourceSearchDispatcher.dispatch(request,{
    isCurrent:async()=>{
-    await assertBase();
-    if($('keyword').value!==query)return false;
-    return recover||ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection);
+    try{
+     await assertBase();
+     if($('keyword').value!==query)return false;
+     return recover||ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection);
+    }catch{return false;}
    },
    runNative:async row=>{
     const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
