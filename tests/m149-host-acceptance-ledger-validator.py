@@ -20,6 +20,22 @@ with tempfile.TemporaryDirectory() as tmp:
     with ledger.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))
     engines=[r for r in rows if r["domain"]=="engine"];bugs=[r for r in rows if r["domain"]=="bug"]
     check(len(engines)==104 and len(bugs)==22,"source ledger contains exactly 104 engine and 22 original bug identities")
+    bad_engine=root/"wrong-engine-id.csv"
+    bad_rows=[dict(row) for row in rows];bad_rows[next(i for i,x in enumerate(bad_rows) if x["domain"]=="engine")]["id"]="wrong-engine-id"
+    with bad_engine.open("w",encoding="utf-8-sig",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(bad_rows)
+    sys.argv=["host_acceptance_ledger.py","--ledger",str(bad_engine),"--receipts",str(receipts),"--output",str(out)]
+    try: mod.main()
+    except ValueError as exc: check(str(exc)=="HOST_LEDGER_ENGINE_ID_SET_MISMATCH","wrong 104-engine identity set is rejected against formal catalog")
+    else: check(False,"wrong 104-engine identity set must be rejected")
+    bad_bug=root/"wrong-bug-id.csv"
+    bad_rows=[dict(row) for row in rows];bad_rows[next(i for i,x in enumerate(bad_rows) if x["domain"]=="bug")]["id"]="999"
+    with bad_bug.open("w",encoding="utf-8-sig",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(bad_rows)
+    sys.argv=["host_acceptance_ledger.py","--ledger",str(bad_bug),"--receipts",str(receipts),"--output",str(out)]
+    try: mod.main()
+    except ValueError as exc: check(str(exc)=="HOST_LEDGER_BUG_ID_SET_MISMATCH","wrong 22-BUG identity set is rejected against original handoff")
+    else: check(False,"wrong 22-BUG identity set must be rejected")
     check(mod.parse_time("2026-12-01T10:00:00Z") and mod.parse_time("2026-12-01T18:00:00+08:00"),"UTC and offset-aware host timestamps are accepted")
     check(not mod.parse_time("2026-12-01T10:00:00"),"timezone-naive host timestamps are rejected")
     duplicate_path=[{"kind":"screenshot","path":"screen.png","sha256":ev[0]["sha256"]},{"kind":"trace","path":"screen.png","sha256":ev[0]["sha256"]}]
@@ -64,4 +80,4 @@ with tempfile.TemporaryDirectory() as tmp:
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==1,"upload N/A cannot contradict declared upload capability")
-print("TOTAL 10 PASS; strict host receipt evidence, unique artifact identity, timezone-aware timestamps, capability declarations and BLOCKED fences")
+print("TOTAL 12 PASS; source identity parity, strict host receipt evidence, unique artifact identity, timezone-aware timestamps, capability declarations and BLOCKED fences")
