@@ -1,0 +1,74 @@
+'use strict';
+const A=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync('background.js','utf8');
+const start=source.indexOf('async function updateBookmarkSearchHistory(');
+const end=source.indexOf('\n\nasync function updateBookmarkCollectionHistory',start);
+A.ok(start>=0&&end>start,'bookmark search history updater must exist');
+const identity=require('../resource/identity.js');
+const task='m153-search-task-000000000001';
+const id=site=>identity.bookmarkTargetRunId(task,site);
+const record={taskId:task,bookmarkSearch:true,status:'started',count:0,openedCount:0,bookmarkTargets:[
+ {bookmarkId:'site-a',targetRunId:id('site-a'),status:'queued',errorCode:''},
+ {bookmarkId:'site-b',targetRunId:id('site-b'),status:'queued',errorCode:''}
+]};
+function fixture(options={}){
+ let writes=0,queue=Promise.resolve();const store={searchHistory:[JSON.parse(JSON.stringify(record))]};
+ const ctx={JingSouIdentity:identity,chrome:{storage:{local:{
+  get:async key=>options.corruptReadback&&writes>0?{[key]:[]}:{[key]:store[key]},
+  set:async value=>{writes++;Object.assign(store,value);}
+ }}},mutateSearchHistory:fn=>{queue=queue.catch(()=>{}).then(fn);return queue;}};
+ vm.createContext(ctx);vm.runInContext(source.slice(start,end)+';globalThis.updateBookmarkSearchHistory=updateBookmarkSearchHistory;',ctx);
+ return {call:(...args)=>ctx.updateBookmarkSearchHistory(...args),store,get writes(){return writes;}};
+}
+const complete=[
+ {id:'site-a',targetRunId:id('site-a'),status:'completed',errorCode:''},
+ {id:'site-b',targetRunId:id('site-b'),status:'opened',errorCode:''}
+];
+(async()=>{
+ let f=fixture();
+ A.equal(await f.call(task,'partial',complete),true);
+ let saved=f.store.searchHistory[0];
+ A.equal(saved.status,'partial');A.equal(saved.count,1);A.equal(saved.openedCount,1);
+ A.equal(saved.bookmarkTargets[0].status,'completed');
+ A.equal(saved.bookmarkTargets[1].status,'opened');
+ console.log('PASS search dispatch status is bound to registered task targets');
+ A.equal(await f.call(task,'partial',complete),true,'exact duplicate dispatch receipt is idempotent');
+ A.equal(f.writes,1);
+ A.equal(await f.call(task,'opened',[
+  {id:'site-a',targetRunId:id('site-a'),status:'opened',errorCode:''},
+  {id:'site-b',targetRunId:id('site-b'),status:'opened',errorCode:''}
+ ]),false,'stale conflicting dispatch receipt cannot downgrade completed target');
+ A.equal(f.writes,1);
+ console.log('PASS duplicate search receipt is idempotent and stale receipt cannot overwrite terminal status');
+ f=fixture();
+ A.equal(await f.call(task,'completed',[
+  ...complete,{id:'ghost',targetRunId:id('ghost'),status:'completed',errorCode:''}
+ ]),false);A.equal(f.writes,0);
+ console.log('PASS unknown search target rejected');
+ f=fixture();
+ A.equal(await f.call(task,'completed',[complete[0],complete[0]]),false);A.equal(f.writes,0);
+ console.log('PASS duplicate search target row rejected');
+ f=fixture();
+ A.equal(await f.call(task,'completed',[complete[0]]),false);A.equal(f.writes,0);
+ console.log('PASS incomplete search target receipt rejected');
+ f=fixture();
+ A.equal(await f.call(task,'failed',[
+  {id:'site-a',targetRunId:id('site-a'),status:'failed',errorCode:'PLAN_STALE'},
+  complete[1]
+ ]),false);A.equal(f.writes,0);
+ console.log('PASS mismatched target error code rejected');
+ f=fixture();
+ const concurrent=await Promise.all([
+  f.call(task,'completed',complete),
+  f.call(task,'opened',complete.map(x=>({...x,status:'opened'})))
+ ]);
+ A.equal(concurrent.filter(Boolean).length,1);
+ A.equal(f.writes,1);
+ console.log('PASS concurrent conflicting search receipts serialize with one winner');
+ f=fixture({corruptReadback:true});
+ A.equal(await f.call(task,'partial',complete),false);
+ A.equal(f.writes,1);
+ console.log('PASS search history writeback mismatch is not acknowledged');
+})().catch(e=>{console.error(e);process.exitCode=1;});
