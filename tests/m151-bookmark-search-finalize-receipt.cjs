@@ -9,7 +9,7 @@ assert.ok(start>=0&&end>start,'bookmark gallery/history finalizer must remain ex
 const source=hub.slice(start,end);
 async function runFinalize({complete,historySaved=true,receiptSaved=true}){
  const task={taskId:'11111111-1111-4111-8111-111111111111',status:'opened',query:'red pavilion',createdAt:100,
-  historySaved,historyStatus:'started',targets:[{id:'site-a',title:'Site A'}]};
+  historySaved,historyStatus:historySaved?'started':'disabled',targets:[{id:'site-a',title:'Site A'}]};
  let written=null,sent=null,persisted=0;
  const context={
   readBookmarkSearchTask:async()=>task,
@@ -44,7 +44,7 @@ test('a missing history acknowledgement leaves the task pending and never report
 });
 test('a task without history persistence does not invent a history receipt',async()=>{
  const r=await runFinalize({complete:true,historySaved:false,receiptSaved:false});
- assert.equal(r.sent,null);assert.equal(r.written.historyStatus,'started');
+ assert.equal(r.sent,null);assert.equal(r.written.historyStatus,'disabled');
  assert.equal(r.written.status,'completed');
 });
 console.log('M151 bookmark search finalization receipt tests registered');
