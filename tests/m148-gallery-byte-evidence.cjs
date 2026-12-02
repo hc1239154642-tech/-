@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
+globalThis.JingSouIdentity=require('../resource/identity.js');
 const Q=require('../gallery-quality.js');
 (async()=>{
  const image={resultId:'result-1',engineId:'example',url:'https://preview.example.test/thumb.jpg',
@@ -21,7 +22,15 @@ const Q=require('../gallery-quality.js');
  assert.equal(patch.originalSha256,sha256);
  assert.equal(patch.assetId,'asset:sha256:'+sha256);
  assert.equal(patch.originalResolvedUrl,image.originalCandidateUrl);
+ assert.match(patch.evidenceId,/^evidence:/);
+ assert.match(patch.verificationId,/^verification:/);
+ assert.equal(patch.verificationHistory.length,1);
+ assert.equal(patch.verificationHistory[0].sha256,sha256);
+ assert.equal(patch.verificationHistory[0].method,'fetch+magic-bytes+decode+sha256');
  assert.equal(Q.verifiedOriginalMatches({...image,...patch}),true);
+ const retained=Q.retainAudit({...image},{...image,...patch});
+ assert.equal(retained.verificationId,patch.verificationId);
+ assert.equal(retained.verificationHistory.length,1,'refresh retains the original evidence record without duplicating it');
  assert.equal(Q.verifiedOriginalMatches({...image,...patch,originalSha256:'0'.repeat(64)}),false);
  assert.deepEqual(Q.verificationPatch(image,{...checked,assetId:'asset:sha256:'+'0'.repeat(64)}),{},
    'mismatched asset digest cannot be committed');
