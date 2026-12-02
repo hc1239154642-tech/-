@@ -498,7 +498,7 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
        images?.length===1&&images[0]===e&&detail.protocol==='https:'&&detail.origin===page.origin&&
        !detail.username&&!detail.password&&!detail.port&&!detail.search&&!detail.hash&&detail.href.length<=2048&&
        detail.pathname!=='/'&&detail.pathname!==page.pathname&&
-       !/(?:^|\\/)(?:account|login|logout|signin|signup|register|profile|checkout|cart|payment|delete|upload|download|subscribe|captcha|challenge)(?:\\/|$)/i.test(path))
+       !/(?:^|[/])(?:account|login|logout|signin|signup|register|profile|checkout|cart|payment|delete|upload|download|subscribe|captcha|challenge)(?:[/]|$)/i.test(path))
      observation.detailCandidateUrl=detail.href;
    }catch{}
    return observation;
