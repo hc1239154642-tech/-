@@ -209,6 +209,15 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - 该测试仍需 GitHub Actions 实际执行，不能以接入 workflow 代替 PASS。
 
 
+
+### 10.6 本轮最新 CI
+
+- 精确 PR head：`0bd51a25372be8406585163114efc3f83a2202df`。
+- M153 Focused Run：`46985656194`；M144 主集成 Run：`46985656271`。
+- 两个 job 均 job-level failure，GitHub 返回 `steps=null`、`logs_url=null`，未进入 Checkout / Node / 测试步骤。
+- 本轮所有新增测试均为 `NOT RUN / RUNNER STARTUP BLOCKED`。未把基础设施启动失败归因于测试断言，也未降低门禁。
+
+
 ## 8. 下一步
 
 1. 对本分支最新精确提交执行完整 Actions，先看新增测试真实结果。
