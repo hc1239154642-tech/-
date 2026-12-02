@@ -180,10 +180,16 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 
 ### 9.2 最新精确 CI 回执
 
-- 最新 PR head：`a2fcc47499b86fe5967e33cd82ed02d171c4d0c6`。
-- Focused Run：`46983107863`；主集成 Run：`46983107845`。
-- 两个 job 均 job-level failure，返回 `steps=null`、`logs_url=null`；没有进入 Checkout 或 Node 测试。
-- 因此本轮新增 UI 状态断言仍为 `NOT RUN / RUNNER STARTUP BLOCKED`，不得标记 PASS。Windows Chrome 实机仍未执行。
+- 最新精确 PR head：`8b1a62ae17b630f4787c8f666e0ed4135ff58a43`。
+- Push Focused Run：`46983785376`；Push 主集成 Run：`46983785463`。
+- 两个 job 均 job-level failure，GitHub 返回 `steps=null`、`logs_url=null`；未进入 Checkout、Node 或任何测试步骤。
+- 本轮新增的 UI 审计状态断言与运行时测试修正均为 `NOT RUN / RUNNER STARTUP BLOCKED`，不得标记 PASS。Windows Chrome 实机仍未执行。
+
+### 9.3 运行时回归脚本自检修正
+
+- 检查新增 UI 审计状态断言时发现 `tests/manual-handoff-runtime.cjs` 在声明 `visual` / `research` 常量前就引用它们，存在测试脚本自身的暂时性死区错误。
+- 已将文件读取声明前移，再执行 UI 回执断言；不改生产代码、不删除断言。
+- 修正已提交于精确 head `8b1a62ae17b630f4787c8f666e0ed4135ff58a43`，但由于该 head 的 Actions job 未启动，尚不能宣称脚本已执行通过。
 
 ## 9. P1｜人工交接与正式执行器统一入口（本轮新增）
 
