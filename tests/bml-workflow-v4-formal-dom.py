@@ -394,7 +394,7 @@ with sync_playwright() as p:
  $('keyword').value='entry-test-one';$('multiRuleSecond').value='entry-test-two';
  }''')
  assert '已提交并回读' in deploy_saved(),page.locator('#multiRuleStatus').text_content()
- assert page.evaluate('disclosures===2&&imageReads===4&&receiptReads===4')
+ counts=page.evaluate('({disclosures,imageReads,receiptReads})');assert counts=={'disclosures':2,'imageReads':4,'receiptReads':4},f'workflow handoff count mismatch: {counts}'
  page.evaluate('window.blockDisclosure=true')
  before=page.evaluate('submits')
  assert '搜索展开未确认' in collect('entry-closed','collectFormalSearch')
