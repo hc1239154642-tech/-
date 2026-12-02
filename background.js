@@ -880,12 +880,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     });
     return true;
   }
-  if(message?.type==="openManualVisualHandoff"){
-    openManualVisualHandoff(message.candidateId,_sender)
-      .then(result=>sendResponse({ok:true,...result}))
-      .catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
-    return true;
-  }
   if(message?.type==='confirmManualVisualResultsPage'){
     confirmManualVisualResultsPage(message,_sender)
       .then(result=>sendResponse({ok:true,...result}))
