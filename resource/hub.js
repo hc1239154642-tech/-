@@ -716,13 +716,13 @@ async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=nul
  const fullPlan=rows.map(x=>({id:x.id,url:x.url,ruleKey:JSON.stringify({rule:x.rule,scrolling,...(x.workflow?{workflow:x.workflow}:{})}),...(bookmarkContext?{targetRunId:x.targetRunId}:{})}));if(fullPlan.some(x=>x.ruleKey.length>4096))throw Error("采集规则序列化超限");return {rows,fullPlan,searchTaskId:bookmarkContext?.searchTaskId||null};
 }
 function newTask(mode,query,plan,prior,searchTaskId=null){return ResourceCatalog.task({version:searchTaskId?2:1,mode,base:canonical(snapshot),query,startedAt:new Date().toISOString(),plan,...(searchTaskId?{searchTaskId}:{}),completed:mode==='retry'?prior.batches.map(b=>({id:b.siteId,batch:b})):[]});}
-async function executeTask(checkpoint,rows,scrolling,resume,formal=null){
+async function executeTask(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null){
  // Fully staged tasks have no network work: commit only the durable snapshot.
- if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume);
+ if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples);
  status('等待公共网络任务槽位；未开始采集');
- return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:collection',()=>executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal),{current:async()=>loaded&&snapshotKnown&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot)&&same(await readPending(),resume?checkpoint:null)});
+ return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:collection',()=>executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples),{current:async()=>loaded&&snapshotKnown&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot)&&same(await readPending(),resume?checkpoint:null)});
 }
-async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null){
+async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null){
  // The collection lock serializes tasks across resource windows. The data lock
  // protects each durable checkpoint and the final atomic resource commit.
  await navigator.locks.request(KEY+'Collect',async()=>{
@@ -755,7 +755,7 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null)
    rows=[];
   }else await writePending(null,checkpoint);
   const priorCount=checkpoint.mode==='retry'?(collection?.batches.length||0):0;
-  let healthFailures=0;for(const row of rows){let outcome,diagnostic=null;try{const check=()=>collectionWorkflowCheck(row,checkpoint.query,row.workflow);outcome={id:row.id,batch:await collectSite(row,scrolling,check)};}catch(e){diagnostic=e?.ruleHealth??null;outcome={id:row.id,error:(row.title+': '+(e?.message||String(e))).slice(0,1024)};}
+  let healthFailures=0;for(const row of rows){let outcome,diagnostic=null;try{const check=()=>collectionWorkflowCheck(row,checkpoint.query,row.workflow),verified=verifiedSamples?.[row.id]||null,pageSamples=row.pages.length>1?[]:null;const batch=await collectSite(row,scrolling,check,verified,pageSamples);if(pageSamples){await recheckRulePages(pageSamples,row.rule,check);if(row.rule.pagination?.nextSelector)for(let i=1;i<pageSamples.length;i++)await checkNextPageLink(pageSamples[i-1],pageSamples[i].url,row.rule,check);}outcome={id:row.id,batch};}catch(e){diagnostic=e?.ruleHealth??null;outcome={id:row.id,error:(row.title+': '+(e?.message||String(e))).slice(0,1024)};}
    const next=ResourceCatalog.task({...checkpoint,completed:[...checkpoint.completed,outcome]});await writePending(checkpoint,next);checkpoint=next;
    try{const plan=checkpoint.plan.find(p=>p.id===row.id);await saveHealth({siteId:row.id,origin:new URL(plan.url).origin,ruleKey:plan.ruleKey,at:Date.now(),state:outcome.batch?'collected':diagnostic?.status||'unverified-failure',diagnostic});}catch{healthFailures++;}
   }
