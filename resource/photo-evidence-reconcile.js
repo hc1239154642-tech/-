@@ -71,9 +71,10 @@
    try{rows.push({store:'photoEvidenceLedger',key:row.evidenceId,record:row,refs:I.validateRefs(row.identity)});}
    catch{invalidIdentity++;}
   }
-  const plan=await M.plan({namespace,rows,existing:all?.[M.KEY],now});
+  const plan=await M.plan({namespace,rows,existing:all?.[M.KEY],now}),audit=await read(storage);
   if(invalidIdentity)plan.unresolved.push({legacyKey:'invalid-identity-records:'+invalidIdentity,reason:'IDENTITY_ENVELOPE_INVALID'});
-  return {version:1,namespace,plan,scanned,mapped:rows.length,unmappedLegacy,invalidIdentity};
+  if(audit.conflicts)plan.conflicts.push({legacyKey:'cross-module-source-conflicts:'+audit.conflicts,reason:'IDENTITY_REFERENCE_MISMATCH'});
+  return {version:1,namespace,plan,scanned,mapped:rows.length,unmappedLegacy,invalidIdentity,dualRead:audit};
  }
  async function commitMigration(storage,locks,proposal){
   if(!proposal||proposal.version!==1||proposal.invalidIdentity||!proposal.plan||proposal.plan.unresolved?.length||
@@ -109,10 +110,15 @@
    canonicalRows.push({identityKey,fingerprint:await M.fingerprint(value),value:row});
    if(canonicalRows.length>maxRows)throw Error('PHOTO_EVIDENCE_AUDIT_CAPACITY');
   }
-  const result=M.dualRead(legacyRows,canonicalRows),count=source=>result.records.filter(x=>x.source===source).length;
+  const result=M.dualRead(legacyRows,canonicalRows),sourceGroups=new Map(),sourceKey=row=>JSON.stringify([row.value?.taskId||row.value?.identity?.searchTaskId||'',row.value?.engineId||'',row.value?.resultId||'']);
+  for(const [source,rows] of [['gallery',legacyRows],['ledger',canonicalRows]])for(const row of rows){const key=sourceKey(row);if(!key||key==='["","",""]')continue;let group=sourceGroups.get(key);if(!group){group={gallery:[],ledger:[]};sourceGroups.set(key,group);}group[source].push(row);}
+  for(const [key,group] of sourceGroups){if(group.gallery.length>1||group.ledger.length>1){result.conflicts.push({identityKey:'source:'+key,reason:'DUPLICATE_SOURCE_ITEM'});continue;}
+   const a=group.gallery[0],b=group.ledger[0];if(a&&b&&(a.identityKey!==b.identityKey||a.fingerprint!==b.fingerprint))
+    result.conflicts.push({identityKey:'source:'+key,reason:'IDENTITY_REFERENCE_MISMATCH'});}
+  const count=source=>result.records.filter(x=>x.source===source).length;
   const matched=count('dual-equal'),galleryOnly=count('legacy'),ledgerOnly=count('canonical'),conflicts=result.conflicts.length;
   return {version:1,galleryVerified:legacyRows.length,ledgerEntries:canonicalRows.length,matched,galleryOnly,ledgerOnly,
-   conflicts,consistent:result.consistent&&galleryOnly===0&&ledgerOnly===0,conflictRows:result.conflicts.slice(0,200),
+   conflicts,consistent:conflicts===0&&galleryOnly===0&&ledgerOnly===0,conflictRows:result.conflicts.slice(0,200),
    unresolvedLegacy:galleryOnly+conflicts};
  }
  return Object.freeze({read,planMigration,commitMigration,readMigration,galleryIdentity,galleryCommon,ledgerCommon,MAX});
