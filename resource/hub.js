@@ -309,8 +309,9 @@ async function openSearches(recover=false){
  const selectionSignature=recover?ResourceSearchScope.selectionKey(new Set(selectedIds)):searchSelectionKey();
  const request=ResourceSearchDispatcher.createRequest({plan,selectedIds,query,expectedQuery:query,selectionSignature,expectedSelectionSignature:recover?selectionSignature:searchPlanSelection,taskId:crypto.randomUUID(),maxTargets:10});
  if(!recover){const fallbackCount=request.targets.filter(x=>x.searchMode==='google-site').length;if(!confirm('执行 '+request.targets.length+' 个已选网站搜索？其中 '+fallbackCount+' 个使用 Google site: 定向搜索（只打开 Google 结果页）；其余使用网站原生搜索规则。未选网站不会派发。'))return;}
- busy=true;
+ busy=true;let bookmarkTask=null;
  try{
+  if(!recover)bookmarkTask=await startBookmarkSearchTask(request);
   const dispatch=await ResourceSearchDispatcher.dispatch(request,{
    isCurrent:async()=>{
     try{
@@ -337,7 +338,14 @@ async function openSearches(recover=false){
   });
   const ok=dispatch.results.filter(x=>x.status==='completed').length;
   const failures=dispatch.results.filter(x=>x.status!=='completed').map(x=>(x.title||x.id)+'：'+x.error);
-  status('书签搜索任务 '+request.taskId+'：'+ok+'/'+request.targets.length+' 项已派发；'+(dispatch.stopped?'任务因计划变化停止；':'')+'Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项；未归档采集。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
+  if(!recover){
+   bookmarkTask=await saveBookmarkSearchDispatch(bookmarkTask,dispatch);
+   selected=new Set(selectedIds);render();
+   status('书签搜索任务 '+request.taskId+'：'+ok+'/'+request.targets.length+' 项已派发；已将同一批网站同步为后续采集范围。下一步执行“采集已打开的搜索结果”，完成后自动归入图库并回写历史。Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项仍需独立采集规则。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
+  }else status('书签搜索复核任务 '+request.taskId+'：'+ok+'/'+request.targets.length+' 项已派发。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
+ }catch(error){
+  if(bookmarkTask)await writeBookmarkSearchTask({...bookmarkTask,status:'failed',dispatchFailures:request.targets.length,dispatchError:'DISPATCH_FAILED'},bookmarkTask.taskId).catch(()=>{});
+  status('书签搜索未完成：'+(error?.message||String(error))+'；任务回执保留，未报告成功。');
  }finally{busy=false;}
 }
 if($('photoEvidenceRefresh'))$('photoEvidenceRefresh').onclick=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据回读失败：'+e.message;}};
