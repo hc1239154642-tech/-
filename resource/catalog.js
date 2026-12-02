@@ -54,7 +54,7 @@ function assertBookmarkSample(row,sample){
  if(typeof row.id!=='string'||row.targetRunId!==Identity.bookmarkTargetRunId(row.searchTaskId,row.id)||
     !sample||sample.searchTaskId!==row.searchTaskId||sample.targetRunId!==row.targetRunId||
     !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
-    typeof sample.url!=='string'||!url(sample.url)||url(sample.url)!==url(row.url)||
+    typeof sample.url!=='string'||!url(sample.url)||url(sample.url)!==url(Array.isArray(row.pages)&&row.pages.length?row.pages[0]:row.url)||
     !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)
   throw Error('书签搜索结果样本与采集任务身份或文档不匹配');
  return true;
