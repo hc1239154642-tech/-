@@ -146,3 +146,7 @@
 - Research Lab 当前只有结构检查按钮，未提供独立的“只读提取图片候选”用户确认动作。
 - 因此 M155-B/C/D/G 仍未完成真实页面闭环。下一步必须新增独立用户手势授权的候选读取动作，绑定原 grant 的 engineId / tabId / documentId / origin / pathname，并将读取结果先写入候选账本；禁止自动进入 ResourceCatalog。
 - 没有真实结果页样本时，不创建 Stocksy/Pond5/Alibaba 的站点 parser，不从 class 签名推断图片卡片，不把 `img.src` 直接认定为原图。原图关系必须以实际详情页与图片内容双读证据确认。
+
+
+### 回归脚本自审修正
+同步将输入校验的同步异常断言改为 `assert.throws`，异步存储/锁行为继续使用 `assert.rejects`，避免测试框架将同步异常误判为异步拒绝。该修正已提交 `40275b67c283c7282130b034ef67492017ef2440`，等待下一次 Runner 实际执行确认。
