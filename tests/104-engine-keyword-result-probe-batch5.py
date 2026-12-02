@@ -125,7 +125,7 @@ async def main():
     summary = {
         "schema": "jingsou-keyword-result-surface-probe",
         "version": 1,
-        "scope": "batch5 batch of five generic-fallback keyword engines; public GET only; no interaction",
+        "scope": "fifth batch of 5 generic-fallback keyword engines; public GET only; no interaction",
         "targetCount": len(records),
         "countsByStatus": {status: sum(1 for row in records if row["status"] == status) for status in sorted({row["status"] for row in records})},
         "liveVerified": False,
