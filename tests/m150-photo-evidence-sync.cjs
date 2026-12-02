@@ -13,7 +13,7 @@ function fixture(){
 function patchImage(){return {...image,...Q.verificationPatch(image,checked)};}
 function record(){return Q.photoEvidenceRecord(image,checked,{taskId:'task-1',createdAt:100},200);}
 test('photo evidence records bind actual byte length, format, SHA-256 and source identities',()=>{
- const row=record();assert.equal(row.assetId,'sha256:'+'a'.repeat(64));assert.equal(row.byteLength,123456);assert.equal(row.format,'JPEG');assert.equal(row.sha256,'a'.repeat(64));assert.equal(row.sourceUrl,image.sourcePage);assert.equal(row.method,'fetch-bytes-sha256-v1');
+ const row=record();assert.equal(row.assetId,'asset:sha256:'+'a'.repeat(64));assert.equal(row.byteLength,123456);assert.equal(row.format,'JPEG');assert.equal(row.sha256,'a'.repeat(64));assert.equal(row.sourceUrl,image.sourcePage);assert.equal(row.method,'fetch-bytes-sha256-v1');
 });
 test('missing or malformed byte proof never creates a photo evidence record',()=>{
  assert.equal(Q.photoEvidenceRecord(image,{...checked,byteEvidence:null},{taskId:'task-1',createdAt:100},200),null);
