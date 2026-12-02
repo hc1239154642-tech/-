@@ -7,6 +7,7 @@ on:
       - fix/144-unified-registry-ui-batch
       - feat/m148-total-p0-02-identity-byte-evidence
       - feat/m148-integrated-round1
+      - feat/m151-issues-70-75-closeout
   pull_request:
     branches:
       - dev/m-download-verification-fence
