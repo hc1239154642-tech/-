@@ -40,3 +40,8 @@
 ## 2026-12-02 历史输入恢复补充
 
 五份历史 JSON 已从个人 Library 恢复到当前临时工作目录。文件名、大小、SHA-256、链数量及本轮诊断链回放结果见 docs/BUG22-HISTORICAL-REPLAY-RECOVERY-2026-12-02.md。原始 JSON 不提交到公开 Git 仓库，避免暴露用户历史任务数据。当前只验证 5/5 文件可解析、可由当前 diagnostic-bugchain.js 重建相同链数量；完整 1539 项 legacy.cjs 套件仍标记 NOT_RUN，BUG-007/014 维持 PARTIAL，22 项真实宿主门禁全部 OPEN。
+
+
+## 2026-12-02 CI 证据更新
+
+GitHub Actions Run 46820511119 的 BUG-22 evidence ledger integrity 步骤 29 PASS，说明台账字段、历史输入恢复记录和宿主门禁 OPEN 状态一致。此项仅为台账完整性合同通过，不关闭 22 项真实宿主验收；BUG-007/014 仍 PARTIAL，完整 1539 项 legacy.cjs 套件仍 NOT_RUN。
