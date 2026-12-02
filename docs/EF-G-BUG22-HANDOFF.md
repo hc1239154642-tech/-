@@ -81,3 +81,8 @@ BUG-007：10 个旋转角度旧测试通过；新增 popup/gallery Enter 与画�
 - 007、014：历史输入恢复后，专项本地回归 PASS。
 - 原始 22 项 Windows Chrome 宿主门禁：全部 OPEN。仍需真实 Windows Chrome 安装环境、真实页面/权限、真实图片旋转与 F4 首次安装交互、原始截图/日志和回执。
 - TEST 包为私有测试候选，不是正式发布包；host_acceptance=NOT_RUN，independent_review=NOT_RUN，公开分发许可仍 BLOCKED。
+
+
+## 2026-12-02｜当前核销口径（取代早期 PARTIAL 记录）
+
+**五份原始历史输入必须全部恢复：已全部恢复。** 当前为 5/5 原始 JSON、51 条 engine chain；使用当前 TEST 包运行代码完成 1537/1537 本地回归，历史输入读取与链数回放 5/5 PASS。BUG-007 旋转专项与 BUG-014 F4 权限生命周期专项均有独立本地回归，台账 22/22 本地 PASS。**所有真实宿主门禁仍 OPEN**：本地模拟和回放不替代 Windows Chrome 原生快捷键、真实权限弹窗、真实图片旋转和现场证据验收。
