@@ -56,14 +56,31 @@ function mutateSearchHistory(action) {
   return searchHistoryQueue;
 }
 async function updateBookmarkSearchHistory(taskId,status,rows){
- if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||rows.length>10)return false;
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ const seen=new Set();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['completed','opened','failed','stale'].includes(row.status)||!['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')||
+     row.status==='failed'&&(row.errorCode||'')!=='TARGET_FAILED'||row.status==='stale'&&(row.errorCode||'')!=='PLAN_STALE'||
+     ['completed','opened'].includes(row.status)&&(row.errorCode||'')!=='')return false;
+  seen.add(row.id);
+ }
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
-  const record=current[index],byId=new Map(rows.map(row=>[row?.id,row]));
-  const targets=record.bookmarkTargets.map(old=>{const row=byId.get(old.bookmarkId);if(!row||row.targetRunId!==old.targetRunId)return old;const nextStatus=['completed','opened','failed','stale'].includes(row.status)?row.status:old.status,errorCode=['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')?(row.errorCode||''):old.errorCode;return {...old,status:nextStatus,errorCode};});
+  const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  if(rows.length!==knownTargets.length||rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId)))return false;
+  const byId=new Map(rows.map(row=>[row.id,row]));
+  const targets=knownTargets.map(old=>{const row=byId.get(old.bookmarkId);return {...old,status:row.status,errorCode:row.errorCode||''};});
+  if(record.status!=='started'){
+   const sameReceipt=record.status===status&&knownTargets.every(old=>{const next=byId.get(old.bookmarkId);return old.status===next.status&&(old.errorCode||'')===(next.errorCode||'');});
+   return sameReceipt;
+  }
   const updated={...record,status,count:targets.filter(x=>x.status==='completed').length,openedCount:targets.filter(x=>x.status==='opened').length,completedAt:Date.now(),bookmarkTargets:targets};
-  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});return true;
+  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+  return true;
  });
 }
 
