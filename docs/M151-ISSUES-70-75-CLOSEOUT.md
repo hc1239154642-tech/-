@@ -97,5 +97,6 @@ GitHub Actions Run 46822859251 完成 47 条区域/专业入口只读探测，47
 - DOM 测试夹具补齐 hub.html 实际依赖：search-scope、identity、identity-migration、history-bridge、search-dispatch 等；测试通过可见书签 checkbox 选择 → 生成新计划 → 正式派发，不再直接篡改闭包选择状态。
 - 正式采集状态曾出现真实 ReferenceError：bookmarkReceipt 在 if 块内声明、块外使用。已将回执变量提升到采集状态函数作用域；回执缺失时不得报告全部闭环。
 - 高清来源声明采用双读：每个详情页先独立读取两次，再在写入前重新核验。两条样本详情成功部署需要 8 次 descriptor 读取；两关键词试验各核验两个详情页，同样需要 8 次。测试按实际证据链修正计数，不减少双读或写前复核。
+- 正式 GET DOM 首次回归暴露旧断言仍按 4 次 descriptor / receipt 读取计数；实际回执为 `disclosures=2, imageReads=8, receiptReads=8`。已按双读+写前复核的真实执行次数修正断言为 8/8，并保留失败回执与原断言历史；不是放宽核验。
 - 本轮当前最新提交 862f19786e1d12f28a535c9ff0e26d6e5bafdb61 已重新触发完整 CI；最终结果待该运行完成。此前失败均保留为首次失败证据。
 
