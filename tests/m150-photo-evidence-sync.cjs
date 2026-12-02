@@ -6,12 +6,13 @@ const image={resultId:'result-1',engineId:'engine-a',url:'https://cdn.example/pr
 const checked={status:'verified-large',url:'https://cdn.example/original.jpg',width:2400,height:1800,byteEvidence:{byteLength:123456,format:'JPEG',sha256:'a'.repeat(64),finalUrl:'https://cdn.example/original.jpg'}};
 function fixture(){
  const data={'galleryTask:task-1':{taskId:'task-1',createdAt:100,images:[image]}};
- const storage={async get(keys){const list=Array.isArray(keys)?keys:[keys];return Object.fromEntries(list.map(key=>[key,data[key]]));},async set(values){Object.assign(data,values);}};
- const locks={async request(_name,action){return action();}};
+ const storage={async get(keys){const list=Array.isArray(keys)?keys:[keys];return Object.fromEntries(list.map(key=>[key,data[key]]));},async set(values){await Promise.resolve();Object.assign(data,values);}};
+ let tail=Promise.resolve();const locks={request(_name,action){const run=tail.then(action);tail=run.catch(()=>{});return run;}};
  return {data,storage,locks};
 }
 function patchImage(){return {...image,...Q.verificationPatch(image,checked)};}
-function record(){return Q.photoEvidenceRecord(image,checked,{taskId:'task-1',createdAt:100},200);}
+function recordFor(taskId='task-1',createdAt=100,now=200,img=image,proof=checked){return Q.photoEvidenceRecord(img,proof,{taskId,createdAt},now);}
+function record(){return recordFor();}
 test('photo evidence records bind actual byte length, format, SHA-256 and source identities',()=>{
  const row=record();assert.equal(row.assetId,'asset:sha256:'+'a'.repeat(64));assert.equal(row.byteLength,123456);assert.equal(row.format,'JPEG');assert.equal(row.sha256,'a'.repeat(64));assert.equal(row.sourceUrl,image.sourcePage);assert.equal(row.method,'fetch-bytes-sha256-v1');
 });
