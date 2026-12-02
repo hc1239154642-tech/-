@@ -76,3 +76,64 @@
 ## 第四批候选
 
 下一批优先：Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。仍按只读 GET/DOM 探测推进。
+
+
+
+## 第四批探测实施记录
+
+第四批目标生成器、只读 DOM 探测器及安全契约已接入统一 CI，执行顺序位于 Dogpile/Qwant 二级结构核验之后。目标为 Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。随后 CI Run #1259 已取得逐站回执，详见下方第四至第六批结果。
+
+
+
+## 第五、六批探测排期（已接入 CI）
+
+在第四批之后继续覆盖剩余 generic fallback 目录，仍只对正式 keyword 模式且没有站点专用 parser 的条目执行只读探测：
+
+**第五批（5 个）**：DuckDuckGo Images（`duckduckgo-images`）、Flickr（`flickr`）、Yahoo 香港（`yahoo-hk`）、3D66（`3d66`）、集简（`jjkjnet`）。
+
+**第六批（4 个）**：知末 3D（`znzmo-3d`）、知末 SU（`znzmo-su`）、知末 CAD（`znzmo-cad`）、知末图片（`znzmo-picture`）。
+
+第五、六批已增加独立目标生成器、探测脚本、安全契约和 artifact 上传步骤。目标若已被上游登记为站点专用 parser，生成器会 fail-closed，阻止重复探测。任何批次都不自动写入 parser 或 liveVerified。
+
+
+
+## 跨批次完整性门禁
+
+新增 `tests/104-engine-keyword-probe-batch-integrity.cjs`，把 24 个 generic fallback ID 按批次合并校验：总数 24、无重复、与静态覆盖缺口精确一致，并确认每个目标仍为 `mode=keyword` 且解析规则仍缺失。
+
+测试首轮发现 `3d66` 的 catalog category 是 `design`，但执行 mode 是 `keyword`。静态运行覆盖的 generic fallback 按执行模式分类，因此不能把 category 强制限制为 `keyword`。现已修正目标生成器和完整性测试：以 `mode=keyword` 为行为依据，保留 ID、HTTPS 和无 parser 门禁。Run #1252 的失败保留记录，Run #1259 负责复验。
+
+同时增强分页审计：精确核对 88 个未声明站点级 continuation 的记录，以及 12 个虽声明 continuation 但没有来源 URL 的具体引擎 ID。
+
+## 第四至第六批探测回执（CI Run #1259）\n\n### 第四批：Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver\n\n- Swisscows：HTTP 200；仅 1 个粗粒度容器候选，需二级核验。
+- Yahoo 台湾：HTTP 500；阻断。
+- Leptons SearXNG：HTTP 502；阻断。
+- PaulGo：HTTP 200；发现 4 类重复候选容器，进入二级核验。
+- Naver：HTTP 200；发现 7 类重复候选容器，进入二级核验。
+
+### 第五批：DuckDuckGo Images、Flickr、Yahoo 香港、3D66、集简
+
+- DuckDuckGo Images：HTTP 200，但最终跳转至 418 错误页；不是结果页。
+- Flickr：HTTP 200；发现 3 类候选容器，进入二级核验。
+- Yahoo 香港：HTTP 500；阻断。
+- 3D66：HTTP 200，但无可见图片及结果卡；不适配。
+- 集简：HTTP 404；阻断。
+
+### 第六批：知末 3D、知末 SU、知末 CAD、知末图片
+
+- 四个入口均 HTTP 403；本次环境下均阻断，不推断永久不可用，也不补造登录/上传规则。
+
+**本轮判断：** 14 个站点均完成只读探测。Swisscows、PaulGo、Naver、Flickr 的粗粒度结果有进一步核验价值；其它站点暂不新增 parser。所有探测仍保持 `liveVerified=false`、`siteAdapterAcceptance=false`、`paginationEvidenceVerified=false`。
+
+### 下一步二级结构核验
+
+新增有界节点采样，针对 Swisscows、PaulGo、Naver、Flickr 的粗粒度候选选择器，逐节点记录图片/链接数量及脱敏来源路径；只公开 GET + 初始 DOM 读取，不点击、不滚动、不下载。只有节点样本能证明一条独立结果记录对应图片与来源链接，才评估建立 parser。
+
+
+
+## Dogpile / Qwant 二级核验回执（CI Run #1259）
+
+- Dogpile：HTTP 200；对 `.flex`、`.w-full`、`.flex-col`、`.relative` 的有限可见样本检查后，状态为 `NO_RESULT_CARD_EVIDENCE`。节点内图片/链接分布仍不能证明每个节点是一条独立搜索结果。
+- Qwant：HTTP 200；候选类名 `.-w5ei`、`._6wOas` 等在当前样本中表现为 `HOME_OR_SHELL_ONLY`，没有稳定结果卡证据。
+
+两站均不新增 parser，不更新结果规则，不改变 liveVerified / siteAdapterAcceptance / paginationEvidenceVerified。

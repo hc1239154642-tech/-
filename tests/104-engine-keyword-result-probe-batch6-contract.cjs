@@ -1,0 +1,14 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const targets=JSON.parse(require('node:child_process').execFileSync('node',['tests/104-engine-keyword-result-probe-batch6-targets.cjs'],{encoding:'utf8'}));
+A.equal(targets.schema,1);A.equal(targets.batch,'batch6');
+A.deepEqual(targets.targets.map(x=>x.id),["znzmo-3d","znzmo-su","znzmo-cad","znzmo-picture"]);
+A.ok(targets.targets.every(x=>x.url.startsWith('https://')&&x.origin.startsWith('https://')&&!x.url.includes('#')));
+const py=fs.readFileSync('tests/104-engine-keyword-result-probe-batch6.py','utf8');
+A.ok(py.includes('page.goto(target["url"], wait_until="domcontentloaded", timeout=TIMEOUT_MS)'));
+A.match(py,/classCandidates/);A.match(py,/resultCardCandidates/);A.match(py,/paginationCandidates/);
+A.match(py,/liveVerified": False/);A.match(py,/siteAdapterAcceptance": False/);A.match(py,/paginationEvidenceVerified": False/);
+A.match(py,/URL and query redacted/);
+for(const forbidden of [/\.click\s*\(/,/\.fill\s*\(/,/\.press\s*\(/,/\.set_input_files\s*\(/,/\.screenshot\s*\(/,/\.scroll_into_view_if_needed\s*\(/,/networkidle/])A.doesNotMatch(py,forbidden);
+A.doesNotMatch(py,/page\.content\s*\(/);A.doesNotMatch(py,/document\.cookie/);A.doesNotMatch(py,/localStorage|sessionStorage/);
+console.log('PASS batch6 keyword result probe safety contract');

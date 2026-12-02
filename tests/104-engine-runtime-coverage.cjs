@@ -139,7 +139,12 @@ assert.equal(report.filter(x=>x.category==='reverse').length,summary.uploadRule.
 assert.deepEqual(summary.gaps.reverseUploadRuleMissing,[],'every URL-mode reverse engine must have an upload rule or be explicitly blocked');
 assert.deepEqual(summary.gaps.reverseAssistWithoutUploadRule.map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual'].sort(),'manual-assist entries must remain separate from executable upload gaps');
 assert.ok(summary.gaps.genericResultFallbackOnly.length>0,'generic keyword fallback must remain visible as a non-site-specific parser risk');
-assert.ok(summary.gaps.paginationEvidenceMissing.length>0,'unspecified continuation must remain visible despite the legacy guarded fallback');
+assert.equal(summary.gaps.paginationEvidenceMissing.length,88,'88 formal engines without a declared continuation rule must remain explicitly unverified');
+assert.deepEqual(summary.gaps.paginationRuleEvidenceMissing.slice().sort(),[
+  'google-images','google-hk-images','google-jp-images','google-uk-images',
+  'google-de-images','google-fr-images','google-ca-images','google-au-images',
+  'saucenao','znzmo-visual','jjkjnet-visual','sogou-visual'
+].sort(),'the 12 declared pagination rules without source evidence must remain individually visible');
 assert.equal(summary.gaps.paginationRuleEvidenceMissing.length,12,'declared continuation rules without a source reference must remain explicit');
 assert.equal(summary.gaps.paginationSiteEvidenceMissing.length,100,'site-specific pagination source coverage must not be inferred from shared legacy guards');
 assert.equal(summary.gaps.paginationSourceEvidenceCount,4,'only source-backed continuation rules count as sourced evidence');
