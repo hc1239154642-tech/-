@@ -58,5 +58,5 @@ assert.match(hub,/x\.value\.searchTaskId===dispatch\.searchTaskId/);
 assert.match(hub,/x\.value\.sample\.targetRunId===x\.targetRunId/);
 const collectionStart=hub.indexOf('async function collectResources('),collectionEnd=hub.indexOf("$('resumeTask').onclick",collectionStart);
 assert.ok(collectionStart>=0&&collectionEnd>collectionStart);
-assert.doesNotMatch(hub.slice(collectionStart,collectionEnd),/runFormalSearch\\(/,'bookmark result handoff must not submit the search form again');
+assert.equal(hub.slice(collectionStart,collectionEnd).includes('runFormalSearch('),false,'bookmark result handoff must not submit the search form again');
 console.log('M153 bookmark-search to collection-task identity contract: PASS');
