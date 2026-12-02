@@ -122,5 +122,36 @@ function candidate(overrides={}){
  A.deepEqual(corrupt.data.get(H.SESSION_KEY),[{token:'invalid'}]);
  console.log('PASS corrupt queue is protected from silent replacement');
 
- console.log('TOTAL 13 PASS; isolated Node storage/lock harness, not browser or production integration acceptance');
+ const relSession=memory(),relLocal=memory();
+ const rel=candidate({detailCandidateUrl:'https://www.stocksy.com/detail/42'});
+ await H.put(relSession.storage,relSession.locks,rel);
+ const received=await H.accept(relSession.storage,relLocal.storage,relSession.locks,rel.token);
+ A.equal(received.sourcePage,'https://www.stocksy.com/search');
+ A.equal(received.detailCandidateUrl,'https://www.stocksy.com/detail/42');
+ A.equal(H.exportRecord(received).candidate.detailCandidateUrl,received.detailCandidateUrl);
+ A.equal(received.originalVerified,false);
+ A.equal(H.validSaved({...received,detailCandidateUrl:'https://other.example/detail/42'}),false);
+ for(const detailCandidateUrl of ['https://www.stocksy.com/search','https://www.stocksy.com/',
+  'https://www.stocksy.com/detail/42?token=secret','https://www.stocksy.com/detail/42#foo',
+  'https://www.stocksy.com/%6Cogin','https://user:pass@www.stocksy.com/detail/42','https://other.example/detail/42'])
+  A.throws(()=>candidate({detailCandidateUrl}),/关联详情链接候选无效/);
+ console.log('PASS optional detail-link evidence survives the existing ledger and export; sensitive, cross-origin and ambiguous links fail closed');
+
+ const retrySession=memory(),retryLocal=memory(),retryLocks=retrySession.locks;
+ const retryRow=candidate();await H.put(retrySession.storage,retryLocks,retryRow);
+ const realSet=retrySession.storage.set;let failCleanup=true;
+ retrySession.storage.set=async value=>{
+  if(failCleanup&&value[H.SESSION_KEY]?.length===0){failCleanup=false;throw Error('injected session cleanup failure');}
+  return realSet(value);
+ };
+ await A.rejects(()=>H.accept(retrySession.storage,retryLocal.storage,retryLocks,retryRow.token),/injected session cleanup failure/);
+ A.equal((await H.list(retryLocal.storage)).length,1);
+ A.equal((await H.receive(retrySession.storage,retryRow.token)).candidateId,retryRow.candidateId);
+ await A.rejects(()=>H.reject(retrySession.storage,retryLocal.storage,retryLocks,retryRow.token),/已归档/);
+ const retried=await H.accept(retrySession.storage,retryLocal.storage,retryLocks,retryRow.token);
+ A.equal(retried.candidateId,retryRow.candidateId);A.equal((await H.list(retryLocal.storage)).length,1);
+ await A.rejects(()=>H.receive(retrySession.storage,retryRow.token),/不存在/);
+ console.log('PASS injected cleanup failure leaves a retryable token without duplicate archive or false rejection');
+
+ console.log('TOTAL 15 PASS; isolated Node storage/lock harness, not browser or production integration acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});
