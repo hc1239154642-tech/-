@@ -12,7 +12,7 @@
 | 004 | 工具栏 | v4-feedback-r14-dom.py（PASS） | PASS | 窄窗口工具栏实机视觉 |
 | 005 | 30 张续批 | v4-feedback-r14.cjs（PASS）、r15-s61-resume-link.cjs（PASS） | PASS | 真实30张续批、重开、跨页并发 |
 | 006 | 全局任务/UI | recovery-r15-integration.cjs（PASS）、r15-s61-s63-persistence-fence.cjs（PASS） | PASS | 原生全局队列、接管和状态一致性 |
-| 007 | 旋转 | v4-feedback-r14-dom.py（PASS）、legacy.cjs（PARTIAL_MISSING_5_HISTORY_FILES） | PARTIAL | 旋转和 Enter 实机交互 |
+| 007 | 旋转 | v4-feedback-r14-dom.py（PASS）、legacy.cjs（5/5 原始输入已恢复；完整脚本待复跑） | PARTIAL | 旋转和 Enter 实机交互 |
 | 008 | 搜索引擎 | r15-s61-upload-replay.cjs（PASS）、r15-s61-dynamic-replay.cjs（PASS）、r15-s62-specialized-handoff.py（PASS）、r15-s62-drag-handoff.py（PASS） | PASS | 真实逐站适配、失败日志实测；不确定会话保留暂停 |
 | 009 | 查看已选 | v4-feedback-r14-dom.py（PASS） | PASS | 跨页选择、定位及恢复实机 |
 | 010 | 学习器 | r15-s57-s63-learned-upload-dom.py（PASS）、r15-s62-rule-feedback-gate.cjs（PASS） | PASS | 真实网页学习、双文档和规则部署 |
@@ -31,7 +31,12 @@
 ## 2026-11-30 证据冲突复核
 
 - 11 月 28 日的 `docs/BML-BUG22-LOCAL-REPLAY-20261128.md` 记录的是当时完整素材存在时的历史回归快照：1539/1539；该历史结果保留，不覆盖。
-- 后续复核发现当前可用材料不足：嵌套历史回放最新口径为 1534/1539，缺失 5 项历史 JSON。`tests/legacy-alpha3/legacy.cjs` 原先会捕获每个用例异常、记录 FAIL，却仍以进程退出码 0 结束，造成“命令成功”与“内部证据不全”混淆。
+- 后续复核曾发现当前工作目录缺少 5 项历史 JSON，嵌套历史回放最新口径为 1534/1539。2026-12-02 已从个人 Library 恢复全部 5 项原始 JSON 至本地 /mnt/data/legacy-recovery/，逐项校验 JSON 结构和 SHA-256；当前缺失输入问题已解除，但完整 legacy.cjs 1539 项套件尚未重跑。`tests/legacy-alpha3/legacy.cjs` 原先会捕获每个用例异常、记录 FAIL，却仍以进程退出码 0 结束，造成“命令成功”与“内部证据不全”混淆。
 - 本次修复脚本：缺少文件标记 `BLOCKED`，普通断言错误标记 `FAIL`；只要存在 FAIL 返回退出码 1，只要没有 FAIL 但存在 BLOCKED 返回退出码 2；全部 PASS 才返回 0。
-- 因此 BUG-007（旋转）和 BUG-014（F4）仍按 PARTIAL 处理：其相关 UI 本地测试可通过，但缺少的历史回放输入未恢复；不能把 22/22 一律表述为当前完整通过。
+- 因此 BUG-007（旋转）和 BUG-014（F4）仍按 PARTIAL 处理：原始输入已恢复，历史回放子集 5/5 文件通过当前诊断链重建，但完整 legacy.cjs 1539 项套件及真实宿主门禁仍未关闭；不能把 22/22 一律表述为当前完整通过。
 - 最新分层状态：20 项本地证据 PASS，007/014 PARTIAL；22 项真实宿主门禁仍全部 OPEN。
+
+
+## 2026-12-02 历史输入恢复补充
+
+五份历史 JSON 已从个人 Library 恢复到当前临时工作目录。文件名、大小、SHA-256、链数量及本轮诊断链回放结果见 docs/BUG22-HISTORICAL-REPLAY-RECOVERY-2026-12-02.md。原始 JSON 不提交到公开 Git 仓库，避免暴露用户历史任务数据。当前只验证 5/5 文件可解析、可由当前 diagnostic-bugchain.js 重建相同链数量；完整 1539 项 legacy.cjs 套件仍标记 NOT_RUN，BUG-007/014 维持 PARTIAL，22 项真实宿主门禁全部 OPEN。
