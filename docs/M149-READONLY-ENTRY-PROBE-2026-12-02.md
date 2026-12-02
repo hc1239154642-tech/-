@@ -78,6 +78,6 @@
 
 - P0 动态入口补探：Google Lens、Pinterest Lens（当前 14 条静态 fileInputs=0）。
 - P1 地区专项：Yandex Georgia / Georgia Images 两条入口无静态 file input。
-- P1 专业站点：ZNZMO、JJkJNET 的入口需人工确认；Lianty、3D66 两个 input 需判定实际用途。
+- P1 专业站点：ZNZMO、JJKJNET 的入口需人工确认；Lianty、3D66 两个 input 需判定实际用途。
 - P2 上传/提交/回执：只在用户明确授权的实机样本上执行；逐站记录真实文件选择、字节身份、服务器接受和结果页证据。
 - 所有 47 条 ENTRY_REACHABLE 保持“只读可达”状态，不得升格为 UPLOAD_VERIFIED 或 LIVE_ACCEPTED。
