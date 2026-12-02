@@ -14,6 +14,18 @@ function manualRequest(registry,expansion,message){
   throw Error('候选不允许人工交接');
  return Object.freeze({type:'labRunFormalSearch',mode:'manual',action:'open-official-page',engineId:handoff.engineId,consent:true});
 }
+function manualConfirmationRequest(registry,expansion,message){
+ if(!message||message.type!=='confirmManualVisualResultsPage'||message.mode!=='manual'||message.action!=='confirm-results-page'||
+    message.consent!==true||typeof message.engineId!=='string'||!Number.isSafeInteger(message.tabId)||message.tabId<0||
+    Object.keys(message).some(k=>!['type','mode','action','consent','engineId','tabId'].includes(k)))
+  throw Error('结果页确认请求无效');
+ const handoff=manualHandoff?.create?.(registry,expansion,message.engineId);
+ if(!handoff||handoff.executionMode!=='MANUAL_ONLY'||handoff.automatedUpload!==false||
+    handoff.automatedSubmit!==false||handoff.automatedCollection!==false)
+  throw Error('候选不允许结果页确认');
+ return Object.freeze({type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',
+  engineId:handoff.engineId,tabId:message.tabId,consent:true});
+}
 function request(engine,message){
  if(!engine||engine.id!==message?.engineId||message.consent!==true||typeof message.value!=='string')throw Error('搜索身份或授权无效');
  const type=kind(engine),value=message.value.trim();
@@ -35,5 +47,5 @@ function evidenceView(rows,normalize){
  }
  return [...by.values()];
 }
-const api={kind,request,manualRequest,evidenceView,MAX_FILE};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouLabBridge=api;
+const api={kind,request,manualRequest,manualConfirmationRequest,evidenceView,MAX_FILE};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouLabBridge=api;
 })(globalThis);
