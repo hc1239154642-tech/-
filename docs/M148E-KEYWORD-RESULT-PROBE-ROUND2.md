@@ -55,3 +55,17 @@
 - 47 个入口只读探测步骤完成并上传 artifact；此步骤完成只表示探测流程完成，逐站 HTTP 状态仍须读 artifact。
 - 第二批五站只读探测步骤完成并上传 artifact；逐站结果为 2 个 HTTP 200、3 个 HTTP 错误，0 个站点取得可接入结果卡。
 - exact-commit TEST ZIP 构建及 archive identity 检查通过；该 ZIP 是 CI TEST artifact，不是 Windows Chrome 实机验收，也不是正式发布包。
+
+
+
+## 第四批探测排期（本轮 CI）
+
+在第三批 Startpage、Dogpile、Qwant、Oscobo、Gibiru 探测结果尚未完成回执前，按当前静态缺口目录继续排队下一组五个仍使用通用解析回退的正式关键词站点：
+
+- Swisscows（`swisscows`）
+- Yahoo 台湾（`yahoo-tw`）
+- Leptons SearXNG（`searxng-leptons`）
+- PaulGo（`paulgo`）
+- Naver（`naver`）
+
+第四批与第三批串行执行，均只做公开 GET + 初始 DOM 读取；目标生成器必须确认这些 ID 仍属于正式 keyword 类且当前没有站点专用 parser。探测失败按 BLOCKED/INCOMPLETE 保留，不增加 parser，不修改 liveVerified 或分页验收状态。
