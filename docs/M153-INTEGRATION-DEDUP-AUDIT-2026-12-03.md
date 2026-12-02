@@ -218,6 +218,42 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - 本轮所有新增测试均为 `NOT RUN / RUNNER STARTUP BLOCKED`。未把基础设施启动失败归因于测试断言，也未降低门禁。
 
 
+
+### 11. M154｜人工结果页确认与只读身份授权
+
+#### 11.1 本批目标
+
+将 M153 的“打开官方页”推进到明确的第二阶段：用户自行上传和提交后，回到扩展管理界面主动点击“我已完成上传，确认结果页”。确认动作不是搜索成功证明，也不代表采集成功。
+
+#### 11.2 已完成源码
+
+- `visual-v4/formal-bridge.js` 新增 `manualConfirmationRequest()`，严格限定消息字段、候选身份、tabId 与用户同意；禁止附带图片、关键词、documentId 等可伪造字段。
+- `background.js` 的官方页面打开审计新增 `handoffId` 与登记的 `targetOrigin`，并增加 `confirmManualVisualResultsPage()`。
+- 确认阶段必须同时满足：
+  1. 调用方属于 allowlist 内的 options / Visual Lab / Research Lab 扩展页面；
+  2. tabId 必须对应此前由同一 engineId 打开的人工交接记录；
+  3. 标签页必须加载完成，当前地址必须为 HTTPS、无凭据，且 origin 与已登记官网 origin 完全一致；
+  4. 扩展必须已取得该单一 origin 的 optional host permission；
+  5. 仅对顶层 frame 注入只读探针，核对 URL、origin、readyState 与 Chrome 返回的 documentId；
+  6. 写入 `manualHandoffHistory` 和 `manualResultPageGrants` 后必须回读核验。
+- 授权记录绑定 `engineId + handoffId + tabId + documentId + origin`，有效期 5 分钟；保存页面路径但不保存查询参数。
+- 三个入口已增加第二阶段交互：Visual Lab、统一引擎管理器、Research Lab。用户必须在明确点击时同意单站读取权限；拒绝授权、跨域跳转、身份缺失均 fail closed。
+- 当前只完成页面身份确认与短时只读授权，不读取图片列表、不下载图片、不写入正式图库，也不触发自动上传或提交。
+
+#### 11.3 新增回归
+
+- `tests/manual-handoff-contract.cjs`：严格消息字段、consent、tabId、候选状态验证。
+- `tests/manual-handoff-runtime.cjs`：新增同源结果页成功、跨域拒绝、权限未授予、documentId 缺失、未登记 tab、非 allowlist sender 等运行时反例，并检查三个 UI 均暴露显式确认入口。
+- 以上测试继续由 M153 Focused 与 M144 完整集成 workflow 执行。
+
+#### 11.4 当前边界与后续
+
+- 当前第一批只接受与候选官方入口完全同源的结果页；合法跨子域/区域域名跳转暂不自动放行，须逐站提供明确 allowlist 和证据。
+- 5 分钟 grant 只是身份授权，不是采集授权。后续只读采集必须在每次执行前、执行后重新核对 tabId / documentId / origin，并再次检查 grant 未过期。
+- 尚未接入任何通用 DOM 图片提取器；下一阶段按逐站已验证的解析规则输出未核验候选，人工复核后才允许进入 ResourceCatalog。
+- 本批没有把“页面身份确认”标记为“搜索成功”或“采集完成”。
+
+
 ## 8. 下一步
 
 1. 对本分支最新精确提交执行完整 Actions，先看新增测试真实结果。
