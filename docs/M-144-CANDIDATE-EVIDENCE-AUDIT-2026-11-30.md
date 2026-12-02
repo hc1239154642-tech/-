@@ -55,6 +55,17 @@
 - Stocksy、Pond5、Alibaba.com 补充官方能力证据：Stocksy 与 Pond5 均为素材库内视觉相似搜索，分类为 design/stock；Alibaba Upload Image 属站内商品检索，分类为 keyword/product。三项都保持 manual-only、disabled、non-executable，不混称全网反搜。
 - 新增回归断言锁定上述来源身份、能力范围及非自动化边界；40 个候选仍不得自动执行。
 
+
+### 2026-12-02｜Stocksy、Pond5、Alibaba 官方能力补充
+
+| 候选 | 官方资料支持的能力 | 正式分类 | 不可推断的能力 |
+|---|---|---|---|
+| Stocksy | [官方 Visual Search 帮助](https://support.stocksy.com/hc/en-us/articles/38721202824340-Can-I-do-a-Visual-Search)允许将 Stocksy 素材或网页自有参考图拖入搜索栏，返回相似结果 | stock / design / manual / provider-doc | 不代表全网反搜、第三方自动化许可或自动采集授权 |
+| Pond5 | [官方 Visual Search 帮助](https://www.pond5.com/help/en/articles/10086049-searching-using-pond5-visually-similar-search)允许上传/拖放本地图片或视频，查找 Pond5 库内相似素材 | stock / design / manual / provider-doc | 不代表全网反搜、账户无条件可用或自动化许可 |
+| Alibaba.com | [官方卖家指南](https://seller.alibaba.com/businessblogs/a-current-guide-to-buying-alibabacom-products-that-are-ready-to-ship-px0se665)确认商品搜索栏可用 Upload Image 从本地图片找产品 | product / keyword / manual / provider-doc | 不代表全网反搜、所有地区/账户均可用或第三方自动化许可 |
+
+三项均保持 `enabled=false`、`executable=false`、`hostVerified=false`、`collectionVerified=false`。这些资料只支持产品能力分类和人工交接，不构成真实浏览器适配、上传回执、结果采集或自动化授权验收。
+
 ## 验收状态
 
 - 来源身份/能力边界：已完成静态分级与来源链接核对；不是 40 个站点的实机验证。
