@@ -40,6 +40,7 @@ t('mobile-only evidence never upgrades to a desktop upload handoff',()=>{
  A.equal(rows.length,7);
  A.ok(rows.every(x=>x.mode==='research'));
  A.ok(rows.every(x=>/App|iOS|Android|手机|移动端/.test(x.note)));
+ A.ok(rows.every(x=>!ctx.V4Expansion.handoff(all,x.id)),'mobile-only evidence must not create a desktop manual handoff');
 });
 t('no candidate remains supported only by third-party community aggregation evidence',()=>{
  A.equal(pending.filter(x=>x.evidence==='community-list').length,0);
