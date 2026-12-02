@@ -13,6 +13,14 @@ const plan=[{id:siteId,url:'https://site-a.example/search?q=landscape',ruleKey:J
 const valid=Catalog.task({version:2,mode:'new',base:'snapshot-v1',query:'landscape',startedAt:new Date().toISOString(),plan,completed:[],searchTaskId:taskId});
 assert.equal(valid.searchTaskId,taskId);
 assert.equal(valid.plan[0].targetRunId,targetRunId);
+const sample={id:17,url:'https://site-a.example/search?q=landscape',documentId:'document-verified-1',searchTaskId:taskId,targetRunId,items:[{title:'A',url:'https://site-a.example/item/1'},{title:'B',url:'https://site-a.example/item/2'}]};
+assert.equal(Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},sample),true);
+assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:'another-task',targetRunId},sample),/身份或文档不匹配/);
+assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId:'forged'},sample),/身份或文档不匹配/);
+assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,documentId:''}),/身份或文档不匹配/);
+assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,id:-1}),/身份或文档不匹配/);
+assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,url:'https://other.example/search'}),/身份或文档不匹配/);
+assert.throws(()=>Catalog.assertBookmarkSample({id:siteId,url:sample.url,searchTaskId:taskId,targetRunId},{...sample,items:[sample.items[0]]}),/身份或文档不匹配/);
 const batch={siteId:siteId,site:'Site A',items:[{title:'Result A',url:'https://site-a.example/item/1',type:'other',identifier:''}],searchTaskId:taskId,targetRunId};
 const restored=Catalog.restore({query:'landscape',requested:1,batches:[batch],errors:[],createdAt:new Date().toISOString(),plan,searchTaskId:taskId});
 assert.ok(restored);
@@ -42,4 +50,7 @@ assert.match(hub,/searchTaskId:bookmarkContext\.searchTaskId,targetRunId:bookmar
 assert.match(hub,/row\.searchTaskId\?\{searchTaskId:row\.searchTaskId,targetRunId:row\.targetRunId\}:\{\}/);
 assert.match(hub,/if\(task\.searchTaskId&&remaining\.length\)/);
 assert.match(hub,/executeTask\(task,remaining,scrolling,true,null,verifiedSamples\)/);
+assert.match(hub,/ResourceCatalog\\.assertBookmarkSample\\(row,verified\\)/);
+assert.match(hub,/x\\.value\\.searchTaskId===dispatch\\.searchTaskId/);
+assert.match(hub,/x\\.value\\.sample\\.targetRunId===x\\.targetRunId/);
 console.log('M153 bookmark-search to collection-task identity contract: PASS');
