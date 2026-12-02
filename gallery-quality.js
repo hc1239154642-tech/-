@@ -238,24 +238,36 @@ function photoEvidenceRecord(image,checked,context,now=Date.now()){
  const sourcePage=publicHttpsUrl(image.sourcePage)?.href||"",sourcePages=[...new Set([sourcePage,...(Array.isArray(image.sourcePages)?image.sourcePages:[]).map(x=>publicHttpsUrl(x)?.href).filter(Boolean)])].slice(0,32);
  const identity=JSON.stringify([taskId,createdAt,image.engineId,resultId,preview.href]);
  const evidenceId=JSON.stringify([taskId,createdAt,image.engineId,resultId,bytes.sha256,candidate.href,bytes.finalUrl]);
- const record={format:"jingsou-photo-evidence",version:1,evidenceId,identity,taskId,createdAt,engineId:image.engineId,resultId,previewUrl:preview.href,sourcePage,sourcePages,candidateUrl:candidate.href,finalUrl:bytes.finalUrl,width:checked.width,height:checked.height,byteLength:bytes.byteLength,mimeType:bytes.mimeType,sha256:bytes.sha256,method:bytes.method,status:checked.status,verifiedAt:now};
- if(JSON.stringify(record).length>8192)throw Error("照片证据记录超限");return record;
+ const sourceId=sourcePage?JSON.stringify([new URL(sourcePage).origin,sourcePage]):null;
+ const record={format:"jingsou-photo-evidence",version:2,searchTaskId:taskId,engineRunId:JSON.stringify([taskId,image.engineId]),galleryId:taskId,galleryItemId:identity,assetId:"asset:sha256:"+bytes.sha256,evidenceId,verificationId:"verification:"+evidenceId,sourceId,sourceUrl:sourcePage,identity,taskId,createdAt,engineId:image.engineId,resultId,previewUrl:preview.href,sourcePage,sourcePages,candidateUrl:candidate.href,finalUrl:bytes.finalUrl,width:checked.width,height:checked.height,byteLength:bytes.byteLength,mimeType:bytes.mimeType,sha256:bytes.sha256,method:bytes.method,status:checked.status,verifiedAt:now};
+ if(JSON.stringify(record).length>12288)throw Error("照片证据记录超限");return record;
 }
+const PHOTO_EVIDENCE_V1_KEYS="byteLength,candidateUrl,createdAt,engineId,evidenceId,finalUrl,format,height,identity,method,mimeType,previewUrl,resultId,sha256,sourcePage,sourcePages,status,taskId,verifiedAt,version";
+const PHOTO_EVIDENCE_V2_KEYS="assetId,byteLength,candidateUrl,createdAt,engineId,engineRunId,evidenceId,finalUrl,format,galleryId,galleryItemId,height,identity,method,mimeType,previewUrl,resultId,searchTaskId,sha256,sourceId,sourcePage,sourcePages,sourceUrl,status,taskId,verifiedAt,verificationId,version,width";
 function validPhotoEvidenceRecord(record){
  try{
-  const keys="byteLength,candidateUrl,createdAt,engineId,evidenceId,finalUrl,format,height,identity,method,mimeType,previewUrl,resultId,sha256,sourcePage,sourcePages,status,taskId,verifiedAt,version,width";
-  if(!record||typeof record!=="object"||Array.isArray(record)||Object.keys(record).sort().join(",")!==keys||record.format!=="jingsou-photo-evidence"||record.version!==1||typeof record.taskId!=="string"||!record.taskId||!Number.isSafeInteger(record.createdAt)||record.createdAt<1||typeof record.engineId!=="string"||!record.engineId||typeof record.resultId!=="string"||!record.resultId||!Number.isSafeInteger(record.verifiedAt)||record.verifiedAt<1||record.verifiedAt>Date.now()+1000||!["verified-large","verified-below-threshold"].includes(record.status)||!Number.isSafeInteger(record.width)||!Number.isSafeInteger(record.height)||verifiedDecision(record.width,record.height).status!==record.status||!Array.isArray(record.sourcePages)||record.sourcePages.length>32||typeof record.sourcePage!=="string"||(record.sourcePage&&(!publicHttpsUrl(record.sourcePage)||publicHttpsUrl(record.sourcePage).href!==record.sourcePage))||record.sourcePages.some(x=>!publicHttpsUrl(x)||publicHttpsUrl(x).href!==x))return false;
+  if(!record||typeof record!=="object"||Array.isArray(record)||record.format!=="jingsou-photo-evidence"||!([1,2].includes(record.version))||Object.keys(record).sort().join(",")!==(record.version===1?PHOTO_EVIDENCE_V1_KEYS:PHOTO_EVIDENCE_V2_KEYS))return false;
+  if(typeof record.taskId!=="string"||!record.taskId||!Number.isSafeInteger(record.createdAt)||record.createdAt<1||typeof record.engineId!=="string"||!record.engineId||typeof record.resultId!=="string"||!record.resultId||!Number.isSafeInteger(record.verifiedAt)||record.verifiedAt<1||record.verifiedAt>Date.now()+1000||!["verified-large","verified-below-threshold"].includes(record.status)||!Number.isSafeInteger(record.width)||!Number.isSafeInteger(record.height)||verifiedDecision(record.width,record.height).status!==record.status||!Array.isArray(record.sourcePages)||record.sourcePages.length>32||typeof record.sourcePage!=="string"||(record.sourcePage&&(!publicHttpsUrl(record.sourcePage)||publicHttpsUrl(record.sourcePage).href!==record.sourcePage))||record.sourcePages.some(x=>!publicHttpsUrl(x)||publicHttpsUrl(x).href!==x))return false;
   const preview=publicHttpsUrl(record.previewUrl),candidate=publicHttpsUrl(record.candidateUrl),finalUrl=publicHttpsUrl(record.finalUrl);
   const bytes=validOriginalByteEvidence({byteLength:record.byteLength,finalUrl:record.finalUrl,mimeType:record.mimeType,method:record.method,sha256:record.sha256});
   if(!preview||preview.href!==record.previewUrl||!candidate||candidate.href!==record.candidateUrl||!finalUrl||finalUrl.href!==record.finalUrl||!bytes)return false;
-  return record.identity===JSON.stringify([record.taskId,record.createdAt,record.engineId,record.resultId,record.previewUrl])&&record.evidenceId===JSON.stringify([record.taskId,record.createdAt,record.engineId,record.resultId,record.sha256,record.candidateUrl,record.finalUrl]);
+  const identity=JSON.stringify([record.taskId,record.createdAt,record.engineId,record.resultId,record.previewUrl]),evidenceId=JSON.stringify([record.taskId,record.createdAt,record.engineId,record.resultId,record.sha256,record.candidateUrl,record.finalUrl]);
+  if(record.identity!==identity||record.evidenceId!==evidenceId)return false;
+  if(record.version===1)return true;
+  const sourceId=record.sourcePage?JSON.stringify([new URL(record.sourcePage).origin,record.sourcePage]):null;
+  return record.searchTaskId===record.taskId&&record.galleryId===record.taskId&&record.galleryItemId===identity&&record.engineRunId===JSON.stringify([record.taskId,record.engineId])&&record.assetId==="asset:sha256:"+record.sha256&&record.verificationId==="verification:"+evidenceId&&record.sourceUrl===record.sourcePage&&record.sourceId===sourceId;
  }catch{return false;}
 }
-function samePhotoEvidencePayload(a,b){if(!validPhotoEvidenceRecord(a)||!validPhotoEvidenceRecord(b))return false;return sameData({...a,verifiedAt:0},{...b,verifiedAt:0});}
+function upgradeLegacyPhotoEvidence(record){
+ if(record?.version!==1)return record;
+ const sourceId=record.sourcePage?JSON.stringify([new URL(record.sourcePage).origin,record.sourcePage]):null;
+ return {...record,version:2,searchTaskId:record.taskId,engineRunId:JSON.stringify([record.taskId,record.engineId]),galleryId:record.taskId,galleryItemId:record.identity,assetId:"asset:sha256:"+record.sha256,verificationId:"verification:"+record.evidenceId,sourceId,sourceUrl:record.sourcePage};
+}
+function samePhotoEvidencePayload(a,b){if(!validPhotoEvidenceRecord(a)||!validPhotoEvidenceRecord(b))return false;return sameData({...upgradeLegacyPhotoEvidence(a),verifiedAt:0},{...upgradeLegacyPhotoEvidence(b),verifiedAt:0});}
 function normalizePhotoEvidenceLedger(value){
  if(value===undefined||value===null)return {schema:1,records:[]};
  if(!value||typeof value!=="object"||Array.isArray(value)||value.schema!==1||!Array.isArray(value.records)||value.records.length>10000)throw Error("照片证据库结构无效");
- const seen=new Map();for(const row of value.records){if(!validPhotoEvidenceRecord(row))throw Error("照片证据库包含无效记录");const old=seen.get(row.evidenceId);if(old&&!samePhotoEvidencePayload(old,row))throw Error("照片证据身份冲突");seen.set(row.evidenceId,row);}
+ const seen=new Map();for(const raw of value.records){if(!validPhotoEvidenceRecord(raw))throw Error("照片证据库包含无效记录");const row=upgradeLegacyPhotoEvidence(raw),old=seen.get(row.evidenceId);if(old&&!samePhotoEvidencePayload(old,row))throw Error("照片证据身份冲突");seen.set(row.evidenceId,row);}
  return {schema:1,records:[...seen.values()]};
 }
 function guardedVerificationPatch(image,identity,checked,context=null){
