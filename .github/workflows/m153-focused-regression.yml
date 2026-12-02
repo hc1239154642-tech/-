@@ -39,3 +39,5 @@ jobs:
         run: node tests/m153-bookmark-collection-identity.cjs
       - name: Verify collected facts are persisted separately in bookmark history
         run: node tests/m153-bookmark-collection-history.cjs
+      - name: Verify bookmark search dispatch receipts are identity-bound and immutable
+        run: node tests/m153-bookmark-search-history.cjs
