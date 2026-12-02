@@ -59,11 +59,12 @@ async function startBookmarkSearchTask(request){
  return writeBookmarkSearchTask(task,task.taskId);
 }
 async function saveBookmarkSearchDispatch(task,dispatch){
- const rows=dispatch.results.map(x=>({id:x.id,status:x.status,kind:x.kind||'',tabId:Number.isInteger(x.receipt?.tabId)?x.receipt.tabId:Number.isInteger(x.receipt?.id)?x.receipt.id:null,
+ const rows=dispatch.results.map(x=>({id:x.id,status:ResourceSearchDispatcher.classifyResult(x),kind:x.kind||'',
+  tabId:Number.isInteger(x.receipt?.tabId)?x.receipt.tabId:Number.isInteger(x.receipt?.id)?x.receipt.id:null,
   sampleCount:Array.isArray(x.receipt?.items)?x.receipt.items.length:0}));
- const ok=rows.filter(x=>x.status==='completed').length,failed=rows.length-ok;
- return writeBookmarkSearchTask({...task,dispatch:rows,status:ok===rows.length&&!dispatch.stopped?'opened':ok?'partial':'failed',
-  dispatchCount:ok,dispatchFailures:failed,stopped:dispatch.stopped===true},task.taskId);
+ const verified=rows.filter(x=>x.status==='verified').length,opened=rows.filter(x=>x.status==='opened').length,failed=rows.filter(x=>x.status==='failed').length,accepted=verified+opened;
+ return writeBookmarkSearchTask({...task,dispatch:rows,status:accepted===rows.length&&!dispatch.stopped?'opened':accepted?'partial':'failed',
+  dispatchCount:accepted,dispatchVerified:verified,dispatchOpened:opened,dispatchFailures:failed,stopped:dispatch.stopped===true},task.taskId);
 }
 async function finalizeBookmarkSearchTask(checkpoint,nextCollection){
  const task=await readBookmarkSearchTask();
