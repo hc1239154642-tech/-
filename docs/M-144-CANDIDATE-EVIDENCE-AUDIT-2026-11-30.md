@@ -16,24 +16,26 @@
 | 来源类型 | 数量 | 含义 |
 |---|---:|---|
 | provider-doc | 33 | 候选服务/产品自身的官方文档、帮助中心或官方页面 |
-| mobile-doc | 4 | 官方来源只证明移动 App 能力，不能推定桌面网页上传 |
-| community-list | 3 | 第三方聚合工具说明，不证明目标商城原生支持 |
+| mobile-doc | 7 | 官方来源只证明移动 App 能力，不能推定桌面网页上传 |
+| community-list | 0 | 已无仅依赖第三方聚合列表的普通候选 |
 | 合计 | 40 | 全部仍待真实宿主验证 |
 
 ## 需要特别保留的边界
 
-### 官方移动端证据（4）
+### 官方移动端证据（7）
 
 - Etsy：官方 2022 产品公告确认 iOS App 上传/拍摄图片进行 Etsy 市集内视觉相似搜索；该公告不证明当前 Android 或桌面网页入口。
 - eBay：官方 App 页面确认 Search with pics；只按移动端能力登记，不推断桌面网页上传。
+- AliExpress：官方 Google Play 应用列表明确列出 Visual search by photo；仅证明移动 App 能力。
+- 淘宝：Alibaba Group 官方年报说明 Taobao App 搜索支持上传照片及扫描二维码/条码；仅证明移动 App 能力。
+- 1688：官方 Google Play 应用列表明确列出图片搜索；仅证明移动 App 能力。
 - Amazon：官方 Amazon Lens 资料确认 Amazon Shopping App 可从相册上传图片查找 Amazon 商品；不推断桌面网页入口。
 - Wildberries：RWB 官方新闻渠道确认移动应用图片搜商品；不推断桌面浏览器能力。
 
-### 第三方聚合证据（3）
+### 第三方聚合工具（独立候选，不作为目标商城证据）
 
-- AliExpress、淘宝、1688 当前引用 AiPrice 的跨平台图片搜索说明。
-- AiPrice 官方资料证明的是 AiPrice 扩展可以跨平台检索，不是三个商城各自官方开放图片上传接口。
-- 三项继续标记 community-list / research，不允许因此启用站点专用自动上传适配器。
+- AiPrice 与 SearchByImage.com 各自作为独立第三方聚合服务登记；其跨平台检索能力不证明 AliExpress、淘宝、1688 等目标商城开放原生桌面网页接口。
+- AliExpress、淘宝、1688 的证据分类现为各自官方移动 App 资料（mobile-doc），仍保持 research、disabled、non-executable；不得据此启用桌面网页自动上传。
 
 ### 官方资料存在但不构成通用反搜（示例）
 
@@ -49,7 +51,9 @@
 - Etsy 来源 URL 从非规范化的地区路径修正为 Etsy 官方英文产品公告 canonical URL。
 - Etsy 备注明确 iOS App 已有官方公告；Android、桌面网页和地区可用性仍未知。
 - 新增回归断言锁定 Etsy、eBay、Amazon、Wildberries 的移动端证据边界。
-- 新增回归断言锁定 AliExpress、淘宝、1688 的第三方聚合证据边界，避免误升为目标商城官方能力。
+- AliExpress、淘宝、1688 的三项来源从旧的 community-list 误分类修正为各自官方移动 App 证据（mobile-doc）；三项仍是 research-only，不推断桌面网页或浏览器自动化能力。
+- Stocksy、Pond5、Alibaba.com 补充官方能力证据：Stocksy 与 Pond5 均为素材库内视觉相似搜索，分类为 design/stock；Alibaba Upload Image 属站内商品检索，分类为 keyword/product。三项都保持 manual-only、disabled、non-executable，不混称全网反搜。
+- 新增回归断言锁定上述来源身份、能力范围及非自动化边界；40 个候选仍不得自动执行。
 
 ## 验收状态
 
