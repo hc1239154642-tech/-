@@ -56,13 +56,17 @@
  }
  async function planMigration(storage,{namespace='jingsou-photo-evidence-v1',now=Date.now()}={}){
   if(!storage?.get)throw Error('MIGRATION_STORAGE_UNAVAILABLE');
-  const all=await storage.get(null),rows=[];let scanned=0,unmappedLegacy=0,invalidIdentity=0;
+  const all=await storage.get(null),rows=[];let scanned=0,unmappedLegacy=0,invalidIdentity=0;const tasks=new Map();
   for(const [storageKey,task] of Object.entries(all||{})){
-   if(!storageKey.startsWith('galleryTask:')||!task||!Array.isArray(task.images))continue;
+   if(!storageKey.startsWith('galleryTask:')||!task?.taskId||storageKey!=='galleryTask:'+task.taskId||!Array.isArray(task.images))continue;
+   tasks.set(task.taskId,task);
+  }
+  const alias=all?.extractedImages;if(alias?.taskId&&!tasks.has(alias.taskId)&&Array.isArray(alias.images))tasks.set(alias.taskId,alias);
+  for(const [taskId,task] of tasks){
    for(let i=0;i<task.images.length;i++){
     const image=task.images[i];scanned++;if(!image?.identity){unmappedLegacy++;continue;}
-    try{const refs=I.validateRefs(image.identity);rows.push({store:'galleryTask',key:String(task.taskId||storageKey.slice(12))+':'+String(image.resultId||i),
-      record:{taskId:task.taskId||'',createdAt:task.createdAt||0,resultId:image.resultId||'',engineId:image.engineId||'',assetId:image.assetId||''},refs});}
+    try{const refs=I.validateRefs(image.identity);rows.push({store:'galleryTask',key:taskId+':'+String(image.resultId||i),
+      record:{taskId,createdAt:task.createdAt||0,resultId:image.resultId||'',engineId:image.engineId||'',assetId:image.assetId||''},refs});}
     catch{invalidIdentity++;}
    }
   }
