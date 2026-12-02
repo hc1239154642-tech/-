@@ -27,7 +27,13 @@ with sync_playwright() as p:
  def save(p,token=None):
   return page.evaluate('''([p,token])=>ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(p),token,p.site)''',[p,token])['token']
  def run(q):
-  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q);page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
+  # The production UI requires a fresh, signed target plan after every keyword
+  # change. Exercise that real prerequisite instead of bypassing it in the DOM
+  # fixture; opening directly with an empty/stale plan is correctly rejected.
+  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
+  page.evaluate("$('plan').click()")
+  assert page.locator('#open').is_enabled(),page.locator('#searchScopeStatus').text_content()
+  page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
  def recover(q):
   page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
   page.evaluate("$('recoverFormalSearch').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
