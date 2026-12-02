@@ -335,18 +335,24 @@ if(embeddedLearner){
 }
 $('handoffMarkedImage').onclick=()=>run(async()=>{
  if(!target||!doc||!chrome.storage.session||!navigator.locks?.request)throw Error('缺少当前文档身份或一次性交接存储');
+ const bound={tabId:target.id,url:target.url,documentId:doc};
  const {x}=await liveMarker('image','image-read');
+ const Q=JingSouGalleryQuality;
+ if(x?.status!=='image-observed'||!Q.publicHttpsUrl(x.url)||!Number.isSafeInteger(x.width)||!Number.isSafeInteger(x.height)||x.width<1||x.height<1)throw Error('缺少有效的已加载图片观察');
  const currentUrl=await read(()=>location.href,[]);
- if(currentUrl!==target.url)throw Error('来源页面已变化，请重新绑定并点选图片');
+ if(currentUrl!==bound.url||target?.id!==bound.tabId||doc!==bound.documentId)throw Error('来源页面已变化，请重新绑定并点选图片');
  let provenance;
  if(gallerySource&&target.id===gallerySource.tabId&&target.url===gallerySource.sourceUrl){
   const {tabId,...selection}=gallerySource;
   await verifyGallerySource(selection);
-  const observed=await liveMarker('image','image-read');
-  if(observed.x?.url!==x.url||observed.x?.width!==x.width||observed.x?.height!==x.height)throw Error('候选图片已变化');
   provenance=selection;
  }
- const record=JingSouImageCandidateHandoff.make({sourcePage:target.url,sourceTabId:target.id,sourceDocumentId:doc,imageUrl:x.url,width:x.width,height:x.height,provenance});
+ // All marked-image handoffs, not only gallery-origin observations, must
+ // confirm the same loaded candidate twice in the same bound document.
+ const observed=await liveMarker('image','image-read');
+ if(observed.x?.status!=='image-observed'||observed.x.url!==x.url||observed.x.width!==x.width||observed.x.height!==x.height||
+    target?.id!==bound.tabId||target.url!==bound.url||doc!==bound.documentId)throw Error('候选图片或页面文档已变化');
+ const record=JingSouImageCandidateHandoff.make({sourcePage:bound.url,sourceTabId:bound.tabId,sourceDocumentId:bound.documentId,imageUrl:x.url,width:x.width,height:x.height,provenance});
  const token=await JingSouImageCandidateHandoff.put(chrome.storage.session,navigator.locks,record);
  const opened=await chrome.tabs.create({url:chrome.runtime.getURL('visual-v4/index.html')+'?embed=evidence&imageHandoff='+encodeURIComponent(token)});
  if(!Number.isInteger(opened?.id))throw Error('候选已暂存，但视觉证据工作台未能打开；5分钟内可从原学习台重新交接');
