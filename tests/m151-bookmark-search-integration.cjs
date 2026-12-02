@@ -28,7 +28,7 @@ test('successful resource collection hands the same task to the existing gallery
  assert.match(hub,/JingSouBookmarkGalleryBridge\.build/);
  assert.match(hub,/JingSouBookmarkGalleryBridge\.persist/);
  assert.match(hub,/resourceBookmarkSearchHistoryComplete/);
- assert.match(bg,/function completeSearchHistoryReceipt\(/);
+ assert.match(bg,/function updateSearchHistoryReceipt\(/);
  assert.match(bg,/resourceBookmarkSearchHistoryStart/);
 });
 test('no collection or gallery success is claimed without gallery and history readback',()=>{
