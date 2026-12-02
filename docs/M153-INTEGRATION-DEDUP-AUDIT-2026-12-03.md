@@ -121,9 +121,26 @@ Artifact：`jingsou-keyword-card-detail-batch4-...`，文件 `jingsou-keyword-ca
 - ResourceCatalog 写入必须复用现有 pending checkpoint、公共 Network Admission、Storage Lock、写后回读和失败恢复；写入成功后才能标记 collected。
 - 图片图库与 Photo Evidence Ledger 的同步属于后续单独门禁；不得将 ResourceCatalog 条目冒充原图字节验证或 Gallery 资产证据。
 
+## 6.1 第二轮：书签样本身份与禁止重复提交
+
+继续逐行审查 PR #94 新增的搜索→资源工作台交接代码，发现需要再加一道 P0 身份门禁：不能只验证 sample 有 documentId/items，还必须证明 sample 本身属于当前 searchTaskId、targetRunId 和当前书签目标。
+
+已在现有 `ResourceCatalog` 增加纯校验接口 `assertBookmarkSample(row, sample)`，没有创建第二个采集模块。它在正式采集前检查：
+- row 的 targetRunId 必须由同一 searchTaskId + siteId 确定；
+- sample.searchTaskId / sample.targetRunId 必须与 row 完全一致；
+- sample 必须有有效 tabId、documentId；
+- sample URL 必须与当前采集来源同源；
+- sample 必须包含 2–200 条结果，不能把空结果或单条结果伪装为已验证样本。
+
+`openSearches()` 的 verifiedResults 过滤也加强为双层身份核对：执行器回执和 sample 自身都必须匹配当前 searchTaskId / targetRunId；不满足的样本不会进入 activeBookmarkSearch。
+
+新增负例覆盖：跨任务、伪造 targetRunId、空 documentId、无效 tabId、跨域 sample、少于两条结果、伪造 batch searchTaskId / targetRunId，以及任务恢复时的身份不一致。还检查书签结果交接路径不再次调用 `runFormalSearch()`，避免重复提交搜索表单。
+
+Focused workflow 已增加第三个测试步骤 `tests/m153-bookmark-collection-identity.cjs`。此处仍须以真实 Actions 执行回执为准。
+
 ## 7. 尚未验证与禁止宣称通过
 
-- PR #94 精确 head `7f1758d7545b1ad4d8db1606b6035339a31d30e8` 的 Run `46977575745` 与一次 rerun 均未创建可执行 steps（`steps=null`、`logs_url=null`）；已记录 `ENVIRONMENT_BLOCKED / NOT_RUN`，不是代码测试失败。\n- 本 M153 新增测试的 GitHub Actions job 已触发，但没有执行步骤或可下载日志；测试本身仍未验证。
+- PR #94 精确 head `7f1758d7545b1ad4d8db1606b6035339a31d30e8` 的 Run `46977575745` 与一次 rerun 均未创建可执行 steps（`steps=null`、`logs_url=null`）；已记录 `ENVIRONMENT_BLOCKED / NOT_RUN`，不是代码测试失败。\n- 最新已核对 head `b54900f3c710e420bcacb4545bc6b0c1c22e9281` 对应主集成 Run `46980003711` 与 Focused Run `46980003691`，两个 job 仍返回 `steps=null`、`logs_url=null`。新增的样本身份门禁和第三项测试尚未取得精确新 head 的可执行 CI 回执；测试状态仍为 NOT VERIFIED。
 - 本地执行尚未完成；不得将文件已提交等同测试通过。
 - Windows Chrome 实机、Service Worker 休眠/重启、原生存储、真实网站搜索、104 引擎逐站、22 项 BUG 宿主核销仍未关闭。
 - 40 个候选仍是来源证据审计，不代表实站验收。
