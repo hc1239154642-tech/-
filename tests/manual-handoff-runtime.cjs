@@ -47,12 +47,12 @@ function fixture({senderUrl=base+'options.html',senderId='abcdefghijklmnop',tab=
  await A.rejects(()=>dispatchCtx.__runLabFormalSearch({...request,value:'data:image/png;base64,AAAA'},{id:'abcdefghijklmnop',url:base+'visual-v4/index.html'}),/请求无效/);
  A.equal(manualOpens,1);console.log('PASS shared formal dispatch routes manual-only candidates to official page without invoking upload/search executor');
  const options=fs.readFileSync('options.js','utf8');
- A.match(options,/async function openManagedManualHandoff\(engine\)[\s\S]*?JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion/);
+ const visual=fs.readFileSync('visual-v4/ui.js','utf8'),research=fs.readFileSync('research/v4-visual-lab/lab.js','utf8'),optionsHtml=fs.readFileSync('options.html','utf8'),researchHtml=fs.readFileSync('research/v4-visual-lab/index.html','utf8');
+ A.match(options,/async function openManagedManualHandoff\\(engine\\)[\\s\\S]*?JingSouLabBridge\\.manualRequest\\(JingSouEngineRegistry,V4Expansion/);
  A.ok(options.includes('result.auditSaved===true')&&options.includes('交接审计记录未能保存'),'manager UI must distinguish opened page from failed audit persistence');
  A.ok(visual.includes('r.auditSaved===true')&&visual.includes('交接审计记录未能保存'),'visual lab UI must expose audit persistence failure');
  A.ok(research.includes('r.auditSaved===true')&&research.includes('交接审计记录未能保存'),'research lab UI must expose audit persistence failure');
- A.match(options,/type:\"labRunFormalSearch\",mode:\"manual\",action:\"open-official-page\"/);
- const visual=fs.readFileSync('visual-v4/ui.js','utf8'),research=fs.readFileSync('research/v4-visual-lab/lab.js','utf8'),optionsHtml=fs.readFileSync('options.html','utf8'),researchHtml=fs.readFileSync('research/v4-visual-lab/index.html','utf8');
+ A.match(options,/type:"labRunFormalSearch",mode:"manual",action:"open-official-page"/);
  A.match(visual,/JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion/);
  A.match(research,/JingSouLabBridge\.manualRequest\(JingSouEngineRegistry,V4Expansion/);
  A.match(optionsHtml,/visual-v4\/formal-bridge\.js/);
