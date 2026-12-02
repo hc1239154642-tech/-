@@ -155,7 +155,7 @@ function workflowDraft(raw,now=Date.now()){
   const u=new URL(f.entryUrl),dest=new URL(template.replace('{query}','JINGSOU_WORKFLOW_QUERY'));
   const safePath=x=>!/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(x.pathname));
   const params=[...dest.searchParams],keyword=params.find(([,value])=>value==='JINGSOU_WORKFLOW_QUERY');
-  const page=raw.version===4?rule?.pagination:null;
+  const page=raw.version===4||raw.version>=6&&f.method==='GET'?rule?.pagination:null;
   const validParams=keyword&&(page?params.length===2&&page.param!==keyword[0]&&/^(0|[1-9]\d{0,5})$/.test(dest.searchParams.get(page.param)||''):params.length===1);
   if(page&&validParams)C.pageUrls(dest.href,rule,template);
   if(u.href!==f.entryUrl||u.origin!==site||u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||!safePath(u)||!safePath(dest)||!validParams||!/^[-A-Za-z0-9_.]{1,64}$/.test(keyword[0])||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(keyword[0])||u.href===dest.href)throw Error('V4/V5 仅支持公开同源单字段表单及确定结果地址');
@@ -167,13 +167,16 @@ function workflowDraft(raw,now=Date.now()){
    if(typeof disclosure!=='string'||!disclosure.endsWith(')')||! / > details:nth-of-type\([1-9]\d{0,4}\)$/.test(disclosure)||!binding.selector.startsWith(disclosure+' > ')||entry.transition!=='spa-state-observed'||entry.sameUrlAsPrevious!==true||!before||!observations.some(o=>o.before.node===before.id&&o.after.node===entry.id&&o.verdict==='expected'&&o.before.refs.some(ref=>ref.feature==='search'&&ref.selector===disclosure+' > summary:nth-of-type(1)')&&o.before.receipt.controls.some(c=>c.feature==='search'&&c.state==='structural-match')&&o.after.receipt.controls.some(c=>c.feature==='search'&&c.state==='structural-match')))throw Error('搜索展开需要同页人工确认的展开观察，且搜索控件须位于该 details 内');
    stages.find(stage=>stage.id==='popup').state=reasons.length?'manual-review':'candidate';
   }
-  if(raw.version===5){
+  if(raw.version===5||raw.version>=6&&f.method==='POST'){
    const action=new URL(f.actionUrl);
    if(f.method!=='POST'||action.href!==f.actionUrl||action.origin!==site||action.protocol!=='https:'||action.username||action.password||action.port||action.search||action.hash||!safePath(action)||rule?.pagination)throw Error('V5 仅支持同源公开单字段 POST；不支持查询参数、敏感入口或自动数字分页');
    formReplay={entryUrl:u.href,node:f.node,method:'POST',actionUrl:action.href};
+  }else if(raw.version>=6&&f.method==='GET'){
+   const action=new URL(f.actionUrl);if(action.href!==dest.href||action.origin!==site||action.protocol!=='https:'||action.username||action.password||action.port||!safePath(action))throw Error('V6 GET 动作地址必须与已审查模板及同源结果地址完全一致');formReplay={entryUrl:u.href,node:f.node,method:'GET',actionUrl:action.href};
   }else formReplay={entryUrl:u.href,node:f.node};
   if(disclosure)formReplay.disclosure=disclosure;
  }
+ if(raw.version>=4&&raw.version<6&&raw.formReplay===null)throw Error('V4/V5 规则包必须包含已观察表单入口');if(raw.version>=6&&!formReplay)reasons.push('缺少同源表单入口人工确认');
  if(rule?.searchReceipt&&!formReplay)reasons.push('搜索回执须随正式表单行为链部署');
  if(rule?.pagination?.nextSelector&&!formReplay)reasons.push('下一页链接核验须随正式表单行为链部署');
  if(rule?.publisherImageLimit&&!formReplay)reasons.push('来源图片核验须随正式表单行为链部署');
