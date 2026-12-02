@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync('tests/104-engine-dynamic-entry-probe.py','utf8');
-assert.match(source,/f"google-lens\\{suffix\\}"/);
-assert.match(source,/f"pinterest-lens\\{suffix\\}"/);
+assert.ok(source.includes('f"google-lens{suffix}"'));
+assert.ok(source.includes('f"pinterest-lens{suffix}"'));
 for(const suffix of ['','-hk','-jp','-uk','-de','-fr','-ca','-au'])assert.ok(source.includes('"'+suffix+'"'),'Google regional suffix missing: '+suffix);
 for(const suffix of ['','-us','-uk','-de','-fr','-jp'])assert.ok(source.includes('"'+suffix+'"'),'Pinterest regional suffix missing: '+suffix);
 for(const id of ['yandex-ge','yandex-ge-images','lianty','3d66-image','znzmo-visual','jjkjnet-visual'])
