@@ -128,3 +128,12 @@
 ### 下一步二级结构核验
 
 新增有界节点采样，针对 Swisscows、PaulGo、Naver、Flickr 的粗粒度候选选择器，逐节点记录图片/链接数量及脱敏来源路径；只公开 GET + 初始 DOM 读取，不点击、不滚动、不下载。只有节点样本能证明一条独立结果记录对应图片与来源链接，才评估建立 parser。
+
+
+
+## Dogpile / Qwant 二级核验回执（CI Run #1259）
+
+- Dogpile：HTTP 200；对 `.flex`、`.w-full`、`.flex-col`、`.relative` 的有限可见样本检查后，状态为 `NO_RESULT_CARD_EVIDENCE`。节点内图片/链接分布仍不能证明每个节点是一条独立搜索结果。
+- Qwant：HTTP 200；候选类名 `.-w5ei`、`._6wOas` 等在当前样本中表现为 `HOME_OR_SHELL_ONLY`，没有稳定结果卡证据。
+
+两站均不新增 parser，不更新结果规则，不改变 liveVerified / siteAdapterAcceptance / paginationEvidenceVerified。
