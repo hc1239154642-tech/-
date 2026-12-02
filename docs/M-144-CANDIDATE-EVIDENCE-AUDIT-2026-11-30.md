@@ -154,3 +154,11 @@ GitHub Actions Run 46820511119 的 40-candidate evidence boundaries and manual-o
 - Terms 的 20MB 是服务层限制；How-to Monitor 指南列出的 JPG/PNG/WebP/GIF/BMP/TIFF 是 Monitor 功能的上传格式，不得未经验证推广到普通 Reverse Image Search 表单。
 - 因此候选仍为 MANUAL_ONLY；若未来接入，只能按官方 API 合同开发，不得把 DOM 自动化视为 API 授权。
 
+
+
+### Copyseeker 反搜功能页的文件格式证据校正
+
+2026-12-02 进一步直接核对 Copyseeker 官方 Reverse Image Search 产品页：普通反向图片搜索明确支持 JPEG、PNG、WebP、GIF，并声明上传图片在 24 小时内删除。Terms 对服务上传图设置 20MB 上限。此前将 Monitor 指南的 BMP/TIFF 格式列表扩展到普通反搜的风险已消除：普通反搜仅记录上述四种格式；BMP/TIFF 仅记录为 Monitor 指南所列格式，不推广到反搜表单。
+
+官方 Developers/API 页面显示 GET /reverse-image-search，以 imageUrl 参数和 X-API-Key 传入图片地址，返回 Pages 结果。该 API 是 URL 输入，不证明存在本地二进制上传的反搜 API。当前无用户 API Key，因此仍不接入 API，不上传本地图片到第三方图床。
+
