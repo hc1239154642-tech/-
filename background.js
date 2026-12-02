@@ -18,10 +18,22 @@ async function createHistoryThumbnail(value) {
   } catch(error) { console.warn("搜索历史缩略图生成失败",error); return ""; }
   finally { try { bitmap?.close(); } catch{} }
 }
+function normalizeBookmarkHistoryTargets(taskId,rows){
+ if(!Array.isArray(rows)||!rows.length||rows.length>10)throw Error('BOOKMARK_HISTORY_TARGETS_INVALID');
+ const seen=new Set();return rows.map(row=>{
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id))throw Error('BOOKMARK_HISTORY_TARGET_ID_INVALID');seen.add(row.id);
+  const targetRunId=JingSouIdentity.bookmarkTargetRunId(taskId,row.id);if(row.targetRunId!==targetRunId)throw Error('BOOKMARK_HISTORY_TARGET_RUN_ID_MISMATCH');
+  let url;try{url=new URL(row.url);}catch{throw Error('BOOKMARK_HISTORY_URL_INVALID');}
+  if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!url.hostname||url.hostname==='localhost'||url.hostname.endsWith('.local')||url.hostname.endsWith('.internal'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
+  if(!['native','google-site'].includes(row.searchMode))throw Error('BOOKMARK_HISTORY_MODE_INVALID');
+  return {bookmarkId:row.id,targetRunId,title:String(row.title||row.id).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180),host:url.hostname.toLowerCase(),searchMode:row.searchMode,status:'queued',errorCode:''};
+ });
+}
 async function saveSearchHistory(taskId,engines,value,type,options={}) {
-  if (!taskId) return;
+  if (!taskId) return false;
   const {historyEnabled}=await chrome.storage.local.get("historyEnabled");
-  if (historyEnabled===false) return;
+  if (historyEnabled===false) return false;
+  const bookmarkSearch=options.bookmarkSearch===true,bookmarkTargets=bookmarkSearch?normalizeBookmarkHistoryTargets(taskId,options.bookmarkTargets):[];
   const hasKeywordReference=type==="keyword"&&Boolean(options.sourceImage);
   const imageSearch=type==="reverse"||type==="image";
   const thumbnail=hasKeywordReference?await createHistoryThumbnail(options.sourceImage):
@@ -31,18 +43,30 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,240),
     engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
     engineRuns:(engines||[]).filter(engine=>engine?.id).map(engine=>({engineId:engine.id,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)})),
-    status:"started",count:0,batch:Boolean(options.batch),itemCount:Number(options.itemCount)||1};
+    status:"started",count:0,batch:Boolean(options.batch),itemCount:bookmarkSearch?bookmarkTargets.length:Number(options.itemCount)||1,bookmarkSearch,bookmarkTargets};
   return mutateSearchHistory(async()=>{
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
-    if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return;
-    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});
+    if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
+    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});return true;
   });
 }
 function mutateSearchHistory(action) {
   searchHistoryQueue=searchHistoryQueue.catch(()=>{}).then(action);
   return searchHistoryQueue;
 }
+async function updateBookmarkSearchHistory(taskId,status,rows){
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','cancelled','failed'].includes(status)||!Array.isArray(rows)||rows.length>10)return false;
+ return mutateSearchHistory(async()=>{
+  const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
+  const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
+  const record=current[index],byId=new Map(rows.map(row=>[row?.id,row]));
+  const targets=record.bookmarkTargets.map(old=>{const row=byId.get(old.bookmarkId);if(!row||row.targetRunId!==old.targetRunId)return old;const nextStatus=['completed','failed','stale'].includes(row.status)?row.status:old.status,errorCode=['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')?(row.errorCode||''):old.errorCode;return {...old,status:nextStatus,errorCode};});
+  const updated={...record,status,count:targets.filter(x=>x.status==='completed').length,completedAt:Date.now(),bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});return true;
+ });
+}
+
 function removeSearchHistory(ids) {
   if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
     throw Error("搜索历史选择无效");
@@ -643,6 +667,19 @@ async function openManualVisualHandoff(candidateId,sender){
  return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'){
+    if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
+    Promise.resolve().then(async()=>{
+      const taskId=JingSouIdentity.searchTaskId(String(message.searchTaskId||''));
+      if(message.type==='bookmarkSearchHistoryStart'){
+        if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
+        const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
+        return {ok:true,recorded:recorded===true};
+      }
+      const updated=await updateBookmarkSearchHistory(taskId,message.status,message.targets);
+      return {ok:true,updated};
+    }).then(sendResponse,error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+  }
   if(message?.type==="removeSearchHistory"){
     if(_sender.url?.split("?")[0]!==chrome.runtime.getURL("popup.html"))return;
     Promise.resolve().then(()=>removeSearchHistory(message.ids))
