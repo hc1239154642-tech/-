@@ -247,10 +247,11 @@ function verificationPatch(image,checked){
    const existing=candidates(image);
    const sha=typeof checked.sha256==="string"?checked.sha256.toLowerCase():"";
    const byteLength=checked.byteLength,format=String(checked.format||"");
+   let resolvedUrl="";try{const u=new URL(String(checked.resolvedUrl||""));if(["https:","http:"].includes(u.protocol)&&!u.username&&!u.password)resolvedUrl=u.href;}catch{}
    if(!existing.includes(checked.url)||verifiedDecision(checked.width,checked.height).status!==checked.status||
       !/^[a-f0-9]{64}$/.test(sha)||checked.assetId!=="asset:sha256:"+sha||
       !Number.isSafeInteger(byteLength)||byteLength<1||byteLength>64*1024*1024||
-      !["PNG","JPEG","GIF","WebP","AVIF","BMP"].includes(format))return {};
+      !["PNG","JPEG","GIF","WebP","AVIF","BMP"].includes(format)||!resolvedUrl)return {};
    const ordered=[checked.url,...existing.filter(url=>url!==checked.url)];
    return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
      originalVerificationInputKey:candidateKey(image),
