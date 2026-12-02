@@ -275,6 +275,9 @@ jobs:
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
 
+      - name: M151 actual bookmark tree to selected keyword search DOM regression
+        run: python tests/m151-bookmark-search-selection-dom.py
+
       - name: M148 visible upload trigger to real file input DOM regression
         run: python tests/m148-upload-trigger-input-dom.py
 
