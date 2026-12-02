@@ -255,7 +255,7 @@ async function openSearches(recover=false){
     if(recover&&!action)throw Error('请选择原正式表单搜索规则');
     if(action){
      const evidence=await runFormalSearch(row,query,action,{recover});
-     return {status:evidence?.searchReceiptProof?'verified':'collected',kind:'formal-result-capture',evidence};
+     return {status:evidence?.searchReceiptProof?'verified':'results-read',kind:'formal-result-capture',evidence};
     }
     const tab=await chrome.tabs.create({url:row.url,active:false});
     if(!Number.isInteger(tab?.id))throw Error('原生搜索标签页创建未确认');
@@ -271,7 +271,7 @@ async function openSearches(recover=false){
   });
   const count=s=>dispatch.results.filter(x=>x.status===s).length;
   const failures=dispatch.results.filter(x=>x.status==='failed'||x.status==='not-run').map(x=>(x.title||x.id)+'：'+(x.error||'未执行'));
-  status('书签搜索任务 '+request.taskId+'：已打开 '+count('opened')+'，已采集 '+count('collected')+'，已验证 '+count('verified')+'，失败 '+count('failed')+'，未执行 '+count('not-run')+'。打开页面不代表搜索成功；'+(dispatch.stopped?'任务因计划变化停止；':'')+'Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
+  status('书签搜索任务 '+request.taskId+'：已打开 '+count('opened')+'，已读取结果 '+count('results-read')+'，已验证 '+count('verified')+'，失败 '+count('failed')+'，未执行 '+count('not-run')+'。打开页面不代表搜索成功；'+(dispatch.stopped?'任务因计划变化停止；':'')+'Google site: '+request.targets.filter(x=>x.searchMode==='google-site').length+' 项。'+(failures.length?'失败/未执行：'+failures.join('；'):''));
  }finally{busy=false;}
 }
 if($('photoEvidenceRefresh'))$('photoEvidenceRefresh').onclick=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据回读失败：'+e.message;}};
