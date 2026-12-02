@@ -11,7 +11,7 @@ A.deepEqual(parsed.filter(x=>x.status==='PARTIAL'),[],'历史原件恢复和专�
 A.ok(parsed.every(x=>x.hostGate&&x.hostGate!=='—'),'每项必须保留独立实机验收事项');
 A.match(file,/所有真实宿主门禁仍 OPEN/,'不得把本地回放替代真实宿主验收');
 A.match(file,/1537\/1537 PASS/,'当前 1537 项本地回归必须有可追溯记录');
-A.match(file,/5\/5 原始 JSON/,'五份原始历史输入必须全部恢复');
+A.match(file,/五份原始 JSON：5\/5/,'五份原始历史输入必须全部恢复');
 A.match(file,/51 条 engine chain/,'历史链数量必须明确');
 A.match(file,/^\| 007 \|.*\| PASS \|/m,'旋转专项本地回归必须通过');
 A.match(file,/^\| 014 \|.*\| PASS \|/m,'F4 生命周期专项本地回归必须通过');
