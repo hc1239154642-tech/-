@@ -37,10 +37,17 @@
   const results=[];
   for(const target of plan.targets){
    if(!isCurrent(plan)){results.push({id:target.id,targetRunId:target.targetRunId,status:'stale',error:'搜索计划已变化'});break;}
-   try{const value=await admit(target,()=>execute(target,plan));results.push({id:target.id,targetRunId:target.targetRunId,status:'completed',value});}
-   catch(error){results.push({id:target.id,targetRunId:target.targetRunId,status:'failed',error:String(error?.message||error).slice(0,180)});}
+   try{
+    const value=await admit(target,()=>execute(target,plan));
+    if(!value||!['verified','opened'].includes(value.dispatchStatus))throw Error('执行器缺少明确的 verified/opened 回执');
+    results.push({id:target.id,targetRunId:target.targetRunId,status:value.dispatchStatus==='verified'?'completed':'opened',value});
+   }catch(error){results.push({id:target.id,targetRunId:target.targetRunId,status:'failed',error:String(error?.message||error).slice(0,180)});}
   }
-  return {requestId:plan.requestId,searchTaskId:plan.searchTaskId,total:plan.targets.length,completed:results.filter(x=>x.status==='completed').length,failed:results.filter(x=>x.status==='failed').length,stopped:results.some(x=>x.status==='stale'),results};
+  return {requestId:plan.requestId,searchTaskId:plan.searchTaskId,total:plan.targets.length,
+   completed:results.filter(x=>x.status==='completed').length,
+   opened:results.filter(x=>x.status==='opened').length,
+   failed:results.filter(x=>x.status==='failed').length,
+   stopped:results.some(x=>x.status==='stale'),results};
  }
  return Object.freeze({MAX_TARGETS,safeTargetUrl,build,matches,dispatch});
 });
