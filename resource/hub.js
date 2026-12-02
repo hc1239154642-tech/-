@@ -826,9 +826,9 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null)
    const save=()=>commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive,null,verifySources);
    // Match the deployment lock order: workflow journal -> experience -> hub.
    // Hold the source locks through the final write, not only the last read.
-   if(globalThis.ResourceAdaptive)await navigator.locks.request(ResourceAdaptive.WORKFLOW_JOURNAL_KEY,()=>navigator.locks.request(ResourceAdaptive.KEY,save));else await save();collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();}
+   if(globalThis.ResourceAdaptive)await navigator.locks.request(ResourceAdaptive.WORKFLOW_JOURNAL_KEY,()=>navigator.locks.request(ResourceAdaptive.KEY,save));else await save();collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();let bookmarkReceipt='';try{bookmarkReceipt=await finalizeBookmarkSearchTask(checkpoint,collection)||'';}catch(e){bookmarkReceipt='书签图库/历史回执未确认：'+(e?.message||String(e));}}
   else await writePending(checkpoint,null);
-  status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':''));
+  status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':'')+(bookmarkReceipt?'；'+bookmarkReceipt:''));
   await renderHealth();
  });
 }
