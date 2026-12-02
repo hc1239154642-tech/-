@@ -24,5 +24,5 @@ A.ok(source.includes("batch:photo-verify:"));
  await Q.upsert(storage,locks,{...second,status:'done',updatedAt:now+5,progress:{completed:30,total:30},checkpoint:30,requiresUserAction:false,lastError:''},null,{now:now+5});
  rows=await Q.list(storage,{now:now+5});A.equal(rows.entries.find(x=>x.id===second.id).status,'done');A.equal(rows.entries.find(x=>x.id===first.id).status,'interrupted');
  A.equal(JSON.stringify(rows).includes('https://'),false);A.equal(JSON.stringify(rows).includes('data:image/'),false);
- console.log('M150 photo batch recovery: 18/18 PASS');
+ console.log('M150 photo batch recovery: 21/21 PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
