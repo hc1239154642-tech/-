@@ -145,6 +145,25 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 4. 继续对照 M150 照片证据和学习器事件接口，只补主线缺少的调用方/回归，不复制生产模块。
 5. 只有精确 CI 回执、源码复核和独立审查均完成，才提交后续集成建议；本轮不合并、不发布。
 
+### 9.1 本轮续作：交接审计写入结果必须向 UI 透明
+
+复核 `openManualVisualHandoff()` 后确认：官方页成功打开与本地 `manualHandoffHistory` 写入是两个独立结果。Worker 已返回 `auditSaved`，但 options 管理器、Visual Lab、Research Lab 原先均忽略该字段，存储写入失败时仍只显示“已打开”，容易让用户误以为审计记录也已保存。
+
+已修复：
+- `options.js`：管理器显示“交接记录已保存”或“交接审计记录未能保存”。
+- `visual-v4/ui.js`：视觉实验室按 `auditSaved` 显示准确状态。
+- `research/v4-visual-lab/lab.js`：研究实验室按 `auditSaved` 显示准确状态。
+- `tests/manual-handoff-runtime.cjs`：新增三处 UI 对成功/失败审计回执的静态回归断言；原运行时 mock 已覆盖 storage 写入失败返回 `auditSaved=false`，并确认不会冒充上传/采集。
+
+该修复不改变人工交接的授权边界，不触发上传、提交或采集。
+
+### 9.2 最新精确 CI 回执
+
+- 最新 PR head：`a2fcc47499b86fe5967e33cd82ed02d171c4d0c6`。
+- Focused Run：`46983107863`；主集成 Run：`46983107845`。
+- 两个 job 均 job-level failure，返回 `steps=null`、`logs_url=null`；没有进入 Checkout 或 Node 测试。
+- 因此本轮新增 UI 状态断言仍为 `NOT RUN / RUNNER STARTUP BLOCKED`，不得标记 PASS。Windows Chrome 实机仍未执行。
+
 ## 9. P1｜人工交接与正式执行器统一入口（本轮新增）
 
 ### 现状审计
