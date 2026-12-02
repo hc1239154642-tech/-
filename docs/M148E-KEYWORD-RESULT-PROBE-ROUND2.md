@@ -94,3 +94,13 @@
 **第六批（4 个）**：知末 3D（`znzmo-3d`）、知末 SU（`znzmo-su`）、知末 CAD（`znzmo-cad`）、知末图片（`znzmo-picture`）。
 
 第五、六批已增加独立目标生成器、探测脚本、安全契约和 artifact 上传步骤。目标若已被上游登记为站点专用 parser，生成器会 fail-closed，阻止重复探测。任何批次都不自动写入 parser 或 liveVerified。
+
+
+
+## 跨批次完整性门禁
+
+新增 `tests/104-engine-keyword-probe-batch-integrity.cjs`，把 24 个 generic fallback ID 按批次合并校验：总数 24、无重复、与静态覆盖缺口精确一致，并确认每个目标仍为 `mode=keyword` 且解析规则仍缺失。
+
+测试首轮发现 `3d66` 的 catalog category 是 `design`，但执行 mode 是 `keyword`。静态运行覆盖的 generic fallback 按执行模式分类，因此不能把 category 强制限制为 `keyword`。现已修正目标生成器和完整性测试：以 `mode=keyword` 为行为依据，保留 ID、HTTPS 和无 parser 门禁。Run #1252 的失败保留记录，Run #1259 负责复验。
+
+同时增强分页审计：精确核对 88 个未声明站点级 continuation 的记录，以及 12 个虽声明 continuation 但没有来源 URL 的具体引擎 ID。
