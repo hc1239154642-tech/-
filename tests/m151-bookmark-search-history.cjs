@@ -30,18 +30,18 @@ test('history completion receipt updates the existing task and verifies readback
  assert.equal(r.data.searchHistory[0].galleryTaskId,taskId);assert.ok(r.data.searchHistory[0].completedAt>0);
 });
 test('missing history record is not falsely acknowledged',async()=>{
- const r=runtime();const result=await r.api.completeSearchHistoryReceipt(taskId,'partial',0,null);
+ const r=runtime();const result=await r.api.updateSearchHistoryReceipt(taskId,'partial',0,null);
  assert.equal(result.saved,false);assert.equal(result.reason,'HISTORY_RECORD_NOT_FOUND');
 });
 test('invalid completion status, count and IDs are rejected',async()=>{
- const r=runtime();await assert.rejects(()=>r.api.completeSearchHistoryReceipt(taskId,'started',0,null),/搜索历史回执无效/);
- await assert.rejects(()=>r.api.completeSearchHistoryReceipt(taskId,'completed',-1,null),/书签搜索历史回执无效/);
- await assert.rejects(()=>r.api.completeSearchHistoryReceipt('bad','completed',0,null),/书签搜索历史回执无效/);
+ const r=runtime();await assert.rejects(()=>r.api.updateSearchHistoryReceipt(taskId,'bogus',0,null),/搜索历史回执无效/);
+ await assert.rejects(()=>r.api.updateSearchHistoryReceipt(taskId,'completed',-1,null),/搜索历史回执无效/);
+ await assert.rejects(()=>r.api.updateSearchHistoryReceipt('bad','completed',0,null),/搜索历史回执无效/);
 });
 test('concurrent history completions serialize without losing records',async()=>{
  const r=runtime({historyEnabled:true});const id2='22222222-2222-4222-8222-222222222222';
  await r.api.saveSearchHistory(taskId,targets,'one','keyword');await r.api.saveSearchHistory(id2,targets,'two','keyword');
- await Promise.all([r.api.completeSearchHistoryReceipt(taskId,'completed',2,taskId),r.api.completeSearchHistoryReceipt(id2,'partial',1,null)]);
+ await Promise.all([r.api.updateSearchHistoryReceipt(taskId,'completed',2,taskId),r.api.updateSearchHistoryReceipt(id2,'partial',1,null)]);
  const rows=r.data.searchHistory;assert.equal(rows.length,2);assert.equal(rows.find(x=>x.taskId===taskId).status,'completed');assert.equal(rows.find(x=>x.taskId===id2).status,'partial');
 });
 test('history disabled remains disabled and does not fabricate a record',async()=>{
