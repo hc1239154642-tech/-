@@ -113,7 +113,7 @@ with sync_playwright() as p:
  token=save(pack)
  assert '已提交并回读' in deploy(pack),page.locator('#multiRuleStatus').text_content()
  assert page.evaluate('''submits===2&&created===2&&scans===6&&fixture[ResourceAdaptive.JOURNAL_KEY].entries[0].formReplay===true''');print('PASS deployment executes two actual-handler form submissions and persists marker')
- assert '打开 1/1' in run('glass'),page.locator('#status').text_content();assert page.evaluate('submits===3&&created===3');print('PASS normal search uses deployed form, not direct template')
+ assert '1/1 项已派发' in run('glass'),page.locator('#status').text_content();assert page.evaluate('submits===3&&created===3');print('PASS normal search uses deployed form, not direct template')
  assert '打开 0/1' in run('glass') and page.evaluate('submits===3&&created===3');print('PASS duplicate result not submitted')
  if not post:
   assert '打开 0/1' in run('two words') and page.evaluate('submits===3&&created===3');print('PASS incompatible encoding refused without navigation')
