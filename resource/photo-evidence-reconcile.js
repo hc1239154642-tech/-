@@ -121,7 +121,7 @@
   const result=M.dualRead(legacyRows,canonicalRows),sourceGroups=new Map(),sourceKey=row=>JSON.stringify([row.value?.taskId||row.value?.identity?.searchTaskId||'',row.value?.engineId||'',row.value?.resultId||'']);
   for(const [source,rows] of [['gallery',legacyRows],['ledger',canonicalRows]])for(const row of rows){const key=sourceKey(row);if(!key||key==='["","",""]')continue;let group=sourceGroups.get(key);if(!group){group={gallery:[],ledger:[]};sourceGroups.set(key,group);}group[source].push(row);}
   for(const [key,group] of sourceGroups){if(group.gallery.length>1||group.ledger.length>1){result.conflicts.push({identityKey:'source:'+key,reason:'DUPLICATE_SOURCE_ITEM'});continue;}
-   const a=group.gallery[0],b=group.ledger[0];if(a&&b&&(a.identityKey!==b.identityKey||a.fingerprint!==b.fingerprint))
+   const a=group.gallery[0],b=group.ledger[0];if(a&&b&&a.identityKey!==b.identityKey)
     result.conflicts.push({identityKey:'source:'+key,reason:'IDENTITY_REFERENCE_MISMATCH'});}
   const count=source=>result.records.filter(x=>x.source===source).length;
   const matched=count('dual-equal'),galleryOnly=count('legacy'),ledgerOnly=count('canonical'),conflicts=result.conflicts.length;
