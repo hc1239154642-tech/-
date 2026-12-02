@@ -47,5 +47,12 @@
   }
   return Object.freeze({taskId:request.taskId,results:Object.freeze(results),stopped});
  }
- return Object.freeze({MAX_QUERY,MAX_TARGETS,safeUrl,createRequest,dispatch});
+ function classifyResult(result){
+  if(!result||result.status!=='completed')return 'failed';
+  if(result.kind==='google-site')return 'opened';
+  const receipt=result.receipt;
+  if(result.kind==='native'&&receipt&&typeof receipt.documentId==='string'&&receipt.documentId&&Array.isArray(receipt.items)&&receipt.items.length>=2)return 'verified';
+  return 'opened';
+ }
+ return Object.freeze({MAX_QUERY,MAX_TARGETS,safeUrl,createRequest,dispatch,classifyResult});
 });
