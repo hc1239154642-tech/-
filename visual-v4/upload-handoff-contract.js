@@ -36,10 +36,14 @@
  }
  function validate(value){
   if(!value||typeof value!=='object'||Array.isArray(value)||value.schema!==SCHEMA)return false;
+  const flags=value.automatedSubmit===false&&value.automatedCollection===false&&value.requiresUserGesture===true;
+  if(value.mode==='MANUAL_ONLY'&&value.operation==='OPEN_OFFICIAL_PAGE'&&value.status==='OFFICIAL_PAGE_OPENED'&&!value.targetUrl&&!value.evidenceUrl){
+   return id(value.handoffId,240)&&id(value.engineId,80)&&value.automatedUpload===false&&flags&&Number.isSafeInteger(value.startedAt)&&value.startedAt>=0;
+  }
   try{
    const check=base(value);
    return check.schema===value.schema&&check.handoffId===value.handoffId&&check.engineId===value.engineId&&check.mode===value.mode&&check.operation===value.operation&&
-    value.automatedUpload===(value.mode==='FORMAL_EXECUTOR')&&value.automatedSubmit===false&&value.automatedCollection===false;
+    value.automatedUpload===(value.mode==='FORMAL_EXECUTOR')&&flags;
   }catch{return false;}
  }
  function receipt(contract,evidence={}){
