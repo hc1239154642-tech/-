@@ -143,7 +143,7 @@ assert.ok(summary.gaps.paginationEvidenceMissing.length>0,'unspecified continuat
 assert.equal(summary.gaps.paginationRuleEvidenceMissing.length,12,'declared continuation rules without a source reference must remain explicit');
 assert.equal(summary.gaps.paginationSiteEvidenceMissing.length,100,'site-specific pagination source coverage must not be inferred from shared legacy guards');
 assert.equal(summary.gaps.paginationSourceEvidenceCount,4,'only source-backed continuation rules count as sourced evidence');
-assert.equal(summary.gaps.genericResultFallbackOnly.length,27,'generic keyword parser fallbacks remain visible as site-specific parser gaps');
+assert.equal(summary.gaps.genericResultFallbackOnly.length,24,'generic keyword parser fallbacks remain visible as site-specific parser gaps');
 assert.equal(summary.gaps.reverseAssistWithoutUploadRule.length,3,'manual-only reverse assist entries must not silently gain upload execution');
 
 console.log('NOTE: static runtime wiring coverage is not live site adaptation acceptance.');

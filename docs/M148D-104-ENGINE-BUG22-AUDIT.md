@@ -101,3 +101,8 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 ## 2026-12-02｜47 个入口 GET 探测复测
 
 当前 TEST 包的只读入口探测结果为 46/47 ENTRY_REACHABLE；唯一未达为 znzmo-visual（https://su.znzmo.com/），已将该站单独延长到 45,000ms，仍以 TimeoutError 结束，未获得 HTTP 回执。探测仍只做页面 GET/DOM 读取，不执行点击、上传、提交、结果采集或翻页。此结果只表示当前探测环境下入口网络/导航受阻，不推断网站永久不可用，也不把它改成自动上传规则。
+
+
+## 2026-12-02｜首批关键词专用解析器进入静态覆盖审计
+
+基于只读 DOM 证据，为 baidu-images、sogou-images、so-images 增加独立站点规则后，CI 的 104-engine runtime coverage 审计将 genericResultFallbackOnly 从 27 降至 24。该数字表示剩余 24 个正式关键词引擎仍使用通用解析回退，不表示另外 3 个站点已实机验收。三个新增 parser 的证据级别为静态站点结构候选；liveVerified 仍为 0/104。固定断言同步从 27 修正为 24，避免静态审计与正式注册规则不一致。
