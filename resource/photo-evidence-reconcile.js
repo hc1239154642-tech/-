@@ -1,6 +1,9 @@
 /* Read-only dual-read audit between legacy verified gallery cards and the photo evidence ledger. */
 (function(root,factory){
- const api=factory(root.JingSouIdentityMigration,root.JingSouGalleryQuality);
+ const common=typeof module==='object'&&module.exports
+  ?[require('./identity-migration.js'),require('../gallery-quality.js')]
+  :[root.JingSouIdentityMigration,root.JingSouGalleryQuality];
+ const api=factory(common[0],common[1]);
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.JingSouPhotoEvidenceReconcile=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(M,Q){
