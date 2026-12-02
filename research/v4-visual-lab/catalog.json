@@ -190,7 +190,7 @@
     "kind": "stock",
     "mode": "manual",
     "evidence": "provider-doc",
-    "home": "https://depositphotos.com/",
+    "home": "https://depositphotos.com/search-by-image.html",
     "source": "https://depositphotos.com/search-by-image.html",
     "note": "官方 Reverse Image Search 页面确认可从专用页面或主搜索栏相机入口上传本地参考图/粘贴图片 URL，支持 JPG/PNG/WebP/BMP/TIFF，最大 10MB；在 Depositphotos 授权素材库内返回相同/相似内容。属于站内素材检索，不是全网反搜；仅人工交接，账户/下载计划与授权需逐项核验。",
     "enabled": false,
