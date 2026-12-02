@@ -83,3 +83,10 @@
 - adapters/upload-confirmation.js 在每个状态快照中附加相同 schema 的 handoffContract；手动交接也由相同契约生成状态回执。
 - 新增 shared contract、manual runtime receipt、formal state receipt 测试；CI 已覆盖 MANUAL_ONLY 不得升级为自动上传、正式执行器不得伪造提交/采集回执、站点接受必须有明确证据。
 - 下一步继续检查正式执行器的真实上传链路和结果回执；本次通过只证明合同/运行时模拟测试，不证明 104 个站点已获自动化授权或真实网站上传通过。
+
+
+## M149 只读入口探测结果（2026-12-02）
+
+GitHub Actions Run 46822859251 完成 47 条区域/专业入口只读探测，47/47 HTTP 200、状态 ENTRY_REACHABLE。Google Lens 8 条与 Pinterest Lens 6 条静态 HTML 均未发现 file input；Bing 9/9 各发现 1 个；Yandex 20 条中 18 条各发现 1 个，Georgia 两条为 0；专业站点 4 条中 Lianty/3D66 各 2 个，ZNZMO/JJKJNET 为 0。
+
+这只是 HTTP 可达与静态响应观察，不等于浏览器动态 DOM、上传、提交或结果采集通过。104 个引擎真实宿主验收仍 OPEN。详见 docs/M149-READONLY-ENTRY-PROBE-2026-12-02.md。
