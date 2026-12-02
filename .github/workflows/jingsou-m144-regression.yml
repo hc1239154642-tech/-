@@ -42,6 +42,8 @@ jobs:
         run: node tests/m148-action-event-identity.cjs
       - name: M150 selected bookmark dispatch contract
         run: node tests/m150-resource-search-dispatch.cjs
+      - name: M148 hierarchical bookmark filter
+        run: node tests/m148-bookmark-filter.cjs
       - name: M150 actual image byte evidence and photo ledger
         run: node tests/m150-photo-evidence-sync.cjs
       - name: M150 unified recorder session regression
