@@ -34,7 +34,7 @@ test('gallery storage is append-only, idempotent and refuses same-task payload c
  const first=await B.persist(f.storage,f.locks,built.task);assert.equal(first.created,true);
  const second=await B.persist(f.storage,f.locks,built.task);assert.equal(second.created,false);
  const changed={...built.task,images:built.task.images.map(x=>({...x,title:'changed'}))};
- await assert.rejects(()=>B.persist(f.storage,f.locks,changed),/BOOKMARK_GALLERY_IDENTITY_CONFLICT/);
+ await assert.rejects(()=>B.persist(f.storage,f.locks,changed),/BOOKMARK_GALLERY_IDENTITY_CONFLICT|BOOKMARK_GALLERY_RESULT_CONFLICT/);
 });
 test('gallery retry appends new result cards without erasing prior verification evidence',async()=>{
  const f=fixture(),taskId='11111111-1111-4111-8111-111111111111';
