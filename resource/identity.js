@@ -10,8 +10,9 @@ function assetId(sha256){if(typeof sha256!=='string'||! /^[a-f0-9]{64}$/i.test(s
 function photoEvidenceId(taskId,createdAt,engineId,resultId,sha256,candidateUrl,finalUrl){if(!Number.isSafeInteger(createdAt)||createdAt<1)throw Error('evidence timestamp invalid');return JSON.stringify([searchTaskId(taskId),createdAt,text(engineId,'engineId',128),text(resultId,'resultId',2048),text(sha256,'sha256',64),text(candidateUrl,'candidateUrl',8192),text(finalUrl,'finalUrl',8192)]);}
 function verificationId(evidenceId){return 'verification:'+text(evidenceId,'evidenceId',16384);}
 function sourceId(sourceUrl){if(!sourceUrl)return null;const u=new URL(text(sourceUrl,'sourceUrl',8192));if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.href!==sourceUrl)throw Error('source URL invalid');return JSON.stringify([u.origin,u.href]);}
+function bookmarkTargetRunId(taskId,bookmarkId){return JSON.stringify([searchTaskId(taskId),'bookmark-target',text(bookmarkId,'bookmarkId',512)]);}
 function documentRef(index){if(!Number.isInteger(index)||index<1||index>8)throw Error('document index invalid');return 'document-'+index;}
 function actionEventId(sessionId,documentId,seq){text(sessionId,'sessionId',128);if(!/^document-[1-8]$/.test(documentId)||!Number.isSafeInteger(seq)||seq<1||seq>64)throw Error('action event identity invalid');return sessionId+':'+documentId+':'+seq;}
-const api=Object.freeze({version:1,searchTaskId,engineRunId,galleryId,galleryItemId,assetId,photoEvidenceId,verificationId,sourceId,documentRef,actionEventId});
+const api=Object.freeze({version:1,searchTaskId,engineRunId,galleryId,galleryItemId,assetId,photoEvidenceId,verificationId,sourceId,bookmarkTargetRunId,documentRef,actionEventId});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.JingSouIdentity=api;
 })(globalThis);
