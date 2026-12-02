@@ -363,6 +363,30 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Swisscows, PaulGo, Naver and Flickr bounded card-detail probe contract
+        run: node tests/104-engine-keyword-card-detail-batch4-contract.cjs
+
+      - name: Prepare fourth/fifth batch card-detail targets
+        run: node tests/104-engine-keyword-card-detail-batch4-targets.cjs > "$RUNNER_TEMP/jingsou-keyword-card-detail-batch4-targets.json"
+
+      - name: Read-only Swisscows, PaulGo, Naver and Flickr card-detail DOM probe
+        id: keyword-card-detail-batch4
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          JING_SOU_CARD_DETAIL_TARGETS: ${{ runner.temp }}/jingsou-keyword-card-detail-batch4-targets.json
+          JING_SOU_CARD_DETAIL_OUTPUT: ${{ runner.temp }}/jingsou-keyword-card-detail-batch4.json
+        run: python tests/104-engine-keyword-card-detail-batch4.py
+
+      - name: Upload fourth/fifth batch card-detail evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-keyword-card-detail-batch4-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-keyword-card-detail-batch4.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: batch6 four-engine keyword result probe contract
         run: node tests/104-engine-keyword-result-probe-batch6-contract.cjs
 
