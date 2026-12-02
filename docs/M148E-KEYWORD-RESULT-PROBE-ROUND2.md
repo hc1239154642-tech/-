@@ -69,3 +69,18 @@
 - Naver（`naver`）
 
 第四批与第三批串行执行，均只做公开 GET + 初始 DOM 读取；目标生成器必须确认这些 ID 仍属于正式 keyword 类且当前没有站点专用 parser。探测失败按 BLOCKED/INCOMPLETE 保留，不增加 parser，不修改 liveVerified 或分页验收状态。
+
+
+
+## 第三批探测回执（CI Run #1186 / 2026-12-02）
+
+| 站点 | HTTP/状态 | DOM 观察 | 结论 |
+|---|---|---|---|
+| Startpage | 200 / RESULT_SURFACE_REACHED | 最终跳转至 `cdn.startpage.com/sp/cdn/error-pages/blocked.html`；无结果卡 | 页面可达但被站点拦截，不适配 |
+| Dogpile | 200 / RESULT_SURFACE_REACHED | 3 张可见图、14 个链接；多个通用布局 class 同时包含图片和链接，无法唯一确定结果卡 | 仅候选结构，不生成 parser |
+| Qwant | 200 / RESULT_SURFACE_REACHED | 2 张可见图、28 个链接；多个混合内容 class 候选，页面初始结构无法证明图片结果与来源一一对应 | 不生成 parser |
+| Oscobo | 200 / RESULT_SURFACE_REACHED | 正文极短、无可见图片、无结果卡 | 空壳页面，不构成结果证据 |
+| Gibiru | 200 / RESULT_SURFACE_REACHED | 1 张可见图、4 个链接；无图片+来源链接重复卡候选 | 不生成 parser |
+
+**本批结果：** 5/5 HTTP 200，但 0/5 取得可唯一归属的结果卡证据；Dogpile、Qwant 的混合容器不能仅凭后代图片/链接数量升级为解析器。未新增 parser、未修改分页规则、liveVerified 仍为 0/104。
+
