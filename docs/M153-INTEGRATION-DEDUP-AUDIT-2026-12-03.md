@@ -137,6 +137,27 @@ M153 已在现有模块之间补上显式两阶段交接，不新增第二套采
 - 40 个候选仍是来源证据审计，不代表实站验收。
 - 任何测试 ZIP 只可作为 TEST artifact，不是正式交付包。
 
+## 10. P1｜ResourceCatalog 持久采集结果回写搜索历史（本轮新增，待执行验证）
+
+### 已确认的原始断点
+- `updateBookmarkSearchHistory()` 只记录书签搜索的 `verified/opened/failed` 派发状态。
+- Resource Hub 的 `executeTaskAdmitted()` 在 ResourceCatalog 最终提交成功后，没有把每站真实采集结果回写到同一 searchTaskId 的搜索历史。
+- 不能将搜索 `completed` 改写为 `collected`，否则会混淆“搜索样本已验证”和“资源已持久采集”。
+
+### 本轮源码改动
+1. background 新增 `updateBookmarkCollectionHistory(taskId, rows)` 与消息 `bookmarkSearchCollectionUpdate`，仍复用既有 `searchHistory` 队列与本地存储，不新增历史数据库。
+2. 仅接受来自 `resource/hub.html` 的消息；每条 target 必须以同一 searchTaskId 重新计算并匹配 targetRunId。
+3. 每个书签目标独立保存 `collectionStatus / collectedCount / collectionUpdatedAt`；搜索原有 `status`、`count`、`openedCount` 不被覆盖。
+4. 总体采集状态区分 `not-started / partial / failed / empty / collected`；未覆盖全部搜索目标时保持 `partial`，不会因为部分成功而宣称全部采集完成。
+5. Resource Hub 只在 ResourceCatalog 的最终持久提交成功后发送 collection facts；全失败任务也会回写失败状态。回写失败不回滚已提交资源，而在工作台状态栏明确提示“资源已保存，但搜索历史的 collected 状态回写未确认”。
+6. 新增 `tests/m153-bookmark-collection-history.cjs`，覆盖身份伪造、重复目标、零结果冒充 collected、部分目标、未知任务及搜索状态/采集状态隔离；同时检查 Resource Hub 提交顺序和后台发送者限制。
+7. 主集成与 focused workflow 均已接入该测试。
+
+### 重要边界
+- 该回写只证明 ResourceCatalog 对应站点批次已持久提交，不证明图片已同步到统一 Gallery，也不证明 Photo Evidence Ledger 的原图字节核验。
+- 该测试已提交但尚未取得可执行 Actions 步骤；不能记为 PASS。
+- 若 historyEnabled=false 或原搜索历史记录不存在，后台返回 updated=false，资源库已提交事实仍保留，UI 会提示历史回写未确认；不伪造搜索历史记录。
+
 ## 8. 下一步
 
 1. 对本分支最新精确提交执行完整 Actions，先看新增测试真实结果。
