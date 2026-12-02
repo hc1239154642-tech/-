@@ -171,7 +171,7 @@ function createReader(deps){
    const replayTab=await chrome.tabs.get(request.tabId);
    let livePage;try{livePage=new URL(replayTab?.url||'');}catch{throw Error('结果页已变化；旧结构样本不可复用');}
    if(replayTab?.id!==request.tabId||replayTab.status!=='complete'||
-      livePage.protocol!=='https:'||livePage.origin!==grant.origin||
+      livePage.protocol!=='https:'||livePage.username||livePage.password||livePage.origin!==grant.origin||
       livePage.origin+livePage.pathname!==grant.pageUrl)
     throw Error('结果页已导航；旧结构样本不可复用');
    const replayPermission={origins:[grant.origin+'/*']};
