@@ -38,6 +38,8 @@ jobs:
         run: node tests/engine-registry.cjs
       - name: M148 shared identity contract and actual-byte SHA-256
         run: node tests/m148-identity-contract.cjs
+      - name: M151 append-only identity migration and dual-read contract
+        run: node tests/m151-identity-migration.cjs
       - name: M148 action recorder session and event identity
         run: node tests/m148-action-event-identity.cjs
       - name: M150 selected bookmark dispatch contract
