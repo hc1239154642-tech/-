@@ -361,7 +361,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: batch6 five-engine keyword result probe contract
+      - name: batch6 four-engine keyword result probe contract
         run: node tests/104-engine-keyword-result-probe-batch6-contract.cjs
 
       - name: Prepare batch6 read-only keyword result targets
