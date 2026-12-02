@@ -1649,8 +1649,8 @@ async function verifyHighResolutionSelection(scopeImages=null,scope="selected"){
  const stopButton=$("#stopHighResolution");stopButton.hidden=false;stopButton.disabled=false;stopButton.onclick=()=>{hdStopRequested=true;stopButton.disabled=true;status.textContent="正在完成当前批次并保存，随后停止";};
  button.disabled=true;
  button.textContent="核验中…";
- show("running","最多3张图片并发，每张依次尝试最多3个原图候选");
- status.textContent="正在核验 0/"+snapshots.length+" 张"+batchNotice+"；仅实测像素可证明原图≥4MP";
+ show("running","最多3张图片并发；逐个候选读取真实字节、SHA-256及解码像素");
+ status.textContent="正在核验 0/"+snapshots.length+" 张"+batchNotice+"；需实际字节、SHA-256和像素同时核验才确认原图≥4MP";
  let cancelled=false;
  let totalApplied=0,totalEvidenceSynced=0;
  try{
