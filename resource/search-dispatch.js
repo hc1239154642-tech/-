@@ -42,7 +42,13 @@
    if(await isCurrent()!==true){stopped=true;results.push({id:row.id,title:row.title,status:'not-run',error:'搜索计划已变化'});continue;}
    try{
     const receipt=row.searchMode==='google-site'?await runFallback(row,request):await runNative(row,request);
-    results.push({id:row.id,title:row.title,status:'completed',kind:row.searchMode,receipt:receipt??null});
+    const proof=receipt?.status==='verified-complete'&&receipt?.evidence&&
+      Number.isSafeInteger(receipt.evidence.resultCount)&&receipt.evidence.resultCount>0&&
+      typeof receipt.evidence.documentId==='string'&&receipt.evidence.documentId.length>0;
+    const opened=receipt?.status==='opened'||Number.isInteger(receipt?.tabId);
+    const status=proof?'completed':opened?'opened':'unverified';
+    results.push({id:row.id,title:row.title,status,kind:row.searchMode,
+      ...(status==='unverified'?{error:'搜索结果缺少可核验回执'}:{}),receipt:receipt??null});
    }catch(error){results.push({id:row.id,title:row.title,status:'failed',kind:row.searchMode,error:String(error?.message||error).slice(0,240)});}
   }
   return Object.freeze({taskId:request.taskId,results:Object.freeze(results),stopped});
