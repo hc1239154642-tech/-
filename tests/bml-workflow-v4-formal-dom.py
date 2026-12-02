@@ -405,7 +405,7 @@ with sync_playwright() as p:
  page.evaluate('blockDisclosure=false;imageReads=0')
  assert '已保存本次结果' in collect('entry-full','collectFormalSearch')
  assert page.evaluate('submits')==before+1
- assert page.evaluate('disclosures===3&&imageReads===4&&fixture.resourceHubAlphaV1.collection.batches[0].items.length===3')
+ counts=page.evaluate('({disclosures,imageReads,items:fixture.resourceHubAlphaV1.collection.batches[0].items.length})');assert counts=={'disclosures':3,'imageReads':4,'items':3},f'completed collection evidence count mismatch: {counts}'
  print('PASS saved workflow opens the reviewed search disclosure, submits, verifies results, collects, scrolls and saves images')
  page.evaluate("window.fault='content';window.faultAt=scans+2;imageReads=0")
  assert '搜索并采集未确认' in collect('entry-recover','collectFormalSearch')
@@ -413,7 +413,7 @@ with sync_playwright() as p:
  before=page.evaluate('({submits,disclosures})')
  assert '已保存本次结果' in collect('entry-recover','recoverFormalCollection')
  assert page.evaluate('({submits,disclosures})')==before
- assert page.evaluate('imageReads===4&&fixture.resourceHubAlphaV1.collection.batches[0].items.length===3')
+ counts=page.evaluate('({imageReads,items:fixture.resourceHubAlphaV1.collection.batches[0].items.length})');assert counts=={'imageReads':4,'items':3},f'recovery collection evidence count mismatch: {counts}'
  print('PASS the same saved rule recovers the result and finishes collection without reopening the entry or resubmitting')
  old=page.evaluate('structuredClone(fixture.resourceHubAlphaV1)')
  before=page.evaluate('({submits,receiptReads})')
