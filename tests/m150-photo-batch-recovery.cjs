@@ -1,0 +1,28 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),Q=require('../persistent-task-queue.js');
+const source=fs.readFileSync('gallery.js','utf8'),html=fs.readFileSync('gallery.html','utf8');
+new vm.Script(source);
+A.ok(source.includes("navigator.locks.request('jingsou:photo-verification:'+taskId"));
+A.ok(source.includes("startPhotoBatchQueue(taskId,createdAt,snapshots.length)"));
+for(const state of ["'running'","'paused'","'interrupted'","'done'","'failed'"])A.ok(source.includes("photoBatchQueueUpsert(taskId,createdAt,batchQueueId,"+state));
+A.ok(html.indexOf('persistent-task-queue.js')<html.indexOf('gallery.js'));
+A.ok(source.includes("batch:photo-verify:"));
+(async()=>{
+ const now=Date.now(),task='task-uuid-1',data={},storage={get:async key=>({[key]:data[key]}),set:async value=>Object.assign(data,value)},locks={request:async(_key,fn)=>fn()};
+ const first={id:'batch:photo-verify:'+task+':first',kind:'batch',ownerId:task,status:'running',createdAt:now,updatedAt:now,progress:{completed:30,total:60},checkpoint:30,requiresUserAction:false,lastError:''};
+ await Q.upsert(storage,locks,first,'worker-a',{now});
+ let rows=await Q.list(storage,{now});A.equal(rows.entries[0].status,'running');A.equal(rows.entries[0].progress.completed,30);
+ const stale=rows.entries[0];
+ await Q.upsert(storage,locks,{...stale,status:'interrupted',updatedAt:now+1,workerId:null,requiresUserAction:true,lastError:'WORKER_RESTARTED'},null,{now:now+1});
+ rows=await Q.list(storage,{now:now+1});A.equal(rows.entries[0].status,'interrupted');A.equal(rows.entries[0].checkpoint,30);
+ const second={id:'batch:photo-verify:'+task+':second',kind:'batch',ownerId:task,status:'running',createdAt:now+2,updatedAt:now+2,progress:{completed:0,total:30},checkpoint:0,requiresUserAction:false,lastError:''};
+ await Q.upsert(storage,locks,second,'worker-b',{now:now+2});
+ rows=await Q.list(storage,{now:now+2});A.equal(rows.entries.length,2);A.equal(rows.entries.find(x=>x.id===second.id).workerId,'worker-b');
+ await Q.upsert(storage,locks,{...second,status:'paused',updatedAt:now+3,progress:{completed:12,total:30},checkpoint:12,requiresUserAction:true,lastError:'USER_STOPPED'},null,{now:now+3});
+ rows=await Q.list(storage,{now:now+3});A.equal(rows.entries.find(x=>x.id===second.id).status,'paused');A.equal(rows.entries.find(x=>x.id===second.id).checkpoint,12);
+ await Q.upsert(storage,locks,{...second,status:'running',updatedAt:now+4,progress:{completed:12,total:30},checkpoint:12,requiresUserAction:false,lastError:''},'worker-b',{now:now+4});
+ await Q.upsert(storage,locks,{...second,status:'done',updatedAt:now+5,progress:{completed:30,total:30},checkpoint:30,requiresUserAction:false,lastError:''},null,{now:now+5});
+ rows=await Q.list(storage,{now:now+5});A.equal(rows.entries.find(x=>x.id===second.id).status,'done');A.equal(rows.entries.find(x=>x.id===first.id).status,'interrupted');
+ A.equal(JSON.stringify(rows).includes('https://'),false);A.equal(JSON.stringify(rows).includes('data:image/'),false);
+ console.log('M150 photo batch recovery: 18/18 PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});
