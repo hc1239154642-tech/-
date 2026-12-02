@@ -131,8 +131,9 @@ function createReader(deps){
      grant.automatedUpload!==false||grant.automatedSubmit!==false||grant.automatedCollection!==false||
      grant.engineId!==request.engineId||grant.tabId!==request.tabId||typeof grant.documentId!=='string'||
      !grant.documentId||grant.documentId.length>180||typeof grant.handoffId!=='string'||!grant.handoffId||
-     !Number.isSafeInteger(grant.authorizedAt)||grant.expiresAt!==grant.authorizedAt+5*60*1000)
+     !Number.isSafeInteger(grant.authorizedAt)||grant.authorizedAt>now()||grant.expiresAt!==grant.authorizedAt+5*60*1000)
    throw Error('只读身份凭证状态或绑定关系无效');
+  if(!locks?.request)throw Error('浏览器安全写入锁不可用；未读取页面结构');
   const candidate=handoff.create(registry,expansion,request.engineId);
   const expectedOrigin=new URL(candidate.targetUrl).origin;
   let expectedPage;
@@ -169,9 +170,10 @@ function createReader(deps){
   await inspectTab();
   if(!await hasPermission()||now()>=grant.expiresAt)throw Error('只读授权已变化或过期；未保存结构样本');
   const snapshot={...normalizeSnapshot(observed.result,grant,now()),snapshotId:uuid()};
-  if(!locks?.request)throw Error('浏览器安全写入锁不可用；未保存结构样本');
   let finalSnapshot=snapshot,duplicate=false;
   await locks.request('jingsou:manual-result-page-snapshot:v1',async()=>{
+   await inspectTab();
+   if(!await hasPermission()||now()>=grant.expiresAt)throw Error('只读授权在写入锁内已变化或过期');
    const current=await chrome.storage.local.get(keys);
    const currentGrants=Array.isArray(current.manualResultPageGrants)?current.manualResultPageGrants:[];
    const currentGrant=currentGrants.find(item=>item?.token===request.grantToken);
