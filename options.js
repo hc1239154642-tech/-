@@ -930,7 +930,8 @@ async function openManagedEngineUrl(value,label){
 }
 async function openManagedManualHandoff(engine){
  try{
-  const result=await chrome.runtime.sendMessage({type:"openManualVisualHandoff",candidateId:engine.id});
+  const message=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,{type:"labRunFormalSearch",mode:"manual",action:"open-official-page",engineId:engine.id,consent:true});
+  const result=await chrome.runtime.sendMessage(message);
   if(!result?.ok||result.status!=="OFFICIAL_PAGE_OPENED")throw Error(result?.error||"官方页面打开未确认");
   $("#builtinManageStatus").textContent="已打开 "+engine.name+" 官方页面；后续上传由你本人完成，镜搜不会自动上传、提交或采集。";
  }catch(error){$("#builtinManageStatus").textContent="人工交接失败："+String(error?.message||error);}
