@@ -32,7 +32,8 @@ test('successful resource collection hands the same task to the existing gallery
  assert.match(bg,/resourceBookmarkSearchHistoryStart/);
 });
 test('no collection or gallery success is claimed without gallery and history readback',()=>{
- assert.match(hub,/built\.complete&&galleryResult\?\.saved&&galleryOpened&&\(!task\.historySaved\|\|historyReceipt\?\.saved\)/);
+ assert.match(hub,/const historyReady=task\.historySaved\?historyReceipt\?\.saved===true:task\.historyStatus==='disabled'/);
+ assert.match(hub,/built\.complete&&galleryResult\?\.saved&&galleryOpened&&historyReady/);
  assert.match(hub,/尚未全部闭环，未标记成功/);
 });
 console.log('M151 bookmark search integration wiring tests registered');
