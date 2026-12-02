@@ -54,6 +54,8 @@ jobs:
         run: node tests/m151-bookmark-gallery-bridge.cjs
       - name: M151 bookmark search task, gallery and history wiring
         run: node tests/m151-bookmark-search-integration.cjs
+      - name: M151 large bookmark tree partial selection stress
+        run: node tests/m151-bookmark-tree-scale.cjs
       - name: M150 unified recorder session regression
         run: node tests/m150-unified-action-session.cjs
       - name: M151 action recorder SPA navigation permission and checkpoint lifecycle
