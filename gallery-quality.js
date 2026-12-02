@@ -244,7 +244,7 @@ function photoEvidenceRecord(image,checked,context,now=Date.now()){
  if(JSON.stringify(record).length>12288)throw Error("照片证据记录超限");return record;
 }
 const PHOTO_EVIDENCE_V1_KEYS="byteLength,candidateUrl,createdAt,engineId,evidenceId,finalUrl,format,height,identity,method,mimeType,previewUrl,resultId,sha256,sourcePage,sourcePages,status,taskId,verifiedAt,version,width";
-const PHOTO_EVIDENCE_V2_KEYS="assetId,byteLength,candidateUrl,createdAt,engineId,engineRunId,evidenceId,finalUrl,format,galleryId,galleryItemId,height,identity,method,mimeType,previewUrl,resultId,searchTaskId,sha256,sourceId,sourcePage,sourcePages,sourceUrl,status,taskId,verifiedAt,verificationId,version,width";
+const PHOTO_EVIDENCE_V2_KEYS="assetId,byteLength,candidateUrl,createdAt,engineId,engineRunId,evidenceId,finalUrl,format,galleryId,galleryItemId,height,identity,method,mimeType,previewUrl,resultId,searchTaskId,sha256,sourceId,sourcePage,sourcePages,sourceUrl,status,taskId,verificationId,verifiedAt,version,width";
 function validPhotoEvidenceRecord(record){
  try{
   if(!record||typeof record!=="object"||Array.isArray(record)||record.format!=="jingsou-photo-evidence"||!([1,2].includes(record.version))||Object.keys(record).sort().join(",")!==(record.version===1?PHOTO_EVIDENCE_V1_KEYS:PHOTO_EVIDENCE_V2_KEYS))return false;
