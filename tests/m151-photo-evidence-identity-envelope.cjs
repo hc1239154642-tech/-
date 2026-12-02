@@ -73,7 +73,7 @@ test('resource hub exposes explicit preview and commit controls for the append-o
  assert.match(js,/navigator\.locks/);assert.match(js,/原始图库和照片证据账本未被修改/);
 });
 test('identity migration holds the shared gallery lock across source fingerprint recheck and append-only commit',async()=>{
- const taskId='55555555-5555-4555-8555-555555555555',identity=I.createIdentitySet(webcrypto);
+ const identity=I.createIdentitySet(webcrypto),taskId=identity.searchTaskId;
  const image={resultId:'item-1',engineId:'engine-a',url:'https://images.example/preview.jpg',assetId:null,identity};
  const task={taskId,createdAt:1700000000000,identity,images:[image]};
  const data={['galleryTask:'+taskId]:task};let galleryLocked=false,mutateNextSnapshot=false,mutationBlocked=false;
