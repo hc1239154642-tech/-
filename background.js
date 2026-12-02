@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/core.js", "resource/bookmark-dispatch.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
 
 const activeBatchTasks = new Set();
 
@@ -606,7 +606,34 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 function hdBackgroundQueue(){return JingSouHDBackground.create({storage:chrome.storage.local,locks:navigator.locks,permitted:origin=>chrome.permissions.contains({origins:[origin]}),load:JingSouHDBackground.descriptor,schedule:async()=>{if(!await chrome.alarms.get(JingSouHDBackground.ALARM))await chrome.alarms.create(JingSouHDBackground.ALARM,{delayInMinutes:1,periodInMinutes:1});},clear:()=>chrome.alarms.clear(JingSouHDBackground.ALARM),admit:fn=>admitSearchNetwork('hd-background',fn,{wait:false})});}
 if(chrome.alarms?.onAlarm)chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name===JingSouHDBackground.ALARM)void recoveryStartup.then(()=>hdBackgroundQueue().tick()).catch(error=>console.warn('后台高清续核未确认',error));});
 function hdGallerySender(sender,taskId){try{const url=new URL(sender.url),base=new URL(chrome.runtime.getURL('gallery.html'));return sender.id===chrome.runtime.id&&url.protocol===base.protocol&&url.host===base.host&&url.pathname===base.pathname&&url.searchParams.get('task')===taskId;}catch{return false;}}
+async function dispatchBookmarkSearch(message,sender){
+ const source=chrome.runtime.getURL('resource/hub.html');
+ if(sender?.id!==chrome.runtime.id||typeof sender.url!=='string'||sender.url.split(/[?#]/)[0]!==source)throw Error('书签搜索派发来源无效');
+ const request=ResourceBookmarkDispatch.prepare({query:message.query,targets:message.targets});
+ const taskId=crypto.randomUUID(),results=[],tabs=[];
+ for(const target of request.targets){
+  try{
+   const tab=await chrome.tabs.create({url:target.searchUrl,active:false});
+   if(!tab?.id)throw Error('浏览器未返回搜索标签身份');
+   tabs.push({tabId:tab.id,siteId:target.id,siteName:target.title,origin:target.origin,taskId,source:'bookmark',createdAt:Date.now()});
+   results.push({id:target.id,title:target.title,status:'opened',tabId:tab.id});
+  }catch(error){results.push({id:target.id,title:target.title,status:'failed',error:String(error?.message||error).slice(0,240)});}
+ }
+ if(tabs.length>1&&chrome.tabs.group){
+  try{const groupId=await chrome.tabs.group({tabIds:tabs.map(x=>x.tabId)});await chrome.tabGroups.update(groupId,{title:'镜搜 · 书签定向搜索',color:'blue'});}
+  catch(error){for(const row of results)if(row.status==='opened')row.groupWarning=String(error?.message||error).slice(0,160);}
+ }
+ if(tabs.length)await chrome.storage.local.set({lastSearchTabs:tabs});
+ return {taskId,requestedCount:request.targets.length,dispatchedCount:tabs.length,results};
+}
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message && message.type === "dispatchBookmarkSearch") {
+    recoveryStartup.then(()=>dispatchBookmarkSearch(message,_sender))
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
+    return true;
+  }
+
   if(['hdBackgroundStart','hdBackgroundStatus','hdBackgroundStop'].includes(message?.type)){
     if(!hdGallerySender(_sender,message.taskId)){sendResponse({ok:false,error:'图库身份无效'});return;}
     recoveryStartup.then(()=>{const queue=hdBackgroundQueue();return message.type==='hdBackgroundStart'?queue.enqueue(message):message.type==='hdBackgroundStop'?queue.stop(message):queue.status(message.taskId,message.createdAt);}).then(job=>sendResponse({ok:true,job}),error=>sendResponse({ok:false,error:String(error.message||error)}));return true;
