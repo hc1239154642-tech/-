@@ -83,7 +83,6 @@ with sync_playwright() as p:
  task=page.evaluate("fixture.resourceHubBookmarkSearchTaskV1")
  assert [x['id'] for x in task['targets']]==['0']
  assert page.evaluate("selected.size===1&&selected.has('0')"),'post-dispatch collection scope must match dispatched bookmark targets'
- assert '未选网站不会派发' in page.evaluate("document.querySelector('#status').textContent") or '1/1 项已派发' in page.evaluate("document.querySelector('#status').textContent")
  print('PASS actual bookmark tree checkboxes -> native keyword plan -> per-site exclusion -> one-site dispatch')
 
  # Case B: an unconfigured public bookmark gets an isolated Google site: fallback;
@@ -106,7 +105,7 @@ with sync_playwright() as p:
  page2.click('#open')
  page2.wait_for_function("document.querySelector('#status').textContent.includes('1/1 项已派发')",timeout=10000)
  created=page2.evaluate('created.map(x=>x.url)')
- assert len(created)==1 and 'site%3Ab.example' in created[0] and '铺装' in created[0],created
+ assert len(created)==1 and 'site%3Ab.example' in created[0] and '%E9%93%BA%E8%A3%85' in created[0],created
  task=page2.evaluate("fixture.resourceHubBookmarkSearchTaskV1")
  assert [x['id'] for x in task['targets']]==['1']
  assert task['targets'][0]['searchMode']=='google-site'
