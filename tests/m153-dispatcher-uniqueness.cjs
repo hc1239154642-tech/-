@@ -42,6 +42,8 @@ for(const invalid of [
  {...plan,searchTaskId:'forged-task'},
  {...plan,targets:[{...plan.targets[0],targetRunId:'forged'},plan.targets[1]]},
  {...plan,targets:[{...plan.targets[0],url:'javascript:alert(1)'},plan.targets[1]]},
+ {...plan,targets:[{...plan.targets[0],url:'https://[::1]/search'},plan.targets[1]]},
+ {...plan,targets:[{...plan.targets[0],url:'https://printer.localhost/search'},plan.targets[1]]},
  {...plan,targets:[plan.targets[0],plan.targets[0]]},
  {...plan,targets:[{...plan.targets[0],searchMode:'unknown'},plan.targets[1]]},
  {...plan,targets:[]}
