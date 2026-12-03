@@ -47,14 +47,21 @@ function fixture(options={}){
 
  for(const options of [
   {grant:{expiresAt:NOW}},
+  {grant:{expiresAt:NOW+300001}},
+  {grant:{authorizedAt:NOW+1}},
   {grant:{engineId:'v4-other'}},
   {grant:{documentId:'doc-2'}},
+  {grant:{pageUrl:pageUrl+'?q=private'}},
   {grant:{automatedUpload:true}},
   {documentId:'doc-2'},
   {target:{...target,id:8}},
+  {target:{...target,origin:'https://evil.example'}},
   {target:{...target,url:origin+'/other'}},
+  {tab:{id:7,status:'loading',url:target.url}},
   {tab:{id:7,status:'complete',url:'https://user:pass@www.stocksy.com/search'}},
   {history:{status:'OFFICIAL_PAGE_OPENED'}},
+  {history:{documentId:'doc-2'}},
+  {history:{grantExpiresAt:NOW+298999}},
   {permission:false}
  ]){
   f=fixture(options);
