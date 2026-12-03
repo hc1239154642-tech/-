@@ -32,6 +32,10 @@ for(const row of visible)retained.delete(row.id);
 A.deepEqual([...retained].sort(),['0.0','1.0']);
 A.equal(visible.length,1);
 console.log('PASS selecting/clearing filtered bookmark results preserves hidden selections');
+const onlyVisible=new Set(visible.map(x=>x.id));
+A.deepEqual([...onlyVisible],['0.1']);
+A.equal(onlyVisible.size,visible.length);
+console.log('PASS explicit keep-only-filtered selection removes hidden sites from the next search scope');
 
 const selected=new Set(['0.0','0.1','0.2','1.0','1.1']);
 const rules={
@@ -85,12 +89,14 @@ const hub=fs.readFileSync('resource/hub.js','utf8');
 A.ok(html.includes('id="bookmarkFilter"'));
 A.ok(html.includes('id="bookmarkSelectVisible"'));
 A.ok(html.includes('id="bookmarkClearVisible"'));
+A.ok(html.includes('id="bookmarkKeepVisible"'));
 A.ok(hub.includes('ResourceSearchScope.filterBookmarkTree'));
 A.ok(hub.includes("ResourceHub.flatten(filteredBookmarkTree())"));
 A.ok(hub.includes("function renderBookmarkTree()"));
 A.ok(hub.includes("bookmarkShown.clear();renderBookmarkTree()"));
+A.ok(hub.includes("$('bookmarkKeepVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);selected=new Set(visible.map(x=>x.id));render();}"));
 A.ok(hub.includes("clearSearchPlan('书签选择或资源库发生变化；请重新生成搜索计划。');renderBookmarkTree()"));
 A.ok(hub.includes("ResourceSearchScope.selectedRows(plan,searchTargets)"));
 console.log('PASS real Resource Hub controls are wired to filtered bookmark IDs and selected-row dispatch');
-console.log('TOTAL 6 PASS; Node contract/integration harness, not Windows Chrome host acceptance');
+console.log('TOTAL 7 PASS; Node contract/integration harness, not Windows Chrome host acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});
