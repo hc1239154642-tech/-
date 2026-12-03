@@ -19,19 +19,21 @@ assert module.safe_origin_path("https://example.test/search?q=private#fragment")
 assert module.safe_origin_path("javascript:alert(1)")==""
 assert module.safe_origin_path("https://user:secret@example.test/search?q=private")==""
 base={"schema":1,"targets":[
- {"id":"swisscows","name":"Swisscows","url":"https://swisscows.com/en/web?query=x","origin":"https://swisscows.com","path":"/en/web"},
- {"id":"yahoo-tw","name":"Yahoo","url":"https://tw.search.yahoo.com/search?p=x","origin":"https://tw.search.yahoo.com","path":"/search"},
- {"id":"searxng-leptons","name":"Leptons","url":"https://search.leptons.xyz/searxng/search?q=x","origin":"https://search.leptons.xyz","path":"/searxng/search"},
- {"id":"paulgo","name":"PaulGo","url":"https://paulgo.io/search?q=x","origin":"https://paulgo.io","path":"/search"},
- {"id":"naver","name":"Naver","url":"https://search.naver.com/search.naver?where=nexearch&query=x","origin":"https://search.naver.com","path":"/search.naver"}]}
+ {"id":"swisscows","name":"Swisscows","url":"https://swisscows.com/en/web?query=landscape%20architecture","origin":"https://swisscows.com","path":"/en/web"},
+ {"id":"yahoo-tw","name":"Yahoo","url":"https://tw.search.yahoo.com/search?p=landscape%20architecture","origin":"https://tw.search.yahoo.com","path":"/search"},
+ {"id":"searxng-leptons","name":"Leptons","url":"https://search.leptons.xyz/searxng/search?q=landscape%20architecture","origin":"https://search.leptons.xyz","path":"/searxng/search"},
+ {"id":"paulgo","name":"PaulGo","url":"https://paulgo.io/search?q=landscape%20architecture","origin":"https://paulgo.io","path":"/search"},
+ {"id":"naver","name":"Naver","url":"https://search.naver.com/search.naver?where=nexearch&query=landscape%20architecture","origin":"https://search.naver.com","path":"/search.naver"}]}
 assert module.valid_target_payload(base)
 for mutate in [
- lambda x:x["targets"][0].update(url="http://swisscows.com/en/web?query=x"),
- lambda x:x["targets"][0].update(url="https://evil.example/en/web?query=x",origin="https://evil.example"),
- lambda x:x["targets"][0].update(url="https://user:secret@swisscows.com/en/web?query=x"),
- lambda x:x["targets"][0].update(url="https://swisscows.com/en/web?query=x#frag"),
- lambda x:x["targets"][0].update(url="https://swisscows.com/other?query=x",path="/other"),
+ lambda x:x["targets"][0].update(url="http://swisscows.com/en/web?query=landscape%20architecture"),
+ lambda x:x["targets"][0].update(url="https://evil.example/en/web?query=landscape%20architecture",origin="https://evil.example"),
+ lambda x:x["targets"][0].update(url="https://user:secret@swisscows.com/en/web?query=landscape%20architecture"),
+ lambda x:x["targets"][0].update(url="https://swisscows.com/en/web?query=landscape%20architecture#frag"),
+ lambda x:x["targets"][0].update(url="https://swisscows.com/other?query=landscape%20architecture",path="/other"),
  lambda x:x["targets"][0].update(origin="https://evil.example"),
+ lambda x:x["targets"][0].update(url="https://swisscows.com/en/web?query=private%20term"),
+ lambda x:x["targets"][0].update(url="https://swisscows.com/en/web?query=landscape%20architecture&extra=1"),
 ]:
  import copy
  bad=copy.deepcopy(base);mutate(bad);assert not module.valid_target_payload(bad)
