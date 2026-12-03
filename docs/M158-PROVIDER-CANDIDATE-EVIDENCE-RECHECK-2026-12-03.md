@@ -45,3 +45,23 @@ M156 已复核 21 条 provider-doc，M157 已复核 7 条 mobile-doc，本批再
 - Depositphotos：仅人工交接，不代表已完成实站验收。
 - Node 全量回归：需等待 GitHub Actions Runner 正常分配；当前不能将 steps=[] 的 job 当作测试通过。
 - Windows Chrome、真实上传、结果卡解析、分页、原图、Gallery 入库、104 引擎和 22 项历史 BUG 实机核销仍未完成。
+
+
+## 6. M158 集成复审补充｜JS / JSON 全字段同步门禁
+
+复核原有 `candidate-evidence-boundaries.cjs` 发现：原同步断言只比较 `id/name/mode/evidence/source/home/note` 七个字段。虽然当前 JS 与 JSON 两份目录实际一致，但 `privacySource`、`termsSource`、`retirementSource`、`retirementAt` 等关键字段未被该断言覆盖，未来可能出现隐私、条款或停服信息单边漂移而测试仍通过。
+
+### 修复
+- 将同步断言改为对每条记录的全部自有字段进行排序规范化后比较。
+- 保留记录数检查；通过 ID 排序避免仅因记录顺序不同产生误报。
+- 不修改任何候选的来源主张、模式、隐私说明、启用状态或执行权限。
+
+### 当前源码核对
+- JS 目录：27 条；JSON 目录：27 条；无重复 JSON ID。
+- 在隔离 V8 中直接执行最新 `catalog.js`，解析最新 `catalog.json`，对所有记录全部自有字段做语义比较：27/27 完全一致。
+- 当前扩展字段包括 `privacySource`、`termsSource`、`retirementSource`、`retirementAt`，均纳入新断言。
+- Depositphotos 仍为 manual-only，10MB 限制来自独立 uploadLimits；候选仍 disabled / non-executable。
+- 此为隔离 V8 源码核对，不是原生 Node CI。最新 Actions Job 仍未进入测试步骤，故本修复的 Node CI 状态为 NOT RUN / ENVIRONMENT_BLOCKED。
+
+修改文件：`tests/candidate-evidence-boundaries.cjs`。  
+提交：`1d603173a3dc6f5d65860452378b31a753dd79b4`。
