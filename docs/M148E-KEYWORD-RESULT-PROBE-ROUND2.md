@@ -117,3 +117,11 @@
 - 新增私密查询词注入、额外参数注入反例；本地 Node 目标/安全契约、Python 分类与目标 payload 穷举测试通过，Python 编译通过。
 - 使用通过 allowlist 的最终 payload 再次运行本地 Playwright；5/5 仍被当前执行环境 ERR_BLOCKED_BY_ADMINISTRATOR 拦截，未到达站点，未取得 HTTP/DOM，不作站点可达性判断。
 - 本轮证据 JSON 已更新至最终复测时间；CI 仍未创建 job steps。
+
+
+### 第四批第四轮审查｜重定向目标与探测载荷封闭（2026-12-03）
+
+- 第三轮已锁定初始 HTTPS host/path/query，但仍需防止供应商响应将浏览器重定向至未审查的第三方域名后继续读取其 DOM。
+- 新增最终导航 host 校验：只允许回到该引擎对应的精确 HTTPS host；跨 host、降级 HTTP、userinfo 凭据均标记 UNEXPECTED_REDIRECT，立即跳过 DOM 读取。
+- targets JSON 现在必须是五条精确字段对象（id/name/url/origin/path），不允许附加未审查字段、重复 ID 或字段形状漂移。
+- 增加 host 允许/拒绝边界测试和“重定向拒绝必须早于 DOM 读取”的顺序断言；不改变任何站点可达性或 liveVerified 状态。
