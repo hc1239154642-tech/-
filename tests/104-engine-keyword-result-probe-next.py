@@ -8,6 +8,7 @@ downloads images, logs in, stores page HTML, or promotes an adapter.
 import asyncio
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -26,6 +27,15 @@ def safe_origin_path(value):
         return urlunsplit((p.scheme,p.netloc,p.path,"",""))
     except Exception:
         return ""
+
+def classify_navigation_error(error):
+    """Preserve a safe network error category without persisting the URL or query."""
+    message=str(error)
+    if "ERR_BLOCKED_BY_ADMINISTRATOR" in message or "ERR_NETWORK_ACCESS_DENIED" in message:
+        return "ENVIRONMENT_BLOCKED"
+    if "Timeout" in message or "timed out" in message.lower():
+        return "NAVIGATION_TIMEOUT"
+    return "NAVIGATION_ERROR"
 
 def classify_probe_status(http_status,final_origin_path,dom):
     """Separate transport, access blocks, shells and unverified DOM candidates."""
@@ -99,8 +109,10 @@ async def inspect_target(browser,target,semaphore):
             row["resultCardCandidateCount"]=len(dom.get("resultCardCandidates",[]))
             row["status"]=classify_probe_status(row.get("httpStatus"),row.get("finalOriginPath"),dom)
         except Exception as exc:
-            row["status"]="DOM_INSPECTION_FAILED" if row.get("httpStatus") and 200<=row["httpStatus"]<400 else "HTTP_ERROR"
+            row["status"]="DOM_INSPECTION_FAILED" if row.get("httpStatus") and 200<=row["httpStatus"]<400 else classify_navigation_error(exc)
             row["errorClass"]=type(exc).__name__
+            match=re.search(r"net::(ERR_[A-Z0-9_]+)",str(exc))
+            if match:row["errorCode"]=match.group(1)
             row["error"]="navigation or DOM inspection failed; URL and query redacted"
             row["finalOriginPath"]=safe_origin_path(page.url)
         finally:
