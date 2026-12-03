@@ -125,3 +125,12 @@
 - 新增最终导航 host 校验：只允许回到该引擎对应的精确 HTTPS host；跨 host、降级 HTTP、userinfo 凭据均标记 UNEXPECTED_REDIRECT，立即跳过 DOM 读取。
 - targets JSON 现在必须是五条精确字段对象（id/name/url/origin/path），不允许附加未审查字段、重复 ID 或字段形状漂移。
 - 增加 host 允许/拒绝边界测试和“重定向拒绝必须早于 DOM 读取”的顺序断言；不改变任何站点可达性或 liveVerified 状态。
+
+
+## 关键词通用回退剩余站点并入同一轮综合探测（2026-12-03）
+
+将第四批五站与剩余三个通用关键词站合并为一次 8 站只读探测，不另立 M 子批次：
+- Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver
+- DuckDuckGo Images、Flickr、Yahoo 香港
+
+目标仍从正式 `ENGINE_CATALOG` 生成；每站固定中性查询，严格校验 host/path/query；最终重定向必须留在该站点精确 HTTPS host，离站立即跳过 DOM。探测仍不点击、不滚动、不登录、不上传、不提交、不下载，不提升 parser 或分页验收状态。
