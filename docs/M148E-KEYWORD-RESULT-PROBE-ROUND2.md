@@ -108,3 +108,12 @@
 - 增加反例：HTTP 降级、恶意 host、userinfo 凭据、fragment、path/origin 篡改、重复 ID、错误 payload 形状。
 - 本地目标/安全契约、分类边界和 Python 编译复测通过；本地真实浏览器仍为 5/5 ENVIRONMENT_BLOCKED，错误码均为 ERR_BLOCKED_BY_ADMINISTRATOR。
 - 最新精确 HEAD 的 Actions 仍在 Job steps 前失败；没有把本地通过冒充 CI PASS。报告文件已更新为第二轮复测回执。
+
+
+### 第四批第三轮审查｜中性查询与目标参数防篡改（2026-12-03）
+
+- 再次审查发现仅锁定 host/path 仍允许篡改查询词；已新增每站精确查询参数 allowlist，统一只允许中性查询词 landscape architecture，并校验参数名称、值和数量。
+- Naver 额外锁定 where=nexearch；Swisscows/Yahoo Taiwan/Leptons/PaulGo 分别锁定 query/p/q/q 参数。
+- 新增私密查询词注入、额外参数注入反例；本地 Node 目标/安全契约、Python 分类与目标 payload 穷举测试通过，Python 编译通过。
+- 使用通过 allowlist 的最终 payload 再次运行本地 Playwright；5/5 仍被当前执行环境 ERR_BLOCKED_BY_ADMINISTRATOR 拦截，未到达站点，未取得 HTTP/DOM，不作站点可达性判断。
+- 本轮证据 JSON 已更新至最终复测时间；CI 仍未创建 job steps。
