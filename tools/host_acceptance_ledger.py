@@ -90,6 +90,8 @@ def load_receipt(path, scope, ident, evidence_root):
         if not isinstance(row.get("engineHost"),str) or not row["engineHost"] or not row.get("taskId") or not row.get("galleryTaskId"):
             raise ValueError(f"ENGINE_HOST_IDENTITY_MISSING:{ident}")
     else:
+        if any(v=="NOT_APPLICABLE" for v in checks.values()):
+            raise ValueError(f"BUG_CHECKS_CANNOT_BE_NOT_APPLICABLE:{ident}")
         for key in ("reproductionInput","expectedBehavior","observedBehavior"):
             if not isinstance(row.get(key),str) or not row[key].strip():
                 raise ValueError(f"BUG_REPRODUCTION_EVIDENCE_MISSING:{ident}")
