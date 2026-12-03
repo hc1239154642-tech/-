@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Read-only keyword result DOM probe for the fourth five-engine batch.
+
+One public HTTPS GET per engine. The script inspects only the initial visible DOM
+and records candidate structure. It never clicks, scrolls, uploads, submits,
+downloads images, logs in, stores page HTML, or promotes an adapter.
+"""
+import asyncio
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+from playwright.async_api import async_playwright
+
+TARGETS_FILE=Path(os.environ.get("JING_SOU_KEYWORD_NEXT_TARGETS","/tmp/jingsou-keyword-next-targets.json"))
+OUTPUT=Path(os.environ.get("JING_SOU_KEYWORD_NEXT_OUTPUT","/tmp/jingsou-keyword-next-probe.json"))
+TIMEOUT_MS=30000
+CONCURRENCY=2
+EXPECTED={"swisscows","yahoo-tw","searxng-leptons","paulgo","naver"}
+
+def safe_origin_path(value):
+    try:
+        p=urlsplit(value)
+        return urlunsplit((p.scheme,p.netloc,p.path,"",""))
+    except Exception:
+        return ""
+
+def classify_probe_status(http_status,final_origin_path,dom):
+    """Separate transport, access blocks, shells and unverified DOM candidates."""
+    path=urlsplit(final_origin_path or "").path or "/"
+    if http_status in (401,403,407,429) or dom.get("challengeSignal") or "/blocked" in path.lower():
+        return "ACCESS_BLOCKED"
+    if not isinstance(http_status,int) or http_status<200 or http_status>=400:
+        return "HTTP_ERROR"
+    if dom.get("resultCardCandidates"):
+        return "STRUCTURAL_CANDIDATES_UNVERIFIED"
+    if path=="/":
+        return "HOME_OR_SHELL_ONLY"
+    return "NO_RESULT_STRUCTURE"
+
+async def inspect_target(browser,target,semaphore):
+    async with semaphore:
+        context=await browser.new_context(locale="en-US",timezone_id="UTC",viewport={"width":1365,"height":900})
+        page=await context.new_page()
+        row={"id":target["id"],"name":target["name"],"origin":target["origin"],
+             "entryPath":target["path"],"checkedAt":datetime.now(timezone.utc).isoformat(),
+             "status":"NAVIGATION_PENDING","navigationTimeoutMs":TIMEOUT_MS,
+             "liveVerified":False,"siteAdapterAcceptance":False,"paginationEvidenceVerified":False}
+        try:
+            response=await page.goto(target["url"],wait_until="domcontentloaded",timeout=TIMEOUT_MS)
+            row["httpStatus"]=response.status if response else None
+            row["finalOriginPath"]=safe_origin_path(page.url)
+            # Bounded passive wait for client-rendered DOM; no interaction.
+            await page.wait_for_timeout(1200)
+            dom=await page.evaluate("""() => {
+              const visible=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none';};
+              const images=[...document.images].filter(x=>visible(x)&&x.naturalWidth>0&&x.naturalHeight>0);
+              const anchors=[...document.querySelectorAll('a[href]')].filter(visible);
+              const tokens=new Map();
+              for(const el of document.querySelectorAll('[class]')){
+                for(const token of [...(el.classList||[])]){
+                  if(!/^[A-Za-z0-9_-]{1,80}$/.test(token))continue;
+                  const old=tokens.get(token)||{token,count:0,tags:{},sampleTag:el.tagName};
+                  old.count++;old.tags[el.tagName]=(old.tags[el.tagName]||0)+1;tokens.set(token,old);
+                }
+              }
+              const repeated=[...tokens.values()].filter(x=>x.count>=3).sort((a,b)=>b.count-a.count).slice(0,24);
+              const classCandidates=repeated.map(x=>{
+                const nodes=[...document.querySelectorAll('.'+CSS.escape(x.token))].slice(0,80);
+                let imageDescendants=0,linkDescendants=0;
+                for(const node of nodes){imageDescendants+=node.querySelectorAll('img').length;linkDescendants+=node.querySelectorAll('a[href]').length;}
+                return {selector:'.'+x.token,count:x.count,sampleTag:x.sampleTag,imageDescendants,linkDescendants};
+              });
+              const paginationRegex=/\b(next|next page|more|load more|show more|previous|prev)\b|下一页|下页|后页|更多/i;
+              const paginationCandidates=[];
+              for(const el of document.querySelectorAll('a[href],button')){
+                if(!visible(el))continue;
+                const label=String(el.getAttribute('aria-label')||el.getAttribute('title')||el.innerText||'').replace(/\s+/g,' ').trim().slice(0,48);
+                if(!paginationRegex.test(label))continue;
+                let hrefPath='';
+                try{if(el.href){const u=new URL(el.href,location.href);hrefPath=u.origin+u.pathname;}}catch{}
+                paginationCandidates.push({tag:el.tagName,label,className:String(el.className||'').slice(0,100),hrefPath,disabled:el.disabled===true||el.getAttribute('aria-disabled')==='true'});
+                if(paginationCandidates.length>=12)break;
+              }
+              const body=String(document.body?.innerText||'');
+              return {titleLength:String(document.title||'').length,bodyTextLength:body.length,
+                visibleImageCount:images.length,visibleAnchorCount:anchors.length,
+                articleCount:document.querySelectorAll('article').length,figureCount:document.querySelectorAll('figure').length,
+                formCount:document.forms.length,
+                challengeSignal:/captcha|verify you are human|robot check|access denied|unusual traffic|blocked/i.test(body),
+                authSignal:/sign in|log in|登录|登入/i.test(body),
+                classCandidates,
+                resultCardCandidates:classCandidates.filter(x=>x.count>=3&&x.imageDescendants>0&&x.linkDescendants>0).slice(0,12),
+                paginationCandidates};
+            }""")
+            row.update(dom)
+            row["resultCardCandidateCount"]=len(dom.get("resultCardCandidates",[]))
+            row["status"]=classify_probe_status(row.get("httpStatus"),row.get("finalOriginPath"),dom)
+        except Exception as exc:
+            row["status"]="DOM_INSPECTION_FAILED" if row.get("httpStatus") and 200<=row["httpStatus"]<400 else "HTTP_ERROR"
+            row["errorClass"]=type(exc).__name__
+            row["error"]="navigation or DOM inspection failed; URL and query redacted"
+            row["finalOriginPath"]=safe_origin_path(page.url)
+        finally:
+            await page.close()
+            await context.close()
+        return row
+
+async def main():
+    payload=json.loads(TARGETS_FILE.read_text(encoding="utf-8"))
+    targets=payload.get("targets",[])
+    ids={x.get("id") for x in targets}
+    if payload.get("schema")!=1 or ids!=EXPECTED or len(targets)!=5:
+        raise SystemExit("fourth-batch keyword probe target contract mismatch")
+    semaphore=asyncio.Semaphore(CONCURRENCY)
+    async with async_playwright() as playwright:
+        browser=await playwright.chromium.launch(headless=True)
+        try:
+            records=await asyncio.gather(*(inspect_target(browser,target,semaphore) for target in targets))
+        finally:
+            await browser.close()
+    summary={"schema":"jingsou-keyword-result-surface-probe","version":1,
+      "scope":"fourth batch of five generic-fallback keyword engines; public GET and bounded visible DOM only; no interaction",
+      "targetCount":len(records),
+      "countsByStatus":{status:sum(1 for row in records if row["status"]==status) for status in sorted({row["status"] for row in records})},
+      "liveVerified":False,"siteAdapterAcceptance":False,"paginationEvidenceVerified":False,"records":records}
+    OUTPUT.parent.mkdir(parents=True,exist_ok=True)
+    OUTPUT.write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps({k:v for k,v in summary.items() if k!="records"},ensure_ascii=False))
+
+if __name__=="__main__":
+    asyncio.run(main())
