@@ -33,7 +33,8 @@ async function verify(context,deps){
  if(!validContext(context))throw Error('人工结果页授权上下文无效');
  const chrome=deps?.chrome,target=deps?.target,documentId=deps?.documentId;
  const now=typeof deps?.now==='function'?deps.now():Date.now();
- if(!chrome?.storage?.local?.get||!chrome?.tabs?.get||!chrome?.permissions?.contains||
+ if(!Number.isSafeInteger(now)||now<0||
+    !chrome?.storage?.local?.get||!chrome?.tabs?.get||!chrome?.permissions?.contains||
     !target||target.id!==context.tabId||typeof target.url!=='string'||
     typeof target.origin!=='string'||typeof documentId!=='string'||!documentId||documentId.length>180)
   throw Error('人工结果页学习器环境或文档身份无效');
