@@ -931,8 +931,9 @@ async function openManagedEngineUrl(value,label){
 async function openManagedManualHandoff(engine){
  try{
   const result=await chrome.runtime.sendMessage({type:"openManualVisualHandoff",candidateId:engine.id});
-  if(!result?.ok||result.status!=="OFFICIAL_PAGE_OPENED")throw Error(result?.error||"官方页面打开未确认");
-  $("#builtinManageStatus").textContent="已打开 "+engine.name+" 官方页面；后续上传由你本人完成，镜搜不会自动上传、提交或采集。";
+  const receipt=JingSouManualHandoff.readReceipt(result,engine.id);
+  const limits=JingSouManualHandoff.formatLimits(receipt.limits);
+  $("#builtinManageStatus").textContent="已打开 "+receipt.engineName+" 官方页面。"+receipt.instruction+" "+limits+" "+(result.auditSaved?"交接历史已记录。":"交接历史未能写入。")+"镜搜不会自动上传、提交或采集。";
  }catch(error){$("#builtinManageStatus").textContent="人工交接失败："+String(error?.message||error);}
 }
 function renderBuiltinManager(){
