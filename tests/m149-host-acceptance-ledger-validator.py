@@ -20,6 +20,13 @@ with tempfile.TemporaryDirectory() as tmp:
     with ledger.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))
     engines=[r for r in rows if r["domain"]=="engine"];bugs=[r for r in rows if r["domain"]=="bug"]
     check(len(engines)==104 and len(bugs)==22,"source ledger contains exactly 104 engine and 22 original bug identities")
+    check(mod.evidence_ok(ev,receipts),"valid host evidence requires a screenshot plus a distinct second evidence kind")
+    diag_data=b"diagnostic";log_data=b"log"
+    (receipts/"diagnostic.json").write_bytes(diag_data);(receipts/"log.json").write_bytes(log_data)
+    no_screenshot=[{"kind":"diagnostic","path":"diagnostic.json","sha256":hashlib.sha256(diag_data).hexdigest()},{"kind":"log","path":"log.json","sha256":hashlib.sha256(log_data).hexdigest()}]
+    check(not mod.evidence_ok(no_screenshot,receipts),"two non-image evidence files cannot replace a host screenshot")
+    duplicate_path=[ev[0],{"kind":"trace","path":"screen.png","sha256":ev[0]["sha256"]}]
+    check(not mod.evidence_ok(duplicate_path,receipts),"one file cannot be relabelled as two evidence kinds")
     engine_checks={k:"PASS" for k in mod.ENGINE_CHECKS}
     bug_checks={k:"PASS" for k in mod.BUG_CHECKS}
     def write(scope,ident,checks):
@@ -66,4 +73,4 @@ with tempfile.TemporaryDirectory() as tmp:
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     failed=next(x for x in report["results"] if x["scope"]=="bug" and x["id"]==bugs[0]["id"])
     check(report["counts"]["FAIL"]==1 and failed["status"]=="FAIL" and "BUG_CHECKS_CANNOT_BE_NOT_APPLICABLE" in failed["reason"],"BUG host receipt cannot claim PASS with an N/A regression check")
-print("TOTAL 7 PASS; strict host receipt evidence, SHA-256, capability declarations and BLOCKED fences")
+print("TOTAL 10 PASS; strict host receipt evidence, SHA-256, capability declarations and BLOCKED fences")
