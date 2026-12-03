@@ -664,7 +664,7 @@ async function openManualVisualHandoff(candidateId,sender){
   await chrome.storage.local.set({manualHandoffHistory:[...previous.slice(-99),item]});
   auditSaved=true;
  }catch{}
- return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+ return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false,handoff};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'){
