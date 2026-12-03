@@ -75,7 +75,7 @@ async function testHistoryAdmission(response,throws=false){
  assert.equal(calls.length,1);
  assert.equal(calls[0].searchTaskId,taskId);
  assert.equal(calls[0].targets[0].targetRunId,targetRunId);
- return admitted;
+ return {dispatch:admitted.dispatch,historyStarted:admitted.historyStarted};
 }
 (async()=>{
  assert.deepEqual(await testHistoryAdmission({ok:true,recorded:true}),{dispatch:true,historyStarted:true});
