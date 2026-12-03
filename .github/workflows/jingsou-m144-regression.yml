@@ -315,6 +315,42 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: M161 fourth-batch keyword result probe contract
+        run: node tests/104-engine-keyword-result-probe-round4-contract.cjs
+
+      - name: Prepare M161 read-only keyword probe targets
+        run: node tests/104-engine-keyword-result-probe-round4-targets.cjs > "$RUNNER_TEMP/jingsou-104-keyword-targets-round4.json"
+
+      - name: M161 read-only keyword result surface probe (Swisscows, Yahoo Taiwan, Leptons SearXNG, PaulGo, Naver)
+        id: keyword-result-probe-round4
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          JING_SOU_KEYWORD_PROBE_TARGETS: ${{ runner.temp }}/jingsou-104-keyword-targets-round4.json
+          JING_SOU_KEYWORD_PROBE_OUTPUT: ${{ runner.temp }}/jingsou-104-keyword-result-probe-round4.json
+          JING_SOU_KEYWORD_PROBE_EXPECTED_IDS: swisscows,yahoo-tw,searxng-leptons,paulgo,naver
+        run: python tests/104-engine-keyword-result-probe.py
+
+      - name: Record M161 keyword probe outcome without hiding site blocks
+        if: always()
+        env:
+          PROBE_OUTCOME: ${{ steps.keyword-result-probe-round4.outcome }}
+        run: |
+          if [ "$PROBE_OUTCOME" = "success" ]; then
+            echo "- M161 fourth-batch keyword result probe: completed; inspect its per-site DOM evidence. No adapter or pagination acceptance was granted." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- M161 fourth-batch keyword result probe: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); this is not a site-adaptation pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload M161 fourth-batch keyword result evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-m161-keyword-result-surface-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-104-keyword-result-probe-round4.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
 
