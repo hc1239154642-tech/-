@@ -99,3 +99,26 @@ First host testing is not release acceptance. Release still requires applicable 
 - 确认历史 documentId 或 grantExpiresAt 与凭证不一致。
 
 这些反例必须 fail closed。生产授权边界仍为只读；不会通过该授权自动上传、提交或采集。测试源码已更新并完成 V8 语法解析，但由于 GitHub Actions Job 在步骤启动前失败，本轮原生 Node 测试为 NOT RUN，不记 PASS。Windows Chrome 实机门禁仍 OPEN。
+
+
+## 2026-12-03｜来源身份与执行真实性记录（v1.8.0）
+
+### 唯一源码线
+- Repository：`hc1239154642-tech/-`；可见性：当前连接器结果未提供，记 `UNKNOWN`。
+- Canonical branch：`fix/m153-integration-dedup-audit`。
+- PR：#94，base commit `f6f9e4141c9f61ba4f5c94b32784ab649b14f50e`（PR #48 集成线）。
+- 本轮恢复/回退锚点：`1183e1da4e3a2ed08837d6f1ab97fc08ad091cfa`。
+- 本轮起始 HEAD：`2aaa1ce9b102473b793a14d71a87bad4c9bd8dfd`；当前记录 HEAD：`43f669d75b7a6745ddd740873faf2809ba789013`。
+- Tree SHA：GitHub 当前提交工具未返回 Tree 对象，记 `UNKNOWN / NOT RETRIEVED`；不得推测。
+- 工作树：本轮通过 GitHub 远程文件接口直接提交，没有本地 checkout 工作树；工作树路径与 clean/dirty 状态记 `N/A`，不是“本地干净”。
+- 不可变回退点：上述恢复锚点；本轮没有生成新的 Bundle 或安装包，故无新 Bundle SHA / ZIP SHA。
+
+### 实际执行真实性
+- 编排方式：`SERIAL_ORCHESTRATION`。本轮由单一会话按 DAG 顺序处理不同支线，没有真实同时运行的独立 Agent/工作树；不得称为实际多 Agent 并发。
+- 审查方式：`SELF_REVIEW`。没有独立 Agent 执行，故不记独立复审完成。
+- 已执行：Git 源码读取与回读、M153 生产回执函数隔离 V8 执行、27 条 JS/JSON 目录全字段隔离 V8 比较、6 个修改后 JS 文件的 V8 语法解析。
+- 未执行：原生 Node 完整测试、GitHub Actions 成功运行、Playwright 五站探测、Windows Chrome 安装与四面板实机、104 站逐站真实上传/结果/分页、22 项宿主核销、最终 ZIP 构建。
+- CI 阻断：最新 Run `47032550922` / Job `144000701991` job-level failure，`steps=null`、`logs_url=null`，标记 `ENVIRONMENT_BLOCKED / NOT_RUN`。
+- 目标宿主：Windows Chrome；具体浏览器版本、扩展安装目录和当前安装实例身份尚未取得，host acceptance 继续 OPEN。
+
+本记录用于满足来源身份、工作树和实际执行层级透明要求。不得把远程 API 提交描述成已在本地工作树验证，也不得把 V8 隔离执行、语法解析或源码静态复核升级成 Node/CI/宿主 PASS。
