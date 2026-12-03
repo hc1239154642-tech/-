@@ -61,6 +61,34 @@ assert.match(hub,/x\.value\.sample\.targetRunId===x\.targetRunId/);
 const collectionStart=hub.indexOf('async function collectResources('),collectionEnd=hub.indexOf("$('resumeTask').onclick",collectionStart);
 assert.ok(collectionStart>=0&&collectionEnd>collectionStart);
 assert.equal(hub.slice(collectionStart,collectionEnd).includes('runFormalSearch('),false,'bookmark result handoff must not submit the search form again');
+const contextStart=hub.indexOf('async function bookmarkContextForCollection(');
+const contextEnd=hub.indexOf('\nasync function collectionPlan(',contextStart);
+assert.ok(contextStart>=0&&contextEnd>contextStart,'collection context resolver must be isolated for boundary tests');
+const storedHistory=[
+ {bookmarkSearch:true,searchTaskId:taskId,value:'landscape',bookmarkTargets:[
+  {bookmarkId:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a'),status:'completed'},
+  {bookmarkId:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b'),status:'opened'}
+ ]}
+];
+async function resolveBookmarkContext(query,ids,expectedTaskId=null,active=null,history=storedHistory){
+ const ctx={activeBookmarkSearch:active,chrome:{storage:{local:{get:async()=>({resourceBookmarkSearchContext:null,searchHistory:history})}}}};
+ vm.createContext(ctx);
+ vm.runInContext(hub.slice(contextStart,contextEnd)+';globalThis.resolve=bookmarkContextForCollection;',ctx);
+ return ctx.resolve(query,ids,expectedTaskId);
+}
+(async()=>{
+ const resumed=await resolveBookmarkContext('landscape',['site-a'],taskId);
+ assert.equal(resumed.searchTaskId,taskId);
+ assert.equal(resumed.targetRunById.get('site-a'),Identity.bookmarkTargetRunId(taskId,'site-a'));
+ assert.equal(await resolveBookmarkContext('landscape',['site-b'],taskId),null,'opened fallback tabs are not collectable verified targets');
+ assert.equal(await resolveBookmarkContext('different query',['site-a'],taskId),null,'a task cannot be reused with a different query');
+ assert.equal(await resolveBookmarkContext('landscape',['site-a'],'another-task'),null,'a different search task cannot be silently substituted');
+ const active={searchTaskId:taskId,query:'landscape',targets:[{id:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a')}]};
+ const fromActive=await resolveBookmarkContext('landscape',['site-a'],null,active,[]);
+ assert.equal(fromActive.searchTaskId,taskId);
+ assert.equal(await resolveBookmarkContext('landscape',['site-a','site-b'],null,active,[]),null,'selection cannot exceed verified active search targets');
+ console.log('M153 bookmark collection context recovery: PASS');
+})();
 const handoffStart=hub.indexOf('function bookmarkCollectionHandoff(');
 const handoffEnd=hub.indexOf('\nasync function startBookmarkSearchHistory(',handoffStart);
 assert.ok(handoffStart>=0&&handoffEnd>handoffStart,'search-to-collection handoff must be an isolated pure gate');
