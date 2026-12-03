@@ -361,6 +361,21 @@ function selectAuditBatch(visible,selected,identify,{limit=30,all=false}={}){
 const GALLERY_STORAGE_LOCK='jingsou:gallery-storage:v1';
 const PHOTO_EVIDENCE_KEY='jingsouPhotoEvidenceV1';
 function sameData(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>sameData(v,b[i]));const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&sameData(a[k],b[k]));}
+async function restoreCommittedValues(storage,before,committed){
+ const keys=Object.keys(committed),current=(await storage.get(keys))||{},restore={},remove=[],conflicts=[];
+ for(const key of keys){
+  const beforeHas=Object.hasOwn(before,key),currentHas=Object.hasOwn(current,key);
+  if(currentHas===beforeHas&&sameData(current[key],before[key]))continue;
+  if(currentHas&&sameData(current[key],committed[key])){
+   if(beforeHas)restore[key]=before[key];else remove.push(key);
+  }else conflicts.push(key);
+ }
+ if(Object.keys(restore).length)await storage.set(restore);
+ if(remove.length){if(typeof storage.remove!=='function')throw Error('图库存储不支持补偿删除');await storage.remove(remove);}
+ const verified=(await storage.get(keys))||{};
+ const mismatches=keys.filter(key=>Object.hasOwn(verified,key)!==Object.hasOwn(before,key)||!sameData(verified[key],before[key]));
+ if(conflicts.length||mismatches.length)throw Error('补偿回滚存在并发冲突或回读不一致：'+[...new Set([...conflicts,...mismatches])].join(','));
+}
 function appendPhotoEvidenceRecords(value,incoming){
  const ledger=normalizePhotoEvidenceLedger(value),rows=ledger.records.slice(),seen=new Map(rows.map(x=>[x.evidenceId,x]));
  for(const row of incoming){if(!validPhotoEvidenceRecord(row))throw Error("照片证据记录无效");const old=seen.get(row.evidenceId);if(old){if(!samePhotoEvidencePayload(old,row))throw Error("重复照片证据内容冲突");continue;}rows.push(row);seen.set(row.evidenceId,row);}
@@ -412,11 +427,19 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
   if(taskId){const alias=(await storage.get('extractedImages')).extractedImages;if(alias?.taskId===taskId&&(Number(alias.createdAt)||0)===createdAt)values.extractedImages=next;}
   if(ledgerChanged)values[PHOTO_EVIDENCE_KEY]=ledger;
   if(!current()||acceptSnapshot&&(!await acceptSnapshot(latest)||!current()))return null;
-  await storage.set(values);
-  const saved=(await storage.get(key))[key];if(!sameData(saved,next))throw Error('图库证据写入未确认');
-  if(taskId&&values.extractedImages&&!sameData((await storage.get('extractedImages')).extractedImages,next))throw Error('图库别名写入未确认');
-  if(ledgerChanged&&!sameData(normalizePhotoEvidenceLedger((await storage.get(PHOTO_EVIDENCE_KEY))[PHOTO_EVIDENCE_KEY]),ledger))throw Error('照片证据同步回读未确认');
-  return saved;
+  const before=(await storage.get(Object.keys(values)))||{};
+  try{
+   await storage.set(values);
+   const readback=(await storage.get(Object.keys(values)))||{};
+   if(!sameData(readback[key],next))throw Error('图库证据写入未确认');
+   if(taskId&&values.extractedImages&&!sameData(readback.extractedImages,next))throw Error('图库别名写入未确认');
+   if(ledgerChanged&&!sameData(normalizePhotoEvidenceLedger(readback[PHOTO_EVIDENCE_KEY]),ledger))throw Error('照片证据同步回读未确认');
+   return readback[key];
+  }catch(error){
+   try{await restoreCommittedValues(storage,before,values);}
+   catch(rollbackError){const failure=Error('图库证据提交失败，补偿回滚未能确认：'+String(rollbackError?.message||rollbackError));failure.cause=error;throw failure;}
+   throw error;
+  }
  });
 }
 async function readPhotoEvidence(storage,locks,{taskId,createdAt,current=()=>true}){
