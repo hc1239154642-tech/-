@@ -24,7 +24,7 @@ function normalizeBookmarkHistoryTargets(taskId,rows){
   if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id))throw Error('BOOKMARK_HISTORY_TARGET_ID_INVALID');seen.add(row.id);
   const targetRunId=JingSouIdentity.bookmarkTargetRunId(taskId,row.id);if(row.targetRunId!==targetRunId)throw Error('BOOKMARK_HISTORY_TARGET_RUN_ID_MISMATCH');
   let url;try{url=new URL(row.url);}catch{throw Error('BOOKMARK_HISTORY_URL_INVALID');}
-  if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!url.hostname||url.hostname==='localhost'||url.hostname.endsWith('.local')||url.hostname.endsWith('.internal')||url.hostname.endsWith('.test')||url.hostname.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(url.hostname)||url.hostname.includes(':'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
+  if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!url.hostname||url.hostname==='localhost'||url.hostname.endsWith('.localhost')||url.hostname.endsWith('.local')||url.hostname.endsWith('.lan')||url.hostname.endsWith('.home.arpa')||url.hostname.endsWith('.internal')||url.hostname.endsWith('.test')||url.hostname.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(url.hostname)||url.hostname.includes(':'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
   if(!['native','google-site'].includes(row.searchMode))throw Error('BOOKMARK_HISTORY_MODE_INVALID');
   return {bookmarkId:row.id,targetRunId,title:String(row.title||row.id).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180),host:url.hostname.toLowerCase(),searchMode:row.searchMode,status:'queued',errorCode:''};
  });
@@ -48,7 +48,11 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
     if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
-    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});return true;
+    const next=[record,...current].slice(0,30);
+    await chrome.storage.local.set({searchHistory:next});
+    const verify=await chrome.storage.local.get('searchHistory');
+    if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+    return true;
   });
 }
 function mutateSearchHistory(action) {
@@ -56,116 +60,42 @@ function mutateSearchHistory(action) {
   return searchHistoryQueue;
 }
 async function updateBookmarkSearchHistory(taskId,status,rows){
- if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||rows.length>10)return false;
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ const seen=new Set();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['native','google-site'].includes(row.searchMode)||
+     row.searchMode==='native'&&row.status==='opened'||row.searchMode==='google-site'&&row.status==='completed'||
+     !['completed','opened','failed','stale'].includes(row.status)||!['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')||
+     row.status==='failed'&&(row.errorCode||'')!=='TARGET_FAILED'||row.status==='stale'&&(row.errorCode||'')!=='PLAN_STALE'||
+     ['completed','opened'].includes(row.status)&&(row.errorCode||'')!=='')return false;
+  seen.add(row.id);
+ }
+ const stale=rows.some(row=>row.status==='stale'),failed=rows.some(row=>row.status==='failed'),
+  completed=rows.some(row=>row.status==='completed'),opened=rows.some(row=>row.status==='opened');
+ const expectedStatus=stale?'cancelled':failed?(completed||opened?'partial':'failed'):opened?(completed?'partial':'opened'):'completed';
+ if(status!==expectedStatus)return false;
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
-  const record=current[index],byId=new Map(rows.map(row=>[row?.id,row]));
-  const targets=record.bookmarkTargets.map(old=>{const row=byId.get(old.bookmarkId);if(!row||row.targetRunId!==old.targetRunId)return old;const nextStatus=['completed','opened','failed','stale'].includes(row.status)?row.status:old.status,errorCode=['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')?(row.errorCode||''):old.errorCode;return {...old,status:nextStatus,errorCode};});
-  const updated={...record,status,count:targets.filter(x=>x.status==='completed').length,openedCount:targets.filter(x=>x.status==='opened').length,completedAt:Date.now(),bookmarkTargets:targets};
-  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});return true;
+  const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  if(record.id!==taskId||record.searchTaskId!==taskId)return false;
+  const knownById=new Map(knownTargets.map(old=>[old?.bookmarkId,old]));
+  if(rows.length!==knownTargets.length||rows.some(row=>{const old=knownById.get(row.id);return !old||old.targetRunId!==row.targetRunId||old.searchMode!==row.searchMode;}))return false;
+  const byId=new Map(rows.map(row=>[row.id,row]));
+  const targets=knownTargets.map(old=>{const row=byId.get(old.bookmarkId);return {...old,status:row.status,errorCode:row.errorCode||''};});
+  const sameTargets=knownTargets.every(old=>{const next=byId.get(old.bookmarkId);return old.status===next.status&&(old.errorCode||'')===(next.errorCode||'');});
+  if(record.status!=='started'&&!sameTargets)return false;
+  const count=targets.filter(x=>x.status==='completed').length,openedCount=targets.filter(x=>x.status==='opened').length;
+  if(record.status!=='started'&&record.status===status&&record.count===count&&record.openedCount===openedCount&&
+     Number.isSafeInteger(record.completedAt)&&record.completedAt>0)return true;
+  // Same target outcomes with stale summary fields are a repairable replay, not a conflicting receipt.
+  const updated={...record,status,count,openedCount,completedAt:Number.isSafeInteger(record.completedAt)&&record.completedAt>0?record.completedAt:Date.now(),bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+  return true;
  });
-}
-
-function removeSearchHistory(ids) {
-  if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
-    throw Error("搜索历史选择无效");
-  const selected=new Set(ids);
-  return mutateSearchHistory(async()=>{
-    const {searchHistory}=await chrome.storage.local.get("searchHistory");
-    const current=Array.isArray(searchHistory)?searchHistory:[];
-    const remaining=current.filter(record=>!selected.has(String(record?.id||record?.taskId||"")));
-    if(remaining.length!==current.length)await chrome.storage.local.set({searchHistory:remaining});
-    return current.length-remaining.length;
-  });
-}
-
-
-let diagnosticQueue = Promise.resolve();
-// v1.20: bounded, locally stored phase trace. It records only task/engine IDs,
-// stage, status, result counts and coarse failures; never any URLs or image bytes.
-// Distinguish FIRST COLLECTED result from FIRST VISIBLE loaded preview.
-// Browser signals only that an image entered the viewport and completed loading
-// across two frames; this is NOT a precise compositor-paint timestamp.
-let firstGalleryVisualQueue=Promise.resolve();
-function recordGalleryFirstVisible(message){
-  firstGalleryVisualQueue=firstGalleryVisualQueue.catch(()=>{}).then(async()=>{
-    const taskId=String(message?.taskId||"");
-    const engineId=String(message?.engineId||"");
-    if(!/^[a-zA-Z0-9:_-]{4,80}$/.test(taskId)||
-       !/^[a-zA-Z0-9_-]{2,80}$/.test(engineId))
-      return {ok:false,error:"INVALID_VISUAL_METRIC_ID"};
-    const task=await readGalleryTask(taskId);
-    if(task?.taskId!==taskId)return {ok:false,error:"VISUAL_METRIC_TASK_CHANGED"};
-    const elapsed=Date.now()-Number(task.createdAt||0);
-    // A reopened historical gallery must not be counted as a fresh search.
-    if(elapsed<0||elapsed>300000)return {ok:false,error:"VISUAL_METRIC_TASK_TOO_OLD"};
-    const saved=await chrome.storage.local.get("diagnosticTraceEvents");
-    if((saved.diagnosticTraceEvents||[]).some(item=>item.taskId===taskId&&
-         item.stage==="GALLERY_FIRST_VISIBLE_READY"))
-       return {ok:true,duplicate:true};
-    await recordBugTraceBatch([{taskId,engineId,
-      stage:"GALLERY_FIRST_VISIBLE_READY",status:"searching",
-      count:1,durationMs:elapsed}]);
-    return {ok:true,firstVisibleReadyMs:elapsed,
-      description:"可见图片加载就绪（非精确像素呈现时刻）"};
-  });
-  return firstGalleryVisualQueue;
-}
-let bugTraceQueue=Promise.resolve();
-function safeRotationMetrics(raw){
-  if(!raw||typeof raw!=="object")return null;
-  const keys=["rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight"];
-  if(!keys.every(k=>typeof raw[k]==="number"&&Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=70000000)||raw.rotationAngle>=360||keys.slice(1).some(k=>!raw[k]))return null;
-  return Object.fromEntries(keys.map(k=>[k,raw[k]]));
-}
-function recordBugTraceBatch(entries) {
- const now=Date.now(),cutoff=now-30*24*60*60*1000;
- const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>
-   JingSouBugChain.normalizeEvent({...entry,createdAt:entry.createdAt||now})
- ).filter(entry=>entry.taskId&&entry.engineId);
- if(!safe.length)return bugTraceQueue;
- bugTraceQueue=bugTraceQueue.catch(()=>{}).then(async()=>{
-   const {diagnosticTraceEvents}=await chrome.storage.local.get("diagnosticTraceEvents");
-   const existing=Array.isArray(diagnosticTraceEvents)?diagnosticTraceEvents:[];
-   await chrome.storage.local.set({diagnosticTraceEvents:[
-     ...safe,...existing.filter(item=>Number(item?.createdAt)>=cutoff)
-   ].slice(0,JingSouBugChain.LIMIT_EVENTS)});
- }).catch(error=>console.warn("诊断阶段日志写入失败",error));
- return bugTraceQueue;
-}
-const collectorGroups = new Map();
-const collectorTabOwners=new Map();
-function traceCollectorTab(tabId,taskId,engineId){
- if(!Number.isInteger(tabId)||!taskId||!engineId)return;
- if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);
- collectorTabOwners.set(tabId,{taskId,engineId});
- void recordBugTraceBatch([{taskId,engineId,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
-}
-function traceCollectorClose(tabId){
- const owner=collectorTabOwners.get(tabId);if(!owner)return;
- void recordBugTraceBatch([{...owner,stage:"COLLECTOR_CLOSE_REQUESTED",status:"searching"}]);
-}
-if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
- const owner=collectorTabOwners.get(tabId);if(!owner)return;
- collectorTabOwners.delete(tabId);
- void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_REMOVED",status:"searching"}]);
-});
-const collectorGroupQueue = new Map();
-const collectorWindows = new Map();
-
-function queueCollectorGroup(tabId, groupKey, title) {
-  if (!groupKey) return Promise.resolve();
-  return withCollectorGroup(groupKey,()=>addToCollectorGroup(tabId,groupKey,title));
-}
-
-function withCollectorGroup(groupKey,action){
-  const previous = collectorGroupQueue.get(groupKey) || Promise.resolve();
-  const next = previous.catch(() => {}).then(action);
-  collectorGroupQueue.set(groupKey, next);
-  return next.finally(() => {
-    if (collectorGroupQueue.get(groupKey) === next) collectorGroupQueue.delete(groupKey);
-  });
 }
 
 async function addToCollectorGroup(tabId, groupKey, title) {
@@ -738,7 +668,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{
-      const taskId=JingSouIdentity.searchTaskId(String(message.searchTaskId||''));
+      const taskId=JingSouIdentity.bookmarkSearchTaskId(String(message.searchTaskId||''));
       if(message.type==='bookmarkSearchHistoryStart'){
         if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
         const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});

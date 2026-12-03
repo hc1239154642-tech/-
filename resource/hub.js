@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,activeBookmarkSearch=null;
+const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', BOOKMARK_RECEIPT=KEY+'BookmarkCollectionReceiptPending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,activeBookmarkSearch=null;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
 // Local, bounded observations. Separate from resource/task commits; no search terms, page URLs or raw errors.
 const HEALTH=KEY+'RuleHealth',HEALTH_LIMIT=100;let healthRenderEpoch=0;
@@ -34,13 +34,53 @@ async function setAndVerify(update){
  catch(e){loaded=false;snapshotKnown=false;throw Error('写入已请求，但回读未确认；请刷新核对保存结果，勿重复提交');}
 }
 function outbox(){if(!globalThis.ResourceHistoryOutbox)throw Error("历史补偿模块未加载");return ResourceHistoryOutbox.create({storage:chrome.storage.local,crypto:globalThis.crypto,history:ResourceHistory,catalog:ResourceCatalog,archive:raw=>{if(!globalThis.ResourceHistoryBridge)throw Error("历史模块未加载");return ResourceHistoryBridge.archive(raw,{history:ResourceHistory,catalog:ResourceCatalog,factory:indexedDB,crypto:globalThis.crypto});}});}
-async function writePending(expected,next,beforeWrite=null){
- await navigator.locks.request(KEY,async()=>{await assertBase();await outbox().reconcile();const current=await readPending();if(!same(current,expected))throw Error('任务记录已在其他窗口变化，请刷新');if(beforeWrite)await beforeWrite();await setAndVerify({[PENDING]:next});pendingTask=next;});renderPending();
+function validateBookmarkCollectionReceipt(raw){
+ if(!raw||raw.version!==1||typeof raw.searchTaskId!=='string'||!/^[a-zA-Z0-9:_-]{20,90}$/.test(raw.searchTaskId)||
+    !Array.isArray(raw.targets)||!raw.targets.length||raw.targets.length>10)throw Error('书签采集回执补偿记录无效');
+ const seen=new Set(),targets=raw.targets.map(row=>{
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id)||
+     row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(raw.searchTaskId,row.id)||
+     !['collected','empty','failed'].includes(row.collectionStatus)||
+     !Number.isSafeInteger(row.itemCount)||row.itemCount<0||row.itemCount>200||
+     row.collectionStatus==='collected'&&row.itemCount<1||
+     row.collectionStatus!=='collected'&&row.itemCount!==0)throw Error('书签采集回执补偿记录身份或数量无效');
+  seen.add(row.id);return {id:row.id,targetRunId:row.targetRunId,collectionStatus:row.collectionStatus,itemCount:row.itemCount};
+ });
+ return {version:1,searchTaskId:raw.searchTaskId,targets};
 }
-async function commit(next,finishedTask=null,recovery=false,autoArchive=false,rulePlan=null,beforeWrite=null){
+function bookmarkCollectionReceiptForTask(checkpoint){
+ if(!checkpoint?.searchTaskId)return null;
+ const targets=checkpoint.completed.map(done=>{
+  const planned=checkpoint.plan.find(p=>p.id===done.id);
+  return planned?{id:done.id,targetRunId:planned.targetRunId,
+   collectionStatus:done.batch?(done.batch.items?.length?'collected':'empty'):'failed',
+   itemCount:done.batch?.items?.length||0}:null;
+ }).filter(Boolean);
+ return validateBookmarkCollectionReceipt({version:1,searchTaskId:checkpoint.searchTaskId,targets});
+}
+// A resource snapshot and its history receipt intent are committed together.
+// Delivery may be retried after a closed window; never drop the intent on a failed acknowledgement.
+async function drainBookmarkCollectionReceipt(storage,sendMessage,locks,key){
+ const saved=(await storage.get(key))[key];if(saved==null)return {status:'empty'};
+ const receipt=validateBookmarkCollectionReceipt(saved);
+ const ack=await sendMessage({type:'bookmarkSearchCollectionUpdate',searchTaskId:receipt.searchTaskId,targets:receipt.targets});
+ if(ack?.ok!==true||ack.updated!==true)return {status:'pending',error:ack?.error||'collection history receipt not acknowledged'};
+ await locks.request(key+'Lock',async()=>{
+  const current=(await storage.get(key))[key];
+  if(current==null)return;
+  if(!same(current,saved))throw Error('待回写的书签采集回执已被其他任务替换，保留现场');
+  await storage.remove(key);
+  if((await storage.get(key))[key]!==undefined)throw Error('书签采集回执补偿清除未确认');
+ });
+ return {status:'delivered'};
+}
+async function writePending(expected,next,beforeWrite=null,bookmarkReceipt=null){
+ await navigator.locks.request(KEY,async()=>{await assertBase();await outbox().reconcile();const current=await readPending();if(!same(current,expected))throw Error('任务记录已在其他窗口变化，请刷新');if(beforeWrite)await beforeWrite();const update={[PENDING]:next};if(bookmarkReceipt){const existing=(await chrome.storage.local.get(BOOKMARK_RECEIPT))[BOOKMARK_RECEIPT];if(existing!=null)throw Error('存在未确认的书签采集回执，先恢复回写后再继续');update[BOOKMARK_RECEIPT]=validateBookmarkCollectionReceipt(bookmarkReceipt);}await setAndVerify(update);pendingTask=next;});renderPending();
+}
+async function commit(next,finishedTask=null,recovery=false,autoArchive=false,rulePlan=null,beforeWrite=null,bookmarkReceipt=null){
  if(!loaded&&!(recovery&&snapshotKnown))throw Error('尚未初始化');if(new Blob([JSON.stringify({format:'jingsou-resource-hub',version:1,data:next})]).size>ARCHIVE_LIMIT)throw Error('资源库备份体积超过64 MiB，未修改原资源库');await navigator.locks.request(KEY,async()=>{const current=await assertBase(),pending=await readPending();if(!same(pending,finishedTask))throw Error('存在未完成或其他窗口的采集任务，请恢复或放弃后再修改资源库');
  const queue=outbox();await queue.reconcile();if(autoArchive)await queue.stage(next,current,finishedTask);
- const update={[KEY]:next,[KEY+'Backup']:current};if(finishedTask)update[PENDING]=null;
+ const update={[KEY]:next,[KEY+'Backup']:current};if(finishedTask)update[PENDING]=null;if(bookmarkReceipt){const existing=(await chrome.storage.local.get(BOOKMARK_RECEIPT))[BOOKMARK_RECEIPT];if(existing!=null)throw Error('存在未确认的书签采集回执，先恢复回写后再继续');update[BOOKMARK_RECEIPT]=validateBookmarkCollectionReceipt(bookmarkReceipt);}
  if(rulePlan){const key=ResourceAdaptive.JOURNAL_KEY;update[key]=ResourceAdaptive.appendJournal((await chrome.storage.local.get(key))[key],rulePlan);}
  if(recovery&&!loaded)update[KEY+'RecoveryBackup']={corrupt:current,previousBackup:(await chrome.storage.local.get(KEY+'Backup'))[KEY+'Backup']??null};
  if(beforeWrite)await beforeWrite();
@@ -50,7 +90,7 @@ async function commit(next,finishedTask=null,recovery=false,autoArchive=false,ru
 function historyControls(){const button=$('archiveHistory');if(button)button.disabled=!loaded||!collection||!globalThis.ResourceHistoryBridge;}
 async function drainHistory(raw){const label=$('historyStatus');try{const result=await navigator.locks.request(KEY,async()=>{const q=outbox();if(raw!==undefined){const current=await assertBase();if(!current?.collection||!same(current.collection,raw))throw Error('当前快照已变化，请刷新');await q.enqueue(raw);}return q.drain();});if(label)label.textContent=result?(result.duplicate?'已存在相同快照':'历史归档已确认')+' · '+result.count+' 条 · '+result.id+(result.repaired?'；已自动补齐历史索引 '+result.repaired+' 条':''):'没有待补偿历史归档';}catch(e){if(label)label.textContent='历史归档未确认：'+e.message+'；已记录的待补偿快照不会自动覆盖。';}}
 if($('archiveHistory'))$('archiveHistory').onclick=async()=>{if(busy||!loaded||!collection)return;busy=true;$('archiveHistory').disabled=true;try{await drainHistory(structuredClone(collection));}finally{busy=false;historyControls();}};
-if($('retryHistory'))$('retryHistory').onclick=async()=>{if(busy)return;busy=true;try{await drainHistory();}finally{busy=false;historyControls();}};
+if($('retryHistory'))$('retryHistory').onclick=async()=>{if(busy)return;busy=true;try{await drainHistory();const receipt=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);if(receipt.status==='pending')outboxStatus('历史归档已检查；书签采集回执仍待补偿：'+receipt.error);else if(receipt.status==='delivered')outboxStatus('书签采集历史回执已补偿并回读确认。');}catch(e){outboxStatus('历史补偿未确认：'+e.message);}finally{busy=false;historyControls();}};
 // Recovery controls deliberately remain available when the primary resource store cannot initialize.
 function outboxStatus(s){const e=$('outboxStatus');if(e)e.textContent=s;}
 async function exportOutboxBackup(){const envelope=await navigator.locks.request(KEY,()=>outbox().exportBackup());const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'});if(blob.size>ResourceHistoryOutbox.LIMIT)throw Error('备份超过8 MB');const href=URL.createObjectURL(blob),a=elem('a');try{a.href=href;a.download=JingSouExportNames.filename('历史补偿',chrome.runtime.getManifest().version);a.click();}finally{setTimeout(()=>URL.revokeObjectURL(href),30000);}outboxStatus('已请求保存独立备份，请检查下载文件（'+envelope.kind+'）；未修改数据库。');}
@@ -59,6 +99,14 @@ if($('importOutbox'))$('importOutbox').onchange=async e=>{const f=e.target.files
 if($('checkRollback'))$('checkRollback').onclick=async()=>{if(busy)return;busy=true;try{const r=await navigator.locks.request(KEY,()=>outbox().rollbackCheck());outboxStatus(r.safe?'补偿槽、未完成任务及隔离区均为空；仅通过当前时点前置检查，降级前仍须停止所有窗口写入并备份完整配置。':'禁止降级：补偿='+r.kind+'，未完成任务='+r.pending+'，隔离证据='+r.quarantine+'；请保留现场。');}catch(e){outboxStatus('禁止降级：检查未确认 '+e.message);}finally{busy=false;historyControls();}};
 const bookmarkOpen=new Set(),bookmarkShown=new Map();let bookmarkEditorPage=0;
 function selectedEditorSites(){const sites=ResourceHub.flatten(tree).filter(n=>selected.has(n.id)&&!n.disabled);if(ResourceHub.flatten(tree).length<=1000)return sites;bookmarkEditorPage=Math.max(0,Math.min(bookmarkEditorPage,Math.ceil(sites.length/20)-1));return sites.slice(bookmarkEditorPage*20,bookmarkEditorPage*20+20);}
+function filteredBookmarkTree(){return ResourceSearchScope.filterBookmarkTree(tree,$('bookmarkFilter')?.value||'');}
+function updateBookmarkFilterStatus(){
+ const all=ResourceHub.flatten(tree).filter(x=>!x.disabled),visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled),chosen=visible.filter(x=>selected.has(x.id)).length,selectedTotal=all.filter(x=>selected.has(x.id)).length,q=($('bookmarkFilter')?.value||'').trim();
+ $('bookmarkFilterStatus').textContent=q?'匹配 '+visible.length+' / '+all.length+' 个网站；当前筛选已选 '+chosen+' 个，隐藏站点的原勾选仍保留。':'共 '+all.length+' 个可用书签网站；已选 '+selectedTotal+' 个。';
+ $('bookmarkSelectVisible').disabled=!visible.length||visible.every(x=>selected.has(x.id));
+ $('bookmarkClearVisible').disabled=!visible.some(x=>selected.has(x.id));
+ $('bookmarkKeepVisible').disabled=!visible.length||(chosen===visible.length&&selectedTotal===chosen);
+}
 function searchSelectionKey(){return ResourceSearchScope.selectionKey(selected);}
 function clearSearchPlan(message='搜索范围或规则已变化，请重新生成搜索计划。'){
  searchPlan=[];searchTargets.clear();searchPlanQuery=null;searchPlanSelection=null;searchPlanPage=0;
@@ -93,10 +141,11 @@ function renderSearchPlan(rows){
  searchTargets=ResourceSearchScope.selectAll(searchPlan);
  renderCurrentSearchPlan();updateSearchScopeStatus();
 }
+function renderBookmarkTree(){const root=$('tree');root.replaceChildren();const visibleTree=filteredBookmarkTree(),visibleLeaves=ResourceHub.flatten(visibleTree),large=visibleLeaves.length>1000;
+ function walk(nodes,parent,key){let shown=0;const more=elem('button');more.type='button';function block(){const end=large?Math.min(nodes.length,Math.max(shown+100,bookmarkShown.get(key)||0)):nodes.length;for(const n of nodes.slice(shown,end)){if(n.children){const d=elem('details'),s=elem('summary'),c=elem('input');c.type='checkbox';const children=ResourceHub.flatten(n.children).filter(x=>!x.disabled);c.checked=children.length>0&&children.every(x=>selected.has(x.id));c.indeterminate=!c.checked&&children.some(x=>selected.has(x.id));c.disabled=!children.length;c.onchange=()=>{for(const x of children)c.checked?selected.add(x.id):selected.delete(x.id);render();};s.append(c,document.createTextNode(n.title||'未命名文件夹'));d.append(s);d.open=!!($('bookmarkFilter')?.value||'').trim()||!large||bookmarkOpen.has(n.id);let mounted=false;const mount=()=>{if(!mounted){mounted=true;walk(n.children,d,n.id);}};if(d.open)mount();d.addEventListener('toggle',()=>{if(d.open){bookmarkOpen.add(n.id);mount();}else bookmarkOpen.delete(n.id);});parent.insertBefore(d,more);}else{const l=elem('label'),c=elem('input');c.type='checkbox';c.disabled=n.disabled;c.checked=selected.has(n.id);c.onchange=()=>{c.checked?selected.add(n.id):selected.delete(n.id);render();};l.append(c,document.createTextNode(n.title||n.url||'不支持的网址'));parent.insertBefore(l,more);}}shown=end;if(large)bookmarkShown.set(key,shown);more.hidden=shown===nodes.length;more.textContent='继续显示（'+shown+'/'+nodes.length+'）';}parent.append(more);more.onclick=block;block();}
+ walk(visibleTree,root,'root');updateBookmarkFilterStatus();}
 function render(){
- clearSearchPlan('书签选择或资源库发生变化；请重新生成搜索计划。');const root=$('tree');root.replaceChildren();const leaves=ResourceHub.flatten(tree),large=leaves.length>1000;
- function walk(nodes,parent,key){let shown=0;const more=elem('button');more.type='button';function block(){const end=large?Math.min(nodes.length,Math.max(shown+100,bookmarkShown.get(key)||0)):nodes.length;for(const n of nodes.slice(shown,end)){if(n.children){const d=elem('details'),s=elem('summary'),c=elem('input');c.type='checkbox';const children=ResourceHub.flatten(n.children).filter(x=>!x.disabled);c.checked=children.length>0&&children.every(x=>selected.has(x.id));c.indeterminate=!c.checked&&children.some(x=>selected.has(x.id));c.disabled=!children.length;c.onchange=()=>{for(const x of children)c.checked?selected.add(x.id):selected.delete(x.id);render();};s.append(c,document.createTextNode(n.title||'未命名文件夹'));d.append(s);d.open=!large||bookmarkOpen.has(n.id);let mounted=false;const mount=()=>{if(!mounted){mounted=true;walk(n.children,d,n.id);}};if(d.open)mount();d.addEventListener('toggle',()=>{if(d.open){bookmarkOpen.add(n.id);mount();}else bookmarkOpen.delete(n.id);});parent.insertBefore(d,more);}else{const l=elem('label'),c=elem('input');c.type='checkbox';c.disabled=n.disabled;c.checked=selected.has(n.id);c.onchange=()=>{c.checked?selected.add(n.id):selected.delete(n.id);render();};l.append(c,document.createTextNode(n.title||n.url||'不支持的网址'));parent.insertBefore(l,more);}}shown=end;if(large)bookmarkShown.set(key,shown);more.hidden=shown===nodes.length;more.textContent='继续显示（'+shown+'/'+nodes.length+'）';}parent.append(more);more.onclick=block;block();}
- walk(tree,root,'root');const r=$('rules');r.replaceChildren();const sites=selectedEditorSites();if(large){const total=leaves.filter(x=>selected.has(x.id)&&!x.disabled).length;if(total>20){const nav=elem('div'),prev=elem('button','上一组规则'),next=elem('button','下一组规则');prev.disabled=bookmarkEditorPage===0;next.disabled=(bookmarkEditorPage+1)*20>=total;prev.onclick=()=>{if(!busy){bookmarkEditorPage--;render();}};next.onclick=()=>{if(!busy){bookmarkEditorPage++;render();}};nav.append(prev,elem('span',' 已选 '+total+' 站 · 编辑 '+(bookmarkEditorPage*20+1)+'–'+Math.min(total,(bookmarkEditorPage+1)*20)+'（仅编辑区分页，选择不变；切页前请保存草稿） '),next);r.append(nav);}}
+ clearSearchPlan('书签选择或资源库发生变化；请重新生成搜索计划。');renderBookmarkTree();const r=$('rules');r.replaceChildren();const sites=selectedEditorSites();if(large){const total=leaves.filter(x=>selected.has(x.id)&&!x.disabled).length;if(total>20){const nav=elem('div'),prev=elem('button','上一组规则'),next=elem('button','下一组规则');prev.disabled=bookmarkEditorPage===0;next.disabled=(bookmarkEditorPage+1)*20>=total;prev.onclick=()=>{if(!busy){bookmarkEditorPage--;render();}};next.onclick=()=>{if(!busy){bookmarkEditorPage++;render();}};nav.append(prev,elem('span',' 已选 '+total+' 站 · 编辑 '+(bookmarkEditorPage*20+1)+'–'+Math.min(total,(bookmarkEditorPage+1)*20)+'（仅编辑区分页，选择不变；切页前请保存草稿） '),next);r.append(nav);}}
 for(const n of sites){const l=elem('label',n.title),i=elem('input');i.type='text';i.value=rules[n.id]||'';i.placeholder=n.url+' · {query}';i.onchange=async()=>{if(busy){i.value=rules[n.id]||"";return status("正在保存，请稍后重试");}busy=true;try{if(i.value)ResourceHub.searchUrl(n,i.value,'test');if(collectRules[n.id]?.pagination){const probe=ResourceHub.searchUrl(n,i.value,'page-validation');ResourceCollector.pageUrls(probe,collectRules[n.id],i.value);}const next={...rules,[n.id]:i.value};await commit({tree,rules:next,collectRules,collection});rules=next;clearSearchPlan('搜索规则已更新，请重新生成搜索计划。');status('规则已保存');}catch(e){status('未保存：'+e.message);i.value=rules[n.id]||'';}finally{busy=false;}};l.append(i);r.append(l);} renderCollector();}
 if($('importImuSites'))$('importImuSites').onclick=async()=>{if(busy||!loaded)return;busy=true;try{const plan=JingSouIMUDiscovery.resourcePlan((await chrome.storage.local.get('customEngines')).customEngines,tree,ResourceHub);if(!plan.length)return status('没有新的已登记 IMU 候选；已有站点不覆盖。');if(!confirm('追加 '+plan.length+' 个 IMU 视觉候选及关键词模板？采集规则仍需独立核验，不自动搜索。'))return;const next=ResourceHub.appendTree(tree,plan.map(r=>({title:r.title,url:r.url})),'IMU 视觉网站候选'),nextRules={...rules};const added=ResourceHub.flatten(next).filter(x=>x.id.startsWith(String(tree.length)+'.'));if(added.length!==plan.length)throw Error('新增站点映射不一致');for(let i=0;i<plan.length;i++){if(added[i].url!==plan[i].url)throw Error('站点映射已改变');ResourceHub.searchUrl(added[i],plan[i].template,'validation');nextRules[added[i].id]=plan[i].template;}await commit({...snapshot,tree:next,rules:nextRules,collectRules});tree=next;rules=nextRules;render();renderCatalog();historyControls();status('追加 '+plan.length+' 站，模板已回读；采集及翻页规则待核验。');}catch(e){status('IMU 导入未确认：'+e.message);}finally{busy=false;}};
 async function commitBrowserBookmarks(imported,namespace,expectedEpoch=browserEpoch){
@@ -156,6 +205,10 @@ async function appendImportedBookmarks(file){
  }finally{busy=false;}}
 $('file').onchange=async e=>{const f=e.target.files[0];try{if(f)await appendImportedBookmarks(f);}catch(e){status('导入失败（'+String(f?.name||'HTML')+'）：'+e.message);}finally{e.target.value='';}};
 $('all').onclick=()=>{selected=new Set(ResourceHub.flatten(tree).filter(n=>!n.disabled).map(n=>n.id));render();};$('none').onclick=()=>{selected.clear();render();};
+$('bookmarkFilter').oninput=()=>{bookmarkShown.clear();renderBookmarkTree();};
+$('bookmarkSelectVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);for(const row of visible)selected.add(row.id);render();};
+$('bookmarkClearVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);for(const row of visible)selected.delete(row.id);render();};
+$('bookmarkKeepVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);selected=new Set(visible.map(x=>x.id));render();};
 $('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成搜索计划。');for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
 function makePlan(dedupe=true){try{const keyword=$('keyword').value,sites=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x]));return ResourceHub.plan(tree,selected,rules,keyword,dedupe).map(row=>{if(row.status==='ready')return {...row,searchMode:'native'};const fallback=ResourceSearchScope.googleSiteUrl(sites.get(row.id),keyword);return fallback?{...row,url:fallback,status:'fallback',searchMode:'google-site'}:row;});}catch(e){status('无效搜索关键词：'+e.message);return null;}}
 $('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan();if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；原生模板优先，未配置的公开网站使用 Google site: 备用，可逐站调整后再打开。');};
@@ -205,6 +258,34 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
  };
  return admitted?execute():JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:workflow-formal',execute,{current:check,wait:false});
 }
+// Only a fully persisted, identity-matched native search receipt may cross into
+// the collection executor. "opened" fallback tabs and history-disabled searches
+// remain searchable but cannot claim a verified result-document handoff.
+function bookmarkCollectionHandoff(dispatch,result,query,historyStarted,historyUpdated){
+ const context={searchTaskId:dispatch.searchTaskId,query,targets:[]},samples={};
+ if(!historyStarted||!historyUpdated)return {context,samples:null};
+ const targets=new Map((dispatch.targets||[]).map(target=>[target.id,target])),seen=new Set();
+ for(const item of result?.results||[]){
+  const target=targets.get(item?.id),sample=item?.value?.sample;
+  if(!target||seen.has(item.id)||item.status!=='completed'||item.targetRunId!==target.targetRunId||
+     item.value?.dispatchStatus!=='verified'||item.value.searchTaskId!==dispatch.searchTaskId||
+     item.value.targetRunId!==target.targetRunId||sample?.searchTaskId!==dispatch.searchTaskId||
+     sample.targetRunId!==target.targetRunId||!Number.isSafeInteger(sample.id)||sample.id<0||
+     typeof sample.documentId!=='string'||!sample.documentId||
+     !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)continue;
+  seen.add(item.id);context.targets.push({id:target.id,targetRunId:target.targetRunId});
+  samples[target.id]=sample;
+ }
+ return {context,samples:context.targets.length?samples:null};
+}
+async function startBookmarkSearchHistory(dispatch,query){
+ try{
+  const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});
+  if(ack?.ok===true&&ack.recorded===true)return {dispatch:true,historyStarted:true};
+  if(ack?.ok===true&&ack.historyDisabled===true)return {dispatch:true,historyStarted:false};
+  return {dispatch:false,historyStarted:false};
+ }catch{return {dispatch:false,historyStarted:false};}
+}
 async function openSearches(recover=false){
  if(busy||!loaded)return status('请等待初始化或保存');
  const query=$('keyword').value;
@@ -222,8 +303,10 @@ async function openSearches(recover=false){
  const targetSelection=ResourceSearchScope.selectionKey(new Set(rows.map(row=>row.id)));
  const selectionSignature=JSON.stringify([treeSelection,targetSelection]);
  const dispatch=ResourceBookmarkDispatch.build(rows,query,selectionSignature,crypto.randomUUID());
- let historyStarted=false,historyUpdated=false;
- try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});historyStarted=ack?.recorded===true;}catch{}
+ const admission=await startBookmarkSearchHistory(dispatch,query);
+ if(!admission.dispatch)return status('搜索任务历史未能建立（身份冲突或存储失败）；未打开任何网站，请检查历史后重试。');
+ const historyStarted=admission.historyStarted;
+ let historyUpdated=false;
  const isCurrent=()=>{
   if($('keyword').value!==query||searchSelectionKey()!==treeSelection)return false;
   if(recover){
@@ -259,7 +342,9 @@ async function openSearches(recover=false){
   const historyTargets=dispatch.targets.map(target=>{const outcome=result.results.find(x=>x.id===target.id);return {id:target.id,targetRunId:target.targetRunId,title:target.title,url:target.url,searchMode:target.searchMode,status:outcome?.status||'stale',errorCode:outcome?.status==='failed'?'TARGET_FAILED':outcome?.status==='stale'?'PLAN_STALE':''};});
  const historyStatus=result.stopped?'cancelled':result.failed>0?(result.completed>0||result.opened>0?'partial':'failed'):result.opened>0?(result.completed>0?'partial':'opened'):'completed';
  try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate',searchTaskId:dispatch.searchTaskId,status:historyStatus,targets:historyTargets});historyUpdated=ack?.updated===true;}catch{}
- status((recover?'原结果页只读复核：':'书签搜索派发：')+'已验证 '+result.completed+'，仅打开 '+result.opened+'，失败 '+result.failed+' / '+result.total+'；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':'未确认'));
+ const handoff=bookmarkCollectionHandoff(dispatch,result,query,historyStarted,historyUpdated),context=handoff.context;
+ try{await chrome.storage.local.set({resourceBookmarkSearchContext:context});const read=(await chrome.storage.local.get('resourceBookmarkSearchContext')).resourceBookmarkSearchContext;if(!same(read,context))throw Error('书签搜索上下文回读不一致');activeBookmarkSearch=handoff.samples?{...context,samples:handoff.samples}:null;}catch{activeBookmarkSearch=null;}
+ status((recover?'原结果页只读复核：':'书签搜索派发：')+'已验证 '+result.completed+'，仅打开 '+result.opened+'，失败 '+result.failed+' / '+result.total+'；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':'已关闭，本次仅搜索、不建立图库采集交接'));
  }finally{busy=false;}
 }
 $('open').onclick=()=>openSearches();
@@ -267,7 +352,7 @@ if($('recoverFormalSearch'))$('recoverFormalSearch').onclick=()=>openSearches(tr
 (async()=>{try{
  const saved=(await chrome.storage.local.get(KEY))[KEY];snapshot=saved??null;snapshotKnown=true;pendingTask=await readPending();renderPending();
  if(saved!==undefined&&saved!==null){try{const checked=ResourceCatalog.library({tree:saved.tree,rules:saved.rules??{},collectRules:saved.collectRules??{},collection:saved.collection??null},ResourceHub,ResourceCollector,true);for(const r of Object.values(checked.collectRules))ResourceCollector.validateSelectors(r,document);({tree,rules,collectRules,collection}=checked);}catch(e){throw Error('已保存资源库或规则损坏，已禁止写入；可导入有效备份：'+e.message);}if(collection){catalog=ResourceCatalog.aggregate(collection.batches);showContext();renderCatalog();}}
- busy=true;try{await drainHistory();loaded=true;render();historyControls();await renderHealth();}finally{busy=false;historyControls();}
+ busy=true;try{await drainHistory();let receiptRecovery;try{receiptRecovery=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);}catch(e){receiptRecovery={status:'pending',error:e.message};}if(receiptRecovery.status==='pending')status('资源库已载入；书签采集历史回执待补偿：'+receiptRecovery.error);loaded=true;render();historyControls();await renderHealth();}finally{busy=false;historyControls();}
 }catch(e){status('读取失败：'+e.message);}})();
 
 // Feedback is only accepted while the same document and evidence remain available.
@@ -638,6 +723,9 @@ async function collectSite(row,scrolling,check=null,verified=null,pageSamples=nu
  if(!site||site.disabled||new URL(site.url).origin!==new URL(row.url).origin)throw Error('采集来源身份已变化');
  const sourceIdentity=site.sourceNamespace&&site.browserId?{namespace:site.sourceNamespace,browserId:site.browserId,origin:new URL(site.url).origin}:null;
  const provenance=sourceIdentity?{sourceIdentity}:{};
+ const bookmarkIdentity=row.searchTaskId?{searchTaskId:row.searchTaskId,targetRunId:row.targetRunId}:{};
+ if(row.searchTaskId)ResourceCatalog.assertBookmarkSample(row,verified);
+ if(row.searchTaskId&&row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(row.searchTaskId,row.id))throw Error('书签采集目标身份不匹配');
  const r=row.rule,urls=row.pages,items=new Map();
  if((r.pagination?.nextSelector||r.searchReceipt)&&!verified)throw Error('此分页规则须使用正式搜索并采集');let pagesRead=0,prefetch=null;const preload=!!$('prefetchPages')?.checked&&!r.pagination?.nextSelector;
  const guarded=async()=>{if(check&&await check()!==true)throw Error('采集规则或授权已变化');};await guarded();
@@ -650,7 +738,7 @@ async function collectSite(row,scrolling,check=null,verified=null,pageSamples=nu
   if(tab.id!==current.id)throw Error('已核验结果标签页已变化');
   return readResultTab(tab,urls[0],r,true,current.documentId,check);
  };
- if(urls.length===1)return {siteId:row.id,site:row.title,items:await firstPage(),...provenance};
+ if(urls.length===1)return {siteId:row.id,site:row.title,items:await firstPage(),...provenance,...bookmarkIdentity};
  try{for(const url of urls){if(items.size>=200)break;await guarded();let tab;if(pagesRead>0){if(pageSamples&&r.pagination?.nextSelector)await checkNextPageLink(pageSamples.at(-1),url,r,check);if(prefetch){const pending=await prefetch;prefetch=null;if(!pending.ok)throw pending.error;tab=pending.tab;const current=await chrome.tabs.get(tab.id);if(current.url!==url||current.status!=='complete'||current.pendingUrl&&current.pendingUrl!==url)throw Error('预加载页面上下文变化');}else tab=await pageTab(url);}
   // Do not prefetch from an unverified first result page. At most one explicit
   // next tab can load while a subsequent page is read. No arbitrary links.
@@ -665,7 +753,7 @@ async function collectSite(row,scrolling,check=null,verified=null,pageSamples=nu
   const count=items.size;
   for(const x of values){const href=new URL(x.url).href,key=JSON.stringify([href,x.type||"other",x.identifier||""]);if(items.size<200&&!items.has(key))items.set(key,{...x,url:href});}
   if(items.size===count)throw Error('分页未产生新资源；未提交该站新增结果');pagesRead++;
- }await guarded();return {siteId:row.id,site:row.title,items:[...items.values()],...provenance};}finally{if(prefetch)await prefetch;}
+ }await guarded();return {siteId:row.id,site:row.title,items:[...items.values()],...provenance,...bookmarkIdentity};}finally{if(prefetch)await prefetch;}
 }
 // The collection task snapshots the same deployed action revision as search.
 // Legacy selector-only tasks retain their exact ruleKey shape. No auto submit.
@@ -701,23 +789,26 @@ async function bookmarkContextForCollection(query,siteIds,expectedSearchTaskId=n
  if(!siteIds.length||siteIds.some(id=>!targetRunById.has(id)))return null;
  return {searchTaskId:context.searchTaskId,targetRunById};
 }
-async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=null){
+async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=null,ignoreBookmarkContext=false){
  let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
  if(!rows.length||rows.length>10)throw Error('请选择1至10个已配置采集规则的网站');
- const bookmarkContext=await bookmarkContextForCollection(query,rows.map(x=>x.id),expectedSearchTaskId);
- if(bookmarkContext)rows=rows.map(row=>({...row,targetRunId:bookmarkContext.targetRunById.get(row.id)}));
+ const bookmarkContext=ignoreBookmarkContext?null:await bookmarkContextForCollection(query,rows.map(x=>x.id),expectedSearchTaskId);
+ // A retry/resume bound to an earlier bookmark search must never silently
+ // degrade into an ordinary URL collection if its durable identity is missing.
+ if(expectedSearchTaskId&&!bookmarkContext)throw Error('原书签搜索历史或目标身份无法核验，禁止降级为普通采集');
+ if(bookmarkContext)rows=rows.map(row=>({...row,searchTaskId:bookmarkContext.searchTaskId,targetRunId:bookmarkContext.targetRunById.get(row.id)}));
  for(const row of rows){if(scrolling&&row.rule.scopedRoot&&!row.rule.scrollPlan)throw Error('嵌套采集不支持顶层滚动，请取消滚动选项');row.pages=ResourceCollector.pageUrls(row.url,row.rule,rules[row.id]);row.workflow=await collectionWorkflowMarker(row);}
  if(rows.reduce((n,x)=>n+x.pages.length-1,0)>10)throw Error('本次额外分页最多10页，请缩小搜索范围');
  const fullPlan=rows.map(x=>({id:x.id,url:x.url,ruleKey:JSON.stringify({rule:x.rule,scrolling,...(x.workflow?{workflow:x.workflow}:{})}),...(bookmarkContext?{targetRunId:x.targetRunId}:{})}));if(fullPlan.some(x=>x.ruleKey.length>4096))throw Error("采集规则序列化超限");return {rows,fullPlan,searchTaskId:bookmarkContext?.searchTaskId||null};
 }
 function newTask(mode,query,plan,prior,searchTaskId=null){return ResourceCatalog.task({version:searchTaskId?2:1,mode,base:canonical(snapshot),query,startedAt:new Date().toISOString(),plan,...(searchTaskId?{searchTaskId}:{}),completed:mode==='retry'?prior.batches.map(b=>({id:b.siteId,batch:b})):[]});}
-async function executeTask(checkpoint,rows,scrolling,resume,formal=null){
+async function executeTask(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null){
  // Fully staged tasks have no network work: commit only the durable snapshot.
- if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume);
+ if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples);
  status('等待公共网络任务槽位；未开始采集');
- return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:collection',()=>executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal),{current:async()=>loaded&&snapshotKnown&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot)&&same(await readPending(),resume?checkpoint:null)});
+ return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:collection',()=>executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples),{current:async()=>loaded&&snapshotKnown&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot)&&same(await readPending(),resume?checkpoint:null)});
 }
-async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null){
+async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null){
  // The collection lock serializes tasks across resource windows. The data lock
  // protects each durable checkpoint and the final atomic resource commit.
  await navigator.locks.request(KEY+'Collect',async()=>{
@@ -750,19 +841,22 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null)
    rows=[];
   }else await writePending(null,checkpoint);
   const priorCount=checkpoint.mode==='retry'?(collection?.batches.length||0):0;
-  let healthFailures=0;for(const row of rows){let outcome,diagnostic=null;try{const check=()=>collectionWorkflowCheck(row,checkpoint.query,row.workflow);outcome={id:row.id,batch:await collectSite(row,scrolling,check)};}catch(e){diagnostic=e?.ruleHealth??null;outcome={id:row.id,error:(row.title+': '+(e?.message||String(e))).slice(0,1024)};}
+  let healthFailures=0;for(const row of rows){let outcome,diagnostic=null;try{const check=()=>collectionWorkflowCheck(row,checkpoint.query,row.workflow),verified=verifiedSamples?.[row.id]||null,pageSamples=row.pages.length>1?[]:null;const batch=await collectSite(row,scrolling,check,verified,pageSamples),verifiedImages=new Map();if(row.rule.publisherImageLimit){const urls=[...new Set(batch.items.map(item=>item.url))].slice(0,row.rule.publisherImageLimit);for(const url of urls)verifiedImages.set(url,await readPublisherImage(url,check));batch.items=batch.items.map(item=>verifiedImages.has(item.url)?{...item,publisherImage:verifiedImages.get(item.url).record}:item);}if(verified?.searchReceiptProof)await verified.searchReceiptProof.recheck();if(pageSamples){await recheckRulePages(pageSamples,row.rule,check);if(row.rule.pagination?.nextSelector)for(let i=1;i<pageSamples.length;i++)await checkNextPageLink(pageSamples[i-1],pageSamples[i].url,row.rule,check);}for(const image of verifiedImages.values())await image.recheck();outcome={id:row.id,batch};}catch(e){diagnostic=e?.ruleHealth??null;outcome={id:row.id,error:(row.title+': '+(e?.message||String(e))).slice(0,1024)};}
    const next=ResourceCatalog.task({...checkpoint,completed:[...checkpoint.completed,outcome]});await writePending(checkpoint,next);checkpoint=next;
    try{const plan=checkpoint.plan.find(p=>p.id===row.id);await saveHealth({siteId:row.id,origin:new URL(plan.url).origin,ruleKey:plan.ruleKey,at:Date.now(),state:outcome.batch?'collected':diagnostic?.status||'unverified-failure',diagnostic});}catch{healthFailures++;}
   }
   if(checkpoint.completed.length!==checkpoint.plan.length)throw Error('任务仍有未处理站点');
-  const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;
-  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;const verifySources=async()=>{for(const batch of batches){const planned=checkpoint.plan.find(p=>p.id===batch.siteId);await collectionWorkflowCheck(planned,checkpoint.query,JSON.parse(planned.ruleKey).workflow??null);}};
-   const save=()=>commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive,null,verifySources);
+  const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;let collectionHistorySaved=null;
+  const bookmarkReceipt=bookmarkCollectionReceiptForTask(checkpoint);
+  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan,...(checkpoint.searchTaskId?{searchTaskId:checkpoint.searchTaskId}:{})});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;const verifySources=async()=>{for(const batch of batches){const planned=checkpoint.plan.find(p=>p.id===batch.siteId);await collectionWorkflowCheck(planned,checkpoint.query,JSON.parse(planned.ruleKey).workflow??null);}};
+   const save=()=>commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive,null,verifySources,bookmarkReceipt);
    // Match the deployment lock order: workflow journal -> experience -> hub.
    // Hold the source locks through the final write, not only the last read.
-   if(globalThis.ResourceAdaptive)await navigator.locks.request(ResourceAdaptive.WORKFLOW_JOURNAL_KEY,()=>navigator.locks.request(ResourceAdaptive.KEY,save));else await save();collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();}
-  else await writePending(checkpoint,null);
-  status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':''));
+   if(globalThis.ResourceAdaptive)await navigator.locks.request(ResourceAdaptive.WORKFLOW_JOURNAL_KEY,()=>navigator.locks.request(ResourceAdaptive.KEY,save));else await save();collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();
+}
+  else await writePending(checkpoint,null,null,bookmarkReceipt);
+  if(checkpoint.searchTaskId){try{const receipt=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);collectionHistorySaved=receipt.status==='delivered';}catch{collectionHistorySaved=false;}}
+  status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':'')+(collectionHistorySaved===false?(successes?'；资源已保存，但搜索历史的 collected 状态回写未确认':'；本次未产生成功资源批次，搜索历史的失败状态回写未确认'):'')+(collectionHistorySaved===true?'；搜索历史已回写独立 collected 状态':''));
   await renderHealth();
  });
 }
@@ -777,7 +871,7 @@ async function collectFormalSearch(recover=false){
  };
  busy=true;
  try{
-  const {rows,fullPlan}=await collectionPlan(query,new Set(selection),scrolling),[row]=rows;
+  const {rows,fullPlan,searchTaskId}=await collectionPlan(query,new Set(selection),scrolling,null,true),[row]=rows;
   if(!row.workflow)throw Error('请先核验并部署该站的正式搜索规则');
   if(scrolling&&row.pages.length>1)throw Error('正式数字分页请取消滚动采集');
   const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
@@ -787,7 +881,7 @@ async function collectFormalSearch(recover=false){
   if(!confirm(message+imageNotice)||!confirmPages(rows))return status('已取消采集');
   if(!await chrome.permissions.request({origins:[new URL(row.url).origin+'/*']}))return status('未授权搜索并采集');
   checkInputs();
-  const checkpoint=newTask('new',query,fullPlan,null);
+  const checkpoint=newTask('new',query,fullPlan,null,searchTaskId);
   const sample=await runFormalSearch(row,query,action,{checkInputs,recover,reuseVerified:recover,checkpointGet:true});
   checkInputs();
   await executeTask(checkpoint,rows,scrolling,false,{sample,checkInputs});
@@ -797,22 +891,52 @@ async function collectFormalSearch(recover=false){
 if($('collectFormalSearch'))$('collectFormalSearch').onclick=()=>collectFormalSearch();
 if($('recoverFormalCollection'))$('recoverFormalCollection').onclick=()=>collectFormalSearch(true);
 async function collectResources(retry=false){
- if(busy||!loaded)return;if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');const query=$('keyword').value,scrolling=$('scrollCollect').checked,selection=new Set(selected);busy=true;try{const planned=await collectionPlan(query,selection,scrolling);let {rows,fullPlan}=planned;
- if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selection],[...selected]))throw Error('采集参数在规划期间已变化，请重新发起');
- const prior=collection;if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
- if(!confirmPages(rows))return status('已取消分页采集');const origins=[...new Set(rows.map(x=>new URL(x.url).origin+'/*'))];
-  if(!await chrome.permissions.request({origins}))return status('未授权采集');await executeTask(newTask(retry?'retry':'new',query,fullPlan,prior),rows,scrolling,false);
- }catch(e){status(e.message+'；未确认完成，请核对已保存资源及任务记录；如需恢复请刷新。');}finally{busy=false;}
+ if(busy||!loaded)return;
+ if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');
+ const query=$('keyword').value,scrolling=$('scrollCollect').checked,initialSelection=[...selected];
+ let selection=new Set(initialSelection),prior=collection,bookmarkContext=null,verifiedSamples=null;
+ busy=true;
+ try{
+  const pendingReceipt=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);
+  if(pendingReceipt.status==='pending')throw Error('上一次书签采集历史回执尚未确认，已保留补偿记录；本次不启动新采集');
+  if(!retry){
+   bookmarkContext=activeBookmarkSearch;
+   if(!bookmarkContext||bookmarkContext.query!==query){const stored=await chrome.storage.local.get('resourceBookmarkSearchContext');bookmarkContext=stored.resourceBookmarkSearchContext||null;}
+   if(bookmarkContext?.query===query&&Array.isArray(bookmarkContext.targets)&&bookmarkContext.targets.length){
+    const ids=bookmarkContext.targets.filter(t=>selection.has(t.id)).map(t=>t.id);
+    if(!ids.length)throw Error('本次已验证书签搜索目标与当前书签选择没有交集；请恢复对应书签选择');
+    if(collection?.searchTaskId===bookmarkContext.searchTaskId)throw Error('本次书签搜索任务已经采集；如有失败站点，请使用原任务重试');
+    verifiedSamples=activeBookmarkSearch?.searchTaskId===bookmarkContext.searchTaskId?activeBookmarkSearch.samples:null;
+    if(!verifiedSamples||ids.some(id=>!verifiedSamples[id]))throw Error('本次搜索的文档级样本不在当前工作台会话中；请重新执行书签搜索后再采集，禁止从旧标签页猜测接续');
+    selection=new Set(ids);
+    if(!confirm('将只采集本次书签搜索已验证的 '+ids.length+' 个网站，并沿用原 searchTaskId / targetRunId / 文档样本。继续？'))return status('已取消采集');
+   }else bookmarkContext=null;
+  }else if(prior?.searchTaskId){
+   const context=activeBookmarkSearch;
+   if(!context||context.searchTaskId!==prior.searchTaskId||!context.samples)throw Error('原书签搜索的文档级样本已不在当前会话；请重新搜索后建立新采集任务，不能盲目重放旧任务');
+   verifiedSamples=context.samples;
+  }
+  const expectedSearchTaskId=retry?(prior?.searchTaskId||null):(bookmarkContext?.searchTaskId||null);
+  const planned=await collectionPlan(query,selection,scrolling,expectedSearchTaskId,!expectedSearchTaskId);
+  let {rows,fullPlan}=planned;
+  if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selected],initialSelection))throw Error('采集参数在规划期间已变化，请重新发起');
+  if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
+  if(!confirmPages(rows))return status('已取消分页采集');
+  const origins=[...new Set(rows.map(x=>new URL(x.url).origin+'/*'))];
+  if(!await chrome.permissions.request({origins}))return status('未授权采集');
+  await executeTask(newTask(retry?'retry':'new',query,fullPlan,prior,planned.searchTaskId),rows,scrolling,false,null,verifiedSamples);
+ }catch(e){status(e.message+'；未确认完成，请核对已保存资源及任务记录；如需恢复请刷新。');}
+ finally{busy=false;}
 }
 $('resumeTask').onclick=async()=>{
  if(busy||!loaded||!pendingTask)return;busy=true;try{
   const task=ResourceCatalog.task(pendingTask);if(!same(task,pendingTask)||task.base!==canonical(snapshot))throw Error('任务记录或原资源库已变化，不能恢复');const sites=new Map(ResourceHub.flatten(tree).map(n=>[n.id,n]));for(const row of task.completed)if(row.batch)ResourceCatalog.assertBatchSource(row.batch,sites.get(row.batch.siteId));
   const flags=task.plan.map(p=>JSON.parse(p.ruleKey).scrolling);if(flags.some(x=>typeof x!=='boolean'||x!==flags[0]))throw Error('恢复任务滚动参数损坏');const scrolling=flags[0],selection=new Set(task.plan.map(p=>p.id));
-  const {rows,fullPlan}=await collectionPlan(task.query,selection,scrolling);if(!same(fullPlan,task.plan))throw Error('查询、站点或规则已变化，不能恢复');
+  const {rows,fullPlan}=await collectionPlan(task.query,selection,scrolling,task.searchTaskId||null,!task.searchTaskId);if(!same(fullPlan,task.plan))throw Error('查询、站点或规则已变化，不能恢复');
   if(task.mode==='retry'){ResourceCatalog.retryPlan(collection,task.query,fullPlan);for(const batch of collection.batches)if(!task.completed.some(o=>o.id===batch.siteId&&same(o.batch,batch)))throw Error('历史成功批次不一致，不能恢复');}
-  const done=new Set(task.completed.map(o=>o.id)),remaining=rows.filter(r=>!done.has(r.id));if(!confirmPages(remaining))return status('已取消恢复');
+  const done=new Set(task.completed.map(o=>o.id)),remaining=rows.filter(r=>!done.has(r.id));let verifiedSamples=null;if(task.searchTaskId&&remaining.length){const context=activeBookmarkSearch;if(!context||context.searchTaskId!==task.searchTaskId||!context.samples||remaining.some(row=>!context.samples[row.id]))throw Error('原书签搜索的文档级样本已不在当前会话；不能从旧标签页恢复，请重新搜索');verifiedSamples=context.samples;}if(!confirmPages(remaining))return status('已取消恢复');
   const origins=[...new Set(remaining.map(r=>new URL(r.url).origin+'/*'))];if(origins.length&&!await chrome.permissions.request({origins}))return status('未授权恢复');
-  selected=selection;$('keyword').value=task.query;$('scrollCollect').checked=scrolling;render();await executeTask(task,remaining,scrolling,true);
+  selected=selection;$('keyword').value=task.query;$('scrollCollect').checked=scrolling;render();await executeTask(task,remaining,scrolling,true,null,verifiedSamples);
  }catch(e){status('未恢复：'+e.message);}finally{busy=false;}
 };
 $('discardTask').onclick=async()=>{
