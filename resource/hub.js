@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,activeBookmarkSearch=null;
+const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', BOOKMARK_RECEIPT=KEY+'BookmarkCollectionReceiptPending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,activeBookmarkSearch=null;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
 // Local, bounded observations. Separate from resource/task commits; no search terms, page URLs or raw errors.
 const HEALTH=KEY+'RuleHealth',HEALTH_LIMIT=100;let healthRenderEpoch=0;
@@ -34,13 +34,53 @@ async function setAndVerify(update){
  catch(e){loaded=false;snapshotKnown=false;throw Error('写入已请求，但回读未确认；请刷新核对保存结果，勿重复提交');}
 }
 function outbox(){if(!globalThis.ResourceHistoryOutbox)throw Error("历史补偿模块未加载");return ResourceHistoryOutbox.create({storage:chrome.storage.local,crypto:globalThis.crypto,history:ResourceHistory,catalog:ResourceCatalog,archive:raw=>{if(!globalThis.ResourceHistoryBridge)throw Error("历史模块未加载");return ResourceHistoryBridge.archive(raw,{history:ResourceHistory,catalog:ResourceCatalog,factory:indexedDB,crypto:globalThis.crypto});}});}
-async function writePending(expected,next,beforeWrite=null){
- await navigator.locks.request(KEY,async()=>{await assertBase();await outbox().reconcile();const current=await readPending();if(!same(current,expected))throw Error('任务记录已在其他窗口变化，请刷新');if(beforeWrite)await beforeWrite();await setAndVerify({[PENDING]:next});pendingTask=next;});renderPending();
+function validateBookmarkCollectionReceipt(raw){
+ if(!raw||raw.version!==1||typeof raw.searchTaskId!=='string'||!/^[a-zA-Z0-9:_-]{20,90}$/.test(raw.searchTaskId)||
+    !Array.isArray(raw.targets)||!raw.targets.length||raw.targets.length>10)throw Error('书签采集回执补偿记录无效');
+ const seen=new Set(),targets=raw.targets.map(row=>{
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id)||
+     row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(raw.searchTaskId,row.id)||
+     !['collected','empty','failed'].includes(row.collectionStatus)||
+     !Number.isSafeInteger(row.itemCount)||row.itemCount<0||row.itemCount>200||
+     row.collectionStatus==='collected'&&row.itemCount<1||
+     row.collectionStatus!=='collected'&&row.itemCount!==0)throw Error('书签采集回执补偿记录身份或数量无效');
+  seen.add(row.id);return {id:row.id,targetRunId:row.targetRunId,collectionStatus:row.collectionStatus,itemCount:row.itemCount};
+ });
+ return {version:1,searchTaskId:raw.searchTaskId,targets};
 }
-async function commit(next,finishedTask=null,recovery=false,autoArchive=false,rulePlan=null,beforeWrite=null){
+function bookmarkCollectionReceiptForTask(checkpoint){
+ if(!checkpoint?.searchTaskId)return null;
+ const targets=checkpoint.completed.map(done=>{
+  const planned=checkpoint.plan.find(p=>p.id===done.id);
+  return planned?{id:done.id,targetRunId:planned.targetRunId,
+   collectionStatus:done.batch?(done.batch.items?.length?'collected':'empty'):'failed',
+   itemCount:done.batch?.items?.length||0}:null;
+ }).filter(Boolean);
+ return validateBookmarkCollectionReceipt({version:1,searchTaskId:checkpoint.searchTaskId,targets});
+}
+// A resource snapshot and its history receipt intent are committed together.
+// Delivery may be retried after a closed window; never drop the intent on a failed acknowledgement.
+async function drainBookmarkCollectionReceipt(storage,sendMessage,locks,key){
+ const saved=(await storage.get(key))[key];if(saved==null)return {status:'empty'};
+ const receipt=validateBookmarkCollectionReceipt(saved);
+ const ack=await sendMessage({type:'bookmarkSearchCollectionUpdate',searchTaskId:receipt.searchTaskId,targets:receipt.targets});
+ if(ack?.ok!==true||ack.updated!==true)return {status:'pending',error:ack?.error||'collection history receipt not acknowledged'};
+ await locks.request(key+'Lock',async()=>{
+  const current=(await storage.get(key))[key];
+  if(current==null)return;
+  if(!same(current,receipt))throw Error('待回写的书签采集回执已被其他任务替换，保留现场');
+  await storage.remove(key);
+  if((await storage.get(key))[key]!==undefined)throw Error('书签采集回执补偿清除未确认');
+ });
+ return {status:'delivered'};
+}
+async function writePending(expected,next,beforeWrite=null,bookmarkReceipt=null){
+ await navigator.locks.request(KEY,async()=>{await assertBase();await outbox().reconcile();const current=await readPending();if(!same(current,expected))throw Error('任务记录已在其他窗口变化，请刷新');if(beforeWrite)await beforeWrite();const update={[PENDING]:next};if(bookmarkReceipt){const existing=(await chrome.storage.local.get(BOOKMARK_RECEIPT))[BOOKMARK_RECEIPT];if(existing!=null)throw Error('存在未确认的书签采集回执，先恢复回写后再继续');update[BOOKMARK_RECEIPT]=validateBookmarkCollectionReceipt(bookmarkReceipt);}await setAndVerify(update);pendingTask=next;});renderPending();
+}
+async function commit(next,finishedTask=null,recovery=false,autoArchive=false,rulePlan=null,beforeWrite=null,bookmarkReceipt=null){
  if(!loaded&&!(recovery&&snapshotKnown))throw Error('尚未初始化');if(new Blob([JSON.stringify({format:'jingsou-resource-hub',version:1,data:next})]).size>ARCHIVE_LIMIT)throw Error('资源库备份体积超过64 MiB，未修改原资源库');await navigator.locks.request(KEY,async()=>{const current=await assertBase(),pending=await readPending();if(!same(pending,finishedTask))throw Error('存在未完成或其他窗口的采集任务，请恢复或放弃后再修改资源库');
  const queue=outbox();await queue.reconcile();if(autoArchive)await queue.stage(next,current,finishedTask);
- const update={[KEY]:next,[KEY+'Backup']:current};if(finishedTask)update[PENDING]=null;
+ const update={[KEY]:next,[KEY+'Backup']:current};if(finishedTask)update[PENDING]=null;if(bookmarkReceipt){const existing=(await chrome.storage.local.get(BOOKMARK_RECEIPT))[BOOKMARK_RECEIPT];if(existing!=null)throw Error('存在未确认的书签采集回执，先恢复回写后再继续');update[BOOKMARK_RECEIPT]=validateBookmarkCollectionReceipt(bookmarkReceipt);}
  if(rulePlan){const key=ResourceAdaptive.JOURNAL_KEY;update[key]=ResourceAdaptive.appendJournal((await chrome.storage.local.get(key))[key],rulePlan);}
  if(recovery&&!loaded)update[KEY+'RecoveryBackup']={corrupt:current,previousBackup:(await chrome.storage.local.get(KEY+'Backup'))[KEY+'Backup']??null};
  if(beforeWrite)await beforeWrite();
@@ -312,7 +352,7 @@ if($('recoverFormalSearch'))$('recoverFormalSearch').onclick=()=>openSearches(tr
 (async()=>{try{
  const saved=(await chrome.storage.local.get(KEY))[KEY];snapshot=saved??null;snapshotKnown=true;pendingTask=await readPending();renderPending();
  if(saved!==undefined&&saved!==null){try{const checked=ResourceCatalog.library({tree:saved.tree,rules:saved.rules??{},collectRules:saved.collectRules??{},collection:saved.collection??null},ResourceHub,ResourceCollector,true);for(const r of Object.values(checked.collectRules))ResourceCollector.validateSelectors(r,document);({tree,rules,collectRules,collection}=checked);}catch(e){throw Error('已保存资源库或规则损坏，已禁止写入；可导入有效备份：'+e.message);}if(collection){catalog=ResourceCatalog.aggregate(collection.batches);showContext();renderCatalog();}}
- busy=true;try{await drainHistory();loaded=true;render();historyControls();await renderHealth();}finally{busy=false;historyControls();}
+ busy=true;try{await drainHistory();const receiptRecovery=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);if(receiptRecovery.status==='pending')status('资源库已载入；书签采集历史回执待补偿：'+receiptRecovery.error);loaded=true;render();historyControls();await renderHealth();}finally{busy=false;historyControls();}
 }catch(e){status('读取失败：'+e.message);}})();
 
 // Feedback is only accepted while the same document and evidence remain available.
