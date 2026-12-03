@@ -38,8 +38,10 @@ EXPECTED_TARGETS={
 
 def valid_target_payload(payload):
     """Fail closed unless every request matches its exact reviewed HTTPS host/path."""
-    targets=payload.get("targets",[]) if isinstance(payload,dict) else []
-    if payload.get("schema")!=1 or len(targets)!=5 or {x.get("id") for x in targets if isinstance(x,dict)}!=EXPECTED:
+    if not isinstance(payload,dict) or payload.get("schema")!=1:
+        return False
+    targets=payload.get("targets",[])
+    if not isinstance(targets,list) or len(targets)!=5 or {x.get("id") for x in targets if isinstance(x,dict)}!=EXPECTED:
         return False
     seen=set()
     for target in targets:
