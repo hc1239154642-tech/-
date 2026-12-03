@@ -1,4 +1,5 @@
 'use strict';
+(async()=>{
 const A=require('node:assert/strict');
 const fs=require('node:fs');
 const Hub=require('../resource/core.js');
@@ -91,3 +92,4 @@ A.ok(hub.includes("if(!preserveSearchPlan)clearSearchPlan"));
 A.ok(hub.includes("ResourceSearchScope.selectedRows(plan,searchTargets)"));
 console.log('PASS real Resource Hub controls are wired to filtered bookmark IDs and selected-row dispatch');
 console.log('TOTAL 6 PASS; Node contract/integration harness, not Windows Chrome host acceptance');
+})().catch(error=>{console.error(error);process.exitCode=1;});
