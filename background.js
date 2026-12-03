@@ -98,16 +98,20 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
   if(rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId)))return false;
-  // A target's first durable collection receipt is immutable for this search task.
-  // Exact retries are idempotent; a conflicting/stale receipt cannot overwrite it.
+  // Collection state is monotonic, but a failed attempt is retryable:
+  // pending -> failed -> collected|empty. Success/empty are terminal.
+  // A late failure can never downgrade a previously committed success.
   for(const row of rows){
    const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
-   if(['collected','empty','failed'].includes(old.collectionStatus)&&
-      (old.collectionStatus!==row.collectionStatus||old.collectedCount!==row.itemCount))return false;
+   const terminal=['collected','empty'].includes(old.collectionStatus);
+   if(terminal&&(old.collectionStatus!==row.collectionStatus||old.collectedCount!==row.itemCount))return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&old.collectedCount!==row.itemCount)return false;
   }
   const pending=rows.filter(row=>{
    const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
-   return !['collected','empty','failed'].includes(old.collectionStatus);
+   if(['collected','empty'].includes(old.collectionStatus))return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&old.collectedCount===row.itemCount)return false;
+   return true;
   });
   if(!pending.length)return true;
   const now=Date.now(),targets=knownTargets.map(old=>{
