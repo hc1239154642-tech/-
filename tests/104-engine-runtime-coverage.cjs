@@ -143,6 +143,13 @@ assert.ok(summary.gaps.paginationEvidenceMissing.length>0,'unspecified continuat
 assert.equal(summary.gaps.paginationRuleEvidenceMissing.length,12,'declared continuation rules without a source reference must remain explicit');
 assert.equal(summary.gaps.paginationSiteEvidenceMissing.length,100,'site-specific pagination source coverage must not be inferred from shared legacy guards');
 assert.equal(summary.gaps.paginationSourceEvidenceCount,4,'only source-backed continuation rules count as sourced evidence');
+const expectedGenericFallbackIds=[
+  'duckduckgo-images','flickr','mungfali','xiaohongshu','huaban','wechat-search','yahoo-web',
+  'startpage','dogpile','qwant','oscobo','gibiru','swisscows','yahoo-tw','searxng-leptons',
+  'paulgo','naver','yahoo-hk','3d66','jjkjnet','znzmo-3d','znzmo-su','znzmo-cad','znzmo-picture'
+].sort();
+assert.deepEqual(summary.gaps.genericResultFallbackOnly.map(x=>x.id).sort(),expectedGenericFallbackIds,'generic parser fallback identity list must remain explicit; do not silently change its count or IDs');
+assert.equal(summary.gaps.paginationEvidenceMissing.length,88,'pagination behavior without a site-specific declaration remains visible');
 assert.equal(summary.gaps.genericResultFallbackOnly.length,24,'generic keyword parser fallbacks remain visible as site-specific parser gaps');
 assert.equal(summary.gaps.reverseAssistWithoutUploadRule.length,3,'manual-only reverse assist entries must not silently gain upload execution');
 
