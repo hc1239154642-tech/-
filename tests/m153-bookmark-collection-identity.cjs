@@ -61,6 +61,39 @@ assert.match(hub,/x\.value\.sample\.targetRunId===x\.targetRunId/);
 const collectionStart=hub.indexOf('async function collectResources('),collectionEnd=hub.indexOf("$('resumeTask').onclick",collectionStart);
 assert.ok(collectionStart>=0&&collectionEnd>collectionStart);
 assert.equal(hub.slice(collectionStart,collectionEnd).includes('runFormalSearch('),false,'bookmark result handoff must not submit the search form again');
+const handoffStart=hub.indexOf('function bookmarkCollectionHandoff(');
+const handoffEnd=hub.indexOf('\nasync function startBookmarkSearchHistory(',handoffStart);
+assert.ok(handoffStart>=0&&handoffEnd>handoffStart,'search-to-collection handoff must be an isolated pure gate');
+const handoffContext={};vm.createContext(handoffContext);
+vm.runInContext(hub.slice(handoffStart,handoffEnd)+';globalThis.bookmarkCollectionHandoff=bookmarkCollectionHandoff;',handoffContext);
+const handoff=handoffContext.bookmarkCollectionHandoff;
+const dispatchTargets=[
+ {id:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a')},
+ {id:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b')}
+];
+const dispatch={searchTaskId:taskId,targets:dispatchTargets};
+const sampleA={id:17,url:'https://site-a.example/search',documentId:'doc-a',searchTaskId:taskId,targetRunId:dispatchTargets[0].targetRunId,items:[{url:'https://site-a.example/a'},{url:'https://site-a.example/b'}]};
+const validA={id:'site-a',targetRunId:dispatchTargets[0].targetRunId,status:'completed',value:{dispatchStatus:'verified',searchTaskId:taskId,targetRunId:dispatchTargets[0].targetRunId,sample:sampleA}};
+const openedB={id:'site-b',targetRunId:dispatchTargets[1].targetRunId,status:'opened',value:{dispatchStatus:'opened',searchTaskId:taskId,targetRunId:dispatchTargets[1].targetRunId}};
+assert.deepEqual(handoff(dispatch,{results:[validA]},'landscape',false,true).context.targets,[],'history-disabled search cannot enter collection');
+assert.equal(handoff(dispatch,{results:[validA]},'landscape',true,false).samples,null,'unconfirmed history update cannot enter collection');
+let admitted=handoff(dispatch,{results:[validA,openedB]},'landscape',true,true);
+assert.deepEqual(admitted.context.targets,[{id:'site-a',targetRunId:dispatchTargets[0].targetRunId}]);
+assert.equal(admitted.samples['site-a'].documentId,'doc-a');
+assert.equal(admitted.samples['site-b'],undefined,'opened fallback tabs are not verified result documents');
+const forged=[
+ {...validA,targetRunId:'forged'},
+ {...validA,value:{...validA.value,searchTaskId:'other-task'}},
+ {...validA,value:{...validA.value,targetRunId:'forged'}},
+ {...validA,value:{...validA.value,sample:{...sampleA,documentId:''}}},
+ {...validA,value:{...validA.value,sample:{...sampleA,items:[sampleA.items[0]]}}},
+ {...validA,value:{...validA.value,sample:{...sampleA,items:Array(201).fill({url:'https://site-a.example/item'})}}}
+];
+for(const item of forged)assert.equal(handoff(dispatch,{results:[item]},'landscape',true,true).context.targets.length,0,'forged or out-of-range result evidence must be blocked');
+admitted=handoff(dispatch,{results:[validA,validA]},'landscape',true,true);
+assert.equal(admitted.context.targets.length,1,'duplicate result rows cannot duplicate collection handoff');
+assert.match(hub,/bookmarkCollectionHandoff\(dispatch,result,query,historyStarted,historyUpdated\)/);
+assert.doesNotMatch(hub,/const verifiedResults=historyStarted&&historyUpdated/);
 const helperStart=hub.indexOf('async function startBookmarkSearchHistory(');
 const helperEnd=hub.indexOf('\nasync function openSearches(',helperStart);
 assert.ok(helperStart>=0&&helperEnd>helperStart,'durable history admission helper must exist');
