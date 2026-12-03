@@ -68,7 +68,7 @@ async function drainBookmarkCollectionReceipt(storage,sendMessage,locks,key){
  await locks.request(key+'Lock',async()=>{
   const current=(await storage.get(key))[key];
   if(current==null)return;
-  if(!same(current,receipt))throw Error('待回写的书签采集回执已被其他任务替换，保留现场');
+  if(!same(current,saved))throw Error('待回写的书签采集回执已被其他任务替换，保留现场');
   await storage.remove(key);
   if((await storage.get(key))[key]!==undefined)throw Error('书签采集回执补偿清除未确认');
  });
@@ -90,7 +90,7 @@ async function commit(next,finishedTask=null,recovery=false,autoArchive=false,ru
 function historyControls(){const button=$('archiveHistory');if(button)button.disabled=!loaded||!collection||!globalThis.ResourceHistoryBridge;}
 async function drainHistory(raw){const label=$('historyStatus');try{const result=await navigator.locks.request(KEY,async()=>{const q=outbox();if(raw!==undefined){const current=await assertBase();if(!current?.collection||!same(current.collection,raw))throw Error('当前快照已变化，请刷新');await q.enqueue(raw);}return q.drain();});if(label)label.textContent=result?(result.duplicate?'已存在相同快照':'历史归档已确认')+' · '+result.count+' 条 · '+result.id+(result.repaired?'；已自动补齐历史索引 '+result.repaired+' 条':''):'没有待补偿历史归档';}catch(e){if(label)label.textContent='历史归档未确认：'+e.message+'；已记录的待补偿快照不会自动覆盖。';}}
 if($('archiveHistory'))$('archiveHistory').onclick=async()=>{if(busy||!loaded||!collection)return;busy=true;$('archiveHistory').disabled=true;try{await drainHistory(structuredClone(collection));}finally{busy=false;historyControls();}};
-if($('retryHistory'))$('retryHistory').onclick=async()=>{if(busy)return;busy=true;try{await drainHistory();}finally{busy=false;historyControls();}};
+if($('retryHistory'))$('retryHistory').onclick=async()=>{if(busy)return;busy=true;try{await drainHistory();const receipt=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);if(receipt.status==='pending')outboxStatus('历史归档已检查；书签采集回执仍待补偿：'+receipt.error);else if(receipt.status==='delivered')outboxStatus('书签采集历史回执已补偿并回读确认。');}catch(e){outboxStatus('历史补偿未确认：'+e.message);}finally{busy=false;historyControls();}};
 // Recovery controls deliberately remain available when the primary resource store cannot initialize.
 function outboxStatus(s){const e=$('outboxStatus');if(e)e.textContent=s;}
 async function exportOutboxBackup(){const envelope=await navigator.locks.request(KEY,()=>outbox().exportBackup());const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'});if(blob.size>ResourceHistoryOutbox.LIMIT)throw Error('备份超过8 MB');const href=URL.createObjectURL(blob),a=elem('a');try{a.href=href;a.download=JingSouExportNames.filename('历史补偿',chrome.runtime.getManifest().version);a.click();}finally{setTimeout(()=>URL.revokeObjectURL(href),30000);}outboxStatus('已请求保存独立备份，请检查下载文件（'+envelope.kind+'）；未修改数据库。');}
