@@ -29,8 +29,10 @@
   return Object.freeze({schema:1,requestId,searchTaskId,query,selectionSignature,createdAt,targets:Object.freeze(targets)});
  }
  function matches(plan,rows,query,selectionSignature){
-  if(!plan||plan.schema!==1||plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||rows.length!==plan.targets.length)return false;
-  return rows.every((row,index)=>{const target=plan.targets[index];return row?.id===target.id&&target.targetRunId===Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
+  try{
+   if(!plan||plan.schema!==1||plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||!Array.isArray(plan.targets)||rows.length!==plan.targets.length)return false;
+   return rows.every((row,index)=>{const target=plan.targets[index];return row?.id===target?.id&&target.targetRunId===Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
+  }catch{return false;}
  }
  async function dispatch(plan,{admit,execute,isCurrent=()=>true}={}){
   if(!plan||plan.schema!==1||!Array.isArray(plan.targets)||typeof admit!=='function'||typeof execute!=='function'||typeof isCurrent!=='function')throw Error('书签搜索派发参数无效');
