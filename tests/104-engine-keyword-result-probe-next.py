@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Read-only keyword result DOM probe for the fourth five-engine batch.
+"""Read-only keyword result DOM probe for the fourth eight-engine batch.
 
-One public HTTPS GET per engine. The script inspects only the initial visible DOM
+A public HTTPS navigation and same-host GET resources per engine. The script inspects the initial visible DOM
 and records candidate structure. It never clicks, scrolls, uploads, submits,
 downloads images, logs in, stores page HTML, or promotes an adapter.
 """
@@ -54,7 +54,7 @@ def valid_target_payload(payload):
     if not isinstance(payload,dict) or payload.get("schema")!=1:
         return False
     targets=payload.get("targets",[])
-    if not isinstance(targets,list) or len(targets)!=8 or any(not isinstance(x,dict) or set(x)!={"id","name","url","origin","path"} for x in targets) or {x["id"] for x in targets}!=EXPECTED:
+    if not isinstance(targets,list) or len(targets)!=8 or any(not isinstance(x,dict) or set(x)!={"id","name","url","origin","path"} for x in targets) or any(not isinstance(x["id"],str) for x in targets) or {x["id"] for x in targets}!=EXPECTED:
         return False
     seen=set()
     for target in targets:
@@ -84,6 +84,17 @@ def allowed_final_host(engine_id,value):
     except (KeyError,TypeError,ValueError):
         return False
 
+def allowed_request(engine_id, method, url):
+    """Allow only GET requests to the reviewed provider host."""
+    return method == "GET" and allowed_final_host(engine_id, url)
+
+async def restrict_request(route, engine_id):
+    request=route.request
+    if allowed_request(engine_id, request.method, request.url):
+        await route.continue_()
+    else:
+        await route.abort()
+
 def classify_navigation_error(error):
     """Preserve a safe network error category without persisting the URL or query."""
     message=str(error)
@@ -108,7 +119,8 @@ def classify_probe_status(http_status,final_origin_path,dom):
 
 async def inspect_target(browser,target,semaphore):
     async with semaphore:
-        context=await browser.new_context(locale="en-US",timezone_id="UTC",viewport={"width":1365,"height":900})
+        context=await browser.new_context(locale="en-US",timezone_id="UTC",viewport={"width":1365,"height":900},service_workers="block")
+        await context.route("**/*", lambda route, request: restrict_request(route,target["id"]))
         page=await context.new_page()
         row={"id":target["id"],"name":target["name"],"origin":target["origin"],
              "entryPath":target["path"],"checkedAt":datetime.now(timezone.utc).isoformat(),
@@ -182,9 +194,9 @@ async def inspect_target(browser,target,semaphore):
 
 async def main():
     payload=json.loads(TARGETS_FILE.read_text(encoding="utf-8"))
-    targets=payload.get("targets",[])
     if not valid_target_payload(payload):
         raise SystemExit("fourth-batch keyword probe target contract mismatch")
+    targets=payload["targets"]
     semaphore=asyncio.Semaphore(CONCURRENCY)
     async with async_playwright() as playwright:
         launch_options={"headless":True}

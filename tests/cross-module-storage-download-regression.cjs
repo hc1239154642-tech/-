@@ -25,13 +25,15 @@ const context = vm.createContext({
     verifiedOriginalMatches: item => item.originalVerified === true && !!item.originalByteEvidence
   },
   JingSouDownloadLedger: {
+    async withLock(fn) { return fn(); },
     async migrate() {}, async get(id) { return ledger.get(id); },
     async put(row) { ledger.set(row.id, row); }, async list() { return [...ledger.values()]; }
   },
   ensureOffscreenDocument: async () => {},
-  console, URL, Date, Promise, Set, String, Number, Object, Math
+  console, URL, Date, Promise, Set, String, Number, Object, Math, Uint8Array,
+  TextEncoder, crypto:require('node:crypto').webcrypto
 });
-vm.runInContext(section('function galleryStorageKey(', 'function rollbackPendingGallery('), context);
+vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdated)'), context);
 vm.runInContext(section('let downloadAuditQueue=', 'function downloadFailureCategory('), context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
 (async () => {
@@ -41,6 +43,18 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   await assert.rejects(context.writeGalleryTask({taskId:'a',images:[]}), /GALLERY_TASK_ID_MISMATCH/);
   assert.equal(data['galleryTask:a'].taskId, 'b');
   await assert.rejects(context.writeGalleryTask({images:[]}), /GALLERY_TASK_ID_REQUIRED/);
+  await assert.rejects(context.rollbackPendingGallery('a',null), /GALLERY_TASK_ID_MISMATCH/);
+  assert.equal(data['galleryTask:a'].taskId, 'b');
+  data['galleryTask:a'] = {taskId:'a'};
+  data['galleryTask:previous'] = {taskId:'other'};
+  await assert.rejects(context.rollbackPendingGallery('a',{taskId:'previous'}), /GALLERY_TASK_ID_MISMATCH/);
+  assert.equal(data.extractedImages.taskId, 'a');
+  assert.equal(data['galleryTask:a'].taskId, 'a');
+  data.downloadAudit = {'9':{id:9,taskId:'legacy',resultId:'result',status:'completed'}};
+  assert.equal(await context.reserveDownloadIdentity({taskId:'legacy',resultId:'result'}), null);
+  data.downloadAudit = {'7':{id:7,taskId:'retry',resultId:'result',status:'queued'}};
+  ledger.set(7,{id:7,taskId:'retry',resultId:'result',status:'interrupted'});
+  assert.ok(await context.reserveDownloadIdentity({taskId:'retry',resultId:'result'}));
   data.downloadAudit = {'3':{id:3,status:'queued',taskId:'old'}};
   ledger.set(3,{id:3,status:'completed',taskId:'new'});
   await context.updateDownloadAudit(3,{status:'downloading'});
@@ -48,6 +62,13 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   assert.equal(ledger.get(3).taskId,'new');
   ledger.set(4,{id:4,taskId:'task',resultId:'result',status:'completed'});
   assert.equal(await context.reserveDownloadIdentity({taskId:'task',resultId:'result'}), null);
+  ledger.clear(); data.downloadAudit = {};
+  const longItem={taskId:'long-task',resultId:'x'.repeat(160)};
+  const identityHash=await context.downloadIdentityHash(longItem);
+  ledger.set(8,{id:8,identityHash,taskId:'long-task',resultId:'x'.repeat(140),status:'completed'});
+  assert.equal(await context.reserveDownloadIdentity(longItem),null);
+  const different={taskId:'long-task',resultId:'x'.repeat(159)+'y'};
+  assert.ok(await context.reserveDownloadIdentity(different));
   ledger.clear(); data.downloadAudit = {};
   const image = {url:'https://example.com/preview.jpg', verifiedOriginalUrl:'https://example.com/original.jpg',
     originalVerified:true, originalByteEvidence:{sha256:'x'}, originalWidth:1000, originalHeight:1000};

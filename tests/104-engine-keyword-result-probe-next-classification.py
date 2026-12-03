@@ -49,6 +49,31 @@ for mutate in [
  bad=copy.deepcopy(base);mutate(bad);assert not module.valid_target_payload(bad)
 dup={"schema":1,"targets":base["targets"][:-1]+[base["targets"][0]]}
 assert not module.valid_target_payload(dup)
+for invalid in ([],{},None,3):
+ import copy
+ bad=copy.deepcopy(base);bad["targets"][0]["id"]=invalid
+ assert not module.valid_target_payload(bad)
+import asyncio
+from types import SimpleNamespace
+class FakeRoute:
+ def __init__(self,method,url):
+  self.request=SimpleNamespace(method=method,url=url)
+  self.action=None
+ async def continue_(self):self.action="continue"
+ async def abort(self):self.action="abort"
+async def check_routes():
+ for method,url,expected in [
+  ("GET","https://swisscows.com/en/web","continue"),
+  ("POST","https://swisscows.com/en/web","abort"),
+  ("GET","https://evil.example/redirect","abort")]:
+  route=FakeRoute(method,url)
+  await module.restrict_request(route,"swisscows")
+  assert route.action==expected
+asyncio.run(check_routes())
+assert module.allowed_request("swisscows","GET","https://swisscows.com/en/web?query=landscape%20architecture")
+assert not module.allowed_request("swisscows","POST","https://swisscows.com/en/web")
+assert not module.allowed_request("swisscows","GET","https://evil.example/redirect")
+assert not module.allowed_request("swisscows","GET","http://swisscows.com/en/web")
 assert not module.valid_target_payload([])
 assert not module.valid_target_payload({"schema":1,"targets":"not-a-list"})
 assert classify(200,"https://example.test/",{"resultCardCandidates":[]})=="HOME_OR_SHELL_ONLY"

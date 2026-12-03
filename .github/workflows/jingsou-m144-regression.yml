@@ -362,6 +362,12 @@ jobs:
       - name: Result confirmation positive and negative contracts
         run: node tests/result-confirmation-contract.cjs
 
+      - name: Manual candidate binding and seed automation boundary
+        run: node tests/manual-candidate-binding-boundary.cjs
+
+      - name: Download ledger cleanup race regression
+        run: node tests/download-ledger-cleanup-race.cjs
+
       - name: Gallery task identity and download ledger regression
         run: node tests/cross-module-storage-download-regression.cjs
 

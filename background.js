@@ -543,7 +543,7 @@ async function reconcileInterruptedLiveSearch(){
  const all=await chrome.storage.local.get(null),known=new Map();
  for(const [key,value] of Object.entries(all))if(key.startsWith('galleryTask:')&&value?.taskId&&key===galleryStorageKey(value.taskId))known.set(value.taskId,value);
  const alias=all.extractedImages;if(alias?.taskId&&!known.has(alias.taskId))known.set(alias.taskId,alias);
- for(const [id,row] of known){const next=interruptedGallery(row);if(next)await writeGalleryTask(next);}
+ for(const [id,row] of known){try{const next=interruptedGallery(row);if(next)await writeGalleryTask(next);}catch(error){console.warn('图库任务恢复失败',id,String(error?.message||error));}}
  const base=chrome.runtime.getURL('gallery.html');for(const tab of await chrome.tabs.query({})){try{const u=new URL(tab.url),target=new URL(base),id=u.searchParams.get('task');if(u.protocol===target.protocol&&u.host===target.host&&u.pathname===target.pathname&&Number.isInteger(tab.id)&&known.has(id))galleryTabs.set(tab.id,id);}catch{}}
 }
 chrome.runtime.onStartup.addListener(async () => {
@@ -2633,10 +2633,12 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
 }
 function rollbackPendingGallery(taskId,previousActive){
   galleryWriteQueue=galleryWriteQueue.catch(()=>{}).then(()=>JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
-    const key=galleryStorageKey(taskId),current=(await chrome.storage.local.get("extractedImages")).extractedImages;
+    const key=galleryStorageKey(taskId),saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
+    if(saved[key] && saved[key].taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
     if(current?.taskId===taskId){
       const previous=previousActive?.taskId?
         (await chrome.storage.local.get(galleryStorageKey(previousActive.taskId)))[galleryStorageKey(previousActive.taskId)]:previousActive;
+      if(previous && previousActive?.taskId && previous.taskId!==previousActive.taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
       if(previous)await chrome.storage.local.set({extractedImages:previous});
       else await chrome.storage.local.remove("extractedImages");
     }
@@ -2659,6 +2661,7 @@ if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
       if([...galleryTabs.values()].includes(taskId))return;
       const current=(await chrome.storage.local.get("extractedImages")).extractedImages;
       const key=galleryStorageKey(taskId),snapshot=(await chrome.storage.local.get(key))[key];
+      if(snapshot && snapshot.taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
       const stopped=interruptedGallery(snapshot);if(stopped)await chrome.storage.local.set({[key]:stopped});
       // Named snapshots remain available in task center. Remove only the active alias.
       if(current?.taskId===taskId)await chrome.storage.local.remove("extractedImages");
@@ -4880,7 +4883,7 @@ function mergeImageIntoMap(map, image) {
 let downloadAuditQueue=Promise.resolve();
 function updateDownloadAudit(id, patch) {
   if (!Number.isInteger(id) || id < 0) return Promise.resolve();
-  downloadAuditQueue=downloadAuditQueue.catch(()=>{}).then(async()=>{
+  downloadAuditQueue=downloadAuditQueue.catch(()=>{}).then(()=>JingSouDownloadLedger.withLock(async()=>{
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
     const audit=downloadAudit && typeof downloadAudit==="object" ? downloadAudit : {};
     const key=String(id);
@@ -4902,7 +4905,7 @@ function updateDownloadAudit(id, patch) {
     const recent=all.filter(r=>!["queued","downloading"].includes(r.status)).slice(0,200);
     const snapshot=Object.fromEntries([...active,...recent].map(r=>[String(r.id),r]));
     await chrome.storage.local.set({downloadAudit:snapshot});
-  });
+  }));
   return downloadAuditQueue;
 }
 function downloadFailureCategory(errorCode) {
@@ -4953,6 +4956,12 @@ const activeDownloadKeys=new Set();
 function downloadIdentity(item) {
   return item?.taskId && item?.resultId ? JSON.stringify([String(item.taskId),String(item.resultId)]) : "";
 }
+async function downloadIdentityHash(item) {
+  const key=downloadIdentity(item);
+  if(!key)return "";
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+}
 async function reserveDownloadIdentity(item) {
   const key=downloadIdentity(item);
   if(!key)return "";
@@ -4961,10 +4970,13 @@ async function reserveDownloadIdentity(item) {
   try {
     await downloadAuditQueue.catch(()=>{});
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
-    const records=typeof JingSouDownloadLedger!=="undefined"
-      ? await JingSouDownloadLedger.list() : Object.values(downloadAudit||{});
-    const existing=records.some(r=>
-      r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId)&&
+    const records=new Map(Object.entries(downloadAudit||{}));
+    if(typeof JingSouDownloadLedger!=="undefined"){
+      for(const row of await JingSouDownloadLedger.list())records.set(String(row.id),row);
+    }
+    const identityHash=await downloadIdentityHash(item);
+    const existing=[...records.values()].some(r=>
+      (r?.identityHash===identityHash||(!r?.identityHash&&r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId)))&&
       ["queued","downloading","completed"].includes(r?.status));
     if(existing){activeDownloadKeys.delete(key);return null;}
     return key;
@@ -4985,6 +4997,7 @@ async function downloadImages(entries) {
     const lock=await reserveDownloadIdentity(item);
     if(lock===null){skippedDuplicates++;return;}
     try {
+    const identityHash=await downloadIdentityHash(item);
     const url = item.downloadUrl || item.originalUrl || item.url;
     if (typeof url!=="string" || !/^(?:https?:\/\/|data:image\/)/i.test(url)) {
       fail("图片链接无效");
@@ -5019,7 +5032,7 @@ async function downloadImages(entries) {
       const originalVerified = !converted && url === item.verifiedOriginalUrl &&
         JingSouGalleryQuality.verifiedOriginalMatches(item);
       await updateDownloadAudit(downloadId,{
-        status:"queued",resultId:String(item.resultId||"").slice(0,140),
+        status:"queued",identityHash,resultId:String(item.resultId||"").slice(0,140),
         sourceEngine:String(item.sourceEngine||"").slice(0,100),
         originalLinkStatus:String(item.originalLinkStatus||"unknown").slice(0,40),
         taskId:String(item.taskId||"").slice(0,140),

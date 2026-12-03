@@ -22,5 +22,5 @@ for(const id of guardedActions)A.match(learner,new RegExp("\\$\\('" + id + "'\\)
 A.match(learner,/async function currentForm\(\)\{assertManualCandidateAutomationAllowed/);
 A.match(learner,/\$\('sample'\)\.onclick=\(\)=>run\(\(\)=>\{assertManualCandidateAutomationAllowed/);
 A.match(learner,/\$\('registerUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{[\s\S]*?manualCandidateContext\.formalExecutorEligible/);A.match(learner,/\$\('importWorkflowDraft'\)\.onchange=\(\)=>\{[\s\S]*?assertManualCandidateAutomationAllowed/);
-A.equal((learner.match(/assertManualCandidateAutomationAllowed\(/g)||[]).length,39);
+A.equal((learner.match(/assertManualCandidateAutomationAllowed\(/g)||[]).length,41);
 console.log('TOTAL 66 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');
