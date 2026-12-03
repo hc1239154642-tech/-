@@ -26,4 +26,4 @@ A.ok(learner.indexOf('src="identity.js"')<learner.indexOf('src="adaptive.js"'));
 A.ok(gallery.indexOf('src="resource/identity.js"')<gallery.indexOf('src="gallery-quality.js"'));
 A.ok(background.indexOf('"resource/identity.js"')<background.indexOf('"gallery-quality.js"'));
 
-console.log('M150 cross-module identity contract: 23/23 PASS');
+console.log('M150 cross-module identity contract: PASS (legacy task IDs and bookmark-specific bounds)');
