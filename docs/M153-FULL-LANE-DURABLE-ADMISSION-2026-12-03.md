@@ -112,3 +112,53 @@ The M153 identity contract test now exercises:
 - Code HEAD at this note: `e536d2c115e828088c32755cb1eb024d5e1d9bd4`, 89 ahead / 0 behind from the M153 recovery anchor.
 - M153 push run `47046931230` failed at job level with `steps=null`, `logs_url=null`; one controlled job retry was requested. This is still runner/environment blocked; no Node assertions have run.
 - No Windows Chrome host test, no final TEST package, and no release/merge. PR #94 remains Open / Draft / TEST-ONLY.
+
+
+## Multi-lane integration batch — actual source merges and integrated test contract (2026-12-03)
+
+Execution model for this batch: one integration branch, isolated file ownership per lane, shared identity contract through `JingSouIdentity`, staged PR merges into the integration branch, then one integrated regression workflow. No simulated independent agents are counted as reviewers or implementers.
+
+### Lane A — bookmark search/collection history state machine
+- PR #95 merged into the M153 integration branch; merge commit `e752159a569f53f1e475f274c9c7164b97da9e3c`.
+- Owned files: `background.js`, `tests/m153-bookmark-search-history.cjs`, `tests/m153-bookmark-collection-history.cjs`.
+- Search receipt aggregate status is derived from the complete per-target outcomes and checked against the caller's status.
+- Native search targets cannot be reported as merely opened; Google-site fallback targets cannot be reported as native verified completions.
+- The immutable stored target mode must match the receipt mode.
+- Collection facts require a terminal search receipt and a completed native target; fallback-opened targets cannot receive collection facts.
+
+### Lane B — ResourceCatalog snapshot identity
+- PR #96 merged; merge commit `52766fe1c4303fe8e80966b83b220de1ca23128a`.
+- Owned files: `resource/catalog.js`, `tests/m153-catalog-identity-contract.cjs`, `.github/workflows/m153-focused-regression.yml`.
+- Search-bound snapshots now require their exact plan; malformed `searchTaskId` values return invalid data rather than escaping as exceptions.
+- Completed task batches are validated against the corresponding one-target slice of the same plan.
+- Legacy snapshots without search-task identity remain readable.
+
+### Lane C — dispatcher receipt binding
+- PR #97 merged; merge commit `9b78dfc580634927fccd6dd466a7aa0011f24436`.
+- Owned files: `resource/bookmark-dispatch.js`, `tests/m153-dispatcher-uniqueness.cjs`.
+- Native targets require a verified receipt with exact task/target/mode identity and a live document sample.
+- Google-site fallback targets require an opened receipt with exact task/target/mode identity and a valid tab ID; they cannot carry a native collection sample.
+
+### Lane D — identity-bound history replay repair
+- PR #98 merged; merge commit `a4911ea7b26db9fd814b3887defeb7d4c272b8e5`.
+- Owned files: `background.js`, `tests/m153-bookmark-search-history.cjs`, `tests/m153-bookmark-collection-history.cjs`.
+- Both history update paths require the record's `id`, `taskId` and `searchTaskId` to agree.
+- Exact replay with identical terminal target outcomes repairs stale derived summaries (search counts/status timestamps and collection aggregates) and verifies storage readback.
+- Conflicting target outcomes remain rejected; summary repair is not permission to overwrite a different terminal receipt.
+
+### Lane E — cross-module acceptance contract
+- PR #99 merged; merge commit `f8b3d049966789e762cb1e06fc9de8eddfa05249`.
+- Owned files: `tests/m153-cross-module-acceptance.cjs`, `.github/workflows/m153-focused-regression.yml`.
+- The new Node test joins dispatcher -> search-history receipt -> live sample identity -> ResourceCatalog plan-bound snapshot -> collection-history receipt -> durable outbox acknowledgement/retry.
+- It checks that fallback-opened targets are rejected for collection, search and collection summaries remain separate, and a late acknowledgement cannot delete a newer outbox record.
+- The outbox test now imports the production structural `same()` helper, verifying object key order is ignored while array order remains significant.
+
+### Integration correction discovered during final source review
+- Commit `07691a8c3b6db10dc113310300bcfb1523e16743` corrected the concurrent search-history receipt fixture: both competing receipts are now individually contract-valid and differ only in terminal target outcomes. This avoids a false race test where both candidates were invalid before the queue was exercised.
+- Commit `040c55c5bd8a7d86dc1354c3d95954074b3b2d3f` made the cross-module outbox test use the production structural equality helper rather than a test-only approximation.
+
+### Current verification boundary
+- Current code HEAD at this note: `040c55c5bd8a7d86dc1354c3d95954074b3b2d3f`.
+- The focused workflow includes the existing M153 identity/admission/history/dispatcher contracts, the new catalog identity test, and the new cross-module acceptance test.
+- The latest M153 push run `47051501809` and PR run `47051508242` both failed before any job step: `steps=[]`, `logs_url=null`, log download returns BlobNotFound. Therefore the Node test files are committed but **no real test script execution result is available**. Do not report the tests as passed.
+- PR #94 remains Open / Draft / TEST-ONLY. No merge to the base release branch, no package build, and no Windows Chrome host verification.
