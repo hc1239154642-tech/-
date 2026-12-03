@@ -150,3 +150,32 @@
 
 ### 回归脚本自审修正
 同步将输入校验的同步异常断言改为 `assert.throws`，异步存储/锁行为继续使用 `assert.rejects`，避免测试框架将同步异常误判为异步拒绝。该修正已提交 `40275b67c283c7282130b034ef67492017ef2440`，等待下一次 Runner 实际执行确认。
+
+
+## 8. M155 B–I 集中批次：复用既有学习器点选与证据账本
+
+### 第一轮：候选事务及人工复核
+- `image-candidate-handoff.js` 统一 session → local ledger 锁顺序，接受/拒绝互斥；满 8 条待处理队列拒绝新增，不再静默淘汰；坏队列拒绝覆盖；同 candidateId 内容冲突不覆盖。
+- 按精确 image URL 进行展示分组，保留每次来源、尺寸、文档观察，标识尺寸冲突，不把 URL 相同当作字节相同。
+- Visual Lab 增加拒绝本次候选、选择已保存证据和分组摘要；修复局部 `history` 变量遮蔽浏览器 History API 的问题。拒绝不删除已保存历史。
+- 检查点：`8325120067aba57dae76f70faf0a7425be4f3f02`、`c88823b66029219ff4fc372219106d623933f604`。
+
+### 第二轮：点选图片与详情链接候选
+- 复用 ResourceCollector.markPageFeature 和原学习器点选入口，增加 `image-relation-read`，原 `image-read` 保持不变。
+- 只记录已点选图片的唯一可见包裹链接；多图、跨域、查询参数、凭据、下载按钮、敏感路由等不产生详情链接候选。不点击、不滚动、不发网络请求，不判定原图。
+- 学习器在同一 documentId 双次读取，比较 URL、自然尺寸、关联链接以及 tab/path，变化即停止交接。
+- 既有候选账本可选字段 `detailCandidateUrl` 向后兼容；观察页和关联链接独立显示，仍为 UNVERIFIED / UNKNOWN。
+- 检查点：`3b689d08c874bb25bd083f78f0ea24d3a41d1648`、`d98339ef4ea3ad33798abd63162c1ad774660999`、`5afadec04acb2bcb3d4e09000a509fe87fb66e80`、`bada5a2d7e326bac89df943878ffcd25f815f2c2`。
+
+### 第三轮：局部执行、失败修正、集成门禁
+- 本地 Node v22.16.0，候选账本及测试文件逐字节核对 Git blob SHA：`fc5356f75203a81ae8ee7dda761c2a6ce72d20e2`、`937de28cf04bf0fff52ad37ab12e61dfe987aaa0`。语法检查通过，`node tests/image-candidate-handoff.cjs` 15 组 PASS。
+- 首次执行发现旧 HTTPS 异常文字断言不匹配，修正 `8d02c6f457e9520910b0772f60c8fcebf6be0c7d` 后重跑；新增并发、队列满、冲突、详情关系、存储清理失败重试等反例通过。
+- `tests/m155-marked-image-relation.cjs`（blob `d40cee6904d34669cb234cca09af587a9de3752e`）已提交。由于本地未取得整个仓库，实际 collector 与 learner 的关键源码片段经 FNV-1a 对照（1ee4d1be / c7cc8c5b）后单独运行 4 组模拟 DOM/交接测试 PASS；UI 第 5 组在远端源码直接静态核对通过。未宣称完整脚本在全仓本地运行成功。
+- 两条 workflow 均接入候选账本及点选关系回归；精确代码/CI 检查点 `3e990d55298e7b6b23e7bee4c0e2232c3290433b`。
+- Push Run M153 46999759838、M144 46999759732；PR Run M153 46999766704、M144 46999766832；四个 job 均 failure、steps=null、logs_url=null，无实际执行证据。
+- 当前是多支线集中推进、并发只读核对、串行提交，三轮为本轮自审/测试迭代，不冒充独立 Agent 审查。
+
+### 未关闭项
+1. M154 结果页 grant 与既有学习器点选入口尚未建立专用授权交接；本轮增强的是既有点选链路，不是逐站批量 parser。
+2. Stocksy/Pond5/Alibaba 等真实结果页样本、原图字节/来源核验、站点授权条款、逐站规则、ResourceCatalog 正式写入均未验收。不得从人工确认或 URL 数量推定成功，不得自动提权。
+3. 独立审查、全量 CI、Windows Chrome 实机、104 引擎及 22 项历史 BUG 均保持 OPEN。不合并、不发布、不制作正式安装包。
