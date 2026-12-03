@@ -65,7 +65,8 @@
         typeof sample.url!=='string'||safeTargetUrl(sample.url)!==sample.url||
         !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)
       throw Error('原生搜索执行器缺少有效的文档级结果样本');
-    }else if(value.sample!==undefined)throw Error('Google site 定向打开不得携带原生搜索采集样本');
+    }else if(value.sample!==undefined||!Number.isSafeInteger(value.tabId)||value.tabId<0)
+     throw Error('Google site 定向打开回执缺少有效标签页身份或携带了原生采集样本');
     results.push({id:target.id,targetRunId:target.targetRunId,status:expectedStatus==='verified'?'completed':'opened',value});
    }catch(error){results.push({id:target.id,targetRunId:target.targetRunId,status:'failed',error:String(error?.message||error).slice(0,180)});}
   }
