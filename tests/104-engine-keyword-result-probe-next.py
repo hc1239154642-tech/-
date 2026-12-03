@@ -36,11 +36,11 @@ EXPECTED_TARGETS={
     "naver":("search.naver.com","/search.naver"),
 }
 EXPECTED_QUERY={
-    "swisscows":{"query":"landscape architecture"},
-    "yahoo-tw":{"p":"landscape architecture"},
-    "searxng-leptons":{"q":"landscape architecture"},
-    "paulgo":{"q":"landscape architecture"},
-    "naver":{"where":"nexearch","query":"landscape architecture"},
+    "swisscows":{"query":["landscape architecture"]},
+    "yahoo-tw":{"p":["landscape architecture"]},
+    "searxng-leptons":{"q":["landscape architecture"]},
+    "paulgo":{"q":["landscape architecture"]},
+    "naver":{"where":["nexearch"],"query":["landscape architecture"]},
 }
 
 def valid_target_payload(payload):
