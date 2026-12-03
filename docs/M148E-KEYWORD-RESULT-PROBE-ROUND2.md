@@ -143,3 +143,12 @@
 - 这是当前本地浏览器执行环境阻断，不是 8 个网站不可达的结论。不得新增 parser，不得将 8 个状态改为 PASS。
 - 本地目标生成/分类测试使用从当前生产目录逐条核对的 8 条正式引擎模板 fixture；目标生成器/静态契约、Python 分类边界及 py_compile 均通过。完整仓库 CI 仍因 GitHub Hosted Runner 未分配而 NOT_RUN。
 - 机器可读记录：`docs/evidence/M148-R3-FOURTH-KEYWORD-PROBE-LOCAL-2026-12-03.json`。所有 liveVerified、siteAdapterAcceptance、paginationEvidenceVerified 均为 false。
+
+
+## 2026-12-03｜百度图片关键词解析与反搜旧分支隔离
+
+- 复核发现 `baidu-images` 的新关键词结果解析分支之后，旧 `rule.parser === "baidu"` 分支仍会对同一页面再次执行，可能重复写入结果，并绕过新分支要求的来源页面 URL 校验。
+- 新关键词分支现在同时要求 `engineId === "baidu-images"`、精确主机 `image.baidu.com` 以及 `/search/index` 路径。
+- 旧分支现在只允许 `engineId === "baidu"`（百度识图人工辅助入口），并要求真实预览图与通过 `publisherPageUrl` 校验的来源页面同时存在；图片直链、缺来源卡片不再进入图库。
+- 扩展 `tests/104-engine-keyword-result-adapter-evidence.cjs`，锁定两条解析分支的 ID 隔离及旧分支来源门禁。
+- 本修复只解决解析分支重叠与来源完整性，不代表百度关键词/反搜真实网站采集通过；`liveVerified` 和 Windows Chrome 宿主验收状态保持不变。

@@ -41,4 +41,14 @@ for(const [id,host,path,parser] of [
 A.match(background,/rule\.parser === "baidu" && location\.hostname === "image\.baidu\.com"/);
 A.match(background,/rule\.parser === "sogou-images" && location\.hostname === "pic\.sogou\.com"/);
 A.match(background,/rule\.parser === "so-images" && location\.hostname === "image\.so\.com"/);
-console.log('PASS 3 evidence-backed keyword parser registrations; DuckDuckGo/Flickr stay blocked; no pagination or host acceptance promotion');
+
+const baiduKeywordParser=background.indexOf('if (engineId === "baidu-images" && rule.parser === "baidu"');
+const baiduLegacyParser=background.indexOf('if (engineId === "baidu" && rule.parser === "baidu")');
+A.ok(baiduKeywordParser>=0,'Baidu keyword parser must be scoped to baidu-images');
+A.ok(baiduLegacyParser>baiduKeywordParser,'Baidu reverse-assist parser must be a separate later branch');
+const baiduLegacyBlock=background.slice(baiduLegacyParser,baiduLegacyParser+1200);
+A.match(baiduLegacyBlock,/const source=publisherPageUrl\(link\?\.href\|\|""\)/,'legacy Baidu results must validate publisher page URLs');
+A.match(baiduLegacyBlock,/if\(!preview\|\|!source\)return;/,'legacy Baidu results must reject incomplete cards');
+A.doesNotMatch(baiduLegacyBlock,/add\(preview\|\|original,original,item\.closest/,'legacy Baidu parser must not emit unvalidated source links');
+
+console.log('PASS 3 evidence-backed + isolated Baidu reverse/keyword keyword parser registrations; DuckDuckGo/Flickr stay blocked; no pagination or host acceptance promotion');
