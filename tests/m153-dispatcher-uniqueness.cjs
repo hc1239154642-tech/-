@@ -40,7 +40,7 @@ const plan=Dispatch.build(picked,'tree',signature,'m153-test-request-0001',1000)
 assert.equal(Dispatch.validPlan(plan),true);
 assert.equal(Identity.searchTaskId('short'),'short','generic gallery task IDs retain their legacy compatibility');
 assert.throws(()=>Identity.bookmarkSearchTaskId('short'),/bookmarkSearchTaskId/,'bookmark search IDs must match background/outbox admission bounds');
-assert.throws(()=>Dispatch.build(picked,'tree',signature,'short',1000),/searchTaskId/,'dispatcher must reject IDs that background history cannot persist');
+assert.throws(()=>Dispatch.build(picked,'tree',signature,'short',1000),/bookmarkSearchTaskId/,'dispatcher must reject IDs that background history cannot persist');
 assert.equal(Dispatch.validPlan({...plan,requestId:'short',searchTaskId:'short'}),false,'invalid persisted task IDs must fail closed without throwing');
 assert.equal(Dispatch.matches({...plan,requestId:'short',searchTaskId:'short'},picked,'tree',signature),false,'invalid task IDs must not match a live plan');
 for(const invalid of [
