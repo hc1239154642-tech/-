@@ -30,7 +30,7 @@ def parse_time(value):
 def evidence_ok(rows, root: Path):
     if not isinstance(rows, list) or len(rows) < 2:
         return False
-    seen=set(); kinds=set()
+    seen_paths=set(); kinds=set()
     for item in rows:
         if not isinstance(item, dict) or set(item) != {"kind", "path", "sha256"}:
             return False
@@ -50,10 +50,9 @@ def evidence_ok(rows, root: Path):
         import hashlib
         if hashlib.sha256(target.read_bytes()).hexdigest().lower()!=item["sha256"].lower():
             return False
-        key=(item["kind"],item["path"])
-        if key in seen: return False
-        seen.add(key);kinds.add(item["kind"])
-    return len(kinds)>=2
+        if item["path"] in seen_paths: return False
+        seen_paths.add(item["path"]);kinds.add(item["kind"])
+    return "screenshot" in kinds and len(kinds)>=2
 
 def load_receipt(path, scope, ident, evidence_root):
     if not path.is_file():
