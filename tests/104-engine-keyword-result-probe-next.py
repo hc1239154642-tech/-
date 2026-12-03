@@ -22,6 +22,7 @@ EXPECTED={"swisscows","yahoo-tw","searxng-leptons","paulgo","naver"}
 def safe_origin_path(value):
     try:
         p=urlsplit(value)
+        if p.scheme not in ("http","https") or not p.netloc or p.username or p.password:return ""
         return urlunsplit((p.scheme,p.netloc,p.path,"",""))
     except Exception:
         return ""
