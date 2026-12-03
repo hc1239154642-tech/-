@@ -847,14 +847,15 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,
   }
   if(checkpoint.completed.length!==checkpoint.plan.length)throw Error('任务仍有未处理站点');
   const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;let collectionHistorySaved=null;
+  const bookmarkReceipt=bookmarkCollectionReceiptForTask(checkpoint);
   if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan,...(checkpoint.searchTaskId?{searchTaskId:checkpoint.searchTaskId}:{})});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;const verifySources=async()=>{for(const batch of batches){const planned=checkpoint.plan.find(p=>p.id===batch.siteId);await collectionWorkflowCheck(planned,checkpoint.query,JSON.parse(planned.ruleKey).workflow??null);}};
-   const save=()=>commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive,null,verifySources);
+   const save=()=>commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive,null,verifySources,bookmarkReceipt);
    // Match the deployment lock order: workflow journal -> experience -> hub.
    // Hold the source locks through the final write, not only the last read.
    if(globalThis.ResourceAdaptive)await navigator.locks.request(ResourceAdaptive.WORKFLOW_JOURNAL_KEY,()=>navigator.locks.request(ResourceAdaptive.KEY,save));else await save();collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();
 }
-  else await writePending(checkpoint,null);
-  if(checkpoint.searchTaskId){const collectionTargets=checkpoint.completed.map(done=>{const planned=checkpoint.plan.find(p=>p.id===done.id);return planned?{id:done.id,targetRunId:planned.targetRunId,collectionStatus:done.batch?(done.batch.items?.length?'collected':'empty'):'failed',itemCount:done.batch?.items?.length||0}:null;}).filter(Boolean);try{const receipt=await chrome.runtime.sendMessage({type:'bookmarkSearchCollectionUpdate',searchTaskId:checkpoint.searchTaskId,targets:collectionTargets});collectionHistorySaved=receipt?.ok===true&&receipt.updated===true;}catch{collectionHistorySaved=false;}}
+  else await writePending(checkpoint,null,null,bookmarkReceipt);
+  if(checkpoint.searchTaskId){try{const receipt=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);collectionHistorySaved=receipt.status==='delivered';}catch{collectionHistorySaved=false;}}
   status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':'')+(collectionHistorySaved===false?(successes?'；资源已保存，但搜索历史的 collected 状态回写未确认':'；本次未产生成功资源批次，搜索历史的失败状态回写未确认'):'')+(collectionHistorySaved===true?'；搜索历史已回写独立 collected 状态':''));
   await renderHealth();
  });
