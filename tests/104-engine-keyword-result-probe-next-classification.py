@@ -18,6 +18,10 @@ assert module.classify_navigation_error(RuntimeError("unexpected browser failure
 assert module.safe_origin_path("https://example.test/search?q=private#fragment")=="https://example.test/search"
 assert module.safe_origin_path("javascript:alert(1)")==""
 assert module.safe_origin_path("https://user:secret@example.test/search?q=private")==""
+assert module.allowed_final_host("swisscows","https://swisscows.com/en/web?query=landscape%20architecture")
+assert not module.allowed_final_host("swisscows","https://evil.example/en/web?query=landscape%20architecture")
+assert not module.allowed_final_host("swisscows","http://swisscows.com/en/web?query=landscape%20architecture")
+assert not module.allowed_final_host("swisscows","https://user:secret@swisscows.com/en/web?query=landscape%20architecture")
 base={"schema":1,"targets":[
  {"id":"swisscows","name":"Swisscows","url":"https://swisscows.com/en/web?query=landscape%20architecture","origin":"https://swisscows.com","path":"/en/web"},
  {"id":"yahoo-tw","name":"Yahoo","url":"https://tw.search.yahoo.com/search?p=landscape%20architecture","origin":"https://tw.search.yahoo.com","path":"/search"},
