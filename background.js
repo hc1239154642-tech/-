@@ -79,15 +79,18 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  if(record.id!==taskId||record.searchTaskId!==taskId)return false;
   const knownById=new Map(knownTargets.map(old=>[old?.bookmarkId,old]));
   if(rows.length!==knownTargets.length||rows.some(row=>{const old=knownById.get(row.id);return !old||old.targetRunId!==row.targetRunId||old.searchMode!==row.searchMode;}))return false;
   const byId=new Map(rows.map(row=>[row.id,row]));
   const targets=knownTargets.map(old=>{const row=byId.get(old.bookmarkId);return {...old,status:row.status,errorCode:row.errorCode||''};});
-  if(record.status!=='started'){
-   const sameReceipt=record.status===status&&knownTargets.every(old=>{const next=byId.get(old.bookmarkId);return old.status===next.status&&(old.errorCode||'')===(next.errorCode||'');});
-   return sameReceipt;
-  }
-  const updated={...record,status,count:targets.filter(x=>x.status==='completed').length,openedCount:targets.filter(x=>x.status==='opened').length,completedAt:Date.now(),bookmarkTargets:targets};
+  const sameTargets=knownTargets.every(old=>{const next=byId.get(old.bookmarkId);return old.status===next.status&&(old.errorCode||'')===(next.errorCode||'');});
+  if(record.status!=='started'&&!sameTargets)return false;
+  const count=targets.filter(x=>x.status==='completed').length,openedCount=targets.filter(x=>x.status==='opened').length;
+  if(record.status!=='started'&&record.status===status&&record.count===count&&record.openedCount===openedCount&&
+     Number.isSafeInteger(record.completedAt)&&record.completedAt>0)return true;
+  // Same target outcomes with stale summary fields are a repairable replay, not a conflicting receipt.
+  const updated={...record,status,count,openedCount,completedAt:Number.isSafeInteger(record.completedAt)&&record.completedAt>0?record.completedAt:Date.now(),bookmarkTargets:targets};
   const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});
   const verify=await chrome.storage.local.get('searchHistory');
   if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
@@ -108,7 +111,7 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
-  if(!['completed','partial','cancelled'].includes(record.status)||
+  if(record.id!==taskId||record.searchTaskId!==taskId||!['completed','partial','cancelled'].includes(record.status)||
      rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed'&&old?.searchMode==='native')))return false;
   // Collection state is monotonic, but a failed attempt is retryable:
   // pending -> failed -> collected|empty. Success/empty are terminal.
@@ -125,7 +128,6 @@ async function updateBookmarkCollectionHistory(taskId,rows){
    if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)===row.itemCount)return false;
    return true;
   });
-  if(!pending.length)return true;
   const now=Date.now(),targets=knownTargets.map(old=>{
    const row=pending.find(item=>item.id===old.bookmarkId);
    if(!row||row.targetRunId!==old.targetRunId)return old;
@@ -136,7 +138,12 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const failed=attempted.filter(x=>x.collectionStatus==='failed');
   const empty=attempted.filter(x=>x.collectionStatus==='empty');
   const collectionStatus=!attempted.length?'not-started':attempted.length<targets.length?'partial':failed.length?(succeeded.length||empty.length?'partial':'failed'):empty.length?(empty.length===attempted.length?'empty':'partial'):'collected';
-  const updated={...record,collectionStatus,collectedCount:succeeded.reduce((n,x)=>n+(x.collectedCount||0),0),
+  const collectedCount=succeeded.reduce((n,x)=>n+(x.collectedCount||0),0);
+  const summaryMatches=record.collectionStatus===collectionStatus&&record.collectedCount===collectedCount&&
+   record.collectionSucceededTargets===succeeded.length&&record.collectionFailedTargets===failed.length&&
+   record.collectionAttemptedTargets===attempted.length&&Number.isSafeInteger(record.collectionCompletedAt)&&record.collectionCompletedAt>0;
+  if(!pending.length&&summaryMatches)return true;
+  const updated={...record,collectionStatus,collectedCount,
    collectionSucceededTargets:succeeded.length,collectionFailedTargets:failed.length,
    collectionAttemptedTargets:attempted.length,collectionCompletedAt:now,bookmarkTargets:targets};
   const next=[...current];next[index]=updated;

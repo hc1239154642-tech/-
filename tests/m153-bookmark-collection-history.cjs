@@ -8,7 +8,7 @@ const end=source.indexOf('\nfunction removeSearchHistory',start);
 A.ok(start>=0&&end>start,'collection history updater must exist');
 const id=(task,site)=>require('../resource/identity.js').bookmarkTargetRunId(task,site);
 const task='m153-search-task-000000000001';
-const record={taskId:task,bookmarkSearch:true,status:'completed',count:2,openedCount:0,bookmarkTargets:[
+const record={id:task,taskId:task,searchTaskId:task,bookmarkSearch:true,status:'completed',count:2,openedCount:0,bookmarkTargets:[
  {bookmarkId:'site-a',targetRunId:id(task,'site-a'),searchMode:'native',status:'completed',collectionStatus:undefined},
  {bookmarkId:'site-b',targetRunId:id(task,'site-b'),searchMode:'native',status:'completed',collectionStatus:undefined}
 ]};
@@ -37,6 +37,20 @@ function fixture(options={}){
  A.equal(saved.bookmarkTargets[0].collectionStatus,'collected');
  A.equal(saved.bookmarkTargets[1].status,'failed');
  A.equal(saved.bookmarkTargets[1].collectionStatus,'failed');
+ f.store.searchHistory[0].collectedCount=999;
+ A.equal(await f.call(task,[
+  {id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:12},
+  {id:'site-b',targetRunId:id(task,'site-b'),collectionStatus:'failed',itemCount:0}
+ ]),true,'identical target receipts must repair stale derived collection summary fields');
+ A.equal(f.store.searchHistory[0].collectedCount,12);
+ const repairedWrites=f.writes;
+ A.equal(await f.call(task,[
+  {id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:12},
+  {id:'site-b',targetRunId:id(task,'site-b'),collectionStatus:'failed',itemCount:0}
+ ]),true);
+ A.equal(f.writes,repairedWrites,'repaired collection summary must become write-free on exact replay');
+ A.equal(await f.call('another-task',[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:12}]),false);
+ A.equal(f.writes,repairedWrites,'mismatched task identity must not mutate history');
  A.equal(await f.call(task,[{id:'site-b',targetRunId:id(task,'site-b'),collectionStatus:'collected',itemCount:4}]),true,'retrying the failed site must upgrade its durable receipt');
  saved=f.store.searchHistory[0];
  A.equal(saved.collectionStatus,'collected','aggregate status must be recomputed after failed target recovery');
