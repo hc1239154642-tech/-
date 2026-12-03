@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only keyword-result DOM surface probe for the third batch of five generic-fallback engines.
+"""Read-only keyword-result DOM surface probe for a bounded five-engine batch.
 
 This sends one public GET query per site, reads the initial result-page DOM only,
 and records structural selector candidates. It never clicks, scrolls, uploads,
@@ -19,7 +19,8 @@ TARGETS_FILE = Path(os.environ.get("JING_SOU_KEYWORD_PROBE_TARGETS", "/tmp/jings
 OUTPUT = Path(os.environ.get("JING_SOU_KEYWORD_PROBE_OUTPUT", "/tmp/jingsou-104-keyword-result-probe.json"))
 TIMEOUT_MS = 30000
 CONCURRENCY = 2
-EXPECTED = {"startpage", "dogpile", "qwant", "oscobo", "gibiru"}
+DEFAULT_EXPECTED = {"startpage", "dogpile", "qwant", "oscobo", "gibiru"}
+EXPECTED = {x.strip() for x in os.environ.get("JING_SOU_KEYWORD_PROBE_EXPECTED_IDS", ",".join(sorted(DEFAULT_EXPECTED))).split(",") if x.strip()}
 
 
 def safe_origin_path(value):
@@ -131,7 +132,7 @@ async def main():
     payload = json.loads(TARGETS_FILE.read_text(encoding="utf-8"))
     targets = payload.get("targets", [])
     ids = {x.get("id") for x in targets}
-    if payload.get("schema") != 1 or ids != EXPECTED or len(targets) != 5:
+    if payload.get("schema") != 1 or ids != EXPECTED or len(targets) != len(EXPECTED) or len(EXPECTED) != 5:
         raise SystemExit("keyword result probe target contract mismatch")
     semaphore = asyncio.Semaphore(CONCURRENCY)
     async with async_playwright() as playwright:
@@ -143,7 +144,8 @@ async def main():
     summary = {
         "schema": "jingsou-keyword-result-surface-probe",
         "version": 1,
-        "scope": "third batch of five generic-fallback keyword engines; public GET only; no interaction",
+        "scope": "five generic-fallback keyword engines; public GET only; initial DOM inspection only; no interaction",
+        "targetIds": sorted(ids),
         "targetCount": len(records),
         "countsByStatus": {status: sum(1 for row in records if row["status"] == status) for status in sorted({row["status"] for row in records})},
         "liveVerified": False,
