@@ -6,8 +6,8 @@ A.match(learner,/JingSouManualLearningBridge\.consume\(chrome\.storage\.session,
 A.match(learner,/await bind\(\)[\s\S]*?JingSouManualLearningBridge\.consume/);
 A.match(learner,/manualCandidateContext\.formalExecutorEligible/);
 A.match(learner,/该官方候选当前仅允许人工交接/);
-A.match(learner,/testUpload[\s\S]*?manualOnly/);
-A.match(learner,/checkUpload[\s\S]*?manualOnly/);
+A.match(learner,/\$\('testUpload'\)\.disabled=[^;]*\|\|manualOnly;/);
+A.match(learner,/\$\('checkUpload'\)\.disabled=[^;]*\|\|manualOnly;/);
 A.match(learner,/useActionChainCollection[\s\S]*?manualOnly/);
 A.match(learner,/discoverForms[\s\S]*?manualOnly/);
 A.match(learner,/format:'jingsou-manual-candidate-action-chain'[\s\S]*?productionImport:false/);
@@ -16,5 +16,5 @@ A.match(html,/id="manualCandidateContext"/);
 A.match(html,/id="learnedUploadProductization" hidden/);
 A.doesNotMatch(html,/exportManualUploadRuleCandidate/);
 A.match(html,/manual-learning-bridge\.js/);
-A.match(options,/学习器已在后台打开并绑定该网站/);
+A.match(options,/学习器已在后台打开，正在核对官网标签并绑定/);
 console.log('TOTAL 15 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');

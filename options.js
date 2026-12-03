@@ -933,7 +933,7 @@ async function openManagedManualHandoff(engine){
   const result=await chrome.runtime.sendMessage({type:"openManualVisualHandoff",candidateId:engine.id});
   const receipt=JingSouManualHandoff.readReceipt(result,engine.id);
   const limits=JingSouManualHandoff.formatLimits(receipt.limits);
-  $("#builtinManageStatus").textContent="已打开 "+receipt.engineName+" 官方页面。"+receipt.instruction+" "+limits+" "+(result.auditSaved?"交接历史已记录。":"交接历史未能写入。")+(result.learningOpened?"学习器已在后台打开并绑定该网站；请切换到学习器开始人工观察。":"学习器自动交接未完成，可在资源工作台手动绑定该网站。")+"镜搜不会自动上传、提交或采集。";
+  $("#builtinManageStatus").textContent="已打开 "+receipt.engineName+" 官方页面。"+receipt.instruction+" "+limits+" "+(result.auditSaved?"交接历史已记录。":"交接历史未能写入。")+(result.learningOpened?"学习器已在后台打开，正在核对官网标签并绑定；请切换到学习器查看绑定结果。":"学习器自动交接未完成，可在资源工作台手动绑定该网站。")+"镜搜不会自动上传、提交或采集。";
  }catch(error){$("#builtinManageStatus").textContent="人工交接失败："+String(error?.message||error);}
 }
 function renderBuiltinManager(){
