@@ -51,6 +51,8 @@ jobs:
         run: node --test tests/m150-unified-action-session.cjs
       - name: Verify bookmark search sample identity and no-resubmit collection handoff
         run: node tests/m153-bookmark-collection-identity.cjs
+      - name: M153 resource snapshot plan and target identity contract
+        run: node tests/m153-catalog-identity-contract.cjs
       - name: Verify collected facts are persisted separately in bookmark history
         run: node tests/m153-bookmark-collection-history.cjs
       - name: Verify bookmark search dispatch receipts are identity-bound and immutable
