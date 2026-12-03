@@ -14,6 +14,10 @@
 .resource-workspace-nav a[aria-current="location"],.resource-workspace-nav a:hover{border-color:#9ab4d1;background:#edf5ff}
 .resource-workspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr);align-items:start;gap:12px;padding:12px}
 .resource-bookmarks{position:sticky;top:54px;max-height:calc(100vh - 70px);overflow:auto;padding:13px}
+.resource-bookmarks .bookmark-filter-controls{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0;padding:8px;border:1px solid #dce6f0;border-radius:8px;background:#f8fbff}
+.resource-bookmarks .bookmark-filter-controls label,.resource-bookmarks #bookmarkFilter{grid-column:1/-1}
+.resource-bookmarks #bookmarkFilter{width:100%;min-width:0;box-sizing:border-box}
+.resource-bookmarks #bookmarkFilterStatus{grid-column:1/-1;margin:2px 0;font-size:11px;color:#61748a}
 .resource-content{min-width:0;padding:14px}
 .resource-content>h2{margin:0 0 7px;padding-bottom:7px;border-bottom:1px solid #e7edf4;font-size:17px}
 .resource-content>h3{margin:16px 0 7px;padding-top:9px;border-top:1px solid #e8eef5;font-size:13px}
