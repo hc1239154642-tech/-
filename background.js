@@ -101,7 +101,7 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
-  if(rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId)))return false;
+  if(rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed')))return false;
   // Collection state is monotonic, but a failed attempt is retryable:
   // pending -> failed -> collected|empty. Success/empty are terminal.
   // A late failure can never downgrade a previously committed success.
