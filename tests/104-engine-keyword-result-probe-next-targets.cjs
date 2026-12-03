@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const IDS=['swisscows','yahoo-tw','searxng-leptons','paulgo','naver'];
+const IDS=['swisscows','yahoo-tw','searxng-leptons','paulgo','naver','duckduckgo-images','flickr','yahoo-hk'];
 const QUERY='landscape architecture';
 const ctx=vm.createContext({URL,console});
 vm.runInContext(fs.readFileSync('engines.js','utf8'),ctx,{filename:'engines.js'});
