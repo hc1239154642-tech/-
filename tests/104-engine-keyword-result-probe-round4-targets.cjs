@@ -1,6 +1,13 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const IDS=['swisscows','yahoo-tw','searxng-leptons','paulgo','naver'];
+const EXPECTED={
+ swisscows:{host:'swisscows.com',path:'/en/web',query:'query'},
+ 'yahoo-tw':{host:'tw.search.yahoo.com',path:'/search',query:'p'},
+ 'searxng-leptons':{host:'search.leptons.xyz',path:'/searxng/search',query:'q'},
+ paulgo:{host:'paulgo.io',path:'/search',query:'q'},
+ naver:{host:'search.naver.com',path:'/search.naver',query:'query'}
+};
 const QUERY='landscape architecture';
 const ctx=vm.createContext({URL,console});
 vm.runInContext(fs.readFileSync('engines.js','utf8'),ctx,{filename:'engines.js'});
@@ -12,8 +19,12 @@ const targets=IDS.map(id=>{
  const row=catalog.find(x=>x.id===id);A.ok(row,'missing keyword engine '+id);
  A.equal(row.mode,'keyword',id+' must be a keyword submission engine');
  A.equal(row.category,'keyword',id+' must be in the keyword category');
- const url=new URL(build(row,QUERY));
+ const url=new URL(build(row,QUERY)),expected=EXPECTED[id];
+ A.ok(expected,'missing exact origin/path allowlist for '+id);
  A.equal(url.protocol,'https:',id+' must use HTTPS');
+ A.equal(url.hostname,expected.host,id+' target host changed unexpectedly');
+ A.equal(url.pathname,expected.path,id+' target path changed unexpectedly');
+ A.ok(url.searchParams.has(expected.query),id+' target query parameter missing');
  A.equal(url.username,'',id+' must not embed credentials');
  A.equal(url.password,'',id+' must not embed credentials');
  A.equal(url.port,'',id+' must use default HTTPS port');
