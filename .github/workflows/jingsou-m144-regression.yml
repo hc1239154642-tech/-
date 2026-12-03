@@ -300,7 +300,7 @@ jobs:
         run: python tests/104-engine-keyword-result-probe-next-classification.py
       - name: Prepare fourth-batch read-only keyword probe targets
         run: node tests/104-engine-keyword-result-probe-next-targets.cjs > "$RUNNER_TEMP/jingsou-keyword-next-targets.json"
-      - name: Read-only fourth-batch keyword result surface probe (Swisscows, Yahoo Taiwan, Leptons SearXNG, PaulGo, Naver)
+      - name: Read-only combined keyword result surface probe (8 sites: Swisscows, Yahoo Taiwan, Leptons SearXNG, PaulGo, Naver, DuckDuckGo Images, Flickr, Yahoo Hong Kong)
         id: keyword-next-probe
         timeout-minutes: 6
         continue-on-error: true
