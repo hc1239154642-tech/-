@@ -190,3 +190,21 @@ Execution model for this batch: one integration branch, isolated file ownership 
 - 相对前一集成 HEAD `4e28b68c92124b68b50dc8f906411863f233a398`：3 commits ahead / 0 behind；三个目标文件均在当前分支头部。
 - 最新精确 HEAD 的 M153 Push Run `47055974134`、PR Run `47055977576` 均 job-level failure，`steps=[]`、`logs_url=null`，日志 BlobNotFound。没有 Node 测试执行回执，本修复只记为源码已提交、测试待运行，不记 PASS。
 - 不再对同一 runner startup 故障无限重试；保留为外部执行环境阻断，继续推进可独立完成的源码收口。
+
+
+### 统一身份修复的兼容性复核（纠正记录）
+
+在检查完整 M144 依赖后，发现不能把 20–90 字符限制施加到通用 `searchTaskId()`：Gallery/Photo Evidence 的历史通用任务 ID（例如旧测试和兼容数据中的短任务键）不属于书签搜索历史的专用命名空间。若对通用函数加严，会误伤 Gallery 证据记录读取与旧数据兼容。
+
+已在同一批次内纠正为：
+- `searchTaskId()` 保持原有 1–512 字符通用兼容边界。
+- 新增 `bookmarkSearchTaskId()`，只对书签搜索任务实施与 background/outbox 一致的 20–90 字符白名单。
+- `bookmarkTargetRunId()` 改为调用 `bookmarkSearchTaskId()`，因此所有书签目标身份均受专用边界保护。
+- Dispatcher 的 build / matches / validPlan 全部使用专用书签任务身份函数；无效计划 fail closed。
+- `tests/m150-identity-contract.cjs` 明确覆盖通用短 ID 仍可用、短书签任务 ID 必须拒绝；M148 照片证据测试继续使用通用 task ID。
+- 修正了测试摘要中的过时固定断言数量。
+
+### 本地真实 Node 运行证据（有限范围）
+- 使用 Node 20 执行从当前 GitHub 分支回读并以 Git blob SHA 核对一致的 `resource/identity.js`（blob `277c5b80cc554356f66ad634496db09b1df4369c`）。
+- 8 项运行断言通过：通用短任务兼容、书签专用短 ID 拒绝、目标身份拒绝、合法书签任务与 targetRunId、asset SHA 标识及旧 Gallery ID 兼容。
+- 这是真实本地 Node 模块执行，但不是完整 M153 测试套件，也不替代 Actions / Windows Chrome 验收。
