@@ -75,10 +75,10 @@ const dispatch={searchTaskId:taskId,targets:dispatchTargets};
 const sampleA={id:17,url:'https://site-a.example/search',documentId:'doc-a',searchTaskId:taskId,targetRunId:dispatchTargets[0].targetRunId,items:[{url:'https://site-a.example/a'},{url:'https://site-a.example/b'}]};
 const validA={id:'site-a',targetRunId:dispatchTargets[0].targetRunId,status:'completed',value:{dispatchStatus:'verified',searchTaskId:taskId,targetRunId:dispatchTargets[0].targetRunId,sample:sampleA}};
 const openedB={id:'site-b',targetRunId:dispatchTargets[1].targetRunId,status:'opened',value:{dispatchStatus:'opened',searchTaskId:taskId,targetRunId:dispatchTargets[1].targetRunId}};
-assert.deepEqual(handoff(dispatch,{results:[validA]},'landscape',false,true).context.targets,[],'history-disabled search cannot enter collection');
+assert.deepEqual(JSON.parse(JSON.stringify(handoff(dispatch,{results:[validA]},'landscape',false,true).context.targets)),[],'history-disabled search cannot enter collection');
 assert.equal(handoff(dispatch,{results:[validA]},'landscape',true,false).samples,null,'unconfirmed history update cannot enter collection');
 let admitted=handoff(dispatch,{results:[validA,openedB]},'landscape',true,true);
-assert.deepEqual(admitted.context.targets,[{id:'site-a',targetRunId:dispatchTargets[0].targetRunId}]);
+assert.deepEqual(JSON.parse(JSON.stringify(admitted.context.targets)),[{id:'site-a',targetRunId:dispatchTargets[0].targetRunId}]);
 assert.equal(admitted.samples['site-a'].documentId,'doc-a');
 assert.equal(admitted.samples['site-b'],undefined,'opened fallback tabs are not verified result documents');
 const forged=[
