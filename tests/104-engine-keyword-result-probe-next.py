@@ -116,7 +116,10 @@ async def main():
         raise SystemExit("fourth-batch keyword probe target contract mismatch")
     semaphore=asyncio.Semaphore(CONCURRENCY)
     async with async_playwright() as playwright:
-        browser=await playwright.chromium.launch(headless=True)
+        launch_options={"headless":True}
+        local_executable=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
+        if local_executable:launch_options["executable_path"]=local_executable
+        browser=await playwright.chromium.launch(**launch_options)
         try:
             records=await asyncio.gather(*(inspect_target(browser,target,semaphore) for target in targets))
         finally:
