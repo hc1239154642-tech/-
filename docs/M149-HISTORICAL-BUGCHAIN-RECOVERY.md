@@ -32,3 +32,25 @@ All five parse as jingsou-bugchain-v1 diagnostic exports. Their chain counts res
 | 014 F4 default-on | Five replay files missing; no shortcut interaction proof | Five files recovered; no F4 event or first-install default evidence found | PARTIAL — still needs first-install Windows Chrome shortcut/permission interaction receipt |
 
 Do not upgrade either item to PASS based on file recovery alone.
+
+
+## 2026-12-03｜状态口径复核（后续台账优先）
+
+本文件前文的 `PARTIAL` 表格记录的是 2026-12-02 历史回放资产恢复时的证据边界，不再代表当前本地专项回归状态。对照同一集成基线的后续台账：
+- `docs/M148D-104-ENGINE-BUG22-AUDIT.md` 的 2026-12-02 最终口径：22/22 本地 PASS，22/22 Windows Chrome host gate OPEN。
+- `docs/EF-G-BUG22-HANDOFF.md` 的最终口径：000A、000B、001–020、007、014 均列为本地 PASS；仍要求真实宿主核验。
+- `docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv` 当前 126 行：104 个引擎 + 22 个 BUG；22 个 BUG 的 `source_status=PASS`、`host_status=OPEN`。
+
+因此当前应表达为：
+- BUG-007：本地专项测试 PASS；原始五份 JSON 的旋转记录仍只有 0°，不能作为非零角度实机证据；Windows Chrome host gate OPEN。
+- BUG-014：本地权限生命周期模拟测试 PASS；原始五份 JSON 未发现 F4/shortcut 事件；Windows Chrome host gate OPEN。
+- 本地 PASS 仅基于后续专项代码测试与本地回放口径，不得反向解释为历史 JSON 本身证明了非零旋转或 F4 原生行为。
+
+### 104 引擎宿主台账复核
+同一基线下的 `docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv` 为 104 行：
+- 104/104 `hostAcceptance=OPEN`。
+- 47/104 只读公开入口探测为 `ENTRY_REACHABLE`；57/104 为 `NOT_PROBED`。
+- 104/104 的 Windows Chrome 上传、站点接收、结果解析、分页均为 `NOT_RUN`。
+- 47 个入口可达只证明 GET/导航，不证明文件上传、提交、采集、原图或 Gallery 归属。
+
+该补充只修正文档状态歧义，不改变任何 PASS/OPEN 门禁，也不把本地结果升级为宿主验收。
