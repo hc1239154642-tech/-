@@ -54,8 +54,19 @@
    if(!isCurrent(plan)){results.push({id:target.id,targetRunId:target.targetRunId,status:'stale',error:'搜索计划已变化'});break;}
    try{
     const value=await admit(target,()=>execute(target,plan));
-    if(!value||!['verified','opened'].includes(value.dispatchStatus))throw Error('执行器缺少明确的 verified/opened 回执');
-    results.push({id:target.id,targetRunId:target.targetRunId,status:value.dispatchStatus==='verified'?'completed':'opened',value});
+    const expectedStatus=target.searchMode==='native'?'verified':'opened';
+    if(!value||value.dispatchStatus!==expectedStatus||value.searchTaskId!==plan.searchTaskId||
+       value.targetRunId!==target.targetRunId||value.searchMode!==target.searchMode)
+     throw Error('执行器回执与搜索任务、目标身份或搜索模式不匹配');
+    if(target.searchMode==='native'){
+     const sample=value.sample;
+     if(!sample||sample.searchTaskId!==plan.searchTaskId||sample.targetRunId!==target.targetRunId||
+        !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
+        typeof sample.url!=='string'||safeTargetUrl(sample.url)!==sample.url||
+        !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)
+      throw Error('原生搜索执行器缺少有效的文档级结果样本');
+    }else if(value.sample!==undefined)throw Error('Google site 定向打开不得携带原生搜索采集样本');
+    results.push({id:target.id,targetRunId:target.targetRunId,status:expectedStatus==='verified'?'completed':'opened',value});
    }catch(error){results.push({id:target.id,targetRunId:target.targetRunId,status:'failed',error:String(error?.message||error).slice(0,180)});}
   }
   return {requestId:plan.requestId,searchTaskId:plan.searchTaskId,total:plan.targets.length,
