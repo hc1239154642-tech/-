@@ -65,4 +65,31 @@ const historyAdmission=hub.indexOf("if(!historyStarted)return status('搜索任�
 const dispatchExecution=hub.indexOf('ResourceBookmarkDispatch.dispatch(dispatch,{',historyAdmission);
 assert.ok(historyAdmission>=0&&dispatchExecution>historyAdmission,'search history must be durably admitted before external dispatch');
 assert.ok(hub.indexOf("historyStarted=ack?.recorded===true")<historyAdmission,'only a confirmed persisted history record may admit dispatch');
+const helperStart=hub.indexOf('async function startBookmarkSearchHistory(');
+const helperEnd=hub.indexOf('\nasync function openSearches(',helperStart);
+assert.ok(helperStart>=0&&helperEnd>helperStart,'durable history admission helper must exist');
+const vm=require('node:vm');
+async function testHistoryAdmission(response,throws=false){
+ const calls=[];
+ const context={chrome:{runtime:{sendMessage:async message=>{calls.push(message);if(throws)throw Error('storage unavailable');return response;}}}};
+ vm.createContext(context);
+ vm.runInContext(hub.slice(helperStart,helperEnd)+';globalThis.startBookmarkSearchHistory=startBookmarkSearchHistory;',context);
+ const dispatch={searchTaskId:taskId,targets:[{id:siteId,targetRunId,title:'Site A',url:'https://site-a.example/search',searchMode:'native'}]};
+ const admitted=await context.startBookmarkSearchHistory(dispatch,'landscape');
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].searchTaskId,taskId);
+ assert.equal(calls[0].targets[0].targetRunId,targetRunId);
+ return admitted;
+}
+(async()=>{
+ assert.equal(await testHistoryAdmission({recorded:true}),true);
+ assert.equal(await testHistoryAdmission({recorded:false}),false);
+ assert.equal(await testHistoryAdmission(null),false);
+ assert.equal(await testHistoryAdmission(null,true),false);
+ const admission=hub.indexOf('const historyStarted=await startBookmarkSearchHistory(dispatch,query)');
+ const refusal=hub.indexOf('if(!historyStarted)return status(',admission);
+ const dispatchAt=hub.indexOf('ResourceBookmarkDispatch.dispatch(dispatch,{',admission);
+ assert.ok(admission>=0&&refusal>admission&&dispatchAt>refusal,'no search side effect may run before durable history admission');
+ console.log('M153 durable history admission: PASS (confirmed, declined, null and exception cases)');
+})().catch(error=>{console.error(error);process.exitCode=1;});
 console.log('M153 bookmark-search to collection-task identity contract: PASS');
