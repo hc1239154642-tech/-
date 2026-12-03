@@ -11,7 +11,7 @@ PR：#48（Draft，未合并）
 - 学习器隐藏试上传/结果采集/规则登记面板；关键上传、结果提取、分页/关键词结果学习、多范围采集和规则交接处理器增加二次权限检查，不能只依赖按钮 disabled。
 - 人工动作记录和非执行观察导出保留；导出附带候选身份、`productionImport=false`、`status=pending-review`。
 - 修正 `manual-learning-bridge.cjs` 中同步 `H.create()` 负例误用 `assert.rejects` 的问题，改为 `assert.throws`。
-- UI 回归扩展为 53 项：逐个锁定 30 个关键自动化处理器必须调用 manual-only 权限检查，并核对 helper 调用总数。
+- UI 回归扩展为 61 项：逐个锁定 38 个关键自动化/规则处理器必须调用 manual-only 权限检查；外部工作流导入、修订保存/加载、跨站归档合并均 fail closed。人工候选导出文件名也明确标记。
 
 ## 本地隔离回归结果
 
@@ -23,7 +23,7 @@ PR：#48（Draft，未合并）
 | `tests/candidate-evidence-boundaries.cjs` | 29/29 PASS | 候选来源等级、移动端/图库范围、manual-only 门禁 |
 | `tests/manual-learning-bridge.cjs` | 10/10 PASS | 一次性令牌、tab 绑定、过期、消费、撤销、危险 URL 拒绝 |
 | `tests/manual-handoff-contract.cjs` | PASS | 候选身份、HTTPS、发送方 allowlist、无自动上传/提交/采集 |
-| `tests/manual-learning-handoff-ui.cjs` | 53/53 PASS | UI 隐藏、30 个关键自动化处理器二次门禁、观察导出身份 |
+| `tests/manual-learning-handoff-ui.cjs` | 61/61 PASS | UI 隐藏、38 个关键自动化/规则处理器二次门禁、观察导出身份 |
 | `tests/104-engine-runtime-coverage.cjs` | PASS | 104 条静态接线覆盖审计，见下表 |
 | `resource/learner.js` / `options.js` | PARSE_OK | V8 语法解析 |
 
