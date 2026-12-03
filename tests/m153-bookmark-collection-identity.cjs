@@ -186,6 +186,9 @@ assert.match(hub,/update\[BOOKMARK_RECEIPT\]=validateBookmarkCollectionReceipt\(
 assert.match(hub,/writePending\(checkpoint,null,null,bookmarkReceipt\)/,'all-failed collection task must also stage its durable receipt');
 assert.match(hub,/const bookmarkReceipt=bookmarkCollectionReceiptForTask\(checkpoint\)/);
 assert.match(hub,/await drainBookmarkCollectionReceipt\(chrome\.storage\.local/,'startup must retry a pending receipt');
+assert.match(hub,/const pendingReceipt=await drainBookmarkCollectionReceipt/,'new collection must drain prior receipt before network work');
+assert.match(hub,/if\(receipt\.status==='pending'\)outboxStatus/,'manual history retry must expose a pending receipt');
+assert.match(hub,/const receiptRecovery=await drainBookmarkCollectionReceipt/,'receipt retry failure must not prevent resource library initialization');
 (async()=>{
  await testBookmarkContextRecovery();
  await testDurableCollectionReceiptOutbox();
