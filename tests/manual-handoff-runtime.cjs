@@ -26,6 +26,10 @@ function fixture({senderUrl=base+'options.html',senderId='abcdefghijklmnop',tab=
  let out=await f.call();
  A.equal(out.status,'OFFICIAL_PAGE_OPENED');A.equal(out.engineId,id);A.equal(out.tabId,7);A.equal(out.auditSaved,true);
  A.equal(out.automatedUpload,false);A.equal(out.automatedSubmit,false);A.equal(out.automatedCollection,false);
+ A.equal(out.handoff.schema,'jingsou-manual-handoff-2');A.equal(out.handoff.engineId,id);A.equal(out.handoff.targetUrl,row.home);A.equal(out.handoff.formalExecutorEligible,false);
+ const receipt=H.readReceipt({ok:true,...out},id);A.equal(receipt.instruction,'人工上传至 Stocksy；仅限图库内视觉相似结果。');A.match(H.formatLimits(receipt.limits),/未给出可核验的数值上传限制/);
+ A.throws(()=>H.readReceipt({ok:true,...out,handoff:{...out.handoff,automatedUpload:true}},id),/执行边界无效/);
+ A.throws(()=>H.readReceipt({ok:true,...out,handoff:{...out.handoff,engineId:'other'}},id),/身份不匹配/);
  A.equal(f.tabs,1);A.equal(f.sets,1);A.equal(f.history.length,100);A.equal(f.history[0].engineId,'old-6');A.equal(f.history.at(-1).status,'OFFICIAL_PAGE_OPENED');
  console.log('PASS authorized manager sender opens only registered official page and appends bounded audit history');
  f=fixture({senderUrl:base+'popup.html'});await A.rejects(f.call(),/调用来源无效/);A.equal(f.tabs,0);console.log('PASS unapproved extension page cannot invoke manual handoff');
@@ -35,6 +39,8 @@ function fixture({senderUrl=base+'options.html',senderId='abcdefghijklmnop',tab=
  const options=fs.readFileSync('options.js','utf8');
  A.match(options,/async function openManagedManualHandoff\(engine\)[\s\S]*?type:"openManualVisualHandoff",candidateId:engine\.id/);
  A.match(options,/if\(pending&&e\.mode==="manual"\)[\s\S]*?人工交接/);
+ A.match(options,/JingSouManualHandoff\\.readReceipt\\(result,engine\\.id\\)/);
+ A.match(options,/JingSouManualHandoff\\.formatLimits\\(receipt\\.limits\\)/);
  console.log('PASS unified manager exposes handoff only for pending manual candidates and calls the shared worker action');
  console.log('TOTAL 6 PASS; isolated background/UI bridge mock, not Windows Chrome host acceptance');
 })().catch(e=>{console.error(e);process.exitCode=1;});
