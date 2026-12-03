@@ -14,6 +14,8 @@ function fromSearch(search){
  const params=new URLSearchParams(String(search||''));
  const hasGrant=params.has('manualGrant')||params.has('manualEngine');
  if(!hasGrant)return null;
+ if(['manualGrant','manualEngine','tab'].some(key=>params.getAll(key).length!==1))
+  throw Error('人工结果页授权参数重复或缺失');
  const context={grantToken:params.get('manualGrant'),engineId:params.get('manualEngine'),tabId:Number(params.get('tab'))};
  if(!validContext(context)||!/^\d+$/.test(params.get('tab')||''))throw Error('人工结果页授权参数无效');
  return Object.freeze(context);
