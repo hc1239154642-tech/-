@@ -28,6 +28,36 @@ def safe_origin_path(value):
     except Exception:
         return ""
 
+EXPECTED_TARGETS={
+    "swisscows":("swisscows.com","/en/web"),
+    "yahoo-tw":("tw.search.yahoo.com","/search"),
+    "searxng-leptons":("search.leptons.xyz","/searxng/search"),
+    "paulgo":("paulgo.io","/search"),
+    "naver":("search.naver.com","/search.naver"),
+}
+
+def valid_target_payload(payload):
+    """Fail closed unless every request matches its exact reviewed HTTPS host/path."""
+    targets=payload.get("targets",[]) if isinstance(payload,dict) else []
+    if payload.get("schema")!=1 or len(targets)!=5 or {x.get("id") for x in targets if isinstance(x,dict)}!=EXPECTED:
+        return False
+    seen=set()
+    for target in targets:
+        try:
+            engine_id=target["id"]
+            host,path=EXPECTED_TARGETS[engine_id]
+            parsed=urlsplit(target["url"])
+            if engine_id in seen or not target.get("name") or parsed.scheme!="https" or parsed.netloc!=host:
+                return False
+            if parsed.username or parsed.password or parsed.port or parsed.fragment or not parsed.query:
+                return False
+            if target.get("origin")!="https://"+host or target.get("path")!=path or parsed.path!=path:
+                return False
+            seen.add(engine_id)
+        except (KeyError,TypeError,ValueError):
+            return False
+    return seen==EXPECTED
+
 def classify_navigation_error(error):
     """Preserve a safe network error category without persisting the URL or query."""
     message=str(error)
@@ -123,8 +153,7 @@ async def inspect_target(browser,target,semaphore):
 async def main():
     payload=json.loads(TARGETS_FILE.read_text(encoding="utf-8"))
     targets=payload.get("targets",[])
-    ids={x.get("id") for x in targets}
-    if payload.get("schema")!=1 or ids!=EXPECTED or len(targets)!=5:
+    if not valid_target_payload(payload):
         raise SystemExit("fourth-batch keyword probe target contract mismatch")
     semaphore=asyncio.Semaphore(CONCURRENCY)
     async with async_playwright() as playwright:
