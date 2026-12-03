@@ -114,3 +114,11 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 - 修正 `tools/host_acceptance_ledger.py`：BUG 范围四项检查任何一项为 NOT_APPLICABLE，均作为无效回执记为 FAIL；缺失原件仍为 BLOCKED，明确失败仍为 FAIL。
 - 增加回归：构造 adjacentRegression=NOT_APPLICABLE 的 BUG 回执，必须拒绝，不能汇总 PASS。
 - 此项只强化未来 Windows Chrome 回执验收器；当前 22 项 host_status 仍全部 OPEN，不生成或伪造宿主回执。
+
+
+## 2026-12-03｜104 引擎通用解析回退身份冻结
+
+- 静态覆盖报告当前为 24 个 generic keyword result fallback；新增精确 ID 集合断言，避免只检查数量而让某个站点悄悄被移出缺口列表、被错误归类或由共享规则冒充专用 parser。
+- 同时锁定 88 个 continuation 未声明站点行为的记录数；该数值仍只用于暴露缺口，不推断网站分页能力。
+- 当前 24 个缺口：DuckDuckGo Images、Flickr、Mungfali、小红书、花瓣、微信搜一搜、Yahoo 网页、Startpage、Dogpile、Qwant、Oscobo、Gibiru、Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver、Yahoo 香港、3D溜溜、集简设计、知末 3D、知末 SU、知末 CAD、知末图片。
+- 只有取得独立站点结果结构样本并新增专用解析规则，才能从该缺口集合中移除；HTTP 200、通用卡片或共享 parser alias 不构成关闭依据。
