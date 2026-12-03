@@ -9,7 +9,7 @@ A.ok(start>=0&&end>start,'bookmark search history updater must exist');
 const identity=require('../resource/identity.js');
 const task='m153-search-task-000000000001';
 const id=site=>identity.bookmarkTargetRunId(task,site);
-const record={taskId:task,bookmarkSearch:true,status:'started',count:0,openedCount:0,bookmarkTargets:[
+const record={id:task,taskId:task,searchTaskId:task,bookmarkSearch:true,status:'started',count:0,openedCount:0,bookmarkTargets:[
  {bookmarkId:'site-a',targetRunId:id('site-a'),searchMode:'native',status:'queued',errorCode:''},
  {bookmarkId:'site-b',targetRunId:id('site-b'),searchMode:'google-site',status:'queued',errorCode:''}
 ]};
@@ -54,6 +54,21 @@ const complete=[
  console.log('PASS search dispatch status is bound to registered task targets');
  A.equal(await f.call(task,'partial',complete),true,'exact duplicate dispatch receipt is idempotent');
  A.equal(f.writes,1);
+ f.store.searchHistory[0].count=99;
+ f.store.searchHistory[0].openedCount=88;
+ f.store.searchHistory[0].completedAt=undefined;
+ A.equal(await f.call(task,'partial',complete),true,'identical target receipt must repair stale derived search summary fields');
+ A.equal(f.store.searchHistory[0].count,1);
+ A.equal(f.store.searchHistory[0].openedCount,1);
+ A.ok(Number.isSafeInteger(f.store.searchHistory[0].completedAt));
+ A.equal(f.writes,2);
+ const repairedWrites=f.writes;
+ A.equal(await f.call(task,'partial',complete),true);
+ A.equal(f.writes,repairedWrites,'repaired receipt must become write-free on exact replay');
+ f=fixture();
+ f.store.searchHistory[0].searchTaskId='another-task';
+ A.equal(await f.call(task,'partial',complete),false,'history row searchTaskId must match the addressed task');
+ A.equal(f.writes,0);
  A.equal(await f.call(task,'opened',[
   {id:'site-a',targetRunId:id('site-a'),status:'opened',errorCode:''},
   {id:'site-b',targetRunId:id('site-b'),status:'opened',errorCode:''}
