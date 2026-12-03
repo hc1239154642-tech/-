@@ -61,4 +61,8 @@ assert.match(hub,/x\.value\.sample\.targetRunId===x\.targetRunId/);
 const collectionStart=hub.indexOf('async function collectResources('),collectionEnd=hub.indexOf("$('resumeTask').onclick",collectionStart);
 assert.ok(collectionStart>=0&&collectionEnd>collectionStart);
 assert.equal(hub.slice(collectionStart,collectionEnd).includes('runFormalSearch('),false,'bookmark result handoff must not submit the search form again');
+const historyAdmission=hub.indexOf("if(!historyStarted)return status('搜索任务历史未能建立");
+const dispatchExecution=hub.indexOf('ResourceBookmarkDispatch.dispatch(dispatch,{',historyAdmission);
+assert.ok(historyAdmission>=0&&dispatchExecution>historyAdmission,'search history must be durably admitted before external dispatch');
+assert.ok(hub.indexOf("historyStarted=ack?.recorded===true")<historyAdmission,'only a confirmed persisted history record may admit dispatch');
 console.log('M153 bookmark-search to collection-task identity contract: PASS');
