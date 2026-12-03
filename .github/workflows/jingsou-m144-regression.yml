@@ -294,6 +294,39 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Fourth-batch five-engine keyword result probe contract
+        run: node tests/104-engine-keyword-result-probe-next-contract.cjs
+      - name: Fourth-batch keyword result status classifier boundary tests
+        run: python tests/104-engine-keyword-result-probe-next-classification.py
+      - name: Prepare fourth-batch read-only keyword probe targets
+        run: node tests/104-engine-keyword-result-probe-next-targets.cjs > "$RUNNER_TEMP/jingsou-keyword-next-targets.json"
+      - name: Read-only fourth-batch keyword result surface probe (Swisscows, Yahoo Taiwan, Leptons SearXNG, PaulGo, Naver)
+        id: keyword-next-probe
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          JING_SOU_KEYWORD_NEXT_TARGETS: ${{ runner.temp }}/jingsou-keyword-next-targets.json
+          JING_SOU_KEYWORD_NEXT_OUTPUT: ${{ runner.temp }}/jingsou-keyword-next-probe.json
+        run: python tests/104-engine-keyword-result-probe-next.py
+      - name: Record fourth-batch keyword probe gate without hiding site blocks
+        if: always()
+        env:
+          PROBE_OUTCOME: ${{ steps.keyword-next-probe.outcome }}
+        run: |
+          if [ "$PROBE_OUTCOME" = "success" ]; then
+            echo "- Fourth-batch keyword result probe: completed; inspect per-site artifact. No adapter or pagination acceptance was granted." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Fourth-batch keyword result probe: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); this is not a site-adaptation pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload fourth-batch keyword result evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-104-keyword-next-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-keyword-next-probe.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
 
