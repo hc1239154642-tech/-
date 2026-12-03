@@ -753,6 +753,9 @@ async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=nul
  let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
  if(!rows.length||rows.length>10)throw Error('请选择1至10个已配置采集规则的网站');
  const bookmarkContext=ignoreBookmarkContext?null:await bookmarkContextForCollection(query,rows.map(x=>x.id),expectedSearchTaskId);
+ // A retry/resume bound to an earlier bookmark search must never silently
+ // degrade into an ordinary URL collection if its durable identity is missing.
+ if(expectedSearchTaskId&&!bookmarkContext)throw Error('原书签搜索历史或目标身份无法核验，禁止降级为普通采集');
  if(bookmarkContext)rows=rows.map(row=>({...row,searchTaskId:bookmarkContext.searchTaskId,targetRunId:bookmarkContext.targetRunById.get(row.id)}));
  for(const row of rows){if(scrolling&&row.rule.scopedRoot&&!row.rule.scrollPlan)throw Error('嵌套采集不支持顶层滚动，请取消滚动选项');row.pages=ResourceCollector.pageUrls(row.url,row.rule,rules[row.id]);row.workflow=await collectionWorkflowMarker(row);}
  if(rows.reduce((n,x)=>n+x.pages.length-1,0)>10)throw Error('本次额外分页最多10页，请缩小搜索范围');
