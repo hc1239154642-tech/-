@@ -38,6 +38,12 @@ jobs:
         run: node tests/manual-handoff-contract.cjs
       - name: Manual handoff background runtime and UI bridge
         run: node tests/manual-handoff-runtime.cjs
+      - name: Manual candidate one-time learner handoff token contract
+        run: node tests/manual-learning-bridge.cjs
+      - name: Manual candidate learner binding and non-executable rule export gate
+        run: node tests/manual-learning-handoff-ui.cjs
+      - name: Manual candidate official page opens bound learner tab
+        run: node tests/manual-learning-handoff-runtime.cjs
       - name: 104-engine rule matrix integrity and evidence gate
         run: node tests/104-engine-matrix-integrity.cjs
       - name: 104-engine production catalog parity and regional separation

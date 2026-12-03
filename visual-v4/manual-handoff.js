@@ -51,6 +51,9 @@ function create(registry,expansion,id){
 function readReceipt(response,expectedId){
  const h=response?.handoff;
  if(response?.ok!==true||response.status!=='OFFICIAL_PAGE_OPENED'||!Number.isSafeInteger(response.tabId)||response.tabId<0||typeof response.auditSaved!=='boolean'||response.automatedUpload!==false||response.automatedSubmit!==false||response.automatedCollection!==false)throw Error('人工交接回执无效');
+ if(response.learningOpened!==undefined&&typeof response.learningOpened!=='boolean')throw Error('学习器交接回执无效');
+ if(response.learningOpened===true&&(!Number.isSafeInteger(response.learnerTabId)||response.learnerTabId<0))throw Error('学习器标签身份无效');
+ if(response.learningOpened===false&&response.learnerTabId!==undefined&&response.learnerTabId!==null)throw Error('学习器标签状态不一致');
  if(!h||h.schema!=='jingsou-manual-handoff-2'||h.handoffType!=='manual-candidate'||h.action!=='OPEN_OFFICIAL_PAGE'||h.status!=='USER_ACTION_REQUIRED'||h.executionMode!=='MANUAL_ONLY'||h.formalExecutorEligible!==false||h.automatedUpload!==false||h.automatedSubmit!==false||h.automatedCollection!==false||h.requiresUserGesture!==true)throw Error('人工交接回执的执行边界无效');
  if(typeof h.engineId!=='string'||response.engineId!==h.engineId||(expectedId!==undefined&&h.engineId!==expectedId))throw Error('人工交接回执候选身份不匹配');
  if(httpsUrl(h.targetUrl,'官网')!==h.targetUrl||httpsUrl(h.evidenceUrl,'证据')!==h.evidenceUrl)throw Error('人工交接回执来源地址无效');

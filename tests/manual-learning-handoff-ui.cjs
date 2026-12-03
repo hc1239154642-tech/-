@@ -1,0 +1,11 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const learner=fs.readFileSync('resource/learner.js','utf8'),html=fs.readFileSync('resource/learner.html','utf8'),options=fs.readFileSync('options.js','utf8');
+A.match(learner,/async function openManualCandidateContext\([\s\S]*?JingSouManualLearningBridge\.read/);
+A.match(learner,/JingSouManualLearningBridge\.consume\(chrome\.storage\.session,navigator\.locks,token,tabId\)/);
+A.match(learner,/await bind\(\)[\s\S]*?JingSouManualLearningBridge\.consume/);
+A.match(learner,/manualCandidateContext\.formalExecutorEligible/);A.match(learner,/该官方候选当前仅允许人工交接/);
+A.match(learner,/productionImport:false/);A.match(learner,/status:'pending-review'/);
+A.match(html,/id="manualCandidateContext"/);A.match(html,/id="exportManualUploadRuleCandidate"/);A.match(html,/manual-learning-bridge\.js/);
+A.match(options,/学习器已在后台打开并绑定该网站/);
+console.log('TOTAL 10 PASS; learner auto-bind, candidate identity, manual-only executor gate and non-production rule export');
