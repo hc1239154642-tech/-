@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Boundary tests for fourth-batch keyword probe status classification."""
+import importlib.util
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location("keyword_next_probe",root/"tests/104-engine-keyword-result-probe-next.py")
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+classify=module.classify_probe_status
+assert classify(403,"https://example.test/search",{})=="ACCESS_BLOCKED"
+assert classify(429,"https://example.test/search",{})=="ACCESS_BLOCKED"
+assert classify(200,"https://example.test/blocked",{})=="ACCESS_BLOCKED"
+assert classify(200,"https://example.test/search",{"challengeSignal":True})=="ACCESS_BLOCKED"
+assert classify(503,"https://example.test/search",{})=="HTTP_ERROR"
+assert classify(200,"https://example.test/",{"resultCardCandidates":[]})=="HOME_OR_SHELL_ONLY"
+assert classify(200,"https://example.test/search",{"resultCardCandidates":[]})=="NO_RESULT_STRUCTURE"
+assert classify(200,"https://example.test/search",{"resultCardCandidates":[{"selector":".candidate"}]})=="STRUCTURAL_CANDIDATES_UNVERIFIED"
+print("PASS fourth-batch classifier: access blocks, HTTP failures, shells, empty pages and unverified candidates remain distinct")
