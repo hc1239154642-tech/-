@@ -31,6 +31,8 @@ jobs:
           node-version: 20
       - name: Verify single bookmark dispatcher and receipt semantics
         run: node tests/m153-dispatcher-uniqueness.cjs
+      - name: M153 bookmark history URL admission boundaries
+        run: node tests/m153-bookmark-history-target-normalization.cjs
       - name: Verify unified manual handoff contract and runtime dispatch
         run: node tests/manual-handoff-contract.cjs && node tests/manual-handoff-runtime.cjs
       - name: Verify bounded read-only manual result structure capture
