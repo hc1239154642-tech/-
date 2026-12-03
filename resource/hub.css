@@ -18,6 +18,7 @@
 .resource-bookmarks .bookmark-filter-controls label,.resource-bookmarks #bookmarkFilter{grid-column:1/-1}
 .resource-bookmarks #bookmarkFilter{width:100%;min-width:0;box-sizing:border-box}
 .resource-bookmarks #bookmarkFilterStatus{grid-column:1/-1;margin:2px 0;font-size:11px;color:#61748a}
+.resource-bookmarks #bookmarkKeepVisible{grid-column:1/-1}
 .resource-content{min-width:0;padding:14px}
 .resource-content>h2{margin:0 0 7px;padding-bottom:7px;border-bottom:1px solid #e7edf4;font-size:17px}
 .resource-content>h3{margin:16px 0 7px;padding-top:9px;border-top:1px solid #e8eef5;font-size:13px}
