@@ -1,0 +1,16 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process');
+const payload=JSON.parse(cp.execFileSync('node',['tests/104-engine-keyword-result-probe-next-targets.cjs'],{encoding:'utf8'}));
+A.equal(payload.schema,1);
+A.deepEqual(payload.targets.map(x=>x.id),['swisscows','yahoo-tw','searxng-leptons','paulgo','naver']);
+A.ok(payload.targets.every(x=>x.url.startsWith('https://')&&x.origin.startsWith('https://')&&!x.url.includes('#')));
+const py=fs.readFileSync('tests/104-engine-keyword-result-probe-next.py','utf8');
+A.match(py,/page\.goto\(target\["url"\],wait_until="domcontentloaded",timeout=TIMEOUT_MS\)/);
+A.match(py,/page\.wait_for_timeout\(1200\)/);
+A.match(py,/classCandidates/);A.match(py,/resultCardCandidates/);A.match(py,/paginationCandidates/);A.match(py,/classify_probe_status/);
+for(const state of ['ACCESS_BLOCKED','HTTP_ERROR','HOME_OR_SHELL_ONLY','NO_RESULT_STRUCTURE','STRUCTURAL_CANDIDATES_UNVERIFIED','DOM_INSPECTION_FAILED'])A.match(py,new RegExp(state));
+A.match(py,/liveVerified":False/);A.match(py,/siteAdapterAcceptance":False/);A.match(py,/paginationEvidenceVerified":False/);
+A.match(py,/safe_origin_path/);A.match(py,/URL and query redacted/);
+for(const forbidden of [/\.click\s*\(/,/\.fill\s*\(/,/\.press\s*\(/,/\.set_input_files\s*\(/,/\.screenshot\s*\(/,/\.scroll_into_view_if_needed\s*\(/,/networkidle/])A.doesNotMatch(py,forbidden,'probe must remain read-only');
+A.doesNotMatch(py,/page\.content\s*\(/);A.doesNotMatch(py,/document\.cookie/);A.doesNotMatch(py,/localStorage|sessionStorage/);
+console.log('PASS fourth-batch keyword probe contract; five exact production engines, public GET and visible DOM only');
