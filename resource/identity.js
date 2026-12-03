@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 function text(value,name,max=2048){if(typeof value!=='string'||!value||value.length>max)throw Error(name+' identity input invalid');return value;}
-function searchTaskId(value){return text(value,'searchTaskId',512);}
+function searchTaskId(value){const id=text(value,'searchTaskId',90);if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(id))throw Error('searchTaskId identity input invalid');return id;}
 function engineRunId(taskId,engineId){return JSON.stringify([searchTaskId(taskId),text(engineId,'engineId',128)]);}
 function galleryId(taskId){return searchTaskId(taskId);}
 function galleryItemId(taskId,createdAt,engineId,resultId,previewUrl){if(!Number.isSafeInteger(createdAt)||createdAt<1)throw Error('gallery item timestamp invalid');return JSON.stringify([searchTaskId(taskId),createdAt,text(engineId,'engineId',128),text(resultId,'resultId',2048),text(previewUrl,'previewUrl',8192)]);}
