@@ -2610,14 +2610,18 @@ async function readGalleryTask(taskId) {
   if (!taskId) return (await chrome.storage.local.get("extractedImages")).extractedImages;
   const key = galleryStorageKey(taskId);
   const saved = await chrome.storage.local.get([key, "extractedImages"]);
-  return saved[key] || (saved.extractedImages?.taskId === taskId ? saved.extractedImages : null);
+  const named = saved[key];
+  if (named && named.taskId === taskId) return named;
+  return saved.extractedImages?.taskId === taskId ? saved.extractedImages : null;
 }
 
 let galleryWriteQueue = Promise.resolve();
 function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
   galleryWriteQueue = galleryWriteQueue.catch(() => {}).then(() => JingSouGalleryQuality.withGalleryStorage(navigator.locks,async () => {
+    if (!snapshot?.taskId) throw Error("GALLERY_TASK_ID_REQUIRED");
     const key = galleryStorageKey(snapshot.taskId);
     const saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
+    if (saved[key] && saved[key].taskId !== snapshot.taskId) throw Error("GALLERY_TASK_ID_MISMATCH");
     const merged=JingSouGalleryQuality.preserveGalleryEvidence(snapshot,saved[key]);
     const values = {[key]: merged};
     if (activate || current?.taskId === snapshot.taskId) values.extractedImages = merged;
@@ -4883,7 +4887,7 @@ function updateDownloadAudit(id, patch) {
     // Import legacy snapshots before committing the next IDB attempt.
     // The IDB write is authoritative; the storage snapshot is compatibility-only.
     if(typeof JingSouDownloadLedger!=="undefined")await JingSouDownloadLedger.migrate(audit);
-    const existing=audit[key]||(typeof JingSouDownloadLedger!=="undefined" ? await JingSouDownloadLedger.get(id) : null);
+    const existing=(typeof JingSouDownloadLedger!=="undefined" ? await JingSouDownloadLedger.get(id) : null)||audit[key];
     if (!existing && patch.status!=="queued") return;
     const known=existing||{};
     const terminal=["completed","interrupted","canceled"].includes(known.status);
@@ -4957,7 +4961,9 @@ async function reserveDownloadIdentity(item) {
   try {
     await downloadAuditQueue.catch(()=>{});
     const {downloadAudit}=await chrome.storage.local.get("downloadAudit");
-    const existing=Object.values(downloadAudit||{}).some(r=>
+    const records=typeof JingSouDownloadLedger!=="undefined"
+      ? await JingSouDownloadLedger.list() : Object.values(downloadAudit||{});
+    const existing=records.some(r=>
       r?.taskId===String(item.taskId)&&r?.resultId===String(item.resultId)&&
       ["queued","downloading","completed"].includes(r?.status));
     if(existing){activeDownloadKeys.delete(key);return null;}
@@ -5010,6 +5016,8 @@ async function downloadImages(entries) {
       const downloadId=await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
       if (!Number.isInteger(downloadId) || downloadId<0) throw new Error("浏览器未返回下载任务 ID");
       queued++;
+      const originalVerified = !converted && url === item.verifiedOriginalUrl &&
+        JingSouGalleryQuality.verifiedOriginalMatches(item);
       await updateDownloadAudit(downloadId,{
         status:"queued",resultId:String(item.resultId||"").slice(0,140),
         sourceEngine:String(item.sourceEngine||"").slice(0,100),
@@ -5019,9 +5027,9 @@ async function downloadImages(entries) {
         retryMode:String(item.retryMode||"").slice(0,20),
         previewWidth:Math.max(0,Number(item.width)||0),
         previewHeight:Math.max(0,Number(item.height)||0),
-        verifiedOriginalWidth:item.originalVerified===true ? Math.max(0,Number(item.originalWidth)||0) : 0,
-        verifiedOriginalHeight:item.originalVerified===true ? Math.max(0,Number(item.originalHeight)||0) : 0,
-        quality:item.originalVerified===true?"verified-original":item.originalLinkStatus==="candidate"?"unverified-candidate":"preview-only",
+        verifiedOriginalWidth:originalVerified ? Math.max(0,Number(item.originalWidth)||0) : 0,
+        verifiedOriginalHeight:originalVerified ? Math.max(0,Number(item.originalHeight)||0) : 0,
+        quality:originalVerified?"verified-original":url===item.url?"preview-only":"unverified-candidate",
         bytesReceived:0
       }).catch(error=>console.warn("下载审计保存失败",String(error?.message||error)));
       // A fast browser completion may precede the async record creation;

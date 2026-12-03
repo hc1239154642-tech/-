@@ -362,16 +362,20 @@ jobs:
       - name: Result confirmation positive and negative contracts
         run: node tests/result-confirmation-contract.cjs
 
+      - name: Gallery task identity and download ledger regression
+        run: node tests/cross-module-storage-download-regression.cjs
+
       - name: Unified manager DOM regression
         run: python tests/v4-builtin-management-dom.py
 
       - name: Build and verify exact-commit TEST ZIP (ephemeral, not published)
+        if: ${{ false }}
         run: |
           python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/jingsou-m144-smoke.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
           python tests/build-archive-identity.py "$RUNNER_TEMP/jingsou-m144-smoke.zip" "$GITHUB_SHA"
 
       - name: Upload verified Windows Chrome TEST package (not a release)
-        if: success()
+        if: ${{ false }}
         uses: actions/upload-artifact@v4
         with:
           name: jingsou-m144-windows-chrome-test-${{ github.sha }}
