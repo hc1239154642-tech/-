@@ -57,6 +57,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     check(report["counts"]["FAIL"]==1,"upload N/A cannot contradict declared upload capability")
+    write("engine",engines[0]["id"],engine_checks)
     bug_path=receipts/(f"bug-{bugs[0]['id']}.json")
     bug_row=json.loads(bug_path.read_text(encoding="utf-8"))
     bug_row["checks"]["adjacentRegression"]="NOT_APPLICABLE"
@@ -64,5 +65,5 @@ with tempfile.TemporaryDirectory() as tmp:
     sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
     mod.main();report=json.loads(out.read_text(encoding="utf-8"))
     failed=next(x for x in report["results"] if x["scope"]=="bug" and x["id"]==bugs[0]["id"])
-    check(failed["status"]=="FAIL" and "BUG_CHECKS_CANNOT_BE_NOT_APPLICABLE" in failed["reason"],"BUG host receipt cannot claim PASS with an N/A regression check")
+    check(report["counts"]["FAIL"]==1 and failed["status"]=="FAIL" and "BUG_CHECKS_CANNOT_BE_NOT_APPLICABLE" in failed["reason"],"BUG host receipt cannot claim PASS with an N/A regression check")
 print("TOTAL 7 PASS; strict host receipt evidence, SHA-256, capability declarations and BLOCKED fences")
