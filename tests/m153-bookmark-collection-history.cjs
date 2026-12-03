@@ -9,8 +9,8 @@ A.ok(start>=0&&end>start,'collection history updater must exist');
 const id=(task,site)=>require('../resource/identity.js').bookmarkTargetRunId(task,site);
 const task='m153-search-task-000000000001';
 const record={taskId:task,bookmarkSearch:true,status:'completed',count:2,openedCount:0,bookmarkTargets:[
- {bookmarkId:'site-a',targetRunId:id(task,'site-a'),status:'completed',collectionStatus:undefined},
- {bookmarkId:'site-b',targetRunId:id(task,'site-b'),status:'completed',collectionStatus:undefined}
+ {bookmarkId:'site-a',targetRunId:id(task,'site-a'),searchMode:'native',status:'completed',collectionStatus:undefined},
+ {bookmarkId:'site-b',targetRunId:id(task,'site-b'),searchMode:'native',status:'completed',collectionStatus:undefined}
 ]};
 function fixture(options={}){
  let writes=0,queue=Promise.resolve();const store={searchHistory:[JSON.parse(JSON.stringify(record))]};
@@ -58,6 +58,15 @@ function fixture(options={}){
  f.store.searchHistory[0].bookmarkTargets[0].status='failed';
  A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3}]),false,'failed search targets cannot receive collection facts');
  A.equal(f.writes,0);
+ f=fixture();
+ f.store.searchHistory[0].bookmarkTargets[0].searchMode='google-site';
+ A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3}]),false,'Google-site fallback target is never eligible for native result collection');
+ A.equal(f.writes,0);
+ f=fixture();
+ f.store.searchHistory[0].status='started';
+ A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3}]),false,'collection cannot precede the durable terminal search receipt');
+ A.equal(f.writes,0);
+ console.log('PASS collection receipt requires terminal search state and native target mode');
  console.log('PASS collection facts require a completed native search receipt, not merely a known target identity');
  f=fixture();
  A.equal(await f.call(task,[{id:'site-a',targetRunId:'forged',collectionStatus:'collected',itemCount:3}]),false);
