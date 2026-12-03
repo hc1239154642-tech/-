@@ -162,3 +162,31 @@ Execution model for this batch: one integration branch, isolated file ownership 
 - The focused workflow includes the existing M153 identity/admission/history/dispatcher contracts, the new catalog identity test, and the new cross-module acceptance test.
 - The latest M153 push run `47051501809` and PR run `47051508242` both failed before any job step: `steps=[]`, `logs_url=null`, log download returns BlobNotFound. Therefore the Node test files are committed but **no real test script execution result is available**. Do not report the tests as passed.
 - PR #94 remains Open / Draft / TEST-ONLY. No merge to the base release branch, no package build, and no Windows Chrome host verification.
+
+
+## 集中批次继续｜统一 SearchTask ID 准入边界（2026-12-03）
+
+### 新发现
+对照实际调用链：
+- Resource Hub 通过 `crypto.randomUUID()` 创建 requestId；
+- `ResourceBookmarkDispatch.build()` 原先允许 1–128 字符任意非空 requestId；
+- `JingSouIdentity.searchTaskId()` 原先只做 512 字符上限校验；
+- 但 background 搜索历史更新与持久化 collection receipt outbox 都要求 `^[a-zA-Z0-9:_-]{20,90}$`。
+
+因此共享派发器可能接受一个合法计划、实际执行网站搜索，但后台历史和 outbox 随后拒绝该任务身份，产生“搜索执行了、历史无法落账”的跨模块断裂。
+
+### 已提交的修复
+- `resource/identity.js`：统一 `searchTaskId()` 为 20–90 字符、仅允许字母数字及 `:_-`，与 background/outbox 准入一致。
+- `resource/bookmark-dispatch.js`：`validPlan()` 与 `matches()` 对损坏/越界身份 fail closed，返回 false 而不是把身份校验异常泄漏给调用方。
+- `tests/m153-dispatcher-uniqueness.cjs`：增加短 ID 拒绝、build 拒绝、invalid plan 不抛异常、matches 不通过；将测试请求 ID 改为满足持久化契约的值。
+- Resource Hub 生产调用使用 `crypto.randomUUID()`，符合新边界；已检查 M153 focused workflow 中其它任务身份夹具，均满足该范围。
+
+### 证据与状态
+- 三个源码/测试文件已回读确认。
+- 提交：
+  - `9207a2c657fc3ace88b45692cf950c13c2ed43d5`（identity）
+  - `7726f61509876512b00f036714838706a3df7551`（dispatcher）
+  - `4b6833e390c45e9b9a3a87f0ef41706b31acd1bf`（regression）
+- 相对前一集成 HEAD `4e28b68c92124b68b50dc8f906411863f233a398`：3 commits ahead / 0 behind；三个目标文件均在当前分支头部。
+- 最新精确 HEAD 的 M153 Push Run `47055974134`、PR Run `47055977576` 均 job-level failure，`steps=[]`、`logs_url=null`，日志 BlobNotFound。没有 Node 测试执行回执，本修复只记为源码已提交、测试待运行，不记 PASS。
+- 不再对同一 runner startup 故障无限重试；保留为外部执行环境阻断，继续推进可独立完成的源码收口。
