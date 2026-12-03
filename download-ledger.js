@@ -16,6 +16,8 @@ function clean(o,check=false){
   const k=check?"downloadId":"id",id=Number(o[k]);
   if(!Number.isSafeInteger(id)||id<0)throw Error("INVALID_ID");
   out[k]=id;
+  const hashFields=check?["sha256","expectedSha256"]:["verifiedOriginalSha256"];
+  for(const field of hashFields)if(out[field]&&!/^[a-f0-9]{64}$/i.test(out[field]))throw Error("INVALID_SHA256");
   if(!check)out.attemptId="chrome-"+id;
   return out;
 }

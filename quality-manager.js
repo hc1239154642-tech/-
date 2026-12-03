@@ -14,7 +14,9 @@ function saveBlob(name,type,content){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 function statusLabel(g){
+  if(g.originalHashMismatch)return "本地文件与已核验原图 SHA-256 不一致";
   if(g.originalHashMatched)return "本地文件 SHA-256 与已核验原图字节证据一致";
+  if(g.verificationFailed)return "本地文件核验未通过："+String(g.latest?.verification?.reason||"图像证据不一致");
   if(g.verified)return "本地文件回读通过：下载字节数、格式与像素一致（原图来源未证明）";
   if(g.completed)return "浏览器报告下载完成 · 磁盘文件仍待核验";
   if(g.failed)return "失败 / 中断";

@@ -44,6 +44,8 @@
         a.verification?.status==="verified-pass"&&
         ["PIXELS_AND_TRANSFER_BYTES_MATCH","PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH"].includes(a.verification?.reason));
       g.originalHashMatched=g.attempts.some(a=>a.status==="completed"&&a.verification?.originalAuthenticity==="sha256-match");
+      g.originalHashMismatch=g.attempts.some(a=>a.status==="completed"&&a.verification?.originalAuthenticity==="mismatch");
+      g.verificationFailed=g.attempts.some(a=>a.verification?.status==="verified-fail");
       g.failed=!g.completed&&TERMINAL.has(g.latest.status)&&g.latest.status!=="completed";
       return g;
     }).sort((a,b)=>b.latest.updatedAt-a.latest.updatedAt);
