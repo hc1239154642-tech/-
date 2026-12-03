@@ -48,7 +48,7 @@ def valid_target_payload(payload):
     if not isinstance(payload,dict) or payload.get("schema")!=1:
         return False
     targets=payload.get("targets",[])
-    if not isinstance(targets,list) or len(targets)!=5 or {x.get("id") for x in targets if isinstance(x,dict)}!=EXPECTED:
+    if not isinstance(targets,list) or len(targets)!=5 or any(not isinstance(x,dict) or set(x)!={"id","name","url","origin","path"} for x in targets) or {x["id"] for x in targets}!=EXPECTED:
         return False
     seen=set()
     for target in targets:
@@ -68,6 +68,15 @@ def valid_target_payload(payload):
         except (KeyError,TypeError,ValueError):
             return False
     return seen==EXPECTED
+
+def allowed_final_host(engine_id,value):
+    """A provider redirect may change path, but must stay on the exact reviewed HTTPS host."""
+    try:
+        host,_=EXPECTED_TARGETS[engine_id]
+        parsed=urlsplit(value)
+        return parsed.scheme=="https" and parsed.netloc==host and not parsed.username and not parsed.password and not parsed.port
+    except (KeyError,TypeError,ValueError):
+        return False
 
 def classify_navigation_error(error):
     """Preserve a safe network error category without persisting the URL or query."""
@@ -103,6 +112,10 @@ async def inspect_target(browser,target,semaphore):
             response=await page.goto(target["url"],wait_until="domcontentloaded",timeout=TIMEOUT_MS)
             row["httpStatus"]=response.status if response else None
             row["finalOriginPath"]=safe_origin_path(page.url)
+            if not allowed_final_host(target["id"],page.url):
+                row["status"]="UNEXPECTED_REDIRECT"
+                row["error"]="final redirect left the reviewed provider host; DOM inspection skipped"
+                return row
             # Bounded passive wait for client-rendered DOM; no interaction.
             await page.wait_for_timeout(1200)
             dom=await page.evaluate("""() => {
