@@ -45,6 +45,8 @@ jobs:
         run: node tests/image-candidate-handoff.cjs
       - name: M155 marked image relation and learner handoff regression
         run: node tests/m155-marked-image-relation.cjs
+      - name: M159 manual result grant to learner candidate handoff
+        run: node tests/m159-manual-grant-learner-bridge.cjs
       - name: 104-engine rule matrix integrity and evidence gate
         run: node tests/104-engine-matrix-integrity.cjs
       - name: 104-engine production catalog parity and regional separation
@@ -194,7 +196,7 @@ jobs:
 
       - name: Syntax check modified runtime modules
         run: |
-          for file in background.js gallery.js gallery-quality.js popup.js tasks.js options.js research/v4-visual-lab/lab.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/formal-bridge.js visual-v4/manual-result-reader.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
+          for file in background.js gallery.js gallery-quality.js popup.js tasks.js options.js research/v4-visual-lab/lab.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/formal-bridge.js visual-v4/manual-result-reader.js visual-v4/manual-result-learner-bridge.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
             node --check "$file"
           done
 
