@@ -98,6 +98,74 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
  });
 }
 
+async function updateBookmarkCollectionHistory(taskId,rows){
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ const seen=new Set();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['collected','empty','failed'].includes(row.collectionStatus)||!Number.isSafeInteger(row.itemCount)||row.itemCount<0||row.itemCount>200||
+     row.collectionStatus==='collected'&&row.itemCount<1||row.collectionStatus!=='collected'&&row.itemCount!==0)return false;
+  seen.add(row.id);
+ }
+ return mutateSearchHistory(async()=>{
+  const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
+  const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
+  const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  if(record.id!==taskId||record.searchTaskId!==taskId||!['completed','partial','cancelled'].includes(record.status)||
+     rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed'&&old?.searchMode==='native')))return false;
+  // Collection state is monotonic, but a failed attempt is retryable:
+  // pending -> failed -> collected|empty. Success/empty are terminal.
+  // A late failure can never downgrade a previously committed success.
+  for(const row of rows){
+   const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
+   const terminal=['collected','empty'].includes(old.collectionStatus);
+   if(terminal&&(old.collectionStatus!==row.collectionStatus||old.collectedCount!==row.itemCount))return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)!==row.itemCount)return false;
+  }
+  const pending=rows.filter(row=>{
+   const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
+   if(['collected','empty'].includes(old.collectionStatus))return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)===row.itemCount)return false;
+   return true;
+  });
+  const now=Date.now(),targets=knownTargets.map(old=>{
+   const row=pending.find(item=>item.id===old.bookmarkId);
+   if(!row||row.targetRunId!==old.targetRunId)return old;
+   return {...old,collectionStatus:row.collectionStatus,collectedCount:row.itemCount,collectionUpdatedAt:now};
+  });
+  const attempted=targets.filter(x=>['collected','empty','failed'].includes(x.collectionStatus));
+  const succeeded=attempted.filter(x=>x.collectionStatus==='collected');
+  const failed=attempted.filter(x=>x.collectionStatus==='failed');
+  const empty=attempted.filter(x=>x.collectionStatus==='empty');
+  const collectionStatus=!attempted.length?'not-started':attempted.length<targets.length?'partial':failed.length?(succeeded.length||empty.length?'partial':'failed'):empty.length?(empty.length===attempted.length?'empty':'partial'):'collected';
+  const collectedCount=succeeded.reduce((n,x)=>n+(x.collectedCount||0),0);
+  const summaryMatches=record.collectionStatus===collectionStatus&&record.collectedCount===collectedCount&&
+   record.collectionSucceededTargets===succeeded.length&&record.collectionFailedTargets===failed.length&&
+   record.collectionAttemptedTargets===attempted.length&&Number.isSafeInteger(record.collectionCompletedAt)&&record.collectionCompletedAt>0;
+  if(!pending.length&&summaryMatches)return true;
+  const updated={...record,collectionStatus,collectedCount,
+   collectionSucceededTargets:succeeded.length,collectionFailedTargets:failed.length,
+   collectionAttemptedTargets:attempted.length,collectionCompletedAt:now,bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;
+  await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+  return true;
+ });
+}
+function removeSearchHistory(ids) {
+  if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
+    throw Error("搜索历史选择无效");
+  const selected=new Set(ids);
+  return mutateSearchHistory(async()=>{
+    const {searchHistory}=await chrome.storage.local.get("searchHistory");
+    const current=Array.isArray(searchHistory)?searchHistory:[];
+    const remaining=current.filter(record=>!selected.has(String(record?.id||record?.taskId||"")));
+    if(remaining.length!==current.length)await chrome.storage.local.set({searchHistory:remaining});
+    return current.length-remaining.length;
+  });
+}
+
 async function addToCollectorGroup(tabId, groupKey, title) {
   if (!groupKey) return;
   let groupId = collectorGroups.get(groupKey);
@@ -665,7 +733,7 @@ async function confirmManualVisualResultsPage(message,sender){
   readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'){
+  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{
       const taskId=JingSouIdentity.bookmarkSearchTaskId(String(message.searchTaskId||''));
@@ -673,6 +741,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
         const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
         return {ok:true,recorded:recorded===true};
+      }
+      if(message.type==='bookmarkSearchCollectionUpdate'){
+        const updated=await updateBookmarkCollectionHistory(taskId,message.targets);
+        return {ok:true,updated};
       }
       const updated=await updateBookmarkSearchHistory(taskId,message.status,message.targets);
       return {ok:true,updated};
