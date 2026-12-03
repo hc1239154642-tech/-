@@ -224,16 +224,16 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
 function bookmarkCollectionHandoff(dispatch,result,query,historyStarted,historyUpdated){
  const context={searchTaskId:dispatch.searchTaskId,query,targets:[]},samples={};
  if(!historyStarted||!historyUpdated)return {context,samples:null};
- const targets=new Map((dispatch.targets||[]).map(target=>[target.id,target]));
+ const targets=new Map((dispatch.targets||[]).map(target=>[target.id,target])),seen=new Set();
  for(const item of result?.results||[]){
   const target=targets.get(item?.id),sample=item?.value?.sample;
-  if(!target||item.status!=='completed'||item.targetRunId!==target.targetRunId||
+  if(!target||seen.has(item.id)||item.status!=='completed'||item.targetRunId!==target.targetRunId||
      item.value?.dispatchStatus!=='verified'||item.value.searchTaskId!==dispatch.searchTaskId||
      item.value.targetRunId!==target.targetRunId||sample?.searchTaskId!==dispatch.searchTaskId||
      sample.targetRunId!==target.targetRunId||!Number.isSafeInteger(sample.id)||sample.id<0||
      typeof sample.documentId!=='string'||!sample.documentId||
      !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)continue;
-  context.targets.push({id:target.id,targetRunId:target.targetRunId});
+  seen.add(item.id);context.targets.push({id:target.id,targetRunId:target.targetRunId});
   samples[target.id]=sample;
  }
  return {context,samples:context.targets.length?samples:null};
