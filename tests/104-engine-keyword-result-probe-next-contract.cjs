@@ -7,6 +7,7 @@ A.ok(payload.targets.every(x=>x.url.startsWith('https://')&&x.origin.startsWith(
 const py=fs.readFileSync('tests/104-engine-keyword-result-probe-next.py','utf8');
 A.ok(py.includes('page.goto(target["url"],wait_until="domcontentloaded",timeout=TIMEOUT_MS)'));
 A.ok(py.includes('page.wait_for_timeout(1200)'));
+A.ok(py.includes('PLAYWRIGHT_CHROMIUM_EXECUTABLE'),'local Chromium override must be optional and explicit');
 for(const token of ['classCandidates','resultCardCandidates','paginationCandidates','classify_probe_status',
  'ACCESS_BLOCKED','HTTP_ERROR','HOME_OR_SHELL_ONLY','NO_RESULT_STRUCTURE','STRUCTURAL_CANDIDATES_UNVERIFIED','DOM_INSPECTION_FAILED',
  'liveVerified":False','siteAdapterAcceptance":False','paginationEvidenceVerified":False','safe_origin_path','URL and query redacted'])
