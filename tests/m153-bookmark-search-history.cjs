@@ -10,8 +10,8 @@ const identity=require('../resource/identity.js');
 const task='m153-search-task-000000000001';
 const id=site=>identity.bookmarkTargetRunId(task,site);
 const record={taskId:task,bookmarkSearch:true,status:'started',count:0,openedCount:0,bookmarkTargets:[
- {bookmarkId:'site-a',targetRunId:id('site-a'),status:'queued',errorCode:''},
- {bookmarkId:'site-b',targetRunId:id('site-b'),status:'queued',errorCode:''}
+ {bookmarkId:'site-a',targetRunId:id('site-a'),searchMode:'native',status:'queued',errorCode:''},
+ {bookmarkId:'site-b',targetRunId:id('site-b'),searchMode:'google-site',status:'queued',errorCode:''}
 ]};
 function fixture(options={}){
  let writes=0,queue=Promise.resolve();const store={searchHistory:[JSON.parse(JSON.stringify(record))]};
@@ -23,8 +23,8 @@ function fixture(options={}){
  return {call:(...args)=>ctx.updateBookmarkSearchHistory(...args),store,get writes(){return writes;}};
 }
 const complete=[
- {id:'site-a',targetRunId:id('site-a'),status:'completed',errorCode:''},
- {id:'site-b',targetRunId:id('site-b'),status:'opened',errorCode:''}
+ {id:'site-a',targetRunId:id('site-a'),searchMode:'native',status:'completed',errorCode:''},
+ {id:'site-b',targetRunId:id('site-b'),searchMode:'google-site',status:'opened',errorCode:''}
 ];
 (async()=>{
  let f=fixture();
@@ -33,6 +33,24 @@ const complete=[
  A.equal(saved.status,'partial');A.equal(saved.count,1);A.equal(saved.openedCount,1);
  A.equal(saved.bookmarkTargets[0].status,'completed');
  A.equal(saved.bookmarkTargets[1].status,'opened');
+ A.equal(await f.call(task,'completed',complete),false,'aggregate status must agree with target outcomes');
+ A.equal(f.writes,0,'mismatched aggregate status must not mutate history');
+ f=fixture();
+ A.equal(await f.call(task,'opened',[
+  {...complete[0],status:'opened'},complete[1]
+ ]),false,'native targets cannot be downgraded to opened tabs');
+ A.equal(f.writes,0);
+ f=fixture();
+ A.equal(await f.call(task,'completed',[
+  complete[0],{...complete[1],status:'completed'}
+ ]),false,'Google-site fallback cannot claim a verified native search');
+ A.equal(f.writes,0);
+ f=fixture();
+ A.equal(await f.call(task,'partial',[
+  complete[0],{...complete[1],searchMode:'native'}
+ ]),false,'receipt mode must match the immutable registered target mode');
+ A.equal(f.writes,0);
+ console.log('PASS aggregate status and native/fallback target modes are enforced before write');
  console.log('PASS search dispatch status is bound to registered task targets');
  A.equal(await f.call(task,'partial',complete),true,'exact duplicate dispatch receipt is idempotent');
  A.equal(f.writes,1);

@@ -64,16 +64,23 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
  const seen=new Set();
  for(const row of rows){
   if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['native','google-site'].includes(row.searchMode)||
+     row.searchMode==='native'&&row.status==='opened'||row.searchMode==='google-site'&&row.status==='completed'||
      !['completed','opened','failed','stale'].includes(row.status)||!['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')||
      row.status==='failed'&&(row.errorCode||'')!=='TARGET_FAILED'||row.status==='stale'&&(row.errorCode||'')!=='PLAN_STALE'||
      ['completed','opened'].includes(row.status)&&(row.errorCode||'')!=='')return false;
   seen.add(row.id);
  }
+ const stale=rows.some(row=>row.status==='stale'),failed=rows.some(row=>row.status==='failed'),
+  completed=rows.some(row=>row.status==='completed'),opened=rows.some(row=>row.status==='opened');
+ const expectedStatus=stale?'cancelled':failed?(completed||opened?'partial':'failed'):opened?(completed?'partial':'opened'):'completed';
+ if(status!==expectedStatus)return false;
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
-  if(rows.length!==knownTargets.length||rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId)))return false;
+  const knownById=new Map(knownTargets.map(old=>[old?.bookmarkId,old]));
+  if(rows.length!==knownTargets.length||rows.some(row=>{const old=knownById.get(row.id);return !old||old.targetRunId!==row.targetRunId||old.searchMode!==row.searchMode;}))return false;
   const byId=new Map(rows.map(row=>[row.id,row]));
   const targets=knownTargets.map(old=>{const row=byId.get(old.bookmarkId);return {...old,status:row.status,errorCode:row.errorCode||''};});
   if(record.status!=='started'){
@@ -101,7 +108,8 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
-  if(rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed')))return false;
+  if(!['completed','partial','cancelled'].includes(record.status)||
+     rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed'&&old?.searchMode==='native')))return false;
   // Collection state is monotonic, but a failed attempt is retryable:
   // pending -> failed -> collected|empty. Success/empty are terminal.
   // A late failure can never downgrade a previously committed success.
