@@ -36,8 +36,12 @@ const rows=[
  {id:'site-c',title:'C',url:'https://c.example/search?q=tree',status:'ready',searchMode:'native'}
 ];
 const picked=Scope.selectedRows(rows,selected),signature=JSON.stringify(['tree',Scope.selectionKey(selected)]);
-const plan=Dispatch.build(picked,'tree',signature,'m153-test-request',1000);
+const plan=Dispatch.build(picked,'tree',signature,'m153-test-request-0001',1000);
 assert.equal(Dispatch.validPlan(plan),true);
+assert.throws(()=>Identity.searchTaskId('short'),/searchTaskId/,'shared task identity must match background/outbox admission bounds');
+assert.throws(()=>Dispatch.build(picked,'tree',signature,'short',1000),/searchTaskId/,'dispatcher must reject IDs that background history cannot persist');
+assert.equal(Dispatch.validPlan({...plan,requestId:'short',searchTaskId:'short'}),false,'invalid persisted task IDs must fail closed without throwing');
+assert.equal(Dispatch.matches({...plan,requestId:'short',searchTaskId:'short'},picked,'tree',signature),false,'invalid task IDs must not match a live plan');
 for(const invalid of [
  {...plan,searchTaskId:'forged-task'},
  {...plan,targets:[{...plan.targets[0],targetRunId:'forged'},plan.targets[1]]},
@@ -61,7 +65,7 @@ assert.equal(plan.targets[0].targetRunId,Identity.bookmarkTargetRunId(plan.searc
    targetRunId:target.targetRunId,items:[{title:'A',url:'https://a.example/item/1'},{title:'B',url:'https://a.example/item/2'}]}});
  const verified=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async target=>nativeReceipt(target)});
  assert.equal(verified.completed,2);assert.equal(verified.opened,0);
- const fallbackPlan=Dispatch.build([rows[1]],'tree',signature,'m153-test-fallback',1001);
+ const fallbackPlan=Dispatch.build([rows[1]],'tree',signature,'m153-test-fallback-0001',1001);
  const opened=await Dispatch.dispatch(fallbackPlan,{admit:async(_target,run)=>run(),execute:async target=>({
   dispatchStatus:'opened',searchTaskId:fallbackPlan.searchTaskId,targetRunId:target.targetRunId,searchMode:'google-site',tabId:21
  })});
