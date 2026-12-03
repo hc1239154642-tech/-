@@ -111,6 +111,8 @@ jobs:
         run: node tests/m150-identity-contract.cjs
       - name: M153 single bookmark dispatcher and receipt contract
         run: node tests/m153-dispatcher-uniqueness.cjs
+      - name: M153 bookmark history URL admission boundaries
+        run: node tests/m153-bookmark-history-target-normalization.cjs
       - name: M153 bookmark search to collection task identity contract
         run: node tests/m153-bookmark-collection-identity.cjs
       - name: M153 collected facts persist separately in bookmark history
