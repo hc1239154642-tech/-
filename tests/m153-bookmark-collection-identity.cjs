@@ -207,5 +207,5 @@ assert.match(hub,/const receiptRecovery=await drainBookmarkCollectionReceipt/,'r
  assert.match(bg,/historyDisabled:true/);
  assert.match(bg,/BOOKMARK_HISTORY_TASK_ID_CONFLICT/);
  console.log('M153 durable history admission: PASS (recorded, history-disabled, conflict, null and exception cases)');
+ console.log('M153 bookmark-search to collection-task identity contract: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
-console.log('M153 bookmark-search to collection-task identity contract: PASS');
