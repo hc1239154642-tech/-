@@ -4,7 +4,7 @@ const row={id:'v4-stocksy',name:'Stocksy',category:'design',registryClass:'candi
 const registry={pendingCandidates:[row],get:id=>id===row.id?row:null};
 const expansion={handoff:(_rows,id)=>({id,home:row.home,source:row.source,instruction:'在 Stocksy 官网人工上传；不是全网反搜。',status:'MANUAL_ONLY',limits:{maxBytes:null}})};
 const h=H.create(registry,expansion,row.id);
-A.equal(h.schema,'jingsou-manual-handoff-1');A.equal(h.action,'OPEN_OFFICIAL_PAGE');A.equal(h.status,'USER_ACTION_REQUIRED');A.equal(h.executionMode,'MANUAL_ONLY');
+A.equal(h.schema,'jingsou-manual-handoff-2');A.equal(h.handoffType,'manual-candidate');A.equal(h.action,'OPEN_OFFICIAL_PAGE');A.equal(h.status,'USER_ACTION_REQUIRED');A.equal(h.executionMode,'MANUAL_ONLY');A.equal(h.formalExecutorEligible,false);
 A.equal(h.automatedUpload,false);A.equal(h.automatedSubmit,false);A.equal(h.automatedCollection,false);A.equal(h.requiresUserGesture,true);
 A.equal(h.targetUrl,row.home);A.equal(h.evidenceUrl,row.source);
 A.throws(()=>H.create(registry,expansion,'v4-etsy'),/待核验记录/);
@@ -19,4 +19,12 @@ A.equal(H.senderAllowed({id:'abcdefghijklmnop',url:base+'research/v4-visual-lab/
 A.equal(H.senderAllowed({id:'abcdefghijklmnop',url:base+'popup.html'},'abcdefghijklmnop',base),false);
 A.equal(H.senderAllowed({id:'abcdefghijklmnop',url:'https://evil.example/options.html'},'abcdefghijklmnop',base),false);
 A.equal(H.senderAllowed({id:'other',url:base+'options.html'},'abcdefghijklmnop',base),false);
+A.equal(H.formatLimits({maxBytes:2000000}), '文件大小 ≤ 2 MB');
+A.equal(H.formatLimits({maxBytesExclusive:50000000,formats:['jpg','png']}), '文件大小 < 50 MB；格式：JPG / PNG');
+A.match(H.formatLimits({}),/未给出可核验的数值上传限制/);
+A.throws(()=>H.normalizeLimits({maxBytes:'2000000'}),/数值限制无效/);
+A.throws(()=>H.normalizeLimits({unknownLimit:1}),/未知限制字段/);
+A.throws(()=>H.normalizeLimits({formats:['jpg','../../evil']}),/文件格式限制无效/);
+A.throws(()=>H.create({pendingCandidates:[row],get:()=>({...row})},expansion,row.id),/待核验记录/);
+
 console.log('PASS manual handoff contract: candidate identity, HTTPS evidence, user gesture, no automated upload/submit/collection, sender allowlist');
