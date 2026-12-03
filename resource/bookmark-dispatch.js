@@ -32,8 +32,23 @@
   if(!plan||plan.schema!==1||plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||rows.length!==plan.targets.length)return false;
   return rows.every((row,index)=>{const target=plan.targets[index];return row?.id===target.id&&target.targetRunId===Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
  }
+ function validPlan(plan){
+  if(!plan||plan.schema!==1||typeof plan.requestId!=='string'||!plan.requestId||plan.requestId.length>128||
+     plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||typeof plan.query!=='string'||!plan.query.trim()||plan.query.length>512||
+     typeof plan.selectionSignature!=='string'||!plan.selectionSignature||plan.selectionSignature.length>8192||
+     !Number.isSafeInteger(plan.createdAt)||plan.createdAt<1||!Array.isArray(plan.targets)||!plan.targets.length||plan.targets.length>MAX_TARGETS)return false;
+  const seen=new Set();
+  return plan.targets.every(target=>{
+   if(!target||typeof target.id!=='string'||!target.id||target.id.length>512||seen.has(target.id)||
+      target.targetRunId!==Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)||
+      typeof target.title!=='string'||!target.title||target.title.length>180||
+      safeTargetUrl(target.url)!==target.url)return false;
+   seen.add(target.id);
+   return target.searchMode==='native'&&target.status==='ready'||target.searchMode==='google-site'&&target.status==='fallback';
+  });
+ }
  async function dispatch(plan,{admit,execute,isCurrent=()=>true}={}){
-  if(!plan||plan.schema!==1||!Array.isArray(plan.targets)||typeof admit!=='function'||typeof execute!=='function'||typeof isCurrent!=='function')throw Error('书签搜索派发参数无效');
+  if(!validPlan(plan)||typeof admit!=='function'||typeof execute!=='function'||typeof isCurrent!=='function')throw Error('书签搜索派发参数无效或计划身份无效');
   const results=[];
   for(const target of plan.targets){
    if(!isCurrent(plan)){results.push({id:target.id,targetRunId:target.targetRunId,status:'stale',error:'搜索计划已变化'});break;}
@@ -49,5 +64,5 @@
    failed:results.filter(x=>x.status==='failed').length,
    stopped:results.some(x=>x.status==='stale'),results};
  }
- return Object.freeze({MAX_TARGETS,safeTargetUrl,build,matches,dispatch});
+ return Object.freeze({MAX_TARGETS,safeTargetUrl,build,matches,validPlan,dispatch});
 });
