@@ -86,3 +86,16 @@ First host testing is not release acceptance. Release still requires applicable 
 - No Windows Chrome host receipt is attached to this commit.
 - No verified TEST archive is attached to this commit.
 - PR #94 remains Draft / TEST-ONLY; do not merge or publish.
+
+
+## 2026-12-03｜M159 人工授权绑定反例扩展
+
+对 `visual-v4/manual-result-learner-bridge.js` 的人工结果页只读凭证校验进行边界复审。新增 `tests/m159-manual-grant-learner-bridge.cjs` 负例：
+- grant expiresAt 早于当前时间或不等于 authorizedAt + 5 分钟；
+- authorizedAt 位于未来；
+- pageUrl 带 query；
+- target origin 与 grant origin 不一致；
+- 当前标签仍在 loading；
+- 确认历史 documentId 或 grantExpiresAt 与凭证不一致。
+
+这些反例必须 fail closed。生产授权边界仍为只读；不会通过该授权自动上传、提交或采集。测试源码已更新并完成 V8 语法解析，但由于 GitHub Actions Job 在步骤启动前失败，本轮原生 Node 测试为 NOT RUN，不记 PASS。Windows Chrome 实机门禁仍 OPEN。
