@@ -22,12 +22,18 @@ assert module.allowed_final_host("swisscows","https://swisscows.com/en/web?query
 assert not module.allowed_final_host("swisscows","https://evil.example/en/web?query=landscape%20architecture")
 assert not module.allowed_final_host("swisscows","http://swisscows.com/en/web?query=landscape%20architecture")
 assert not module.allowed_final_host("swisscows","https://user:secret@swisscows.com/en/web?query=landscape%20architecture")
+assert module.allowed_final_host("duckduckgo-images","https://duckduckgo.com/?q=landscape%20architecture&iax=images&ia=images")
+assert module.allowed_final_host("flickr","https://www.flickr.com/search/?text=landscape%20architecture")
+assert module.allowed_final_host("yahoo-hk","https://hk.search.yahoo.com/search?p=landscape%20architecture")
 base={"schema":1,"targets":[
  {"id":"swisscows","name":"Swisscows","url":"https://swisscows.com/en/web?query=landscape%20architecture","origin":"https://swisscows.com","path":"/en/web"},
  {"id":"yahoo-tw","name":"Yahoo","url":"https://tw.search.yahoo.com/search?p=landscape%20architecture","origin":"https://tw.search.yahoo.com","path":"/search"},
  {"id":"searxng-leptons","name":"Leptons","url":"https://search.leptons.xyz/searxng/search?q=landscape%20architecture","origin":"https://search.leptons.xyz","path":"/searxng/search"},
  {"id":"paulgo","name":"PaulGo","url":"https://paulgo.io/search?q=landscape%20architecture","origin":"https://paulgo.io","path":"/search"},
- {"id":"naver","name":"Naver","url":"https://search.naver.com/search.naver?where=nexearch&query=landscape%20architecture","origin":"https://search.naver.com","path":"/search.naver"}]}
+ {"id":"naver","name":"Naver","url":"https://search.naver.com/search.naver?where=nexearch&query=landscape%20architecture","origin":"https://search.naver.com","path":"/search.naver"},
+ {"id":"duckduckgo-images","name":"DuckDuckGo 图片","url":"https://duckduckgo.com/?q=landscape%20architecture&iax=images&ia=images","origin":"https://duckduckgo.com","path":"/"},
+ {"id":"flickr","name":"Flickr","url":"https://www.flickr.com/search/?text=landscape%20architecture","origin":"https://www.flickr.com","path":"/search/"},
+ {"id":"yahoo-hk","name":"Yahoo 香港","url":"https://hk.search.yahoo.com/search?p=landscape%20architecture","origin":"https://hk.search.yahoo.com","path":"/search"}]}
 assert module.valid_target_payload(base)
 for mutate in [
  lambda x:x["targets"][0].update(url="http://swisscows.com/en/web?query=landscape%20architecture"),
