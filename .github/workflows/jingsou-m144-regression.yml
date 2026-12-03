@@ -43,6 +43,8 @@ jobs:
         run: node tests/manual-result-reader.cjs
       - name: M155 candidate ledger decisions and provenance regression
         run: node tests/image-candidate-handoff.cjs
+      - name: M155 marked image relation and learner handoff regression
+        run: node tests/m155-marked-image-relation.cjs
       - name: 104-engine rule matrix integrity and evidence gate
         run: node tests/104-engine-matrix-integrity.cjs
       - name: 104-engine production catalog parity and regional separation
