@@ -14,6 +14,7 @@ function saveBlob(name,type,content){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 function statusLabel(g){
+  if(g.originalHashMatched)return "本地文件 SHA-256 与已核验原图字节证据一致";
   if(g.verified)return "本地文件回读通过：下载字节数、格式与像素一致（原图来源未证明）";
   if(g.completed)return "浏览器报告下载完成 · 磁盘文件仍待核验";
   if(g.failed)return "失败 / 中断";
@@ -75,7 +76,8 @@ function render(){
           if(!format)throw new Error("不支持的图像文件头");
           bitmap=await createImageBitmap(f);
           if(!confirm(`确认将所选文件的核验结果关联到下载 ID #${id}？必须先核对文件与下载记录对应。`))return;
-          const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size},record);
+          const sha256=f.size<=64*1024*1024?await core.sha256Bytes(await f.arrayBuffer()):"";
+          const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},record);
           if(globalThis.JingSouDownloadLedger){
             await JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)});
           }else{
@@ -84,7 +86,7 @@ function render(){
             await chrome.storage.local.set({downloadQualityChecks:{...checks,[id]:result}});
           }
           checks={...checks,[id]:result};
-          output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · ${result.reason} · 来源真实性未证明`;
+          output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · SHA-256 ${result.contentHashStatus} · ${result.reason} · ${result.originalAuthenticity==="sha256-match"?"原图字节一致":"来源真实性未证明"}`;
           render();
         }catch(e){output.textContent="核验失败："+String(e?.message||e);}
         finally{bitmap?.close?.();input.value="";input.disabled=false;sel.disabled=false;}

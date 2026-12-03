@@ -2,8 +2,8 @@
 (function(root){
 "use strict";
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks";
-const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
-const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity"]);
+const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
+const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
 function redact(v){return String(v??"").replace(/https?:\/\/\S+/gi,"[URL_REDACTED]").replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]").replace(/[\r\n\t]/g," ").slice(0,140);}
 function clean(o,check=false){
   if(!o||typeof o!=="object")throw Error("INVALID_RECORD");

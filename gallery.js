@@ -226,9 +226,12 @@ async function verifySelectedSavedImage(event) {
     bitmap=await createImageBitmap(file);
     if(!bitmap.width||!bitmap.height)throw new Error("本地图片无法解码");
     const mb=(file.size/1048576).toFixed(2);
+    const sha256=file.size<=64*1024*1024&&globalThis.JingSouQualityCore
+      ? await JingSouQualityCore.sha256Bytes(await file.arrayBuffer()) : "";
     output.textContent="本地文件已核验：" + format + " · " +
       bitmap.width + " × " + bitmap.height + " px · " + mb +
-      " MB。此为所选磁盘文件的实际解码尺寸，不等于搜索页面标称尺寸。";
+      " MB · SHA-256 " + (sha256||"未计算（文件超过64MB或加密接口不可用）") +
+      "。此为所选磁盘文件的实际字节与解码尺寸，不等于搜索页面标称尺寸。";
   }catch(error){
     output.textContent="本地文件核验失败："+String(error?.message||"图片无法解码");
   }finally{

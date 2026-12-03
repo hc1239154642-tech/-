@@ -28,6 +28,7 @@
         expectedWidth:num(r.verifiedOriginalWidth),expectedHeight:num(r.verifiedOriginalHeight),
         bytesReceived:num(r.bytesReceived),totalBytes:num(r.totalBytes),
         reportedMime:clean(r.reportedMime,100),quality:clean(r.quality,50),
+        verifiedOriginalSha256:clean(r.verifiedOriginalSha256,64),photoEvidenceId:clean(r.photoEvidenceId,140),
         verification:checks[String(r.id)]||null
       });
     }
@@ -41,7 +42,8 @@
       // They cannot qualify as the stronger RC4.3 completed-file proof.
       g.verified=g.attempts.some(a=>a.status==="completed"&&
         a.verification?.status==="verified-pass"&&
-        a.verification?.reason==="PIXELS_AND_TRANSFER_BYTES_MATCH");
+        ["PIXELS_AND_TRANSFER_BYTES_MATCH","PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH"].includes(a.verification?.reason));
+      g.originalHashMatched=g.attempts.some(a=>a.status==="completed"&&a.verification?.originalAuthenticity==="sha256-match");
       g.failed=!g.completed&&TERMINAL.has(g.latest.status)&&g.latest.status!=="completed";
       return g;
     }).sort((a,b)=>b.latest.updatedAt-a.latest.updatedAt);
@@ -59,10 +61,14 @@
     if(received!==size)return {matched:false,reason:"SELECTED_FILE_SIZE_MISMATCH"};
     return {matched:true,reason:"TRANSFER_BYTES_MATCH"};
   }
-  function checkFile({format,width,height,size},record){
+  function checkFile({format,width,height,size,sha256},record){
     const w=positiveInteger(width),h=positiveInteger(height),bytes=positiveInteger(size);
     const knownFormats=new Set(["JPEG","PNG","GIF","WEBP","AVIF","BMP"]);
-    const common={format:clean(format,10),width:w,height:h,bytes,
+    const actualSha=typeof sha256==="string"&&/^[a-f0-9]{64}$/i.test(sha256)?sha256.toLowerCase():"";
+    const expectedSha=typeof record?.verifiedOriginalSha256==="string"&&/^[a-f0-9]{64}$/i.test(record.verifiedOriginalSha256)?record.verifiedOriginalSha256.toLowerCase():"";
+    const evidenceId=clean(record?.photoEvidenceId,140);
+    const common={format:clean(format,10),width:w,height:h,bytes,sha256:actualSha,
+      expectedSha256:expectedSha,photoEvidenceId:evidenceId,contentHashStatus:expectedSha?"pending":"not-comparable",
       checkedAt:Date.now(),originalAuthenticity:"not-established"};
     if(!knownFormats.has(String(format).toUpperCase())||!w||!h||!Number.isSafeInteger(w*h)||!bytes)return {...common,status:"verified-fail",reason:"INVALID_IMAGE"};
     const transfer=transferProof(record,bytes);
@@ -79,16 +85,35 @@
       return {...common,status:"verification-inconclusive",reason:"NO_DIMENSION_BASELINE"};
     if(w<referenceW||h<referenceH)
       return {...common,status:"verification-inconclusive",reason:"BELOW_DECLARED_DIMENSIONS"};
-    return {...common,status:"verified-pass",reason:"PIXELS_AND_TRANSFER_BYTES_MATCH"};
+    if(record?.quality==="verified-original"&&!expectedSha)
+      return {...common,contentHashStatus:"missing-baseline",status:"verification-inconclusive",reason:"ORIGINAL_SHA256_BASELINE_MISSING"};
+    if(expectedSha&&!evidenceId)
+      return {...common,contentHashStatus:"missing-evidence-id",status:"verification-inconclusive",reason:"ORIGINAL_EVIDENCE_ID_MISSING"};
+    if(expectedSha&&!actualSha)
+      return {...common,contentHashStatus:"not-computed",status:"verification-inconclusive",reason:"LOCAL_SHA256_MISSING"};
+    if(expectedSha&&actualSha!==expectedSha)
+      return {...common,contentHashStatus:"mismatch",originalAuthenticity:"mismatch",status:"verified-fail",reason:"ORIGINAL_SHA256_MISMATCH"};
+    if(expectedSha)
+      return {...common,contentHashStatus:"matched",originalAuthenticity:"sha256-match",status:"verified-pass",reason:"PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH"};
+    return {...common,contentHashStatus:actualSha?"computed-no-baseline":"not-computed",status:"verified-pass",reason:"PIXELS_AND_TRANSFER_BYTES_MATCH"};
   }
-  const FIELDS=["taskId","resultId","qualityIntent","attemptId","downloadId","sourceEngine","originalLinkStatus","status","retryMode","failureCategory","errorCode","updatedAt","downloadAttempts","manualRetries","reportedMime","bytesReceived","expectedWidth","expectedHeight","actualWidth","actualHeight","actualFormat","verificationStatus","verificationReason"];
+  async function sha256Bytes(value,cryptoApi=globalThis.crypto){
+    if(!cryptoApi?.subtle?.digest)throw Error("WEB_CRYPTO_UNAVAILABLE");
+    const bytes=value instanceof Uint8Array?value:new Uint8Array(value);
+    if(!bytes.byteLength)throw Error("EMPTY_FILE");
+    const digest=await cryptoApi.subtle.digest("SHA-256",bytes);
+    return [...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
+  }
+  const FIELDS=["taskId","resultId","qualityIntent","attemptId","downloadId","sourceEngine","originalLinkStatus","status","retryMode","failureCategory","errorCode","updatedAt","downloadAttempts","manualRetries","reportedMime","bytesReceived","expectedWidth","expectedHeight","sourceSha256","photoEvidenceId","actualSha256","expectedSha256","contentHashStatus","actualWidth","actualHeight","actualFormat","verificationStatus","verificationReason"];
   function rows(groups){
     return groups.flatMap(g=>g.attempts.map(a=>({
       taskId:g.taskId,resultId:g.resultId,qualityIntent:g.qualityIntent,attemptId:a.attemptId,downloadId:a.downloadId,
       status:a.status,sourceEngine:a.sourceEngine,originalLinkStatus:a.originalLinkStatus,retryMode:a.retryMode,failureCategory:a.failureCategory,errorCode:a.errorCode,
       updatedAt:a.updatedAt,downloadAttempts:g.downloadAttempts,manualRetries:g.manualRetries,
       reportedMime:a.reportedMime,bytesReceived:a.bytesReceived,expectedWidth:a.expectedWidth||a.previewWidth,
-      expectedHeight:a.expectedHeight||a.previewHeight,actualWidth:a.verification?.width||"",
+      expectedHeight:a.expectedHeight||a.previewHeight,sourceSha256:a.verifiedOriginalSha256||"",photoEvidenceId:a.photoEvidenceId||"",
+      actualSha256:a.verification?.sha256||"",expectedSha256:a.verification?.expectedSha256||"",
+      contentHashStatus:a.verification?.contentHashStatus||"unverified",actualWidth:a.verification?.width||"",
       actualHeight:a.verification?.height||"",actualFormat:a.verification?.format||"",
       verificationStatus:a.verification?.status||"unverified",verificationReason:a.verification?.reason||""
     })));
@@ -102,5 +127,5 @@
       note:"Browser completion and file-quality verification are separate; pixel checks do not prove source authenticity.",
       records:rows(groups)},null,2);
   }
-  return {logicalKey,summarize,checkFile,transferProof,rows,csv,json,FIELDS};
+  return {logicalKey,summarize,checkFile,transferProof,sha256Bytes,rows,csv,json,FIELDS};
 });
