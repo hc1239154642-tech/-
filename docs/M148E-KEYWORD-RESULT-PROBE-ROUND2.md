@@ -134,3 +134,12 @@
 - DuckDuckGo Images、Flickr、Yahoo 香港
 
 目标仍从正式 `ENGINE_CATALOG` 生成；每站固定中性查询，严格校验 host/path/query；最终重定向必须留在该站点精确 HTTPS host，离站立即跳过 DOM。探测仍不点击、不滚动、不登录、不上传、不提交、不下载，不提升 parser 或分页验收状态。
+
+
+### 综合八站本地导航回执（2026-12-03）
+
+- 本地使用 Playwright + 系统 Chromium 对合并后的 8 个正式引擎模板发起导航：Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver、DuckDuckGo Images、Flickr、Yahoo 香港。
+- 8/8 均在浏览器导航层返回 `ERR_BLOCKED_BY_ADMINISTRATOR`，分类为 `ENVIRONMENT_BLOCKED`；没有取得 HTTP 状态、最终 URL 或 DOM。
+- 这是当前本地浏览器执行环境阻断，不是 8 个网站不可达的结论。不得新增 parser，不得将 8 个状态改为 PASS。
+- 本地目标生成/分类测试使用从当前生产目录逐条核对的 8 条正式引擎模板 fixture；目标生成器/静态契约、Python 分类边界及 py_compile 均通过。完整仓库 CI 仍因 GitHub Hosted Runner 未分配而 NOT_RUN。
+- 机器可读记录：`docs/evidence/M148-R3-FOURTH-KEYWORD-PROBE-LOCAL-2026-12-03.json`。所有 liveVerified、siteAdapterAcceptance、paginationEvidenceVerified 均为 false。
