@@ -37,6 +37,15 @@ const rows=[
 ];
 const picked=Scope.selectedRows(rows,selected),signature=JSON.stringify(['tree',Scope.selectionKey(selected)]);
 const plan=Dispatch.build(picked,'tree',signature,'m153-test-request',1000);
+assert.equal(Dispatch.validPlan(plan),true);
+for(const invalid of [
+ {...plan,searchTaskId:'forged-task'},
+ {...plan,targets:[{...plan.targets[0],targetRunId:'forged'},plan.targets[1]]},
+ {...plan,targets:[{...plan.targets[0],url:'javascript:alert(1)'},plan.targets[1]]},
+ {...plan,targets:[plan.targets[0],plan.targets[0]]},
+ {...plan,targets:[{...plan.targets[0],searchMode:'unknown'},plan.targets[1]]},
+ {...plan,targets:[]}
+])assert.equal(Dispatch.validPlan(invalid),false,'forged or malformed dispatch plan must be rejected');
 assert.deepEqual(plan.targets.map(x=>x.id),['site-a','site-c']);
 assert.equal(plan.targets[0].targetRunId,Identity.bookmarkTargetRunId(plan.searchTaskId,'site-a'));
 (async()=>{
