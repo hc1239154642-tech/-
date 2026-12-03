@@ -82,10 +82,14 @@ function nativeReceipt(target){
  const receiptStart=hub.indexOf('function validateBookmarkCollectionReceipt(');
  const receiptEnd=hub.indexOf('\nasync function writePending(',receiptStart);
  A.ok(receiptStart>=0&&receiptEnd>receiptStart);
- const receiptContext={JingSouIdentity:Identity,same:(a,b)=>JSON.stringify(a)===JSON.stringify(b)};
+ const sameStart=hub.indexOf('function same('),sameEnd=hub.indexOf('\nfunction canonical(',sameStart);
+ A.ok(sameStart>=0&&sameEnd>sameStart,'the test must use the production structural equality contract');
+ const receiptContext={JingSouIdentity:Identity};
  vm.createContext(receiptContext);
- vm.runInContext(hub.slice(receiptStart,receiptEnd)+
+ vm.runInContext(hub.slice(sameStart,sameEnd)+'\n'+hub.slice(receiptStart,receiptEnd)+
   ';globalThis.validateReceipt=validateBookmarkCollectionReceipt;globalThis.drainReceipt=drainBookmarkCollectionReceipt;',receiptContext);
+ A.equal(receiptContext.same({a:1,b:2},{b:2,a:1}),true,'storage key order must not affect outbox equality');
+ A.equal(receiptContext.same([1,2],[2,1]),false,'outbox arrays remain order-sensitive');
  const validate=receiptContext.validateReceipt,drain=receiptContext.drainReceipt;
  A.deepEqual(JSON.parse(JSON.stringify(validate(receipt))),receipt);
  A.throws(()=>validate({...receipt,targets:[{...receipt.targets[0],targetRunId:'forged'}]}),/身份或数量无效/);
