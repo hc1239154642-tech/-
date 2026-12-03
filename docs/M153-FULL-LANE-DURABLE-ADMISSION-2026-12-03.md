@@ -71,4 +71,4 @@ Correction:
 
 Also corrected a test-harness sequencing issue in `tests/m153-bookmark-collection-identity.cjs`: bookmark context recovery assertions are now awaited by the main test runner rather than launched in an unawaited async IIFE. Retry and resume checks now explicitly assert that the exact original task and same-session document evidence are required before collection proceeds.
 
-Latest code checkpoint: `7eaf9d95ea8c6256313e8b1a5935f0e72f0c7c38` (78 ahead / 0 behind at time of this note). CI remains job-initialization blocked where GitHub reports `steps=null`, `logs_url=null`, and no artifacts; no source test result is inferred from those failed runs.
+Latest code checkpoint: `72c6809f7c36f0adefbf0dbb817844a41d98d99c` (80 ahead / 0 behind). CI remains job-initialization blocked where GitHub reports `steps=null`, `logs_url=null`, and no artifacts; no source test result is inferred from those failed runs.
