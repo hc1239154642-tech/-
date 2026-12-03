@@ -352,7 +352,7 @@ if($('recoverFormalSearch'))$('recoverFormalSearch').onclick=()=>openSearches(tr
 (async()=>{try{
  const saved=(await chrome.storage.local.get(KEY))[KEY];snapshot=saved??null;snapshotKnown=true;pendingTask=await readPending();renderPending();
  if(saved!==undefined&&saved!==null){try{const checked=ResourceCatalog.library({tree:saved.tree,rules:saved.rules??{},collectRules:saved.collectRules??{},collection:saved.collection??null},ResourceHub,ResourceCollector,true);for(const r of Object.values(checked.collectRules))ResourceCollector.validateSelectors(r,document);({tree,rules,collectRules,collection}=checked);}catch(e){throw Error('已保存资源库或规则损坏，已禁止写入；可导入有效备份：'+e.message);}if(collection){catalog=ResourceCatalog.aggregate(collection.batches);showContext();renderCatalog();}}
- busy=true;try{await drainHistory();const receiptRecovery=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);if(receiptRecovery.status==='pending')status('资源库已载入；书签采集历史回执待补偿：'+receiptRecovery.error);loaded=true;render();historyControls();await renderHealth();}finally{busy=false;historyControls();}
+ busy=true;try{await drainHistory();let receiptRecovery;try{receiptRecovery=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);}catch(e){receiptRecovery={status:'pending',error:e.message};}if(receiptRecovery.status==='pending')status('资源库已载入；书签采集历史回执待补偿：'+receiptRecovery.error);loaded=true;render();historyControls();await renderHealth();}finally{busy=false;historyControls();}
 }catch(e){status('读取失败：'+e.message);}})();
 
 // Feedback is only accepted while the same document and evidence remain available.
@@ -897,6 +897,8 @@ async function collectResources(retry=false){
  let selection=new Set(initialSelection),prior=collection,bookmarkContext=null,verifiedSamples=null;
  busy=true;
  try{
+  const pendingReceipt=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);
+  if(pendingReceipt.status==='pending')throw Error('上一次书签采集历史回执尚未确认，已保留补偿记录；本次不启动新采集');
   if(!retry){
    bookmarkContext=activeBookmarkSearch;
    if(!bookmarkContext||bookmarkContext.query!==query){const stored=await chrome.storage.local.get('resourceBookmarkSearchContext');bookmarkContext=stored.resourceBookmarkSearchContext||null;}
