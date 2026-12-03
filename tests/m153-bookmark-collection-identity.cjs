@@ -152,8 +152,42 @@ async function testHistoryAdmission(response,throws=false){
  assert.equal(calls[0].targets[0].targetRunId,targetRunId);
  return {dispatch:admitted.dispatch,historyStarted:admitted.historyStarted};
 }
+const receiptHelperStart=hub.indexOf('function validateBookmarkCollectionReceipt(');
+const receiptHelperEnd=hub.indexOf('\nasync function writePending(',receiptHelperStart);
+assert.ok(receiptHelperStart>=0&&receiptHelperEnd>receiptHelperStart,'durable collection receipt outbox helpers must exist');
+const receiptContext={JingSouIdentity:Identity,same:(a,b)=>JSON.stringify(a)===JSON.stringify(b)};
+vm.createContext(receiptContext);
+vm.runInContext(hub.slice(receiptHelperStart,receiptHelperEnd)+';globalThis.validateReceipt=validateBookmarkCollectionReceipt;globalThis.drainReceipt=drainBookmarkCollectionReceipt;',receiptContext);
+const receiptApi={validate:receiptContext.validateReceipt,drain:receiptContext.drainReceipt};
+const receipt={version:1,searchTaskId:taskId,targets:[
+ {id:siteId,targetRunId,collectionStatus:'collected',itemCount:3}
+]};
+async function testDurableCollectionReceiptOutbox(){
+ let value=structuredClone(receipt),sent=0,removed=0;
+ const storage={
+  get:async key=>({[key]:value}),
+  remove:async key=>{removed++;value=undefined;}
+ };
+ const locks={request:async(_name,fn)=>fn()};
+ let result=await receiptApi.drain(storage,async()=>{sent++;return {ok:true,updated:false};},locks,'pending');
+ assert.equal(result.status,'pending');assert.ok(value);assert.equal(removed,0);
+ result=await receiptApi.drain(storage,async()=>{sent++;throw Error('service worker unavailable');},locks,'pending').catch(e=>({status:'error'}));
+ assert.equal(result.status,'error');assert.ok(value);assert.equal(removed,0);
+ result=await receiptApi.drain(storage,async message=>{sent++;assert.equal(message.searchTaskId,taskId);return {ok:true,updated:true};},locks,'pending');
+ assert.equal(result.status,'delivered');assert.equal(value,undefined);assert.equal(removed,1);
+ value=structuredClone(receipt);
+ await assert.rejects(()=>receiptApi.drain(storage,async()=>{value={...receipt,targets:[{...receipt.targets[0],itemCount:4}]};return {ok:true,updated:true};},locks,'pending'),/已被其他任务替换/);
+ assert.equal(value.targets[0].itemCount,4,'newer outbox payload must not be deleted by a late acknowledgement');
+ assert.throws(()=>receiptApi.validate({...receipt,targets:[{...receipt.targets[0],targetRunId:'forged'}]}),/身份或数量无效/);
+ assert.throws(()=>receiptApi.validate({...receipt,targets:[{...receipt.targets[0],collectionStatus:'collected',itemCount:0}]}),/身份或数量无效/);
+ console.log('PASS bookmark collection receipt outbox survives failed delivery and only clears exact acknowledged payload');
+}
+assert.match(hub,/update\[BOOKMARK_RECEIPT\]=validateBookmarkCollectionReceipt\(bookmarkReceipt\)/,'receipt intent must be stored in the same commit write as the resource snapshot');
+assert.match(hub,/writePending\(checkpoint,null,null,bookmarkReceipt\)/,'all-failed collection task must also stage its durable receipt');
+assert.match(hub,/const bookmarkReceipt=bookmarkCollectionReceiptForTask\(checkpoint\)/);
+assert.match(hub,/await drainBookmarkCollectionReceipt\(chrome\.storage\.local/,'startup must retry a pending receipt');
 (async()=>{
- await testBookmarkContextRecovery();
+ await testBookmarkContextRecovery();\n await testDurableCollectionReceiptOutbox();
  assert.deepEqual(await testHistoryAdmission({ok:true,recorded:true}),{dispatch:true,historyStarted:true});
  assert.deepEqual(await testHistoryAdmission({ok:true,recorded:false,historyDisabled:true}),{dispatch:true,historyStarted:false});
  assert.deepEqual(await testHistoryAdmission({ok:false,recorded:false}),{dispatch:false,historyStarted:false});
