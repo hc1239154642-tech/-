@@ -247,10 +247,11 @@ t('remaining provider evidence batch 02 preserves uncertainty, privacy and no-au
   if(spec.mode!=='manual')A.throws(()=>ctx.V4Expansion.handoff(all,id),/没有人工上传交接协议/);
  }
 });
-t('JavaScript and JSON visual candidate catalogs remain synchronized for evidence-bearing fields',()=>{
+t('JavaScript and JSON visual candidate catalogs remain byte-semantic mirrors across every field',()=>{
  const json=JSON.parse(read('research/v4-visual-lab/catalog.json'));
- const keys=['id','name','mode','evidence','source','home','note'];
- const project=rows=>Array.from(rows,row=>keys.map(key=>row[key]??null));
- A.deepEqual(project(ctx.V4VisualCandidates),project(json));
+ const normalize=rows=>Array.from(rows,row=>Object.fromEntries(Object.keys(row).sort().map(key=>[key,row[key]])))
+  .sort((a,b)=>a.id.localeCompare(b.id));
+ A.equal(json.length,ctx.V4VisualCandidates.length);
+ A.deepEqual(normalize(json),normalize(ctx.V4VisualCandidates));
 });
 console.log('TOTAL',n,'PASS; 40 candidates remain evidence-bounded and non-executable');
