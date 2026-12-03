@@ -29,23 +29,27 @@
   return Object.freeze({schema:1,requestId,searchTaskId,query,selectionSignature,createdAt,targets:Object.freeze(targets)});
  }
  function matches(plan,rows,query,selectionSignature){
-  if(!plan||plan.schema!==1||plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||rows.length!==plan.targets.length)return false;
-  return rows.every((row,index)=>{const target=plan.targets[index];return row?.id===target.id&&target.targetRunId===Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
+  try{
+   if(!plan||plan.schema!==1||plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||!Array.isArray(plan.targets)||rows.length!==plan.targets.length)return false;
+   return rows.every((row,index)=>{const target=plan.targets[index];return row?.id===target.id&&target.targetRunId===Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
+  }catch{return false;}
  }
  function validPlan(plan){
-  if(!plan||plan.schema!==1||typeof plan.requestId!=='string'||!plan.requestId||plan.requestId.length>128||
-     plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||typeof plan.query!=='string'||!plan.query.trim()||plan.query.length>512||
-     typeof plan.selectionSignature!=='string'||!plan.selectionSignature||plan.selectionSignature.length>8192||
-     !Number.isSafeInteger(plan.createdAt)||plan.createdAt<1||!Array.isArray(plan.targets)||!plan.targets.length||plan.targets.length>MAX_TARGETS)return false;
-  const seen=new Set();
-  return plan.targets.every(target=>{
-   if(!target||typeof target.id!=='string'||!target.id||target.id.length>512||seen.has(target.id)||
-      target.targetRunId!==Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)||
-      typeof target.title!=='string'||!target.title||target.title.length>180||
-      safeTargetUrl(target.url)!==target.url)return false;
-   seen.add(target.id);
-   return target.searchMode==='native'&&target.status==='ready'||target.searchMode==='google-site'&&target.status==='fallback';
-  });
+  try{
+   if(!plan||plan.schema!==1||typeof plan.requestId!=='string'||!plan.requestId||plan.requestId.length>90||
+      plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||typeof plan.query!=='string'||!plan.query.trim()||plan.query.length>512||
+      typeof plan.selectionSignature!=='string'||!plan.selectionSignature||plan.selectionSignature.length>8192||
+      !Number.isSafeInteger(plan.createdAt)||plan.createdAt<1||!Array.isArray(plan.targets)||!plan.targets.length||plan.targets.length>MAX_TARGETS)return false;
+   const seen=new Set();
+   return plan.targets.every(target=>{
+    if(!target||typeof target.id!=='string'||!target.id||target.id.length>512||seen.has(target.id)||
+       target.targetRunId!==Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)||
+       typeof target.title!=='string'||!target.title||target.title.length>180||
+       safeTargetUrl(target.url)!==target.url)return false;
+    seen.add(target.id);
+    return target.searchMode==='native'&&target.status==='ready'||target.searchMode==='google-site'&&target.status==='fallback';
+   });
+  }catch{return false;}
  }
  async function dispatch(plan,{admit,execute,isCurrent=()=>true}={}){
   if(!validPlan(plan)||typeof admit!=='function'||typeof execute!=='function'||typeof isCurrent!=='function')throw Error('书签搜索派发参数无效或计划身份无效');
