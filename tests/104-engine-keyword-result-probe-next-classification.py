@@ -37,6 +37,8 @@ for mutate in [
  bad=copy.deepcopy(base);mutate(bad);assert not module.valid_target_payload(bad)
 dup={"schema":1,"targets":base["targets"][:-1]+[base["targets"][0]]}
 assert not module.valid_target_payload(dup)
+assert not module.valid_target_payload([])
+assert not module.valid_target_payload({"schema":1,"targets":"not-a-list"})
 assert classify(200,"https://example.test/",{"resultCardCandidates":[]})=="HOME_OR_SHELL_ONLY"
 assert classify(200,"https://example.test/search",{"resultCardCandidates":[]})=="NO_RESULT_STRUCTURE"
 assert classify(200,"https://example.test/search",{"resultCardCandidates":[{"selector":".candidate"}]})=="STRUCTURAL_CANDIDATES_UNVERIFIED"
