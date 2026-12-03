@@ -221,8 +221,10 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
 async function startBookmarkSearchHistory(dispatch,query){
  try{
   const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});
-  return ack?.recorded===true;
- }catch{return false;}
+  if(ack?.ok===true&&ack.recorded===true)return {dispatch:true,historyStarted:true};
+  if(ack?.ok===true&&ack.historyDisabled===true)return {dispatch:true,historyStarted:false};
+  return {dispatch:false,historyStarted:false};
+ }catch{return {dispatch:false,historyStarted:false};}
 }
 async function openSearches(recover=false){
  if(busy||!loaded)return status('请等待初始化或保存');
@@ -241,8 +243,9 @@ async function openSearches(recover=false){
  const targetSelection=ResourceSearchScope.selectionKey(new Set(rows.map(row=>row.id)));
  const selectionSignature=JSON.stringify([treeSelection,targetSelection]);
  const dispatch=ResourceBookmarkDispatch.build(rows,query,selectionSignature,crypto.randomUUID());
- const historyStarted=await startBookmarkSearchHistory(dispatch,query);
- if(!historyStarted)return status('搜索任务历史未能建立（可能是历史关闭、身份冲突或存储失败）；未打开任何网站，请检查历史设置后重试。');
+ const admission=await startBookmarkSearchHistory(dispatch,query);
+ if(!admission.dispatch)return status('搜索任务历史未能建立（身份冲突或存储失败）；未打开任何网站，请检查历史后重试。');
+ const historyStarted=admission.historyStarted;
  let historyUpdated=false;
  const isCurrent=()=>{
   if($('keyword').value!==query||searchSelectionKey()!==treeSelection)return false;
@@ -282,7 +285,7 @@ async function openSearches(recover=false){
  const verifiedResults=historyStarted&&historyUpdated?result.results.filter(x=>x.status==='completed'&&x.value?.dispatchStatus==='verified'&&x.value.searchTaskId===dispatch.searchTaskId&&x.value.targetRunId===x.targetRunId&&x.value?.sample?.searchTaskId===dispatch.searchTaskId&&x.value.sample.targetRunId===x.targetRunId&&Number.isSafeInteger(x.value.sample.id)&&x.value.sample.id>=0&&typeof x.value.sample.documentId==='string'&&!!x.value.sample.documentId&&Array.isArray(x.value.sample.items)&&x.value.sample.items.length>=2):[];
  const context={searchTaskId:dispatch.searchTaskId,query,targets:verifiedResults.map(x=>({id:x.id,targetRunId:x.targetRunId}))};
  try{await chrome.storage.local.set({resourceBookmarkSearchContext:context});const read=(await chrome.storage.local.get('resourceBookmarkSearchContext')).resourceBookmarkSearchContext;if(!same(read,context))throw Error('书签搜索上下文回读不一致');activeBookmarkSearch=verifiedResults.length?{...context,samples:Object.fromEntries(verifiedResults.map(x=>[x.id,x.value.sample]))}:null;}catch{activeBookmarkSearch=null;}
- status((recover?'原结果页只读复核：':'书签搜索派发：')+'已验证 '+result.completed+'，仅打开 '+result.opened+'，失败 '+result.failed+' / '+result.total+'；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':'未确认'));
+ status((recover?'原结果页只读复核：':'书签搜索派发：')+'已验证 '+result.completed+'，仅打开 '+result.opened+'，失败 '+result.failed+' / '+result.total+'；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':'已关闭，本次仅搜索、不建立图库采集交接'));
  }finally{busy=false;}
 }
 $('open').onclick=()=>openSearches();
