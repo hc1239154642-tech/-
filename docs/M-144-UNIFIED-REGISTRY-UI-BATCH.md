@@ -418,7 +418,7 @@ Library 中保存有测试包记录：
 
 ### 已定位并修正
 
-- 当前 50 项候选目录的实际模式计数为 manual 21、semantic 4、research 23、explicit-post 1、api-offline 2；其中 21 个 manual 项对应 21 个 MANUAL_ONLY 交接协议，4 个 semantic 项对应 4 个提示词入口。
+- 当前 50 项候选目录的实际模式计数为 manual 22、semantic 4、research 21、explicit-post 1、api-offline 2；其中 21 个 manual 项对应 21 个 MANUAL_ONLY 交接协议，4 个 semantic 项对应 4 个提示词入口。
 - `tests/engine-registry.cjs` 曾将完整 manual 数量写死为 20，导致候选目录增加 Pond5 等人工入口后，测试会在逐项 handoff 校验前直接失败。
 - 已将该过期断言修正为 21，保留逐条验证，不放宽协议检查。
 
@@ -824,3 +824,26 @@ Copyseeker 页面正文仍需人工核验；Getty Search Guide 也仍受直接�
 - 支线 PR #55；合并检查点 a863e0981c5d00d158b2a8607132601b429187bc。
 - Actions Run 46601185459，Job 142482497908，62/62 步骤成功。审计断言通过；结果页负向 DOM 回归 10/10；构建 4.0.0.25 TEST-ONLY 包通过精确回读。
 - 本次 TEST ZIP SHA-256：b44174c2e8f892483d710e50df4b34d094c69a3f7ee46ef0f0c300f20394ffc3；source commit c5ca7b9dce47f7366cbd2b1ca4695ddc66bfff1d；未发布。
+
+## 本批次内追加收束｜统一人工交接回执 v2（2026-12-03）
+
+### 源码改动
+- 统一协议升级为 `jingsou-manual-handoff-2`，由 MV3 worker 从唯一注册表创建并回传完整的人工交接 envelope；管理器、全球视觉搜索实验室和 Kagi 独立实验页不再只依赖各自本地说明判断交接成功。
+- 三个界面统一调用 `JingSouManualHandoff.readReceipt()` 验证 worker 回执：候选 ID、交接状态、已打开标签页 ID、审计写入状态、HTTPS 官网/证据地址，以及 MANUAL_ONLY、用户手势、正式执行器不可执行和自动上传/提交/采集全部为 false。
+- 统一将可核验的格式、文件大小和像素限制显示在交接结果中；未有官方数值依据时明确显示“官方资料未给出可核验的数值上传限制”，不自行填入默认上限。
+- `normalizeLimits()` 对允许字段、正整数、格式列表、重复格式及未知字段 fail closed；交接候选必须是 pendingCandidates 中唯一且与注册表 get() 同一对象的 manual 候选，防止目录外同 ID 对象替换。
+- MV3 worker 回执现在同时返回只读 handoff envelope；仍只打开已登记官网，不上传、不提交、不采集。审计失败通过 auditSaved=false 单独回报，不伪装成交接留痕成功。
+
+### 新增/加强回归
+- `tests/manual-handoff-contract.cjs`：增加 v2 schema、候选身份对象一致性、上传限制规范化、非法字段/格式/数值及限制展示断言。
+- `tests/manual-handoff-runtime.cjs`：增加 worker 回传 envelope、候选身份篡改、自动动作标志篡改和管理器消费回执断言。
+- `tests/v4-workspace-integration.cjs`：要求设置管理器、视觉实验室及 Kagi 独立实验页统一消费同一版本回执与限制格式化器。
+- 本地隔离执行：`manual-handoff-contract.cjs` 通过；`manual-handoff-runtime.cjs` 的 6 组后台/管理器检查通过；共享协议文件、抽取的后台交接函数及管理器交接函数语法检查通过。该回放不等于完整仓库 CI 或 Windows Chrome 原生消息通道验收。
+
+### 仍未关闭
+- 最新完整 M-144 Push/PR workflow 仍在 Job steps 之前失败；GitHub job 的 `runner_id=0`、`steps=[]`，本次源码未在 Hosted Runner 执行，标记 `ENVIRONMENT_BLOCKED / NOT_RUN`。
+- 本地回放未覆盖 Chrome 原生 MV3 消息、真实标签页打开、扩展安装后权限和用户手势；这些仍需 Windows Chrome 实机。
+- 本轮不改变 40 个候选的禁用状态，不将 manual 候选放入正式 104 引擎 dispatcher，不合并、不打包、不发布。
+
+### 注册表模式数量纠错
+- 当前 50 条候选源目录按模式计数：manual 22、semantic 4、research 21、explicit-post 1、api-offline 2；合计 50。早期记录的 manual 21 / research 23 合计误差已在本记录上方更正。
