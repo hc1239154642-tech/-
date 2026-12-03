@@ -27,7 +27,12 @@ function fixture(options={}){
  A.equal(B.fromSearch('?tab=7'),null);
  A.throws(()=>B.fromSearch('?tab=7&manualEngine=v4-stocksy'),/参数无效/);
  A.throws(()=>B.fromSearch('?tab=7&manualEngine=v4-stocksy&manualGrant=bad'),/参数无效/);
- console.log('PASS learner launch context is explicit, complete and token-bound');
+ for(const query of [
+  '?tab=7&tab=8&manualEngine=v4-stocksy&manualGrant='+token,
+  '?tab=7&manualEngine=v4-stocksy&manualEngine=v4-other&manualGrant='+token,
+  '?tab=7&manualEngine=v4-stocksy&manualGrant='+token+'&manualGrant='+token
+ ])A.throws(()=>B.fromSearch(query),/参数重复或缺失/);
+ console.log('PASS learner launch context is explicit, unique, complete and token-bound');
 
  const url=B.buildLearnerUrl('chrome-extension://abcdefghijklmnop/resource/learner.html',
   {...context,expiresAt:NOW+299000});
