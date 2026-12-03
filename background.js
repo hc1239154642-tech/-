@@ -795,8 +795,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const taskId=JingSouIdentity.searchTaskId(String(message.searchTaskId||''));
       if(message.type==='bookmarkSearchHistoryStart'){
         if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
+        const setting=await chrome.storage.local.get('historyEnabled');
+        if(setting.historyEnabled===false)return {ok:true,recorded:false,historyDisabled:true};
         const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
-        return {ok:true,recorded:recorded===true};
+        if(!recorded)throw Error('BOOKMARK_HISTORY_TASK_ID_CONFLICT');
+        return {ok:true,recorded:true,historyDisabled:false};
       }
       if(message.type==='bookmarkSearchCollectionUpdate'){
         const updated=await updateBookmarkCollectionHistory(taskId,message.targets);
