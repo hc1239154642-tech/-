@@ -1,17 +1,17 @@
 {
-  "schema": "jingsou-keyword-result-surface-probe",
-  "version": 1,
-  "scope": "fourth batch of five generic-fallback keyword engines; public GET and bounded visible DOM only; no interaction",
-  "targetCount": 5,
-  "countsByStatus": {"ENVIRONMENT_BLOCKED": 5},
-  "liveVerified": false,
-  "siteAdapterAcceptance": false,
-  "paginationEvidenceVerified": false,
-  "records": [
-    {"id":"swisscows","name":"Swisscows","origin":"https://swisscows.com","entryPath":"/en/web","checkedAt":"2026-12-03T07:55:36.172874+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""},
-    {"id":"yahoo-tw","name":"Yahoo 台湾","origin":"https://tw.search.yahoo.com","entryPath":"/search","checkedAt":"2026-12-03T07:55:36.242653+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""},
-    {"id":"searxng-leptons","name":"Leptons SearXNG","origin":"https://search.leptons.xyz","entryPath":"/searxng/search","checkedAt":"2026-12-03T07:55:36.392635+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""},
-    {"id":"paulgo","name":"PaulGo","origin":"https://paulgo.io","entryPath":"/search","checkedAt":"2026-12-03T07:55:36.391843+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""},
-    {"id":"naver","name":"Naver","origin":"https://search.naver.com","entryPath":"/search.naver","checkedAt":"2026-12-03T07:55:36.511312+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""}
+  "schema":"jingsou-keyword-result-surface-probe",
+  "version":1,
+  "scope":"fourth batch of five generic-fallback keyword engines; public GET and bounded visible DOM only; no interaction",
+  "targetCount":5,
+  "countsByStatus":{"ENVIRONMENT_BLOCKED":5},
+  "liveVerified":false,
+  "siteAdapterAcceptance":false,
+  "paginationEvidenceVerified":false,
+  "records":[
+    {"id":"swisscows","name":"Swisscows","origin":"https://swisscows.com","entryPath":"/en/web","checkedAt":"2026-12-03T08:01:11.601377+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""},
+    {"id":"yahoo-tw","name":"Yahoo 台湾","origin":"https://tw.search.yahoo.com","entryPath":"/search","checkedAt":"2026-12-03T08:01:11.665336+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""},
+    {"id":"searxng-leptons","name":"Leptons SearXNG","origin":"https://search.leptons.xyz","entryPath":"/searxng/search","checkedAt":"2026-12-03T08:01:11.810547+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""},
+    {"id":"paulgo","name":"PaulGo","origin":"https://paulgo.io","entryPath":"/search","checkedAt":"2026-12-03T08:01:11.826969+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""},
+    {"id":"naver","name":"Naver","origin":"https://search.naver.com","entryPath":"/search.naver","checkedAt":"2026-12-03T08:01:11.929244+00:00","status":"ENVIRONMENT_BLOCKED","navigationTimeoutMs":30000,"liveVerified":false,"siteAdapterAcceptance":false,"paginationEvidenceVerified":false,"errorClass":"Error","errorCode":"ERR_BLOCKED_BY_ADMINISTRATOR","error":"navigation or DOM inspection failed; URL and query redacted","finalOriginPath":""}
   ]
 }
