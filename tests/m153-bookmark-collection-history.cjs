@@ -10,7 +10,7 @@ const id=(task,site)=>require('../resource/identity.js').bookmarkTargetRunId(tas
 const task='m153-search-task-000000000001';
 const record={taskId:task,bookmarkSearch:true,status:'completed',count:2,openedCount:0,bookmarkTargets:[
  {bookmarkId:'site-a',targetRunId:id(task,'site-a'),status:'completed',collectionStatus:undefined},
- {bookmarkId:'site-b',targetRunId:id(task,'site-b'),status:'failed',collectionStatus:undefined}
+ {bookmarkId:'site-b',targetRunId:id(task,'site-b'),status:'completed',collectionStatus:undefined}
 ]};
 function fixture(options={}){
  let writes=0,queue=Promise.resolve();const store={searchHistory:[JSON.parse(JSON.stringify(record))]};
@@ -50,6 +50,15 @@ function fixture(options={}){
  A.equal(f.store.searchHistory[0].bookmarkTargets[0].collectionStatus,'empty');
  A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:1}]),false,'terminal empty receipt cannot be silently replaced');
  console.log('PASS failed receipt can resolve to empty, and empty is terminal');
+ f=fixture();
+ f.store.searchHistory[0].bookmarkTargets[0].status='opened';
+ A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3}]),false,'opened Google-site tabs have no verified search receipt and cannot be marked collected');
+ A.equal(f.writes,0);
+ f=fixture();
+ f.store.searchHistory[0].bookmarkTargets[0].status='failed';
+ A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3}]),false,'failed search targets cannot receive collection facts');
+ A.equal(f.writes,0);
+ console.log('PASS collection facts require a completed native search receipt, not merely a known target identity');
  f=fixture();
  A.equal(await f.call(task,[{id:'site-a',targetRunId:'forged',collectionStatus:'collected',itemCount:3}]),false);
  A.equal(f.writes,0);console.log('PASS forged targetRunId rejected without storage mutation');
@@ -129,6 +138,7 @@ function fixture(options={}){
  A.match(hub,/collectionHistorySaved===false\?\(successes\?/);
  A.ok(hub.indexOf('await save();collection=next;')<hub.indexOf("type:'bookmarkSearchCollectionUpdate'"),'collection history must update after durable ResourceCatalog commit');
  const bg=source;
+ A.match(bg,/old\?\.status==='completed'/,'background collection receipt admission must require completed search target');
  A.match(bg,/bookmarkSearchCollectionUpdate/);
  A.match(bg,/_sender\.url\?\.split\('\?'\)\[0\]!==chrome\.runtime\.getURL\('resource\/hub\.html'\)/);
  console.log('PASS Resource Hub emits collection facts after durable commit and background accepts only Resource Hub sender');
