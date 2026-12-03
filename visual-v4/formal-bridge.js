@@ -1,8 +1,44 @@
 /* Shared lab-to-production boundary. Research evidence never confers upload or result approval. */
 (function(root){'use strict';
 const continuation=typeof module==='object'&&module.exports?require('../search-continuation.js'):root.JingSouSearchContinuation;
+const manualHandoff=typeof module==='object'&&module.exports?require('./manual-handoff.js'):root.JingSouManualHandoff;
 const MAX_FILE=8*1024*1024;
 function kind(e){if(e?.mode==='keyword'&&['keyword','design'].includes(e.category))return 'keyword';if(e?.category==='reverse'&&e.mode==='url'&&e.id!=='yandex-kz')return 'url';if(e?.category==='reverse'&&e.id!=='lianty'&&(e.mode==='assist'||e.id==='yandex-kz'))return 'file';return null;}
+function manualRequest(registry,expansion,message){
+ if(!message||message.type!=='labRunFormalSearch'||message.mode!=='manual'||message.action!=='open-official-page'||
+    message.consent!==true||typeof message.engineId!=='string'||Object.keys(message).some(k=>!['type','mode','action','consent','engineId'].includes(k)))
+  throw Error('人工交接请求无效；不得附带图片、关键词或自动提交参数');
+ const handoff=manualHandoff?.create?.(registry,expansion,message.engineId);
+ if(!handoff||handoff.executionMode!=='MANUAL_ONLY'||handoff.action!=='OPEN_OFFICIAL_PAGE'||
+    handoff.automatedUpload!==false||handoff.automatedSubmit!==false||handoff.automatedCollection!==false)
+  throw Error('候选不允许人工交接');
+ return Object.freeze({type:'labRunFormalSearch',mode:'manual',action:'open-official-page',engineId:handoff.engineId,consent:true});
+}
+function manualConfirmationRequest(registry,expansion,message){
+ if(!message||message.type!=='confirmManualVisualResultsPage'||message.mode!=='manual'||message.action!=='confirm-results-page'||
+    message.consent!==true||typeof message.engineId!=='string'||!Number.isSafeInteger(message.tabId)||message.tabId<0||
+    Object.keys(message).some(k=>!['type','mode','action','consent','engineId','tabId'].includes(k)))
+  throw Error('结果页确认请求无效');
+ const handoff=manualHandoff?.create?.(registry,expansion,message.engineId);
+ if(!handoff||handoff.executionMode!=='MANUAL_ONLY'||handoff.automatedUpload!==false||
+    handoff.automatedSubmit!==false||handoff.automatedCollection!==false)
+  throw Error('候选不允许结果页确认');
+ return Object.freeze({type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',
+  engineId:handoff.engineId,tabId:message.tabId,consent:true});
+}
+function manualReadRequest(registry,expansion,message){
+ if(!message||message.type!=='readManualVisualResultsPage'||message.mode!=='manual'||message.action!=='read-only-structure'||
+    message.consent!==true||typeof message.engineId!=='string'||!Number.isSafeInteger(message.tabId)||message.tabId<0||
+    typeof message.grantToken!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(message.grantToken)||
+    Object.keys(message).some(k=>!['type','mode','action','engineId','tabId','grantToken','consent'].includes(k)))
+  throw Error('只读结构读取请求无效；不得附带页面内容、图片地址或执行参数');
+ const handoff=manualHandoff?.create?.(registry,expansion,message.engineId);
+ if(!handoff||handoff.executionMode!=='MANUAL_ONLY'||handoff.automatedUpload!==false||
+    handoff.automatedSubmit!==false||handoff.automatedCollection!==false)
+  throw Error('候选不允许只读结构读取');
+ return Object.freeze({type:'readManualVisualResultsPage',mode:'manual',action:'read-only-structure',
+  engineId:handoff.engineId,tabId:message.tabId,grantToken:message.grantToken,consent:true});
+}
 function request(engine,message){
  if(!engine||engine.id!==message?.engineId||message.consent!==true||typeof message.value!=='string')throw Error('搜索身份或授权无效');
  const type=kind(engine),value=message.value.trim();
@@ -24,5 +60,5 @@ function evidenceView(rows,normalize){
  }
  return [...by.values()];
 }
-const api={kind,request,evidenceView,MAX_FILE};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouLabBridge=api;
+const api={kind,request,manualRequest,manualConfirmationRequest,manualReadRequest,evidenceView,MAX_FILE};if(typeof module==='object'&&module.exports)module.exports=api;root.JingSouLabBridge=api;
 })(globalThis);

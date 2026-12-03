@@ -72,8 +72,25 @@ function validProvenance(row){
  return row.provenance===undefined||
   (validGallerySelection(row.provenance)&&row.provenance.sourceUrl===row.sourcePage);
 }
+function validDetail(row){
+ if(row.detailCandidateUrl===undefined)return true;
+ try{
+  const d=new URL(row.detailCandidateUrl),p=new URL(row.sourcePage);
+  return typeof row.detailCandidateUrl==='string'&&row.detailCandidateUrl.length<=2048&&
+   d.href===row.detailCandidateUrl&&d.protocol==='https:'&&d.origin===p.origin&&
+   !d.username&&!d.password&&!d.port&&!d.search&&!d.hash&&d.pathname!=='/'&&d.pathname!==p.pathname&&
+   !/(?:^|[/])(?:account|login|logout|signin|signup|register|profile|checkout|cart|payment|delete|upload|download|subscribe|captcha|challenge)(?:[/]|$)/i.test(decodeURIComponent(d.pathname));
+ }catch{return false;}
+}
+function validManualContext(value,createdAt){
+ if(value===undefined)return true;
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!=='engineId,grantExpiresAt,handoffId')return false;
+ return typeof value.engineId==='string'&&/^[a-z0-9][a-z0-9._:-]{0,127}$/i.test(value.engineId)&&
+  uuid(value.handoffId)&&int(value.grantExpiresAt,createdAt+1,createdAt+TTL);
+}
 function recordKeys(row,keys){
- return Object.keys(row).sort().join(',')===(row.provenance===undefined?keys:keys+',provenance').split(',').sort().join(',');
+ const optional=['provenance','detailCandidateUrl','manualContext'].filter(k=>row[k]!==undefined);
+ return Object.keys(row).sort().join(',')===keys.split(',').concat(optional).sort().join(',');
 }
 function make(input,now=Date.now()){
  if(!input||typeof input!=='object'||!int(input.sourceTabId,0,2147483647)||
@@ -81,16 +98,20 @@ function make(input,now=Date.now()){
   !int(input.width,1,100000)||!int(input.height,1,100000)||!int(now,0,8640000000000000))throw Error('图片候选身份或自然尺寸无效');
  const page=sourceUrl(input.sourcePage),image=imageUrl(input.imageUrl);
  if(!validProvenance({sourcePage:page,provenance:input.provenance}))throw Error('图库来源与观察页面不一致');
+ if(!validDetail({sourcePage:page,detailCandidateUrl:input.detailCandidateUrl}))throw Error('关联详情链接候选无效');
+ if(!validManualContext(input.manualContext,now))throw Error('人工结果页授权上下文无效');
  return {schema:1,candidateId:crypto.randomUUID(),token:crypto.randomUUID(),createdAt:now,expiresAt:now+TTL,
   sourceOrigin:new URL(page).origin,sourcePage:page,sourceTabId:input.sourceTabId,sourceDocumentId:input.sourceDocumentId,
   imageUrl:image,imageHost:new URL(image).hostname,width:input.width,height:input.height,
   ...(input.provenance===undefined?{}:{provenance:input.provenance}),
+  ...(input.detailCandidateUrl===undefined?{}:{detailCandidateUrl:input.detailCandidateUrl}),
+  ...(input.manualContext===undefined?{}:{manualContext:{...input.manualContext}}),
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'pending-handoff'};
 }
 function validPending(x,now=Date.now()){
  try{
   const keys='candidateId,createdAt,expiresAt,imageHost,imageUrl,height,license,originalVerified,schema,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,token,verification,width';
-  if(!x||!recordKeys(x,keys)||!validProvenance(x)||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
+  if(!x||!recordKeys(x,keys)||!validProvenance(x)||!validDetail(x)||!validManualContext(x.manualContext,x.createdAt)||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
    !int(x.createdAt,0,8640000000000000)||!int(x.expiresAt,x.createdAt,x.createdAt+TTL)||x.expiresAt<=now||
    !int(x.sourceTabId,0,2147483647)||typeof x.sourceDocumentId!=='string'||!x.sourceDocumentId||x.sourceDocumentId.length>180||
    !int(x.width,1,100000)||!int(x.height,1,100000)||x.verification!=='UNVERIFIED'||x.license!=='UNKNOWN'||x.originalVerified!==false||x.status!=='pending-handoff')return false;
@@ -109,7 +130,7 @@ function savedRows(raw){
 }
 function validSaved(x){
  try{
-  if(!x||!recordKeys(x,'acceptedAt,candidateId,createdAt,height,imageHost,imageUrl,license,originalVerified,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,verification,width')||!validProvenance(x)||
+  if(!x||!recordKeys(x,'acceptedAt,candidateId,createdAt,height,imageHost,imageUrl,license,originalVerified,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,verification,width')||!validProvenance(x)||!validDetail(x)||!validManualContext(x.manualContext,x.createdAt)||
    !uuid(x.candidateId)||!int(x.createdAt,0,8640000000000000)||!int(x.acceptedAt,x.createdAt,8640000000000000)||
    !int(x.sourceTabId,0,2147483647)||typeof x.sourceDocumentId!=='string'||!x.sourceDocumentId||x.sourceDocumentId.length>180||
    !int(x.width,1,100000)||!int(x.height,1,100000)||x.verification!=='UNVERIFIED'||x.license!=='UNKNOWN'||x.originalVerified!==false||x.status!=='received-unverified')return false;
@@ -117,53 +138,100 @@ function validSaved(x){
   return page===x.sourcePage&&new URL(page).origin===x.sourceOrigin&&image===x.imageUrl&&new URL(image).hostname===x.imageHost;
  }catch{return false;}
 }
+// One lock order for every terminal action: session, then saved ledger.
+// A rejected token cannot race an acceptance; a failed queue cleanup remains retryable.
+function sameEvidence(a,b){
+ const keys=['candidateId','createdAt','sourceOrigin','sourcePage','sourceTabId','sourceDocumentId','imageUrl','imageHost','width','height','detailCandidateUrl'];
+ return keys.every(k=>a[k]===b[k])&&
+  ((a.provenance===undefined&&b.provenance===undefined)||
+   (a.provenance!==undefined&&b.provenance!==undefined&&
+    Object.keys(a.provenance).length===Object.keys(b.provenance).length&&
+    Object.entries(a.provenance).every(([k,v])=>b.provenance[k]===v)))&&
+  ((a.manualContext===undefined&&b.manualContext===undefined)||
+   (a.manualContext!==undefined&&b.manualContext!==undefined&&Object.keys(a.manualContext).length===Object.keys(b.manualContext).length&&
+    Object.entries(a.manualContext).every(([k,v])=>b.manualContext[k]===v)));
+}
+function queue(raw){
+ if(raw===undefined)return [];
+ if(!Array.isArray(raw)||raw.length>MAX_PENDING||new Set(raw.map(x=>x?.token)).size!==raw.length||
+    raw.some(x=>!validPending(x,0)))throw Error('交接队列损坏，禁止覆盖');
+ return raw;
+}
+async function readQueue(storage){return queue((await storage.get(SESSION_KEY))[SESSION_KEY]);}
+async function writeQueue(storage,next){
+ await storage.set({[SESSION_KEY]:next});
+ const actual=await readQueue(storage);
+ if(actual.length!==next.length||next.some((r,i)=>actual[i].token!==r.token||
+    actual[i].expiresAt!==r.expiresAt||!sameEvidence(actual[i],r)))throw Error('交接队列写后回读失败');
+}
 async function put(storage,locks,record){
  if(!storage?.get||!storage?.set||!locks?.request||!validPending(record))throw Error('学习器图片候选交接存储不可用');
  return locks.request(SESSION_LOCK,async()=>{
-  const raw=(await storage.get(SESSION_KEY))[SESSION_KEY],rows=Array.isArray(raw)?raw.filter(x=>validPending(x)):raw===undefined?[]:(()=>{throw Error('交接队列损坏，禁止覆盖');})();
+  const rows=(await readQueue(storage)).filter(x=>validPending(x));
   if(rows.some(x=>x.token===record.token))throw Error('交接令牌重复');
-  const next=[...rows,record].slice(-MAX_PENDING);
-  await storage.set({[SESSION_KEY]:next});
-  const actual=(await storage.get(SESSION_KEY))[SESSION_KEY];
-  if(!Array.isArray(actual)||!actual.some(x=>x.token===record.token&&validPending(x)))throw Error('交接写入回读失败');
-  return record.token;
+  if(rows.length>=MAX_PENDING)throw Error('交接队列已满，请先处理现有候选');
+  await writeQueue(storage,[...rows,record]);return record.token;
  });
 }
 async function receive(storage,token,now=Date.now()){
  if(!storage?.get||!uuid(token))throw Error('交接令牌无效');
- const raw=(await storage.get(SESSION_KEY))[SESSION_KEY];
- if(!Array.isArray(raw)||raw.length>MAX_PENDING)throw Error('交接队列无效');
- const row=raw.find(x=>x?.token===token);
+ const row=(await readQueue(storage)).find(x=>x.token===token);
  if(!row||!validPending(row,now))throw Error('候选不存在、已过期或证据已变化');
  return {...row};
 }
 async function accept(session,local,locks,token,now=Date.now()){
- const row=await receive(session,token,now);
- if(!local?.get||!local?.set||!locks?.request)throw Error('候选归档存储不可用');
- const saved=await locks.request(STORE_LOCK,async()=>{
-  const raw=(await local.get(STORE_KEY))[STORE_KEY],rows=savedRows(raw);
-  const old=rows.find(x=>x.candidateId===row.candidateId);if(old)return old;
-  if(rows.length>=MAX_SAVED)throw Error('独立候选库已满，未覆盖旧记录');
-  const accepted={candidateId:row.candidateId,createdAt:row.createdAt,acceptedAt:now,
-   sourceOrigin:row.sourceOrigin,sourcePage:row.sourcePage,sourceTabId:row.sourceTabId,sourceDocumentId:row.sourceDocumentId,
-   imageUrl:row.imageUrl,imageHost:row.imageHost,width:row.width,height:row.height,
-   ...(row.provenance===undefined?{}:{provenance:row.provenance}),
-   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'};
-  const next=[...rows,accepted];
-  await local.set({[STORE_KEY]:next});
-  const check=savedRows((await local.get(STORE_KEY))[STORE_KEY]);
-  if(!check.some(x=>x.candidateId===row.candidateId))throw Error('候选归档回读失败');
-  return accepted;
+ if(!session?.get||!session?.set||!local?.get||!local?.set||!locks?.request)throw Error('候选归档存储不可用');
+ return locks.request(SESSION_LOCK,async()=>{
+  const row=await receive(session,token,Math.max(now,Date.now()));
+  const saved=await locks.request(STORE_LOCK,async()=>{
+   if(!validPending(row,Math.max(now,Date.now())))throw Error('候选已过期');
+   const rows=savedRows((await local.get(STORE_KEY))[STORE_KEY]);
+   const old=rows.find(x=>x.candidateId===row.candidateId);
+   if(old){if(!sameEvidence(old,row))throw Error('候选身份冲突，禁止覆盖');return old;}
+   if(rows.length>=MAX_SAVED)throw Error('独立候选库已满，未覆盖旧记录');
+   const accepted={candidateId:row.candidateId,createdAt:row.createdAt,acceptedAt:Math.max(now,Date.now(),row.createdAt),
+    sourceOrigin:row.sourceOrigin,sourcePage:row.sourcePage,sourceTabId:row.sourceTabId,sourceDocumentId:row.sourceDocumentId,
+    imageUrl:row.imageUrl,imageHost:row.imageHost,width:row.width,height:row.height,
+    ...(row.provenance===undefined?{}:{provenance:row.provenance}),
+    ...(row.detailCandidateUrl===undefined?{}:{detailCandidateUrl:row.detailCandidateUrl}),
+    ...(row.manualContext===undefined?{}:{manualContext:{...row.manualContext}}),
+    verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'};
+   const next=[...rows,accepted];
+   await local.set({[STORE_KEY]:next});
+   const check=savedRows((await local.get(STORE_KEY))[STORE_KEY]);
+   if(check.length!==next.length||next.some((r,i)=>!sameEvidence(r,check[i])||r.acceptedAt!==check[i].acceptedAt))
+    throw Error('候选归档回读失败');
+   return accepted;
+  });
+  await writeQueue(session,(await readQueue(session)).filter(x=>x.token!==token));
+  return saved;
  });
- await locks.request(SESSION_LOCK,async()=>{
-  const raw=(await session.get(SESSION_KEY))[SESSION_KEY];
-  if(!Array.isArray(raw))throw Error('交接队列变化，候选已归档但未清除一次性令牌');
-  const next=raw.filter(x=>x?.token!==token);
-  await session.set({[SESSION_KEY]:next});
-  const actual=(await session.get(SESSION_KEY))[SESSION_KEY];
-  if(!Array.isArray(actual)||actual.some(x=>x?.token===token))throw Error('一次性交接令牌清除未确认');
+}
+async function reject(session,local,locks,token){
+ if(!session?.get||!session?.set||!local?.get||!locks?.request||!uuid(token))throw Error('拒绝候选接口不可用');
+ return locks.request(SESSION_LOCK,async()=>{
+  const rows=await readQueue(session),row=rows.find(x=>x.token===token);
+  if(!row)throw Error('候选不存在或已处理');
+  return locks.request(STORE_LOCK,async()=>{
+   const saved=savedRows((await local.get(STORE_KEY))[STORE_KEY]);
+   if(saved.some(x=>x.candidateId===row.candidateId))throw Error('候选已归档；拒绝操作不会删除历史');
+   await writeQueue(session,rows.filter(x=>x.token!==token));
+   return {status:'rejected',candidateId:row.candidateId,productionImport:false};
+  });
  });
- return saved;
+}
+// Exact URL grouping is a display projection only: preserve each observation,
+// source, natural size and document identity; never assert byte equality.
+function groupCandidates(raw){
+ const rows=savedRows(raw),byUrl=new Map();
+ for(const row of rows){
+  let group=byUrl.get(row.imageUrl);
+  if(!group){group={imageUrl:row.imageUrl,sourcePages:[],observations:[],dimensionConflict:false,verification:'UNVERIFIED',originalVerified:false};byUrl.set(row.imageUrl,group);}
+  if(!group.sourcePages.includes(row.sourcePage))group.sourcePages.push(row.sourcePage);
+  if(group.observations.some(x=>x.width!==row.width||x.height!==row.height))group.dimensionConflict=true;
+  group.observations.push(row);
+ }
+ return [...byUrl.values()];
 }
 async function list(local){const raw=(await local.get(STORE_KEY))[STORE_KEY];return savedRows(raw);}
 function exportRecord(row){
@@ -171,7 +239,7 @@ function exportRecord(row){
  return {schema:'jingsou-learner-image-candidate-1',productionImport:false,candidate:{...row,
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'}};
 }
-const api={gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,list,validPending,validSaved,exportRecord};
+const api={gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.JingSouImageCandidateHandoff=api;
 })(globalThis);

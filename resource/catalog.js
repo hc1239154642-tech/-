@@ -26,7 +26,11 @@ function sourceIdentity(raw){
  return {namespace:raw.namespace,browserId:raw.browserId,origin:raw.origin};
 }
 function restore(raw){if(!raw||typeof raw!=='object'||typeof raw.query!=='string'||!raw.query.trim()||raw.query.length>512||!Number.isInteger(raw.requested)||raw.requested<1||raw.requested>10||!Array.isArray(raw.batches)||!raw.batches.length||raw.batches.length>raw.requested||!Array.isArray(raw.errors)||raw.errors.length!==raw.requested-raw.batches.length||Array.from(raw.errors).some(x=>typeof x!=='string')||typeof raw.createdAt!=='string'||!Number.isFinite(Date.parse(raw.createdAt)))return null;
- const searchTaskId=raw.searchTaskId===undefined?null:Identity.searchTaskId(raw.searchTaskId);
+ let searchTaskId=null;
+ if(raw.searchTaskId!==undefined){try{searchTaskId=Identity.searchTaskId(raw.searchTaskId);}catch{return null;}}
+ // Search-bound snapshots must retain the exact plan that created their target identities.
+ // Legacy snapshots without a searchTaskId remain readable without a plan.
+ if(searchTaskId&&raw.plan===undefined)return null;
  const ids=new Set(),batches=[];for(const b of raw.batches){if(!b||typeof b.siteId!=='string'||!b.siteId||b.siteId.length>256||ids.has(b.siteId)||typeof b.site!=='string'||!Array.isArray(b.items)||!b.items.length||b.items.length>200)return null;ids.add(b.siteId);const items=[];for(const x of b.items){if(!x||typeof x.title!=='string'||!x.title.slice(0,512).trim()||!url(x.url)||x.url.length>8192)return null;const image=publisherImage(x.publisherImage,x.url);items.push({title:x.title.slice(0,512),url:url(x.url),cover:url(x.cover),type:types.includes(x.type)?x.type:'other',identifier:typeof x.identifier==='string'?x.identifier.slice(0,256):'',...(Object.keys(metadata(x.metadata)).length?{metadata:metadata(x.metadata)}:{}),...(image?{publisherImage:image}:{})});}const identity=b.sourceIdentity===undefined?null:sourceIdentity(b.sourceIdentity);if(b.sourceIdentity!==undefined&&(!identity||items.some(x=>new URL(x.url).origin!==identity.origin)))return null;const targetRunId=searchTaskId?Identity.bookmarkTargetRunId(searchTaskId,b.siteId):null;if(searchTaskId&&(b.searchTaskId!==searchTaskId||b.targetRunId!==targetRunId)||!searchTaskId&&(b.searchTaskId!==undefined||b.targetRunId!==undefined))return null;batches.push({siteId:b.siteId.slice(0,256),site:b.site.slice(0,512),items,...(identity?{sourceIdentity:identity}:{}),...(searchTaskId?{searchTaskId,targetRunId}:{})});}
  const result={query:raw.query,requested:raw.requested,batches,errors:raw.errors.map(x=>String(x).slice(0,1024)),createdAt:raw.createdAt,...(searchTaskId?{searchTaskId}:{})};
  if(raw.plan!==undefined){if(!Array.isArray(raw.plan)||raw.plan.length!==raw.requested)return null;const seen=new Set();for(const p of raw.plan){if(!p||typeof p.id!=='string'||!p.id||p.id.length>256||seen.has(p.id)||!url(p.url)||typeof p.ruleKey!=='string'||p.ruleKey.length>4096||searchTaskId&&p.targetRunId!==Identity.bookmarkTargetRunId(searchTaskId,p.id)||!searchTaskId&&p.targetRunId!==undefined)return null;seen.add(p.id);}if([...ids].some(id=>!seen.has(id)))return null;const planned=new Map(raw.plan.map(p=>[p.id,new URL(p.url).origin]));if(batches.some(b=>b.items.some(x=>new URL(x.url).origin!==planned.get(b.siteId))))return null;result.plan=raw.plan.map(p=>({id:p.id,url:url(p.url),ruleKey:p.ruleKey,...(searchTaskId?{targetRunId:p.targetRunId}:{})}));}
@@ -39,10 +43,25 @@ function task(raw){
  const searchTaskId=raw.version===2?Identity.searchTaskId(raw.searchTaskId):null;if(raw.version===2&&!searchTaskId)throw Error('未完成任务搜索身份损坏');
  const byId=new Map(),plan=[];for(const p of raw.plan){if(!p||typeof p.id!=='string'||!p.id||p.id.length>256||byId.has(p.id)||url(p.url)!==p.url||typeof p.ruleKey!=='string'||!p.ruleKey||p.ruleKey.length>4096||searchTaskId&&p.targetRunId!==Identity.bookmarkTargetRunId(searchTaskId,p.id)||!searchTaskId&&p.targetRunId!==undefined)throw Error('未完成任务计划损坏');let key;try{key=JSON.parse(p.ruleKey);}catch{throw Error('未完成任务规则损坏');}if(!key||typeof key.scrolling!=='boolean'||!key.rule||typeof key.rule!=='object'||Array.isArray(key.rule))throw Error('未完成任务规则损坏');const row={id:p.id,url:p.url,ruleKey:p.ruleKey,...(searchTaskId?{targetRunId:p.targetRunId}:{})};byId.set(row.id,row);plan.push(row);}
  const done=new Set(),completed=[];for(const o of raw.completed){if(!o||!byId.has(o.id)||done.has(o.id)||((o.batch!==undefined)===(o.error!==undefined)))throw Error('未完成任务结果损坏');done.add(o.id);
-  if(o.batch!==undefined){const valid=restore({query:raw.query,requested:1,batches:[o.batch],errors:[],createdAt:raw.startedAt,...(searchTaskId?{searchTaskId}:{})});if(!valid||valid.batches[0].siteId!==o.id||valid.batches[0].items.some(x=>new URL(x.url).origin!==new URL(byId.get(o.id).url).origin))throw Error('未完成任务来源不匹配');completed.push({id:o.id,batch:valid.batches[0]});}
+  if(o.batch!==undefined){const valid=restore({query:raw.query,requested:1,batches:[o.batch],errors:[],createdAt:raw.startedAt,...(searchTaskId?{searchTaskId,plan:[byId.get(o.id)]}:{})});if(!valid||valid.batches[0].siteId!==o.id||valid.batches[0].items.some(x=>new URL(x.url).origin!==new URL(byId.get(o.id).url).origin))throw Error('未完成任务来源不匹配');completed.push({id:o.id,batch:valid.batches[0]});}
   else{if(typeof o.error!=='string'||!o.error.trim()||o.error.length>1024)throw Error('未完成任务错误记录损坏');completed.push({id:o.id,error:o.error});}
  }
  return {version:raw.version,mode:raw.mode,base:raw.base,query:raw.query,startedAt:raw.startedAt,plan,completed,...(searchTaskId?{searchTaskId}:{})};
+}
+// Bind a verified bookmark-search sample to the exact task, target and live result document before collection.
+function assertBookmarkSample(row,sample){
+ if(!row||typeof row!=='object')throw Error('书签采集行无效');
+ if(!row.searchTaskId){
+  if(row.targetRunId!==undefined)throw Error('书签采集目标缺少搜索任务身份');
+  return true;
+ }
+ if(typeof row.id!=='string'||row.targetRunId!==Identity.bookmarkTargetRunId(row.searchTaskId,row.id)||
+    !sample||sample.searchTaskId!==row.searchTaskId||sample.targetRunId!==row.targetRunId||
+    !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
+    typeof sample.url!=='string'||!url(sample.url)||url(sample.url)!==url(Array.isArray(row.pages)&&row.pages.length?row.pages[0]:row.url)||
+    !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)
+  throw Error('书签搜索结果样本与采集任务身份或文档不匹配');
+ return true;
 }
 // Shared origin and capture-time identity fence for restore and task recovery.
 function assertBatchSource(b,site){if(!site||site.disabled||b.items.some(x=>new URL(x.url).origin!==new URL(site.url).origin)||b.sourceIdentity&&(b.sourceIdentity.namespace!==site.sourceNamespace||b.sourceIdentity.browserId!==site.browserId||b.sourceIdentity.origin!==new URL(site.url).origin))throw Error('采集来源与书签不一致');}
@@ -63,5 +82,5 @@ function library(d,hub,collector,legacy=false){
  if(collection?.plan)for(const p of collection.plan){const site=sites.get(p.id);if(!site||site.disabled||new URL(p.url).origin!==new URL(site.url).origin)throw Error('重试计划来源与书签不一致');}
  return {tree,rules,collectRules,collection};
 }
-const api={types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
+const api={types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
 })(globalThis);

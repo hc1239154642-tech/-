@@ -1,7 +1,10 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),I=require('../resource/identity.js');
-const task='task-001',engine='pinterest',result='result-17',preview='https://cdn.example.test/preview.jpg',source='https://www.example.test/item/17',sha='a'.repeat(64),candidate='https://cdn.example.test/full.jpg',finalUrl='https://cdn.example.test/full.jpg';
+const task='m150-identity-task-0001',engine='pinterest',result='result-17',preview='https://cdn.example.test/preview.jpg',source='https://www.example.test/item/17',sha='a'.repeat(64),candidate='https://cdn.example.test/full.jpg',finalUrl='https://cdn.example.test/full.jpg';
 A.equal(I.searchTaskId(task),task);
+A.equal(I.searchTaskId('task-001'),'task-001','generic task IDs remain backward compatible');
+A.equal(typeof I.bookmarkSearchTaskId,'function');
+A.throws(()=>I.bookmarkSearchTaskId('task-001'),/bookmarkSearchTaskId/,'bookmark search task IDs have stricter durable history bounds');
 A.equal(I.engineRunId(task,engine),JSON.stringify([task,engine]));
 A.equal(I.galleryId(task),task);
 A.equal(I.galleryItemId(task,100,engine,result,preview),JSON.stringify([task,100,engine,result,preview]));
@@ -23,4 +26,4 @@ A.ok(learner.indexOf('src="identity.js"')<learner.indexOf('src="adaptive.js"'));
 A.ok(gallery.indexOf('src="resource/identity.js"')<gallery.indexOf('src="gallery-quality.js"'));
 A.ok(background.indexOf('"resource/identity.js"')<background.indexOf('"gallery-quality.js"'));
 
-console.log('M150 cross-module identity contract: 23/23 PASS');
+console.log('M150 cross-module identity contract: PASS (legacy task IDs and bookmark-specific bounds)');

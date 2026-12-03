@@ -72,6 +72,24 @@
    return fields.some(value=>typeof value==='string'&&value.toLocaleLowerCase().includes(q));
   });
  }
+ function filterBookmarkTree(tree,query){
+  if(!Array.isArray(tree))throw Error('书签树无效');
+  const q=String(query||'').normalize('NFKC').trim().toLocaleLowerCase();
+  if(!q)return tree.slice();
+  const matches=values=>values.some(value=>typeof value==='string'&&value.normalize('NFKC').toLocaleLowerCase().includes(q));
+  function walk(nodes,path=[]){
+   const out=[];
+   for(const node of nodes){
+    if(!node||typeof node!=='object')continue;
+    if(Array.isArray(node.children)){
+     if(matches([node.id,node.title,...path]))out.push({...node,children:node.children});
+     else{const children=walk(node.children,[...path,String(node.title||'')]);if(children.length)out.push({...node,children});}
+    }else if(matches([node.id,node.title,node.url,...path]))out.push(node);
+   }
+   return out;
+  }
+  return walk(tree,[]);
+ }
  function selectVisible(rows,ids,universe=rows){
   if(!(ids instanceof Set))throw Error('搜索目标选择无效');
   const valid=new Set(openableRows(universe).map(row=>row.id)),visible=new Set(openableRows(rows).map(row=>row.id));
@@ -86,5 +104,5 @@
   for(const id of visible){if(next.has(id))next.delete(id);else next.add(id);}
   return next;
  }
- return Object.freeze({readyRows,openableRows,selectionKey,selectedRows,selectAll,invert,toggle,renderPlan,filterRows,selectVisible,invertVisible,googleSiteUrl,validateSnapshot});
+ return Object.freeze({readyRows,openableRows,selectionKey,selectedRows,selectAll,invert,toggle,renderPlan,filterRows,filterBookmarkTree,selectVisible,invertVisible,googleSiteUrl,validateSnapshot});
 });

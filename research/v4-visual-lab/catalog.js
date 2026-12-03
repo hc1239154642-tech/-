@@ -12,7 +12,7 @@ const catalog=[
     "source": "https://copyseeker.net/reverse-image-search",
     "privacySource": "https://copyseeker.net/privacy-policy",
     "termsSource": "https://copyseeker.net/fr/terms-of-service",
-    "note": "官方 Reverse Image Search 页面说明支持文件上传/拖放及图片 URL，格式 JPEG/PNG/WebP/GIF；官方法文 Terms 搜索结果摘要（更新时间 2026-10-17）显示网页反向图片搜索、搜索完成后自动删除上传图片，并列出最大 20MB，且允许个人或商业用途但仍须遵守条款。官方隐私政策正文仍无法读取；官方日文索引摘要另显示搜索数据 24 小时内删除。上述摘要不构成镜搜第三方自动化授权，继续仅人工交接，不配置自动上传限制。",
+    "note": "官方 Reverse Image Search 页面说明支持文件上传/拖放及图片 URL，格式 JPEG/PNG/WebP/GIF；官方法文 Terms 搜索结果摘要（更新时间 2026-10-17）提及最大 20MB及搜索后删除上传图片，但完整条款与隐私政策正文当前无法读取，不能据此认定商业用途或第三方自动化获准；官方日文索引摘要另称搜索数据 24 小时内删除。继续仅人工交接，不上传保密/敏感图片，不配置自动上传限制。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -110,7 +110,7 @@ const catalog=[
     "evidence": "provider-doc",
     "home": "https://www.magnific.com/",
     "source": "https://www.magnific.com/ai/docs/troubleshooting",
-    "note": "Magnific 官方帮助文档确认可在搜索栏上传或拖入图片查找视觉相似资源，并可按照片、矢量、插画、图标、视频、模板等类型筛选；这是 Magnific 平台内素材搜索，不是全网反搜。Freepik 品牌/域名迁移需注意，下载与商用许可逐项核对。",
+    "note": "Magnific 官方帮助文档确认 Search by image 可在搜索栏上传或拖入图片查找视觉相似资源，适用于全部 Magnific 计划；结果可按照片、矢量、插画、图标、视频、模板等类别筛选。这是 Magnific 平台内素材搜索，不是全网反搜。Freepik 品牌/域名迁移需注意，下载与商用许可逐项核对。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false
@@ -190,11 +190,11 @@ const catalog=[
     "name": "Depositphotos",
     "region": "国际",
     "kind": "stock",
-    "mode": "research",
+    "mode": "manual",
     "evidence": "provider-doc",
-    "home": "https://depositphotos.com/",
-    "source": "https://blog.depositphotos.com/depositphotos-mcp.html",
-    "note": "官方 MCP 资料支持用公开图片 URL 或已找到的参考素材检索相似图库内容；这是 MCP/对话式路径，不等于网页端通用图片上传入口。",
+    "home": "https://depositphotos.com/search-by-image.html",
+    "source": "https://depositphotos.com/search-by-image.html",
+    "note": "官方 Reverse Image Search 页面确认可从专用页面或主搜索栏相机入口上传本地参考图/粘贴图片 URL，支持 JPG/PNG/WebP/BMP/TIFF，最大 10MB；在 Depositphotos 授权素材库内返回相同/相似内容。属于站内素材检索，不是全网反搜；仅人工交接，账户/下载计划与授权需逐项核验。",
     "enabled": false,
     "hostVerified": false,
     "collectionVerified": false

@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
 
 const activeBatchTasks = new Set();
 
@@ -24,7 +24,7 @@ function normalizeBookmarkHistoryTargets(taskId,rows){
   if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id))throw Error('BOOKMARK_HISTORY_TARGET_ID_INVALID');seen.add(row.id);
   const targetRunId=JingSouIdentity.bookmarkTargetRunId(taskId,row.id);if(row.targetRunId!==targetRunId)throw Error('BOOKMARK_HISTORY_TARGET_RUN_ID_MISMATCH');
   let url;try{url=new URL(row.url);}catch{throw Error('BOOKMARK_HISTORY_URL_INVALID');}
-  if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!url.hostname||url.hostname==='localhost'||url.hostname.endsWith('.local')||url.hostname.endsWith('.internal')||url.hostname.endsWith('.test')||url.hostname.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(url.hostname)||url.hostname.includes(':'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
+  if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!url.hostname||url.hostname==='localhost'||url.hostname.endsWith('.localhost')||url.hostname.endsWith('.local')||url.hostname.endsWith('.lan')||url.hostname.endsWith('.home.arpa')||url.hostname.endsWith('.internal')||url.hostname.endsWith('.test')||url.hostname.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(url.hostname)||url.hostname.includes(':'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
   if(!['native','google-site'].includes(row.searchMode))throw Error('BOOKMARK_HISTORY_MODE_INVALID');
   return {bookmarkId:row.id,targetRunId,title:String(row.title||row.id).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180),host:url.hostname.toLowerCase(),searchMode:row.searchMode,status:'queued',errorCode:''};
  });
@@ -48,7 +48,11 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
     if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
-    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});return true;
+    const next=[record,...current].slice(0,30);
+    await chrome.storage.local.set({searchHistory:next});
+    const verify=await chrome.storage.local.get('searchHistory');
+    if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+    return true;
   });
 }
 function mutateSearchHistory(action) {
@@ -56,17 +60,99 @@ function mutateSearchHistory(action) {
   return searchHistoryQueue;
 }
 async function updateBookmarkSearchHistory(taskId,status,rows){
- if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||rows.length>10)return false;
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ const seen=new Set();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['native','google-site'].includes(row.searchMode)||
+     row.searchMode==='native'&&row.status==='opened'||row.searchMode==='google-site'&&row.status==='completed'||
+     !['completed','opened','failed','stale'].includes(row.status)||!['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')||
+     row.status==='failed'&&(row.errorCode||'')!=='TARGET_FAILED'||row.status==='stale'&&(row.errorCode||'')!=='PLAN_STALE'||
+     ['completed','opened'].includes(row.status)&&(row.errorCode||'')!=='')return false;
+  seen.add(row.id);
+ }
+ const stale=rows.some(row=>row.status==='stale'),failed=rows.some(row=>row.status==='failed'),
+  completed=rows.some(row=>row.status==='completed'),opened=rows.some(row=>row.status==='opened');
+ const expectedStatus=stale?'cancelled':failed?(completed||opened?'partial':'failed'):opened?(completed?'partial':'opened'):'completed';
+ if(status!==expectedStatus)return false;
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
   const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
-  const record=current[index],byId=new Map(rows.map(row=>[row?.id,row]));
-  const targets=record.bookmarkTargets.map(old=>{const row=byId.get(old.bookmarkId);if(!row||row.targetRunId!==old.targetRunId)return old;const nextStatus=['completed','opened','failed','stale'].includes(row.status)?row.status:old.status,errorCode=['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')?(row.errorCode||''):old.errorCode;return {...old,status:nextStatus,errorCode};});
-  const updated={...record,status,count:targets.filter(x=>x.status==='completed').length,openedCount:targets.filter(x=>x.status==='opened').length,completedAt:Date.now(),bookmarkTargets:targets};
-  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});return true;
+  const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  if(record.id!==taskId||record.searchTaskId!==taskId)return false;
+  const knownById=new Map(knownTargets.map(old=>[old?.bookmarkId,old]));
+  if(rows.length!==knownTargets.length||rows.some(row=>{const old=knownById.get(row.id);return !old||old.targetRunId!==row.targetRunId||old.searchMode!==row.searchMode;}))return false;
+  const byId=new Map(rows.map(row=>[row.id,row]));
+  const targets=knownTargets.map(old=>{const row=byId.get(old.bookmarkId);return {...old,status:row.status,errorCode:row.errorCode||''};});
+  const sameTargets=knownTargets.every(old=>{const next=byId.get(old.bookmarkId);return old.status===next.status&&(old.errorCode||'')===(next.errorCode||'');});
+  if(record.status!=='started'&&!sameTargets)return false;
+  const count=targets.filter(x=>x.status==='completed').length,openedCount=targets.filter(x=>x.status==='opened').length;
+  if(record.status!=='started'&&record.status===status&&record.count===count&&record.openedCount===openedCount&&
+     Number.isSafeInteger(record.completedAt)&&record.completedAt>0)return true;
+  // Same target outcomes with stale summary fields are a repairable replay, not a conflicting receipt.
+  const updated={...record,status,count,openedCount,completedAt:Number.isSafeInteger(record.completedAt)&&record.completedAt>0?record.completedAt:Date.now(),bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+  return true;
  });
 }
 
+async function updateBookmarkCollectionHistory(taskId,rows){
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ const seen=new Set();
+ for(const row of rows){
+  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+     !['collected','empty','failed'].includes(row.collectionStatus)||!Number.isSafeInteger(row.itemCount)||row.itemCount<0||row.itemCount>200||
+     row.collectionStatus==='collected'&&row.itemCount<1||row.collectionStatus!=='collected'&&row.itemCount!==0)return false;
+  seen.add(row.id);
+ }
+ return mutateSearchHistory(async()=>{
+  const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
+  const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
+  const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  if(record.id!==taskId||record.searchTaskId!==taskId||!['completed','partial','cancelled'].includes(record.status)||
+     rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed'&&old?.searchMode==='native')))return false;
+  // Collection state is monotonic, but a failed attempt is retryable:
+  // pending -> failed -> collected|empty. Success/empty are terminal.
+  // A late failure can never downgrade a previously committed success.
+  for(const row of rows){
+   const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
+   const terminal=['collected','empty'].includes(old.collectionStatus);
+   if(terminal&&(old.collectionStatus!==row.collectionStatus||old.collectedCount!==row.itemCount))return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)!==row.itemCount)return false;
+  }
+  const pending=rows.filter(row=>{
+   const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
+   if(['collected','empty'].includes(old.collectionStatus))return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)===row.itemCount)return false;
+   return true;
+  });
+  const now=Date.now(),targets=knownTargets.map(old=>{
+   const row=pending.find(item=>item.id===old.bookmarkId);
+   if(!row||row.targetRunId!==old.targetRunId)return old;
+   return {...old,collectionStatus:row.collectionStatus,collectedCount:row.itemCount,collectionUpdatedAt:now};
+  });
+  const attempted=targets.filter(x=>['collected','empty','failed'].includes(x.collectionStatus));
+  const succeeded=attempted.filter(x=>x.collectionStatus==='collected');
+  const failed=attempted.filter(x=>x.collectionStatus==='failed');
+  const empty=attempted.filter(x=>x.collectionStatus==='empty');
+  const collectionStatus=!attempted.length?'not-started':attempted.length<targets.length?'partial':failed.length?(succeeded.length||empty.length?'partial':'failed'):empty.length?(empty.length===attempted.length?'empty':'partial'):'collected';
+  const collectedCount=succeeded.reduce((n,x)=>n+(x.collectedCount||0),0);
+  const summaryMatches=record.collectionStatus===collectionStatus&&record.collectedCount===collectedCount&&
+   record.collectionSucceededTargets===succeeded.length&&record.collectionFailedTargets===failed.length&&
+   record.collectionAttemptedTargets===attempted.length&&Number.isSafeInteger(record.collectionCompletedAt)&&record.collectionCompletedAt>0;
+  if(!pending.length&&summaryMatches)return true;
+  const updated={...record,collectionStatus,collectedCount,
+   collectionSucceededTargets:succeeded.length,collectionFailedTargets:failed.length,
+   collectionAttemptedTargets:attempted.length,collectionCompletedAt:now,bookmarkTargets:targets};
+  const next=[...current];next[index]=updated;
+  await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+  return true;
+ });
+}
 function removeSearchHistory(ids) {
   if(!Array.isArray(ids)||ids.length>1000||ids.some(id=>typeof id!=="string"||!id||id.length>180))
     throw Error("搜索历史选择无效");
@@ -654,27 +740,89 @@ async function openManualVisualHandoff(candidateId,sender){
  const base=chrome.runtime.getURL('/');
  if(!JingSouManualHandoff.senderAllowed(sender,chrome.runtime.id,base))throw Error('人工交接调用来源无效');
  const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,candidateId);
+ const targetOrigin=new URL(handoff.targetUrl).origin;
  const tab=await chrome.tabs.create({url:handoff.targetUrl,active:true});
  if(!Number.isInteger(tab?.id))throw Error('官方页面打开未确认');
  let auditSaved=false;
  try{
-  const saved=await chrome.storage.local.get('manualHandoffHistory');
-  const previous=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
-  const item={engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,status:'OFFICIAL_PAGE_OPENED'};
-  await chrome.storage.local.set({manualHandoffHistory:[...previous.slice(-99),item]});
-  auditSaved=true;
+  await navigator.locks.request('jingsou:manual-handoff-history:v1',async()=>{
+   const saved=await chrome.storage.local.get('manualHandoffHistory');
+   const previous=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
+   const item={handoffId:crypto.randomUUID(),engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,targetOrigin,status:'OFFICIAL_PAGE_OPENED'};
+   const next=[...previous.slice(-99),item];
+   await chrome.storage.local.set({manualHandoffHistory:next});
+   const verify=await chrome.storage.local.get('manualHandoffHistory');
+   if(!Array.isArray(verify.manualHandoffHistory)||JSON.stringify(verify.manualHandoffHistory)!==JSON.stringify(next))throw Error('交接记录回读不一致');
+   auditSaved=true;
+  });
  }catch{}
- return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+ return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,targetOrigin,auditSaved,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+}
+async function confirmManualVisualResultsPage(message,sender){
+ const base=chrome.runtime.getURL('/');
+ if(!JingSouManualHandoff.senderAllowed(sender,chrome.runtime.id,base))throw Error('结果页确认调用来源无效');
+ const request=JingSouLabBridge.manualConfirmationRequest(JingSouEngineRegistry,V4Expansion,message);
+ const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,request.engineId);
+ const expectedOrigin=new URL(handoff.targetUrl).origin;
+ const stored=await chrome.storage.local.get('manualHandoffHistory');
+ const history=Array.isArray(stored.manualHandoffHistory)?stored.manualHandoffHistory:[];
+ const opened=[...history].reverse().find(item=>item?.engineId===request.engineId&&item?.tabId===request.tabId&&item?.status==='OFFICIAL_PAGE_OPENED'&&item?.targetOrigin===expectedOrigin);
+ if(!opened||typeof opened.handoffId!=='string')throw Error('找不到该引擎对应的人工交接标签页；请重新打开官网');
+ const tab=await chrome.tabs.get(request.tabId);
+ if(tab?.status!=='complete'||typeof tab.url!=='string')throw Error('目标页面尚未加载完成');
+ let page;try{page=new URL(tab.url);}catch{throw Error('目标页面地址无效');}
+ if(page.protocol!=='https:'||page.username||page.password||page.origin!==expectedOrigin)throw Error('当前页面不是本次人工交接的同源 HTTPS 结果页；不授予读取权限');
+ const originPattern=expectedOrigin+'/*';
+ if(!await chrome.permissions.contains({origins:[originPattern]}))throw Error('尚未授予该网站的单站读取权限；请在结果页确认按钮中明确授权后重试');
+ const injected=await chrome.scripting.executeScript({
+  target:{tabId:request.tabId,frameIds:[0]},world:'ISOLATED',
+  func:()=>({href:location.href,origin:location.origin,readyState:document.readyState,title:String(document.title||'').slice(0,200)})
+ });
+ const probe=injected?.[0],documentId=probe?.documentId,observed=probe?.result;
+ if(probe?.frameId!==0||typeof documentId!=='string'||!documentId||documentId.length>180||
+    !observed||observed.origin!==expectedOrigin||observed.href!==tab.url||observed.readyState!=='complete')
+  throw Error('结果页文档身份无法可靠确认；未授予读取权限');
+ const now=Date.now(),grant={token:crypto.randomUUID(),handoffId:opened.handoffId,engineId:request.engineId,
+  tabId:request.tabId,documentId,origin:expectedOrigin,pageUrl:page.origin+page.pathname,
+  authorizedAt:now,expiresAt:now+5*60*1000,status:'READ_ONLY_PAGE_CONFIRMED',
+  readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+ await navigator.locks.request('jingsou:manual-handoff-history:v1',async()=>{
+  const current=await chrome.storage.local.get(['manualHandoffHistory','manualResultPageGrants']);
+  const currentHistory=Array.isArray(current.manualHandoffHistory)?current.manualHandoffHistory:[];
+  const index=currentHistory.findIndex(item=>item?.handoffId===opened.handoffId&&item?.engineId===request.engineId&&item?.tabId===request.tabId&&item?.status==='OFFICIAL_PAGE_OPENED');
+  if(index<0)throw Error('人工交接记录已变化；请重新确认');
+  const updatedHistory=currentHistory.slice();
+  updatedHistory[index]={...updatedHistory[index],status:'RESULTS_PAGE_CONFIRMED',documentId,confirmedAt:now,grantExpiresAt:grant.expiresAt};
+  const grants=Array.isArray(current.manualResultPageGrants)?current.manualResultPageGrants:[];
+  const nextGrants=[...grants.slice(-99),grant];
+  await chrome.storage.local.set({manualHandoffHistory:updatedHistory,manualResultPageGrants:nextGrants});
+  const verify=await chrome.storage.local.get(['manualHandoffHistory','manualResultPageGrants']);
+  const savedHistory=Array.isArray(verify.manualHandoffHistory)&&verify.manualHandoffHistory.find(item=>item?.handoffId===opened.handoffId);
+  const savedGrant=Array.isArray(verify.manualResultPageGrants)&&verify.manualResultPageGrants.find(item=>item?.token===grant.token);
+  if(savedHistory?.status!=='RESULTS_PAGE_CONFIRMED'||savedHistory.documentId!==documentId||
+     !savedGrant||savedGrant.documentId!==documentId||savedGrant.tabId!==request.tabId||savedGrant.expiresAt!==grant.expiresAt)
+   throw Error('结果页授权记录写后回读未确认');
+ });
+ return {status:'RESULTS_PAGE_CONFIRMED',engineId:request.engineId,tabId:request.tabId,documentId,
+  origin:expectedOrigin,pageUrl:grant.pageUrl,grantToken:grant.token,expiresAt:grant.expiresAt,
+  readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'){
+  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{
       const taskId=JingSouIdentity.searchTaskId(String(message.searchTaskId||''));
       if(message.type==='bookmarkSearchHistoryStart'){
         if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
+        const setting=await chrome.storage.local.get('historyEnabled');
+        if(setting.historyEnabled===false)return {ok:true,recorded:false,historyDisabled:true};
         const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
-        return {ok:true,recorded:recorded===true};
+        if(!recorded)throw Error('BOOKMARK_HISTORY_TASK_ID_CONFLICT');
+        return {ok:true,recorded:true,historyDisabled:false};
+      }
+      if(message.type==='bookmarkSearchCollectionUpdate'){
+        const updated=await updateBookmarkCollectionHistory(taskId,message.targets);
+        return {ok:true,updated};
       }
       const updated=await updateBookmarkSearchHistory(taskId,message.status,message.targets);
       return {ok:true,updated};
@@ -758,10 +906,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     });
     return true;
   }
-  if(message?.type==="openManualVisualHandoff"){
-    openManualVisualHandoff(message.candidateId,_sender)
+  if(message?.type==='confirmManualVisualResultsPage'){
+    confirmManualVisualResultsPage(message,_sender)
       .then(result=>sendResponse({ok:true,...result}))
-      .catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
+      .catch(error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,200)}));
     return true;
   }
   if (message.type === "labRunFormalSearch") {
@@ -897,6 +1045,10 @@ async function assertEngineVisible(engine){return (await filterNewSearchEngines(
 // The lab may only select a currently registered built-in definition; research
 // candidates and arbitrary executable fields never cross this boundary.
 async function runLabFormalSearch(message,sender){
+ if(message?.mode==="manual"){
+  const request=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,message);
+  return openManualVisualHandoff(request.engineId,sender);
+ }
  if(sender?.id!==chrome.runtime.id||typeof sender.url!=="string"||sender.url.split(/[?#]/)[0]!==chrome.runtime.getURL("visual-v4/index.html"))throw Error("实验室调用来源无效");
  if(typeof message?.engineId!=="string"||!ENGINE_CATALOG.some(e=>e.id===message.engineId))throw Error("正式引擎未登记");
  const [engine]=await filterNewSearchEngines([message.engineId]);

@@ -1,0 +1,63 @@
+name: M153 Focused Contract Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/m153-integration-dedup-audit
+  pull_request:
+    branches:
+      - fix/144-unified-registry-ui-batch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jingsou-m153-focused-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  m153-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify single bookmark dispatcher and receipt semantics
+        run: node tests/m153-dispatcher-uniqueness.cjs
+      - name: M153 bookmark history URL admission boundaries
+        run: node tests/m153-bookmark-history-target-normalization.cjs
+      - name: M153 bookmark search history durable admission readback
+        run: node tests/m153-bookmark-history-admission.cjs
+      - name: Verify unified manual handoff contract and runtime dispatch
+        run: node tests/manual-handoff-contract.cjs && node tests/manual-handoff-runtime.cjs
+      - name: Verify bounded read-only manual result structure capture
+        run: node tests/manual-result-reader.cjs
+      - name: Verify one-time unverified image candidate handoff ledger
+        run: node tests/image-candidate-handoff.cjs
+      - name: M155 marked image relation and learner handoff regression
+        run: node tests/m155-marked-image-relation.cjs
+      - name: M159 manual result grant to learner candidate handoff
+        run: node tests/m159-manual-grant-learner-bridge.cjs
+      - name: M160 bookmark tree filter and selected-site keyword dispatch
+        run: node tests/m160-bookmark-tree-selection.cjs
+      - name: Verify single/multi-document action-session persistence
+        run: node --test tests/m150-unified-action-session.cjs
+      - name: M153 gallery original-byte and Photo Evidence Ledger synchronization
+        run: node tests/m148-photo-evidence-sync.cjs
+      - name: Verify bookmark search sample identity and no-resubmit collection handoff
+        run: node tests/m153-bookmark-collection-identity.cjs
+      - name: M153 resource snapshot plan and target identity contract
+        run: node tests/m153-catalog-identity-contract.cjs
+      - name: Verify collected facts are persisted separately in bookmark history
+        run: node tests/m153-bookmark-collection-history.cjs
+      - name: Verify bookmark search dispatch receipts are identity-bound and immutable
+        run: node tests/m153-bookmark-search-history.cjs
+      - name: M153 cross-module search-to-collection acceptance
+        run: node tests/m153-cross-module-acceptance.cjs
