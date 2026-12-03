@@ -122,3 +122,10 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 - 同时锁定 88 个 continuation 未声明站点行为的记录数；该数值仍只用于暴露缺口，不推断网站分页能力。
 - 当前 24 个缺口：DuckDuckGo Images、Flickr、Mungfali、小红书、花瓣、微信搜一搜、Yahoo 网页、Startpage、Dogpile、Qwant、Oscobo、Gibiru、Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver、Yahoo 香港、3D溜溜、集简设计、知末 3D、知末 SU、知末 CAD、知末图片。
 - 只有取得独立站点结果结构样本并新增专用解析规则，才能从该缺口集合中移除；HTTP 200、通用卡片或共享 parser alias 不构成关闭依据。
+
+
+## 2026-12-03｜宿主证据多样性防伪补强
+
+- 对抗审查发现，旧 `evidence_ok()` 以 `(kind,path)` 作为去重键，同一文件可以用两个不同 kind 重复登记，从而满足“两种证据类型”；同时仅有 diagnostic + trace、没有截图的回执也可能通过。
+- 修正为：路径全局唯一；至少包含一份 screenshot，并另有一种不同文件的 diagnostic / trace / export / log。每个文件仍须逐一核对 SHA-256，路径越界、缺文件和哈希不匹配继续拒绝。
+- 新增回归覆盖：无截图、同一文件伪装两种类型。不会改变当前 126 条宿主门禁 OPEN 状态。
