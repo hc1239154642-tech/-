@@ -42,6 +42,8 @@ jobs:
         run: node tests/manual-learning-bridge.cjs
       - name: Manual candidate learner binding and non-executable rule export gate
         run: node tests/manual-learning-handoff-ui.cjs
+      - name: Manual candidate exports cannot be imported or compiled as production workflow rules
+        run: node tests/manual-candidate-nonproduction-import.cjs
       - name: Manual candidate official page opens bound learner tab
         run: node tests/manual-learning-handoff-runtime.cjs
       - name: 104-engine rule matrix integrity and evidence gate
