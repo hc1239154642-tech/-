@@ -105,12 +105,12 @@ async function updateBookmarkCollectionHistory(taskId,rows){
    const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
    const terminal=['collected','empty'].includes(old.collectionStatus);
    if(terminal&&(old.collectionStatus!==row.collectionStatus||old.collectedCount!==row.itemCount))return false;
-   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&old.collectedCount!==row.itemCount)return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)!==row.itemCount)return false;
   }
   const pending=rows.filter(row=>{
    const old=knownTargets.find(item=>item?.bookmarkId===row.id&&item?.targetRunId===row.targetRunId);
    if(['collected','empty'].includes(old.collectionStatus))return false;
-   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&old.collectedCount===row.itemCount)return false;
+   if(old.collectionStatus==='failed'&&row.collectionStatus==='failed'&&Number(old.collectedCount||0)===row.itemCount)return false;
    return true;
   });
   if(!pending.length)return true;
