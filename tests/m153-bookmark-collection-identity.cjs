@@ -80,7 +80,7 @@ async function resolveBookmarkContext(query,ids,expectedTaskId=null,active=null,
  vm.runInContext(hub.slice(contextStart,contextEnd)+';globalThis.resolve=bookmarkContextForCollection;',ctx);
  return ctx.resolve(query,ids,expectedTaskId);
 }
-(async()=>{
+async function testBookmarkContextRecovery(){
  const resumed=await resolveBookmarkContext('landscape',['site-a'],taskId);
  assert.equal(resumed.searchTaskId,taskId);
  assert.equal(resumed.targetRunById.get('site-a'),Identity.bookmarkTargetRunId(taskId,'site-a'));
@@ -92,7 +92,7 @@ async function resolveBookmarkContext(query,ids,expectedTaskId=null,active=null,
  assert.equal(fromActive.searchTaskId,taskId);
  assert.equal(await resolveBookmarkContext('landscape',['site-a','site-b'],null,active,[]),null,'selection cannot exceed verified active search targets');
  console.log('M153 bookmark collection context recovery: PASS');
-})();
+}
 const handoffStart=hub.indexOf('function bookmarkCollectionHandoff(');
 const handoffEnd=hub.indexOf('\nasync function startBookmarkSearchHistory(',handoffStart);
 assert.ok(handoffStart>=0&&handoffEnd>handoffStart,'search-to-collection handoff must be an isolated pure gate');
@@ -143,6 +143,7 @@ async function testHistoryAdmission(response,throws=false){
  return {dispatch:admitted.dispatch,historyStarted:admitted.historyStarted};
 }
 (async()=>{
+ await testBookmarkContextRecovery();
  assert.deepEqual(await testHistoryAdmission({ok:true,recorded:true}),{dispatch:true,historyStarted:true});
  assert.deepEqual(await testHistoryAdmission({ok:true,recorded:false,historyDisabled:true}),{dispatch:true,historyStarted:false});
  assert.deepEqual(await testHistoryAdmission({ok:false,recorded:false}),{dispatch:false,historyStarted:false});
