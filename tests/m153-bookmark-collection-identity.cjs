@@ -187,7 +187,8 @@ assert.match(hub,/writePending\(checkpoint,null,null,bookmarkReceipt\)/,'all-fai
 assert.match(hub,/const bookmarkReceipt=bookmarkCollectionReceiptForTask\(checkpoint\)/);
 assert.match(hub,/await drainBookmarkCollectionReceipt\(chrome\.storage\.local/,'startup must retry a pending receipt');
 (async()=>{
- await testBookmarkContextRecovery();\n await testDurableCollectionReceiptOutbox();
+ await testBookmarkContextRecovery();
+ await testDurableCollectionReceiptOutbox();
  assert.deepEqual(await testHistoryAdmission({ok:true,recorded:true}),{dispatch:true,historyStarted:true});
  assert.deepEqual(await testHistoryAdmission({ok:true,recorded:false,historyDisabled:true}),{dispatch:true,historyStarted:false});
  assert.deepEqual(await testHistoryAdmission({ok:false,recorded:false}),{dispatch:false,historyStarted:false});
