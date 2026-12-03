@@ -106,3 +106,11 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 ## 2026-12-02｜首批关键词专用解析器进入静态覆盖审计
 
 基于只读 DOM 证据，为 baidu-images、sogou-images、so-images 增加独立站点规则后，CI 的 104-engine runtime coverage 审计将 genericResultFallbackOnly 从 27 降至 24。该数字表示剩余 24 个正式关键词引擎仍使用通用解析回退，不表示另外 3 个站点已实机验收。三个新增 parser 的证据级别为静态站点结构候选；liveVerified 仍为 0/104。固定断言同步从 27 修正为 24，避免静态审计与正式注册规则不一致。
+
+
+## 2026-12-03｜BUG22 宿主回执 N/A 假通过门禁补强
+
+- 对抗审查发现：104 引擎宿主回执已限制 NOT_APPLICABLE 只能用于明确无该能力的关键词/上传检查；但 BUG22 的 reproduction、fixedBehavior、regression、adjacentRegression 四项仍允许 NOT_APPLICABLE，可能在没有完整相邻回归时被汇总为 PASS。
+- 修正 `tools/host_acceptance_ledger.py`：BUG 范围四项检查任何一项为 NOT_APPLICABLE，均作为无效回执记为 FAIL；缺失原件仍为 BLOCKED，明确失败仍为 FAIL。
+- 增加回归：构造 adjacentRegression=NOT_APPLICABLE 的 BUG 回执，必须拒绝，不能汇总 PASS。
+- 此项只强化未来 Windows Chrome 回执验收器；当前 22 项 host_status 仍全部 OPEN，不生成或伪造宿主回执。
