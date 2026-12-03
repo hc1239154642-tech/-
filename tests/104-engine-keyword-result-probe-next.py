@@ -11,7 +11,7 @@ import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlsplit, urlunsplit
 from playwright.async_api import async_playwright
 
 TARGETS_FILE=Path(os.environ.get("JING_SOU_KEYWORD_NEXT_TARGETS","/tmp/jingsou-keyword-next-targets.json"))
@@ -35,6 +35,13 @@ EXPECTED_TARGETS={
     "paulgo":("paulgo.io","/search"),
     "naver":("search.naver.com","/search.naver"),
 }
+EXPECTED_QUERY={
+    "swisscows":{"query":"landscape architecture"},
+    "yahoo-tw":{"p":"landscape architecture"},
+    "searxng-leptons":{"q":"landscape architecture"},
+    "paulgo":{"q":"landscape architecture"},
+    "naver":{"where":"nexearch","query":"landscape architecture"},
+}
 
 def valid_target_payload(payload):
     """Fail closed unless every request matches its exact reviewed HTTPS host/path."""
@@ -52,6 +59,8 @@ def valid_target_payload(payload):
             if engine_id in seen or not target.get("name") or parsed.scheme!="https" or parsed.netloc!=host:
                 return False
             if parsed.username or parsed.password or parsed.port or parsed.fragment or not parsed.query:
+                return False
+            if parse_qs(parsed.query,keep_blank_values=True)!=EXPECTED_QUERY[engine_id]:
                 return False
             if target.get("origin")!="https://"+host or target.get("path")!=path or parsed.path!=path:
                 return False
