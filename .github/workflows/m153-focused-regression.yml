@@ -49,6 +49,8 @@ jobs:
         run: node tests/m160-bookmark-tree-selection.cjs
       - name: Verify single/multi-document action-session persistence
         run: node --test tests/m150-unified-action-session.cjs
+      - name: M153 gallery original-byte and Photo Evidence Ledger synchronization
+        run: node tests/m148-photo-evidence-sync.cjs
       - name: Verify bookmark search sample identity and no-resubmit collection handoff
         run: node tests/m153-bookmark-collection-identity.cjs
       - name: M153 resource snapshot plan and target identity contract
