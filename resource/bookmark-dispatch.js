@@ -18,7 +18,7 @@
   if(typeof query!=='string'||!query.trim()||query.length>512)throw Error('关键词无效');
   if(typeof selectionSignature!=='string'||!selectionSignature||selectionSignature.length>8192)throw Error('书签选择签名无效');
   if(typeof requestId!=='string'||!requestId||requestId.length>128||!Number.isSafeInteger(createdAt)||createdAt<1)throw Error('搜索派发身份无效');
-  const searchTaskId=Identity.searchTaskId(requestId),seen=new Set(),targets=rows.map(row=>{
+  const searchTaskId=Identity.bookmarkSearchTaskId(requestId),seen=new Set(),targets=rows.map(row=>{
    if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id))throw Error('书签目标身份重复或无效');
    seen.add(row.id);
    const native=row.searchMode==='native'&&row.status==='ready',fallback=row.searchMode==='google-site'&&row.status==='fallback';
@@ -30,14 +30,14 @@
  }
  function matches(plan,rows,query,selectionSignature){
   try{
-   if(!plan||plan.schema!==1||plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||!Array.isArray(plan.targets)||rows.length!==plan.targets.length)return false;
+   if(!plan||plan.schema!==1||plan.searchTaskId!==Identity.bookmarkSearchTaskId(plan.requestId)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||!Array.isArray(plan.targets)||rows.length!==plan.targets.length)return false;
    return rows.every((row,index)=>{const target=plan.targets[index];return row?.id===target.id&&target.targetRunId===Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
   }catch{return false;}
  }
  function validPlan(plan){
   try{
    if(!plan||plan.schema!==1||typeof plan.requestId!=='string'||!plan.requestId||plan.requestId.length>90||
-      plan.searchTaskId!==Identity.searchTaskId(plan.requestId)||typeof plan.query!=='string'||!plan.query.trim()||plan.query.length>512||
+      plan.searchTaskId!==Identity.bookmarkSearchTaskId(plan.requestId)||typeof plan.query!=='string'||!plan.query.trim()||plan.query.length>512||
       typeof plan.selectionSignature!=='string'||!plan.selectionSignature||plan.selectionSignature.length>8192||
       !Number.isSafeInteger(plan.createdAt)||plan.createdAt<1||!Array.isArray(plan.targets)||!plan.targets.length||plan.targets.length>MAX_TARGETS)return false;
    const seen=new Set();
