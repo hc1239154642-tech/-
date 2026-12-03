@@ -5,8 +5,12 @@ const add=(p,t,s)=>{const e=document.createElement(t);e.textContent=s;p.append(e
 function link(p,s,url){if(!ex.safeUrl(url))return;const a=add(p,'a',s);a.href=url;a.target='_blank';a.rel='noopener noreferrer';}
 const status=s=>{$('status').textContent=s;};
 async function openManualCandidate(id){
- try{const r=await chrome.runtime.sendMessage({type:'openManualVisualHandoff',candidateId:id});if(!r?.ok||r.status!=='OFFICIAL_PAGE_OPENED')throw Error(r?.error||'官方页面打开未确认');status('已打开官方页面；请本人完成上传。镜搜不会自动上传、提交或采集。');}
- catch(e){status('人工交接失败：'+String(e?.message||e));}
+ try{
+  const r=await chrome.runtime.sendMessage({type:'openManualVisualHandoff',candidateId:id});
+  const receipt=JingSouManualHandoff.readReceipt(r,id);
+  const limits=JingSouManualHandoff.formatLimits(receipt.limits);
+  status('已打开 '+receipt.engineName+' 官方页面。'+receipt.instruction+' '+limits+' '+(r.auditSaved?'交接历史已记录。':'交接历史未能写入。')+'镜搜不会自动上传、提交或采集。');
+ }catch(e){status('人工交接失败：'+String(e?.message||e));}
 }
 function catalog(){
  const q=$('filter').value.trim().toLowerCase(),mode=$('catalogMode').value,kind=$('catalogKind').value,evidence=$('catalogEvidence').value,sort=$('catalogSort').value,onlyPending=$('catalogOnlyPending').checked;
