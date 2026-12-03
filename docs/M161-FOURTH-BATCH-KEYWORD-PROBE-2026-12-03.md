@@ -66,3 +66,15 @@
 - 本批只扩充只读探测，不新增正式 parser，不把公开入口或 HTTP 200 认定为适配完成。
 
 本文件为 M161 探测计划与代码接线记录。最终逐站结论必须以对应精确 commit 的 CI artifact 为准。
+
+
+## 7. 精确提交与 CI 回执（2026-12-03）
+
+- 探测脚本、目标生成器、契约测试和 workflow 接线已提交到集成分支，当前记录提交：`c47aa6f264948a1c37fda6f3dddccbb4db827ea1`。
+- Push M153 Focused Run：`47032138747`。
+- Push M-144 Registry/UI Run：`47032138763`。
+- 两个 Job 均 job-level failure，GitHub 返回 `steps=null`、`logs_url=null`；没有进入 Checkout、Node、Playwright 或本批探测步骤。
+- 因此本批目标生成器契约、只读 DOM 探测和完整回归均为 `NOT_RUN / ENVIRONMENT_BLOCKED`。没有五站 artifact，不能报告 HTTP 或 DOM 探测结果。
+- 没有执行盲目重复重试；之前同类 job startup failure 多次没有步骤和日志，继续转向源码核对和独立支线。
+
+当前结论：M161 已完成源码与 CI 接线，未完成运行时探测；没有新增 parser、没有改变任何引擎 live/host 状态。
