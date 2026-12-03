@@ -93,9 +93,13 @@ const complete=[
  ]),false);A.equal(f.writes,0);
  console.log('PASS mismatched target error code rejected');
  f=fixture();
+ const conflicting=[
+  {id:'site-a',targetRunId:id('site-a'),searchMode:'native',status:'failed',errorCode:'TARGET_FAILED'},
+  {id:'site-b',targetRunId:id('site-b'),searchMode:'google-site',status:'opened',errorCode:''}
+ ];
  const concurrent=await Promise.all([
-  f.call(task,'completed',complete),
-  f.call(task,'opened',complete.map(x=>({...x,status:'opened'})))
+  f.call(task,'partial',complete),
+  f.call(task,'partial',conflicting)
  ]);
  A.equal(concurrent.filter(Boolean).length,1);
  A.equal(f.writes,1);
