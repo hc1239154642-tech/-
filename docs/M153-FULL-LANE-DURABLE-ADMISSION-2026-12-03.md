@@ -72,3 +72,43 @@ Correction:
 Also corrected a test-harness sequencing issue in `tests/m153-bookmark-collection-identity.cjs`: bookmark context recovery assertions are now awaited by the main test runner rather than launched in an unawaited async IIFE. Retry and resume checks now explicitly assert that the exact original task and same-session document evidence are required before collection proceeds.
 
 Latest code checkpoint: `72c6809f7c36f0adefbf0dbb817844a41d98d99c` (80 ahead / 0 behind). CI remains job-initialization blocked where GitHub reports `steps=null`, `logs_url=null`, and no artifacts; no source test result is inferred from those failed runs.
+
+
+## P0 integration repair — durable bookmark collection-history receipt outbox
+
+A further crash-window gap was confirmed in the collection completion path:
+
+1. The resource collection snapshot and pending task could be committed/cleared.
+2. Only afterwards, the hub sent `bookmarkSearchCollectionUpdate` to the service worker.
+3. If the service worker was unavailable or the history write/readback failed at that point, the resource data was already committed and the pending task removed, while no durable intent remained to retry the bookmark collection-history receipt.
+
+This was a real durability gap, not merely a UI-status issue.
+
+### Correction now committed
+
+- Added `resourceHubAlphaV1BookmarkCollectionReceiptPending` as a validated, bounded outbox record.
+- The collection snapshot commit and receipt intent are written in the same `chrome.storage.local.set` transaction.
+- The all-failed collection path also stages the receipt in the same write that closes the pending task.
+- Receipt delivery is acknowledged only on `{ok:true, updated:true}`; failed/missing acknowledgement leaves the outbox untouched.
+- After acknowledgement, the outbox is cleared only under a Web Lock and only if the exact stored payload is still the one acknowledged; a newer/replaced payload is preserved.
+- Resource-workbench startup attempts reconciliation, but a temporarily unavailable service worker does not prevent the resource library from loading.
+- The existing manual history retry control also retries the bookmark receipt outbox.
+- New bookmark collection is blocked before network work if a prior receipt remains unacknowledged, preventing an older receipt from being overwritten.
+- Exact replay is safe because the background history updater already treats an identical terminal receipt as idempotent.
+
+### Regression coverage added
+
+The M153 identity contract test now exercises:
+- acknowledgement false leaves the outbox pending;
+- service-worker exception leaves the outbox pending;
+- acknowledgement true clears the exact outbox record;
+- a newer outbox payload arriving during delivery is not removed by a late acknowledgement;
+- forged target-run identity and invalid collected-count combinations are rejected;
+- source integration asserts atomic staging for both success and all-failed collection, startup retry, preflight blocking and manual retry;
+- the asynchronous test runner emits PASS only after all awaited checks complete.
+
+### Latest checkpoint and verification boundary
+
+- Code HEAD at this note: `e536d2c115e828088c32755cb1eb024d5e1d9bd4`, 89 ahead / 0 behind from the M153 recovery anchor.
+- M153 push run `47046931230` failed at job level with `steps=null`, `logs_url=null`; one controlled job retry was requested. This is still runner/environment blocked; no Node assertions have run.
+- No Windows Chrome host test, no final TEST package, and no release/merge. PR #94 remains Open / Draft / TEST-ONLY.
