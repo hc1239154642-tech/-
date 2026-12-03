@@ -57,3 +57,18 @@ The M153 identity regression now directly exercises:
 - Source-order gate ensuring a bookmark-bound collection cannot lose its identity and proceed.
 
 Latest code checkpoint before this documentation update: `49381a3255d029f6ac644c29146e4570a485b654` (74 ahead / 0 behind). The exact-HEAD push and PR workflows still fail at job initialization with no steps and no downloadable logs; no test assertion output exists. This remains ENVIRONMENT_BLOCKED / NOT RUN, not PASS.
+
+
+## Additional P0: collection facts require a completed search target
+
+A further cross-layer contract check found that the background collection-history writer matched a target only by bookmark ID and target-run ID. That was insufficient: a known target that had only been opened as a Google-site fallback, or whose native search had failed, could be assigned a collection status by a direct/stale collection-history message even though no verified result document existed.
+
+Correction:
+- `updateBookmarkCollectionHistory` now accepts collection facts only when the matching durable bookmark target has `status === 'completed'` from the search phase.
+- Target identity alone is no longer enough to establish collection eligibility.
+- The collection receipt remains separate from the search status; collection failure is represented in `collectionStatus`, not by changing the search target status.
+- Regression fixture corrected so collection-failed targets still have a completed search receipt, and explicit negative cases now reject both `opened` fallback targets and `failed` search targets without any storage mutation.
+
+Also corrected a test-harness sequencing issue in `tests/m153-bookmark-collection-identity.cjs`: bookmark context recovery assertions are now awaited by the main test runner rather than launched in an unawaited async IIFE. Retry and resume checks now explicitly assert that the exact original task and same-session document evidence are required before collection proceeds.
+
+Latest code checkpoint: `7eaf9d95ea8c6256313e8b1a5935f0e72f0c7c38` (78 ahead / 0 behind at time of this note). CI remains job-initialization blocked where GitHub reports `steps=null`, `logs_url=null`, and no artifacts; no source test result is inferred from those failed runs.
