@@ -218,6 +218,26 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
  };
  return admitted?execute():JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:workflow-formal',execute,{current:check,wait:false});
 }
+// Only a fully persisted, identity-matched native search receipt may cross into
+// the collection executor. "opened" fallback tabs and history-disabled searches
+// remain searchable but cannot claim a verified result-document handoff.
+function bookmarkCollectionHandoff(dispatch,result,query,historyStarted,historyUpdated){
+ const context={searchTaskId:dispatch.searchTaskId,query,targets:[]},samples={};
+ if(!historyStarted||!historyUpdated)return {context,samples:null};
+ const targets=new Map((dispatch.targets||[]).map(target=>[target.id,target]));
+ for(const item of result?.results||[]){
+  const target=targets.get(item?.id),sample=item?.value?.sample;
+  if(!target||item.status!=='completed'||item.targetRunId!==target.targetRunId||
+     item.value?.dispatchStatus!=='verified'||item.value.searchTaskId!==dispatch.searchTaskId||
+     item.value.targetRunId!==target.targetRunId||sample?.searchTaskId!==dispatch.searchTaskId||
+     sample.targetRunId!==target.targetRunId||!Number.isSafeInteger(sample.id)||sample.id<0||
+     typeof sample.documentId!=='string'||!sample.documentId||
+     !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)continue;
+  context.targets.push({id:target.id,targetRunId:target.targetRunId});
+  samples[target.id]=sample;
+ }
+ return {context,samples:context.targets.length?samples:null};
+}
 async function startBookmarkSearchHistory(dispatch,query){
  try{
   const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});
@@ -282,9 +302,8 @@ async function openSearches(recover=false){
   const historyTargets=dispatch.targets.map(target=>{const outcome=result.results.find(x=>x.id===target.id);return {id:target.id,targetRunId:target.targetRunId,title:target.title,url:target.url,searchMode:target.searchMode,status:outcome?.status||'stale',errorCode:outcome?.status==='failed'?'TARGET_FAILED':outcome?.status==='stale'?'PLAN_STALE':''};});
  const historyStatus=result.stopped?'cancelled':result.failed>0?(result.completed>0||result.opened>0?'partial':'failed'):result.opened>0?(result.completed>0?'partial':'opened'):'completed';
  try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate',searchTaskId:dispatch.searchTaskId,status:historyStatus,targets:historyTargets});historyUpdated=ack?.updated===true;}catch{}
- const verifiedResults=historyStarted&&historyUpdated?result.results.filter(x=>x.status==='completed'&&x.value?.dispatchStatus==='verified'&&x.value.searchTaskId===dispatch.searchTaskId&&x.value.targetRunId===x.targetRunId&&x.value?.sample?.searchTaskId===dispatch.searchTaskId&&x.value.sample.targetRunId===x.targetRunId&&Number.isSafeInteger(x.value.sample.id)&&x.value.sample.id>=0&&typeof x.value.sample.documentId==='string'&&!!x.value.sample.documentId&&Array.isArray(x.value.sample.items)&&x.value.sample.items.length>=2):[];
- const context={searchTaskId:dispatch.searchTaskId,query,targets:verifiedResults.map(x=>({id:x.id,targetRunId:x.targetRunId}))};
- try{await chrome.storage.local.set({resourceBookmarkSearchContext:context});const read=(await chrome.storage.local.get('resourceBookmarkSearchContext')).resourceBookmarkSearchContext;if(!same(read,context))throw Error('书签搜索上下文回读不一致');activeBookmarkSearch=verifiedResults.length?{...context,samples:Object.fromEntries(verifiedResults.map(x=>[x.id,x.value.sample]))}:null;}catch{activeBookmarkSearch=null;}
+ const handoff=bookmarkCollectionHandoff(dispatch,result,query,historyStarted,historyUpdated),context=handoff.context;
+ try{await chrome.storage.local.set({resourceBookmarkSearchContext:context});const read=(await chrome.storage.local.get('resourceBookmarkSearchContext')).resourceBookmarkSearchContext;if(!same(read,context))throw Error('书签搜索上下文回读不一致');activeBookmarkSearch=handoff.samples?{...context,samples:handoff.samples}:null;}catch{activeBookmarkSearch=null;}
  status((recover?'原结果页只读复核：':'书签搜索派发：')+'已验证 '+result.completed+'，仅打开 '+result.opened+'，失败 '+result.failed+' / '+result.total+'；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':'已关闭，本次仅搜索、不建立图库采集交接'));
  }finally{busy=false;}
 }
