@@ -1,7 +1,7 @@
 (function(){'use strict';
 const $=id=>document.getElementById(id),fields=['card','title','link','cover','scopedRoot'];let target=null,doc=null,candidates=[],originalRule=null,checked=null,busy=false,listed=new Map(),uploadObservation=null,formCandidates=[];const uploadTrials=[],markers=new Map();let scopedLearning=null,scopedTrace=null,scopedHistory=[];let paginationSample=null,searchEntrySample=null;let uploadMarker=null,actionTrace=null,actionTraceToken=null,actionTraceDoc=null,actionChain=null,actionChainResult=null;
-let gallerySource=null,manualCandidateContext=null;
-function assertManualCandidateAutomationAllowed(action){if(manualCandidateContext&&manualCandidateContext.formalExecutorEligible===false)throw Error('该官方候选仅允许人工操作观察；已阻止'+action+'。请在官网手动完成操作，并使用多页面行为记录导出非执行观察证据。');}
+let gallerySource=null,manualCandidateContext=null,manualCandidatePending=false;
+function assertManualCandidateAutomationAllowed(action){if(manualCandidatePending||(manualCandidateContext&&manualCandidateContext.formalExecutorEligible===false))throw Error('该官方候选仅允许人工操作观察；已阻止'+action+'。请在官网手动完成操作，并使用多页面行为记录导出非执行观察证据。');}
 // Two distinct documents, same stable entry and selector, same result rule.
 // Observation is not remote acceptance certification. Nothing here auto-uploads.
 function currentUploadFlow(){const text=$('uploadFlow')?.value.trim();if(!text)return undefined;const raw=JSON.parse(text),r=rule();if(r.scopedRoot&&!raw.navigation)throw Error('嵌套图片结果须绑定明确同源独立结果页');const keys=Object.keys(raw).sort().join(',');if(!['steps,submitSelector','coverOrigins,steps,submitSelector','navigation,steps,submitSelector','coverOrigins,navigation,steps,submitSelector','navigation,receipt,steps,submitSelector','coverOrigins,navigation,receipt,steps,submitSelector'].includes(keys))throw Error('复杂上传操作序列须符合 steps、submitSelector、可选 coverOrigins、navigation、receipt');const {coverOrigins,...plan}=raw;return jingsouNormalizeUploadFlow({version:1,...plan,resultRule:{card:r.card,title:r.title,link:r.link,cover:r.cover,...(r.scopedRoot?{scopedRoot:r.scopedRoot}:{}),...(coverOrigins!==undefined?{coverOrigins}:{})}});}
@@ -12,7 +12,7 @@ async function digestHex(value){const bytes=new TextEncoder().encode(value),hash
 async function recordUploadTrial(added){const key=uploadTrialKey();if(!key||!doc)return;for(let i=uploadTrials.length-1;i>=0;i--)if(uploadTrials[i].key===key&&uploadTrials[i].doc===doc)uploadTrials.splice(i,1);const a=uploadAssociation();if(added<2||!a||uploadMarker?.doc!==doc||checked?.doc!==doc||checked.unique<2)return;const sample={sampleId:'sample-'+crypto.randomUUID(),documentHash:await digestHex(String(doc)),added,association:{relation:a.relation,method:a.method,triggerSelector:a.triggerSelector,inputSelector:a.inputSelector,triggerStructureHash:a.triggerStructureHash,inputStructureHash:a.inputStructureHash}};uploadTrials.push({key,doc,sample});if(uploadTrials.length>12)uploadTrials.shift();}
 const say=s=>{$('status').textContent=s;};
 function controls(){
- const manualOnly=Boolean(manualCandidateContext&&!manualCandidateContext.formalExecutorEligible);
+ const manualOnly=manualCandidatePending||Boolean(manualCandidateContext&&!manualCandidateContext.formalExecutorEligible);
  for(const [id,disabled] of [['startActionChain',busy||!target||!!actionChain||!!actionTraceToken],['stopActionChain',!actionChain],['exportActionChain',!!actionChain||!actionChainResult],['useActionChainDraft',manualOnly||busy||!!actionChain||!(actionChainResult?.inferred?.uploadDraft?.ready||actionChainResult?.inferred?.uploadDraft?.editable)||target?.origin!==actionChainResult?.trace?.site],['useActionChainCollection',manualOnly||busy||!!actionChain||actionChainResult?.inferred?.collectionDrafts?.length!==1||target?.origin!==actionChainResult?.trace?.site]])if($(id))$(id).disabled=disabled;
  for(const [id,disabled] of [['startActionTrace',busy||!target||!!actionTraceToken||!!actionChain],['stopActionTrace',busy||!actionTraceToken],['inferWorkflow',busy||!target||!!actionTraceToken],['exportInferredWorkflow',busy||!target||!!actionTraceToken]])if($(id))$(id).disabled=disabled;
  for(const id of ['refreshWorkflowHistory','loadWorkflowRevision','saveWorkflowRevision','workflowHistory'])if($(id))$(id).disabled=busy||!target||manualOnly;
@@ -408,6 +408,7 @@ async function waitForManualTarget(tabId,timeoutMs=15000){
 }
 async function openManualCandidateContext(){
  const params=new URLSearchParams(location.search),token=params.get('manualHandoff');if(!token)return;
+ manualCandidatePending=true;controls();
  const panel=$('manualCandidateContext'),status=$('manualCandidateStatus');if(panel)panel.hidden=false;
  try{
   if(!JingSouManualLearningBridge||!chrome.storage?.session||!navigator?.locks?.request)throw Error('当前浏览器不支持一次性学习交接');
@@ -419,14 +420,14 @@ async function openManualCandidateContext(){
   $('tabChoice').value=String(tabId);await bind();
   const consumed=await JingSouManualLearningBridge.consume(chrome.storage.session,navigator.locks,token,tabId);
   if(consumed.candidateId!==context.candidateId||consumed.engineId!==context.engineId)throw Error('候选身份回读不一致');
-  manualCandidateContext=consumed;if(panel)panel.hidden=false;
+  manualCandidateContext=consumed;manualCandidatePending=false;if(panel)panel.hidden=false;
   if(status)status.textContent='已绑定 '+consumed.engineName+'（'+consumed.candidateId+'）；候选仍为待核验状态。';
   $('manualCandidateInstruction').textContent=consumed.instruction+' 请在官网自行选择图片、上传并完成检索，再回到本学习台使用“开始多页面操作记录”记录人工行为。人工候选不允许扩展自动上传、自动提交或结果采集；只能导出带候选身份的非执行观察记录。';
   const evidence=$('manualCandidateEvidence');evidence.href=consumed.evidenceUrl;evidence.textContent='查看官方能力证据';
   $('manualCandidateExecutorGate').textContent='正式执行资格：关闭。官方资料只允许人工交接；学习结果不得自动进入正式执行器。';
   $('target').textContent=target.origin+' · 标签 '+target.id+' · 人工候选 '+consumed.candidateId;
   $('status').textContent='已完成一次性人工候选交接；请使用现有多页面行为记录和双样本学习流程。';controls();
- }catch(error){if(panel)panel.hidden=false;if(status)status.textContent='人工候选交接未完成：'+String(error?.message||error)+'。请刷新页面并重新从统一管理器发起。';}
+ }catch(error){if(panel)panel.hidden=false;if(status)status.textContent='人工候选交接未完成：'+String(error?.message||error)+'。请刷新页面并重新从统一管理器发起。';controls();}
 }
 async function openGalleryContext(){
  const params=new URLSearchParams(location.search),token=params.get('gallerySelection');

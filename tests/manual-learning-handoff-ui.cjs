@@ -4,7 +4,7 @@ const learner=fs.readFileSync('resource/learner.js','utf8'),html=fs.readFileSync
 A.match(learner,/async function openManualCandidateContext\([\s\S]*?JingSouManualLearningBridge\.read/);
 A.match(learner,/JingSouManualLearningBridge\.consume\(chrome\.storage\.session,navigator\.locks,token,tabId\)/);
 A.match(learner,/await bind\(\)[\s\S]*?JingSouManualLearningBridge\.consume/);
-A.match(learner,/manualCandidateContext\.formalExecutorEligible/);A.match(learner,/function assertManualCandidateAutomationAllowed\(/);
+A.match(learner,/manualCandidateContext\.formalExecutorEligible/);A.match(learner,/function assertManualCandidateAutomationAllowed\(action\)\{if\(manualCandidatePending\|\|/);A.match(learner,/const manualOnly=manualCandidatePending\|\|Boolean\(manualCandidateContext/);A.match(learner,/manualCandidatePending=true;controls\(\);[\s\S]*?await bind\(\)/);A.match(learner,/manualCandidateContext=consumed;manualCandidatePending=false/);A.match(learner,/人工候选交接未完成：[\s\S]*?controls\(\);\}/);
 A.match(learner,/该官方候选当前仅允许人工交接/);
 A.match(learner,/\$\('testUpload'\)\.disabled=[^;]*\|\|manualOnly;/);
 A.match(learner,/\$\('checkUpload'\)\.disabled=[^;]*\|\|manualOnly;/);A.match(learner,/\$\('testUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{assertManualCandidateAutomationAllowed/);A.match(learner,/\$\('checkUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{assertManualCandidateAutomationAllowed/);
@@ -23,4 +23,4 @@ A.match(learner,/async function currentForm\(\)\{assertManualCandidateAutomation
 A.match(learner,/\$\('sample'\)\.onclick=\(\)=>run\(\(\)=>\{assertManualCandidateAutomationAllowed/);
 A.match(learner,/\$\('registerUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{[\s\S]*?manualCandidateContext\.formalExecutorEligible/);A.match(learner,/\$\('importWorkflowDraft'\)\.onchange=\(\)=>\{[\s\S]*?assertManualCandidateAutomationAllowed/);
 A.equal((learner.match(/assertManualCandidateAutomationAllowed\(/g)||[]).length,39);
-console.log('TOTAL 61 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');
+console.log('TOTAL 66 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');
