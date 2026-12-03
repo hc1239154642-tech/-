@@ -15,5 +15,5 @@ const targets=IDS.map(id=>{
  A.equal(url.username,'');A.equal(url.password,'');A.equal(url.hash,'');
  return {id,name:String(row.name||id),url:url.href,origin:url.origin,path:url.pathname};
 });
-A.equal(targets.length,5);
+A.equal(targets.length,8);
 process.stdout.write(JSON.stringify({schema:1,queryLabel:'neutral-english-keyword',targets}));
