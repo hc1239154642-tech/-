@@ -39,6 +39,8 @@ jobs:
         run: node tests/image-candidate-handoff.cjs
       - name: M155 marked image relation and learner handoff regression
         run: node tests/m155-marked-image-relation.cjs
+      - name: M159 manual result grant to learner candidate handoff
+        run: node tests/m159-manual-grant-learner-bridge.cjs
       - name: Verify single/multi-document action-session persistence
         run: node --test tests/m150-unified-action-session.cjs
       - name: Verify bookmark search sample identity and no-resubmit collection handoff
