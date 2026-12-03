@@ -31,3 +31,29 @@ M153 remains one integrated delivery unit: selected bookmark plan → unique sea
 GitHub Actions runs are being created for the exact PR HEAD, but both M153 focused and M144 full jobs continue to terminate at job level with `steps=null` and `logs_url=null`. No Checkout or Node test result is available. This is an environment/runner block, not a test PASS and not a source assertion failure.
 
 No Windows Chrome host test has run. No TEST installation package has been produced. PR remains Draft / TEST-ONLY and must not be merged or released until the full lane and host gates pass.
+
+
+## Additional integration pass — verified handoff and fail-closed collection identity
+
+After tracing the live call path again, a further P0 downgrade path was found: when a collection retry/resume carried an existing `searchTaskId` but its durable bookmark-search history/target context could no longer be resolved, `collectionPlan` could previously continue with rows that no longer carried `searchTaskId` / `targetRunId`. That could silently turn a bookmark-bound collection into ordinary URL collection.
+
+The fix now rejects this state before constructing the collection plan:
+- If `expectedSearchTaskId` exists and `bookmarkContextForCollection` cannot prove the exact task and selected target IDs, stop with an explicit identity error.
+- Do not remove the bookmark identity fields and continue as ordinary collection.
+- The same guard applies to retry and resume, not just initial collection.
+
+A second integration seam has been isolated as `bookmarkCollectionHandoff`:
+- Requires both durable search-history admission and confirmed search-history completion receipt.
+- Admits only `completed + verified` native results with matching `searchTaskId`, `targetRunId`, document ID, and bounded result sample.
+- Excludes Google-site tabs that were merely opened, history-disabled searches, unconfirmed history updates, forged task/target identities, invalid samples, and duplicate result rows.
+- Persists only the resulting target context; the in-memory verified samples remain the authority for document-bound collection.
+
+The M153 identity regression now directly exercises:
+- History-derived collection context restoration by exact task/query.
+- Exclusion of opened fallback targets.
+- Query/task mismatch rejection and selected-site subset enforcement.
+- Verified handoff success versus history-disabled/unconfirmed states.
+- Forged and duplicate result evidence rejection.
+- Source-order gate ensuring a bookmark-bound collection cannot lose its identity and proceed.
+
+Latest code checkpoint before this documentation update: `49381a3255d029f6ac644c29146e4570a485b654` (74 ahead / 0 behind). The exact-HEAD push and PR workflows still fail at job initialization with no steps and no downloadable logs; no test assertion output exists. This remains ENVIRONMENT_BLOCKED / NOT RUN, not PASS.
