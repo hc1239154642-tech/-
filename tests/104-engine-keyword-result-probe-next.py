@@ -18,7 +18,7 @@ TARGETS_FILE=Path(os.environ.get("JING_SOU_KEYWORD_NEXT_TARGETS","/tmp/jingsou-k
 OUTPUT=Path(os.environ.get("JING_SOU_KEYWORD_NEXT_OUTPUT","/tmp/jingsou-keyword-next-probe.json"))
 TIMEOUT_MS=30000
 CONCURRENCY=2
-EXPECTED={"swisscows","yahoo-tw","searxng-leptons","paulgo","naver"}
+EXPECTED={"swisscows","yahoo-tw","searxng-leptons","paulgo","naver","duckduckgo-images","flickr","yahoo-hk"}
 
 def safe_origin_path(value):
     try:
@@ -34,6 +34,9 @@ EXPECTED_TARGETS={
     "searxng-leptons":("search.leptons.xyz","/searxng/search"),
     "paulgo":("paulgo.io","/search"),
     "naver":("search.naver.com","/search.naver"),
+    "duckduckgo-images":("duckduckgo.com","/"),
+    "flickr":("www.flickr.com","/search/"),
+    "yahoo-hk":("hk.search.yahoo.com","/search"),
 }
 EXPECTED_QUERY={
     "swisscows":{"query":["landscape architecture"]},
@@ -41,6 +44,9 @@ EXPECTED_QUERY={
     "searxng-leptons":{"q":["landscape architecture"]},
     "paulgo":{"q":["landscape architecture"]},
     "naver":{"where":["nexearch"],"query":["landscape architecture"]},
+    "duckduckgo-images":{"q":["landscape architecture"],"iax":["images"],"ia":["images"]},
+    "flickr":{"text":["landscape architecture"]},
+    "yahoo-hk":{"p":["landscape architecture"]},
 }
 
 def valid_target_payload(payload):
@@ -48,7 +54,7 @@ def valid_target_payload(payload):
     if not isinstance(payload,dict) or payload.get("schema")!=1:
         return False
     targets=payload.get("targets",[])
-    if not isinstance(targets,list) or len(targets)!=5 or any(not isinstance(x,dict) or set(x)!={"id","name","url","origin","path"} for x in targets) or {x["id"] for x in targets}!=EXPECTED:
+    if not isinstance(targets,list) or len(targets)!=8 or any(not isinstance(x,dict) or set(x)!={"id","name","url","origin","path"} for x in targets) or {x["id"] for x in targets}!=EXPECTED:
         return False
     seen=set()
     for target in targets:
@@ -190,7 +196,7 @@ async def main():
         finally:
             await browser.close()
     summary={"schema":"jingsou-keyword-result-surface-probe","version":1,
-      "scope":"fourth batch of five generic-fallback keyword engines; public GET and bounded visible DOM only; no interaction",
+      "scope":"combined final eight generic-fallback keyword engines; public GET and bounded visible DOM only; no interaction",
       "targetCount":len(records),
       "countsByStatus":{status:sum(1 for row in records if row["status"]==status) for status in sorted({row["status"] for row in records})},
       "liveVerified":False,"siteAdapterAcceptance":False,"paginationEvidenceVerified":False,"records":records}
