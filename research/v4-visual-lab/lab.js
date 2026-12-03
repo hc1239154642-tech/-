@@ -10,7 +10,7 @@ function update(){revision++;send.disabled=busy||input.files.length!==1||!consen
 input.addEventListener('change',()=>{consent.checked=false;update();});consent.addEventListener('change',update);update();
 form.addEventListener('submit',async event=>{event.preventDefault();if(busy||!consent.checked||input.files.length!==1)return;const file=input.files[0],snapshot=revision;busy=true;send.disabled=true;try{const head=new Uint8Array(await file.slice(0,8).arrayBuffer());const result=adapter.checkHeader(file,head);if(snapshot!==revision||input.files[0]!==file||!adapter.canSubmit({selected:input.files.length,consent:consent.checked,headerResult:result,busy:false}))throw Error(result.ok?'选择或授权发生变化，请重新提交':`文件检查未通过：${result.code}`);const r=adapter.requestFor('v4-kagi');if(form.action!==r.action||form.method!==r.method||form.enctype!==r.enctype||input.name!==r.field)throw Error('提交目标不匹配');status.textContent='已发起提交；上传及搜索结果尚未确认。';HTMLFormElement.prototype.submit.call(form);}catch(err){busy=false;update();status.textContent=String(err.message||err);}});
 
-const ex=globalThis.V4Expansion;let staged=[],openedManualHandoff=null,confirmedManualGrant=null;
+const ex=globalThis.V4Expansion;let staged=[],openedManualHandoff=null,confirmedManualGrant=null,learnerGrantContext=null;
 function clearStructureRead(){
  $('readStructure').disabled=true;
  $('readStructureStatus').textContent='';
@@ -31,8 +31,8 @@ function renderStructure(snapshot){
 }
 for(const x of catalog.filter(x=>x.mode==='manual'||x.mode==='semantic')){const option=add($('handoff'),'option',x.name);option.value=x.id;}
 function refreshHandoff(){
- openedManualHandoff=null;confirmedManualGrant=null;
- $('confirmHandoff').disabled=true;clearStructureRead();
+ openedManualHandoff=null;confirmedManualGrant=null;learnerGrantContext=null;
+ $('confirmHandoff').disabled=true;$('openLearnerPicker').disabled=true;clearStructureRead();
  const x=catalog.find(x=>x.id===$('handoff').value);if(!x)return;
  $('handoffLink').href=x.home;$('makePrompt').disabled=x.mode!=='semantic';$('prompt').value='';
  $('handoffInfo').textContent=x.mode==='semantic'?x.note:ex.handoff(catalog,x.id).instruction;
@@ -40,7 +40,7 @@ function refreshHandoff(){
 $('handoff').addEventListener('change',refreshHandoff);refreshHandoff();
 $('handoffLink').addEventListener('click',async event=>{
  const selected=catalog.find(x=>x.id===$('handoff').value);if(selected?.mode!=='manual')return;
- event.preventDefault();confirmedManualGrant=null;clearStructureRead();$('confirmHandoff').disabled=true;
+ event.preventDefault();confirmedManualGrant=null;learnerGrantContext=null;$('openLearnerPicker').disabled=true;clearStructureRead();$('confirmHandoff').disabled=true;
  try{
   const message=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,
    {type:'labRunFormalSearch',mode:'manual',action:'open-official-page',engineId:selected.id,consent:true});
@@ -63,11 +63,21 @@ $('confirmHandoff').addEventListener('click',async()=>{
   const result=await chrome.runtime.sendMessage(message);
   if(!result?.ok||result.status!=='RESULTS_PAGE_CONFIRMED')throw Error(result?.error||'结果页身份确认未完成');
   confirmedManualGrant={engineId:opened.engineId,tabId:opened.tabId,grantToken:result.grantToken,expiresAt:result.expiresAt};
+  learnerGrantContext={...confirmedManualGrant};$('openLearnerPicker').disabled=false;
   openedManualHandoff=null;$('confirmHandoff').disabled=true;$('readStructure').disabled=false;
   $('handoffInfo').textContent='结果页身份已确认：'+result.origin+' · 文档 '+result.documentId.slice(0,12)+
    '；只读身份凭证有效5分钟；Chrome 单站权限会保留，需在扩展管理中撤销。尚未采集图片。';
   $('readStructureStatus').textContent='已确认页面身份。点击“只读检查结果页结构”后才会读取有限结构统计。';
  }catch(error){$('handoffInfo').textContent='结果页确认失败：'+String(error?.message||error);}
+});
+$('openLearnerPicker').addEventListener('click',async()=>{
+ const grant=learnerGrantContext;if(!grant)return;
+ if(Date.now()>=grant.expiresAt){learnerGrantContext=null;$('openLearnerPicker').disabled=true;$('readStructureStatus').textContent='只读授权已过期，请重新打开官网并确认结果页。';return;}
+ try{
+  const url=JingSouManualLearnerBridge.buildLearnerUrl(chrome.runtime.getURL('resource/learner.html'),grant);
+  const tab=await chrome.tabs.create({url});if(!Number.isInteger(tab?.id))throw Error('学习器标签页未能打开');
+  $('readStructureStatus').textContent='已打开学习器。请绑定原结果页标签，人工点选图片并交接；候选仍未核验，不进入正式图库。';
+ }catch(error){$('readStructureStatus').textContent='学习器打开失败：'+String(error?.message||error);}
 });
 $('readStructure').addEventListener('click',async()=>{
  const grant=confirmedManualGrant;if(!grant)return;
