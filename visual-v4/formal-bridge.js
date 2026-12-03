@@ -17,14 +17,15 @@ function manualRequest(registry,expansion,message){
 function manualConfirmationRequest(registry,expansion,message){
  if(!message||message.type!=='confirmManualVisualResultsPage'||message.mode!=='manual'||message.action!=='confirm-results-page'||
     message.consent!==true||typeof message.engineId!=='string'||!Number.isSafeInteger(message.tabId)||message.tabId<0||
-    Object.keys(message).some(k=>!['type','mode','action','consent','engineId','tabId'].includes(k)))
+    typeof message.handoffId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(message.handoffId)||
+    Object.keys(message).some(k=>!['type','mode','action','consent','engineId','tabId','handoffId'].includes(k)))
   throw Error('结果页确认请求无效');
  const handoff=manualHandoff?.create?.(registry,expansion,message.engineId);
  if(!handoff||handoff.executionMode!=='MANUAL_ONLY'||handoff.automatedUpload!==false||
     handoff.automatedSubmit!==false||handoff.automatedCollection!==false)
   throw Error('候选不允许结果页确认');
  return Object.freeze({type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',
-  engineId:handoff.engineId,tabId:message.tabId,consent:true});
+  engineId:handoff.engineId,tabId:message.tabId,handoffId:message.handoffId,consent:true});
 }
 function manualReadRequest(registry,expansion,message){
  if(!message||message.type!=='readManualVisualResultsPage'||message.mode!=='manual'||message.action!=='read-only-structure'||

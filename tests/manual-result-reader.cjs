@@ -33,6 +33,14 @@ A.throws(()=>B.manualReadRequest(registry,expansion,{...message,grantToken:'bad'
 A.throws(()=>B.manualReadRequest(registry,expansion,{...message,extra:'page text'}),/请求无效/);
 A.throws(()=>B.manualReadRequest(registry,expansion,{...message,tabId:-1}),/请求无效/);
 A.throws(()=>B.manualReadRequest({get:()=>({...row,enabled:true}),pendingCandidates:[row]},expansion,message),/待核验记录/);
+const handoffId='223e4567-e89b-42d3-a456-426614174000';
+A.deepEqual(B.manualConfirmationRequest(registry,expansion,{type:'confirmManualVisualResultsPage',mode:'manual',
+ action:'confirm-results-page',engineId,tabId:7,handoffId,consent:true}),
+ {type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId,tabId:7,handoffId,consent:true});
+A.throws(()=>B.manualConfirmationRequest(registry,expansion,{type:'confirmManualVisualResultsPage',mode:'manual',
+ action:'confirm-results-page',engineId,tabId:7,consent:true}),/确认请求无效/);
+A.throws(()=>B.manualConfirmationRequest(registry,expansion,{type:'confirmManualVisualResultsPage',mode:'manual',
+ action:'confirm-results-page',engineId,tabId:7,handoffId:'forged',consent:true}),/确认请求无效/);
 console.log('PASS read request is explicit, minimal, token-bound and manual-candidate-only');
 
 const normalized=R.normalizeSnapshot(raw,{

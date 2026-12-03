@@ -2,7 +2,10 @@
 const $=id=>document.getElementById(id),fields=['card','title','link','cover','scopedRoot'];let target=null,doc=null,candidates=[],originalRule=null,checked=null,busy=false,listed=new Map(),uploadObservation=null,formCandidates=[];const uploadTrials=[],markers=new Map();let scopedLearning=null,scopedTrace=null,scopedHistory=[];let paginationSample=null,searchEntrySample=null;let uploadMarker=null,actionTrace=null,actionTraceToken=null,actionTraceDoc=null,actionChain=null,actionChainResult=null;
 let gallerySource=null,manualCandidateContext=null,manualCandidatePending=false,manualGrantContext=null,manualGrantEvidence=null;
 try{manualGrantContext=JingSouManualLearnerBridge.fromSearch(location.search);}catch(error){manualGrantContext={invalid:true,error:String(error?.message||error)};}
-function assertManualCandidateAutomationAllowed(action){if(manualCandidatePending||(manualCandidateContext&&manualCandidateContext.formalExecutorEligible===false))throw Error('该官方候选仅允许人工操作观察；已阻止'+action+'。请在官网手动完成操作，并使用多页面行为记录导出非执行观察证据。');}
+function assertManualCandidateAutomationAllowed(action){
+ if(manualGrantContext&&action!=='图片候选交接')throw Error('当前结果页授权仅允许只读观察和人工图片候选交接；已阻止'+action+'。');
+ if(manualCandidatePending||(manualCandidateContext&&manualCandidateContext.formalExecutorEligible===false))throw Error('该官方候选仅允许人工操作观察；已阻止'+action+'。请在官网手动完成操作，并使用多页面行为记录导出非执行观察证据。');
+}
 // Two distinct documents, same stable entry and selector, same result rule.
 // Observation is not remote acceptance certification. Nothing here auto-uploads.
 function currentUploadFlow(){const text=$('uploadFlow')?.value.trim();if(!text)return undefined;const raw=JSON.parse(text),r=rule();if(r.scopedRoot&&!raw.navigation)throw Error('嵌套图片结果须绑定明确同源独立结果页');const keys=Object.keys(raw).sort().join(',');if(!['steps,submitSelector','coverOrigins,steps,submitSelector','navigation,steps,submitSelector','coverOrigins,navigation,steps,submitSelector','navigation,receipt,steps,submitSelector','coverOrigins,navigation,receipt,steps,submitSelector'].includes(keys))throw Error('复杂上传操作序列须符合 steps、submitSelector、可选 coverOrigins、navigation、receipt');const {coverOrigins,...plan}=raw;return jingsouNormalizeUploadFlow({version:1,...plan,resultRule:{card:r.card,title:r.title,link:r.link,cover:r.cover,...(r.scopedRoot?{scopedRoot:r.scopedRoot}:{}),...(coverOrigins!==undefined?{coverOrigins}:{})}});}
@@ -13,13 +16,15 @@ async function digestHex(value){const bytes=new TextEncoder().encode(value),hash
 async function recordUploadTrial(added){const key=uploadTrialKey();if(!key||!doc)return;for(let i=uploadTrials.length-1;i>=0;i--)if(uploadTrials[i].key===key&&uploadTrials[i].doc===doc)uploadTrials.splice(i,1);const a=uploadAssociation();if(added<2||!a||uploadMarker?.doc!==doc||checked?.doc!==doc||checked.unique<2)return;const sample={sampleId:'sample-'+crypto.randomUUID(),documentHash:await digestHex(String(doc)),added,association:{relation:a.relation,method:a.method,triggerSelector:a.triggerSelector,inputSelector:a.inputSelector,triggerStructureHash:a.triggerStructureHash,inputStructureHash:a.inputStructureHash}};uploadTrials.push({key,doc,sample});if(uploadTrials.length>12)uploadTrials.shift();}
 const say=s=>{$('status').textContent=s;};
 function controls(){
- const manualOnly=manualCandidatePending||Boolean(manualCandidateContext&&!manualCandidateContext.formalExecutorEligible);
+ const manualCandidateOnly=manualCandidatePending||Boolean(manualCandidateContext&&!manualCandidateContext.formalExecutorEligible);
+  const manualOnly=manualCandidateOnly||Boolean(manualGrantContext);
  for(const [id,disabled] of [['startActionChain',busy||!target||!!actionChain||!!actionTraceToken],['stopActionChain',!actionChain],['exportActionChain',!!actionChain||!actionChainResult],['useActionChainDraft',manualOnly||busy||!!actionChain||!(actionChainResult?.inferred?.uploadDraft?.ready||actionChainResult?.inferred?.uploadDraft?.editable)||target?.origin!==actionChainResult?.trace?.site],['useActionChainCollection',manualOnly||busy||!!actionChain||actionChainResult?.inferred?.collectionDrafts?.length!==1||target?.origin!==actionChainResult?.trace?.site]])if($(id))$(id).disabled=disabled;
  for(const [id,disabled] of [['startActionTrace',busy||!target||!!actionTraceToken||!!actionChain],['stopActionTrace',busy||!actionTraceToken],['inferWorkflow',busy||!target||!!actionTraceToken],['exportInferredWorkflow',busy||!target||!!actionTraceToken]])if($(id))$(id).disabled=disabled;
  for(const id of ['refreshWorkflowHistory','loadWorkflowRevision','saveWorkflowRevision','workflowHistory'])if($(id))$(id).disabled=busy||!target||manualOnly;
  for(const id of ['bind','refreshTabs','tabChoice','candidates',...fields,'experienceDecision','experienceReason'])$(id).disabled=busy;
  $('markFeature').disabled=busy||!target;
- for(const [id,kind] of [['trialWorkflowTrigger','trigger'],['useMarkedUpload','upload'],['inspectMarkedImage','image'],['exportMarkedImage','image'],['handoffMarkedImage','image']])if($(id))$(id).disabled=busy||!target||!markers.has(kind)||manualOnly||(id==='handoffMarkedImage'&&!!manualGrantContext&&!manualGrantEvidence);
+ for(const [id,kind] of [['trialWorkflowTrigger','trigger'],['useMarkedUpload','upload'],['inspectMarkedImage','image'],['exportMarkedImage','image'],['handoffMarkedImage','image']])if($(id))$(id).disabled=busy||!target||!markers.has(kind)||manualCandidateOnly||
+    (manualGrantContext&&(id!=='handoffMarkedImage'||!manualGrantEvidence))||(!manualGrantContext&&manualOnly);
  const attach=$('attachWorkflowMarkers');if(attach)attach.disabled=busy||!target||!markers.size||!chrome.storage.session||manualOnly;
  $('recordPageNode').disabled=busy||!target||!chrome.storage.session;
  const pageExport=$('exportPageChain');if(pageExport)pageExport.disabled=busy||!target||!chrome.storage.session||pageExport.dataset.hasEvidence!=='true';

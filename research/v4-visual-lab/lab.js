@@ -46,7 +46,7 @@ $('handoffLink').addEventListener('click',async event=>{
    {type:'labRunFormalSearch',mode:'manual',action:'open-official-page',engineId:selected.id,consent:true});
   const r=await chrome.runtime.sendMessage(message);
   if(!r?.ok||r.status!=='OFFICIAL_PAGE_OPENED')throw Error(r?.error||'官方页面打开未确认');
-  openedManualHandoff={engineId:selected.id,tabId:r.tabId};$('confirmHandoff').disabled=false;
+  openedManualHandoff={engineId:selected.id,tabId:r.tabId,handoffId:r.handoffId};$('confirmHandoff').disabled=r.auditSaved!==true;
   $('handoffInfo').textContent=ex.handoff(catalog,selected.id).instruction+
    (r.auditSaved===true?' 已打开官方页面，交接记录已保存；':' 已打开官方页面，但交接审计记录未能保存，请检查本地存储；')+
    '请本人完成上传和搜索，完成后返回本页点击“确认结果页”。镜搜不会自动上传或提交。';
@@ -59,7 +59,7 @@ $('confirmHandoff').addEventListener('click',async()=>{
   const origin=new URL(row.home).origin,granted=await chrome.permissions.request({origins:[origin+'/*']});
   if(!granted)throw Error('未授予该网站读取权限；没有读取页面内容。');
   const message=JingSouLabBridge.manualConfirmationRequest(JingSouEngineRegistry,V4Expansion,
-   {type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:opened.engineId,tabId:opened.tabId,consent:true});
+   {type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:opened.engineId,tabId:opened.tabId,handoffId:opened.handoffId,consent:true});
   const result=await chrome.runtime.sendMessage(message);
   if(!result?.ok||result.status!=='RESULTS_PAGE_CONFIRMED')throw Error(result?.error||'结果页身份确认未完成');
   confirmedManualGrant={engineId:opened.engineId,tabId:opened.tabId,grantToken:result.grantToken,expiresAt:result.expiresAt};

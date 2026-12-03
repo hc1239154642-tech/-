@@ -693,7 +693,7 @@ async function confirmManualVisualResultsPage(message,sender){
  const expectedOrigin=new URL(handoff.targetUrl).origin;
  const stored=await chrome.storage.local.get('manualHandoffHistory');
  const history=Array.isArray(stored.manualHandoffHistory)?stored.manualHandoffHistory:[];
- const opened=[...history].reverse().find(item=>item?.engineId===request.engineId&&item?.tabId===request.tabId&&item?.status==='OFFICIAL_PAGE_OPENED'&&item?.targetOrigin===expectedOrigin);
+ const opened=[...history].reverse().find(item=>item?.handoffId===request.handoffId&&item?.engineId===request.engineId&&item?.tabId===request.tabId&&item?.status==='OFFICIAL_PAGE_OPENED'&&item?.targetOrigin===expectedOrigin);
  if(!opened||typeof opened.handoffId!=='string')throw Error('找不到该引擎对应的人工交接标签页；请重新打开官网');
  const tab=await chrome.tabs.get(request.tabId);
  if(tab?.status!=='complete'||typeof tab.url!=='string')throw Error('目标页面尚未加载完成');
