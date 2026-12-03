@@ -57,3 +57,5 @@ jobs:
         run: node tests/m153-bookmark-collection-history.cjs
       - name: Verify bookmark search dispatch receipts are identity-bound and immutable
         run: node tests/m153-bookmark-search-history.cjs
+      - name: M153 cross-module search-to-collection acceptance
+        run: node tests/m153-cross-module-acceptance.cjs
