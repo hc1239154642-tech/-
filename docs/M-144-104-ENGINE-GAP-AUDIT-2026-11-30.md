@@ -165,3 +165,22 @@ Artifact：`jingsou-104-entry-surface-6747690f2950680a98b6bf23e537dadf3b1bcd6d`�
 新增 parser 均要求真实预览图与经来源 URL 校验的页面链接同时存在，避免把孤立图片、图标、上传预览或搜索页装饰误收为结果。当前观察没有任何分页候选，三项新增规则不声明分页能力。
 
 **验收边界：** 本轮只是基于观察结构补充专用解析器及合同测试；没有重新执行网站查询、点击、滚动、上传、翻页或采集。CI 的只读 artifact 不包含真实完整 DOM 树；动态 CSS 类可能变化。新增规则的 parser contract 通过不等于网站实测通过。104 引擎矩阵 liveVerified 仍为 0/104；百度/搜狗/360 的真实结果卡采集与 Windows Chrome 仍待验收，DuckDuckGo/Flickr 保持阻断。
+
+
+## 2026-12-03｜12 条分页声明缺少来源的官方资料复核
+
+本轮改用官方帮助/开发者文档复核，不重复运行已被本地网络策略阻断的八站浏览器探测。范围仍为静态来源审查，不代表实站 DOM 或分页交互验收。
+
+| 范围 | 本轮找到的官方资料 | 能证明什么 | 不能证明什么 |
+|---|---|---|---|
+| Google Images（8 地区） | Google Search Central 的 Image SEO 与 Images Search Operators 文档：`https://developers.google.com/search/docs/appearance/google-images`、`https://developers.google.com/search/docs/monitor-debug/search-operators/image-search` | Google Images 的图片索引、`src:`/`imagesize:` 搜索操作符及图像筛选范围 | 没有说明 Google Images 网页端 8 个地区的下一页链接、滚动续批或结果游标 |
+| Google Custom Search Image API（仅作边界对照） | `https://developers.google.com/custom-search/v1/reference/rest/v1/Search` | 独立 Custom Search JSON API 响应包含 `queries.nextPage`，并支持 `searchType=image` | 这是授权 API，不是 Google Images 网页端；不得把 API 的 nextPage 元数据移植为网页分页规则 |
+| SauceNAO | 官方 Options & Info：`https://saucenao.com/options.php` | 官方说明图片编辑、结果图交互等功能 | 页面没有公布结果分页/下一页契约 |
+| Sogou | 官方搜索结果页帮助：`https://help.sogou.com/h5/pages/help/result`；个性设置：`https://help.sogou.com/personal.html?v=1` | 通用网页搜索结果页有底部更多结果/翻页导航，并可设置每页条数 | 不能据此证明 Sogou 以图搜图/识图专用页面使用相同分页 DOM 或请求机制 |
+| 知末 SU、集简识图 | 本轮未找到可复核的官方分页说明 | 无新增来源证据 | 不推测下一页参数、按钮或滚动机制 |
+
+**处理结论：**
+- 12 个 `paginationRuleEvidenceMissing` ID 全部保持原状态，不新增伪造的 `continuationEvidence` URL。
+- Google Images 网页端、SauceNAO、知末 SU、集简、Sogou 识图的分页行为仍为未知；现有受限/legacy-guarded 策略继续保守执行。
+- `tests/104-engine-runtime-coverage.cjs` 继续锁定 12 条无来源声明、100 条无站点级分页来源、4 条有来源参考的统计边界。
+- 本轮没有提升任何 `liveVerified`、`paginationEvidenceVerified` 或 Windows Chrome host acceptance 状态。
