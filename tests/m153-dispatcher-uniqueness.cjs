@@ -46,6 +46,11 @@ for(const invalid of [
  {...plan,targets:[{...plan.targets[0],searchMode:'unknown'},plan.targets[1]]},
  {...plan,targets:[]}
 ])assert.equal(Dispatch.validPlan(invalid),false,'forged or malformed dispatch plan must be rejected');
+let forgedCalls=0;
+await assert.rejects(()=>Dispatch.dispatch({...plan,targets:[{...plan.targets[0],url:'javascript:alert(1)'},plan.targets[1]]},{
+ admit:async(_target,run)=>run(),execute:async()=>{forgedCalls++;return {dispatchStatus:'verified'};}
+}),/计划身份无效/);
+assert.equal(forgedCalls,0,'forged plan must be rejected before any target execution');
 assert.deepEqual(plan.targets.map(x=>x.id),['site-a','site-c']);
 assert.equal(plan.targets[0].targetRunId,Identity.bookmarkTargetRunId(plan.searchTaskId,'site-a'));
 (async()=>{
