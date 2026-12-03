@@ -56,16 +56,31 @@ assert.equal(forgedCalls,0,'forged plan must be rejected before any target execu
 assert.deepEqual(plan.targets.map(x=>x.id),['site-a','site-c']);
 assert.equal(plan.targets[0].targetRunId,Identity.bookmarkTargetRunId(plan.searchTaskId,'site-a'));
 (async()=>{
- const verified=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async()=>({dispatchStatus:'verified'})});
+ const nativeReceipt=target=>({dispatchStatus:'verified',searchTaskId:plan.searchTaskId,targetRunId:target.targetRunId,
+  searchMode:'native',sample:{id:11,url:target.url,documentId:'document-'+target.id,searchTaskId:plan.searchTaskId,
+   targetRunId:target.targetRunId,items:[{title:'A',url:'https://a.example/item/1'},{title:'B',url:'https://a.example/item/2'}]}});
+ const verified=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async target=>nativeReceipt(target)});
  assert.equal(verified.completed,2);assert.equal(verified.opened,0);
- const opened=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async()=>({dispatchStatus:'opened'})});
- assert.equal(opened.completed,0);assert.equal(opened.opened,2);
+ const fallbackPlan=Dispatch.build([rows[1]],'tree',signature,'m153-test-fallback',1001);
+ const opened=await Dispatch.dispatch(fallbackPlan,{admit:async(_target,run)=>run(),execute:async target=>({
+  dispatchStatus:'opened',searchTaskId:fallbackPlan.searchTaskId,targetRunId:target.targetRunId,searchMode:'google-site',tabId:21
+ })});
+ assert.equal(opened.completed,0);assert.equal(opened.opened,1);
+ const openedNative=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async target=>({
+  dispatchStatus:'opened',searchTaskId:plan.searchTaskId,targetRunId:target.targetRunId,searchMode:'native',tabId:22
+ })});
+ assert.equal(openedNative.completed,0);assert.equal(openedNative.failed,2,'native search cannot be represented as a merely opened tab');
+ const verifiedFallback=await Dispatch.dispatch(fallbackPlan,{admit:async(_target,run)=>run(),execute:async target=>({
+  dispatchStatus:'verified',searchTaskId:fallbackPlan.searchTaskId,targetRunId:target.targetRunId,searchMode:'google-site',
+  sample:{id:12,url:target.url,documentId:'document-fallback',searchTaskId:fallbackPlan.searchTaskId,targetRunId:target.targetRunId,items:[{url:'https://a.example/1'},{url:'https://a.example/2'}]}
+ })});
+ assert.equal(verifiedFallback.completed,0);assert.equal(verifiedFallback.failed,1,'Google-site fallback cannot produce a native verified result receipt');
  for(const invalid of ['results-read','completed','collected',undefined]){
-  const rejected=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async()=>invalid?({dispatchStatus:invalid}):({tabId:1})});
+  const rejected=await Dispatch.dispatch(plan,{admit:async(_target,run)=>run(),execute:async target=>invalid?({dispatchStatus:invalid}):({tabId:1})});
   assert.equal(rejected.completed,0);assert.equal(rejected.failed,2);
  }
  let calls=0;
- const stale=await Dispatch.dispatch(plan,{isCurrent:()=>++calls===1,admit:async(_target,run)=>run(),execute:async()=>({dispatchStatus:'verified'})});
+ const stale=await Dispatch.dispatch(plan,{isCurrent:()=>++calls===1,admit:async(_target,run)=>run(),execute:async target=>nativeReceipt(target)});
  assert.equal(stale.completed,1);assert.equal(stale.stopped,true);assert.equal(stale.results[1].status,'stale');
  console.log('M153 dispatcher uniqueness and receipt contract: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
