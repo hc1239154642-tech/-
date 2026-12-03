@@ -5029,8 +5029,10 @@ async function downloadImages(entries) {
       const downloadId=await chrome.downloads.download({ url: downloadUrl, filename: `${folder}/${clean(fileName).slice(0, 150)}.${extension}`, conflictAction: "uniquify", saveAs: false });
       if (!Number.isInteger(downloadId) || downloadId<0) throw new Error("浏览器未返回下载任务 ID");
       queued++;
+      const originalByteEvidence=JingSouGalleryQuality.validOriginalByteEvidence(item.originalByteEvidence);
       const originalVerified = !converted && url === item.verifiedOriginalUrl &&
-        JingSouGalleryQuality.verifiedOriginalMatches(item);
+        JingSouGalleryQuality.verifiedOriginalMatches(item) && !!originalByteEvidence &&
+        item.photoEvidenceSyncStatus==="synced" && typeof item.photoEvidenceId==="string" && !!item.photoEvidenceId;
       await updateDownloadAudit(downloadId,{
         status:"queued",identityHash,resultId:String(item.resultId||"").slice(0,140),
         sourceEngine:String(item.sourceEngine||"").slice(0,100),
@@ -5042,7 +5044,7 @@ async function downloadImages(entries) {
         previewHeight:Math.max(0,Number(item.height)||0),
         verifiedOriginalWidth:originalVerified ? Math.max(0,Number(item.originalWidth)||0) : 0,
         verifiedOriginalHeight:originalVerified ? Math.max(0,Number(item.originalHeight)||0) : 0,
-        verifiedOriginalSha256:originalVerified ? String(item.originalByteEvidence?.sha256||"").toLowerCase() : "",
+        verifiedOriginalSha256:originalVerified ? originalByteEvidence.sha256 : "",
         photoEvidenceId:originalVerified ? String(item.photoEvidenceId||"").slice(0,140) : "",
         quality:originalVerified?"verified-original":url===item.url?"preview-only":"unverified-candidate",
         bytesReceived:0

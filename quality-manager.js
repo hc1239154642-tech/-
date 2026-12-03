@@ -88,7 +88,7 @@ function render(){
             await chrome.storage.local.set({downloadQualityChecks:{...checks,[id]:result}});
           }
           checks={...checks,[id]:result};
-          output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · SHA-256 ${result.contentHashStatus} · ${result.reason} · ${result.originalAuthenticity==="sha256-match"?"原图字节一致":"来源真实性未证明"}`;
+          output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · SHA-256 ${result.contentHashStatus} · ${result.reason} · ${result.originalAuthenticity==="sha256-match"?"原图字节一致":result.originalAuthenticity==="mismatch"?"原图字节不一致":"来源真实性未证明"}`;
           render();
         }catch(e){output.textContent="核验失败："+String(e?.message||e);}
         finally{bitmap?.close?.();input.value="";input.disabled=false;sel.disabled=false;}
