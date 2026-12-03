@@ -218,6 +218,12 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
  };
  return admitted?execute():JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:workflow-formal',execute,{current:check,wait:false});
 }
+async function startBookmarkSearchHistory(dispatch,query){
+ try{
+  const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});
+  return ack?.recorded===true;
+ }catch{return false;}
+}
 async function openSearches(recover=false){
  if(busy||!loaded)return status('请等待初始化或保存');
  const query=$('keyword').value;
@@ -235,11 +241,9 @@ async function openSearches(recover=false){
  const targetSelection=ResourceSearchScope.selectionKey(new Set(rows.map(row=>row.id)));
  const selectionSignature=JSON.stringify([treeSelection,targetSelection]);
  const dispatch=ResourceBookmarkDispatch.build(rows,query,selectionSignature,crypto.randomUUID());
- let historyStarted=false,historyUpdated=false;
- try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});historyStarted=ack?.recorded===true;}catch{}
- // Durable history is the admission record for this task. Do not launch any
- // external search side effect when the task cannot be recorded.
+ const historyStarted=await startBookmarkSearchHistory(dispatch,query);
  if(!historyStarted)return status('搜索任务历史未能建立（可能是历史关闭、身份冲突或存储失败）；未打开任何网站，请检查历史设置后重试。');
+ let historyUpdated=false;
  const isCurrent=()=>{
   if($('keyword').value!==query||searchSelectionKey()!==treeSelection)return false;
   if(recover){
