@@ -76,3 +76,26 @@
 ## 第四批候选
 
 下一批优先：Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver。仍按只读 GET/DOM 探测推进。
+
+
+## 第四批探测｜Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver（2026-12-03）
+
+### 本轮源码工作
+- 新增 `tests/104-engine-keyword-result-probe-next-targets.cjs`：从正式 `ENGINE_CATALOG` 生成五个准确目标，校验 ID、keyword 分类、HTTPS、无凭据及无 fragment。
+- 新增只读 Playwright 探测 `tests/104-engine-keyword-result-probe-next.py`：每站单次公开 GET，最多并发 2 个，只读取初始可见 DOM、重复 class 候选、图片/链接计数及分页候选；不点击、不滚动、不登录、不上传、不提交、不下载、不保存 HTML，不提升任何站点验收状态。
+- 新增 Node 探测安全契约与 Python 分类边界测试，并接入 M-144 workflow。
+- 最终地址只保留 HTTP(S) origin + path，剥离查询、fragment；拒绝非 HTTP(S) 和 URL 内嵌凭据。
+- 新增可选 `PLAYWRIGHT_CHROMIUM_EXECUTABLE`，只用于明确指定本地 Chromium；CI 默认仍使用 Playwright 管理的 Chromium。
+- 新增导航错误分类：区分 `ENVIRONMENT_BLOCKED`、`NAVIGATION_TIMEOUT`、`NAVIGATION_ERROR`，避免把本地策略阻断误报成站点 HTTP 错误。
+
+### 本地真实浏览器执行回执
+- 使用 Playwright + 系统 Chromium 对五个目标实际发起导航。
+- 五站全部返回浏览器错误码 `ERR_BLOCKED_BY_ADMINISTRATOR`，统一记录为 `ENVIRONMENT_BLOCKED`（5/5）；没有取得任何站点 HTTP 回执或 DOM。
+- 这只证明当前本地执行环境禁止浏览器网络访问，**不证明五个网站自身不可达**，也不构成站点适配失败或通过。
+- 本地隔离测试：目标生成器/安全契约通过；Python 分类边界通过；两个 Python 文件 `py_compile` 通过。目标生成器的本地运行使用从当前正式目录核对的五条记录 fixture，不冒充完整仓库 CI。
+- 机器可读回执：`docs/evidence/M148-R3-FOURTH-KEYWORD-PROBE-LOCAL-2026-12-03.json`。
+
+### CI 环境状态
+- Push Run `47060809278`、PR Run `47060813176` 均在 Job 创建/步骤阶段之前失败；`steps=[]`、`logs_url=null`，本轮新增测试没有在 Actions 中执行。
+- 当前状态：新增源码已提交；本地隔离测试通过；真实站点 DOM 探测被本地浏览器网络策略阻断；Actions 为 `ENVIRONMENT_BLOCKED / NOT_RUN`。
+- 不新增 parser、不改变 `liveVerified`、`siteAdapterAcceptance` 或分页验收状态。必须在允许网络的 Runner/Windows Chrome 环境重新执行后，才可决定是否进入 parser 适配。
