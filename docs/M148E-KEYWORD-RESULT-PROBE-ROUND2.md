@@ -99,3 +99,12 @@
 - Push Run `47060809278`、PR Run `47060813176` 均在 Job 创建/步骤阶段之前失败；`steps=[]`、`logs_url=null`，本轮新增测试没有在 Actions 中执行。
 - 当前状态：新增源码已提交；本地隔离测试通过；真实站点 DOM 探测被本地浏览器网络策略阻断；Actions 为 `ENVIRONMENT_BLOCKED / NOT_RUN`。
 - 不新增 parser、不改变 `liveVerified`、`siteAdapterAcceptance` 或分页验收状态。必须在允许网络的 Runner/Windows Chrome 环境重新执行后，才可决定是否进入 parser 适配。
+
+
+### 第四批第二轮对抗审查｜请求目标注入与 URL 安全（2026-12-03）
+
+- 交叉审查发现：只检查五个目标 ID，不足以阻止被篡改的 targets JSON 将请求重定向到非预期站点。
+- 已在 Playwright 导航前新增五个正式引擎的精确 host/path allowlist；必须 HTTPS、精确 origin/path、无凭据、无端口、无 fragment、保留查询参数；未知 ID、重复 ID、错误数量、非对象/非数组、任一字段漂移均 fail closed。
+- 增加反例：HTTP 降级、恶意 host、userinfo 凭据、fragment、path/origin 篡改、重复 ID、错误 payload 形状。
+- 本地目标/安全契约、分类边界和 Python 编译复测通过；本地真实浏览器仍为 5/5 ENVIRONMENT_BLOCKED，错误码均为 ERR_BLOCKED_BY_ADMINISTRATOR。
+- 最新精确 HEAD 的 Actions 仍在 Job steps 前失败；没有把本地通过冒充 CI PASS。报告文件已更新为第二轮复测回执。
