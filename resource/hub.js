@@ -62,9 +62,10 @@ function selectedEditorSites(){const sites=ResourceHub.flatten(tree).filter(n=>s
 function filteredBookmarkTree(){return ResourceSearchScope.filterBookmarkTree(tree,$('bookmarkFilter')?.value||'');}
 function updateBookmarkFilterStatus(){
  const all=ResourceHub.flatten(tree).filter(x=>!x.disabled),visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled),chosen=visible.filter(x=>selected.has(x.id)).length,selectedTotal=all.filter(x=>selected.has(x.id)).length,q=($('bookmarkFilter')?.value||'').trim();
- $('bookmarkFilterStatus').textContent=q?'匹配 '+visible.length+' / '+all.length+' 个网站；当前筛选已选 '+chosen+' 个。筛选只改变显示，批量选择仅作用于匹配项。':'共 '+all.length+' 个可用书签网站；已选 '+selectedTotal+' 个。';
+ $('bookmarkFilterStatus').textContent=q?'匹配 '+visible.length+' / '+all.length+' 个网站；当前筛选已选 '+chosen+' 个，隐藏站点的原勾选仍保留。':'共 '+all.length+' 个可用书签网站；已选 '+selectedTotal+' 个。';
  $('bookmarkSelectVisible').disabled=!visible.length||visible.every(x=>selected.has(x.id));
  $('bookmarkClearVisible').disabled=!visible.some(x=>selected.has(x.id));
+ $('bookmarkKeepVisible').disabled=!visible.length||(chosen===visible.length&&selectedTotal===chosen);
 }
 function searchSelectionKey(){return ResourceSearchScope.selectionKey(selected);}
 function clearSearchPlan(message='搜索范围或规则已变化，请重新生成搜索计划。'){
@@ -167,6 +168,7 @@ $('all').onclick=()=>{selected=new Set(ResourceHub.flatten(tree).filter(n=>!n.di
 $('bookmarkFilter').oninput=()=>{bookmarkShown.clear();renderBookmarkTree();};
 $('bookmarkSelectVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);for(const row of visible)selected.add(row.id);render();};
 $('bookmarkClearVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);for(const row of visible)selected.delete(row.id);render();};
+$('bookmarkKeepVisible').onclick=()=>{const visible=ResourceHub.flatten(filteredBookmarkTree()).filter(x=>!x.disabled);selected=new Set(visible.map(x=>x.id));render();};
 $('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成搜索计划。');for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
 function makePlan(dedupe=true){try{const keyword=$('keyword').value,sites=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x]));return ResourceHub.plan(tree,selected,rules,keyword,dedupe).map(row=>{if(row.status==='ready')return {...row,searchMode:'native'};const fallback=ResourceSearchScope.googleSiteUrl(sites.get(row.id),keyword);return fallback?{...row,url:fallback,status:'fallback',searchMode:'google-site'}:row;});}catch(e){status('无效搜索关键词：'+e.message);return null;}}
 $('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan();if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；原生模板优先，未配置的公开网站使用 Google site: 备用，可逐站调整后再打开。');};
