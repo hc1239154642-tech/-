@@ -48,7 +48,11 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
     if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
-    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});return true;
+    const next=[record,...current].slice(0,30);
+    await chrome.storage.local.set({searchHistory:next});
+    const verify=await chrome.storage.local.get('searchHistory');
+    if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+    return true;
   });
 }
 function mutateSearchHistory(action) {
