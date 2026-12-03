@@ -9,6 +9,6 @@ const handoff={schema:'jingsou-manual-handoff-2',handoffType:'manual-candidate',
  await A.rejects(H.read(f.storage,row.token,8,2000),/标签身份不匹配/);await A.rejects(H.read(f.storage,row.token,7,row.expiresAt),/已过期/);
  const consumed=await H.consume(f.storage,locks,row.token,7,2000);A.equal(consumed.token,row.token);await A.rejects(H.read(f.storage,row.token,7,2000),/不存在/);
  const next=H.create(handoff,9,3000);await H.put(f.storage,locks,next,3000);A.equal(await H.discard(f.storage,locks,next.token),true);
- await A.rejects(H.create({...handoff,formalExecutorEligible:true},10,4000),/仅允许人工候选/);await A.rejects(H.create({...handoff,targetUrl:'javascript:alert(1)'},10,4000),/HTTPS/);
+ A.throws(()=>H.create({...handoff,formalExecutorEligible:true},10,4000),/仅允许人工候选/);A.throws(()=>H.create({...handoff,targetUrl:'javascript:alert(1)'},10,4000),/HTTPS/);
  console.log('TOTAL 10 PASS; one-time manual candidate handoff, tab binding, expiry, consumption, discard and fail-closed boundaries');
 })().catch(e=>{console.error(e);process.exitCode=1;});

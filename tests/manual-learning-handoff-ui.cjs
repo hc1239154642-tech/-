@@ -17,4 +17,4 @@ A.match(html,/id="learnedUploadProductization" hidden/);A.match(learner,/basePac
 A.doesNotMatch(html,/exportManualUploadRuleCandidate/);
 A.match(html,/manual-learning-bridge\.js/);
 A.match(options,/学习器已在后台打开，正在核对官网标签并绑定/);
-console.log('TOTAL 15 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');
+console.log('TOTAL 22 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');
