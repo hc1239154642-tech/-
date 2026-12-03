@@ -99,6 +99,13 @@ function fixture(options={}){
  A.equal(f.store.searchHistory[0].bookmarkTargets[0].collectionStatus,'collected');
  console.log('PASS failed collection can recover on retry, while late failure cannot downgrade durable success');
  f=fixture();
+ f.store.searchHistory[0].bookmarkTargets[0].collectionStatus='failed';
+ delete f.store.searchHistory[0].bookmarkTargets[0].collectedCount;
+ const beforeLegacyReplay=f.writes;
+ A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'failed',itemCount:0}]),true,'legacy failed receipt without collectedCount must remain idempotent');
+ A.equal(f.writes,beforeLegacyReplay,'legacy failed receipt replay must not rewrite history');
+ console.log('PASS legacy failed receipt without count remains idempotent');
+ f=fixture();
  A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'failed',itemCount:0}]),true);
  const before=f.writes;
  A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'failed',itemCount:0}]),true,'identical failed receipt replay must be idempotent');
