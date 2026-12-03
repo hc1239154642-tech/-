@@ -78,3 +78,11 @@
 - 没有执行盲目重复重试；之前同类 job startup failure 多次没有步骤和日志，继续转向源码核对和独立支线。
 
 当前结论：M161 已完成源码与 CI 接线，未完成运行时探测；没有新增 parser、没有改变任何引擎 live/host 状态。
+
+
+### 2026-12-03 补充｜精确目标 allowlist 与最新回执
+
+- 第四批目标生成器进一步锁定每个 engineId 的精确 hostname、pathname 和 query 参数名，防止注册模板变更后探测请求静默转向其他 HTTPS 域名或路径。
+- 新增 M159 只读人工授权边界反例：target origin 不一致、标签仍在 loading、grant pageUrl 带查询串、history documentId / expiry 不匹配、授权时间在未来及错误 expiry 均必须 fail closed。
+- 最新精确源码提交：`b521b3c8a50e82f77bd2e8385ec2db390a04b6fc`。
+- 最新 Push runs：M153 `47032436758`、M-144 `47032436931`；两个 Job 再次 job-level failure，`steps=null`、`logs_url=null`。本批 Node/Playwright 探测仍为 `NOT_RUN / ENVIRONMENT_BLOCKED`，没有 artifact。
