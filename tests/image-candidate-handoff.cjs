@@ -153,5 +153,15 @@ function candidate(overrides={}){
  await A.rejects(()=>H.receive(retrySession.storage,retryRow.token),/不存在/);
  console.log('PASS injected cleanup failure leaves a retryable token without duplicate archive or false rejection');
 
- console.log('TOTAL 15 PASS; isolated Node storage/lock harness, not browser or production integration acceptance');
+ const manualContext={engineId:'v4-stocksy',handoffId:crypto.randomUUID(),grantExpiresAt:Date.now()+120000};
+ const manualSession=memory(),manualLocal=memory(),manualRow=candidate({manualContext});
+ A.equal(H.validPending(manualRow),true);
+ const manualToken=await H.put(manualSession.storage,manualSession.locks,manualRow);
+ const manualAccepted=await H.accept(manualSession.storage,manualLocal.storage,manualLocal.locks,manualToken);
+ A.deepEqual(manualAccepted.manualContext,manualContext);
+ A.deepEqual(H.exportRecord(manualAccepted).candidate.manualContext,manualContext);
+ A.equal(H.validSaved({...manualAccepted,manualContext:{...manualContext,grantToken:'not-persistable'}}),false);
+ A.throws(()=>candidate({manualContext:{...manualContext,unexpected:'field'}}),/人工结果页授权上下文无效/);
+ console.log('PASS manual result-page context is strict, survives archive/export, and never stores the grant token');
+ console.log('TOTAL 16 PASS; isolated Node storage/lock harness, not browser or production integration acceptance');
 })().catch(error=>{console.error(error);process.exitCode=1;});
