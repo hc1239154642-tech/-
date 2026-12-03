@@ -15,7 +15,7 @@ PR：#48（Draft，未合并）
 
 ## 本地隔离回归结果
 
-以下是本轮在隔离 V8 执行环境中的本地复核。为执行仓库 Node 测试脚本，使用了最小化的 `assert/fs/vm` 兼容桩和 URL 解析替身；**不是 Node 20 原生运行、不是 GitHub Actions 运行、不是 Windows Chrome 实机验收**。
+本次复测精确提交：`55b17f178186f40ab50c1495ad1dbffe1a27ce32`。以下是本轮在隔离 V8 执行环境中的本地复核。为执行仓库 Node 测试脚本，使用了最小化的 `assert/fs/vm` 兼容桩和 URL 解析替身；**不是 Node 20 原生运行、不是 GitHub Actions 运行、不是 Windows Chrome 实机验收**。
 
 | 测试 | 结果 | 说明 |
 |---|---:|---|
@@ -24,6 +24,10 @@ PR：#48（Draft，未合并）
 | `tests/manual-learning-bridge.cjs` | 10/10 PASS | 一次性令牌、tab 绑定、过期、消费、撤销、危险 URL 拒绝 |
 | `tests/manual-handoff-contract.cjs` | PASS | 候选身份、HTTPS、发送方 allowlist、无自动上传/提交/采集 |
 | `tests/manual-learning-handoff-ui.cjs` | 66/66 PASS | UI 隐藏、38 个关键自动化/规则处理器二次门禁、绑定期间 fail-closed、观察导出身份 |
+| `tests/manual-candidate-nonproduction-import.cjs` | PASS | 正常工作流可读；4 类人工候选观察/导出结构全部拒绝生产导入和执行编译 |
+| `tests/104-engine-keyword-result-adapter-evidence.cjs` | PASS | 3 个证据支持的关键词解析器；百度关键词/反搜分支隔离及来源门禁 |
+| `tests/bug22-handoff-integrity.cjs` | PASS | 22 个原始编号、22 项本地 PASS、22 项宿主 OPEN |
+
 | `tests/104-engine-runtime-coverage.cjs` | PASS | 104 条静态接线覆盖审计，见下表 |
 | `resource/learner.js` / `options.js` | PARSE_OK | V8 语法解析 |
 
@@ -41,7 +45,7 @@ PR：#48（Draft，未合并）
 
 ## 环境阻断与未完成项
 
-- GitHub Actions 最新关联 Run：`47100525673`。Job `144232758820` 结束为 failure，但 `steps=0`，没有可取得的 job 日志。该结果记为 **ENVIRONMENT_BLOCKED / NOT_RUN**，不能记为源码测试失败，也不能记为 CI 通过。
+- GitHub Actions 免费计算额度已耗尽（用户明确要求忽略）；本轮不再触发或重跑 Actions。历史关联 Run `47100525673` 的 Job `144232758820` 在 steps 前失败，`steps=0`、无日志。记为 **ENVIRONMENT_BLOCKED / NOT_RUN**，不记为源码测试失败或 CI 通过。
 - 第四批 8 个关键词站点（Swisscows、Yahoo 台湾、Leptons SearXNG、PaulGo、Naver、DuckDuckGo Images、Flickr、Yahoo 香港）只读探测均返回 `ERR_BLOCKED_BY_ADMINISTRATOR`。这是探测环境阻断，不是 8 个站点本身不可用；没有新增猜测型 parser。
 - `tests/manual-learning-handoff-runtime.cjs` 尚未获得 Node 20 / Chrome 执行环境下的独立回执，本地 V8 URL 替身不能替代该测试。
 - Windows Chrome MV3 的真实官网 tab 绑定、人工上传观察、一次性令牌消费和导出回读仍待实机。
@@ -50,9 +54,9 @@ PR：#48（Draft，未合并）
 
 ## 下一步顺序
 
-1. 先完成 M151 在 Node 20 / GitHub Actions 的真实执行回执；Runner 无步骤时继续隔离环境阻断，不重试成“通过”。
-2. 继续 24 个通用关键词 parser 缺口：探测被管理员阻断的站点不补猜测型选择器；已有可靠结构证据才进入站点专用 parser。
+1. 不等待 GitHub Actions；继续本地隔离回归并保留 Node 20 / CI 未运行状态，待有可用本机 Node 20 环境再执行原生测试。
+2. 继续 24 个通用关键词 parser 缺口：已被管理员阻断的 8 站不重复使用同一网络探测方法；只用已有真实 DOM 样本或新取得的可复核样本进入站点专用 parser，无证据保留 fallback。
 3. 补 12 条分页声明的来源证据，并为 88 条 legacy-guarded 站点保留未知状态；不能用共享策略冒充站点实测。
 4. 继续 BUG22 / 104 引擎宿主证据门禁；无原始截图、诊断、日志和回执不关闭宿主状态。
 
-**验收结论：本地隔离回归有明确通过项；CI、真实网站适配、Windows Chrome 宿主验收仍未通过或未运行。**
+**验收结论：本地隔离回归有明确通过项；CI 未运行，24 个通用解析回退仍存在，104 个实站逐站认证仍为 0/104，22 项 Windows Chrome 宿主门禁仍全部 OPEN。**

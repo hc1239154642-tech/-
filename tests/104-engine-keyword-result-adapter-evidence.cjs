@@ -51,4 +51,4 @@ A.match(baiduLegacyBlock,/const source=publisherPageUrl\(link\?\.href\|\|""\)/,'
 A.match(baiduLegacyBlock,/if\(!preview\|\|!source\)return;/,'legacy Baidu results must reject incomplete cards');
 A.doesNotMatch(baiduLegacyBlock,/add\(preview\|\|original,original,item\.closest/,'legacy Baidu parser must not emit unvalidated source links');
 
-console.log('PASS 3 evidence-backed + isolated Baidu reverse/keyword keyword parser registrations; DuckDuckGo/Flickr stay blocked; no pagination or host acceptance promotion');
+console.log('PASS 3 evidence-backed keyword parsers; Baidu reverse/keyword branches isolated; DuckDuckGo/Flickr stay blocked; no pagination or host acceptance promotion');
