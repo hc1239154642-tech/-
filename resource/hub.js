@@ -237,6 +237,9 @@ async function openSearches(recover=false){
  const dispatch=ResourceBookmarkDispatch.build(rows,query,selectionSignature,crypto.randomUUID());
  let historyStarted=false,historyUpdated=false;
  try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});historyStarted=ack?.recorded===true;}catch{}
+ // Durable history is the admission record for this task. Do not launch any
+ // external search side effect when the task cannot be recorded.
+ if(!historyStarted)return status('搜索任务历史未能建立（可能是历史关闭、身份冲突或存储失败）；未打开任何网站，请检查历史设置后重试。');
  const isCurrent=()=>{
   if($('keyword').value!==query||searchSelectionKey()!==treeSelection)return false;
   if(recover){
