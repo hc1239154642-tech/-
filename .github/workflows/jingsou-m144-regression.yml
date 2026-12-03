@@ -106,6 +106,12 @@ jobs:
         run: node tests/m148-photo-evidence-sync.cjs
       - name: Downloaded file SHA-256 and original evidence binding
         run: node tests/quality-core-sha256.cjs
+      - name: M154 manual result page read-only grant
+        run: node tests/manual-result-reader.cjs
+      - name: M155 marked image relation handoff
+        run: node tests/m155-marked-image-relation.cjs
+      - name: M159 manual grant learner bridge
+        run: node tests/m159-manual-grant-learner-bridge.cjs
       - name: M150 canonical cross-module entity identity contract
         run: node tests/m150-identity-contract.cjs
       - name: M150 persistent photo batch recovery contract
@@ -187,7 +193,7 @@ jobs:
 
       - name: Syntax check modified runtime modules
         run: |
-          for file in background.js gallery.js gallery-quality.js download-ledger.js quality-core.js quality-manager.js popup.js tasks.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
+          for file in background.js gallery.js gallery-quality.js download-ledger.js quality-core.js quality-manager.js resource/collector.js resource/learner.js visual-v4/formal-bridge.js visual-v4/manual-result-reader.js visual-v4/manual-result-learner-bridge.js visual-v4/image-candidate-handoff.js visual-v4/ui.js research/v4-visual-lab/lab.js popup.js tasks.js resource/hub.js resource/search-scope.js resource/collector.js resource/learner.js visual-v4/ui.js visual-v4/live-ui.js visual-v4/live-api.js visual-v4/api-review.js visual-v4/image-candidate-handoff.js embedded-workspace.js; do
             node --check "$file"
           done
 

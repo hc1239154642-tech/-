@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js");
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
 
 const activeBatchTasks = new Set();
 
@@ -654,10 +654,12 @@ async function openManualVisualHandoff(candidateId,sender){
  const base=chrome.runtime.getURL('/');
  if(!JingSouManualHandoff.senderAllowed(sender,chrome.runtime.id,base))throw Error('人工交接调用来源无效');
  const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,candidateId);
+ const targetOrigin=new URL(handoff.targetUrl).origin,handoffId=crypto.randomUUID();
  const tab=await chrome.tabs.create({url:handoff.targetUrl,active:true});
  if(!Number.isInteger(tab?.id))throw Error('官方页面打开未确认');
  let auditSaved=false,learnerTabId=null,learningOpened=false,learningContext=null;
- if(typeof JingSouManualLearningBridge!=='undefined'&&chrome.storage?.session&&typeof navigator!=='undefined'&&navigator.locks?.request){
+ const researchSender=sender?.url?.split(/[?#]/)[0]===chrome.runtime.getURL('research/v4-visual-lab/index.html');
+ if(!researchSender&&typeof JingSouManualLearningBridge!=='undefined'&&chrome.storage?.session&&typeof navigator!=='undefined'&&navigator.locks?.request){
   try{
    learningContext=JingSouManualLearningBridge.create(handoff,tab.id);
    const token=await JingSouManualLearningBridge.put(chrome.storage.session,navigator.locks,learningContext);
@@ -669,13 +671,68 @@ async function openManualVisualHandoff(candidateId,sender){
   }
  }
  try{
-  const saved=await chrome.storage.local.get('manualHandoffHistory');
-  const previous=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
-  const item={engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,status:'OFFICIAL_PAGE_OPENED',learningOpened,...(learnerTabId===null?{}:{learnerTabId})};
-  await chrome.storage.local.set({manualHandoffHistory:[...previous.slice(-99),item]});
-  auditSaved=true;
+  if(!navigator?.locks?.request)throw Error('交接历史安全锁不可用');
+  await navigator.locks.request('jingsou:manual-handoff-history:v1',async()=>{
+   const saved=await chrome.storage.local.get('manualHandoffHistory');
+   const previous=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
+   const item={handoffId,engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,targetOrigin,status:'OFFICIAL_PAGE_OPENED',learningOpened,...(learnerTabId===null?{}:{learnerTabId})};
+   const next=[...previous.slice(-99),item];
+   await chrome.storage.local.set({manualHandoffHistory:next});
+   const verify=await chrome.storage.local.get('manualHandoffHistory');
+   if(!Array.isArray(verify.manualHandoffHistory)||JSON.stringify(verify.manualHandoffHistory)!==JSON.stringify(next))throw Error('交接记录回读不一致');
+   auditSaved=true;
+  });
  }catch{}
- return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,auditSaved,learningOpened,...(learnerTabId===null?{}:{learnerTabId}),automatedUpload:false,automatedSubmit:false,automatedCollection:false,handoff};
+ return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,targetOrigin,handoffId,auditSaved,learningOpened,...(learnerTabId===null?{}:{learnerTabId}),automatedUpload:false,automatedSubmit:false,automatedCollection:false,handoff};
+}
+async function confirmManualVisualResultsPage(message,sender){
+ const base=chrome.runtime.getURL('/');
+ if(!JingSouManualHandoff.senderAllowed(sender,chrome.runtime.id,base))throw Error('结果页确认调用来源无效');
+ const request=JingSouLabBridge.manualConfirmationRequest(JingSouEngineRegistry,V4Expansion,message);
+ const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,request.engineId);
+ const expectedOrigin=new URL(handoff.targetUrl).origin;
+ const stored=await chrome.storage.local.get('manualHandoffHistory');
+ const history=Array.isArray(stored.manualHandoffHistory)?stored.manualHandoffHistory:[];
+ const opened=[...history].reverse().find(item=>item?.engineId===request.engineId&&item?.tabId===request.tabId&&item?.status==='OFFICIAL_PAGE_OPENED'&&item?.targetOrigin===expectedOrigin);
+ if(!opened||typeof opened.handoffId!=='string')throw Error('找不到该引擎对应的人工交接标签页；请重新打开官网');
+ const tab=await chrome.tabs.get(request.tabId);
+ if(tab?.status!=='complete'||typeof tab.url!=='string')throw Error('目标页面尚未加载完成');
+ let page;try{page=new URL(tab.url);}catch{throw Error('目标页面地址无效');}
+ if(page.protocol!=='https:'||page.username||page.password||page.origin!==expectedOrigin)throw Error('当前页面不是本次人工交接的同源 HTTPS 结果页；不授予读取权限');
+ const originPattern=expectedOrigin+'/*';
+ if(!await chrome.permissions.contains({origins:[originPattern]}))throw Error('尚未授予该网站的单站读取权限；请在结果页确认按钮中明确授权后重试');
+ const injected=await chrome.scripting.executeScript({
+  target:{tabId:request.tabId,frameIds:[0]},world:'ISOLATED',
+  func:()=>({href:location.href,origin:location.origin,readyState:document.readyState,title:String(document.title||'').slice(0,200)})
+ });
+ const probe=injected?.[0],documentId=probe?.documentId,observed=probe?.result;
+ if(probe?.frameId!==0||typeof documentId!=='string'||!documentId||documentId.length>180||
+    !observed||observed.origin!==expectedOrigin||observed.href!==tab.url||observed.readyState!=='complete')
+  throw Error('结果页文档身份无法可靠确认；未授予读取权限');
+ const now=Date.now(),grant={token:crypto.randomUUID(),handoffId:opened.handoffId,engineId:request.engineId,
+  tabId:request.tabId,documentId,origin:expectedOrigin,pageUrl:page.origin+page.pathname,
+  authorizedAt:now,expiresAt:now+5*60*1000,status:'READ_ONLY_PAGE_CONFIRMED',
+  readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+ await navigator.locks.request('jingsou:manual-handoff-history:v1',async()=>{
+  const current=await chrome.storage.local.get(['manualHandoffHistory','manualResultPageGrants']);
+  const currentHistory=Array.isArray(current.manualHandoffHistory)?current.manualHandoffHistory:[];
+  const index=currentHistory.findIndex(item=>item?.handoffId===opened.handoffId&&item?.engineId===request.engineId&&item?.tabId===request.tabId&&item?.status==='OFFICIAL_PAGE_OPENED');
+  if(index<0)throw Error('人工交接记录已变化；请重新确认');
+  const updatedHistory=currentHistory.slice();
+  updatedHistory[index]={...updatedHistory[index],status:'RESULTS_PAGE_CONFIRMED',documentId,confirmedAt:now,grantExpiresAt:grant.expiresAt};
+  const grants=Array.isArray(current.manualResultPageGrants)?current.manualResultPageGrants:[];
+  const nextGrants=[...grants.slice(-99),grant];
+  await chrome.storage.local.set({manualHandoffHistory:updatedHistory,manualResultPageGrants:nextGrants});
+  const verify=await chrome.storage.local.get(['manualHandoffHistory','manualResultPageGrants']);
+  const savedHistory=Array.isArray(verify.manualHandoffHistory)&&verify.manualHandoffHistory.find(item=>item?.handoffId===opened.handoffId);
+  const savedGrant=Array.isArray(verify.manualResultPageGrants)&&verify.manualResultPageGrants.find(item=>item?.token===grant.token);
+  if(savedHistory?.status!=='RESULTS_PAGE_CONFIRMED'||savedHistory.documentId!==documentId||
+     !savedGrant||savedGrant.documentId!==documentId||savedGrant.tabId!==request.tabId||savedGrant.expiresAt!==grant.expiresAt)
+   throw Error('结果页授权记录写后回读未确认');
+ });
+ return {status:'RESULTS_PAGE_CONFIRMED',engineId:request.engineId,tabId:request.tabId,documentId,
+  origin:expectedOrigin,pageUrl:grant.pageUrl,grantToken:grant.token,expiresAt:grant.expiresAt,
+  readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'){
@@ -773,6 +830,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     openManualVisualHandoff(message.candidateId,_sender)
       .then(result=>sendResponse({ok:true,...result}))
       .catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));
+    return true;
+  }
+  if(message?.type==='confirmManualVisualResultsPage'){
+    confirmManualVisualResultsPage(message,_sender)
+      .then(result=>sendResponse({ok:true,...result}))
+      .catch(error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,200)}));
     return true;
   }
   if (message.type === "labRunFormalSearch") {
@@ -908,7 +971,12 @@ async function assertEngineVisible(engine){return (await filterNewSearchEngines(
 // The lab may only select a currently registered built-in definition; research
 // candidates and arbitrary executable fields never cross this boundary.
 async function runLabFormalSearch(message,sender){
- if(sender?.id!==chrome.runtime.id||typeof sender.url!=="string"||sender.url.split(/[?#]/)[0]!==chrome.runtime.getURL("visual-v4/index.html"))throw Error("实验室调用来源无效");
+ const senderPath=sender?.url?.split(/[?#]/)[0],allowedSenders=[chrome.runtime.getURL("visual-v4/index.html"),chrome.runtime.getURL("research/v4-visual-lab/index.html")];
+ if(sender?.id!==chrome.runtime.id||!allowedSenders.includes(senderPath))throw Error("实验室调用来源无效");
+ if(message?.mode==='manual'){
+  const request=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,message);
+  return openManualVisualHandoff(request.engineId,sender);
+ }
  if(typeof message?.engineId!=="string"||!ENGINE_CATALOG.some(e=>e.id===message.engineId))throw Error("正式引擎未登记");
  const [engine]=await filterNewSearchEngines([message.engineId]);
  const {type,value}=JingSouLabBridge.request(engine,message);

@@ -89,51 +89,71 @@ controls();refresh();
  const H=globalThis.JingSouImageCandidateHandoff;
  if(!H||!document.getElementById('learnerCandidateSection'))return;
  const $id=id=>document.getElementById(id),params=new URLSearchParams(location.search);
- let pending=null,selected=null,saved=[];
+ let pending=null,selected=null,saved=[],decisionBusy=false;
  const say=message=>{$id('learnerCandidateStatus').textContent=message;};
  function link(parent,label,url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';parent.append(a);}
  function candidateCard(row,container,isPending=false){
   const card=document.createElement('article');card.className='learner-candidate-card';
   const title=document.createElement('strong');title.textContent=(isPending?'待接收':'已接收')+' · '+row.imageHost;
   const meta=document.createElement('p');meta.textContent=`${row.width} × ${row.height} px · ${new Date(row.createdAt).toLocaleString()} · 未核验 · 许可未知`;
-  const source=document.createElement('p');link(source,'打开来源页面',row.sourcePage);
+  const source=document.createElement('p');link(source,'打开观察页面（非认证来源）',row.sourcePage);
   const image=document.createElement('p');link(image,'打开图片候选',row.imageUrl);
-  const note=document.createElement('p');note.textContent='来源：'+row.sourceOrigin+'；原图认证：否；不自动下载或导入正式图库。';
+  const detail=document.createElement('p');if(row.detailCandidateUrl)link(detail,'打开待核验的关联详情链接',row.detailCandidateUrl);else detail.textContent='未发现可独立核对的关联详情链接。';
+  const note=document.createElement('p');note.textContent='观察站点：'+row.sourceOrigin+'；详情及原图均未认证；不自动下载或导入正式图库。';
   const identity=document.createElement('p');
-  identity.textContent=row.provenance
-   ? '图库来源 '+row.provenance.taskId+' · '+row.provenance.engineId+' · '+row.provenance.resultId
-   : '外部观察';
+  identity.textContent=row.manualContext
+   ? '人工交接来源 '+row.manualContext.engineId+' · 交接 '+row.manualContext.handoffId.slice(0,8)
+   : row.provenance
+    ? '图库来源 '+row.provenance.taskId+' · '+row.provenance.engineId+' · '+row.provenance.resultId
+    : '外部观察';
   const receipt=document.createElement('p');
   receipt.textContent='候选 '+row.candidateId+' · 目标 独立视觉证据库'+(row.acceptedAt?' · 已接收 '+new Date(row.acceptedAt).toLocaleString():' · 待接收');
-  card.append(title,meta,source,image,identity,receipt,note);container.append(card);
+  card.append(title,meta,source,image,detail,identity,receipt,note);
+  if(!isPending){const choose=document.createElement('button');choose.type='button';choose.textContent='选择此条证据';choose.onclick=()=>{if(decisionBusy)return;selected=row;updateControls();say('已选择 '+row.candidateId+'；仍为未核验候选。');};card.append(choose);}
+  container.append(card);
  }
- function updateControls(){$id('learnerCandidateAccept').disabled=!pending;$id('learnerCandidateExport').disabled=!selected;}
+ function updateControls(){$id('learnerCandidateAccept').disabled=decisionBusy||!pending;$id('learnerCandidateReject').disabled=decisionBusy||!pending;$id('learnerCandidateExport').disabled=decisionBusy||!selected||!H.validSaved(selected);$id('learnerCandidateRefresh').disabled=decisionBusy;}
  async function refresh(){
-  pending=null;selected=null;$id('learnerCandidatePending').replaceChildren();$id('learnerCandidateRows').replaceChildren();
+  pending=null;selected=null;saved=[];$id('learnerCandidateSummary').textContent='';$id('learnerCandidatePending').replaceChildren();$id('learnerCandidateRows').replaceChildren();
   try{
    const token=params.get('imageHandoff');
-   if(token){pending=await H.receive(chrome.storage.session,token);candidateCard(pending,$id('learnerCandidatePending'),true);selected=pending;say('已读取一次性交接：目标来源与图片尺寸已绑定；请确认归档。');}
+   if(token){pending=await H.receive(chrome.storage.session,token);candidateCard(pending,$id('learnerCandidatePending'),true);say('已读取一次性交接：目标来源与图片尺寸已绑定；请确认归档。');}
    else say('没有新的待接收令牌；以下为本机已接收候选。');
   }catch(error){say('待接收候选不可用：'+String(error?.message||error));}
   try{
    saved=await H.list(chrome.storage.local);
-   for(const row of [...saved].reverse().slice(0,100)){candidateCard(row,$id('learnerCandidateRows'));if(!selected)selected=row;}
+   const grouped=H.groupCandidates(saved);
+   $id('learnerCandidateSummary').textContent=grouped.length+' 个精确图片地址 · '+saved.length+' 次观察 · '+grouped.filter(g=>g.dimensionConflict).length+' 组尺寸冲突；相同 URL 不代表相同图片内容。';
+   for(const group of [...grouped].reverse()){
+    const section=document.createElement('section'),heading=document.createElement('h4');
+    heading.textContent=group.sourcePages.length+' 个来源 · '+group.observations.length+' 次观察'+(group.dimensionConflict?' · 尺寸冲突，待复核':'');
+    section.append(heading);$id('learnerCandidateRows').append(section);
+    for(const row of [...group.observations].reverse()){candidateCard(row,section);if(!selected)selected=row;}
+   }
    if(!saved.length&&!pending)say('当前没有学习器图片候选；请先在学习台点选图片并交接。');
   }catch(error){say('候选库读取失败，未覆盖原记录：'+String(error?.message||error));}
   updateControls();
  }
- $id('learnerCandidateAccept').onclick=async()=>{
-  if(!pending)return;$id('learnerCandidateAccept').disabled=true;
+ async function decide(accept){
+  if(!pending||decisionBusy)return;
+  const token=pending.token;
+  decisionBusy=true;updateControls();
   try{
-   const row=await H.accept(chrome.storage.session,chrome.storage.local,navigator.locks,pending.token);
-   selected=row;pending=null;params.delete('imageHandoff');history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():''));
-   say('已归档到独立候选库；状态仍为未核验，未写入普通图库或正式引擎。');await refresh();
-  }catch(error){say('接收未确认：'+String(error?.message||error));updateControls();}
- };
+   if(accept)await H.accept(chrome.storage.session,chrome.storage.local,navigator.locks,token);
+   else await H.reject(chrome.storage.session,chrome.storage.local,navigator.locks,token);
+   pending=null;params.delete('imageHandoff');
+   globalThis.history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():'')); 
+   await refresh();
+   say(accept?'已归档到独立候选库；仍为未核验，未写入正式图库。':'已拒绝本次待接收候选；未删除历史或写入正式图库。');
+  }catch(error){say('候选操作未确认：'+String(error?.message||error));}
+  finally{decisionBusy=false;updateControls();}
+ }
+ $id('learnerCandidateAccept').onclick=()=>void decide(true);
+ $id('learnerCandidateReject').onclick=()=>void decide(false);
  $id('learnerCandidateExport').onclick=()=>{
-  if(!selected)return;
+  if(decisionBusy||!selected||!H.validSaved(selected))return;
   try{const pack=H.exportRecord(selected),blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('学习器图片候选证据',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('已导出独立候选证据；仍未认证原图或许可。');}
   catch(error){say('导出失败：'+String(error?.message||error));}
  };
- $id('learnerCandidateRefresh').onclick=()=>void refresh();void refresh();
+ $id('learnerCandidateRefresh').onclick=()=>{if(!decisionBusy)void refresh();};void refresh();
 })();
