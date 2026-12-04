@@ -415,6 +415,7 @@ async function handoffTrustedUpload(tabId, engineId, path, taskId="",isCurrent=(
 }
 
 async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>true,blankReloaded=false,lockedEntry="",expectedDocumentId=null) {
+  const handoffStartedAt=Date.now();
   if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
   const tab = await requireCollectorTab(tabId);
   if(lockedEntry&&tab.url!==lockedEntry)throw Error("UPLOAD_TARGET_CHANGED");
@@ -468,7 +469,11 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     if(!receipt||receipt.frameId!==0||receipt.documentId!==documentId)throw Error("UPLOAD_HANDOFF_UNVERIFIED");
     const result=receipt.result;
     const uploaded=result?.uploaded===true;
-    const evidence=result?.evidence;
+    const rawEvidence=result?.evidence;
+    // Exact document receipt above is the only source of formal evidence here.
+    // A missing projection never creates an upload success or a retry grant.
+    const handoffContract=rawEvidence&&typeof JingSouManualHandoff!=='undefined'?JingSouManualHandoff.uploadHandoffReceipt({mode:'FORMAL_EXECUTOR',engineId:engine.id,handoffId:crypto.randomUUID(),taskId,startedAt:handoffStartedAt,evidence:rawEvidence}):null;
+    const evidence=handoffContract?{...rawEvidence,handoffContract}:rawEvidence;
     if(taskId&&evidence&&JingSouUploadConfirmation)
       void recordBugTraceBatch([{taskId,engineId:engine.id,
         stage:evidence.phase==="FILE_SET"?"UPLOAD_FILE_INPUT_SET":
@@ -739,9 +744,11 @@ async function openManualVisualHandoff(candidateId,sender){
  const base=chrome.runtime.getURL('/');
  if(!JingSouManualHandoff.senderAllowed(sender,chrome.runtime.id,base))throw Error('人工交接调用来源无效');
  const handoff=JingSouManualHandoff.create(JingSouEngineRegistry,V4Expansion,candidateId);
- const targetOrigin=new URL(handoff.targetUrl).origin,handoffId=crypto.randomUUID();
+ const targetOrigin=new URL(handoff.targetUrl).origin,handoffId=crypto.randomUUID(),handoffStartedAt=Date.now();
  const tab=await chrome.tabs.create({url:handoff.targetUrl,active:true});
- if(!Number.isInteger(tab?.id))throw Error('官方页面打开未确认');
+ if(!Number.isInteger(tab?.id)||tab.id<0)throw Error('官方页面打开未确认');
+ const handoffReceipt=JingSouManualHandoff.uploadHandoffReceipt({mode:'MANUAL_ONLY',engineId:handoff.engineId,handoffId,startedAt:handoffStartedAt,handoff,evidence:{status:'OFFICIAL_PAGE_OPENED',tabId:tab.id}});
+ if(!handoffReceipt)throw Error('人工交接证据格式无效');
  let auditSaved=false,learnerTabId=null,learningOpened=false,learningContext=null;
  const researchSender=sender?.url?.split(/[?#]/)[0]===chrome.runtime.getURL('research/v4-visual-lab/index.html');
  if(!researchSender&&typeof JingSouManualLearningBridge!=='undefined'&&chrome.storage?.session&&typeof navigator!=='undefined'&&navigator.locks?.request){
@@ -760,7 +767,7 @@ async function openManualVisualHandoff(candidateId,sender){
   await navigator.locks.request('jingsou:manual-handoff-history:v1',async()=>{
    const saved=await chrome.storage.local.get('manualHandoffHistory');
    const previous=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
-   const item={handoffId,engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,targetOrigin,status:'OFFICIAL_PAGE_OPENED',learningOpened,...(learnerTabId===null?{}:{learnerTabId})};
+   const item={handoffId,engineId:handoff.engineId,openedAt:Date.now(),tabId:tab.id,targetOrigin,status:'OFFICIAL_PAGE_OPENED',handoffReceipt,learningOpened,...(learnerTabId===null?{}:{learnerTabId})};
    const next=[...previous.slice(-99),item];
    await chrome.storage.local.set({manualHandoffHistory:next});
    const verify=await chrome.storage.local.get('manualHandoffHistory');
@@ -768,7 +775,7 @@ async function openManualVisualHandoff(candidateId,sender){
    auditSaved=true;
   });
  }catch{}
- return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,targetOrigin,handoffId,auditSaved,learningOpened,...(learnerTabId===null?{}:{learnerTabId}),automatedUpload:false,automatedSubmit:false,automatedCollection:false,handoff};
+ return {status:'OFFICIAL_PAGE_OPENED',engineId:handoff.engineId,tabId:tab.id,targetOrigin,handoffId,auditSaved,learningOpened,...(learnerTabId===null?{}:{learnerTabId}),automatedUpload:false,automatedSubmit:false,automatedCollection:false,handoff,handoffReceipt};
 }
 async function confirmManualVisualResultsPage(message,sender){
  const base=chrome.runtime.getURL('/');

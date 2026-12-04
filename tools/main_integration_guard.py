@@ -217,9 +217,15 @@ AUTHORIZED = {
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
         'test_blob': ('100644', '7c964282e4e4dfe150ca48eb81140a1430de006f'),
     },
+    'visual-v4/manual-handoff.js': {
+        'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
+        'after': ('100644', '10a7301df7205d980e166cf2394dccdf9e46ef25'),
+        'test': 'tests/main-v4-shared-upload-receipt.cjs',
+        'test_blob': ('100644', '8bf2582d93c99a6eac3e2c15a38c768f5a231b26'),
+    },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '5cb6f9f196d3fde9d39e07cac6258657fc263eeb'),
+        'after': ('100644', 'f54c6ff30e155f321805a8e5e0456e922833f830'),
         'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
         'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
     },

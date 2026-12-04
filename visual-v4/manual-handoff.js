@@ -80,6 +80,24 @@ function senderAllowed(sender,extensionId,extensionBaseUrl){
  if(!sender||sender.id!==extensionId||typeof sender.url!=='string')return false;
  try{const base=new URL(extensionBaseUrl),url=new URL(sender.url);return url.origin===base.origin&&ALLOWED_SENDER_PATHS.has(url.pathname);}catch{return false;}
 }
-const api=Object.freeze({create,readReceipt,formatLimits,normalizeLimits,senderAllowed,ALLOWED_SENDER_PATHS});
+
+/* Shared historical v1 evidence projection. This is a receipt, not an execution
+ * grant. Keep current manual-v2 admission and formal state machine independent. */
+function uploadHandoffReceipt({mode,engineId,handoffId,taskId='',startedAt,evidence,handoff}={}){
+ const safeId=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n&&/^[A-Za-z0-9_-]+$/.test(x);
+ if(!safeId(engineId,80)||!safeId(handoffId,240)||!Number.isSafeInteger(startedAt)||startedAt<0||taskId!==''&&!safeId(taskId,180))return null;
+ const manual=mode==='MANUAL_ONLY';
+ if(manual){
+  if(taskId||handoff?.schema!=='jingsou-manual-handoff-2'||handoff.engineId!==engineId||handoff.handoffType!=='manual-candidate'||handoff.executionMode!=='MANUAL_ONLY'||handoff.action!=='OPEN_OFFICIAL_PAGE'||handoff.status!=='USER_ACTION_REQUIRED'||handoff.formalExecutorEligible!==false||handoff.requiresUserGesture!==true||['automatedUpload','automatedSubmit','automatedCollection'].some(k=>handoff[k]!==false)||evidence?.status!=='OFFICIAL_PAGE_OPENED'||!Number.isSafeInteger(evidence.tabId)||evidence.tabId<0)return null;
+ }else{
+  const phases=['STARTED','ENTRY_FOUND','INPUT_READY','HANDOFF_ATTEMPTED','HANDOFF_UNVERIFIED','FILE_SET','INPUT_REPLACED','INPUT_EMPTY','SITE_ACCEPTED','RESULT_ROUTE','RESULT_IMAGES','FAILED','CANCELLED'];
+  if(mode!=='FORMAL_EXECUTOR'||evidence?.engineId!==engineId||!phases.includes(evidence.phase)||['handoffAttempted','fileInputAccepted','siteAccepted','siteResultRoute','failed'].some(k=>typeof evidence[k]!=='boolean')||!Number.isSafeInteger(evidence.images)||evidence.images<0||evidence.images>100000)return null;
+  if((evidence.fileInputAccepted||evidence.siteAccepted)&&!evidence.handoffAttempted||evidence.images>0&&!evidence.siteResultRoute||evidence.phase==='FILE_SET'&&!evidence.fileInputAccepted||evidence.phase==='SITE_ACCEPTED'&&!evidence.siteAccepted||evidence.phase==='RESULT_ROUTE'&&!evidence.siteResultRoute||evidence.phase==='RESULT_IMAGES'&&(!evidence.siteResultRoute||!evidence.images)||evidence.failed!==['FAILED','CANCELLED'].includes(evidence.phase))return null;
+  if(typeof evidence.errorCode!=='string'||evidence.failed&&!/^[A-Z0-9_]{1,80}$/.test(evidence.errorCode)||!evidence.failed&&evidence.errorCode!=='')return null;
+ }
+ return Object.freeze({schema:'jingsou-upload-handoff-v1',handoffId,engineId,...(taskId?{taskId}:{}),mode,operation:manual?'OPEN_OFFICIAL_PAGE':'UPLOAD_LOCAL_IMAGE',status:manual?'OFFICIAL_PAGE_OPENED':evidence.phase,startedAt,requiresUserGesture:true,automatedUpload:!manual,automatedSubmit:false,automatedCollection:false,handoffAttempted:!manual&&evidence.handoffAttempted,fileInputAccepted:!manual&&evidence.fileInputAccepted,siteAccepted:!manual&&evidence.siteAccepted,siteResultRoute:!manual&&evidence.siteResultRoute,resultImages:manual?0:evidence.images,errorCode:manual?'':evidence.errorCode});
+}
+
+const api=Object.freeze({create,readReceipt,formatLimits,normalizeLimits,senderAllowed,uploadHandoffReceipt,ALLOWED_SENDER_PATHS});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.JingSouManualHandoff=api;
 })(globalThis);

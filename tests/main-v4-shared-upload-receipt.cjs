@@ -1,0 +1,36 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),H=require('../visual-v4/manual-handoff.js'),U=require('../adapters/upload-confirmation.js');
+function exercise(H,U,A){
+ const row={id:'v4-stocksy',name:'Stocksy',category:'design',registryClass:'candidate',registryStatus:'pending-review',mode:'manual',enabled:false,executable:false,home:'https://www.stocksy.com/',source:'https://support.stocksy.com/visual'};
+ const h=H.create({pendingCandidates:[row],get:()=>row},{handoff:()=>({id:row.id,home:row.home,source:row.source,instruction:'manual',status:'MANUAL_ONLY'})},row.id);
+ const m={mode:'MANUAL_ONLY',engineId:row.id,handoffId:'opened-1',startedAt:100,handoff:h,evidence:{status:'OFFICIAL_PAGE_OPENED',tabId:7}};
+ const good=H.uploadHandoffReceipt(m);
+ A.ok(good&&good.schema==='jingsou-upload-handoff-v1'&&good.status==='OFFICIAL_PAGE_OPENED'&&!good.automatedUpload&&!good.siteAccepted&&!good.resultImages);
+ A.ok(!JSON.stringify(good).includes('https://'));
+ A.equal(H.uploadHandoffReceipt({...m,handoff:{...h,formalExecutorEligible:true}}),null);
+ A.equal(H.uploadHandoffReceipt({...m,handoff:{...h,automatedUpload:true}}),null);
+ A.equal(H.uploadHandoffReceipt({...m,evidence:{status:'FILE_SET',tabId:7}}),null);
+ A.equal(H.uploadHandoffReceipt({...m,evidence:{status:'OFFICIAL_PAGE_OPENED',tabId:-1}}),null);
+ A.equal(H.uploadHandoffReceipt({...m,taskId:'invented-task'}),null);
+ const u=U.make({engineId:'bing-visual',startedAt:100,clock:()=>101});
+ const f={mode:'FORMAL_EXECUTOR',engineId:'bing-visual',handoffId:'formal-1',taskId:'task-1',startedAt:100};
+ const project=evidence=>H.uploadHandoffReceipt({...f,evidence});
+ A.equal(project(u.snapshot()).status,'STARTED');
+ u.mark('ENTRY_FOUND');u.mark('INPUT_READY');u.mark('HANDOFF_ATTEMPTED');
+ const set=u.mark('FILE_SET'),p=project(set);
+ A.ok(p&&p.fileInputAccepted&&p.handoffAttempted&&!p.siteAccepted&&!p.siteResultRoute&&!p.resultImages&&p.automatedUpload&&!p.automatedSubmit&&!p.automatedCollection);
+ A.equal(project({...set,engineId:'yandex'}),null);
+ A.equal(project({...set,handoffAttempted:false}),null);
+ A.equal(project({...set,images:1}),null);
+ A.equal(project({...set,errorCode:'https://private.example/token'}),null);
+ const accepted=u.mark('SITE_ACCEPTED',{siteAcknowledged:true});A.ok(project(accepted).siteAccepted&&!project(accepted).siteResultRoute);
+ const route=u.mark('RESULT_ROUTE');A.ok(project(route).siteResultRoute&&project(route).resultImages===0);
+ const results=u.mark('RESULT_IMAGES',{count:3});A.equal(project(results).resultImages,3);
+ const failed=U.make({engineId:'bing-visual',startedAt:100,clock:()=>101}).mark('FAILED',{code:'LOGIN_REQUIRED'});
+ A.equal(project(failed).errorCode,'LOGIN_REQUIRED');
+ A.equal(project({...failed,failed:false}),null);
+ A.equal(H.uploadHandoffReceipt({...f,mode:'MANUAL_ONLY',evidence:set}),null);
+ A.equal(H.uploadHandoffReceipt({...f,taskId:'https://private.example',evidence:set}),null);
+ return 19;
+}
+const count=exercise(H,U,A);const s=fs.readFileSync('background.js','utf8');A.ok(s.includes("handoffReceipt,learningOpened")&&s.includes("const evidence=handoffContract?{...rawEvidence,handoffContract}:rawEvidence")&&s.includes("if(!receipt||receipt.frameId!==0||receipt.documentId!==documentId)"));console.log('PASS '+count+' shared upload receipt cases and worker wiring');
