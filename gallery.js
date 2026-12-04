@@ -2248,10 +2248,40 @@ function sendToFluxDown(decisions) {
   $("#summary").textContent = "已请求打开 FluxDown，请在桌面应用中确认下载";
 }
 
+// Capture the explicit click selection, never a later task's identity.
+function captureDownloadContext(images,preferOriginal){
+  const Q=JingSouGalleryQuality,taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+  const cards=images.map(image=>({id:resultSelectionId(image),identity:Q.comparisonCardIdentity(image),choice:chooseQualityDownload(image,preferOriginal),source:getImageSourcePage(image)}));
+  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
+  const resolve=rows=>{
+    if(!current()||new Set(cards.map(c=>c.id)).size!==cards.length)return null;
+    const decisions=[];
+    for(const card of cards){
+      const image=Q.currentComparisonCard(rows,String(card.id),card.identity);
+      if(!image)return null;
+      const choice=chooseQualityDownload(image,preferOriginal);
+      if(JSON.stringify(choice)!==JSON.stringify(card.choice)||getImageSourcePage(image)!==card.source)return null;
+      if(choice.url)decisions.push({image,...choice});
+    }
+    return [...new Map(decisions.map(item=>[item.url,item])).values()];
+  };
+  const reread=async()=>{
+    if(!resolve(state.images))return null;
+    const key=taskId?"galleryTask:"+taskId:"extractedImages";
+    const data=await chrome.storage.local.get([key,"extractedImages"]);
+    const latest=data[key]||(data.extractedImages?.taskId===taskId?data.extractedImages:null);
+    if(!latest||(latest.taskId||"")!==taskId||(Number(latest.createdAt)||0)!==createdAt||!resolve(state.images))return null;
+    return resolve(latest.images);
+  };
+  return {taskId,current,resolve,reread};
+}
+
 async function downloadSelected() {
   const preferOriginal = $("#preferOriginal").checked;
   const selectedImages = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
-  const decisions=[...new Map(selectedImages.map(image=>({image,...chooseQualityDownload(image,preferOriginal)})).filter(item=>item.url).map(item=>[item.url,item])).values()];
+  const context=captureDownloadContext(selectedImages,preferOriginal);
+  const decisions=context.resolve(state.images);
+  if(!decisions){$("#summary").textContent="图库图片已变化，请重新选择后下载";return;}
   if (!decisions.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
   const method = $("#downloadMethod").value;
   if (method === "links") return exportDownloadLinks(decisions);
@@ -2260,7 +2290,10 @@ async function downloadSelected() {
     const button = $("#download");
     button.disabled = true;
     try {
-      const response = await chrome.runtime.sendMessage({type:"sendFluxDownBatch",images:decisions.map(({url,image}) => ({url,sourcePage:getImageSourcePage(image)}))});
+      const fresh=await context.reread();
+      if(!fresh||!context.current()){if(context.current())$("#summary").textContent="图库图片已变化，本次未提交下载";return;}
+      const response = await chrome.runtime.sendMessage({type:"sendFluxDownBatch",images:fresh.map(({url,image}) => ({url,sourcePage:getImageSourcePage(image)}))});
+      if(!context.current())return;
       $("#summary").textContent = response.ok
         ? `FluxDown HTTP 提交成功 ${response.queued} / ${response.total} 项，跳过无效 ${response.skippedInvalid||0} 项、重复 ${response.skippedDuplicates||0} 项` + (response.stopped ? " · " + response.stopped : "；任务接收与下载完成请在 FluxDown 内核对")
         : response.error || "提交 FluxDown 失败";
@@ -2275,9 +2308,12 @@ async function downloadSelected() {
   button.disabled = true; button.textContent = "正在下载…";
   try {
     await chrome.storage.local.set({ downloadFormat: format });
-    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: decisions.map(({image,url,quality}) => ({ ...image, downloadUrl:url, taskId:state.taskId, requestedQuality:quality })) });
-    const previewCount=decisions.filter(item=>item.quality==="preview-only"||item.quality==="original-smaller-than-preview").length;
-    const unverifiedCount=decisions.filter(item=>item.quality==="original-candidate-unverified").length;
+    const fresh=await context.reread();
+    if(!fresh||!context.current()){if(context.current())$("#summary").textContent="图库图片已变化，本次未提交下载";return;}
+    const response = await chrome.runtime.sendMessage({ type: "downloadImages", images: fresh.map(({image,url,quality}) => ({ ...image, downloadUrl:url, taskId:context.taskId, requestedQuality:quality })) });
+    if(!context.current())return;
+    const previewCount=fresh.filter(item=>item.quality==="preview-only"||item.quality==="original-smaller-than-preview").length;
+    const unverifiedCount=fresh.filter(item=>item.quality==="original-candidate-unverified").length;
     $("#summary").textContent=response.ok
       ? "已提交 "+(response.queued??response.count??0)+" 项下载；仅预览 "+previewCount+
         " 项、未核验原图候选 "+unverifiedCount+" 项"+

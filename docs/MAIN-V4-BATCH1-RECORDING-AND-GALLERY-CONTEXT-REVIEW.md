@@ -13,3 +13,7 @@ Same-input differential: visual batches 3/9 -> 9/9; pause evidence 2/7 -> 7/7; r
 
 ## Remaining
 Full historical effective behavior reconciliation, scoped multi-tab recording parity, all eleven gallery actions product flow, native Windows Chrome and actual provider acceptance, independent review and consolidated batch closure. All Batch 1 planned work remains here. No new intermediate release.
+
+## Same-batch download dispatch correction
+
+Exact parent `8c892cf3acc4ae0a5ec9bcf4e2bb2ea4c0abad61`. Found browser download preference write awaited before stamping live task ID onto old cards; FluxDown batch lacked persisted generation/card recheck. Browser and FluxDown batch now re-read exact task generation and unique card/source/download choice; fresh metadata allowed; stale receipt not shown on a different task. Focused actual function V8 differential 4/12 -> 12/12; mocked storage and transport, not native Node CI. Existing tests retained. Cross-tab recorder parity, historical semantic inheritance, all eleven gallery actions, full new CI and native acceptance remain open.
