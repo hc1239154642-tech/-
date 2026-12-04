@@ -4693,7 +4693,7 @@ async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeS
     const fresh=[];
     for(const image of images){
       const key=JingSouSearchContinuation.identity(image);
-      if(key&&!found.has(key)){found.set(key,image);fresh.push(image);}
+      if(key){if(!found.has(key)){found.set(key,image);fresh.push(image);}else found.set(key,JingSouSearchContinuation.joinProvenance(found.get(key),image));}
     }
     if(fresh.length&&onIntermediate)await onIntermediate(fresh);
     return fresh.length;
@@ -4753,7 +4753,7 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep
     const fresh=[];
     for(const image of images){
       const key=JingSouSearchContinuation.identity(image);
-      if(key&&!found.has(key)){found.set(key,image);fresh.push(image);}
+      if(key){if(!found.has(key)){found.set(key,image);fresh.push(image);}else found.set(key,JingSouSearchContinuation.joinProvenance(found.get(key),image));}
     }
     if(fresh.length&&onIntermediate)await onIntermediate(fresh);
     return fresh.length;
@@ -4819,6 +4819,7 @@ async function collectImagesWithStability(tabId, engine, {primeScroll=true,resum
       const key=JingSouSearchContinuation.identity(image);
       if(!key)continue;
       if(!accumulated.has(key)){accumulated.set(key,image);fresh.push(image);}
+      else accumulated.set(key,JingSouSearchContinuation.joinProvenance(accumulated.get(key),image));
     }
     if(fresh.length&&onIntermediate)await onIntermediate(fresh);
     // One unchanged sample does not prove the last lazy batch has loaded.

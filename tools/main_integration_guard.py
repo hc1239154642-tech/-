@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'search-continuation.js': {
+        'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
+        'after': ('100644', '776561772c03b96db52a01b464c23f4b83b849b9'),
+        'test': 'tests/main-v4-collection-gallery-joint.cjs',
+        'test_blob': ('100644', '6d30c32e6605fa5f1734f722a220ec4fd50a7c2c'),
+    },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
         'after': ('100644', '28bb6309d9c0809f6ec32bffa036339f2c73c28e'),
@@ -123,9 +129,9 @@ AUTHORIZED = {
     },
     'gallery-grid-reconcile.js': {
         'before': ('100644', '8ed94008718489b03c8d78311602c28b63a0f276'),
-        'after': ('100644', 'e0c7ee0ccfa48b18b1481a26ad9457309023d1fc'),
-        'test': 'tests/main-v4-product-evidence-refresh.cjs',
-        'test_blob': ('100644', '962e5f4eee3203d212d1ce722aa75e68716eeab1'),
+        'after': ('100644', '70ead5d48a22be28cd26cca0b5b735e907a37eaa'),
+        'test': 'tests/main-v4-collection-gallery-joint.cjs',
+        'test_blob': ('100644', '6d30c32e6605fa5f1734f722a220ec4fd50a7c2c'),
     },
     'tests/r15-s57-s63-unified.cjs': {
         'before': ('100644', 'cae5d00e36e1b431bc5fd1107d291fef8f453263'),
@@ -231,15 +237,15 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'dde2ef3a030789a6945f4b16ab19ecbcfd94721f'),
-        'test': 'tests/main-v4-provider-serialized-pixel-fence.cjs',
-        'test_blob': ('100644', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'),
+        'after': ('100644', '81d3bf0f6bfd43e0f4421b21c705fc39426bb2de'),
+        'test': 'tests/main-v4-collection-gallery-joint.cjs',
+        'test_blob': ('100644', '6d30c32e6605fa5f1734f722a220ec4fd50a7c2c'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '15ce0dd46dfb3b204772fcce7bed0600033033cd'),
-        'test': 'tests/main-v4-product-selected-search-context.cjs',
-        'test_blob': ('100644', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'),
+        'after': ('100644', '0b60b9dbc7dc1ef4387f2db901ff871ddcc0e870'),
+        'test': 'tests/main-v4-collection-gallery-joint.cjs',
+        'test_blob': ('100644', '6d30c32e6605fa5f1734f722a220ec4fd50a7c2c'),
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
@@ -364,6 +370,10 @@ def check(ref):
         raise ValueError('prior regression identity mismatch: tests/main-v4-learned-rule-dispatch.cjs')
     if candidate.get('tests/main-v4-bookmark-gallery-bridge.cjs') != ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'):
         raise ValueError('prior regression identity mismatch: tests/main-v4-bookmark-gallery-bridge.cjs')
+    if candidate.get('tests/main-v4-provider-serialized-pixel-fence.cjs') != ('100644', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'):
+        raise ValueError('prior regression identity mismatch: tests/main-v4-provider-serialized-pixel-fence.cjs')
+    if candidate.get('tests/main-v4-product-selected-search-context.cjs') != ('100644', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'):
+        raise ValueError('prior regression identity mismatch: tests/main-v4-product-selected-search-context.cjs')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

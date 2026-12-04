@@ -197,11 +197,12 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
       pages.push({page,parsed:interimParsed,added:interimAdded,mode,partial:true,
         pageDurationMs:Math.max(0,Date.now()-pageStartedAt),elapsedMs:Math.max(0,Date.now()-startedAt)});
     };
+    const eligible=item=>Boolean(item&&(item.url||item.originalUrl)&&(!item.engineId||item.engineId===engine.id)&&identity(item));
     const ingest=(batch,undo=null)=>{
       let added=0;const newIndices=new Set(),updatedIndices=new Set();
       for(const item of batch||[]){
-        if(!item?.url&&!item?.originalUrl)continue;
-        const key=identity(item);if(!key)continue;
+        if(!eligible(item))continue;
+        const key=identity(item);
         if(seen.has(key)){
           const index=seen.get(key);
           const prior=items[index],merged=joinProvenance(prior,item);
@@ -226,6 +227,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
       if(!acceptIntermediate||isStopped()||!Array.isArray(batch)||!batch.length)return;
       await assertPage();
       if(!acceptIntermediate||isStopped())return;
+      batch=batch.filter(eligible);if(!batch.length)return;
       const update=ingest(batch);
       interimAdded+=update.added;
       interimParsed+=batch.length;
@@ -241,8 +243,10 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     };
     try{
       images=await api.collect(tabId,engine,{page,mode,onIntermediate,...(bound?{expectedUrl:url,documentId}:{})});
+      acceptIntermediate=false;
       if(publicationError)throw publicationError;
       if(!Array.isArray(images))throw new TypeError("Search collector must return an image array");
+      images=images.filter(eligible);
       if(!isStopped())await assertPage();
     }catch(error){
       if(publicationError)throw publicationError;

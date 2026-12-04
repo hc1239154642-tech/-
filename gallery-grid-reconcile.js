@@ -42,7 +42,7 @@ function signature(image,index){
  ];
  return JSON.stringify(fields);
 }
-function render(grid,images,createCard,identify,selection){
+function render(grid,images,createCard,identify,selection,context={}){
  if(!grid||typeof createCard!=="function"||typeof identify!=="function")
    throw new TypeError("grid, createCard and identify are required");
  const items=Array.isArray(images)?images:[];
@@ -57,7 +57,8 @@ function render(grid,images,createCard,identify,selection){
    const image=items[i],id=String(identify(image)||"unknown");
    const occ=counts.get(id)||0;counts.set(id,occ+1);
    const key=id+"|"+occ;
-   const stamp=signature(image,i);
+   const baseStamp=signature(image,typeof context.indexAt==="function"?context.indexAt(i):i);
+   const stamp=baseStamp===null?null:JSON.stringify([context.scope??null,baseStamp]);
    let card=existing.get(key);
    if(!card||used.has(card)||!stamp||rendered.get(card)!==stamp){
      card=createCard(image,i);

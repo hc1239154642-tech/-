@@ -1342,7 +1342,7 @@ function render() {
   const budget=JingSouRenderBudget.page(state.visible,budgetEnabled,budgetPage);budgetPage=budget.index;
   $("#budgetPrev").hidden=$("#budgetNext").hidden=!budgetEnabled;$("#budgetPrev").disabled=budget.index===0;$("#budgetNext").disabled=budget.index+1>=budget.pages;
   $("#budgetStatus").textContent=budgetEnabled?`第 ${budget.index+1}/${budget.pages} 页 · 当前渲染 ${budget.items.length}/${budget.total} 张 · 全选/反选作用于全部筛选结果，Shift/框选仅本页`:"";
-  if(virtualEnabled)renderVirtualWindow(true);else{const grid=$("#grid");if(grid.classList.contains("virtual-window")||grid.classList.contains("virtual-masonry")){grid.classList.remove("virtual-masonry");grid.style.removeProperty("--masonry-height");masonryPlan=null;grid.classList.remove("virtual-window");grid.style.removeProperty("padding-top");grid.style.removeProperty("padding-bottom");grid.style.removeProperty("--virtual-cols");}virtualStamp="";JingSouGridReconcile.render(grid,budget.items,makeCard,resultSelectionId,state.selected);}
+  if(virtualEnabled)renderVirtualWindow(true);else{const grid=$("#grid");if(grid.classList.contains("virtual-window")||grid.classList.contains("virtual-masonry")){grid.classList.remove("virtual-masonry");grid.style.removeProperty("--masonry-height");masonryPlan=null;grid.classList.remove("virtual-window");grid.style.removeProperty("padding-top");grid.style.removeProperty("padding-bottom");grid.style.removeProperty("--virtual-cols");}virtualStamp="";JingSouGridReconcile.render(grid,budget.items,makeCard,resultSelectionId,state.selected,galleryCardRenderContext());}
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
     $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";
@@ -1357,6 +1357,10 @@ function render() {
   JingSouEvidencePopover.refresh?.();
 }
 
+function galleryCardRenderContext(indexAt){
+ return {scope:JSON.stringify([state.taskId,state.taskCreatedAt,state.quickFilter,state.lazyPreview,virtualEnabled]),indexAt};
+}
+
 function renderVirtualWindow(force=false){
  const grid=$("#grid");if(!grid||!virtualEnabled)return;
  // Do not recycle cards during an active rubber-band selection.
@@ -1369,7 +1373,7 @@ function renderVirtualWindow(force=false){
   const rect=grid.getBoundingClientRect(),width=grid.clientWidth;if(force||!masonryPlan||masonryPlan.width!==width)masonryPlan=JingSouRenderBudget.masonryLayout(state.visible,width,minWidth,infoHeight);
   const plan=masonryPlan,rows=JingSouRenderBudget.masonryWindow(plan,Math.max(0,-rect.top),Math.max(0,window.innerHeight-Math.max(0,rect.top))),stamp='m:'+plan.width+':'+rows.map(x=>x.index).join(',');if(!force&&stamp===virtualStamp)return;
   virtualStamp=stamp;grid.classList.remove("virtual-window");grid.classList.add("virtual-masonry");grid.style.removeProperty("padding-top");grid.style.removeProperty("padding-bottom");grid.style.setProperty("--masonry-height",plan.height+"px");
-  JingSouGridReconcile.render(grid,rows.map(x=>state.visible[x.index]),(image,index)=>makeCard(image,rows[index].index,index),resultSelectionId,state.selected);
+  JingSouGridReconcile.render(grid,rows.map(x=>state.visible[x.index]),(image,index)=>makeCard(image,rows[index].index,index),resultSelectionId,state.selected,galleryCardRenderContext(index=>rows[index].index));
   for(const [i,r] of rows.entries()){const node=grid.children[i];for(const [k,v] of Object.entries({x:r.x,y:r.y,w:r.width,h:r.height,'image-h':r.imageHeight}))node.style.setProperty('--masonry-'+k,v+'px');}
   $("#budgetStatus").textContent=`变高瀑布流 · 当前渲染 ${rows.length}/${plan.total} 张 · 全选/反选作用于全部筛选结果，Shift/框选仅当前渲染区`;return;
  }
@@ -1377,7 +1381,7 @@ function renderVirtualWindow(force=false){
  const rect=grid.getBoundingClientRect(),slice=JingSouRenderBudget.windowSlice(state.visible,grid.clientWidth,Math.max(0,-rect.top),Math.max(0,window.innerHeight-Math.max(0,rect.top)),minWidth,rowHeight),stamp=[slice.start,slice.end,slice.cols,slice.total].join(":");
  if(!force&&stamp===virtualStamp)return;
  virtualStamp=stamp;grid.classList.add("virtual-window");grid.style.setProperty("--virtual-cols",String(slice.cols));grid.style.paddingTop=slice.top+"px";grid.style.paddingBottom=slice.bottom+"px";
- JingSouGridReconcile.render(grid,slice.items,(image,index)=>makeCard(image,slice.start+index,index),resultSelectionId,state.selected);
+ JingSouGridReconcile.render(grid,slice.items,(image,index)=>makeCard(image,slice.start+index,index),resultSelectionId,state.selected,galleryCardRenderContext(index=>slice.start+index));
  $("#budgetStatus").textContent=`连续滚动 · 当前渲染 ${slice.items.length}/${slice.total} 张 · 全选/反选作用于全部筛选结果，Shift/框选仅当前渲染区`;
 }
 
