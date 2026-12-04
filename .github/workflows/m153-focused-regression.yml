@@ -20,7 +20,7 @@ concurrency:
 jobs:
   m153-contracts:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -132,10 +132,29 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Install Playwright Chromium for unpacked extension smoke
+        id: browser_setup
+        if: success() || failure()
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            executable="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            test -x "$executable"
+            sudo ln -s "$executable" /usr/bin/chromium
+          fi
+      - name: Existing M144 Python and DOM tests (single batch, all receipts)
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/ad-original-python-dom.py
+      - name: Upload original Python DOM evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-original-python-dom-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-original-python-dom.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Actual Chromium popup to worker to gallery smoke (offline providers)
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-chromium-original-search.py
       - name: Reject unresolved original regression failures before packaging
         if: success()
