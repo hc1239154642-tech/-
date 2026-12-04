@@ -82,24 +82,23 @@ jobs:
       - name: M153 cross-module search-to-collection acceptance
         if: success() || failure()
         run: node tests/m153-cross-module-acceptance.cjs
+      - name: Local upload and selected-image gallery handoff regression
+        if: success() || failure()
+        run: node tests/ad-image-input-gallery-sync.cjs && node tests/m-final-rotation-race.cjs && node tests/bug007-rotation-interaction.cjs
       - name: Build exact-commit private TEST package after all focused contracts pass
         if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
         run: |
-          TEST_SHA=da360d4e09de54eff48a170673a11921a0484609
-          git diff --exit-code "$TEST_SHA" "$GITHUB_SHA" -- . ':!.github/workflows/m153-focused-regression.yml'
-          python tools/build_alpha.py "$TEST_SHA" "$RUNNER_TEMP/JingSou_4.0.0.25_AD_TEST.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
-          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.25_AD_TEST.zip" "$TEST_SHA"
-          (cd "$RUNNER_TEMP" && sha256sum -c JingSou_4.0.0.25_AD_TEST.zip.sha256)
-          echo "e4ebb0dbce5e8fc66f753b35b1e69af36e6f9955d48f1d1723c7fa926620c27b  $RUNNER_TEMP/JingSou_4.0.0.25_AD_TEST.zip" | sha256sum -c -
-      # Owner-requested short-lived test delivery, not a public release or license approval.
-      - name: Upload owner-requested TEST package and checksum (not a release)
+          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/JingSou_4.0.0.26_AD_TEST.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.26_AD_TEST.zip" "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP" && sha256sum -c JingSou_4.0.0.26_AD_TEST.zip.sha256)
+      - name: Upload focused TEST archive and checksum
         if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
         uses: actions/upload-artifact@v4
         with:
-          name: JingSou_4.0.0.25_AD_TEST
+          name: JingSou_4.0.0.26_AD_TEST
           path: |
-            ${{ runner.temp }}/JingSou_4.0.0.25_AD_TEST.zip
-            ${{ runner.temp }}/JingSou_4.0.0.25_AD_TEST.zip.sha256
+            ${{ runner.temp }}/JingSou_4.0.0.26_AD_TEST.zip
+            ${{ runner.temp }}/JingSou_4.0.0.26_AD_TEST.zip.sha256
           if-no-files-found: error
           retention-days: 1
           compression-level: 0

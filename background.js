@@ -881,6 +881,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
+  if(message?.type==="openBatchItemGallery"){
+    openBatchItemGallery(message,_sender).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:String(error?.message||error)}));return true;
+  }
   if (message.type === "batchSearch") {
     validateSearchRequest(message.engines)
       .then(() => batchSearch(message.engines, message.items, message.groupTitle))
@@ -1821,6 +1824,8 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   resultData.engineTabs = {};
   resultData.initialSearchRunning=true;
   previousActive=await writeGalleryTask(resultData, true);
+  const savedReference=await readGalleryTask(taskId);
+  if(savedReference?.taskId!==taskId||savedReference.createdAt!==resultData.createdAt||savedReference.sourceImage!==resultData.sourceImage||savedReference.searchValue!==resultData.searchValue)throw Error("GALLERY_REFERENCE_WRITE_NOT_CONFIRMED");
   const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   if(!Number.isInteger(galleryTab?.id))throw Error("GALLERY_OPEN_NOT_CONFIRMED");
   galleryTabs.set(galleryTab.id, taskId);
@@ -3360,6 +3365,22 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   }
 }
 
+// Explicit snapshot of a committed batch row. A fresh gallery ID prevents
+// ordinary gallery actions from overwriting the authoritative batch checkpoint.
+async function openBatchItemGallery(message,sender){
+  let u;try{u=new URL(sender?.url||"");}catch{throw Error("批量图集调用来源无效");}
+  const base=new URL(chrome.runtime.getURL("batch.html"));
+  if(sender?.id!==chrome.runtime.id||u.protocol!==base.protocol||u.host!==base.host||u.pathname!==base.pathname||u.searchParams.get("task")!==message.taskId)throw Error("批量图集调用来源无效");
+  const task=await JingsouTaskDB.get(message.taskId);
+  const row=task?.results?.[message.index];
+  if(!task||task.taskId!==message.taskId||task.createdAt!==message.createdAt||!Number.isSafeInteger(message.index)||row?.index!==message.index||task.kind!=="image"||!/^data:image\//.test(row.sourceImage||""))throw Error("批量图集身份无效");
+  const taskId=crypto.randomUUID(),createdAt=Date.now();
+  const snapshot={taskId,createdAt,updatedAt:createdAt,pageTitle:task.title+" · "+row.fileName+" · 当前快照",pageUrl:"",engineCategory:"reverse",searchValue:row.sourceImage,sourceImage:row.sourceImage,rotationInfo:row.rotationInfo||null,images:structuredClone(row.images||[]),engineStatuses:structuredClone(row.engineStatuses||{}),running:false,initialSearchRunning:false};
+  for(const st of Object.values(snapshot.engineStatuses))if(["pending","searching","continuing"].includes(st.status))st.status="interrupted";
+  await publishLegacyGallery(snapshot);
+  return {taskId,count:snapshot.images.length};
+}
+
 async function batchSearch(engines, items, groupTitle = "批量搜图") {
  await recoveryStartup;
   engines=await filterNewSearchEngines(engines);
@@ -3372,9 +3393,10 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   await saveBatchTask(task);
   await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length});
   await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
-  await processBatchTask(taskId);
-  const finished = await JingsouTaskDB.get(taskId);
-  return { taskId, count: finished.results.reduce((sum, item) => sum + item.images.length, 0), images: queue.length };
+  // Opening the task page closes a popup; acknowledge durable creation now.
+  // Processing continues via the existing batch runner/keepalive/recovery.
+  processBatchTask(taskId).catch(console.error);
+  return { taskId, images:queue.length, opened:true, running:true };
 }
 
 async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键词找图") {

@@ -122,7 +122,7 @@ async function prepare(rawUrl,opts={}){
 // bounded upload-copy path. Never change source/original download information.
 async function prepareInline(dataUrl,opts={}){
  const value=String(dataUrl||"");
- if(!/^data:image\/(?:png|jpeg|webp|gif|bmp|avif);base64,/i.test(value))
+ if(!/^data:(?:image\/(?:png|x-png|jpeg|jpg|pjpeg|webp|gif|bmp|x-ms-bmp|avif)|application\/octet-stream)?;base64,/i.test(value))
    throw Error("SELECTED_IMAGE_INVALID_FORMAT: 本地图片格式不支持");
  const comma=value.indexOf(",");
  const payloadLength=value.length-comma-1;
@@ -138,6 +138,9 @@ async function prepareInline(dataUrl,opts={}){
  if(source.size>MAX_SOURCE_BYTES)throw Error("SELECTED_IMAGE_SOURCE_TOO_LARGE: 原始图片超过 40MiB");
  const kind=imageKind(new Uint8Array(await source.slice(0,20).arrayBuffer()));
  if(!kind)throw Error("SELECTED_IMAGE_INVALID_FORMAT: 图片文件签名无效");
+ // FileReader may report octet-stream or a noncanonical MIME for a valid
+ // local image. The actual signature, not the filename/declared MIME, is authoritative.
+ source=source.slice(0,source.size,kind);
  const normalize=source.size>SEARCH_INLINE_BYTES||kind==="image/bmp"||kind==="image/avif";
  const converted=normalize?await uploadCopy(source,opts):{blob:source,width:0,height:0};
  const encode=opts.toDataUrl||globalThis.blobToDataUrl;
@@ -145,7 +148,7 @@ async function prepareInline(dataUrl,opts={}){
  const result=await encode(converted.blob);
  if(!/^data:image\/(?:png|jpeg|webp|gif|bmp);base64,/i.test(result))
   throw Error("SELECTED_IMAGE_ENCODING_FAILED: 无法生成上传副本");
- return {dataUrl:result,size:converted.blob.size,mime:converted.blob.type||kind,
+ return {dataUrl:result,size:converted.blob.size,mime:converted.blob.type||kind,sourceMime:kind,
   normalized:normalize,sourceBytes:source.size,
   uploadWidth:converted.width,uploadHeight:converted.height};
 }

@@ -51,7 +51,9 @@ function renderItem(item) {
   const name = document.createElement("b"); name.textContent = item.fileName;
   const status = document.createElement("span"); status.textContent = item.status === "done" ? `${Object.values(item.engineStatuses||{}).some(e=>e.status==="partial"||e.status==="failed")?"已处理（含部分或失败）":"完成"} · ${item.images.length} 张结果` : item.status === "searching" ? "后台搜索中…" : "等待处理";
   const retry = document.createElement("button"); retry.textContent = task.kind === "keyword" ? "重新搜索此词" : "重新搜索此图"; retry.disabled = item.status === "searching" || task.status === "running"; retry.addEventListener("click", () => control("retryBatchItem", { index: item.index }));
-  source.append(image, name, status, retry);
+  const gallery=document.createElement("button");gallery.textContent="查看此图搜索图集（快照）";gallery.hidden=task.kind!=="image";
+  gallery.addEventListener("click",async()=>{if(gallery.disabled)return;gallery.disabled=true;try{const response=await chrome.runtime.sendMessage({type:"openBatchItemGallery",taskId:task.taskId,createdAt:task.createdAt,index:item.index});if(!response?.ok)throw Error(response?.error||"打开图集未确认");}catch(error){$("#summary").textContent="打开图集失败："+error.message;}finally{gallery.disabled=false;}});
+  source.append(image, name, status, retry,gallery);
   const content = document.createElement("div");
   const engines = document.createElement("div"); engines.className = "engines";
   for (const value of Object.values(item.engineStatuses || {})) { const tag = document.createElement("span"); tag.className = `engine ${value.status}`; tag.textContent = `${value.name} · ${label(value)}`; engines.append(tag); }

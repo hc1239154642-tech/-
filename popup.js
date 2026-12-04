@@ -64,11 +64,13 @@ async function init() {
     if(requestedTab==="design")setKeywordSiteCategory("design");
   }
   const capture = await chrome.storage.local.get("pendingCapture");
+  if(state.imageInputRevision!==0||state.loadingImage||state.dataUrl)return;
   if (capture.pendingCapture?.dataUrl && Date.now() - capture.pendingCapture.createdAt < 10 * 60 * 1000) {
     setPreview(capture.pendingCapture.dataUrl, "area-screenshot.png");
     await chrome.storage.local.remove("pendingCapture");
   } else if (!state.dataUrl) {
     const {lastUploadedImage} = await chrome.storage.local.get("lastUploadedImage");
+    if(state.imageInputRevision!==0||state.loadingImage||state.dataUrl)return;
     if (lastUploadedImage?.dataUrl && /^data:image\//.test(lastUploadedImage.dataUrl)) {
       setPreview(lastUploadedImage.dataUrl, lastUploadedImage.fileName || "restored-image.png", {originalDataUrl:lastUploadedImage.originalDataUrl,angle:lastUploadedImage.angle,rotationInfo:lastUploadedImage.rotationInfo});
       setStatus("已恢复上次上传的搜索原图，可继续搜索");
@@ -89,9 +91,9 @@ function bindEvents() {
   $$('[data-workspace-pin]').forEach(button=>{button.hidden=full;button.addEventListener('click',()=>{const tab=button.dataset.workspacePin;if(!['resource','lab'].includes(tab))return;const frame=button.closest('.embedded-panel').querySelector('.workspace-subnav button.active')?.dataset.frame||'';void chrome.tabs.create({url:chrome.runtime.getURL('popup.html')+'?workspace=full&tab='+tab+'&frame='+encodeURIComponent(frame)});});});
   bindCandidatePicker();
   $$("[data-site-category]").forEach(button=>button.addEventListener("click",()=>setKeywordSiteCategory(button.dataset.siteCategory)));
-  $("#dropZone").addEventListener("click", () => $("#fileInput").click());
+  $("#dropZone").addEventListener("click", event => { if(event.target!==$("#fileInput"))$("#fileInput").click(); });
   $("#chooseFile").addEventListener("click", (event) => { event.stopPropagation(); $("#fileInput").click(); });
-  $("#fileInput").addEventListener("change", (event) => loadFiles(event.target.files));
+  $("#fileInput").addEventListener("change", (event) => { const files=[...event.target.files];event.target.value="";void loadFiles(files); });
   $("#dropZone").addEventListener("dragover", (event) => { event.preventDefault(); event.currentTarget.classList.add("drag"); });
   $("#dropZone").addEventListener("dragleave", (event) => event.currentTarget.classList.remove("drag"));
   $("#dropZone").addEventListener("drop", (event) => { event.preventDefault(); event.currentTarget.classList.remove("drag"); loadFiles(event.dataTransfer.files); });
@@ -557,19 +559,20 @@ async function toggleAll(){
 }
 
 async function prepareLocalUpload(dataUrl){
-  const response=await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",dataUrl});
-  if(!response?.ok||!response.dataUrl)
-    throw Error(response?.error||"SELECTED_IMAGE_PREPARE_FAILED: 图片预处理失败");
-  return response;
+  // A popup can preview local bytes independently of a waking service worker.
+  // Same signature/size/encoding contract used by the worker for gallery uploads.
+  return JingSouSelectedImageUpload.prepareInline(dataUrl,{toDataUrl:blob=>new Promise((resolve,reject)=>{
+    const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("SELECTED_IMAGE_ENCODING_FAILED"));reader.readAsDataURL(blob);
+  })});
 }
 async function loadFile(file){return loadFiles([file]);}
 async function loadFiles(fileList){
   if($("#searchButton").disabled)return setStatus("当前搜索正在提交，请在结束后选择新图片");
   const files=[...(fileList||[])].filter(Boolean);
   if(!files.length)return setStatus("请选择图片文件");
-  if(files.some(file=>!file.type.startsWith("image/")||!file.size||
-     file.size>15*1024*1024))
-    return setStatus("请选择非空、单张不超过 15 MB 的图片文件");
+  if(files.length>30)return setStatus("一次最多30张图片，请分批选择");
+  if(files.some(file=>!file.size||file.size>40*1024*1024))
+    return setStatus("请选择非空、单张不超过 40 MiB 的图片文件（按文件实际签名校验）");
   const revision=++state.imageInputRevision;state.loadingImage=true;
   setStatus("正在检查图片并生成搜索副本…");
   try{
@@ -581,9 +584,11 @@ async function loadFiles(fileList){
         reader.onerror=()=>reject(Error("SELECTED_IMAGE_READ_FAILED: 图片文件读取失败"));
         reader.readAsDataURL(file);
       });
-      const prepared=await prepareLocalUpload(dataUrl);
+      let prepared;
+      try{prepared=await prepareLocalUpload(dataUrl);}catch(error){throw Error((file.name||"图片")+"："+String(error?.message||error));}
       if(revision!==state.imageInputRevision)return;
-      items.push({dataUrl:prepared.dataUrl,originalDataUrl:dataUrl,fileName:file.name,angle:0});
+      const originalDataUrl=prepared.sourceMime?dataUrl.replace(/^data:[^,]*;base64,/i,"data:"+prepared.sourceMime+";base64,"):dataUrl;
+      items.push({dataUrl:prepared.dataUrl,originalDataUrl,fileName:file.name,angle:0});
     }
     if(revision!==state.imageInputRevision)return;
     state.batchFiles=items;state.batchRotationIndex=0;$("#imageUrl").value="";
@@ -845,7 +850,8 @@ async function applySearchGuide(){
 
 async function runSearch(explicitIds=null) {
   const button = $("#searchButton");
-  if (button.disabled||state.rotating||state.loadingImage) return;
+  if (button.disabled)return;
+  if(state.rotating||state.loadingImage)return setStatus("图片仍在准备，请在预览完成后搜索");
   button.disabled = true;
   try { await submitSearch(Array.isArray(explicitIds)?explicitIds:null); }
   catch (error) { setStatus(error.message || "搜索失败"); }

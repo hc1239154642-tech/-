@@ -19,7 +19,7 @@ let visualFirstRecorded=false;
 const $ = (selector) => document.querySelector(selector);
 // RC5.2: coalesce fast task snapshot bursts into one frame; do not defer
 // explicit user actions, the initial render, or the first-source preview.
-let progressiveRenderFrame=0;
+let progressiveRenderFrame=0,galleryStorageEpoch=0;
 function scheduleProgressiveRender(){
  if(progressiveRenderFrame)return;
  progressiveRenderFrame=requestAnimationFrame(()=>{
@@ -195,6 +195,11 @@ async function init() {
   bindBoxSelection();
   chrome.storage.onChanged.addListener(handleStorageUpdate);
   render();
+  // Cover writes that occurred while initialization awaited settings/audit.
+  // Do not overwrite a newer change event with a delayed readback.
+  const syncEpoch=galleryStorageEpoch;
+  const fresh=await chrome.storage.local.get(key);
+  if(syncEpoch===galleryStorageEpoch&&fresh[key])handleStorageUpdate({[key]:{newValue:fresh[key]}},"local");
 }
 
 async function refreshDownloadAudit() {
@@ -387,6 +392,7 @@ function handleStorageUpdate(changes, areaName) {
   const requestedTask = new URLSearchParams(location.search).get("task");
   const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
+  galleryStorageEpoch++;
   invalidatePixelEvidence();
   const prevEngineSignature=sourceConsoleSignature(state);
   state.images = next.images || [];
@@ -2237,49 +2243,59 @@ async function downloadSelected() {
 }
 
 async function searchSelected() {
-  const selected = state.images.filter((image) => state.selected.has(resultSelectionId(image)));
+  const selected = state.images.filter(image=>state.selected.has(resultSelectionId(image)));
   if (!selected.length) return alert("请先勾选需要搜索的图片");
-  if (selected.length !== 1) return alert("请只勾选一张图片进行所选搜索，避免误搜其他图片");
-  const image = selected[0];
-  // Re-search must use the same current, URL-bound quality decision as download:
-  // image.originalUrl can be stale after verification or a CDN candidate change.
-  const chosen=chooseQualityDownload(image,$("#preferOriginal").checked);
-  const value=chosen.url;
-  if (!value) return alert("所选图片缺少可搜索地址");
-  const button = $("#searchSelected");
-  if (button.disabled) return;
-  button.disabled = true;
-  try {
-    const catalog = state.engineCatalog || ENGINE_CATALOG;
-    const ids = state.enabledReverse || DEFAULT_ENABLED.reverse;
-    const engines = catalog.filter(engine => engine.category === "reverse" && ids.includes(engine.id));
-    if (!engines.length) return alert("未选择以图搜图网站");
-    const custom = engines.filter(isCustomReverseEngine);
-    const builtins = engines.filter(engine => !isCustomReverseEngine(engine));
-    const needsUpload = engines.some(engine => engine.mode === "assist");
-    const upload = needsUpload ? await readGalleryImage(value) : value;
-    const settings = await chrome.storage.local.get("openAllEngines");
-    $("#summary").textContent = "正在使用所选图片重新搜索，并汇总到镜搜图库…";
-    let response;
-    if (!builtins.length&&!custom.some(e=>e.uploadFlow)) {
-      response = await chrome.runtime.sendMessage({
-        type:"openCustomReverseSearches",engineIds:custom.map(engine => engine.id),value:upload,sourceUrl:value
-      });
-      $("#summary").textContent = customReverseSummary(response);
+  if (selected.length>30) return alert("一次最多重新搜索30张图片，请分批选择");
+  const taskId=state.taskId, generation=state.taskCreatedAt;
+  const button=$("#searchSelected");
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+    const catalog=state.engineCatalog||ENGINE_CATALOG,ids=state.enabledReverse||DEFAULT_ENABLED.reverse;
+    const engines=catalog.filter(engine=>engine.category==="reverse"&&ids.includes(engine.id));
+    if(!engines.length)return alert("未选择以图搜图网站");
+    const custom=engines.filter(isCustomReverseEngine),builtins=engines.filter(engine=>!isCustomReverseEngine(engine));
+    if(selected.length>1&&custom.length)throw Error("批量二搜暂不支持自定义识图网站，请取消勾选自定义网站或逐图搜索");
+    const inputs=selected.map(image=>{
+      const chosen=chooseQualityDownload(image,$("#preferOriginal").checked);
+      // An unverified high-resolution candidate can be a broken CDN link or
+      // another crop. Re-search the actual selected preview unless verified.
+      const value=chosen.confirmed?chosen.url:image.url||chosen.url;
+      if(!value)throw Error("所选图片缺少可搜索地址");
+      return {image,value};
+    });
+    const origins=[...new Set(inputs.filter(x=>!x.value.startsWith("data:image/")).map(x=>{
+      const u=new URL(x.value);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)throw Error("所选图片地址无效");return u.origin+"/*";
+    }))];
+    if(origins.length&&!await chrome.permissions.request({origins}))throw Error("未授权读取所选图片来源");
+    const current=()=>state.taskId===taskId&&state.taskCreatedAt===generation;
+    const items=[];
+    for(const [index,input] of inputs.entries()){
+      if(!current())throw Error("SEARCH_TASK_CHANGED");
+      const dataUrl=await readGalleryImage(input.value,"所选图片二搜",{requestPermission:false});
+      if(!current())throw Error("SEARCH_TASK_CHANGED");
+      items.push({dataUrl,fileName:"所选图片-"+(index+1)+".png"});
+    }
+    if(items.length>1){
+      const response=await chrome.runtime.sendMessage({type:"batchSearch",engines:builtins,items,groupTitle:"所选图片批量重新搜索"});
+      if(!response?.ok)throw Error(response?.error||"批量二搜启动失败");
+      $("#summary").textContent="已启动 "+items.length+" 张图片的批量二搜，可在批量任务页查看各自图集";
       return;
     }
-    response = await chrome.runtime.sendMessage({
-      type: "liveCollectSearches", engines:builtins, value,
-      uploadValue:upload, customIds:custom.map(engine => engine.id),
-      groupTitle: "所选图片重新搜索", sourceImage: upload,
-      keepTabs: settings.openAllEngines === true, background: true
-    });
-    $("#summary").textContent = response.ok
-      ? `已使用所选图片搜索，采集 ${response.count} 张图片`
-      : response.error || "所选搜索失败";
-  } catch (error) {
-    $("#summary").textContent = "所选搜索失败：" + error.message;
-  } finally { button.disabled = false; }
+    const value=inputs[0].value,upload=items[0].dataUrl;
+    const settings=await chrome.storage.local.get("openAllEngines");
+    if(!current())throw Error("SEARCH_TASK_CHANGED");
+    if(!builtins.length&&!custom.some(e=>e.uploadFlow)){
+      const response=await chrome.runtime.sendMessage({type:"openCustomReverseSearches",engineIds:custom.map(engine=>engine.id),value:upload,sourceUrl:value});
+      $("#summary").textContent=customReverseSummary(response);return;
+    }
+    // Persist the actual file bytes as the new gallery reference; keep the
+    // source URL for URL-mode engines and never substitute a previous task.
+    const response=await chrome.runtime.sendMessage({type:"liveCollectSearches",engines:builtins,value,uploadValue:upload,customIds:custom.map(engine=>engine.id),groupTitle:"所选图片重新搜索",sourceImage:upload,keepTabs:settings.openAllEngines===true,background:true,ackOnOpen:true,requestId:crypto.randomUUID()});
+    if(!response?.ok||!response.opened)throw Error(response?.error||"新搜索图集打开未确认");
+    $("#summary").textContent="已同步所选图片到新搜索图集";
+  }catch(error){$("#summary").textContent="所选搜索失败："+String(error?.message||error);}
+  finally{button.disabled=false;}
 }
 
 function isImageHttpUrl(value) {
