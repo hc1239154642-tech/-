@@ -2328,6 +2328,7 @@ async function searchSelected() {
   if (!selected.length) return alert("请先勾选需要搜索的图片");
   if (selected.length>30) return alert("一次最多重新搜索30张图片，请分批选择");
   const taskId=state.taskId, generation=state.taskCreatedAt;
+  const generationCurrent=()=>state.taskId===taskId&&state.taskCreatedAt===generation;
   const button=$("#searchSelected");
   if(button.disabled)return;
   button.disabled=true;
@@ -2337,45 +2338,64 @@ async function searchSelected() {
     if(!engines.length)return alert("未选择以图搜图网站");
     const custom=engines.filter(isCustomReverseEngine),builtins=engines.filter(engine=>!isCustomReverseEngine(engine));
     if(selected.length>1&&custom.length)throw Error("批量二搜暂不支持自定义识图网站，请取消勾选自定义网站或逐图搜索");
+    const Q=JingSouGalleryQuality,preferOriginal=$("#preferOriginal").checked;
     const inputs=selected.map(image=>{
-      const chosen=chooseQualityDownload(image,$("#preferOriginal").checked);
+      const chosen=chooseQualityDownload(image,preferOriginal);
       // An unverified high-resolution candidate can be a broken CDN link or
       // another crop. Re-search the actual selected preview unless verified.
       const value=chosen.confirmed?chosen.url:image.url||chosen.url;
       if(!value)throw Error("所选图片缺少可搜索地址");
-      return {image,value};
+      return {id:String(resultSelectionId(image)),identity:Q.comparisonCardIdentity(image),value};
     });
+    const matches=rows=>generationCurrent()&&new Set(inputs.map(x=>x.id)).size===inputs.length&&inputs.every(input=>{
+      const image=Q.currentComparisonCard(rows,input.id,input.identity);
+      if(!image)return false;
+      const chosen=chooseQualityDownload(image,preferOriginal);
+      return (chosen.confirmed?chosen.url:image.url||chosen.url)===input.value;
+    });
+    const current=()=>matches(state.images);
+    const requireCurrent=async()=>{
+      if(!current())throw Error("SEARCH_CARD_CHANGED");
+      const key=taskId?"galleryTask:"+taskId:"extractedImages";
+      const data=await chrome.storage.local.get([key,"extractedImages"]);
+      const saved=data[key]||(data.extractedImages?.taskId===taskId?data.extractedImages:null);
+      if(!current()||!saved||(saved.taskId||"")!==taskId||(Number(saved.createdAt)||0)!==Number(generation||0)||!matches(saved.images))throw Error("SEARCH_CARD_CHANGED");
+    };
+    if(!current())throw Error("SEARCH_CARD_CHANGED");
     const origins=[...new Set(inputs.filter(x=>!x.value.startsWith("data:image/")).map(x=>{
       const u=new URL(x.value);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)throw Error("所选图片地址无效");return u.origin+"/*";
     }))];
     if(origins.length&&!await chrome.permissions.request({origins}))throw Error("未授权读取所选图片来源");
-    const current=()=>state.taskId===taskId&&state.taskCreatedAt===generation;
+    await requireCurrent();
     const items=[];
     for(const [index,input] of inputs.entries()){
-      if(!current())throw Error("SEARCH_TASK_CHANGED");
+      await requireCurrent();
       const dataUrl=await readGalleryImage(input.value,"所选图片二搜",{requestPermission:false});
-      if(!current())throw Error("SEARCH_TASK_CHANGED");
+      await requireCurrent();
       items.push({dataUrl,fileName:"所选图片-"+(index+1)+".png"});
     }
     if(items.length>1){
+      await requireCurrent();
       const response=await chrome.runtime.sendMessage({type:"batchSearch",engines:builtins,items,groupTitle:"所选图片批量重新搜索"});
-      if(!response?.ok)throw Error(response?.error||"批量二搜启动失败");
+      if(!response?.ok||response.opened!==true||!response.taskId)throw Error(response?.error||"批量二搜图集打开未确认");
+      if(!generationCurrent())return;
       $("#summary").textContent="已启动 "+items.length+" 张图片的批量二搜，可在批量任务页查看各自图集";
       return;
     }
     const value=inputs[0].value,upload=items[0].dataUrl;
     const settings=await chrome.storage.local.get("openAllEngines");
-    if(!current())throw Error("SEARCH_TASK_CHANGED");
+    await requireCurrent();
     if(!builtins.length&&!custom.some(e=>e.uploadFlow)){
       const response=await chrome.runtime.sendMessage({type:"openCustomReverseSearches",engineIds:custom.map(engine=>engine.id),value:upload,sourceUrl:value});
-      $("#summary").textContent=customReverseSummary(response);return;
+      if(generationCurrent())$("#summary").textContent=customReverseSummary(response);return;
     }
     // Persist the actual file bytes as the new gallery reference; keep the
     // source URL for URL-mode engines and never substitute a previous task.
     const response=await chrome.runtime.sendMessage({type:"liveCollectSearches",engines:builtins,value,uploadValue:upload,customIds:custom.map(engine=>engine.id),groupTitle:"所选图片重新搜索",sourceImage:upload,keepTabs:settings.openAllEngines===true,background:true,ackOnOpen:true,requestId:crypto.randomUUID()});
-    if(!response?.ok||!response.opened)throw Error(response?.error||"新搜索图集打开未确认");
+    if(!response?.ok||!response.opened||!response.taskId)throw Error(response?.error||"新搜索图集打开未确认");
+    if(!generationCurrent())return;
     $("#summary").textContent="已同步所选图片到新搜索图集";
-  }catch(error){$("#summary").textContent="所选搜索失败："+String(error?.message||error);}
+  }catch(error){if(generationCurrent())$("#summary").textContent="所选搜索失败："+String(error?.message||error);}
   finally{button.disabled=false;}
 }
 

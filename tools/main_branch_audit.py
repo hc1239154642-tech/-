@@ -21,7 +21,9 @@ def tree(ref):
         rows[path.decode('utf-8')] = [mode, kind, sha]
     return rows
 
-def classify(branch, canonical, archived, bases):
+def classify(branch, canonical, archived, bases, candidate=None):
+    if candidate is None:
+        candidate = canonical
     changed = set(branch) | set().union(*(set(x) for x in bases)) if bases else set(branch)
     if bases:
         changed = {p for p in changed if any(branch.get(p) != base.get(p) for base in bases)}
@@ -38,7 +40,19 @@ def classify(branch, canonical, archived, bases):
             state = 'BRANCH_ONLY_UNREVIEWED'
         else:
             state = 'DIFFERENT_UNREVIEWED'
-        rows.append({'path':p, 'branch':b, 'canonical':c, 'state':state})
+        active = candidate.get(p)
+        if b is None:
+            active_state = 'BRANCH_DELETION_NOT_APPROVED'
+        elif b == active:
+            active_state = 'CANDIDATE_IDENTICAL'
+        elif (p, tuple(b)) in archived:
+            active_state = 'ARCHIVED_NOT_ACTIVE'
+        elif active is None:
+            active_state = 'BRANCH_ONLY_UNREVIEWED'
+        else:
+            active_state = 'DIFFERENT_UNREVIEWED'
+        rows.append({'path':p, 'branch':b, 'canonical':c, 'state':state,
+                     'candidate':active, 'candidate_state':active_state})
     return rows
 
 def validate_retention(pins, current, ancestors, retained):
@@ -76,7 +90,7 @@ def audit(candidate, source, pins, current, archived_rows):
                 raise ValueError('merge-base failed: '+proc.stderr)
             bases = proc.stdout.splitlines()
             results[sha] = {'relation':'DIVERGED' if bases else 'UNRELATED', 'merge_bases':bases,
-                            'paths':classify(tree(sha),canonical,archived,[tree(b) for b in bases])}
+                            'paths':classify(tree(sha),canonical,archived,[tree(b) for b in bases],merged)}
         except (ValueError, OSError, subprocess.CalledProcessError) as e:
             results[sha] = {'relation':'BLOCKED','error':str(e),'paths':[]}
     refs = [{'name':n,'recorded':pins.get(n),'current':current.get(n),
@@ -101,7 +115,11 @@ def self_test():
             pass
         else:
             raise AssertionError('unverified archive retention accepted')
-    print('PASS branch path classification, multiple-base union, archive pin and reachability fences')
+    rows=classify({'a':b,'lost':a},{'a':a,'lost':a},set(),[],{'a':b})
+    by_path={r['path']:r for r in rows}
+    assert by_path['a']['state']=='DIFFERENT_UNREVIEWED' and by_path['a']['candidate_state']=='CANDIDATE_IDENTICAL'
+    assert by_path['lost']['state']=='CANONICAL_IDENTICAL' and by_path['lost']['candidate_state']=='BRANCH_ONLY_UNREVIEWED'
+    print('PASS branch path classification, current-candidate comparison, multiple-base union, archive pin and reachability fences')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--candidate',default='HEAD');p.add_argument('--output',type=Path);p.add_argument('--self-test',action='store_true');a=p.parse_args()
