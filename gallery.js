@@ -597,22 +597,29 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
   const sourceImages=scopeImages||state.images;
   const sources=Array.isArray(onlyUrls)?onlyUrls:sourceImages.map(getImageSourcePage);
   const eligible=[...new Set(sources.filter(Boolean))].filter(raw=>Boolean(JingSouGalleryQuality.publicHttpsUrl(raw)));
-  const unindexed=new Set(scopeImages?sourceImages.map(x=>{const url=getImageSourcePage(x);return (x.sourcePageIndexedUrls||[]).includes(url)?null:url;}):[]);
-  const fresh=scopeImages?eligible.filter(url=>unindexed.has(url)):eligible;
-  const urls=fresh.slice(0,12);
-  if(!urls.length){status.textContent=eligible.length?"当前范围来源网页已索引":"无可索引的 HTTPS 来源网页";return;}
-  const origins=[...new Set(urls.map(raw=>new URL(raw).origin+"/*"))].slice(0,6);
-  const allowed=urls.filter(raw=>origins.includes(new URL(raw).origin+"/*"));
-  // Called synchronously within the click before any other await.
+  const unindexed=new Set(sourceImages.filter(x=>!(x.sourcePageIndexedUrls||[]).includes(getImageSourcePage(x))).map(getImageSourcePage));
+  const fresh=eligible.filter(url=>unindexed.has(url));
+  if(!fresh.length){status.textContent=eligible.length?"当前范围来源网页已索引":"无可索引的 HTTPS 来源网页";return;}
+  // Rotate past unsuccessful sources instead of trapping every later batch
+  // behind the same first six origins. Counts are session-only, not evidence.
+  const generation=JSON.stringify([taskId,createdAt]);
+  if(indexPublisherPages.progress?.generation!==generation)indexPublisherPages.progress={generation,attempts:new Map()};
+  const progress=indexPublisherPages.progress,ranked=[...fresh].sort((a,b)=>(progress.attempts.get(a)||0)-(progress.attempts.get(b)||0));
+  const origins=[],allowed=[];
+  for(const url of ranked){const origin=new URL(url).origin+"/*";if(!origins.includes(origin)){if(origins.length>=6)continue;origins.push(origin);}allowed.push(url);if(allowed.length>=12)break;}
+  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
+  // Lock before requesting permission: a second click cannot start a second batch.
+  button.disabled=true;
   let granted=false;
   try{granted=await chrome.permissions.request({origins});}
-  catch(error){status.textContent="来源网站权限申请失败："+String(error.message||error);return;}
-  if(!granted){status.textContent="未授予网站权限；未读取来源页";return;}
-  button.disabled=true;
+  catch(error){status.textContent="来源网站权限申请失败："+String(error.message||error);button.disabled=false;return;}
+  if(!granted||!current()){status.textContent=granted?"任务已变化，未读取来源页":"未授予网站权限；未读取来源页";button.disabled=false;return;}
   let indexed=0,skipped=0;
   const records=new Map();
   try{
     for(const url of allowed){
+      if(!current())return;
+      progress.attempts.set(url,(progress.attempts.get(url)||0)+1);
       try{
         const controller=new AbortController();
         const timer=setTimeout(()=>controller.abort(),8000);
@@ -666,7 +673,7 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
       const images=committed.images;
       invalidatePixelEvidence(null,{images,taskId,createdAt});clearSearchFeedback();state.images=images;render();
       status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；范围内尚有 "+Math.max(0,fresh.length-indexed)+" 个待索引（分批处理）。";
-    }
+    }else if(current())status.textContent="本批未取得来源证据；尚有 "+fresh.length+" 个待索引，再次点击优先处理尚未尝试的来源。";
   }catch(error){status.textContent="索引中断："+String(error.message||error);}
   finally{button.disabled=false;}
 }
@@ -1616,7 +1623,7 @@ function makeCard(image, index, fetchIndex=index) {
       :"原图像素未核验";
 
     const trigger=document.createElement("button");
-    trigger.type="button";trigger.className="evidence-popover-trigger";trigger.dataset.evidenceId=resultSelectionId(image);trigger.dataset.evidenceTask=state.taskId;trigger.jingsouEvidence=evidence;trigger.jingsouInspect=sourceUrl?()=>indexPublisherPages([sourceUrl]):null;
+    trigger.type="button";trigger.className="evidence-popover-trigger";trigger.dataset.evidenceId=resultSelectionId(image);trigger.dataset.evidenceTask=state.taskId;trigger.jingsouEvidence=evidence;trigger.jingsouInspect=sourceUrl?()=>indexPublisherPages([sourceUrl],[image]):null;
     trigger.textContent="证据检验 · "+(evidence.combined==="证据不足"?"证据不足":"已评分")+" ▾";
     trigger.title="查看视觉、文字、综合和来源证据（2×2）";
     trigger.setAttribute("aria-haspopup","dialog");
@@ -1625,7 +1632,7 @@ function makeCard(image, index, fetchIndex=index) {
     trigger.addEventListener("click",event=>{
       event.preventDefault();event.stopPropagation();
       JingSouEvidencePopover.show(trigger,evidence,sourceUrl?
-        ()=>indexPublisherPages([sourceUrl]):null);
+        ()=>indexPublisherPages([sourceUrl],[image]):null);
     });
     info.append(trigger);
   }

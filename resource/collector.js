@@ -478,8 +478,13 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
   for(let node=trigger?.parentElement,depth=0;node&&node!==document.body&&node!==document.documentElement&&depth<7;node=node.parentElement,depth++){const files=[...node.querySelectorAll('input[type=file]')].filter(n=>!blocked(n));if(files.length===1&&files[0]===input)return 'unique-ancestor';if(files.length>1)return 'unknown';}
   const all=[...document.querySelectorAll('input[type=file]')].filter(n=>!blocked(n));return all.length===1&&all[0]===input?'unique-document':'unknown';
  };
+ const validReceipt=r=>{if(!r||r.url!==expected||r.scope!==scope||r.until<now()||!validMarkedElement(r.element)||selectorFor(r.element)!==r.selector||structure(r.element)!==r.shape)return false;
+  if(kind!=='upload')return true;
+  const trigger=uploadTriggerFor(r.element);
+  return !!trigger&&uploadTargetFor(trigger)===r.element&&uploadAssociation(trigger,r.element)===r.associationEvidence?.method&&(!r.triggerSelector||trigger===r.triggerElement&&selectorFor(trigger)===r.triggerSelector&&structure(trigger)===r.triggerShape);
+ };
  if(mode!=='pick'){
-  const r=state.records.get(kind),triggerValid=kind!=='upload'||!r?.triggerSelector||(uploadTriggerFor(r.element)===r.triggerElement&&selectorFor(uploadTriggerFor(r.element))===r.triggerSelector&&structure(r.triggerElement)===r.triggerShape);if(!r||r.token!==token||r.url!==expected||r.scope!==scope||r.until<now()||!validMarkedElement(r.element)||selectorFor(r.element)!==r.selector||!triggerValid||structure(r.element)!==r.shape){if(r?.token===token)state.records.delete(kind);return stale();}
+  const r=state.records.get(kind);if(!r||r.token!==token||!validReceipt(r)){if(r?.token===token)state.records.delete(kind);return stale();}
   if(mode==='verify')return {status:'current',selector:r.selector,...(kind==='upload'?{triggerSelector:r.triggerSelector,associationEvidence:r.associationEvidence}:{})};
   const e=r.element;
   if(mode==='image-read'||mode==='image-relation-read'){
@@ -533,8 +538,9 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
   state.records.delete(kind);e.click();return {status:'click-dispatched'};
  }
  if(state.active||document.visibilityState!=='visible'||scope===false)return {status:'unavailable'};
- // Keep the prior receipt until a new valid selection replaces it. Cancellation
- // cannot erase a previous observation; verify still checks live structure/TTL.
+ // Keep only a still-current receipt until a successful replacement.
+ // A cancelled pick must not resurrect a detached or ambiguous upload input.
+ const previous=state.records.get(kind);if(previous&&!validReceipt(previous))state.records.delete(kind);
  state.active=true;
  return new Promise(resolve=>{
   const overlay=document.createElement('div');overlay.style.cssText='all:initial!important;display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;pointer-events:auto!important;cursor:crosshair!important;';overlay.setAttribute('data-jingsou-feature-picker','');
@@ -542,7 +548,7 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
   tip.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#15263c;color:white;font:14px system-ui;pointer-events:none;';tip.textContent='镜搜：点选 '+kind+' 对应元素，Esc 取消（只读）';
   outline.style.cssText='position:fixed;display:none;box-sizing:border-box;border:3px solid #2778ff;pointer-events:none;';shadow.append(outline,tip);
   let done=false,timer,watch;const events=['pointerdown','pointerup','mousedown','mouseup','click','auxclick','contextmenu'];
-  const finish=result=>{if(done)return;done=true;clearTimeout(timer);clearInterval(watch);for(const name of events)overlay.removeEventListener(name,block,true);overlay.removeEventListener('pointermove',move,true);window.removeEventListener('keydown',keyDown,true);window.removeEventListener('pagehide',changed,true);document.removeEventListener('visibilitychange',visibility,true);overlay.remove();state.active=false;resolve(result);};
+  const finish=result=>{if(done)return;done=true;clearTimeout(timer);clearInterval(watch);for(const name of events)overlay.removeEventListener(name,block,true);overlay.removeEventListener('pointermove',move,true);window.removeEventListener('keydown',keyDown,true);window.removeEventListener('pagehide',changed,true);document.removeEventListener('visibilitychange',visibility,true);overlay.remove();state.active=false;if(result.status!=='selected'&&state.records.has(kind)&&!validReceipt(state.records.get(kind)))state.records.delete(kind);resolve(result);};
   const changed=()=>finish({status:'context-changed'}),visibility=()=>{if(document.visibilityState!=='visible')changed();};
   function hit(ev){if(location.href!==expected||!overlay.isConnected){changed();return null;}const nodes=document.elementsFromPoint(ev.clientX,ev.clientY);if(nodes[0]!==overlay){changed();return null;}const previousDisplay=overlay.style.getPropertyValue('display'),previousPriority=overlay.style.getPropertyPriority('display');let top=null;try{overlay.style.setProperty('display','none','important');top=document.elementFromPoint(ev.clientX,ev.clientY);}finally{if(previousDisplay)overlay.style.setProperty('display',previousDisplay,previousPriority);else overlay.style.removeProperty('display');}const e=top?.closest(types[kind]);return e&&(kind==='upload'?visible(e)&&!!uploadTargetFor(e):visible(e))?e:null;}
   function move(ev){const e=hit(ev);if(!e){outline.style.display='none';return;}const r=e.getBoundingClientRect();Object.assign(outline.style,{display:'block',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}

@@ -323,12 +323,37 @@ function actionChainStageReview(stages){
   return {stage,observationStatus:candidates.length?'candidate-observed':'no-observation',candidateCount:candidates.length,candidates,proofStatus:'not-established',requiredEvidence:[...ACTION_CHAIN_STAGE_REQUIREMENTS[stage]],executorGate:'blocked'};
  }),missingProofs:[...ACTION_CHAIN_MISSING_PROOFS],deployable:false,liveVerified:false};
 }
-function inferActionChain(chain){
+function inferActionChain(chain,markerReview=[]){
  const stages=Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,[]])),actions=[];let previous=null;
  for(const [i,s] of chain.segments.entries()){previous=null;for(const e of s.events){const a={step:actions.length+1,document:i+1,...e,requiresHumanReview:true};actions.push(a);const add=(k,h)=>stages[k].push({step:a.step,document:a.document,selector:a.selector,action:h,state:'recorded-candidate'});
  if(['click','open-trigger','search-control','upload-control'].includes(e.kind))add('entry',e.kind+'-candidate');if(e.kind==='modal-opened'||e.kind==='modal-closed')add('popup',e.kind);else if(previous&&!previous.signals.modal&&e.signals.modal)add('popup','modal-observed-after-prior-action');if(['field','choice','select-choice','check-choice','file','submit','submit-trigger'].includes(e.kind))add('submit',e.kind);if(e.kind==='result-container'){add('collect','repeated-card-container-candidate');add('success','result-structure-not-success-proof');}if(['result-card','result-title','result-link','result-cover','result-no-cover'].includes(e.kind))add('collect',e.kind+'-candidate');if(e.kind==='route')add('success','same-origin-route-change-not-success-proof');if(e.kind==='pagination'||e.kind==='scroll'||e.kind==='next-control')add('pagination',e.kind);if(['link','image-candidate','download-link'].includes(e.kind))add('original','link-or-image-needs-source-review');if(e.kind==='alert-cleared')add('recovery','alert-cleared-not-recovery-proof');if(e.signals.alert||['unsupported','alert-present'].includes(e.kind))add('recovery','inspect-alert-or-unsupported');if(e.kind==='busy-started')add('success','busy-started-not-success-proof');if(e.kind==='busy-ended'||previous?.signals.busy&&!e.signals.busy)add('success','busy-cleared-not-success-proof');previous=e;}}
  const stageReview=actionChainStageReview(stages);
- const notes=Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,stages[k].length?stages[k].map(x=>x.step+':'+x.action+'('+x.state+')').join('；').slice(0,400):'尚无对应观察证据，需人工补充与核验']));return {collectionDrafts:inferCollectionDrafts(chain),uploadDraft:inferUploadDraft(actions,chain),format:'jingsou-multi-document-action-candidate',version:2,site:chain.site,actions,stages,notes,stageReview,missing:WORKFLOW_STAGES.filter(k=>!stages[k].length),gaps:chain.segments.map((s,i)=>({document:i+1,end:s.end,complete:s.complete})),liveVerified:false,deployable:false};
+ const notes=Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,stages[k].length?stages[k].map(x=>x.step+':'+x.action+'('+x.state+')').join('；').slice(0,400):'尚无对应观察证据，需人工补充与核验']));
+ const result={collectionDrafts:inferCollectionDrafts(chain),uploadDraft:inferUploadDraft(actions,chain),format:'jingsou-multi-document-action-candidate',version:2,site:chain.site,actions,stages,notes,stageReview,missing:WORKFLOW_STAGES.filter(k=>!stages[k].length),gaps:chain.segments.map((s,i)=>({document:i+1,end:s.end,complete:s.complete})),liveVerified:false,deployable:false};
+ // Reconcile human structural observations with automatic evidence, not with
+ // executable rules. A mark cannot fabricate an action or a server receipt.
+ if(!Array.isArray(markerReview))throw Error('分文档标记记录无效');
+ if(markerReview.length){
+  const marks=validateActionMarkers(markerReview,validateActionSnapshot(chain)),mapping={trigger:'popup',search:'entry',upload:'submit',results:'collect',image:'original',detail:'original',pagination:'pagination',filter:'submit'};
+  for(const row of stageReview.stages){
+   const manual=marks.filter(m=>mapping[m.kind]===row.stage).map(m=>{const document=Number(m.documentId.split('-')[1]),same=stages[row.stage].filter(a=>a.document===document&&a.selector);return {...m,comparison:same.some(a=>a.selector===m.selector)?'matches-observation':same.length?'different-observation':'manual-only'};});
+   if(!manual.length)continue;
+   row.manualCandidates=manual;row.manualReviewRequired=true;
+   const hint=manual.map(m=>m.documentId+' '+m.kind+' '+m.comparison).join('；');
+   notes[row.stage]=('人工标记待复核：'+hint+'；自动观察：'+notes[row.stage]).slice(0,400);
+  }
+  // A conflicting file marker must not silently hand off a different upload
+  // selector. Preserve original observations and require a fresh capture.
+  const upload=marks.filter(m=>m.kind==='upload');
+  if(result.uploadDraft.selector&&upload.some(m=>m.documentId!=='document-1'||m.selector!==result.uploadDraft.selector)){
+   result.uploadDraft={...result.uploadDraft,ready:false,editable:false,reasons:[...result.uploadDraft.reasons,'人工上传标记与实际文件选择不一致，须重新观察和复核']};
+  }
+  // Only narrow an existing structural collection candidate after an exact
+  // same-document container match. Never synthesize fields from a mark.
+  const containers=marks.filter(m=>m.kind==='results');
+  if(containers.length)result.collectionDrafts=inferCollectionDrafts(chain,containers);
+ }
+ return result;
 }
 // Produce a real editable schema candidate, never authorize replay. Field values
 // are deliberately not learned; an explicit human choice is needed for each.
@@ -343,8 +368,8 @@ function inferUploadDraft(actions,chain){
 }
 // Convert a complete, adjacent structural field group to the existing rule
 // schema. No content, links, class names or page-specific data are exported.
-function inferCollectionDrafts(chain){
- const found=new Map();for(const [i,segment] of chain.segments.entries()){if(!segment.complete||!['stopped','navigation'].includes(segment.end))continue;const events=segment.events;for(let j=0;j+4<events.length;j++){const group=events.slice(j,j+5),kind=group[4].kind;if(group.slice(0,4).map(e=>e.kind).join(',')!=='result-container,result-card,result-title,result-link'||!['result-cover','result-no-cover'].includes(kind))continue;const [parent,card,title,link,cover]=group.map(e=>e.selector);if(!parent||!card?.startsWith(parent+' > ')||![title,link,...(kind==='result-cover'?[cover]:[])].every(x=>x?.startsWith(card+' > '))||kind==='result-no-cover'&&cover!==null)continue;const suffix=card.slice(parent.length),match=/^ > ([a-z][a-z0-9-]*):nth-of-type\(1\)$/.exec(suffix);if(!match)continue;const relative=x=>':scope'+x.slice(card.length),rule={card:parent+' > '+match[1],title:relative(title),link:relative(link),cover:kind==='result-cover'?relative(cover):''};if(!Object.values(rule).every(x=>x.length<=512))continue;const key=JSON.stringify(rule);if(!found.has(key))found.set(key,{document:i+1,rule,requiresHumanReview:true});}}return [...found.values()];
+function inferCollectionDrafts(chain,containers=[]){
+ const found=new Map();for(const [i,segment] of chain.segments.entries()){if(!segment.complete||!['stopped','navigation'].includes(segment.end))continue;const events=segment.events;for(let j=0;j+4<events.length;j++){const group=events.slice(j,j+5),kind=group[4].kind;if(group.slice(0,4).map(e=>e.kind).join(',')!=='result-container,result-card,result-title,result-link'||!['result-cover','result-no-cover'].includes(kind))continue;const [parent,card,title,link,cover]=group.map(e=>e.selector);if(containers.length&&!containers.some(m=>m.documentId==='document-'+(i+1)&&m.selector===parent))continue;if(!parent||!card?.startsWith(parent+' > ')||![title,link,...(kind==='result-cover'?[cover]:[])].every(x=>x?.startsWith(card+' > '))||kind==='result-no-cover'&&cover!==null)continue;const suffix=card.slice(parent.length),match=/^ > ([a-z][a-z0-9-]*):nth-of-type\(1\)$/.exec(suffix);if(!match)continue;const relative=x=>':scope'+x.slice(card.length),rule={card:parent+' > '+match[1],title:relative(title),link:relative(link),cover:kind==='result-cover'?relative(cover):''};if(!Object.values(rule).every(x=>x.length<=512))continue;const key=JSON.stringify(rule);if(!found.has(key))found.set(key,{document:i+1,rule,requiresHumanReview:true});}}return [...found.values()];
 }
 function updateWorkflowObservation(raw,edge,now=Date.now()){
  const {pack}=workflowDraft(raw,now),observations=pack.observations||[];
