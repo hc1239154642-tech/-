@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const Identity=require('../resource/identity.js');
 const Catalog=require('../resource/catalog.js');
 const root=path.join(__dirname,'..');
@@ -39,8 +40,9 @@ assert.match(hub,/ignoreBookmarkContext\?null:await bookmarkContextForCollection
 assert.match(hub,/newTask\(retry\?'retry':'new',query,fullPlan,prior,planned\.searchTaskId\)/);
 assert.match(hub,/collectionPlan\(task\.query,selection,scrolling,task\.searchTaskId\|\|null,!task\.searchTaskId\)/);
 assert.match(hub,/collectionPlan\(query,new Set\(selection\),scrolling,null,true\)/);
-assert.match(hub,/activeBookmarkSearch=verifiedResults\.length\?\{\.\.\.context,samples:Object\.fromEntries/);
-assert.match(hub,/resourceBookmarkSearchContext:context/);
+assert.match(hub,/activeBookmarkSearch=handoff\.samples\?\{\.\.\.context,samples:handoff\.samples\}:null/);
+assert.match(hub,/resourceBookmarkSearchContext:storedContext/);
+assert.match(hub,/const storedContext=historyStarted\?context:\{searchTaskId:dispatch\.searchTaskId,targets:\[\],historyDisabled:true\}/);
 assert.match(hub,/verifiedSamples\?\.\[row\.id\]/);
 assert.match(hub,/collectSite\(row,scrolling,check,verified,pageSamples\)/);
 assert.match(hub,/\.\.\.bookmarkIdentity/);
@@ -56,8 +58,8 @@ assert.match(hub,/row\.searchTaskId\?\{searchTaskId:row\.searchTaskId,targetRunI
 assert.match(hub,/if\(task\.searchTaskId&&remaining\.length\)/);
 assert.match(hub,/executeTask\(task,remaining,scrolling,true,null,verifiedSamples\)/);
 assert.match(hub,/ResourceCatalog\.assertBookmarkSample\(row,verified\)/);
-assert.match(hub,/x\.value\.searchTaskId===dispatch\.searchTaskId/);
-assert.match(hub,/x\.value\.sample\.targetRunId===x\.targetRunId/);
+assert.match(hub,/item\.value\.searchTaskId!==dispatch\.searchTaskId/);
+assert.match(hub,/sample\.targetRunId!==target\.targetRunId/);
 const collectionStart=hub.indexOf('async function collectResources('),collectionEnd=hub.indexOf("$('resumeTask').onclick",collectionStart);
 assert.ok(collectionStart>=0&&collectionEnd>collectionStart);
 assert.equal(hub.slice(collectionStart,collectionEnd).includes('runFormalSearch('),false,'bookmark result handoff must not submit the search form again');
@@ -139,7 +141,6 @@ assert.doesNotMatch(hub,/const verifiedResults=historyStarted&&historyUpdated/);
 const helperStart=hub.indexOf('async function startBookmarkSearchHistory(');
 const helperEnd=hub.indexOf('\nasync function openSearches(',helperStart);
 assert.ok(helperStart>=0&&helperEnd>helperStart,'durable history admission helper must exist');
-const vm=require('node:vm');
 async function testHistoryAdmission(response,throws=false){
  const calls=[];
  const context={chrome:{runtime:{sendMessage:async message=>{calls.push(message);if(throws)throw Error('storage unavailable');return response;}}}};
@@ -188,7 +189,7 @@ assert.match(hub,/const bookmarkReceipt=bookmarkCollectionReceiptForTask\(checkp
 assert.match(hub,/await drainBookmarkCollectionReceipt\(chrome\.storage\.local/,'startup must retry a pending receipt');
 assert.match(hub,/const pendingReceipt=await drainBookmarkCollectionReceipt/,'new collection must drain prior receipt before network work');
 assert.match(hub,/if\(receipt\.status==='pending'\)outboxStatus/,'manual history retry must expose a pending receipt');
-assert.match(hub,/const receiptRecovery=await drainBookmarkCollectionReceipt/,'receipt retry failure must not prevent resource library initialization');
+assert.match(hub,/try\{receiptRecovery=await drainBookmarkCollectionReceipt/,'receipt retry failure must not prevent resource library initialization');
 (async()=>{
  await testBookmarkContextRecovery();
  await testDurableCollectionReceiptOutbox();

@@ -210,7 +210,7 @@ function fixture(options={}){
  console.log('PASS future-dated authorization grant is rejected');
 
  f=fixture({permissionSequence:[true,false]});
- await A.rejects(f.call(),/权限已变化/);A.equal(f.scriptCalls,2);A.equal(f.writes,0);
+ await A.rejects(f.call(),/只读授权已变化或过期/);A.equal(f.scriptCalls,2);A.equal(f.writes,0);
  console.log('PASS permission revocation during read is caught before persistence');
 
  f=fixture({url:'https://evil.example/search'});

@@ -68,12 +68,13 @@ A.equal(Dispatch.matches(dispatch,chosen,query,signature),true);
 const calls=[];
 const result=await Dispatch.dispatch(dispatch,{
  admit:async(_target,run)=>run(),
- execute:async target=>{calls.push(target.id);return {dispatchStatus:'opened'};},
+ execute:async target=>{calls.push(target.id);return {dispatchStatus:'verified',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,searchMode:'native',sample:{id:7,documentId:'doc-native',url:target.url,searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,items:[{url:'https://www.dezeen.com/item-a'},{url:'https://www.dezeen.com/item-b'}]}};},
  isCurrent:()=>true
 });
 A.deepEqual(calls,['0.1']);
 A.equal(result.total,1);
-A.equal(result.opened,1);
+A.equal(result.completed,1);
+A.equal(result.opened,0);
 A.equal(result.failed,0);
 console.log('PASS one selected bookmark produces exactly one keyword-search dispatch');
 
