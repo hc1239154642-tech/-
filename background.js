@@ -241,8 +241,12 @@ const collectorWindows = new Map();
 
 function queueCollectorGroup(tabId, groupKey, title) {
   if (!groupKey) return Promise.resolve();
+  return withCollectorGroup(groupKey,()=>addToCollectorGroup(tabId,groupKey,title));
+}
+
+function withCollectorGroup(groupKey,action){
   const previous = collectorGroupQueue.get(groupKey) || Promise.resolve();
-  const next = previous.catch(() => {}).then(() => addToCollectorGroup(tabId, groupKey, title));
+  const next = previous.catch(() => {}).then(action);
   collectorGroupQueue.set(groupKey, next);
   return next.finally(() => {
     if (collectorGroupQueue.get(groupKey) === next) collectorGroupQueue.delete(groupKey);

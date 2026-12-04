@@ -1,8 +1,10 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),cp=require('node:child_process');
-const src=fs.readFileSync('background.js','utf8'),old=cp.execFileSync('git',['show','4c4eea04387953b037c2add4a928e849e973936a:background.js'],{encoding:'utf8',maxBuffer:4*1024*1024});
+const src=fs.readFileSync('background.js','utf8'),old=cp.execFileSync('git',['show','86e8c324f33c45f5d2a85c687bc0ccb59c2d1427:background.js'],{encoding:'utf8',maxBuffer:4*1024*1024});
 const declarations=s=>[...s.matchAll(/^(?:async\s+)?function\s+(\w+)\s*\(|^(?:const|let|var)\s+(\w+)\s*=/gm)].map(m=>m[1]||m[2]);
 const current=new Set(declarations(src));
+const exactBlock=s=>s.slice(s.indexOf('let diagnosticQueue = Promise.resolve();'),s.indexOf('async function addToCollectorGroup'));
+A.equal(exactBlock(src),exactBlock(old),'restore the latest intact ancestor public block, not an older implementation');
 const missing=declarations(old).filter(k=>!current.has(k)&&new RegExp('\\b'+k+'\\b').test(src));
 A.deepEqual(missing,[],'referenced baseline globals must not disappear during integration');
 const from=src.indexOf('let diagnosticQueue = Promise.resolve();'),to=src.indexOf('async function releaseCollectorTab',from);
@@ -11,11 +13,16 @@ const data={},tabs=new Map(),groups=new Map(),removed=[],calls=[];let id=10,grou
 const storage={get:async k=>({[k]:data[k]}),set:async v=>Object.assign(data,structuredClone(v))};
 const C={URL,Date,console,structuredClone,chrome:{storage:{local:storage},tabs:{onRemoved:{addListener:fn=>removed.push(fn)},create:async o=>{const tab={id:++id,windowId:o.windowId??1,url:o.url,groupId:-1};tabs.set(tab.id,tab);return tab;},group:async o=>{const gid=o.groupId??++group;groups.set(gid,{id:gid});tabs.get(o.tabIds).groupId=gid;calls.push(gid);return gid;}},tabGroups:{get:async n=>{if(!groups.has(n))throw Error('group deleted');return groups.get(n);},update:async(n,v)=>Object.assign(groups.get(n),v)}},JingSouBugChain:{normalizeEvent:x=>x,LIMIT_EVENTS:100}};
 vm.createContext(C);
-vm.runInContext(src.slice(from,to)+'\nthis.api={collectorWindows,collectorGroups,collectorTabOwners,collectorGroupQueue,createCollectorTab,traceCollectorTab,traceCollectorClose,recordBugTraceBatch,safeRotationMetrics};',C);
+vm.runInContext(src.slice(from,to)+'\nthis.api={collectorWindows,collectorGroups,collectorTabOwners,collectorGroupQueue,withCollectorGroup,createCollectorTab,traceCollectorTab,traceCollectorClose,recordBugTraceBatch,safeRotationMetrics};',C);
 (async()=>{
  const x=C.api;x.collectorWindows.set('task-a',2);
  const [a,b]=await Promise.all([x.createCollectorTab('https://example.com/a','task-a'),x.createCollectorTab('https://example.com/b','task-a')]);
  A.equal(a.tab.windowId,2);A.equal(b.tab.windowId,2);A.equal(a.tab.groupId,b.tab.groupId);A.equal(x.collectorGroupQueue.size,0);
+ const seq=[];
+ await Promise.all([x.withCollectorGroup('task-a',async()=>{seq.push('start');await Promise.resolve();seq.push('finish');}),x.withCollectorGroup('task-a',async()=>{seq.push('retry');})]);
+ A.deepEqual(seq,['start','finish','retry']);A.equal(x.collectorGroupQueue.size,0);
+ await A.rejects(x.withCollectorGroup('task-a',async()=>{throw Error('injected group failure');}),/injected group failure/);
+ await x.withCollectorGroup('task-a',async()=>seq.push('recovered'));A.equal(seq.at(-1),'recovered');
  const c=await x.createCollectorTab('https://example.com/c','task-b');A.notEqual(c.tab.groupId,a.tab.groupId);
  groups.delete(a.tab.groupId);const d=await x.createCollectorTab('https://example.com/d','task-a');A.notEqual(d.tab.groupId,a.tab.groupId);
  x.traceCollectorTab(d.tab.id,'task-a','bing-visual');x.traceCollectorClose(d.tab.id);removed.forEach(fn=>fn(d.tab.id));await x.recordBugTraceBatch([]);

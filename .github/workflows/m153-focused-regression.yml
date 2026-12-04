@@ -105,20 +105,24 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Actual Chromium popup to worker to gallery smoke (offline providers)
         run: python tests/ad-chromium-original-search.py
+      - name: Reject unresolved original regression failures before packaging
+        if: success()
+        run: |
+          python -c 'import json,os,pathlib; d=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"jingsou-original-regression.json").read_text()); assert d["failed"]==0 and not d["classification"]["missing_test"], "Unresolved original tests remain; TEST archive blocked"'
       - name: Build exact-commit private TEST package after all focused contracts pass
         if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
         run: |
-          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/JingSou_4.0.0.27_AD_TEST.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
-          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.27_AD_TEST.zip" "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP" && sha256sum -c JingSou_4.0.0.27_AD_TEST.zip.sha256)
+          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/JingSou_4.0.0.28_AD_TEST.zip" --baseline 86e8c324f33c45f5d2a85c687bc0ccb59c2d1427
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.28_AD_TEST.zip" "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP" && sha256sum -c JingSou_4.0.0.28_AD_TEST.zip.sha256)
       - name: Upload focused TEST archive and checksum
         if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
         uses: actions/upload-artifact@v4
         with:
-          name: JingSou_4.0.0.27_AD_TEST
+          name: JingSou_4.0.0.28_AD_TEST
           path: |
-            ${{ runner.temp }}/JingSou_4.0.0.27_AD_TEST.zip
-            ${{ runner.temp }}/JingSou_4.0.0.27_AD_TEST.zip.sha256
+            ${{ runner.temp }}/JingSou_4.0.0.28_AD_TEST.zip
+            ${{ runner.temp }}/JingSou_4.0.0.28_AD_TEST.zip.sha256
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
