@@ -72,3 +72,17 @@ async function exerciseContinuation(H,U,S,background,A){
 const count=exercise(H,U,A);const s=fs.readFileSync('background.js','utf8');A.ok(s.includes("handoffReceipt,learningOpened")&&s.includes("const evidence=handoffContract?{...rawEvidence,handoffContract}:rawEvidence")&&s.includes("if(!receipt||receipt.frameId!==0||receipt.documentId!==documentId)"));console.log('PASS '+count+' shared upload receipt cases and worker wiring');
 
 exerciseContinuation(H,U,require('../adapters/upload-result-session.js'),s,A).then(r=>console.log('PASS continuation and trusted debugger scenarios',JSON.stringify(r)),e=>{console.error(e);process.exitCode=1;});
+
+function exerciseDisplay(source,A){
+ const a=source.indexOf('function uploadEvidenceLabel('),b=source.indexOf('function applyEngineStatuses()',a);A.ok(a>=0&&b>a);
+ const label=new Function(source.slice(a,b)+'\nreturn uploadEvidenceLabel')();
+ const e={handoffMayHaveOccurred:true,writeAttemptEvidence:true,handoffStatus:'input-set',resultRouteObserved:true,resultEvidenceConfirmed:true,validUniqueImages:3,handoffContract:{schema:'jingsou-upload-handoff-v1',taskId:'t',engineId:'e',mode:'FORMAL_EXECUTOR',operation:'UPLOAD_LOCAL_IMAGE',automatedUpload:true,automatedSubmit:false,automatedCollection:false,requiresUserGesture:true,handoffAttempted:true,fileInputAccepted:true}};
+ const run=x=>label({uploadResultEvidence:x},'t','e');
+ A.ok(run(e).includes('有效独立结果 3 张')&&run(e).includes('非服务器接受证明')&&run(e).includes('共享文件回执'));
+ A.ok(!run({...e,handoffContract:{...e.handoffContract,taskId:'old'}}).includes('共享文件回执'));
+ A.ok(!run({...e,writeAttemptEvidence:false}).includes('控件已接收'));
+ A.ok(!run({...e,resultRouteObserved:false}).includes('有效独立结果'));
+ A.ok(!run({...e,validUniqueImages:'https://secret'}).includes('https://'));
+ A.equal(label({},'t','e'),'');return 6;
+}
+console.log('PASS '+exerciseDisplay(fs.readFileSync('gallery.js','utf8'),A)+' upload evidence display cases');

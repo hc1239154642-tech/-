@@ -1070,7 +1070,7 @@ if($('photoEvidenceAudit'))$('photoEvidenceAudit').onclick=async()=>{
  button.disabled=true;out.textContent='正在只读核对已保存图库与照片证据…';
  try{
   const r=await JingSouGalleryQuality.auditSavedPhotoEvidence(chrome.storage.local,navigator.locks);
-  out.textContent='图库 '+r.galleries+'；待核对图片 '+r.galleryVerified+'；账本 '+r.ledgerEntries+'；匹配 '+r.matched+'；仅图库 '+r.galleryOnly+'；仅账本 '+r.ledgerOnly+'；冲突 '+r.conflicts+'；无效记录 '+r.invalidRecords+'；旧版账本记录 '+r.legacyRecords+'；缺少完整同步身份 '+r.needsIdentity+'；未映射活动图库 '+r.unmappedActiveGallery+'。'+(r.consistent?'当前可识别图库及证据账本引用一致。':'存在缺口或冲突，保留原记录。')+(r.legacyIndexPresent?' 检测到旧版独立身份索引；本次未验证或迁移该索引。':'')+' 本次未写入存储，也未重新验证图片字节。';
+  out.textContent='图库 '+r.galleries+'；待核对图片 '+r.galleryVerified+'；账本 '+r.ledgerEntries+'；匹配 '+r.matched+'；仅图库 '+r.galleryOnly+'；仅账本 '+r.ledgerOnly+'；冲突 '+r.conflicts+'；无效记录 '+r.invalidRecords+'；旧版账本记录 '+r.legacyRecords+'；缺少完整同步身份 '+r.needsIdentity+'；未映射活动图库 '+r.unmappedActiveGallery+'。'+(r.consistent?'当前可识别图库及证据账本引用一致。':'存在缺口或冲突，保留原记录。')+(r.legacyIndexPresent?' 旧身份索引 '+r.legacyIndex.entries+' 条；源指纹一致 '+r.legacyIndex.matchedSource+'；源变化 '+r.legacyIndex.changedSource+'；缺失 '+r.legacyIndex.missingSource+'；重复或歧义 '+r.legacyIndex.duplicate+'；无效 '+r.legacyIndex.invalid+'；其他存储 '+r.legacyIndex.unsupportedStore+'；未核验 '+r.legacyIndex.unverified+'。源指纹一致不等于新旧身份映射成立。':'')+' 本次未写入存储，也未重新验证图片字节。';
  }catch(e){out.textContent='只读核对未完成：'+e.message+'；未修改记录。';}
  finally{button.disabled=false;}
 };

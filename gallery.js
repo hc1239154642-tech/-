@@ -879,6 +879,23 @@ function isTerminalEngineStatus(status){
   return ["done","success","partial","failed","interrupted","site-unreachable","verification-required","no-results","manual","opened","input-set"].includes(status);
 }
 
+
+function uploadEvidenceLabel(status,taskId,engineId){
+ const e=status?.uploadResultEvidence;
+ if(!e||typeof e!=='object')return '';
+ const parts=[];
+ if(e.handoffMayHaveOccurred===true)parts.push(e.writeAttemptEvidence===true?'已尝试交接文件':'文件交接未确认');
+ if(e.handoffStatus==='input-set'&&e.writeAttemptEvidence===true)parts.push('控件已接收');
+ else if(e.handoffStatus==='input-replaced')parts.push('控件被替换');
+ else if(['input-empty-unverified','unverified'].includes(e.handoffStatus))parts.push('文件状态待核验');
+ if(e.resultRouteObserved===true)parts.push('结果路由已观察');
+ if(e.resultEvidenceConfirmed===true&&e.resultRouteObserved===true&&Number.isSafeInteger(e.validUniqueImages)&&e.validUniqueImages>0&&e.validUniqueImages<=100000)parts.push('有效独立结果 '+e.validUniqueImages+' 张');
+ const c=e.handoffContract;
+ if(c?.schema==='jingsou-upload-handoff-v1'&&c.taskId===taskId&&c.engineId===engineId&&c.mode==='FORMAL_EXECUTOR'&&c.operation==='UPLOAD_LOCAL_IMAGE'&&c.automatedUpload===true&&c.automatedSubmit===false&&c.automatedCollection===false&&c.requiresUserGesture===true&&c.handoffAttempted===e.writeAttemptEvidence&&c.fileInputAccepted===true&&e.handoffStatus==='input-set')parts.push('共享文件回执已关联');
+ if(parts.length)parts.push('非服务器接受证明');
+ return parts.length?' · '+parts.join(' · '):'';
+}
+
 function applyEngineStatuses() {
   document.querySelectorAll(".engine-tile[data-engine-id]").forEach((button) => {
     const status = state.engineStatuses[button.dataset.engineId];
@@ -890,6 +907,7 @@ function applyEngineStatuses() {
       const reportedCount=Number.isFinite(Number(status.reportedCount))?Number(status.reportedCount):actualCount;
       const syncNote=reportedCount!==actualCount?` · 回执 ${reportedCount} 张/图库 ${actualCount} 张（已按图库实数校正）`:` · 图库 ${actualCount} 张`;
       button.title = button.title.split(" | 状态：")[0] + ` | 状态：${statusLabel(status)}${firstResult}${status.page ? ` · 已采第 ${status.page}${status.maxPages ? "/" + status.maxPages : ""} ${status.batchMode==="load-more"||status.batchMode==="infinite-scroll"?"批次":"页"}` : ""}${status.paginationStop==="NO_NEXT_PAGE" ? " · 已到最后一页" : ""}${syncNote}`;
+      button.title+=uploadEvidenceLabel(status,state.taskId,button.dataset.engineId);
     }else button.title+=" | 状态：尚未搜索";
     const angle=state.engineSourceOverrides?.[button.dataset.engineId]?.rotationInfo?.rotationAngle;
     if(Number.isFinite(angle))button.title+=` · 本引擎参考图旋转 ${angle}°`;

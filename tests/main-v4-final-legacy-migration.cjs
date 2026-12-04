@@ -40,6 +40,23 @@ async function exerciseCrossGalleryAudit(Q,A,clone=structuredClone){
  const corrupt=fixture(d=>{d[L]={schema:99,records:[]};});await A.rejects(()=>corrupt.run(),/结构无效/);corrupt.check();
  return cases.length+1;
 }
+async function exerciseLegacyIndex(Q,A,digest,fp){
+ const data={'galleryTask:old-task':{taskId:'old-task',images:[{resultId:'a'}]}};
+ const refs={searchTaskId:'task:old',engineRunId:'run:old',galleryId:'gallery:old',galleryItemId:'item:old',evidenceId:'evidence:old',sourceId:'source:old',verificationId:'verification:old',sessionId:'session:old',assetId:null};
+ const row={legacyKey:JSON.stringify(['profile-A','galleryTask','old-task']),namespace:'profile-A',store:'galleryTask',key:'old-task',sourceFingerprint:fp,refs,createdAt:100,updatedAt:100};
+ const wrap=(...entries)=>({version:1,entries}),before=JSON.stringify(data),run=rows=>Q.auditLegacyIdentityIndex(rows,data,digest);
+ let o=await run(wrap(row));A.ok(o.valid===1&&o.matchedSource===1);
+ o=await run(wrap({...row,sourceFingerprint:'f'.repeat(64)}));A.equal(o.changedSource,1);
+ o=await run(wrap(row,row));A.equal(o.duplicate,2);
+ o=await run(wrap(row,{...row,namespace:'profile-B',legacyKey:JSON.stringify(['profile-B','galleryTask','old-task'])}));A.equal(o.duplicate,2);
+ o=await run(wrap({...row,key:'missing',legacyKey:JSON.stringify(['profile-A','galleryTask','missing'])}));A.equal(o.missingSource,1);
+ o=await run(wrap({...row,store:'bookmark',legacyKey:JSON.stringify(['profile-A','bookmark','old-task'])}));A.equal(o.unsupportedStore,1);
+ o=await run(wrap({...row,refs:{...refs,engineRunId:refs.searchTaskId}}));A.equal(o.invalid,1);
+ o=await run(wrap({...row,refs:{...refs,assetId:'unverified'}}));A.equal(o.invalid,1);
+ o=await run({version:2,entries:[row]});A.equal(o.invalid,1);
+ o=await Q.auditLegacyIdentityIndex(wrap(row),data,async()=>{throw Error('digest')});A.equal(o.unverified,1);
+ A.equal(JSON.stringify(data),before);return 10;
+}
 (async()=>{
  const f=fixture();const before=structuredClone(f.data),preview=await f.run();A.equal(preview.changed,1);A.equal(preview.upgraded,1);A.deepEqual(f.data,before);A.equal(f.writes(),0);const result=await f.run(true);A.equal(result.applied,true);for(const k of fields)A.deepEqual(f.data[key].images[0][k],record[k]);A.deepEqual(f.data[L].records,[record]);A.deepEqual(f.data.extractedImages,f.data[key]);A.equal(f.writes(),1);A.equal((await f.run(true)).applied,false);A.equal(f.writes(),1);console.log('PASS preview, apply, raw v1 upgrade, alias readback, repeat');
  for(const [name,change,field] of [['no receipt',d=>d[L].records=[],'unresolved'],['conflicting bytes',d=>d[key].images[0].originalByteEvidence.byteLength++,'conflicts'],['conflicting source',d=>d[key].images[0].sourcePage='https://site.example.com/other','conflicts'],['duplicate card',d=>d[key].images.push(structuredClone(d[key].images[0])),'conflicts'],['duplicate receipt',d=>d[L].records.push(structuredClone(d[L].records[0])),'conflicts'],['existing wrong ID',d=>d[key].images[0].assetId='wrong','conflicts']]){const x=fixture(change),original=structuredClone(x.data),r=await x.run(true);A.ok(r[field]>=1);A.equal(r.applied,false);A.deepEqual(x.data,original);console.log('PASS preserve',name);}
@@ -49,4 +66,6 @@ async function exerciseCrossGalleryAudit(Q,A,clone=structuredClone){
  const unrelated=Q.photoEvidenceRecord(image,checked,{taskId:'other-task',createdAt:100},1000),u=fixture(d=>d[L].records.push(legacyRecord(unrelated)));await u.run(true);A.equal(u.data[L].records[1].version,1);console.log('PASS unrelated records not migrated');
  console.log('PASS 11 legacy migration cases');
  console.log('PASS '+await exerciseCrossGalleryAudit(Q,A)+' cross-gallery audit cases');
+ const wc=require('node:crypto').webcrypto,canonical=JSON.stringify({images:[{resultId:'a'}],taskId:'old-task'}),fp=Buffer.from(await wc.subtle.digest('SHA-256',new TextEncoder().encode(canonical))).toString('hex');
+ console.log('PASS '+await exerciseLegacyIndex(Q,A,wc.subtle.digest.bind(wc.subtle),fp)+' opaque legacy index audit cases');
 })().catch(e=>{console.error(e);process.exitCode=1;});
