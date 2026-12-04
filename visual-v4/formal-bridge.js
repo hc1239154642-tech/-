@@ -3,7 +3,7 @@
 const continuation=typeof module==='object'&&module.exports?require('../search-continuation.js'):root.JingSouSearchContinuation;
 const manualHandoff=typeof module==='object'&&module.exports?require('./manual-handoff.js'):root.JingSouManualHandoff;
 const MAX_FILE=8*1024*1024;
-function kind(e){if(e?.mode==='keyword'&&['keyword','design'].includes(e.category))return 'keyword';if(e?.category==='reverse'&&e.mode==='url'&&e.id!=='yandex-kz')return 'url';if(e?.category==='reverse'&&e.id!=='lianty'&&(e.mode==='assist'||e.id==='yandex-kz'))return 'file';return null;}
+function kind(e){if(['yandex-ge','yandex-ge-images'].includes(e?.id))return null;if(e?.mode==='keyword'&&['keyword','design'].includes(e.category))return 'keyword';if(e?.category==='reverse'&&e.mode==='url'&&e.id!=='yandex-kz')return 'url';if(e?.category==='reverse'&&e.id!=='lianty'&&(e.mode==='assist'||e.id==='yandex-kz'))return 'file';return null;}
 function manualRequest(registry,expansion,message){
  if(!message||message.type!=='labRunFormalSearch'||message.mode!=='manual'||message.action!=='open-official-page'||
     message.consent!==true||typeof message.engineId!=='string'||Object.keys(message).some(k=>!['type','mode','action','consent','engineId'].includes(k)))

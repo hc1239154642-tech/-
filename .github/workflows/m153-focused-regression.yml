@@ -88,6 +88,9 @@ jobs:
       - name: Original collector globals and grouping runtime regression
         if: success() || failure()
         run: node tests/ad-original-collector-runtime.cjs
+      - name: Exhaustive formal engine modes and recursive bisection
+        if: success() || failure()
+        run: node tests/ad-formal-mode-bisect.cjs
       - name: Full original CJS regression inventory (report every failure)
         if: success() || failure()
         run: python tests/ad-full-original-regression.py

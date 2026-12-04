@@ -19,7 +19,13 @@ def until(context, fn, description, seconds=25):
 with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     context=p.chromium.launch_persistent_context(profile,channel='chromium',headless=True,args=['--disable-extensions-except='+str(ROOT),'--load-extension='+str(ROOT),'--no-sandbox'])
     errors=[]
-    def watch(page): page.on('pageerror',lambda e:errors.append(str(e)))
+    phase='single'
+    def watch(page):
+        def on_error(e):
+            row={'phase':phase,'page':page.url,'message':str(e),'stack':e.stack}
+            errors.append(row)
+            print('PAGE_ERROR '+json.dumps(row,ensure_ascii=False),flush=True)
+        page.on('pageerror',on_error)
     context.on('page',watch)
     # Deny external traffic or fulfill controlled pages; do not send an actual photo.
     def route(r):
@@ -53,7 +59,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     print('PASS actual Chromium extension: local file selection -> actual runtime message -> gallery tab -> exact source image readback',flush=True)
     # At least one actual collector tab is created through the original grouping path.
     until(context,lambda:any(x.url.startswith(('https://www.google.com/','https://www.bing.com/','https://lens.google.com/')) for x in context.pages),'collector tabs not created')
-    assert not any('is not defined' in e for e in errors),errors
+    assert not any('is not defined' in e['message'] for e in errors),errors
     print('PASS actual collector tab launch; page errors:',json.dumps(errors,ensure_ascii=False),flush=True)
     # The same actual popup must accept multi-file picker and drag/drop input.
     # Use a second valid PNG, not two identical images.
@@ -61,6 +67,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
         return struct.pack('>I',len(payload))+kind+payload+struct.pack('>I',zlib.crc32(kind+payload)&0xffffffff)
     png2=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',2,2,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b'\x00'+bytes([255,0,0])*2+b'\x00'+bytes([0,255,0])*2))+chunk(b'IEND',b'')
     data2='data:image/png;base64,'+base64.b64encode(png2).decode()
+    phase='multi-picker'
     multi_popup=context.new_page()
     multi_popup.goto(origin+'/popup.html')
     multi_popup.wait_for_function("""()=>JSON.stringify([...document.querySelectorAll('#engineList input:checked')].map(x=>x.value).sort())===JSON.stringify(['bing-visual','google-lens'])""")
@@ -69,8 +76,10 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     assert multi_popup.locator('#batchRotationIndex option').count()==2
     print('PASS actual Chromium multi-file picker retains two distinct reference images in order',flush=True)
     # Browser DOM drag/drop event (not a claim of an OS-level Windows drag).
+    phase='multi-drop'
     multi_popup.evaluate("""([first,second])=>{const dt=new DataTransfer();for(const [url,name] of [[second,'drag-second.png'],[first,'drag-first.png']]){const data=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));dt.items.add(new File([data],name,{type:'image/png'}));}document.querySelector('#dropZone').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));}""",[DATA,data2])
     multi_popup.wait_for_function("(expected)=>!state.loadingImage&&JSON.stringify(state.batchFiles.map(x=>x.dataUrl))===JSON.stringify(expected)",arg=[data2,DATA])
+    phase='batch-start'
     multi_popup.locator('#searchButton').click()
     batch=until(context,lambda:next((x for x in context.pages if x.url.startswith(origin+'/batch.html?task=')),None),'multi-image search did not open batch gallery')
     bid=batch.url.split('task=',1)[1]
@@ -79,9 +88,11 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     batch.wait_for_function("()=>document.querySelectorAll('.task .source img').length===2")
     assert batch.locator('.task .source img').evaluate_all('(nodes)=>nodes.map(x=>x.getAttribute("src"))')==[data2,DATA]
     known={x.url for x in context.pages if '/gallery.html?task=' in x.url}
+    phase='batch-snapshot'
     batch.get_by_role('button',name='查看此图搜索图集（快照）').first.click()
     snapshot_page=until(context,lambda:next((x for x in context.pages if x.url.startswith(origin+'/gallery.html?task=') and x.url not in known),None),'batch reference snapshot did not open')
     snapshot_page.wait_for_function("(expected)=>document.querySelector('#sourcePreview')?.getAttribute('src')===expected",arg=data2)
     print('PASS actual Chromium DOM drop -> batch task -> two durable distinct references -> ordinary gallery snapshot',flush=True)
-    assert not errors,errors
+    context.unroute_all(behavior='wait')
     context.close()
+    assert not errors,errors

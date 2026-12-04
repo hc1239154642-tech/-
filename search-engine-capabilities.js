@@ -33,6 +33,7 @@
  }
  function trustedUpload(engine){return describe(engine).trustedUpload;}
  function preflight(engine,value){
+   if(engine?.id==="yandex-ge"||engine?.id==="yandex-ge-images")return {ok:false,code:"YANDEX_GE_MANUAL_ENTRY_ONLY",message:"格鲁吉亚站点仅保留手动官网入口，尚无可验证的自动搜索协议。",official:"https://yandex.com.ge/"};
    if(!engine||engine.category!=="reverse")return {ok:true};
    const id=engine.id;
    const blocked=typeof id==="string"&&Object.hasOwn(BLOCKED_WEB_UPLOAD,id)?BLOCKED_WEB_UPLOAD[id]:null;
