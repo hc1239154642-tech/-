@@ -34,6 +34,27 @@ function createModel(allowed,initialTab,now=Date.now()){
  const snapshot=()=>({version:1,state,...(paused?{paused:true}:{}),transitions:transitions.map(t=>({...t})),network:network.map(r=>({...r})),documents:[...docs.values()].map(d=>{const events=[...d.events.values()].sort((a,b)=>a.seq-b.seq);return {tab:tabs.get(d.tab),frame:d.frame===0?'top':'iframe',site:d.site,order:d.order,end:d.end||'unconfirmed',...(d.pauseInterrupted?{pauseInterrupted:true}:{}),...(d.markers.size?{markerReview:[...d.markers.values()].map(x=>({...x}))}:{}),complete:!d.pauseInterrupted&&d.expected===events.length&&events.every((e,i)=>e.seq===i+1&&(!i||events[i-1].receivedOrder<e.receivedOrder)),events};}),deployable:false,liveVerified:false});
  return {tabs,docs,deadline,admit,attach,receive,observeNetwork,recordMarker,detach,finish,snapshot,setPaused,isPaused:()=>paused,full:()=>count>=LIMIT||docs.size>=DOC_LIMIT};
 }
+// Historical control numbers belong to one selected document.
+function scopedReviewCandidates(trace,order,origin){
+ if(!Number.isSafeInteger(order)||order<1||!Array.isArray(trace?.documents)||site(origin)!==origin)throw Error('历史文档选择无效');
+ const rows=trace.documents.filter(d=>d.order===order);
+ if(rows.length!==1||rows[0].frame!=='top'||rows[0].site!==origin)throw Error('请选择当前网站唯一的历史顶层文档');
+ const d=rows[0];if(!Array.isArray(d.events)||d.events.length>64||d.markerReview!==undefined&&(!Array.isArray(d.markerReview)||d.markerReview.length>8))throw Error('历史控件证据无效');
+ const candidates=[];
+ for(const e of d.events){
+  if(!e?.control||!e.selector)continue;
+  const clean=event({kind:e.kind,selector:e.selector,signals:e.signals,control:e.control});
+  if(!clean)throw Error('历史控件证据无效');
+  candidates.push({source:'recorded',kind:clean.kind,selector:clean.selector,control:clean.control});
+ }
+ const seen=new Set();
+ for(const e of d.markerReview||[]){
+  const clean=markerCandidate(e?.kind,{status:'current',selector:e?.selector,triggerSelector:e?.triggerSelector});
+  if(!clean||e.reviewOnly!==true||seen.has(e.kind))throw Error('历史人工标记证据无效');
+  seen.add(e.kind);candidates.push({source:'marker',kind:clean.kind,selector:clean.selector,triggerSelector:clean.triggerSelector,control:null});
+ }
+ return candidates.map((e,i)=>({...e,number:i+1,documentOrder:order,reviewOnly:true}));
+}
 function resolveScopedSelector(expected,selector,descriptor=null,strictIdentity=false){
  if(location.href!==expected||location.protocol!=='https:'||document.querySelector('input[type=password]')||typeof selector!=='string'||selector.length>512)return {state:'blocked'};
  const component='[a-z][a-z0-9-]*:nth-of-type\\([1-9]\\d{0,4}\\)',pattern=new RegExp('^body(?: > '+component+'){1,16}(?: >>> '+component+'(?: > '+component+'){0,15}){0,3}$');if(!pattern.test(selector))return {state:'blocked'};
@@ -264,5 +285,5 @@ async function recheckPublisherImage(declaration,expected,options={}){
  if(fields.some(key=>fresh[key]!==expected[key])||JSON.stringify(fresh.claims)!==JSON.stringify(expected.claims))throw Error('来源图片字节在写入前已变化');
  return fresh;
 }
-const api={KEY,origins,site,safePage,event,createModel,resolveScopedSelector,compileSupported,compileScopedPlan,probeScopedPlan,scopedDisclosure,scopedField,trialScopedDisclosure,trialScopedSequence,verifyImageCandidate,verifyPublisherImage,verifyBusinessReceipt,recheckPublisherImage,recheckBusinessReceipt,start};if(typeof module==='object')module.exports=api;else root.JingSouScopedLearning=api;
+const api={KEY,origins,site,safePage,event,createModel,scopedReviewCandidates,resolveScopedSelector,compileSupported,compileScopedPlan,probeScopedPlan,scopedDisclosure,scopedField,trialScopedDisclosure,trialScopedSequence,verifyImageCandidate,verifyPublisherImage,verifyBusinessReceipt,recheckPublisherImage,recheckBusinessReceipt,start};if(typeof module==='object')module.exports=api;else root.JingSouScopedLearning=api;
 })(globalThis);
