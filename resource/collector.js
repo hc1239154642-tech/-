@@ -917,13 +917,11 @@ function observeActionTrace(expected,token,mode,remaining=120000,toolbar=false,i
   const buttons=[];let pending=false;
   const toggle=document.createElement('button');toggle.type='button';toggle.textContent='人工标记';toggle.setAttribute('aria-expanded','false');toggle.style.cssText='font:13px system-ui;padding:5px 8px;color:#142338;background:#fff;border:1px solid #aab8c8;border-radius:3px;cursor:pointer';
   const palette=document.createElement('div');palette.hidden=true;palette.style.cssText='flex-basis:100%;';
-  if(scoped)toggle.hidden=true;
   toggle.onclick=ev=>{ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||pending||state.state!=='recording'||!valid())return;palette.hidden=!palette.hidden;toggle.setAttribute('aria-expanded',String(!palette.hidden));};box.append(toggle);
   for(const [kind,label] of [['trigger','弹窗'],['search','搜索入口'],['upload','上传'],['results','结果区'],['image','图片'],['detail','详情'],['pagination','翻页'],['filter','筛选'],['pause',state.paused?'继续录制':'暂停录制'],['stop','结束录制']]){
-   if(scoped&&kind!=='stop'&&kind!=='pause')continue;
    const button=document.createElement('button');button.type='button';button.textContent=label;button.style.cssText='font:13px system-ui;padding:5px 8px;color:#142338;background:#fff;border:1px solid #aab8c8;border-radius:3px;cursor:pointer';buttons.push(button);(kind==='stop'||kind==='pause'?box:palette).append(button);
    if(kind==='pause')updateToolbar=()=>{button.textContent=state.paused?'继续录制':'暂停录制';status.textContent=state.paused?'镜搜：已暂停 · 只读':'镜搜：录制中 · 只读';};
-   button.onclick=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||pending||state.state!=='recording'||!valid())return;pending=true;toggle.disabled=true;buttons.forEach(b=>b.disabled=true);const command=kind==='pause'?(state.paused?'resume':'pause'):kind;status.textContent=kind==='stop'?'正在结束…':kind==='pause'?'正在切换录制状态…':'请在网页点选对应控件，Esc 取消';
+   button.onclick=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||pending||state.state!=='recording'||!valid()||scoped&&state.paused&&kind!=='pause'&&kind!=='stop')return;pending=true;toggle.disabled=true;buttons.forEach(b=>b.disabled=true);const command=kind==='pause'?(state.paused?'resume':'pause'):kind;status.textContent=kind==='stop'?'正在结束…':kind==='pause'?'正在切换录制状态…':'请在网页点选对应控件，Esc 取消';
     try{const r=await chrome.runtime.sendMessage({type:scoped?'jingsouScopedActionControl':'jingsouActionChainControl',token,kind:command});if(kind==='pause')button.textContent=state.paused?'继续录制':'暂停录制';status.textContent=r?.ok?(kind==='stop'?'记录已结束':state.paused?'镜搜：已暂停 · 只读':kind==='pause'?'镜搜：录制中 · 只读':'已标记，继续录制'):'未确认：'+String(r?.error||'学习台未响应').slice(0,100);}
     catch{status.textContent='学习台未响应，请返回学习台核对';}finally{pending=false;toggle.disabled=false;buttons.forEach(b=>b.disabled=false);}
    };
