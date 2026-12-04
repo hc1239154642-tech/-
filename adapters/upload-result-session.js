@@ -87,11 +87,21 @@
    collect:async(tabId,engine,context)=>{
     session.bind(tabId,engine);
     const expected=await session.route();
+    if(context?.expectedUrl!==undefined&&context.expectedUrl!==expected)throw Error("RESULT_CONTEXT_CHANGED");
     const receipt=await session.capture?.(expected,context?.documentId);
-    const images=await api.collect(tabId,engine,{...context,...(receipt?.documentId?{expectedUrl:expected,documentId:receipt.documentId}:{}),onIntermediate:async batch=>{
-      const filtered=await session.accept(batch,expected,receipt);
-      if(filtered.length)await context?.onIntermediate?.(filtered);
-    }});
+    // The producer may settle or reject before a delayed callback completes.
+    // A closed read must not add evidence or publish an abandoned batch.
+    let active=true,images;
+    const assertActive=()=>{if(!active)throw Error("RESULT_CONTEXT_CHANGED: COLLECTION_READ_CLOSED");};
+    try{
+     images=await api.collect(tabId,engine,{...context,...(receipt?.documentId?{expectedUrl:expected,documentId:receipt.documentId}:{}),onIntermediate:async batch=>{
+       if(!active)return;
+       let filtered;
+       try{filtered=await session.accept(batch,expected,receipt,assertActive);}
+       catch(error){if(!active)return;throw error;}
+       if(active&&filtered.length)await context?.onIntermediate?.(filtered);
+     }});
+    }finally{active=false;}
     return session.accept(images,expected,receipt);
    },
    pagination:async(tabId,...args)=>{session.bind(tabId);const before=await session.route();const result=await api.pagination(tabId,...args);if(await session.route()!==before)throw Error("RESULT_CONTEXT_CHANGED");return result;},

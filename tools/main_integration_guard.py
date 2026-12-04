@@ -225,9 +225,9 @@ AUTHORIZED = {
     },
     'adapters/upload-result-session.js': {
         'before': ('100644', '5b1ea94a66b1387e7c753e1195a9044adae78f7e'),
-        'after': ('100644', '6a7837da0e3016a0c0afc06d7f4862b643550a00'),
-        'test': 'tests/main-v4-shared-upload-receipt.cjs',
-        'test_blob': ('100644', '619a8a84a217525cea620eaea2d6c32ccec462ad'),
+        'after': ('100644', '9aa9d39d5645d504740d243c50a0f39cccd9467c'),
+        'test': 'tests/main-v4-upload-collection-lifecycle.cjs',
+        'test_blob': ('100644', '41211adeb28ea714e466126185e51a689b423b7d'),
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
