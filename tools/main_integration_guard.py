@@ -13,6 +13,36 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'resource/collector.js': {
+        'before': ('100644', '20ff623d456e0230a82960163b65b1c6ba51dc38'),
+        'after': ('100644', '3360c34647248c77c957e16b09d392e9f031aa4e'),
+        'test': 'tests/main-v4-learner-toolbar-dom.py',
+        'test_blob': ('100644', '8afa646cf4e83cbbc06ecbb291c95c9a09aec782'),
+    },
+    'resource/learner.js': {
+        'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
+        'after': ('100644', 'bad74b3a910d61b3b60f87382b2d099e61e013e6'),
+        'test': 'tests/main-v4-learner-toolbar-controller.cjs',
+        'test_blob': ('100644', 'b788701e09dd372844e36eda1abf70e709ebcc81'),
+    },
+    'resource/learner.html': {
+        'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
+        'after': ('100644', '7cb7aacfdc0fae4d3d022393a12298cc73ddb0f4'),
+        'test': 'tests/main-v4-learner-toolbar-controller.cjs',
+        'test_blob': ('100644', 'b788701e09dd372844e36eda1abf70e709ebcc81'),
+    },
+    'tests/g-action-chain-dom.py': {
+        'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
+        'after': ('100644', '3a5bef714955f766b8411c80368577a0e16d59de'),
+        'test': 'tests/g-action-chain-dom.py',
+        'test_blob': ('100644', '3a5bef714955f766b8411c80368577a0e16d59de'),
+    },
+    'tests/v4-builtin-management-dom.py': {
+        'before': ('100644', '1a5ec83d819fc5fac11ec5c6615d1027417f34cb'),
+        'after': ('100644', 'bda6a81f2c35a05a5fda3da7c61db5047b4ae41f'),
+        'test': 'tests/v4-builtin-management-dom.py',
+        'test_blob': ('100644', 'bda6a81f2c35a05a5fda3da7c61db5047b4ae41f'),
+    },
     'group-settings-transfer.js': {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
         'after': ('100644', '515f8a843a6479a38748a833a527fe179a0cf17e'),

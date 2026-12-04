@@ -1,15 +1,15 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import re
+import re,os
 root=Path(__file__).resolve().parents[1];s=(root/'options.js').read_text();html=(root/'options.html').read_text();markup=re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I);n=0
 def ck(ok,label):
  global n
  assert ok,label
  n+=1;print('PASS',n,label,flush=True)
 with sync_playwright() as p:
- b=p.chromium.launch(args=['--no-sandbox']);g=b.new_page();g.route('**/*',lambda r:r.abort());errors=[];g.on('pageerror',lambda e:errors.append(str(e)));g.set_content(markup)
+ b=p.chromium.launch(executable_path=os.environ.get('JINGSOU_CHROMIUM') or None,args=['--no-sandbox']);g=b.new_page();g.route('**/*',lambda r:r.abort());errors=[];g.on('pageerror',lambda e:errors.append(str(e)));g.set_content(markup)
  for f in ['engines.js','research/v4-visual-lab/catalog.js','research/v4-visual-lab/expansion.js','visual-v4/candidates.js','engine-registry.js','group-settings-transfer.js']:g.add_script_tag(content=(root/f).read_text())
- g.add_script_tag(content='''const $=s=>document.querySelector(s);let hiddenEngineKeys=[],builtinManageBusy=false;const builtinManageSelected=new Set();let stored=[],writes=0,fail=false,allow=true,openedUrls=[],manualHandoffCalls=[];window.confirm=()=>allow;window.chrome={runtime:{sendMessage:async m=>{manualHandoffCalls.push(m);return {ok:true,status:'OFFICIAL_PAGE_OPENED',tabId:99}}},tabs:{create:async o=>{openedUrls.push(o.url);return {id:openedUrls.length}}},storage:{local:{get:async()=>({hiddenEngineKeys:[...stored]}),set:async o=>{if(fail)throw Error('storage failed');stored=[...o.hiddenEngineKeys];writes++}}}};Object.defineProperty(navigator,'locks',{value:{request:async(n,f)=>f()}});function makeSiteIcon(){return document.createElement('span')}function renderReverseOrder(){}function renderSitePalette(){}'''+s[s.index('function builtinManagementCatalog(){'):s.index('function filteredReverseEngines(){')]+'\nbindBuiltinManager();renderBuiltinManager();')
+ g.add_script_tag(content='''const $=s=>document.querySelector(s);let hiddenEngineKeys=[],builtinManageBusy=false,customEngines=[],keywordGroups=[],keywordBuiltinGroups={};const builtinManageSelected=new Set();let stored=[],writes=0,fail=false,allow=true,openedUrls=[],manualHandoffCalls=[];window.confirm=()=>allow;window.chrome={runtime:{sendMessage:async m=>{manualHandoffCalls.push(m);return {ok:true,status:'OFFICIAL_PAGE_OPENED',tabId:99}}},tabs:{create:async o=>{openedUrls.push(o.url);return {id:openedUrls.length}}},storage:{local:{get:async()=>({hiddenEngineKeys:[...stored]}),set:async o=>{if(fail)throw Error('storage failed');stored=[...o.hiddenEngineKeys];writes++}}}};Object.defineProperty(navigator,'locks',{value:{request:async(n,f)=>f()}});function makeSiteIcon(){return document.createElement('span')}function renderReverseOrder(){}function renderSitePalette(){}'''+s[s.index('function availableKeywordGroups(){'):s.index('async function moveKeywordEngine(')]+s[s.index('function builtinManagementCatalog(){'):s.index('function filteredReverseEngines(){')]+'\nbindBuiltinManager();renderBuiltinManager();')
  g.locator('#builtinEngineManager summary').click();row=lambda id:g.locator('#builtinManageList [data-engine-id="'+id+'"]')
  ck(g.locator('#builtinManageList > div').count()==144,'144 unique formal and pending entries visible')
  ck(g.evaluate('JingSouEngineRegistry.summary.formal===104 && JingSouEngineRegistry.summary.pending===40 && JingSouEngineRegistry.summary.researchOnly===10'),'registry separates 104 formal, 40 pending and 10 research-only')

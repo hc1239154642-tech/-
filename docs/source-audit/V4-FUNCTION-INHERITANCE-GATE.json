@@ -54,7 +54,7 @@
         "tests/main-v4-group-registry-product-dom.py",
         "tests/main-v4-product-evidence-refresh.cjs"
       ],
-      "gap": "actual merged-tree UI and Windows host not verified; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; full registry per-row grouping and same-site formal peer coupling on both settings DOMs, candidate groups stored and included in export and legacy import preservation. Candidate remains disabled, no promotion. Real extension profile / explicit v2 replacement remains to be verified.",
+      "gap": "actual merged-tree UI and Windows host not verified; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; full registry per-row grouping and same-site formal peer coupling on both settings DOMs, candidate groups stored and included in export and legacy import preservation. Candidate remains disabled, no promotion. Real extension profile / explicit v2 replacement remains to be verified.; prior CI 47285765572 CJS 257/257, Python DOM 16/17: old v4-builtin-management fixture omitted new grouping state/actual helper. Repaired fixture without removing original assertions, local 26/26; both-page group fixture 2/2. New full CI required.",
       "review_evidence": []
     },
     {
@@ -132,9 +132,15 @@
         "tests/m159-manual-grant-learner-bridge.cjs",
         "tests/m150-unified-action-session.cjs",
         "tests/m150-photo-batch-recovery.cjs",
-        "tests/main-v4-manual-grant-clock-fence.cjs"
+        "tests/main-v4-manual-grant-clock-fence.cjs",
+        "resource/collector.js",
+        "resource/learner.js",
+        "resource/learner.html",
+        "tests/main-v4-learner-toolbar-controller.cjs",
+        "tests/main-v4-learner-toolbar-dom.py",
+        "tests/g-action-chain-dom.py"
       ],
-      "gap": "current read-only manual v2 and formal evidence model verified locally; M151 v1 shared schema not direct substitute; unified compatibility mapping and Windows restart pending; B03 closes asynchronous grant expiry/clock race (5-case local regression); native host and complete historical handoff mapping OPEN; M146/M148 picker and M150 recorder exist; common persistent webpage marker+recording UX not established; do not treat component tests as product completion.",
+      "gap": "current read-only manual v2 and formal evidence model verified locally; M151 v1 shared schema not direct substitute; unified compatibility mapping and Windows restart pending; B03 closes asynchronous grant expiry/clock race (5-case local regression); native host and complete historical handoff mapping OPEN; M146/M148 picker and M150 recorder exist; common persistent webpage marker+recording UX not established; do not treat component tests as product completion.; existing recorder now exposes same-document marker toolbar and explicit stop on target webpage, uses original live marker map, 13 controller cases and 4 Chromium interaction groups pass. Main entry moved from nested fold to target panel. After navigation, recorder continues but new document marker usage requires ending/rebinding; multi-range toolbar, complete rule deployment and native host proof OPEN.",
       "review_evidence": []
     },
     {
@@ -156,7 +162,7 @@
         "tests/ad-full-original-regression.py",
         "tools/with_alpha4_replay.py"
       ],
-      "gap": "B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN",
+      "gap": "B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN; prior CI 47285765572 CJS 257/257, Python DOM 16/17: old v4-builtin-management fixture omitted new grouping state/actual helper. Repaired fixture without removing original assertions, local 26/26; both-page group fixture 2/2. New full CI required.",
       "review_evidence": []
     },
     {
