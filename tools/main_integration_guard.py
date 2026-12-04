@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'batch.js': {
+        'before': ('100644', 'b309a7344bdd94c5482d42e5227e17a05cfc7165'),
+        'after': ('100644', 'b3aa7d16839ca8a6ebbc2320f61aff78c0781327'),
+        'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
+        'test_blob': ('100644', 'd15dac10ccea1035525bf0d14e0ebb87491c784d'),
+    },
     'tests/ad-original-collector-runtime.cjs': {
         'before': ('100644', 'fabdb57133db882a117714c70eb6c0db4a099fe7'),
         'after': ('100644', 'ae58f776fa9f4bb6998463bb506cb594877538db'),
@@ -249,9 +255,9 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'e2d0df833ff2ea07dca8cbafb31dd10a8e0631d2'),
-        'test': 'tests/main-v4-input-batch-joint.cjs',
-        'test_blob': ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'),
+        'after': ('100644', '15bb21d2e55aa3af78204e9e50931b06ea77aeb0'),
+        'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
+        'test_blob': ('100644', 'd15dac10ccea1035525bf0d14e0ebb87491c784d'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
@@ -397,6 +403,8 @@ def check(ref):
     for name, sha in [["tests/main-v4-four-panel-product-dom.py","f6c59ec292e3262fa575201cb9fc456e836dfed9"],["tests/main-v4-engine-open-publisher-joint.cjs","d0a730690ab4087302d121d7b4a62fe3f2226f7e"]]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('previous product regression identity mismatch: '+name)
+    if candidate.get('tests/main-v4-input-batch-joint.cjs') != ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'):
+        raise ValueError('prior input batch regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

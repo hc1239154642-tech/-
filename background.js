@@ -3508,9 +3508,11 @@ async function openBatchItemGallery(message,sender){
   if(sender?.id!==chrome.runtime.id||u.protocol!==base.protocol||u.host!==base.host||u.pathname!==base.pathname||u.searchParams.get("task")!==message.taskId)throw Error("批量图集调用来源无效");
   const task=await JingsouTaskDB.get(message.taskId);
   const row=task?.results?.[message.index];
-  if(!task||task.taskId!==message.taskId||task.createdAt!==message.createdAt||!Number.isSafeInteger(message.index)||row?.index!==message.index||task.kind!=="image"||!/^data:image\//.test(row.sourceImage||""))throw Error("批量图集身份无效");
+  const imageTask=task?.kind==="image",keywordTask=task?.kind==="keyword";
+  if(!task||task.taskId!==message.taskId||task.createdAt!==message.createdAt||!Number.isSafeInteger(message.index)||row?.index!==message.index||!(imageTask&&/^data:image\//.test(row.sourceImage||"")||keywordTask&&typeof row.sourceImage==="string"&&row.sourceImage.trim()&&row.sourceImage===row.fileName))throw Error("批量图集身份无效");
   const taskId=crypto.randomUUID(),createdAt=Date.now();
   const snapshot={taskId,createdAt,updatedAt:createdAt,pageTitle:task.title+" · "+row.fileName+" · 当前快照",pageUrl:"",engineCategory:"reverse",searchValue:row.sourceImage,sourceImage:row.sourceImage,rotationInfo:row.rotationInfo||null,images:structuredClone(row.images||[]),engineStatuses:structuredClone(row.engineStatuses||{}),running:false,initialSearchRunning:false};
+  if(keywordTask){snapshot.engineCategory=task.engines?.length&&task.engines.every(e=>e.category==="design")?"design":"keyword";snapshot.sourceImage="";snapshot.rotationInfo=null;}
   for(const st of Object.values(snapshot.engineStatuses))if(["pending","searching","continuing"].includes(st.status))st.status="interrupted";
   await publishLegacyGallery(snapshot);
   return {taskId,count:snapshot.images.length};
@@ -3802,6 +3804,7 @@ async function controlBatchTask(message) {
  const result=await withBatchState(taskId,async()=>{
   const task=await JingsouTaskDB.get(taskId);
   if(!task&&message.type!=="clearBatch")throw Error("任务不存在");
+  if(task&&message.createdAt!==undefined&&message.createdAt!==task.createdAt)throw Error("批量任务已变化，请重新打开任务页");
   if(message.type==="clearBatch"){
    if(activeBatchTasks.has(taskId)||task&&["running","paused"].includes(task.status))throw Error("任务仍在运行或收尾，请先取消并等待结束");
    await JingsouTaskDB.delete(taskId);await removeBatchIndex(taskId);return {};
