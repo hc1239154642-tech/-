@@ -16,6 +16,7 @@ with sync_playwright() as p:
   page.add_script_tag(content=(root/name).read_text())
  page.wait_for_function('loaded&&!busy',timeout=10000)
  assert page.locator('#photoEvidencePanel').count()==1
+ assert page.locator('#photoEvidenceAudit').count()==1 and page.locator('#photoEvidenceAuditStatus').count()==1
  assert page.locator('#photoEvidenceRefresh').is_enabled() and page.locator('#photoEvidenceAudit').is_enabled()
  assert page.locator('#photoEvidenceMigrationPlan').is_enabled() and page.locator('#photoEvidenceMigrationCommit').is_disabled()
  page.locator('#photoEvidenceAudit').click();page.wait_for_function('document.querySelector("#photoEvidenceAuditStatus").textContent.includes("双读")')
