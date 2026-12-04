@@ -42,6 +42,18 @@ function publicHttpsUrl(raw){
 }
 // Portable learner observation: never imports claimed verification or runtime permissions.
 // Reject query strings/fragments rather than exporting signed URLs or private search terms.
+// Explicit desktop downloader handoff: public HTTP(S) names only. This is
+// lexical admission, not a claim about DNS or the desktop client's redirects.
+function externalDownloadUrl(raw){
+ if(typeof raw!=="string"||raw.length>8192||/[\x00-\x20\x7f]/.test(raw))return null;
+ try{
+  const u=new URL(raw),host=u.hostname.toLowerCase().replace(/\.+$/,'');
+  if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.port||host.includes(':')||/^\d+(?:\.\d+){3}$/.test(host)||/\.(?:test|invalid)$/.test(host))return null;
+  const probe=new URL(u.href);probe.protocol='https:';
+  if(!publicHttpsUrl(probe.href))return null;
+  u.hash='';return u;
+ }catch{return null;}
+}
 function learningEvidenceUrl(raw){
  if(typeof raw!=="string"||raw.length>2048||/[\x00-\x20\x7f]/.test(raw))return null;
  const u=publicHttpsUrl(raw);return u&&u.href===raw&&!u.port&&!u.search&&!u.hash&&!raw.includes('?')&&!raw.includes('#')?u:null;
@@ -465,5 +477,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });

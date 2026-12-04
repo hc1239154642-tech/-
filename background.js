@@ -5272,7 +5272,7 @@ async function downloadImages(entries) {
 let fluxDownBatchActive = false;
 async function fluxDownConnection() {
   const {fluxDownToken,fluxDownPort=17800} = await chrome.storage.local.get(["fluxDownToken","fluxDownPort"]);
-  if (!fluxDownToken || !await chrome.permissions.contains({origins:["http://127.0.0.1/*"]}))
+  if (typeof fluxDownToken!=="string"||!fluxDownToken.trim()||/[\r\n]/.test(fluxDownToken)||!await chrome.permissions.contains({origins:["http://127.0.0.1/*"]}))
     throw Error("请先在镜搜设置中连接 FluxDown 批量下载");
   const port = Number(fluxDownPort);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("FluxDown 端口无效");
@@ -5304,24 +5304,31 @@ async function sendFluxDownBatch(values) {
   if (fluxDownBatchActive) throw Error("已有一批图片正在提交 FluxDown");
   const {origin,headers} = await fluxDownConnection();
   const requests = new Map();
-  for (const value of Array.isArray(values) ? values : []) {
+  const input=Array.isArray(values)?values:[];let skippedInvalid=0,skippedDuplicates=0;
+  for (const value of input) {
     try {
-      const url = new URL(typeof value === "string" ? value : value?.url);
-      if (!/^https?:$/.test(url.protocol) || url.username || url.password || requests.has(url.href)) continue;
+      const url = JingSouGalleryQuality.externalDownloadUrl(typeof value === "string" ? value : value?.url);
+      if (!url){skippedInvalid++;continue;}
+      if (requests.has(url.href)){skippedDuplicates++;continue;}
       const request = {url:url.href};
       try {
-        const source = new URL(value?.sourcePage);
-        if (/^https?:$/.test(source.protocol) && !source.username && !source.password) request.referrer = source.origin + "/";
+        const source = JingSouGalleryQuality.externalDownloadUrl(value?.sourcePage);
+        if (source) request.referrer = source.origin + "/";
       } catch {}
       requests.set(url.href, request);
-    } catch {}
+    } catch {skippedInvalid++;}
   }
   if (!requests.size) throw Error("选中项没有可提交的网络图片链接");
   if (fluxDownBatchActive) throw Error("已有一批图片正在提交 FluxDown");
   fluxDownBatchActive = true;
   let queued = 0;
+  const result=(stopped)=>({queued,total:requests.size,requested:input.length,skippedInvalid,skippedDuplicates,...(stopped?{stopped}:{})});
   try {
     for (const entry of requests.values()) {
+      // Never keep submitting with a revoked permission or changed credentials.
+      let current;
+      try{current=await fluxDownConnection();}catch{return result("本机下载授权已变化，停止后续提交");}
+      if(current.origin!==origin||current.headers.Authorization!==headers.Authorization)return result("本机下载配置已变化，停止后续提交");
       let response;
       try {
         response = await fetch(origin + "/api/v1/tasks", {
@@ -5330,12 +5337,12 @@ async function sendFluxDownBatch(values) {
           body: JSON.stringify(entry), signal:AbortSignal.timeout(8000)
         });
       } catch {
-        return {queued,total:requests.size,stopped:"连接中断，最后一项状态未知，请在 FluxDown 内核对"};
+        return result("连接中断，最后一项状态未知，请在 FluxDown 内核对");
       }
-      if (!response.ok) return {queued,total:requests.size,stopped:fluxDownHttpError(response.status)};
+      if (!response.ok) return result(fluxDownHttpError(response.status));
       queued++;
     }
-    return {queued,total:requests.size};
+    return result();
   } finally {
     fluxDownBatchActive = false;
   }

@@ -74,7 +74,7 @@
         "docs/M148D-104-ENGINE-BUG22-AUDIT.md",
         "docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv"
       ],
-      "gap": "No evidence establishing highest live success rate; real-site adapters remain open",
+      "gap": "No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim",
       "review_evidence": []
     },
     {
@@ -96,9 +96,10 @@
       "paths": [
         "gallery-quality.js",
         "tests/m148-photo-evidence-sync.cjs",
-        "tests/cross-module-storage-download-regression.cjs"
+        "tests/cross-module-storage-download-regression.cjs",
+        "tests/main-v4-fluxdown-handoff-fence.cjs"
       ],
-      "gap": "local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open",
+      "gap": "local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN",
       "review_evidence": []
     },
     {

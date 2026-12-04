@@ -2190,9 +2190,9 @@ function sendToFluxDown(decisions) {
     $("#summary").textContent = "FluxDown 直传需要选中一张有网络链接的图片。多张可选择导出下载链接。";
     return;
   }
-  const source = new URL(decisions[0].url);
-  if (source.username || source.password) {
-    $("#summary").textContent = "请使用浏览器下载带身份信息的链接";
+  const source = JingSouGalleryQuality.externalDownloadUrl(decisions[0].url);
+  if (!source) {
+    $("#summary").textContent = "FluxDown 仅接收公开 HTTP(S) 图片地址；请核对链接或改用浏览器下载";
     return;
   }
   const destination = new URL("fluxdown://download");
@@ -2217,7 +2217,7 @@ async function downloadSelected() {
     try {
       const response = await chrome.runtime.sendMessage({type:"sendFluxDownBatch",images:decisions.map(({url,image}) => ({url,sourcePage:getImageSourcePage(image)}))});
       $("#summary").textContent = response.ok
-        ? `FluxDown 已接收 ${response.queued} / ${response.total} 项` + (response.stopped ? " · " + response.stopped : "，下载结果以 FluxDown 为准")
+        ? `FluxDown HTTP 提交成功 ${response.queued} / ${response.total} 项，跳过无效 ${response.skippedInvalid||0} 项、重复 ${response.skippedDuplicates||0} 项` + (response.stopped ? " · " + response.stopped : "；任务接收与下载完成请在 FluxDown 内核对")
         : response.error || "提交 FluxDown 失败";
     } catch (error) {
       $("#summary").textContent = error.message || "提交 FluxDown 失败";

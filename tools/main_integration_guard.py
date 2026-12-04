@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Initial V4 integration admission only: no writes, no merge, no cleanup.
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
-Exit 0 means source preservation including exact B02/B03 authorized deltas and legacy archive pins, NOT release approval.
+Exit 0 means source preservation including exact B02–B04 authorized deltas and legacy archive pins, NOT release approval.
 """
 import argparse, json, subprocess, sys
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
@@ -13,6 +13,18 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'background.js': {
+        'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
+        'after': ('100644', '1890c48614e436a8fac0884a5a1e9a510be8376a'),
+        'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
+        'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
+    },
+    'gallery.js': {
+        'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
+        'after': ('100644', '3c2fade82f0ecb3806f11b7f1899b48b8ad6ee49'),
+        'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
+        'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
+    },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
         'after': ('100644', '7e515e5e72e47de6cf8a9f6b8951831bc697b33b'),
@@ -27,7 +39,7 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', '8d779f2d8ea4ed8bde03bf2b2f0748f927ec8868'),
+        'after': ('100644', '4ac724a6677c6c38207723a48499baf308c8a287'),
         'test': 'tests/main-v4-photo-legacy-fence.cjs',
         'test_blob': ('100644', 'a2eed3927b64caffd73e11383c9a230445b75051'),
     },
