@@ -36,6 +36,12 @@ jobs:
                   raise SystemExit("archived branch blob missing or changed: "+row["archive"])
           print("Verified archived branch asset rows:",len(d["rows"]))
           PY
+      - name: Enumerate full recorded and current branch heads without deleting refs
+        if: success() || failure()
+        run: |
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          python tools/main_branch_audit.py --self-test
+          python tools/main_branch_audit.py --candidate HEAD --output "$RUNNER_TEMP/jingsou-branch-audit.json"
       - name: Replay exact historical Alpha4 defects with isolated original proof objects
         if: success() || failure()
         run: python tools/with_alpha4_replay.py node tests/resource-alpha4-bisect.cjs
@@ -63,7 +69,9 @@ jobs:
           from pathlib import Path
           d=json.loads((Path(os.environ['RUNNER_TEMP'])/'jingsou-original-regression.json').read_text())
           assert d['head']==os.environ['GITHUB_SHA'], 'wrong tested commit'
-          assert d['total']>=244 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
+          assert d['total']>=245 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
+          new=[r for r in d['results'] if r['file']=='main-v4-photo-legacy-fence.cjs']
+          assert len(new)==1 and new[0]['code']==0, 'B02 compatibility regression missing'
           PY
       - name: Prepare browser for offline integration checks
         id: browser_setup
@@ -90,6 +98,7 @@ jobs:
           path: |
             ${{ runner.temp }}/jingsou-original-regression.json
             ${{ runner.temp }}/jingsou-original-python-dom.json
+            ${{ runner.temp }}/jingsou-branch-audit.json
           if-no-files-found: warn
           retention-days: 14
       - name: Require semantic inheritance and real host evidence before merge admission

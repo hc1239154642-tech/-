@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Initial V4 integration admission only: no writes, no merge, no cleanup.
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
-Exit 0 means exact source preservation and legacy archive pins, NOT release approval.
+Exit 0 means source preservation including the exact B02 authorized delta and legacy archive pins, NOT release approval.
 """
 import argparse, json, subprocess, sys
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
@@ -9,6 +9,17 @@ SOURCE_TREE = 'fb9fd429b0741f30b46ac2d788926b8f94995b52'
 OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
 OLD_TREE = 'aa7d78608486a95b69b8ac02bd4cb73cf06ef21a'
 LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
+# One explicit reviewed repair. Every other original path and mode stays locked.
+# The immutable original remains at SOURCE. Any additional delta requires a new
+# before/after blob, a corresponding regression test, and review of this guard.
+AUTHORIZED = {
+    'gallery-quality.js': {
+        'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
+        'after': ('100644', '8d779f2d8ea4ed8bde03bf2b2f0748f927ec8868'),
+        'test': 'tests/main-v4-photo-legacy-fence.cjs',
+        'test_blob': ('100644', 'a2eed3927b64caffd73e11383c9a230445b75051'),
+    },
+}
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
         'archive/main-pre-v4-convergence-20261204': OLD}
 
@@ -28,6 +39,14 @@ def tree(ref):
 
 def difference(expected, actual):
     return sorted(p for p, ident in expected.items() if actual.get(p) != ident)
+
+def authorized_expected(source, candidate, authorized):
+    expected = dict(source)
+    for path, delta in authorized.items():
+        if source.get(path) != delta['before'] or candidate.get(delta['test']) != delta['test_blob']:
+            raise ValueError('authorized change baseline or regression identity mismatch: '+path)
+        expected[path] = delta['after']
+    return expected
 
 def verify_ledger(rows, old, source, candidate):
     if len(rows) != len({r['path'] for r in rows}) or {r['path'] for r in rows} != set(old) | set(source):
@@ -61,7 +80,8 @@ def check(ref):
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
     if len(old) != 281 or len(source) != 756:
         raise ValueError('baseline count mismatch')
-    lost = difference(source, candidate)
+    expected = authorized_expected(source, candidate, AUTHORIZED)
+    lost = difference(expected, candidate)
     if lost:
         raise ValueError('missing or changed V4 paths: ' + ', '.join(lost))
     ledger = json.loads(git('show', head + ':' + LEDGER))
@@ -69,7 +89,7 @@ def check(ref):
         raise ValueError('ledger baseline mismatch')
     verify_ledger(ledger['rows'], old, source, candidate)
     return {'head':head, 'candidate_tree':git('rev-parse',head+'^{tree}').decode().strip(),
-            'exact_v4_files':len(source), 'candidate_files':len(candidate),
+            'exact_v4_files':len(source)-len(AUTHORIZED), 'authorized_deltas':sorted(AUTHORIZED), 'candidate_files':len(candidate),
             'admission':'PASS', 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
 
 def self_test():
@@ -78,6 +98,16 @@ def self_test():
     assert difference({'a':a}, {}) == ['a']
     assert difference({'a':a}, {'a':b}) == ['a']
     assert difference({'a':a}, {'a':('100755','a')}) == ['a']
+    delta={'a':{'before':a,'after':b,'test':'test','test_blob':a}}
+    assert authorized_expected({'a':a},{'a':b,'test':a},delta)=={'a':b}
+    for bad in [{},{'a':b,'test':b}]:
+        try:
+            authorized_expected({'a':a},bad,delta)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('unverified delta accepted')
+    assert difference(authorized_expected({'a':a},{'test':a},delta),{'test':a})==['a']
     row = {'path':'legacy','old':{'mode':a[0],'sha':a[1]},'source':None,
            'proposed_destination':None,'disposition':'ARCHIVE_ONLY_PENDING_SEMANTIC_REVIEW'}
     verify_ledger([row], {'legacy':a}, {}, {})
