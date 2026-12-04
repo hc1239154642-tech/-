@@ -1548,10 +1548,11 @@ function makeCard(image, index, fetchIndex=index) {
     singleProgress("running",0,null,"单张核验：最多3个原图候选");
     originalSize.textContent="正在依次核验原图候选（最多3个）…";
     try{
+      // Request only the explicitly clicked card's origins in the original
+      // user gesture. Do not read any image until durable identity is rechecked.
+      await requestOriginalCandidateOrigins([image]);
       const fresh=await context.reread();
       if(!fresh){originalSize.textContent="图片已变化，未开始核验";singleProgress("cancelled",0,null,"图片已变化");return;}
-      await requestOriginalCandidateOrigins([fresh]);
-      if(!await context.reread()){originalSize.textContent="图片已变化，停止核验";singleProgress("cancelled",0,null,"图片已变化");return;}
       const checked=await JingSouGalleryQuality.verifyCandidates(fresh,
         async url=>{if(!await context.reread())throw Error("图片已变化");return measureOriginalImage(url,8000);},
         {maxCandidates:3,isCancelled:()=>!auditCurrent()});
