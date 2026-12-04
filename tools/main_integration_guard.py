@@ -225,7 +225,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '5a40811eb6b3d1ae9e05cb0e38e5b812983bd5a0'),
+        'after': ('100644', 'bc4efba8f8246d094a1c587fd70ba3af971340f9'),
         'test': 'tests/main-v4-product-selected-search-context.cjs',
         'test_blob': ('100644', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'),
     },
@@ -329,7 +329,7 @@ def check(ref):
             raise ValueError('final regression identity mismatch: '+name)
     if len(old) != 281 or len(source) != 756:
         raise ValueError('baseline count mismatch')
-    for name, sha in [('tests/main-v4-product-download-context.cjs','c76b3d71066fe1858c55bff0e1e86dd3f40a232b'),('tools/main_branch_audit.py','86c403ac554a4319758617f6ad71c8d46bb01e5e')]:
+    for name, sha in [('tests/main-v4-product-download-context.cjs','cf04879e46edf6be90df064affa0f1b7cabbfd25'),('tools/main_branch_audit.py','86c403ac554a4319758617f6ad71c8d46bb01e5e')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('batch 1 regression or audit identity mismatch: '+name)
     expected = authorized_expected(source, candidate, AUTHORIZED)
