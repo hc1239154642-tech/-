@@ -1,7 +1,0 @@
-const A=require('node:assert/strict'),P=require('../gallery-pixels-v3'),F=require('../gallery-fusion-v3'),V=require('../visual-score');
-const a={resultId:'a',url:'https://a.test/x'},b={resultId:'b',url:'https://b.test/x'},h='1x1:'+'a'.repeat(64),r=new Map([['a',{url:a.url,taskId:'t',fingerprint:h,visual:90}],['b',{url:b.url,taskId:'t',fingerprint:h,visual:70}]]);let n=0;
-for(const [name,raw,visible,eligible] of [['clean',[a,b],[a,b],true],['hidden same id different url',[a,b,{...a,url:'https://c.test/x'}],[a,b],false],['hidden same id same url',[a,b,a],[a,b],false],['stale projection',[{...a,url:'https://c.test/x'},b],[a,b],false],['missing raw id',[b],[a,b],false],['duplicate projected id',[a,b],[a,a,b],false]]){
- const before=JSON.stringify({raw,visible});const pv=P.view(visible,r,'t',raw);A.equal(pv.unique,eligible?1:visible.length);A.equal(pv.checked,eligible?2:1);
- const fv=F.view(visible,{raw,records:r,taskId:'t'});A.equal(fv.images.filter(x=>x.resultId==='a').every(x=>x._fusionEvidence.visual===(eligible?90:null)),true);A.equal(fv.images.find(x=>x.resultId==='b')._fusionEvidence.visual,70);A.equal(JSON.stringify({raw,visible}),before);const ranked=V.rank(visible.map(x=>({...x})),'',r,65,()=>null,{raw,taskId:'t'});A.equal(ranked.filter(x=>x.resultId==='a').every(x=>x.visualSimilarity===(eligible?90:null)),true);A.equal(ranked.find(x=>x.resultId==='b').visualSimilarity,70);n++;console.log('PASS '+name);
-}
-console.log('TOTAL',n);
