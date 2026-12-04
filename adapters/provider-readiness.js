@@ -34,9 +34,9 @@ async function run(ctx,io){
  let first=null;
  switch(p.kind){
   case "yandex":first=await io.yandex(p.timeoutMs,{handoffStatus:ctx.handoffStatus||""});break;
-  case "visual":await io.visual(p.timeoutMs);break;
-  case "pinterest":await io.pinterest(p.timeoutMs);break;
-  case "route":await io.route();break;
+  case "visual":{const value=await io.visual(p.timeoutMs);if(value?.images?.length)first=value;break;}
+  case "pinterest":{const value=await io.pinterest(p.timeoutMs);if(value?.images?.length)first=value;break;}
+  case "route":{const value=await io.route();if(value?.images?.length)first=value;break;}
   case "delay":await io.delay(p.delayMs);break;
   default:throw Error("ADAPTER_KIND_INVALID");
  }

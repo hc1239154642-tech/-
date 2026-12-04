@@ -1666,9 +1666,9 @@ async function waitForProviderReadiness(tabId,engine,{local,trusted,uploadStartU
     local,trusted,handoffStatus:uploadHandoff?.status||"",mode},{
     onStage,
     yandex:(ms,options)=>waitForYandexFirstResults(tabId,engine,ms,{...options,session,onEvidence,onLanding}),
-    visual:ms=>waitForVisualSearchResults(tabId,engine,ms,uploadStartUrl),
+    visual:ms=>waitForVisualSearchResults(tabId,engine,ms,uploadStartUrl,session),
     pinterest:ms=>waitForPinterestLensResults(tabId,ms,engine,session),
-    route:()=>waitForRecognizedResultRoute(tabId,engine,JingSouResultReadiness.waitMs(engine.id)),
+    route:()=>waitForRecognizedResultRoute(tabId,engine,JingSouResultReadiness.waitMs(engine.id),session),
     delay:ms=>new Promise(resolve=>setTimeout(resolve,collectorDelay(engine,ms)))
   });
 }
@@ -1686,13 +1686,16 @@ async function recoverCurrentResult(tabId,engine,{isCurrent,session=null}){
 }
 // Lenso renders its /zh/results/<task> route asynchronously after uploading.
 // A fixed sleep may finish before that route exists, leaving the gallery empty.
-async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000){
+async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000,session=null){
   const deadline=Date.now()+timeoutMs;
   let lastRoute="";
   while(Date.now()<deadline){
-    const current=(await requireCollectorTab(tabId)).url||"";
+    if(session)await session.current();
+    const currentTab=await requireCollectorTab(tabId),current=currentTab.url||"";
+    if(session&&(currentTab.pendingUrl||currentTab.status!=="complete")){await new Promise(resolve=>setTimeout(resolve,1100));continue;}
     if(current)lastRoute=current;
-    if(current&&(JingSouResultReadiness.resultRoute(engine.id,current) || ["znzmo-visual","jjkjnet-visual"].includes(engine.id))){
+    if(current&&(JingSouResultReadiness.resultRoute(engine.id,current) || !session&&["znzmo-visual","jjkjnet-visual"].includes(engine.id))){
+      if(session){try{const first=await readBoundReadinessImages(tabId,engine,current,session);if(first)return first;}catch(error){if(!/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error)))throw error;}await new Promise(resolve=>setTimeout(resolve,1100));continue;}
       if (["baidu","lenso","3d66-image","znzmo-visual","jjkjnet-visual","saucenao","ascii2d","iqdb","tineye"].includes(engine.id)) {
         try {
           const results = await collectImagesFromTab(tabId,engine,{primeScroll:false});
@@ -1754,7 +1757,7 @@ async function waitForPinterestLensResults(tabId, timeoutMs = 60000, engine={id:
         let images=await collectImagesFromTab(tabId,engine,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})});
         if(session)images=await session.accept(images,tab.url,receipt);
         const confirmed=JingSouResultConfirmation.check({engineId:engine.id,route:true,images});
-        if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url){if(session)await session.assertPublish();return {route:true,media:true,parsed:confirmed.count};}
+        if(confirmed.confirmed&&(await requireCollectorTab(tabId)).url===tab.url){if(session)await session.assertPublish();return {route:true,media:true,parsed:confirmed.count,...(session?{images:images.filter(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id))}: {})};}
       }catch(error){
         if(/TASK_CHANGED|SEARCH_TAB_REMOVED/.test(String(error?.message||error)))throw error;
         if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,500));continue;}
@@ -2072,7 +2075,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             count:added,durationMs:firstResultMs}]);
         }
         engineStatuses[engine.id]={...engineStatuses[engine.id],status:"searching",
-          stage:"YANDEX_FIRST_RESULTS_SAVED",count:added,parsed,firstResultMs,
+          stage:engine.id.startsWith("yandex")?"YANDEX_FIRST_RESULTS_SAVED":"RESULT_IMAGES_CONFIRMED",count:added,parsed,firstResultMs,
           firstBatchParsed,firstBatchAdded,batchCount:1};
         await publish(true);
       }
@@ -2745,21 +2748,41 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
     imageSearchRoute,bingVisualSurface,bingResultEvidence,bingCardCount,sogouSiteError};
 }
 
-async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "") {
+// Use the same actual parser before any scroll. Local upload evidence must
+// belong to the admitted result document; a DOM readiness hint is not a batch.
+async function readBoundReadinessImages(tabId,engine,url,session){
+  const receipt=await session.capture(url);
+  let images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl:receipt.url,documentId:receipt.documentId});
+  images=await session.accept(images,url,receipt);
+  const confirmed=JingSouResultConfirmation.check({engineId:engine.id,route:true,images});
+  if(!confirmed.confirmed)return null;
+  await session.assertPublish();
+  return {ready:true,route:true,media:true,parsed:confirmed.count,images:images.filter(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id))};
+}
+async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uploadStartUrl = "", session=null) {
   if (!uploadStartUrl) uploadStartUrl = (await chrome.tabs.get(tabId).catch(() => ({ url: "" }))).url || "";
   const startedAt=Date.now(),deadline=startedAt+timeoutMs;
   let last = "等待搜索页面响应";
   while (Date.now() < deadline) {
+    if(session){
+      await session.current();
+      const tab=await requireCollectorTab(tabId);
+      if(tab.pendingUrl||tab.status!=="complete"){await new Promise(resolve=>setTimeout(resolve,1200));continue;}
+      if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+        try{const first=await readBoundReadinessImages(tabId,engine,tab.url,session);if(first)return first;}
+        catch(error){if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,1200));continue;}if(/TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;last="结果图片尚不可读";}
+      }
+    }
     try {
       const [{ result }] = await executeReadAfterNavigation(tabId,()=>chrome.scripting.executeScript({ target: { tabId }, func: inspectVisualSearchResults, args: [engine.id, uploadStartUrl, true] }),{attempts:3,delayMs:350});
       if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络，请检查网站服务状态、图片格式与实际上传请求；不是结果采集失败");
-      if (result?.ready) {
+      if (!session&&result?.ready) {
         const current=await requireCollectorTab(tabId);
         if(JingSouResultReadiness.resultRoute(engine.id,current.url||""))return result;
       }
       // v1.17-compatible direct collection after this upload:
       // detect navigated Bing results, sample current cards, no language gate.
-      if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id) && Date.now()-startedAt>=900){
+      if(!session&&/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id) && Date.now()-startedAt>=900){
         const tab=await chrome.tabs.get(tabId).catch(()=>null);
         let candidate=false;
         try{
