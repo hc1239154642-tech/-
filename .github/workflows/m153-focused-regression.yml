@@ -85,14 +85,21 @@ jobs:
       - name: Build exact-commit private TEST package after all focused contracts pass
         if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
         run: |
-          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/JingSou_4.0.0.25_AD_TEST.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
-          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.25_AD_TEST.zip" "$GITHUB_SHA"
+          TEST_SHA=da360d4e09de54eff48a170673a11921a0484609
+          git diff --exit-code "$TEST_SHA" "$GITHUB_SHA" -- . ':!.github/workflows/m153-focused-regression.yml'
+          python tools/build_alpha.py "$TEST_SHA" "$RUNNER_TEMP/JingSou_4.0.0.25_AD_TEST.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.25_AD_TEST.zip" "$TEST_SHA"
           (cd "$RUNNER_TEMP" && sha256sum -c JingSou_4.0.0.25_AD_TEST.zip.sha256)
-      - name: Upload build verification evidence only (public repository; distribution license pending)
+          echo "e4ebb0dbce5e8fc66f753b35b1e69af36e6f9955d48f1d1723c7fa926620c27b  $RUNNER_TEMP/JingSou_4.0.0.25_AD_TEST.zip" | sha256sum -c -
+      # Owner-requested short-lived test delivery, not a public release or license approval.
+      - name: Upload owner-requested TEST package and checksum (not a release)
         if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
         uses: actions/upload-artifact@v4
         with:
-          name: jingsou-ad-test-checksum-${{ github.sha }}
-          path: ${{ runner.temp }}/JingSou_4.0.0.25_AD_TEST.zip.sha256
+          name: JingSou_4.0.0.25_AD_TEST
+          path: |
+            ${{ runner.temp }}/JingSou_4.0.0.25_AD_TEST.zip
+            ${{ runner.temp }}/JingSou_4.0.0.25_AD_TEST.zip.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
+          compression-level: 0
