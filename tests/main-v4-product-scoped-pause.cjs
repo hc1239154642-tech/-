@@ -137,4 +137,30 @@ async function exerciseRevision(scope,assert,URLImpl){
  ];
  let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
 }
-(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const r=await exercise(scope,collector,A.ok,URL),c=await exerciseCompletion(scope,learner,A.ok,URL),t=await exerciseToolbar(scope,collector,A.ok,URL),m=await exerciseMarkers(scope,A.ok,URL),v=await exerciseRevision(scope,A.ok,URL);for(const f of [...r.failed,...c.failed,...t.failed,...m.failed,...v.failed])console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total+'; completion: '+c.passed+'/'+c.total+'; toolbar: '+t.passed+'/'+t.total+'; markers: '+m.passed+'/'+m.total+'; revision: '+v.passed+'/'+v.total);A.equal(r.failed.length+c.failed.length+t.failed.length+m.failed.length+v.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
+async function exerciseReviewSelection(scope,learner,assert,URLImpl){
+ const module={exports:{}};new Function('module','URL',scope)(module,URLImpl);const S=module.exports;
+ const origin='https://example.test',s1='body > input:nth-of-type(1)',s2='body > input:nth-of-type(2)',s3='body > button:nth-of-type(1)';
+ const ev=selector=>({kind:'field',selector,signals:{modal:false,busy:false,alert:false},control:{tag:'input',type:'search',role:null}});
+ const row=(order,selector,frame='top')=>({order,site:origin,frame,events:[ev(selector)]});
+ const fixture=()=>({documents:[row(1,s1),{...row(4,s2),markerReview:[{kind:'trigger',selector:s3,triggerSelector:null,reviewOnly:true,order:7}]},row(9,s1,'iframe')]});
+ const pick=(...args)=>{assert(typeof S.scopedReviewCandidates==='function','review candidate API missing');return S.scopedReviewCandidates(...args)};
+ const reject=fn=>{try{fn();return false}catch{return true}};
+ const cases=[
+ ['only selected historical document',()=>{const x=pick(fixture(),4,origin);assert(x.length===2&&x[0].selector===s2&&x[0].number===1&&x[0].documentOrder===4,'cross-document index leak')}],
+ ['manual marker separately numbered and advisory',()=>{const x=pick(fixture(),4,origin)[1];assert(x.source==='marker'&&x.number===2&&x.selector===s3&&x.control===null&&x.reviewOnly,'marker missing or treated as action')}],
+ ['duplicate document order rejected',()=>{assert(typeof S.scopedReviewCandidates==='function','missing API');const f=fixture();f.documents.push(row(4,s1));assert(reject(()=>pick(f,4,origin)),'ambiguous order accepted')}],
+ ['wrong site and iframe rejected',()=>{assert(typeof S.scopedReviewCandidates==='function','missing API');assert(reject(()=>pick(fixture(),4,'https://other.test'))&&reject(()=>pick(fixture(),9,origin)),'wrong document scope accepted')}],
+ ['invalid marker prevents wrong index',()=>{assert(typeof S.scopedReviewCandidates==='function','missing API');const f=fixture();f.documents[1].markerReview[0].selector='input[value=secret]';assert(reject(()=>pick(f,4,origin)),'unsafe marker accepted')}],
+ ['duplicate marker type rejected',()=>{assert(typeof S.scopedReviewCandidates==='function','missing API');const f=fixture();f.documents[1].markerReview.push({...f.documents[1].markerReview[0]});assert(reject(()=>pick(f,4,origin)),'duplicate marker accepted')}],
+ ['UI binds order and refuses delayed changed selection',async()=>{
+  const a=learner.indexOf(' const reviewControls=()=>'),b=learner.indexOf("\n if($('resumeScopedLearning'))",a);assert(a>=0&&b>a,'review UI missing');
+  const nodes={scopedDocumentOrder:{value:'4'},scopedEventNumber:{value:'1'},repairScopedControl:{},listScopedReviewControls:{},scopedLearningStatus:{textContent:''}};
+  let calls=[];
+  new Function('$','JingSouScopedLearning','run','read','say','trace','origin',"let target={id:1,origin,url:origin+'/search'},doc='live',scopedTrace=trace;"+learner.slice(a,b))(id=>nodes[id],S,fn=>fn(),async(fn,args)=>{calls.push(args);nodes.scopedDocumentOrder.value='1';return {state:'unique-visible'}},()=>{},fixture(),origin);
+  let failed=false;try{await nodes.repairScopedControl.onclick()}catch{failed=true}
+  assert(failed&&calls.length===1&&calls[0][1]===s2&&calls[0][3]===true&&!nodes.scopedLearningStatus.textContent,'delayed result or wrong selector accepted');
+ }]
+ ];
+ let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
+}
+(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const groups=[await exercise(scope,collector,A.ok,URL),await exerciseCompletion(scope,learner,A.ok,URL),await exerciseToolbar(scope,collector,A.ok,URL),await exerciseMarkers(scope,A.ok,URL),await exerciseRevision(scope,A.ok,URL),await exerciseReviewSelection(scope,learner,A.ok,URL)];for(const g of groups){for(const f of g.failed)console.error(f);console.log('scoped group: '+g.passed+'/'+g.total);}A.equal(groups.reduce((n,g)=>n+g.failed.length,0),0);})().catch(e=>{console.error(e);process.exitCode=1});
