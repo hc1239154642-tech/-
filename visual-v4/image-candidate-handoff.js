@@ -317,7 +317,21 @@ async function reviewSavedCardPair(local,ids){
  return reviewCardPair(...ids.map(id=>rows.find(r=>r.candidateId===id)));
 }
 
-const api={reviewCardPair,reviewSavedCardPair,gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
+// An exported pair is only an invitation to review. Re-derive it from the
+// local ledger; never accept edited/imported selectors as proof or a rule.
+async function readCardPairReview(local,text,site){
+ if(typeof text!=='string'||new TextEncoder().encode(text).length>65536)throw Error('双样本审核草稿超限');
+ const raw=JSON.parse(text);
+ if(!raw||raw.schema!=='jingsou-card-pair-review-1'||!Array.isArray(raw.samples)||raw.samples.length!==2||
+    raw.samples.some(x=>!uuid(x?.candidateId)))throw Error('双样本审核草稿格式无效');
+ const expected=await reviewSavedCardPair(local,raw.samples.map(x=>x.candidateId));
+ // The export has a fixed field order. Reject altered or foreign evidence.
+ if(JSON.stringify(raw)!==JSON.stringify(expected))throw Error('审核草稿与本地候选证据不一致');
+ if(sourceUrl(site)!==site||new URL(site).origin!==expected.site)throw Error('审核草稿与所选站点不同源');
+ return expected;
+}
+
+const api={reviewCardPair,reviewSavedCardPair,readCardPairReview,gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.JingSouImageCandidateHandoff=api;
 })(globalThis);

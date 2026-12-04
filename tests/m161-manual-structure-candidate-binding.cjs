@@ -74,3 +74,19 @@ const extra={...cardStructure.candidates[0],selector:'article.item',tag:'article
 A.throws(()=>H.reviewCardPair({...saved,cardStructure:{...cardStructure,candidates:[...cardStructure.candidates,extra]}},
  {...second,cardStructure:{...cardStructure,candidates:[...cardStructure.candidates,extra]}}),/多个共同/);
 console.log('PASS independent pair review rejects duplicate documents, images, details, grants and ambiguous selectors');
+
+(async()=>{
+ const local={get:async key=>({[key]:[saved,second]})};
+ const text=JSON.stringify(review);
+ A.deepEqual(await H.readCardPairReview(local,text,grant.origin+'/'),review);
+ for(const invalid of [
+  {...review,cardSelector:'div.other'},
+  {...review,productionImport:true},
+  {...review,samples:[review.samples[0],review.samples[0]]},
+  {...review,missing:[]}
+ ])await A.rejects(()=>H.readCardPairReview(local,JSON.stringify(invalid),grant.origin+'/'));
+ await A.rejects(()=>H.readCardPairReview(local,text,'https://evil.example/'));
+ await A.rejects(()=>H.readCardPairReview({get:async()=>({})},text,grant.origin+'/'));
+ await A.rejects(()=>H.readCardPairReview(local,' '.repeat(65537),grant.origin+'/'));
+ console.log('PASS pair review rederived locally; altered, foreign, duplicate and missing evidence rejected');
+})().catch(e=>{console.error(e);process.exitCode=1;});
