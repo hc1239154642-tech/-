@@ -1196,7 +1196,7 @@ async function publishLegacyGallery(snapshot){
   const {taskId}=snapshot;
   await writeGalleryTask(snapshot,false);
   const saved=await readGalleryTask(taskId);
-  if(saved?.taskId!==taskId||saved.images?.length!==snapshot.images.length)throw Error("旧汇总结果保存未确认");
+  if(saved?.taskId!==taskId||saved.createdAt!==snapshot.createdAt||saved.sourceImage!==snapshot.sourceImage||saved.searchValue!==snapshot.searchValue||saved.images?.length!==snapshot.images.length)throw Error("旧汇总结果及参考图保存未确认");
   const tab=await chrome.tabs.create({url:`${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`,active:true});
   if(!Number.isInteger(tab?.id))throw Error("旧汇总图库打开未确认");
   galleryTabs.set(tab.id,taskId);
@@ -3386,8 +3386,9 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   engines=await filterNewSearchEngines(engines);
   if(engines.some(isCustomReverseEngine))throw Error("自定义识图暂不支持批量文件交接");
   if (!engines?.length) throw new Error("没有选择搜索网站");
-  const queue = (items || []).slice(0, 30);
-  if (!queue.length) throw new Error("没有可搜索的图片");
+  if(!Array.isArray(items)||!items.length||items.length>30)throw Error("批量图片必须为1至30张");
+  const queue=items;
+  if(queue.some(item=>!item||typeof item.dataUrl!=="string"||!/^data:image\/(?:png|jpeg|webp|gif|bmp);base64,/i.test(item.dataUrl)||item.dataUrl.length>Math.ceil(5*1024*1024/3)*4+128))throw Error("批量图片上传副本无效或超过5 MiB");
   const taskId = crypto.randomUUID();
   const task = { taskId, kind: "image", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, rotationInfo:safeRotationMetrics(item.rotationInfo), status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);

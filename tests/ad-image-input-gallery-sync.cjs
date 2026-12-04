@@ -20,6 +20,8 @@ const toDataUrl=async blob=>'data:'+blob.type+';base64,'+Buffer.from(await blob.
  A.match(g,/sourceImage:upload,keepTabs:/);
  A.match(g,/type:"batchSearch",engines:builtins,items/);
  A.match(b,/GALLERY_REFERENCE_WRITE_NOT_CONFIRMED/);
+ A.match(b,/saved.sourceImage!==snapshot.sourceImage/);
+ A.match(b,/items.length>30/);
  A.match(b,/sourceImage:row.sourceImage,rotationInfo:/);
  A.match(batch,/type:"openBatchItemGallery"/);
  // Run the actual snapshot gate with a fake committed row; no host/network.

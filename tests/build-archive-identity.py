@@ -3,6 +3,7 @@
 import hashlib
 import json
 import sys
+import subprocess
 import zipfile
 from pathlib import Path
 
@@ -18,7 +19,9 @@ with zipfile.ZipFile(archive) as z:
     identity = json.loads(z.read("BUILD-IDENTITY.json"))
     assert identity["source_commit"] == expected_commit, (identity.get("source_commit"), expected_commit)
     assert identity["version"] == manifest["version"], (identity.get("version"), manifest["version"])
-    assert manifest["version"] == "4.0.0.25", manifest["version"]
+    source_manifest = json.loads(subprocess.check_output(["git", "show", expected_commit + ":manifest.json"]))
+    assert manifest == source_manifest, "packaged manifest does not match pinned source"
+    assert identity["runtime_files"] == len(names), "runtime file count mismatch"
     for path in ("popup.html", "popup.js", "options.html", "options.js",
                  "engine-registry.js", "workspace-registry-status.js",
                  "visual-v4/index.html", "resource/hub.html"):
