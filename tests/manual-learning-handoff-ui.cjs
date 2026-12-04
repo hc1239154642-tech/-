@@ -4,7 +4,7 @@ const learner=fs.readFileSync('resource/learner.js','utf8'),html=fs.readFileSync
 A.match(learner,/async function openManualCandidateContext\([\s\S]*?JingSouManualLearningBridge\.read/);
 A.match(learner,/JingSouManualLearningBridge\.consume\(chrome\.storage\.session,navigator\.locks,token,tabId\)/);
 A.match(learner,/await bind\(\)[\s\S]*?JingSouManualLearningBridge\.consume/);
-A.match(learner,/manualCandidateContext\.formalExecutorEligible/);A.match(learner,/function assertManualCandidateAutomationAllowed\(action\)\{if\(manualCandidatePending\|\|/);A.match(learner,/const manualOnly=manualCandidatePending\|\|Boolean\(manualCandidateContext/);A.match(learner,/manualCandidatePending=true;controls\(\);[\s\S]*?await bind\(\)/);A.match(learner,/manualCandidateContext=consumed;manualCandidatePending=false/);A.match(learner,/人工候选交接未完成：[\s\S]*?controls\(\);\}/);
+A.match(learner,/manualCandidateContext\.formalExecutorEligible/);A.match(learner,/function assertManualCandidateAutomationAllowed\(action\)\{\s*if\(manualGrantContext&&action!==\x27图片候选交接\x27\)throw Error\([^\n]+\);\s*if\(manualCandidatePending\|\|/);A.match(learner,/const manualCandidateOnly=manualCandidatePending\|\|Boolean\(manualCandidateContext/);A.match(learner,/const manualOnly=manualCandidateOnly\|\|Boolean\(manualGrantContext\)/);A.match(learner,/manualCandidatePending=true;controls\(\);[\s\S]*?await bind\(\)/);A.match(learner,/manualCandidateContext=consumed;manualCandidatePending=false/);A.match(learner,/人工候选交接未完成：[\s\S]*?controls\(\);\}/);
 A.match(learner,/该官方候选当前仅允许人工交接/);
 A.match(learner,/\$\('testUpload'\)\.disabled=[^;]*\|\|manualOnly;/);
 A.match(learner,/\$\('checkUpload'\)\.disabled=[^;]*\|\|manualOnly;/);A.match(learner,/\$\('testUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{assertManualCandidateAutomationAllowed/);A.match(learner,/\$\('checkUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{assertManualCandidateAutomationAllowed/);
@@ -22,5 +22,5 @@ for(const id of guardedActions)A.match(learner,new RegExp("\\$\\('" + id + "'\\)
 A.match(learner,/async function currentForm\(\)\{assertManualCandidateAutomationAllowed/);
 A.match(learner,/\$\('sample'\)\.onclick=\(\)=>run\(\(\)=>\{assertManualCandidateAutomationAllowed/);
 A.match(learner,/\$\('registerUpload'\)\.onclick=\(\)=>run\(async\(\)=>\{[\s\S]*?manualCandidateContext\.formalExecutorEligible/);A.match(learner,/\$\('importWorkflowDraft'\)\.onchange=\(\)=>\{[\s\S]*?assertManualCandidateAutomationAllowed/);
-A.equal((learner.match(/assertManualCandidateAutomationAllowed\(/g)||[]).length,41);
+A.equal((learner.match(/assertManualCandidateAutomationAllowed\(/g)||[]).length,42);
 console.log('TOTAL 66 PASS; candidate identity, manual-only observation, auto-upload/collection disabled, non-production exports');

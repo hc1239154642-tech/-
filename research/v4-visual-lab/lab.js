@@ -10,7 +10,7 @@ function update(){revision++;send.disabled=busy||input.files.length!==1||!consen
 input.addEventListener('change',()=>{consent.checked=false;update();});consent.addEventListener('change',update);update();
 form.addEventListener('submit',async event=>{event.preventDefault();if(busy||!consent.checked||input.files.length!==1)return;const file=input.files[0],snapshot=revision;busy=true;send.disabled=true;try{const head=new Uint8Array(await file.slice(0,8).arrayBuffer());const result=adapter.checkHeader(file,head);if(snapshot!==revision||input.files[0]!==file||!adapter.canSubmit({selected:input.files.length,consent:consent.checked,headerResult:result,busy:false}))throw Error(result.ok?'选择或授权发生变化，请重新提交':`文件检查未通过：${result.code}`);const r=adapter.requestFor('v4-kagi');if(form.action!==r.action||form.method!==r.method||form.enctype!==r.enctype||input.name!==r.field)throw Error('提交目标不匹配');status.textContent='已发起提交；上传及搜索结果尚未确认。';HTMLFormElement.prototype.submit.call(form);}catch(err){busy=false;update();status.textContent=String(err.message||err);}});
 
-const ex=globalThis.V4Expansion;let staged=[],openedManualHandoff=null,confirmedManualGrant=null,learnerGrantContext=null;
+const ex=globalThis.V4Expansion;let staged=[],openedManualHandoff=null,confirmedManualGrant=null,learnerGrantContext=null,handoffEpoch=0;
 function clearStructureRead(){
  $('readStructure').disabled=true;
  $('readStructureStatus').textContent='';
@@ -31,6 +31,7 @@ function renderStructure(snapshot){
 }
 for(const x of catalog.filter(x=>x.mode==='manual'||x.mode==='semantic')){const option=add($('handoff'),'option',x.name);option.value=x.id;}
 function refreshHandoff(){
+ handoffEpoch++;
  openedManualHandoff=null;confirmedManualGrant=null;learnerGrantContext=null;
  $('confirmHandoff').disabled=true;$('openLearnerPicker').disabled=true;clearStructureRead();
  const x=catalog.find(x=>x.id===$('handoff').value);if(!x)return;
@@ -40,35 +41,39 @@ function refreshHandoff(){
 $('handoff').addEventListener('change',refreshHandoff);refreshHandoff();
 $('handoffLink').addEventListener('click',async event=>{
  const selected=catalog.find(x=>x.id===$('handoff').value);if(selected?.mode!=='manual')return;
- event.preventDefault();confirmedManualGrant=null;learnerGrantContext=null;$('openLearnerPicker').disabled=true;clearStructureRead();$('confirmHandoff').disabled=true;
+ event.preventDefault();const epoch=++handoffEpoch;openedManualHandoff=null;confirmedManualGrant=null;learnerGrantContext=null;$('openLearnerPicker').disabled=true;clearStructureRead();$('confirmHandoff').disabled=true;
  try{
   const message=JingSouLabBridge.manualRequest(JingSouEngineRegistry,V4Expansion,
    {type:'labRunFormalSearch',mode:'manual',action:'open-official-page',engineId:selected.id,consent:true});
   const r=await chrome.runtime.sendMessage(message);
-  if(!r?.ok||r.status!=='OFFICIAL_PAGE_OPENED')throw Error(r?.error||'官方页面打开未确认');
+  if(epoch!==handoffEpoch||$('handoff').value!==selected.id)return;
+  const receipt=JingSouManualHandoff.readReceipt(r,selected.id);
+  if(receipt.targetUrl!==new URL(selected.home).href||typeof r.handoffId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(r.handoffId))throw Error('人工交接回执身份无效');
   openedManualHandoff={engineId:selected.id,tabId:r.tabId,handoffId:r.handoffId};$('confirmHandoff').disabled=r.auditSaved!==true;
-  $('handoffInfo').textContent=ex.handoff(catalog,selected.id).instruction+
+  $('handoffInfo').textContent=receipt.instruction+' '+JingSouManualHandoff.formatLimits(receipt.limits)+
    (r.auditSaved===true?' 已打开官方页面，交接记录已保存；':' 已打开官方页面，但交接审计记录未能保存，请检查本地存储；')+
    '请本人完成上传和搜索，完成后返回本页点击“确认结果页”。镜搜不会自动上传或提交。';
- }catch(e){$('handoffInfo').textContent='人工交接失败：'+String(e?.message||e);}
+ }catch(e){if(epoch===handoffEpoch)$('handoffInfo').textContent='人工交接失败：'+String(e?.message||e);}
 });
 $('confirmHandoff').addEventListener('click',async()=>{
- const opened=openedManualHandoff;if(!opened)return;
+ const opened=openedManualHandoff;if(!opened||$('handoff').value!==opened.engineId)return;const epoch=handoffEpoch;
  try{
   const row=catalog.find(x=>x.id===opened.engineId);if(!row||row.mode!=='manual')throw Error('候选状态已变化');
   const origin=new URL(row.home).origin,granted=await chrome.permissions.request({origins:[origin+'/*']});
+  if(epoch!==handoffEpoch||opened!==openedManualHandoff)return;
   if(!granted)throw Error('未授予该网站读取权限；没有读取页面内容。');
   const message=JingSouLabBridge.manualConfirmationRequest(JingSouEngineRegistry,V4Expansion,
    {type:'confirmManualVisualResultsPage',mode:'manual',action:'confirm-results-page',engineId:opened.engineId,tabId:opened.tabId,handoffId:opened.handoffId,consent:true});
   const result=await chrome.runtime.sendMessage(message);
-  if(!result?.ok||result.status!=='RESULTS_PAGE_CONFIRMED')throw Error(result?.error||'结果页身份确认未完成');
+  if(epoch!==handoffEpoch||opened!==openedManualHandoff)return;
+  if(!result?.ok||result.status!=='RESULTS_PAGE_CONFIRMED'||result.engineId!==opened.engineId||result.tabId!==opened.tabId||result.origin!==origin||result.readOnly!==true||result.automatedUpload!==false||result.automatedSubmit!==false||result.automatedCollection!==false||typeof result.documentId!=='string'||!result.documentId||typeof result.grantToken!=='string'||!Number.isFinite(result.expiresAt)||result.expiresAt<=Date.now())throw Error(result?.error||'结果页身份确认未完成');
   confirmedManualGrant={engineId:opened.engineId,tabId:opened.tabId,grantToken:result.grantToken,expiresAt:result.expiresAt};
   learnerGrantContext={...confirmedManualGrant};$('openLearnerPicker').disabled=false;
   openedManualHandoff=null;$('confirmHandoff').disabled=true;$('readStructure').disabled=false;
   $('handoffInfo').textContent='结果页身份已确认：'+result.origin+' · 文档 '+result.documentId.slice(0,12)+
    '；只读身份凭证有效5分钟；Chrome 单站权限会保留，需在扩展管理中撤销。尚未采集图片。';
   $('readStructureStatus').textContent='已确认页面身份。点击“只读检查结果页结构”后才会读取有限结构统计。';
- }catch(error){$('handoffInfo').textContent='结果页确认失败：'+String(error?.message||error);}
+ }catch(error){if(epoch===handoffEpoch)$('handoffInfo').textContent='结果页确认失败：'+String(error?.message||error);}
 });
 $('openLearnerPicker').addEventListener('click',async()=>{
  const grant=learnerGrantContext;if(!grant)return;
@@ -80,7 +85,7 @@ $('openLearnerPicker').addEventListener('click',async()=>{
  }catch(error){$('readStructureStatus').textContent='学习器打开失败：'+String(error?.message||error);}
 });
 $('readStructure').addEventListener('click',async()=>{
- const grant=confirmedManualGrant;if(!grant)return;
+ const grant=confirmedManualGrant;if(!grant)return;const epoch=handoffEpoch;
  if(Date.now()>=grant.expiresAt){confirmedManualGrant=null;clearStructureRead();$('readStructureStatus').textContent='只读身份凭证已过期，请重新打开官网并确认结果页。';return;}
  $('readStructure').disabled=true;$('readStructureStatus').textContent='正在执行有界只读结构检查……';
  try{
@@ -88,10 +93,12 @@ $('readStructure').addEventListener('click',async()=>{
    {type:'readManualVisualResultsPage',mode:'manual',action:'read-only-structure',engineId:grant.engineId,
     tabId:grant.tabId,grantToken:grant.grantToken,consent:true});
   const result=await chrome.runtime.sendMessage(message);
+  if(epoch!==handoffEpoch||grant!==confirmedManualGrant)return;
   if(!result?.ok||result.status!=='READ_ONLY_STRUCTURE_CAPTURED')throw Error(result?.error||'只读结构样本未确认');
   renderStructure(result.snapshot);confirmedManualGrant=null;
   $('readStructureStatus').textContent='结构样本已保存（'+(result.duplicate?'读取回执重放':'本次读取')+'）。它仅是未核验结构证据，不代表结果卡、图片来源或分页规则已验证；未生成 parser、未写入图库。';
  }catch(error){
+  if(epoch!==handoffEpoch||grant!==confirmedManualGrant)return;
   $('readStructureStatus').textContent='只读结构检查失败：'+String(error?.message||error);
   if(Date.now()>=grant.expiresAt)confirmedManualGrant=null;else $('readStructure').disabled=false;
  }
