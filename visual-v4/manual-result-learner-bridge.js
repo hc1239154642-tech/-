@@ -1,6 +1,7 @@
 /* Binds a manually confirmed result-page grant to the existing learner image picker. */
 (function(root){
 'use strict';
+const Snapshot=typeof module==='object'&&module.exports?require('./manual-result-snapshot.js'):root.JingSouManualResultSnapshot;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ENGINE=/^[a-z0-9][a-z0-9._:-]{0,127}$/i;
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -40,10 +41,11 @@ async function verify(context,deps){
     !target||target.id!==context.tabId||typeof target.url!=='string'||
     typeof target.origin!=='string'||typeof documentId!=='string'||!documentId||documentId.length>180)
   throw Error('人工结果页学习器环境或文档身份无效');
- const saved=await chrome.storage.local.get(['manualResultPageGrants','manualHandoffHistory']);
+ const saved=await chrome.storage.local.get(['manualResultPageGrants','manualHandoffHistory','manualResultPageSnapshots']);
  const grants=Array.isArray(saved.manualResultPageGrants)?saved.manualResultPageGrants:[];
- const grant=[...grants].reverse().find(row=>row?.token===context.grantToken);
- if(!grant)throw Error('人工结果页只读凭证不存在');
+ const matchingGrants=grants.filter(row=>row?.token===context.grantToken);
+ if(matchingGrants.length!==1)throw Error('人工结果页只读凭证不存在或身份重复');
+ const grant=matchingGrants[0];
  if(grant.engineId!==context.engineId||grant.tabId!==context.tabId||grant.documentId!==documentId||
     typeof grant.handoffId!=='string'||!UUID.test(grant.handoffId)||
     !Number.isSafeInteger(grant.authorizedAt)||grant.authorizedAt>now||
@@ -68,7 +70,18 @@ async function verify(context,deps){
   throw Error('人工结果页确认历史已变化');
  if(await chrome.permissions.contains({origins:[grant.origin+'/*']})!==true)
   throw Error('Chrome 单站读取权限已撤销');
- return Object.freeze({engineId:grant.engineId,handoffId:grant.handoffId,grantExpiresAt:grant.expiresAt});
+ const snapshots=Array.isArray(saved.manualResultPageSnapshots)?saved.manualResultPageSnapshots:[];
+ const matchingSnapshots=snapshots.filter(row=>row?.grantToken===context.grantToken);
+ let structureEvidence=null;
+ if(grant.status==='READ_ONLY_STRUCTURE_CAPTURED'){
+  if(matchingSnapshots.length!==1||!Snapshot?.validateStoredSnapshot)throw Error('已确认的结构样本缺失、重复或校验模块不可用');
+  structureEvidence=Snapshot.validateStoredSnapshot(matchingSnapshots[0].snapshot,grant,now);
+  if(!structureEvidence)throw Error('已确认的结构样本与授权身份不匹配或内容损坏');
+ }else if(grant.snapshotId!==undefined||grant.capturedAt!==undefined||matchingSnapshots.length){
+  throw Error('未确认结构样本的授权记录包含冲突回执');
+ }
+ return Object.freeze({engineId:grant.engineId,handoffId:grant.handoffId,grantExpiresAt:grant.expiresAt,
+  ...(structureEvidence?{structureSnapshotId:structureEvidence.snapshotId,structureCapturedAt:structureEvidence.capturedAt}:{})});
 }
 const api=Object.freeze({validContext,fromSearch,buildLearnerUrl,verify});
 if(typeof module==='object'&&module.exports)module.exports=api;

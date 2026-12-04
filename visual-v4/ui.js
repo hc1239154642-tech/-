@@ -118,7 +118,8 @@ controls();refresh();
   const note=document.createElement('p');note.textContent='观察站点：'+row.sourceOrigin+'；详情及原图均未认证；不自动下载或导入正式图库。';
   const identity=document.createElement('p');
   identity.textContent=row.manualContext
-   ? '人工交接来源 '+row.manualContext.engineId+' · 交接 '+row.manualContext.handoffId.slice(0,8)
+   ? '人工交接来源 '+row.manualContext.engineId+' · 交接 '+row.manualContext.handoffId.slice(0,8)+
+     (row.manualContext.structureSnapshotId?' · 结构样本 '+row.manualContext.structureSnapshotId.slice(0,8)+'（未核验）':' · 未附结构样本')
    : row.provenance
     ? '图库来源 '+row.provenance.taskId+' · '+row.provenance.engineId+' · '+row.provenance.resultId
     : '外部观察';

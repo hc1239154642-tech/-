@@ -1,0 +1,47 @@
+'use strict';
+const A=require('node:assert/strict');
+const Snapshot=require('../visual-v4/manual-result-snapshot.js');
+const H=require('../visual-v4/image-candidate-handoff.js');
+const NOW=1796271000000,engineId='v4-stocksy',handoffId='423e4567-e89b-42d3-a456-426614174000';
+const snapshotId='523e4567-e89b-42d3-a456-426614174000',authorizedAt=NOW-60000,expiresAt=NOW+240000,capturedAt=NOW-30000;
+const grant={engineId,handoffId,origin:'https://www.stocksy.com',pageUrl:'https://www.stocksy.com/search',
+ authorizedAt,expiresAt,snapshotId,capturedAt};
+const snapshot={schema:'jingsou-manual-page-structure-1',status:'UNVERIFIED_STRUCTURE_ONLY',
+ engineId,handoffId,origin:grant.origin,pagePath:grant.pageUrl,capturedAt,snapshotId,
+ counts:{images:5,loadedImages:4,laidOutImages:4,imageScanCount:5,links:8,videos:0,sources:0,
+  pictures:3,articles:0,figures:2,listItems:0,buttons:1,fileInputs:0,scannedNodes:12},
+ signatures:[{tag:'div',classes:['photo-card'],count:3,samples:[{childCount:4,imageDescendants:1,linkDescendants:1}]}],
+ truncated:false,readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
+A.deepEqual(Snapshot.validateStoredSnapshot(snapshot,grant,NOW),{snapshotId,capturedAt});
+for(const invalid of [
+ {...snapshot,snapshotId:'bad'},
+ {...snapshot,handoffId:'other'},
+ {...snapshot,origin:'https://evil.example'},
+ {...snapshot,pagePath:'https://www.stocksy.com/other'},
+ {...snapshot,capturedAt:expiresAt},
+ {...snapshot,counts:{...snapshot.counts,images:-1}},
+ {...snapshot,counts:{...snapshot.counts,extra:1}},
+ {...snapshot,signatures:[{...snapshot.signatures[0],classes:['bad class']}]},
+ {...snapshot,signatures:[{...snapshot.signatures[0],samples:[{childCount:1,imageDescendants:0,linkDescendants:0,privateText:'x'}]}]},
+ {...snapshot,privateText:'page contents'},
+ {...snapshot,automatedSubmit:true}
+])A.equal(Snapshot.validateStoredSnapshot(invalid,grant,NOW),null);
+A.equal(Snapshot.validateStoredSnapshot(snapshot,{...grant,snapshotId:'other'},NOW),null);
+A.equal(Snapshot.validateStoredSnapshot(snapshot,grant,expiresAt),null);
+console.log('PASS stored structure snapshot is exact, bounded, non-content, read-only and grant-bound');
+
+const manualContext={engineId,handoffId,grantExpiresAt:expiresAt,structureSnapshotId:snapshotId,structureCapturedAt:capturedAt};
+const row=H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:grant.pageUrl,
+ imageUrl:'https://images.stocksy.com/photo-1.jpg',width:640,height:480,detailCandidateUrl:'https://www.stocksy.com/detail/1',
+ manualContext},NOW);
+A.equal(H.validPending(row,NOW),true);
+A.deepEqual(row.manualContext,manualContext);
+A.equal(H.validPending({...row,manualContext:{...manualContext,structureSnapshotId:'bad'}},NOW),false);
+A.equal(H.validPending({...row,manualContext:{...manualContext,structureCapturedAt:NOW+1}},NOW),false);
+A.equal(H.validPending({...row,manualContext:{engineId,handoffId,grantExpiresAt:expiresAt,structureSnapshotId:snapshotId}},NOW),false);
+const legacy=H.make({sourceTabId:7,sourceDocumentId:'doc-2',sourcePage:grant.pageUrl,
+ imageUrl:'https://images.stocksy.com/photo-2.jpg',width:320,height:240,
+ manualContext:{engineId,handoffId,grantExpiresAt:expiresAt}},NOW);
+A.equal(H.validPending(legacy,NOW),true,'legacy grant-only candidate context remains compatible');
+A.equal(H.exportRecord({...row,acceptedAt:NOW,status:'received-unverified'}).candidate.manualContext.structureSnapshotId,snapshotId);
+console.log('PASS image candidate ledger preserves the structure snapshot ID without persisting the grant token');

@@ -45,6 +45,8 @@ jobs:
         run: node tests/m155-marked-image-relation.cjs
       - name: M159 manual result grant to learner candidate handoff
         run: node tests/m159-manual-grant-learner-bridge.cjs
+      - name: M161 manual structure snapshot to image candidate binding
+        run: node tests/m161-manual-structure-candidate-binding.cjs
       - name: M160 bookmark tree filter and selected-site keyword dispatch
         run: node tests/m160-bookmark-tree-selection.cjs
       - name: Verify single/multi-document action-session persistence

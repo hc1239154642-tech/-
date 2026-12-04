@@ -84,9 +84,18 @@ function validDetail(row){
 }
 function validManualContext(value,createdAt){
  if(value===undefined)return true;
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).sort().join(',')!=='engineId,grantExpiresAt,handoffId')return false;
- return typeof value.engineId==='string'&&/^[a-z0-9][a-z0-9._:-]{0,127}$/i.test(value.engineId)&&
-  uuid(value.handoffId)&&int(value.grantExpiresAt,createdAt+1,createdAt+TTL);
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ const keys=Object.keys(value).sort().join(',');
+ const basic='engineId,grantExpiresAt,handoffId',structured='engineId,grantExpiresAt,handoffId,structureCapturedAt,structureSnapshotId';
+ if(keys!==basic&&keys!==structured)return false;
+ if(typeof value.engineId!=='string'||!/^[a-z0-9][a-z0-9._:-]{0,127}$/i.test(value.engineId)||
+    !uuid(value.handoffId)||!int(value.grantExpiresAt,createdAt+1,createdAt+TTL))return false;
+ if(keys===structured){
+  const authorizedAt=value.grantExpiresAt-TTL;
+  if(!uuid(value.structureSnapshotId)||!int(value.structureCapturedAt,authorizedAt,createdAt)||
+     value.structureCapturedAt>=value.grantExpiresAt)return false;
+ }
+ return true;
 }
 function recordKeys(row,keys){
  const optional=['provenance','detailCandidateUrl','manualContext'].filter(k=>row[k]!==undefined);
