@@ -518,6 +518,7 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
      if(matches.length<2||matches.length>200||!matches.includes(node)||images<1||images>20||links<1||links>20)continue;
      const childCount=Number(node.children?.length||0);
      if(!Number.isSafeInteger(childCount)||childCount<0||childCount>100000)continue;
+     if(candidates.some(row=>row.selector===selector))continue;
      candidates.push({selector,tag,classes,matchCount:matches.length,childCount,imageCount:images,linkCount:links});
      if(candidates.length>=8)break;
     }

@@ -105,7 +105,7 @@ controls();refresh();
  const H=globalThis.JingSouImageCandidateHandoff;
  if(!H||!document.getElementById('learnerCandidateSection'))return;
  const $id=id=>document.getElementById(id),params=new URLSearchParams(location.search);
- let pending=null,selected=null,saved=[],decisionBusy=false;
+ let pending=null,selected=null,saved=[],decisionBusy=false;const pairIds=new Set();
  const say=message=>{$id('learnerCandidateStatus').textContent=message;};
  function link(parent,label,url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';parent.append(a);}
  function candidateCard(row,container,isPending=false){
@@ -130,12 +130,15 @@ controls();refresh();
   const receipt=document.createElement('p');
   receipt.textContent='候选 '+row.candidateId+' · 目标 独立视觉证据库'+(row.acceptedAt?' · 已接收 '+new Date(row.acceptedAt).toLocaleString():' · 待接收');
   card.append(title,meta,source,image,detail,structure,identity,receipt,note);
-  if(!isPending){const choose=document.createElement('button');choose.type='button';choose.textContent='选择此条证据';choose.onclick=()=>{if(decisionBusy)return;selected=row;updateControls();say('已选择 '+row.candidateId+'；仍为未核验候选。');};card.append(choose);}
+  if(!isPending){const choose=document.createElement('button');choose.type='button';choose.textContent='选择此条证据';choose.onclick=()=>{if(decisionBusy)return;selected=row;updateControls();say('已选择 '+row.candidateId+'；仍为未核验候选。');};card.append(choose);
+   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=pairIds.has(row.candidateId);
+   check.onchange=()=>{if(decisionBusy||check.checked&&pairIds.size>=2){check.checked=pairIds.has(row.candidateId);return;}if(check.checked)pairIds.add(row.candidateId);else pairIds.delete(row.candidateId);updateControls();};
+   label.append(check,document.createTextNode('加入双样本对照'));card.append(label);}
   container.append(card);
  }
- function updateControls(){$id('learnerCandidateAccept').disabled=decisionBusy||!pending;$id('learnerCandidateReject').disabled=decisionBusy||!pending;$id('learnerCandidateExport').disabled=decisionBusy||!selected||!H.validSaved(selected);$id('learnerCandidateRefresh').disabled=decisionBusy;}
+ function updateControls(){$id('learnerCandidateAccept').disabled=decisionBusy||!pending;$id('learnerCandidateReject').disabled=decisionBusy||!pending;$id('learnerCandidateExport').disabled=decisionBusy||!selected||!H.validSaved(selected);$id('learnerCandidateRefresh').disabled=decisionBusy;$id('learnerPairExport').disabled=decisionBusy||pairIds.size!==2;$id('learnerPairStatus').textContent='已选 '+pairIds.size+'/2 条；审核草稿不会部署规则。';}
  async function refresh(){
-  pending=null;selected=null;saved=[];$id('learnerCandidateSummary').textContent='';$id('learnerCandidatePending').replaceChildren();$id('learnerCandidateRows').replaceChildren();
+  pending=null;selected=null;saved=[];pairIds.clear();$id('learnerCandidateSummary').textContent='';$id('learnerCandidatePending').replaceChildren();$id('learnerCandidateRows').replaceChildren();
   try{
    const token=params.get('imageHandoff');
    if(token){pending=await H.receive(chrome.storage.session,token);candidateCard(pending,$id('learnerCandidatePending'),true);say('已读取一次性交接：目标来源与图片尺寸已绑定；请确认归档。');}
@@ -175,6 +178,17 @@ controls();refresh();
   if(decisionBusy||!selected||!H.validSaved(selected))return;
   try{const pack=H.exportRecord(selected),blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('学习器图片候选证据',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('已导出独立候选证据；仍未认证原图或许可。');}
   catch(error){say('导出失败：'+String(error?.message||error));}
+ };
+ $id('learnerPairExport').onclick=async()=>{
+  if(decisionBusy||pairIds.size!==2)return;
+  decisionBusy=true;updateControls();
+  try{
+   const pack=await H.reviewSavedCardPair(chrome.storage.local,[...pairIds]);
+   const blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=JingSouExportNames.filename('双样本结果卡审核草稿',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   say('共同结构 '+pack.cardSelector+'；已请求导出非执行审核草稿。标题、链接、封面及实机双样本仍须核验。');
+  }catch(error){say('双样本审核未通过：'+String(error?.message||error));}
+  finally{decisionBusy=false;updateControls();}
  };
  $id('learnerCandidateRefresh').onclick=()=>{if(!decisionBusy)void refresh();};void refresh();
 })();

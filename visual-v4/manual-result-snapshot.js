@@ -8,7 +8,9 @@ const keys=value=>value&&typeof value==='object'&&!Array.isArray(value)?Object.k
 function validateStoredSnapshot(snapshot,grant,now=Date.now()){
  try{
   const expected='automatedCollection,automatedSubmit,automatedUpload,capturedAt,counts,engineId,handoffId,origin,pagePath,readOnly,schema,signatures,snapshotId,status,truncated';
-  if(keys(snapshot)!==expected||!grant||typeof grant!=='object'||!Number.isSafeInteger(now)||now<0)return null;
+  if(keys(snapshot)!==expected||!grant||typeof grant!=='object'||!Number.isSafeInteger(now)||now<0||
+     !Number.isSafeInteger(grant.authorizedAt)||!Number.isSafeInteger(grant.expiresAt)||
+     grant.authorizedAt<0||grant.authorizedAt>now||grant.expiresAt!==grant.authorizedAt+300000||now>=grant.expiresAt)return null;
   if(snapshot.schema!=='jingsou-manual-page-structure-1'||snapshot.status!=='UNVERIFIED_STRUCTURE_ONLY'||
      snapshot.engineId!==grant.engineId||snapshot.handoffId!==grant.handoffId||snapshot.origin!==grant.origin||
      snapshot.pagePath!==grant.pageUrl||snapshot.snapshotId!==grant.snapshotId||

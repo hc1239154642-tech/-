@@ -60,3 +60,17 @@ A.equal(H.validSaved(saved),true);
 A.equal(H.exportRecord(saved).candidate.manualContext.structureSnapshotId,snapshotId);
 A.equal(H.exportRecord(saved).candidate.cardStructure.candidates[0].selector,'div.photo-card');
 console.log('PASS image candidate ledger preserves the structure snapshot ID without persisting the grant token');
+const second={...saved,candidateId:'623e4567-e89b-42d3-a456-426614174000',sourceDocumentId:'doc-2',
+ imageUrl:'https://images.stocksy.com/photo-2.jpg',detailCandidateUrl:grant.origin+'/detail/2',
+ manualContext:{...saved.manualContext,handoffId:'723e4567-e89b-42d3-a456-426614174000',structureSnapshotId:'823e4567-e89b-42d3-a456-426614174000'}};
+const review=H.reviewCardPair(saved,second);
+A.equal(review.cardSelector,'div.photo-card');A.equal(review.productionImport,false);A.equal(review.status,'REVIEW_ONLY');
+for(const bad of [saved,{...second,sourceDocumentId:saved.sourceDocumentId},{...second,imageUrl:saved.imageUrl},
+ {...second,detailCandidateUrl:saved.detailCandidateUrl},{...second,manualContext:saved.manualContext},
+ {...second,cardStructure:undefined}]){
+ A.throws(()=>H.reviewCardPair(saved,bad));
+}
+const extra={...cardStructure.candidates[0],selector:'article.item',tag:'article',classes:['item']};
+A.throws(()=>H.reviewCardPair({...saved,cardStructure:{...cardStructure,candidates:[...cardStructure.candidates,extra]}},
+ {...second,cardStructure:{...cardStructure,candidates:[...cardStructure.candidates,extra]}}),/多个共同/);
+console.log('PASS independent pair review rejects duplicate documents, images, details, grants and ambiguous selectors');

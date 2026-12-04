@@ -285,7 +285,39 @@ function exportRecord(row){
  return {schema:'jingsou-learner-image-candidate-1',productionImport:false,candidate:{...row,
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'}};
 }
-const api={gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
+
+/* Two independent observations can propose a common card selector, never a complete executable rule. */
+function reviewCardPair(a,b){
+ if(!validSaved(a)||!validSaved(b)||a.candidateId===b.candidateId)throw Error('请选择两条已归档的不同候选');
+ if(a.sourceOrigin!==b.sourceOrigin||a.sourcePage!==b.sourcePage||
+    a.sourceDocumentId===b.sourceDocumentId||a.imageUrl===b.imageUrl||
+    !a.detailCandidateUrl||!b.detailCandidateUrl||a.detailCandidateUrl===b.detailCandidateUrl)
+  throw Error('需要同一结果页路径、两个独立文档、不同图片及详情链接');
+ if(Boolean(a.manualContext)!==Boolean(b.manualContext))throw Error('两条样本的人工交接类型不同');
+ if(a.manualContext&&(
+    a.manualContext.engineId!==b.manualContext.engineId||
+    a.manualContext.handoffId===b.manualContext.handoffId||
+    !a.manualContext.structureSnapshotId||!b.manualContext.structureSnapshotId||
+    a.manualContext.structureSnapshotId===b.manualContext.structureSnapshotId))
+  throw Error('人工候选须来自同引擎的两次独立结构观察及交接');
+ if(!a.cardStructure||!b.cardStructure)throw Error('缺少结果卡结构观察');
+ const common=a.cardStructure.candidates.filter(x=>b.cardStructure.candidates.some(y=>
+  x.selector===y.selector&&x.imageCount===y.imageCount&&x.linkCount===y.linkCount&&
+  x.childCount===y.childCount&&x.imageCount===1&&x.linkCount===1));
+ if(common.length!==1)throw Error(common.length?'存在多个共同结果卡候选，须人工缩小范围':'未得到一致且唯一的结果卡结构候选');
+ return {schema:'jingsou-card-pair-review-1',version:1,status:'REVIEW_ONLY',productionImport:false,
+  site:a.sourceOrigin,sourcePage:a.sourcePage,cardSelector:common[0].selector,
+  samples:[a,b].map(r=>({candidateId:r.candidateId,sourceDocumentId:r.sourceDocumentId,imageUrl:r.imageUrl,
+   detailCandidateUrl:r.detailCandidateUrl,...(r.manualContext?.structureSnapshotId?{structureSnapshotId:r.manualContext.structureSnapshotId}:{})})),
+  missing:['title','link','cover','live-two-keyword-samples','negative-example-review']};
+}
+async function reviewSavedCardPair(local,ids){
+ if(!Array.isArray(ids)||ids.length!==2||ids[0]===ids[1])throw Error('请选择两条不同候选');
+ const rows=await list(local);
+ return reviewCardPair(...ids.map(id=>rows.find(r=>r.candidateId===id)));
+}
+
+const api={reviewCardPair,reviewSavedCardPair,gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.JingSouImageCandidateHandoff=api;
 })(globalThis);

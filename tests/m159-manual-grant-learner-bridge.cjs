@@ -37,7 +37,7 @@ function fixture(options={}){
 (async()=>{
  A.deepEqual(B.fromSearch('?tab=7&manualEngine=v4-stocksy&manualGrant='+token),context);
  A.equal(B.fromSearch('?tab=7'),null);
- A.throws(()=>B.fromSearch('?tab=7&manualEngine=v4-stocksy'),/参数无效/);
+ A.throws(()=>B.fromSearch('?tab=7&manualEngine=v4-stocksy'),/参数重复或缺失/);
  A.throws(()=>B.fromSearch('?tab=7&manualEngine=v4-stocksy&manualGrant=bad'),/参数无效/);
  for(const query of [
   '?tab=7&tab=8&manualEngine=v4-stocksy&manualGrant='+token,

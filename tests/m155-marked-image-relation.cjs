@@ -46,7 +46,7 @@ A.equal(observe({image:{naturalWidth:0}}).status,'unavailable');
 console.log('PASS ambiguous, hidden, sensitive, cross-origin and incomplete DOM observations cannot acquire a detail link');
 function runFixture(opts={}){
  const button={};let calls=0,puts=0,tabs=0,saved;
- const ctx={target:{id:7,url:page},doc:'doc-1',gallerySource:null,
+ const ctx={target:{id:7,url:page},doc:'doc-1',gallerySource:null,manualGrantContext:null,assertManualCandidateAutomationAllowed:()=>{},
   $:id=>{A.equal(id,'handoffMarkedImage');return button;},run:fn=>fn(),
   liveMarker:async(kind,mode)=>{
    A.equal(kind,'image');A.equal(mode,'image-relation-read');calls++;
