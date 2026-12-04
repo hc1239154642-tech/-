@@ -1525,8 +1525,10 @@ function makeCard(image, index, fetchIndex=index) {
     event.preventDefault();event.stopPropagation();
     if(verifyButton.disabled||highResolutionVerificationRunning||
        highResolutionCardVerificationRunning)return;
+    const context=captureCardAction(image,cardTaskId,cardCreatedAt);
+    if(!context.current())return;
     const singleProgress=(phase,completed=0,checked=null,message="")=>
-      JingSouHDProgress.update($("#highResolutionProgress"),{
+      context.taskCurrent()&&JingSouHDProgress.update($("#highResolutionProgress"),{
         phase,total:1,completed,
         large:checked?.status==="verified-large"?1:0,
         below:checked?.status==="verified-below-threshold"?1:0,
@@ -1536,27 +1538,30 @@ function makeCard(image, index, fetchIndex=index) {
         recovered:checked?.attempted>1&&String(checked?.status||"").startsWith("verified-")?1:0,
         message
       });
-    const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0,preview=image.url||"",
+    const {taskId,createdAt}=context,preview=image.url||"",
       selectionId=resultSelectionId(image),
       auditIdentity=JingSouGalleryQuality.originalAuditIdentity(image);
-    const auditCurrent=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
+    const auditCurrent=context.current;
     originalSize.hidden=false;
     verifyButton.disabled=true;
     highResolutionCardVerificationRunning=true;
     singleProgress("running",0,null,"单张核验：最多3个原图候选");
     originalSize.textContent="正在依次核验原图候选（最多3个）…";
     try{
-      await requestOriginalCandidateOrigins([image]);
-      const checked=await JingSouGalleryQuality.verifyCandidates(image,
-        url=>measureOriginalImage(url,8000),
+      const fresh=await context.reread();
+      if(!fresh){originalSize.textContent="图片已变化，未开始核验";singleProgress("cancelled",0,null,"图片已变化");return;}
+      await requestOriginalCandidateOrigins([fresh]);
+      if(!await context.reread()){originalSize.textContent="图片已变化，停止核验";singleProgress("cancelled",0,null,"图片已变化");return;}
+      const checked=await JingSouGalleryQuality.verifyCandidates(fresh,
+        async url=>{if(!await context.reread())throw Error("图片已变化");return measureOriginalImage(url,8000);},
         {maxCandidates:3,isCancelled:()=>!auditCurrent()});
-      const photoEvidenceRecords=["verified-large","verified-below-threshold"].includes(checked.status)?[JingSouGalleryQuality.photoEvidenceRecord(image,checked,{taskId,createdAt})]:[];
+      const photoEvidenceRecords=["verified-large","verified-below-threshold"].includes(checked.status)?[JingSouGalleryQuality.photoEvidenceRecord(fresh,checked,{taskId,createdAt})]:[];
       if(checked.status==="cancelled"||!auditCurrent()){
         originalSize.textContent="任务已切换，本次原图核验结果未写入";
         singleProgress("cancelled",0,checked,"任务已切换");
         return;
       }
-      if(JingSouGalleryQuality.originalAuditIdentity(image)!==auditIdentity){
+      if(!await context.reread()){
         originalSize.textContent="原图候选已变化，请重新核验";
         singleProgress("cancelled",0,checked,"原图候选已变化");
         return;
@@ -1564,7 +1569,7 @@ function makeCard(image, index, fetchIndex=index) {
       // Commit only to the image with the same identity, preview and current
       // preferred URL. Re-read the latest snapshot before writing.
       let matched=0;
-      const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(current=>{
+      const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:auditCurrent,acceptSnapshot:latest=>!!context.resolve(latest.images),transform:rows=>rows.map(current=>{
         if(resultSelectionId(current)!==selectionId||String(current.url||"")!==preview)return current;
         const patch=JingSouGalleryQuality.guardedVerificationPatch(current,auditIdentity,checked,{taskId,createdAt});
         if(!Object.keys(patch).length)return current;
@@ -1650,7 +1655,7 @@ function makeCard(image, index, fetchIndex=index) {
     info.append(trigger);
   }
   const topLeft = createCornerActions("corner-tl");
-  topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image)));
+  topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image,cardTaskId,cardCreatedAt)));
   const topRight = createCornerActions("corner-tr");
   const originalLink = makeLink(image.originalUrl || image.url, "原图");
   originalLink.title = image.originalLinkStatus === "candidate"
@@ -2037,15 +2042,39 @@ function createImageAction(label, title, handler) {
   return button;
 }
 
-async function copyImageLink(image) {
-  const link = getMaxUrlCandidates(image)[0]?.url;
-  if (!link) {
-    $("#summary").textContent = "此图片仅有本地 data:/blob: 数据，没有可复制的公开 HTTP(S) 图片地址。";
+// A card rendered for an earlier task must never authorize another task.
+function captureCardAction(image,taskId=state.taskId,createdAt=state.taskCreatedAt){
+  const Q=JingSouGalleryQuality,id=String(resultSelectionId(image)),identity=Q.comparisonCardIdentity(image);
+  const generation=Number(createdAt)||0;
+  const taskCurrent=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===generation;
+  const resolve=rows=>taskCurrent()?Q.currentComparisonCard(rows,id,identity):null;
+  const current=()=>!!resolve(state.images);
+  const reread=async()=>{
+    if(!current())return null;
+    const latest=await Q.readGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt:generation,current});
+    return current()&&latest?resolve(latest.images):null;
+  };
+  return {taskId,createdAt:generation,taskCurrent,current,resolve,reread};
+}
+async function copyImageLink(image,cardTaskId=state.taskId,cardCreatedAt=state.taskCreatedAt) {
+  const context=captureCardAction(image,cardTaskId,cardCreatedAt);
+  try{
+    const fresh=await context.reread();
+    if(!context.taskCurrent())return false;
+    if(!fresh){$("#summary").textContent="图库图片已变化，请重新选择后复制";return false;}
+    const link=getMaxUrlCandidates(fresh)[0]?.url;
+    if(!link){
+      $("#summary").textContent="此图片仅有本地 data:/blob: 数据，没有可复制的公开 HTTP(S) 图片地址。";
+      return false;
+    }
+    await navigator.clipboard.writeText(link);
+    if(!context.current())return false;
+    $("#summary").textContent="已复制当前图片的 "+(link===fresh.originalUrl?"原图":"候选")+" HTTP(S) 链接";
+    return true;
+  }catch(error){
+    if(context.taskCurrent())$("#summary").textContent=error.message||"复制图片链接失败";
     return false;
   }
-  await navigator.clipboard.writeText(link);
-  $("#summary").textContent = "已复制当前图片的 " + (link === image.originalUrl ? "原图" : "候选") + " HTTP(S) 链接";
-  return true;
 }
 
 // Do not treat a link merely named "original" as proof of high resolution.
