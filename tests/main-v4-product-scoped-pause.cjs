@@ -73,9 +73,40 @@ async function exerciseToolbar(scope,collector,assert,URLImpl){
  ['iframe cannot control',async()=>{const f=await fixture();try{assert(await f.send('pause',{frameId:2,documentId:'f1'},'2')===null&&!f.o.snapshot().paused,'iframe command accepted')}finally{await f.o.stop()}}],
  ['wrong tab no action',async()=>{const f=await fixture();try{assert(await f.send('stop',{tab:{id:2}})===null&&f.o.snapshot().state==='recording','wrong tab accepted')}finally{await f.o.stop()}}],
  ['stale document no action',async()=>{const f=await fixture();try{f.frames[1]=[{frameId:0,documentId:'replacement',url}];const r=await f.send('pause');assert(!r?.ok&&!f.o.snapshot().paused,'stale document accepted')}finally{await f.o.stop()}}],
- ['marker command never accepted as executable',async()=>{const f=await fixture();try{assert(await f.send('upload')===null,'unapproved command accepted')}finally{await f.o.stop()}}],
- ['collector toolbar message and external state update',()=>{assert(collector.includes("type:scoped?'jingsouScopedActionControl':'jingsouActionChainControl'")&&collector.includes("if(scoped&&kind!=='stop'&&kind!=='pause')continue;")&&collector.includes('if(updateToolbar)updateToolbar();else if(scoped)'),'toolbar wiring missing')}]
+ ['executable command never accepted',async()=>{const f=await fixture();try{assert(await f.send('executeUpload')===null,'unapproved command accepted')}finally{await f.o.stop()}}],
+ ['collector toolbar message and external state update',()=>{assert(collector.includes("type:scoped?'jingsouScopedActionControl':'jingsouActionChainControl'")&&collector.includes("scoped&&state.paused&&kind!=='pause'&&kind!=='stop'")&&collector.includes('if(updateToolbar)updateToolbar();else if(scoped)'),'toolbar wiring missing')}]
  ];
  let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
 }
-(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const r=await exercise(scope,collector,A.ok,URL),c=await exerciseCompletion(scope,learner,A.ok,URL),t=await exerciseToolbar(scope,collector,A.ok,URL);for(const f of [...r.failed,...c.failed,...t.failed])console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total+'; completion: '+c.passed+'/'+c.total+'; toolbar: '+t.passed+'/'+t.total);A.equal(r.failed.length+c.failed.length+t.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
+async function exerciseMarkers(scope,assert,URLImpl){
+ const module={exports:{}};new Function('module','URL',scope)(module,URLImpl);const S=module.exports;
+ const origin='https://example.test',url=origin+'/search',sel='body > input:nth-of-type(1)',other='body > input:nth-of-type(2)';
+ const bus=()=>{const h=new Set();return {addListener:f=>h.add(f),removeListener:f=>h.delete(f),emit:(...args)=>[...h].map(f=>f(...args))}};
+ async function fixture(mode='stable'){
+  const storage={},frames={1:[{frameId:0,documentId:'d1',url}]},calls=[];let n=0,choice=sel,o;
+  const chrome={permissions:{contains:async()=>true,onRemoved:bus()},tabs:{get:async id=>({id,url}),onUpdated:bus(),onRemoved:bus()},webNavigation:{getAllFrames:async({tabId})=>frames[tabId],onCompleted:bus(),onCreatedNavigationTarget:bus()},runtime:{onMessage:bus()},storage:{local:{get:async key=>({[key]:storage[key]}),set:async x=>Object.assign(storage,x)}},scripting:{executeScript:async({target,args})=>[{documentId:target.documentIds[0],frameId:0,result:args[2]==='stop-scoped'?{state:'stopped',events:[]}:{state:'recording',paused:args[2]==='pause-scoped'}}]}};
+  const collector={observeActionTrace(){},markPageFeature(){},executeBound:async(_chrome,tab,expected,fn,args,opts)=>{
+   calls.push({tab,expected,args,doc:opts.documentId});if(!await opts.beforeAction())throw Error('stale');
+   const pick=args[3]==='pick';
+   if(mode==='pause'&&pick)await o.setPaused(true);
+   if(mode==='stale'&&!pick)frames[1]=[{frameId:0,documentId:'replacement',url}];
+   if(mode==='stale'&&!pick)throw Error('document replaced');
+   return {documentId:opts.documentId,result:{status:pick?(mode==='cancel'?'cancelled':'selected'):'current',selector:!pick&&mode==='mismatch'?other:choice,triggerSelector:null,token:'not persisted',url:'not persisted'}};
+  }};
+  o=await S.start(chrome,collector,{tab:1,allowed:[origin],locks:{request:async(k,fn)=>fn()},id:'session',clock:()=>100,uuid:()=>String(++n),setTimer:()=>0,clearTimer(){}});
+  const send=(kind='search')=>{let resolve;const p=new Promise(r=>resolve=r),result=chrome.runtime.onMessage.emit({type:'jingsouScopedActionControl',kind,token:'1'},{tab:{id:1},frameId:0,documentId:'d1',url},resolve);return result.includes(true)?p:Promise.resolve(null)};
+  return {o,send,calls,storage,change:()=>{choice=other}};
+ }
+ const cases=[
+ ['read-only marker saved with exact doc and verification',async()=>{const f=await fixture();try{const r=await f.send();const row=f.o.snapshot().documents[0].markerReview?.[0];assert(r?.ok&&r.reviewOnly&&row?.selector===sel&&row.reviewOnly&&f.calls.length===2&&f.calls.every(x=>x.doc==='d1'),'missing marker');assert(!JSON.stringify(f.o.snapshot()).includes('not persisted')&&!JSON.stringify(f.o.snapshot()).includes(url),'sensitive marker data persisted')}finally{await f.o.stop()}}],
+ ['same kind revised without duplicate',async()=>{const f=await fixture();try{assert((await f.send())?.ok,'initial marker missing');f.change();assert((await f.send())?.ok,'revision missing');const rows=f.o.snapshot().documents[0].markerReview;assert(rows.length===1&&rows[0].selector===other,'duplicate or stale revision')}finally{await f.o.stop()}}],
+ ['cancel does not save',async()=>{const f=await fixture('cancel');try{assert(!(await f.send())?.ok&&!f.o.snapshot().documents[0].markerReview,'cancel accepted')}finally{await f.o.stop()}}],
+ ['mismatched verification rejected',async()=>{const f=await fixture('mismatch');try{assert(!(await f.send())?.ok&&!f.o.snapshot().documents[0].markerReview,'mismatch accepted')}finally{await f.o.stop()}}],
+ ['pause during marker rejects result',async()=>{const f=await fixture('pause');try{assert(!(await f.send())?.ok&&!f.o.snapshot().documents[0].markerReview,'pause crossed')}finally{await f.o.stop()}}],
+ ['stale document during verification rejected',async()=>{const f=await fixture('stale');try{assert(!(await f.send())?.ok&&!f.o.snapshot().documents[0].markerReview,'stale accepted')}finally{await f.o.stop()}}],
+ ['model rejects iframe and unsafe paths',()=>{const m=S.createModel([origin],1,100);m.attach(1,0,'d',url,'a');m.attach(1,2,'f',url,'b');assert(typeof m.recordMarker==='function','marker model missing');assert(!m.recordMarker('f','image',{status:'current',selector:sel},101)&&!m.recordMarker('d','search',{status:'current',selector:'body > input[value=secret]'},101),'unsafe marker accepted')}],
+ ['advisory marker cannot compile executable flow',()=>{const m=S.createModel([origin],1,100);m.attach(1,0,'d',url,'a');assert(typeof m.recordMarker==='function'&&m.recordMarker('d','upload',{status:'current',selector:sel},101),'marker not stored');const plan=S.compileScopedPlan(m.snapshot());assert(plan.documents[0].steps.length===0&&plan.documents[0].collection.length===0,'marker granted execution')}]
+ ];
+ let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
+}
+(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const r=await exercise(scope,collector,A.ok,URL),c=await exerciseCompletion(scope,learner,A.ok,URL),t=await exerciseToolbar(scope,collector,A.ok,URL),m=await exerciseMarkers(scope,A.ok,URL);for(const f of [...r.failed,...c.failed,...t.failed,...m.failed])console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total+'; completion: '+c.passed+'/'+c.total+'; toolbar: '+t.passed+'/'+t.total+'; markers: '+m.passed+'/'+m.total);A.equal(r.failed.length+c.failed.length+t.failed.length+m.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
