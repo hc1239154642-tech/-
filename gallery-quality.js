@@ -466,6 +466,60 @@ async function readPhotoEvidence(storage,locks,{taskId,createdAt,current=()=>tru
 }
 // Explicit, scoped legacy migration. Only a complete already-recorded byte receipt
 // can supply identity fields; unmatched or conflicting cards remain untouched.
+
+async function auditSavedPhotoEvidence(storage,locks){
+ if(!storage?.get)throw Error('照片证据存储不可用');
+ return withGalleryStorage(locks,async()=>{
+  const wanted=k=>k.startsWith('galleryTask:')||[PHOTO_EVIDENCE_KEY,'extractedImages','jingsouIdentityMigrationV1'].includes(k);
+  let data;
+  if(typeof storage.getKeys==='function'){
+   const keys=(await storage.getKeys()).filter(wanted);
+   if(keys.filter(k=>k.startsWith('galleryTask:')).length>1000)throw Error('图库数量超过本次核对上限');
+   data=await storage.get(keys);
+  }else data=await storage.get(null);
+  const raw=data[PHOTO_EVIDENCE_KEY],legacyIndex=data.jingsouIdentityMigrationV1;
+  const report={galleries:0,galleryVerified:0,ledgerEntries:0,matched:0,galleryOnly:0,ledgerOnly:0,conflicts:0,invalidRecords:0,legacyRecords:0,needsIdentity:0,unmappedActiveGallery:0,legacyIndexPresent:legacyIndex!=null,consistent:false};
+  if(raw!=null&&(raw.schema!==1||!Array.isArray(raw.records)||raw.records.length>10000))throw Error('照片证据库结构无效');
+  const rows=new Map(),used=new Set();
+  for(const row of raw?.records||[]){
+   report.ledgerEntries++;
+   if(!validPhotoEvidenceRecord(row)){report.invalidRecords++;continue;}
+   if(row.version===1)report.legacyRecords++;
+   const list=rows.get(row.evidenceId)||[];list.push(upgradeLegacyPhotoEvidence(row));rows.set(row.evidenceId,list);
+  }
+  const tasks=Object.entries(data).filter(([key])=>key.startsWith('galleryTask:'));
+  if(tasks.length>1000)throw Error('图库数量超过本次核对上限');
+  let total=0;
+  const fields=['searchTaskId','engineRunId','galleryId','galleryItemId','assetId','evidenceId','verificationId','sourceId','sourceUrl'];
+  for(const [key,task] of tasks){
+   if(!task||typeof task.taskId!=='string'||!task.taskId||key!=='galleryTask:'+task.taskId||!Number.isSafeInteger(task.createdAt)||task.createdAt<1||!Array.isArray(task.images)){report.invalidRecords++;continue;}
+   report.galleries++;total+=task.images.length;if(total>100000)throw Error('图片数量超过本次核对上限');
+   const counts=new Map();for(const image of task.images){const id=image?.resultId||image?.url;counts.set(id,(counts.get(id)||0)+1);}
+   for(const image of task.images){
+    if(!image||image.originalVerified!==true&&!image.photoEvidenceId)continue;
+    report.galleryVerified++;
+    const list=rows.get(image.photoEvidenceId)||[];
+    if(!list.length){report.galleryOnly++;continue;}
+    for(const row of list)used.add(row.evidenceId);
+    if(list.length!==1||counts.get(image.resultId||image.url)!==1){report.conflicts++;continue;}
+    const row=list[0];
+    try{
+     if(!verifiedOriginalMatches(image)||fields.some(k=>Object.hasOwn(image,k)&&image[k]!==row[k]))throw Error('identity');
+     const expected=photoEvidenceRecord(image,{url:image.verifiedOriginalUrl,width:image.originalWidth,height:image.originalHeight,status:row.status,byteEvidence:image.originalByteEvidence},{taskId:task.taskId,createdAt:task.createdAt},row.verifiedAt);
+     if(!sameData(expected,row))throw Error('evidence');
+     report.matched++;
+     if(fields.some(k=>!Object.hasOwn(image,k))||image.photoEvidenceSyncStatus!=='synced')report.needsIdentity++;
+    }catch{report.conflicts++;}
+   }
+  }
+  for(const [id,list] of rows){if(!used.has(id)){report.ledgerOnly+=list.length;if(list.length>1)report.conflicts++;}}
+  const alias=data.extractedImages;
+  if(alias!=null){const named=alias?.taskId?data['galleryTask:'+alias.taskId]:null;if(!named)report.unmappedActiveGallery++;else if(!sameData(named,alias))report.conflicts++;}
+  report.consistent=!report.galleryOnly&&!report.ledgerOnly&&!report.conflicts&&!report.invalidRecords&&!report.unmappedActiveGallery;
+  return report;
+ });
+}
+
 async function migrateSavedPhotoEvidence(storage,locks,{taskId,createdAt,current=()=>true,apply=false}){
  if(typeof taskId!=='string'||!taskId||!Number.isSafeInteger(createdAt)||createdAt<1||typeof current!=='function'||typeof apply!=='boolean')throw Error('照片证据迁移任务身份无效');
  const key='galleryTask:'+taskId,keys=[key,'extractedImages',PHOTO_EVIDENCE_KEY];
@@ -515,5 +569,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,auditSavedPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });

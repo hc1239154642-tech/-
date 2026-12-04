@@ -1064,6 +1064,16 @@ if($('adaptiveStatus'))refreshAdaptiveStats();
 if($('openRecoveryLearner'))$('openRecoveryLearner').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')});
 if($('engineSeedLibrary')&&globalThis.JingSouEngineRuleSeedUI)JingSouEngineRuleSeedUI.mount($('engineSeedLibrary'),{onApply:async row=>{if(busy||!loaded)throw Error('资源库未就绪');busy=true;try{const plan=JingSouEngineRuleSeeds.templatePlan(JingSouEngineRuleSeeds.current().rows,row.id,ResourceHub.flatten(tree),selected,rules,ResourceHub),count=Object.keys(plan).length;if(!count)return '无未配置同源网站';if(!confirm('保存 '+count+' 个同源关键词搜索模板？不部署采集规则。'))return '已取消';return await JingSouReverseRuleExtractor.withTemplateReference(chrome.storage.local,navigator.locks,row,async exact=>{const fresh=JingSouEngineRuleSeeds.templatePlan(JingSouEngineRuleSeeds.current().rows,exact.id,ResourceHub.flatten(tree),selected,rules,ResourceHub);if(!same(fresh,plan))throw Error('模板计划已变化，请重新选择');const next={...rules,...fresh};await commit({tree,rules:next,collectRules,collection});rules=next;render();return '已保存 '+count+' 个模板；未部署采集规则。';});}finally{busy=false;}}});
 
+if($('photoEvidenceAudit'))$('photoEvidenceAudit').onclick=async()=>{
+ const button=$('photoEvidenceAudit'),out=$('photoEvidenceAuditStatus');
+ if(button.disabled||busy||!out)return;
+ button.disabled=true;out.textContent='正在只读核对已保存图库与照片证据…';
+ try{
+  const r=await JingSouGalleryQuality.auditSavedPhotoEvidence(chrome.storage.local,navigator.locks);
+  out.textContent='图库 '+r.galleries+'；待核对图片 '+r.galleryVerified+'；账本 '+r.ledgerEntries+'；匹配 '+r.matched+'；仅图库 '+r.galleryOnly+'；仅账本 '+r.ledgerOnly+'；冲突 '+r.conflicts+'；无效记录 '+r.invalidRecords+'；旧版账本记录 '+r.legacyRecords+'；缺少完整同步身份 '+r.needsIdentity+'；未映射活动图库 '+r.unmappedActiveGallery+'。'+(r.consistent?'当前可识别图库及证据账本引用一致。':'存在缺口或冲突，保留原记录。')+(r.legacyIndexPresent?' 检测到旧版独立身份索引；本次未验证或迁移该索引。':'')+' 本次未写入存储，也未重新验证图片字节。';
+ }catch(e){out.textContent='只读核对未完成：'+e.message+'；未修改记录。';}
+ finally{button.disabled=false;}
+};
 const workspaceNavigation=document.querySelector('.resource-workspace-nav');
 if(workspaceNavigation){
  const nav=workspaceNavigation;
