@@ -69,27 +69,27 @@ AUTHORIZED = {
     },
     'resource/scoped-learning.js': {
         'before': ('100644', 'f3008a9c594fb4a9d0af9cfdefa154b61a633059'),
-        'after': ('100644', 'bc1c95dff7e98e82c03bab06c7daf0ded922cdb9'),
+        'after': ('100644', '6d7262af63dbf946722fd41ebe0bf80f59e22887'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
-        'test_blob': ('100644', '0133dd2cfa65005da0794121129e2e455cbb5974'),
+        'test_blob': ('100644', '84e5c9f274d29774945026a9276553c93a671794'),
     },
     'resource/collector.js': {
         'before': ('100644', '20ff623d456e0230a82960163b65b1c6ba51dc38'),
         'after': ('100644', '1382f6c8039a37dc0e6f27b4b6bc939544d5151a'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
-        'test_blob': ('100644', '0133dd2cfa65005da0794121129e2e455cbb5974'),
+        'test_blob': ('100644', '84e5c9f274d29774945026a9276553c93a671794'),
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '97ea9e8703f83c4d816bf2b1e164b71d572204c4'),
+        'after': ('100644', '0393a873bc9cb2108706478d74c2d982fed99c89'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
-        'test_blob': ('100644', '0133dd2cfa65005da0794121129e2e455cbb5974'),
+        'test_blob': ('100644', '84e5c9f274d29774945026a9276553c93a671794'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
         'after': ('100644', '11655115b8b8e09957cb1262912eb7d396835a1c'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
-        'test_blob': ('100644', '0133dd2cfa65005da0794121129e2e455cbb5974'),
+        'test_blob': ('100644', '84e5c9f274d29774945026a9276553c93a671794'),
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
