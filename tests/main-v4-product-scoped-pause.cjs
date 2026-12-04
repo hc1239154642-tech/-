@@ -28,4 +28,31 @@ async function exercise(scope,collector,assert,URLImpl){
  tests.push(['failed tab acknowledgement terminates scope',async()=>{const {o}=await session(true);let failed=false;try{await o.setPaused(true)}catch{failed=true}assert(failed,'partial acknowledgement accepted');const r=await o.stop();assert(r.trace.state==='pause-unconfirmed','uncertain pause not stopped');}]);
  let passed=0,failed=[];for(const [name,fn] of tests){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:tests.length,failed};
 }
-(async()=>{const r=await exercise(fs.readFileSync('resource/scoped-learning.js','utf8'),fs.readFileSync('resource/collector.js','utf8'),A.ok,URL);for(const f of r.failed)console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total);A.equal(r.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
+async function exerciseCompletion(scope,learner,assert,URLImpl){
+ const module={exports:{}};new Function('module','URL',scope)(module,URLImpl);const S=module.exports;
+ const origin='https://example.test',url=origin+'/search';
+ const bus=()=>{const h=new Set();return {addListener:f=>h.add(f),removeListener:f=>h.delete(f),emit:(...args)=>{for(const f of h)f(...args)}}};
+ async function session(bad=false){
+  const storage={},frames={1:[{frameId:0,documentId:'d1',url}]};
+  const chrome={permissions:{contains:async()=>true,onRemoved:bus()},tabs:{get:async id=>({id,url}),onUpdated:bus(),onRemoved:bus()},webNavigation:{getAllFrames:async({tabId})=>frames[tabId],onCompleted:bus(),onCreatedNavigationTarget:bus()},runtime:{onMessage:bus()},storage:{local:{get:async key=>({[key]:storage[key]}),set:async o=>Object.assign(storage,o)}},scripting:{executeScript:async({target,args})=>[{documentId:target.documentIds[0],frameId:0,result:args[2]==='stop-scoped'?{state:'stopped',events:[]}:{state:'recording',paused:args[2]==='pause-scoped'&&!bad}}]}};
+  let expire;const o=await S.start(chrome,{observeActionTrace(){}},{tab:1,allowed:[origin],locks:{request:async(k,fn)=>fn()},id:'session',clock:()=>100,uuid:()=> 'token',setTimer:fn=>{expire=fn;return 0},clearTimer(){}});
+  return {o,chrome,expire};
+ }
+ const cases=[
+ ['expiry receipt',async()=>{const {o,expire}=await session();if(!o.completion){await o.stop();throw Error('completion missing')}expire();const r=await o.completion;assert(r.trace.state==='expired'&&(await o.stop())===r,'expiry receipt not shared')}],
+ ['permission removal receipt',async()=>{const {o,chrome}=await session();if(!o.completion){await o.stop();throw Error('completion missing')}chrome.permissions.onRemoved.emit({});const r=await o.completion;assert(r.trace.state==='permission-changed','revocation receipt missing')}],
+ ['pause failure receipt',async()=>{const {o}=await session(true);if(!o.completion){await o.stop();throw Error('completion missing')}try{await o.setPaused(true)}catch{}const r=await o.completion;assert(r.trace.state==='pause-unconfirmed','pause failure receipt missing')}],
+ ['UI rejects stale completion and releases current session',async()=>{
+  const a=learner.indexOf(' const syncScopedPause='),b=learner.indexOf(' if(scopedPause)scopedPause.onclick',a);assert(a>=0&&b>a&&learner.includes('const watchScoped=session=>'),'learner completion binding missing');
+  const code=learner.slice(a,b),nodes={scopedLearningStatus:{textContent:''}},pause={};let redraws=0;
+  const run=new Function('$','scopedPause','controls',"let scopedLearning=null,scopedTrace=null,scopedHistory=[];"+code+"\nreturn {watchScoped,finishScoped,get:()=>({scopedLearning,scopedTrace,scopedHistory})};")(id=>nodes[id],pause,()=>redraws++);
+  let finishA,finishB;const sa={snapshot:()=>({state:'recording'}),completion:new Promise(r=>finishA=r)},sb={snapshot:()=>({state:'recording'}),completion:new Promise(r=>finishB=r)};
+  run.watchScoped(sa);run.watchScoped(sb);finishA({trace:{state:'expired'},history:[1]});await Promise.resolve();
+  assert(run.get().scopedLearning===sb&&!run.get().scopedTrace,'old completion overwrote new session');
+  finishB({trace:{state:'permission-changed'},history:[2]});await Promise.resolve();
+  assert(run.get().scopedLearning===null&&run.get().scopedTrace.state==='permission-changed'&&pause.disabled&&redraws===1,'completed session not released');
+ }]
+ ];
+ let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
+}
+(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const r=await exercise(scope,collector,A.ok,URL),c=await exerciseCompletion(scope,learner,A.ok,URL);for(const f of [...r.failed,...c.failed])console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total+'; completion: '+c.passed+'/'+c.total);A.equal(r.failed.length+c.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
