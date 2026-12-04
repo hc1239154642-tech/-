@@ -1,76 +1,69 @@
-import hashlib, importlib.util, json, sys, tempfile
+"""Synthetic receipt contracts only. Nothing here is a real host observation."""
+import csv, hashlib, importlib.util, itertools, json, sys, tempfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location("hostledger",ROOT/"tools/host_acceptance_ledger.py")
+spec=importlib.util.spec_from_file_location('hostledger',ROOT/'tools/host_acceptance_ledger.py')
 mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+expected={'commitSha':'a'*40,'extensionVersion':'4.0.0.28','archiveSha256':'b'*64}
+count=0
 
 def check(ok,label):
+    global count
     assert ok,label
-    print("PASS",label,flush=True)
+    count+=1
+    print('PASS',label,flush=True)
 
 with tempfile.TemporaryDirectory() as tmp:
-    root=Path(tmp);receipts=root/"receipts";receipts.mkdir()
-    ev=[]
-    for name,kind,data in (("screen.png","screenshot",b"screen"),("trace.json","trace",b"trace")):
+    root=Path(tmp);receipts=root/'receipts';receipts.mkdir();out=root/'report.json'
+    ledger=ROOT/'docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv'
+    with ledger.open(encoding='utf-8-sig',newline='') as f: rows=list(csv.DictReader(f))
+    engines=[r for r in rows if r['domain']=='engine'];bugs=[r for r in rows if r['domain']=='bug']
+    check(len(engines)==104 and len(bugs)==22,'all 126 original identities retained')
+    def proof(name,kind,data):
         (receipts/name).write_bytes(data)
-        ev.append({"kind":kind,"path":name,"sha256":hashlib.sha256(data).hexdigest()})
-    ledger=ROOT/"docs/M148D-104-ENGINE-AND-BUG22-HOST-ACCEPTANCE.csv"
-    import csv
-    with ledger.open(encoding="utf-8-sig",newline="") as f: rows=list(csv.DictReader(f))
-    engines=[r for r in rows if r["domain"]=="engine"];bugs=[r for r in rows if r["domain"]=="bug"]
-    check(len(engines)==104 and len(bugs)==22,"source ledger contains exactly 104 engine and 22 original bug identities")
-    check(mod.evidence_ok(ev,receipts),"valid host evidence requires a screenshot plus a distinct second evidence kind")
-    diag_data=b"diagnostic";log_data=b"log"
-    (receipts/"diagnostic.json").write_bytes(diag_data);(receipts/"log.json").write_bytes(log_data)
-    no_screenshot=[{"kind":"diagnostic","path":"diagnostic.json","sha256":hashlib.sha256(diag_data).hexdigest()},{"kind":"log","path":"log.json","sha256":hashlib.sha256(log_data).hexdigest()}]
-    check(not mod.evidence_ok(no_screenshot,receipts),"two non-image evidence files cannot replace a host screenshot")
-    duplicate_path=[ev[0],{"kind":"trace","path":"screen.png","sha256":ev[0]["sha256"]}]
-    check(not mod.evidence_ok(duplicate_path,receipts),"one file cannot be relabelled as two evidence kinds")
-    engine_checks={k:"PASS" for k in mod.ENGINE_CHECKS}
-    bug_checks={k:"PASS" for k in mod.BUG_CHECKS}
-    def write(scope,ident,checks):
-        row={"format":mod.FORMAT,"version":1,"scope":scope,"id":ident,"commitSha":"a"*40,
-             "browserVersion":"Chrome 158","extensionVersion":"4.0.0.25","os":"Windows","browser":"Chrome",
-             "observedAt":"2026-12-01T10:00:00Z","evidence":ev,"checks":checks}
-        if scope=="engine":row.update({"engineHost":"example.test","taskId":"task-"+ident,"galleryTaskId":"task-"+ident,"capabilities":{"imageUpload":True,"keywordSearch":True}})
-        else:row.update({"reproductionInput":"original fixture ref","expectedBehavior":"expected","observedBehavior":"observed"})
-        (receipts/f"{scope}-{ident}.json").write_text(json.dumps(row),encoding="utf-8")
-    for row in engines:write("engine",row["id"],engine_checks)
-    for row in bugs:write("bug",row["id"],bug_checks)
-    out=root/"report.json"
-    sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
-    rc=mod.main();report=json.loads(out.read_text(encoding="utf-8"))
-    check(rc==0 and report["accepted"] and report["counts"]=={"PASS":126,"FAIL":0,"BLOCKED":0},"126 complete receipts with hashed evidence pass")
-    (receipts/("engine-"+engines[0]["id"]+".json")).unlink()
-    sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
-    mod.main();report=json.loads(out.read_text(encoding="utf-8"))
-    check(report["counts"]["BLOCKED"]==1 and not report["accepted"],"missing receipt remains BLOCKED, never PASS")
-    write("engine",engines[0]["id"],engine_checks)
-    row=json.loads((receipts/("engine-"+engines[0]["id"]+".json")).read_text())
-    row["evidence"][0]["sha256"]="0"*64
-    (receipts/("engine-"+engines[0]["id"]+".json")).write_text(json.dumps(row))
-    sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
-    mod.main();report=json.loads(out.read_text(encoding="utf-8"))
-    check(report["counts"]["FAIL"]==1,"tampered evidence SHA-256 is FAIL")
-    row["evidence"][0]["sha256"]=ev[0]["sha256"]
-    row["checks"]["upload"]="NOT_APPLICABLE";row["checks"]["duplicateUpload"]="NOT_APPLICABLE";row["checks"]["keyword"]="PASS";row["capabilities"]["imageUpload"]=False;row["capabilities"]["keywordSearch"]=True
-    (receipts/("engine-"+engines[0]["id"]+".json")).write_text(json.dumps(row))
-    sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
-    mod.main();report=json.loads(out.read_text(encoding="utf-8"))
-    check(report["counts"]["FAIL"]==0,"not-applicable upload requires explicit no-upload capability evidence")
-    row["capabilities"]["imageUpload"]=True;row["capabilities"]["keywordSearch"]=True
-    (receipts/("engine-"+engines[0]["id"]+".json")).write_text(json.dumps(row))
-    sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
-    mod.main();report=json.loads(out.read_text(encoding="utf-8"))
-    check(report["counts"]["FAIL"]==1,"upload N/A cannot contradict declared upload capability")
-    write("engine",engines[0]["id"],engine_checks)
-    bug_path=receipts/(f"bug-{bugs[0]['id']}.json")
-    bug_row=json.loads(bug_path.read_text(encoding="utf-8"))
-    bug_row["checks"]["adjacentRegression"]="NOT_APPLICABLE"
-    bug_path.write_text(json.dumps(bug_row),encoding="utf-8")
-    sys.argv=["host_acceptance_ledger.py","--ledger",str(ledger),"--receipts",str(receipts),"--output",str(out)]
-    mod.main();report=json.loads(out.read_text(encoding="utf-8"))
-    failed=next(x for x in report["results"] if x["scope"]=="bug" and x["id"]==bugs[0]["id"])
-    check(report["counts"]["FAIL"]==1 and failed["status"]=="FAIL" and "BUG_CHECKS_CANNOT_BE_NOT_APPLICABLE" in failed["reason"],"BUG host receipt cannot claim PASS with an N/A regression check")
-print("TOTAL 10 PASS; strict host receipt evidence, SHA-256, capability declarations and BLOCKED fences")
+        return {'kind':kind,'path':name,'sha256':hashlib.sha256(data).hexdigest()}
+    ev=[proof('fixture-screen.png','screenshot',b'screen'),proof('fixture-trace.json','trace',b'trace')]
+    check(mod.evidence_ok(ev,receipts),'two distinct proof kinds and bytes')
+    check(not mod.evidence_ok([dict(ev[0],kind='diagnostic'),ev[1]],receipts),'no screenshot')
+    check(not mod.evidence_ok([ev[0],dict(ev[0],kind='trace')],receipts),'same path and bytes')
+    clone=proof('clone.png','trace',b'screen')
+    check(not mod.evidence_ok([ev[0],clone],receipts),'renamed identical bytes')
+    check(not mod.evidence_ok([dict(ev[0],path='../outside'),ev[1]],receipts),'path traversal')
+    check(not mod.parse_time('2026-12-04'),'date without timezone rejected')
+    check(mod.parse_time('2026-12-04T10:00:00+08:00'),'timezone-aware time accepted')
+    def write(scope,ident,checks=None):
+        prefix=f'{scope}-{ident}'
+        row={'format':mod.FORMAT,'version':1,'scope':scope,'id':ident,**expected,
+             'browserVersion':'Chrome 158','os':'Windows','browser':'Chrome','observedAt':'2026-12-04T10:00:00Z',
+             'evidence':[proof(prefix+'.png','screenshot',(prefix+' screen').encode()),proof(prefix+'.json.trace','trace',(prefix+' trace').encode())],
+             'checks':checks or {k:'PASS' for k in (mod.ENGINE_CHECKS if scope=='engine' else mod.BUG_CHECKS)}}
+        if scope=='engine': row.update(engineHost='example.test',taskId='task-'+ident,galleryTaskId='task-'+ident,capabilities={'imageUpload':True,'keywordSearch':True})
+        else: row.update(reproductionInput='fixture',expectedBehavior='expected',observedBehavior='observed')
+        path=receipts/(prefix+'.json');path.write_text(json.dumps(row),encoding='utf-8');return path,row
+    for row in rows: write(row['domain'],row['id'])
+    def run():
+        sys.argv=['host_acceptance_ledger.py','--ledger',str(ledger),'--receipts',str(receipts),'--output',str(out),'--expected-commit',expected['commitSha'],'--expected-extension-version',expected['extensionVersion'],'--expected-archive-sha256',expected['archiveSha256']]
+        rc=mod.main();return rc,json.loads(out.read_text(encoding='utf-8'))
+    rc,result=run();check(rc==0 and result['structural_pass'] and not result['accepted'] and result['counts']=={'PASS':126,'FAIL':0,'BLOCKED':0},'126 synthetic structures pass but cannot approve host')
+    ident=engines[0]['id'];path,good=write('engine',ident)
+    def put(row): path.write_text(json.dumps(row),encoding='utf-8')
+    def bad(row,label):
+        put(row);rc,result=run();check(rc==2 and result['counts']['FAIL']==1 and not result['structural_pass'] and not result['accepted'],label);put(good)
+    path.unlink();rc,result=run();check(rc==2 and result['counts']['BLOCKED']==1 and not result['accepted'],'missing receipt blocked and exit nonzero');put(good)
+    for bits in itertools.product((False,True),repeat=3):
+        wrong={k:v for k,v,bit in zip(expected,('c'*40,'4.0.0.25','d'*64),bits) if bit}
+        if wrong: bad(dict(good,**wrong),'candidate mismatch '+','.join(wrong))
+    bad(dict(good,observedAt='2026-12-04'),'timezone missing')
+    bad(dict(good,evidence=[dict(good['evidence'][0],sha256='0'*64),good['evidence'][1]]),'tampered proof digest')
+    bad(dict(good,galleryTaskId='wrong'),'wrong gallery task')
+    other=json.loads((receipts/('engine-'+engines[1]['id']+'.json')).read_text())
+    copied=proof('copied-from-other.png','screenshot',(receipts/other['evidence'][0]['path']).read_bytes())
+    put(dict(good,evidence=[copied,good['evidence'][1]]));rc,result=run();check(rc==2 and result['counts']['FAIL']==2 and all(x.get('reason')=='HOST_EVIDENCE_REUSED_ACROSS_RECEIPTS' for x in result['results'] if x['status']=='FAIL'),'cross-receipt reuse rejects both, including copied proof');put(good)
+    checks=dict(good['checks'],upload='NOT_APPLICABLE',duplicateUpload='NOT_APPLICABLE')
+    put(dict(good,checks=checks,capabilities={'imageUpload':False,'keywordSearch':True}));rc,result=run();check(rc==0 and result['structural_pass'] and not result['accepted'],'explicit no-upload capability remains compatible');put(good)
+    bad(dict(good,checks=checks),'false N/A claim')
+    bugpath,bug=write('bug',bugs[0]['id']);bugpath.write_text(json.dumps(dict(bug,checks=dict(bug['checks'],adjacentRegression='NOT_APPLICABLE'))),encoding='utf-8')
+    rc,result=run();check(rc==2 and result['counts']['FAIL']==1 and not result['accepted'],'bug adjacent regression cannot be N/A');write('bug',bugs[0]['id'])
+    rc,result=run();check(rc==0 and result['structural_pass'] and not result['accepted'],'clean repeat and review still pending')
+print('TOTAL',count,'PASS; synthetic structural evidence contracts, not host acceptance')
