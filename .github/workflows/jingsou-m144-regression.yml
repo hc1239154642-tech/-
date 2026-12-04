@@ -236,6 +236,29 @@ jobs:
           retention-days: 14
 
 
+      - name: M155 five-engine generic keyword probe contract
+        run: node tests/104-engine-keyword-next-generic-probe-contract.cjs
+      - name: M155 route and request boundary regression
+        run: python tests/104-engine-keyword-next-generic-probe-classification.py
+      - name: Prepare M155 read-only keyword targets
+        run: node tests/104-engine-keyword-next-generic-targets.cjs > "$RUNNER_TEMP/jingsou-keyword-next-targets.json"
+      - name: Read-only Mungfali, Huaban, Xiaohongshu, WeChat and Yahoo result probe
+        id: keyword-next-generic-probe
+        timeout-minutes: 5
+        continue-on-error: true
+        env:
+          JING_SOU_KEYWORD_NEXT_TARGETS: ${{ runner.temp }}/jingsou-keyword-next-targets.json
+          JING_SOU_KEYWORD_NEXT_OUTPUT: ${{ runner.temp }}/jingsou-keyword-next.json
+        run: python tests/104-engine-keyword-next-generic-probe.py
+      - name: Upload M155 generic keyword result evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-keyword-next-generic-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-keyword-next.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Read-only live entry-surface probe (43 regional + 4 specialist records)
         id: live-entry-probe
         timeout-minutes: 8
