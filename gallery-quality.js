@@ -236,7 +236,7 @@ function photoEvidenceRecord(image,checked,context,now=Date.now()){
  const preview=publicHttpsUrl(image?.url),candidate=publicHttpsUrl(checked?.url),resultId=String(image?.resultId||image?.url||"");
  if(typeof taskId!=="string"||!taskId||taskId.length>512||!Number.isSafeInteger(createdAt)||createdAt<1||typeof image?.engineId!=="string"||!image.engineId||image.engineId.length>128||!resultId||resultId.length>2048||!preview||preview.href!==image.url||!candidate||candidate.href!==checked.url||!bytes||!Number.isSafeInteger(now)||now<1||now>Date.now()+1000||!["verified-large","verified-below-threshold"].includes(checked?.status)||verifiedDecision(checked.width,checked.height).status!==checked.status)throw Error("照片证据身份或原图字节凭据无效");
  const selected=chooseOriginalCandidate(image);if(selected.status!=="candidate"||!selected.urls.includes(candidate.href))throw Error("验证地址不属于当前图片原图候选");
- const sourcePage=publicHttpsUrl(image.sourcePage)?.href||"",sourcePages=[...new Set([sourcePage,...(Array.isArray(image.sourcePages)?image.sourcePages:[]).map(x=>publicHttpsUrl(x)?.href).filter(Boolean)])].slice(0,32);
+ const sourcePage=publicHttpsUrl(image.sourcePage)?.href||"",sourcePages=[...new Set([sourcePage,...(Array.isArray(image.sourcePages)?image.sourcePages:[]).map(x=>publicHttpsUrl(x)?.href)].filter(Boolean))].slice(0,32);
  const identity=Identity.galleryItemId(taskId,createdAt,image.engineId,resultId,preview.href);
  const evidenceId=Identity.photoEvidenceId(taskId,createdAt,image.engineId,resultId,bytes.sha256,candidate.href,bytes.finalUrl);
  const sourceId=Identity.sourceId(sourcePage);
