@@ -48,7 +48,9 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
     if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
-    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});return true;
+    await chrome.storage.local.set({searchHistory:[record,...current].slice(0,30)});
+    if(bookmarkSearch){const {searchHistory:readback}=await chrome.storage.local.get('searchHistory');if(!Array.isArray(readback)||JSON.stringify(readback.find(item=>item?.id===taskId))!==JSON.stringify(record))throw Error('BOOKMARK_HISTORY_READBACK_FAILED');}
+    return true;
   });
 }
 function mutateSearchHistory(action) {
@@ -684,6 +686,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const taskId=JingSouIdentity.searchTaskId(String(message.searchTaskId||''));
       if(message.type==='bookmarkSearchHistoryStart'){
         if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
+        const {historyEnabled}=await chrome.storage.local.get('historyEnabled');
+        if(historyEnabled===false)return {ok:true,recorded:false,historyDisabled:true};
         const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
         return {ok:true,recorded:recorded===true};
       }
