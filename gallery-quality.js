@@ -566,12 +566,12 @@ async function auditSavedPhotoEvidence(storage,locks){
  });
 }
 
-async function migrateSavedPhotoEvidence(storage,locks,{taskId,createdAt,current=()=>true,apply=false}){
+async function migrateSavedPhotoEvidence(storage,locks,{taskId,createdAt,current=()=>true,apply=false,prepare=false,expectedSnapshot=null}){
  if(typeof taskId!=='string'||!taskId||!Number.isSafeInteger(createdAt)||createdAt<1||typeof current!=='function'||typeof apply!=='boolean')throw Error('照片证据迁移任务身份无效');
  const key='galleryTask:'+taskId,keys=[key,'extractedImages',PHOTO_EVIDENCE_KEY];
  return withGalleryStorage(locks,async()=>{
   const before=await storage.get(keys),latest=before[key],raw=before[PHOTO_EVIDENCE_KEY];
-  if(!current()||latest?.taskId!==taskId||latest.createdAt!==createdAt||!Array.isArray(latest.images))throw Error('照片证据迁移图库已变化');
+  if(!current()||latest?.taskId!==taskId||latest.createdAt!==createdAt||latest.running===true||!Array.isArray(latest.images)||expectedSnapshot&&!sameData(before,expectedSnapshot))throw Error('照片证据迁移图库已变化');
   const ledger=normalizePhotoEvidenceLedger(raw),byId=new Map(ledger.records.map(row=>[row.evidenceId,row])),counts=new Map(),rawCounts=new Map(),accepted=new Set();
   for(const i of latest.images){const id=i.resultId||i.url;counts.set(id,(counts.get(id)||0)+1);}
   for(const row of raw?.records||[])rawCounts.set(row.evidenceId,(rawCounts.get(row.evidenceId)||0)+1);
@@ -591,13 +591,16 @@ async function migrateSavedPhotoEvidence(storage,locks,{taskId,createdAt,current
   });
   const upgraded=(raw?.records||[]).filter(row=>row.version===1&&accepted.has(row.evidenceId)).length;
   const summary={matched,unresolved,conflicts,changed,upgraded,applied:false};
-  if(!apply||!changed&&!upgraded)return summary;
+  // Mixed unresolved or conflicting plans are read-only. Bind confirmation to exact preview.
+  if(conflicts||unresolved)return summary;
+  if(!apply){if(prepare&&(changed||upgraded))Object.defineProperty(summary,'commit',{value:()=>migrateSavedPhotoEvidence(storage,locks,{taskId,createdAt,current,apply:true,expectedSnapshot:before}),enumerable:false});return summary;}
+  if(!changed&&!upgraded)return summary;
   if(!current())throw Error('照片证据迁移图库已变化');
   const values={},next={...latest,images,updatedAt:Date.now()};
   if(changed){values[key]=next;const alias=before.extractedImages;if(alias?.taskId===taskId&&alias.createdAt===createdAt){if(!sameData(alias,latest))throw Error('照片证据迁移活动图库冲突');values.extractedImages=next;}}
   if(upgraded)values[PHOTO_EVIDENCE_KEY]={...raw,records:raw.records.map(row=>accepted.has(row.evidenceId)?upgradeLegacyPhotoEvidence(row):row)};
   const check=await storage.get(keys);if(!current()||!sameData(check,before))throw Error('照片证据迁移存储已变化');
-  try{await storage.set(values);const read=await storage.get(Object.keys(values));if(Object.keys(values).some(k=>!sameData(read[k],values[k])))throw Error('照片证据迁移回读未确认');}
+  try{await storage.set(values);const read=await storage.get(Object.keys(values));if(!current()||Object.keys(values).some(k=>!sameData(read[k],values[k])))throw Error('照片证据迁移回读未确认');}
   catch(error){await restoreCommittedValues(storage,before,values);throw error;}
   return {...summary,applied:true};
  });

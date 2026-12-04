@@ -57,6 +57,26 @@ async function exerciseLegacyIndex(Q,A,digest,fp){
  o=await Q.auditLegacyIdentityIndex(wrap(row),data,async()=>{throw Error('digest')});A.equal(o.unverified,1);
  A.equal(JSON.stringify(data),before);return 10;
 }
+async function exerciseMigrationFence(Q,A,fixture,context,old,L,key,clone){
+ const prep=f=>Q.migrateSavedPhotoEvidence(f.storage,{request:async(_k,fn)=>fn()},{...context,prepare:true});
+ let f=fixture(),p=await prep(f);A.ok(typeof p.commit==='function');A.equal(f.writes(),0);A.equal((await p.commit()).applied,true);
+ f=fixture();p=await prep(f);f.data[key].images[0].title='changed';await A.rejects(()=>p.commit(),/图库已变化/);A.equal(f.writes(),0);
+ f=fixture();p=await prep(f);f.data[L].records.push({...f.data[L].records[0]});await A.rejects(()=>p.commit(),/图库已变化/);A.equal(f.writes(),0);
+ f=fixture(d=>{d[key].images.push({...clone(old),resultId:'unmatched',photoEvidenceId:'missing'});d.extractedImages=clone(d[key]);});p=await prep(f);A.ok(p.unresolved===1&&!p.commit);A.equal((await f.run(true)).applied,false);A.equal(f.writes(),0);
+ f=fixture(d=>{d[key].running=true});await A.rejects(()=>prep(f),/图库已变化/);A.equal(f.writes(),0);
+ f=fixture();let current=true;const before=clone(f.data),set=f.storage.set;f.storage.set=async v=>{await set(v);current=false;};await A.rejects(()=>f.run(true,()=>current),/回读未确认/);A.deepEqual(f.data,before);
+ return 6;
+}
+async function exerciseExportFence(source,A){
+ const a=source.indexOf('async function exportCurrentBugChain(){'),b=source.indexOf('\nfunction resultSelectionId',a);A.ok(a>=0&&b>a);
+ for(const phase of ['stable','read','save','reject']){
+  const state={taskId:'t',taskCreatedAt:1},summary={textContent:''},button={disabled:false};let saves=0,built=0;
+  const chrome={storage:{local:{get:async()=>{if(phase==='read')state.taskId='new';return {}}}},runtime:{getManifest:()=>({version:'4'})}};
+  const J={buildReport:({taskId})=>{A.equal(taskId,'t');built++;return {chains:[1],summary:{engineChains:1,failures:0}}},saveReport:async()=>{saves++;if(phase==='save'||phase==='reject')state.taskCreatedAt=2;if(phase==='reject')throw Error('late');return {matched:true,actual:'x'}}};
+  await new Function('state','$','chrome','JingSouBugChain',source.slice(a,b)+'\nreturn exportCurrentBugChain')(state,id=>id==='#summary'?summary:button,chrome,J)();
+  A.equal(built,phase==='read'?0:1);A.equal(saves,phase==='read'?0:1);A.equal(!!summary.textContent,phase==='stable');A.equal(button.disabled,false);
+ }return 4;
+}
 (async()=>{
  const f=fixture();const before=structuredClone(f.data),preview=await f.run();A.equal(preview.changed,1);A.equal(preview.upgraded,1);A.deepEqual(f.data,before);A.equal(f.writes(),0);const result=await f.run(true);A.equal(result.applied,true);for(const k of fields)A.deepEqual(f.data[key].images[0][k],record[k]);A.deepEqual(f.data[L].records,[record]);A.deepEqual(f.data.extractedImages,f.data[key]);A.equal(f.writes(),1);A.equal((await f.run(true)).applied,false);A.equal(f.writes(),1);console.log('PASS preview, apply, raw v1 upgrade, alias readback, repeat');
  for(const [name,change,field] of [['no receipt',d=>d[L].records=[],'unresolved'],['conflicting bytes',d=>d[key].images[0].originalByteEvidence.byteLength++,'conflicts'],['conflicting source',d=>d[key].images[0].sourcePage='https://site.example.com/other','conflicts'],['duplicate card',d=>d[key].images.push(structuredClone(d[key].images[0])),'conflicts'],['duplicate receipt',d=>d[L].records.push(structuredClone(d[L].records[0])),'conflicts'],['existing wrong ID',d=>d[key].images[0].assetId='wrong','conflicts']]){const x=fixture(change),original=structuredClone(x.data),r=await x.run(true);A.ok(r[field]>=1);A.equal(r.applied,false);A.deepEqual(x.data,original);console.log('PASS preserve',name);}
@@ -65,6 +85,8 @@ async function exerciseLegacyIndex(Q,A,digest,fp){
  const z=fixture();z.storage.set=async()=>{};await A.rejects(()=>z.run(true),/回读未确认/);A.equal(z.data[L].records[0].version,1);console.log('PASS unconfirmed write rejected');
  const unrelated=Q.photoEvidenceRecord(image,checked,{taskId:'other-task',createdAt:100},1000),u=fixture(d=>d[L].records.push(legacyRecord(unrelated)));await u.run(true);A.equal(u.data[L].records[1].version,1);console.log('PASS unrelated records not migrated');
  console.log('PASS 11 legacy migration cases');
+ console.log('PASS '+await exerciseMigrationFence(Q,A,fixture,context,old,L,key,structuredClone)+' exact preview migration cases');
+ console.log('PASS '+await exerciseExportFence(require('node:fs').readFileSync('gallery.js','utf8'),A)+' diagnostic export fence cases');
  console.log('PASS '+await exerciseCrossGalleryAudit(Q,A)+' cross-gallery audit cases');
  const wc=require('node:crypto').webcrypto,canonical=JSON.stringify({images:[{resultId:'a'}],taskId:'old-task'}),fp=Buffer.from(await wc.subtle.digest('SHA-256',new TextEncoder().encode(canonical))).toString('hex');
  console.log('PASS '+await exerciseLegacyIndex(Q,A,wc.subtle.digest.bind(wc.subtle),fp)+' opaque legacy index audit cases');
