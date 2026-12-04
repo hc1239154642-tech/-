@@ -55,7 +55,8 @@ function assertBookmarkSample(row,sample){
   if(row.targetRunId!==undefined)throw Error('书签采集目标缺少搜索任务身份');
   return true;
  }
- if(typeof row.id!=='string'||row.targetRunId!==Identity.bookmarkTargetRunId(row.searchTaskId,row.id)||
+ let expectedRunId=null;try{expectedRunId=Identity.bookmarkTargetRunId(row.searchTaskId,row.id);}catch{}
+ if(typeof row.id!=='string'||expectedRunId===null||row.targetRunId!==expectedRunId||
     !sample||sample.searchTaskId!==row.searchTaskId||sample.targetRunId!==row.targetRunId||
     !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
     typeof sample.url!=='string'||!url(sample.url)||url(sample.url)!==url(Array.isArray(row.pages)&&row.pages.length?row.pages[0]:row.url)||

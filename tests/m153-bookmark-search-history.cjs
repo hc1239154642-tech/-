@@ -34,7 +34,7 @@ const complete=[
  A.equal(saved.bookmarkTargets[0].status,'completed');
  A.equal(saved.bookmarkTargets[1].status,'opened');
  A.equal(await f.call(task,'completed',complete),false,'aggregate status must agree with target outcomes');
- A.equal(f.writes,0,'mismatched aggregate status must not mutate history');
+ A.equal(f.writes,1,'mismatched aggregate status must not add a write after initial commit');
  f=fixture();
  A.equal(await f.call(task,'opened',[
   {...complete[0],status:'opened'},complete[1]
@@ -52,6 +52,8 @@ const complete=[
  A.equal(f.writes,0);
  console.log('PASS aggregate status and native/fallback target modes are enforced before write');
  console.log('PASS search dispatch status is bound to registered task targets');
+ f=fixture();
+ A.equal(await f.call(task,'partial',complete),true,'first valid receipt commits');
  A.equal(await f.call(task,'partial',complete),true,'exact duplicate dispatch receipt is idempotent');
  A.equal(f.writes,1);
  f.store.searchHistory[0].count=99;
@@ -69,9 +71,10 @@ const complete=[
  f.store.searchHistory[0].searchTaskId='another-task';
  A.equal(await f.call(task,'partial',complete),false,'history row searchTaskId must match the addressed task');
  A.equal(f.writes,0);
- A.equal(await f.call(task,'opened',[
-  {id:'site-a',targetRunId:id('site-a'),status:'opened',errorCode:''},
-  {id:'site-b',targetRunId:id('site-b'),status:'opened',errorCode:''}
+ f=fixture();
+ A.equal(await f.call(task,'partial',complete),true);
+ A.equal(await f.call(task,'partial',[
+  {...complete[0],status:'failed',errorCode:'TARGET_FAILED'},complete[1]
  ]),false,'stale conflicting dispatch receipt cannot downgrade completed target');
  A.equal(f.writes,1);
  console.log('PASS duplicate search receipt is idempotent and stale receipt cannot overwrite terminal status');
@@ -88,7 +91,7 @@ const complete=[
  console.log('PASS incomplete search target receipt rejected');
  f=fixture();
  A.equal(await f.call(task,'failed',[
-  {id:'site-a',targetRunId:id('site-a'),status:'failed',errorCode:'PLAN_STALE'},
+  {id:'site-a',targetRunId:id('site-a'),searchMode:'native',status:'failed',errorCode:'PLAN_STALE'},
   complete[1]
  ]),false);A.equal(f.writes,0);
  console.log('PASS mismatched target error code rejected');

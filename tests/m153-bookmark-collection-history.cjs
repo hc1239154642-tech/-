@@ -35,7 +35,7 @@ function fixture(options={}){
  A.equal(saved.collectionFailedTargets,1);
  A.equal(saved.bookmarkTargets[0].status,'completed');
  A.equal(saved.bookmarkTargets[0].collectionStatus,'collected');
- A.equal(saved.bookmarkTargets[1].status,'failed');
+ A.equal(saved.bookmarkTargets[1].status,'completed','collection failure must not overwrite native search verification');
  A.equal(saved.bookmarkTargets[1].collectionStatus,'failed');
  f.store.searchHistory[0].collectedCount=999;
  A.equal(await f.call(task,[
@@ -135,7 +135,9 @@ function fixture(options={}){
  delete f.store.searchHistory[0].bookmarkTargets[0].collectedCount;
  const beforeLegacyReplay=f.writes;
  A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'failed',itemCount:0}]),true,'legacy failed receipt without collectedCount must remain idempotent');
- A.equal(f.writes,beforeLegacyReplay,'legacy failed receipt replay must not rewrite history');
+ A.equal(f.writes,beforeLegacyReplay+1,'legacy receipt must repair missing derived summary once');
+ A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'failed',itemCount:0}]),true);
+ A.equal(f.writes,beforeLegacyReplay+1,'repaired legacy receipt must not rewrite history again');
  console.log('PASS legacy failed receipt without count remains idempotent');
  f=fixture();
  A.equal(await f.call(task,[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'failed',itemCount:0}]),true);
@@ -157,9 +159,13 @@ function fixture(options={}){
  A.equal(await f.call('unknown-task',[{id:'site-a',targetRunId:id(task,'site-a'),collectionStatus:'collected',itemCount:3}]),false);
  A.equal(f.writes,0);console.log('PASS unknown search task cannot receive collection facts');
  const hub=fs.readFileSync('resource/hub.js','utf8');
- A.match(hub,/type:'bookmarkSearchCollectionUpdate',searchTaskId:checkpoint\.searchTaskId/);
+ A.match(hub,/type:'bookmarkSearchCollectionUpdate',searchTaskId:receipt\.searchTaskId/);
  A.match(hub,/collectionHistorySaved===false\?\(successes\?/);
- A.ok(hub.indexOf('await save();collection=next;')<hub.indexOf("type:'bookmarkSearchCollectionUpdate'"),'collection history must update after durable ResourceCatalog commit');
+ const finalization=hub.indexOf('const bookmarkReceipt=bookmarkCollectionReceiptForTask(checkpoint)');
+ const durable=hub.indexOf('await save();collection=next;',finalization);
+ const delivery=hub.indexOf('await drainBookmarkCollectionReceipt(chrome.storage.local',durable);
+ A.ok(finalization>=0&&durable>finalization&&delivery>durable,'collection history delivery must follow durable ResourceCatalog commit');
+ A.match(hub,/update\[BOOKMARK_RECEIPT\]=validateBookmarkCollectionReceipt\(bookmarkReceipt\)/);
  const bg=source;
  A.match(bg,/old\?\.status==='completed'/,'background collection receipt admission must require completed search target');
  A.match(bg,/bookmarkSearchCollectionUpdate/);
