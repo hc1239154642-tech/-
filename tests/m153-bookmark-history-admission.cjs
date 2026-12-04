@@ -17,7 +17,7 @@ function fixture(options={}){
   get:async key=>{reads++;if(key==='searchHistory'&&options.badReadback&&writes>0)return {searchHistory:[{corrupt:true}]};return {[key]:store[key]};},
   set:async value=>{writes++;Object.assign(store,value);}
  }}};
- const context={chrome,JingSouIdentity:Identity,searchHistoryQueue:Promise.resolve(),createHistoryThumbnail:async()=>''};
+ const context={chrome,URL,JingSouIdentity:Identity,searchHistoryQueue:Promise.resolve(),createHistoryThumbnail:async()=>''};
  vm.createContext(context);
  vm.runInContext(source.slice(start,end)+';globalThis.saveSearchHistory=saveSearchHistory;',context);
  return {store,save:context.saveSearchHistory,get writes(){return writes;},get reads(){return reads;}};
@@ -55,5 +55,28 @@ function targets(){return [{id:site,targetRunId,title:'Site A',url:'https://site
  await A.rejects(()=>f.save(task,[],'landscape','keyword',{bookmarkSearch:true,bookmarkTargets:[{...targets()[0],targetRunId:'forged'}]}),/TARGET_RUN_ID_MISMATCH/);
  A.equal(f.writes,0);
  console.log('PASS forged target-run identity rejected before history write');
+ // Exercise the actual message branch, not just the history storage helper.
+ const hub=fs.readFileSync('resource/hub.js','utf8');
+ const startHandler=source.indexOf("  if(message?.type==='bookmarkSearchHistoryStart'");
+ const endHandler=source.indexOf('  if(message?.type==="removeSearchHistory")',startHandler);
+ A.ok(startHandler>=0&&endHandler>startHandler);
+ async function dispatchStart(enabled,recorded,rows=targets()){
+  let writes=0;
+  const chrome={runtime:{getURL:p=>'chrome-extension://test/'+p},storage:{local:{get:async()=>({historyEnabled:enabled})}}};
+  const context={chrome,URL,JingSouIdentity:Identity,normalizeBookmarkHistoryTargets:undefined,
+   saveSearchHistory:async()=>{writes++;return recorded;},message:{type:'bookmarkSearchHistoryStart',searchTaskId:task,query:'landscape',targets:rows},
+   _sender:{url:chrome.runtime.getURL('resource/hub.html')}};
+  const normalizer=source.slice(start,source.indexOf('async function saveSearchHistory',start));
+  const response=await new Promise(resolve=>{context.sendResponse=resolve;vm.runInNewContext(normalizer+'\n(function(){'+source.slice(startHandler,endHandler)+'})()',context);});
+  return {response,writes};
+ }
+ let result=await dispatchStart(false,true);
+ A.equal(result.response.historyDisabled,true);A.equal(result.response.recorded,false);A.equal(result.writes,0);
+ result=await dispatchStart(false,true,[{...targets()[0],targetRunId:'forged'}]);
+ A.equal(result.response.ok,false);A.equal(result.writes,0);
+ result=await dispatchStart(true,false);A.equal(result.response.recorded,false);A.equal(result.response.historyDisabled,undefined);A.equal(result.writes,1);
+ result=await dispatchStart(true,true);A.equal(result.response.recorded,true);A.equal(result.writes,1);
+ A.match(hub,/historyStarted\?context:\{searchTaskId:dispatch\.searchTaskId,targets:\[\],historyDisabled:true\}/);
+ console.log('PASS disabled history explicitly permits search without a history or keyword handoff write; invalid targets still rejected');
  console.log('M153 bookmark history admission: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});

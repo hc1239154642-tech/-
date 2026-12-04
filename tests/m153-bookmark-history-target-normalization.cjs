@@ -7,7 +7,7 @@ const source=fs.readFileSync('background.js','utf8');
 const start=source.indexOf('function normalizeBookmarkHistoryTargets(');
 const end=source.indexOf('\nasync function saveSearchHistory',start);
 A.ok(start>=0&&end>start,'bookmark history target normalizer must exist');
-const context={JingSouIdentity:Identity};
+const context={JingSouIdentity:Identity,URL};
 vm.createContext(context);
 vm.runInContext(source.slice(start,end)+';globalThis.normalizeBookmarkHistoryTargets=normalizeBookmarkHistoryTargets;',context);
 const task='m153-search-task-000000000001';

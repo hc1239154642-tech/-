@@ -343,7 +343,14 @@ async function openSearches(recover=false){
  const historyStatus=result.stopped?'cancelled':result.failed>0?(result.completed>0||result.opened>0?'partial':'failed'):result.opened>0?(result.completed>0?'partial':'opened'):'completed';
  if(historyStarted)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate',searchTaskId:dispatch.searchTaskId,status:historyStatus,targets:historyTargets});historyUpdated=ack?.updated===true;}catch{}
  const handoff=bookmarkCollectionHandoff(dispatch,result,query,historyStarted,historyUpdated),context=handoff.context;
- try{await chrome.storage.local.set({resourceBookmarkSearchContext:context});const read=(await chrome.storage.local.get('resourceBookmarkSearchContext')).resourceBookmarkSearchContext;if(!same(read,context))throw Error('书签搜索上下文回读不一致');activeBookmarkSearch=handoff.samples?{...context,samples:handoff.samples}:null;}catch{activeBookmarkSearch=null;}
+ try{
+  // Disabled history must not persist a new keyword through the collection handoff.
+  const storedContext=historyStarted?context:{searchTaskId:dispatch.searchTaskId,targets:[],historyDisabled:true};
+  await chrome.storage.local.set({resourceBookmarkSearchContext:storedContext});
+  const read=(await chrome.storage.local.get('resourceBookmarkSearchContext')).resourceBookmarkSearchContext;
+  if(!same(read,storedContext))throw Error('书签搜索上下文回读不一致');
+  activeBookmarkSearch=handoff.samples?{...context,samples:handoff.samples}:null;
+ }catch{activeBookmarkSearch=null;}
  status((recover?'原结果页只读复核：':'书签搜索派发：')+'已验证 '+result.completed+'，仅打开 '+result.opened+'，失败 '+result.failed+' / '+result.total+'；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':'已关闭，本次仅搜索、不建立图库采集交接'));
  }finally{busy=false;}
 }
@@ -778,6 +785,7 @@ async function bookmarkContextForCollection(query,siteIds,expectedSearchTaskId=n
    context=record?{searchTaskId:record.searchTaskId,query:record.value,targets:(record.bookmarkTargets||[]).filter(x=>x.status==='completed').map(x=>({id:x.bookmarkId,targetRunId:x.targetRunId}))}:null;
   }else{
    context=stored.resourceBookmarkSearchContext||null;
+   if(context?.historyDisabled===true)return null;
    if(!context||context.query!==query){
     const record=(stored.searchHistory||[]).find(x=>x?.bookmarkSearch===true&&x.value===query&&(x.bookmarkTargets||[]).some(t=>siteIds.includes(t.bookmarkId)&&t.status==='completed'));
     context=record?{searchTaskId:record.searchTaskId,query:record.value,targets:(record.bookmarkTargets||[]).filter(x=>x.status==='completed').map(x=>({id:x.bookmarkId,targetRunId:x.targetRunId}))}:null;
