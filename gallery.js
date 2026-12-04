@@ -503,6 +503,30 @@ let sourceConsoleEpoch=0;
 const sourceConsoleOpen=new Map();
 function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.engineCategory,[...new Set([...Object.keys(s.engineStatuses||{}),...(s.images||[]).map(x=>x.engineId).filter(Boolean)])].sort()]);}
 function sourceConsoleBrand(engine){return jingsouEngineBrand(engine);}
+function bindEngineTileGestures(button,engine){
+ const canCollect=()=>engine.category!=="design"&&!isCustomReverseEngine(engine);
+ const schedule=action=>{
+   const taskId=state.taskId,createdAt=state.taskCreatedAt;
+   engineClickTimer=setTimeout(()=>{engineClickTimer=null;if(button.isConnected&&state.taskId===taskId&&state.taskCreatedAt===createdAt)void action(engine);},240);
+ };
+ button.addEventListener("click",event=>{
+   clearTimeout(engineClickTimer);
+   if(event.shiftKey){event.preventDefault();if(canCollect()&&(event.detail||1)===1)void collectExistingEngineFromGallery(engine,true);return;}
+   const count=event.detail||1;
+   if(count===1)schedule(filterEngine);
+   else if(count===3)void retryEngine(engine);
+ });
+ button.addEventListener("dblclick",event=>{
+   event.preventDefault();clearTimeout(engineClickTimer);
+   if(!event.shiftKey)schedule(openEnginePage);
+ });
+ button.addEventListener("contextmenu",event=>{
+   event.preventDefault();clearTimeout(engineClickTimer);
+   if(event.shiftKey){if(canCollect())void collectExistingEngineFromGallery(engine,false);return;}
+   void retryEngine(engine);
+ });
+}
+
 async function renderSourceConsole() {
   const epoch=++sourceConsoleEpoch;
   renderReferencePreview();
@@ -545,17 +569,7 @@ async function renderSourceConsole() {
     button.title=button.dataset.baseTitle;
     button.classList.toggle("selected-engine", state.activeEngineId === engine.id);
     button.setAttribute("aria-pressed",String(state.activeEngineId === engine.id));
-    button.addEventListener("click", event => {
-      clearTimeout(engineClickTimer);
-      if (event.shiftKey && engine.category !== "design" && !isCustomReverseEngine(engine)) {
-        event.preventDefault();
-        void collectExistingEngineFromGallery(engine, true);
-        return;
-      }
-      engineClickTimer = setTimeout(() => filterEngine(engine), 240);
-    });
-    button.addEventListener("dblclick", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); if (!event.shiftKey) openEnginePage(engine); });
-    button.addEventListener("contextmenu", (event) => { event.preventDefault(); clearTimeout(engineClickTimer); retryEngine(engine); });
+    bindEngineTileGestures(button,engine);
     return button;
   }
   function grid(items){const el=document.createElement('div');el.className='engine-folder-grid';el.append(...items.map(makeTile));return el;}

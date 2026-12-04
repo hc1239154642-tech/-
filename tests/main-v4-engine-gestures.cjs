@@ -1,0 +1,24 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+async function exercise(g,A){
+ const end=g.indexOf("async function renderSourceConsole() {"),start=g.indexOf("function bindEngineTileGestures(");
+ const oldStart=g.indexOf('    button.addEventListener("click", event => {',end),oldEnd=g.indexOf('    return button;',oldStart);
+ if(end<0||start<0&&(oldStart<0||oldEnd<0))throw Error("source extraction");
+ const src=start>=0?g.slice(start,end):'function bindEngineTileGestures(button,engine){'+g.slice(oldStart,oldEnd)+'}';
+ const rows=[],test=(name,fn)=>{try{fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}};
+ const scenarios=[['single',[['click',1]],['filter']],['double',[['click',1],['click',2],['dblclick',2]],['open']],['triple',[['click',1],['click',2],['dblclick',2],['click',3]],['retry']],['four clicks',[['click',1],['click',2],['dblclick',2],['click',3],['click',4]],['retry']],['right',[['contextmenu',0]],['retry']],['shift right',[['contextmenu',0,true]],['collect-current']],['shift left',[['click',1,true]],['continue']],['shift double',[['click',1,true],['click',2,true],['dblclick',2,true]],['continue']],['shift right design',[['contextmenu',0,true]],[],'design'],['shift right custom',[['contextmenu',0,true]],[],'custom'],['shift left design',[['click',1,true]],[],'design'],['keyboard activation',[['click',0]],['filter']],['generation switch',[['click',1]],[],'reverse','generation'],['task switch',[['click',1],['click',2],['dblclick',2]],[],'reverse','task'],['detached tile',[['click',1]],[],'reverse','detach']];
+ for(const [name,events,expected,category='reverse',change] of scenarios)test(name,()=>{
+  const state={taskId:'T',taskCreatedAt:1},calls=[],timers=new Map(),handlers={};let n=0;
+  const button={isConnected:true,addEventListener:(k,f)=>handlers[k]=f},engine={id:'e',category};
+  const env={state,setTimeout:f=>{timers.set(++n,f);return n},clearTimeout:id=>timers.delete(id),filterEngine:()=>calls.push('filter'),openEnginePage:()=>calls.push('open'),retryEngine:()=>calls.push('retry'),isCustomReverseEngine:e=>e.category==='custom',collectExistingEngineFromGallery:(_e,all)=>calls.push(all?'continue':'collect-current')};
+  new Function(...Object.keys(env),'let engineClickTimer=null;\n'+src+'\nreturn bindEngineTileGestures;')(...Object.values(env))(button,engine);
+  for(const [k,detail,shiftKey=false] of events)handlers[k]({detail,shiftKey,preventDefault(){}});
+  if(change==='generation')state.taskCreatedAt++;
+  if(change==='task')state.taskId='U';
+  if(change==='detach')button.isConnected=false;
+  for(const f of timers.values())f();
+  A.equal(JSON.stringify(calls),JSON.stringify(expected));
+ });
+ return rows;
+}
+exercise(fs.readFileSync('gallery.js','utf8'),A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
