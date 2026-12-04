@@ -409,7 +409,8 @@ function handleStorageUpdate(changes, areaName) {
   const prevEngineSignature=sourceConsoleSignature(state);
   state.images = next.images || [];
   // Retain visual evidence only for the same task, selection key and exact URL.
-  const currentVisualKeys=new Map(state.images.map(x=>[resultSelectionId(x),String(x.url||x.originalUrl||"")]));
+  const currentVisualKeys=new Map();for(const image of state.images){const key=resultSelectionId(image);if(key)currentVisualKeys.set(key,currentVisualKeys.has(key)?null:String(image.url||image.originalUrl||""));}
+  if(Number(next.createdAt||0)!==Number(state.taskCreatedAt||0))visualRecords.clear();
   for(const [key,record] of visualRecords)if(record.taskId!==(next.taskId||state.taskId)||record.url!==currentVisualKeys.get(key))visualRecords.delete(key);
   if(Object.prototype.hasOwnProperty.call(next,"sourceImage"))state.sourceImage=String(next.sourceImage||"");
   if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
@@ -425,6 +426,7 @@ function handleStorageUpdate(changes, areaName) {
   state.running = next.running === true;
   state.taskId = next.taskId || "";
   state.taskCreatedAt=Number(next.createdAt)||0;
+  globalThis.JingSouGalleryKeywordSecond?.invalidate?.();
   if(prevEngineSignature!==sourceConsoleSignature(state))void renderSourceConsole();
   if(["keyword","design"].includes(state.engineCategory))refreshSearchFeedback(true);
   renderReferencePreview();
@@ -789,19 +791,27 @@ async function calculateVisualSimilarity(scopeImages=null){
  const status=$("#visualScoreStatus"),button=$("#calculateVisual");
  button.disabled=true;
  const source=String(state.sourceImage||"");
- const taskId=state.taskId;
+ const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
  const scope=scopeImages||(state.selected.size?state.images.filter(x=>state.selected.has(resultSelectionId(x))):state.visible.length?state.visible:state.images);
- const pendingTargets=scope.filter(x=>{const r=visualRecords.get(resultSelectionId(x));return !r||r.taskId!==taskId||r.url!==String(x.url||x.originalUrl||"");});
- const targets=(pendingTargets.length?pendingTargets:scope).slice(0,20);
- const candidates=targets.map(image=>({key:resultSelectionId(image),url:String(image.url||image.originalUrl||"")}));
- const current=()=>state.sourceImage===source&&state.taskId===taskId;
+ const generation=JSON.stringify([taskId,createdAt,source]);
+ if(calculateVisualSimilarity.progress?.generation!==generation)calculateVisualSimilarity.progress={generation,attempts:new Map()};
+ const progress=calculateVisualSimilarity.progress;
+ const urlOf=x=>String(x.url||x.originalUrl||"");
+ const identity=(key,url)=>{const rows=state.images.filter(x=>resultSelectionId(x)===key);return !!key&&rows.length===1&&urlOf(rows[0])===url;};
+ const scopeIdentity=new Map();for(const image of state.images){const key=resultSelectionId(image);if(key)scopeIdentity.set(key,scopeIdentity.has(key)?null:urlOf(image));}
+ const pendingTargets=scope.map(image=>({key:resultSelectionId(image),url:urlOf(image)})).filter(({key,url})=>{const r=visualRecords.get(key);return !!key&&scopeIdentity.get(key)===url&&(!r||r.taskId!==taskId||r.createdAt!==createdAt||r.url!==url);});
+ const unique=new Map(pendingTargets.map(x=>[x.key,x]));
+ const attemptKey=x=>JSON.stringify([x.key,x.url]);
+ const ranked=[...unique.values()].sort((a,b)=>(progress.attempts.get(attemptKey(a))||0)-(progress.attempts.get(attemptKey(b))||0));
+ const sourceOrigin=imageOrigin(source),origins=sourceOrigin?[sourceOrigin]:[],candidates=[];
+ for(const x of ranked){const origin=imageOrigin(x.url);if(!origin&&!x.url.startsWith("data:image/"))continue;if(origin&&!origins.includes(origin)){if(origins.length>=20)continue;origins.push(origin);}candidates.push(x);if(candidates.length>=20)break;}
+ const current=()=>state.sourceImage===source&&state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
  let success=0,failed=0;
  const pending=new Map();
  try{
   if(!source)throw Error("缺少参考图；无法计算视觉相似度");
-  if(!candidates.length)throw Error("没有候选图片");
+  if(!candidates.length){status.textContent=scope.length?"当前范围没有新的可读取候选；已有评分保留，重复身份及不支持地址不计为已核验。":"没有候选图片";return;}
   // Request permission directly from user click, BEFORE any awaited processing.
-  const origins=[...new Set([source,...candidates.map(x=>x.url)].map(imageOrigin).filter(Boolean))].slice(0,20);
   if(origins.length){
    let granted=false;
    try{granted=await chrome.permissions.request({origins});}catch{}
@@ -812,15 +822,16 @@ async function calculateVisualSimilarity(scopeImages=null){
   if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
   for(const {key,url} of candidates){
    if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
-   if(!key||!url||(!url.startsWith("data:image/")&&!origins.includes(imageOrigin(url)))){failed++;continue;}
+   if(!identity(key,url)){failed++;continue;}
+   progress.attempts.set(attemptKey({key,url}),(progress.attempts.get(attemptKey({key,url}))||0)+1);
    try{
     const descriptor=await pixelDescriptor(url);
     if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
     // The gallery may receive replacement cards during asynchronous fetch.
-    if(!state.images.some(item=>resultSelectionId(item)===key&&String(item.url||item.originalUrl||"")===url)){
+    if(!identity(key,url)){
       failed++;continue;
     }
-    pending.set(key,{...JingSouVisualScore.similarity(reference,descriptor),url,taskId});success++;
+    pending.set(key,{...JingSouVisualScore.similarity(reference,descriptor),url,taskId,createdAt});success++;
    }catch(error){
     if(!current())throw Error("搜索任务/参考图已变化，取消旧评分");
     failed++;
@@ -832,12 +843,12 @@ async function calculateVisualSimilarity(scopeImages=null){
   // reference/task, so an old request cannot overwrite scores of new search.
   for(const {key} of candidates)visualRecords.delete(key);
   for(const [key,score] of pending){
-   if(state.images.some(item=>resultSelectionId(item)===key&&String(item.url||item.originalUrl||"")===score.url))visualRecords.set(key,score);
+   if(identity(key,score.url))visualRecords.set(key,score);
    else {success--;failed++;}
  }
   $("#visualRanking").checked=true;
   status.textContent="已核验 "+success+" 张，未核验 "+failed+
-    " 张（每批最多20张）；本范围尚有 "+Math.max(0,pendingTargets.length-success)+" 张待核验；采用 dHash + RGB 空间布局特征，不是语义相似度";
+    " 张（每批最多20张）；本范围尚有 "+Math.max(0,unique.size-success)+" 张待核验，再次点击优先处理尚未尝试的图片；采用 dHash + RGB 空间布局特征，不是语义相似度";
   render();
  }catch(error){
   status.textContent=String(error.message||error);
@@ -958,7 +969,8 @@ async function galleryEngineValue(engine) {
 }
 
 async function readGalleryImage(value, engineName = "", {requestPermission=true,signal,preferCached=false} = {}) {
-  const taskId=state.taskId;
+  const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
   if(signal?.aborted)throw Error("REFERENCE_READ_CANCELLED");
   const inline = value.startsWith("data:image/");
   if (!inline) {
@@ -970,11 +982,11 @@ async function readGalleryImage(value, engineName = "", {requestPermission=true,
   if (!granted) throw new Error("未授权读取图片来源");
   }
   if(signal?.aborted)throw Error("REFERENCE_READ_CANCELLED");
-  if(state.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+  if(!current())throw Error("SEARCH_TASK_CHANGED");
   $("#summary").textContent = engineName ? "正在读取图片，准备上传到 " + engineName + "…" : "正在读取选中的图片…";
   const response = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",...(inline?{dataUrl:value}:{url:value}),taskId,engineId:"gallery-selected",...(preferCached?{referencePreview:true}:{})});
   if(signal?.aborted)throw Error("REFERENCE_READ_CANCELLED");
-  if(state.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+  if(!current())throw Error("SEARCH_TASK_CHANGED");
   if (!response?.ok || !response.dataUrl) throw new Error(response?.error || "无法读取搜图所需的图片文件");
   if(response.normalized){
     $("#summary").textContent="已为识图生成较小的 JPEG 上传副本（"+Math.round(response.sourceBytes/1048576*10)/10+
@@ -2440,9 +2452,10 @@ function showLocalHdBatch(images,initialPage=0,priorPlan=null){
  const info=document.createElement('p');info.textContent='按需展开每张图片的大图候选；每页20张，不自动请求图片或替换图库。';
  const list=document.createElement('div'),nav=document.createElement('p'),prev=document.createElement('button'),next=document.createElement('button'),count=document.createElement('span'),close=document.createElement('button');prev.textContent='上一页';next.textContent='下一页';close.textContent='关闭';nav.append(prev,count,next,close);list.className='hd-cards';dialog.append(heading,info,nav,list);let page=Math.max(0,Math.min(initialPage,Math.ceil(images.length/20)-1));
  // Only compute the current page; do not scan a 10k gallery just to open the dialog.
+ const sameGeneration=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===taskGeneration;
  const candidates=priorPlan instanceof Map?priorPlan:new Map();
  const pageCandidates=()=>{if(!candidates.has(page)){candidates.set(page,images.slice(page*20,page*20+20).map(image=>JingSouHDRules.combinedCandidates(image,[])));if(candidates.size>8)candidates.delete(candidates.keys().next().value);}return candidates.get(page);};
- function draw(){list.replaceChildren();const current=pageCandidates();info.textContent=`本页本地匹配 ${current.filter(x=>x.length).length}/${current.length} 张（全图库 ${images.length} 张）；每页20张，候选不代表原图认证。`;count.textContent=` 第 ${page+1}/${Math.ceil(images.length/20)} 页 `;prev.disabled=page===0;next.disabled=(page+1)*20>=images.length;for(const [offset,image] of images.slice(page*20,page*20+20).entries()){const row=document.createElement('article'),button=document.createElement('button');row.className='hd-card';const thumb=document.createElement('img');thumb.alt='候选参考图';thumb.loading='lazy';thumb.referrerPolicy='no-referrer';if(imageOrigin(image.url))thumb.src=image.url;row.append(thumb);button.textContent=current[offset].length?`查看 ${current[offset].length} 个候选`:'查看已有链接';row.append(document.createTextNode(String(image.title||image.alt||image.url||'图片').slice(0,100)+' '),button);button.onclick=()=>{if(state.taskId!==taskId)return;dialog.close();showLocalHdRules(image);const child=document.querySelector('#localHdDialog');if(child)child.addEventListener('close',()=>{if(state.taskId===taskId)showLocalHdBatch(images,page,candidates);},{once:true});};list.append(row);}}
+ function draw(){list.replaceChildren();const current=pageCandidates();info.textContent=`本页本地匹配 ${current.filter(x=>x.length).length}/${current.length} 张（全图库 ${images.length} 张）；每页20张，候选不代表原图认证。`;count.textContent=` 第 ${page+1}/${Math.ceil(images.length/20)} 页 `;prev.disabled=page===0;next.disabled=(page+1)*20>=images.length;for(const [offset,image] of images.slice(page*20,page*20+20).entries()){const row=document.createElement('article'),button=document.createElement('button');row.className='hd-card';const thumb=document.createElement('img');thumb.alt='候选参考图';thumb.loading='lazy';thumb.referrerPolicy='no-referrer';if(imageOrigin(image.url))thumb.src=image.url;row.append(thumb);button.textContent=current[offset].length?`查看 ${current[offset].length} 个候选`:'查看已有链接';row.append(document.createTextNode(String(image.title||image.alt||image.url||'图片').slice(0,100)+' '),button);button.onclick=()=>{if(!sameGeneration())return;const Q=JingSouGalleryQuality,actual=Q.currentComparisonCard(state.images,String(image.resultId||image.url||''),Q.comparisonCardIdentity(image));if(!actual){info.textContent='该图片已变化，请关闭并重新打开候选工作台';return;}dialog.close();showLocalHdRules(actual);const child=document.querySelector('#localHdDialog');if(child)child.addEventListener('close',()=>{if(sameGeneration())showLocalHdBatch(images,page,null);},{once:true});};list.append(row);}}
  const scan=document.createElement('button'),resume=document.createElement('button'),download=document.createElement('button'),stop=document.createElement('button'),report=document.createElement('p'),batchProgress=document.createElement('progress');batchProgress.max=20;batchProgress.value=0;batchProgress.setAttribute('aria-label','本页候选核验进度');scan.textContent='核验本页高清候选（最多20张）';resume.textContent='续核本页未完成项';download.textContent='提交本页已比对候选下载';download.disabled=true;stop.textContent='停止本页核验';stop.disabled=true;report.setAttribute('role','status');dialog.append(scan,resume,stop,download,batchProgress,report);let approved=[],stopped=false,verifiedPage=-1;
  const allowed=()=>!stopped&&dialog.isConnected&&dialog.open&&state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===taskGeneration&&!state.running&&!pixelBusy&&!highResolutionVerificationRunning&&!highResolutionCardVerificationRunning&&!visualAnalysisInProgress;
  const invalidate=()=>{approved=[];verifiedPage=-1;download.disabled=true;report.textContent='';batchProgress.value=0;};
@@ -2488,7 +2501,7 @@ function showLocalHdBatch(images,initialPage=0,priorPlan=null){
  scan.onclick=()=>scanPage(false);resume.onclick=()=>scanPage(true);
  stop.onclick=()=>{stopped=true;report.textContent='正在停止；保留已完成比对。';};
  download.onclick=async()=>{if(localHdBusy||!allowed()||verifiedPage!==page||!approved.length)return;if(!confirm('提交 '+approved.length+' 个较大且近似的候选下载？下载时地址可能变化，须自行确认使用权；不会替换图库原图。'))return;localHdBusy=true;download.disabled=true;try{const latest=await JingSouGalleryQuality.readGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt:taskGeneration,current:allowed});if(!latest||!allowed())throw Error('图库任务已变化，未提交下载');const index=JingSouHDRules.candidateIndex(latest.images),localIndex=JingSouHDRules.candidateIndex(state.images);const fresh=approved.filter(x=>{const actual=JingSouGalleryQuality.currentComparisonCard(latest.images,x.id,x.identity),local=JingSouGalleryQuality.currentComparisonCard(state.images,x.id,x.identity);if(!actual||!local)return false;const diskPlan=index.forImage(actual).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url)),localPlan=localIndex.forImage(local).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url));return JSON.stringify(diskPlan.map(row=>row.url))===JSON.stringify(x.plan)&&JSON.stringify(localPlan.map(row=>row.url))===JSON.stringify(x.plan)&&(!taskId||JingSouGalleryQuality.batchComparisonMatches(actual,diskPlan,{taskId,createdAt:taskGeneration},x.receipt));});const entries=[...new Map(fresh.map(x=>[x.url,x])).values()].map(x=>({...x.image,downloadUrl:x.url,taskId,requestedQuality:'local-hd-similar-candidate',originalVerified:false,verifiedOriginalUrl:'',originalLinkStatus:'candidate',originalWidth:0,originalHeight:0,width:x.width,height:x.height}));if(!entries.length){report.textContent='候选或图库已变化，请重新核验；未提交下载';return;}if(!allowed())throw Error('图库任务已变化，未提交下载');const response=await chrome.runtime.sendMessage({type:'downloadImages',images:entries});report.textContent=`浏览器接收 ${response?.queued||0}，失败 ${response?.failed||0}，按原下载台账去重跳过 ${response?.skippedDuplicates||0}；完成情况查看下载记录。`;if(!response?.ok)report.textContent+=' 提交未确认。';}catch(e){report.textContent='下载提交未确认：'+e.message;}finally{localHdBusy=false;}};
- prev.onclick=()=>{if(localHdBusy)return;page--;invalidate();draw();};next.onclick=()=>{if(localHdBusy)return;page++;invalidate();draw();};close.onclick=()=>{if(localHdBusy){stopped=true;return;}dialog.close();dialog.remove();};dialog.addEventListener('cancel',event=>{if(localHdBusy){event.preventDefault();stopped=true;}else dialog.remove();});document.body.append(dialog);draw();dialog.showModal();
+ prev.onclick=()=>{if(localHdBusy||!sameGeneration()||page===0)return;page--;invalidate();draw();};next.onclick=()=>{if(localHdBusy||!sameGeneration()||(page+1)*20>=images.length)return;page++;invalidate();draw();};close.onclick=()=>{if(localHdBusy){stopped=true;return;}dialog.close();dialog.remove();};dialog.addEventListener('cancel',event=>{if(localHdBusy){event.preventDefault();stopped=true;}else dialog.remove();});document.body.append(dialog);draw();dialog.showModal();
 }
 function searchLocalHdSelected() {
   const image = getChosenMaxUrlImage();
@@ -2586,7 +2599,12 @@ async function sendToKeywordSearch() {
   try{
     // The gallery owns this workspace; it does not open a narrow standalone
     // 360px browser tab. All candidate URLs belong to the SAME image.
-    const taskId=state.taskId;
+    const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+    const cardSource=state.images.includes(image),source=state.sourceImage;
+    const identity=x=>JSON.stringify([resultSelectionId(x),x.engineId||"",x.url||"",x.originalUrl||"",x.originalCandidateUrl||""]);
+    const keyIdentity=identity(image);
+    const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt&&(cardSource?state.images.filter(x=>resultSelectionId(x)===resultSelectionId(image)).length===1&&state.images.some(x=>identity(x)===keyIdentity):state.sourceImage===source);
+    if(!current())throw Error("REFERENCE_CARD_CHANGED");
     // Snapshot the exact selected card's displayed image, never another card.
     const key=resultSelectionId(image);
     const card=[...document.querySelectorAll("#grid .item")].find(el=>el.querySelector("input[type=checkbox]")?.dataset.url===key);
@@ -2601,7 +2619,7 @@ async function sendToKeywordSearch() {
     }
     const readImage=async (first,_name,{signal}={})=>{
       if(signal?.aborted)throw Error("REFERENCE_READ_CANCELLED");
-      if(state.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+      if(!current())throw Error("REFERENCE_CARD_CHANGED");
       if(/^data:image\/png;/i.test(localPreview)&&localPreview.length<=7*1024*1024)return localPreview;
       const candidates=[first,image.originalCandidateUrl,image.originalUrl,
         ...(Array.isArray(image.variants)?image.variants.map(v=>v.url):[])]
@@ -2611,13 +2629,13 @@ async function sendToKeywordSearch() {
       let lastError;
       for(const [index,url] of candidates.entries()){
         if(signal?.aborted)throw Error("REFERENCE_READ_CANCELLED");
-        if(state.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
-        try{return await readGalleryImage(url,"关键词二搜",{requestPermission:index===0,signal,preferCached:index===0});}
-        catch(error){lastError=error;}
+        if(!current())throw Error("REFERENCE_CARD_CHANGED");
+        try{const value=await readGalleryImage(url,"关键词二搜",{requestPermission:index===0,signal,preferCached:index===0});if(!current())throw Error("REFERENCE_CARD_CHANGED");return value;}
+        catch(error){if(!current()||signal?.aborted)throw error;lastError=error;}
       }
       throw lastError||Error("没有可读取的同一张参考图片");
     };
-    await JingSouGalleryKeywordSecond.open(image,{readImage,previewUrl,engines:ENGINE_CATALOG});
+    await JingSouGalleryKeywordSecond.open(image,{readImage,previewUrl,engines:ENGINE_CATALOG,current});
     $("#summary").textContent="图集内关键词二搜：参考图片载入状态见弹窗；仅在主动移除参考图后可按纯关键词搜索。";
   }catch(error){
     $("#summary").textContent="关键词二搜无法读取参考图片："+String(error?.message||error);

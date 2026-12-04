@@ -1,0 +1,24 @@
+"""Actual HD batch DOM navigation and drill-down, mocked image/network transport."""
+from pathlib import Path
+import os
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+src=Path(os.environ.get('GALLERY_SOURCE',root/'gallery.js')).read_text();script=src[src.index('function showLocalHdBatch('):src.index('function searchLocalHdSelected(')]
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get('JINGSOU_CHROMIUM') or None,args=['--no-sandbox']);page=b.new_page();page.set_default_timeout(4000);page.route('**/*',lambda r:r.abort());page.set_content('<body></body>')
+ for f in ['resource/identity.js','gallery-quality.js','gallery-hd-rules.js']:page.add_script_tag(content=(root/f).read_text())
+ page.evaluate('''()=>{window.localHdBusy=window.pixelBusy=window.highResolutionVerificationRunning=window.highResolutionCardVerificationRunning=window.visualAnalysisInProgress=false;window.imageOrigin=u=>new URL(u).origin+'/*';window.opened=[];window.showLocalHdRules=image=>{opened.push(structuredClone(image));};window.reset=()=>{document.querySelector('#localHdBatchDialog')?.remove();opened=[];window.state={taskId:'T',taskCreatedAt:1,running:false,images:Array.from({length:21},(_,i)=>({resultId:'r'+i,engineId:'e',url:'https://cdn.example/p'+i+'.png',originalUrl:'https://cdn.example/full'+i+'.png',sourcePage:'https://site.example/item/'+i}))};};reset();}''')
+ page.add_script_tag(content=script)
+ def init():page.evaluate('reset();showLocalHdBatch(state.images)')
+ def open_card():page.locator('#localHdBatchDialog article button').first.click()
+ init();open_card();assert page.evaluate("opened.length===1&&opened[0].resultId==='r0'")
+ print('PASS exact current card opens existing single-image comparison',flush=True)
+ init();page.evaluate("state.taskCreatedAt++");open_card();assert page.evaluate('opened.length===0')
+ page.get_by_role('button',name='下一页').click();assert page.locator('#localHdBatchDialog article').count()==20
+ print('PASS same task ID changed generation blocks drill-down and pagination',flush=True)
+ init();page.evaluate("state.images=[{...state.images[0],url:'https://cdn.example/replaced.png'},...state.images.slice(1)]");open_card();assert page.evaluate('opened.length===0')
+ print('PASS changed card does not open a new dialog with stale identity',flush=True)
+ init();page.evaluate("state.images=[{...state.images[0],sourceText:'metadata only'},...state.images.slice(1)]");open_card();assert page.evaluate("opened.length===1&&opened[0].sourceText==='metadata only'")
+ print('PASS metadata-only replacement uses fresh card object',flush=True)
+ b.close()
+print('TOTAL 4 browser interaction groups PASS; offline mock transport')

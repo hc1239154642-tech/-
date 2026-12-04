@@ -4,12 +4,12 @@
 (function(root){
  "use strict";
  let opened=false,reference="",sourceMeta=null,engineCache=[],draftId="",loadVersion=0,session=0,sitesReady=false,referencePending=false,referenceFailed=false,submitting=false;
- let referenceReadController=null;
+ let referenceReadController=null,sourceCurrent=()=>true;
  let fullEngineCache=[],hiddenKeys=[],selectedIds=new Set(),groupAssignments={},declaredGroups=[],activeGroup="",rangeAnchor=null;
  let boxGesture=null,suppressBoxClick=false,cancelBox=null;
  const $=id=>document.getElementById(id);
  function syncSubmit(){
-   $("galleryKeywordSubmit").disabled=!opened||!sitesReady||referencePending||referenceFailed||submitting;
+   $("galleryKeywordSubmit").disabled=!opened||!sitesReady||referencePending||referenceFailed||submitting||!sourceCurrent();
    $("galleryKeywordRemoveImage").disabled=submitting||(!referencePending&&!referenceFailed&&!reference);
    $("galleryKeywordQuery").disabled=submitting;
    $("galleryKeywordGroup").disabled=submitting;
@@ -21,7 +21,7 @@
    const view=$("galleryKeywordImage");view.removeAttribute("src");view.hidden=true;
    cancelBox?.();suppressBoxClick=false;
    session++;loadVersion++;opened=false;sitesReady=false;referencePending=false;referenceFailed=false;submitting=false;
-   reference="";sourceMeta=null;engineCache=[];fullEngineCache=[];hiddenKeys=[];selectedIds=new Set();draftId="";
+   reference="";sourceMeta=null;engineCache=[];fullEngineCache=[];hiddenKeys=[];selectedIds=new Set();draftId="";sourceCurrent=()=>true;
    syncSubmit();
  }
  function close(){
@@ -167,14 +167,15 @@
    window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);
    window.addEventListener("pointercancel",up);
  }
- async function open(image,{readImage,previewUrl,engines}={}){
+ async function open(image,{readImage,previewUrl,engines,current:currentSource=()=>true}={}){
    if(opened)return;
-   if(!image||typeof readImage!=="function")throw Error("请选择一张结果图片");
+   if(!image||typeof readImage!=="function"||typeof currentSource!=="function"||!currentSource())throw Error("请选择一张当前任务的结果图片");
+   sourceCurrent=currentSource;
    opened=true;sitesReady=false;referencePending=true;referenceFailed=false;submitting=false;draftId=crypto.randomUUID();
    reference="";sourceMeta=null;engineCache=[];selectedIds=new Set();
    $("galleryKeywordEngines").replaceChildren();
    const ticket=++session,current=++loadVersion;
-   const alive=()=>opened&&ticket===session;
+   const alive=()=>opened&&ticket===session&&sourceCurrent();
    const view=$("galleryKeywordImage");
    view.removeAttribute("src");view.hidden=true;
    $("galleryKeywordRemoveImage").disabled=false;
@@ -250,8 +251,12 @@
        "；请关闭重试，或主动删除参考图后按关键词搜索。";
    }
  }
+ function invalidate(){
+   if(opened&&!sourceCurrent()){close();return true;}return false;
+ }
  async function submit(){
    if(!opened||!sitesReady||referencePending||referenceFailed||submitting)return;
+   if(!sourceCurrent()){invalidate();return;}
    const ticket=session;
    const q=$("galleryKeywordQuery").value.trim();
    if(!q)return void($("galleryKeywordStatus").textContent="请输入图片特征词或人工关键词");
@@ -297,5 +302,5 @@
    });
    $("galleryKeywordSubmit").addEventListener("click",()=>void submit());
  });
- root.JingSouGalleryKeywordSecond={open,close};
+ root.JingSouGalleryKeywordSecond={open,close,invalidate};
 })(globalThis);
