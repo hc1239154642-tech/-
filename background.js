@@ -1700,7 +1700,7 @@ async function waitForRecognizedResultRoute(tabId,engine,timeoutMs=40000,session
     if(session&&(currentTab.pendingUrl||currentTab.status!=="complete")){await new Promise(resolve=>setTimeout(resolve,1100));continue;}
     if(current)lastRoute=current;
     if(current&&(JingSouResultReadiness.resultRoute(engine.id,current) || !session&&["znzmo-visual","jjkjnet-visual"].includes(engine.id))){
-      if(session){try{const first=await readBoundReadinessImages(tabId,engine,current,session);if(first)return first;}catch(error){if(!/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error)))throw error;}await new Promise(resolve=>setTimeout(resolve,1100));continue;}
+      if(session){try{const first=await readBoundReadinessImages(tabId,engine,current,session);if(first)return first;}catch(error){const reason=String(error?.message||error);if(!/RESULT_NAVIGATION_PENDING/.test(reason)&&/TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED/.test(reason))throw error;}await new Promise(resolve=>setTimeout(resolve,1100));continue;}
       if (["baidu","lenso","3d66-image","znzmo-visual","jjkjnet-visual","saucenao","ascii2d","iqdb","tineye"].includes(engine.id)) {
         try {
           const results = await collectImagesFromTab(tabId,engine,{primeScroll:false});
@@ -2755,8 +2755,9 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
 
 // Use the same actual parser before any scroll. Local upload evidence must
 // belong to the admitted result document; a DOM readiness hint is not a batch.
-async function readBoundReadinessImages(tabId,engine,url,session){
-  const receipt=await session.capture(url);
+async function readBoundReadinessImages(tabId,engine,url,session,expectedDocument=null){
+  const receipt=await session.capture(url,expectedDocument);
+  if(receipt?.url!==url||typeof receipt.documentId!=="string"||!receipt.documentId||expectedDocument&&receipt.documentId!==expectedDocument)throw Error("RESULT_CONTEXT_CHANGED");
   let images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl:receipt.url,documentId:receipt.documentId});
   images=await session.accept(images,url,receipt);
   const confirmed=JingSouResultConfirmation.check({engineId:engine.id,route:true,images});
@@ -2774,13 +2775,17 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
       const tab=await requireCollectorTab(tabId);
       if(tab.pendingUrl||tab.status!=="complete"){await new Promise(resolve=>setTimeout(resolve,1200));continue;}
       if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
-        if(engine.id==="sogou-visual"){
-          const receipt=await session.capture(tab.url);
-          const [{result}]=await executePageScript(tabId,{expectedUrl:receipt.url,documentId:receipt.documentId},{target:{tabId},func:inspectVisualSearchResults,args:[engine.id,uploadStartUrl,true]});
-          if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络");
-        }
-        try{const first=await readBoundReadinessImages(tabId,engine,tab.url,session);if(first)return first;}
-        catch(error){if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,1200));continue;}if(/TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;last="结果图片尚不可读";}
+        try{
+          let expectedDocument=null;
+          if(engine.id==="sogou-visual"){
+            const receipt=await session.capture(tab.url);
+            expectedDocument=receipt.documentId;
+            const [{result}]=await executePageScript(tabId,{expectedUrl:receipt.url,documentId:expectedDocument},{target:{tabId},func:inspectVisualSearchResults,args:[engine.id,uploadStartUrl,true]});
+            if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络");
+            if(!result)throw Error("结果页预检不可读");
+          }
+          const first=await readBoundReadinessImages(tabId,engine,tab.url,session,expectedDocument);if(first)return first;
+        }catch(error){if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,1200));continue;}if(/SOGOU_SITE_REJECTED_UPLOAD|TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;last="结果图片尚不可读";}
       }
     }
     try {

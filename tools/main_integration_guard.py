@@ -315,9 +315,9 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '44ed0df119573b2879aa830f1fa21109f2cd045a'),
-        'test': 'tests/main-v4-custom-dispatch-lifecycle-joint.cjs',
-        'test_blob': ('100644', '44734e5fb661df9897078781c0bfc60f9fbb054f'),
+        'after': ('100644', 'ef2c9136d21221c662a67c13d128cea93b1c6a7b'),
+        'test': 'tests/main-v4-readiness-document-cross-review.cjs',
+        'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
