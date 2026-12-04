@@ -55,4 +55,27 @@ async function exerciseCompletion(scope,learner,assert,URLImpl){
  ];
  let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
 }
-(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const r=await exercise(scope,collector,A.ok,URL),c=await exerciseCompletion(scope,learner,A.ok,URL);for(const f of [...r.failed,...c.failed])console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total+'; completion: '+c.passed+'/'+c.total);A.equal(r.failed.length+c.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
+async function exerciseToolbar(scope,collector,assert,URLImpl){
+ const module={exports:{}};new Function('module','URL',scope)(module,URLImpl);const S=module.exports;
+ const origin='https://example.test',url=origin+'/search';
+ function bus(){const h=new Set();return {addListener:f=>h.add(f),removeListener:f=>h.delete(f),emit:(...args)=>[...h].map(f=>f(...args))}}
+ async function fixture(){
+  const storage={},frames={1:[{frameId:0,documentId:'d1',url},{frameId:2,documentId:'f1',url}],2:[{frameId:0,documentId:'d2',url}]},calls=[],notifications=[];
+  const chrome={permissions:{contains:async()=>true,onRemoved:bus()},tabs:{get:async id=>({id,url}),onUpdated:bus(),onRemoved:bus()},webNavigation:{getAllFrames:async({tabId})=>frames[tabId],onCompleted:bus(),onCreatedNavigationTarget:bus()},runtime:{onMessage:bus()},storage:{local:{get:async key=>({[key]:storage[key]}),set:async o=>Object.assign(storage,o)}},scripting:{executeScript:async({target,args})=>{const f=frames[target.tabId].find(x=>x.documentId===target.documentIds[0]);calls.push({tab:target.tabId,doc:f.documentId,frame:f.frameId,mode:args[2],args});return [{documentId:f.documentId,frameId:f.frameId,result:args[2]==='stop-scoped'?{state:'stopped',events:[]}:{state:'recording',paused:args[2]==='pause-scoped'||args[2]==='start-scoped'&&args[5]}}]}}};
+  let n=0;const o=await S.start(chrome,{observeActionTrace(){}},{tab:1,allowed:[origin],locks:{request:async(k,fn)=>fn()},id:'session',clock:()=>100,uuid:()=>String(++n),setTimer:()=>0,clearTimer(){},notify:x=>notifications.push(x)});
+  const send=(kind,over={},token='1')=>{let resolve;const p=new Promise(r=>resolve=r);const result=chrome.runtime.onMessage.emit({type:'jingsouScopedActionControl',kind,token},{tab:{id:1},frameId:0,documentId:'d1',url,...over},resolve);return result.includes(true)?p:Promise.resolve(null)};
+  return {o,calls,chrome,frames,notifications,send};
+ }
+ const cases=[
+ ['top toolbar only',async()=>{const f=await fixture();try{assert(f.calls.find(x=>x.doc==='d1').args[4]===true&&f.calls.find(x=>x.doc==='f1').args[4]===false,'wrong toolbar scope')}finally{await f.o.stop()}}],
+ ['trusted pause resume and stop',async()=>{const f=await fixture();try{const p=await f.send('pause');assert(p?.ok&&p.paused&&f.o.snapshot().paused,'pause failed');assert(f.calls.filter(x=>x.mode==='pause-scoped').length===2,'not all documents paused');const r=await f.send('resume');assert(r?.ok&&!r.paused&&!f.o.snapshot().paused&&f.notifications.length===2,'resume failed');const s=await f.send('stop');assert(s?.ok&&s.state==='stopped'&&(await f.o.completion).trace.state==='stopped','stop failed')}finally{await f.o.stop()}}],
+ ['wrong token no action',async()=>{const f=await fixture();try{assert(await f.send('pause',{},'fake')===null&&!f.o.snapshot().paused,'wrong token accepted')}finally{await f.o.stop()}}],
+ ['iframe cannot control',async()=>{const f=await fixture();try{assert(await f.send('pause',{frameId:2,documentId:'f1'},'2')===null&&!f.o.snapshot().paused,'iframe command accepted')}finally{await f.o.stop()}}],
+ ['wrong tab no action',async()=>{const f=await fixture();try{assert(await f.send('stop',{tab:{id:2}})===null&&f.o.snapshot().state==='recording','wrong tab accepted')}finally{await f.o.stop()}}],
+ ['stale document no action',async()=>{const f=await fixture();try{f.frames[1]=[{frameId:0,documentId:'replacement',url}];const r=await f.send('pause');assert(!r?.ok&&!f.o.snapshot().paused,'stale document accepted')}finally{await f.o.stop()}}],
+ ['marker command never accepted as executable',async()=>{const f=await fixture();try{assert(await f.send('upload')===null,'unapproved command accepted')}finally{await f.o.stop()}}],
+ ['collector toolbar message and external state update',()=>{assert(collector.includes("type:scoped?'jingsouScopedActionControl':'jingsouActionChainControl'")&&collector.includes("if(scoped&&kind!=='stop'&&kind!=='pause')continue;")&&collector.includes('if(updateToolbar)updateToolbar();else if(scoped)'),'toolbar wiring missing')}]
+ ];
+ let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
+}
+(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const r=await exercise(scope,collector,A.ok,URL),c=await exerciseCompletion(scope,learner,A.ok,URL),t=await exerciseToolbar(scope,collector,A.ok,URL);for(const f of [...r.failed,...c.failed,...t.failed])console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total+'; completion: '+c.passed+'/'+c.total+'; toolbar: '+t.passed+'/'+t.total);A.equal(r.failed.length+c.failed.length+t.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
