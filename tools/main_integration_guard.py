@@ -195,9 +195,9 @@ AUTHORIZED = {
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', '98583e2dc37bbe572184200d67cc3e63450c7a41'),
-        'test': 'tests/main-v4-bookmark-gallery-bridge.cjs',
-        'test_blob': ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'),
+        'after': ('100644', '415621cf1e584f476946e65bcf96c7a926421a17'),
+        'test': 'tests/main-v4-bookmark-query-contract.cjs',
+        'test_blob': ('100644', 'e8bc0aa81da43c96e8f54b694263145b8c7e6fdc'),
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
@@ -231,9 +231,9 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '5aa73017a7c5ce6efabe08cc9df26a406add1706'),
-        'test': 'tests/main-v4-learned-rule-dispatch.cjs',
-        'test_blob': ('100644', 'c0697e1750289ba0ec5b0d075c82bcce75bfe201'),
+        'after': ('100644', 'c6eb5bdaacd231a3a7b7960366c233f656c20fb0'),
+        'test': 'tests/main-v4-bookmark-query-contract.cjs',
+        'test_blob': ('100644', 'e8bc0aa81da43c96e8f54b694263145b8c7e6fdc'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
@@ -360,6 +360,10 @@ def check(ref):
         raise ValueError('prior bookmark result fence regression identity mismatch')
     if candidate.get('tests/main-v4-manual-grant-clock-fence.cjs') != ('100644', 'e7ab034494ac44062e8a5cfda098183707009390'):
         raise ValueError('prior manual grant clock regression identity mismatch')
+    if candidate.get('tests/main-v4-learned-rule-dispatch.cjs') != ('100644', 'c0697e1750289ba0ec5b0d075c82bcce75bfe201'):
+        raise ValueError('prior regression identity mismatch: tests/main-v4-learned-rule-dispatch.cjs')
+    if candidate.get('tests/main-v4-bookmark-gallery-bridge.cjs') != ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'):
+        raise ValueError('prior regression identity mismatch: tests/main-v4-bookmark-gallery-bridge.cjs')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

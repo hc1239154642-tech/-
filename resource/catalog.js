@@ -90,7 +90,7 @@ async function bookmarkGallerySnapshot(raw,history,quality,cryptoProvider=global
  const taskId=Identity.bookmarkSearchTaskId(c.searchTaskId),createdAt=Date.parse(c.createdAt);
  if(!Number.isSafeInteger(createdAt)||createdAt<1||!quality?.externalDownloadUrl||!cryptoProvider?.subtle)throw Error('BOOKMARK_GALLERY_CONTEXT_INVALID');
  const records=Array.isArray(history)?history.filter(h=>h?.taskId===taskId||h?.id===taskId):[];
- const h=records[0];if(records.length!==1||h.id!==taskId||h.taskId!==taskId||h.searchTaskId!==taskId||h.bookmarkSearch!==true||!['completed','partial','cancelled'].includes(h.status)||h.value!==c.query.slice(0,240)||!Array.isArray(h.bookmarkTargets))throw Error('BOOKMARK_GALLERY_HISTORY_UNCONFIRMED');
+ const h=records[0];if(records.length!==1||h.id!==taskId||h.taskId!==taskId||h.searchTaskId!==taskId||h.bookmarkSearch!==true||!['completed','partial','cancelled'].includes(h.status)||h.value!==c.query||!Array.isArray(h.bookmarkTargets))throw Error('BOOKMARK_GALLERY_HISTORY_UNCONFIRMED');
  const sha=async value=>Array.from(new Uint8Array(await cryptoProvider.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
  const imageRows=[],engineStatuses={},seen=new Set(),batches=[];let skipped=0;
  for(const b of c.batches){

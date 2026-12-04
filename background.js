@@ -40,7 +40,7 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     imageSearch?await createHistoryThumbnail(value):"";
   const record={id:taskId,taskId,searchTaskId:JingSouIdentity.searchTaskId(taskId),createdAt:Date.now(),
     type:hasKeywordReference?"keyword-image":imageSearch?"reverse":type==="design"?"design":"keyword",
-    thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,240),
+    thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,bookmarkSearch?512:240),
     engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
     engineRuns:(engines||[]).filter(engine=>engine?.id).map(engine=>({engineId:engine.id,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)})),
     status:"started",count:0,openedCount:0,batch:Boolean(options.batch),itemCount:bookmarkSearch?bookmarkTargets.length:Number(options.itemCount)||1,bookmarkSearch,bookmarkTargets};
