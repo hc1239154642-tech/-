@@ -91,6 +91,20 @@ jobs:
       - name: Exhaustive formal engine modes and recursive bisection
         if: success() || failure()
         run: node tests/ad-formal-mode-bisect.cjs
+      - name: Restore hash-locked public IMU historical test input (not runtime)
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/data
+          sudo chown "$(id -u):$(id -g)" /mnt/data
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 90 --retry 1 'https://raw.githubusercontent.com/qsniyg/maxurl/585ccd66b10426a1f6ebe430095989cd556b50fe/userscript_smaller.user.js' -o "$tmp"
+          printf '%s  %s\n' 'b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c' "$tmp" | sha256sum -c -
+          test "$(git hash-object "$tmp")" = cd0e1d899c894c5a35514aa56806be988213cda3
+          test "$(wc -c < "$tmp")" -eq 3762201
+          install -m 0444 "$tmp" '/mnt/data/Image Max URL.js'
+          echo 'PASS exact upstream IMU input; external test fixture only'
       - name: Full original CJS regression inventory (report every failure)
         if: success() || failure()
         run: python tests/ad-full-original-regression.py
