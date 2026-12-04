@@ -53,6 +53,7 @@ for(const invalid of [
  {...plan,targets:[{...plan.targets[0],searchMode:'unknown'},plan.targets[1]]},
  {...plan,targets:[]}
 ])assert.equal(Dispatch.validPlan(invalid),false,'forged or malformed dispatch plan must be rejected');
+(async()=>{
 let forgedCalls=0;
 await assert.rejects(()=>Dispatch.dispatch({...plan,targets:[{...plan.targets[0],url:'javascript:alert(1)'},plan.targets[1]]},{
  admit:async(_target,run)=>run(),execute:async()=>{forgedCalls++;return {dispatchStatus:'verified'};}
@@ -60,7 +61,6 @@ await assert.rejects(()=>Dispatch.dispatch({...plan,targets:[{...plan.targets[0]
 assert.equal(forgedCalls,0,'forged plan must be rejected before any target execution');
 assert.deepEqual(plan.targets.map(x=>x.id),['site-a','site-c']);
 assert.equal(plan.targets[0].targetRunId,Identity.bookmarkTargetRunId(plan.searchTaskId,'site-a'));
-(async()=>{
  const nativeReceipt=target=>({dispatchStatus:'verified',searchTaskId:plan.searchTaskId,targetRunId:target.targetRunId,
   searchMode:'native',sample:{id:11,url:target.url,documentId:'document-'+target.id,searchTaskId:plan.searchTaskId,
    targetRunId:target.targetRunId,items:[{title:'A',url:'https://a.example/item/1'},{title:'B',url:'https://a.example/item/2'}]}});

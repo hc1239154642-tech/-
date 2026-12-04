@@ -90,3 +90,35 @@ console.log('PASS independent pair review rejects duplicate documents, images, d
  await A.rejects(()=>H.readCardPairReview(local,' '.repeat(65537),grant.origin+'/'));
  console.log('PASS pair review rederived locally; altered, foreign, duplicate and missing evidence rejected');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const covers=(base='https://www.stocksy.com')=>[1,2].map(i=>({url:base+'/detail/'+i,cover:base+'/photo/'+i+'.jpg'}));
+A.equal(H.verifyCardPairCovers([covers(),covers()]),true);
+for(const invalid of [
+ [covers()], [covers(),[]], [covers(),covers().map(x=>({...x,cover:null}))],
+ [covers(),covers().map(x=>({...x,cover:'https://www.stocksy.com/same.jpg'}))],
+ [covers(),covers().map(x=>({...x,url:'https://www.stocksy.com/same'}))],
+ [covers(),covers().map(x=>({...x,cover:'javascript:alert(1)'}))]
+])A.throws(()=>H.verifyCardPairCovers(invalid));
+console.log('PASS pair review requires independently usable distinct covers in both live samples');
+
+const fs=require('node:fs'),vm=require('node:vm');
+const hub=fs.readFileSync('resource/hub.js','utf8'),html=fs.readFileSync('resource/hub.html','utf8');
+const scripts=[...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map(m=>m[1]);
+A.equal(new Set(scripts).size,scripts.length);
+A.ok(scripts.indexOf('../visual-v4/image-candidate-handoff.js')<scripts.indexOf('hub.js'));
+A.match(hub,/const liveSamples=await recheckRulePages\(receipt\.documents,v\);if\(pairReview\)JingSouImageCandidateHandoff\.verifyCardPairCovers/);
+A.match(hub,/const liveSamples=await recheckRulePages\(documents,r\);if\(pairReview\)JingSouImageCandidateHandoff\.verifyCardPairCovers/);
+A.match(hub,/draftNextSelector=undefined;draftPublisherImages=undefined;draftSearchReceipt=undefined;/);
+const start=hub.indexOf('async function recheckRulePages('),end=hub.indexOf('\nfunction renderCollector(',start);
+A.ok(start>=0&&end>start);
+(async()=>{
+ const docs=[{id:1,url:'https://www.stocksy.com/search?q=a'},{id:2,url:'https://www.stocksy.com/search?q=b'}];
+ let calls=0;
+ const recheck=vm.runInNewContext(hub.slice(start,end)+';recheckRulePages',{
+  captureRuleSample:async(url,rule,prior,id)=>{A.equal(url,prior.url);A.equal(id,prior.id);calls++;return {items:covers()};}
+ });
+ const rows=await recheck(docs,{card:'div.photo-card'},()=>true);
+ A.equal(calls,2);A.equal(H.verifyCardPairCovers(rows),true);
+ await A.rejects(()=>recheck(docs,{},()=>false),/核验规则或授权已变化/);
+ console.log('PASS actual hub recheck returns samples to the shared cover gate without a second execution path');
+})().catch(e=>{console.error(e);process.exitCode=1;});

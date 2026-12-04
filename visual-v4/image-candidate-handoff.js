@@ -331,7 +331,26 @@ async function readCardPairReview(local,text,site){
  return expected;
 }
 
-const api={reviewCardPair,reviewSavedCardPair,readCardPairReview,gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
+// The two live samples must actually contain distinct usable covers.
+function verifyCardPairCovers(samples){
+ if(!Array.isArray(samples)||samples.length!==2)throw Error('双样本封面回执缺失');
+ for(const rows of samples){
+  if(!Array.isArray(rows)||rows.length>200)throw Error('双样本封面回执无效');
+  const links=new Set(),covers=new Set();
+  for(const item of rows){
+   if(!item||typeof item.url!=='string'||typeof item.cover!=='string'||!item.cover)continue;
+   try{
+    const url=new URL(item.url),cover=new URL(item.cover);
+    if(!['http:','https:'].includes(url.protocol)||!['http:','https:'].includes(cover.protocol)||url.username||url.password||cover.username||cover.password)continue;
+    links.add(url.href);covers.add(cover.href);
+   }catch{}
+  }
+  if(links.size<2||covers.size<2)throw Error('每个实际搜索样本至少需要两个独立详情及有效不同封面');
+ }
+ return true;
+}
+
+const api={reviewCardPair,reviewSavedCardPair,readCardPairReview,verifyCardPairCovers,gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.JingSouImageCandidateHandoff=api;
 })(globalThis);
