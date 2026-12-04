@@ -967,7 +967,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "focusGalleryEnginePage") {
-    focusGalleryEnginePage(message.taskId,message.engineId).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:error.message}));return true;
+    focusGalleryEnginePage(message.taskId,message.engineId,message.createdAt).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:error.message}));return true;
   }
   if (message.type === "retryLiveEngine") {
     retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt)
@@ -3136,25 +3136,29 @@ async function collectExistingBingResults(taskId,chosenTabId=null) {
   return collectExistingEngineResults("bing-visual",taskId,chosenTabId,false);
 }
 
-async function focusGalleryEnginePage(taskId,engineId){
+async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   const task=await readGalleryTask(taskId);
-  if(!taskId||task?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+  const generation=Number(task?.createdAt)||0;
+  if(!taskId||task?.taskId!==taskId||createdAt!=null&&createdAt!==generation)throw Error("SEARCH_TASK_CHANGED");
+  const sameTask=latest=>latest?.taskId===taskId&&(Number(latest.createdAt)||0)===generation;
   const engine=ENGINE_CATALOG.find(e=>e.id===engineId);
   if(!engine)throw Error("UNKNOWN_ENGINE");
   const id=task.engineTabs?.[engineId];
   const tab=Number.isInteger(id)?await chrome.tabs.get(id).catch(()=>null):null;
+  const latest=await readGalleryTask(taskId);
+  if(!sameTask(latest)||latest.engineTabs?.[engineId]!==id)throw Error("SEARCH_TASK_CHANGED");
   if(tab){
     let allowed=isExistingEngineResultRoute(engine,tab.url);
     try{
       const u=new URL(tab.url),home=new URL(uploadHome(engine));
       allowed=allowed||(u.protocol==="https:"&&u.origin===home.origin);
     }catch{}
-    if(allowed&&!Object.entries(task.engineTabs||{}).some(([key,v])=>key!==engineId&&v===id)){
+    if(allowed&&!Object.entries(latest.engineTabs||{}).some(([key,v])=>key!==engineId&&v===id)){
       await chrome.tabs.update(id,{active:true});
       return {focused:true};
     }
   }
-  return {focused:false,busy:isGalleryEngineBusy(task,engineId)||task.engineStatuses?.[engineId]?.status==="continuing"};
+  return {focused:false,busy:isGalleryEngineBusy(latest,engineId)||latest.engineStatuses?.[engineId]?.status==="continuing"};
 }
 async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null) {
   await recoveryStartup;

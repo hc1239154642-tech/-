@@ -514,11 +514,10 @@ function bindEngineTileGestures(button,engine){
    if(event.shiftKey){event.preventDefault();if(canCollect()&&(event.detail||1)===1)void collectExistingEngineFromGallery(engine,true);return;}
    const count=event.detail||1;
    if(count===1)schedule(filterEngine);
-   else if(count===3)void retryEngine(engine);
  });
  button.addEventListener("dblclick",event=>{
    event.preventDefault();clearTimeout(engineClickTimer);
-   if(!event.shiftKey)schedule(openEnginePage);
+   if(!event.shiftKey&&(event.detail||2)===2&&button.isConnected)void openEnginePage(engine);
  });
  button.addEventListener("contextmenu",event=>{
    event.preventDefault();clearTimeout(engineClickTimer);
@@ -635,8 +634,8 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
   button.disabled=true;
   let granted=false;
   try{granted=await chrome.permissions.request({origins});}
-  catch(error){status.textContent="来源网站权限申请失败："+String(error.message||error);button.disabled=false;return;}
-  if(!granted||!current()){status.textContent=granted?"任务已变化，未读取来源页":"未授予网站权限；未读取来源页";button.disabled=false;return;}
+  catch(error){if(current())status.textContent="来源网站权限申请失败："+String(error.message||error);button.disabled=false;return;}
+  if(!granted||!current()){if(current())status.textContent="未授予网站权限；未读取来源页";button.disabled=false;return;}
   let indexed=0,skipped=0;
   const records=new Map();
   try{
@@ -671,10 +670,11 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
           indexed++;
         }finally{clearTimeout(timer);}
       }catch{skipped++;}
+      if(!current())return;
       status.textContent="已索引 "+indexed+" 页，跳过 "+skipped+" 页（最多 12 个来源）";
     }
     if(records.size){
-      if(state.taskId!==taskId){status.textContent+="；任务已切换，未写入";return;}
+      if(!current())return;
       const committed=await JingSouGalleryQuality.commitGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current:()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt,transform:rows=>rows.map(image=>{
         if(scopeKeys&&(!scopeKeys.has(resultSelectionId(image))||scopeKeys.get(resultSelectionId(image))!==String(image.url||"")))return image;
         const pages=[image.sourcePage,...(image.sourcePages||[])];
@@ -691,13 +691,13 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
           sourcePageIndexedUrls:[...new Set([...(image.sourcePageIndexedUrls||[]),...matched])].slice(0,20),
           sourceText:[...new Set(texts.filter(Boolean))].join(" ").slice(0,1800)};
       })});
-      if(!committed){status.textContent+="；任务已变化，未写入";return;}
+      if(!committed){if(current())status.textContent+="；任务已变化，未写入";return;}
       if(state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt)return;
       const images=committed.images;
       invalidatePixelEvidence(null,{images,taskId,createdAt});clearSearchFeedback();state.images=images;render();
       status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；范围内尚有 "+Math.max(0,fresh.length-indexed)+" 个待索引（分批处理）。";
     }else if(current())status.textContent="本批未取得来源证据；尚有 "+fresh.length+" 个待索引，再次点击优先处理尚未尝试的来源。";
-  }catch(error){status.textContent="索引中断："+String(error.message||error);}
+  }catch(error){if(current())status.textContent="索引中断："+String(error.message||error);}
   finally{button.disabled=false;}
 }
 
@@ -1035,28 +1035,31 @@ async function readGalleryImage(value, engineName = "", {requestPermission=true,
 }
 
 async function openEnginePage(engine) {
+  const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
+  const source=state.sourceImage,searchValue=state.searchValue,selected=JSON.stringify([...state.selected]);
   try {
     if(state.taskId&&!isCustomReverseEngine(engine)&&["reverse","keyword"].includes(engine.category)){
-      const taskId=state.taskId;
-      const result=await chrome.runtime.sendMessage({type:"focusGalleryEnginePage",taskId,engineId:engine.id});
-      if(state.taskId!==taskId)return;
+      const result=await chrome.runtime.sendMessage({type:"focusGalleryEnginePage",taskId,createdAt,engineId:engine.id});
+      if(!current())return;
       if(!result?.ok)throw Error(result?.error||"无法打开搜索页");
       if(result.focused){$("#summary").textContent="已打开当前群组中的 "+engine.name;return;}
       if(result.busy){$("#summary").textContent=engine.name+" 正在启动，其他网站可继续搜索";return;}
       return retryEngine(engine);
     }
     const value = await galleryEngineValue(engine);
+    if(!current()||source!==state.sourceImage||searchValue!==state.searchValue||selected!==JSON.stringify([...state.selected]))return;
     if (!value) return alert(state.engineCategory === "reverse" ? "没有可用于搜索的图片" : "没有可用于搜索的关键词");
     if (isCustomReverseEngine(engine)) {
       const response = await chrome.runtime.sendMessage({ type: "openCustomReverseSearches", engineIds: [engine.id], value });
-      $("#summary").textContent = customReverseSummary(response);
+      if(current())$("#summary").textContent = customReverseSummary(response);
       return;
     }
     const uploadEngine = asGalleryUploadEngine(engine, value);
-    const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, taskId: state.taskId, groupTitle: engine.name, background: false });
-    $("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
+    const response = await chrome.runtime.sendMessage({ type: "openSearches", engines: [uploadEngine], value, taskId, groupTitle: engine.name, background: false });
+    if(current())$("#summary").textContent = response.ok ? `已打开 ${engine.name}` : response.error || "打开失败";
   } catch (error) {
-    $("#summary").textContent = error.message || "打开失败";
+    if(current())$("#summary").textContent = error.message || "打开失败";
   }
 }
 

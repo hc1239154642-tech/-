@@ -207,9 +207,9 @@ AUTHORIZED = {
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
-        'after': ('100644', 'f39185182a0a297cd1263426883276c274f25043'),
+        'after': ('100644', '35251edaac31f448b8e64e92bff69646f34ca8e9'),
         'test': 'tests/main-v4-engine-gestures.cjs',
-        'test_blob': ('100644', '39bcd83c3c0b21871d8e7e090338fd4268e91ac4'),
+        'test_blob': ('100644', 'a57daf648e34a8675c221b8d7c05ac49f7c44974'),
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
@@ -249,15 +249,15 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '22f2b5252ce0aa72c128b3fd38011c597026f84f'),
-        'test': 'tests/main-v4-gallery-generation-joint.cjs',
-        'test_blob': ('100644', '6db84723688937714110ec8fd69540810dfb6f65'),
+        'after': ('100644', '356d6eb40ec5798946e8ed613f434d10b7c35d12'),
+        'test': 'tests/main-v4-engine-open-publisher-joint.cjs',
+        'test_blob': ('100644', 'd0a730690ab4087302d121d7b4a62fe3f2226f7e'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'decdbc09f8a69b6f3ac5cce298d695a2028ea72e'),
+        'after': ('100644', '658cbf4ba514992d7d523a664448c4c9617305ff'),
         'test': 'tests/main-v4-engine-gestures.cjs',
-        'test_blob': ('100644', '39bcd83c3c0b21871d8e7e090338fd4268e91ac4'),
+        'test_blob': ('100644', 'a57daf648e34a8675c221b8d7c05ac49f7c44974'),
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
@@ -392,6 +392,8 @@ def check(ref):
     for name, sha in [["tests/main-v4-gallery-14-action-joint.cjs","6211f8f2952dd8b4f0d438b038f35d4ea51a9741"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md","53b06403505c685c73bf0037e5f4b0300c632da9"],["docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md","a5bb18db8a1705cc3196931379541eefd67691f7"],["docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md","23d080c2d2e92c68c10057be6f740ed4c5ee55ec"],["docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md","4fcbfb5c7a12400428822d5ce1a58f9f8db0018d"],["docs/legacy/branch-assets-b01/75b19c85faa6058e730c8b1a95bf97de46534056/docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md","75b19c85faa6058e730c8b1a95bf97de46534056"]]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('historical evidence or previous regression identity mismatch: '+name)
+    if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', '6db84723688937714110ec8fd69540810dfb6f65'):
+        raise ValueError('prior generation regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
