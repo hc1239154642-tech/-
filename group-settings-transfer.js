@@ -157,7 +157,7 @@ function exportSettings(stored,builtinIds=[]){
  if(backupByteLength(report)>MAX_FILE_BYTES)throw Error("BACKUP_FILE_LIMIT");
  return report;
 }
-function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={}){
+function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],preserveBuiltinIds=[]}={}){
  // Legacy v1 imports must preserve existing reverse engines and their order.
  // V2 imports include all categories; merge/replace applies to reverse too.
  const prior=Array.isArray(current.customEngines)?current.customEngines:[];
@@ -179,8 +179,9 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[]}={})
    else{byId.set(engine.id,customEngines.length);customEngines.push(engine);}
   }
  }
- const legacyReverseGroups=!extended?Object.fromEntries(Object.entries(current.keywordBuiltinGroups||{}).filter(([id])=>reverseBuiltinIds.includes(id))):{};
- const incomingGroups=extended?incoming.keywordBuiltinGroups:Object.fromEntries(Object.entries(incoming.keywordBuiltinGroups||{}).filter(([id])=>!reverseBuiltinIds.includes(id)));
+ const legacyProtectedIds=new Set([...reverseBuiltinIds,...preserveBuiltinIds]);
+ const legacyReverseGroups=!extended?Object.fromEntries(Object.entries(current.keywordBuiltinGroups||{}).filter(([id])=>legacyProtectedIds.has(id))):{};
+ const incomingGroups=extended?incoming.keywordBuiltinGroups:Object.fromEntries(Object.entries(incoming.keywordBuiltinGroups||{}).filter(([id])=>!legacyProtectedIds.has(id)));
  const keywordBuiltinGroups=replace?{...legacyReverseGroups,...incomingGroups}:
    {...(current.keywordBuiltinGroups||{}),...incomingGroups};
  const protectedGroups=extended?[]:[...Object.values(legacyReverseGroups),...reverse.map(e=>e.groupPath)].filter(Boolean);

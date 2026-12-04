@@ -13,6 +13,24 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'group-settings-transfer.js': {
+        'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
+        'after': ('100644', '515f8a843a6479a38748a833a527fe179a0cf17e'),
+        'test': 'tests/main-v4-group-registry-product-dom.py',
+        'test_blob': ('100644', 'e62c8be3acd98f78f779109975e055c93a7f2a7c'),
+    },
+    'tests/v3-alpha7-9.cjs': {
+        'before': ('100644', 'a83d6f244f202f0a9c6404cd332337c22ea062bf'),
+        'after': ('100644', '17bc8f381997e88c2ed8e1d55c70f26928a77e48'),
+        'test': 'tests/v3-alpha7-9.cjs',
+        'test_blob': ('100644', '17bc8f381997e88c2ed8e1d55c70f26928a77e48'),
+    },
+    'tests/v3-beta1-3.cjs': {
+        'before': ('100644', '913f72571d2b0a3af6c645f35bf6ee6f4e803717'),
+        'after': ('100644', 'fc26fb4e63a5460c53f2335ede7e6e1df9be13d4'),
+        'test': 'tests/v3-beta1-3.cjs',
+        'test_blob': ('100644', 'fc26fb4e63a5460c53f2335ede7e6e1df9be13d4'),
+    },
     'gallery-grid-reconcile.js': {
         'before': ('100644', '8ed94008718489b03c8d78311602c28b63a0f276'),
         'after': ('100644', 'e0c7ee0ccfa48b18b1481a26ad9457309023d1fc'),
@@ -33,15 +51,15 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '894e948599a9d636dc260640c199189c740236a2'),
+        'after': ('100644', '65b9524499019c172e57e2f0bed008d689adffa9'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '85ecf8e5c18db81852212dbea57c60b19fb1d9c8'),
+        'test_blob': ('100644', 'e62c8be3acd98f78f779109975e055c93a7f2a7c'),
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
         'after': ('100644', '09b7b4e61a622c8d5c3a3503e8403111e18bf77d'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', '85ecf8e5c18db81852212dbea57c60b19fb1d9c8'),
+        'test_blob': ('100644', 'e62c8be3acd98f78f779109975e055c93a7f2a7c'),
     },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
@@ -117,7 +135,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '517339544e67b15719d19c33869f83d32d278d35'),
+        'after': ('100644', '9a978aeefc253f5c2ecee73c65c9690614e1ddec'),
         'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
         'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
     },
@@ -199,6 +217,8 @@ def check(ref):
         if actual != sha:
             raise ValueError('archive pin moved: ' + refname)
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
+    if candidate.get('tests/main-v4-product-pixel-retention.cjs') != ('100644', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'):
+        raise ValueError('pixel retention regression identity mismatch')
     for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', 'bf874385fb44b46f10099e43ff6e97cb05edd662')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('product regression identity mismatch: '+name)

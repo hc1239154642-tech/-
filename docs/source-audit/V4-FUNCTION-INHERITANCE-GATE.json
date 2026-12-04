@@ -54,7 +54,7 @@
         "tests/main-v4-group-registry-product-dom.py",
         "tests/main-v4-product-evidence-refresh.cjs"
       ],
-      "gap": "actual merged-tree UI and Windows host not verified; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.",
+      "gap": "actual merged-tree UI and Windows host not verified; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; full registry per-row grouping and same-site formal peer coupling on both settings DOMs, candidate groups stored and included in export and legacy import preservation. Candidate remains disabled, no promotion. Real extension profile / explicit v2 replacement remains to be verified.",
       "review_evidence": []
     },
     {
@@ -114,9 +114,10 @@
         "tests/m148-photo-evidence-sync.cjs",
         "tests/cross-module-storage-download-regression.cjs",
         "tests/main-v4-fluxdown-handoff-fence.cjs",
-        "tests/main-v4-product-evidence-refresh.cjs"
+        "tests/main-v4-product-evidence-refresh.cjs",
+        "tests/main-v4-product-pixel-retention.cjs"
       ],
-      "gap": "local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.",
+      "gap": "local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.; metadata-only storage updates previously cleared all preview pixel evidence, same task and unchanged unique preview identity now retain session evidence, 15/15 local checks; full evidence workflow OPEN.",
       "review_evidence": []
     },
     {

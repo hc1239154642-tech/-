@@ -405,7 +405,7 @@ function handleStorageUpdate(changes, areaName) {
   const next = (requestedTask && changes["galleryTask:" + requestedTask]?.newValue) || changes.extractedImages?.newValue;
   if (!next || (requestedTask && next.taskId !== requestedTask)) return;
   galleryStorageEpoch++;
-  invalidatePixelEvidence();
+  invalidatePixelEvidence(null,{images:next.images||[],taskId:next.taskId||"",createdAt:Number(next.createdAt)||0});
   const prevEngineSignature=sourceConsoleSignature(state);
   state.images = next.images || [];
   // Retain visual evidence only for the same task, selection key and exact URL.
@@ -664,7 +664,7 @@ async function indexPublisherPages(onlyUrls=null,scopeImages=null){
       if(!committed){status.textContent+="；任务已变化，未写入";return;}
       if(state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt)return;
       const images=committed.images;
-      invalidatePixelEvidence();clearSearchFeedback();state.images=images;render();
+      invalidatePixelEvidence(null,{images,taskId,createdAt});clearSearchFeedback();state.images=images;render();
       status.textContent="已索引 "+indexed+" 个来源页，跳过 "+skipped+" 个；范围内尚有 "+Math.max(0,fresh.length-indexed)+" 个待索引（分批处理）。";
     }
   }catch(error){status.textContent="索引中断："+String(error.message||error);}
@@ -718,7 +718,21 @@ async function pixelDescriptor(raw,decodeFrame,hd=false){
   }finally{bitmap.close();}
  }finally{clearTimeout(timer);}
 }
-function invalidatePixelEvidence(images=null){
+function invalidatePixelEvidence(images=null,snapshot=null){
+ // Metadata-only writes (source index, original verification and history
+ // migration) must not discard independent session preview pixel evidence.
+ // A task generation change or a changed/ambiguous preview fails closed.
+ if(snapshot&&snapshot.taskId===state.taskId&&Number(snapshot.createdAt)===Number(state.taskCreatedAt||0)){
+  const map=rows=>{const out=new Map();for(const row of rows){const id=resultSelectionId(row);if(!id)continue;const sig=JSON.stringify([String(row.url||row.originalUrl||""),row.engineId||"",Number(row.width)||0,Number(row.height)||0,Number(row.bytes)||0]);out.set(id,out.has(id)?null:sig);}return out;};
+  const prior=map(state.images||[]),next=map(snapshot.images||[]);
+  const stale=id=>!prior.get(id)||prior.get(id)!==next.get(id);
+  let removed=0;for(const [id,record] of pixelRecords){if(stale(id)||record.taskId!==snapshot.taskId||record.url!==JSON.parse(next.get(id))[0]){pixelRecords.delete(id);removed++;}}
+  if(removed||[...prior.keys()].some(stale)){
+   pixelEpoch++;
+   $("#pixelStatus").textContent=`预览身份变化，已清除 ${removed} 条失效像素证据；其余 ${pixelRecords.size} 条保留。`;
+  }
+  return;
+ }
  pixelEpoch++;
  if(images){for(const x of images)pixelRecords.delete(resultSelectionId(x));}
  else pixelRecords.clear();
@@ -1540,7 +1554,7 @@ function makeCard(image, index, fetchIndex=index) {
       if(!committed||!matched){originalSize.textContent="图库或图片已更新，本次结果未确认";singleProgress("cancelled",0,checked,"图片已更新");return;}
       if(state.taskId!==taskId||(Number(state.taskCreatedAt)||0)!==createdAt){singleProgress("cancelled",0,checked,"任务已切换");return;}
       const images=committed.images;
-      invalidatePixelEvidence();clearSearchFeedback();state.images=images;
+      invalidatePixelEvidence(null,{images,taskId,createdAt});clearSearchFeedback();state.images=images;
       render();
       const label=checked.status==="verified-large"?"原图实际像素达4MP":
         checked.status==="verified-below-threshold"?"已读取原图但未达4MP":

@@ -10,7 +10,7 @@ let localRules = [];
 let pendingBookmarkEntries = [];
 
 let pendingGroupSettings=null;
-const groupBuiltinIds=()=>ENGINE_CATALOG.map(e=>e.id);
+const groupBuiltinIds=()=>builtinManagementCatalog().map(e=>e.id);
 function groupStatus(message){$("#groupSettingsStatus").textContent=message;}
 // A started download is NOT a verified backup. For imports, wait until the
 // browser reports actual completion (or fail closed without changing storage).
@@ -91,7 +91,7 @@ function bindGroupSettingsTransfer(){
     await navigator.locks.request("jingsou-custom-engines",async()=>{
      const current=await chrome.storage.local.get(keys);
      if(pendingGroupSettings!==approvedImport)throw Error("待导入文件已变化或取消，请重新确认");
-     const next=JingSouGroupTransfer.mergeSettings(current,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id)});
+     const next=JingSouGroupTransfer.mergeSettings(current,approvedImport,{replace,reverseBuiltinIds:ENGINE_CATALOG.filter(e=>e.category==="reverse").map(e=>e.id),preserveBuiltinIds:builtinManagementCatalog().filter(e=>e.registryStatus==="pending-review").map(e=>e.id)});
      await chrome.storage.local.set({...next,lastGroupImportSnapshot:{at:Date.now(),data:current}});
      customEngines=next.customEngines;keywordGroups=next.keywordGroups;
      keywordBuiltinGroups=next.keywordBuiltinGroups;
@@ -705,8 +705,8 @@ function focusManagedGroup(path){
 }
 async function createKeywordGroup(name){
  const path=groupPathName(name);
- await mutateKeywordGroups(({engines,groups})=>{
-  if(groups.includes(path)||engines.some(x=>x.groupPath===path))throw Error("该分组已经存在");
+ await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
+  if(groups.includes(path)||engines.some(x=>x.groupPath===path)||Object.values(builtinGroups).includes(path))throw Error("该分组已经存在");
   return {engines,groups:[...groups,path]};
  });
 }
@@ -714,7 +714,7 @@ async function renameKeywordGroup(from,newName){
  const path=groupPathName(newName);
  if(path===from)return;
  await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
-  if(groups.includes(path)||engines.some(x=>x.groupPath===path))
+  if(groups.includes(path)||engines.some(x=>x.groupPath===path)||Object.values(builtinGroups).includes(path))
     throw Error("目标分组已存在");
   return {groups:[...new Set(groups.map(x=>x===from?path:x))],
     engines:engines.map(x=>(x.groupPath||"未分组")===from?{...x,groupPath:path}:x),
@@ -733,7 +733,7 @@ async function removeKeywordGroup(path){
  }));
 }
 function isKeywordBuiltinId(id){
- return ENGINE_CATALOG.some(engine=>engine.id===id&&["reverse","keyword","design"].includes(engine.category));
+ return builtinManagementCatalog().some(engine=>engine.id===id&&["reverse","keyword","design"].includes(engine.category));
 }
 function availableKeywordGroups(){
  return [...new Set([...keywordGroups,
@@ -741,10 +741,10 @@ function availableKeywordGroups(){
    ...Object.values(keywordBuiltinGroups)].filter(x=>x&&x!=="未分组"))];
 }
 async function moveKeywordEngine(engineId,path){
- await mutateKeywordGroups(({engines,groups})=>{
+ await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
   if(!engines.some(x=>x.id===engineId))throw Error("找不到可移动的自定义网站");
   if(path!=="未分组"&&!groups.includes(path)&&
-     !engines.some(x=>x.groupPath===path))
+     !engines.some(x=>x.groupPath===path)&&!Object.values(builtinGroups).includes(path))
     throw Error("目标分组不存在");
   return {groups,engines:engines.map(x=>x.id===engineId?
     {...x,groupPath:path==="未分组"?"":path}:x)};
@@ -754,11 +754,13 @@ async function moveBuiltinKeywordEngine(engineId,path){
  if(!isKeywordBuiltinId(engineId))throw Error("内置网站不存在");
  await mutateKeywordGroups(({engines,groups,builtinGroups})=>{
   if(path!=="未分组"&&!groups.includes(path)&&
-     !engines.some(x=>x.groupPath===path))
+     !engines.some(x=>x.groupPath===path)&&!Object.values(builtinGroups).includes(path))
     throw Error("目标分组不存在");
   const changed={...builtinGroups};
-  const selected=ENGINE_CATALOG.find(x=>x.id===engineId);
-  const key=managedSitePairKey({...selected,_builtin:true});
+  const selected=builtinManagementCatalog().find(x=>x.id===engineId);
+  // Preserve existing same-site grouping for formal peers; pending records are
+  // individually assignable metadata, never executable engine definitions.
+  const key=selected.registryStatus==="pending-review"?null:managedSitePairKey({...selected,_builtin:true});
   const ids=key?ENGINE_CATALOG.filter(x=>managedSitePairKey({...x,_builtin:true})===key).map(x=>x.id):[engineId];
   for(const id of ids){if(path==="未分组")delete changed[id];else changed[id]=path;}
   return {engines,groups,builtinGroups:changed};
@@ -915,7 +917,7 @@ function builtinManageRows(){
  return catalog.filter(e=>{
   const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review";
   const stateMatch=filter==="all"||(filter==="deleted"&&removed)||(filter==="pending"&&!removed&&pending)||(filter==="formal"&&!removed&&!pending)||(filter==="active"&&!removed);
-  const haystack=[e.name,e.id,e.region,e.kind,e.candidateKind,e.registryStatus,e.evidence,e.note,e.home,e.source].filter(Boolean).join(" ").toLowerCase();
+  const haystack=[e.name,e.id,e.region,e.kind,e.candidateKind,e.registryStatus,e.evidence,e.note,e.home,e.source,keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" ").toLowerCase();
   return stateMatch&&(category==="all"||e.category===category)&&(!query||haystack.includes(query));
  });
 }
@@ -952,7 +954,7 @@ function renderBuiltinManager(){
   const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review";
   const categoryLabels={reverse:"以图搜图",keyword:"关键词 / 商品搜索",design:"图库 / 设计素材"};
   const scope=document.createElement("small");scope.className="builtin-manage-category";
-  scope.textContent=[categoryLabels[e.category]||e.category||"未分类",e.region||""].filter(Boolean).join(" · ");info.append(scope);
+  scope.textContent=[categoryLabels[e.category]||e.category||"未分类",e.region||"",keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" · ");info.append(scope);
   if(pending){
    const detail=document.createElement("small");detail.className="builtin-manage-evidence";
    const labels={"provider-doc":"官方文档","mobile-doc":"移动端文档","community-list":"第三方目录线索"};
@@ -961,6 +963,17 @@ function renderBuiltinManager(){
   }
   const status=document.createElement("span");status.className="builtin-manage-status";status.textContent=removed?"已删除":pending?"待核验":jingsouEngineHidden(e,hiddenEngineKeys)?"已隐藏":"正式";
   const actions=document.createElement("span");actions.className="builtin-manage-actions";
+  const groupSelect=document.createElement("select");groupSelect.setAttribute("aria-label","为 "+e.id+" 选择分组");
+  const paths=["未分组",...availableKeywordGroups()];
+  groupSelect.replaceChildren(...paths.map(path=>new Option(path,path)));
+  groupSelect.value=keywordBuiltinGroups[e.id]||"未分组";groupSelect.disabled=removed||builtinManageBusy;
+  const groupMove=document.createElement("button");groupMove.type="button";groupMove.textContent="移动分组";groupMove.disabled=removed||builtinManageBusy;
+  groupMove.title=pending?"仅更改候选分组，不启用搜索":"同网站同地区的正式入口同步分组";
+  groupMove.onclick=async()=>{if(groupMove.disabled||builtinManageBusy)return;builtinManageBusy=true;groupMove.disabled=true;groupSelect.disabled=true;
+   try{await moveBuiltinKeywordEngine(e.id,groupSelect.value);$("#builtinManageStatus").textContent=e.name+" 分组已保存；不改变搜索启用状态。";}
+   catch(error){$("#builtinManageStatus").textContent="分组未保存："+String(error?.message||error);}
+   finally{builtinManageBusy=false;renderBuiltinManager();}};
+  actions.append(groupSelect,groupMove);
   if(pending&&e.home){
    const home=document.createElement("button");home.type="button";home.className="builtin-manage-open";home.textContent="官网";home.disabled=builtinManageBusy;home.setAttribute("aria-label","打开 "+e.name+" 官网");home.onclick=()=>void openManagedEngineUrl(e.home,"打开官网");actions.append(home);
   }
@@ -1383,7 +1396,7 @@ function render() {
   }
   // Built-in sites are always available; a missing custom site never means
   // the whole candidate library is empty.
-  $("#customKeywordCount").title="网站卡片按独立网站及地区合并；待核验候选在统一搜索引擎管理中查看、删除及恢复，不参与正式搜索";
+  $("#customKeywordCount").title="网站卡片按独立网站及地区合并；待核验候选在统一搜索引擎管理中分组、查看、删除及恢复，不参与正式搜索";
   const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
   $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
   const reverseHost=$("#builtinReverseList");
