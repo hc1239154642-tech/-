@@ -31,5 +31,34 @@ with sync_playwright() as p:
  print('PASS cancel returns to ordinary site operation',flush=True)
  button('结束录制');page.wait_for_selector('[data-jingsou-action-tools]',state='detached');m=page.evaluate('messages');events=[x['event'] for x in m if x.get('kind')=='event'];assert sum(x['kind']=='open-trigger' for x in events)==1 and not any('PRIVATE_VALUE' in json.dumps(x) or 'SECRET' in json.dumps(x) for x in events);assert m[-1]['kind']=='stopped'
  print('PASS toolbar actions not recorded as site actions, stop uses same recorder',flush=True)
+ # Scoped recorder reuses the actual closed-shadow toolbar and picker.
+ page.evaluate('''()=>{messages.length=0;picks.length=0;clicked=0;chrome.runtime.sendMessage=async m=>{messages.push(structuredClone(m));if(m.type!=='jingsouScopedActionControl')return;if(m.kind==='pause'||m.kind==='resume'){const r=trace(fakeLocation.href,m.token,m.kind==='pause'?'pause-scoped':'resume-scoped');return {ok:true,paused:r.paused};}if(m.kind==='stop'){trace(fakeLocation.href,m.token,'stop-scoped');return {ok:true};}const token='01234567-0123-4123-8123-'+String(picks.length+11).padStart(12,'0');const r=await ResourceCollector.markPageFeature(location.href,m.kind,token,'pick',4000);picks.push({kind:m.kind,token,...r});return {ok:r.status==='selected'};};}''')
+ assert page.evaluate('t=>trace(fakeLocation.href,t,"start-scoped",120000,true)',token)['state']=='recording'
+ assert page.locator('[data-jingsou-action-tools]').count()==1 and page.evaluate('toolsRoot.mode')=='closed'
+ button('暂停录制')
+ page.wait_for_function("toolsRoot.querySelector('span').textContent.includes('已暂停')")
+ page.locator('#site').click()
+ assert page.evaluate("clicked===1&&!messages.some(m=>m.type==='jingsouScopedAction'&&m.kind==='event'&&m.event?.kind==='click')")
+ button('人工标记')
+ before=page.evaluate("messages.filter(m=>m.type==='jingsouScopedActionControl').length")
+ button('搜索入口')
+ assert page.evaluate("messages.filter(m=>m.type==='jingsouScopedActionControl').length")==before
+ assert page.locator('[data-jingsou-feature-picker]').count()==0
+ button('继续录制')
+ page.wait_for_function("toolsRoot.querySelector('span').textContent.includes('录制中')")
+ print('PASS scoped pause/resume and paused marker suppression in real DOM',flush=True)
+ button('搜索入口')
+ page.wait_for_selector('[data-jingsou-feature-picker]',state='attached')
+ r=page.locator('input[type=search]').bounding_box()
+ page.mouse.click(r['x']+10,r['y']+10)
+ page.wait_for_function('picks.length===1')
+ assert page.evaluate("picks[0].status==='selected'&&ResourceCollector.markPageFeature(location.href,'search',picks[0].token,'verify').status==='current'&&clicked===1")
+ button('结束录制')
+ page.wait_for_selector('[data-jingsou-action-tools]',state='detached')
+ m=page.evaluate('messages')
+ events=[x['event'] for x in m if x.get('type')=='jingsouScopedAction' and x.get('kind')=='event']
+ assert sum(x['kind']=='pause-gap' for x in events)==2 and not any('PRIVATE_VALUE' in json.dumps(x) or 'SECRET' in json.dumps(x) for x in events)
+ assert any(x.get('type')=='jingsouScopedAction' and x.get('kind')=='stopped' for x in m)
+ print('PASS scoped explicit read-only marker and stop reuse the same recorder',flush=True)
  b.close()
-print('TOTAL 4 browser interaction groups PASS; mock transport, not native extension acceptance')
+print('TOTAL 6 browser interaction groups PASS; mock transport, not native extension acceptance')
