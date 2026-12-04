@@ -27,7 +27,8 @@ assert not m.allowed_request("naver-image-route","POST","https://search.naver.co
 assert not m.allowed_request("naver-image-route","GET","https://evil.test/")
 assert not m.allowed_request("naver-image-route","GET","http://search.naver.com/")
 assert not m.allowed_request("naver-image-route","GET","https://user:pass@search.naver.com/")
-assert m.classify(200,"https://search.naver.com/search.naver",{"resultCardCandidates":[{"selector":".image"}]})=="STRUCTURAL_CANDIDATES_UNVERIFIED"
+assert m.classify(200,"https://search.naver.com/search.naver",{"resultCardCandidates":[{"selector":".image","samples":[{"textLength":88,"imageCount":1,"linkCount":1}]}]})=="STRUCTURAL_CANDIDATES_UNVERIFIED"
+assert m.classify(200,"https://swisscows.com/en/images",{"resultCardCandidates":[{"selector":".container","samples":[{"textLength":0,"imageCount":1,"linkCount":5},{"textLength":20,"imageCount":3,"linkCount":7}]}],"bodyTextLength":767})=="NO_RESULT_STRUCTURE"
 assert m.classify(200,"https://swisscows.com/en/images",{"resultCardCandidates":[],"bodyTextLength":900})=="NO_RESULT_STRUCTURE"
 assert m.classify(200,"https://site.test/blocked",{"resultCardCandidates":[]})=="ACCESS_BLOCKED"
 assert m.classify(403,"https://site.test/",{})=="HTTP_ERROR"

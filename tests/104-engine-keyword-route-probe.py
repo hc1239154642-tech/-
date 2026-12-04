@@ -44,7 +44,8 @@ def classify(http_status,final_path,dom):
  path=urlsplit(final_path or "").path.lower()
  if any(x in path for x in ("/blocked","/access-denied","/captcha","/home-error")) or dom.get("challengeSignal"):return "ACCESS_BLOCKED"
  if dom.get("authSignal"):return "AUTH_SIGNAL"
- if dom.get("resultCardCandidates"):return "STRUCTURAL_CANDIDATES_UNVERIFIED"
+ candidates=dom.get("resultCardCandidates") or []
+ if any(any(sample.get("imageCount",0)>0 and sample.get("linkCount",0)>0 and sample.get("textLength",0)>=40 for sample in candidate.get("samples",[])) for candidate in candidates):return "STRUCTURAL_CANDIDATES_UNVERIFIED"
  if path in ("","/") or dom.get("bodyTextLength",0)<180:return "HOME_OR_SHELL_ONLY"
  return "NO_RESULT_STRUCTURE"
 async def inspect(browser,target):
@@ -81,7 +82,7 @@ async def inspect(browser,target):
     visibleAnchorCount:[...document.querySelectorAll('a[href]')].filter(visible).length,articleCount:document.querySelectorAll('article').length,figureCount:document.querySelectorAll('figure').length,
     challengeSignal:/captcha|verify you are human|robot check|access denied|unusual traffic|blocked/i.test(body),
     authSignal:/sign in|log in|로그인|登录|登入/i.test(body),
-    resultCardCandidates:classCandidates.filter(x=>x.totalCount>=3&&x.samples.some(s=>s.imageCount>0&&s.linkCount>0)).slice(0,12),
+    resultCardCandidates:classCandidates.filter(x=>x.totalCount>=3&&x.samples.some(s=>s.imageCount>0&&s.linkCount>0&&s.textLength>=40)).slice(0,12),
     classCandidates,paginationCandidates:pagination};
   }""")
   row.update(dom);row["candidateSamples"]=dom.get("resultCardCandidates",[])
