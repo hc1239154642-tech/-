@@ -1618,7 +1618,7 @@ function makeCard(image, index, fetchIndex=index) {
   const fileDetails = document.createElement("div");
   fileDetails.className = "item-info-row";
   fileDetails.append(fileInfo);
-  const associated = createAssociatedInfo(image);
+  const associated = createAssociatedInfo(image,cardTaskId,cardCreatedAt);
   if (associated) fileDetails.append(associated);
   fileDetails.append(verifyButton);
   info.append(dimensions, fileDetails, originalSize);
@@ -1658,15 +1658,21 @@ function makeCard(image, index, fetchIndex=index) {
   topLeft.append(createImageAction("复制链接", "复制图片链接", () => copyImageLink(image,cardTaskId,cardCreatedAt)));
   const topRight = createCornerActions("corner-tr");
   const originalLink = makeLink(image.originalUrl || image.url, "原图");
+  bindCardNavigation(originalLink,image,cardTaskId,cardCreatedAt,"original",image.originalUrl||image.url);
+  if(!isImageHttpUrl(image.originalUrl||image.url)){originalLink.removeAttribute("href");originalLink.setAttribute("aria-disabled","true");}
   originalLink.title = image.originalLinkStatus === "candidate"
     ? "原图候选链接，清晰度待核验"
     : image.originalLinkStatus === "preview-only" ? "当前链接为预览图" : "图片链接，原图清晰度待核验";
   topRight.append(originalLink);
   const sourcePage = getImageSourcePage(image);
-  if (sourcePage) topRight.append(createSourceLink(image,sourcePage));
+  if (sourcePage) {
+    const link=createSourceLink(image,sourcePage);
+    bindCardNavigation(link,image,cardTaskId,cardCreatedAt,"source",sourcePage);
+    topRight.append(link);
+  }
   else topRight.append(createUnavailableSourceBadge());
   const bottomLeft = createCornerActions("corner-bl");
-  bottomLeft.append(createImageAction("找大图", "使用本地规则查找当前图片的大图候选", () => showLocalHdRules(image)));
+  bottomLeft.append(createImageAction("找大图", "使用本地规则查找当前图片的大图候选", () => openCardHd(image,cardTaskId,cardCreatedAt)));
   const bottomRight = createCornerActions("corner-br");
   bottomRight.append(createImageAction("下载", "直接下载当前图片", () => downloadSingleImage(image,cardTaskId,cardCreatedAt)));
   const surface = document.createElement("div");
@@ -1920,7 +1926,7 @@ function closeAssociatedLinks(){
   associatedTrigger = null;
 }
 
-function openAssociatedLinks(trigger, sources){
+function openAssociatedLinks(trigger, sources, cardContext=null){
   clearTimeout(associatedCloseTimer);
   if (!associatedPanel) {
     associatedPanel = document.createElement("div");
@@ -1953,6 +1959,7 @@ function openAssociatedLinks(trigger, sources){
   hideSourceHoverTip();
   associatedPanel.replaceChildren(...sources.map(({url,title}) => {
     const link = makeLink(url, "");
+    if(cardContext)bindCardNavigation(link,cardContext.image,cardContext.taskId,cardContext.createdAt,"associated",url);
     const heading = document.createElement("strong");
     heading.textContent = title;
     const address = document.createElement("span");
@@ -1977,7 +1984,7 @@ function queueAssociatedClose(){
   }, 180);
 }
 
-function createAssociatedInfo(image){
+function createAssociatedInfo(image,taskId=state.taskId,createdAt=state.taskCreatedAt){
   const imageUrls = new Set([image.url, image.originalUrl, image.originalCandidateUrl,
     ...(image.variants || []).map(variant => variant.url)].filter(Boolean));
   const urls = [...new Set([image.sourcePage, ...(image.sourcePages || [])].filter(url =>
@@ -1997,13 +2004,16 @@ function createAssociatedInfo(image){
   label.className = "associated-info";
   label.textContent = `已关联 ${urls.length}`;
   label.setAttribute("aria-expanded", "false");
-  const show = () => openAssociatedLinks(label, sources);
+  const show = () => {
+    if(!captureCardAction(image,taskId,createdAt).current()){closeAssociatedLinks();return;}
+    openAssociatedLinks(label,sources,{image,taskId,createdAt});
+  };
   label.addEventListener("mouseenter", show);
   label.addEventListener("mouseleave", queueAssociatedClose);
   label.addEventListener("blur", queueAssociatedClose);
   label.addEventListener("click", event => {
     show();
-    if (event.detail === 0) associatedPanel.querySelector("a")?.focus();
+    if (event.detail === 0 && associatedTrigger===label) associatedPanel?.querySelector("a")?.focus();
   });
   return label;
 }
@@ -2055,6 +2065,45 @@ function captureCardAction(image,taskId=state.taskId,createdAt=state.taskCreated
     return current()&&latest?resolve(latest.images):null;
   };
   return {taskId,createdAt:generation,taskCurrent,current,resolve,reread};
+}
+// Validate clicked destinations against both the current render and durable card.
+// Keep native context-menu affordances for current links; ordinary/middle clicks
+// use explicit tabs after the asynchronous read, never an obsolete href.
+function cardNavigationUrl(image,kind,expected){
+  if(!image||!expected||!isImageHttpUrl(expected))return "";
+  if(kind==="original")return (image.originalUrl||image.url)===expected?expected:"";
+  if(kind==="source")return getImageSourcePage(image)===expected?expected:"";
+  if(kind==="associated"){
+    const sources=[image.sourcePage,...(image.sourcePages||[])];
+    const images=[image.url,image.originalUrl,image.originalCandidateUrl,...(image.variants||[]).map(v=>v.url)];
+    return sources.includes(expected)&&!images.includes(expected)&&getImageSourcePage({sourcePage:expected})===expected?expected:"";
+  }
+  return "";
+}
+function bindCardNavigation(link,image,taskId,createdAt,kind,expected){
+  const context=captureCardAction(image,taskId,createdAt);
+  const navigate=async event=>{
+    if(event.type==="auxclick"&&event.button!==1)return;
+    event.stopPropagation();event.preventDefault();
+    try{
+      const fresh=await context.reread(),url=cardNavigationUrl(fresh,kind,expected);
+      if(!context.current()||!url)return;
+      if(event.shiftKey&&!event.ctrlKey&&!event.metaKey&&event.button!==1)await chrome.windows.create({url});
+      else await chrome.tabs.create({url,active:!(event.ctrlKey||event.metaKey||event.button===1)||!!event.shiftKey});
+    }catch(error){if(context.current())$("#summary").textContent=error.message||"打开图片链接失败";}
+  };
+  link.addEventListener("click",navigate);
+  link.addEventListener("auxclick",navigate);
+  link.addEventListener("contextmenu",event=>{if(!context.current()||!cardNavigationUrl(image,kind,expected))event.preventDefault();});
+}
+async function openCardHd(image,taskId=state.taskId,createdAt=state.taskCreatedAt){
+  const context=captureCardAction(image,taskId,createdAt);
+  try{
+    const fresh=await context.reread();
+    if(!context.current()||!fresh)return false;
+    showLocalHdRules(fresh);
+    return true;
+  }catch(error){if(context.taskCurrent())$("#summary").textContent=error.message||"打开高清候选失败";return false;}
 }
 async function copyImageLink(image,cardTaskId=state.taskId,cardCreatedAt=state.taskCreatedAt) {
   const context=captureCardAction(image,cardTaskId,cardCreatedAt);
@@ -2614,7 +2663,7 @@ function showLocalHdBatch(images,initialPage=0,priorPlan=null){
 function searchLocalHdSelected() {
   const image = getChosenMaxUrlImage();
   if (!image) return alert("请只选中一张结果图片，再使用本地大图候选");
-  return showLocalHdRules(image);
+  return openCardHd(image);
 }
 
 let feedbackDraft=null;
