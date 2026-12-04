@@ -206,7 +206,7 @@ assert.match(hub,/try\{receiptRecovery=await drainBookmarkCollectionReceipt/,'re
  assert.match(hub,/已关闭，本次仅搜索、不建立图库采集交接/);
  const bg=fs.readFileSync(path.join(root,'background.js'),'utf8');
  assert.match(bg,/historyDisabled:true/);
- assert.match(bg,/BOOKMARK_HISTORY_TASK_ID_CONFLICT/);
+ assert.match(bg,/if\(current\.some\(item=>item\?\.id===taskId\|\|item\?\.taskId===taskId\)\)return false/,'duplicate identity must reject without writing; actual duplicate and concurrent behavior is covered by m153-bookmark-history-admission.cjs');
  console.log('M153 durable history admission: PASS (recorded, history-disabled, conflict, null and exception cases)');
  console.log('M153 bookmark-search to collection-task identity contract: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
