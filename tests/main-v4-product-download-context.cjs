@@ -26,6 +26,13 @@ async function exercise(source,assert){
     ['FluxDown batch stable','fluxdown-batch',null,null,1],
     ['explicit link export preserved','links',null,null,1],
     ['explicit single FluxDown preserved','fluxdown',null,null,1],
+    ['link export rejects changed persisted image','links',(s,d,p)=>{if(p==='get')d.images[0].url='https://images.example/b.jpg'},null,0],
+    ['direct FluxDown rejects changed persisted generation','fluxdown',(s,d,p)=>{if(p==='get')d.createdAt=8},null,0],
+    ['link export rejects duplicate persisted card','links',(s,d,p)=>{if(p==='get')d.images.push(clone(d.images[0]))},null,0],
+    ['direct FluxDown rejects changed source','fluxdown',(s,d,p)=>{if(p==='get')d.images[0].sourcePage='https://site.example/b'},null,0],
+    ['link export storage rejection','links',(s,d,p)=>{if(p==='get')throw Error('disk error')},null,0],
+    ['late browser rejection does not overwrite new task summary','browser',null,s=>{s.taskId='Other';throw Error('late')},1],
+    ['late FluxDown rejection does not overwrite new task summary','fluxdown-batch',null,s=>{s.taskId='Other';throw Error('late')},1],
     ['late browser receipt does not overwrite new task summary','browser',null,s=>{s.taskId='Other'},1]
   ];
   let passed=0,failed=[];
