@@ -83,5 +83,55 @@ function library(d,hub,collector,legacy=false){
  if(collection?.plan)for(const p of collection.plan){const site=sites.get(p.id);if(!site||site.disabled||new URL(p.url).origin!==new URL(site.url).origin)throw Error('重试计划来源与书签不一致');}
  return {tree,rules,collectRules,collection};
 }
-const api={types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
+// Explicit, local-only handoff of a saved bookmark collection to the existing gallery.
+// A cover is a preview, never evidence that an original image was verified.
+async function bookmarkGallerySnapshot(raw,history,quality,cryptoProvider=globalThis.crypto){
+ const c=restore(raw);if(!c?.searchTaskId||!c.plan)throw Error('BOOKMARK_GALLERY_COLLECTION_INVALID');
+ const taskId=Identity.bookmarkSearchTaskId(c.searchTaskId),createdAt=Date.parse(c.createdAt);
+ if(!Number.isSafeInteger(createdAt)||createdAt<1||!quality?.externalDownloadUrl||!cryptoProvider?.subtle)throw Error('BOOKMARK_GALLERY_CONTEXT_INVALID');
+ const records=Array.isArray(history)?history.filter(h=>h?.taskId===taskId||h?.id===taskId):[];
+ const h=records[0];if(records.length!==1||h.id!==taskId||h.taskId!==taskId||h.searchTaskId!==taskId||h.bookmarkSearch!==true||!['completed','partial','cancelled'].includes(h.status)||h.value!==c.query.slice(0,240)||!Array.isArray(h.bookmarkTargets))throw Error('BOOKMARK_GALLERY_HISTORY_UNCONFIRMED');
+ const sha=async value=>Array.from(new Uint8Array(await cryptoProvider.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
+ const imageRows=[],engineStatuses={},seen=new Set();let skipped=0;
+ for(const b of c.batches){
+  const planned=c.plan.find(p=>p.id===b.siteId),matches=h.bookmarkTargets.filter(t=>t?.bookmarkId===b.siteId),t=matches[0];
+  if(!planned||matches.length!==1||t.targetRunId!==b.targetRunId||t.searchMode!=='native'||t.status!=='completed'||t.collectionStatus!=='collected'||t.collectedCount!==b.items.length||t.host!==new URL(planned.url).hostname.toLowerCase())throw Error('BOOKMARK_GALLERY_TARGET_UNCONFIRMED');
+  const engineId='bookmark:'+await sha(b.siteId);let count=0;
+  for(const item of b.items){
+   const page=quality.externalDownloadUrl(item.url),cover=quality.externalDownloadUrl(item.cover);
+   if(!page||!cover||page.protocol!=='https:'||cover.protocol!=='https:'||page.origin!==cover.origin||page.href===cover.href){skipped++;continue;}
+   const resultId='bookmark:'+await sha(JSON.stringify([b.siteId,page.href,cover.href]));
+   if(seen.has(resultId)){skipped++;continue;}seen.add(resultId);count++;
+   imageRows.push({resultId,engineId,engineName:b.site,sourceEngineNames:[b.site],sourceEngines:[engineId],url:cover.href,sourcePage:page.href,sourcePages:[page.href],title:item.title,width:0,height:0,searchTaskId:taskId,engineRunId:Identity.engineRunId(taskId,engineId),galleryId:Identity.galleryId(taskId),galleryItemId:Identity.galleryItemId(taskId,createdAt,engineId,resultId,cover.href),bookmarkTargetRunId:b.targetRunId,originalVerified:false,originalBytesVerified:false});
+  }
+  engineStatuses[engineId]={name:b.site,status:'saved-results',count,resourceCount:b.items.length};
+ }
+ if(!imageRows.length)throw Error('BOOKMARK_GALLERY_NO_SAFE_COVERS');
+ const fingerprint=await sha(JSON.stringify(c));
+ return {taskId,createdAt,updatedAt:createdAt,pageTitle:'书签资源封面 · '+c.query,pageUrl:'',engineCategory:'keyword',searchValue:c.query,sourceImage:'',images:imageRows,engineStatuses,running:false,initialSearchRunning:false,status:c.errors.length?'partial':'completed',bookmarkGallery:{version:1,searchTaskId:taskId,fingerprint,previewCount:imageRows.length,skipped,partial:c.errors.length>0}};
+}
+function sameGalleryData(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>sameGalleryData(v,b[i]));const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameGalleryData(a[k],b[k]));}
+async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProvider=globalThis.crypto}){
+ if(!storage?.get||!storage?.set||!locks?.request||!quality?.withGalleryStorage)throw Error('BOOKMARK_GALLERY_STORAGE_UNAVAILABLE');
+ const key='resourceHubAlphaV1';
+ return locks.request(key,()=>quality.withGalleryStorage(locks,async()=>{
+  const current=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory']);
+  if(current[key+'BookmarkCollectionReceiptPending']!=null)throw Error('BOOKMARK_GALLERY_HISTORY_PENDING');
+  const actual=restore(current[key]?.collection),wanted=restore(expected);
+  if(!actual||!wanted||!sameGalleryData(actual,wanted))throw Error('BOOKMARK_GALLERY_COLLECTION_CHANGED');
+  const snapshot=await bookmarkGallerySnapshot(actual,current.searchHistory,quality,cryptoProvider),named='galleryTask:'+snapshot.taskId;
+  const saved=await storage.get([named,'extractedImages','searchHistory']),prior=saved[named];
+  if(!sameGalleryData(saved.searchHistory,current.searchHistory))throw Error('BOOKMARK_GALLERY_HISTORY_CHANGED');
+  if(prior!==undefined){
+   if(prior?.taskId!==snapshot.taskId||prior.createdAt!==snapshot.createdAt||prior.bookmarkGallery?.version!==1||prior.bookmarkGallery?.searchTaskId!==snapshot.taskId||prior.bookmarkGallery?.fingerprint!==snapshot.bookmarkGallery.fingerprint||!Array.isArray(prior.images))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
+   return {taskId:snapshot.taskId,count:prior.images.length,skipped:snapshot.bookmarkGallery.skipped,reused:true};
+  }
+  if(saved.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_EXISTING_ALIAS');
+  await storage.set({[named]:snapshot});
+  const read=(await storage.get(named))[named];
+  if(!sameGalleryData(read,snapshot))throw Error('BOOKMARK_GALLERY_WRITE_UNCONFIRMED');
+  return {taskId:snapshot.taskId,count:snapshot.images.length,skipped:snapshot.bookmarkGallery.skipped,reused:false};
+ }));
+}
+const api={bookmarkGallerySnapshot,publishBookmarkGallery,types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
 })(globalThis);

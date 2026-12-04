@@ -61,9 +61,13 @@
         "tests/m153-dispatcher-uniqueness.cjs",
         "tests/m153-bookmark-collection-identity.cjs",
         "tests/m153-bookmark-collection-history.cjs",
-        "tests/main-v4-bookmark-result-fence.cjs"
+        "tests/main-v4-bookmark-result-fence.cjs",
+        "resource/catalog.js",
+        "resource/hub.html",
+        "tests/main-v4-bookmark-gallery-bridge.cjs",
+        "tests/main-v4-bookmark-gallery-bridge-dom.py"
       ],
-      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN",
+      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN",
       "review_evidence": []
     },
     {

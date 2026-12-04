@@ -87,7 +87,7 @@ async function commit(next,finishedTask=null,recovery=false,autoArchive=false,ru
  await setAndVerify(update);snapshot=next;if(finishedTask)pendingTask=null;});renderPending();
 }
 // One durable intent survives a closed page or failed history write. Auto opt-in stays session-local.
-function historyControls(){const button=$('archiveHistory');if(button)button.disabled=!loaded||!collection||!globalThis.ResourceHistoryBridge;}
+function historyControls(){const button=$('archiveHistory');if(button)button.disabled=!loaded||!collection||!globalThis.ResourceHistoryBridge;const gallery=$('openBookmarkGallery');if(gallery)gallery.disabled=!loaded||!collection?.searchTaskId;}
 async function drainHistory(raw){const label=$('historyStatus');try{const result=await navigator.locks.request(KEY,async()=>{const q=outbox();if(raw!==undefined){const current=await assertBase();if(!current?.collection||!same(current.collection,raw))throw Error('当前快照已变化，请刷新');await q.enqueue(raw);}return q.drain();});if(label)label.textContent=result?(result.duplicate?'已存在相同快照':'历史归档已确认')+' · '+result.count+' 条 · '+result.id+(result.repaired?'；已自动补齐历史索引 '+result.repaired+' 条':''):'没有待补偿历史归档';}catch(e){if(label)label.textContent='历史归档未确认：'+e.message+'；已记录的待补偿快照不会自动覆盖。';}}
 if($('archiveHistory'))$('archiveHistory').onclick=async()=>{if(busy||!loaded||!collection)return;busy=true;$('archiveHistory').disabled=true;try{await drainHistory(structuredClone(collection));}finally{busy=false;historyControls();}};
 if($('retryHistory'))$('retryHistory').onclick=async()=>{if(busy)return;busy=true;try{await drainHistory();const receipt=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);if(receipt.status==='pending')outboxStatus('历史归档已检查；书签采集回执仍待补偿：'+receipt.error);else if(receipt.status==='delivered')outboxStatus('书签采集历史回执已补偿并回读确认。');}catch(e){outboxStatus('历史补偿未确认：'+e.message);}finally{busy=false;historyControls();}};
@@ -988,6 +988,16 @@ $('discardTask').onclick=async()=>{
 $('collect').onclick=()=>collectResources();$('retryFailed').onclick=()=>collectResources(true);
 
 function showContext(){historyControls();catalogPage=0; $('resourceContext').textContent=collection?'已保存采集：'+collection.query+' · '+collection.batches.length+'/'+collection.requested+' 站 · '+collection.createdAt+(collection.errors.length?' · 部分站点失败':''):'';}
+if($('openBookmarkGallery'))$('openBookmarkGallery').onclick=async()=>{
+ if(busy||!loaded||!collection?.searchTaskId)return;
+ if(!confirm('将本次已保存的书签封面交接到统一图库？图库可能加载来源网站的预览图，不进行原图核验或重新搜索。'))return;
+ busy=true;try{
+  const receipt=await ResourceCatalog.publishBookmarkGallery({storage:chrome.storage.local,locks:navigator.locks,quality:globalThis.JingSouGalleryQuality,expected:collection});
+  const tab=await chrome.tabs.create({url:chrome.runtime.getURL('gallery.html')+'?task='+encodeURIComponent(receipt.taskId),active:true});
+  if(!Number.isInteger(tab?.id))throw Error('图库已保存，打开标签页未确认；可再次点击打开同一图库');
+  status('统一图库 '+receipt.count+' 张封面；跳过 '+receipt.skipped+' 条无效或重复封面；未核验原图。');
+ }catch(e){status('图库交接未确认：'+e.message);}finally{busy=false;historyControls();}
+};
 $('clearResources').onclick=async()=>{if(busy||!loaded||!collection)return;if(!confirm('清除当前采集结果？保留书签及网站规则。'))return;busy=true;try{await commit({tree,rules,collectRules,collection:null});collection=null;catalog=[];showContext();renderCatalog();status('已清除采集结果');}catch(e){status('未清除：'+e.message);}finally{busy=false;}};
 for(const k of ResourceCatalog.types){const o=elem('option',k);o.value=k;$('resourceType').append(o);}function filteredCatalog(){return ResourceCatalog.filter(catalog,$('resourceType').value,$('resourceFilter').value).filter(r=>(!$('identifiedOnly').checked||!!r.identifier)&&($('resourceSource').value==='all'||r.sources.some(s=>s.siteId===$('resourceSource').value))&&(!$('formatFilter').value.trim()||r.sources.some(s=>($('resourceSource').value==='all'||s.siteId===$('resourceSource').value)&&String(s.metadata?.format||'').normalize('NFKC').toLowerCase().trim()===$('formatFilter').value.normalize('NFKC').toLowerCase().trim())));}
 function refreshSources(){const select=$('resourceSource'),previous=select.value,sites=new Map();for(const r of catalog)for(const s of r.sources)sites.set(s.siteId,s.site);const all=elem('option','全部来源');all.value='all';select.replaceChildren(all);for(const [id,name] of sites){const opt=elem('option',name);opt.value=id;select.append(opt);}select.value=sites.has(previous)?previous:'all';}

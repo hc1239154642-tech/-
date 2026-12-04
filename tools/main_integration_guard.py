@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Initial V4 integration admission only: no writes, no merge, no cleanup.
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
-Exit 0 means source preservation including exact B02–B05 authorized deltas and legacy archive pins, NOT release approval.
+Exit 0 means source preservation including exact B02–B06 authorized deltas and legacy archive pins, NOT release approval.
 """
 import argparse, json, subprocess, sys
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
@@ -13,6 +13,24 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'resource/catalog.js': {
+        'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
+        'after': ('100644', 'fb68225154d3b590d2b408f81363bf44cdef8d28'),
+        'test': 'tests/main-v4-bookmark-gallery-bridge.cjs',
+        'test_blob': ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'),
+    },
+    'resource/hub.js': {
+        'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
+        'after': ('100644', 'f5ccb739d86f4a933071d50828d3ae80bda27ea5'),
+        'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
+        'test_blob': ('100644', '0d3dd85389eb7829a4c006401d0554a4fc9434b6'),
+    },
+    'resource/hub.html': {
+        'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
+        'after': ('100644', '33970184670837e69bbd8041c4db976d262f0bbc'),
+        'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
+        'test_blob': ('100644', '0d3dd85389eb7829a4c006401d0554a4fc9434b6'),
+    },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
         'after': ('100644', '63a75bf27c62e47ec5616b9ab9f00b2e692eb0cd'),
