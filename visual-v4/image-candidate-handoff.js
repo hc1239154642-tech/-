@@ -136,7 +136,7 @@ function make(input,now=Date.now()){
   imageUrl:image,imageHost:new URL(image).hostname,width:input.width,height:input.height,
   ...(input.provenance===undefined?{}:{provenance:input.provenance}),
   ...(input.detailCandidateUrl===undefined?{}:{detailCandidateUrl:input.detailCandidateUrl}),
-  ...(input.cardStructure===undefined?{}:{cardStructure:input.cardStructure}),
+  ...(input.cardStructure===undefined?{}:{cardStructure:cloneCardStructure(input.cardStructure)}),
   ...(input.manualContext===undefined?{}:{manualContext:{...input.manualContext}}),
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'pending-handoff'};
 }
@@ -172,9 +172,22 @@ function validSaved(x){
 }
 // One lock order for every terminal action: session, then saved ledger.
 // A rejected token cannot race an acceptance; a failed queue cleanup remains retryable.
+function sameCardStructure(a,b){
+ if(a===undefined||b===undefined)return a===b;
+ if(a.schema!==b.schema||a.candidates.length!==b.candidates.length)return false;
+ return a.candidates.every((row,i)=>{
+  const other=b.candidates[i];
+  return row.selector===other.selector&&row.tag===other.tag&&row.matchCount===other.matchCount&&
+   row.childCount===other.childCount&&row.imageCount===other.imageCount&&row.linkCount===other.linkCount&&
+   row.classes.length===other.classes.length&&row.classes.every((value,j)=>value===other.classes[j]);
+ });
+}
+function cloneCardStructure(value){
+ return value===undefined?undefined:{schema:value.schema,candidates:value.candidates.map(row=>({...row,classes:[...row.classes]}))};
+}
 function sameEvidence(a,b){
  const keys=['candidateId','createdAt','sourceOrigin','sourcePage','sourceTabId','sourceDocumentId','imageUrl','imageHost','width','height','detailCandidateUrl'];
- return keys.every(k=>a[k]===b[k])&&
+ return keys.every(k=>a[k]===b[k])&&sameCardStructure(a.cardStructure,b.cardStructure)&&
   ((a.provenance===undefined&&b.provenance===undefined)||
    (a.provenance!==undefined&&b.provenance!==undefined&&
     Object.keys(a.provenance).length===Object.keys(b.provenance).length&&
@@ -228,7 +241,7 @@ async function accept(session,local,locks,token,now=Date.now()){
     imageUrl:row.imageUrl,imageHost:row.imageHost,width:row.width,height:row.height,
     ...(row.provenance===undefined?{}:{provenance:row.provenance}),
     ...(row.detailCandidateUrl===undefined?{}:{detailCandidateUrl:row.detailCandidateUrl}),
-    ...(row.cardStructure===undefined?{}:{cardStructure:row.cardStructure}),
+    ...(row.cardStructure===undefined?{}:{cardStructure:cloneCardStructure(row.cardStructure)}),
     ...(row.manualContext===undefined?{}:{manualContext:{...row.manualContext}}),
     verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'};
    const next=[...rows,accepted];
