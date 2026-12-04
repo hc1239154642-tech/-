@@ -152,3 +152,19 @@
 - 旧分支现在只允许 `engineId === "baidu"`（百度识图人工辅助入口），并要求真实预览图与通过 `publisherPageUrl` 校验的来源页面同时存在；图片直链、缺来源卡片不再进入图库。
 - 扩展 `tests/104-engine-keyword-result-adapter-evidence.cjs`，锁定两条解析分支的 ID 隔离及旧分支来源门禁。
 - 本修复只解决解析分支重叠与来源完整性，不代表百度关键词/反搜真实网站采集通过；`liveVerified` 和 Windows Chrome 宿主验收状态保持不变。
+
+
+## M153｜第四批候选的二级结构核验（2026-12-04）
+
+从 CI Run 47318403908 的真实 artifact 回读八站结果：
+- Swisscows：HTTP 200，`.container`、`.content` 有重复图片/链接候选。
+- Naver：HTTP 200，`.sds-comps-vertical-layout`、`.sds-comps-image`、`.item` 候选较多，但混合布局。
+- Flickr：HTTP 200 但出现 authSignal，本轮不继续解析。
+- PaulGo：HTTP 200，无结果卡候选。
+- DuckDuckGo Images：HTTP 200，但最终落入 `/static-pages/home-error/418.html`。
+- Yahoo 台湾、Yahoo 香港：HTTP 500；Leptons SearXNG：HTTP 502。
+- 8/8 的 liveVerified、siteAdapterAcceptance、paginationEvidenceVerified 均为 false。
+
+本轮新增 Swisscows / Naver 二级只读 DOM 采样器，使用初轮真实观察到的 selector，不新增猜测 selector。每站只访问正式目录生成的精确 HTTPS 查询地址，只允许该站同源 GET，拒绝跨主机、非 GET、凭据、端口和重定向离站；最多采样每 selector 8 个可见节点，只保留结构计数、短属性和脱敏路径，不保存 HTML，不交互。
+新增目标契约、host/path/query/selector allowlist、请求方法与重定向负向测试，并接入 M-144 workflow。Flickr 因初轮 authSignal 不纳入本轮二级探测。
+本轮不实现 parser、不修改分页策略、不提升任何 live/host acceptance。只有二级样本能证明一张图与唯一来源页面在同一稳定卡片内一一对应，并经独立样本复核，才进入站点 parser 适配。

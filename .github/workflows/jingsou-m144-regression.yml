@@ -335,6 +335,29 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: M153 Swisscows and Naver second-level DOM probe contract
+        run: node tests/104-engine-keyword-card-detail2-probe-contract.cjs
+      - name: M153 second-level target and request boundary regression
+        run: python tests/104-engine-keyword-card-detail2-classification.py
+      - name: Prepare M153 second-level read-only DOM targets
+        run: node tests/104-engine-keyword-card-detail2-targets.cjs > "$RUNNER_TEMP/jingsou-card-detail2-targets.json"
+      - name: Read-only Swisscows and Naver second-level DOM probe
+        id: keyword-card-detail2-probe
+        timeout-minutes: 4
+        continue-on-error: true
+        env:
+          JING_SOU_CARD_DETAIL2_TARGETS: ${{ runner.temp }}/jingsou-card-detail2-targets.json
+          JING_SOU_CARD_DETAIL2_OUTPUT: ${{ runner.temp }}/jingsou-keyword-card-detail2.json
+        run: python tests/104-engine-keyword-card-detail2-probe.py
+      - name: Upload M153 second-level DOM evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-keyword-card-detail2-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-keyword-card-detail2.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
 
