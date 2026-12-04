@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "baseline": "958b006b004d6ff05dde6dcc06ba3e6295ca626b",
+  "source_tree": "fb9fd429b0741f30b46ac2d788926b8f94995b52",
+  "scope": "Initial merge admission groups only, not a complete individual feature ledger; human review and exact merged-tree evidence required",
+  "rows": [
+    {
+      "id": "I01",
+      "feature": "源文件、依赖、背景公共段",
+      "status": "PARTIAL",
+      "paths": [
+        "tools/main_integration_guard.py",
+        "tests/ad-original-collector-runtime.cjs"
+      ],
+      "gap": "756/756 source blobs preserved; collector replay needs full checkout; new CI receipt outstanding",
+      "review_evidence": []
+    },
+    {
+      "id": "I02",
+      "feature": "升级/回退与旧数据身份迁移",
+      "status": "OPEN",
+      "paths": [
+        "resource/identity.js",
+        "gallery-quality.js",
+        "tests/m150-identity-contract.cjs",
+        "tests/m148-photo-evidence-sync.cjs"
+      ],
+      "gap": "Photo evidence v1->v2 supported; M151 separate migration index/dual-read UI is not restored; actual old Chrome data upgrade not verified",
+      "review_evidence": []
+    },
+    {
+      "id": "I03",
+      "feature": "单/多图输入至图库",
+      "status": "PARTIAL",
+      "paths": [
+        "tests/ad-image-input-gallery-sync.cjs",
+        "tests/ad-chromium-original-search.py"
+      ],
+      "gap": "local CJS pass; original #556 offline browser pass; new merge tree and Windows still pending",
+      "review_evidence": []
+    },
+    {
+      "id": "I04",
+      "feature": "四面板及统一引擎管理",
+      "status": "OPEN",
+      "paths": [
+        "engine-registry.js",
+        "tests/v4-builtin-management-dom.py"
+      ],
+      "gap": "actual merged-tree UI and Windows host not verified",
+      "review_evidence": []
+    },
+    {
+      "id": "I05",
+      "feature": "任务、书签选择、重搜",
+      "status": "PARTIAL",
+      "paths": [
+        "resource/bookmark-dispatch.js",
+        "resource/hub.js",
+        "tests/m153-cross-module-acceptance.cjs",
+        "tests/m153-dispatcher-uniqueness.cjs",
+        "tests/m153-bookmark-collection-identity.cjs",
+        "tests/m153-bookmark-collection-history.cjs"
+      ],
+      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing",
+      "review_evidence": []
+    },
+    {
+      "id": "I06",
+      "feature": "104正式引擎、40候选和旧站点优选",
+      "status": "OPEN",
+      "paths": [
+        "docs/M148D-104-ENGINE-BUG22-AUDIT.md",
+        "docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv"
+      ],
+      "gap": "No evidence establishing highest live success rate; real-site adapters remain open",
+      "review_evidence": []
+    },
+    {
+      "id": "I07",
+      "feature": "图库采集、续页、筛选、排序",
+      "status": "OPEN",
+      "paths": [
+        "search-continuation.js",
+        "resource/collector.js",
+        "tests/resource-alpha4-bisect.cjs"
+      ],
+      "gap": "exact historical replay restored for 4 old defects; host pagination/source rules remain open",
+      "review_evidence": []
+    },
+    {
+      "id": "I08",
+      "feature": "下载与照片原始字节证据",
+      "status": "PARTIAL",
+      "paths": [
+        "gallery-quality.js",
+        "tests/m148-photo-evidence-sync.cjs",
+        "tests/cross-module-storage-download-regression.cjs"
+      ],
+      "gap": "local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open",
+      "review_evidence": []
+    },
+    {
+      "id": "I09",
+      "feature": "学习器、人工/正式上传接口与断点",
+      "status": "PARTIAL",
+      "paths": [
+        "visual-v4/manual-handoff.js",
+        "adapters/upload-confirmation.js",
+        "tests/manual-handoff-contract.cjs",
+        "tests/manual-handoff-runtime.cjs",
+        "tests/m159-manual-grant-learner-bridge.cjs",
+        "tests/m150-unified-action-session.cjs",
+        "tests/m150-photo-batch-recovery.cjs"
+      ],
+      "gap": "current read-only manual v2 and formal evidence model verified locally; M151 v1 shared schema not direct substitute; unified compatibility mapping and Windows restart pending",
+      "review_evidence": []
+    },
+    {
+      "id": "I10",
+      "feature": "22历史BUG和新增问题",
+      "status": "OPEN",
+      "paths": [
+        "docs/EF-G-BUG22-HANDOFF.md",
+        "docs/M148D-104-ENGINE-BUG22-HOST-ACCEPTANCE.csv"
+      ],
+      "gap": "host acceptance cannot be inferred from scripts",
+      "review_evidence": []
+    },
+    {
+      "id": "I11",
+      "feature": "穷举二分与跨模块故障注入",
+      "status": "PARTIAL",
+      "paths": [
+        "tests/ad-full-original-regression.py",
+        "tools/with_alpha4_replay.py"
+      ],
+      "gap": "local split 238/244 scripts pass; 6 missing Git history; new merged-tree CI not run",
+      "review_evidence": []
+    },
+    {
+      "id": "I12",
+      "feature": "真实安装包、实机、回退及许可",
+      "status": "OPEN",
+      "paths": [
+        "tools/build_alpha.py",
+        "tests/build-archive-identity.py"
+      ],
+      "gap": "no new package from integration commit, Windows and license gates remain open",
+      "review_evidence": []
+    }
+  ]
+}

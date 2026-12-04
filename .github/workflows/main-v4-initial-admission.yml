@@ -1,0 +1,107 @@
+name: Main V4 initial integration admission
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: main-v4-admission-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  initial-v4-admission:
+    if: github.event.pull_request.head.ref == 'integration/v4-convergence' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate initial integration source and historical archive pins
+        run: |
+          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204
+          python tools/main_integration_guard.py --self-test
+          python tools/main_integration_guard.py HEAD
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          d=json.loads(Path("docs/source-audit/V4-BRANCH-ONLY-ASSET-ARCHIVE-B01.json").read_text())
+          for row in d["rows"]:
+              actual=subprocess.check_output(["git","rev-parse","HEAD:"+row["archive"]],text=True).strip()
+              if actual != row["blob"]:
+                  raise SystemExit("archived branch blob missing or changed: "+row["archive"])
+          print("Verified archived branch asset rows:",len(d["rows"]))
+          PY
+      - name: Replay exact historical Alpha4 defects with isolated original proof objects
+        if: success() || failure()
+        run: python tools/with_alpha4_replay.py node tests/resource-alpha4-bisect.cjs
+      - name: Restore exact upstream IMU test fixture (not runtime or artifact)
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/data
+          sudo chown "$(id -u):$(id -g)" /mnt/data
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 90 --retry 1 'https://raw.githubusercontent.com/qsniyg/maxurl/585ccd66b10426a1f6ebe430095989cd556b50fe/userscript_smaller.user.js' -o "$tmp"
+          printf '%s  %s\n' 'b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c' "$tmp" | sha256sum -c -
+          test "$(git hash-object "$tmp")" = cd0e1d899c894c5a35514aa56806be988213cda3
+          test "$(wc -c < "$tmp")" -eq 3762201
+          install -m 0444 "$tmp" '/mnt/data/Image Max URL.js'
+      - name: Original full CJS differential regression on actual PR merge checkout
+        if: success() || failure()
+        run: python tools/with_alpha4_replay.py python tests/ad-full-original-regression.py
+      - name: Require no missing or failed CJS cases
+        if: success() || failure()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          d=json.loads((Path(os.environ['RUNNER_TEMP'])/'jingsou-original-regression.json').read_text())
+          assert d['head']==os.environ['GITHUB_SHA'], 'wrong tested commit'
+          assert d['total']>=244 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
+          PY
+      - name: Prepare browser for offline integration checks
+        id: browser_setup
+        if: success() || failure()
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            executable="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            test -x "$executable"
+            sudo ln -s "$executable" /usr/bin/chromium
+          fi
+      - name: Original 17 Python DOM checks
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/ad-original-python-dom.py
+      - name: Offline actual Chromium popup worker gallery smoke
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/ad-chromium-original-search.py
+      - name: Retain actual test reports, no installer release
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-v4-admission-evidence-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/jingsou-original-regression.json
+            ${{ runner.temp }}/jingsou-original-python-dom.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Require semantic inheritance and real host evidence before merge admission
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json").read_text())
+          rows=d['rows']
+          assert len(rows)==12 and {r['id'] for r in rows}=={'I%02d'%i for i in range(1,13)}, 'missing or duplicate acceptance groups'
+          pending=[r['id'] for r in rows if r['status']!='PASS' or not r.get('review_evidence')]
+          if pending:
+              raise SystemExit('Functional admission BLOCKED: '+', '.join(pending))
+          PY
