@@ -4,7 +4,10 @@ const src=fs.readFileSync('background.js','utf8'),old=cp.execFileSync('git',['sh
 const declarations=s=>[...s.matchAll(/^(?:async\s+)?function\s+(\w+)\s*\(|^(?:const|let|var)\s+(\w+)\s*=/gm)].map(m=>m[1]||m[2]);
 const current=new Set(declarations(src));
 const exactBlock=s=>s.slice(s.indexOf('let diagnosticQueue = Promise.resolve();'),s.indexOf('async function addToCollectorGroup'));
-A.equal(exactBlock(src),exactBlock(old),'restore the latest intact ancestor public block, not an older implementation');
+// The only authorized change in the recovered block is the explicit visual metric generation fence.
+const before="if(task?.taskId!==taskId)return {ok:false,error:\"VISUAL_METRIC_TASK_CHANGED\"};",after="if(task?.taskId!==taskId||message.createdAt!==undefined&&message.createdAt!==Number(task.createdAt))return {ok:false,error:\"VISUAL_METRIC_TASK_CHANGED\"};",currentBlock=exactBlock(src);
+A.equal(currentBlock.split(after).length,2,'exactly one authorized metric generation fence');
+A.equal(currentBlock.replace(after,before),exactBlock(old),'all other bytes of the latest intact ancestor public block must remain exact');
 const missing=declarations(old).filter(k=>!current.has(k)&&new RegExp('\\b'+k+'\\b').test(src));
 A.deepEqual(missing,[],'referenced baseline globals must not disappear during integration');
 const from=src.indexOf('let diagnosticQueue = Promise.resolve();'),to=src.indexOf('async function releaseCollectorTab',from);

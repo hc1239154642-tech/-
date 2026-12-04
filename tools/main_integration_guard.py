@@ -21,9 +21,9 @@ AUTHORIZED = {
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', '28bb6309d9c0809f6ec32bffa036339f2c73c28e'),
+        'after': ('100644', 'a2b6381281c7eeca0b6701e396a54fd1f7ef7516'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', '28bb6309d9c0809f6ec32bffa036339f2c73c28e'),
+        'test_blob': ('100644', 'a2b6381281c7eeca0b6701e396a54fd1f7ef7516'),
     },
     'gallery-keyword-second-search.js': {
         'before': ('100644', 'e63a31da03b34bfed186e1fdd1596cbf7383ceb6'),
@@ -243,9 +243,9 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '7a6abb61a60484fc692adee51376aec69c169008'),
-        'test': 'tests/main-v4-gallery-generation-joint.cjs',
-        'test_blob': ('100644', '6db84723688937714110ec8fd69540810dfb6f65'),
+        'after': ('100644', 'e42a10c5fc1d4de7a6276bf2eb9ddab275d0a761'),
+        'test': 'tests/main-v4-gallery-14-action-joint.cjs',
+        'test_blob': ('100644', '6211f8f2952dd8b4f0d438b038f35d4ea51a9741'),
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
@@ -374,6 +374,9 @@ def check(ref):
         raise ValueError('prior regression identity mismatch: tests/main-v4-provider-serialized-pixel-fence.cjs')
     if candidate.get('tests/main-v4-product-selected-search-context.cjs') != ('100644', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'):
         raise ValueError('prior regression identity mismatch: tests/main-v4-product-selected-search-context.cjs')
+    for name, sha in [('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'), ('tests/ad-original-collector-runtime.cjs', 'ae58f776fa9f4bb6998463bb506cb594877538db')]:
+        if candidate.get(name) != ('100644', sha):
+            raise ValueError('batch 1 consolidated regression identity mismatch: '+name)
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

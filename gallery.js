@@ -67,7 +67,8 @@ async function init() {
   state.engineCategory = extractedImages.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = extractedImages.running === true;
   state.taskId = extractedImages.taskId || "";
-  setupGalleryKeywordBar(state.taskId,state.searchValue,state.engineCategory);
+  state.taskCreatedAt=Number(extractedImages.createdAt)||0;
+  setupGalleryKeywordBar(state.taskId,state.searchValue,state.engineCategory,state.taskCreatedAt);
   $("#galleryLiveRemoveImage").addEventListener("click",()=>{
     galleryKeywordOmitReference=true;
     $("#galleryLiveRemoveImage").disabled=true;
@@ -78,7 +79,6 @@ async function init() {
   $("#galleryLiveKeyword").addEventListener("keydown",event=>{
     if(event.key==="Enter"){event.preventDefault();void submitGalleryLiveKeyword();}
   });
-  state.taskCreatedAt=Number(extractedImages.createdAt)||0;
   state.lazyPreview = lazyPreview !== false;
   $("#previewVersion").textContent = "实时预览";
   $("#exportCurrentBugChain").addEventListener("click",exportCurrentBugChain);
@@ -407,25 +407,31 @@ function handleStorageUpdate(changes, areaName) {
   galleryStorageEpoch++;
   invalidatePixelEvidence(null,{images:next.images||[],taskId:next.taskId||"",createdAt:Number(next.createdAt)||0});
   const prevEngineSignature=sourceConsoleSignature(state);
+  const generationChanged=(next.taskId||"")!==state.taskId||Number(next.createdAt||0)!==Number(state.taskCreatedAt||0);
+  if(generationChanged){
+    state.selected.clear();state.selectedOnly=false;selectionAnchorId=null;state.activeEngineId="";
+    budgetPage=0;previousBudgetPage=0;previousGalleryScroll=0;virtualStamp="";masonryPlan=null;
+    state.rotationDraft=null;$("#galleryAngle").value=next.rotationInfo?.rotationAngle||0;
+  }
   state.images = next.images || [];
   // Retain visual evidence only for the same task, selection key and exact URL.
   const currentVisualKeys=new Map();for(const image of state.images){const key=resultSelectionId(image);if(key)currentVisualKeys.set(key,currentVisualKeys.has(key)?null:String(image.url||image.originalUrl||""));}
-  if(Number(next.createdAt||0)!==Number(state.taskCreatedAt||0))visualRecords.clear();
+  if(generationChanged)visualRecords.clear();
   for(const [key,record] of visualRecords)if(record.taskId!==(next.taskId||state.taskId)||record.url!==currentVisualKeys.get(key))visualRecords.delete(key);
   if(Object.prototype.hasOwnProperty.call(next,"sourceImage"))state.sourceImage=String(next.sourceImage||"");
+  else if(generationChanged)state.sourceImage="";
   if(state.sourceImage!==visualReferenceIdentity){visualRecords.clear();visualReferenceIdentity=state.sourceImage;$("#visualScoreStatus").textContent="参考图已变化，需要重新进行视觉评分";}
   state.rotationOriginal=next.rotationOriginal||"";state.initialRotation=next.rotationInfo||null;state.engineSourceOverrides=next.engineSourceOverrides||{};
   if(Object.prototype.hasOwnProperty.call(next,"searchValue"))state.searchValue=String(next.searchValue??"");
-  else if(next.taskId&&next.taskId!==state.taskId)state.searchValue="";
+  else if(generationChanged)state.searchValue="";
   if(Object.prototype.hasOwnProperty.call(next,"textConstraints"))state.textConstraints=next.textConstraints;
-  else if(next.taskId&&next.taskId!==state.taskId)state.textConstraints=null;
-  if(next.taskId&&next.taskId!==galleryKeywordCurrentTask)
-    setupGalleryKeywordBar(next.taskId,next.searchValue||"",next.engineCategory||state.engineCategory);
+  else if(generationChanged)state.textConstraints=null;
   state.engineStatuses = reconcileEngineStatuses(state.images,next.engineStatuses || {});
   state.engineCategory = next.engineCategory || state.engineCategory || inferEngineCategory(state.engineStatuses);
   state.running = next.running === true;
   state.taskId = next.taskId || "";
   state.taskCreatedAt=Number(next.createdAt)||0;
+  setupGalleryKeywordBar(state.taskId,state.searchValue,state.engineCategory,state.taskCreatedAt);
   globalThis.JingSouGalleryKeywordSecond?.invalidate?.();
   if(prevEngineSignature!==sourceConsoleSignature(state))void renderSourceConsole();
   if(["keyword","design"].includes(state.engineCategory))refreshSearchFeedback(true);
@@ -2581,6 +2587,7 @@ if(new URLSearchParams(location.search).get("review")==="legacy"){
 }
 $("#learnSelectedGalleryImage").onclick=async event=>{
  const button=event.currentTarget,out=$("#galleryLearningStatus");
+ if(button.disabled)return;
  const image=getChosenMaxUrlImage(),taskId=state.taskId,createdAt=state.taskCreatedAt;
  const current=()=>state.taskId===taskId&&state.taskCreatedAt===createdAt&&state.selected.size===1&&getChosenMaxUrlImage()===image;
  button.disabled=true;
@@ -2594,8 +2601,8 @@ $("#learnSelectedGalleryImage").onclick=async event=>{
   const token=await H.storeGallerySelection(chrome.storage.session,navigator.locks,provenance,current);
   if(!current())throw Error("图库选择已变化，请重新打开");
   await chrome.tabs.create({url:chrome.runtime.getURL("resource/learner.html")+"?gallerySelection="+token});
-  out.textContent="已打开学习台";
- }catch(error){out.textContent=error.message;}
+  if(current())out.textContent="已打开学习台";
+ }catch(error){if(state.taskId===taskId&&state.taskCreatedAt===createdAt)out.textContent=error.message;}
  finally{button.disabled=false;}
 };
 
@@ -2728,13 +2735,14 @@ function applySearchFeedback(){
  const chosen=current.choices.find(x=>x.id===$("#searchFeedbackIntent").value);if(!chosen)return;
  input.value=chosen.query;clearSearchFeedback();$("#galleryLiveKeywordStatus").textContent="已采用建议，仅修改草稿；请确认后点击按新关键词搜索。";
 }
-function setupGalleryKeywordBar(taskId,query,category){
+function setupGalleryKeywordBar(taskId,query,category,createdAt=state.taskCreatedAt){
   const current=String(category||"");
   const applicable=current==="keyword"||current==="design";
   $("#galleryLiveKeywordBar").hidden=!applicable;
-  if(!applicable)return;
-  if(galleryKeywordCurrentTask===taskId)return; // Never clobber a typed edit on progressive updates.
-  galleryKeywordCurrentTask=taskId;
+  if(!applicable){galleryKeywordCurrentTask="";return;}
+  const scope=JSON.stringify([taskId,Number(createdAt)||0]);
+  if(galleryKeywordCurrentTask===scope)return; // Never clobber a typed edit on progressive updates.
+  galleryKeywordCurrentTask=scope;
   clearSearchFeedback();
   galleryKeywordOmitReference=false;
   $("#galleryLiveKeyword").value=String(query||"").slice(0,350);
@@ -2750,14 +2758,15 @@ async function submitGalleryLiveKeyword(){
   const status=$("#galleryLiveKeywordStatus"),button=$("#galleryLiveSubmit");
   if(!query){status.textContent="请输入搜索关键词后再执行";input.focus();return;}
   if(button.disabled)return;
-  const currentTask=state.taskId;
-  const source=galleryKeywordOmitReference?"":String(state.sourceImage||"");
+  const currentTask=state.taskId,generation=Number(state.taskCreatedAt)||0,reference=state.sourceImage,omit=galleryKeywordOmitReference;
+  const current=()=>state.taskId===currentTask&&(Number(state.taskCreatedAt)||0)===generation;
+  const source=omit?"":String(reference||"");
   const requestId=crypto.randomUUID();
   button.disabled=true;
   status.textContent="正在使用新关键词创建独立搜索图集…";
   try{
     const stored=await chrome.storage.local.get(["customEngines","enabled","hiddenEngineKeys"]);
-    if(currentTask!==state.taskId)throw Error("当前图库已变化，请重新操作");
+    if(!current()||state.sourceImage!==reference||galleryKeywordOmitReference!==omit||input.value.trim()!==query)return;
     const catalog=jingsouVisibleEngines(JingSouKeywordEngineSelection.prepareCatalog(ENGINE_CATALOG,stored.customEngines),stored.hiddenEngineKeys);
     const previous=new Set(Object.keys(state.engineStatuses||{}));
     const enabled=JingSouKeywordEngineSelection.enabledForCatalog(catalog,stored.enabled,DEFAULT_ENABLED);
@@ -2771,9 +2780,9 @@ async function submitGalleryLiveKeyword(){
       background:true,keepTabs:false,ackOnOpen:true,requestId
     });
     if(!result?.ok||result.opened!==true||!Number.isInteger(result.galleryTabId)||typeof result.taskId!=="string")throw Error(result?.error||"未收到目标图集创建回执");
-    if(currentTask===state.taskId)status.textContent="已创建新关键词搜索图集；原图库未改变。";
+    if(current())status.textContent="已创建新关键词搜索图集；原图库未改变。";
   }catch(error){
-    status.textContent="重新搜索失败："+String(error?.message||error);
+    if(current())status.textContent="重新搜索失败："+String(error?.message||error);
   }finally{button.disabled=false;}
 }
 async function sendToKeywordSearch() {
