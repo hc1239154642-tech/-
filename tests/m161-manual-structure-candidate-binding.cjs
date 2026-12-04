@@ -43,5 +43,11 @@ const legacy=H.make({sourceTabId:7,sourceDocumentId:'doc-2',sourcePage:grant.pag
  imageUrl:'https://images.stocksy.com/photo-2.jpg',width:320,height:240,
  manualContext:{engineId,handoffId,grantExpiresAt:expiresAt}},NOW);
 A.equal(H.validPending(legacy,NOW),true,'legacy grant-only candidate context remains compatible');
-A.equal(H.exportRecord({...row,acceptedAt:NOW,status:'received-unverified'}).candidate.manualContext.structureSnapshotId,snapshotId);
+const saved={candidateId:row.candidateId,createdAt:row.createdAt,acceptedAt:NOW,sourceOrigin:row.sourceOrigin,
+ sourcePage:row.sourcePage,sourceTabId:row.sourceTabId,sourceDocumentId:row.sourceDocumentId,
+ imageUrl:row.imageUrl,imageHost:row.imageHost,width:row.width,height:row.height,
+ detailCandidateUrl:row.detailCandidateUrl,manualContext:{...row.manualContext},
+ verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'};
+A.equal(H.validSaved(saved),true);
+A.equal(H.exportRecord(saved).candidate.manualContext.structureSnapshotId,snapshotId);
 console.log('PASS image candidate ledger preserves the structure snapshot ID without persisting the grant token');

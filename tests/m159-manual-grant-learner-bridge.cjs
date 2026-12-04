@@ -21,7 +21,7 @@ function fixture(options={}){
   readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false,
   ...(options.grant||{})};
  const snapshot=options.snapshot?{...structureSnapshot,...options.snapshot}:structureSnapshot;
- if(grant.status==='READ_ONLY_STRUCTURE_CAPTURED'&&!grant.snapshotId){grant.snapshotId=snapshotId;grant.capturedAt;}
+ if(grant.status==='READ_ONLY_STRUCTURE_CAPTURED'&&!grant.snapshotId){grant.snapshotId=snapshotId;grant.capturedAt=capturedAt;}
  const snapshots=options.snapshots!==undefined?options.snapshots:
   grant.status==='READ_ONLY_STRUCTURE_CAPTURED'?[{grantToken:token,snapshot}]:[];
  const history={handoffId,engineId,tabId:7,targetOrigin:origin,status:'RESULTS_PAGE_CONFIRMED',
@@ -32,7 +32,7 @@ function fixture(options={}){
   tabs:{get:async()=>options.tab||{id:7,status:'complete',url:target.url}},
   permissions:{contains:async()=>options.permission!==false}
  };
- return {chrome,target:options.target||target,documentId:options.documentId||'doc-1',now:()=>options.now??NOW,get storageReads(){return storageReads;}};
+ return {chrome,target:options.target||target,documentId:options.documentId||'doc-1',grant,snapshots,now:()=>options.now??NOW,get storageReads(){return storageReads;}};
 }
 (async()=>{
  A.deepEqual(B.fromSearch('?tab=7&manualEngine=v4-stocksy&manualGrant='+token),context);
