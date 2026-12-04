@@ -192,8 +192,6 @@ function sameEvidence(a,b){
    (a.provenance!==undefined&&b.provenance!==undefined&&
     Object.keys(a.provenance).length===Object.keys(b.provenance).length&&
     Object.entries(a.provenance).every(([k,v])=>b.provenance[k]===v)))&&
-  ((a.cardStructure===undefined&&b.cardStructure===undefined)||
-   (a.cardStructure!==undefined&&b.cardStructure!==undefined&&JSON.stringify(a.cardStructure)===JSON.stringify(b.cardStructure)))&&
   ((a.manualContext===undefined&&b.manualContext===undefined)||
    (a.manualContext!==undefined&&b.manualContext!==undefined&&Object.keys(a.manualContext).length===Object.keys(b.manualContext).length&&
     Object.entries(a.manualContext).every(([k,v])=>b.manualContext[k]===v)));

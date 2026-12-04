@@ -408,6 +408,7 @@ $('handoffMarkedImage').onclick=()=>run(async()=>{
  }
  const observed=await liveMarker('image','image-relation-read');
  if(observed.x?.status!=='image-observed'||observed.x.url!==x.url||observed.x.width!==x.width||observed.x.height!==x.height||observed.x.detailCandidateUrl!==x.detailCandidateUrl||
+    JSON.stringify(observed.x.cardStructure??null)!==JSON.stringify(x.cardStructure??null)||
     target?.id!==bound.tabId||target.url!==bound.url||doc!==bound.documentId)throw Error('候选图片或页面文档已变化');
  const latestManualEvidence=manualGrantContext?await verifyManualGrant():null;
  if(manualEvidence&&JSON.stringify(manualEvidence)!==JSON.stringify(latestManualEvidence))throw Error('人工结果页授权在图片观察期间已变化');

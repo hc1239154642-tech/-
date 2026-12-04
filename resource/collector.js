@@ -487,8 +487,8 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
    const raw=e.currentSrc;if(!raw||raw.length>8192)return {status:'unavailable'};let u;try{u=new URL(raw);}catch{return {status:'unavailable'};}if(u.protocol!=='https:'||u.username||u.password)return {status:'unavailable'};
    const observation={status:'image-observed',url:u.href,width:e.naturalWidth,height:e.naturalHeight};
    if(mode==='image-read')return observation;
-   // Only the explicitly picked image's enclosing link is observed. No
-   // generic card inference, navigation, network access or original claim.
+   // Only the explicitly picked image's enclosing link and bounded ancestor
+   // structure are observed. No card is selected or rule executed automatically.
    const anchor=e.closest('a[href]');
    try{
     const page=new URL(expected),detail=new URL(anchor?.href||'');
