@@ -1,0 +1,8 @@
+# M157｜PaulGo 与 Flickr 搜索结果卡二级证据探测
+
+基线：`a9fa428183a10904776c006f4e1ef512e681a776`；PR #48；仅使用正式 `engines.js` 的查询模板生成目标，不重写入口。
+目标：PaulGo `/search?q=landscape architecture`、Flickr `/search/?text=landscape architecture`。
+原因：M153 八站只读探测对两站出现结构候选，但共享容器可能把 Logo、导航或页面外壳误认为结果卡；本轮只读检查候选卡内部的预览图、来源页链接、Flickr photo ID、父级链接关系与分页控件。
+边界：精确 HTTPS 主机、同源 GET、禁止跳转到其他主机；不点击、不滚动、不登录、不上传、不提交、不下载、不保存 HTML。只记录脱敏 origin/path 和有限 DOM 字段。
+验收：必须同一卡片同时绑定有效预览图与来源页。PaulGo 必须有非站内来源链接；Flickr 必须有 live.staticflickr.com 预览与 Flickr /photos/ 详情链接及 photo ID。Logo、favicon、搜索入口、社交链接、缺失任一关系均拒绝。
+本轮不会把结构候选直接升级为 Parser、liveVerified、分页或 Windows Chrome 实机通过；探测结果以 Actions artifact 为准。

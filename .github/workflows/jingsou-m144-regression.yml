@@ -428,6 +428,39 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: M157 PaulGo and Flickr card-detail probe contract
+        run: node tests/104-engine-keyword-card-detail3-probe-contract.cjs
+      - name: M157 route, request and card evidence boundary regression
+        run: python tests/104-engine-keyword-card-detail3-classification.py
+      - name: Prepare M157 exact production targets
+        run: node tests/104-engine-keyword-card-detail3-targets.cjs > "$RUNNER_TEMP/jingsou-card-detail3-targets.json"
+      - name: Read-only PaulGo and Flickr bounded card-detail probe
+        id: keyword-card-detail3-probe
+        timeout-minutes: 4
+        continue-on-error: true
+        env:
+          JING_SOU_CARD_DETAIL3_TARGETS: ${{ runner.temp }}/jingsou-card-detail3-targets.json
+          JING_SOU_CARD_DETAIL3_OUTPUT: ${{ runner.temp }}/jingsou-keyword-card-detail3.json
+        run: python tests/104-engine-keyword-card-detail3-probe.py
+      - name: Record M157 result-card probe gate
+        if: always()
+        env:
+          PROBE_OUTCOME: ${{ steps.keyword-card-detail3-probe.outcome }}
+        run: |
+          if [ "$PROBE_OUTCOME" = "success" ]; then
+            echo "- M157 PaulGo/Flickr bounded card detail: probe completed; inspect artifact. No parser, live or pagination acceptance was granted." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- M157 PaulGo/Flickr bounded card detail: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME); no site-adaptation pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload M157 card-detail evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-keyword-card-detail3-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-keyword-card-detail3.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
 
