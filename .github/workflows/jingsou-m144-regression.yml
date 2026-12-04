@@ -82,29 +82,6 @@ jobs:
         run: node tests/yandex-upload-selector-evidence.cjs
       - name: M146 Yandex TR recovery and visual picker contracts
         run: node tests/m146-yandex-tr-and-visual-picker-contract.cjs
-      - name: M154 five-route keyword and design search probe contract
-        run: node tests/104-engine-keyword-route-probe-contract.cjs
-      - name: M154 route and request boundary regression
-        run: python tests/104-engine-keyword-route-probe-classification.py
-      - name: Prepare M154 read-only route targets
-        run: node tests/104-engine-keyword-route-probe-targets.cjs > "$RUNNER_TEMP/jingsou-route-probe-targets.json"
-      - name: Read-only Naver, Swisscows and design resource route probe
-        id: route-probe
-        timeout-minutes: 5
-        continue-on-error: true
-        env:
-          JING_SOU_ROUTE_PROBE_TARGETS: ${{ runner.temp }}/jingsou-route-probe-targets.json
-          JING_SOU_ROUTE_PROBE_OUTPUT: ${{ runner.temp }}/jingsou-route-probe.json
-        run: python tests/104-engine-keyword-route-probe.py
-      - name: Upload M154 route evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: jingsou-keyword-route-probe-${{ github.sha }}
-          path: ${{ runner.temp }}/jingsou-route-probe.json
-          if-no-files-found: warn
-          retention-days: 14
-
       - name: M147 bookmark per-site search selection and stale-plan contract
         run: node tests/m147-bookmark-site-search-selection.cjs
       - name: M148 selected bookmark targets use the shared FIFO dispatcher
@@ -234,6 +211,30 @@ jobs:
 
       - name: Install Chromium and system dependencies
         run: python -m playwright install --with-deps chromium
+
+      - name: M154 five-route keyword and design search probe contract
+        run: node tests/104-engine-keyword-route-probe-contract.cjs
+      - name: M154 route and request boundary regression
+        run: python tests/104-engine-keyword-route-probe-classification.py
+      - name: Prepare M154 read-only route targets
+        run: node tests/104-engine-keyword-route-probe-targets.cjs > "$RUNNER_TEMP/jingsou-route-probe-targets.json"
+      - name: Read-only Naver, Swisscows and design resource route probe
+        id: route-probe
+        timeout-minutes: 5
+        continue-on-error: true
+        env:
+          JING_SOU_ROUTE_PROBE_TARGETS: ${{ runner.temp }}/jingsou-route-probe-targets.json
+          JING_SOU_ROUTE_PROBE_OUTPUT: ${{ runner.temp }}/jingsou-route-probe.json
+        run: python tests/104-engine-keyword-route-probe.py
+      - name: Upload M154 route evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-keyword-route-probe-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-route-probe.json
+          if-no-files-found: warn
+          retention-days: 14
+
 
       - name: Read-only live entry-surface probe (43 regional + 4 specialist records)
         id: live-entry-probe

@@ -6,5 +6,6 @@ const targets=fs.readFileSync('tests/104-engine-keyword-route-probe-targets.cjs'
 for(const token of ['search.naver.com','swisscows.com','www.3d66.com','www.jjkjnet.com','www.znzmo.com','page.evaluate','liveVerified','siteAdapterAcceptance','paginationEvidenceVerified'])A.ok(py.includes(token),token);
 for(const token of ['where=image','where=nexearch','evil.test','private','POST','AUTH_SIGNAL'])A.ok(test.includes(token),token);
 A.ok(targets.includes("naver.searchParams.set('where','image')"));
+A.ok(py.indexOf('async def main():')<py.indexOf('from playwright.async_api import async_playwright'),'Playwright must be imported lazily after pure tests');
 A.ok(!/\.click\s*\(|\.scroll\s*\(|set_input_files|\.fill\s*\(/.test(py));
 console.log('PASS M154 five-route read-only probe source contract');

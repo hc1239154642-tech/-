@@ -4,7 +4,6 @@ import asyncio,json,os
 from datetime import datetime,timezone
 from pathlib import Path
 from urllib.parse import parse_qs,urlsplit,urlunsplit
-from playwright.async_api import async_playwright
 TARGETS=Path(os.environ.get("JING_SOU_ROUTE_PROBE_TARGETS","/tmp/jingsou-route-probe-targets.json"))
 OUTPUT=Path(os.environ.get("JING_SOU_ROUTE_PROBE_OUTPUT","/tmp/jingsou-route-probe.json"))
 QUERY="landscape architecture"
@@ -61,7 +60,7 @@ async def inspect(browser,target):
   final=urlsplit(page.url);host=EXPECTED[target["id"]][0]
   if final.scheme!="https" or final.netloc!=host or final.username or final.password or final.port:row["status"]="UNEXPECTED_REDIRECT";return row
   await page.wait_for_timeout(1000)
-  dom=await page.evaluate("""() => {
+  dom=await page.evaluate(r"""() => {
    const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};
    const path=v=>{try{const u=new URL(v,location.href);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.origin+u.pathname:''}catch{return ''}};
    const tokens=new Map();
@@ -94,6 +93,7 @@ async def inspect(browser,target):
   await page.close();await ctx.close()
  return row
 async def main():
+ from playwright.async_api import async_playwright
  payload=json.loads(TARGETS.read_text(encoding="utf-8"))
  if not valid_targets(payload):raise SystemExit("M154 route probe target contract mismatch")
  async with async_playwright() as p:
