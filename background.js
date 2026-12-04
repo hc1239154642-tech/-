@@ -1884,6 +1884,22 @@ async function assertUploadTarget(tabId,entryUrl,isCurrent){
     throw Error("UPLOAD_TARGET_CHANGED: 上传目标页面已变化");
   if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
 }
+// Page-ready is a pre-handoff condition of the strict document binder.
+// Wait only on the already admitted exact URL, never adopt a new page here.
+// A timeout is not a successful page load and cannot trigger a file write.
+async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay){
+  for(let step=0;step<=24;step++){
+    if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+    const tab=await requireCollectorTab(tabId);
+    if(tab.id!==tabId||!entryUrl||tab.url!==entryUrl||tab.pendingUrl||!/^https:\/\//i.test(entryUrl))throw Error("UPLOAD_TARGET_CHANGED: 上传目标页面已变化");
+    if(tab.status==="complete"){
+      if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
+      return;
+    }
+    if(tab.status!=="loading"||step===24)throw Error("UPLOAD_PAGE_NOT_READY: 上传目标页面未完成加载，尚未交接文件");
+    await delay(500);
+  }
+}
 // Single queued upload lifecycle for the live, retry, batch, legacy and custom entrypoints.
 // Site-specific adapter/session behavior remains in the supplied action.
 async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus=fn=>fn(),{
@@ -1894,6 +1910,7 @@ async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus
   return JingSouUploadConfirmation.runPreHandoffRetry(()=>queueSearchUpload(()=>withFocus(async()=>{
     await onQueued(Date.now()-queuedAt);
     if(attempt===0&&resolveEntry){const previous=entryUrl;entryUrl=await resolveQueuedEntry(tabId,engine,entryUrl,isCurrent);if(previous!==entryUrl)await onRebound(entryUrl,previous);}
+    await waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay);
     await assertUploadTarget(tabId,entryUrl,isCurrent);
     if(attempt>0&&!JingSouUploadConfirmation.preHandoffRetry({
       ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"

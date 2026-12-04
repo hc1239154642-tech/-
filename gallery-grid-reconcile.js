@@ -20,6 +20,10 @@ function signature(image,index){
    Number(image?.originalBytes)||0,Number(image?.bytes)||0,
    image?.originalVerificationStatus||"",image?.originalVerificationReason||"",
    image?.originalVerificationFailure||"",image?.originalVerificationCandidateKey||"",image?.originalVerificationInputKey||"",
+   // Evidence can change without URL, dimensions or score changing.
+   image?.originalByteEvidence??null,image?.originalBytesVerified===true,
+   image?.photoEvidenceSyncStatus||"",image?.photoEvidenceId||"",
+   list(image?.learnerComparisons),
    image?.originalLinkStatus||"",image?.originalSource||"",image?.sourceEngine||"",
    image?.engineId||"",image?.alt||"",image?.title||"",
    image?.sourcePage||"",list(image?.sourcePages),

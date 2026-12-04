@@ -37,9 +37,10 @@
         "tests/ad-image-input-gallery-sync.cjs",
         "tests/ad-chromium-original-search.py",
         "tests/main-v4-popup-clipboard-button.cjs",
-        "tests/main-v4-group-registry-product-dom.py"
+        "tests/main-v4-group-registry-product-dom.py",
+        "tests/main-v4-product-upload-ready.cjs"
       ],
-      "gap": "local CJS pass; original #556 offline browser pass; new merge tree and Windows still pending; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.",
+      "gap": "local CJS pass; original #556 offline browser pass; new merge tree and Windows still pending; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.; shared queued upload readiness differential 3/11 before, 11/11 after, explicit exact tab/url and cancellation fence; native site upload stage not proven; diagnostic mapping of new timeout remains open.",
       "review_evidence": []
     },
     {
@@ -50,9 +51,10 @@
         "engine-registry.js",
         "tests/v4-builtin-management-dom.py",
         "tests/main-v4-popup-clipboard-button.cjs",
-        "tests/main-v4-group-registry-product-dom.py"
+        "tests/main-v4-group-registry-product-dom.py",
+        "tests/main-v4-product-evidence-refresh.cjs"
       ],
-      "gap": "actual merged-tree UI and Windows host not verified; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.",
+      "gap": "actual merged-tree UI and Windows host not verified; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.",
       "review_evidence": []
     },
     {
@@ -85,9 +87,10 @@
         "docs/M148D-104-ENGINE-BUG22-AUDIT.md",
         "docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv",
         "tests/main-v4-yandex-entry-ambiguity-dom.py",
-        "tests/main-v4-final-entry-rebind.cjs"
+        "tests/main-v4-final-entry-rebind.cjs",
+        "tests/main-v4-product-upload-ready.cjs"
       ],
-      "gap": "No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim; B05 7/7 local Chromium offline entry cases, preserves exact Yandex selectors; live upload/collection not verified; screenshot-triggered review found configured Google/Bing entry alias rebind and Bing apex route gaps, 30/30 fixture cases; exact Bing apex host permission added, not live upload proof",
+      "gap": "No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim; B05 7/7 local Chromium offline entry cases, preserves exact Yandex selectors; live upload/collection not verified; screenshot-triggered review found configured Google/Bing entry alias rebind and Bing apex route gaps, 30/30 fixture cases; exact Bing apex host permission added, not live upload proof; shared queued upload readiness differential 3/11 before, 11/11 after, explicit exact tab/url and cancellation fence; native site upload stage not proven; diagnostic mapping of new timeout remains open.",
       "review_evidence": []
     },
     {
@@ -110,9 +113,10 @@
         "gallery-quality.js",
         "tests/m148-photo-evidence-sync.cjs",
         "tests/cross-module-storage-download-regression.cjs",
-        "tests/main-v4-fluxdown-handoff-fence.cjs"
+        "tests/main-v4-fluxdown-handoff-fence.cjs",
+        "tests/main-v4-product-evidence-refresh.cjs"
       ],
-      "gap": "local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN",
+      "gap": "local tests pass; cross-gallery actual storage, legacy migration and desktop downloader remain open; B04 FluxDown public URL admission and configuration recheck tested with mock transport, actual desktop task receipt and native aria2 installation remain OPEN; evidence-only card invalidation historical 3/10, prior 6/10, new 10/10 on identical mock-card reconciliation; full native evidence workflow still open.",
       "review_evidence": []
     },
     {

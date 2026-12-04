@@ -13,6 +13,18 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'gallery-grid-reconcile.js': {
+        'before': ('100644', '8ed94008718489b03c8d78311602c28b63a0f276'),
+        'after': ('100644', 'e0c7ee0ccfa48b18b1481a26ad9457309023d1fc'),
+        'test': 'tests/main-v4-product-evidence-refresh.cjs',
+        'test_blob': ('100644', '962e5f4eee3203d212d1ce722aa75e68716eeab1'),
+    },
+    'tests/r15-s57-s63-unified.cjs': {
+        'before': ('100644', 'cae5d00e36e1b431bc5fd1107d291fef8f453263'),
+        'after': ('100644', '1d5ca78c836a44823eb428421fd043f910151004'),
+        'test': 'tests/r15-s57-s63-unified.cjs',
+        'test_blob': ('100644', '1d5ca78c836a44823eb428421fd043f910151004'),
+    },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
         'after': ('100644', '7c1163a43aa7088139fccce00439b95b1a9481f0'),
@@ -99,7 +111,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'd1fe01c6fbbbb37fb9fcf9123ec44b767503a9d3'),
+        'after': ('100644', '5cb6f9f196d3fde9d39e07cac6258657fc263eeb'),
         'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
         'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
     },
@@ -187,6 +199,9 @@ def check(ref):
         if actual != sha:
             raise ValueError('archive pin moved: ' + refname)
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
+    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', 'bf874385fb44b46f10099e43ff6e97cb05edd662')]:
+        if candidate.get(name) != ('100644', sha):
+            raise ValueError('product regression identity mismatch: '+name)
     for name, sha in [('tests/main-v4-final-entry-rebind.cjs', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('review regression identity mismatch: '+name)
