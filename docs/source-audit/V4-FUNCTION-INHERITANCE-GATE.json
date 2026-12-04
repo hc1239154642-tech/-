@@ -35,9 +35,11 @@
       "status": "PARTIAL",
       "paths": [
         "tests/ad-image-input-gallery-sync.cjs",
-        "tests/ad-chromium-original-search.py"
+        "tests/ad-chromium-original-search.py",
+        "tests/main-v4-popup-clipboard-button.cjs",
+        "tests/main-v4-group-registry-product-dom.py"
       ],
-      "gap": "local CJS pass; original #556 offline browser pass; new merge tree and Windows still pending",
+      "gap": "local CJS pass; original #556 offline browser pass; new merge tree and Windows still pending; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.",
       "review_evidence": []
     },
     {
@@ -46,9 +48,11 @@
       "status": "OPEN",
       "paths": [
         "engine-registry.js",
-        "tests/v4-builtin-management-dom.py"
+        "tests/v4-builtin-management-dom.py",
+        "tests/main-v4-popup-clipboard-button.cjs",
+        "tests/main-v4-group-registry-product-dom.py"
       ],
-      "gap": "actual merged-tree UI and Windows host not verified",
+      "gap": "actual merged-tree UI and Windows host not verified; user reported paste button no-op while Ctrl+V works; optional click-only clipboardRead and stale-input guard 12 local tests pass, native permission prompt unverified. Old group page omitted registry and manager; both DOM entry paths now expose 144 independent IDs; grouping and full native acceptance OPEN.",
       "review_evidence": []
     },
     {
@@ -125,7 +129,7 @@
         "tests/m150-photo-batch-recovery.cjs",
         "tests/main-v4-manual-grant-clock-fence.cjs"
       ],
-      "gap": "current read-only manual v2 and formal evidence model verified locally; M151 v1 shared schema not direct substitute; unified compatibility mapping and Windows restart pending; B03 closes asynchronous grant expiry/clock race (5-case local regression); native host and complete historical handoff mapping OPEN",
+      "gap": "current read-only manual v2 and formal evidence model verified locally; M151 v1 shared schema not direct substitute; unified compatibility mapping and Windows restart pending; B03 closes asynchronous grant expiry/clock race (5-case local regression); native host and complete historical handoff mapping OPEN; M146/M148 picker and M150 recorder exist; common persistent webpage marker+recording UX not established; do not treat component tests as product completion.",
       "review_evidence": []
     },
     {

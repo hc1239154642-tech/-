@@ -642,16 +642,31 @@ function handlePaste(event) {
 }
 
 async function pasteFromClipboard() {
+  const button=$("#pasteImage");
+  if(button.disabled||state.loadingImage||state.rotating||$("#searchButton").disabled)return;
+  const revision=state.imageInputRevision;
+  const current=()=>revision===state.imageInputRevision&&!state.loadingImage&&!state.rotating&&!$("#searchButton").disabled;
+  if(typeof navigator.clipboard?.read!=="function"||typeof chrome.permissions?.request!=="function")return setStatus("当前浏览器不支持按钮读取剪贴板，请按 Ctrl+V 粘贴图片");
+  button.disabled=true;
   try {
-    const items = await navigator.clipboard.read();
-    for (const item of items) {
-      const type = item.types.find((value) => value.startsWith("image/"));
-      if (type) return loadFile(new File([await item.getType(type)], "clipboard.png", { type }));
+    // Request directly from the explicit click, before any asynchronous work.
+    // Ctrl+V remains a separate, permission-free browser paste event.
+    const granted=await chrome.permissions.request({permissions:["clipboardRead"]});
+    if(!current())return;
+    if(!granted)return setStatus("未授权读取剪贴板，请允许权限或按 Ctrl+V 粘贴图片");
+    const items=await navigator.clipboard.read();
+    if(!current())return;
+    for(const item of items){
+      const type=item.types.find(value=>value.startsWith("image/"));
+      if(!type)continue;
+      const blob=await item.getType(type);
+      if(!current())return;
+      return await loadFile(new File([blob],"clipboard.png",{type}));
     }
-    setStatus("剪贴板中没有图片");
+    setStatus("剪贴板中没有图片，请复制图片而不是图片网址");
   } catch {
-    setStatus("请在插件窗口内按 Ctrl+V 粘贴图片");
-  }
+    if(current())setStatus("剪贴板读取失败；请重新打开插件点击粘贴，或按 Ctrl+V");
+  } finally {button.disabled=false;}
 }
 
 async function captureVisible() {

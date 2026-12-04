@@ -41,6 +41,19 @@
       <button id="cancelGroupSettings" type="button">取消</button>
     </div>
     <p id="groupSettingsStatus" class="help" role="status" aria-live="polite"></p>
+    <details id="builtinEngineManager" class="builtin-reverse-details">
+      <summary>统一搜索引擎管理（104 正式 + 40 待核验） <span id="builtinManageCount"></span></summary>
+      <p class="help">统一管理 144 条引擎记录：104 个正式引擎、40 个待核验候选。候选只进入管理目录，不自动启用、不进入正式执行器；需完成真实网站、上传、结果解析及许可核验后再单独接入。删除后不参与新搜索，不随全部显示或版本升级恢复；保留原分组、顺序、勾选及历史。</p>
+      <div class="reverse-sort-toolbar" role="group" aria-label="内置引擎批量管理">
+        <input id="builtinManageSearch" type="search" placeholder="搜索名称、地区或 ID" aria-label="搜索内置引擎">
+        <select id="builtinManageCategory" aria-label="统一引擎类别"><option value="all">全部类别</option><option value="reverse">以图搜图</option><option value="keyword">关键词 / 商品搜索</option><option value="design">图库 / 设计素材</option></select>
+        <select id="builtinManageFilter" aria-label="统一引擎状态"><option value="active">未删除</option><option value="formal">正式引擎</option><option value="pending">待核验候选</option><option value="deleted">已删除</option><option value="all">全部</option></select>
+        <button type="button" id="builtinManageAll">全选当前</button><button type="button" id="builtinManageInvert">反选当前</button><button type="button" id="builtinManageClear">清空选择</button>
+        <button type="button" id="builtinManageDelete">删除所选</button><button type="button" id="builtinManageRestore">恢复所选</button><button type="button" id="builtinManageRestoreAll">恢复全部已删除</button>
+      </div>
+      <div id="builtinManageList" class="reverse-order-list" aria-label="内置搜索引擎管理列表"></div>
+      <p id="builtinManageStatus" class="help" role="status" aria-live="polite"></p>
+    </details>
     <div class="group-drop-section">
       <div class="group-drop-heading"><strong>我的分组管理栏</strong><span>新建后立即显示分组条；把下方网站图标拖到分组名称或空白投放区</span></div>
       <div id="customList" aria-label="可拖入搜索引擎的已建分组列表"></div>
@@ -129,4 +142,4 @@
   <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
   <section><h2>开源声明</h2><p>本项目参考 NooBox（上游 GPL-3.0）。现有九个引擎图标已改用 Tabler Icons（MIT）通用图形，不代表官方品牌授权。第三方模型、依赖及历史源码许可仍需审核，正式发布门禁未关闭。</p></section>
   <p id="status"></p>
-</main><script src="export-names.js"></script><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="reverse-engine-order.js"></script><script src="options.js"></script></body></html>
+</main><script src="export-names.js"></script><script src="f4-control.js"></script><script src="engines.js"></script><script src="research/v4-visual-lab/catalog.js"></script><script src="research/v4-visual-lab/expansion.js"></script><script src="visual-v4/candidates.js"></script><script src="engine-registry.js"></script><script src="visual-v4/manual-handoff.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="group-settings-transfer.js"></script><script src="reverse-engine-order.js"></script><script src="visual-v4/api-review.js"></script><script src="options.js"></script></body></html>

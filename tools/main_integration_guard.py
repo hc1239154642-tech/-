@@ -13,9 +13,27 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'popup.js': {
+        'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
+        'after': ('100644', '7c1163a43aa7088139fccce00439b95b1a9481f0'),
+        'test': 'tests/main-v4-popup-clipboard-button.cjs',
+        'test_blob': ('100644', 'c27ae21dde798228490bfcd4bff101778c07f968'),
+    },
+    'options.js': {
+        'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
+        'after': ('100644', '894e948599a9d636dc260640c199189c740236a2'),
+        'test': 'tests/main-v4-group-registry-product-dom.py',
+        'test_blob': ('100644', '85ecf8e5c18db81852212dbea57c60b19fb1d9c8'),
+    },
+    'group-management.html': {
+        'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
+        'after': ('100644', '09b7b4e61a622c8d5c3a3503e8403111e18bf77d'),
+        'test': 'tests/main-v4-group-registry-product-dom.py',
+        'test_blob': ('100644', '85ecf8e5c18db81852212dbea57c60b19fb1d9c8'),
+    },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
-        'after': ('100644', '421ca83a7ca8d2d043693fbba1ff7363b692b152'),
+        'after': ('100644', '5034da3b026a62bdcfcf6aa8f79626cb3816dc51'),
         'test': 'tests/main-v4-final-entry-rebind.cjs',
         'test_blob': ('100644', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'),
     },
@@ -27,15 +45,15 @@ AUTHORIZED = {
     },
     'tests/v4-n01-n06.cjs': {
         'before': ('100644', '9efa98d3c07bb99cb91bdf1327faa1ce258f66b3'),
-        'after': ('100644', '16b712b189e0c3c990653f1d4075653423119b00'),
+        'after': ('100644', '8d58227d9e7cf4ea044f65e83c9cc0c029e1b5a3'),
         'test': 'tests/v4-n01-n06.cjs',
-        'test_blob': ('100644', '16b712b189e0c3c990653f1d4075653423119b00'),
+        'test_blob': ('100644', '8d58227d9e7cf4ea044f65e83c9cc0c029e1b5a3'),
     },
     'tests/v4-version-identity.py': {
         'before': ('100644', '1831f12cb8b750875e628c1d2d0b86ca8b501db8'),
-        'after': ('100644', 'f8582554e9de359b4c0ae47505e3abe8b1bc2f97'),
+        'after': ('100644', '209534b5f35d151d0a58104fe19b0f3041cc1204'),
         'test': 'tests/v4-version-identity.py',
-        'test_blob': ('100644', 'f8582554e9de359b4c0ae47505e3abe8b1bc2f97'),
+        'test_blob': ('100644', '209534b5f35d151d0a58104fe19b0f3041cc1204'),
     },
     'tools/host_acceptance_ledger.py': {
         'before': ('100644', 'ae336956ffdd07e5d781a1ae26577cfd7160c884'),

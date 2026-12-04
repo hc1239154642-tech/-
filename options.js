@@ -1259,7 +1259,7 @@ function render() {
   if(location.hash==="#builtinEngineManager"&&managerAnchor&&!managerAnchor.open){managerAnchor.open=true;managerAnchor.scrollIntoView({block:"start"});}
   renderReverseOrder();
   renderSitePalette();
-  $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 个网站）`;
+  $("#customKeywordCount").textContent = `（${availableKeywordGroups().length} 个自定义分组 · ${siteCandidateList().length} 张合并网站卡片；完整 ${builtinManagementCatalog().length} 条内置目录见统一搜索引擎管理）`;
   for (const [list, sites] of [["#customList", siteCandidateList()],
     ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
     const host=$(list);host.replaceChildren();
@@ -1383,7 +1383,7 @@ function render() {
   }
   // Built-in sites are always available; a missing custom site never means
   // the whole candidate library is empty.
-  $("#customKeywordCount").title="按独立网站及地区统计；同一网站的不同搜索入口合为一张卡片，原入口配置保留";
+  $("#customKeywordCount").title="网站卡片按独立网站及地区合并；待核验候选在统一搜索引擎管理中查看、删除及恢复，不参与正式搜索";
   const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
   $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
   const reverseHost=$("#builtinReverseList");
