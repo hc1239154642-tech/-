@@ -588,6 +588,7 @@ async function loadFiles(fileList){
         reader.onerror=()=>reject(Error("SELECTED_IMAGE_READ_FAILED: 图片文件读取失败"));
         reader.readAsDataURL(file);
       });
+      if(revision!==state.imageInputRevision)return;
       let prepared;
       try{prepared=await prepareLocalUpload(dataUrl);}catch(error){throw Error((file.name||"图片")+"："+String(error?.message||error));}
       if(revision!==state.imageInputRevision)return;
@@ -674,10 +675,20 @@ async function pasteFromClipboard() {
 }
 
 async function captureVisible() {
+  if($("#searchButton").disabled)return;
+  const revision=++state.imageInputRevision;
+  state.loadingImage=true;
+  const current=()=>revision===state.imageInputRevision;
   setStatus("正在截取当前页面…");
-  const response = await chrome.runtime.sendMessage({ type: "captureVisible" });
-  if (response.ok) setPreview(response.dataUrl, "screenshot.png");
-  else setStatus(response.error || "截图失败");
+  try{
+    const response=await chrome.runtime.sendMessage({type:"captureVisible"});
+    if(!current())return;
+    if(!response?.ok||!response.dataUrl)throw Error(response?.error||"截图失败");
+    const prepared=await prepareLocalUpload(response.dataUrl);
+    if(!current())return;
+    setPreview(prepared.dataUrl,"screenshot.png",{originalDataUrl:response.dataUrl});
+  }catch(error){if(current())setStatus(error.message||"截图失败");}
+  finally{if(current())state.loadingImage=false;}
 }
 
 async function startAreaCapture() {
@@ -881,6 +892,14 @@ async function submitSearch(explicitIds=null) {
   if(!["reverse","keyword"].includes(state.tab))return;
   let engines=currentSearchEngines(explicitIds);
   if (!engines.length) return setStatus("请至少选择一个搜索网站");
+  // A popup may stay open while preparation or settings reads are pending.
+  // Never switch the submitted mode, query, reference or target set mid-action.
+  const submissionFingerprint=()=>JSON.stringify([state.tab,state.imageInputRevision,state.keywordRecognitionVersion,
+    state.keywordReferenceSource,state.keywordSiteCategory,state.guideSignature,state.guidePlan,
+    $("#imageUrl").value,$("#keyword").value,$("#dualAiKeywords").value,$("#dualRequireBoth").checked,
+    currentSearchEngines(explicitIds)]);
+  const expectedSubmission=submissionFingerprint();
+  const assertSubmission=()=>{if(submissionFingerprint()!==expectedSubmission)throw Error("搜索条件已变化，请重新点击搜索");};
   let value = "";
   let customIds = [];
   let uploadValue,keywordBatch=null;
@@ -892,10 +911,12 @@ async function submitSearch(explicitIds=null) {
       const remote = new URL(url);
       if (!/^https?:$/.test(remote.protocol) || remote.username || remote.password)
         return setStatus("请输入有效的图片网址");
-      if (!await chrome.permissions.request({origins:[remote.origin + "/*"]}))
-        return setStatus("未授权读取图片来源");
+      const granted=await chrome.permissions.request({origins:[remote.origin + "/*"]});
+      assertSubmission();
+      if (!granted)return setStatus("未授权读取图片来源");
       setStatus("正在读取图片文件…");
       const prepared = await chrome.runtime.sendMessage({type:"prepareSelectedImageForUpload",url});
+      assertSubmission();
       if (!prepared?.ok || !prepared.dataUrl) return setStatus(prepared?.error || "无法读取图片文件");
       if(prepared.normalized)setStatus("已生成较小的识图上传副本（原始图片未修改）");
       uploadValue = prepared.dataUrl;
@@ -923,8 +944,10 @@ async function submitSearch(explicitIds=null) {
         return;
       }
       const preparedLocal=await prepareLocalUpload(state.dataUrl);
+       assertSubmission();
        if(preparedLocal.dataUrl!==state.dataUrl){state.dataUrl=preparedLocal.dataUrl;$("#preview").src=state.dataUrl;}
        await copyImageToClipboard(preparedLocal.dataUrl);
+       assertSubmission();
        value = preparedLocal.dataUrl;
       engines = engines.map((engine) => localUploadEngine(engine));
     }
@@ -963,6 +986,7 @@ async function submitSearch(explicitIds=null) {
   if (state.tab === "reverse" && state.previewPersist) await state.previewPersist;
   const groupTitle = state.tab === "reverse" ? "以图搜图" : (state.keywordReferenceSource ? "关键词找图 · 上传参考图片" : state.keywordSiteCategory==="design" ? "关键词找图 · 设计素材" : "关键词找图");
   const searchSettings = await chrome.storage.local.get(["openInBackground", "openAllEngines"]);
+  assertSubmission();
   setStatus(`正在创建结果页，并在后台并发搜索 ${engines.length} 个网站…`);
   const textConstraints=state.tab==="keyword" && (state.guidePlan?state.guidePlan.postSearchIndex:Boolean(state.keywordReferenceSource)) ? {
     manual:state.guidePlan?.query||$("#keyword").value.trim(),

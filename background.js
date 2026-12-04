@@ -3554,10 +3554,20 @@ async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键�
   const taskId = crypto.randomUUID();
   const task = { taskId, kind: "keyword", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((keyword, index) => ({ index, fileName: keyword, sourceImage: keyword, status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
+  const saved=await JingsouTaskDB.get(taskId);
+  if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="keyword"||saved.status!=="running"||saved.total!==task.total||
+     !Array.isArray(saved.results)||saved.results.length!==task.results.length||saved.results.some((row,i)=>row.index!==i||row.fileName!==task.results[i].fileName||row.sourceImage!==task.results[i].sourceImage)||
+     JSON.stringify(saved.engines)!==JSON.stringify(task.engines))throw Error("BATCH_KEYWORD_WRITE_NOT_CONFIRMED");
   await saveSearchHistory(taskId,engines,queue.join("；"),"keyword",{batch:true,itemCount:queue.length});
-  await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+  try{
+    const tab=await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+    if(!Number.isInteger(tab?.id))throw Error("BATCH_GALLERY_OPEN_NOT_CONFIRMED");
+  }catch(error){
+    await mutateBatchTask(taskId,current=>{if(current.createdAt!==task.createdAt||current.status!=="running")return false;current.status="paused";current.pauseReason="批量图集未打开，请从任务中心手动恢复";});
+    throw error;
+  }
   processBatchTask(taskId).catch(console.error);
-  return { taskId, keywords: queue.length };
+  return { taskId, keywords: queue.length, opened:true, running:true };
 }
 
 // Serialize each read/modify/write against controls, without holding the data

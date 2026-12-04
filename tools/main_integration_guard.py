@@ -153,9 +153,9 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', 'f2839e7f326e1f18db53478f804dea4183b9ac67'),
-        'test': 'tests/main-v4-four-panel-product-dom.py',
-        'test_blob': ('100644', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'),
+        'after': ('100644', '9ea34413261d1d5a2eafb266010860c70063e6a3'),
+        'test': 'tests/main-v4-popup-submit-snapshot.cjs',
+        'test_blob': ('100644', '56dc63a02f8ef30c1533e795441c944a127ede4a'),
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
@@ -249,9 +249,9 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '356d6eb40ec5798946e8ed613f434d10b7c35d12'),
-        'test': 'tests/main-v4-engine-open-publisher-joint.cjs',
-        'test_blob': ('100644', 'd0a730690ab4087302d121d7b4a62fe3f2226f7e'),
+        'after': ('100644', 'e2d0df833ff2ea07dca8cbafb31dd10a8e0631d2'),
+        'test': 'tests/main-v4-input-batch-joint.cjs',
+        'test_blob': ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
@@ -394,6 +394,9 @@ def check(ref):
             raise ValueError('historical evidence or previous regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', '6db84723688937714110ec8fd69540810dfb6f65'):
         raise ValueError('prior generation regression identity mismatch')
+    for name, sha in [["tests/main-v4-four-panel-product-dom.py","f6c59ec292e3262fa575201cb9fc456e836dfed9"],["tests/main-v4-engine-open-publisher-joint.cjs","d0a730690ab4087302d121d7b4a62fe3f2226f7e"]]:
+        if candidate.get(name) != ('100644', sha):
+            raise ValueError('previous product regression identity mismatch: '+name)
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
