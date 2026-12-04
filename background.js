@@ -4261,8 +4261,8 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
           for (const site of sites.slice(0, 150)) {
             const original = site?.originalImage?.url || "";
             const preview = site?.thumb?.url || original;
-            add(preview, original, site?.url || "", site?.title || "",
-              site?.originalImage?.width || 0, site?.originalImage?.height || 0);
+            // Serialized original dimensions are not decoded preview pixels.
+            add(preview, original, site?.url || "", site?.title || "", 0, 0);
           }
         }
       }
@@ -4333,8 +4333,7 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         const preview = pick(item, ["turl","thumbnailUrl","thumb","thumbnail","previewUrl","preview","image"]);
         const source = pick(item, ["purl","hostPageUrl","detail_url","sourceUrl","sourcePage","pageUrl"]);
         if (original || preview) add(preview || original, original || preview, source,
-          String(item.title || item.t || "").slice(0, 200),
-          Number(item.width || item.w) || 0, Number(item.height || item.h) || 0);
+          String(item.title || item.t || "").slice(0, 200), 0, 0);
         for(const [name,value] of Object.entries(item).slice(0,50)){
           // These are navigation suggestions, not confirmed image matches.
           if(bingCbir&&["relatedSearches","imageBasedRelatedSearches"].includes(name))continue;
