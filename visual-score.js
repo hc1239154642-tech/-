@@ -84,10 +84,13 @@ function combine({visual=null,text=null,weight=65}={}){
  if(t===null)return {score:null,status:"TEXT_UNVERIFIED",visual:v,text:null};
  return {score:Math.round(v*w/100+t*(100-w)/100),status:"COMBINED",visual:v,text:t};
 }
-function rank(items,query,records,weight=65,scoreText){
- const out=(Array.isArray(items)?items:[]).map((image,index)=>{
-   const imageKey=String(image.resultId||image.url||"");
-   const visual=records.get(imageKey);
+function rank(items,query,records,weight=65,scoreText,scope){
+ const rows=Array.isArray(items)?items:[],counts=new Map(),urls=new Map(),visibleCounts=new Map();
+ const keyOf=x=>String(x.resultId||x.url||""),urlOf=x=>String(x.url||x.originalUrl||"");
+ if(scope){for(const x of Array.isArray(scope.raw)?scope.raw:[]){const k=keyOf(x);counts.set(k,(counts.get(k)||0)+1);urls.set(k,urlOf(x));}for(const x of rows){const k=keyOf(x);visibleCounts.set(k,(visibleCounts.get(k)||0)+1);}}
+ const out=rows.map((image,index)=>{
+   const imageKey=keyOf(image),record=records.get(imageKey);
+   const visual=!scope?record:imageKey&&counts.get(imageKey)===1&&visibleCounts.get(imageKey)===1&&urls.get(imageKey)===urlOf(image)&&record?.url===urlOf(image)&&record.taskId===scope.taskId?record:undefined;
    const text=String(query||"").trim()?scoreText(image,query):null;
    // 70% of text score rewards token coverage, 30% rewards stronger
    // title/description evidence (the text index weights title > body > URL).

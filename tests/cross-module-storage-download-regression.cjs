@@ -1,0 +1,87 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('background.js', 'utf8');
+const Q=require('../gallery-quality.js');
+const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
+const data = {};
+const ledger = new Map();
+const storage = {
+  async get(keys) {
+    if (typeof keys === 'string') keys = [keys];
+    return Object.fromEntries(keys.map(key => [key, data[key]]));
+  },
+  async set(values) { Object.assign(data, values); },
+  async remove(key) { delete data[key]; }
+};
+const context = vm.createContext({
+  chrome: {storage: {local: storage}, downloads: {
+    async download() { return 3; }, async search() { return []; }
+  }},
+  navigator: {locks: {}},
+  JingSouGalleryQuality: {
+    withGalleryStorage: (_locks, fn) => fn(),
+    preserveGalleryEvidence: (next, old) => ({...old, ...next}),
+    validOriginalByteEvidence:Q.validOriginalByteEvidence,
+    verifiedOriginalMatches:Q.verifiedOriginalMatches
+  },
+  JingSouDownloadLedger: {
+    async withLock(fn) { return fn(); },
+    async migrate() {}, async get(id) { return ledger.get(id); },
+    async put(row) { ledger.set(row.id, row); }, async list() { return [...ledger.values()]; }
+  },
+  ensureOffscreenDocument: async () => {},
+  console, URL, Date, Promise, Set, String, Number, Object, Math, Uint8Array,
+  TextEncoder, crypto:require('node:crypto').webcrypto
+});
+vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdated)'), context);
+vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelta('), context);
+vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
+(async () => {
+  data['galleryTask:a'] = {taskId:'b', images:['wrong']};
+  data.extractedImages = {taskId:'a', images:['correct']};
+  assert.equal((await context.readGalleryTask('a')).images[0], 'correct');
+  await assert.rejects(context.writeGalleryTask({taskId:'a',images:[]}), /GALLERY_TASK_ID_MISMATCH/);
+  assert.equal(data['galleryTask:a'].taskId, 'b');
+  await assert.rejects(context.writeGalleryTask({images:[]}), /GALLERY_TASK_ID_REQUIRED/);
+  await assert.rejects(context.rollbackPendingGallery('a',null), /GALLERY_TASK_ID_MISMATCH/);
+  assert.equal(data['galleryTask:a'].taskId, 'b');
+  data['galleryTask:a'] = {taskId:'a'};
+  data['galleryTask:previous'] = {taskId:'other'};
+  await assert.rejects(context.rollbackPendingGallery('a',{taskId:'previous'}), /GALLERY_TASK_ID_MISMATCH/);
+  assert.equal(data.extractedImages.taskId, 'a');
+  assert.equal(data['galleryTask:a'].taskId, 'a');
+  data.downloadAudit = {'9':{id:9,taskId:'legacy',resultId:'result',status:'completed'}};
+  assert.equal(await context.reserveDownloadIdentity({taskId:'legacy',resultId:'result'}), null);
+  data.downloadAudit = {'7':{id:7,taskId:'retry',resultId:'result',status:'queued'}};
+  ledger.set(7,{id:7,taskId:'retry',resultId:'result',status:'interrupted'});
+  assert.ok(await context.reserveDownloadIdentity({taskId:'retry',resultId:'result'}));
+  data.downloadAudit = {'3':{id:3,status:'queued',taskId:'old'}};
+  ledger.set(3,{id:3,status:'completed',taskId:'new'});
+  await context.updateDownloadAudit(3,{status:'downloading'});
+  assert.equal(ledger.get(3).status,'completed');
+  assert.equal(ledger.get(3).taskId,'new');
+  ledger.set(4,{id:4,taskId:'task',resultId:'result',status:'completed'});
+  assert.equal(await context.reserveDownloadIdentity({taskId:'task',resultId:'result'}), null);
+  ledger.clear(); data.downloadAudit = {};
+  const longItem={taskId:'long-task',resultId:'x'.repeat(160)};
+  const identityHash=await context.downloadIdentityHash(longItem);
+  ledger.set(8,{id:8,identityHash,taskId:'long-task',resultId:'x'.repeat(140),status:'completed'});
+  assert.equal(await context.reserveDownloadIdentity(longItem),null);
+  const different={taskId:'long-task',resultId:'x'.repeat(159)+'y'};
+  assert.ok(await context.reserveDownloadIdentity(different));
+  ledger.clear(); data.downloadAudit = {};
+  const image = {url:'https://example.com/preview.jpg', originalUrl:'https://example.com/original.jpg',verifiedOriginalUrl:'https://example.com/original.jpg',
+    originalVerified:true, originalByteEvidence:{sha256:'a'.repeat(64),byteLength:100,finalUrl:'https://example.com/original.jpg',mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1'}, originalWidth:1000, originalHeight:1000,photoEvidenceSyncStatus:'synced',photoEvidenceId:'fixture-evidence-id'};
+  await context.downloadImages([{...image,downloadUrl:image.url}]);
+  assert.equal(ledger.get(3).quality,'preview-only');
+  assert.equal(ledger.get(3).verifiedOriginalWidth,0);
+  ledger.clear(); data.downloadAudit = {};
+  await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl,photoEvidenceSyncStatus:'pending'}]);
+  assert.equal(ledger.get(3).quality,'unverified-candidate');
+  ledger.clear();data.downloadAudit={};
+  await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
+  assert.equal(ledger.get(3).quality,'verified-original');
+  console.log('PASS gallery task identity and durable download ledger regression');
+})().catch(error => { console.error(error); process.exitCode=1; });

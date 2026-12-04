@@ -1,0 +1,20 @@
+# V2.0 Alpha9 Patch4 — persistent archive compensation, TEST-ONLY
+Baseline `4a656818185ac963913655cb1861d14b1f2099e3` (Patch3); branch `feat/v2-history-integration`; manifest 2.0.0.13. No remote sync, final archive, V3 integration or native host acceptance.
+
+## C01 old features
+No changes to original search engines, gallery, groups, rules, history database schema, permissions, or historical store/bridge. Existing historical DB repair retained. Old logic / historical replay rerun; DOM fixtures adapted to load the new dependency, not rerun due host policy. Earlier test evidence is not a new host pass.
+
+## C02 new
+Single bounded durable local slot `resourceHubAlphaV1HistoryOutboxV1`. An explicitly opted-in automatic archive stages a normalized snapshot plus exact base/target/pending digests before primary save. Manual archival stages only an exact current persisted snapshot under the existing primary lock. On reopen/retry, prepared intent promotes only with matching primary, cleared task and matching backup; unchanged primary and unchanged task cancel the uncommitted intent (no history write); partial or conflicting commit fails closed. Ready snapshot survives ordinary primary replacement. Explicit opt-in defaults off on reopen; only previously authorized intents replay. UI has retry and retains the archive status. One queued snapshot maximum: new auto-archive commit is rejected without replacing saved resources if slot occupied; completed task remains recoverable. Disable auto archive or resolve queue before resuming. No eviction or overwrite.
+
+## C03 consistency & protection
+All primary mutation paths reconcile under existing KEY lock (including discard). No assumption that multi-key chrome.storage.set is atomic. Queue writes independently read back; SHA-256 record checksum, normalized snapshot validation and strict structural comparison. Actual bridge verifies history transaction and post-commit data; queue additionally checks expected content ID, exact count and duplicate boolean before clearing. If history commit succeeds but acknowledgement or queue cleanup fails, repeat uses existing idempotent bridge. Queue uses existing storage permission and quota; no network upload. Corrupt queue/ambiguous primary commit preserved rather than guessed; recovery requires authorized investigation. Old backup export format unchanged and does not export outbox; future dedicated outbox evidence export/recovery remains open. Downgrade to Patch3 is unsafe while a prepared intent is unresolved because old code does not honor the slot: resolve or preserve profile and stop writes first. Do not clear or uninstall the extension to test rollback.
+
+## C04 tests & self-review
+Unit tests enumerate all 8 subsets of primary/pending/backup writes; failure injection for queue staging/storage/ack, stale and corrupted records, invalid receipt identity/count, idempotent replay and capacity of one. VM integration executes the actual hub commit/drain handlers with actual history bridge and simulated extension storage, serialized locks and simulated IDB. Not real DOM, Chrome storage or native IDB. Three self-review focuses: crash window/ordering; strict receipt identity and status; inter-window serialized handler calls. Not independent reviewers; M08.2 not closed.
+
+## C05 blocked
+Managed policy ExtensionInstallBlocklist=["*"], URLBlocklist=["*"]; not altered or bypassed. Native MV3/IndexedDB and actual chrome.storage.local behavior including crash durability, quota, cross-window Web Locks, live websites, full DOM, performance and independent three-round review remain unaccepted. Need actual host acceptance of history R7 plus outbox checklist. No actual user browser DB touched.
+
+## C06 decision
+TEST-ONLY candidate. M08.3F compensation implementation and logical checks complete; Patch5 consistency checks partly implemented (prepared/ready proof and receipt); backup/export/restore and conflict recovery work remains. M08.1 partial; M08.2 open; M08.4 BLOCKED. No public distribution/license approval.

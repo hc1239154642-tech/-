@@ -14,8 +14,11 @@ function saveBlob(name,type,content){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 function statusLabel(g){
-  if(g.verified)return "本地像素核验通过（原图真实性未证明）";
-  if(g.completed)return "下载完成 · 本地质量待核验";
+  if(g.originalHashMismatch)return "本地文件与已核验原图 SHA-256 不一致";
+  if(g.originalHashMatched)return "本地文件 SHA-256 与已核验原图字节证据一致";
+  if(g.verificationFailed)return "本地文件核验未通过："+String(g.latest?.verification?.reason||"图像证据不一致");
+  if(g.verified)return "本地文件回读通过：下载字节数、格式与像素一致（原图来源未证明）";
+  if(g.completed)return "浏览器报告下载完成 · 磁盘文件仍待核验";
   if(g.failed)return "失败 / 中断";
   return "排队 / 下载中";
 }
@@ -60,25 +63,35 @@ function render(){
         const opt=el("option",String(a.downloadId));opt.value=String(a.downloadId);sel.append(opt);
       }
       const input=el("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp";
-      const output=el("span","请明确选择与该下载 ID 对应的本地文件。不会上传图片。");
+      const output=el("span","先在浏览器下载记录中确认实际完成，再选择与该 ID 相符的磁盘图片；必须核对下载字节数、文件头及解码像素，不会上传图片。");
       input.addEventListener("change",async()=>{
         const f=input.files?.[0];if(!f)return;
+        const id=sel.value;
+        const record=completed.find(a=>String(a.downloadId)===id);
+        if(!record){input.value="";output.textContent="请选择已完成的下载记录。";return;}
+        input.disabled=true;
+        sel.disabled=true;
         let bitmap;
         try{
           const bytes=new Uint8Array(await f.slice(0,32).arrayBuffer());
           const format=sniff(bytes);
           if(!format)throw new Error("不支持的图像文件头");
           bitmap=await createImageBitmap(f);
-          const id=sel.value,record=completed.find(a=>String(a.downloadId)===id);
           if(!confirm(`确认将所选文件的核验结果关联到下载 ID #${id}？必须先核对文件与下载记录对应。`))return;
-          const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size},record);
+          const sha256=f.size<=64*1024*1024?await core.sha256Bytes(await f.arrayBuffer()):"";
+          const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},record);
+          if(globalThis.JingSouDownloadLedger){
+            await JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)});
+          }else{
+            const current=await chrome.storage.local.get("downloadAudit");
+            if(current.downloadAudit?.[id]?.status!=="completed")throw new Error("该下载记录已清理或未完成");
+            await chrome.storage.local.set({downloadQualityChecks:{...checks,[id]:result}});
+          }
           checks={...checks,[id]:result};
-          if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)});
-          await chrome.storage.local.set({downloadQualityChecks:checks});
-          output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · ${result.reason}`;
+          output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · SHA-256 ${result.contentHashStatus} · ${result.reason} · ${result.originalAuthenticity==="sha256-match"?"原图字节一致":result.originalAuthenticity==="mismatch"?"原图字节不一致":"来源真实性未证明"}`;
           render();
         }catch(e){output.textContent="核验失败："+String(e?.message||e);}
-        finally{bitmap?.close?.();input.value="";}
+        finally{bitmap?.close?.();input.value="";input.disabled=false;sel.disabled=false;}
       });
       label.append(sel);details.append(label,input,output);
     }
@@ -150,13 +163,16 @@ function bindRetention(){
     try{
       // First remove matching records from the legacy cache, or an old snapshot
       // could migrate deleted rows back into the authoritative IDB ledger.
+      const result=await JingSouDownloadLedger.withLock(async()=>{
       const deleted=new Set(ids);
       const cached=await chrome.storage.local.get("downloadAudit");
       const cleanSnapshot=Object.fromEntries(Object.entries(cached.downloadAudit||{}).filter(([id])=>!deleted.has(Number(id))));
       await chrome.storage.local.set({downloadAudit:cleanSnapshot});
-      const result=await JingSouDownloadLedger.remove(ids);
+      const removed=await JingSouDownloadLedger.remove(ids);
       const localChecks=await chrome.storage.local.get("downloadQualityChecks");
       await chrome.storage.local.set({downloadQualityChecks:Object.fromEntries(Object.entries(localChecks.downloadQualityChecks||{}).filter(([id])=>!deleted.has(Number(id))))});
+      return removed;
+      });
       await refreshDurableAudit();
       $("qualityMaintenanceStatus").textContent="已清理 "+result.deleted+" 条，跳过 "+result.skipped+" 条；原始图片文件未修改";
     }catch(e){
@@ -170,7 +186,10 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const data=await chrome.storage.local.get(["downloadAudit","downloadQualityChecks"]);
   audit=data.downloadAudit||{};checks=data.downloadQualityChecks||{};
   try{
-    if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.migrate(audit);
+    if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.withLock(async()=>{
+      const current=await chrome.storage.local.get("downloadAudit");
+      await JingSouDownloadLedger.migrate(current.downloadAudit||{});
+    });
     await refreshDurableAudit();
   }catch(e){console.warn("下载账本读取失败，使用兼容快照",String(e?.message||e));}
   $("qualityFilter")?.addEventListener("change",e=>{filter=e.target.value;page=0;render();});

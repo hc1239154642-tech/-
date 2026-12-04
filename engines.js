@@ -6,21 +6,39 @@ const ENGINE_CATALOG = [
   { id: "google-lens-jp", name: "Google 图片搜索 · 日本", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=ja&gl=JP&url={imageUrl}" },
   { id: "google-lens-uk", name: "Google 图片搜索 · 英国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-GB&gl=GB&url={imageUrl}" },
   { id: "google-lens-de", name: "Google 图片搜索 · 德国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=de&gl=DE&url={imageUrl}" },
+  // v1.20.4: same URL-mode adapter as the five existing Lens regions.
+  // Google may ignore hl/gl for visual matching; validate actual results separately.
+  { id: "google-lens-fr", name: "Google 图片搜索 · 法国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=fr&gl=FR&url={imageUrl}" },
+  { id: "google-lens-ca", name: "Google 图片搜索 · 加拿大", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-CA&gl=CA&url={imageUrl}" },
+  { id: "google-lens-au", name: "Google 图片搜索 · 澳大利亚", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-AU&gl=AU&url={imageUrl}" },
   { id: "bing-visual", name: "Bing 视觉搜索", category: "reverse", mode: "url", color: "#008373", template: "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}" },
+  {"id":"bing-visual-us","name":"Bing 视觉搜索 · 美国（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"en-US","home":"https://www.bing.com/images?mkt=en-US&setlang=en","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=en-US&setlang=en"},
+  {"id":"bing-visual-uk","name":"Bing 视觉搜索 · 英国（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"en-GB","home":"https://www.bing.com/images?mkt=en-GB&setlang=en-gb","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=en-GB&setlang=en-gb"},
+  {"id":"bing-visual-de","name":"Bing 视觉搜索 · 德国（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"de-DE","home":"https://www.bing.com/images?mkt=de-DE&setlang=de","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=de-DE&setlang=de"},
+  {"id":"bing-visual-fr","name":"Bing 视觉搜索 · 法国（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"fr-FR","home":"https://www.bing.com/images?mkt=fr-FR&setlang=fr","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=fr-FR&setlang=fr"},
+  {"id":"bing-visual-jp","name":"Bing 视觉搜索 · 日本（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"ja-JP","home":"https://www.bing.com/images?mkt=ja-JP&setlang=jp","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=ja-JP&setlang=jp"},
+  {"id":"bing-visual-ca","name":"Bing 视觉搜索 · 加拿大（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"en-CA","home":"https://www.bing.com/images?mkt=en-CA&setlang=en","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=en-CA&setlang=en"},
+  {"id":"bing-visual-au","name":"Bing 视觉搜索 · 澳大利亚（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"en-AU","home":"https://www.bing.com/images?mkt=en-AU&setlang=en","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=en-AU&setlang=en"},
+  {"id":"bing-visual-hk","name":"Bing 视觉搜索 · 中国香港（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"zh-HK","home":"https://www.bing.com/images?mkt=zh-HK&setlang=zh-hant","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=zh-HK&setlang=zh-hant"},
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-tr", name: "Yandex 土耳其", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.com.tr/gorsel/", template: "https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}" },
-  { id: "yandex-kz", name: "Yandex 哈萨克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}" },
+  { id: "yandex-kz", name: "Yandex 哈萨克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.kz/?source=tabbar", template: "https://yandex.kz/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-by", name: "Yandex 白俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.by/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-uz", name: "Yandex 乌兹别克斯坦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.uz/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-az", name: "Yandex 阿塞拜疆", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.az/images/search?rpt=imageview&img_url={imageUrl}" },
-  { id: "yandex-ge", name: "Yandex 格鲁吉亚", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.ge/images/search?rpt=imageview&img_url={imageUrl}" },
+  { id: "yandex-ge", name: "Yandex 格鲁吉亚（手动入口）", category: "reverse", mode: "assist", color: "#fc3f1d", home: "https://yandex.com.ge/" },
   { id: "yandex-md", name: "Yandex 摩尔多瓦", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.md/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-am", name: "Yandex 亚美尼亚", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com.am/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "tineye", name: "TinEye", category: "reverse", mode: "url", color: "#235a9f", template: "https://tineye.com/search?url={imageUrl}" },
   { id: "baidu", name: "百度识图", category: "reverse", mode: "assist", color: "#2932e1", home: "https://graph.baidu.com/pcpage/index?tpl_from=pc" },
   { id: "lenso", name: "Lenso.ai", category: "reverse", mode: "assist", color: "#6c4cff", home: "https://lenso.ai/zh" },
   { id: "pinterest-lens", name: "Pinterest Lens 以图搜图", category: "reverse", mode: "assist", color: "#e60023", home: "https://in.pinterest.com/lens-search/" },
+  {"id":"pinterest-lens-us","name":"Pinterest Lens · 美国／国际（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://www.pinterest.com/lens-search/"},
+  {"id":"pinterest-lens-uk","name":"Pinterest Lens · 英国（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://uk.pinterest.com/lens-search/"},
+  {"id":"pinterest-lens-de","name":"Pinterest Lens · 德国（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://de.pinterest.com/lens-search/"},
+  {"id":"pinterest-lens-fr","name":"Pinterest Lens · 法国（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://fr.pinterest.com/lens-search/"},
+  {"id":"pinterest-lens-jp","name":"Pinterest Lens · 日本（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://jp.pinterest.com/lens-search/"},
   { id: "lianty", name: "链图云（需官方客户端）", category: "reverse", mode: "assist", color: "#24a37c", home: "https://www.lianty.com/" },
   { id: "saucenao", name: "SauceNAO", category: "reverse", mode: "assist", color: "#a41919", home: "https://saucenao.com/" },
   { id: "ascii2d", name: "Ascii2D", category: "reverse", mode: "assist", color: "#555555", home: "https://ascii2d.net/" },
@@ -45,16 +63,29 @@ const ENGINE_CATALOG = [
   { id: "yandex-by-images", name: "Yandex 图片 · 白俄罗斯", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.by/images/search?text={query}" },
   { id: "yandex-uz-images", name: "Yandex 图片 · 乌兹别克斯坦", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.uz/images/search?text={query}" },
   { id: "yandex-az-images", name: "Yandex 图片 · 阿塞拜疆", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.az/images/search?text={query}" },
-  { id: "yandex-ge-images", name: "Yandex 图片 · 格鲁吉亚", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.ge/images/search?text={query}" },
+  { id: "yandex-ge-images", name: "Yandex 图片 · 格鲁吉亚（手动入口）", category: "keyword", mode: "assist", color: "#fc3f1d", home: "https://yandex.com.ge/" },
   { id: "yandex-md-images", name: "Yandex 图片 · 摩尔多瓦", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.md/images/search?text={query}" },
   { id: "yandex-am-images", name: "Yandex 图片 · 亚美尼亚", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.com.am/images/search?text={query}" },
   { id: "bing-images", name: "Bing 图片", category: "keyword", mode: "keyword", color: "#008373", template: "https://www.bing.com/images/search?q={query}" },
+  {"id":"bing-images-us","name":"Bing 图片 · 美国（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"en-US","template":"https://www.bing.com/images/search?q={query}&mkt=en-US&setlang=en"},
+  {"id":"bing-images-uk","name":"Bing 图片 · 英国（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"en-GB","template":"https://www.bing.com/images/search?q={query}&mkt=en-GB&setlang=en-gb"},
+  {"id":"bing-images-de","name":"Bing 图片 · 德国（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"de-DE","template":"https://www.bing.com/images/search?q={query}&mkt=de-DE&setlang=de"},
+  {"id":"bing-images-fr","name":"Bing 图片 · 法国（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"fr-FR","template":"https://www.bing.com/images/search?q={query}&mkt=fr-FR&setlang=fr"},
+  {"id":"bing-images-jp","name":"Bing 图片 · 日本（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"ja-JP","template":"https://www.bing.com/images/search?q={query}&mkt=ja-JP&setlang=jp"},
+  {"id":"bing-images-ca","name":"Bing 图片 · 加拿大（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"en-CA","template":"https://www.bing.com/images/search?q={query}&mkt=en-CA&setlang=en"},
+  {"id":"bing-images-au","name":"Bing 图片 · 澳大利亚（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"en-AU","template":"https://www.bing.com/images/search?q={query}&mkt=en-AU&setlang=en"},
+  {"id":"bing-images-hk","name":"Bing 图片 · 中国香港（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"zh-HK","template":"https://www.bing.com/images/search?q={query}&mkt=zh-HK&setlang=zh-hant"},
   { id: "baidu-images", name: "百度图片", category: "keyword", mode: "keyword", color: "#2932e1", template: "https://image.baidu.com/search/index?tn=baiduimage&word={query}" },
   { id: "sogou-images", name: "搜狗图片", category: "keyword", mode: "keyword", color: "#ff6a00", template: "https://pic.sogou.com/pics?query={query}" },
   { id: "so-images", name: "360 图片", category: "keyword", mode: "keyword", color: "#19b955", template: "https://image.so.com/i?q={query}" },
   { id: "duckduckgo-images", name: "DuckDuckGo 图片", category: "keyword", mode: "keyword", color: "#de5833", template: "https://duckduckgo.com/?q={query}&iax=images&ia=images" },
   { id: "flickr", name: "Flickr", category: "keyword", mode: "keyword", color: "#ff0084", template: "https://www.flickr.com/search/?text={query}" },
   { id: "pinterest", name: "Pinterest", category: "keyword", mode: "keyword", color: "#e60023", template: "https://in.pinterest.com/search/pins/?q={query}" },
+  {"id":"pinterest-us","name":"Pinterest · 美国／国际（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://www.pinterest.com/search/pins/?q={query}"},
+  {"id":"pinterest-uk","name":"Pinterest · 英国（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://uk.pinterest.com/search/pins/?q={query}"},
+  {"id":"pinterest-de","name":"Pinterest · 德国（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://de.pinterest.com/search/pins/?q={query}"},
+  {"id":"pinterest-fr","name":"Pinterest · 法国（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://fr.pinterest.com/search/pins/?q={query}"},
+  {"id":"pinterest-jp","name":"Pinterest · 日本（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://jp.pinterest.com/search/pins/?q={query}"},
   { id: "mungfali", name: "Mungfali", category: "keyword", mode: "keyword", color: "#d95c39", template: "https://mungfali.com/explore.php?q={query}" },
   { id: "xiaohongshu", name: "小红书", category: "keyword", mode: "keyword", color: "#ff2442", template: "https://www.xiaohongshu.com/search_result?keyword={query}&source=web_search_result_notes" },
   { id: "huaban", name: "花瓣", category: "keyword", mode: "keyword", color: "#ea4c3b", template: "https://huaban.com/search?q={query}" },
@@ -80,6 +111,85 @@ const ENGINE_CATALOG = [
   { id: "znzmo-picture", name: "知末 图片", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/picture.html?keyword={query}" }
 ];
 
+function jingsouManagedSiteKey(engine) {
+ if(!engine._builtin)return null;
+ const id=engine.id;
+ let m;
+ if((m=/^google-lens(?:-(hk|jp|uk|de|fr|ca|au))?$/.exec(id)))return "google:"+(m[1]||"default");
+ if((m=/^google(?:-(hk|jp|uk|de|fr|ca|au))?-images$/.exec(id)))return "google:"+(m[1]||"default");
+ if((m=/^yandex(?:-(ru|tr|kz|by|uz|az|ge|md|am))?(?:-images)?$/.exec(id)))return "yandex:"+(m[1]||"default");
+ if((m=/^bing-(?:visual|images)(?:-(us|uk|de|fr|jp|ca|au|hk))?$/.exec(id)))return "bing:"+(m[1]||"default");
+ if((m=/^pinterest(?:-lens)?(?:-(us|uk|de|fr|jp))?$/.exec(id)))return "pinterest:"+(m[1]||"default");
+ const exact={"baidu":"baidu","baidu-images":"baidu","sogou-visual":"sogou","sogou-images":"sogou","3d66-image":"3d66","3d66":"3d66","jjkjnet-visual":"jjkjnet","jjkjnet":"jjkjnet","znzmo-visual":"znzmo-su","znzmo-su":"znzmo-su"};
+ return Object.prototype.hasOwnProperty.call(exact,id)?exact[id]:null;
+}
+
+// VIS: visibility is independent of selection, ordering, and group membership.
+function jingsouEngineVisibilityKey(engineOrId) {
+ const id=typeof engineOrId==="string"?engineOrId:engineOrId?.id;
+ if(typeof id!=="string"||!/^[-a-zA-Z0-9_]{2,100}$/.test(id))return "";
+ const builtin=ENGINE_CATALOG.find(e=>e.id===id);
+ const pair=builtin&&jingsouManagedSiteKey({...builtin,_builtin:true});
+ return pair?"site:"+pair:"id:"+id;
+}
+function jingsouNormalizeHiddenKeys(value){
+ return Array.isArray(value)?[...new Set(value.filter(k=>typeof k==="string"&&/^(?:deleted:[-a-zA-Z0-9_]{2,100}|id:[-a-zA-Z0-9_]{2,100}|site:[-a-zA-Z0-9_]{2,100}(?::[-a-zA-Z0-9_]{2,100})?)$/.test(k)))]:[];
+}
+// Deletion is an exact built-in entry tombstone, not brand-wide visibility.
+// Keep the immutable definition for historical labels, tasks and explicit restore.
+function jingsouEngineDeleted(engineOrId,hidden){
+ const id=typeof engineOrId==="string"?engineOrId:engineOrId?.id;
+ return typeof id==="string"&&(hidden instanceof Set?hidden:new Set(jingsouNormalizeHiddenKeys(hidden))).has("deleted:"+id);
+}
+function jingsouChangeBuiltinDeletion(previous,ids,action){
+ const managed=globalThis.JingSouEngineRegistry?.managementCatalog;
+ const known=new Set((Array.isArray(managed)?managed:ENGINE_CATALOG).map(e=>e.id));
+ if(!Array.isArray(ids)||!ids.length||ids.some(id=>!known.has(id))||!["delete","restore"].includes(action))throw Error("内置网站列表已变化，请重新选择");
+ const next=new Set(jingsouNormalizeHiddenKeys(previous));
+ for(const id of ids){const key="deleted:"+id;if(action==="delete")next.add(key);else next.delete(key);}
+ return [...next].sort();
+}
+function jingsouEngineHidden(engineOrId,hidden){
+ const keys=hidden instanceof Set?hidden:new Set(jingsouNormalizeHiddenKeys(hidden));
+ return jingsouEngineDeleted(engineOrId,keys)||keys.has(jingsouEngineVisibilityKey(engineOrId));
+}
+function jingsouVisibleEngines(engines,hidden){
+ const keys=new Set(jingsouNormalizeHiddenKeys(hidden));
+ return (engines||[]).filter(e=>!jingsouEngineHidden(e,keys));
+}
+// Shared dispatch lookup. An incoming UI object is only a selection, never an
+// executable definition; the current saved registry owns the actual URL and mode.
+function jingsouResolveDispatchEngines(requested,catalog,custom,hidden){
+ if(!Array.isArray(requested)||!Array.isArray(catalog)||!Array.isArray(custom)||requested.length>500)throw Error("引擎注册表或选择无效");
+ const index=new Map(),duplicates=new Set();for(const e of [...catalog,...custom]){if(!e||typeof e.id!=="string")continue;if(index.has(e.id))duplicates.add(e.id);else index.set(e.id,e);}
+ const out=[],seen=new Set();for(const selection of requested){const id=typeof selection==="string"?selection:selection?.id,e=index.get(id);if(typeof id!=="string"||duplicates.has(id)||!e)throw Error("引擎未登记或身份冲突，请刷新搜索列表");if(typeof selection!=="string"&&selection.category!==undefined&&selection.category!==e.category)throw Error("引擎类型已变化，请刷新搜索列表");if(seen.has(id))continue;seen.add(id);if(jingsouEngineHidden(e,hidden))continue;
+  if(!catalog.some(x=>x.id===id)){
+   if(!id.startsWith("custom-")||!['reverse','keyword','design'].includes(e.category))throw Error("自定义引擎注册格式无效");
+   if(e.category==='reverse')customReverseDefinition(e.mode,e.home||e.template,"",e.uploadSelector,e.uploadFlow,e.uploadRule);
+   else{const template=e.template,marker='JINGSOU_REGISTRY_QUERY';if(e.mode!=='keyword'||typeof template!=='string'||template.includes(marker)||template.split('{query}').length!==2)throw Error("自定义搜索模板无效");const u=new URL(template.replace('{query}',marker));if(u.protocol!=='https:'||u.username||u.password||u.hostname.includes(marker.toLowerCase())||u.hash.includes(marker)||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error("自定义搜索模板身份无效");}
+  }
+  out.push({...e});}
+ return out;
+}
+function jingsouChangeVisibility(previous,ids,action,scope=[]){
+ const next=new Set(jingsouNormalizeHiddenKeys(previous));
+ const selected=new Set(ids.map(jingsouEngineVisibilityKey).filter(Boolean));
+ if(action==="all-show")return [...next].filter(k=>k.startsWith("deleted:")).sort();
+ if(action==="only")for(const id of scope){const k=jingsouEngineVisibilityKey(id);if(k&&!selected.has(k))next.add(k);}
+ for(const k of selected){if(action==="hide")next.add(k);else if(action==="show"||action==="only")next.delete(k);}
+ return [...next].sort();
+}
+function jingsouManagedSiteGroup(engine,assignments,catalog=ENGINE_CATALOG){
+ const own=engine.groupPath||assignments?.[engine.id]||"";
+ const actual=catalog.find(x=>x.id===engine.id);
+ if(!actual||actual.category!==engine.category)return own;
+ const key=jingsouManagedSiteKey({...actual,_builtin:true});
+ if(!key)return own;
+ const peers=catalog.filter(x=>jingsouManagedSiteKey({...x,_builtin:true})===key);
+ const preferred=peers.find(x=>x.category!=="reverse")||peers[0];
+ return assignments?.[preferred.id]||peers.map(x=>assignments?.[x.id]).find(Boolean)||own;
+}
+
 const DEFAULT_ENABLED = {
   reverse: ["google-lens", "google-lens-hk", "google-lens-jp", "google-lens-uk", "google-lens-de", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "yandex-by", "yandex-uz", "yandex-az", "yandex-md", "yandex-am", "tineye", "baidu", "lenso", "pinterest-lens", "lianty", "3d66-image", "sogou-visual"],
   keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
@@ -87,6 +197,12 @@ const DEFAULT_ENABLED = {
 };
 
 function buildEngineUrl(engine, value) {
+  if (engine.id === "yandex-kz" && engine.category === "reverse" && (engine.mode === "assist" || String(value).startsWith("data:image/"))) return "https://yandex.kz/?source=tabbar";
+  if (["keyword","design"].includes(engine.category)&&(["contextsearch-get","opensearch-get","learned-form-get","imu-domain-r5","google-site-fallback"].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||"")))) {
+    const guard=globalThis.JingSouKeywordRouteGuard;
+    if (!guard?.buildGuardedGet) throw Error("GUARDED_GET_VALIDATOR_UNAVAILABLE");
+    return guard.buildGuardedGet(engine,value);
+  }
   if (engine.mode === "assist") return engine.home;
   const token = engine.mode === "url" ? "{imageUrl}" : "{query}";
   return engine.template.replace(token, encodeURIComponent(value));
@@ -96,7 +212,41 @@ function isCustomReverseEngine(engine) {
   return engine.category === "reverse" && engine.id.startsWith("custom-");
 }
 
-function customReverseDefinition(mode, address, example = "", selector = "") {
+// Data-only, explicitly trialled same-document upload workflow. No arbitrary JS,
+// hidden field values, cross-origin destinations or imported execution approval.
+function jingsouNormalizeUploadFlow(raw){
+ const fail=()=>{throw Error('复杂上传规则无效');};
+ const keys=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
+ const selector=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=512&&!/[\x00-\x1f\x7f]/.test(v);
+ if(!(keys(raw,'resultRule,steps,submitSelector,version')||keys(raw,'navigation,resultRule,steps,submitSelector,version')||keys(raw,'navigation,receipt,resultRule,steps,submitSelector,version'))||raw.version!==1||!Array.isArray(raw.steps)||raw.steps.length>8||typeof raw.submitSelector!=='string'||raw.submitSelector!==''&&!selector(raw.submitSelector)||!(keys(raw.resultRule,'card,cover,link,title')||keys(raw.resultRule,'card,cover,coverOrigins,link,title')||keys(raw.resultRule,'card,cover,link,scopedRoot,title'))||!['card','link','title'].every(k=>selector(raw.resultRule[k]))||raw.resultRule.cover!==''&&!selector(raw.resultRule.cover))fail();
+ // The same structural grammar as ResourceCollector.rule; the engine can load
+ // before the collector, so keep the fence here and regression-test parity.
+ const scopedRoot=raw.resultRule.scopedRoot;
+ if(scopedRoot!==undefined){const part='[a-z][a-z0-9-]*:nth-of-type\\([1-9]\\d{0,4}\\)',host=new RegExp('^body(?: > '+part+'){1,16}(?: >>> '+part+'(?: > '+part+'){0,15}){0,2}$'),card=new RegExp('^'+part+'(?: > '+part+'){0,15} > [a-z][a-z0-9-]*$'),field=new RegExp('^:scope(?: > '+part+'){1,16}$');if(!raw.navigation||!selector(scopedRoot)||!host.test(scopedRoot)||!card.test(raw.resultRule.card)||!field.test(raw.resultRule.title)||!field.test(raw.resultRule.link)||raw.resultRule.cover&&!field.test(raw.resultRule.cover))fail();}
+ const coverOrigins=raw.resultRule.coverOrigins;
+ if(coverOrigins!==undefined){
+  if(!raw.resultRule.cover||!Array.isArray(coverOrigins)||!coverOrigins.length||coverOrigins.length>4||new Set(coverOrigins).size!==coverOrigins.length)fail();
+  for(const value of coverOrigins){let u;try{u=new URL(value);}catch{fail();}if(typeof value!=='string'||u.origin!==value||u.protocol!=='https:'||u.port||!/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(u.hostname)||/(?:^|\.)(?:localhost|local|internal|lan|home\.arpa)$/.test(u.hostname))fail();}
+ }
+ const seen=new Set(),steps=raw.steps.map(x=>{
+  if(!x||!selector(x.selector)||seen.has(x.selector))fail();seen.add(x.selector);
+  if(x.kind==='open'&&keys(x,'expect,kind,selector')&&selector(x.expect)&&x.expect!==x.selector)return {kind:x.kind,selector:x.selector,expect:x.expect};
+  if(x.kind==='select'&&keys(x,'index,kind,selector')&&Number.isInteger(x.index)&&x.index>=0&&x.index<100)return {kind:x.kind,selector:x.selector,index:x.index};
+  if(x.kind==='check'&&keys(x,'checked,kind,selector')&&typeof x.checked==='boolean')return {kind:x.kind,selector:x.selector,checked:x.checked};
+  if(x.kind==='text'&&keys(x,'kind,selector,value')&&typeof x.value==='string'&&x.value.length<=120&&!/[\x00-\x1f\x7f]/.test(x.value))return {kind:x.kind,selector:x.selector,value:x.value};
+  fail();
+ });
+ if(!steps.length&&!raw.submitSelector)fail();if(raw.submitSelector&&seen.has(raw.submitSelector))fail();
+ const publicPage=v=>{if(typeof v!=='string'||v.length>2048)fail();let u;try{u=new URL(v);if(u.href!==v||u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash||/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|subscribe|profile|captcha|challenge)(?:\/|$)/i.test(decodeURIComponent(u.pathname)))fail();}catch{fail();}return u;};
+ let navigation=null,receipt=null;if(raw.navigation!==undefined){if(!raw.submitSelector||!keys(raw.navigation,'actionUrl,resultUrl'))fail();const a=publicPage(raw.navigation.actionUrl),b=publicPage(raw.navigation.resultUrl);if(a.origin!==b.origin||a.href===b.href)fail();navigation={actionUrl:a.href,resultUrl:b.href};}
+ if(raw.receipt!==undefined){const r=raw.receipt;if(!navigation||!keys(r,'expectedStatus,idField,idSelector,pathTemplate,statusField')||!selector(r.idSelector)||typeof r.pathTemplate!=='string'||r.pathTemplate.split('{operationId}').length!==2||!r.pathTemplate.endsWith('/{operationId}')||r.pathTemplate.includes('JINGSOU_RECEIPT_TOKEN')||![r.idField,r.statusField].every(v=>typeof v==='string'&&/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v))||r.idField===r.statusField||typeof r.expectedStatus!=='string'||!r.expectedStatus||r.expectedStatus.length>64)fail();const u=publicPage(r.pathTemplate.replace('{operationId}','JINGSOU_RECEIPT_TOKEN'));if(u.origin!==new URL(navigation.resultUrl).origin)fail();receipt={idSelector:r.idSelector,pathTemplate:r.pathTemplate,idField:r.idField,statusField:r.statusField,expectedStatus:r.expectedStatus};}
+ return {version:1,steps,submitSelector:raw.submitSelector,...(navigation?{navigation}:{}),...(receipt?{receipt}:{}),resultRule:{card:raw.resultRule.card,title:raw.resultRule.title,link:raw.resultRule.link,cover:raw.resultRule.cover,...(scopedRoot?{scopedRoot}:{}),...(coverOrigins?{coverOrigins:[...coverOrigins].sort()}: {})}};
+}
+globalThis.jingsouNormalizeUploadFlow=jingsouNormalizeUploadFlow;
+
+function customReverseDefinition(mode, address, example = "", selector = "", uploadFlow = undefined, uploadRule = undefined) {
+  if((uploadFlow!==undefined||uploadRule!==undefined)&&mode!=="assist")throw Error("学习上传规则仅适用于文件搜图");
+  if(uploadRule!==undefined){const core=learnedUploadRuleCore(Object.fromEntries(Object.entries(uploadRule).filter(([k])=>k!=="sha256")));if(uploadRule.site!==new URL(address).origin||uploadRule.inputSelector!==selector||typeof uploadRule.sha256!=="string")throw Error("学习上传规则与引擎入口不匹配");}
   const token = "{imageUrl}";
   const explicitTemplate = mode === "url" && address.includes(token);
   if (explicitTemplate) {
@@ -108,9 +258,16 @@ function customReverseDefinition(mode, address, example = "", selector = "") {
   try { url = new URL(address.replace(token, "example-image")); }
   catch { throw Error("请输入有效的 HTTPS 网站地址"); }
   if (url.protocol !== "https:" || url.username || url.password) throw Error("请输入有效的 HTTPS 网站地址");
-  if (mode === "assist") return { mode, home: url.href, uploadSelector: selector };
+  if (mode === "assist") {if(uploadFlow!==undefined&&(!selector||url.search||url.hash))throw Error("复杂上传须绑定稳定入口及文件控件");const flow=uploadFlow===undefined?undefined:jingsouNormalizeUploadFlow(uploadFlow);if(flow?.navigation&&(new URL(flow.navigation.actionUrl).origin!==url.origin||new URL(flow.navigation.resultUrl).origin!==url.origin||flow.navigation.resultUrl===url.href))throw Error("跨文档上传须绑定同源独立结果页");return { mode, home: url.href, uploadSelector: selector, ...(flow?{uploadFlow:flow}:{}),...(uploadRule?{uploadRule}:{}) };}
   if (mode !== "url") throw Error("请选择搜图方式");
-  if (explicitTemplate) return { mode, template: address };
+  if (explicitTemplate) {
+    const marker = "JINGSOU_REGISTRY_IMAGE";
+    if (address.includes(marker)) throw Error("图片网址模板包含保留标记");
+    const target = new URL(address.replace(token, marker));
+    if (target.hash.includes(marker) || !(target.pathname.includes(marker) || [...target.searchParams.values()].some(v=>v.includes(marker))))
+      throw Error("{imageUrl} 必须位于路径或查询参数值中");
+    return { mode, template: address };
+  }
 
   const matches = [...url.searchParams].filter(([, value]) => value === example && value);
   if (!/^https?:\/\//i.test(example) || matches.length !== 1 || url.searchParams.getAll(matches[0][0]).length !== 1)
@@ -119,9 +276,110 @@ function customReverseDefinition(mode, address, example = "", selector = "") {
   return { mode, template: url.href.replace("%7BimageUrl%7D", token) };
 }
 
+// Shared registry mutation used by settings and the learner's explicit promotion.
+async function jingsouMutateCustomEngines(storage,locks,update){
+  if(!storage?.get||!storage?.set||!locks?.request||typeof update!=="function")throw Error("自定义引擎注册表不可用");
+  return locks.request("jingsou-custom-engines",async()=>{
+    const {customEngines:saved=[]}=await storage.get("customEngines");
+    if(!Array.isArray(saved))throw Error("自定义引擎注册表损坏，拒绝覆盖");
+    const before=JSON.stringify(saved),next=await update(saved);
+    if(!Array.isArray(next))throw Error("自定义引擎修改无效");
+    if(JSON.stringify(next)===before)return next;
+    await storage.set({customEngines:next});
+    const actual=(await storage.get("customEngines")).customEngines;
+    if(!Array.isArray(actual)||JSON.stringify(actual)!==JSON.stringify(next))throw Error("自定义引擎保存回读未确认，请检查设置，勿重复提交");
+    return actual;
+  });
+}
+// Versioned learner upload rules bind the visible trigger to the actual file input.
+const LEARNED_UPLOAD_RULE_SCHEMA=1;
+const LEARNED_UPLOAD_NEGATIVE_CASES=Object.freeze(['ambiguous-inputs','avatar-profile','already-populated','capture-input','disabled-input','replaced-trigger','cross-document']);
+function learnedUploadRuleCore(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw)||Object.keys(raw).sort().join(',')!=='createdAt,inputSelector,negativeEvidence,relation,revision,ruleId,samples,schemaVersion,site,triggerSelector')throw Error("学习上传规则字段无效");
+ const site=new URL(raw.site);
+ if(site.origin!==raw.site||site.protocol!=="https:"||site.username||site.password||site.pathname!=="/")throw Error("学习上传规则站点身份无效");
+ if(raw.schemaVersion!==LEARNED_UPLOAD_RULE_SCHEMA||!Number.isSafeInteger(raw.revision)||raw.revision<1||!/^upload-rule-[a-f0-9-]{36}$/i.test(raw.ruleId)||!Number.isSafeInteger(raw.createdAt)||raw.createdAt<0||raw.createdAt>Date.now()+5000)throw Error("学习上传规则版本无效");
+ for(const value of [raw.inputSelector,raw.triggerSelector])if(typeof value!=="string"||!value.trim()||value!==value.trim()||value.length>512)throw Error("触发器或真实文件控件选择器无效");
+ if(raw.relation!=="visible-trigger-to-file-input-v1")throw Error("触发器关联方式未知");
+ if(!Array.isArray(raw.samples)||raw.samples.length!==2)throw Error("必须提供两个独立文档样本");
+ const ids=new Set(),docs=new Set();
+ for(const row of raw.samples){
+  if(!row||Object.keys(row).sort().join(',')!=='added,association,documentHash,sampleId'||!/^sample-[a-f0-9-]{36}$/i.test(row.sampleId)||ids.has(row.sampleId)||!/^([a-f0-9]{64})$/i.test(row.documentHash)||docs.has(row.documentHash)||!Number.isInteger(row.added)||row.added<2)throw Error("双独立样本证据无效");
+  const a=row.association;
+  if(!a||Object.keys(a).sort().join(',')!=='inputSelector,inputStructureHash,method,relation,triggerSelector,triggerStructureHash'||a.relation!==raw.relation||a.inputSelector!==raw.inputSelector||a.triggerSelector!==raw.triggerSelector||!['self','label-for','unique-ancestor','unique-document'].includes(a.method)||!/^([a-f0-9]{64})$/i.test(a.triggerStructureHash||'')||!/^([a-f0-9]{64})$/i.test(a.inputStructureHash||''))throw Error("样本缺少触发器与真实 input 的关联结构证据");
+  ids.add(row.sampleId);docs.add(row.documentHash);
+ }
+ const n=raw.negativeEvidence;
+ if(!n||Object.keys(n).sort().join(',')!=='cases,suite'||n.suite!=="upload-input-negative-v1"||!Array.isArray(n.cases)||JSON.stringify([...n.cases].sort())!==JSON.stringify([...LEARNED_UPLOAD_NEGATIVE_CASES].sort()))throw Error("上传规则缺少完整负例证据");
+ return {schemaVersion:raw.schemaVersion,ruleId:raw.ruleId,revision:raw.revision,site:raw.site,triggerSelector:raw.triggerSelector,inputSelector:raw.inputSelector,relation:raw.relation,samples:raw.samples.map(x=>({sampleId:x.sampleId,documentHash:x.documentHash,added:x.added,association:{relation:x.association.relation,method:x.association.method,triggerSelector:x.association.triggerSelector,inputSelector:x.association.inputSelector,triggerStructureHash:x.association.triggerStructureHash,inputStructureHash:x.association.inputStructureHash}})),negativeEvidence:{suite:n.suite,cases:[...n.cases].sort()},createdAt:raw.createdAt};
+}
+async function jingsouBuildLearnedUploadRule({site,triggerSelector,inputSelector,samples,createdAt=Date.now(),ruleId='upload-rule-'+crypto.randomUUID()}){
+ const core=learnedUploadRuleCore({schemaVersion:1,ruleId,revision:1,site,triggerSelector,inputSelector,relation:'visible-trigger-to-file-input-v1',samples,negativeEvidence:{suite:'upload-input-negative-v1',cases:[...LEARNED_UPLOAD_NEGATIVE_CASES]},createdAt});
+ const bytes=new TextEncoder().encode(JSON.stringify(core)),hash=await crypto.subtle.digest('SHA-256',bytes);
+ return {...core,sha256:Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')};
+}
+async function jingsouVerifyLearnedUploadRule(raw,{site,inputSelector}={}){
+ if(!raw||Object.keys(raw).sort().join(',')!=='createdAt,inputSelector,negativeEvidence,relation,revision,ruleId,samples,schemaVersion,sha256,site,triggerSelector'||!/^([a-f0-9]{64})$/i.test(raw.sha256||''))throw Error("学习上传规则哈希或字段无效");
+ const core=learnedUploadRuleCore(Object.fromEntries(Object.entries(raw).filter(([k])=>k!=='sha256')));
+ if(site&&core.site!==site||inputSelector&&core.inputSelector!==inputSelector)throw Error("学习上传规则与当前网站或文件控件不一致");
+ const bytes=new TextEncoder().encode(JSON.stringify(core)),hash=await crypto.subtle.digest('SHA-256',bytes),actual=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+ if(actual!==raw.sha256)throw Error("学习上传规则哈希不一致");return {...core,sha256:actual};
+}
+async function jingsouAppendLearnedUploadRuleRevision(storage,locks,engineId,rule){
+ const nextRule=await jingsouVerifyLearnedUploadRule(rule);
+ return jingsouMutateCustomEngines(storage,locks,async saved=>saved.map(engine=>{
+  if(engine.id!==engineId)return engine;
+  const history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule];
+  const current=history.at(-1);if(!current||nextRule.site!==current.site||nextRule.revision!==current.revision+1||nextRule.ruleId===current.ruleId)throw Error("学习上传规则修订必须递增且保持站点身份");
+  const rows=[...history,nextRule];return {...engine,uploadRuleHistory:rows,uploadRule:nextRule,uploadRuleStatus:'active',activeUploadRuleRevision:nextRule.revision,uploadRuleReceipt:{ruleId:nextRule.ruleId,revision:nextRule.revision,sha256:nextRule.sha256,acceptedAt:Date.now()}};
+ }));
+}
+async function jingsouRevokeLearnedUploadRule(storage,locks,engineId){
+ return jingsouMutateCustomEngines(storage,locks,async saved=>saved.map(engine=>{
+  if(engine.id!==engineId)return engine;
+  if(!engine.uploadRule||!engine.uploadRuleReceipt)throw Error("引擎没有可撤销的学习上传规则");
+  return {...engine,uploadRuleStatus:'revoked',uploadRuleReceipt:{...engine.uploadRuleReceipt,revokedAt:Date.now()}};
+ }));
+}
+async function jingsouRollbackLearnedUploadRule(storage,locks,engineId,revision){
+ if(!Number.isSafeInteger(revision)||revision<1)throw Error("回滚版本无效");
+ return jingsouMutateCustomEngines(storage,locks,async saved=>saved.map(engine=>{
+  if(engine.id!==engineId)return engine;
+  const history=Array.isArray(engine.uploadRuleHistory)?engine.uploadRuleHistory:[engine.uploadRule],rule=history.find(x=>x?.revision===revision);
+  if(!rule)throw Error("指定学习上传规则版本不存在");
+  return {...engine,uploadRule:rule,uploadRuleStatus:'active',activeUploadRuleRevision:revision,uploadRuleReceipt:{ruleId:rule.ruleId,revision:rule.revision,sha256:rule.sha256,acceptedAt:Date.now(),rollback:true}};
+ }));
+}
+// Learner promotion accepts only a clean, stable HTTPS entry. Built-in reverse
+// sites keep their existing provider adapter, including blocked web capabilities.
+function jingsouLearnedUploadDefinition(url,selector,catalog=ENGINE_CATALOG){
+  if(typeof url!=="string"||typeof selector!=="string"||!selector.trim()||selector!==selector.trim()||selector.length>512)throw Error("学习上传控件无效");
+  const target=new URL(url);if(target.href!==url||target.protocol!=="https:"||target.search||target.hash||target.username||target.password)throw Error("仅登记不含查询参数、片段或凭据的稳定 HTTPS 上传入口");
+  const host=s=>s.replace(/^www\./i,"").toLowerCase(),h=host(target.hostname);
+  const builtin=/(^|\.)yandex\.ru$/i.test(h)||catalog.some(e=>{if(e.category!=="reverse")return false;try{const b=host(new URL(e.home||e.template).hostname);return h===b||h.endsWith("."+b)||b.endsWith("."+h);}catch{return false;}});
+  if(builtin)throw Error("内置反搜网站须沿现有专用适配器审核，不能以学习规则覆盖或绕过");
+  return customReverseDefinition("assist",url,"",selector);
+}
+async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,verify,uploadFlow,uploadRule}){
+  if(typeof name!=="string"||!name.trim()||name.length>100||typeof id!=="string"||!/^custom-[a-z0-9-]{1,80}$/i.test(id)||typeof verify!=="function")throw Error("学习上传登记参数无效");
+  const base=jingsouLearnedUploadDefinition(url,selector);
+  const verifiedRule=uploadRule===undefined?null:await jingsouVerifyLearnedUploadRule(uploadRule,{site:new URL(url).origin,inputSelector:selector});
+  const definition=customReverseDefinition(base.mode,base.home,"",base.uploadSelector,uploadFlow,uploadRule);
+  return jingsouMutateCustomEngines(storage,locks,async saved=>{
+    if(saved.length>=300)throw Error("自定义引擎已达上限");
+    if([...ENGINE_CATALOG,...saved].some(e=>e?.id===id))throw Error("引擎身份冲突");
+    if(saved.some(e=>e?.category==="reverse"&&e.mode==="assist"&&e.home===definition.home))throw Error("此上传入口已登记，请在设置中核对原规则");
+    if(await verify()!==true)throw Error("双样本或目标文档核验未确认");
+    const row={id,name:name.trim(),category:"reverse",...definition};
+    if(!verifiedRule)return [...saved,{...row,uploadRuleStatus:'legacy-unversioned'}];
+    return [...saved,{...row,uploadRule:verifiedRule,uploadRuleHistory:[verifiedRule],uploadRuleStatus:'active',activeUploadRuleRevision:verifiedRule.revision,uploadRuleReceipt:{ruleId:verifiedRule.ruleId,revision:verifiedRule.revision,sha256:verifiedRule.sha256,acceptedAt:Date.now()}}];
+  });
+}
+
 function customReverseSummary(response) {
   if (!response?.ok) return response?.error || "无法打开自定义搜图网站";
   return response.results.map(({name, status, error}) => name + "：" + (
+    status === "new-results-observed" ? "已执行复杂上传并双读确认新增结果（非服务器认证）" :
     status === "input-set" ? "已填入文件，请查看网页是否需要提交" :
     status === "opened" ? "已打开搜图页" : error
   )).join("；");
@@ -130,3 +388,34 @@ function customReverseSummary(response) {
 globalThis.ENGINE_CATALOG = ENGINE_CATALOG;
 globalThis.DEFAULT_ENABLED = DEFAULT_ENABLED;
 globalThis.buildEngineUrl = buildEngineUrl;
+globalThis.jingsouBuildLearnedUploadRule=jingsouBuildLearnedUploadRule;
+globalThis.jingsouVerifyLearnedUploadRule=jingsouVerifyLearnedUploadRule;
+globalThis.jingsouAppendLearnedUploadRuleRevision=jingsouAppendLearnedUploadRuleRevision;
+globalThis.jingsouRollbackLearnedUploadRule=jingsouRollbackLearnedUploadRule;
+globalThis.jingsouRevokeLearnedUploadRule=jingsouRevokeLearnedUploadRule;
+
+// One local icon map for all built-in engines. Generic, locally packaged MIT symbols
+// are used where official redistribution is not verified; custom engines retain text fallback.
+function jingsouEngineIconPath(id){
+ id=String(id||"");
+ if(id.startsWith("google-"))return "icons/engines/google.png";
+ if(id==="yandex"||id.startsWith("yandex-"))return "icons/engines/yandex.png";
+ if(/^bing-(?:visual|images)(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(id))return "icons/engines/bing.png";
+ const names={baidu:"baidu.png","baidu-images":"baidu.png","sogou-visual":"sogou.png","sogou-images":"sogou.png",tineye:"tineye.png",saucenao:"saucenao.png",ascii2d:"ascii2d.png",iqdb:"iqdb.png"};
+ const additional={"lenso":"lenso.png","pinterest":"pinterest.png","pinterest-us":"pinterest.png","pinterest-uk":"pinterest.png","pinterest-de":"pinterest.png","pinterest-fr":"pinterest.png","pinterest-jp":"pinterest.png","pinterest-lens":"pinterest.png","pinterest-lens-us":"pinterest.png","pinterest-lens-uk":"pinterest.png","pinterest-lens-de":"pinterest.png","pinterest-lens-fr":"pinterest.png","pinterest-lens-jp":"pinterest.png","lianty":"lianty.png","3d66":"3d66.png","3d66-image":"3d66.png","znzmo-visual":"znzmo.png","znzmo-3d":"znzmo.png","znzmo-su":"znzmo.png","znzmo-cad":"znzmo.png","znzmo-picture":"znzmo.png","jjkjnet":"jjkjnet.png","jjkjnet-visual":"jjkjnet.png","so-images":"so.png","duckduckgo-images":"duckduckgo.png","flickr":"flickr.png","mungfali":"mungfali.png","xiaohongshu":"xiaohongshu.png","huaban":"huaban.png","wechat-search":"wechat.png","yahoo-web":"yahoo.png","yahoo-tw":"yahoo.png","yahoo-hk":"yahoo.png","startpage":"startpage.png","dogpile":"dogpile.png","qwant":"qwant.png","oscobo":"oscobo.png","gibiru":"gibiru.png","swisscows":"swisscows.png","searxng-leptons":"searxng.png","paulgo":"paulgo.png","naver":"naver.png"};
+ return Object.prototype.hasOwnProperty.call(names,id)?"icons/engines/"+names[id]:Object.prototype.hasOwnProperty.call(additional,id)?"icons/engines/"+additional[id]:"";
+}
+
+// All pages share the same local icon map; unknown brands use a name fallback.
+function jingsouEngineIcon(engine){
+ const id=typeof engine==='string'?engine:engine?.id;
+ return jingsouEngineIconPath(id);
+}
+function jingsouEngineBrand(engine){
+ const id=String(engine?.id||'');const pair=jingsouManagedSiteKey({...engine,_builtin:true});
+ const key=pair?.split(':')[0];const names={google:'Google',bing:'Bing',yandex:'Yandex',pinterest:'Pinterest',baidu:'百度',sogou:'搜狗','3d66':'3D溜溜',jjkjnet:'集简', 'znzmo-su':'知末'};
+ if(key&&Object.hasOwn(names,key))return names[key];
+ if(/^yahoo-/.test(id))return 'Yahoo';if(/^znzmo-/.test(id))return '知末';
+ if(/^custom-v4-/.test(id))return String(engine.name||id).replace(/（试验）$/,'');
+ return String(engine?.name||id);
+}

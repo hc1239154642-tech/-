@@ -1,1 +1,18 @@
 .brand>div{display:grid;gap:1px}.brand>div small{margin:0}.brand em{margin-left:auto;padding:4px 7px;border:1px solid #d9ddff;border-radius:999px;background:#f0f2ff;color:#4b57c7;font-size:10px;font-style:normal;white-space:nowrap}.header-actions{display:flex;align-items:center;gap:10px}.refresh-state{max-width:210px;overflow:hidden;color:#697087;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.results-header{border-bottom:1px solid #e8eaf3}main .result-meta{padding-top:16px}.engine-tile.selected-engine{opacity:1;border:2px solid var(--brand);box-shadow:0 0 0 2px #5865ed24}.selection-actions select{height:36px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text)}@media(max-width:650px){.brand em,.refresh-state{display:none}}
+
+/* v1.20.2: gallery display controls now share the top filter toolbar. */
+.results-header{gap:10px;min-height:64px;height:auto;flex-wrap:wrap;padding:10px 0}
+.results-header .quick-filters{flex:0 1 auto;min-width:0}
+.results-header .view-switch{display:flex;flex:0 1 auto;align-items:center;gap:6px;min-width:0;margin-left:auto}
+.results-header .view-switch .source-view-toggle{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px}
+.results-header .view-switch .source-view-toggle input{margin:0}
+.results-header .view-switch select{min-width:0;max-width:175px;height:34px;padding:0 8px;font-size:12px}
+.results-header .header-actions{flex:0 0 auto}
+@media (max-width:1300px){
+ .results-header .view-switch{order:3;margin-left:0}
+ .results-header .header-actions{margin-left:auto}
+}
+@media (max-width:800px){
+ .results-header .view-switch{width:100%;overflow-x:auto;flex:1 1 100%;order:4;padding-bottom:4px}
+ .results-header .header-actions{margin-left:auto}
+}
