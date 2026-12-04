@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),api=V4LiveAPI,ex=V4Expansion,groups=V4GroupsN.api(V4CandidatesN.catalog(V4VisualCandidates,ex),ex,V4ContractsN),KEY=V4GroupsN.KEY,review=V4ApiReview;
-let active=null,rows=[],known=null,saving=false,epoch=0,reviewSaving=false;
+let active=null,rows=[],known=null,saving=false,epoch=0,reviewSaving=false,reviewEpoch=0,auditEpoch=0,reviewReady=false;
 const say=message=>{$('status').textContent=message;};
 const reviewSay=message=>{$('reviewStatus').textContent=message;};
 function controls(){
@@ -8,7 +8,8 @@ function controls(){
  for(const id of ['kind','credential','file','consent','send','refresh','group','title'])$(id).disabled=busy;
  $('cancel').disabled=!active;$('save').disabled=busy||!known||!rows.length;
  $('reviewProvider').disabled=reviewSaving;
- $('reviewSave').disabled=reviewSaving;
+ $('reviewSave').disabled=reviewSaving||!reviewReady;
+ for(const id of ['reviewTermsUrl','reviewPrivacyUrl','reviewAuthMethod','reviewScope','reviewSearchCapability','reviewImageHandling','reviewRetention','reviewLicenseDownload','reviewPricingQuota','reviewRateLimit','reviewAutomationPolicy','reviewReviewer','reviewDecision','reviewNotes','reviewEvidenceUrls',...Object.values(checkMap)])$(id).disabled=reviewSaving||!reviewReady;
 }
 function render(){
  const box=$('rows');box.replaceChildren();
@@ -144,9 +145,11 @@ function renderDocs(kind){
  for(const url of p.docs){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=url;box.append(a);}
 }
 async function refreshReview(){
- const kind=$('reviewProvider').value;renderDocs(kind);
+ const kind=$('reviewProvider').value,token=++reviewEpoch;reviewReady=false;controls();renderDocs(kind);
+ const current=()=>token===reviewEpoch&&$('reviewProvider').value===kind;
  try{
   const records=await review.listReviews(chrome.storage.local),latest=records.filter(x=>x.provider===kind).sort((a,b)=>b.revision-a.revision)[0];
+  if(!current())return;
   setReviewForm(latest||review.emptyReview(kind));
   const host=$('apiReviewRecords');host.replaceChildren();
   for(const row of records.filter(x=>x.provider===kind).sort((a,b)=>b.revision-a.revision).slice(0,20)){
@@ -159,19 +162,20 @@ async function refreshReview(){
   }
   if(!host.childElementCount){const p=document.createElement('p');p.textContent='该供应商尚无独立审查版本。';host.append(p);}
   reviewSay(latest?'已读取最近审查版本；未自动继承“通过”结论。':'已载入该供应商的待审查模板；所有许可、费用和留存仍需人工核实。');
- }catch(error){reviewSay('审查记录读取失败：'+String(error?.message||error));}
- await refreshAudit();
+  reviewReady=true;
+ }catch(error){if(current())reviewSay('审查记录读取失败：'+String(error?.message||error));}
+ finally{if(current())controls();}
+ if(current())await refreshAudit();
 }
 $('reviewProvider').onchange=()=>void refreshReview();
 $('apiAuditRefresh').onclick=()=>void refreshAudit();
 $('reviewLoad').onclick=()=>void refreshReview();
 $('reviewSave').onclick=async()=>{
- if(reviewSaving)return;reviewSaving=true;controls();
+ if(reviewSaving||!reviewReady)return;const provider=$('reviewProvider').value;reviewSaving=true;controls();
  try{
   const row=await review.saveReview(chrome.storage.local,navigator.locks,collectReview());
-  reviewSay(`已追加保存 ${row.provider} 审查版本 r${row.revision}（${row.decision}）；不覆盖旧版本。`);
-  await refreshReview();
- }catch(error){reviewSay('审查版本未保存：'+String(error?.message||error));}
+  if($('reviewProvider').value===provider){reviewSay(`已追加保存 ${row.provider} 审查版本 r${row.revision}（${row.decision}）；不覆盖旧版本。`);await refreshReview();}
+ }catch(error){if($('reviewProvider').value===provider)reviewSay('审查版本未保存：'+String(error?.message||error));}
  finally{reviewSaving=false;controls();}
 };
 $('reviewExport').onclick=async()=>{
@@ -183,8 +187,9 @@ $('reviewExport').onclick=async()=>{
  }catch(error){reviewSay('导出失败：'+String(error?.message||error));}
 };
 async function refreshAudit(){
+ const token=++auditEpoch;
  try{
-  const events=await review.listAudit(chrome.storage.local),box=$('apiAuditRows');box.replaceChildren();
+  const events=await review.listAudit(chrome.storage.local);if(token!==auditEpoch)return;const box=$('apiAuditRows');box.replaceChildren();
   for(const event of [...events].reverse().slice(0,100)){
    const card=document.createElement('article');card.className='api-audit-record';
    const p=Object.values(review.providers).find(x=>x.id===event.provider);
@@ -195,7 +200,7 @@ async function refreshAudit(){
   }
   $('apiAuditStatus').textContent='本机审计事件 '+events.length+' 条；仅包含脱敏请求/响应元数据，不包含密钥、图片内容、请求正文或响应正文。';
   if(!events.length){const p=document.createElement('p');p.textContent='尚无真实 API 请求审计事件。';box.append(p);}
- }catch(error){$('apiAuditStatus').textContent='审计日志读取失败：'+String(error?.message||error);}
+ }catch(error){if(token===auditEpoch)$('apiAuditStatus').textContent='审计日志读取失败：'+String(error?.message||error);}
 }
 $('reviewProvider').value=$('kind').value;
 controls();refresh();void refreshReview();

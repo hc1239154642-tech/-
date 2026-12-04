@@ -13,6 +13,24 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'visual-v4/api-review.js': {
+        'before': ('100644', '8efbc901ef935b0f87d869f1dc1b1252a4f19226'),
+        'after': ('100644', '1cdc98172e189b98fe9a812dd4d28210b56620b3'),
+        'test': 'tests/main-v4-api-review-formal-joint.cjs',
+        'test_blob': ('100644', '6347906242d6773dad86e58364c4c0e6ea4511bd'),
+    },
+    'visual-v4/live-ui.js': {
+        'before': ('100644', 'c996846eba33095b9ca7886d7b25a3e27f3d1cda'),
+        'after': ('100644', 'fbc1842eac469fbbde00288e765ca10289caf794'),
+        'test': 'tests/main-v4-api-review-formal-joint.cjs',
+        'test_blob': ('100644', '6347906242d6773dad86e58364c4c0e6ea4511bd'),
+    },
+    'visual-v4/formal-ui.js': {
+        'before': ('100644', '78bb6c9371f87b34d689d0d0afc5182e876f6a93'),
+        'after': ('100644', '08a81b65baf0bd696caf18c16f020d4315dc6b85'),
+        'test': 'tests/main-v4-api-review-formal-joint.cjs',
+        'test_blob': ('100644', '6347906242d6773dad86e58364c4c0e6ea4511bd'),
+    },
     'batch.js': {
         'before': ('100644', 'b309a7344bdd94c5482d42e5227e17a05cfc7165'),
         'after': ('100644', 'b3aa7d16839ca8a6ebbc2320f61aff78c0781327'),

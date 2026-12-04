@@ -60,16 +60,19 @@ function validateReview(x){
  if(x.decision==='rejected'&&!x.notes.trim())throw Error('API_REVIEW_REJECTION_REASON_REQUIRED');
  return {...x,termsUrl,privacyUrl,checks:{...x.checks},evidenceUrls:[...x.evidenceUrls]};
 }
-function reviewRows(raw){if(raw===undefined||raw===null)return [];if(!Array.isArray(raw)||raw.length>MAX_REVIEWS)throw Error('API_REVIEW_STORE_INVALID');return raw.map(validateReview);}
+function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
+function sameRows(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));}
+function uniqueRows(rows,keys,code){for(const key of keys){const seen=new Set();for(const row of rows){const k=key(row);if(seen.has(k))throw Error(code);seen.add(k);}}return rows;}
+function reviewRows(raw){if(raw===undefined||raw===null)return [];if(!Array.isArray(raw)||raw.length>MAX_REVIEWS)throw Error('API_REVIEW_STORE_INVALID');return uniqueRows(raw.map(validateReview),[x=>x.reviewId,x=>JSON.stringify([x.provider,x.revision])],'API_REVIEW_STORE_DUPLICATE');}
 async function saveReview(storage,locks,input,now=Date.now()){
  if(!storage?.get||!storage?.set||!locks?.request)throw Error('API_REVIEW_STORAGE_UNAVAILABLE');
  return locks.request(REVIEW_LOCK,async()=>{
   const key=(await storage.get(REVIEW_KEY))[REVIEW_KEY],rows=reviewRows(key),previous=rows.filter(x=>x.provider===input.provider).sort((a,b)=>b.revision-a.revision)[0];
   const next=validateReview({...input,reviewId:crypto.randomUUID(),revision:(previous?.revision||0)+1,createdAt:now,updatedAt:now});
-  const all=[...rows,next].slice(-MAX_REVIEWS);
+  const all=reviewRows([...rows,next].slice(-MAX_REVIEWS));
   await storage.set({[REVIEW_KEY]:all});
   const check=reviewRows((await storage.get(REVIEW_KEY))[REVIEW_KEY]);
-  if(!check.some(x=>x.reviewId===next.reviewId))throw Error('API_REVIEW_READBACK_FAILED');
+  if(!sameRows(check,all))throw Error('API_REVIEW_READBACK_FAILED');
   return next;
  });
 }
@@ -86,15 +89,17 @@ function auditEvent(input){
   !(input.errorCode===null||errorCodes.has(input.errorCode))||!['none','requested','acquired','rejected'].includes(input.admission))throw Error('API_AUDIT_EVENT_INVALID');
  return {...input};
 }
-function auditRows(raw){if(raw===undefined||raw===null)return [];if(!Array.isArray(raw)||raw.length>MAX_AUDIT)throw Error('API_AUDIT_STORE_INVALID');return raw.map(auditEvent);}
+function auditRows(raw){if(raw===undefined||raw===null)return [];if(!Array.isArray(raw)||raw.length>MAX_AUDIT)throw Error('API_AUDIT_STORE_INVALID');return uniqueRows(raw.map(auditEvent),[x=>x.eventId,x=>JSON.stringify([x.taskId,x.sequence])],'API_AUDIT_STORE_DUPLICATE');}
 async function appendAudit(storage,locks,input){
  if(!storage?.get||!storage?.set||!locks?.request)throw Error('API_AUDIT_STORAGE_UNAVAILABLE');
  const event=auditEvent(input);
  return locks.request(AUDIT_LOCK,async()=>{
-  const raw=(await storage.get(AUDIT_KEY))[AUDIT_KEY],rows=auditRows(raw),next=[...rows,event].slice(-MAX_AUDIT);
+  const raw=(await storage.get(AUDIT_KEY))[AUDIT_KEY],rows=auditRows(raw);
+  if(rows.some(x=>x.eventId===event.eventId||x.taskId===event.taskId&&x.sequence===event.sequence))throw Error('API_AUDIT_STORE_DUPLICATE');
+  const next=auditRows([...rows,event].slice(-MAX_AUDIT));
   await storage.set({[AUDIT_KEY]:next});
   const check=auditRows((await storage.get(AUDIT_KEY))[AUDIT_KEY]);
-  if(!check.some(x=>x.eventId===event.eventId))throw Error('API_AUDIT_READBACK_FAILED');
+  if(!sameRows(check,next))throw Error('API_AUDIT_READBACK_FAILED');
   return event;
  });
 }

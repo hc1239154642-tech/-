@@ -16,7 +16,7 @@ run.onclick=async()=>{if(run.disabled||busy)return;const selected=engine,type=Ji
  const input=type==='file'?await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('图片读取失败'));r.readAsDataURL(f);}):text;
  if(engine!==selected||!consent.checked||(type==='file'?file.files[0]!==f:value.value!==text))throw Error('输入已变化，请重新授权');
  const message={type:'labRunFormalSearch',engineId:selected.id,mode:type,value:input,consent:true};JingSouLabBridge.request(selected,message);
- const r=await chrome.runtime.sendMessage(message);if(!r?.ok)throw Error(r?.error||'未确认启动');status.textContent='正式图库已打开，搜索进度及结果证据以图库为准。';
+ const r=await chrome.runtime.sendMessage(message);if(r?.ok!==true||r.opened!==true||typeof r.taskId!=='string'||!r.taskId.trim()||!Number.isSafeInteger(r.galleryTabId)||r.galleryTabId<0)throw Error(r?.error||'未确认实际图库打开');status.textContent='正式图库已打开，搜索进度及结果证据以图库为准。';
  }catch(e){status.textContent='未确认启动：'+e.message;}finally{busy=false;select.disabled=value.disabled=file.disabled=consent.disabled=false;consent.checked=false;update();}};
 void init();
 })();
