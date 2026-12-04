@@ -421,7 +421,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   const current = new URL(tab.url);
   const expected = new URL(uploadHome(engine));
   if((/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
-  const knownRedirect = engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
+  const knownRedirect = /^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)&&allowedRegionalEntry(engine,current.href) || engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
     /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && current.protocol==="https:" && allowedRegionalEntry(engine,current.href) ||
     engine.id === "lenso" && /^(?:www\.)?lenso\.ai$/.test(current.hostname) ||
     engine.id.startsWith("google-lens") && /^(?:lens\.google\.com|(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au))$/.test(current.hostname);
@@ -1838,6 +1838,18 @@ async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
 
 function allowedRegionalEntry(engine,url){
   try{const u=new URL(url);if(u.protocol!=="https:"||u.port||u.username||u.password)return false;
+    const google=/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id),bing=/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id);
+    if(engine.category==="reverse"&&(google||bing)){
+      const home=new URL(uploadHome(engine)),host=h=>h.replace(/^www\./,"");
+      // Rebind only to the configured provider/market's equivalent landing
+      // page. A result, account page, unknown query or changed market is not
+      // permission to submit a new file.
+      if(u.hash||home.protocol!=="https:"||home.port||home.username||home.password||host(u.hostname)!==host(home.hostname))return false;
+      if(google&&(!/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(u.hostname)||u.pathname!=="/"))return false;
+      if(bing&&(!/^(?:www\.)?bing\.com$/.test(u.hostname)||!/^\/images\/?$/.test(u.pathname)))return false;
+      const keys=google?["hl","gl"]:["mkt","setlang"];
+      return [...u.searchParams.keys()].every(k=>keys.includes(k))&&[...home.searchParams.keys()].every(k=>keys.includes(k))&&keys.every(k=>u.searchParams.getAll(k).length<=1&&home.searchParams.getAll(k).length<=1&&u.searchParams.get(k)===home.searchParams.get(k));
+    }
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(u.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
     if(engine.id==="yandex-kz")return u.hostname==="yandex.kz"&&["/","/images","/images/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
     if(engine.category==="reverse"&&/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)&&isYandexSearchHost(u.hostname))return ["/","/images","/images/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from")||(["/images/search","/gorsel/search"].includes(u.pathname)&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt"));
@@ -1846,7 +1858,7 @@ function allowedRegionalEntry(engine,url){
 async function resolveQueuedEntry(tabId,engine,original,isCurrent){
   if(!await isCurrent())throw Error("TASK_CHANGED");
   let tab=await requireCollectorTab(tabId);
-  const regional=/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id);
+  const regional=engine.category==="reverse"&&(/^(?:google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?|bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?)$/.test(engine.id))||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id);
   if(regional&&!allowedRegionalEntry(engine,tab.url)){
     // A pending navigation may not yet expose the committed provider URL.
     // Only wait while loading or on the browser's blank initial document.
@@ -2671,7 +2683,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
     Boolean(document.querySelector("[data-result-id][class*='visual'],[class*='visual'][class*='match'],[class*='visual'][class*='result']"));
   const google = /^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId) && (host==="lens.google.com"&&/^\/(?:v3\/)?search(?:\/|$)/.test(path)||/^(?:www\.)?google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host)&&path==="/search"&&(present("vsrid")||present("lns_surface")||query.get("udm")==="26"));
   const yandex = /^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engineId) && (host==="ya.ru"||/^(?:www\.)?yandex\.(?:com|ru|com\.tr|kz|by|uz|az|ge|md|com\.am)$/.test(host)) && /^\/(?:images|gorsel)\/search(?:\/|$)/.test(path) && (["cbir_id","cbir_url","img_url"].some(present)||query.get("rpt")==="imageview"&&present("url"));
-  const bing = engineId === "bing-visual" && host==="www.bing.com" && (
+  const bing = engineId === "bing-visual" && /^(?:www\.)?bing\.com$/.test(host) && (
     ((path==="/images/searchbyimage"||path==="/images/search") &&
       (present("insightsToken")||query.get("iss")==="sbi"||query.get("cbir")==="sbi"||present("imgurl"))) ||
     (path==="/search"&&present("bcid")&&/^(SBIIRP|SBIRDI)$/i.test(query.get("FORM")||""))
@@ -2686,7 +2698,7 @@ function inspectVisualSearchResults(engineId, uploadStartUrl, trustedUploadConfi
   // Bing's localized visual results may lack a recognizable English/Chinese label.
   // After THIS upload, real cards on a navigated result page are stronger evidence.
   // A home page or generic keyword page with decorative images is NOT enough.
-  const bingHost=engineId==="bing-visual" && host==="www.bing.com";
+  const bingHost=engineId==="bing-visual" && /^(?:www\.)?bing\.com$/.test(host);
   const bingRouteHint=bing;
   const bingCardCount=bingHost ? document.querySelectorAll("a.iusc,[m],[data-m],[data-itemid],[class*='imgpt'],[class*='visual'][class*='result']").length : 0;
   const bingNavigated=bingHost && location.href!==uploadStartUrl &&

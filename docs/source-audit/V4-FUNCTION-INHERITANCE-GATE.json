@@ -67,9 +67,10 @@
         "resource/hub.html",
         "tests/main-v4-bookmark-gallery-bridge.cjs",
         "tests/main-v4-bookmark-gallery-bridge-dom.py",
-        "tests/main-v4-final-bookmark-retry.cjs"
+        "tests/main-v4-final-bookmark-retry.cjs",
+        "tests/main-v4-review-bookmark-reopen.cjs"
       ],
-      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN; append-only retry of newly successful stations, original gallery creation time and prior evidence preserved, 8 local cases passed. Existing changed V1 source cannot be reconstructed without original snapshot; CDN and evicted history remain blocked.",
+      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN; append-only retry of newly successful stations, original gallery creation time and prior evidence preserved, 8 local cases passed. Existing changed V1 source cannot be reconstructed without original snapshot; CDN and evicted history remain blocked.; review found unchanged-fingerprint fast path bypassed card and context checks, fixed; 11/11 local cases; native host OPEN",
       "review_evidence": []
     },
     {
@@ -79,9 +80,10 @@
       "paths": [
         "docs/M148D-104-ENGINE-BUG22-AUDIT.md",
         "docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv",
-        "tests/main-v4-yandex-entry-ambiguity-dom.py"
+        "tests/main-v4-yandex-entry-ambiguity-dom.py",
+        "tests/main-v4-final-entry-rebind.cjs"
       ],
-      "gap": "No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim; B05 7/7 local Chromium offline entry cases, preserves exact Yandex selectors; live upload/collection not verified",
+      "gap": "No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim; B05 7/7 local Chromium offline entry cases, preserves exact Yandex selectors; live upload/collection not verified; screenshot-triggered review found configured Google/Bing entry alias rebind and Bing apex route gaps, 30/30 fixture cases; exact Bing apex host permission added, not live upload proof",
       "review_evidence": []
     },
     {
@@ -145,7 +147,7 @@
         "tests/ad-full-original-regression.py",
         "tools/with_alpha4_replay.py"
       ],
-      "gap": "B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN",
+      "gap": "B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN; candidate a495 full remote 251 CJS + 17 Python and build pass, review delta local 247/253 CJS and 16/19 DOM, 9 environment blocks; new full remote run and independent three-round review OPEN",
       "review_evidence": []
     },
     {

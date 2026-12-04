@@ -16,7 +16,7 @@ function resultRoute(engineId,raw){
  if(markers.some(key=>q.getAll(key).length>1))return false;
  const present=key=>Boolean(q.get(key)?.trim());
  const bingMarker=present("insightsToken")||present("imgurl")||q.get("cbir")==="sbi"||q.get("iss")==="sbi";
- if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))return h==="www.bing.com"&&(
+ if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engineId))return /^(?:www\.)?bing\.com$/.test(h)&&(
    p==="/search"&&present("bcid")&&/^(?:SBIIRP|SBIRDI)$/i.test(q.get("FORM")||"")||
    (p==="/images/searchbyimage"||p==="/images/search")&&bingMarker);
  if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engineId)){

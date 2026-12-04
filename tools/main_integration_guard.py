@@ -13,6 +13,30 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'manifest.json': {
+        'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
+        'after': ('100644', '421ca83a7ca8d2d043693fbba1ff7363b692b152'),
+        'test': 'tests/main-v4-final-entry-rebind.cjs',
+        'test_blob': ('100644', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'),
+    },
+    'search-result-readiness.js': {
+        'before': ('100644', '1bb0e741c79c5edda18323060c9e987e19c6f719'),
+        'after': ('100644', 'b1f3ce6ee96bb911bd2ed0461660aa248814e62b'),
+        'test': 'tests/main-v4-final-entry-rebind.cjs',
+        'test_blob': ('100644', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'),
+    },
+    'tests/v4-n01-n06.cjs': {
+        'before': ('100644', '9efa98d3c07bb99cb91bdf1327faa1ce258f66b3'),
+        'after': ('100644', '16b712b189e0c3c990653f1d4075653423119b00'),
+        'test': 'tests/v4-n01-n06.cjs',
+        'test_blob': ('100644', '16b712b189e0c3c990653f1d4075653423119b00'),
+    },
+    'tests/v4-version-identity.py': {
+        'before': ('100644', '1831f12cb8b750875e628c1d2d0b86ca8b501db8'),
+        'after': ('100644', 'f8582554e9de359b4c0ae47505e3abe8b1bc2f97'),
+        'test': 'tests/v4-version-identity.py',
+        'test_blob': ('100644', 'f8582554e9de359b4c0ae47505e3abe8b1bc2f97'),
+    },
     'tools/host_acceptance_ledger.py': {
         'before': ('100644', 'ae336956ffdd07e5d781a1ae26577cfd7160c884'),
         'after': ('100644', '8f05ef944fa8f462421e6e5d4520b9383f9bbfda'),
@@ -33,7 +57,7 @@ AUTHORIZED = {
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', '2e48964cb3edf73ef2d1a1cb0175aef8f86b5a3d'),
+        'after': ('100644', '98583e2dc37bbe572184200d67cc3e63450c7a41'),
         'test': 'tests/main-v4-bookmark-gallery-bridge.cjs',
         'test_blob': ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'),
     },
@@ -57,7 +81,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '1890c48614e436a8fac0884a5a1e9a510be8376a'),
+        'after': ('100644', 'd1fe01c6fbbbb37fb9fcf9123ec44b767503a9d3'),
         'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
         'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
     },
@@ -145,6 +169,9 @@ def check(ref):
         if actual != sha:
             raise ValueError('archive pin moved: ' + refname)
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
+    for name, sha in [('tests/main-v4-final-entry-rebind.cjs', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:
+        if candidate.get(name) != ('100644', sha):
+            raise ValueError('review regression identity mismatch: '+name)
     for name, sha in [('tests/main-v4-final-bookmark-retry.cjs', '3671a4c250aae013e22dbc0374be0e517946b972'), ('tests/main-v4-final-legacy-migration.cjs', 'b7f75e580c4ec0f74f9a93b1c6fa5726b0a8924a')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('final regression identity mismatch: '+name)

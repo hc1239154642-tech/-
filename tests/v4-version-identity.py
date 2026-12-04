@@ -25,7 +25,8 @@ old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.
 assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
 assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest']
 expected_hosts=[x for x in old['host_permissions'] if x!='https://yandex.ge/*']+['https://yandex.com.ge/*']
-assert m['host_permissions']==expected_hosts, 'only the known-unreachable Yandex Georgia host is replaced by the official .com.ge homepage'
+expected_hosts.insert(expected_hosts.index('https://www.bing.com/*')+1,'https://bing.com/*')
+assert m['host_permissions']==expected_hosts, 'only documented Yandex Georgia replacement and exact Bing apex alias are admitted'
 expected_content_scripts=json.loads(json.dumps(old['content_scripts']))
 for item in expected_content_scripts:
  item['matches']=[x for x in item['matches'] if x!='https://yandex.ge/*']
