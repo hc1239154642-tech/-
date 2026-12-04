@@ -45,7 +45,7 @@
     if(!target||typeof target.id!=='string'||!target.id||target.id.length>512||seen.has(target.id)||
        target.targetRunId!==Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)||
        typeof target.title!=='string'||!target.title||target.title.length>180||
-       safeTargetUrl(target.url)!==target.url)return false;
+       typeof target.url!=='string'||!target.url||safeTargetUrl(target.url)!==target.url)return false;
     seen.add(target.id);
     return target.searchMode==='native'&&target.status==='ready'||target.searchMode==='google-site'&&target.status==='fallback';
    });
