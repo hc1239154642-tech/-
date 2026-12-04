@@ -231,9 +231,9 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '276cfeb2bc7fc416c499f10be43095ca6c20e6e8'),
-        'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
-        'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
+        'after': ('100644', '5aa73017a7c5ce6efabe08cc9df26a406add1706'),
+        'test': 'tests/main-v4-learned-rule-dispatch.cjs',
+        'test_blob': ('100644', 'c0697e1750289ba0ec5b0d075c82bcce75bfe201'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),

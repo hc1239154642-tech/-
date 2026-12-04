@@ -1152,7 +1152,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         let boundDoc=null;
         const isCurrent=async()=>{await assertDispatchSnapshot([engine]);return (!options.isCurrent||options.isCurrent())&&(!groupKey||Boolean(await readGalleryTask(groupKey)));};
         uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
-          async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
+          async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
           fn=>fn(),{resolveEntry:false});
         if(options.onResult&&definition.uploadFlow){const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,isCurrent);if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");report={cards,documentId:uploadReceipt.documentId,entry:uploadReceipt.resultUrl||entry};}
       }
