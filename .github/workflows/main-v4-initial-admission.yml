@@ -88,6 +88,9 @@ jobs:
       - name: Original 17 Python DOM checks
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-original-python-dom.py
+      - name: B05 Yandex entry ambiguity and historical exact selector regression
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/main-v4-yandex-entry-ambiguity-dom.py
       - name: Offline actual Chromium popup worker gallery smoke
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-chromium-original-search.py

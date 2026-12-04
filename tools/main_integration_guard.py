@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Initial V4 integration admission only: no writes, no merge, no cleanup.
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
-Exit 0 means source preservation including exact B02–B04 authorized deltas and legacy archive pins, NOT release approval.
+Exit 0 means source preservation including exact B02–B05 authorized deltas and legacy archive pins, NOT release approval.
 """
 import argparse, json, subprocess, sys
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'adapters/visual-entry.js': {
+        'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
+        'after': ('100644', '63a75bf27c62e47ec5616b9ab9f00b2e692eb0cd'),
+        'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
+        'test_blob': ('100644', '7c964282e4e4dfe150ca48eb81140a1430de006f'),
+    },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
         'after': ('100644', '1890c48614e436a8fac0884a5a1e9a510be8376a'),

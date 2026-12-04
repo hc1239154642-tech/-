@@ -72,9 +72,10 @@
       "status": "OPEN",
       "paths": [
         "docs/M148D-104-ENGINE-BUG22-AUDIT.md",
-        "docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv"
+        "docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv",
+        "tests/main-v4-yandex-entry-ambiguity-dom.py"
       ],
-      "gap": "No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim",
+      "gap": "No evidence establishing highest live success rate; real-site adapters remain open; B04 exact 11-path history comparison: 5 same blob as e514911; 6 different require semantic review, no highest live-success claim; B05 7/7 local Chromium offline entry cases, preserves exact Yandex selectors; live upload/collection not verified",
       "review_evidence": []
     },
     {

@@ -117,7 +117,7 @@
   return found;
  };
  const descendants=root=>queryDeep(root,"button,[role='button'],a[role='button'],label[for],span[role='button'],[class*='CbirButton' i],[class*='SearchByImage' i]");
- const inputCandidates=(root,engine)=>{
+ const rankedInputSurface=(root,engine)=>{
   const files=queryDeep(root,"input[type='file']");
   const relevant=files.map(node=>{
    // Only structural attributes of the immediate parent may describe this
@@ -129,8 +129,6 @@
      parent?.getAttribute?.("data-testid"),parent?.getAttribute?.("aria-label")
    ].filter(Boolean).join(" ");
    const accept=normalize(node.getAttribute?.("accept")||"");
-   if(node.disabled||node.hasAttribute?.("capture")||NEGATIVE.test(str)||/video|audio/.test(accept))
-      return {node,score:-100};
    let score=0;
    if(accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|avif)/.test(accept))score+=5;
    if(engine==="pinterest"){
@@ -147,8 +145,17 @@
   }).sort((a,b)=>b.score-a.score);
   // Yandex generic image accept alone is not a CBIR identity. Require
   // a real search-UI anchor to avoid silently uploading to avatar/attachments.
-  return relevant[0]?.score>=(engine==="pinterest"?12:8)?relevant[0].node:null;
+  const candidates=relevant.filter(row=>row.score>=(engine==="pinterest"?12:8));
+  if(!candidates.length)return {status:"not-found"};
+  // A tied or unsafe ranked control is evidence of ambiguity, not permission
+  // to pick the first DOM node or click a second camera entry.
+  if(candidates[1]?.score===candidates[0].score)return {status:"ambiguous"};
+  const input=candidates[0].node;
+  if(!safeFileInput(input,{allowFile:true}))return {status:"unsafe"};
+  if(input.files?.length)return {status:"busy"};
+  return {status:"input-ready",input};
  };
+ const inputCandidates=(root,engine)=>rankedInputSurface(root,engine).input||null;
  function chooseControl(root,engine){
   if(engine==="pinterest")return pinterestSurface(root).button||null;
   const labels=YANDEX_LABELS;
@@ -413,8 +420,8 @@
    return {status:"login"};
   const exact=exactHostInput(type,root);
   if(exact)return exact;
-  const upload=inputCandidates(root,type);
-  if(upload)return {status:"input-ready",input:upload};
+  const upload=rankedInputSurface(root,type);
+  if(upload.status!=="not-found")return upload;
   const button=chooseControl(root,type);
   if(button)return {status:"button-ready",button};
   return {status:"not-found"};
