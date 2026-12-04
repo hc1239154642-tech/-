@@ -17,8 +17,9 @@ def until(context, fn, description, seconds=25):
         if context.pages: context.pages[0].wait_for_timeout(150)
     raise AssertionError(description)
 with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
-    context=p.chromium.launch_persistent_context(profile,channel='chromium',headless=True,args=['--disable-extensions-except='+str(ROOT),'--load-extension='+str(ROOT),'--no-sandbox'])
+    context=p.chromium.launch_persistent_context(profile,channel='chromium',headless=True,args=['--disable-extensions-except='+str(ROOT),'--load-extension='+str(ROOT),'--no-sandbox','--proxy-server=http://127.0.0.1:9','--proxy-bypass-list=<-loopback>','--disable-quic','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'])
     errors=[]
+    intercepted=[]
     phase='single'
     def watch(page):
         def on_error(e):
@@ -29,6 +30,7 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     context.on('page',watch)
     # Deny external traffic or fulfill controlled pages; do not send an actual photo.
     def route(r):
+        intercepted.append((r.request.url,r.request.resource_type))
         if r.request.resource_type=='document':
             r.fulfill(status=200,content_type='text/html',body='<!doctype html><title>Offline test</title><input type="file" accept="image/*"><p>Offline provider fixture</p>')
         else: r.abort()
@@ -93,6 +95,16 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     snapshot_page=until(context,lambda:next((x for x in context.pages if x.url.startswith(origin+'/gallery.html?task=') and x.url not in known),None),'batch reference snapshot did not open')
     snapshot_page.wait_for_function("(expected)=>document.querySelector('#sourcePreview')?.getAttribute('src')===expected",arg=data2)
     print('PASS actual Chromium DOM drop -> batch task -> two durable distinct references -> ordinary gallery snapshot',flush=True)
+    # Check that the fixture itself cannot reach an un-intercepted public host.
+    # An explicit failing request through the proxy is required, not a claim based on route alone.
     context.unroute_all(behavior='wait')
+    probe=context.new_page()
+    try:
+        probe.goto('https://www.bing.com/images',timeout=10000)
+    except Exception as e:
+        assert 'ERR_PROXY_CONNECTION_FAILED' in str(e) or 'ERR_NAME_NOT_RESOLVED' in str(e),str(e)
+    else:
+        raise AssertionError('offline egress guard did not block un-intercepted public navigation')
+    print('PASS fail-closed offline egress guard; intercepted requests:',len(intercepted),flush=True)
     context.close()
     assert not errors,errors
