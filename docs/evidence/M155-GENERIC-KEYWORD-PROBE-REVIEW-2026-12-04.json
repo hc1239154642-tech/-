@@ -1,0 +1,70 @@
+{
+  "schema": "jingsou-keyword-next-generic-review",
+  "version": 1,
+  "sourceArtifact": {
+    "runId": 47339781362,
+    "artifactId": 15843970936,
+    "headCommit": "57f69733eb9fa489462231f08a53aefe69e3516e"
+  },
+  "targetCount": 5,
+  "liveVerified": false,
+  "siteAdapterAcceptance": false,
+  "paginationEvidenceVerified": false,
+  "records": [
+    {
+      "id": "mungfali",
+      "status": "HTTP_ERROR",
+      "httpStatus": 403,
+      "finalOriginPath": "https://mungfali.com/explore.php",
+      "titleLength": 0,
+      "bodyTextLength": 9,
+      "visibleImageCount": 0,
+      "visibleAnchorCount": 0,
+      "resultCardCandidates": 0,
+      "review": "Access denied; no result DOM."
+    },
+    {
+      "id": "huaban",
+      "status": "HTTP_ERROR",
+      "httpStatus": 405,
+      "finalOriginPath": "https://huaban.com/search",
+      "titleLength": 40,
+      "bodyTextLength": 88,
+      "visibleImageCount": 3,
+      "visibleAnchorCount": 1,
+      "resultCardCandidates": 0,
+      "review": "Method rejected; visible image nodes do not form a verified result card."
+    },
+    {
+      "id": "xiaohongshu",
+      "status": "UNEXPECTED_REDIRECT",
+      "httpStatus": 200,
+      "finalOriginPath": "http://www.xiaohongshu.com/search_result/",
+      "review": "HTTPS request attempted to downgrade to HTTP; redirect was rejected and not followed."
+    },
+    {
+      "id": "wechat-search",
+      "status": "HOME_OR_SHELL_ONLY",
+      "httpStatus": 200,
+      "finalOriginPath": "https://weixin.sogou.com/weixin",
+      "titleLength": 0,
+      "bodyTextLength": 0,
+      "visibleImageCount": 0,
+      "visibleAnchorCount": 0,
+      "resultCardCandidates": 0,
+      "review": "Empty shell; no visible result DOM."
+    },
+    {
+      "id": "yahoo-web",
+      "status": "HTTP_ERROR",
+      "httpStatus": 500,
+      "finalOriginPath": "https://search.yahoo.com/search",
+      "titleLength": 0,
+      "bodyTextLength": 0,
+      "visibleImageCount": 0,
+      "visibleAnchorCount": 0,
+      "resultCardCandidates": 0,
+      "review": "Server error; no result DOM."
+    }
+  ]
+}

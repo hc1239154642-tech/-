@@ -259,6 +259,29 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: M156 three ZNZMO keyword routes probe contract
+        run: node tests/104-engine-znzmo-route-probe-contract.cjs
+      - name: M156 ZNZMO route and request boundary regression
+        run: python tests/104-engine-znzmo-route-probe-classification.py
+      - name: Prepare M156 ZNZMO read-only targets
+        run: node tests/104-engine-znzmo-route-probe-targets.cjs > "$RUNNER_TEMP/jingsou-znzmo-targets.json"
+      - name: Read-only ZNZMO 3D, SU and CAD keyword result probe
+        id: znzmo-route-probe
+        timeout-minutes: 4
+        continue-on-error: true
+        env:
+          JING_SOU_ZNZMO_TARGETS: ${{ runner.temp }}/jingsou-znzmo-targets.json
+          JING_SOU_ZNZMO_OUTPUT: ${{ runner.temp }}/jingsou-znzmo.json
+        run: python tests/104-engine-znzmo-route-probe.py
+      - name: Upload M156 ZNZMO route evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-znzmo-route-probe-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-znzmo.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Read-only live entry-surface probe (43 regional + 4 specialist records)
         id: live-entry-probe
         timeout-minutes: 8
