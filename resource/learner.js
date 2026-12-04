@@ -411,7 +411,7 @@ $('handoffMarkedImage').onclick=()=>run(async()=>{
     target?.id!==bound.tabId||target.url!==bound.url||doc!==bound.documentId)throw Error('候选图片或页面文档已变化');
  const latestManualEvidence=manualGrantContext?await verifyManualGrant():null;
  if(manualEvidence&&JSON.stringify(manualEvidence)!==JSON.stringify(latestManualEvidence))throw Error('人工结果页授权在图片观察期间已变化');
- const record=JingSouImageCandidateHandoff.make({sourcePage:bound.url,sourceTabId:bound.tabId,sourceDocumentId:bound.documentId,imageUrl:x.url,width:x.width,height:x.height,provenance,detailCandidateUrl:x.detailCandidateUrl,...(manualEvidence?{manualContext:manualEvidence}:{})});
+ const record=JingSouImageCandidateHandoff.make({sourcePage:bound.url,sourceTabId:bound.tabId,sourceDocumentId:bound.documentId,imageUrl:x.url,width:x.width,height:x.height,provenance,detailCandidateUrl:x.detailCandidateUrl,cardStructure:x.cardStructure,...(manualEvidence?{manualContext:manualEvidence}:{})});
  const token=await JingSouImageCandidateHandoff.put(chrome.storage.session,navigator.locks,record);
  const opened=await chrome.tabs.create({url:chrome.runtime.getURL('visual-v4/index.html')+'?embed=evidence&imageHandoff='+encodeURIComponent(token)});
  if(!Number.isInteger(opened?.id))throw Error('候选已暂存，但视觉证据工作台未能打开；5分钟内可从原学习台重新交接');

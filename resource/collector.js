@@ -501,6 +501,28 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
        !/(?:^|[/])(?:account|login|logout|signin|signup|register|profile|checkout|cart|payment|delete|upload|download|subscribe|captcha|challenge)(?:[/]|$)/i.test(path))
      observation.detailCandidateUrl=detail.href;
    }catch{}
+   if(observation.detailCandidateUrl&&anchor){
+    const candidates=[];
+    for(let node=anchor,depth=0;node&&node!==document.body&&depth<8;node=node.parentElement,depth++){
+     const tag=String(node.localName||'').toLowerCase();
+     if(!/^[a-z][a-z0-9-]{0,15}$/.test(tag))continue;
+     const classes=Array.from(node.classList||[]).filter(value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(value)).slice(0,3).sort();
+     if(!classes.length)continue;
+     const selector=tag+classes.map(value=>'.'+value).join('');
+     let matches,images,links;
+     try{
+      matches=Array.from(document.querySelectorAll(selector));
+      images=node.querySelectorAll('img').length+(node.matches('img')?1:0);
+      links=node.querySelectorAll('a[href]').length+(node.matches('a[href]')?1:0);
+     }catch{continue;}
+     if(matches.length<2||matches.length>200||!matches.includes(node)||images<1||images>20||links<1||links>20)continue;
+     const childCount=Number(node.children?.length||0);
+     if(!Number.isSafeInteger(childCount)||childCount<0||childCount>100000)continue;
+     candidates.push({selector,tag,classes,matchCount:matches.length,childCount,imageCount:images,linkCount:links});
+     if(candidates.length>=8)break;
+    }
+    if(candidates.length)observation.cardStructure={schema:'jingsou-image-card-structure-1',candidates};
+   }
    return observation;
   }
   // A live, explicitly picked non-form dialog/expand button only. Never replay

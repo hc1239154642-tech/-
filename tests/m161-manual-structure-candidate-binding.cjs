@@ -34,14 +34,19 @@ A.equal(Snapshot.validateStoredSnapshot(snapshot,grant,expiresAt),null);
 console.log('PASS stored structure snapshot is exact, bounded, non-content, read-only and grant-bound');
 
 const manualContext={engineId,handoffId,grantExpiresAt:expiresAt,structureSnapshotId:snapshotId,structureCapturedAt:capturedAt};
+const cardStructure={schema:'jingsou-image-card-structure-1',candidates:[{
+ selector:'div.photo-card',tag:'div',classes:['photo-card'],matchCount:12,childCount:4,imageCount:1,linkCount:1
+}]};
 const row=H.make({sourceTabId:7,sourceDocumentId:'doc-1',sourcePage:grant.pageUrl,
  imageUrl:'https://images.stocksy.com/photo-1.jpg',width:640,height:480,detailCandidateUrl:'https://www.stocksy.com/detail/1',
- manualContext},NOW);
+ cardStructure,manualContext},NOW);
 A.equal(H.validPending(row,NOW),true);
 A.deepEqual(row.manualContext,manualContext);
 A.equal(H.validPending({...row,manualContext:{...manualContext,structureSnapshotId:'bad'}},NOW),false);
 A.equal(H.validPending({...row,manualContext:{...manualContext,structureCapturedAt:NOW+1}},NOW),false);
 A.equal(H.validPending({...row,manualContext:{engineId,handoffId,grantExpiresAt:expiresAt,structureSnapshotId:snapshotId}},NOW),false);
+A.equal(H.validPending({...row,cardStructure:{...cardStructure,candidates:[{...cardStructure.candidates[0],selector:'div[data-private]'}]}},NOW),false);
+A.equal(H.validPending({...row,cardStructure:{schema:'jingsou-image-card-structure-1',candidates:[]}},NOW),false);
 const legacy=H.make({sourceTabId:7,sourceDocumentId:'doc-2',sourcePage:grant.pageUrl,
  imageUrl:'https://images.stocksy.com/photo-2.jpg',width:320,height:240,
  manualContext:{engineId,handoffId,grantExpiresAt:expiresAt}},NOW);
@@ -49,8 +54,9 @@ A.equal(H.validPending(legacy,NOW),true,'legacy grant-only candidate context rem
 const saved={candidateId:row.candidateId,createdAt:row.createdAt,acceptedAt:NOW,sourceOrigin:row.sourceOrigin,
  sourcePage:row.sourcePage,sourceTabId:row.sourceTabId,sourceDocumentId:row.sourceDocumentId,
  imageUrl:row.imageUrl,imageHost:row.imageHost,width:row.width,height:row.height,
- detailCandidateUrl:row.detailCandidateUrl,manualContext:{...row.manualContext},
+ detailCandidateUrl:row.detailCandidateUrl,cardStructure:row.cardStructure,manualContext:{...row.manualContext},
  verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'};
 A.equal(H.validSaved(saved),true);
 A.equal(H.exportRecord(saved).candidate.manualContext.structureSnapshotId,snapshotId);
+A.equal(H.exportRecord(saved).candidate.cardStructure.candidates[0].selector,'div.photo-card');
 console.log('PASS image candidate ledger preserves the structure snapshot ID without persisting the grant token');

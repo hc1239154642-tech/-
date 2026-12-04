@@ -82,6 +82,27 @@ function validDetail(row){
    !/(?:^|[/])(?:account|login|logout|signin|signup|register|profile|checkout|cart|payment|delete|upload|download|subscribe|captcha|challenge)(?:[/]|$)/i.test(decodeURIComponent(d.pathname));
  }catch{return false;}
 }
+function validCardStructure(value){
+ if(value===undefined)return true;
+ if(!value||typeof value!=='object'||Array.isArray(value)||
+    Object.keys(value).sort().join(',')!=='candidates,schema'||value.schema!=='jingsou-image-card-structure-1'||
+    !Array.isArray(value.candidates)||!value.candidates.length||value.candidates.length>8)return false;
+ const seen=new Set();
+ for(const row of value.candidates){
+  if(!row||typeof row!=='object'||Array.isArray(row)||
+     Object.keys(row).sort().join(',')!=='childCount,classes,imageCount,linkCount,matchCount,selector,tag'||
+     typeof row.tag!=='string'||!/^[a-z][a-z0-9-]{0,15}$/.test(row.tag)||
+     !Array.isArray(row.classes)||!row.classes.length||row.classes.length>3||
+     row.classes.some(x=>typeof x!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(x))||
+     new Set(row.classes).size!==row.classes.length||
+     typeof row.selector!=='string'||row.selector!==row.tag+row.classes.map(x=>'.'+x).join('')||
+     row.selector.length>512||seen.has(row.selector)||
+     !int(row.matchCount,2,200)||!int(row.childCount,0,100000)||
+     !int(row.imageCount,1,20)||!int(row.linkCount,1,20))return false;
+  seen.add(row.selector);
+ }
+ return true;
+}
 function validManualContext(value,createdAt){
  if(value===undefined)return true;
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
@@ -98,7 +119,7 @@ function validManualContext(value,createdAt){
  return true;
 }
 function recordKeys(row,keys){
- const optional=['provenance','detailCandidateUrl','manualContext'].filter(k=>row[k]!==undefined);
+ const optional=['provenance','detailCandidateUrl','manualContext','cardStructure'].filter(k=>row[k]!==undefined);
  return Object.keys(row).sort().join(',')===keys.split(',').concat(optional).sort().join(',');
 }
 function make(input,now=Date.now()){
@@ -109,18 +130,20 @@ function make(input,now=Date.now()){
  if(!validProvenance({sourcePage:page,provenance:input.provenance}))throw Error('图库来源与观察页面不一致');
  if(!validDetail({sourcePage:page,detailCandidateUrl:input.detailCandidateUrl}))throw Error('关联详情链接候选无效');
  if(!validManualContext(input.manualContext,now))throw Error('人工结果页授权上下文无效');
+ if(!validCardStructure(input.cardStructure))throw Error('图片结果卡结构候选无效');
  return {schema:1,candidateId:crypto.randomUUID(),token:crypto.randomUUID(),createdAt:now,expiresAt:now+TTL,
   sourceOrigin:new URL(page).origin,sourcePage:page,sourceTabId:input.sourceTabId,sourceDocumentId:input.sourceDocumentId,
   imageUrl:image,imageHost:new URL(image).hostname,width:input.width,height:input.height,
   ...(input.provenance===undefined?{}:{provenance:input.provenance}),
   ...(input.detailCandidateUrl===undefined?{}:{detailCandidateUrl:input.detailCandidateUrl}),
+  ...(input.cardStructure===undefined?{}:{cardStructure:input.cardStructure}),
   ...(input.manualContext===undefined?{}:{manualContext:{...input.manualContext}}),
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'pending-handoff'};
 }
 function validPending(x,now=Date.now()){
  try{
   const keys='candidateId,createdAt,expiresAt,imageHost,imageUrl,height,license,originalVerified,schema,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,token,verification,width';
-  if(!x||!recordKeys(x,keys)||!validProvenance(x)||!validDetail(x)||!validManualContext(x.manualContext,x.createdAt)||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
+  if(!x||!recordKeys(x,keys)||!validProvenance(x)||!validDetail(x)||!validCardStructure(x.cardStructure)||!validManualContext(x.manualContext,x.createdAt)||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
    !int(x.createdAt,0,8640000000000000)||!int(x.expiresAt,x.createdAt,x.createdAt+TTL)||x.expiresAt<=now||
    !int(x.sourceTabId,0,2147483647)||typeof x.sourceDocumentId!=='string'||!x.sourceDocumentId||x.sourceDocumentId.length>180||
    !int(x.width,1,100000)||!int(x.height,1,100000)||x.verification!=='UNVERIFIED'||x.license!=='UNKNOWN'||x.originalVerified!==false||x.status!=='pending-handoff')return false;
@@ -139,7 +162,7 @@ function savedRows(raw){
 }
 function validSaved(x){
  try{
-  if(!x||!recordKeys(x,'acceptedAt,candidateId,createdAt,height,imageHost,imageUrl,license,originalVerified,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,verification,width')||!validProvenance(x)||!validDetail(x)||!validManualContext(x.manualContext,x.createdAt)||
+  if(!x||!recordKeys(x,'acceptedAt,candidateId,createdAt,height,imageHost,imageUrl,license,originalVerified,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,verification,width')||!validProvenance(x)||!validDetail(x)||!validCardStructure(x.cardStructure)||!validManualContext(x.manualContext,x.createdAt)||
    !uuid(x.candidateId)||!int(x.createdAt,0,8640000000000000)||!int(x.acceptedAt,x.createdAt,8640000000000000)||
    !int(x.sourceTabId,0,2147483647)||typeof x.sourceDocumentId!=='string'||!x.sourceDocumentId||x.sourceDocumentId.length>180||
    !int(x.width,1,100000)||!int(x.height,1,100000)||x.verification!=='UNVERIFIED'||x.license!=='UNKNOWN'||x.originalVerified!==false||x.status!=='received-unverified')return false;
@@ -156,6 +179,8 @@ function sameEvidence(a,b){
    (a.provenance!==undefined&&b.provenance!==undefined&&
     Object.keys(a.provenance).length===Object.keys(b.provenance).length&&
     Object.entries(a.provenance).every(([k,v])=>b.provenance[k]===v)))&&
+  ((a.cardStructure===undefined&&b.cardStructure===undefined)||
+   (a.cardStructure!==undefined&&b.cardStructure!==undefined&&JSON.stringify(a.cardStructure)===JSON.stringify(b.cardStructure)))&&
   ((a.manualContext===undefined&&b.manualContext===undefined)||
    (a.manualContext!==undefined&&b.manualContext!==undefined&&Object.keys(a.manualContext).length===Object.keys(b.manualContext).length&&
     Object.entries(a.manualContext).every(([k,v])=>b.manualContext[k]===v)));
@@ -203,6 +228,7 @@ async function accept(session,local,locks,token,now=Date.now()){
     imageUrl:row.imageUrl,imageHost:row.imageHost,width:row.width,height:row.height,
     ...(row.provenance===undefined?{}:{provenance:row.provenance}),
     ...(row.detailCandidateUrl===undefined?{}:{detailCandidateUrl:row.detailCandidateUrl}),
+    ...(row.cardStructure===undefined?{}:{cardStructure:row.cardStructure}),
     ...(row.manualContext===undefined?{}:{manualContext:{...row.manualContext}}),
     verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'received-unverified'};
    const next=[...rows,accepted];

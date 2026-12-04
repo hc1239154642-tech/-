@@ -115,6 +115,10 @@ controls();refresh();
   const source=document.createElement('p');link(source,'打开观察页面（非认证来源）',row.sourcePage);
   const image=document.createElement('p');link(image,'打开图片候选',row.imageUrl);
   const detail=document.createElement('p');if(row.detailCandidateUrl)link(detail,'打开待核验的关联详情链接',row.detailCandidateUrl);else detail.textContent='未发现可独立核对的关联详情链接。';
+  const structure=document.createElement('p');
+  structure.textContent=row.cardStructure?.candidates?.length
+   ? '结果卡结构候选（非正式规则）：'+row.cardStructure.candidates.slice(0,3).map(x=>x.selector+' × '+x.matchCount).join('；')
+   : '未取得可重复匹配的结果卡结构候选。';
   const note=document.createElement('p');note.textContent='观察站点：'+row.sourceOrigin+'；详情及原图均未认证；不自动下载或导入正式图库。';
   const identity=document.createElement('p');
   identity.textContent=row.manualContext
@@ -125,7 +129,7 @@ controls();refresh();
     : '外部观察';
   const receipt=document.createElement('p');
   receipt.textContent='候选 '+row.candidateId+' · 目标 独立视觉证据库'+(row.acceptedAt?' · 已接收 '+new Date(row.acceptedAt).toLocaleString():' · 待接收');
-  card.append(title,meta,source,image,detail,identity,receipt,note);
+  card.append(title,meta,source,image,detail,structure,identity,receipt,note);
   if(!isPending){const choose=document.createElement('button');choose.type='button';choose.textContent='选择此条证据';choose.onclick=()=>{if(decisionBusy)return;selected=row;updateControls();say('已选择 '+row.candidateId+'；仍为未核验候选。');};card.append(choose);}
   container.append(card);
  }

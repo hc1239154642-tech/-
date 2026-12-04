@@ -10,21 +10,27 @@ const collector=fs.readFileSync('resource/collector.js','utf8');
 const learner=fs.readFileSync('resource/learner.js','utf8');
 const branch=cut(collector,"  if(mode==='image-read'||mode==='image-relation-read')","  // A live, explicitly picked");
 const handler=cut(learner,"$('handoffMarkedImage').onclick=","async function verifyGallerySource");
-const inspect=new Function('mode','kind','e','expected','visible',branch);
+const inspect=new Function('mode','kind','e','expected','visible','document',branch);
 const page='https://www.stocksy.com/search',image='https://images.stocksy.com/assets/photo-123.jpg',detail='https://www.stocksy.com/detail/42';
 function fixture(opts={}){
  let reads=0;
  const e={complete:true,naturalWidth:640,naturalHeight:480,currentSrc:image,...opts.image};
- const anchor={href:opts.href??detail,querySelectorAll:()=>opts.multiple?[e,{}]:[e],
-  hasAttribute:()=>!!opts.download,matches:()=>!!opts.button};
+ const body={localName:'body'},card={localName:'div',classList:['photo-card'],children:[{},{},{},{}],parentElement:body,
+  matches:selector=>selector==='div.photo-card',contains:node=>node===anchor||node===e,
+  querySelectorAll:selector=>selector==='img'?[e]:selector==='a[href]'?[anchor]:[]};
+ const peer={localName:'div',classList:['photo-card']};
+ const anchor={href:opts.href??detail,parentElement:card,querySelectorAll:()=>opts.multiple?[e,{}]:[e],
+  hasAttribute:()=>!!opts.download,matches:selector=>selector==='a[href]'||!!opts.button};
  e.closest=()=>{reads++;return opts.noAnchor?null:anchor;};
- return {e,visible:()=>opts.hidden!==true,get reads(){return reads;}};
+ const document={body,querySelectorAll:selector=>selector==='div.photo-card'?[card,peer]:[]};
+ return {e,document,visible:()=>opts.hidden!==true,get reads(){return reads;}};
 }
 function observe(opts={},mode='image-relation-read'){
- const f=fixture(opts);return inspect(mode,'image',f.e,page,f.visible);
+ const f=fixture(opts);return inspect(mode,'image',f.e,page,f.visible,f.document);
 }
 const base=observe();
-A.deepEqual(base,{status:'image-observed',url:image,width:640,height:480,detailCandidateUrl:detail});
+A.deepEqual(base,{status:'image-observed',url:image,width:640,height:480,detailCandidateUrl:detail,
+ cardStructure:{schema:'jingsou-image-card-structure-1',candidates:[{selector:'div.photo-card',tag:'div',classes:['photo-card'],matchCount:2,childCount:4,imageCount:1,linkCount:1}]}});
 const legacy=fixture();
 A.equal(inspect('image-read','image',legacy.e,page,legacy.visible).detailCandidateUrl,undefined);
 A.equal(legacy.reads,0);
@@ -62,9 +68,12 @@ function runFixture(opts={}){
  let f=runFixture();await f.call();
  A.equal(f.calls,2);A.equal(f.puts,1);A.equal(f.tabs,1);
  A.equal(f.saved.detailCandidateUrl,detail);A.equal(f.saved.originalVerified,false);
+ A.equal(f.saved.cardStructure.candidates[0].selector,'div.photo-card');
  A.equal(f.saved.sourceDocumentId,'doc-1');
  console.log('PASS actual learner handler hands two matching reads to the existing candidate ledger');
- for(const opts of [{second:{detailCandidateUrl:page}},{second:{width:800}},{second:{url:detail}},{changedDoc:true},{changedUrl:true},{first:{status:'unavailable'}}]){
+ for(const opts of [{second:{detailCandidateUrl:page}},{second:{width:800}},{second:{url:detail}},
+ {second:{cardStructure:{schema:'jingsou-image-card-structure-1',candidates:[]}}},
+ {changedDoc:true},{changedUrl:true},{first:{status:'unavailable'}}]){
   f=runFixture(opts);await A.rejects(f.call);A.equal(f.puts,0);A.equal(f.tabs,0);
  }
  console.log('PASS changing page, document, image, dimensions or relation aborts before handoff');
