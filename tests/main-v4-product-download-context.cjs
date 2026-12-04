@@ -83,6 +83,7 @@ async function exerciseCardActions(source,assert){
     ['copy duplicate','copy',(st,d,p)=>{if(p==='read')d.images.push({...d.images[0]})},0,0,0],
     ['copy late receipt','copy',(st,d,p)=>{if(p==='copy')st.taskId='other'},1,0,0],
     ['verify stable','verify',null,0,1,1],
+    ['verify permission in initial click turn','verify',(st,d,p)=>{if(p==='read')st.readStarted=true;if(p==='permission'&&st.readStarted)throw Error('permission after async storage read')},0,1,1],
     ['verify old generation','verify',(st,d,p)=>{if(p==='before')st.taskCreatedAt=8},0,0,0],
     ['verify duplicate','verify',(st,d,p)=>{if(p==='read')d.images.push({...d.images[0]})},0,0,0],
     ['verify disk changed','verify',(st,d,p)=>{if(p==='read')d.images[0].url='other'},0,0,0],
