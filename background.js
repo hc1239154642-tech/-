@@ -1125,11 +1125,14 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
 
   const results = [];
   const tabs = [];
+  const ownerCurrent=async()=>!options.isCurrent||await options.isCurrent()===true;
+  const initialGroup=groupKey?await readGalleryTask(groupKey):null;
+  const groupCurrent=async()=>{if(!groupKey)return ownerCurrent();const live=await readGalleryTask(groupKey);return Boolean(initialGroup&&live&&live.taskId===groupKey&&live.createdAt===initialGroup.createdAt)&&await ownerCurrent();};
   for (const engine of engines) {
     let tab,report,status,errorMessage;
     try {
-      if(options.isCurrent&&!options.isCurrent())throw Error("SEARCH_TASK_CHANGED");
-      await assertDispatchSnapshot([engine]);
+      const isCurrent=async()=>{if(!await groupCurrent())return false;await assertDispatchSnapshot([engine]);return groupCurrent();};
+      if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
       const searchValue = engine.mode === "url" ? sourceUrl || value : value;
       const definition = customReverseDefinition(engine.mode, engine.home || engine.template, "", engine.uploadSelector, engine.uploadFlow, engine.uploadRule);
       const origin = new URL(definition.home || definition.template).origin;
@@ -1142,6 +1145,7 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
       }
       const url = buildEngineUrl(definition, searchValue);
       if (new URL(url).origin !== origin) throw Error("搜图网址超出已授权的网站范围");
+      if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
       tab = groupKey ? (await createCollectorTab(url, groupKey, groupTitle)).tab :
         await chrome.tabs.create({url, active: tabs.length === 0});
       tabs.push({tabId: tab.id, engineId: engine.id, engineName: engine.name, createdAt: Date.now(), origin});
@@ -1150,24 +1154,25 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         await waitForTabReady(tab.id,18000);
         const entry=(await chrome.tabs.get(tab.id)).url||url;
         let boundDoc=null;
-        const isCurrent=async()=>{await assertDispatchSnapshot([engine]);return (!options.isCurrent||options.isCurrent())&&(!groupKey||Boolean(await readGalleryTask(groupKey)));};
+        if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
         uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
           async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
           fn=>fn(),{resolveEntry:false});
         if(options.onResult&&definition.uploadFlow){const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,isCurrent);if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");report={cards,documentId:uploadReceipt.documentId,entry:uploadReceipt.resultUrl||entry};}
       }
+      if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
       status=definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened";
     } catch (error) {
       report=null;status=tab?"manual":"failed";errorMessage=error.message;
     }
-    if(options.onResult)await options.onResult(engine,tab,report,status,errorMessage);
+    if(options.onResult&&await groupCurrent())await options.onResult(engine,tab,report,status,errorMessage);
     results.push({name:engine.name,status,...(errorMessage?{error:errorMessage}:{})});
   }
-  if (!groupKey && tabs.length > 1) {
+  if (!groupKey && tabs.length > 1 && await ownerCurrent()) {
     const groupId = await chrome.tabs.group({tabIds: tabs.map(tab => tab.tabId)});
     await chrome.tabGroups.update(groupId, {title: groupTitle, color: "blue"});
   }
-  if (tabs.length&&(!options.isCurrent||options.isCurrent())) await chrome.storage.local.set({lastSearchTabs: tabs});
+  if (tabs.length&&await groupCurrent()) await chrome.storage.local.set({lastSearchTabs: tabs});
   return {results};
 }
 
@@ -2769,6 +2774,11 @@ async function waitForVisualSearchResults(tabId, engine, timeoutMs = 45000, uplo
       const tab=await requireCollectorTab(tabId);
       if(tab.pendingUrl||tab.status!=="complete"){await new Promise(resolve=>setTimeout(resolve,1200));continue;}
       if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
+        if(engine.id==="sogou-visual"){
+          const receipt=await session.capture(tab.url);
+          const [{result}]=await executePageScript(tabId,{expectedUrl:receipt.url,documentId:receipt.documentId},{target:{tabId},func:inspectVisualSearchResults,args:[engine.id,uploadStartUrl,true]});
+          if(result?.sogouSiteError)throw Error("SOGOU_SITE_REJECTED_UPLOAD: 搜狗页面明确显示上传失败/检查网络");
+        }
         try{const first=await readBoundReadinessImages(tabId,engine,tab.url,session);if(first)return first;}
         catch(error){if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,1200));continue;}if(/TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;last="结果图片尚不可读";}
       }
