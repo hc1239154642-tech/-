@@ -41,7 +41,8 @@ async function verify(context,deps){
     !target||target.id!==context.tabId||typeof target.url!=='string'||
     typeof target.origin!=='string'||typeof documentId!=='string'||!documentId||documentId.length>180)
   throw Error('人工结果页学习器环境或文档身份无效');
- const saved=await chrome.storage.local.get(['manualResultPageGrants','manualHandoffHistory','manualResultPageSnapshots']);
+ const keys=['manualResultPageGrants','manualHandoffHistory','manualResultPageSnapshots'];
+ const saved=await chrome.storage.local.get(keys);
  const grants=Array.isArray(saved.manualResultPageGrants)?saved.manualResultPageGrants:[];
  const matchingGrants=grants.filter(row=>row?.token===context.grantToken);
  if(matchingGrants.length!==1)throw Error('人工结果页只读凭证不存在或身份重复');
@@ -59,12 +60,13 @@ async function verify(context,deps){
   throw Error('人工结果页授权范围无效');
  const tab=await chrome.tabs.get(context.tabId);
  let page;try{page=new URL(tab?.url||'');}catch{throw Error('人工结果页标签地址无效');}
- if(tab?.id!==context.tabId||tab.status!=='complete'||tab.url!==target.url||
+ if(tab?.id!==context.tabId||tab.status!=='complete'||tab.pendingUrl||tab.url!==target.url||
     page.protocol!=='https:'||page.username||page.password||page.port||page.hash||
     page.origin!==grant.origin||page.origin+page.pathname!==grant.pageUrl)
   throw Error('人工结果页标签、路径或文档已变化');
  const history=Array.isArray(saved.manualHandoffHistory)?saved.manualHandoffHistory:[];
- if(!history.some(row=>row?.handoffId===grant.handoffId&&row?.engineId===context.engineId&&
+ const matchingHistory=history.filter(row=>row?.handoffId===grant.handoffId);
+ if(matchingHistory.length!==1||!matchingHistory.some(row=>row?.engineId===context.engineId&&
     row?.tabId===context.tabId&&row?.status==='RESULTS_PAGE_CONFIRMED'&&
     row?.documentId===documentId&&row?.targetOrigin===grant.origin&&row?.grantExpiresAt===grant.expiresAt))
   throw Error('人工结果页确认历史已变化');
@@ -82,6 +84,16 @@ async function verify(context,deps){
  }else if(grant.snapshotId!==undefined||grant.capturedAt!==undefined||matchingSnapshots.length){
   throw Error('未确认结构样本的授权记录包含冲突回执');
  }
+ // Re-read only this grant's records; unrelated history changes do not invalidate it.
+ const latest=await chrome.storage.local.get(keys);
+ const select=(rows,predicate)=>Array.isArray(rows)?rows.filter(predicate):[];
+ if(JSON.stringify(select(latest.manualResultPageGrants,row=>row?.token===context.grantToken))!==JSON.stringify(matchingGrants)||
+    JSON.stringify(select(latest.manualHandoffHistory,row=>row?.handoffId===grant.handoffId))!==JSON.stringify(matchingHistory)||
+    JSON.stringify(select(latest.manualResultPageSnapshots,row=>row?.grantToken===context.grantToken))!==JSON.stringify(matchingSnapshots))
+  throw Error('人工结果页授权记录在核验期间已变化');
+ const finalTab=await chrome.tabs.get(context.tabId);
+ if(finalTab?.id!==context.tabId||finalTab.status!=='complete'||finalTab.pendingUrl||finalTab.url!==tab.url)
+  throw Error('人工结果页标签在核验期间已变化');
  // Storage, tab and permission reads are asynchronous. Never return a grant
  // that expired (or whose clock became invalid) while those reads were pending.
  const finalNow=typeof deps?.now==='function'?deps.now():Date.now();

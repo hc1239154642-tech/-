@@ -249,9 +249,9 @@ AUTHORIZED = {
     },
     'visual-v4/manual-result-learner-bridge.js': {
         'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),
-        'after': ('100644', '6e8ab7537d9a1119c690a9ee4693ecbcc3e2f3f4'),
-        'test': 'tests/main-v4-manual-grant-clock-fence.cjs',
-        'test_blob': ('100644', 'e7ab034494ac44062e8a5cfda098183707009390'),
+        'after': ('100644', '6ca79c6d79cfe3e9c5b1ac2ccd98b22d3aa68788'),
+        'test': 'tests/main-v4-manual-grant-integrity.cjs',
+        'test_blob': ('100644', '781ef9fb7bc5e62495c21f99df7161ba1a382025'),
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
@@ -358,6 +358,8 @@ def check(ref):
             raise ValueError('batch 1 regression or audit identity mismatch: '+name)
     if candidate.get('tests/main-v4-bookmark-result-fence.cjs') != ('100644', '762907433afd12b6ab6790a7a45137b91fa12956'):
         raise ValueError('prior bookmark result fence regression identity mismatch')
+    if candidate.get('tests/main-v4-manual-grant-clock-fence.cjs') != ('100644', 'e7ab034494ac44062e8a5cfda098183707009390'):
+        raise ValueError('prior manual grant clock regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
