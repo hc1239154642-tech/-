@@ -17,11 +17,16 @@ with sync_playwright() as p:
   box=page.evaluate('''label=>{const e=[...toolsRoot.querySelectorAll('button')].find(b=>b.textContent===label),r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}''',label);page.mouse.click(*box)
  def count():return page.evaluate("messages.filter(m=>m.type==='jingsouActionChainControl').length")
  page.evaluate("toolsRoot.querySelector('button').click()");assert count()==0
- print('PASS trusted controls only, closed shadow',flush=True)
+ assert page.evaluate("toolsRoot.querySelector('button').getAttribute('aria-expanded')==='false'&&toolsRoot.querySelector('div[hidden]')!==null")
+ button('人工标记');assert page.evaluate("toolsRoot.querySelector('button').getAttribute('aria-expanded')==='true'")
+ button('人工标记');assert page.evaluate("toolsRoot.querySelector('button').getAttribute('aria-expanded')==='false'")
+ assert count()==0
+ button('人工标记')
+ print('PASS trusted controls only, closed shadow, default recording and optional marker palette',flush=True)
  button('搜索入口');page.wait_for_selector('[data-jingsou-feature-picker]',state='attached');r=page.locator('input[type=search]').bounding_box();page.mouse.click(r['x']+10,r['y']+10);page.wait_for_function('picks.length===1');assert page.evaluate("picks[0].status==='selected'&&ResourceCollector.markPageFeature(location.href,'search',picks[0].token,'verify').status==='current'&&clicked===0")
  button('详情');page.wait_for_selector('[data-jingsou-feature-picker]',state='attached');r=page.locator('article a').bounding_box();page.mouse.click(r['x']+3,r['y']+3);page.wait_for_function('picks.length===2');assert page.evaluate("picks[1].status==='selected'&&clicked===0")
  print('PASS two consecutive actual read-only marks in the same recording',flush=True)
- button('筛选');page.wait_for_selector('[data-jingsou-feature-picker]',state='attached');page.keyboard.press('Escape');page.wait_for_function('picks.length===3');assert page.evaluate("picks[2].status==='cancelled'&&clicked===0")
+ button('搜索入口');page.wait_for_selector('[data-jingsou-feature-picker]',state='attached');page.keyboard.press('Escape');page.wait_for_function('picks.length===3');assert page.evaluate("picks[2].status==='cancelled'&&clicked===0&&ResourceCollector.markPageFeature(location.href,'search',picks[0].token,'verify').status==='current'")
  page.locator('#site').click();assert page.evaluate('clicked')==1
  print('PASS cancel returns to ordinary site operation',flush=True)
  button('结束录制');page.wait_for_selector('[data-jingsou-action-tools]',state='detached');m=page.evaluate('messages');events=[x['event'] for x in m if x.get('kind')=='event'];assert sum(x['kind']=='open-trigger' for x in events)==1 and not any('PRIVATE_VALUE' in json.dumps(x) or 'SECRET' in json.dumps(x) for x in events);assert m[-1]['kind']=='stopped'

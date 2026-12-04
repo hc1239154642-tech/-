@@ -533,7 +533,9 @@ function markPageFeature(expected,kind,token,mode='pick',timeout=30000){
   state.records.delete(kind);e.click();return {status:'click-dispatched'};
  }
  if(state.active||document.visibilityState!=='visible'||scope===false)return {status:'unavailable'};
- state.active=true;state.records.delete(kind);
+ // Keep the prior receipt until a new valid selection replaces it. Cancellation
+ // cannot erase a previous observation; verify still checks live structure/TTL.
+ state.active=true;
  return new Promise(resolve=>{
   const overlay=document.createElement('div');overlay.style.cssText='all:initial!important;display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;pointer-events:auto!important;cursor:crosshair!important;';overlay.setAttribute('data-jingsou-feature-picker','');
   const shadow=overlay.attachShadow({mode:'closed'}),tip=document.createElement('div'),outline=document.createElement('div');
@@ -902,14 +904,17 @@ function observeActionTrace(expected,token,mode,remaining=120000,toolbar=false){
   const shadow=mark.attachShadow({mode:'closed'}),box=document.createElement('div');box.style.cssText='display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:90vw;font:13px system-ui;color:white';
   const status=document.createElement('span');status.textContent='镜搜：录制中 · 只读';box.append(status);
   const buttons=[];let pending=false;
+  const toggle=document.createElement('button');toggle.type='button';toggle.textContent='人工标记';toggle.setAttribute('aria-expanded','false');toggle.style.cssText='font:13px system-ui;padding:5px 8px;color:#142338;background:#fff;border:1px solid #aab8c8;border-radius:3px;cursor:pointer';
+  const palette=document.createElement('div');palette.hidden=true;palette.style.cssText='flex-basis:100%;';
+  toggle.onclick=ev=>{ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||pending||state.state!=='recording'||!valid())return;palette.hidden=!palette.hidden;toggle.setAttribute('aria-expanded',String(!palette.hidden));};box.append(toggle);
   for(const [kind,label] of [['trigger','弹窗'],['search','搜索入口'],['upload','上传'],['results','结果区'],['image','图片'],['detail','详情'],['pagination','翻页'],['filter','筛选'],['stop','结束录制']]){
-   const button=document.createElement('button');button.type='button';button.textContent=label;button.style.cssText='font:13px system-ui;padding:5px 8px;color:#142338;background:#fff;border:1px solid #aab8c8;border-radius:3px;cursor:pointer';buttons.push(button);box.append(button);
-   button.onclick=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||pending||state.state!=='recording'||!valid())return;pending=true;buttons.forEach(b=>b.disabled=true);status.textContent=kind==='stop'?'正在结束…':'请在网页点选对应控件，Esc 取消';
+   const button=document.createElement('button');button.type='button';button.textContent=label;button.style.cssText='font:13px system-ui;padding:5px 8px;color:#142338;background:#fff;border:1px solid #aab8c8;border-radius:3px;cursor:pointer';buttons.push(button);(kind==='stop'?box:palette).append(button);
+   button.onclick=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();if(!ev.isTrusted||pending||state.state!=='recording'||!valid())return;pending=true;toggle.disabled=true;buttons.forEach(b=>b.disabled=true);status.textContent=kind==='stop'?'正在结束…':'请在网页点选对应控件，Esc 取消';
     try{const r=await chrome.runtime.sendMessage({type:'jingsouActionChainControl',token,kind});status.textContent=r?.ok?(kind==='stop'?'记录已结束':'已标记，继续录制'):'未确认：'+String(r?.error||'学习台未响应').slice(0,100);}
-    catch{status.textContent='学习台未响应，请返回学习台核对';}finally{pending=false;buttons.forEach(b=>b.disabled=false);}
+    catch{status.textContent='学习台未响应，请返回学习台核对';}finally{pending=false;toggle.disabled=false;buttons.forEach(b=>b.disabled=false);}
    };
   }
-  shadow.append(box);
+  box.append(palette);shadow.append(box);
  }
  const names=['click','change','submit','scroll'],duration=chain?Math.max(1,Math.min(120000,Number(remaining)||1)):120000,deadline=Date.now()+duration;let timer,watch,lastScroll=0,lastRoute=location.href,lastStructure='',lastScan=0,lastSignals=signals(),lastResultContent=null;const scanShadows=()=>{if(!scoped)return;const queue=[document];let budget=1500;while(queue.length&&budget>0){const root=queue.shift();for(const node of root.querySelectorAll('*')){if(--budget<0)break;const sr=node.shadowRoot;if(!sr||sr.querySelector('input[type=password]'))continue;if(!shadowRoots.has(sr)&&shadowRoots.size<32){shadowRoots.add(sr);for(const name of names)sr.addEventListener(name,record,true);}if(shadowRoots.has(sr))queue.push(sr);}}};
  state.finish=reason=>{if(state.state!=='recording')return;state.state=reason;for(const n of names)document.removeEventListener(n,record,true);for(const sr of shadowRoots)for(const n of names)sr.removeEventListener(n,record,true);shadowRoots.clear();window.removeEventListener('pagehide',leave,true);clearTimeout(timer);clearInterval(watch);mark.remove();emit(reason,state.events.length);};

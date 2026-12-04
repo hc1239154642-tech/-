@@ -69,8 +69,8 @@ jobs:
           from pathlib import Path
           d=json.loads((Path(os.environ['RUNNER_TEMP'])/'jingsou-original-regression.json').read_text())
           assert d['head']==os.environ['GITHUB_SHA'], 'wrong tested commit'
-          assert d['total']>=258 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
-          for name in ['main-v4-photo-legacy-fence.cjs','main-v4-bookmark-result-fence.cjs','main-v4-manual-grant-clock-fence.cjs','main-v4-fluxdown-handoff-fence.cjs','main-v4-bookmark-gallery-bridge.cjs','main-v4-final-bookmark-retry.cjs','main-v4-final-legacy-migration.cjs','main-v4-final-entry-rebind.cjs','main-v4-review-bookmark-reopen.cjs','main-v4-popup-clipboard-button.cjs','main-v4-product-evidence-refresh.cjs','main-v4-product-upload-ready.cjs','main-v4-product-pixel-retention.cjs','main-v4-learner-toolbar-controller.cjs']:
+          assert d['total']>=259 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
+          for name in ['main-v4-photo-legacy-fence.cjs','main-v4-bookmark-result-fence.cjs','main-v4-manual-grant-clock-fence.cjs','main-v4-fluxdown-handoff-fence.cjs','main-v4-bookmark-gallery-bridge.cjs','main-v4-final-bookmark-retry.cjs','main-v4-final-legacy-migration.cjs','main-v4-final-entry-rebind.cjs','main-v4-review-bookmark-reopen.cjs','main-v4-popup-clipboard-button.cjs','main-v4-product-evidence-refresh.cjs','main-v4-product-upload-ready.cjs','main-v4-product-pixel-retention.cjs','main-v4-learner-toolbar-controller.cjs','main-v4-learner-marker-archive.cjs']:
               new=[r for r in d['results'] if r['file']==name]
               assert len(new)==1 and new[0]['code']==0, 'compatibility regression missing: '+name
           PY
@@ -102,6 +102,11 @@ jobs:
         run: |
           python tests/g-action-chain-dom.py
           python tests/main-v4-learner-toolbar-dom.py
+      - name: Four-panel navigation and candidate-to-resource product flow
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          python tests/main-v4-four-panel-product-dom.py
+          python tests/v4-imu-discovery-dom.py
       - name: Offline actual Chromium popup worker gallery smoke
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-chromium-original-search.py

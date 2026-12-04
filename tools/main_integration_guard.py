@@ -13,23 +13,59 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/v4-imu-discovery-dom.py': {
+        'before': ('100644', '273481ad2414b964fde657c086fb0dc4c0110d3e'),
+        'after': ('100644', 'a3f8b7df1f10870e371e042a41412960f3ba56f2'),
+        'test': 'tests/v4-imu-discovery-dom.py',
+        'test_blob': ('100644', 'a3f8b7df1f10870e371e042a41412960f3ba56f2'),
+    },
+    'popup-workspaces.css': {
+        'before': ('100644', 'bc091a6b4685196d5a2ed4236227d5a9ecda44bc'),
+        'after': ('100644', '8d378abda8ecda8d45b30a24346b53b5fe4a6b49'),
+        'test': 'tests/main-v4-four-panel-product-dom.py',
+        'test_blob': ('100644', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'),
+    },
+    'popup.html': {
+        'before': ('100644', '3920a6670f60bf257cdecaf08d07d4abb8d14f30'),
+        'after': ('100644', 'c2e00cd9ba5d41f51f1717a9a2250f24219f7667'),
+        'test': 'tests/main-v4-four-panel-product-dom.py',
+        'test_blob': ('100644', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'),
+    },
+    'diagnostic-bugchain.js': {
+        'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
+        'after': ('100644', '1f784f7b4b3963105a1e0e0d1b70da7a3a2ffa77'),
+        'test': 'tests/main-v4-learner-marker-archive.cjs',
+        'test_blob': ('100644', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'),
+    },
+    'adapters/upload-confirmation.js': {
+        'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
+        'after': ('100644', 'c52a484b69a50449e1710599ecbb1bdbb0429cad'),
+        'test': 'tests/main-v4-learner-marker-archive.cjs',
+        'test_blob': ('100644', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'),
+    },
+    'resource/adaptive.js': {
+        'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
+        'after': ('100644', '63f12f2ac9637df1c9ee3bf917e685d33c7b72c5'),
+        'test': 'tests/main-v4-learner-marker-archive.cjs',
+        'test_blob': ('100644', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'),
+    },
     'resource/collector.js': {
         'before': ('100644', '20ff623d456e0230a82960163b65b1c6ba51dc38'),
-        'after': ('100644', '3360c34647248c77c957e16b09d392e9f031aa4e'),
+        'after': ('100644', '4ef9bf129961b549eaeb86848885e04590a4eb06'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
-        'test_blob': ('100644', '8afa646cf4e83cbbc06ecbb291c95c9a09aec782'),
+        'test_blob': ('100644', '7923f66c067773ce464823dc2b1437381a806cb7'),
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'bad74b3a910d61b3b60f87382b2d099e61e013e6'),
+        'after': ('100644', '963adb999edc63696c42fc199df5cd1eea872948'),
         'test': 'tests/main-v4-learner-toolbar-controller.cjs',
-        'test_blob': ('100644', 'b788701e09dd372844e36eda1abf70e709ebcc81'),
+        'test_blob': ('100644', 'd65baa204c2874ae1439368048e6457d58e944d1'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '7cb7aacfdc0fae4d3d022393a12298cc73ddb0f4'),
+        'after': ('100644', '2b4429e757cf8377431387b56c0a6f310062bfca'),
         'test': 'tests/main-v4-learner-toolbar-controller.cjs',
-        'test_blob': ('100644', 'b788701e09dd372844e36eda1abf70e709ebcc81'),
+        'test_blob': ('100644', 'd65baa204c2874ae1439368048e6457d58e944d1'),
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
@@ -75,9 +111,9 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', '7c1163a43aa7088139fccce00439b95b1a9481f0'),
-        'test': 'tests/main-v4-popup-clipboard-button.cjs',
-        'test_blob': ('100644', 'c27ae21dde798228490bfcd4bff101778c07f968'),
+        'after': ('100644', 'f2839e7f326e1f18db53478f804dea4183b9ac67'),
+        'test': 'tests/main-v4-four-panel-product-dom.py',
+        'test_blob': ('100644', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'),
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
@@ -141,9 +177,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'f5ccb739d86f4a933071d50828d3ae80bda27ea5'),
-        'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
-        'test_blob': ('100644', '0d3dd85389eb7829a4c006401d0554a4fc9434b6'),
+        'after': ('100644', 'b8c6fcc624ecf8c74ed8d7be41b5a986c6ad2ce7'),
+        'test': 'tests/v4-imu-discovery-dom.py',
+        'test_blob': ('100644', 'a3f8b7df1f10870e371e042a41412960f3ba56f2'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
@@ -247,6 +283,9 @@ def check(ref):
         if actual != sha:
             raise ValueError('archive pin moved: ' + refname)
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
+    for name, sha in [('tests/main-v4-learner-toolbar-controller.cjs', 'd65baa204c2874ae1439368048e6457d58e944d1'), ('tests/main-v4-learner-toolbar-dom.py', '7923f66c067773ce464823dc2b1437381a806cb7'), ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'), ('tests/main-v4-four-panel-product-dom.py', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'), ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'), ('tests/main-v4-bookmark-gallery-bridge-dom.py', '0d3dd85389eb7829a4c006401d0554a4fc9434b6')]:
+        if candidate.get(name) != ('100644', sha):
+            raise ValueError('workspace regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-product-pixel-retention.cjs') != ('100644', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'):
         raise ValueError('pixel retention regression identity mismatch')
     for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', 'bf874385fb44b46f10099e43ff6e97cb05edd662')]:
