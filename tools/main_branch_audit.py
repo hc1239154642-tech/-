@@ -5,6 +5,8 @@ from pathlib import Path
 
 INVENTORY = 'docs/source-audit/BRANCH-HEAD-INVENTORY-2026-12-04.json'
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
+RETENTION_REF = 'archive/all-recorded-heads-20261204'
+RETENTION_TIP = '4ecdd09ecea8a3846f52a4fe2a79f368accf2bf4'
 
 def git(*args):
     return subprocess.check_output(['git', *args], stderr=subprocess.PIPE)
@@ -39,17 +41,33 @@ def classify(branch, canonical, archived, bases):
         rows.append({'path':p, 'branch':b, 'canonical':c, 'state':state})
     return rows
 
+def validate_retention(pins, current, ancestors, retained):
+    if current.get(RETENTION_REF) != RETENTION_TIP:
+        raise ValueError('history retention archive pin missing or moved')
+    if RETENTION_TIP in ancestors:
+        raise ValueError('archive-only retention commit must never enter product history')
+    missing = set(pins.values()) - retained
+    if missing:
+        raise ValueError('history retention archive missing recorded heads: '+', '.join(sorted(missing)))
+    return {'ref':RETENTION_REF,'tip':RETENTION_TIP,'recorded_unique_heads':len(set(pins.values())),
+            'retained_recorded_heads':len(set(pins.values())), 'archive_only':True}
+
+
 def audit(candidate, source, pins, current, archived_rows):
     canonical = tree(source)
     merged = tree(candidate)
     archived = {(r['original'], tuple(merged[r['archive']])) for r in archived_rows
                 if r['archive'] in merged and merged[r['archive']][2] == r['blob']}
     ancestors = set(git('rev-list', candidate).decode().splitlines())
+    retention = validate_retention(pins,current,ancestors,set(git('rev-list',RETENTION_TIP).decode().splitlines()))
     heads = set(pins.values()) | set(current.values())
     results = {}
     for sha in sorted(heads):
         try:
             git('cat-file', '-e', sha+'^{commit}')
+            if sha == RETENTION_TIP:
+                results[sha] = {'relation':'ARCHIVE_RETENTION_ONLY', 'paths':[]}
+                continue
             if sha in ancestors:
                 results[sha] = {'relation':'ANCESTOR', 'paths':[]}
                 continue
@@ -65,7 +83,7 @@ def audit(candidate, source, pins, current, archived_rows):
              'state':'UNCHANGED' if pins.get(n)==current.get(n) else 'MOVED_OR_NEW_OR_MISSING',
              'cleanup':'BLOCKED'} for n in sorted(set(pins)|set(current))]
     return {'candidate':candidate,'source':source,'recorded_refs':len(pins),'current_refs':len(current),
-            'unique_heads':len(heads),'refs':refs,'heads':results,'cleanup':'BLOCKED',
+            'unique_heads':len(heads),'refs':refs,'heads':results,'history_retention':retention,'cleanup':'BLOCKED',
             'scope':'Graph and blob audit only; no semantic retirement authorized.'}
 
 def self_test():
@@ -75,7 +93,15 @@ def self_test():
     assert {r['path']:r['state'] for r in rows}=={'same':'CANONICAL_IDENTICAL','archive':'ARCHIVED_NOT_ACTIVE','different':'DIFFERENT_UNREVIEWED','only':'BRANCH_ONLY_UNREVIEWED','removed':'BRANCH_DELETION_NOT_APPROVED'}
     assert classify({'a':a},{'a':b},set(),[{'a':a}])==[]
     assert classify({'a':a},{'a':b},set(),[{'a':a},{'a':b}])[0]['state']=='DIFFERENT_UNREVIEWED'
-    print('PASS branch path identity classification and multiple-base conservative union')
+    assert validate_retention({'a':'x','b':'y'},{RETENTION_REF:RETENTION_TIP},set(),{'x','y'})['retained_recorded_heads']==2
+    for current, ancestors, retained in [({},set(),{'x','y'}),({RETENTION_REF:'wrong'},set(),{'x','y'}),({RETENTION_REF:RETENTION_TIP},{RETENTION_TIP},{'x','y'}),({RETENTION_REF:RETENTION_TIP},set(),{'x'})]:
+        try:
+            validate_retention({'a':'x','b':'y'},current,ancestors,retained)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('unverified archive retention accepted')
+    print('PASS branch path classification, multiple-base union, archive pin and reachability fences')
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--candidate',default='HEAD');p.add_argument('--output',type=Path);p.add_argument('--self-test',action='store_true');a=p.parse_args()

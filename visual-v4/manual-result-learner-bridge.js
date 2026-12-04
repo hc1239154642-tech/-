@@ -48,7 +48,7 @@ async function verify(context,deps){
  const grant=matchingGrants[0];
  if(grant.engineId!==context.engineId||grant.tabId!==context.tabId||grant.documentId!==documentId||
     typeof grant.handoffId!=='string'||!UUID.test(grant.handoffId)||
-    !Number.isSafeInteger(grant.authorizedAt)||grant.authorizedAt>now||
+    !Number.isSafeInteger(grant.authorizedAt)||grant.authorizedAt<0||grant.authorizedAt>now||
     !Number.isSafeInteger(grant.expiresAt)||grant.expiresAt!==grant.authorizedAt+5*60*1000||grant.expiresAt<=now||
     !['READ_ONLY_PAGE_CONFIRMED','READ_ONLY_STRUCTURE_CAPTURED'].includes(grant.status)||
     grant.readOnly!==true||grant.automatedUpload!==false||grant.automatedSubmit!==false||grant.automatedCollection!==false)
@@ -82,6 +82,11 @@ async function verify(context,deps){
  }else if(grant.snapshotId!==undefined||grant.capturedAt!==undefined||matchingSnapshots.length){
   throw Error('未确认结构样本的授权记录包含冲突回执');
  }
+ // Storage, tab and permission reads are asynchronous. Never return a grant
+ // that expired (or whose clock became invalid) while those reads were pending.
+ const finalNow=typeof deps?.now==='function'?deps.now():Date.now();
+ if(!Number.isSafeInteger(finalNow)||finalNow<now||finalNow>=grant.expiresAt)
+  throw Error('人工结果页授权在核验期间已过期或时钟无效');
  return Object.freeze({engineId:grant.engineId,handoffId:grant.handoffId,grantExpiresAt:grant.expiresAt,
   ...(structureEvidence?{structureSnapshotId:structureEvidence.snapshotId,structureCapturedAt:structureEvidence.capturedAt}:{})});
 }

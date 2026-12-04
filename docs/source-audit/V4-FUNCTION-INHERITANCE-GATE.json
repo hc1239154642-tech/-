@@ -60,9 +60,10 @@
         "tests/m153-cross-module-acceptance.cjs",
         "tests/m153-dispatcher-uniqueness.cjs",
         "tests/m153-bookmark-collection-identity.cjs",
-        "tests/m153-bookmark-collection-history.cjs"
+        "tests/m153-bookmark-collection-history.cjs",
+        "tests/main-v4-bookmark-result-fence.cjs"
       ],
-      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing",
+      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN",
       "review_evidence": []
     },
     {
@@ -111,9 +112,10 @@
         "tests/manual-handoff-runtime.cjs",
         "tests/m159-manual-grant-learner-bridge.cjs",
         "tests/m150-unified-action-session.cjs",
-        "tests/m150-photo-batch-recovery.cjs"
+        "tests/m150-photo-batch-recovery.cjs",
+        "tests/main-v4-manual-grant-clock-fence.cjs"
       ],
-      "gap": "current read-only manual v2 and formal evidence model verified locally; M151 v1 shared schema not direct substitute; unified compatibility mapping and Windows restart pending",
+      "gap": "current read-only manual v2 and formal evidence model verified locally; M151 v1 shared schema not direct substitute; unified compatibility mapping and Windows restart pending; B03 closes asynchronous grant expiry/clock race (5-case local regression); native host and complete historical handoff mapping OPEN",
       "review_evidence": []
     },
     {
@@ -135,7 +137,7 @@
         "tests/ad-full-original-regression.py",
         "tools/with_alpha4_replay.py"
       ],
-      "gap": "local split 238/244 scripts pass; 6 missing Git history; new merged-tree CI not run",
+      "gap": "B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN",
       "review_evidence": []
     },
     {

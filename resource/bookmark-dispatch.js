@@ -66,9 +66,11 @@
      const sample=value.sample;
      if(!sample||sample.searchTaskId!==plan.searchTaskId||sample.targetRunId!==target.targetRunId||
         !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
-        typeof sample.url!=='string'||safeTargetUrl(sample.url)!==sample.url||
-        !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200)
-      throw Error('原生搜索执行器缺少有效的文档级结果样本');
+        typeof sample.url!=='string'||safeTargetUrl(sample.url)!==sample.url||sample.url!==target.url||
+        !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200||
+        !sample.items.every(item=>typeof item?.url==='string'&&safeTargetUrl(item.url)===item.url)||
+        new Set(sample.items.map(item=>item.url)).size<2)
+      throw Error('原生搜索执行器缺少与本次目标一致的独立文档级结果样本');
     }else if(value.sample!==undefined||!Number.isSafeInteger(value.tabId)||value.tabId<0)
      throw Error('Google site 定向打开回执缺少有效标签页身份或携带了原生采集样本');
     results.push({id:target.id,targetRunId:target.targetRunId,status:expectedStatus==='verified'?'completed':'opened',value});

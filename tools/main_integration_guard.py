@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Initial V4 integration admission only: no writes, no merge, no cleanup.
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
-Exit 0 means source preservation including the exact B02 authorized delta and legacy archive pins, NOT release approval.
+Exit 0 means source preservation including exact B02/B03 authorized deltas and legacy archive pins, NOT release approval.
 """
 import argparse, json, subprocess, sys
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
@@ -9,10 +9,22 @@ SOURCE_TREE = 'fb9fd429b0741f30b46ac2d788926b8f94995b52'
 OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
 OLD_TREE = 'aa7d78608486a95b69b8ac02bd4cb73cf06ef21a'
 LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
-# One explicit reviewed repair. Every other original path and mode stays locked.
+# Explicit tested repairs only. Every other original path and mode stays locked.
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'resource/bookmark-dispatch.js': {
+        'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
+        'after': ('100644', '7e515e5e72e47de6cf8a9f6b8951831bc697b33b'),
+        'test': 'tests/main-v4-bookmark-result-fence.cjs',
+        'test_blob': ('100644', '762907433afd12b6ab6790a7a45137b91fa12956'),
+    },
+    'visual-v4/manual-result-learner-bridge.js': {
+        'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),
+        'after': ('100644', '6e8ab7537d9a1119c690a9ee4693ecbcc3e2f3f4'),
+        'test': 'tests/main-v4-manual-grant-clock-fence.cjs',
+        'test_blob': ('100644', 'e7ab034494ac44062e8a5cfda098183707009390'),
+    },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
         'after': ('100644', '8d779f2d8ea4ed8bde03bf2b2f0748f927ec8868'),
@@ -21,7 +33,8 @@ AUTHORIZED = {
     },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
-        'archive/main-pre-v4-convergence-20261204': OLD}
+        'archive/main-pre-v4-convergence-20261204': OLD,
+        'archive/all-recorded-heads-20261204': '4ecdd09ecea8a3846f52a4fe2a79f368accf2bf4'}
 
 def git(*args):
     return subprocess.check_output(['git', *args], stderr=subprocess.PIPE)

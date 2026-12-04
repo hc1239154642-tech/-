@@ -23,7 +23,7 @@ jobs:
           node-version: 20
       - name: Validate initial integration source and historical archive pins
         run: |
-          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204
+          git fetch origin refs/heads/archive/v4.0.0.28-ad-run556:refs/remotes/origin/archive/v4.0.0.28-ad-run556 refs/heads/archive/main-pre-v4-convergence-20261204:refs/remotes/origin/archive/main-pre-v4-convergence-20261204 refs/heads/archive/all-recorded-heads-20261204:refs/remotes/origin/archive/all-recorded-heads-20261204
           python tools/main_integration_guard.py --self-test
           python tools/main_integration_guard.py HEAD
           python - <<'PY'
@@ -69,9 +69,10 @@ jobs:
           from pathlib import Path
           d=json.loads((Path(os.environ['RUNNER_TEMP'])/'jingsou-original-regression.json').read_text())
           assert d['head']==os.environ['GITHUB_SHA'], 'wrong tested commit'
-          assert d['total']>=245 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
-          new=[r for r in d['results'] if r['file']=='main-v4-photo-legacy-fence.cjs']
-          assert len(new)==1 and new[0]['code']==0, 'B02 compatibility regression missing'
+          assert d['total']>=247 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
+          for name in ['main-v4-photo-legacy-fence.cjs','main-v4-bookmark-result-fence.cjs','main-v4-manual-grant-clock-fence.cjs']:
+              new=[r for r in d['results'] if r['file']==name]
+              assert len(new)==1 and new[0]['code']==0, 'compatibility regression missing: '+name
           PY
       - name: Prepare browser for offline integration checks
         id: browser_setup
