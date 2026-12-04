@@ -18,13 +18,16 @@ function validateStoredSnapshot(snapshot,grant,now=Date.now()){
      snapshot.automatedCollection!==false||typeof snapshot.truncated!=='boolean')return null;
   if(keys(snapshot.counts)!==COUNT_KEYS.slice().sort().join(','))return null;
   for(const key of COUNT_KEYS)if(!int(snapshot.counts[key],0,100000))return null;
+  const c=snapshot.counts;
+  if(c.imageScanCount>3000||c.imageScanCount>c.images||c.loadedImages>c.imageScanCount||
+     c.laidOutImages>c.imageScanCount||c.scannedNodes>2500)return null;
   if(!Array.isArray(snapshot.signatures)||snapshot.signatures.length>20)return null;
   for(const item of snapshot.signatures){
    if(keys(item)!=='classes,count,samples,tag'||typeof item.tag!=='string'||!/^[a-z][a-z0-9-]{0,15}$/.test(item.tag)||
       !Array.isArray(item.classes)||!item.classes.length||item.classes.length>3||
       item.classes.some(value=>typeof value!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(value))||
-      new Set(item.classes).size!==item.classes.length||!int(item.count,2,100000)||
-      !Array.isArray(item.samples)||item.samples.length>2)return null;
+      new Set(item.classes).size!==item.classes.length||!int(item.count,2,snapshot.counts.scannedNodes)||
+      !Array.isArray(item.samples)||item.samples.length<1||item.samples.length>2)return null;
    for(const sample of item.samples){
     if(keys(sample)!=='childCount,imageDescendants,linkDescendants'||
        !int(sample.childCount,0,100000)||!int(sample.imageDescendants,0,100000)||

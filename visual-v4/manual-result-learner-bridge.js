@@ -74,7 +74,9 @@ async function verify(context,deps){
  const matchingSnapshots=snapshots.filter(row=>row?.grantToken===context.grantToken);
  let structureEvidence=null;
  if(grant.status==='READ_ONLY_STRUCTURE_CAPTURED'){
-  if(matchingSnapshots.length!==1||!Snapshot?.validateStoredSnapshot)throw Error('已确认的结构样本缺失、重复或校验模块不可用');
+  if(matchingSnapshots.length!==1||!Snapshot?.validateStoredSnapshot||
+     Object.keys(matchingSnapshots[0]).sort().join(',')!=='grantToken,snapshot')
+   throw Error('已确认的结构样本缺失、重复或校验模块不可用');
   structureEvidence=Snapshot.validateStoredSnapshot(matchingSnapshots[0].snapshot,grant,now);
   if(!structureEvidence)throw Error('已确认的结构样本与授权身份不匹配或内容损坏');
  }else if(grant.snapshotId!==undefined||grant.capturedAt!==undefined||matchingSnapshots.length){
