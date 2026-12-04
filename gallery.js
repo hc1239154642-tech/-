@@ -2294,8 +2294,21 @@ async function downloadSelected() {
   if(!decisions){$("#summary").textContent="图库图片已变化，请重新选择后下载";return;}
   if (!decisions.length) { $("#summary").textContent = "请先勾选需要下载的图片"; return; }
   const method = $("#downloadMethod").value;
-  if (method === "links") return exportDownloadLinks(decisions);
-  if (method === "fluxdown") return sendToFluxDown(decisions);
+  if (method === "links" || method === "fluxdown") {
+    const button=$("#download");
+    if(button.disabled)return;
+    button.disabled=true;
+    try {
+      const fresh=await context.reread();
+      if(!context.current())return;
+      if(!fresh||!fresh.length){$("#summary").textContent="图库图片已变化，本次未提交下载";return;}
+      if(method==="links")return exportDownloadLinks(fresh);
+      return sendToFluxDown(fresh);
+    }catch(error){
+      if(context.current())$("#summary").textContent=error.message||"下载请求失败";
+    }finally{button.disabled=false;}
+    return;
+  }
   if (method === "fluxdown-batch") {
     const button = $("#download");
     button.disabled = true;
@@ -2308,7 +2321,7 @@ async function downloadSelected() {
         ? `FluxDown HTTP 提交成功 ${response.queued} / ${response.total} 项，跳过无效 ${response.skippedInvalid||0} 项、重复 ${response.skippedDuplicates||0} 项` + (response.stopped ? " · " + response.stopped : "；任务接收与下载完成请在 FluxDown 内核对")
         : response.error || "提交 FluxDown 失败";
     } catch (error) {
-      $("#summary").textContent = error.message || "提交 FluxDown 失败";
+      if(context.current())$("#summary").textContent = error.message || "提交 FluxDown 失败";
     } finally { button.disabled = false; }
     return;
   }
@@ -2329,7 +2342,7 @@ async function downloadSelected() {
         " 项、未核验原图候选 "+unverifiedCount+" 项"+
         (response.failed?"，提交失败 "+response.failed+" 项"+(response.failureReasons ? "（"+Object.keys(response.failureReasons).join("、")+"）" : ""):"") + (response.skippedDuplicates ? "，跳过已有 "+response.skippedDuplicates+" 项" : "")+"。下载完成情况以浏览器记录为准"
       : response.error||"下载请求失败";
-  } catch (error) { $("#summary").textContent = error.message || "下载请求失败"; }
+  } catch (error) { if(context.current())$("#summary").textContent = error.message || "下载请求失败"; }
   finally { button.disabled = false; button.textContent = "下载所选"; }
 }
 
