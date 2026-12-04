@@ -20,6 +20,7 @@ with sync_playwright() as p:
  assert page.locator('#photoEvidenceRefresh').is_enabled() and page.locator('#photoEvidenceAudit').is_enabled()
  assert page.locator('#photoEvidenceMigrationPlan').is_enabled() and page.locator('#photoEvidenceMigrationCommit').is_disabled()
  page.locator('#photoEvidenceAudit').click();page.wait_for_function('document.querySelector("#photoEvidenceAuditStatus").textContent.includes("双读")')
+ page.locator('#photoEvidencePanel details summary').click()
  page.locator('#photoEvidenceMigrationPlan').click();page.wait_for_function('document.querySelector("#photoEvidenceMigrationStatus").textContent.includes("身份迁移预览")')
  assert page.locator('#photoEvidenceMigrationCommit').is_disabled()
  button=page.locator('#openBookmarkGallery');assert button.is_enabled()
