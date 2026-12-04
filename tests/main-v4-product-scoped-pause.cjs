@@ -45,7 +45,7 @@ async function exerciseCompletion(scope,learner,assert,URLImpl){
  ['UI rejects stale completion and releases current session',async()=>{
   const a=learner.indexOf(' const syncScopedPause='),b=learner.indexOf(' if(scopedPause)scopedPause.onclick',a);assert(a>=0&&b>a&&learner.includes('const watchScoped=session=>'),'learner completion binding missing');
   const code=learner.slice(a,b),nodes={scopedLearningStatus:{textContent:''}},pause={};let redraws=0;
-  const run=new Function('$','scopedPause','controls',"let scopedLearning=null,scopedTrace=null,scopedHistory=[];"+code+"\nreturn {watchScoped,finishScoped,get:()=>({scopedLearning,scopedTrace,scopedHistory})};")(id=>nodes[id],pause,()=>redraws++);
+  const run=new Function('$','scopedPause','controls',"let scopedLearning=null,scopedTrace=null,scopedHistory=[],scopedReview=null;"+code+"\nreturn {watchScoped,finishScoped,get:()=>({scopedLearning,scopedTrace,scopedHistory})};")(id=>nodes[id],pause,()=>redraws++);
   let finishA,finishB;const sa={snapshot:()=>({state:'recording'}),completion:new Promise(r=>finishA=r)},sb={snapshot:()=>({state:'recording'}),completion:new Promise(r=>finishB=r)};
   run.watchScoped(sa);run.watchScoped(sb);finishA({trace:{state:'expired'},history:[1]});await Promise.resolve();
   assert(run.get().scopedLearning===sb&&!run.get().scopedTrace,'old completion overwrote new session');
@@ -109,4 +109,32 @@ async function exerciseMarkers(scope,assert,URLImpl){
  ];
  let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
 }
-(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const r=await exercise(scope,collector,A.ok,URL),c=await exerciseCompletion(scope,learner,A.ok,URL),t=await exerciseToolbar(scope,collector,A.ok,URL),m=await exerciseMarkers(scope,A.ok,URL);for(const f of [...r.failed,...c.failed,...t.failed,...m.failed])console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total+'; completion: '+c.passed+'/'+c.total+'; toolbar: '+t.passed+'/'+t.total+'; markers: '+m.passed+'/'+m.total);A.equal(r.failed.length+c.failed.length+t.failed.length+m.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
+async function exerciseRevision(scope,assert,URLImpl){
+ const module={exports:{}};new Function('module','URL',scope)(module,URLImpl);const S=module.exports;
+ const url='https://example.test/search',origin='https://example.test',selector='body > input:nth-of-type(1)',other='body > input:nth-of-type(2)';
+ const bus=()=>{const h=new Set();return {addListener:f=>h.add(f),removeListener:f=>h.delete(f)}};
+ async function fixture(){
+  const storage={},calls=[];let choice=selector,auth=true,visibleDoc='d1',current=true;
+  const chrome={permissions:{contains:async()=>auth,onRemoved:bus()},tabs:{get:async id=>({id,url}),onUpdated:bus(),onRemoved:bus()},webNavigation:{getAllFrames:async()=>[{frameId:0,documentId:visibleDoc,url}],onCompleted:bus(),onCreatedNavigationTarget:bus()},runtime:{onMessage:bus()},storage:{local:{get:async key=>({[key]:storage[key]}),set:async x=>Object.assign(storage,x)}},scripting:{executeScript:async({target,args})=>[{documentId:target.documentIds[0],frameId:0,result:args[2]==='stop-scoped'?{state:'stopped',events:[]}:{state:'recording',paused:false}}]}};
+  const collector={observeActionTrace(){},markPageFeature(){},executeBound:async(_c,tab,expected,fn,args,opts)=>{calls.push(args[3]);if(!await opts.beforeAction()||opts.documentId!==visibleDoc)throw Error('stale document');return {documentId:visibleDoc,result:{status:'current',selector:choice,triggerSelector:null,token:'private-token',url}}}};
+  const o=await S.start(chrome,collector,{tab:1,allowed:[origin],locks:{request:async(k,fn)=>fn()},id:'session',clock:()=>100,uuid:()=> 'token',setTimer:()=>0,clearTimer(){}});
+  const stopped=await o.stop();
+  const req={tabId:1,documentId:'d1',url,kind:'search',marker:{doc:'d1',token:'private-token',selector},current:()=>current};
+  return {o,req,storage,calls,stopped,change:()=>{choice=other},revoke:()=>{auth=false},replace:()=>{visibleDoc='d2'},switch:()=>{current=false}};
+ }
+ const rejected=async(f)=>{try{await f();return false}catch{return true}};
+ const cases=[
+ ['revise stopped same document',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');const r=await f.o.reviseMarker(f.req),d=r.trace.documents[0];assert(r.reviewOnly&&d.markerReview[0].selector===selector&&d.markerReview[0].revisedAfterStop&&d.complete===f.stopped.trace.documents[0].complete&&d.events.length===0,'wrong revision');assert(!JSON.stringify(f.storage).includes('private-token')&&!JSON.stringify(f.storage).includes(url),'private value persisted');assert(f.calls.join(',')==='verify','unexpected page action')}],
+ ['revision replaces same kind',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');await f.o.reviseMarker(f.req);f.change();f.req.marker.selector=other;const r=await f.o.reviseMarker(f.req);assert(r.trace.documents[0].markerReview.length===1&&r.trace.documents[0].markerReview[0].selector===other,'wrong replacement')}],
+ ['different tab rejected',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');assert(await rejected(()=>f.o.reviseMarker({...f.req,tabId:2}))&&f.calls.length===0,'wrong tab accepted')}],
+ ['different URL rejected',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');assert(await rejected(()=>f.o.reviseMarker({...f.req,url:url+'?new=1'}))&&f.calls.length===0,'wrong URL accepted')}],
+ ['document changed rejected',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');f.replace();assert(await rejected(()=>f.o.reviseMarker(f.req))&&!f.storage[S.KEY].trace.documents[0].markerReview,'stale document accepted')}],
+ ['permission removed rejected',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');f.revoke();assert(await rejected(()=>f.o.reviseMarker(f.req))&&f.calls.length===0,'revoked accepted')}],
+ ['other checkpoint rejected',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');f.storage[S.KEY].id='new';assert(await rejected(()=>f.o.reviseMarker(f.req))&&f.calls.length===0,'overwrote new session')}],
+ ['changed selection rejected',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');f.switch();assert(await rejected(()=>f.o.reviseMarker(f.req))&&f.calls.length===0,'stale UI accepted')}],
+ ['mismatched marker rejected',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');f.change();assert(await rejected(()=>f.o.reviseMarker(f.req))&&!f.storage[S.KEY].trace.documents[0].markerReview,'mismatch accepted')}],
+ ['review not compiled into action',async()=>{const f=await fixture();assert(typeof f.o.reviseMarker==='function','revision missing');const r=await f.o.reviseMarker(f.req),p=S.compileScopedPlan(r.trace);assert(p.documents[0].steps.length===0&&p.documents[0].collection.length===0&&!r.trace.deployable,'revision granted execution')}]
+ ];
+ let passed=0,failed=[];for(const [name,fn] of cases){try{await fn();passed++}catch(e){failed.push(name+': '+e.message)}}return {passed,total:cases.length,failed};
+}
+(async()=>{const scope=fs.readFileSync('resource/scoped-learning.js','utf8'),collector=fs.readFileSync('resource/collector.js','utf8'),learner=fs.readFileSync('resource/learner.js','utf8');const r=await exercise(scope,collector,A.ok,URL),c=await exerciseCompletion(scope,learner,A.ok,URL),t=await exerciseToolbar(scope,collector,A.ok,URL),m=await exerciseMarkers(scope,A.ok,URL),v=await exerciseRevision(scope,A.ok,URL);for(const f of [...r.failed,...c.failed,...t.failed,...m.failed,...v.failed])console.error(f);console.log('scoped pause: '+r.passed+'/'+r.total+'; completion: '+c.passed+'/'+c.total+'; toolbar: '+t.passed+'/'+t.total+'; markers: '+m.passed+'/'+m.total+'; revision: '+v.passed+'/'+v.total);A.equal(r.failed.length+c.failed.length+t.failed.length+m.failed.length+v.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
