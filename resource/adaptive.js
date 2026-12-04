@@ -258,6 +258,8 @@ function validateActionSnapshot(trace){
   if(typeof trace.site!=='string'||new URL(trace.site).origin!==trace.site||!trace.site.startsWith('https://'))throw Error('记录来源无效');
   const m=createActionChain(trace.site,0,0);let count=0;for(const [i,seg] of trace.segments.entries()){
    if(!seg||Object.keys(seg).sort().join(',')!=='complete,end,events'||!Array.isArray(seg.events)||typeof seg.complete!=='boolean'||!['stopped','expired','limit','context-changed','navigation','navigation-unconfirmed','unconfirmed'].includes(seg.end)||(count+=seg.events.length)>64)throw Error('记录分段无效');
+   // A legacy completion flag cannot upgrade an unconfirmed or empty segment.
+   if(seg.complete&&(!seg.events.length||!['stopped','expired','limit','context-changed','navigation'].includes(seg.end)))throw Error('旧版记录检查点不完整');
    const token='00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),doc='archive-'+i,sender={tab:{id:0},frameId:0,documentId:doc,url:trace.site};m.attach(token,doc,1);for(const [j,event] of seg.events.entries())if(!m.receive({type:'jingsouActionChain',token,kind:'event',seq:j+1,event},sender,2))throw Error('记录事件无效');
   }
   return JSON.parse(JSON.stringify(trace));

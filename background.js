@@ -3479,8 +3479,18 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   const taskId = crypto.randomUUID();
   const task = { taskId, kind: "image", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, rotationInfo:safeRotationMetrics(item.rotationInfo), status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
+  const saved=await JingsouTaskDB.get(taskId);
+  if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="image"||saved.status!=="running"||saved.total!==task.total||
+     !Array.isArray(saved.results)||saved.results.length!==task.results.length||saved.results.some((row,i)=>row.index!==i||row.fileName!==task.results[i].fileName||row.sourceImage!==task.results[i].sourceImage)||
+     JSON.stringify(saved.engines)!==JSON.stringify(task.engines))throw Error("BATCH_REFERENCE_WRITE_NOT_CONFIRMED");
   await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length});
-  await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+  try{
+    const tab=await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
+    if(!Number.isInteger(tab?.id))throw Error("BATCH_GALLERY_OPEN_NOT_CONFIRMED");
+  }catch(error){
+    await mutateBatchTask(taskId,current=>{if(current.createdAt!==task.createdAt||current.status!=="running")return false;current.status="paused";current.pauseReason="批量图集未打开，请从任务中心手动恢复";});
+    throw error;
+  }
   // Opening the task page closes a popup; acknowledge durable creation now.
   // Processing continues via the existing batch runner/keepalive/recovery.
   processBatchTask(taskId).catch(console.error);

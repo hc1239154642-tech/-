@@ -9,6 +9,7 @@ const sandbox={
   chrome:{tabs:{get:async id=>({id,url:id===12?'https://other.example/page':'https://official.example/next',status:'complete'})}},
   actionChain:null, actionTraceToken:null, actionTrace:null, actionTraceDoc:null,
   listed:new Map([[12,{id:12,url:'https://other.example/page'}],[11,{id:11,url:'https://official.example/next'}]]),
+  manualGrantContext:null,
   manualCandidatePending:false,
   manualCandidateContext:{officialTabId:11,targetOrigin:'https://official.example',formalExecutorEligible:false},
   target:{id:11,origin:'https://official.example'},

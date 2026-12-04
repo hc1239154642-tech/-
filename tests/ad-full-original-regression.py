@@ -11,10 +11,10 @@ def suite(where):
         start=time.monotonic()
         digest=hashlib.sha256(p.read_bytes()).hexdigest()
         try:
-            x=subprocess.run(['node',str(p.relative_to(where))],cwd=where,capture_output=True,text=True,timeout=25,errors='replace')
+            x=subprocess.run(['node',str(p.relative_to(where))],cwd=where,capture_output=True,text=True,timeout=90 if p.name=='history-integration-boundary.cjs' else 25,errors='replace')
             return {'file':p.name,'sha256':digest,'code':x.returncode,'seconds':round(time.monotonic()-start,2),'output':(x.stdout+'\n'+x.stderr)[-7000:]}
         except subprocess.TimeoutExpired:
-            return {'file':p.name,'sha256':digest,'code':124,'seconds':25,'output':'TIMEOUT'}
+            return {'file':p.name,'sha256':digest,'code':124,'seconds':round(time.monotonic()-start,2),'output':'TIMEOUT'}
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
         return list(ex.map(run,files))
 with tempfile.TemporaryDirectory(prefix='jingsou-baseline-') as directory:

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('background.js', 'utf8');
+const Q=require('../gallery-quality.js');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 const data = {};
 const ledger = new Map();
@@ -22,7 +23,8 @@ const context = vm.createContext({
   JingSouGalleryQuality: {
     withGalleryStorage: (_locks, fn) => fn(),
     preserveGalleryEvidence: (next, old) => ({...old, ...next}),
-    verifiedOriginalMatches: item => item.originalVerified === true && !!item.originalByteEvidence
+    validOriginalByteEvidence:Q.validOriginalByteEvidence,
+    verifiedOriginalMatches:Q.verifiedOriginalMatches
   },
   JingSouDownloadLedger: {
     async withLock(fn) { return fn(); },
@@ -70,12 +72,15 @@ vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'),
   const different={taskId:'long-task',resultId:'x'.repeat(159)+'y'};
   assert.ok(await context.reserveDownloadIdentity(different));
   ledger.clear(); data.downloadAudit = {};
-  const image = {url:'https://example.com/preview.jpg', verifiedOriginalUrl:'https://example.com/original.jpg',
-    originalVerified:true, originalByteEvidence:{sha256:'x'}, originalWidth:1000, originalHeight:1000};
+  const image = {url:'https://example.com/preview.jpg', originalUrl:'https://example.com/original.jpg',verifiedOriginalUrl:'https://example.com/original.jpg',
+    originalVerified:true, originalByteEvidence:{sha256:'a'.repeat(64),byteLength:100,finalUrl:'https://example.com/original.jpg',mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1'}, originalWidth:1000, originalHeight:1000,photoEvidenceSyncStatus:'synced',photoEvidenceId:'fixture-evidence-id'};
   await context.downloadImages([{...image,downloadUrl:image.url}]);
   assert.equal(ledger.get(3).quality,'preview-only');
   assert.equal(ledger.get(3).verifiedOriginalWidth,0);
   ledger.clear(); data.downloadAudit = {};
+  await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl,photoEvidenceSyncStatus:'pending'}]);
+  assert.equal(ledger.get(3).quality,'unverified-candidate');
+  ledger.clear();data.downloadAudit={};
   await context.downloadImages([{...image,downloadUrl:image.verifiedOriginalUrl}]);
   assert.equal(ledger.get(3).quality,'verified-original');
   console.log('PASS gallery task identity and durable download ledger regression');

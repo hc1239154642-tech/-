@@ -99,6 +99,21 @@ jobs:
           path: ${{ runner.temp }}/jingsou-original-regression.json
           if-no-files-found: warn
           retention-days: 14
+      - name: Preserve exact tracked source for private-input local regression
+        if: always()
+        run: |
+          git archive --format=zip --output="$RUNNER_TEMP/jingsou-audit-source.zip" "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP" && sha256sum jingsou-audit-source.zip > jingsou-audit-source.zip.sha256)
+      - name: Upload audit-only source (no private fixture, no installable build)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-audit-source-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/jingsou-audit-source.zip
+            ${{ runner.temp }}/jingsou-audit-source.zip.sha256
+          if-no-files-found: error
+          retention-days: 1
       - name: Install Playwright Chromium for unpacked extension smoke
         run: |
           python -m pip install playwright
