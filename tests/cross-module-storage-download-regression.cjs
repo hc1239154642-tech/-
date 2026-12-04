@@ -34,7 +34,7 @@ const context = vm.createContext({
   TextEncoder, crypto:require('node:crypto').webcrypto
 });
 vm.runInContext(section('function galleryStorageKey(', 'if(chrome.tabs?.onUpdated)'), context);
-vm.runInContext(section('let downloadAuditQueue=', 'function downloadFailureCategory('), context);
+vm.runInContext(section('let downloadAuditQueue=', 'function extractDownloadDelta('), context);
 vm.runInContext(section('const activeDownloadKeys=', 'let fluxDownBatchActive'), context);
 (async () => {
   data['galleryTask:a'] = {taskId:'b', images:['wrong']};

@@ -8,7 +8,7 @@ A.equal(I.galleryItemId(task,100,engine,result,preview),JSON.stringify([task,100
 A.equal(I.assetId(sha),'asset:sha256:'+sha);
 A.equal(I.photoEvidenceId(task,100,engine,result,sha,candidate,finalUrl),JSON.stringify([task,100,engine,result,sha,candidate,finalUrl]));
 A.equal(I.verificationId('evidence-1'),'verification:evidence-1');
-A.equal(I.sourceId(source),JSON.stringify(['https://www.example.test',source]));A.equal(I.bookmarkTargetRunId(task,'bookmark-1'),JSON.stringify([task,'bookmark-target','bookmark-1']));
+A.equal(I.sourceId(source),JSON.stringify(['https://www.example.test',source]));const bookmarkTask='bookmark-task-00000000001';A.equal(I.bookmarkTargetRunId(bookmarkTask,'bookmark-1'),JSON.stringify([bookmarkTask,'bookmark-target','bookmark-1']));A.throws(()=>I.bookmarkTargetRunId(task,'bookmark-1'),/bookmarkSearchTaskId/);
 A.equal(I.documentRef(1),'document-1');
 A.equal(I.actionEventId('session-1','document-1',3),'session-1:document-1:3');
 for(const bad of ['',null,4])A.throws(()=>I.searchTaskId(bad));
@@ -23,4 +23,4 @@ A.ok(learner.indexOf('src="identity.js"')<learner.indexOf('src="adaptive.js"'));
 A.ok(gallery.indexOf('src="resource/identity.js"')<gallery.indexOf('src="gallery-quality.js"'));
 A.ok(background.indexOf('"resource/identity.js"')<background.indexOf('"gallery-quality.js"'));
 
-console.log('M150 cross-module identity contract: 23/23 PASS');
+console.log('M150 cross-module identity contract: PASS (generic and strict bookmark identity boundaries)');

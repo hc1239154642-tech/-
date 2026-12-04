@@ -5,7 +5,8 @@ const src=fs.readFileSync(process.env.JINGSOU_TEST_SOURCE||'background.js','utf8
 const ctx=vm.createContext({URL,JingSouKeywordRouteGuard:G});
 vm.runInContext(src.slice(src.indexOf('function isExistingEngineResultRoute('),src.indexOf('const recoveryGuard =')),ctx);
 let pass=0,fail=0;const t=(name,fn)=>{try{fn();pass++;console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,e.message)}};
-const engines=global.ENGINE_CATALOG.filter(e=>e.category!=='reverse');
+const engines=global.ENGINE_CATALOG.filter(e=>e.category!=='reverse'&&e.mode==='keyword');
+for(const e of global.ENGINE_CATALOG.filter(e=>e.category!=='reverse'&&e.mode==='assist'))t(e.id+' manual-only entry cannot count as formal query result',()=>{A.equal(buildEngineUrl(e,'oak'),e.home);A.equal(G.check(e,e.home,'oak').valid,false);});
 for(const e of engines){const q='景观 a&b=+/#%',u=new URL(buildEngineUrl(e,q));t(e.id+' configured query roundtrip',()=>A.equal(G.check(e,u.href,q).valid,true));t(e.id+' same-host unrelated route rejected',()=>{const bad=new URL(u);bad.pathname='/account';if(e.id==='jjkjnet')bad.pathname='/account/'+encodeURIComponent(q);A.equal(G.check(e,bad.href,q).valid,false)});t(e.id+' credentials and port refused',()=>{const bad=new URL(u);bad.username='fixture';A.equal(G.check(e,bad.href,q).valid,false);bad.username='';bad.port='8443';A.equal(G.check(e,bad.href,q).valid,false)});}
 const engine=id=>engines.find(e=>e.id===id);
 for(const id of ['google-images','yandex-images','flickr','pinterest','bing-images','baidu-images']){const e=engine(id),u=new URL(buildEngineUrl(e,'oak')),k=[...u.searchParams].find(([,v])=>v==='oak')[0];t(id+' duplicate query rejected',()=>{u.searchParams.append(k,'pine');A.equal(G.check(e,u.href,'oak').valid,false)});}

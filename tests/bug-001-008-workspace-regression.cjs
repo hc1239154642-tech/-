@@ -147,7 +147,9 @@ const R=require('../visual-v4/api-review.js');
  const bookmarkTask='bookmark-task-000000000000000000000000',bookmarkId='bookmark-node-1',Identity=require('../resource/identity.js'),targetRunId=Identity.bookmarkTargetRunId(bookmarkTask,bookmarkId);
  const recorded=await historyApi.saveSearchHistory(bookmarkTask,[],'landscape','keyword',{bookmarkSearch:true,bookmarkTargets:[{id:bookmarkId,targetRunId,title:'Site A',url:'https://a.example.com/search',searchMode:'native'}]});
  assert.equal(recorded,true);let bookmarkRecord=records.find(record=>record.taskId===bookmarkTask);assert.equal(bookmarkRecord.searchTaskId,bookmarkTask);assert.equal(bookmarkRecord.bookmarkSearch,true);assert.equal(bookmarkRecord.bookmarkTargets[0].host,'a.example.com');assert.equal(JSON.stringify(bookmarkRecord).includes('https://'),false);
- const updated=await historyApi.updateBookmarkSearchHistory(bookmarkTask,'partial',[{id:bookmarkId,targetRunId,status:'completed',errorCode:''}]);assert.equal(updated,true);bookmarkRecord=records.find(record=>record.taskId===bookmarkTask);assert.equal(bookmarkRecord.status,'partial');assert.equal(bookmarkRecord.count,1);assert.equal(bookmarkRecord.bookmarkTargets[0].status,'completed');
+ const historyReceipt={id:bookmarkId,targetRunId,searchMode:'native',status:'completed',errorCode:''};
+ assert.equal(await historyApi.updateBookmarkSearchHistory(bookmarkTask,'partial',[historyReceipt]),false,'all-success receipt must not accept false partial aggregate');
+ const updated=await historyApi.updateBookmarkSearchHistory(bookmarkTask,'completed',[historyReceipt]);assert.equal(updated,true);bookmarkRecord=records.find(record=>record.taskId===bookmarkTask);assert.equal(bookmarkRecord.status,'completed');assert.equal(bookmarkRecord.count,1);assert.equal(bookmarkRecord.bookmarkTargets[0].status,'completed');
 
 
  // BUG-006: persisted engine counts and terminal-state summaries use actual committed cards.

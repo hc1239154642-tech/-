@@ -6,7 +6,7 @@ const {webcrypto,createHash}=require('node:crypto');
  const bytes=Buffer.from([1,2,3,4,5]);
  const sha=await Q.sha256Bytes(bytes,webcrypto);
  A.equal(sha,createHash('sha256').update(bytes).digest('hex'));
- const record={id:11,status:'completed',bytesReceived:5,totalBytes:5,reportedMime:'image/png',
+ const record={id:11,taskId:'quality-test-task',resultId:'quality-test-result',status:'completed',bytesReceived:5,totalBytes:5,reportedMime:'image/png',
   expectedWidth:2400,expectedHeight:1800,previewWidth:400,previewHeight:300,
   quality:'verified-original',verifiedOriginalSha256:sha,photoEvidenceId:'photo-evidence-001'};
  const base={format:'PNG',width:2400,height:1800,size:5};
