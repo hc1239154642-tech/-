@@ -203,7 +203,7 @@ AUTHORIZED = {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
         'after': ('100644', '123db0c4edecd3c8b0e50ca3d442de0d41b9d1e0'),
         'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
-        'test_blob': ('100644', '80ad2b24642e17ae14be32f8fdb807f6463ae02a'),
+        'test_blob': ('100644', '09b6fcc836761b3b8ceccc949d8ed8c58611f436'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
