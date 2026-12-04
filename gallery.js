@@ -137,11 +137,11 @@ async function init() {
     const current=()=>state.taskId===taskId&&state.taskCreatedAt===createdAt&&!state.running;
     button.disabled=true;
     try{
-      const run=apply=>JingSouGalleryQuality.migrateSavedPhotoEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current,apply});
-      const preview=await run(false),label=r=>`匹配 ${r.matched} 项，待修复 ${r.changed} 张、旧回执 ${r.upgraded} 条，未匹配 ${r.unresolved} 项、冲突 ${r.conflicts} 项`;
-      status.textContent=label(preview);
-      if((preview.changed||preview.upgraded)&&current()&&confirm(label(preview)+'。仅补齐身份，不删除旧证据，不联网，继续？')){const result=await run(true);status.textContent='历史证据：'+label(result)+(result.applied?'；已回读确认':'；无需写入');}
-    }catch(error){status.textContent='历史证据迁移未确认：'+error.message;}finally{button.disabled=false;}
+      const preview=await JingSouGalleryQuality.migrateSavedPhotoEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current,prepare:true}),label=r=>`匹配 ${r.matched} 项，待修复 ${r.changed} 张、旧回执 ${r.upgraded} 条，未匹配 ${r.unresolved} 项、冲突 ${r.conflicts} 项`;
+      if(!current())return;
+      status.textContent=label(preview)+(preview.conflicts||preview.unresolved?'；存在冲突或未匹配记录，本次不写入':'');
+      if(preview.commit&&confirm(label(preview)+'。仅补齐身份，不删除旧证据，不联网，继续？')){const result=await preview.commit();if(current())status.textContent='历史证据：'+label(result)+(result.applied?'；已回读确认':'；无需写入');}
+    }catch(error){if(current())status.textContent='历史证据迁移未确认：'+error.message;}finally{button.disabled=false;}
   });
   let keywordFilterTimer=null;
   $("#keywordFilter").addEventListener("input",()=>{
@@ -1385,7 +1385,9 @@ async function exportCurrentBugChain(){
  const button=$("#exportCurrentBugChain");
  if(button.disabled)return;
  button.disabled=true;
- const summary=$("#summary");
+ const summary=$("#summary"),taskId=state.taskId,createdAt=state.taskCreatedAt;
+ const current=()=>state.taskId===taskId&&state.taskCreatedAt===createdAt;
+ if(!taskId){button.disabled=false;return;}
  try{
    const stored=await chrome.storage.local.get([
      "diagnosticTraceEvents","diagnosticLogs","engineHealth"
@@ -1393,8 +1395,9 @@ async function exportCurrentBugChain(){
    // The current task filter prevents mixing unrelated searches. Use only
    // numerical and enumerated telemetry; NEVER serialize state.images,
    // state.sourceImage, searchValue, site URLs or raw console errors.
+   if(!current())return;
    const report=JingSouBugChain.buildReport({
-     taskId:state.taskId,events:stored.diagnosticTraceEvents||[],
+     taskId,events:stored.diagnosticTraceEvents||[],
      logs:stored.diagnosticLogs||[],health:stored.engineHealth||{},
      version:chrome.runtime.getManifest().version
    });
@@ -1402,12 +1405,14 @@ async function exportCurrentBugChain(){
      summary.textContent="本任务还没有诊断链；完成一次搜索后再导出";
      return;
    }
+   if(!current())return;
    const saved=await JingSouBugChain.saveReport(report);
+   if(!current())return;
    summary.textContent=saved.matched
      ?"Bug 链已保存并核对文件名："+saved.actual+" · "+report.summary.engineChains+" 条引擎链 · "+report.summary.failures+" 条含故障"
      :"Bug 链已保存，但实际文件名不符合约定："+saved.actual+"；应为 "+saved.expected+"。请检查浏览器或下载管理扩展。";
  }catch(error){
-   summary.textContent="Bug 链保存或文件名核验未完成；请检查浏览器下载记录，不要盲目重复导出。";
+   if(current())summary.textContent="Bug 链保存或文件名核验未完成；请检查浏览器下载记录，不要盲目重复导出。";
  }finally{button.disabled=false;}
 }
 function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
