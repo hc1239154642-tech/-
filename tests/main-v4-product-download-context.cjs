@@ -32,4 +32,36 @@ async function exercise(source,assert){
   for(const [name,mode,mutate,afterSend,count] of cases){try{const f=fixture(mode,mutate,afterSend);await f.run();assert(f.sent.length===count,name+' sent '+f.sent.length+' expected '+count);if(name==='metadata refresh preserves intended card')assert(f.sent[0].images[0].title==='fresh','fresh metadata missing');if(name==='stable browser submission')assert(f.sent[0].images[0].taskId==='T','task ownership lost');if(afterSend)assert(!f.nodes['#summary'].textContent,'late receipt overwrote new context');passed++;}catch(e){failed.push(name+': '+e.message)}}
   return {passed,total:cases.length,failed};
 }
-(async()=>{const r=await exercise(fs.readFileSync(process.env.GALLERY_SOURCE||'gallery.js','utf8'),A.ok);for(const f of r.failed)console.error(f);console.log('download context: '+r.passed+'/'+r.total);A.equal(r.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
+
+async function exerciseSingle(source,assert){
+  const a=source.indexOf('async function downloadSingleImage('),b=source.indexOf('\nfunction makeLink',a),c=source.indexOf('function captureDownloadContext('),d=source.indexOf('\nasync function downloadSelected',c);
+  assert(a>=0&&b>a&&c>=0&&d>c,'single download source missing');
+  const code=source.slice(a,b)+'\n'+source.slice(c,d);
+  const cases=[
+    ['stable',null,null,1,true],
+    ['old card generation',(s,d,p)=>{if(p==='before')s.taskCreatedAt=8},null,0,false],
+    ['persisted URL changed',(s,d,p)=>{if(p==='get')d.images[0].url='https://example.org/b'},null,0,false],
+    ['persisted generation changed',(s,d,p)=>{if(p==='get')d.createdAt=8},null,0,false],
+    ['duplicate identity',(s,d,p)=>{if(p==='get')d.images.push({...d.images[0]})},null,0,false],
+    ['metadata refresh',(s,d,p)=>{if(p==='get')d.images[0].title='fresh'},null,1,true],
+    ['late receipt',null,s=>{s.taskId='other'},1,false],
+    ['storage failure',(s,d,p)=>{if(p==='get')throw Error('disk')},null,0,false]
+  ];
+  let passed=0,failed=[];
+  for(const [name,mutate,after,count,ok] of cases){
+    try{
+      const image={resultId:'a',url:'https://example.org/a',sourcePage:'https://example.org/p',title:'old'},state={taskId:'T',taskCreatedAt:7,images:[{...image}]},disk={taskId:'T',createdAt:7,images:[{...image}]},sent=[],summary={textContent:''};
+      const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),currentComparisonCard(rows,id,identity){const found=rows.filter(x=>x.resultId===id);return found.length===1&&this.comparisonCardIdentity(found[0])===identity?found[0]:null}};
+      const chrome={storage:{local:{get:async()=>{mutate?.(state,disk,'get');return {'galleryTask:T':disk}}}},runtime:{sendMessage:async m=>{sent.push(m);after?.(state);return {ok:true,queued:1}}}};
+      const run=new Function('state','$','resultSelectionId','chooseQualityDownload','getImageSourcePage','JingSouGalleryQuality','chrome',code+'\nreturn downloadSingleImage')(state,id=>id==='#summary'?summary:{checked:true},x=>x.resultId,x=>({url:x.url,quality:'preview-only',confirmed:false}),x=>x.sourcePage,Q,chrome);
+      mutate?.(state,disk,'before');
+      const result=await run(image,'T',7);
+      assert(sent.length===count&&result===ok,name+' wrong dispatch or receipt');
+      if(name==='metadata refresh')assert(sent[0].images[0].title==='fresh','stale metadata');
+      if(name==='late receipt')assert(!summary.textContent,'late receipt polluted new gallery');
+      passed++;
+    }catch(e){failed.push(name+': '+e.message)}
+  }
+  return {passed,total:cases.length,failed};
+}
+(async()=>{const source=fs.readFileSync(process.env.GALLERY_SOURCE||'gallery.js','utf8');const r=await exercise(source,A.ok),s=await exerciseSingle(source,A.ok);for(const f of [...r.failed,...s.failed])console.error(f);console.log('download context: '+r.passed+'/'+r.total+'; single: '+s.passed+'/'+s.total);A.equal(r.failed.length+s.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
