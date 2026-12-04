@@ -13,6 +13,24 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'download-ledger.js': {
+        'before': ('100644', 'b568936d46635abcb1edc363608e818567cda959'),
+        'after': ('100644', '59e3d5001f6138f607ed02459ed30700fb1510e6'),
+        'test': 'tests/main-v4-download-cleanup-evidence-joint.cjs',
+        'test_blob': ('100644', '7fccb90a233c5b7478cc3d378c8cc2c79d31776a'),
+    },
+    'quality-manager.js': {
+        'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
+        'after': ('100644', '820ab828666192095e99890655d38a5e24a16128'),
+        'test': 'tests/main-v4-download-cleanup-evidence-joint.cjs',
+        'test_blob': ('100644', '7fccb90a233c5b7478cc3d378c8cc2c79d31776a'),
+    },
+    'tests/download-ledger-cleanup-race.cjs': {
+        'before': ('100644', 'dd6ce98a54be42541cbdb9d785d1ebbc741db0cb'),
+        'after': ('100644', '22cd5f9706bf9aeb2ede0aa694e93dab799c0bbe'),
+        'test': 'tests/main-v4-download-cleanup-evidence-joint.cjs',
+        'test_blob': ('100644', '7fccb90a233c5b7478cc3d378c8cc2c79d31776a'),
+    },
     'visual-v4/live-api.js': {
         'before': ('100644', '371cad8cbd63f08d28a44b79d8fdd263222301e8'),
         'after': ('100644', '2136ae123c6a350b59d2e76358f1e0d6bcfffed0'),

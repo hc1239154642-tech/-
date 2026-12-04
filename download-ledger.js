@@ -5,6 +5,7 @@ const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks";
 const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
 const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
 function redact(v){return String(v??"").replace(/https?:\/\/\S+/gi,"[URL_REDACTED]").replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]").replace(/[\r\n\t]/g," ").slice(0,140);}
+function validId(value){if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value))value=Number(value);return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;}
 function clean(o,check=false){
   if(!o||typeof o!=="object")throw Error("INVALID_RECORD");
   const allowed=check?CFIELDS:FIELDS,out={};
@@ -13,8 +14,8 @@ function clean(o,check=false){
     else if(typeof o[k]==="number"&&Number.isFinite(o[k]))out[k]=Math.max(0,o[k]);
     else if(typeof o[k]==="boolean")out[k]=o[k];
   }
-  const k=check?"downloadId":"id",id=Number(o[k]);
-  if(!Number.isSafeInteger(id)||id<0)throw Error("INVALID_ID");
+  const k=check?"downloadId":"id",id=validId(o[k]);
+  if(id===null)throw Error("INVALID_ID");
   out[k]=id;
   const hashFields=check?["sha256","expectedSha256"]:["verifiedOriginalSha256"];
   for(const field of hashFields)if(out[field]&&!/^[a-f0-9]{64}$/i.test(out[field]))throw Error("INVALID_SHA256");
@@ -53,9 +54,12 @@ function withLock(operation){
   if(!globalThis.navigator?.locks?.request)throw Error("下载账本同步锁不可用");
   return globalThis.navigator.locks.request("jingsou-download-ledger-sync",operation);
 }
-const get=id=>action(STORE,"readonly",s=>s.get(Number(id)));
+const get=id=>{const n=validId(id);if(n===null)return Promise.reject(Error("INVALID_ID"));return action(STORE,"readonly",s=>s.get(n));};
 const list=()=>action(STORE,"readonly",s=>s.getAll());
 const checks=()=>action(CHECKS,"readonly",s=>s.getAll());
+async function snapshot(){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction([STORE,CHECKS],"readonly"),a=tx.objectStore(STORE).getAll(),b=tx.objectStore(CHECKS).getAll();tx.oncomplete=()=>{db.close();resolve({rows:a.result,checks:b.result});};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_READ_FAILED"));};});}
+function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
+function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),byCheck=new Map(checks.map(r=>[r.downloadId,r]));return JSON.stringify([...ids].sort((a,b)=>a-b).map(id=>[id,canonical(byId.get(id)??null),canonical(byCheck.get(id)??null)]));}
 const put=record=>action(STORE,"readwrite",s=>s.put(clean(record)));
 async function putCheck(record){
   const check=clean(record,true);
@@ -93,32 +97,32 @@ async function migrate(snapshot){
 }
 // A single transaction removes both an attempt and its file-check evidence.
 // Active records are never eligible, even if callers supply their IDs.
-async function remove(ids){
-  const selected=[...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(n=>Number.isSafeInteger(n)&&n>=0))];
+async function remove(ids,expectedSignature=null){
+  const selected=[...new Set((Array.isArray(ids)?ids:[]).map(validId).filter(n=>n!==null))];
   if(!selected.length)return {deleted:0,skipped:0};
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction([STORE,CHECKS],"readwrite");
     const attempts=tx.objectStore(STORE),verifications=tx.objectStore(CHECKS);
     let deleted=0,skipped=0;
-    for(const id of selected){
-      const req=attempts.get(id);
-      req.onsuccess=()=>{
-        if(!req.result){skipped++;return;}
-        if(!["completed","interrupted","canceled"].includes(req.result.status)){skipped++;return;}
-        attempts.delete(id);verifications.delete(id);deleted++;
-      };
-    }
+    let mismatch=false;
+    function removeRows(rows){const byId=new Map(rows.map(r=>[r.id,r]));for(const id of selected){const row=byId.get(id);if(!row||!["completed","interrupted","canceled"].includes(row.status)){skipped++;continue;}attempts.delete(id);verifications.delete(id);deleted++;}}
+    const read=attempts.getAll();
+    if(expectedSignature!==null){
+      const readChecks=verifications.getAll();let arrived=0;
+      const finish=()=>{if(++arrived!==2)return;if(signature(selected,read.result,readChecks.result)!==expectedSignature){mismatch=true;tx.abort();return;}removeRows(read.result);};
+      read.onsuccess=readChecks.onsuccess=finish;
+    }else read.onsuccess=()=>removeRows(read.result);
     tx.oncomplete=()=>{db.close();resolve({deleted,skipped});};
     tx.onerror=()=>{db.close();reject(tx.error||Error("LEDGER_DELETE_FAILED"));};
-    tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_DELETE_ABORTED"));};
+    tx.onabort=()=>{db.close();reject(Error(mismatch?"下载记录或核验证据已变化，请重新备份":String(tx.error?.message||"LEDGER_DELETE_ABORTED")));};
   });
 }
 function eligibleForCleanup(records,{days=30,now=Date.now(),statuses=["completed","interrupted","canceled"]}={}){
   const cutoff=now-Math.max(1,Math.floor(Number(days)||30))*86400000;
   const accepted=new Set(statuses.filter(x=>["completed","interrupted","canceled"].includes(x)));
   return records.filter(r=>r&&accepted.has(r.status)&&Number(r.updatedAt||0)>0&&Number(r.updatedAt)<cutoff)
-    .map(r=>Number(r.id)).filter(Number.isSafeInteger);
+    .map(r=>validId(r.id)).filter(n=>n!==null);
 }
-root.JingSouDownloadLedger={get,list,checks,put,putCheck,migrate,remove,clean,eligibleForCleanup,withLock};
+root.JingSouDownloadLedger={get,list,checks,snapshot,signature,put,putCheck,migrate,remove,clean,eligibleForCleanup,withLock};
 })(globalThis);

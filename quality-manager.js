@@ -6,7 +6,7 @@ const core=globalThis.JingSouQualityCore;
 if(!core)return;
 let audit={},checks={},filter="all",page=0;
 const PAGE_SIZE=40;
-let archiveReadySignature="";
+let archiveReadySignature="",auditEpoch=0,durableReady=false,cleanupBusy=false;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;};
 function saveBlob(name,type,content){
   const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=el("a");
@@ -81,7 +81,7 @@ function render(){
           const sha256=f.size<=64*1024*1024?await core.sha256Bytes(await f.arrayBuffer()):"";
           const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},record);
           if(globalThis.JingSouDownloadLedger){
-            await JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)});
+            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)}));
           }else{
             const current=await chrome.storage.local.get("downloadAudit");
             if(current.downloadAudit?.[id]?.status!=="completed")throw new Error("该下载记录已清理或未完成");
@@ -111,21 +111,22 @@ function sniff(b){
 }
 async function refreshDurableAudit(){
   if(!globalThis.JingSouDownloadLedger)return;
-  const rows=await JingSouDownloadLedger.list();
-  const storedChecks=await JingSouDownloadLedger.checks();
+  const epoch=++auditEpoch,{rows,checks:storedChecks}=await JingSouDownloadLedger.snapshot();
+  if(epoch!==auditEpoch)return false;
+  durableReady=true;
   const snapshot=Object.fromEntries(rows.map(r=>[String(r.id),r]));
   // IndexedDB owns the complete history. Never re-add deleted rows from the old cache.
   audit=snapshot;
   checks=Object.fromEntries(storedChecks.map(r=>[String(r.downloadId),r]));
-  render();
+  if(archiveReadySignature&&archiveReadySignature!==cleanupSignature(cleanupIds()))invalidateBackup();
+  render();return true;
 }
 function cleanupIds(){
   const days=Number($("qualityCleanupDays")?.value||30);
   return globalThis.JingSouDownloadLedger?.eligibleForCleanup(Object.values(audit),{days})||[];
 }
 function cleanupSignature(ids){
-  const sorted=[...ids].sort((a,b)=>a-b);
-  return JSON.stringify(sorted);
+  return JingSouDownloadLedger.signature(ids,Object.values(audit),Object.values(checks));
 }
 function invalidateBackup(){
   archiveReadySignature="";
@@ -142,7 +143,9 @@ function bindRetention(){
     $("qualityCleanup").disabled=!(ready&&archiveReadySignature&&archiveReadySignature===cleanupSignature(cleanupIds()));
   });
   $("qualityExportCleanup")?.addEventListener("click",async()=>{
-    await refreshDurableAudit();
+    if(cleanupBusy)return;cleanupBusy=true;
+    try{
+    invalidateBackup();if(!await refreshDurableAudit())throw Error("账本已变化，请重试");
     const ids=cleanupIds(),eligible=new Set(ids);
     if(!ids.length){$("qualityMaintenanceStatus").textContent="没有符合条件的已结束记录";invalidateBackup();return;}
     const subset=Object.fromEntries(Object.entries(audit).filter(([id])=>eligible.has(Number(id))));
@@ -152,23 +155,28 @@ function bindRetention(){
     $("qualityBackupAcknowledged").checked=false;
     $("qualityCleanup").disabled=true;
     $("qualityMaintenanceStatus").textContent="已发起 "+ids.length+" 条记录的备份下载；请确认文件在本机保存成功后勾选确认";
+    }catch(e){invalidateBackup();$("qualityMaintenanceStatus").textContent="备份未生成："+String(e?.message||e);}
+    finally{cleanupBusy=false;}
   });
   $("qualityCleanup")?.addEventListener("click",async()=>{
-    await refreshDurableAudit();
+    if(cleanupBusy)return;cleanupBusy=true;
+    try{
+    if(!await refreshDurableAudit())throw Error("账本已变化，请重试");
     const ids=cleanupIds(),signature=cleanupSignature(ids);
     if(!ids.length||!archiveReadySignature||signature!==archiveReadySignature||
        !$("qualityBackupAcknowledged").checked){invalidateBackup();return;}
     if(!confirm("确认删除 "+ids.length+" 条已结束的下载记录及对应质量核验信息？此操作不可撤销，且不会删除本地图片文件。"))return;
     $("qualityCleanup").disabled=true;
-    try{
       // First remove matching records from the legacy cache, or an old snapshot
       // could migrate deleted rows back into the authoritative IDB ledger.
       const result=await JingSouDownloadLedger.withLock(async()=>{
+      const fresh=await JingSouDownloadLedger.snapshot();
+      if(JingSouDownloadLedger.signature(ids,fresh.rows,fresh.checks)!==signature)throw Error("下载记录或核验证据已变化，请重新备份");
       const deleted=new Set(ids);
       const cached=await chrome.storage.local.get("downloadAudit");
       const cleanSnapshot=Object.fromEntries(Object.entries(cached.downloadAudit||{}).filter(([id])=>!deleted.has(Number(id))));
       await chrome.storage.local.set({downloadAudit:cleanSnapshot});
-      const removed=await JingSouDownloadLedger.remove(ids);
+      const removed=await JingSouDownloadLedger.remove(ids,signature);
       const localChecks=await chrome.storage.local.get("downloadQualityChecks");
       await chrome.storage.local.set({downloadQualityChecks:Object.fromEntries(Object.entries(localChecks.downloadQualityChecks||{}).filter(([id])=>!deleted.has(Number(id))))});
       return removed;
@@ -178,7 +186,7 @@ function bindRetention(){
     }catch(e){
       $("qualityMaintenanceStatus").textContent="清理未完成："+String(e?.message||e)+"；请重新核查账本";
       await refreshDurableAudit().catch(()=>{});
-    }finally{invalidateBackup();}
+    }finally{cleanupBusy=false;invalidateBackup();}
   });
 }
 
@@ -200,8 +208,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
   $("qualityCSV")?.addEventListener("click",()=>saveBlob("jingsou-quality-1.19.28.csv","text/csv;charset=utf-8","\uFEFF"+core.csv(core.summarize(audit,checks))));
   chrome.storage.onChanged.addListener((changes,area)=>{
     if(area!=="local")return;
-    if(changes.downloadAudit)audit=changes.downloadAudit.newValue||{};
-    if(changes.downloadQualityChecks)checks=changes.downloadQualityChecks.newValue||{};
+    if(!durableReady){if(changes.downloadAudit)audit=changes.downloadAudit.newValue||{};
+    if(changes.downloadQualityChecks)checks=changes.downloadQualityChecks.newValue||{};}
     if(changes.downloadAudit||changes.downloadQualityChecks){render();
       void refreshDurableAudit().catch(()=>{});
     }
