@@ -122,3 +122,20 @@ A.ok(start>=0&&end>start);
  await A.rejects(()=>recheck(docs,{},()=>false),/核验规则或授权已变化/);
  console.log('PASS actual hub recheck returns samples to the shared cover gate without a second execution path');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const livePages=[grant.pageUrl+'?q=landscape',grant.pageUrl+'?q=garden'];
+A.equal(H.verifyCardPairPages(review,livePages),true);
+for(const invalid of [
+ [livePages[0],livePages[0]],
+ [livePages[0],grant.origin+'/other?q=garden'],
+ [grant.origin+'/other?q=a',grant.origin+'/other?q=b'],
+ [grant.origin+'/search/a',grant.origin+'/search/b'],
+ [livePages[0],'https://evil.example/search?q=b'],
+ [livePages[0],livePages[1]+'#changed'],
+ [livePages[0]]
+])A.throws(()=>H.verifyCardPairPages(review,invalid));
+A.throws(()=>H.verifyCardPairPages({...review,productionImport:true},livePages));
+A.match(hub,/verifyCardPairPages\(pair,\['card-review-validation','card-review-validation-2'\]/);
+A.match(hub,/verifyCardPairPages\(pairReview,urls\)/);
+A.match(hub,/双样本草稿尚未正式保存/);
+console.log('PASS same-path template, live verification and no unbound draft export');

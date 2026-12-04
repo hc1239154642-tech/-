@@ -350,7 +350,19 @@ function verifyCardPairCovers(samples){
  return true;
 }
 
-const api={reviewCardPair,reviewSavedCardPair,readCardPairReview,verifyCardPairCovers,gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
+// A pair records a concrete result-page path, not every page on an origin.
+// URL query values are never persisted by this check. Path-based query
+// templates cannot be inferred from two observations of the same path.
+function verifyCardPairPages(review,urls){
+ if(!review||review.schema!=='jingsou-card-pair-review-1'||review.status!=='REVIEW_ONLY'||review.productionImport!==false||
+    sourceUrl(review.sourcePage)!==review.sourcePage||new URL(review.sourcePage).origin!==review.site||
+    !Array.isArray(urls)||urls.length!==2||new Set(urls).size!==2||
+    urls.some(url=>sourceUrl(url)!==review.sourcePage))
+  throw Error('双样本审核与当前搜索模板的结果页路径不一致');
+ return true;
+}
+
+const api={reviewCardPair,reviewSavedCardPair,readCardPairReview,verifyCardPairCovers,verifyCardPairPages,gallerySelection,matchesGallerySelection,storeGallerySelection,readGallerySelection,SESSION_KEY,STORE_KEY,TTL,make,put,receive,accept,reject,list,groupCandidates,validPending,validSaved,exportRecord};
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.JingSouImageCandidateHandoff=api;
 })(globalThis);
