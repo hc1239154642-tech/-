@@ -181,7 +181,7 @@ function recordGalleryFirstVisible(message){
        !/^[a-zA-Z0-9_-]{2,80}$/.test(engineId))
       return {ok:false,error:"INVALID_VISUAL_METRIC_ID"};
     const task=await readGalleryTask(taskId);
-    if(task?.taskId!==taskId)return {ok:false,error:"VISUAL_METRIC_TASK_CHANGED"};
+    if(task?.taskId!==taskId||message.createdAt!==undefined&&message.createdAt!==Number(task.createdAt))return {ok:false,error:"VISUAL_METRIC_TASK_CHANGED"};
     const elapsed=Date.now()-Number(task.createdAt||0);
     // A reopened historical gallery must not be counted as a fresh search.
     if(elapsed<0||elapsed>300000)return {ok:false,error:"VISUAL_METRIC_TASK_TOO_OLD"};
@@ -613,7 +613,7 @@ chrome.runtime.onConnect.addListener((port) => {
       if (message.type === "stop") control.stopped = true;
       if (message.type !== "start" || started) return;
       started = true;
-      void collectExistingEngineResults(message.engineId, message.taskId, message.tabId, true, control)
+      void collectExistingEngineResults(message.engineId, message.taskId, message.tabId, true, control,message.createdAt)
         .then(result => ({ok:true,...result}), error => ({ok:false,error:error.message}))
         .then(response => { if (!disconnected) port.postMessage(response); })
         .catch(() => {});
@@ -955,7 +955,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message.type === "collectExistingEngineResults") {
-    collectExistingEngineResults(message.engineId,message.taskId,message.tabId,message.continuePages === true)
+    collectExistingEngineResults(message.engineId,message.taskId,message.tabId,message.continuePages === true,undefined,message.createdAt)
       .then(result=>sendResponse({ok:true,...result}))
       .catch(error=>sendResponse({ok:false,error:error.message||"采集失败"}));
     return true;
@@ -970,7 +970,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     focusGalleryEnginePage(message.taskId,message.engineId).then(result=>sendResponse({ok:true,...result})).catch(error=>sendResponse({ok:false,error:error.message}));return true;
   }
   if (message.type === "retryLiveEngine") {
-    retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation)
+    retryGalleryEngineOnce(message.engine, message.taskId, message.value,message.rotation,message.createdAt)
       .then((result) => sendResponse({ ok: true, ...result }))
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
@@ -2952,19 +2952,20 @@ const recoveryGuard = JingSouRecoveryGuard.make();
 function isGalleryEngineBusy(gallery, engineId) {
   return gallery.running && ["pending", "searching"].includes(gallery.engineStatuses?.[engineId]?.status);
 }
-async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,continuePages=false,control={stopped:false}){
+async function collectExistingEngineResults(engineId,taskId,chosenTabId=null,continuePages=false,control={stopped:false},createdAt=null){
   await recoveryStartup;await assertEngineVisible(engineId);
   return recoveryGuard.run(taskId,continuePages?"continue":"existing",lease=>
-    admitSearchNetwork("gallery:"+taskId,()=>collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,continuePages,control,lease),{current:async()=>!control.stopped&&Boolean(await readGalleryTask(taskId))}),engineId);
+    admitSearchNetwork("gallery:"+taskId,()=>collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,continuePages,control,lease,createdAt),{current:async()=>{const task=await readGalleryTask(taskId);return !control.stopped&&Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}}),engineId);
 }
-async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,continuePages,control,lease){
+async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,continuePages,control,lease,createdAt=null){
   const builtin=ENGINE_CATALOG.find(item=>item.id===engineId);
   if(!builtin||!["reverse","keyword"].includes(builtin.category))
     throw Error("EXISTING_ENGINE_NOT_SUPPORTED: 此搜索引擎暂不支持接管已有结果页");
   const engine=await assertEngineVisible(engineId);
   const stored=await readGalleryTask(taskId);
-  if(!taskId||stored?.taskId!==taskId)
+  if(!taskId||stored?.taskId!==taskId||createdAt!=null&&createdAt!==(Number(stored.createdAt)||0))
     throw Error("SEARCH_TASK_CHANGED: 图库任务已切换，请重新打开目标图库");
+  const generation=Number(stored.createdAt)||0;
   if(isGalleryEngineBusy(stored,engineId))throw Error("GALLERY_OPERATION_BUSY: 此引擎仍在搜索，请稍后续采");
   const expectedQuery=engine.category==="keyword"&&typeof stored.searchValue==="string"&&stored.searchValue.trim()?stored.searchValue:undefined;
   const candidates=(await chrome.tabs.query({})).filter(tab=>isExistingEngineResultRoute(engine,tab.url||"",expectedQuery));
@@ -2987,7 +2988,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
   const verify=async(expected=expectedUrl)=>{
     await assertDispatchSnapshot([engine]);
     return JingSouRecoveryGuard.check({
-      taskId,engineId,tabId:target.id,expectedUrl:expected,readTask:readGalleryTask,
+      taskId,engineId,tabId:target.id,expectedUrl:expected,readTask:async id=>{const task=await readGalleryTask(id);return task&&(Number(task.createdAt)||0)===generation?task:null;},
       readTab:requireCollectorTab,validRoute:url=>isExistingEngineResultRoute(engine,url,expectedQuery),lease,allowRunning:true
     });
   };
@@ -3005,7 +3006,7 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
       await bindSearchPage(target.id,expected,documentId);
       await verify(expected);
       return appendExistingEngineResults(taskId,engine,target.id,result,continuePages,progress,
-        () => !progress || !control.stopped);
+        () => !progress || !control.stopped,generation);
     });
     livePublishQueue = write;
     return write;
@@ -3089,12 +3090,12 @@ async function collectExistingEngineResultsLocked(engineId,taskId,chosenTabId,co
   }
 }
 
-async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages, progress=false, canWrite=()=>true){
+async function appendExistingEngineResults(taskId, engine, tabId, outcome, continuePages, progress=false, canWrite=()=>true,createdAt=null){
   const engineId = engine.id;
   const {images, visitedPages, stoppedReason} = outcome;
   const partial = continuePages&&!progress&&JingSouSearchContinuation.isPartialStop(stoppedReason);
   const latest=await readGalleryTask(taskId);
-  if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
+  if(latest?.taskId!==taskId||createdAt!=null&&createdAt!==(Number(latest.createdAt)||0))throw Error("SEARCH_TASK_CHANGED");
   if(continuePages && isGalleryEngineBusy(latest, engineId))throw Error("该引擎还在搜索，请稍后重试");
   const prior=new Map();
   for(const image of latest.images||[]){
@@ -3155,7 +3156,7 @@ async function focusGalleryEnginePage(taskId,engineId){
   }
   return {focused:false,busy:isGalleryEngineBusy(task,engineId)||task.engineStatuses?.[engineId]?.status==="continuing"};
 }
-async function retryGalleryEngineOnce(engine, taskId, value,rotation=null) {
+async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,createdAt=null) {
   await recoveryStartup;
   if(!engine?.id)throw Error("缺少重试引擎");
   [engine]=await filterNewSearchEngines([engine]);
@@ -3170,7 +3171,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null) {
       const job=livePublishQueue.catch(()=>{}).then(action);
       livePublishQueue=job;return job;
     };
-    return admitSearchNetwork("gallery:"+taskId,async()=>{await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation);},{current:async()=>Boolean(await readGalleryTask(taskId))});
+    return admitSearchNetwork("gallery:"+taskId,async()=>{await assertDispatchSnapshot([engine]);return retryLiveEngine(engine,taskId,value,lease,rotation,createdAt);},{current:async()=>{const task=await readGalleryTask(taskId);return Boolean(task&&task.taskId===taskId&&(createdAt==null||createdAt===(Number(task.createdAt)||0)));}});
   },engine.id);
 }
 // Recover the browser's actual task group after an MV3 service-worker restart.
@@ -3262,10 +3263,11 @@ async function createRetryCollectorTab(url, original, taskId, title) {
   }
 }
 
-async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
+async function retryLiveEngine(engine, taskId, value,lease,rotation=null,createdAt=null) {
   if (!engine?.id || !value) throw new Error("缺少重试参数");
   const data = await readGalleryTask(taskId);
-  if (!data || (taskId && data.taskId !== taskId)) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");
+  if (!data || (taskId && data.taskId !== taskId) || createdAt!=null&&createdAt!==(Number(data.createdAt)||0)) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");
+  const generation=Number(data.createdAt)||0, sameTask=task=>task?.taskId===taskId&&(Number(task.createdAt)||0)===generation;
   taskId = data.taskId;
   if (!taskId || (data.running&&["pending","searching","continuing"].includes(data.engineStatuses?.[engine.id]?.status))) throw new Error("此引擎正在搜索或续采，请稍后重试");
   const mutate=lease.mutate|| (action=>action());
@@ -3295,7 +3297,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   const staged=new Map();let uploadSession=null,added=0,parsed=0,partialSaved=0,partialReason="",retryPageReceipt=null;
   try {
     await mutate(async()=>{
-      const latest=await readGalleryTask(taskId);if(latest?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+      const latest=await readGalleryTask(taskId);if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       statuses[engine.id].manualRecovery=true;
       await writeGalleryTask({...latest,running:true,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},updatedAt:Date.now()});
     });
@@ -3304,7 +3306,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
     const created=await withCollectorGroup(taskId,async()=>{
       const latest=await readGalleryTask(taskId);
-      if(latest?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+      if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const confirmed=await confirmedGalleryTabs(latest);
       const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,collectorWindows.get(taskId));
       return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);
@@ -3323,7 +3325,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
     if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
     let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     retryEntryUrl=uploadStartUrl;
-    const isCurrent=async()=>{if(!lease.current()||(await readGalleryTask(taskId))?.taskId!==taskId)return false;await assertDispatchSnapshot([registered]);return lease.current();};
+    const isCurrent=async()=>{if(!lease.current()||!sameTask(await readGalleryTask(taskId)))return false;await assertDispatchSnapshot([registered]);return lease.current();};
     let uploadHandoff;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
       async (actualEntry,documentId)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;retryEntryUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
@@ -3356,7 +3358,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
         const receipt=galleryPageReceipt(tab.id,info);if(receipt)retryPageReceipt=receipt;
         await mutate(async()=>{
         const live=await readGalleryTask(taskId);
-        if(live?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+        if(!sameTask(live)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
         statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
           maxPages:info.maxPages,batchMode:info.mode,count:(live.images||[]).filter(image=>image.engineId===engine.id).length,stagedCount:seen.size,parsed};
         await writeGalleryTask({
@@ -3377,7 +3379,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
       page:result.visitedPages,maxPages:5,paginationStop:result.stoppedReason,added,uploadResultEvidence:uploadSession?.snapshot() };
     const latest=await mutate(async()=>{
       const current=await readGalleryTask(taskId);
-      if(current?.taskId!==taskId||!lease.current())throw Error("SEARCH_TASK_CHANGED");
+      if(!sameTask(current)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       if(uploadSession)await uploadSession.assertPublish();
       const placed=await chrome.tabs.get(tab.id).catch(()=>null);
       if(!placed||placed.groupId!==originalGroupId||placed.windowId!==originalWindowId||
@@ -3407,7 +3409,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null) {
   } catch (error) {
     const latest=await mutate(async()=>{
     const latest=await readGalleryTask(taskId);
-    if(!committed&&latest?.taskId===taskId&&lease.current()){
+    if(!committed&&sameTask(latest)&&lease.current()){
       const count=(latest.images||[]).filter(image=>image.engineId===engine.id).length;
       let removalConfirmed=false;
       const retained=preserveRetryPage&&Number.isInteger(tab?.id)?await chrome.tabs.get(tab.id).catch(err=>{

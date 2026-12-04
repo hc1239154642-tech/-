@@ -14,8 +14,8 @@ let galleryKeywordOmitReference=false;
 let galleryKeywordCurrentTask="";
 let selectionAnchorId=null;
 let previousGalleryScroll=0,previousBudgetPage=0;
-let visualFirstPending=false;
-let visualFirstRecorded=false;
+let visualFirstPending=null;
+let visualFirstRecorded=null;
 const $ = (selector) => document.querySelector(selector);
 // RC5.2: coalesce fast task snapshot bursts into one frame; do not defer
 // explicit user actions, the initial render, or the first-source preview.
@@ -440,19 +440,20 @@ function handleStorageUpdate(changes, areaName) {
 // A text-only task has no reference image. Never substitute a result card.
 async function rotateGallery(angle){
   if(state.rotationBusy||!state.sourceImage||state.engineCategory!=="reverse")return;
-  const task=state.taskId,source=state.sourceImage;state.rotationBusy=true;
+  const task=state.taskId,generation=Number(state.taskCreatedAt)||0,source=state.sourceImage;state.rotationBusy=true;
+  const current=()=>state.taskId===task&&(Number(state.taskCreatedAt)||0)===generation&&state.sourceImage===source;
   try{const original=state.rotationDraft?.source===source?state.rotationDraft.original:state.rotationOriginal||await readGalleryImage(source);
     const result=await JingSouImageRotation.rotate(original,angle);
-    if(task!==state.taskId||source!==state.sourceImage)return;
-    state.rotationDraft={...result,source,original,task};$("#galleryAngle").value=result.angle;
+    if(!current())return;
+    state.rotationDraft={...result,source,original,task,generation};$("#galleryAngle").value=result.angle;
     renderReferencePreview();$("#summary").textContent=`旋转 ${result.angle}° · 右键单站重搜使用此图；未重搜的引擎与视觉评分仍使用原任务参考图`;
-  }catch(e){$("#summary").textContent=e.message;}finally{state.rotationBusy=false;}
+  }catch(e){if(current())$("#summary").textContent=e.message;}finally{state.rotationBusy=false;}
 }
 function renderReferencePreview(){
   const preview=$("#sourcePreview"),status=$("#sourcePreviewStatus");
   const source=String(state.sourceImage||"");
   const textOnly=state.engineCategory==="keyword"||state.engineCategory==="design";
-  if(state.rotationDraft&&(state.rotationDraft.source!==source||state.rotationDraft.task!==state.taskId)){state.rotationDraft=null;$("#galleryAngle").value=0;}
+  if(state.rotationDraft&&(state.rotationDraft.source!==source||state.rotationDraft.task!==state.taskId||state.rotationDraft.generation!==(Number(state.taskCreatedAt)||0))){state.rotationDraft=null;$("#galleryAngle").value=0;}
   $("#galleryRotation").hidden=textOnly||!source;
   const display=state.rotationDraft?.dataUrl||source||(!textOnly?(state.images[0]?.originalUrl||state.images[0]?.url||""):"");
   if(!display){
@@ -1105,10 +1106,11 @@ async function continueTaskEngines(){
  if(!state.taskId||state.running){$("#summary").textContent="请等待当前搜索任务完成，再批量续采";return;}
  const {engines,skipped}=taskContinuationEngines();
  if(!engines.length){$("#summary").textContent="当前任务没有可续采的已搜索引擎";return;}
- const batch={taskId:state.taskId,cancelled:false};continuationBatch=batch;
+ const batch={taskId:state.taskId,createdAt:Number(state.taskCreatedAt)||0,cancelled:false};continuationBatch=batch;
+ const current=()=>state.taskId===batch.taskId&&(Number(state.taskCreatedAt)||0)===batch.createdAt;
  const button=$("#continueEngineResults");button.textContent="停止续采";let attempted=0,ok=0;
- try{for(const engine of engines){if(batch.cancelled||state.taskId!==batch.taskId)break;attempted++;if(await collectExistingEngineFromGallery(engine,true,batch))ok++;}}
- finally{continuationBatch=null;button.disabled=false;button.textContent="续采结果";if(state.taskId===batch.taskId)$("#summary").textContent=`当前任务批量续采：成功 ${ok}/${engines.length}，已尝试 ${attempted}，不支持 ${skipped.length}${batch.cancelled?" · 已停止":""}；原结果保留`;}
+ try{for(const engine of engines){if(batch.cancelled||!current())break;attempted++;if(await collectExistingEngineFromGallery(engine,true,batch))ok++;}}
+ finally{continuationBatch=null;button.disabled=false;button.textContent="续采结果";if(current())$("#summary").textContent=`当前任务批量续采：成功 ${ok}/${engines.length}，已尝试 ${attempted}，不支持 ${skipped.length}${batch.cancelled?" · 已停止":""}；原结果保留`;}
 }
 const engineResultCollecting=new Set();
 async function collectExistingEngineFromGallery(engine, continuePages = false,batchToken=null){
@@ -1117,15 +1119,16 @@ async function collectExistingEngineFromGallery(engine, continuePages = false,ba
     $("#summary").textContent="当前图库没有有效任务，不能导入其它结果页";
     return;
   }
-  const taskId = state.taskId;
+  const taskId = state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
   engineResultCollecting.add(engine.id);
   $("#summary").textContent="正在从已打开的 "+engine.name+" 结果页采集图片，不重新上传…";
   try{
     const request = continuePages ? requestGalleryContinuation : message => chrome.runtime.sendMessage(message);
     let result=await request({
-      type:"collectExistingEngineResults",taskId,engineId:engine.id,continuePages
+      type:"collectExistingEngineResults",taskId,createdAt,engineId:engine.id,continuePages
     });
-    if(continuationBatch?.cancelled||state.taskId!==taskId)return false;
+    if(continuationBatch?.cancelled||!current())return false;
     if(result?.needsSelection){
       const options=result.candidates.map((entry,index)=>
         (index+1)+". "+entry.title+" · "+entry.label);
@@ -1139,12 +1142,13 @@ async function collectExistingEngineFromGallery(engine, continuePages = false,ba
         $("#summary").textContent="选择无效，未改动图库";
         return;
       }
-      if(continuationBatch?.cancelled||state.taskId!==taskId)return false;
+      if(continuationBatch?.cancelled||!current())return false;
       result=await request({
-        type:"collectExistingEngineResults",taskId,engineId:engine.id,continuePages,
+        type:"collectExistingEngineResults",taskId,createdAt,engineId:engine.id,continuePages,
         tabId:result.candidates[index-1].tabId
       });
     }
+    if(!current()||continuationBatch?.cancelled)return false;
     $("#summary").textContent=result?.ok
       ? engine.name + (continuePages ? " 已续采 " + result.pages + " 页/批次，" : " ") +
         "读取 " + result.count + " 张，新增 " + result.added + " 张" +
@@ -1153,7 +1157,7 @@ async function collectExistingEngineFromGallery(engine, continuePages = false,ba
     if(result?.stopped&&batchToken)batchToken.cancelled=true;
     return result?.ok===true;
   }catch(error){
-    $("#summary").textContent=engine.name+" 结果采集失败："+String(error?.message||error);
+    if(current())$("#summary").textContent=engine.name+" 结果采集失败："+String(error?.message||error);
   }finally{engineResultCollecting.delete(engine.id);}
 }
 
@@ -1163,7 +1167,7 @@ async function galleryRetryValue(engine,taskId){
   if(state.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
   if(state.engineCategory!=="reverse")return state.searchValue;
   if(state.rotationBusy)throw Error("请等待旋转完成");
-  if(state.rotationDraft&&state.rotationDraft.task===taskId&&state.rotationDraft.source===state.sourceImage)return await readGalleryImage(state.rotationDraft.dataUrl,engine.name);
+  if(state.rotationDraft&&state.rotationDraft.task===taskId&&state.rotationDraft.generation===(Number(state.taskCreatedAt)||0)&&state.rotationDraft.source===state.sourceImage)return await readGalleryImage(state.rotationDraft.dataUrl,engine.name);
   if(state.engineSourceOverrides?.[engine.id]?.dataUrl)return state.engineSourceOverrides[engine.id].dataUrl;
   const source=String(state.sourceImage||""),original=String(state.searchValue||"");
   const needsFile=engine.mode==="assist"||/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||
@@ -1174,18 +1178,19 @@ async function galleryRetryValue(engine,taskId){
 }
 async function retryEngine(engine) {
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
-  const taskId=state.taskId;
+  const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
+  const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
   try {
     if(!taskId)throw Error("当前图库没有有效任务");
-    const draft=state.rotationDraft;
+    const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
     const value = await galleryRetryValue(engine,taskId);
-    if(state.taskId!==taskId||draft!==state.rotationDraft)return;
+    if(!current()||draft!==state.rotationDraft||source!==state.sourceImage||searchValue!==state.searchValue||override!==state.engineSourceOverrides?.[engine.id])return;
     if (!value) return alert(state.engineCategory === "reverse" ? "原搜索任务没有可用参考图片，请使用所选图片重新搜索" : "没有可用于重新搜索的关键词");
     $("#summary").textContent = `正在后台重新搜索 ${engine.name}…`;
-    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId, value,rotation:state.rotationDraft&&state.rotationDraft.task===taskId?{rotationAngle:state.rotationDraft.angle,originalWidth:state.rotationDraft.originalWidth,originalHeight:state.rotationDraft.originalHeight,rotatedWidth:state.rotationDraft.width,rotatedHeight:state.rotationDraft.height}:state.engineSourceOverrides?.[engine.id]?.rotationInfo });
-    if(state.taskId===taskId)$("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
+    const retry = await chrome.runtime.sendMessage({ type: "retryLiveEngine", engine: asGalleryUploadEngine(engine, value), taskId, createdAt, value,rotation:state.rotationDraft&&state.rotationDraft.task===taskId&&state.rotationDraft.generation===createdAt?{rotationAngle:state.rotationDraft.angle,originalWidth:state.rotationDraft.originalWidth,originalHeight:state.rotationDraft.originalHeight,rotatedWidth:state.rotationDraft.width,rotatedHeight:state.rotationDraft.height}:state.engineSourceOverrides?.[engine.id]?.rotationInfo });
+    if(current())$("#summary").textContent = retry.ok ? `${engine.name} 已重新搜索，采集 ${retry.count} 张` : retry.error || "重新搜索失败";
   } catch (error) {
-    if(state.taskId===taskId)$("#summary").textContent = error.message || "重新搜索失败";
+    if(current())$("#summary").textContent = error.message || "重新搜索失败";
   }
 }
 
@@ -1447,23 +1452,25 @@ function selectImageByClick(image,event){
 }
 
 function reportFirstVisibleImageReady(image,img){
- if(visualFirstPending||visualFirstRecorded||!state.taskId||!state.taskCreatedAt||
+ const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0,scope=JSON.stringify([taskId,createdAt]);
+ const current=()=>state.taskId===taskId&&(Number(state.taskCreatedAt)||0)===createdAt;
+ if(visualFirstPending===scope||visualFirstRecorded===scope||!taskId||!createdAt||
     document.visibilityState!=="visible")return;
  const bounds=img.getBoundingClientRect();
  if(!bounds.width||!bounds.height||bounds.bottom<=0||
     bounds.top>=window.innerHeight||bounds.right<=0||bounds.left>=window.innerWidth)return;
- visualFirstPending=true;
+ visualFirstPending=scope;
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
-   visualFirstPending=false;
-   if(visualFirstRecorded||document.visibilityState!=="visible"||!img.isConnected||
+   if(visualFirstPending===scope)visualFirstPending=null;
+   if(!current()||visualFirstRecorded===scope||document.visibilityState!=="visible"||!img.isConnected||
       !img.naturalWidth||!img.naturalHeight)return;
-   visualFirstRecorded=true;
+   visualFirstRecorded=scope;
    try{
      const result=await chrome.runtime.sendMessage({
-       type:"galleryFirstVisibleReady",taskId:state.taskId,
+       type:"galleryFirstVisibleReady",taskId,createdAt,
        engineId:String(image.engineId||"unknown")
      });
-     if(result?.ok&&!result.duplicate&&Number(result.firstVisibleReadyMs)>0){
+     if(current()&&result?.ok&&!result.duplicate&&Number(result.firstVisibleReadyMs)>0){
        const note=$("#visualReadyStatus");
        note.hidden=false;
        note.textContent="首张可见图加载就绪约 "+
@@ -1496,19 +1503,21 @@ function makeCard(image, index, fetchIndex=index) {
   img.addEventListener("error", () => {card.classList.add("broken");img.alt="缩略图加载失败，双击重试";});
   img.addEventListener("dblclick",event=>{if(!card.classList.contains("broken"))return;event.preventDefault();event.stopPropagation();card.classList.remove("broken");img.src=image.url||image.originalUrl;});
   img.addEventListener("load", () => {
+    if(state.taskId!==cardTaskId||state.taskCreatedAt!==cardCreatedAt||!img.isConnected)return;
     card.classList.remove("broken");
     reportFirstVisibleImageReady(image,img);
-    if (!image.width || !image.height) {
-      const width=img.naturalWidth,height=img.naturalHeight;
-      if(!width||!height)return;
+    const width=img.naturalWidth,height=img.naturalHeight;
+    if(!width||!height)return;
+    if (Number(image.width)!==width || Number(image.height)!==height) {
       image.width=width;image.height=height;
       // Visual ranking / same-source mode may use card copies. Write back the
       // measured PREVIEW pixels to the owning record to avoid endless
       // render→new clone→image.onload loops when dimensions were unknown.
       const raw=state.images.find(item=>resultSelectionId(item)===resultSelectionId(image)
         &&String(item.url||item.originalUrl||"")===String(image.url||image.originalUrl||""));
-      if(raw&&(!raw.width||!raw.height)){raw.width=width;raw.height=height;}
-      size.textContent=`${width} × ${height}`;
+      if(raw){raw.width=width;raw.height=height;}
+      const dims=JingSouGalleryQuality.effectiveDimensions(raw||image);
+      size.textContent=`${dims.width} × ${dims.height}`+(dims.source==="verified-original"?" · 原图":" · 预览");
       badge.textContent=resolutionLevel(image);
       clearTimeout(dimensionsRenderTimer);
       dimensionsRenderTimer=setTimeout(render,120);
