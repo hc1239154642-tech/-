@@ -44,7 +44,7 @@ async function run({kind,bytes,mime,credential,consent,signal,onAudit},fetcher){
  const errorCode=error=>{
   const message=String(error?.message||'');
   const http=message.match(/^供应商 HTTP (\d{3})$/);
-  if(http){const n=Number(http[1]);return n>=500?'HTTP_5XX':`HTTP_${n}`;}
+  if(http){const n=Number(http[1]);if([400,401,403,404,413,429].includes(n))return `HTTP_${n}`;if(n>=400&&n<500)return 'HTTP_4XX';if(n>=500&&n<600)return 'HTTP_5XX';if(n>=100&&n<400)return 'HTTP_OTHER';return 'INVALID_RESPONSE';}
   if(signal?.aborted||message.includes('已取消'))return 'ABORTED';
   if(message.includes('路由')||message.includes('跳转'))return 'INVALID_ROUTE';
   return 'INVALID_RESPONSE';
@@ -54,7 +54,7 @@ async function run({kind,bytes,mime,credential,consent,signal,onAudit},fetcher){
   await onAudit({provider:p.id,...event});
  }
  async function send(r){
-  if(signal?.aborted){await emit({stage:'CANCELLED',method:r.method,origin:null,path:null,httpStatus:null,contentType:'',responseBytes:null,errorCode:'ABORTED'});throw Error('已取消');}
+  if(signal?.aborted){failedAudit=true;await emit({stage:'CANCELLED',method:r.method,origin:null,path:null,httpStatus:null,contentType:'',responseBytes:null,errorCode:'ABORTED'});throw Error('已取消');}
   const u=assertRequestRoute(kind,r);lastRoute=u;
   await emit({stage:'REQUEST_STARTED',method:r.method,origin:u.origin,path:u.pathname,httpStatus:null,contentType:'',responseBytes:null,errorCode:null});
   let response;

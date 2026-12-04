@@ -27,7 +27,7 @@ const providers=Object.freeze({
 const checkKeys=['officialDocs','terms','privacy','authentication','permissionScope','searchCapability','imageHandling','retention','licenseDownload','pricingQuota','rateLimit','automationPolicy'];
 const reviewKeys=['reviewId','revision','provider','createdAt','updatedAt','decision','reviewer','termsUrl','privacyUrl','authMethod','scope','searchCapability','imageHandling','retention','licenseDownload','pricingQuota','rateLimit','automationPolicy','evidenceUrls','notes','checks'];
 const stages=new Set(['CONSENT_CONFIRMED','PERMISSION_GRANTED','NETWORK_SLOT_REQUESTED','NETWORK_SLOT_ACQUIRED','NETWORK_SLOT_REJECTED','REQUEST_STARTED','RESPONSE_RECEIVED','RESPONSE_VALIDATED','REQUEST_FAILED','RESULTS_PARSED','TASK_COMPLETED','CANCELLED','AUDIT_WRITE_FAILED']);
-const errorCodes=new Set(['HTTP_400','HTTP_401','HTTP_403','HTTP_404','HTTP_413','HTTP_429','HTTP_5XX','NETWORK_ERROR','ABORTED','INVALID_RESPONSE','INVALID_ROUTE','ADMISSION_REJECTED','PERMISSION_DENIED','AUDIT_WRITE_FAILED']);
+const errorCodes=new Set(['HTTP_400','HTTP_401','HTTP_403','HTTP_404','HTTP_413','HTTP_429','HTTP_4XX','HTTP_5XX','HTTP_OTHER','NETWORK_ERROR','ABORTED','INVALID_RESPONSE','INVALID_ROUTE','ADMISSION_REJECTED','PERMISSION_DENIED','AUDIT_WRITE_FAILED']);
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(x);
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const textSafe=(x,max=2000)=>typeof x==='string'&&x.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x)&&!/(?:Bearer\s+[A-Za-z0-9._~+\/=\-]{8,}|AIza[0-9A-Za-z_\-]{20,}|(?:api[_-]?key|client[_-]?secret|access[_-]?token)\s*[:=]\s*\S+)/i.test(x);

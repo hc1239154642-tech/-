@@ -62,7 +62,7 @@ $('send').onclick=async()=>{
  try{
   await recordAudit(kind,taskId,sequence,'CONSENT_CONFIRMED');
   const permission=await chrome.permissions.request({origins:[p.origin+'/*']});
-  if(!permission){await recordAudit(kind,taskId,sequence,'REQUEST_FAILED',{errorCode:'PERMISSION_DENIED'});throw Error('未授予供应商访问权限');}
+  if(!permission){lastStage='REQUEST_FAILED';try{await recordAudit(kind,taskId,sequence,'REQUEST_FAILED',{errorCode:'PERMISSION_DENIED'});}catch(error){auditFailed=true;throw error;}throw Error('未授予供应商访问权限');}
   await recordAudit(kind,taskId,sequence,'PERMISSION_GRANTED');
   if(controller.signal.aborted)throw Error('已取消');
   const bytes=new Uint8Array(await f.arrayBuffer());
@@ -81,7 +81,7 @@ $('send').onclick=async()=>{
    say(`返回 ${rows.length} 条未核验证据；请求、响应和解析摘要已写入独立审计日志，结果尚未保存。`);
   }else say('已取消，不接收迟到结果');
  }catch(err){
-  if(!auditFailed&&lastStage!=='REQUEST_FAILED'){
+  if(!auditFailed&&!['REQUEST_FAILED','CANCELLED'].includes(lastStage)){
    const message=String(err?.message||'');
    const code=controller.signal.aborted?'ABORTED':message.includes('访问权限')?'PERMISSION_DENIED':message.includes('供应商 HTTP 429')?'HTTP_429':message.includes('供应商 HTTP 403')?'HTTP_403':message.includes('供应商 HTTP 401')?'HTTP_401':message.includes('网络准入')?'ADMISSION_REJECTED':'INVALID_RESPONSE';
    const stage=code==='ADMISSION_REJECTED'?'NETWORK_SLOT_REJECTED':'REQUEST_FAILED';
