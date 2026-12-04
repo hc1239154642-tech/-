@@ -107,4 +107,38 @@ async function exerciseCardActions(source,assert){
   }
   return {passed,total:cases.length,failed};
 }
-(async()=>{const source=fs.readFileSync(process.env.GALLERY_SOURCE||'gallery.js','utf8');const r=await exercise(source,A.ok),s=await exerciseSingle(source,A.ok),c=await exerciseCardActions(source,A.ok);for(const f of [...r.failed,...s.failed,...c.failed])console.error(f);console.log('download context: '+r.passed+'/'+r.total+'; single: '+s.passed+'/'+s.total+'; card actions: '+c.passed+'/'+c.total);A.equal(r.failed.length+s.failed.length+c.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
+
+async function exerciseNavigation(source,assert){
+ const a=source.indexOf("function captureCardAction("),b=source.indexOf("async function copyImageLink(",a);
+ assert(a>=0&&b>a,'card action source missing');
+ const code=source.slice(a,b);
+ const cases=[
+ ["original stable","original",null,"https://cdn.example/full",1],
+ ["source stable","source",null,"https://site.example/a",1],
+ ["associated stable","associated",null,"https://site.example/b",1],
+ ["old render generation","original","before","https://cdn.example/full",0],
+ ["changed source","source","source","https://site.example/a",0],
+ ["duplicate","original","duplicate","https://cdn.example/full",0],
+ ["local non-HTTP","original",null,"javascript:alert(1)",0],
+ ["HD stable","hd",null,"",1],
+ ["HD changed on disk","hd","url","",0],
+ ["HD old generation","hd","before","",0],
+ ["HD metadata fresh","hd","metadata","",1]
+ ];
+ let passed=0,failed=[];
+ for(const [name,kind,mut,expected,count] of cases){
+  const image={resultId:"a",url:"https://cdn.example/p",originalUrl:"https://cdn.example/full",sourcePage:"https://site.example/a",sourcePages:["https://site.example/b"],title:"old"},state={taskId:"T",taskCreatedAt:7,images:[{...image}]},disk={taskId:"T",createdAt:7,images:[{...image}]},calls=[],nodes={},summary={};
+  if(mut==="before")state.taskCreatedAt=8;
+  const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl,x.sourcePage,x.sourcePages]),currentComparisonCard(rows,id,i){const r=rows.filter(x=>x.resultId===id);return r.length===1&&this.comparisonCardIdentity(r[0])===i?r[0]:null},readGalleryEvidence:async(_,__,ctx)=>{if(mut==="source")disk.images[0].sourcePage="https://site.example/changed";if(mut==="duplicate")disk.images.push({...disk.images[0]});if(mut==="url")disk.images[0].url="https://cdn.example/changed";if(mut==="metadata")disk.images[0].title="fresh";return ctx.current()?disk:null}};
+  const env={state,$:()=>summary,JingSouGalleryQuality:Q,resultSelectionId:x=>x.resultId,chrome:{storage:{local:{}},tabs:{create:async x=>calls.push(x)},windows:{create:async x=>calls.push(x)}},navigator:{locks:{}},isImageHttpUrl:x=>String(x).startsWith("https://")||String(x).startsWith("http://"),getImageSourcePage:x=>x.sourcePage,showLocalHdRules:x=>calls.push(x)};
+  try{
+    const run=new Function(...Object.keys(env),code+"\nreturn {bindCardNavigation,openCardHd}")(...Object.values(env));
+    if(kind==="hd")await run.openCardHd(image,"T",7);
+    else {run.bindCardNavigation({addEventListener:(k,v)=>nodes[k]=v},image,"T",7,kind,expected);await nodes.click({type:"click",button:0,preventDefault(){},stopPropagation(){}})}
+    assert(calls.length===count&&(mut!=="metadata"||calls[0]?.title==="fresh"),name+" incorrect action "+JSON.stringify(calls));
+    passed++;
+  }catch(e){failed.push(name+": "+e.message)}
+ }
+ return {passed,total:cases.length,failed};
+}
+(async()=>{const source=fs.readFileSync(process.env.GALLERY_SOURCE||'gallery.js','utf8');const r=await exercise(source,A.ok),s=await exerciseSingle(source,A.ok),c=await exerciseCardActions(source,A.ok),n=await exerciseNavigation(source,A.ok);for(const f of [...r.failed,...s.failed,...c.failed,...n.failed])console.error(f);console.log('download context: '+r.passed+'/'+r.total+'; single: '+s.passed+'/'+s.total+'; card actions: '+c.passed+'/'+c.total+'; navigation: '+n.passed+'/'+n.total);A.equal(r.failed.length+s.failed.length+c.failed.length+n.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
