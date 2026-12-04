@@ -464,6 +464,44 @@ async function readPhotoEvidence(storage,locks,{taskId,createdAt,current=()=>tru
  if(typeof taskId!=='string'||!taskId||!Number.isSafeInteger(createdAt)||typeof current!=='function')throw Error('照片证据查询身份无效');
  return withGalleryStorage(locks,async()=>{if(!current())return null;const ledger=normalizePhotoEvidenceLedger((await storage.get(PHOTO_EVIDENCE_KEY))[PHOTO_EVIDENCE_KEY]);if(!current())return null;return ledger.records.filter(row=>row.taskId===taskId&&row.createdAt===createdAt);});
 }
+// Explicit, scoped legacy migration. Only a complete already-recorded byte receipt
+// can supply identity fields; unmatched or conflicting cards remain untouched.
+async function migrateSavedPhotoEvidence(storage,locks,{taskId,createdAt,current=()=>true,apply=false}){
+ if(typeof taskId!=='string'||!taskId||!Number.isSafeInteger(createdAt)||createdAt<1||typeof current!=='function'||typeof apply!=='boolean')throw Error('照片证据迁移任务身份无效');
+ const key='galleryTask:'+taskId,keys=[key,'extractedImages',PHOTO_EVIDENCE_KEY];
+ return withGalleryStorage(locks,async()=>{
+  const before=await storage.get(keys),latest=before[key],raw=before[PHOTO_EVIDENCE_KEY];
+  if(!current()||latest?.taskId!==taskId||latest.createdAt!==createdAt||!Array.isArray(latest.images))throw Error('照片证据迁移图库已变化');
+  const ledger=normalizePhotoEvidenceLedger(raw),byId=new Map(ledger.records.map(row=>[row.evidenceId,row])),counts=new Map(),rawCounts=new Map(),accepted=new Set();
+  for(const i of latest.images){const id=i.resultId||i.url;counts.set(id,(counts.get(id)||0)+1);}
+  for(const row of raw?.records||[])rawCounts.set(row.evidenceId,(rawCounts.get(row.evidenceId)||0)+1);
+  let matched=0,unresolved=0,conflicts=0,changed=0;
+  const fields=['searchTaskId','engineRunId','galleryId','galleryItemId','assetId','evidenceId','verificationId','sourceId','sourceUrl'];
+  const images=latest.images.map(image=>{
+   if(image.originalVerified!==true&&!image.photoEvidenceId)return image;
+   const row=byId.get(image.photoEvidenceId);
+   if(!row||!image.originalByteEvidence){unresolved++;return image;}
+   try{
+    if(counts.get(image.resultId||image.url)!==1||rawCounts.get(row.evidenceId)!==1||!verifiedOriginalMatches(image)||fields.some(k=>Object.hasOwn(image,k)&&image[k]!==row[k]))throw Error('identity');
+    const expected=photoEvidenceRecord(image,{url:image.verifiedOriginalUrl,width:image.originalWidth,height:image.originalHeight,status:row.status,byteEvidence:image.originalByteEvidence},{taskId,createdAt},row.verifiedAt);
+    if(!sameData(expected,row))throw Error('evidence');
+   }catch{conflicts++;return image;}
+   matched++;accepted.add(row.evidenceId);const next={...image,...Object.fromEntries(fields.map(k=>[k,row[k]])),photoEvidenceSyncStatus:'synced'};
+   if(!sameData(next,image))changed++;return next;
+  });
+  const upgraded=(raw?.records||[]).filter(row=>row.version===1&&accepted.has(row.evidenceId)).length;
+  const summary={matched,unresolved,conflicts,changed,upgraded,applied:false};
+  if(!apply||!changed&&!upgraded)return summary;
+  if(!current())throw Error('照片证据迁移图库已变化');
+  const values={},next={...latest,images,updatedAt:Date.now()};
+  if(changed){values[key]=next;const alias=before.extractedImages;if(alias?.taskId===taskId&&alias.createdAt===createdAt){if(!sameData(alias,latest))throw Error('照片证据迁移活动图库冲突');values.extractedImages=next;}}
+  if(upgraded)values[PHOTO_EVIDENCE_KEY]={...raw,records:raw.records.map(row=>accepted.has(row.evidenceId)?upgradeLegacyPhotoEvidence(row):row)};
+  const check=await storage.get(keys);if(!current()||!sameData(check,before))throw Error('照片证据迁移存储已变化');
+  try{await storage.set(values);const read=await storage.get(Object.keys(values));if(Object.keys(values).some(k=>!sameData(read[k],values[k])))throw Error('照片证据迁移回读未确认');}
+  catch(error){await restoreCommittedValues(storage,before,values);throw error;}
+  return {...summary,applied:true};
+ });
+}
 function preserveGalleryEvidence(snapshot,existing){
  // Comparison receipts have one authoritative writer: the named saved snapshot.
  // Never revive a receipt carried by a delayed publisher, even on generation changes.
@@ -477,5 +515,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });

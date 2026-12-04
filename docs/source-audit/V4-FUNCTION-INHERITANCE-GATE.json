@@ -23,9 +23,10 @@
         "resource/identity.js",
         "gallery-quality.js",
         "tests/m150-identity-contract.cjs",
-        "tests/m148-photo-evidence-sync.cjs"
+        "tests/m148-photo-evidence-sync.cjs",
+        "tests/main-v4-final-legacy-migration.cjs"
       ],
-      "gap": "Photo evidence v1->v2 supported; M151 separate migration index/dual-read UI is not restored; actual old Chrome data upgrade not verified",
+      "gap": "Photo evidence v1->v2 supported; M151 separate migration index/dual-read UI is not restored; actual old Chrome data upgrade not verified; explicit named-gallery V1 byte-evidence migration: 11 local cases passed; unmatched/ambiguous cards unchanged; real user-profile upgrade, other historical storage schema migration OPEN",
       "review_evidence": []
     },
     {
@@ -65,9 +66,10 @@
         "resource/catalog.js",
         "resource/hub.html",
         "tests/main-v4-bookmark-gallery-bridge.cjs",
-        "tests/main-v4-bookmark-gallery-bridge-dom.py"
+        "tests/main-v4-bookmark-gallery-bridge-dom.py",
+        "tests/main-v4-final-bookmark-retry.cjs"
       ],
-      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN",
+      "gap": "canonical single dispatcher preserved; M151 bookmark-gallery bridge contract differs; no duplicate dispatcher; native site/host proof missing; B03 rejects 7 wrong result receipts before history success and preserves unaffected target; resource catalog to unified gallery still OPEN; B06 explicit saved bookmark collection to named gallery, 16/16 local contracts and actual Hub button offline mocked storage pass; same-origin HTTPS covers only, changed collection rejected, incremental retry merge and native host remain OPEN; append-only retry of newly successful stations, original gallery creation time and prior evidence preserved, 8 local cases passed. Existing changed V1 source cannot be reconstructed without original snapshot; CDN and evicted history remain blocked.",
       "review_evidence": []
     },
     {
@@ -143,7 +145,7 @@
         "tests/ad-full-original-regression.py",
         "tools/with_alpha4_replay.py"
       ],
-      "gap": "B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN",
+      "gap": "B02 CI 245/245 CJS and 17/17 Python/DOM on dd36707e261f073048dd6ab399d9c2659d6a49f2; 154 refs scanned; B03 exact new head full CI pending; independent review and host gates OPEN; B06 full remote automated steps passed (Run 47273013145); final 245/251 local after history reruns, six exact Git input blocks; final CI and host gate remain OPEN",
       "review_evidence": []
     },
     {
@@ -154,7 +156,7 @@
         "tools/build_alpha.py",
         "tests/build-archive-identity.py"
       ],
-      "gap": "no new package from integration commit, Windows and license gates remain open",
+      "gap": "no new package from integration commit, Windows and license gates remain open; exact merged-tree TEST build step added without public installer upload; private local package validation separated from host acceptance",
       "review_evidence": []
     }
   ]

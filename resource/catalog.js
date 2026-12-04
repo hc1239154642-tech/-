@@ -92,11 +92,11 @@ async function bookmarkGallerySnapshot(raw,history,quality,cryptoProvider=global
  const records=Array.isArray(history)?history.filter(h=>h?.taskId===taskId||h?.id===taskId):[];
  const h=records[0];if(records.length!==1||h.id!==taskId||h.taskId!==taskId||h.searchTaskId!==taskId||h.bookmarkSearch!==true||!['completed','partial','cancelled'].includes(h.status)||h.value!==c.query.slice(0,240)||!Array.isArray(h.bookmarkTargets))throw Error('BOOKMARK_GALLERY_HISTORY_UNCONFIRMED');
  const sha=async value=>Array.from(new Uint8Array(await cryptoProvider.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
- const imageRows=[],engineStatuses={},seen=new Set();let skipped=0;
+ const imageRows=[],engineStatuses={},seen=new Set(),batches=[];let skipped=0;
  for(const b of c.batches){
   const planned=c.plan.find(p=>p.id===b.siteId),matches=h.bookmarkTargets.filter(t=>t?.bookmarkId===b.siteId),t=matches[0];
   if(!planned||matches.length!==1||t.targetRunId!==b.targetRunId||t.searchMode!=='native'||t.status!=='completed'||t.collectionStatus!=='collected'||t.collectedCount!==b.items.length||t.host!==new URL(planned.url).hostname.toLowerCase())throw Error('BOOKMARK_GALLERY_TARGET_UNCONFIRMED');
-  const engineId='bookmark:'+await sha(b.siteId);let count=0;
+  const engineId='bookmark:'+await sha(b.siteId);batches.push({engineId,fingerprint:await sha(JSON.stringify(b))});let count=0;
   for(const item of b.items){
    const page=quality.externalDownloadUrl(item.url),cover=quality.externalDownloadUrl(item.cover);
    if(!page||!cover||page.protocol!=='https:'||cover.protocol!=='https:'||page.origin!==cover.origin||page.href===cover.href){skipped++;continue;}
@@ -108,7 +108,7 @@ async function bookmarkGallerySnapshot(raw,history,quality,cryptoProvider=global
  }
  if(!imageRows.length)throw Error('BOOKMARK_GALLERY_NO_SAFE_COVERS');
  const fingerprint=await sha(JSON.stringify(c));
- return {taskId,createdAt,updatedAt:createdAt,pageTitle:'书签资源封面 · '+c.query,pageUrl:'',engineCategory:'keyword',searchValue:c.query,sourceImage:'',images:imageRows,engineStatuses,running:false,initialSearchRunning:false,status:c.errors.length?'partial':'completed',bookmarkGallery:{version:1,searchTaskId:taskId,fingerprint,previewCount:imageRows.length,skipped,partial:c.errors.length>0}};
+ return {taskId,createdAt,updatedAt:createdAt,pageTitle:'书签资源封面 · '+c.query,pageUrl:'',engineCategory:'keyword',searchValue:c.query,sourceImage:'',images:imageRows,engineStatuses,running:false,initialSearchRunning:false,status:c.errors.length?'partial':'completed',bookmarkGallery:{version:2,searchTaskId:taskId,fingerprint,planFingerprint:await sha(JSON.stringify([c.query,c.plan])),batches,previewCount:imageRows.length,skipped,partial:c.errors.length>0}};
 }
 function sameGalleryData(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>sameGalleryData(v,b[i]));const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameGalleryData(a[k],b[k]));}
 async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProvider=globalThis.crypto}){
@@ -122,15 +122,29 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
   const snapshot=await bookmarkGallerySnapshot(actual,current.searchHistory,quality,cryptoProvider),named='galleryTask:'+snapshot.taskId;
   const saved=await storage.get([named,'extractedImages','searchHistory']),prior=saved[named];
   if(!sameGalleryData(saved.searchHistory,current.searchHistory))throw Error('BOOKMARK_GALLERY_HISTORY_CHANGED');
+  let next=snapshot;
   if(prior!==undefined){
-   if(prior?.taskId!==snapshot.taskId||prior.createdAt!==snapshot.createdAt||prior.bookmarkGallery?.version!==1||prior.bookmarkGallery?.searchTaskId!==snapshot.taskId||prior.bookmarkGallery?.fingerprint!==snapshot.bookmarkGallery.fingerprint||!Array.isArray(prior.images))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
-   return {taskId:snapshot.taskId,count:prior.images.length,skipped:snapshot.bookmarkGallery.skipped,reused:true};
+   const marker=prior?.bookmarkGallery,fresh=snapshot.bookmarkGallery;
+   if(prior?.taskId!==snapshot.taskId||!Number.isSafeInteger(prior.createdAt)||prior.createdAt<1||prior.searchValue!==snapshot.searchValue||prior.running||prior.initialSearchRunning||![1,2].includes(marker?.version)||marker.searchTaskId!==snapshot.taskId||!Array.isArray(prior.images))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
+   if(marker.fingerprint===fresh.fingerprint&&marker.version===2)return {taskId:snapshot.taskId,count:prior.images.length,skipped:fresh.skipped,reused:true};
+   // A v1 snapshot can only be upgraded against its unchanged source. A v2
+   // retry must prove that every previously saved successful batch is intact.
+   const priorBatches=marker.version===1&&marker.fingerprint===fresh.fingerprint?fresh.batches:marker.batches;
+   const byEngine=new Map(fresh.batches.map(b=>[b.engineId,b.fingerprint]));
+   if(!Array.isArray(priorBatches)||!priorBatches.length||new Set(priorBatches.map(b=>b?.engineId)).size!==priorBatches.length||priorBatches.some(b=>!b||byEngine.get(b.engineId)!==b.fingerprint)||marker.version===2&&marker.planFingerprint!==fresh.planFingerprint)throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
+   const oldEngines=new Set(priorBatches.map(b=>b.engineId)),freshRows=new Map(snapshot.images.map(i=>[i.resultId,i])),seenIds=new Set();
+   for(const i of prior.images){const row=freshRows.get(i?.resultId);if(!row||seenIds.has(i.resultId)||!oldEngines.has(i.engineId)||i.engineId!==row.engineId||i.url!==row.url||i.sourcePage!==row.sourcePage||i.bookmarkTargetRunId!==row.bookmarkTargetRunId||i.galleryItemId!==Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');seenIds.add(i.resultId);}
+   const added=snapshot.images.filter(i=>!oldEngines.has(i.engineId)).map(i=>({...i,galleryItemId:Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url)}));
+   next={...prior,images:[...prior.images,...added],updatedAt:Date.now(),engineStatuses:{...snapshot.engineStatuses,...prior.engineStatuses},status:snapshot.status,bookmarkGallery:fresh};
   }
   if(saved.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_EXISTING_ALIAS');
-  await storage.set({[named]:snapshot});
+  // Recheck both authorities after asynchronous hashing and before writing.
+  const final=await storage.get([key,key+'BookmarkCollectionReceiptPending','searchHistory',named,'extractedImages']);
+  if(final[key+'BookmarkCollectionReceiptPending']!=null||!sameGalleryData(restore(final[key]?.collection),actual)||!sameGalleryData(final.searchHistory,current.searchHistory)||!sameGalleryData(final[named],prior)||final.extractedImages?.taskId===snapshot.taskId)throw Error('BOOKMARK_GALLERY_CONTEXT_CHANGED');
+  await storage.set({[named]:next});
   const read=(await storage.get(named))[named];
-  if(!sameGalleryData(read,snapshot))throw Error('BOOKMARK_GALLERY_WRITE_UNCONFIRMED');
-  return {taskId:snapshot.taskId,count:snapshot.images.length,skipped:snapshot.bookmarkGallery.skipped,reused:false};
+  if(!sameGalleryData(read,next))throw Error('BOOKMARK_GALLERY_WRITE_UNCONFIRMED');
+  return {taskId:snapshot.taskId,count:next.images.length,skipped:snapshot.bookmarkGallery.skipped,reused:false};
  }));
 }
 const api={bookmarkGallerySnapshot,publishBookmarkGallery,types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;

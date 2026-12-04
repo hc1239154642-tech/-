@@ -69,8 +69,8 @@ jobs:
           from pathlib import Path
           d=json.loads((Path(os.environ['RUNNER_TEMP'])/'jingsou-original-regression.json').read_text())
           assert d['head']==os.environ['GITHUB_SHA'], 'wrong tested commit'
-          assert d['total']>=249 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
-          for name in ['main-v4-photo-legacy-fence.cjs','main-v4-bookmark-result-fence.cjs','main-v4-manual-grant-clock-fence.cjs','main-v4-fluxdown-handoff-fence.cjs','main-v4-bookmark-gallery-bridge.cjs']:
+          assert d['total']>=251 and d['failed']==0 and not d['classification']['missing_test'], 'unresolved CJS regression'
+          for name in ['main-v4-photo-legacy-fence.cjs','main-v4-bookmark-result-fence.cjs','main-v4-manual-grant-clock-fence.cjs','main-v4-fluxdown-handoff-fence.cjs','main-v4-bookmark-gallery-bridge.cjs','main-v4-final-bookmark-retry.cjs','main-v4-final-legacy-migration.cjs']:
               new=[r for r in d['results'] if r['file']==name]
               assert len(new)==1 and new[0]['code']==0, 'compatibility regression missing: '+name
           PY
@@ -97,6 +97,10 @@ jobs:
       - name: Offline actual Chromium popup worker gallery smoke
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-chromium-original-search.py
+      - name: Verify TEST archive builds from the exact merge checkout without publishing it
+        if: success()
+        run: |
+          python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" --baseline 958b006b004d6ff05dde6dcc06ba3e6295ca626b
       - name: Retain actual test reports, no installer release
         if: always()
         uses: actions/upload-artifact@v4

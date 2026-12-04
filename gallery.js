@@ -131,6 +131,18 @@ async function init() {
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
   bindGalleryScope("calculateVisual",(_,images)=>calculateVisualSimilarity(images),"visualScoreStatus");
   bindGalleryScope("verifyHighResolution",(scope,images)=>verifyHighResolutionSelection(images,scope),"highResolutionStatus");
+  $("#migrateSavedPhotoEvidence")?.addEventListener("click",async()=>{
+    const button=$("#migrateSavedPhotoEvidence"),status=$("#highResolutionStatus"),taskId=state.taskId,createdAt=state.taskCreatedAt;
+    if(button.disabled||state.running||!taskId)return;
+    const current=()=>state.taskId===taskId&&state.taskCreatedAt===createdAt&&!state.running;
+    button.disabled=true;
+    try{
+      const run=apply=>JingSouGalleryQuality.migrateSavedPhotoEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt,current,apply});
+      const preview=await run(false),label=r=>`匹配 ${r.matched} 项，待修复 ${r.changed} 张、旧回执 ${r.upgraded} 条，未匹配 ${r.unresolved} 项、冲突 ${r.conflicts} 项`;
+      status.textContent=label(preview);
+      if((preview.changed||preview.upgraded)&&current()&&confirm(label(preview)+'。仅补齐身份，不删除旧证据，不联网，继续？')){const result=await run(true);status.textContent='历史证据：'+label(result)+(result.applied?'；已回读确认':'；无需写入');}
+    }catch(error){status.textContent='历史证据迁移未确认：'+error.message;}finally{button.disabled=false;}
+  });
   let keywordFilterTimer=null;
   $("#keywordFilter").addEventListener("input",()=>{
     clearTimeout(keywordFilterTimer);

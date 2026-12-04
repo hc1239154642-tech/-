@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Initial V4 integration admission only: no writes, no merge, no cleanup.
 Run in a full Git clone: python tools/main_integration_guard.py <candidate-ref>
-Exit 0 means source preservation including exact B02–B06 authorized deltas and legacy archive pins, NOT release approval.
+Exit 0 means source preservation including exact consolidated authorized deltas and legacy archive pins, NOT release approval.
 """
 import argparse, json, subprocess, sys
 SOURCE = '958b006b004d6ff05dde6dcc06ba3e6295ca626b'
@@ -13,9 +13,15 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'gallery.html': {
+        'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
+        'after': ('100644', '432c9b8a26ebc02bcf27ba2324c663da978e1f93'),
+        'test': 'tests/main-v4-final-legacy-migration.cjs',
+        'test_blob': ('100644', 'b7f75e580c4ec0f74f9a93b1c6fa5726b0a8924a'),
+    },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', 'fb68225154d3b590d2b408f81363bf44cdef8d28'),
+        'after': ('100644', '2e48964cb3edf73ef2d1a1cb0175aef8f86b5a3d'),
         'test': 'tests/main-v4-bookmark-gallery-bridge.cjs',
         'test_blob': ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'),
     },
@@ -45,7 +51,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '3c2fade82f0ecb3806f11b7f1899b48b8ad6ee49'),
+        'after': ('100644', '517339544e67b15719d19c33869f83d32d278d35'),
         'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
         'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
     },
@@ -63,7 +69,7 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', '4ac724a6677c6c38207723a48499baf308c8a287'),
+        'after': ('100644', '3b0148820a09cd2eb05cf6d9d4eff4c669dd9fda'),
         'test': 'tests/main-v4-photo-legacy-fence.cjs',
         'test_blob': ('100644', 'a2eed3927b64caffd73e11383c9a230445b75051'),
     },
@@ -127,6 +133,9 @@ def check(ref):
         if actual != sha:
             raise ValueError('archive pin moved: ' + refname)
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
+    for name, sha in [('tests/main-v4-final-bookmark-retry.cjs', '3671a4c250aae013e22dbc0374be0e517946b972'), ('tests/main-v4-final-legacy-migration.cjs', 'b7f75e580c4ec0f74f9a93b1c6fa5726b0a8924a')]:
+        if candidate.get(name) != ('100644', sha):
+            raise ValueError('final regression identity mismatch: '+name)
     if len(old) != 281 or len(source) != 756:
         raise ValueError('baseline count mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
