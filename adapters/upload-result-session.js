@@ -7,13 +7,13 @@
  if(root)root.JingSouUploadResultSession=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
- function make({taskId,engineId,tabId,entryUrl,baseline=[],identity,validImage,resultRoute,isCurrent,readTab,readDocument=null}){
+ function make({taskId,engineId,tabId,entryUrl,baseline=[],identity,validImage,resultRoute,isCurrent,readTab,readDocument=null,projectReceipt=null}){
   if(!taskId||!engineId||!Number.isInteger(tabId)||!entryUrl)throw Error("UPLOAD_SESSION_INVALID");
   const known=new Set(baseline.filter(validImage).map(identity).filter(Boolean));
   function bind(id,engine){
    if(id!==tabId||engine&&engine.id!==engineId)throw Error("UPLOAD_SESSION_BINDING_MISMATCH");
   }
-  const seen=new Set();let attempted=false,writeAttemptEvidence=false,handoff="not-started",lastRoute="",lastDocument=null,routeObserved=false;
+  const seen=new Set();let attempted=false,writeAttemptEvidence=false,handoff="not-started",lastRoute="",lastDocument=null,routeObserved=false,sourceReceipt=null;
   async function current({stable=false}={}){
    if(!await isCurrent())throw Error("TASK_CHANGED: upload result session ended");
    const tab=await readTab(tabId);
@@ -29,6 +29,7 @@
    if(!value||!["input-set","input-replaced","input-empty-unverified","unverified"].includes(value.status))
     throw Error("UPLOAD_HANDOFF_UNVERIFIED");
    attempted=true;writeAttemptEvidence=value.evidence?.handoffAttempted===true;handoff=value.status;
+   if(typeof projectReceipt==='function')sourceReceipt=projectReceipt(value.evidence?.handoffContract,{taskId,engineId,handoffStatus:handoff,writeAttemptEvidence});
   }
   async function route(){
    if(!attempted)throw Error("UPLOAD_SESSION_NOT_STARTED");
@@ -71,9 +72,12 @@
    if(!lastRoute||lastRoute!==url)throw Error("RESULT_CONTEXT_CHANGED");
    await capture(lastRoute,lastDocument);
   }
-  function snapshot(){return {handoffMayHaveOccurred:attempted,writeAttemptEvidence,handoffStatus:handoff,
-   siteAcknowledged:null,baselineCount:known.size,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
-   resultEvidenceConfirmed:routeObserved&&seen.size>0};}
+  function snapshot(){
+   const handoffContract=sourceReceipt&&projectReceipt(sourceReceipt,{taskId,engineId,handoffStatus:handoff,writeAttemptEvidence,routeObserved,resultImages:seen.size});
+   return {handoffMayHaveOccurred:attempted,writeAttemptEvidence,handoffStatus:handoff,
+    siteAcknowledged:null,baselineCount:known.size,resultRouteObserved:routeObserved,validUniqueImages:seen.size,
+    resultEvidenceConfirmed:routeObserved&&seen.size>0,...(handoffContract?{handoffContract}:{})};
+  }
   return {bind,current,observe,route,capture,accept,assertPublish,snapshot};
  }
  function wrap(api,session){

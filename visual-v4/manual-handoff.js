@@ -98,6 +98,20 @@ function uploadHandoffReceipt({mode,engineId,handoffId,taskId='',startedAt,evide
  return Object.freeze({schema:'jingsou-upload-handoff-v1',handoffId,engineId,...(taskId?{taskId}:{}),mode,operation:manual?'OPEN_OFFICIAL_PAGE':'UPLOAD_LOCAL_IMAGE',status:manual?'OFFICIAL_PAGE_OPENED':evidence.phase,startedAt,requiresUserGesture:true,automatedUpload:!manual,automatedSubmit:false,automatedCollection:false,handoffAttempted:!manual&&evidence.handoffAttempted,fileInputAccepted:!manual&&evidence.fileInputAccepted,siteAccepted:!manual&&evidence.siteAccepted,siteResultRoute:!manual&&evidence.siteResultRoute,resultImages:manual?0:evidence.images,errorCode:manual?'':evidence.errorCode});
 }
 
-const api=Object.freeze({create,readReceipt,formatLimits,normalizeLimits,senderAllowed,uploadHandoffReceipt,ALLOWED_SENDER_PATHS});
+
+function continueFormalReceipt(receipt,{taskId,engineId,handoffStatus,writeAttemptEvidence,routeObserved=false,resultImages=0}={}){
+ if(!receipt||receipt.schema!=='jingsou-upload-handoff-v1'||receipt.mode!=='FORMAL_EXECUTOR'||receipt.operation!=='UPLOAD_LOCAL_IMAGE'||receipt.taskId!==taskId||receipt.engineId!==engineId||receipt.automatedUpload!==true||receipt.automatedSubmit!==false||receipt.automatedCollection!==false||receipt.requiresUserGesture!==true||receipt.handoffAttempted!==writeAttemptEvidence)return null;
+ const evidence={engineId,phase:receipt.status,handoffAttempted:receipt.handoffAttempted,fileInputAccepted:receipt.fileInputAccepted,siteAccepted:receipt.siteAccepted,siteResultRoute:receipt.siteResultRoute,images:receipt.resultImages,failed:['FAILED','CANCELLED'].includes(receipt.status),errorCode:receipt.errorCode};
+ const args={mode:'FORMAL_EXECUTOR',engineId,taskId,handoffId:receipt.handoffId,startedAt:receipt.startedAt};
+ const verified=uploadHandoffReceipt({...args,evidence});
+ if(!verified||Object.keys(receipt).length!==Object.keys(verified).length||Object.keys(verified).some(k=>receipt[k]!==verified[k])||evidence.failed||!['input-set','input-replaced','input-empty-unverified','unverified'].includes(handoffStatus)||handoffStatus==='input-set'!==receipt.fileInputAccepted)return null;
+ // A recognized route or new card never proves server acknowledgement, nor
+ // does a legacy unconfirmed write become a confirmed write by reading results.
+ if(!routeObserved||!writeAttemptEvidence)return verified;
+ if(!Number.isSafeInteger(resultImages)||resultImages<0||resultImages>100000)return null;
+ return uploadHandoffReceipt({...args,evidence:{...evidence,phase:resultImages?'RESULT_IMAGES':'RESULT_ROUTE',siteResultRoute:true,images:resultImages}});
+}
+
+const api=Object.freeze({create,readReceipt,formatLimits,normalizeLimits,senderAllowed,uploadHandoffReceipt,continueFormalReceipt,ALLOWED_SENDER_PATHS});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.JingSouManualHandoff=api;
 })(globalThis);

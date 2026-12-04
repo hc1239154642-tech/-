@@ -219,13 +219,19 @@ AUTHORIZED = {
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
-        'after': ('100644', '10a7301df7205d980e166cf2394dccdf9e46ef25'),
+        'after': ('100644', 'f8e1389ac30fbc5d950fadb2ff073ea25612d915'),
         'test': 'tests/main-v4-shared-upload-receipt.cjs',
-        'test_blob': ('100644', '8bf2582d93c99a6eac3e2c15a38c768f5a231b26'),
+        'test_blob': ('100644', 'caa8a08ed4ba05509025c7796005db53ac716283'),
+    },
+    'adapters/upload-result-session.js': {
+        'before': ('100644', '5b1ea94a66b1387e7c753e1195a9044adae78f7e'),
+        'after': ('100644', '6a7837da0e3016a0c0afc06d7f4862b643550a00'),
+        'test': 'tests/main-v4-shared-upload-receipt.cjs',
+        'test_blob': ('100644', 'caa8a08ed4ba05509025c7796005db53ac716283'),
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'f54c6ff30e155f321805a8e5e0456e922833f830'),
+        'after': ('100644', '276cfeb2bc7fc416c499f10be43095ca6c20e6e8'),
         'test': 'tests/main-v4-fluxdown-handoff-fence.cjs',
         'test_blob': ('100644', '79a436af263a3217930eee00fa153e259e9aa893'),
     },

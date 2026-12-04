@@ -1476,6 +1476,7 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   return JingSouUploadResultSession.make({taskId,tabId,engineId:engine.id,entryUrl,baseline,
     isCurrent,readTab:requireCollectorTab,readDocument:bindSearchPage,identity:JingSouSearchContinuation.identity,
+    projectReceipt:typeof JingSouManualHandoff!=='undefined'?JingSouManualHandoff.continueFormalReceipt:null,
     validImage:JingSouResultConfirmation.validImage,resultRoute:(id,url)=>{
       if(!JingSouResultReadiness.resultRoute(id,url))return false;
       if(JingSouEngineCapabilities.describe(engine).family!=="pinterest")return true;
@@ -2510,7 +2511,12 @@ async function openVisualUploadPicker(tabId,engineId=""){
 }
 
 async function setTrustedFileInput(tabId, filePath, engineId="", taskId="",assertCurrent=async()=>{}) {
-  const uploadState=JingSouUploadConfirmation.make({engineId});
+  const startedAt=Date.now(),handoffId=crypto.randomUUID();
+  const uploadState=JingSouUploadConfirmation.make({engineId,startedAt});
+  const evidenceReceipt=raw=>{
+    const handoffContract=typeof JingSouManualHandoff!=='undefined'?JingSouManualHandoff.uploadHandoffReceipt({mode:'FORMAL_EXECUTOR',engineId,taskId,handoffId,startedAt,evidence:raw}):null;
+    return handoffContract?{...raw,handoffContract}:raw;
+  };
   await assertCurrent();
   const target = { tabId };
   await chrome.debugger.attach(target, "1.3");
@@ -2633,12 +2639,12 @@ async function setTrustedFileInput(tabId, filePath, engineId="", taskId="",asser
       stage:handoff==="input-set"?"UPLOAD_FILE_INPUT_SET":"UPLOAD_HANDOFF_UNVERIFIED",
       status:"searching",errorCode:handoff==="input-set"?"":"UPLOAD_NOT_CONFIRMED"}]);
     uploadState.mark(handoff==="input-set"?"FILE_SET":handoff==="input-replaced"?"INPUT_REPLACED":"HANDOFF_UNVERIFIED");
-    return {status:handoff,evidence:uploadState.snapshot()};
+    return {status:handoff,evidence:evidenceReceipt(uploadState.snapshot())};
   } catch(error){
     if(uploadState.snapshot().handoffAttempted){
       const uncertain=Error("UPLOAD_HANDOFF_UNVERIFIED: 文件交接后状态未确认，禁止自动重新上传");
       uncertain.code="UPLOAD_HANDOFF_UNVERIFIED";
-      uncertain.evidence=uploadState.mark("FAILED",{code:uncertain.code});
+      uncertain.evidence=evidenceReceipt(uploadState.mark("FAILED",{code:uncertain.code}));
       if(taskId)void recordBugTraceBatch([{taskId,engineId,stage:"UPLOAD_HANDOFF_UNVERIFIED",status:"failed",errorCode:uncertain.code}]);
       throw uncertain;
     }
