@@ -76,7 +76,27 @@ def run():
                     (await ledger.checks()).length === 0;
             }""")
             assert rejected, "removed or unfinished attempts must never gain verification evidence"
-            print("PASS selection locked during decode; cleared and unfinished attempts rejected")
+            exact = page.evaluate("""async () => {
+                const ledger = JingSouDownloadLedger;
+                await ledger.put({id: 104, status: "completed", bytesReceived: 10});
+                const initial = await ledger.snapshot();
+                const attempt = initial.rows.find(r => r.id === 104);
+                await ledger.putCheck({downloadId: 104, status: "verified-pass"}, attempt);
+                const saved = await ledger.snapshot();
+                const signature = ledger.signature([104], saved.rows, saved.checks);
+                await ledger.put({id: 104, status: "completed", bytesReceived: 11});
+                const failures = await Promise.allSettled([
+                    ledger.putCheck({downloadId: 104, status: "verified-pass"}, attempt),
+                    ledger.remove([104], signature)
+                ]);
+                const current = await ledger.snapshot();
+                const stillPresent = current.rows.some(r => r.id === 104) &&
+                    current.checks.some(r => r.downloadId === 104);
+                const removed = await ledger.remove([104], ledger.signature([104], current.rows, current.checks));
+                return failures.every(x => x.status === "rejected") && stillPresent && removed.deleted === 1;
+            }""")
+            assert exact, "same ID with changed source evidence cannot accept stale verification or deletion"
+            print("PASS selection locked during decode; cleared and unfinished attempts rejected; exact ledger evidence binding")
         finally:
             browser.close()
 

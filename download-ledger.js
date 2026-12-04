@@ -61,19 +61,20 @@ async function snapshot(){const db=await open();return new Promise((resolve,reje
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
 function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),byCheck=new Map(checks.map(r=>[r.downloadId,r]));return JSON.stringify([...ids].sort((a,b)=>a-b).map(id=>[id,canonical(byId.get(id)??null),canonical(byCheck.get(id)??null)]));}
 const put=record=>action(STORE,"readwrite",s=>s.put(clean(record)));
-async function putCheck(record){
+async function putCheck(record,expectedAttempt=null){
   const check=clean(record,true);
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction([STORE,CHECKS],"readwrite");
-    const read=tx.objectStore(STORE).get(check.downloadId);
+    const read=tx.objectStore(STORE).get(check.downloadId);let accepted=false;
     read.onsuccess=()=>{
-      if(read.result?.status==="completed")tx.objectStore(CHECKS).put(check);
+      accepted=read.result?.status==="completed"&&(expectedAttempt===null||JSON.stringify(canonical(read.result))===JSON.stringify(canonical(expectedAttempt)));
+      if(accepted)tx.objectStore(CHECKS).put(check);
     };
     tx.oncomplete=()=>{
       db.close();
-      if(read.result?.status==="completed")resolve(check.downloadId);
-      else reject(Error("该下载记录已清理或未完成"));
+      if(accepted)resolve(check.downloadId);
+      else reject(Error("该下载记录已清理、变化或未完成"));
     };
     tx.onabort=()=>{db.close();reject(tx.error||Error("TX_ABORTED"));};
   });

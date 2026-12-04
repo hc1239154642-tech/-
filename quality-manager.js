@@ -67,8 +67,8 @@ function render(){
       input.addEventListener("change",async()=>{
         const f=input.files?.[0];if(!f)return;
         const id=sel.value;
-        const record=completed.find(a=>String(a.downloadId)===id);
-        if(!record){input.value="";output.textContent="请选择已完成的下载记录。";return;}
+        const record=completed.find(a=>String(a.downloadId)===id),expectedAttempt=audit[id]?{...audit[id]}:null;
+        if(!record||!expectedAttempt||(globalThis.JingSouDownloadLedger&&!durableReady)){input.value="";output.textContent="请选择已确认的下载记录。";return;}
         input.disabled=true;
         sel.disabled=true;
         let bitmap;
@@ -81,13 +81,13 @@ function render(){
           const sha256=f.size<=64*1024*1024?await core.sha256Bytes(await f.arrayBuffer()):"";
           const result=core.checkFile({format,width:bitmap.width,height:bitmap.height,size:f.size,sha256},record);
           if(globalThis.JingSouDownloadLedger){
-            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)}));
+            await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt));
           }else{
             const current=await chrome.storage.local.get("downloadAudit");
             if(current.downloadAudit?.[id]?.status!=="completed")throw new Error("该下载记录已清理或未完成");
             await chrome.storage.local.set({downloadQualityChecks:{...checks,[id]:result}});
           }
-          checks={...checks,[id]:result};
+          if(globalThis.JingSouDownloadLedger)await refreshDurableAudit();else checks={...checks,[id]:result};
           output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · SHA-256 ${result.contentHashStatus} · ${result.reason} · ${result.originalAuthenticity==="sha256-match"?"原图字节一致":result.originalAuthenticity==="mismatch"?"原图字节不一致":"来源真实性未证明"}`;
           render();
         }catch(e){output.textContent="核验失败："+String(e?.message||e);}
@@ -128,6 +128,7 @@ function cleanupIds(){
 function cleanupSignature(ids){
   return JingSouDownloadLedger.signature(ids,Object.values(audit),Object.values(checks));
 }
+function exactCleanupBackup(ids){const eligible=new Set(ids),attempts=Object.values(audit).filter(r=>eligible.has(r.id)),verified=Object.values(checks).filter(r=>eligible.has(r.downloadId));const subset=Object.fromEntries(attempts.map(r=>[String(r.id),r])),subsetChecks=Object.fromEntries(verified.map(r=>[String(r.downloadId),r]));return JSON.stringify({...JSON.parse(core.json(core.summarize(subset,subsetChecks))),backupSchema:"jingsou-download-ledger-cleanup-v1",attempts,checks:verified},null,2);}
 function invalidateBackup(){
   archiveReadySignature="";
   if($("qualityBackupAcknowledged"))$("qualityBackupAcknowledged").checked=false;
@@ -146,11 +147,9 @@ function bindRetention(){
     if(cleanupBusy)return;cleanupBusy=true;
     try{
     invalidateBackup();if(!await refreshDurableAudit())throw Error("账本已变化，请重试");
-    const ids=cleanupIds(),eligible=new Set(ids);
+    const ids=cleanupIds();
     if(!ids.length){$("qualityMaintenanceStatus").textContent="没有符合条件的已结束记录";invalidateBackup();return;}
-    const subset=Object.fromEntries(Object.entries(audit).filter(([id])=>eligible.has(Number(id))));
-    const group=core.summarize(subset,checks);
-    saveBlob("jingsou-audit-backup-"+Date.now()+".json","application/json",core.json(group));
+    saveBlob("jingsou-audit-backup-"+Date.now()+".json","application/json",exactCleanupBackup(ids));
     archiveReadySignature=cleanupSignature(ids);
     $("qualityBackupAcknowledged").checked=false;
     $("qualityCleanup").disabled=true;
