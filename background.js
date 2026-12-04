@@ -166,6 +166,89 @@ function removeSearchHistory(ids) {
   });
 }
 
+let diagnosticQueue = Promise.resolve();
+// v1.20: bounded, locally stored phase trace. It records only task/engine IDs,
+// stage, status, result counts and coarse failures; never any URLs or image bytes.
+// Distinguish FIRST COLLECTED result from FIRST VISIBLE loaded preview.
+// Browser signals only that an image entered the viewport and completed loading
+// across two frames; this is NOT a precise compositor-paint timestamp.
+let firstGalleryVisualQueue=Promise.resolve();
+function recordGalleryFirstVisible(message){
+  firstGalleryVisualQueue=firstGalleryVisualQueue.catch(()=>{}).then(async()=>{
+    const taskId=String(message?.taskId||"");
+    const engineId=String(message?.engineId||"");
+    if(!/^[a-zA-Z0-9:_-]{4,80}$/.test(taskId)||
+       !/^[a-zA-Z0-9_-]{2,80}$/.test(engineId))
+      return {ok:false,error:"INVALID_VISUAL_METRIC_ID"};
+    const task=await readGalleryTask(taskId);
+    if(task?.taskId!==taskId)return {ok:false,error:"VISUAL_METRIC_TASK_CHANGED"};
+    const elapsed=Date.now()-Number(task.createdAt||0);
+    // A reopened historical gallery must not be counted as a fresh search.
+    if(elapsed<0||elapsed>300000)return {ok:false,error:"VISUAL_METRIC_TASK_TOO_OLD"};
+    const saved=await chrome.storage.local.get("diagnosticTraceEvents");
+    if((saved.diagnosticTraceEvents||[]).some(item=>item.taskId===taskId&&
+         item.stage==="GALLERY_FIRST_VISIBLE_READY"))
+       return {ok:true,duplicate:true};
+    await recordBugTraceBatch([{taskId,engineId,
+      stage:"GALLERY_FIRST_VISIBLE_READY",status:"searching",
+      count:1,durationMs:elapsed}]);
+    return {ok:true,firstVisibleReadyMs:elapsed,
+      description:"可见图片加载就绪（非精确像素呈现时刻）"};
+  });
+  return firstGalleryVisualQueue;
+}
+let bugTraceQueue=Promise.resolve();
+function safeRotationMetrics(raw){
+  if(!raw||typeof raw!=="object")return null;
+  const keys=["rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight"];
+  if(!keys.every(k=>typeof raw[k]==="number"&&Number.isFinite(raw[k])&&raw[k]>=0&&raw[k]<=70000000)||raw.rotationAngle>=360||keys.slice(1).some(k=>!raw[k]))return null;
+  return Object.fromEntries(keys.map(k=>[k,raw[k]]));
+}
+function recordBugTraceBatch(entries) {
+ const now=Date.now(),cutoff=now-30*24*60*60*1000;
+ const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>
+   JingSouBugChain.normalizeEvent({...entry,createdAt:entry.createdAt||now})
+ ).filter(entry=>entry.taskId&&entry.engineId);
+ if(!safe.length)return bugTraceQueue;
+ bugTraceQueue=bugTraceQueue.catch(()=>{}).then(async()=>{
+   const {diagnosticTraceEvents}=await chrome.storage.local.get("diagnosticTraceEvents");
+   const existing=Array.isArray(diagnosticTraceEvents)?diagnosticTraceEvents:[];
+   await chrome.storage.local.set({diagnosticTraceEvents:[
+     ...safe,...existing.filter(item=>Number(item?.createdAt)>=cutoff)
+   ].slice(0,JingSouBugChain.LIMIT_EVENTS)});
+ }).catch(error=>console.warn("诊断阶段日志写入失败",error));
+ return bugTraceQueue;
+}
+const collectorGroups = new Map();
+const collectorTabOwners=new Map();
+function traceCollectorTab(tabId,taskId,engineId){
+ if(!Number.isInteger(tabId)||!taskId||!engineId)return;
+ if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);
+ collectorTabOwners.set(tabId,{taskId,engineId});
+ void recordBugTraceBatch([{taskId,engineId,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
+}
+function traceCollectorClose(tabId){
+ const owner=collectorTabOwners.get(tabId);if(!owner)return;
+ void recordBugTraceBatch([{...owner,stage:"COLLECTOR_CLOSE_REQUESTED",status:"searching"}]);
+}
+if(chrome.tabs?.onRemoved)chrome.tabs.onRemoved.addListener(tabId=>{
+ const owner=collectorTabOwners.get(tabId);if(!owner)return;
+ collectorTabOwners.delete(tabId);
+ void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_REMOVED",status:"searching"}]);
+});
+const collectorGroupQueue = new Map();
+const collectorWindows = new Map();
+
+function queueCollectorGroup(tabId, groupKey, title) {
+  if (!groupKey) return Promise.resolve();
+  const previous = collectorGroupQueue.get(groupKey) || Promise.resolve();
+  const next = previous.catch(() => {}).then(() => addToCollectorGroup(tabId, groupKey, title));
+  collectorGroupQueue.set(groupKey, next);
+  return next.finally(() => {
+    if (collectorGroupQueue.get(groupKey) === next) collectorGroupQueue.delete(groupKey);
+  });
+}
+
 async function addToCollectorGroup(tabId, groupKey, title) {
   if (!groupKey) return;
   let groupId = collectorGroups.get(groupKey);

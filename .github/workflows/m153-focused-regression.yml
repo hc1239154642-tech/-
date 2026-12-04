@@ -85,20 +85,40 @@ jobs:
       - name: Local upload and selected-image gallery handoff regression
         if: success() || failure()
         run: node tests/ad-image-input-gallery-sync.cjs && node tests/m-final-rotation-race.cjs && node tests/bug007-rotation-interaction.cjs
+      - name: Original collector globals and grouping runtime regression
+        if: success() || failure()
+        run: node tests/ad-original-collector-runtime.cjs
+      - name: Full original CJS regression inventory (report every failure)
+        if: success() || failure()
+        run: python tests/ad-full-original-regression.py
+      - name: Upload full original regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-original-regression-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-original-regression.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Install Playwright Chromium for unpacked extension smoke
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Actual Chromium popup to worker to gallery smoke (offline providers)
+        run: python tests/ad-chromium-original-search.py
       - name: Build exact-commit private TEST package after all focused contracts pass
         if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
         run: |
-          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/JingSou_4.0.0.26_AD_TEST.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
-          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.26_AD_TEST.zip" "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP" && sha256sum -c JingSou_4.0.0.26_AD_TEST.zip.sha256)
+          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/JingSou_4.0.0.27_AD_TEST.zip" --baseline 4c4eea04387953b037c2add4a928e849e973936a
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.27_AD_TEST.zip" "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP" && sha256sum -c JingSou_4.0.0.27_AD_TEST.zip.sha256)
       - name: Upload focused TEST archive and checksum
         if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
         uses: actions/upload-artifact@v4
         with:
-          name: JingSou_4.0.0.26_AD_TEST
+          name: JingSou_4.0.0.27_AD_TEST
           path: |
-            ${{ runner.temp }}/JingSou_4.0.0.26_AD_TEST.zip
-            ${{ runner.temp }}/JingSou_4.0.0.26_AD_TEST.zip.sha256
+            ${{ runner.temp }}/JingSou_4.0.0.27_AD_TEST.zip
+            ${{ runner.temp }}/JingSou_4.0.0.27_AD_TEST.zip.sha256
           if-no-files-found: error
           retention-days: 1
           compression-level: 0

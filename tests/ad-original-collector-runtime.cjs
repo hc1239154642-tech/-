@@ -1,0 +1,26 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),cp=require('node:child_process');
+const src=fs.readFileSync('background.js','utf8'),old=cp.execFileSync('git',['show','4c4eea04387953b037c2add4a928e849e973936a:background.js'],{encoding:'utf8',maxBuffer:4*1024*1024});
+const declarations=s=>[...s.matchAll(/^(?:async\s+)?function\s+(\w+)\s*\(|^(?:const|let|var)\s+(\w+)\s*=/gm)].map(m=>m[1]||m[2]);
+const current=new Set(declarations(src));
+const missing=declarations(old).filter(k=>!current.has(k)&&new RegExp('\\b'+k+'\\b').test(src));
+A.deepEqual(missing,[],'referenced baseline globals must not disappear during integration');
+const from=src.indexOf('let diagnosticQueue = Promise.resolve();'),to=src.indexOf('async function releaseCollectorTab',from);
+A.ok(from>=0&&to>from);
+const data={},tabs=new Map(),groups=new Map(),removed=[],calls=[];let id=10,group=50;
+const storage={get:async k=>({[k]:data[k]}),set:async v=>Object.assign(data,structuredClone(v))};
+const C={URL,Date,console,structuredClone,chrome:{storage:{local:storage},tabs:{onRemoved:{addListener:fn=>removed.push(fn)},create:async o=>{const tab={id:++id,windowId:o.windowId??1,url:o.url,groupId:-1};tabs.set(tab.id,tab);return tab;},group:async o=>{const gid=o.groupId??++group;groups.set(gid,{id:gid});tabs.get(o.tabIds).groupId=gid;calls.push(gid);return gid;}},tabGroups:{get:async n=>{if(!groups.has(n))throw Error('group deleted');return groups.get(n);},update:async(n,v)=>Object.assign(groups.get(n),v)}},JingSouBugChain:{normalizeEvent:x=>x,LIMIT_EVENTS:100}};
+vm.createContext(C);
+vm.runInContext(src.slice(from,to)+'\nthis.api={collectorWindows,collectorGroups,collectorTabOwners,collectorGroupQueue,createCollectorTab,traceCollectorTab,traceCollectorClose,recordBugTraceBatch,safeRotationMetrics};',C);
+(async()=>{
+ const x=C.api;x.collectorWindows.set('task-a',2);
+ const [a,b]=await Promise.all([x.createCollectorTab('https://example.com/a','task-a'),x.createCollectorTab('https://example.com/b','task-a')]);
+ A.equal(a.tab.windowId,2);A.equal(b.tab.windowId,2);A.equal(a.tab.groupId,b.tab.groupId);A.equal(x.collectorGroupQueue.size,0);
+ const c=await x.createCollectorTab('https://example.com/c','task-b');A.notEqual(c.tab.groupId,a.tab.groupId);
+ groups.delete(a.tab.groupId);const d=await x.createCollectorTab('https://example.com/d','task-a');A.notEqual(d.tab.groupId,a.tab.groupId);
+ x.traceCollectorTab(d.tab.id,'task-a','bing-visual');x.traceCollectorClose(d.tab.id);removed.forEach(fn=>fn(d.tab.id));await x.recordBugTraceBatch([]);
+ A.equal(x.collectorTabOwners.size,0);A.equal(data.diagnosticTraceEvents.length,3);
+ A.equal(x.safeRotationMetrics(null),null);A.equal(x.safeRotationMetrics({rotationAngle:90,originalWidth:20,originalHeight:10,rotatedWidth:10,rotatedHeight:20}).rotationAngle,90);
+ A.ok(src.indexOf('const collectorWindows = new Map();')<src.indexOf('async function runLiveSearch('));
+ console.log('PASS baseline symbol continuity; real collector grouping functions, concurrency, separate tasks, group recovery and trace removal (mock Chrome APIs)');
+})().catch(e=>{console.error(e);process.exitCode=1;});

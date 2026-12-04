@@ -20,7 +20,7 @@ for version in ['4.0.0.21','4.0.0.22','4.0.0.23','4.0.0.24','4.0.0.25','5.0.0.0'
  check('no override accepted '+version,lambda version=version:validate_display_version({'version':version}))
 check('historical V3 build compatibility',lambda:validate_display_version({'version':'3.0.0.2','version_name':'legacy'}))
 m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
-assert m['version']=='4.0.0.25' and m['name']=='镜搜'
+assert m['version']=='4.0.0.27' and m['name']=='镜搜'
 old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
 assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
 assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest']
