@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', BOOKMARK_RECEIPT=KEY+'BookmarkCollectionReceiptPending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,activeBookmarkSearch=null;
+const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', BOOKMARK_RECEIPT=KEY+'BookmarkCollectionReceiptPending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,activeBookmarkSearch=null,photoEvidenceMigrationProposal=null,photoEvidenceMigrationBusy=false;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
 // Local, bounded observations. Separate from resource/task commits; no search terms, page URLs or raw errors.
 const HEALTH=KEY+'RuleHealth',HEALTH_LIMIT=100;let healthRenderEpoch=0;
@@ -1064,15 +1064,66 @@ if($('adaptiveStatus'))refreshAdaptiveStats();
 if($('openRecoveryLearner'))$('openRecoveryLearner').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')});
 if($('engineSeedLibrary')&&globalThis.JingSouEngineRuleSeedUI)JingSouEngineRuleSeedUI.mount($('engineSeedLibrary'),{onApply:async row=>{if(busy||!loaded)throw Error('资源库未就绪');busy=true;try{const plan=JingSouEngineRuleSeeds.templatePlan(JingSouEngineRuleSeeds.current().rows,row.id,ResourceHub.flatten(tree),selected,rules,ResourceHub),count=Object.keys(plan).length;if(!count)return '无未配置同源网站';if(!confirm('保存 '+count+' 个同源关键词搜索模板？不部署采集规则。'))return '已取消';return await JingSouReverseRuleExtractor.withTemplateReference(chrome.storage.local,navigator.locks,row,async exact=>{const fresh=JingSouEngineRuleSeeds.templatePlan(JingSouEngineRuleSeeds.current().rows,exact.id,ResourceHub.flatten(tree),selected,rules,ResourceHub);if(!same(fresh,plan))throw Error('模板计划已变化，请重新选择');const next={...rules,...fresh};await commit({tree,rules:next,collectRules,collection});rules=next;render();return '已保存 '+count+' 个模板；未部署采集规则。';});}finally{busy=false;}}});
 
+
+function photoEvidenceUrlLabel(value){
+ try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password)return '地址不可显示';return u.origin+u.pathname.slice(0,100);}catch{return '无来源地址';}
+}
+function renderPhotoEvidenceLedger(result){
+ const box=$('photoEvidenceRows'),out=$('photoEvidenceStatus');if(!box||!out)return;
+ box.replaceChildren();
+ out.textContent='证据记录 '+result.total+' 条；本次显示 '+result.entries.length+' 条。'+(result.legacyFormat?'检测到 M151 旧版账本容器，当前仅只读展示，未改写原始记录。':'');
+ if(!result.entries.length){box.append(elem('p','没有符合筛选条件的照片证据记录。'));return;}
+ for(const row of result.entries){
+  const card=elem('article'),title=elem('h3',String(row.engineId||'未知引擎')+' · '+String(row.width||'?')+' × '+String(row.height||'?')+' · '+String(row.format||row.mimeType||'未知格式'));
+  const meta=elem('p','状态：'+String(row.status||'未知')+'；字节：'+String(row.byteLength||0)+'；验证时间：'+(Number.isSafeInteger(row.verifiedAt)?new Date(row.verifiedAt).toLocaleString():'历史记录'));
+  const task=elem('p','任务：'+String(row.taskId||'未知')+'；资产：'+String(row.assetId||row.identity?.assetId||'未建立'));
+  const digest=elem('p','SHA-256：'+String(row.sha256||'未记录'));
+  const source=elem('p','来源：'+photoEvidenceUrlLabel(row.sourceUrl||row.sourcePage||row.candidateUrl));
+  card.append(title,meta,task,digest,source);box.append(card);
+ }
+}
+async function refreshPhotoEvidenceLedger(){
+ const filter=$('photoEvidenceTaskFilter')?.value.trim()||null;
+ const result=await JingSouGalleryQuality.readPhotoEvidenceLedger(chrome.storage.local,{taskId:filter,limit:100});
+ renderPhotoEvidenceLedger(result);return result;
+}
+if($('photoEvidenceRefresh'))$('photoEvidenceRefresh').onclick=async()=>{
+ const button=$('photoEvidenceRefresh');if(button.disabled||photoEvidenceMigrationBusy)return;
+ button.disabled=true;try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据读取失败：'+e.message+'；未修改记录。';}finally{button.disabled=false;}
+};
+if($('photoEvidenceTaskFilter'))$('photoEvidenceTaskFilter').onchange=async()=>{try{await refreshPhotoEvidenceLedger();}catch(e){$('photoEvidenceStatus').textContent='照片证据读取失败：'+e.message+'；未修改记录。';}};
 if($('photoEvidenceAudit'))$('photoEvidenceAudit').onclick=async()=>{
  const button=$('photoEvidenceAudit'),out=$('photoEvidenceAuditStatus');
- if(button.disabled||busy||!out)return;
- button.disabled=true;out.textContent='正在只读核对已保存图库与照片证据…';
+ if(button.disabled||photoEvidenceMigrationBusy||!out)return;
+ button.disabled=true;out.textContent='正在只读核对图库、照片证据账本及 M151 历史身份索引…';
  try{
-  const r=await JingSouGalleryQuality.auditSavedPhotoEvidence(chrome.storage.local,navigator.locks);
-  out.textContent='图库 '+r.galleries+'；待核对图片 '+r.galleryVerified+'；账本 '+r.ledgerEntries+'；匹配 '+r.matched+'；仅图库 '+r.galleryOnly+'；仅账本 '+r.ledgerOnly+'；冲突 '+r.conflicts+'；无效记录 '+r.invalidRecords+'；旧版账本记录 '+r.legacyRecords+'；缺少完整同步身份 '+r.needsIdentity+'；未映射活动图库 '+r.unmappedActiveGallery+'。'+(r.consistent?'当前可识别图库及证据账本引用一致。':'存在缺口或冲突，保留原记录。')+(r.legacyIndexPresent?' 旧身份索引 '+r.legacyIndex.entries+' 条；源指纹一致 '+r.legacyIndex.matchedSource+'；源变化 '+r.legacyIndex.changedSource+'；缺失 '+r.legacyIndex.missingSource+'；重复或歧义 '+r.legacyIndex.duplicate+'；无效 '+r.legacyIndex.invalid+'；其他存储 '+r.legacyIndex.unsupportedStore+'；未核验 '+r.legacyIndex.unverified+'。源指纹一致不等于新旧身份映射成立。':'')+' 本次未写入存储，也未重新验证图片字节。';
- }catch(e){out.textContent='只读核对未完成：'+e.message+'；未修改记录。';}
+  const r=await JingSouPhotoEvidenceReconcile.read(chrome.storage.local);
+  out.textContent='图库已核验 '+r.galleryVerified+'；账本已核验 '+r.ledgerEntries+'；双读匹配 '+r.matched+'；仅图库 '+r.galleryOnly+'；仅账本 '+r.ledgerOnly+'；身份映射 '+r.identityMappings+'（指纹匹配 '+r.matchedIdentityMappings+'）；未映射旧身份 '+r.identityIndexMissing+'；身份冲突 '+r.identityIndexConflicts+'；无效身份 '+r.invalidIdentity+'；重复源 '+r.duplicateSource+'；总冲突 '+r.conflicts+'。'+(r.legacyLedgerFormat?'检测到 M151 旧版账本容器 '+r.legacyLedgerEntries+' 条；原始记录只读保留。':'')+(r.consistent?'双读及已登记身份索引一致。':'存在缺口或冲突；不自动覆盖、不删除、不改写旧记录。');
+ }catch(e){out.textContent='只读核对未完成：'+e.message+'；未修改任何记录。';}
  finally{button.disabled=false;}
+};
+if($('photoEvidenceMigrationPlan'))$('photoEvidenceMigrationPlan').onclick=async()=>{
+ const out=$('photoEvidenceMigrationStatus'),commit=$('photoEvidenceMigrationCommit');if(!out||photoEvidenceMigrationBusy)return;
+ photoEvidenceMigrationBusy=true;commit.disabled=true;photoEvidenceMigrationProposal=null;out.textContent='正在扫描 M151 旧身份引用；仅生成只读迁移计划。';
+ try{
+  const proposal=await JingSouPhotoEvidenceReconcile.planMigration(chrome.storage.local);photoEvidenceMigrationProposal=proposal;
+  const p=proposal.plan,clean=!proposal.invalidIdentity&&!p.unresolved.length&&!p.conflicts.length&&!p.ambiguous.length&&p.additions.length>0;
+  commit.disabled=!clean||!navigator.locks?.request;
+  out.textContent='身份迁移预览：扫描 '+proposal.scanned+' 条；可映射旧身份 '+proposal.mapped+' 条；新增映射 '+p.additions.length+' 条；已存在 '+p.unchanged.length+' 条；未携带旧身份 '+proposal.unmappedLegacy+' 条；无效身份 '+proposal.invalidIdentity+' 条；冲突 '+p.conflicts.length+' 条；重复键 '+p.ambiguous.length+' 条；未解决 '+p.unresolved.length+' 条。'+(clean?'可写入独立追加索引；原图库及照片证据账本不改写。':'计划不可提交；缺失、冲突和现版确定性身份保持原样。');
+ }catch(e){out.textContent='身份迁移预览失败：'+e.message+'；未修改任何记录。';}
+ finally{photoEvidenceMigrationBusy=false;}
+};
+if($('photoEvidenceMigrationCommit'))$('photoEvidenceMigrationCommit').onclick=async()=>{
+ const out=$('photoEvidenceMigrationStatus'),button=$('photoEvidenceMigrationCommit'),proposal=photoEvidenceMigrationProposal;
+ if(!out||photoEvidenceMigrationBusy||!proposal)return;
+ photoEvidenceMigrationBusy=true;button.disabled=true;out.textContent='正在重新核对源指纹并追加身份映射索引…';
+ try{
+  const result=await JingSouPhotoEvidenceReconcile.commitMigration(chrome.storage.local,navigator.locks,proposal);
+  const ledger=await JingSouPhotoEvidenceReconcile.readMigration(chrome.storage.local);
+  out.textContent='身份映射索引写入并回读一致：新增 '+result.added+' 条；索引总计 '+ledger.entries.length+' 条。图库、照片证据账本及原始身份均未改写。';
+  photoEvidenceMigrationProposal=null;
+ }catch(e){out.textContent='身份映射索引提交失败：'+e.message+'。原始图库与证据账本未被修改；若出现 MIGRATION_ROLLBACK_FAILED，保留现场并先核对索引。';}
+ finally{photoEvidenceMigrationBusy=false;}
 };
 const workspaceNavigation=document.querySelector('.resource-workspace-nav');
 if(workspaceNavigation){

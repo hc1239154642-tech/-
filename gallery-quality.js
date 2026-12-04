@@ -283,6 +283,25 @@ function normalizePhotoEvidenceLedger(value){
  const seen=new Map();for(const raw of value.records){if(!validPhotoEvidenceRecord(raw))throw Error("照片证据库包含无效记录");const row=upgradeLegacyPhotoEvidence(raw),old=seen.get(row.evidenceId);if(old&&!samePhotoEvidencePayload(old,row))throw Error("照片证据身份冲突");seen.set(row.evidenceId,row);}
  return {schema:1,records:[...seen.values()]};
 }
+function photoEvidenceLedger(raw){
+ if(raw==null)return {version:1,entries:[]};
+ if(raw?.schema===1&&Array.isArray(raw.records)){
+  const normalized=normalizePhotoEvidenceLedger(raw);
+  return {version:1,entries:normalized.records};
+ }
+ // M151 used {version:1,entries}; expose it read-only to the compatibility
+ // reconciler. Normal writers still reject this envelope until explicit review.
+ if(raw?.version===1&&Array.isArray(raw.entries)&&raw.entries.length<=10000)return {version:1,entries:raw.entries.slice()};
+ throw Error('照片证据库结构无效');
+}
+async function readPhotoEvidenceLedger(storage,{taskId=null,limit=100}={}){
+ if(!storage?.get)throw Error('照片证据存储不可用');
+ if(taskId!==null&&(typeof taskId!=='string'||!taskId||taskId.length>512))throw Error('照片证据任务筛选无效');
+ if(!Number.isInteger(limit)||limit<1||limit>1000)throw Error('照片证据读取上限无效');
+ const raw=(await storage.get(PHOTO_EVIDENCE_KEY))[PHOTO_EVIDENCE_KEY],ledger=photoEvidenceLedger(raw);
+ const filtered=ledger.entries.filter(x=>taskId===null||x.taskId===taskId);
+ return {version:1,total:filtered.length,entries:filtered.slice(-limit).reverse(),legacyFormat:raw?.version===1&&Array.isArray(raw.entries)};
+}
 function guardedVerificationPatch(image,identity,checked,context=null){
  if(typeof identity!=='string'||originalAuditIdentity(image)!==identity)return {};
  return verificationPatch(image,checked,context);
@@ -618,5 +637,5 @@ function preserveGalleryEvidence(snapshot,existing){
   const batch=old.hdBatchEvidence&&batchComparisonRecord({...next,hdBatchEvidence:old.hdBatchEvidence},old.hdBatchEvidence.urls,{taskId:snapshot.taskId,createdAt:snapshot.createdAt});if(batch)next={...next,hdBatchEvidence:batch};
   if(image.sourcePage===old.sourcePage&&JSON.stringify(image.sourcePages||[])===JSON.stringify(old.sourcePages||[])){const records=learnerComparisonRecords(old);if(records.length)next={...next,learnerComparisons:records};for(const k of ['sourcePageTitles','sourcePageTitle','sourcePageIndexedUrls','sourceText'])if(Object.prototype.hasOwnProperty.call(old,k))next={...next,[k]:old[k]};}return next;})};
 }
-return {batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,auditLegacyIdentityIndex,auditSavedPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+return {photoEvidenceLedger,readPhotoEvidenceLedger,batchComparisonReceipt,batchComparisonRecord,batchComparisonMatches,appendBatchComparison,learnerComparisonReceipt,learnerComparisonRecords,appendLearnerComparison,learnerImageEvidence,parseLearnerImageEvidence,learnerImageCandidate,withGalleryStorage,readGalleryEvidence,commitGalleryEvidence,readPhotoEvidence,auditLegacyIdentityIndex,auditSavedPhotoEvidence,migrateSavedPhotoEvidence,photoEvidenceRecord,validPhotoEvidenceRecord,validOriginalByteEvidence,PHOTO_EVIDENCE_KEY,preserveGalleryEvidence,publicHttpsUrl,externalDownloadUrl,retainAudit,candidateKey,originalAuditIdentity,comparisonCardIdentity,currentComparisonCard,guardedVerificationPatch,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
 });

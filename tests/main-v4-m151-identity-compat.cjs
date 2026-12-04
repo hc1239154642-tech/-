@@ -1,0 +1,71 @@
+'use strict';
+const A=require('node:assert/strict');
+const {webcrypto}=require('node:crypto');
+const I=require('../resource/identity.js');
+const M=require('../resource/identity-migration.js');
+const Q=require('../gallery-quality.js');
+const R=require('../resource/photo-evidence-reconcile.js');
+const fs=require('node:fs');
+const taskId='task-main-v4-1234567890123456',createdAt=Date.now()-5000,engineId='pinterest-us',resultId='current-item';
+const refs={searchTaskId:taskId,engineRunId:'run:legacy-1',galleryId:'gallery:legacy-1',galleryItemId:'item:legacy-1',assetId:null,evidenceId:'evidence:legacy-1',sourceId:'source:legacy-1',verificationId:'verification:legacy-1',sessionId:'session:legacy-1'};
+function fixture(extra={}) {
+ const candidate='https://images.example/original.jpg',preview='https://images.example/preview.jpg';
+ const image={taskId,createdAt,resultId,engineId,url:preview,identity:I.galleryItemId(taskId,createdAt,engineId,resultId,preview),sourcePage:'https://www.pinterest.com/pin/1/',sourcePages:['https://www.pinterest.com/pin/1/'],originalCandidateUrls:[candidate],originalCandidateUrl:candidate};
+ const checked={url:candidate,width:3000,height:2000,status:'verified-large',byteEvidence:{byteLength:12345,finalUrl:candidate,mimeType:'image/jpeg',method:'fetched-bytes-sha256-v1',sha256:'a'.repeat(64)}};
+ const patch=Q.verificationPatch(image,checked,{taskId,createdAt}),verified={...image,...patch};
+ const record=Q.photoEvidenceRecord(verified,checked,{taskId,createdAt},Date.now());
+ const legacy={resultId:'legacy-item',engineId:'legacy-engine',url:'https://legacy.example/preview.jpg',identity:structuredClone(refs),title:'historical'};
+ const data={
+  ['galleryTask:'+taskId]:{taskId,createdAt,images:[verified,legacy]},
+  [Q.PHOTO_EVIDENCE_KEY]:{schema:1,records:[record]},
+  ...extra
+ };
+ let writes=0;
+ const storage={
+  async get(keys){
+   if(keys===null)return structuredClone(data);
+   if(typeof keys==='string')return Object.hasOwn(data,keys)?{[keys]:structuredClone(data[keys])}:{};
+   return Object.fromEntries((keys||[]).filter(k=>Object.hasOwn(data,k)).map(k=>[k,structuredClone(data[k])]));
+  },
+  async set(values){writes++;Object.assign(data,structuredClone(values));},
+  async remove(keys){for(const k of keys)delete data[k];}
+ };
+ const locks={async request(_key,fn){return fn();}};
+ return {data,storage,locks,verified,record,legacy,runWrites:()=>writes};
+}
+(async()=>{
+ const f=fixture(),before=structuredClone(f.data),audit=await R.read(f.storage);
+ A.equal(audit.galleryVerified,1);A.equal(audit.ledgerEntries,1);A.equal(audit.matched,1);A.equal(audit.conflicts,0);A.equal(audit.consistent,false);
+ A.equal(audit.identityIndexMissing,1);A.equal(audit.identityMappings,0);
+ const proposal=await R.planMigration(f.storage);
+ A.equal(proposal.scanned,3);A.equal(proposal.mapped,1);A.equal(proposal.invalidIdentity,0);A.equal(proposal.plan.additions.length,1);
+ A.equal(f.runWrites(),0);A.deepEqual(f.data,before);
+ const saved=await R.commitMigration(f.storage,f.locks,proposal),index=await R.readMigration(f.storage);
+ A.equal(saved.added,1);A.equal(saved.readback,true);A.equal(index.entries.length,1);
+ A.deepEqual(f.data['galleryTask:'+taskId],before['galleryTask:'+taskId]);A.deepEqual(f.data[Q.PHOTO_EVIDENCE_KEY],before[Q.PHOTO_EVIDENCE_KEY]);
+ const after=await R.read(f.storage);A.equal(after.identityMappings,1);A.equal(after.matchedIdentityMappings,1);A.equal(after.identityIndexMissing,0);A.equal(after.identityIndexConflicts,0);
+ console.log('PASS current deterministic gallery/evidence dual read and append-only M151 alias mapping');
+ const stale=fixture(),p=await R.planMigration(stale.storage);stale.data['galleryTask:'+taskId].images[1].title='changed after preview';
+ await A.rejects(()=>R.commitMigration(stale.storage,stale.locks,p),/MIGRATION_SOURCE_CHANGED/);A.equal(stale.runWrites(),0);
+ console.log('PASS changed historical source rejected before index write');
+ const invalid=fixture();invalid.data['galleryTask:'+taskId].images[1].identity={...refs,engineRunId:taskId};
+ const ip=await R.planMigration(invalid.storage);A.equal(ip.invalidIdentity,1);A.equal(ip.plan.additions.length,0);
+ await A.rejects(()=>R.commitMigration(invalid.storage,invalid.locks,ip),/MIGRATION_PLAN_NOT_CLEAN/);A.equal(invalid.runWrites(),0);
+ console.log('PASS malformed historical identity is isolated and never fabricated');
+ const duplicate=fixture();duplicate.data['galleryTask:'+taskId].images.push({...duplicate.legacy});
+ const dp=await R.planMigration(duplicate.storage);A.equal(dp.plan.ambiguous.length,2);A.equal(dp.plan.additions.length,0);
+ await A.rejects(()=>R.commitMigration(duplicate.storage,duplicate.locks,dp),/MIGRATION_PLAN_NOT_CLEAN/);A.equal(duplicate.runWrites(),0);
+ console.log('PASS duplicate legacy source keys are ambiguous and not mapped');
+ const legacyEnvelope=fixture();const oldRow={version:1,taskId,taskCreatedAt:createdAt,engineId:'old-engine',resultId:'old-evidence',evidenceId:'old-evidence-id',assetId:'asset:sha256:'+'b'.repeat(64),sha256:'b'.repeat(64),byteLength:1234,format:'JPEG',method:'fetch-bytes-sha256-v1',width:2000,height:1500,status:'verified-large',candidateUrl:'https://legacy.example/original.jpg',finalUrl:'https://legacy.example/final.jpg',previewUrl:'https://legacy.example/preview.jpg',sourceUrl:'https://legacy.example/page',verifiedAt:Date.now(),identity:{...refs,assetId:'asset:sha256:'+'b'.repeat(64)}};
+ legacyEnvelope.data[Q.PHOTO_EVIDENCE_KEY]={version:1,entries:[oldRow]};
+ const ledger=await Q.readPhotoEvidenceLedger(legacyEnvelope.storage);
+ A.equal(ledger.legacyFormat,true);A.equal(ledger.total,1);A.deepEqual(legacyEnvelope.data[Q.PHOTO_EVIDENCE_KEY],{version:1,entries:[oldRow]});
+ const lp=await R.planMigration(legacyEnvelope.storage);A.ok(lp.mapped>=1);A.equal(legacyEnvelope.data[Q.PHOTO_EVIDENCE_KEY].version,1);
+ console.log('PASS M151 legacy ledger envelope read-only; original rows preserved');
+ const html=fs.readFileSync(require.resolve('../resource/hub.html'),'utf8'),hub=fs.readFileSync(require.resolve('../resource/hub.js'),'utf8');
+ A.match(html,/id="photoEvidencePanel"/);A.match(html,/id="photoEvidenceMigrationPlan"/);A.match(html,/id="photoEvidenceMigrationCommit"/);
+ A.match(html,/identity-migration\.js/);A.match(html,/photo-evidence-reconcile\.js/);
+ A.match(hub,/JingSouPhotoEvidenceReconcile\.planMigration/);A.match(hub,/JingSouPhotoEvidenceReconcile\.commitMigration/);
+ console.log('PASS Resource Hub exposes historical identity preview, explicit commit and read-only evidence view');
+ console.log('PASS M151 identity compatibility: 6 focused groups');
+})().catch(e=>{console.error(e);process.exitCode=1;});
