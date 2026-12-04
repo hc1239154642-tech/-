@@ -43,13 +43,29 @@ function compileSupported(trace,adaptive){const result=[];if(!trace||!Array.isAr
 // scope each injection; a newly opened tab is admitted only via a verified opener.
 async function start(chrome,collector,{tab,allowed,locks,id,notify=()=>{},clock=Date.now,uuid=()=>crypto.randomUUID(),setTimer=setTimeout,clearTimer=clearTimeout,network=false,resumeId=null}){
  if(!chrome.webNavigation?.getAllFrames||!locks?.request||network&&!chrome.webRequest?.onBeforeRequest)throw Error('需要可用的导航授权与共享存储锁');const model=createModel(allowed,tab,clock()),auth=()=>chrome.permissions.contains({permissions:['webNavigation',...(network?['webRequest']:[])],origins:allowed.map(o=>o+'/*')});if(!await auth())throw Error('未授权所有学习范围');let pending=Promise.resolve(),writes=Promise.resolve(),stopping=false,revoked=false,storageError=null,timer,stopPromise=null;
- let resolveCompletion,rejectCompletion;const completion=new Promise((resolve,reject)=>{resolveCompletion=resolve;rejectCompletion=reject;});completion.catch(()=>{});
+ let controlReady=false;let resolveCompletion,rejectCompletion;const completion=new Promise((resolve,reject)=>{resolveCompletion=resolve;rejectCompletion=reject;});completion.catch(()=>{});
  let history=[];await locks.request(KEY,async()=>{const old=(await chrome.storage.local.get(KEY))[KEY];if(resumeId===null&&old?.trace?.state==='recording')throw Error('存在未结束的学习检查点，请恢复或删除后再开始');if(old!=null&&(!old.id||!old.trace||!Array.isArray(old.trace.documents)||old.history!==undefined&&!Array.isArray(old.history)))throw Error('学习检查点损坏，请先导出核对或删除');if(resumeId!==null){const current=await chrome.tabs.get(tab);if(old?.id!==resumeId||!safePage(current?.url)||!allowed.includes(site(current.url))||!old.trace?.documents?.some(d=>d.site===site(current.url)))throw Error('旧学习记录或授权范围已变化');history=[...(old.history||[]),old.trace];if(history.length>3||JSON.stringify(history).length>400000)throw Error('历史学习记录过大，请先导出');}const next={id,trace:model.snapshot(),...(history.length?{history}: {})};await chrome.storage.local.set({[KEY]:next});if(JSON.stringify((await chrome.storage.local.get(KEY))[KEY])!==JSON.stringify(next))throw Error('初始学习检查点未确认');});
  const persist=()=>{if(storageError)return;const trace=model.snapshot();writes=writes.then(()=>locks.request(KEY,async()=>{if(storageError)return;const previous=(await chrome.storage.local.get(KEY))[KEY];if(previous?.id!==id)throw Error('学习记录已被另一会话替换');const next={id,trace,...(history.length?{history}: {})};await chrome.storage.local.set({[KEY]:next});const actual=(await chrome.storage.local.get(KEY))[KEY];if(JSON.stringify(actual)!==JSON.stringify(next))throw Error('学习检查点写入未确认');})).catch(e=>{storageError=storageError||e.message;notify('保存失败：'+storageError);if(!stopping)void stop('storage-failed');});};
- const inject=async(tabId,frame,mode,token)=>{if(!await auth()||revoked)throw Error('授权已撤销');const results=await chrome.scripting.executeScript({target:{tabId,documentIds:[frame.documentId]},func:collector.observeActionTrace,args:[frame.url,token,mode,Math.max(1,model.deadline-clock()),false,model.isPaused()]});if(results?.length!==1||results[0].documentId!==frame.documentId||results[0].frameId!==frame.frameId)throw Error('记录文档身份不一致');return results[0].result;};
+ const inject=async(tabId,frame,mode,token)=>{if(!await auth()||revoked)throw Error('授权已撤销');const results=await chrome.scripting.executeScript({target:{tabId,documentIds:[frame.documentId]},func:collector.observeActionTrace,args:[frame.url,token,mode,Math.max(1,model.deadline-clock()),mode==='start-scoped'&&frame.frameId===0,model.isPaused()]});if(results?.length!==1||results[0].documentId!==frame.documentId||results[0].frameId!==frame.frameId)throw Error('记录文档身份不一致');return results[0].result;};
  const attach=async(tabId)=>{if(stopping||!model.tabs.has(tabId)||clock()>=model.deadline)return;const t=await chrome.tabs.get(tabId);if(!safePage(t.url)||!allowed.includes(site(t.url))||!await auth())return;const frames=(await chrome.webNavigation.getAllFrames({tabId})||[]).sort((a,b)=>a.frameId-b.frameId);const top=frames.find(f=>f.frameId===0);if(!top||site(top.url)!==site(t.url))return;for(const f of frames){if(f.frameId!==0&&(!model.docs.has(top.documentId)||model.docs.get(top.documentId).end))continue;if(stopping||clock()>=model.deadline||model.full())break;if(f.errorOccurred||f.documentLifecycle&&f.documentLifecycle!=='active'||!safePage(f.url)||!allowed.includes(site(f.url))||!f.documentId||model.docs.has(f.documentId))continue;const token=uuid();if(!model.attach(tabId,f.frameId,f.documentId,f.url,token))continue;persist();try{const result=await inject(tabId,f,'start-scoped',token);if(result?.state!=='recording'||model.isPaused()&&result.paused!==true)throw Error('记录未启动或暂停未确认');}catch(e){model.docs.get(f.documentId).end='injection-failed';persist();notify('部分文档未能记录：'+e.message);}}};
  const schedule=tabId=>{pending=pending.then(()=>attach(tabId)).catch(e=>notify('观察中断：'+e.message));};
- const receive=(m,sender)=>{if(revoked||!model.receive(m,sender,clock()))return;persist();if(model.full())void stop('limit');};
+ const receive=(m,sender,reply)=>{
+  if(m?.type==='jingsouScopedActionControl'){
+   const d=model.docs.get(sender?.documentId);
+   // Only the injected top-level toolbar of a currently authorized document
+   // may control the same scoped recording. Never accept arbitrary commands.
+   if(!controlReady||stopping||revoked||clock()>=model.deadline||!d||d.end||d.expected!==null||d.frame!==0||sender.frameId!==0||d.tab!==sender.tab?.id||d.token!==m.token||!safePage(sender.url)||d.site!==site(sender.url)||!['pause','resume','stop'].includes(m.kind)||typeof reply!=='function')return;
+   void (async()=>{
+    if(!await auth()||stopping||revoked||d.end||clock()>=model.deadline)throw Error('记录上下文已变化');
+    const f=(await chrome.webNavigation.getAllFrames({tabId:d.tab})||[]).find(x=>x.documentId===sender.documentId&&x.frameId===0);
+    if(stopping||revoked||d.end||d.expected!==null||!f||f.errorOccurred||f.documentLifecycle&&f.documentLifecycle!=='active'||!safePage(f.url)||site(f.url)!==d.site)throw Error('记录文档已变化');
+    if(m.kind==='stop'){const receipt=await stop();return {ok:!receipt.storageError, state:receipt.trace.state,error:receipt.storageError};}
+    const receipt=await setPaused(m.kind==='pause');return {ok:true,paused:!!receipt.paused};
+   })().then(reply,e=>reply({ok:false,error:String(e?.message||e)}));
+   return true;
+  }
+  if(revoked||!model.receive(m,sender,clock()))return;persist();if(model.full())void stop('limit');
+ };
  const completed=d=>{if(model.tabs.has(d.tabId))schedule(d.tabId);};
  const opened=d=>{if(!stopping&&model.admit(d.tabId,d.sourceTabId,d.sourceFrameId,d.url)){persist();schedule(d.tabId);}};
  const updated=(tabId,change)=>{if(model.tabs.has(tabId)&&change.status==='complete')schedule(tabId);};
@@ -78,11 +94,13 @@ async function start(chrome,collector,{tab,allowed,locks,id,notify=()=>{},clock=
    }
    if(!confirmed||stopping||revoked||clock()>=model.deadline||!await auth())throw Error('跨标签状态未确认');
    model.setPaused(want);persist();await writes;if(storageError)throw Error(storageError);
+   notify(want?'所有当前授权文档已暂停；暂停期间不接纳新标签。':'当前授权文档已继续录制；暂停前后证据不能合并为因果链。');
    return model.snapshot();
   });
   pending=operation.catch(()=>{});
   return operation.catch(e=>{void stop('pause-unconfirmed');throw e;}).finally(()=>{togglePending=false;});
  };
+ controlReady=true;
  return {stop,snapshot:model.snapshot,setPaused,completion};
 }
 // Compile a scoped, read-only verification program. Mutating steps remain explicit
