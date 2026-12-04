@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/m148-bookmark-dispatch-queue.cjs': {
+        'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
+        'after': ('100644', '535e0ddd4d83bbea693f96f8cde473245ad782b7'),
+        'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
+        'test_blob': ('100644', '7d6e2a69f7026fca183bc5e22b0c24692d28440b'),
+    },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
         'after': ('100644', '1e88be8bbf65481e3155ae4a8059261ac9c94b6a'),
@@ -273,9 +279,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '123db0c4edecd3c8b0e50ca3d442de0d41b9d1e0'),
-        'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
-        'test_blob': ('100644', '36a1d11c5a39321dc7b7e15ec7530d109be39f23'),
+        'after': ('100644', 'd7d553abadf87127860b5139f0458754a32bcb50'),
+        'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
+        'test_blob': ('100644', '7d6e2a69f7026fca183bc5e22b0c24692d28440b'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),

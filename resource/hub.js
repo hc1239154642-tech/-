@@ -228,6 +228,7 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
  const verifyFresh=async()=>{
   await check();
   if((await chrome.tabs.query({})).some(t=>t.url===row.url||t.pendingUrl===row.url))throw Error('已存在同址结果页，请人工核对，未重复提交');
+  if(checkInputs)checkInputs();
  };
  const execute=async()=>{
   if(!recover)await verifyFresh();
@@ -324,14 +325,16 @@ async function openSearches(recover=false){
    isCurrent,
    admit:(target,run)=>JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:bookmark:'+dispatch.requestId+':'+target.id,run,{current:isCurrent,wait:false}),
    execute:async target=>{
-    if(!isCurrent())throw Error('搜索计划或已选网站发生变化');
-    await assertBase();
+    const assertCurrent=()=>{if(!isCurrent())throw Error('搜索计划或已选网站发生变化');};
+    assertCurrent();
+    await assertBase();assertCurrent();
     const row=rows.find(item=>item.id===target.id);
     if(!row)throw Error('目标网站已失效');
     if(target.searchMode==='google-site'){const tab=await chrome.tabs.create({url:row.url,active:false});return {dispatchStatus:'opened',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,tabId:tab.id,searchMode:'google-site'};}
     const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
+    assertCurrent();
     if(!action)throw Error('该站点没有可执行的正式关键词搜索规则；请先配置站内搜索规则，或明确选择 Google site: 定向搜索。');
-    const sample=await runFormalSearch(row,query,action,{recover,admitted:true,searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId});
+    const sample=await runFormalSearch(row,query,action,{recover,admitted:true,searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,checkInputs:assertCurrent});
     return {dispatchStatus:'verified',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,searchMode:'native',sample};
    }
   });
