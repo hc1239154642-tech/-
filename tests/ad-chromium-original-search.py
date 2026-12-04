@@ -51,6 +51,9 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     assert sorted(popup.locator('#engineList input:checked').evaluate_all('(nodes)=>nodes.map(x=>x.value)'))==['bing-visual','google-lens']
     popup.locator('#fileInput').set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':PNG})
     popup.wait_for_function("()=>document.querySelector('#preview').hidden===false&&document.querySelector('#preview').src.startsWith('data:image/png')")
+    # Observe native Chrome tab creation before triggering search. The offline
+    # proxy may replace a provider URL with a browser error page.
+    worker.evaluate("""()=>{globalThis.adCreatedTabs=[];chrome.tabs.onCreated.addListener(t=>adCreatedTabs.push({id:t.id,windowId:t.windowId,url:t.url||'',pendingUrl:t.pendingUrl||''}));}""")
     popup.locator('#searchButton').click()
     gallery=until(context,lambda:next((x for x in context.pages if x.url.startswith(origin+'/gallery.html?task=')),None),'click Search did not open real gallery tab')
     gallery.wait_for_function("()=>document.querySelector('#sourcePreview')?.getAttribute('src')?.startsWith('data:image/png')",timeout=20000)
@@ -59,10 +62,27 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     assert snapshot['sourceImage']==DATA and snapshot['searchValue']==DATA
     assert {'google-lens','bing-visual'}==set(snapshot['engineStatuses']),snapshot['engineStatuses']
     print('PASS actual Chromium extension: local file selection -> actual runtime message -> gallery tab -> exact source image readback',flush=True)
-    # At least one actual collector tab is created through the original grouping path.
-    until(context,lambda:any(x.url.startswith(('https://www.google.com/','https://www.bing.com/','https://lens.google.com/')) for x in context.pages),'collector tabs not created')
+    # Require a native onCreated event plus the worker's actual task owner map
+    # and a real tab group; no successful external navigation is required.
+    def collector_receipts():
+        return worker.evaluate("""async id=>{
+          const rows=[];
+          for(const [tabId,owner] of collectorTabOwners){
+            if(owner.taskId!==id||!['google-lens','bing-visual'].includes(owner.engineId))continue;
+            const created=adCreatedTabs.find(t=>t.id===tabId);
+            if(!created)continue;
+            const tab=await chrome.tabs.get(tabId).catch(()=>null);
+            if(!tab||!Number.isInteger(tab.groupId)||tab.groupId<0)continue;
+            const group=await chrome.tabGroups.get(tab.groupId).catch(()=>null);
+            if(!group)continue;
+            rows.push({engineId:owner.engineId,tabId,groupId:group.id,windowId:tab.windowId});
+          }
+          return new Set(rows.map(r=>r.engineId)).size===2&&new Set(rows.map(r=>r.groupId)).size===1?rows:null;
+        }""",taskid)
+    receipts=until(context,collector_receipts,'two native collector tabs not bound to the same real group')
+    assert len({r['tabId'] for r in receipts})==2,receipts
     assert not any('is not defined' in e['message'] for e in errors),errors
-    print('PASS actual collector tab launch; page errors:',json.dumps(errors,ensure_ascii=False),flush=True)
+    print('PASS actual collector tab launch and group ownership:',json.dumps(receipts),flush=True)
     # The same actual popup must accept multi-file picker and drag/drop input.
     # Use a second valid PNG, not two identical images.
     def chunk(kind, payload):
