@@ -1450,6 +1450,7 @@ function reportFirstVisibleImageReady(image,img){
 }
 
 function makeCard(image, index, fetchIndex=index) {
+  const cardTaskId=state.taskId,cardCreatedAt=state.taskCreatedAt;
   const card = document.createElement("div");
   card.className = "item";
   const check = document.createElement("input");
@@ -1662,7 +1663,7 @@ function makeCard(image, index, fetchIndex=index) {
   const bottomLeft = createCornerActions("corner-bl");
   bottomLeft.append(createImageAction("找大图", "使用本地规则查找当前图片的大图候选", () => showLocalHdRules(image)));
   const bottomRight = createCornerActions("corner-br");
-  bottomRight.append(createImageAction("下载", "直接下载当前图片", () => downloadSingleImage(image)));
+  bottomRight.append(createImageAction("下载", "直接下载当前图片", () => downloadSingleImage(image,cardTaskId,cardCreatedAt)));
   const surface = document.createElement("div");
   surface.className = "image-surface";
   surface.append(img, topLeft, topRight, bottomLeft, bottomRight);
@@ -2071,22 +2072,31 @@ function chooseQualityDownload(image, preferOriginal) {
   };
 }
 
-async function downloadSingleImage(image) {
-  const preferOriginal = $("#preferOriginal").checked;
-  const selected=chooseQualityDownload(image,preferOriginal);
-  if(!selected.url)throw new Error("当前图片缺少下载地址");
-  const response=await chrome.runtime.sendMessage({
-    type:"downloadImages",images:[{...image,downloadUrl:selected.url,taskId:state.taskId,requestedQuality:selected.quality}]
-  });
-  if(!response?.ok || response.failed || !response.queued){
-    $("#summary").textContent=response?.error||"当前图片提交下载失败";return false;
+async function downloadSingleImage(image,cardTaskId=state.taskId,cardCreatedAt=state.taskCreatedAt) {
+  if(state.taskId!==cardTaskId||state.taskCreatedAt!==cardCreatedAt)return false;
+  const context=captureDownloadContext([image],$("#preferOriginal").checked);
+  try {
+    const fresh=await context.reread();
+    if(!context.current())return false;
+    if(!fresh||fresh.length!==1){$("#summary").textContent="图库图片已变化，本次未提交下载";return false;}
+    const selected=fresh[0];
+    const response=await chrome.runtime.sendMessage({
+      type:"downloadImages",images:[{...selected.image,downloadUrl:selected.url,taskId:context.taskId,requestedQuality:selected.quality}]
+    });
+    if(!context.current())return false;
+    if(!response?.ok || response.failed || !response.queued){
+      $("#summary").textContent=response?.error||"当前图片提交下载失败";return false;
+    }
+    const qualityText=selected.quality==="verified-original" ? "已核验原图"
+      : selected.quality==="original-candidate-unverified" ? "原图候选（像素未核验）"
+      : selected.quality==="original-smaller-than-preview" ? "已发现候选原图像素小于预览，改用预览图"
+      : "仅预览图";
+    $("#summary").textContent="已提交 1 项下载 · "+qualityText+"；完成情况请查看浏览器下载记录";
+    return true;
+  } catch(error) {
+    if(context.current())$("#summary").textContent=error.message||"当前图片提交下载失败";
+    return false;
   }
-  const qualityText=selected.quality==="verified-original" ? "已核验原图"
-    : selected.quality==="original-candidate-unverified" ? "原图候选（像素未核验）"
-    : selected.quality==="original-smaller-than-preview" ? "已发现候选原图像素小于预览，改用预览图"
-    : "仅预览图";
-  $("#summary").textContent="已提交 1 项下载 · "+qualityText+"；完成情况请查看浏览器下载记录";
-  return true;
 }
 
 function makeLink(url, text) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = text; link.addEventListener("click", (event) => event.stopPropagation()); return link; }
