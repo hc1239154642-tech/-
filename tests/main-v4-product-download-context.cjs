@@ -71,4 +71,40 @@ async function exerciseSingle(source,assert){
   }
   return {passed,total:cases.length,failed};
 }
-(async()=>{const source=fs.readFileSync(process.env.GALLERY_SOURCE||'gallery.js','utf8');const r=await exercise(source,A.ok),s=await exerciseSingle(source,A.ok);for(const f of [...r.failed,...s.failed])console.error(f);console.log('download context: '+r.passed+'/'+r.total+'; single: '+s.passed+'/'+s.total);A.equal(r.failed.length+s.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
+
+async function exerciseCardActions(source,assert){
+  const a=source.indexOf('function captureCardAction('),copy=source.indexOf('async function copyImageLink('),b=source.indexOf('\n// Do not treat a link',copy),c=source.indexOf('    event.preventDefault();event.stopPropagation();',source.indexOf('verifyButton.addEventListener("click", async event=>{')),d=source.indexOf('\n  });',c);
+  assert(copy>=0&&b>copy&&c>=0&&d>c,'card action source missing');
+  const code=source.slice(a>=0?a:copy,b)+'\nasync function verify(event){\n'+source.slice(c,d)+'\n}\nreturn {copyImageLink,verify}';
+  const cases=[
+    ['copy stable','copy',null,1,0,0],
+    ['copy old generation','copy',(st,d,p)=>{if(p==='before')st.taskCreatedAt=8},0,0,0],
+    ['copy disk changed','copy',(st,d,p)=>{if(p==='read')d.images[0].url='other'},0,0,0],
+    ['copy duplicate','copy',(st,d,p)=>{if(p==='read')d.images.push({...d.images[0]})},0,0,0],
+    ['copy late receipt','copy',(st,d,p)=>{if(p==='copy')st.taskId='other'},1,0,0],
+    ['verify stable','verify',null,0,1,1],
+    ['verify old generation','verify',(st,d,p)=>{if(p==='before')st.taskCreatedAt=8},0,0,0],
+    ['verify duplicate','verify',(st,d,p)=>{if(p==='read')d.images.push({...d.images[0]})},0,0,0],
+    ['verify disk changed','verify',(st,d,p)=>{if(p==='read')d.images[0].url='other'},0,0,0],
+    ['verify permission race','verify',(st,d,p)=>{if(p==='permission')d.images[0].url='other'},0,0,0],
+    ['verify probe race','verify',(st,d,p)=>{if(p==='measure')d.images[0].url='other'},0,1,0],
+    ['verify metadata refresh','verify',(st,d,p)=>{if(p==='read')d.images[0].title='fresh'},0,1,1],
+    ['verify switch during probe','verify',(st,d,p)=>{if(p==='measure')st.taskId='other'},0,1,0]
+  ];
+  let passed=0,failed=[];
+  for(const [name,mode,mutate,writes,probes,commits] of cases){
+    try{
+      const image={resultId:'a',url:'https://example.org/a',originalUrl:'https://example.org/full',engineId:'e'},state={taskId:'T',taskCreatedAt:7,images:[{...image}]},disk={taskId:'T',createdAt:7,images:[{...image}]},summary={textContent:''},originalSize={textContent:''},verifyButton={},counts={writes:0,probes:0,commits:0,lateProgress:0};
+      const phase=p=>mutate?.(state,disk,p);
+      const Q={comparisonCardIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),originalAuditIdentity:x=>JSON.stringify([x.resultId,x.url,x.originalUrl]),currentComparisonCard(rows,id,ident){const r=rows.filter(x=>x.resultId===id);return r.length===1&&this.comparisonCardIdentity(r[0])===ident?r[0]:null},readGalleryEvidence:async(_,__,ctx)=>{phase('read');return ctx.current()&&disk.taskId===ctx.taskId&&disk.createdAt===ctx.createdAt?disk:null},verifyCandidates:async(x,loader,opt)=>{if(opt.isCancelled())return{status:'cancelled'};try{await loader(x.originalUrl)}catch{}return {status:'unverified',attempted:1,failed:1}},guardedVerificationPatch:()=>({verified:false}),commitGalleryEvidence:async(_,__,ctx)=>{if(!ctx.current()||ctx.acceptSnapshot&&!ctx.acceptSnapshot(disk))return null;counts.commits++;return {images:ctx.transform(disk.images)}}};
+      const env={state,$:id=>id==='#summary'?summary:{},resultSelectionId:x=>x.resultId,JingSouGalleryQuality:Q,chrome:{storage:{local:{}}},navigator:{locks:{},clipboard:{writeText:async()=>{counts.writes++;phase('copy')}}},getMaxUrlCandidates:x=>[{url:x.originalUrl}],image,cardTaskId:'T',cardCreatedAt:7,verifyButton,originalSize,highResolutionVerificationRunning:false,highResolutionCardVerificationRunning:false,JingSouHDProgress:{update:()=>{if(state.taskId!=='T')counts.lateProgress++}},requestOriginalCandidateOrigins:async()=>phase('permission'),measureOriginalImage:async()=>{counts.probes++;phase('measure')},invalidatePixelEvidence:()=>{},clearSearchFeedback:()=>{},render:()=>{}};
+      const run=new Function(...Object.keys(env),code)(...Object.values(env));phase('before');
+      if(mode==='copy')await run.copyImageLink(image,'T',7);else await run.verify({preventDefault(){},stopPropagation(){}});
+      assert(counts.writes===writes&&counts.probes===probes&&counts.commits===commits&&counts.lateProgress===0,name+' incorrect side effects: '+JSON.stringify(counts));
+      if(name==='copy late receipt')assert(!summary.textContent,'late clipboard receipt polluted new gallery');
+      passed++;
+    }catch(e){failed.push(name+': '+e.message)}
+  }
+  return {passed,total:cases.length,failed};
+}
+(async()=>{const source=fs.readFileSync(process.env.GALLERY_SOURCE||'gallery.js','utf8');const r=await exercise(source,A.ok),s=await exerciseSingle(source,A.ok),c=await exerciseCardActions(source,A.ok);for(const f of [...r.failed,...s.failed,...c.failed])console.error(f);console.log('download context: '+r.passed+'/'+r.total+'; single: '+s.passed+'/'+s.total+'; card actions: '+c.passed+'/'+c.total);A.equal(r.failed.length+s.failed.length+c.failed.length,0);})().catch(e=>{console.error(e);process.exitCode=1});
