@@ -8,6 +8,7 @@
  if(!Identity)throw Error('JingSouIdentity unavailable');
  const MAX_TARGETS=10;
  function safeTargetUrl(value){
+  if(typeof value!=='string'||!value)return null;
   try{const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,'');
    if(!['https:','http:'].includes(u.protocol)||u.username||u.password||!host||host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||host.endsWith('.lan')||host.endsWith('.home.arpa')||host.endsWith('.internal')||host.endsWith('.test')||host.endsWith('.invalid')||host.includes(':')||/^\d+(?:\.\d+){3}$/.test(host))return null;
    return u.href;
@@ -18,7 +19,7 @@
   if(typeof query!=='string'||!query.trim()||query.length>512)throw Error('关键词无效');
   if(typeof selectionSignature!=='string'||!selectionSignature||selectionSignature.length>8192)throw Error('书签选择签名无效');
   if(typeof requestId!=='string'||!requestId||requestId.length>128||!Number.isSafeInteger(createdAt)||createdAt<1)throw Error('搜索派发身份无效');
-  const searchTaskId=Identity.bookmarkSearchTaskId(requestId),seen=new Set(),targets=rows.map(row=>{
+  const searchTaskId=Identity.bookmarkSearchTaskId(requestId),seen=new Set(),targets=Array.from(rows,row=>{
    if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id))throw Error('书签目标身份重复或无效');
    seen.add(row.id);
    const native=row.searchMode==='native'&&row.status==='ready',fallback=row.searchMode==='google-site'&&row.status==='fallback';
@@ -30,8 +31,8 @@
  }
  function matches(plan,rows,query,selectionSignature){
   try{
-   if(!plan||plan.schema!==1||plan.searchTaskId!==Identity.bookmarkSearchTaskId(plan.requestId)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||!Array.isArray(plan.targets)||rows.length!==plan.targets.length)return false;
-   return rows.every((row,index)=>{const target=plan.targets[index];return row?.id===target.id&&target.targetRunId===Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
+   if(!validPlan(plan)||query!==plan.query||selectionSignature!==plan.selectionSignature||!Array.isArray(rows)||!Array.isArray(plan.targets)||rows.length!==plan.targets.length)return false;
+   return Array.from(rows).every((row,index)=>{const target=plan.targets[index];return row?.id===target.id&&target.targetRunId===Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)&&safeTargetUrl(row.url)===target.url&&row.searchMode===target.searchMode&&row.status===target.status;});
   }catch{return false;}
  }
  function validPlan(plan){
@@ -41,11 +42,11 @@
       typeof plan.selectionSignature!=='string'||!plan.selectionSignature||plan.selectionSignature.length>8192||
       !Number.isSafeInteger(plan.createdAt)||plan.createdAt<1||!Array.isArray(plan.targets)||!plan.targets.length||plan.targets.length>MAX_TARGETS)return false;
    const seen=new Set();
-   return plan.targets.every(target=>{
+   return Array.from(plan.targets).every(target=>{
     if(!target||typeof target.id!=='string'||!target.id||target.id.length>512||seen.has(target.id)||
        target.targetRunId!==Identity.bookmarkTargetRunId(plan.searchTaskId,target.id)||
        typeof target.title!=='string'||!target.title||target.title.length>180||
-       safeTargetUrl(target.url)!==target.url)return false;
+       typeof target.url!=='string'||!target.url||safeTargetUrl(target.url)!==target.url)return false;
     seen.add(target.id);
     return target.searchMode==='native'&&target.status==='ready'||target.searchMode==='google-site'&&target.status==='fallback';
    });
@@ -68,7 +69,7 @@
         !Number.isSafeInteger(sample.id)||sample.id<0||typeof sample.documentId!=='string'||!sample.documentId||
         typeof sample.url!=='string'||safeTargetUrl(sample.url)!==sample.url||sample.url!==target.url||
         !Array.isArray(sample.items)||sample.items.length<2||sample.items.length>200||
-        !sample.items.every(item=>typeof item?.url==='string'&&safeTargetUrl(item.url)===item.url)||
+        !Array.from(sample.items).every(item=>typeof item?.url==='string'&&safeTargetUrl(item.url)===item.url)||
         new Set(sample.items.map(item=>item.url)).size<2)
       throw Error('原生搜索执行器缺少与本次目标一致的独立文档级结果样本');
     }else if(value.sample!==undefined||!Number.isSafeInteger(value.tabId)||value.tabId<0)

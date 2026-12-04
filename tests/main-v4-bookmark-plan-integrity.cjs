@@ -1,0 +1,24 @@
+'use strict';
+const A=require('node:assert/strict');
+const D=require(process.argv[2]||'../resource/bookmark-dispatch.js');
+const rows=[{id:'a',title:'A',url:'https://a.example.com/search?q=tree',status:'ready',searchMode:'native'},{id:'b',title:'B',url:'https://www.google.com/search?q=site%3Ab.example.com+tree',status:'fallback',searchMode:'google-site'}];
+const p=D.build(rows,'tree','selected-a-b','main-v4-bookmark-task-0001',1000);
+const receipt=(t,plan)=>({searchTaskId:plan.searchTaskId,targetRunId:t.targetRunId,searchMode:t.searchMode,...(t.searchMode==='native'?{dispatchStatus:'verified',sample:{id:11,documentId:'doc-a',url:t.url,searchTaskId:plan.searchTaskId,targetRunId:t.targetRunId,items:[{url:'https://a.example.com/one'},{url:'https://a.example.com/two'}]}}:{dispatchStatus:'opened',tabId:12})});
+let pass=0,fail=0;
+async function test(name,fn){try{await fn();pass++;console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,e.message)}}
+async function rejectPlan(plan){let calls=0;let err;try{await D.dispatch(plan,{admit:async(t,go)=>{calls++;return go()},execute:async(t,plan)=>receipt(t,plan)})}catch(e){err=e}A.equal(calls,0,'no side effects');A.match(String(err),/计划身份/);A.equal(D.validPlan(plan),false)}
+(async()=>{
+ await test('valid mixed native and fallback',async()=>{const out=await D.dispatch(p,{admit:async(t,go)=>go(),execute:async(t,plan)=>receipt(t,plan)});A.deepEqual([out.completed,out.opened,out.failed],[1,1,0]);A.equal(D.matches(p,rows,'tree','selected-a-b'),true)});
+ for(const v of [null,undefined,'',1,false,{},'http://localhost/','javascript:alert(1)'])await test('invalid target URL '+String(v),()=>rejectPlan({...p,targets:[{...p.targets[0],url:v},p.targets[1]]}));
+ await test('sparse plan rejected before first admission',()=>rejectPlan({...p,targets:[p.targets[0],,]}));
+ await test('sparse first row rejected at build',()=>A.throws(()=>D.build([,rows[1]],'tree','selected-a-b','main-v4-bookmark-task-0001',1000),/身份/));
+ await test('sparse selection cannot match',()=>A.equal(D.matches(p,[,rows[1]],'tree','selected-a-b'),false));
+ await test('invalid timestamp cannot match',()=>A.equal(D.matches({...p,createdAt:0},rows,'tree','selected-a-b'),false));
+ await test('invalid title cannot match',()=>A.equal(D.matches({...p,targets:[{...p.targets[0],title:''},p.targets[1]]},rows,'tree','selected-a-b'),false));
+ await test('coercible URL object rejected',()=>A.equal(D.safeTargetUrl({toString:()=>rows[0].url}),null));
+ for(const items of [[{url:'https://a.example.com/one'},,],[{url:'https://a.example.com/one'},{url:'https://a.example.com/two'},,]])await test('sparse sample '+items.length,async()=>{const out=await D.dispatch(p,{admit:async(t,go)=>go(),execute:async(t,plan)=>{const r=receipt(t,plan);return t.searchMode==='native'?{...r,sample:{...r.sample,items}}:r}});A.deepEqual([out.completed,out.opened,out.failed],[0,1,1])});
+ await test('duplicate result remains rejected',async()=>{const out=await D.dispatch(p,{admit:async(t,go)=>go(),execute:async(t,plan)=>{const r=receipt(t,plan);return t.searchMode==='native'?{...r,sample:{...r.sample,items:[r.sample.items[0],r.sample.items[0]]}}:r}});A.deepEqual([out.completed,out.opened,out.failed],[0,1,1])});
+ await test('changed keyword remains rejected',()=>A.equal(D.matches(p,rows,'different','selected-a-b'),false));
+ await test('single target failure remains isolated',async()=>{const out=await D.dispatch(p,{admit:async(t,go)=>go(),execute:async(t,plan)=>{if(t.id==='a')throw Error('failed');return receipt(t,plan)}});A.deepEqual([out.completed,out.opened,out.failed],[0,1,1])});
+ console.log(`TOTAL ${pass}/${pass+fail} PASS (${process.version})`);process.exitCode=fail?1:0;
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -243,9 +243,9 @@ AUTHORIZED = {
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', '7e515e5e72e47de6cf8a9f6b8951831bc697b33b'),
-        'test': 'tests/main-v4-bookmark-result-fence.cjs',
-        'test_blob': ('100644', '762907433afd12b6ab6790a7a45137b91fa12956'),
+        'after': ('100644', '1bb15303b80cc92c10f700fa878cd0a2a6d4ed07'),
+        'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
+        'test_blob': ('100644', '4f3cad8324ca99f70850882b79e6d30728e2d781'),
     },
     'visual-v4/manual-result-learner-bridge.js': {
         'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),
@@ -356,6 +356,8 @@ def check(ref):
     for name, sha in [('tests/main-v4-product-download-context.cjs','4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),('tools/main_branch_audit.py','86c403ac554a4319758617f6ad71c8d46bb01e5e')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('batch 1 regression or audit identity mismatch: '+name)
+    if candidate.get('tests/main-v4-bookmark-result-fence.cjs') != ('100644', '762907433afd12b6ab6790a7a45137b91fa12956'):
+        raise ValueError('prior bookmark result fence regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
