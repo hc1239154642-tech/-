@@ -39,6 +39,7 @@ async function run(name,fn){try{await fn();pass++;console.log('PASS',name)}catch
  ];
  for(const [name,change] of cases)await run(name,async()=>{const f=fixture();f.onPermission=()=>change(f);await A.rejects(()=>B.verify(context,f.deps))});
  await run('duplicate history before permission',async()=>{const f=fixture();f.saved.manualHandoffHistory.push({...f.history});await A.rejects(()=>B.verify(context,f.deps))});
+ await run('permission revoked during final verification read',async()=>{const f=fixture();let calls=0;f.deps.chrome.permissions.contains=async()=>++calls===1;await A.rejects(()=>B.verify(context,f.deps),/核验期间已撤销/);A.equal(calls,2);});
  await run('pending navigation before permission',async()=>{const f=fixture();f.tab.pendingUrl=origin+'/other';await A.rejects(()=>B.verify(context,f.deps))});
  for(const [name,change] of [['structure removed',f=>{f.saved.manualResultPageSnapshots=[]}],['structure changed',f=>{f.saved.manualResultPageSnapshots[0].snapshot.counts.images=6}],['structure duplicated',f=>{f.saved.manualResultPageSnapshots.push(structuredClone(f.saved.manualResultPageSnapshots[0]))}]])await run(name+' while permission pending',async()=>{const f=fixture(true);f.onPermission=()=>change(f);await A.rejects(()=>B.verify(context,f.deps))});
  console.log('TOTAL '+pass+'/'+(pass+fail)+' PASS ('+process.version+')');process.exitCode=fail?1:0;
