@@ -458,10 +458,13 @@ function updatePopupEngineCount(){
  const total=jingsouVisibleEngines(ENGINE_CATALOG.concat(state.customEngines),state.hiddenEngineKeys).filter(e=>(state.tab==="reverse"?e.category==="reverse":e.category!=="reverse")&&(state.enabled[e.category]||[]).includes(e.id)).length;
  const catalogCounts=ENGINE_CATALOG.reduce((out,e)=>(out[e.category]=(out[e.category]||0)+1,out),{reverse:0,keyword:0,design:0});
  const registry=globalThis.JingSouEngineRegistry?.summary;
- const candidates=Number(registry?.pending)||40;
+ const candidateRows=Array.isArray(globalThis.JingSouEngineRegistry?.pendingCandidates)?globalThis.JingSouEngineRegistry.pendingCandidates:[];
+ const candidates=candidateRows.length||40;
+ const pendingCounts=candidateRows.reduce((out,e)=>(out[e.category]=(out[e.category]||0)+1,out),{reverse:0,keyword:0,design:0});
  const formal=Number(registry?.formal)||ENGINE_CATALOG.length;
  const scope=state.tab==="reverse"?"以图搜图 "+catalogCounts.reverse+" 个":"关键词 "+catalogCounts.keyword+" 个 + 设计素材 "+catalogCounts.design+" 个";
- $("#popupEngineSelectionStatus").textContent=scope+" · 正式 "+formal+" 个 · 待审核候选 "+candidates+" 个（不计入可用引擎） · 当前已选 "+count+"/"+shown.length+" · 全部分组启用 "+total+" 个";
+ const pendingLabel="待审核候选 "+candidates+" 个（搜图 "+pendingCounts.reverse+" / 关键词 "+pendingCounts.keyword+" / 设计 "+pendingCounts.design+"；不计入可用引擎）";
+ $("#popupEngineSelectionStatus").textContent=scope+" · 正式 "+formal+" 个 · "+pendingLabel+" · 当前已选 "+count+"/"+shown.length+" · 全部分组启用 "+total+" 个";
  $("#searchButton").textContent="开始搜索（"+currentSearchEngines().length+" 站）";
  $("#toggleAll").textContent=shown.length&&count===shown.length?"取消全选":"全选";
 }
