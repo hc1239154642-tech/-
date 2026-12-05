@@ -13,6 +13,9 @@ assert archive.is_file(), f"archive missing: {archive}"
 with zipfile.ZipFile(archive) as z:
     assert z.testzip() is None, "ZIP CRC failure"
     names = set(z.namelist())
+    source_paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", expected_commit], text=True).splitlines()
+    assert "CURRENT-BASELINE.md" in source_paths, "test must exercise the tracked root handoff document"
+    assert "CURRENT-BASELINE.md" not in names, "root handoff document leaked into runtime archive"
     assert "manifest.json" in names
     assert "BUILD-IDENTITY.json" in names
     manifest = json.loads(z.read("manifest.json"))

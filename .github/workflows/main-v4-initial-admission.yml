@@ -126,6 +126,7 @@ jobs:
         if: success()
         run: |
           python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" --baseline 958b006b004d6ff05dde6dcc06ba3e6295ca626b
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" HEAD
       - name: Retain actual test reports, no installer release
         if: always()
         uses: actions/upload-artifact@v4

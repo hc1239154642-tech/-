@@ -13,6 +13,18 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tools/build_alpha.py': {
+        'before': ('100644', '6b55026bd353b5a3e3bf3b856da4bbda94a701d0'),
+        'after': ('100644', '1a394bdc0e1b04c87219aadad481b9d16b9dca80'),
+        'test': 'tests/build-archive-identity.py',
+        'test_blob': ('100644', '6f03438e262549ca48dd994a197e1a28e1510a6c'),
+    },
+    'tests/build-archive-identity.py': {
+        'before': ('100644', '9fe7551c71498db45f1090cf84182c038ad1484f'),
+        'after': ('100644', '6f03438e262549ca48dd994a197e1a28e1510a6c'),
+        'test': 'tests/build-archive-identity.py',
+        'test_blob': ('100644', '6f03438e262549ca48dd994a197e1a28e1510a6c'),
+    },
     'tests/m148-photo-evidence-sync.cjs': {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
         'after': ('100644', 'e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe'),
@@ -579,9 +591,9 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'a6db5eec6721ef2a3368c17304fd15f05ebd402f'),
-        'test': 'tests/download-verification-fence.py',
-        'test_blob': ('100644', '1e88be8bbf65481e3155ae4a8059261ac9c94b6a'),
+        'after': ('100644', '38d799fd7633ba959685074272eb643e7dd8930a'),
+        'test': 'tests/build-archive-identity.py',
+        'test_blob': ('100644', '6f03438e262549ca48dd994a197e1a28e1510a6c'),
     },
 
 }
