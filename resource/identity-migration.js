@@ -79,7 +79,7 @@
    }
    additions.push(entry({legacyKey:k,namespace,store:row.store,key:row.key,sourceFingerprint,refs,createdAt:now,updatedAt:now}));
   }
-  return {version:1,namespace,additions,unchanged,conflicts,ambiguous,unresolved,baseCount:old.entries.length};
+  return {version:1,namespace,additions,unchanged,conflicts,ambiguous,unresolved,baseCount:old.entries.length,baseSignature:canonical(old)};
  }
  function dualRead(legacyRows=[],canonicalRows=[]){
   if(!Array.isArray(legacyRows)||!Array.isArray(canonicalRows)||legacyRows.length+canonicalRows.length>LIMIT)throw Error('DUAL_READ_INPUT_INVALID');
@@ -100,25 +100,28 @@
  async function commit(storage,locks,proposed,{now=Date.now()}={}){
   if(!storage?.get||!storage?.set||!locks?.request)throw Error('MIGRATION_STORAGE_UNAVAILABLE');
   if(!proposed||proposed.version!==1||!Array.isArray(proposed.additions)||proposed.additions.length>LIMIT||proposed.conflicts?.length||proposed.ambiguous?.length||proposed.unresolved?.length)throw Error('MIGRATION_PLAN_NOT_CLEAN');
+  const baseCount=proposed.baseCount,baseSignature=proposed.baseSignature,additions=proposed.additions.map(entry);
+  if(!Number.isSafeInteger(baseCount)||typeof baseSignature!=='string'||!baseSignature)throw Error('MIGRATION_PLAN_NOT_CLEAN');
   return locks.request(LOCK,async()=>{
-   const before=ledger((await storage.get(KEY))[KEY]),map=new Map(before.entries.map(x=>[x.legacyKey,x]));
-   if(before.entries.length!==proposed.baseCount)throw Error('MIGRATION_BASE_CHANGED');
-   for(const raw of proposed.additions){const x=entry(raw),prior=map.get(x.legacyKey);if(prior)throw Error('MIGRATION_IDEMPOTENCY_CONFLICT');map.set(x.legacyKey,x);}
+   const beforeRaw=(await storage.get(KEY))[KEY],before=ledger(beforeRaw),map=new Map(before.entries.map(x=>[x.legacyKey,x]));
+   if(before.entries.length!==baseCount||canonical(before)!==baseSignature)throw Error('MIGRATION_BASE_CHANGED');
+   for(const x of additions){const prior=map.get(x.legacyKey);if(prior)throw Error('MIGRATION_IDEMPOTENCY_CONFLICT');map.set(x.legacyKey,x);}
    if(map.size>LIMIT)throw Error('MIGRATION_LEDGER_LIMIT');
    const next={version:1,entries:[...map.values()]};let attempted=false;
    try{
     attempted=true;await storage.set({[KEY]:next});
     const actual=ledger((await storage.get(KEY))[KEY]);
     if(JSON.stringify(actual)!==JSON.stringify(next))throw Error('MIGRATION_READBACK_FAILED');
-    return {version:1,added:proposed.additions.length,total:actual.entries.length,readback:true};
+    return {version:1,added:additions.length,total:actual.entries.length,readback:true};
    }catch(error){
     if(attempted){
      try{
       const currentRaw=(await storage.get(KEY))[KEY];
-      if(JSON.stringify(currentRaw)===JSON.stringify(next)){
-       await storage.set({[KEY]:before});
-       const restored=ledger((await storage.get(KEY))[KEY]);
-       if(JSON.stringify(restored)!==JSON.stringify(before))throw Error('MIGRATION_ROLLBACK_READBACK_FAILED');
+      if(canonical(ledger(currentRaw))===canonical(next)){
+       if(beforeRaw===undefined){if(!storage.remove)throw Error('MIGRATION_ROLLBACK_REMOVE_UNAVAILABLE');await storage.remove(KEY);}
+       else await storage.set({[KEY]:beforeRaw});
+       const restored=(await storage.get(KEY))[KEY];
+       if(beforeRaw===undefined?restored!==undefined:restored===undefined||canonical(restored)!==canonical(beforeRaw))throw Error('MIGRATION_ROLLBACK_READBACK_FAILED');
       }else{
        const current=ledger(currentRaw);
        if(JSON.stringify(current)!==JSON.stringify(before))throw Error('MIGRATION_ROLLBACK_CONFLICT');

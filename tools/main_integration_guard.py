@@ -441,9 +441,9 @@ AUTHORIZED = {
     },
     'resource/identity-migration.js': {
         'before': None,
-        'after': ('100644', '4999a4cafed920ad6c87e9eb0bea75a424e0dd27'),
-        'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', 'ee7db5a72b9965982f597670413b0d4d7fd259fe'),
+        'after': ('100644', '88aaadfcefa0a1a60b505a05137f3b0df180e4b7'),
+        'test': 'tests/main-v4-migration-lock-rollback.cjs',
+        'test_blob': ('100644', 'b7222b5b717ccaa6f0b056fcd8893b268871a010'),
     },
     'resource/photo-evidence-reconcile.js': {
         'before': None,
