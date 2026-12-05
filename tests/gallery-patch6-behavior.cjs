@@ -47,6 +47,18 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
  const sortCode=extract(gallery,'  const sort = $("#resultSort").value;','  const diagnosis =');
  const quality=require('../gallery-quality.js');const images=[{id:'a',width:800,height:600},{id:'b',width:2000,height:2000},{id:'c',width:0,height:0},{id:'d',width:1000,height:1000},{id:'e',width:1000,height:1000}];
  for(const [mode,want] of [['resolution-desc','bdeac'],['resolution-asc','adebc'],['default','abcde']])await t('actual gallery sorting block '+mode,()=>{let state={visible:images.slice()};vm.runInNewContext(sortCode,{state,$:()=>({value:mode}),JingSouGalleryQuality:quality});A.equal(state.visible.map(x=>x.id).join(''),want);A.equal(images.map(x=>x.id).join(''),'abcde')});
+ const strictLarge=extract(gallery,'    // "高清大图" is a strict verified-only view.','  });\n  if($("#visualRanking")');
+ const quality= require('../gallery-quality.js');
+ const largeFilter=new Function('image','state','JingSouGalleryQuality','minWidth','maxWidth','minHeight','maxHeight','minPixels','minBytes','maxBytes','orientation','urlFilter','keyword',strictLarge);
+ const qualityFixture={
+  classify:image=>({status:image.verified?'verified-original':'unverified-candidate'}),
+  effectiveDimensions:image=>({width:Number(image.originalWidth)||0,height:Number(image.originalHeight)||0}),
+  keepLarge:image=>image.verified===true&&Number(image.originalWidth)>=1600&&Number(image.originalHeight)>=1200
+ };
+ const filterBase={quickFilter:'large',selectedOnly:false,activeEngineId:'',engineCatalog:[],images:[],selected:new Set()};
+ await t('strict 高清大图 excludes unverified 32px preview',()=>A.equal(largeFilter({width:32,height:32,originalWidth:0,originalHeight:0,verified:false},filterBase,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),false));
+ await t('strict 高清大图 excludes large-looking but unverified candidate',()=>A.equal(largeFilter({width:3200,height:2400,originalWidth:3200,originalHeight:2400,verified:false},filterBase,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),false));
+ await t('strict 高清大图 accepts only verified qualifying original',()=>A.equal(largeFilter({width:32,height:32,originalWidth:3200,originalHeight:2400,verified:true},filterBase,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),true));
  const submitCode=extract(second,' async function submit(){',' chrome.storage.onChanged.addListener');
  for(const [name,override,expected,closed] of [['success',{},1,true],['missing receipt',{answer:{ok:true}},1,false],['reference still pending',{referencePending:true},0,false],['reference failed',{referenceFailed:true},0,false],['no selected engine',{selectedIds:new Set()},0,false],['no query',{query:''},0,false],['duplicate submission',{submitting:true},0,false]])await t('actual second-search handler: '+name,async()=>{let calls=[],didClose=false;let c={sourceCurrent:()=>true,opened:true,sitesReady:true,referencePending:false,referenceFailed:false,submitting:false,session:1,reference:'data:image/png;base64,AA==',engineCache:[{id:'a'},{id:'b'}],selectedIds:new Set(['a']),draftId:'D',cancelBox:null,syncSubmit(){},close(){didClose=true},query:'garden',answer:{ok:true,opened:true,taskId:'t',galleryTabId:42},...override};c.$=id=>({value:c.query,textContent:''});c.chrome={runtime:{sendMessage:async m=>{calls.push(m);return c.answer}}};vm.createContext(c);await vm.runInContext(submitCode+'\nsubmit()',c);A.equal(calls.length,expected);A.equal(didClose,closed);if(expected){A.equal(calls[0].engines.length,1);A.equal(calls[0].engines[0].id,'a');A.equal(calls[0].sourceImage,c.reference);A.equal(calls[0].requestId,'D')}});
  console.log(`${n}/${n} actual-source VM checks PASS (mocked browser APIs; not native)`);
