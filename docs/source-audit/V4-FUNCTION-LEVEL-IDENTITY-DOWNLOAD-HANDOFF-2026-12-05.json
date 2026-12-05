@@ -168,7 +168,7 @@
       "path": "download-ledger.js",
       "legacyBaseline": "ABSENT_IN_225398C7",
       "sourceBlob": "b568936d46635abcb1edc363608e818567cda959",
-      "currentBlob": "4394026deed34a7aaacc4855a2c1a2eea98b4092",
+      "currentBlob": "e1cbdd03530df94ddbb5896674c9ddee8fd0e586",
       "sourceAvailability": "PRESENT_IN_958B006",
       "uiEntryPoints": [
         "background.js download pipeline and gallery.html download/evidence audit surfaces"
@@ -317,9 +317,8 @@
             "lines": 1
           },
           "current": {
-            "kind": "function",
-            "hash": "74994db9",
-            "lines": 1
+            "hash": "bd1ada2c",
+            "lines": 9
           },
           "sourceToCurrent": "UNCHANGED"
         },

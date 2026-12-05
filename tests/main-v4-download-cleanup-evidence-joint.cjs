@@ -5,6 +5,11 @@ async function exercise(ledgerSrc,managerSrc){
  const root={};const L=new Function("globalThis",ledgerSrc+"\nreturn globalThis.JingSouDownloadLedger;")(root);
  for(const id of [null,undefined,"",false,true,[],[1]," 1","01","1e2",1.5,-1])await test("invalid download ID "+String(id)+" ("+typeof id+")",()=>reject(()=>L.clean({id,status:"completed"})));
  for(const id of [0,1,"0","23"])await test("valid download ID "+id+" ("+typeof id+")",()=>eq(L.clean({id,status:"completed"}).id,Number(id)));
+ await test("redacts bearer/basic credentials and secret key-value fields",()=>{
+  const cases=["Authorization: Bearer bearerSecret123","api_key=apiSecret123","access_token=oauthSecret123","clientSecret=clientSecret123","Cookie: session=cookieSecret123","secret=genericSecret123","sk-123456789012345678901234"];
+  for(let i=0;i<cases.length;i++){const row=L.clean({id:100+i,status:"failed",errorCode:cases[i]});const value=JSON.stringify(row);ok(!value.includes(cases[i].split(/[ :=]/).at(-1)),"secret leaked: "+cases[i]);ok(value.includes("[SECRET_REDACTED]"),"secret marker missing: "+cases[i]);}
+ });
+ await test("keeps URL and Windows path redaction",()=>{const row=L.clean({id:199,status:"failed",errorCode:"https://cdn.example/path?token=urlSecret C:\\Users\\test\\secret.png"});const value=JSON.stringify(row);ok(!value.includes("urlSecret")&&!value.includes("C:\\Users"));ok(value.includes("[URL_REDACTED]")&&value.includes("[PATH_REDACTED]"));});
  await test("cleanup excludes malformed IDs",()=>eq(L.eligibleForCleanup([null,"",false,[],[1],1,"2"].map(id=>({id,status:"completed",updatedAt:1})),{days:1,now:86400002}),[1,2]));
  const row={id:1,status:"completed",updatedAt:1,bytesReceived:50},check={downloadId:1,status:"verified-pass",sha256:"a".repeat(64)};
  const cut=(s,a,b)=>{const x=s.indexOf(a),y=s.indexOf(b,x+1);ok(x>=0&&y>x,"anchor "+a);return s.slice(x,y)};

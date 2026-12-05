@@ -4,7 +4,15 @@
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks";
 const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
 const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
-function redact(v){return String(v??"").replace(/https?:\/\/\S+/gi,"[URL_REDACTED]").replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]").replace(/[\r\n\t]/g," ").slice(0,140);}
+function redact(v){
+  return String(v??"")
+    .replace(/https?:\/\/\S+/gi,"[URL_REDACTED]")
+    .replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]")
+    .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/gi,"[SECRET_REDACTED]")
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16})\b/g,"[SECRET_REDACTED]")
+    .replace(/\b(authorization|proxy-authorization|auth(?:orization)?|api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|password|passwd|cookie|set-cookie|private[_-]?key|session[_-]?(?:id|token)?|csrf[_-]?token|xsrf[_-]?token)\s*[:=]\s*["']?[^&\s"'<>;,]+/gi,"$1=[SECRET_REDACTED]")
+    .replace(/[\r\n\t]/g," ").slice(0,140);
+}
 function validId(value){if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value))value=Number(value);return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;}
 function clean(o,check=false){
   if(!o||typeof o!=="object")throw Error("INVALID_RECORD");
