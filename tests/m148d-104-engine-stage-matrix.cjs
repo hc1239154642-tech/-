@@ -37,6 +37,7 @@ require('../adapters/upload-confirmation.js');
 const Seeds=require('../resource/engine-rule-seeds.js');
 const Extractor=require('../resource/reverse-rule-extractor.js');
 const ruleAudit=Extractor.build(Seeds.current());
+const ruleById=new Map(ruleAudit.rows.map(row=>[row.id,row]));
 const auditRows=csv(fs.readFileSync('docs/R09-R11-R12-104-engine-audit.csv','utf8'));
 const auditHeader=auditRows[0],ai=k=>auditHeader.indexOf(k),auditById=new Map(auditRows.slice(1).map(row=>[row[ai('engine_id')],row]));
 A.equal(auditRows.length-1,104,'R09/R11/R12 audit covers all 104 engines');
@@ -64,8 +65,8 @@ for(const row of ruleAudit.rows){
 }
 A.equal(ruleAudit.rows.filter(row=>row.facets.result.state==='source-reference').length,76,'76 result rules have source references');
 A.equal(ruleAudit.rows.filter(row=>row.facets.result.state==='unknown').length,28,'28 result rules remain unknown');
-for(const id of ['google-hk-images','google-jp-images','yandex-images','yandex-ru-images','bing-images','bing-images-us','pinterest','pinterest-us','google-lens-fr'])A.equal(scopeMap.get(id),'adapter-family','regional result rule scope '+id);
-A.equal(scopeMap.get('google-images'),'engine-id','base Google Images parser remains engine-specific');
+for(const id of ['google-hk-images','google-jp-images','yandex-images','yandex-ru-images','bing-images','bing-images-us','pinterest','pinterest-us','google-lens-fr'])A.equal(ruleById.get(id)?.facets.result.scope,'adapter-family','regional result rule scope '+id);
+A.equal(ruleById.get('google-images')?.facets.result.scope,'engine-id','base Google Images parser remains engine-specific');
 A.equal(ruleAudit.liveVerified,false,'source audit is not live acceptance');
 console.log('PASS R09/R11/R12 audit parity: 104/104; 76 source references, 28 unknown, 0 live-verified');
 
