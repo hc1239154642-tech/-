@@ -135,7 +135,7 @@ AUTHORIZED = {
     },
     'quality-manager.js': {
         'before': ('100644', '4c89ca0fc9d71e86e169d6e6271a1c7c6d385e16'),
-        'after': ('100644', 'eec641b145a385bf2f0aac4253ab1efa4fb10d40'),
+        'after': ('100644', '82170db5de322a45a90ba959b6b6358ae54e1948'),
         'test': 'tests/main-v4-download-verification-atomic-joint.cjs',
         'test_blob': ('100644', 'a74735e2777be552aab93fd4f14eb3cac1cce93d'),
     },
@@ -586,6 +586,8 @@ def check(ref):
         raise ValueError('retry final write regression identity mismatch')
     if candidate.get('tests/main-v4-gallery-writer-generation-alias.cjs') != ('100644', 'dd000adb3cefdaa5410f8f72433030bff4de6e6d'):
         raise ValueError('gallery writer generation alias regression identity mismatch')
+    if candidate.get('tests/main-v4-download-picker-attempt-fence.cjs') != ('100644', '3395107c3ef4710ca1967b2187093ed6fb5a8675'):
+        raise ValueError('download picker attempt regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

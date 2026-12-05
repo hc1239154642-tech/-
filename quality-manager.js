@@ -64,11 +64,17 @@ function render(){
       }
       const input=el("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp";
       const output=el("span","先在浏览器下载记录中确认实际完成，再选择与该 ID 相符的磁盘图片；必须核对下载字节数、文件头及解码像素，不会上传图片。");
+      // A file picker can return to a detached row after a ledger refresh.
+      // Bind the raw attempt at render time, not a new row with the same ID.
+      const renderedAttempts=new Map(completed.map(a=>[String(a.downloadId),audit[String(a.downloadId)]?{...audit[String(a.downloadId)]}:null]));
+      const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+      const sameAttempt=(a,b)=>Boolean(a&&b&&canonical(a)===canonical(b));
       input.addEventListener("change",async()=>{
         const f=input.files?.[0];if(!f)return;
         const id=sel.value;
-        const record=completed.find(a=>String(a.downloadId)===id),expectedAttempt=audit[id]?{...audit[id]}:null;
-        if(!record||!expectedAttempt||(globalThis.JingSouDownloadLedger&&!durableReady)){input.value="";output.textContent="请选择已确认的下载记录。";return;}
+        const expectedAttempt=renderedAttempts.get(id);
+        if(!expectedAttempt||expectedAttempt.status!=="completed"||!sameAttempt(expectedAttempt,audit[id])||(globalThis.JingSouDownloadLedger&&!durableReady)){input.value="";output.textContent="下载记录已变化，请重新选择。";return;}
+        const record={...expectedAttempt,expectedWidth:expectedAttempt.verifiedOriginalWidth||expectedAttempt.expectedWidth,expectedHeight:expectedAttempt.verifiedOriginalHeight||expectedAttempt.expectedHeight};
         input.disabled=true;
         sel.disabled=true;
         let bitmap;
@@ -84,7 +90,7 @@ function render(){
             await JingSouDownloadLedger.withLock(()=>JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)},expectedAttempt));
           }else{
             const current=await chrome.storage.local.get("downloadAudit");
-            if(current.downloadAudit?.[id]?.status!=="completed")throw new Error("该下载记录已清理或未完成");
+            if(!sameAttempt(expectedAttempt,current.downloadAudit?.[id]))throw new Error("该下载记录已清理、变化或未完成");
             await chrome.storage.local.set({downloadQualityChecks:{...checks,[id]:result}});
           }
           if(globalThis.JingSouDownloadLedger)await refreshDurableAudit();else checks={...checks,[id]:result};
