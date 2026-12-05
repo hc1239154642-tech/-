@@ -41,3 +41,27 @@ async function exercise(src){
  return results;
 }
 exercise(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');if(rows.some(r=>!r.pass))process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exerciseCollectionHandoff(src,Dispatch){
+ const a=src.indexOf('function bookmarkCollectionHandoff('),b=src.indexOf('\nasync function startBookmarkSearchHistory',a);
+ if(a<0||b<a)throw Error('missing production handoff');
+ const handoff=new Function('ResourceBookmarkDispatch',src.slice(a,b)+'\nreturn bookmarkCollectionHandoff')(Dispatch);
+ const plan=Dispatch.build([{id:'a',title:'A',url:'https://a.example.com/search',searchMode:'native',status:'ready'}],'tree','selection','main-v4-bookmark-task-0001',1000),target=plan.targets[0];
+ const result={requestId:plan.requestId,searchTaskId:plan.searchTaskId,results:[{id:target.id,targetRunId:target.targetRunId,status:'completed',value:{dispatchStatus:'verified',searchMode:'native',searchTaskId:plan.searchTaskId,targetRunId:target.targetRunId,sample:{id:11,documentId:'doc',url:target.url,searchTaskId:plan.searchTaskId,targetRunId:target.targetRunId,items:[{url:'https://a.example.com/one'},{url:'https://a.example.com/two'}]}}}]};
+ const cases=[
+ ['valid handoff',()=>{},true],
+ ['foreign task',(_p,r)=>r.searchTaskId='other',false],
+ ['foreign request',(_p,r)=>r.requestId='other',false],
+ ['fallback target',(p,r)=>{p.targets[0].searchMode='google-site';p.targets[0].status='fallback'},false],
+ ['fallback receipt',(_p,r)=>r.results[0].value.searchMode='google-site',false],
+ ['wrong result URL',(_p,r)=>r.results[0].value.sample.url='https://a.example.com/other',false],
+ ['duplicate image URL',(_p,r)=>r.results[0].value.sample.items[1]=r.results[0].value.sample.items[0],false],
+ ['sparse sample',(_p,r)=>delete r.results[0].value.sample.items[1],false],
+ ['unsafe sample',(_p,r)=>r.results[0].value.sample.items[1].url='javascript:alert(1)',false],
+ ['history acknowledgement absent',()=>{},false,false],
+ ];
+ return cases.map(([name,change,want,ack=true])=>{const p=JSON.parse(JSON.stringify(plan)),r=JSON.parse(JSON.stringify(result));change(p,r);try{const h=handoff(p,r,p.query,true,ack),ok=h.context.targets.length===(want?1:0)&&Boolean(h.samples)===want;return {name,pass:ok}}catch(e){return {name,pass:false,error:String(e.message||e)}}});
+}
+
+const handoffCases=exerciseCollectionHandoff(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../resource/bookmark-dispatch.js'));for(const row of handoffCases)console.log(row.pass?'PASS':'FAIL',row.name,row.error||'');if(handoffCases.some(r=>!r.pass))process.exitCode=1;
