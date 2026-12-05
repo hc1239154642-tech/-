@@ -1539,7 +1539,9 @@ function createSearchPageAPI(isCurrent=null){
       ?collectImagesFromTab(tabId,engine,{primeScroll:true,expectedUrl:context.expectedUrl,documentId:context.documentId})
       :collectImagesWithStability(tabId,engine,{
       primeScroll:context?.mode==="first"||(!/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&context?.mode==="next-link")||(engine.id.startsWith("google-lens")&&context?.mode==="load-more"),
-      // Pinterest continuation already advances one bounded viewport per page.\n      // Re-running the 14-step full sweep after every advance duplicated work.\n      resumeSweep:/^(google-lens|bing-visual)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
+      // Pinterest continuation already advances one bounded viewport per page.
+      // Re-running the 14-step full sweep after every advance duplicated work.
+      resumeSweep:/^(google-lens|bing-visual)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
       onIntermediate:context?.onIntermediate,expectedUrl:context?.expectedUrl,documentId:context?.documentId
     }),
     pagination:inspectResultPagination,
