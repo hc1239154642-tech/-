@@ -41,8 +41,8 @@
 - 运行文件：204
 - ZIP 字节数：8,847,956
 - ZIP CRC / exact readback：PASS
-- CI 构建来源 Commit：`d026b6867fdf78bf79e320387c41997f267236a2`
-- SHA-256：`0631b1a9a484eee8d933d1e03a5b9916ca44dbb5509597d44339ae4e474697fd`（对应 Run 47532597773 的 TEST artifact；204 个运行文件；`publish=NOT_PUBLISHED`，仅用于构建身份追溯，不作为正式交付包）
+- CI 构建来源 Commit：`91a36089b01e7f7fd429c6ef46b90e897a8ddb16`
+- SHA-256：`906533daf9c8e16c437c10d05ecff227914fa497d343e9c2a994f7f7ac4c2c3f`（对应 Run 47533315754 的 TEST artifact；204 个运行文件；`publish=NOT_PUBLISHED`，仅用于构建身份追溯，不作为正式交付包）
 - 构建状态：TEST-ONLY；未发布；未通过 Windows Chrome 实机验收；许可审查未完成，不可作为公开发行版。
 
 ## 5. 禁止误判与下一步顺序
@@ -118,7 +118,7 @@
 - 根因：文件对照账本将该路径认定为旧 main 独有文档（旧 blob `7158b5c73c43802866c4258b9dc9e7cdd0b0a4c9`），原始文档必须保留；直接在原路径改写使账本要求的历史 blob 无法匹配。
 - 修复：原始文档字节不变地归档到 `docs/legacy/main-1.19.31/docs/DEVELOPMENT-WORKFLOW.md`；更新 `docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json` 的 `proposed_destination` 指向该归档路径；原路径保留新版当前开发工作流。
 - 失败证据：Run [47531968335](https://github.com/hc1239154642-tech/-/actions/runs/47531968335) 的初始整合/历史文档检查失败；Run [47532565857](https://github.com/hc1239154642-tech/-/actions/runs/47532565857) 运行于归档文件已添加、账本尚未更新的中间提交，不能作为修复后的验收。
-- 修复后证据：Run [47532597773](https://github.com/hc1239154642-tech/-/actions/runs/47532597773) 的历史文件保护检查通过，并输出 `Verified archived branch asset rows: 111`；同次 CJS 316/316、Python DOM 17/17、构建身份检查通过。
+- 修复后证据：Run [47532597773](https://github.com/hc1239154642-tech/-/actions/runs/47532597773) 与后续 Run [47533315754](https://github.com/hc1239154642-tech/-/actions/runs/47533315754) 的历史文件保护检查均通过，并输出 `Verified archived branch asset rows: 111`；后续运行 CJS 316/316、Python DOM 17/17、构建身份检查通过。
 - 剩余阻断：该工作流最终仍因 I01-I12 功能/宿主准入状态未 PASS 而失败。DOC-GUARD-001 的历史文档保全根因已关闭，不代表产品准入通过。
 
 本项按单一根因保留一个编号；不得拆成多个重复缺陷，也不得因历史文档门禁已通过而降低其他准入条件。
