@@ -74,6 +74,9 @@ jobs:
               new=[r for r in d['results'] if r['file']==name]
               assert len(new)==1 and new[0]['code']==0, 'compatibility regression missing: '+name
           PY
+      - name: Yandex TR historical 97-result receipt validator (synthetic fixtures only)
+        if: success() || failure()
+        run: python tests/yandex-tr-97case-replay-validator.py
       - name: Prepare browser for offline integration checks
         id: browser_setup
         if: success() || failure()
