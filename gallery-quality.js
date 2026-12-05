@@ -102,23 +102,32 @@ function appendLearnerComparison(image,receipt){
  const rows=learnerComparisonRecords(image).filter(r=>r.sourcePage!==checked.sourcePage||r.url!==checked.url);
  return {...image,learnerComparisons:[...rows,checked].slice(-LEARNER_COMPARISON_LIMIT)};
 }
+// Compare network resource identity, not cosmetic spelling or a fragment.
+function candidateResourceKey(value){
+ if(typeof value!=="string"||!value.trim())return "";
+ const u=publicHttpsUrl(value.trim());return u?u.href.split("#")[0]:"";
+}
+function redirectsToPreview(image,bytes){
+ const preview=candidateResourceKey(image?.url);
+ return !!preview&&candidateResourceKey(bytes?.finalUrl)===preview;
+}
 function candidates(image){
- const preview=String(image?.url||"").trim();
+ const preview=candidateResourceKey(image?.url);
  const sources=[image?.originalCandidateUrl,image?.originalUrl,
    ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
    ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
  const seen=new Set(),urls=[];
  for(const entry of sources){
-   const raw=String(entry||"").trim();
-   if(!raw||raw===preview||seen.has(raw))continue;
-   if(!publicHttpsUrl(raw))continue;
-   seen.add(raw);urls.push(raw);
+   if(typeof entry!=="string")continue;
+   const parsed=publicHttpsUrl(entry.trim()),key=candidateResourceKey(entry);
+   if(!parsed||!key||key===preview||seen.has(key))continue;
+   seen.add(key);urls.push(parsed.href);
  }
  return urls;
 }
 function verifiedOriginalMatches(image){
  const url=String(image?.verifiedOriginalUrl||"").trim(),bytes=validOriginalByteEvidence(image?.originalByteEvidence);
- if(image?.originalVerified!==true||!url||!bytes||!measuredPixels(image.originalWidth,image.originalHeight))return false;
+ if(image?.originalVerified!==true||!url||!bytes||redirectsToPreview(image,bytes)||!measuredPixels(image.originalWidth,image.originalHeight))return false;
  // Verification belongs to the CURRENT preferred URL, not an old variant
  // retained in originalCandidateUrls after an engine refresh.
  // Legacy dimensions without verifiedOriginalUrl cannot prove original quality.
@@ -162,7 +171,7 @@ function chooseOriginalCandidate(image){
    const sources=[image?.originalCandidateUrl,image?.originalUrl,
      ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
      ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
-   const hasDistinct=sources.some(raw=>String(raw||"").trim()&&String(raw).trim()!==preview);
+   const hasDistinct=sources.some(raw=>typeof raw==="string"&&raw.trim()&&raw.trim()!==preview&&(!candidateResourceKey(raw)||candidateResourceKey(raw)!==candidateResourceKey(preview)));
    return {url:"",urls:[],status:hasDistinct?"unsupported-url":"no-distinct-original",
      reason:hasDistinct?"原图链接不受支持或不安全，无法核验":
        "没有独立、可安全核验的 HTTPS 原图候选，不能凭缩略图推断高清"};
@@ -194,6 +203,7 @@ async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARG
      if(decision.status==="unverified"){recordFailure("INVALID_PIXELS");continue;}
      const byteEvidence=validOriginalByteEvidence(loaded?.byteEvidence);
      if(!byteEvidence){recordFailure("BYTE_EVIDENCE_MISSING");continue;}
+     if(redirectsToPreview(image,byteEvidence)){recordFailure("PREVIEW_REDIRECT");continue;}
      const entry={url,width:decision.width,height:decision.height,pixels:decision.pixels,status:decision.status,byteEvidence};
      if(!best||entry.pixels>best.pixels)best=entry;
      if(entry.status==="verified-large")break;
@@ -246,7 +256,7 @@ function appendBatchComparison(image,receipt,expected,context){
 function photoEvidenceRecord(image,checked,context,now=Date.now()){
  const taskId=context?.taskId,createdAt=context?.createdAt,bytes=validOriginalByteEvidence(checked?.byteEvidence);
  const preview=publicHttpsUrl(image?.url),candidate=publicHttpsUrl(checked?.url),resultId=String(image?.resultId||image?.url||"");
- if(typeof taskId!=="string"||!taskId||taskId.length>512||!Number.isSafeInteger(createdAt)||createdAt<1||typeof image?.engineId!=="string"||!image.engineId||image.engineId.length>128||!resultId||resultId.length>2048||!preview||preview.href!==image.url||!candidate||candidate.href!==checked.url||!bytes||!Number.isSafeInteger(now)||now<1||now>Date.now()+1000||!["verified-large","verified-below-threshold"].includes(checked?.status)||verifiedDecision(checked.width,checked.height).status!==checked.status)throw Error("照片证据身份或原图字节凭据无效");
+ if(typeof taskId!=="string"||!taskId||taskId.length>512||!Number.isSafeInteger(createdAt)||createdAt<1||typeof image?.engineId!=="string"||!image.engineId||image.engineId.length>128||!resultId||resultId.length>2048||!preview||preview.href!==image.url||!candidate||candidate.href!==checked.url||!bytes||redirectsToPreview(image,bytes)||!Number.isSafeInteger(now)||now<1||now>Date.now()+1000||!["verified-large","verified-below-threshold"].includes(checked?.status)||verifiedDecision(checked.width,checked.height).status!==checked.status)throw Error("照片证据身份或原图字节凭据无效");
  const selected=chooseOriginalCandidate(image);if(selected.status!=="candidate"||!selected.urls.includes(candidate.href))throw Error("验证地址不属于当前图片原图候选");
  const sourcePage=publicHttpsUrl(image.sourcePage)?.href||"",sourcePages=[...new Set([sourcePage,...(Array.isArray(image.sourcePages)?image.sourcePages:[]).map(x=>publicHttpsUrl(x)?.href)].filter(Boolean))].slice(0,32);
  const identity=Identity.galleryItemId(taskId,createdAt,image.engineId,resultId,preview.href);
@@ -309,7 +319,7 @@ function guardedVerificationPatch(image,identity,checked,context=null){
 function verificationPatch(image,checked,context=null){
  if(checked?.status==="verified-large"||checked?.status==="verified-below-threshold"){
   const existing=candidates(image),bytes=validOriginalByteEvidence(checked?.byteEvidence);
-  if(!bytes||!existing.includes(checked.url)||verifiedDecision(checked.width,checked.height).status!==checked.status)return {};
+  if(!bytes||redirectsToPreview(image,bytes)||!existing.includes(checked.url)||verifiedDecision(checked.width,checked.height).status!==checked.status)return {};
   const ordered=[checked.url,...existing.filter(url=>url!==checked.url)],record=context?photoEvidenceRecord(image,checked,context):null;
   return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,originalVerificationInputKey:candidateKey(image),originalWidth:checked.width,originalHeight:checked.height,originalVerified:true,verifiedOriginalUrl:checked.url,originalByteEvidence:bytes,photoEvidenceId:record?.evidenceId||"",photoEvidenceSyncStatus:record?"pending":"not-synced",originalVerificationStatus:checked.status,originalVerificationFailure:dominantProbeFailure(checked.failureCategories),originalVerificationReason:checked.reason,...(record?{searchTaskId:record.searchTaskId,engineRunId:record.engineRunId,galleryId:record.galleryId,galleryItemId:record.galleryItemId,assetId:record.assetId,evidenceId:record.evidenceId,verificationId:record.verificationId,sourceId:record.sourceId,sourceUrl:record.sourceUrl}:{})};
  }
