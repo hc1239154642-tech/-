@@ -25,6 +25,18 @@ AUTHORIZED = {
         'test': 'tests/m153-bookmark-collection-identity.cjs',
         'test_blob': ('100644', 'daac0662773b0b6b2f55be5eb62f620772d106fd'),
     },
+    'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
+        'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
+        'after': ('100644', 'f30d98660efc4d86e4800c4c1ca3c79caac22cf1'),
+        'test': 'tests/m148d-104-engine-stage-matrix.cjs',
+        'test_blob': ('100644', '134358d6035de02f5d31fbdaa4237b9fb9d429a9'),
+    },
+    'tests/m148d-104-engine-stage-matrix.cjs': {
+        'before': ('100644', '4daace29e2134e41c31d217240cfe1202bdbd653'),
+        'after': ('100644', '134358d6035de02f5d31fbdaa4237b9fb9d429a9'),
+        'test': 'tests/m148d-104-engine-stage-matrix.cjs',
+        'test_blob': ('100644', '134358d6035de02f5d31fbdaa4237b9fb9d429a9'),
+    },
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
         'after': ('100644', 'ba0e7563976cbcd57769701c22d8ffd2398a32ac'),
