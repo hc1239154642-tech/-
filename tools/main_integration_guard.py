@@ -485,7 +485,7 @@ AUTHORIZED = {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
         'after': ('100644', 'cf7e633eafd353c6eff69baf10f819703b76ccf8'),
         'test': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs',
-        'test_blob': ('100644', '82ec950e8802021a97b4bc1b375ae8fbaaa72730'),
+        'test_blob': ('100644', 'd613ba314f9be46289649583f546e72af4bb636c'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
@@ -543,9 +543,9 @@ AUTHORIZED = {
     },
     'tests/m148-yandex-tr-recovery-gallery-contract.cjs': {
         'before': ('100644', '9241e28972230ed48426e1e9d948ea09272f74ec'),
-        'after': ('100644', '82ec950e8802021a97b4bc1b375ae8fbaaa72730'),
+        'after': ('100644', 'd613ba314f9be46289649583f546e72af4bb636c'),
         'test': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs',
-        'test_blob': ('100644', '82ec950e8802021a97b4bc1b375ae8fbaaa72730'),
+        'test_blob': ('100644', 'd613ba314f9be46289649583f546e72af4bb636c'),
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
