@@ -1,0 +1,36 @@
+'use strict';
+const fs=require('node:fs');
+async function exercise(src){
+ const rows=[],eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
+ const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return src.slice(i,j)};
+ const code=["let galleryWriteQueue=Promise.resolve(),livePublishQueue=Promise.resolve();",cut("function interruptedGallery(","async function reconcileInterruptedLiveSearch("),cut("if (chrome.tabs?.onRemoved)","async function publishLiveResults("),"return ()=>livePublishQueue;"].join("\n");
+ for(const mode of ["normal","completed","other-active","generation-alias","already-open","reopen-read","reopen-named-write","reopen-alias-remove","legacy","reopen-legacy-read","write-error","remove-error"]){
+  try{
+   const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x)),key="galleryTask:T";
+   const row={taskId:"T",createdAt:1,running:mode!=="completed",initialSearchRunning:mode!=="completed",images:[{resultId:"a"}],engineStatuses:{E:{status:mode==="completed"?"done":"searching",count:1}}};
+   const original=clone(row),data={[key]:clone(row),extractedImages:clone(row)},galleryTabs=new Map([[7,"T"]]);
+   if(mode==="other-active")data.extractedImages={taskId:"U",createdAt:2,images:[]};
+   if(mode==="generation-alias")data.extractedImages={...row,createdAt:2};
+   if(mode==="already-open")galleryTabs.set(8,"T");
+   if(mode.includes("legacy"))delete data[key];
+   const before=clone(data);let handler,reads=0,sets=0,removes=0;
+   const reopen=()=>galleryTabs.set(8,"T");
+   const env={galleryTabs,galleryStorageKey:id=>"galleryTask:"+id,navigator:{locks:{}},JingSouGalleryQuality:{withGalleryStorage:async(_l,fn)=>fn()},chrome:{tabs:{onRemoved:{addListener:fn=>handler=fn}},storage:{local:{
+    get:async keys=>{const out=Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(data[k])]));reads++;if(reads===1&&["reopen-read","reopen-legacy-read"].includes(mode))reopen();return out;},
+    set:async values=>{sets++;if(mode==="write-error")throw Error("write fault");Object.assign(data,clone(values));if(mode==="reopen-named-write"&&sets===1)reopen();},
+    remove:async k=>{removes++;if(mode==="remove-error")throw Error("remove fault");delete data[k];if(mode==="reopen-alias-remove")reopen();}
+   }}}};
+   const done=new Function(...Object.keys(env),code)(...Object.values(env));handler(7);
+   let error=false;try{await done()}catch(e){error=true}
+   eq(error,["write-error","remove-error"].includes(mode));
+   if(["already-open","reopen-read","reopen-named-write","reopen-alias-remove","reopen-legacy-read","write-error"].includes(mode)){eq(data,before);}
+   else if(mode==="legacy"){eq(data,{});}
+   else if(mode==="completed"){eq(data[key],original);eq(data.extractedImages,undefined);}
+   else {eq(data[key].running,false);eq(data[key].engineStatuses.E.status,"interrupted");eq(data[key].images,original.images);if(["other-active","generation-alias","remove-error"].includes(mode))eq(data.extractedImages,before.extractedImages);else eq(data.extractedImages,undefined);}
+   if(["already-open","reopen-read","reopen-legacy-read"].includes(mode))eq([sets,removes],[0,0]);
+   rows.push({name:mode,pass:true});
+  }catch(e){rows.push({name:mode,pass:false,error:String(e.message||e)})}
+ }
+ return rows;
+}
+exercise(fs.readFileSync('background.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});

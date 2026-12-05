@@ -405,7 +405,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'ec51fbbaa3353167c0f89f961fd89d03e8729f41'),
+        'after': ('100644', '83595fa43182adc638e731f3912de6b512716daf'),
         'test': 'tests/main-v4-readiness-document-cross-review.cjs',
         'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
@@ -572,6 +572,8 @@ def check(ref):
         raise ValueError('learner archive selection regression identity mismatch')
     if candidate.get('tests/main-v4-search-history-delete-readback.cjs') != ('100644', 'bf80d4eb6d16f4e6c625d6e05194ba310eeca7af'):
         raise ValueError('search history deletion readback regression identity mismatch')
+    if candidate.get('tests/main-v4-gallery-close-reopen.cjs') != ('100644', '93a886c24295f27a35cf3c92b3442bb57beac872'):
+        raise ValueError('gallery close reopen regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

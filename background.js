@@ -2910,14 +2910,28 @@ if (chrome.tabs?.onRemoved) chrome.tabs.onRemoved.addListener(tabId => {
   galleryTabs.delete(tabId);
   const remove = livePublishQueue.catch(() => {}).then(() => {
     galleryWriteQueue=galleryWriteQueue.catch(()=>{}).then(()=>JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
-      // Do not remove a replacement gallery or another task\u0027s active alias.
-      if([...galleryTabs.values()].includes(taskId))return;
-      const current=(await chrome.storage.local.get("extractedImages")).extractedImages;
-      const key=galleryStorageKey(taskId),snapshot=(await chrome.storage.local.get(key))[key];
+      // Ownership can change while either storage read or write is pending.
+      const reopened=()=>[...galleryTabs.values()].includes(taskId);
+      if(reopened())return;
+      const key=galleryStorageKey(taskId);
+      const saved=await chrome.storage.local.get([key,"extractedImages"]),snapshot=saved[key],current=saved.extractedImages;
+      if(reopened())return;
       if(snapshot && snapshot.taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
-      const stopped=interruptedGallery(snapshot);if(stopped)await chrome.storage.local.set({[key]:stopped});
-      // Named snapshots remain available in task center. Remove only the active alias.
-      if(current?.taskId===taskId)await chrome.storage.local.remove("extractedImages");
+      const ownsAlias=current?.taskId===taskId&&(!snapshot||(Number(current.createdAt)||0)===(Number(snapshot.createdAt)||0));
+      const stopped=interruptedGallery(snapshot);
+      if(stopped){
+        await chrome.storage.local.set({[key]:stopped});
+        if(reopened()){
+          // No other gallery writer holds this lock; undo only this close.
+          await chrome.storage.local.set({[key]:snapshot});
+          return;
+        }
+      }
+      // Retain named history; never remove a different generation's alias.
+      if(ownsAlias&&!reopened()){
+        await chrome.storage.local.remove("extractedImages");
+        if(reopened())await chrome.storage.local.set({...(stopped?{[key]:snapshot}:{}),extractedImages:current});
+      }
     }));
     return galleryWriteQueue;
   });
