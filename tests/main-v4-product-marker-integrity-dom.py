@@ -27,7 +27,7 @@ with sync_playwright() as p:
  def changed_association_during_pick():
   setup();pick(new);page.evaluate("document.querySelector('#file').parentElement.append(Object.assign(document.createElement('input'),{type:'file'}))");page.keyboard.press('Escape');assert page.evaluate('()=>pickPromise')['status']=='cancelled';assert not page.evaluate("__jingsouFeatureMarkersV1.records.has('upload')")
  def unified_ui():
-  page.set_content(re.sub(r'<script\b[^>]*>.*?</script>|<link\\b[^>]*>','',html,flags=re.S|re.I))
+  page.set_content(re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I))
   recording=page.locator('#learnerPrimaryRecording');marker=page.locator('#webMarkerWorkbench')
   assert recording.count()==1 and marker.count()==1
   assert recording.locator('#primaryManualMarker').count()==0
