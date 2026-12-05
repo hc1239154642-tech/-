@@ -78,5 +78,10 @@ function targets(){return [{id:site,targetRunId,title:'Site A',url:'https://site
  result=await dispatchStart(true,true);A.equal(result.response.recorded,true);A.equal(result.writes,1);
  A.match(hub,/historyStarted\?context:\{searchTaskId:dispatch\.searchTaskId,targets:\[\],historyDisabled:true\}/);
  console.log('PASS disabled history explicitly permits search without a history or keyword handoff write; invalid targets still rejected');
+ for(const rows of [Array(1),[targets()[0],,],[,targets()[0]],[{...targets()[0],url:'https://localhost./'}],[{...targets()[0],url:'https://printer.local./'}],[{...targets()[0],url:{toString:()=>targets()[0].url}}],[{...targets()[0],id:' bad'}]]){
+  f=fixture();await A.rejects(()=>f.save(task,[],'landscape','keyword',{bookmarkSearch:true,bookmarkTargets:rows}),/BOOKMARK_HISTORY_/);A.equal(f.writes,0);
+ }
+ f=fixture({initial:[{id:'other',taskId:'other',searchTaskId:task}]});A.equal(await f.save(task,[],'landscape','keyword',{bookmarkSearch:true,bookmarkTargets:targets()}),false);A.equal(f.writes,0);
+ console.log('PASS sparse targets, noncanonical local URLs, coercible URL and alias conflicts rejected before history write');
  console.log('M153 bookmark history admission: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
