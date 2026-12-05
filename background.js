@@ -1939,6 +1939,7 @@ async function assertUploadTarget(tabId,entryUrl,isCurrent){
 // Wait only on the already admitted exact URL, never adopt a new page here.
 // A timeout is not a successful page load and cannot trigger a file write.
 async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay){
+  const isYandexTrImageRoute=raw=>{try{const u=new URL(raw);return u.protocol==="https:"&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&u.pathname==="/gorsel/search"&&u.searchParams.get("rpt")==="imageview";}catch{return false;}};
   for(let step=0;step<=24;step++){
     if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
     const tab=await requireCollectorTab(tabId);
@@ -1946,6 +1947,17 @@ async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay){
     if(tab.status==="complete"){
       if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
       return;
+    }
+    // Yandex TR's imageview route can remain tab.status=loading while its
+    // SPA shell has already completed the active document. Permit handoff
+    // only after a same-tab, same-URL top-frame readyState receipt.
+    if(tab.status==="loading"&&isYandexTrImageRoute(entryUrl)){
+      const ready=await chrome.scripting.executeScript({target:{tabId,frameIds:[0]},func:()=>({ready:document.readyState==="complete",url:location.href})}).catch(()=>[]);
+      const receipt=ready?.[0]?.result;
+      if(receipt?.ready===true&&receipt.url===entryUrl&&await isCurrent()){
+        const current=await requireCollectorTab(tabId);
+        if(current.id===tabId&&current.url===entryUrl&&!current.pendingUrl)return;
+      }
     }
     if(tab.status!=="loading"||step===24)throw Error("UPLOAD_PAGE_NOT_READY: 上传目标页面未完成加载，尚未交接文件");
     await delay(500);
