@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'visual-v4/live.html': {
+        'before': ('100644', 'd0fff4442c46c94b7ba3f333cbd0c719b503899f'),
+        'after': ('100644', '6f093aee263789a0007fcce42826c55e67ef4be7'),
+        'test': 'tests/main-v4-cloudinary-review-inheritance.cjs',
+        'test_blob': ('100644', 'ad55449e479c169579546f8440f93d5583e9c7a1'),
+    },
     'tests/m150-identity-contract.cjs': {
         'before': ('100644', '02c31ae5a13a31742bc50f1177661b5805cba7e2'),
         'after': ('100644', '943f97a3d0b849ad47a5e283d38633644c0beddf'),
@@ -123,7 +129,7 @@ AUTHORIZED = {
     },
     'visual-v4/api-review.js': {
         'before': ('100644', '8efbc901ef935b0f87d869f1dc1b1252a4f19226'),
-        'after': ('100644', 'dba31c61eec6cd4f609b83207870930843d12603'),
+        'after': ('100644', 'fd0d84fff007ef650155e46e7c0c09731235487d'),
         'test': 'tests/main-v4-api-terminal-audit-joint.cjs',
         'test_blob': ('100644', '2155069fbc2c009e34d5f8ffa54f8c64db78852b'),
     },
