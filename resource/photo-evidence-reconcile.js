@@ -125,7 +125,10 @@
    const image=task.images[index];addLegacy('galleryTask',taskId+':'+String(image?.resultId||index),{taskId,createdAt:task.createdAt||0,image},image?.identity);
   }
   const ledger=Q.photoEvidenceLedger(all?.[Q.PHOTO_EVIDENCE_KEY]);
-  for(const row of ledger.entries)addLegacy('photoEvidenceLedger',row.evidenceId,row,row.identity);
+  for(const row of ledger.entries){
+   if(!row||!ledgerCommon(row))throw Error('照片证据记录字段无效');
+   addLegacy('photoEvidenceLedger',row.evidenceId,row,row.identity);
+  }
   let matchedIdentityMappings=0;
   for(const [key,source] of legacySources){
    const entry=migrationMap.get(key);

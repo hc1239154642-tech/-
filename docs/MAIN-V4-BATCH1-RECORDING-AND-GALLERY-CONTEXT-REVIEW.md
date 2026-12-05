@@ -201,3 +201,10 @@ Twelve existing regression scripts were run consecutively on the local 5c2aecc-e
 - tests/m150-photo-batch-recovery.cjs — exit 0
 - tests/m150-unified-action-session.cjs — exit 0
 - tests/main-v4-m151-identity-compat.cjs — exit 0
+
+ 
+## Historical direct replay and malformed legacy evidence fix
+
+Five historical branch heads contributed 23 unique CJS test blobs. Direct replay against current modules passed 3 and stopped 20 at historical API/schema/source-extraction differences or failing assertions. Full outputs and exact historical blob IDs are retained in M148-M151-HISTORICAL-TEST-REPLAY.json. Every stopped test remains pending explicit semantic adjudication.
+
+The historical dual-read test exposed a current defect. A legacy ledger containing an invalid object could be silently excluded from comparison and yield a consistent empty audit. The reconciler now rejects invalid legacy ledger records before identity matching. Null and malformed object cases are covered by the existing M151 compatibility regression. Legal legacy-envelope and current evidence compatibility groups continue to pass. Actual profile upgrade stays on the final host checklist.

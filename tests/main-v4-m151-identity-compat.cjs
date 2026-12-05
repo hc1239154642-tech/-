@@ -86,5 +86,10 @@ function fixture(extra={}) {
  A.match(html,/identity-migration\.js/);A.match(html,/photo-evidence-reconcile\.js/);
  A.match(hub,/JingSouPhotoEvidenceReconcile\.planMigration/);A.match(hub,/JingSouPhotoEvidenceReconcile\.commitMigration/);
  console.log('PASS Resource Hub exposes historical identity preview, explicit commit and read-only evidence view');
+ for(const entry of [null,{bad:true}]){
+  const storage={get:async key=>key===null?{[Q.PHOTO_EVIDENCE_KEY]:{version:1,entries:[entry]}}:{}};
+  await A.rejects(()=>R.read(storage),/照片证据记录字段无效/);
+ }
+ console.log('PASS malformed legacy ledger cannot report a consistent empty audit');
  console.log('PASS M151 identity compatibility: 6 focused groups');
 })().catch(e=>{console.error(e);process.exitCode=1;});
