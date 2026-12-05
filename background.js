@@ -1454,8 +1454,9 @@ async function advanceSearchResultContent(tabId,engine,context={}){
       root.dispatchEvent(new Event("scroll",{bubbles:true}));
       if(!moved)return {advanced:false,reason:end<=0?"NO_SCROLL_SURFACE":"SCROLL_AT_END"};
     }
-    for(let i=0;i<5;i++){
-      await new Promise(resolve=>setTimeout(resolve,650));
+    const waitInterval=pinterest?450:650,waitCount=pinterest?4:5;
+    for(let i=0;i<waitCount;i++){
+      await new Promise(resolve=>setTimeout(resolve,waitInterval));
       if(location.href!==expectedUrl)throw Error("RESULT_CONTEXT_CHANGED");
       if(count()>before||root.scrollHeight>height+50)return {advanced:true,mode};
     }
@@ -1537,8 +1538,8 @@ function createSearchPageAPI(isCurrent=null){
     collect:(tabId,engine,context)=>context?.singleRead===true
       ?collectImagesFromTab(tabId,engine,{primeScroll:true,expectedUrl:context.expectedUrl,documentId:context.documentId})
       :collectImagesWithStability(tabId,engine,{
-      primeScroll:context?.mode==="first"||context?.mode==="next-link"||(engine.id.startsWith("google-lens")&&context?.mode==="load-more"),
-      resumeSweep:/^(google-lens|bing-visual|pinterest-lens)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
+      primeScroll:context?.mode==="first"||(!/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)&&context?.mode==="next-link")||(engine.id.startsWith("google-lens")&&context?.mode==="load-more"),
+      // Pinterest continuation already advances one bounded viewport per page.\n      // Re-running the 14-step full sweep after every advance duplicated work.\n      resumeSweep:/^(google-lens|bing-visual)/.test(engine.id)&&["load-more","infinite-scroll"].includes(context?.mode),
       onIntermediate:context?.onIntermediate,expectedUrl:context?.expectedUrl,documentId:context?.documentId
     }),
     pagination:inspectResultPagination,

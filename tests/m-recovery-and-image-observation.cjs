@@ -47,6 +47,7 @@ async function main() {
           receiptsAccepted++;
           return images;
         },
+        assertPublish: async () => {},
       },
     });
     if (blockedAfterRead) {

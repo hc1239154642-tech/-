@@ -67,6 +67,13 @@ async function read({tabId,engine,session=null,isCurrent,readTab,route,collect,v
    checkBudget();
    if(verified.length){
     if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
+    // The same URL can be reloaded into a different document after collection.
+    // Require the upload session's exact document receipt at the publication boundary.
+    if(session){
+     if(typeof session.assertPublish!=="function")throw Error("RESULT_CONTEXT_CHANGED");
+     await bounded(()=>session.assertPublish());
+    }
+    if(await current()!==expected)throw Error("RESULT_CONTEXT_CHANGED");
     checkBudget();
     return {images:verified,resultUrl:expected};
    }
