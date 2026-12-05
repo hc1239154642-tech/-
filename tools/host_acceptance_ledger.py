@@ -34,7 +34,7 @@ def evidence_ok(rows, root: Path):
     for item in rows:
         if not isinstance(item, dict) or set(item) != {"kind", "path", "sha256"}:
             return False
-        if item["kind"] not in {"screenshot", "diagnostic", "trace", "export", "log"}:
+        if not isinstance(item["kind"], str) or item["kind"] not in {"screenshot", "diagnostic", "trace", "export", "log"}:
             return False
         if not isinstance(item["path"], str) or not item["path"] or "\\" in item["path"] or Path(item["path"]).is_absolute() or ".." in Path(item["path"]).parts:
             return False
@@ -68,7 +68,7 @@ def load_receipt(path, scope, ident, evidence_root, expected):
         raise ValueError(f"HOST_EVIDENCE_INCOMPLETE:{scope}:{ident}")
     checks=row.get("checks")
     required=ENGINE_CHECKS if scope=="engine" else BUG_CHECKS
-    if not isinstance(checks,dict) or set(checks)!=set(required) or any(v not in {"PASS","FAIL","BLOCKED","NOT_APPLICABLE"} for v in checks.values()):
+    if not isinstance(checks,dict) or set(checks)!=set(required) or any(not isinstance(v,str) or v not in {"PASS","FAIL","BLOCKED","NOT_APPLICABLE"} for v in checks.values()):
         raise ValueError(f"HOST_CHECK_MATRIX_INVALID:{scope}:{ident}")
     if scope=="engine":
         caps=row.get("capabilities")
@@ -88,7 +88,8 @@ def load_receipt(path, scope, ident, evidence_root, expected):
             raise ValueError(f"KEYWORD_CHECK_CONTRADICTS_CAPABILITY:{ident}")
         if any(v=="NOT_APPLICABLE" for k,v in checks.items() if k not in {"keyword","upload","duplicateUpload"}):
             raise ValueError(f"UNSUPPORTED_NOT_APPLICABLE_CHECK:{ident}")
-        if not isinstance(row.get("engineHost"),str) or not row["engineHost"] or not row.get("taskId") or not row.get("galleryTaskId"):
+        if any(not isinstance(row.get(key), str) or not row[key].strip()
+               for key in ("engineHost", "taskId", "galleryTaskId")):
             raise ValueError(f"ENGINE_HOST_IDENTITY_MISSING:{ident}")
     else:
         if any(v=="NOT_APPLICABLE" for v in checks.values()):

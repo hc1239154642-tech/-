@@ -327,15 +327,15 @@ AUTHORIZED = {
     },
     'tools/host_acceptance_ledger.py': {
         'before': ('100644', 'ae336956ffdd07e5d781a1ae26577cfd7160c884'),
-        'after': ('100644', '8f05ef944fa8f462421e6e5d4520b9383f9bbfda'),
+        'after': ('100644', '0c6404867fdaf9965d569175f0ae541857e89a5a'),
         'test': 'tests/m149-host-acceptance-ledger-validator.py',
-        'test_blob': ('100644', 'ead0af333a5c0ae2d3be16c542320e7ced233dd5'),
+        'test_blob': ('100644', 'cdc1e2a430bc7af0e8a1b7f9562750c377326936'),
     },
     'tests/m149-host-acceptance-ledger-validator.py': {
         'before': ('100644', 'b1e085567b4e0c1572232f53acad296d7cb4e8a8'),
-        'after': ('100644', 'ead0af333a5c0ae2d3be16c542320e7ced233dd5'),
+        'after': ('100644', 'cdc1e2a430bc7af0e8a1b7f9562750c377326936'),
         'test': 'tests/m149-host-acceptance-ledger-validator.py',
-        'test_blob': ('100644', 'ead0af333a5c0ae2d3be16c542320e7ced233dd5'),
+        'test_blob': ('100644', 'cdc1e2a430bc7af0e8a1b7f9562750c377326936'),
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
