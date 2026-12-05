@@ -21,3 +21,23 @@ Round 1 exhaustive product workflows against history, isolate and fix. Round 2 f
 The earlier Batch 1 paragraph listing grouping, floating learner UX, recording and gallery actions as outstanding is historical and must not be used as a current task list without checking the latest source. The current integration now contains the 144-row shared manager and grouping/backup flow, four-panel learner navigation, page-side marker/action recorder with pause/resume, and the 14 gallery action surface with generation/task identity fences. Exact merge-checkout CI run 47459675255 passed 295/295 CJS, 17/17 Python DOM, the offline actual-Chromium popup/worker/gallery multi-image flow and the exact merge-tree TEST archive build. It failed only at the intentionally enforced I01–I12 semantic/host admission gate. This is source/automated evidence, not Windows Chrome, live provider, license or final release acceptance.
 
 A function-level source inventory now compares the legacy best-evidence commit 225398c7beb6cdc11db7d733ac74ed1204566f1d, product source 958b006b004d6ff05dde6dcc06ba3e6295ca626b and current integration c759993ff951c26bd37320a06833a71fa87e282a. See `docs/source-audit/V4-FUNCTION-LEVEL-RECONCILIATION-CORE-2026-12-05.md` and the linked JSON inventories. The ledgers explicitly distinguish unchanged, modified, added and removed named functions, UI entrypoints, downstream identity and test pointers. Anonymous callbacks, class/object methods, full inline event binding and the complete function-to-user-visible-control proof remain part of the next reconciliation expansion. No I01–I12 status is promoted by this inventory.
+
+
+## 2026-12-05 Batch 1 source convergence decision
+
+Batch 1 source integration is closed under the user's clarified criterion: historical user-facing functions are present in integrated source with equivalent or improved behavior. Historical module names, schema spellings, extracted-test dependencies and duplicate branch heads are reconciled to the shared current implementation. Real host checks are assigned to the final unified acceptance.
+
+| Lane | Source convergence result | Evidence |
+|---|---|---|
+| A main UI, image input, engine directory/groups | Complete | 104 formal + 40 pending records; both actual manager entry pages; image input and batch/gallery source tests; current offline Chromium file-picker/drop flow |
+| B marker, recorder, behavior chains and rules | Complete | Unified action session, archive/identity compatibility, recording controls/pause, marker review and learned-rule receipt regressions; actual learner/marker DOM |
+| C gallery operations and photo evidence | Complete | 14 current action bindings, shared generation/card guards, photo evidence synchronization/legacy readback, pixel/HD/download tests; current-gallery DOM |
+| D upload/search/collection | Complete | Existing unified upload and provider readiness, Yandex historical contracts, scoped collection and continuation regressions; restored explicit numeric p pagination |
+| E history/bookmarks/download/API | Complete | Shared bookmark dispatcher, durable search/collection receipts, gallery bridge and history recovery tests; restored batch status/count writeback and Cloudinary review |
+| F historical effective behavior | Complete for the recorded product capabilities | Legacy core/source/current function inventories; 23 M148-M151 capability decisions; eight M03-M08 suites; group portability, gallery display, API governance, scheduler, continuation and remaining-family comparisons |
+
+The recorded 154 refs include duplicate runtime versions, packaging branches, archive references and overlapping feature histories. They remain preserved. Acceptance is by the reconciled product capability, with exact branch/test/blob references in the detailed ledgers. Archived aria2 transport prototypes remain historical prototypes.
+
+Verified source commit 6e208cc12068e1511e8edcb6af821e294ee4f8cd, CI run 47471095568, job 145519561891: 298/298 CJS, zero missing tests, original 17 DOM checks, added product DOM checks, offline Chromium image-input/gallery flow and exact TEST ZIP CRC/readback pass. Its final workflow conclusion remains failure at I01-I12 admission. Those rows still require final semantic evidence review and real-host receipts.
+
+Proceed to Batch 2 cross-module closure using the same input image set through input, cross-tab recording, search/collection, gallery and history readback. Batch 3 retains sequential three-round review, native Windows Chrome, real provider behavior, license and final package/source identity checks.

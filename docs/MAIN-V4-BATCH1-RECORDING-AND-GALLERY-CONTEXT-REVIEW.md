@@ -260,3 +260,8 @@ Ran 22 current suites for download lifecycle/quality/recovery, continuation and 
 The original M02 scheduler suite passes all 10 historical cases directly. Historical image/text constraint behavior passes before an obsolete direct-combine source assertion; current popup uses planBatch with combine semantics and per-query constraints. Current keyword context and input-batch tests cover that entry.
 
 Original v1.19.30 continuation replay exposed a real capability regression: explicit next links using numeric p were rejected because p was absent from PAGE_KEYS. Restored p alongside the other numeric pagination keys. Same-origin/path, explicit next marker, preserved non-page query fields, duplicate-key rejection and forward-only constraints continue to apply. The entire original continuation suite now passes, including five-page cap, manual continuation beyond five and partial-result retention. Added a focused current regression for p=0 through p=4 and negative query/direction/duplicate-key cases. Existing stop-before-storage and site-rule continuation regressions pass.
+
+
+## Batch 1 consolidated source closeout
+
+The source-level A-F closeout table is recorded in MAIN-V4-THREE-LARGE-PRODUCT-CONVERGENCE-BATCHES.md under the user clarified functional inheritance criterion. Latest verified integrated source is 6e208cc12068e1511e8edcb6af821e294ee4f8cd. CI 47471095568 passes 298/298 CJS with zero missing tests, original 17 DOM checks, added product DOM checks, offline Chromium and exact TEST archive validation. The final I01-I12 admission remains blocked pending final semantic review and host evidence. Continue the cross-module image-task ownership and visible-result chain in Batch 2. Native checks remain in the unified final checklist.
