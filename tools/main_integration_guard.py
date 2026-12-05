@@ -579,9 +579,9 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'aae9d1836bba459fc99a658e72affa742404ab52'),
-        'test': 'tests/yandex-tr-97case-replay-validator.py',
-        'test_blob': ('100644', '40a6ea2001ebc2c1c43eeac2c3d3779d94a8db54'),
+        'after': ('100644', 'a6db5eec6721ef2a3368c17304fd15f05ebd402f'),
+        'test': 'tests/download-verification-fence.py',
+        'test_blob': ('100644', '1e88be8bbf65481e3155ae4a8059261ac9c94b6a'),
     },
 
 }

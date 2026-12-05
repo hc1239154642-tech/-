@@ -119,6 +119,9 @@ jobs:
       - name: Offline actual Chromium popup worker gallery smoke
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/ad-chromium-original-search.py
+      - name: Native Chromium IndexedDB download verification and stale snapshot fence
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/download-verification-fence.py --bundled
       - name: Verify TEST archive builds from the exact merge checkout without publishing it
         if: success()
         run: |
