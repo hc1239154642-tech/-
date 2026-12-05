@@ -413,7 +413,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'd0536c043dfd97ab8ea23c8f31641ed3485ebba0'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', '39004702e3214814584f86662d6d574acc3ce0c5'),
+        'test_blob': ('100644', '7d84e279f50b7fbcd3da48117a2d78b35f69ed20'),
     },
     'resource/photo-evidence-reconcile.js': {
         'before': None,
