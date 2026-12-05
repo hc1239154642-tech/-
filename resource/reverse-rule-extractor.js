@@ -27,7 +27,7 @@ function build(seeds){
   const limitEvidence=reverse?(root.JingSouUploadRules?.limitEvidence?.[seed.id]||root.JingSouUploadRules?.limitEvidence?.[family]):null;
   const limitValue=limitRule||limitEvidence||null;
   // Registered regional copies are still family references, not independent observations.
-  const resultFamily=runtimeId&&runtimeId!==seed.id||/^(?:bing-images|pinterest)-(?:us|uk|de|fr|jp|ca|au|hk)$/.test(seed.id)||family==='yandex'&&seed.id!=='yandex';
+  const resultFamily=runtimeId&&runtimeId!==seed.id||seed.id==='bing-images'||seed.id==='pinterest'||/^(?:google-(?:hk|jp|uk|de|fr|ca|au)-images|yandex(?:-(?:ru|tr|kz|by|uz|az|md|am))?-images|bing-images-(?:us|uk|de|fr|jp|ca|au|hk)|pinterest-(?:us|uk|de|fr|jp|ca|au|hk))$/.test(seed.id)||family==='yandex'&&seed.id!=='yandex';
   const methods=[...(seed.mode==='url'?['url-template']:[]),...(runtimeUpload||['jjkjnet-visual','znzmo-visual'].includes(seed.id)?['file-input']:[]),...(seed.id==='jjkjnet-visual'?['drag-drop']:[])];
   const facets={
    entry:ref({template:seed.template,home:seed.home,origin:seed.origin},['engines.js']),
