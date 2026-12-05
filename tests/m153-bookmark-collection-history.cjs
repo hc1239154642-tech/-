@@ -172,3 +172,31 @@ function fixture(options={}){
  A.match(bg,/_sender\.url\?\.split\('\?'\)\[0\]!==chrome\.runtime\.getURL\('resource\/hub\.html'\)/);
  console.log('PASS Resource Hub emits collection facts after durable commit and background accepts only Resource Hub sender');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function identityCases(code,I){
+ const task='m153-search-task-000000000001',id='site-a',targetRunId=I.bookmarkTargetRunId(task,id);
+ const initial={id:task,taskId:task,searchTaskId:task,bookmarkSearch:true,status:'completed',bookmarkTargets:[{bookmarkId:id,targetRunId,searchMode:'native',status:'completed'}]};
+ const search={id,targetRunId,searchMode:'native',status:'completed',errorCode:''},collection={id,targetRunId,collectionStatus:'collected',itemCount:1};
+ const clone=x=>JSON.parse(JSON.stringify(x)),cases=[
+ ['control',()=>{},true],
+ ['duplicate history',d=>d.push(clone(d[0])),false],
+ ['conflicting nonbookmark identity',d=>d.push({id:task,taskId:'other'}),false],
+ ['duplicate stored target',d=>d[0].bookmarkTargets.push(clone(d[0].bookmarkTargets[0])),false],
+ ['malformed unrelated target',d=>d[0].bookmarkTargets.push(null),false],
+ ['forged stored target',d=>d[0].bookmarkTargets.push({bookmarkId:'b',targetRunId:'forged',status:'completed'}),false],
+ ['invalid incoming target',(_d,row)=>row.id=' bad',false]
+ ];
+ const results=[];
+ for(const mode of ['search','collection'])for(const [name,change,want] of cases){
+  let data=[clone(initial)],writes=0,row=clone(mode==='search'?search:collection);
+  if(mode==='search')data[0].status='started';
+  change(data,row);
+  const chrome={storage:{local:{get:async()=>({searchHistory:data}),set:async v=>{writes++;data=v.searchHistory}}}};
+  const f=new Function('JingSouIdentity','chrome','mutateSearchHistory',code+';return {updateBookmarkSearchHistory,updateBookmarkCollectionHistory}')(I,chrome,fn=>fn());
+  let value,error;try{value=mode==='search'?await f.updateBookmarkSearchHistory(task,'completed',[row]):await f.updateBookmarkCollectionHistory(task,[row])}catch(e){error=e}
+  results.push({mode,name,pass:!error&&value===want&&(want||writes===0)});
+ }
+ return results;
+}
+
+const identityStart=source.indexOf('async function updateBookmarkSearchHistory(');identityCases(source.slice(identityStart,end),require('../resource/identity.js')).then(results=>{for(const r of results)console.log(r.pass?'PASS':'FAIL',r.mode,r.name);A.ok(results.every(r=>r.pass),'bookmark history identity cases');}).catch(e=>{console.error(e);process.exitCode=1});
