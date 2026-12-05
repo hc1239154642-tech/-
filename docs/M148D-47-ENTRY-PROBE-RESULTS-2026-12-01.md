@@ -31,3 +31,8 @@ The separate 22-BUG ledger is maintained in `docs/M148D-104-ENGINE-AND-BUG22-HOS
 ## 2026-12-02 复测补充
 
 复测仍为 46/47 入口可达。znzmo-visual 单站从默认 20 秒延长至 45 秒后仍然 TimeoutError，未获得 HTTP 状态码。其余 46 个入口均达到 DOMContentLoaded。全程没有执行上传、点击、搜索提交、采集或分页；因此该结果仅是入口 GET 可达性，不是搜索或采集验收。
+
+
+## 2026-12-05 最新入口复测更正
+
+Run 47450966124 / Artifact 15902762060：47 个目标中 46 个 HTTP 200，1 个 HTTP 502（jjkjnet-visual）。此前 2026-12-01 的 47/47 记录仅为历史探测，不应覆盖最新回执。该 502 只表示本次探测请求未获得成功入口响应，不推断站点永久不可用；不跟随跨站跳转、不自动重试、不升级或关闭 host gate。其余 57 个引擎未包含在本次入口目标中，仍为 NOT_PROBED。

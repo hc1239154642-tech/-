@@ -5,8 +5,15 @@ const rows=csv(fs.readFileSync('docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv','utf
 const header=rows[0],ix=k=>header.indexOf(k),data=rows.slice(1);
 A.equal(data.length,104,'stage matrix includes every formal engine');
 A.equal(new Set(data.map(r=>r[ix('engineId')])).size,104,'engine IDs are unique');
-A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').length,47,'only 47 read-only entry probe records are marked reachable');
+A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').length,46,'latest read-only entry probe has 46 reachable records');
+A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='HTTP_ERROR').length,1,'one latest read-only entry probe returned an HTTP error');
 A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='NOT_PROBED').length,57,'remaining 57 engines remain unprobed');
+const latestFailure=data.find(r=>r[ix('engineId')]==='jjkjnet-visual');
+A.ok(latestFailure,'jjkjnet visual entry row exists');
+A.equal(latestFailure[ix('publicEntryProbe')],'HTTP_ERROR');
+A.equal(latestFailure[ix('probeHttpStatus')],'502');
+A.equal(latestFailure[ix('evidenceRef')],'workflow-artifact:15902762060');
+A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').every(r=>r[ix('probeHttpStatus')]==='200'),true);
 A.ok(data.every(r=>r[ix('hostAcceptance')]==='OPEN'),'all 104 host gates remain open');
 for(const gate of ['windowsChromeUpload','uploadTriggerInput','serverAcceptance','resultRoute','resultParser','pagination','originalImage','galleryOwnership','duplicateUpload','duplicateCards','failureCounterexamples','recovery'])
  A.ok(data.every(r=>r[ix(gate)]==='NOT_RUN'),gate+' must not be falsely promoted from a GET probe');

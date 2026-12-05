@@ -129,3 +129,11 @@ CSV 已为每个正式引擎拆分独立门禁：入口、关键词、图片上�
 - 对抗审查发现，旧 `evidence_ok()` 以 `(kind,path)` 作为去重键，同一文件可以用两个不同 kind 重复登记，从而满足“两种证据类型”；同时仅有 diagnostic + trace、没有截图的回执也可能通过。
 - 修正为：路径全局唯一；至少包含一份 screenshot，并另有一种不同文件的 diagnostic / trace / export / log。每个文件仍须逐一核对 SHA-256，路径越界、缺文件和哈希不匹配继续拒绝。
 - 新增回归覆盖：无截图、同一文件伪装两种类型。不会改变当前 126 条宿主门禁 OPEN 状态。
+
+
+## 2026-12-05｜47 个入口只读复测回读
+
+- GitHub Actions Run 47450966124 的只读入口探测步骤已完成并上传 artifact 15902762060（提交 830ce103）。该 workflow 后续因 M157 分类器测试失败而整体失败；入口探测步骤本身成功，不能把整轮 workflow 标记为全绿。
+- 本轮 47 个入口：46 个 HTTP 200 / ENTRY_REACHABLE；1 个 HTTP 502 / HTTP_ERROR（jjkjnet-visual）。此前矩阵把该入口仍记为 ENTRY_REACHABLE，属于旧证据未更新，已修正为 HTTP_ERROR。
+- 57 个未列入本轮入口目标的引擎继续 NOT_PROBED。
+- 所有 104 个引擎的 windowsChromeUpload、serverAcceptance、resultRoute、resultParser、pagination、originalImage、galleryOwnership、duplicateUpload、duplicateCards、failureCounterexamples、recovery 仍 NOT_RUN；hostAcceptance 仍 OPEN。入口 GET 可达不等于站点搜索、上传或图库采集验收。
