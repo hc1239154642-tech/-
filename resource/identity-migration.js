@@ -30,6 +30,7 @@
   seen.delete(value);return out;
  }
  async function fingerprint(record,cryptoProvider=globalThis.crypto){
+  if(!plain(record))throw Error('MIGRATION_RECORD_INVALID');
   const text=canonical(record),bytes=new TextEncoder().encode(text);
   if(bytes.byteLength>MAX_RECORD_BYTES)throw Error('MIGRATION_RECORD_TOO_LARGE');
   if(!cryptoProvider?.subtle?.digest)throw Error('MIGRATION_SHA256_UNAVAILABLE');
@@ -63,7 +64,14 @@
    const k=legacyKey(namespace,row.store,row.key);
    if(counts.get(k)!==1){ambiguous.push({legacyKey:k,reason:'DUPLICATE_LEGACY_KEY'});continue;}
    let refs;try{refs=validateRefs(row.refs);}catch{unresolved.push({legacyKey:k,reason:'CANONICAL_IDENTITY_INCOMPLETE'});continue;}
-   const sourceFingerprint=await fingerprint(row.record,cryptoProvider),prior=known.get(k);
+   let sourceFingerprint;
+   try{sourceFingerprint=await fingerprint(row.record,cryptoProvider);}
+   catch(error){
+    if(error?.message==='MIGRATION_RECORD_TOO_LARGE'){unresolved.push({legacyKey:k,reason:'LEGACY_RECORD_TOO_LARGE'});continue;}
+    if(['MIGRATION_RECORD_INVALID','MIGRATION_RECORD_NOT_SERIALIZABLE','MIGRATION_NON_PLAIN_OBJECT','MIGRATION_CYCLE'].includes(error?.message)){unresolved.push({legacyKey:k,reason:'LEGACY_RECORD_INVALID'});continue;}
+    throw error;
+   }
+   const prior=known.get(k);
    if(prior){
     if(prior.sourceFingerprint===sourceFingerprint&&JSON.stringify(prior.refs)===JSON.stringify(refs))unchanged.push(k);
     else conflicts.push({legacyKey:k,reason:'LEGACY_SOURCE_CHANGED_OR_IDENTITY_CONFLICT'});
