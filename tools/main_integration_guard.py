@@ -219,7 +219,7 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', '323f7bd9597651585e805d94ea75680562a09387'),
+        'after': ('100644', '0129edfcf7aac99292879a4976d2b18bc918547d'),
         'test': 'tests/main-v4-product-recording-pause.cjs',
         'test_blob': ('100644', 'b6116b7acb3dc59c91f66d00b59811709eb50f3b'),
     },
@@ -237,7 +237,7 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '65f33e4c2758258aeaed44d146442a5b82cb553e'),
+        'after': ('100644', 'c8c0fc3a79ed92dcc01a4935aaf9157d809cae56'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
         'test_blob': ('100644', '07ab605217cee55cdc305896c9776d34aba3f534'),
     },
@@ -542,6 +542,8 @@ def check(ref):
         raise ValueError('batch history inheritance regression identity mismatch')
     if candidate.get('tests/main-v4-legacy-p-pagination.cjs') != ('100644', 'd23cf0a33f353942ec62040c2537e13012b4f392'):
         raise ValueError('legacy p pagination regression identity mismatch')
+    if candidate.get('tests/main-v4-recording-source-history.cjs') != ('100644', 'ae5c9ead801dac9b44845425ee2b05fedf047408'):
+        raise ValueError('recording source history regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

@@ -41,3 +41,10 @@ The recorded 154 refs include duplicate runtime versions, packaging branches, ar
 Verified source commit 6e208cc12068e1511e8edcb6af821e294ee4f8cd, CI run 47471095568, job 145519561891: 298/298 CJS, zero missing tests, original 17 DOM checks, added product DOM checks, offline Chromium image-input/gallery flow and exact TEST ZIP CRC/readback pass. Its final workflow conclusion remains failure at I01-I12 admission. Those rows still require final semantic evidence review and real-host receipts.
 
 Proceed to Batch 2 cross-module closure using the same input image set through input, cross-tab recording, search/collection, gallery and history readback. Batch 3 retains sequential three-round review, native Windows Chrome, real provider behavior, license and final package/source identity checks.
+
+
+## Batch 2 image-task to recording-history source binding
+
+Current recording archives previously retained session/document/event identities while dropping the originating gallery task/image relationship. Recording sessions launched on the gallery source target now capture a validated sourceReference with taskId, createdAt, engineId and resultId after rechecking the saved gallery source. The target ID/URL must remain stable during that read. The archive stores this bounded reference, preserves it across revisions, rejects a changed source for the same archive, and validates it during readback. Legacy archives remain readable. Restored and exported actionChainResult includes the same reference for visible traceability.
+
+Added tests execute real archive save/read/revision functions with injected storage and locks. They cover exact source readback, caller-object mutation, source replacement rejection with unchanged storage, legacy archives and invalid metadata. Existing action-chain 30-case, archive 25-case, marker archive 18-case, recording controls/pause and toolbar controller suites pass. Windows/native cross-tab evidence remains on the final unified checklist.
