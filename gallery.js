@@ -412,6 +412,20 @@ function handleStorageUpdate(changes, areaName) {
     state.selected.clear();state.selectedOnly=false;selectionAnchorId=null;state.activeEngineId="";
     budgetPage=0;previousBudgetPage=0;previousGalleryScroll=0;virtualStamp="";masonryPlan=null;
     state.rotationDraft=null;$("#galleryAngle").value=next.rotationInfo?.rotationAngle||0;
+  }else if(state.selected.size||selectionAnchorId){
+    // Selection belongs to a unique card, not merely its reusable result ID.
+    // Ignore presentation/verification enrichment, but never transfer a
+    // selection to another preview, engine, source or candidate URL.
+    const tracked=new Set(state.selected);
+    if(selectionAnchorId)tracked.add(selectionAnchorId);
+    const signature=image=>JSON.stringify([image.resultId||"",image.engineId||"",image.url||"",image.sourcePage||"",
+      image.sourcePages||[],image.originalUrl||"",image.originalCandidateUrl||"",image.originalCandidateUrls||[],
+      (Array.isArray(image.variants)?image.variants:[]).map(v=>typeof v==="string"?v:v?.url||"")]);
+    const index=rows=>{const found=new Map();for(const image of rows){const id=resultSelectionId(image);if(tracked.has(id))found.set(id,found.has(id)?null:signature(image));}return found;};
+    const before=index(state.images),after=index(next.images||[]);
+    const unchanged=id=>typeof before.get(id)==="string"&&before.get(id)===after.get(id);
+    for(const id of state.selected)if(!unchanged(id))state.selected.delete(id);
+    if(selectionAnchorId&&!unchanged(selectionAnchorId))selectionAnchorId=null;
   }
   state.images = next.images || [];
   // Retain visual evidence only for the same task, selection key and exact URL.

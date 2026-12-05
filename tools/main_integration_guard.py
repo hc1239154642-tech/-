@@ -405,7 +405,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '658cbf4ba514992d7d523a664448c4c9617305ff'),
+        'after': ('100644', '8fcfd2b7e734fd7d20b6aa38ba6fcd62e1a4e94c'),
         'test': 'tests/main-v4-engine-gestures.cjs',
         'test_blob': ('100644', 'a57daf648e34a8675c221b8d7c05ac49f7c44974'),
     },
@@ -540,7 +540,7 @@ def check(ref):
     for name, sha in [('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'), ('tests/ad-original-collector-runtime.cjs', 'ae58f776fa9f4bb6998463bb506cb594877538db')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('batch 1 consolidated regression identity mismatch: '+name)
-    for name, sha in [["tests/main-v4-gallery-14-action-joint.cjs","6211f8f2952dd8b4f0d438b038f35d4ea51a9741"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md","53b06403505c685c73bf0037e5f4b0300c632da9"],["docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md","a5bb18db8a1705cc3196931379541eefd67691f7"],["docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md","23d080c2d2e92c68c10057be6f740ed4c5ee55ec"],["docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md","4fcbfb5c7a12400428822d5ce1a58f9f8db0018d"],["docs/legacy/branch-assets-b01/75b19c85faa6058e730c8b1a95bf97de46534056/docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md","75b19c85faa6058e730c8b1a95bf97de46534056"]]:
+    for name, sha in [["tests/main-v4-gallery-14-action-joint.cjs","63c70a81a4a835befccbe10e0a88cac096fdaaea"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md","53b06403505c685c73bf0037e5f4b0300c632da9"],["docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md","a5bb18db8a1705cc3196931379541eefd67691f7"],["docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md","23d080c2d2e92c68c10057be6f740ed4c5ee55ec"],["docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md","4fcbfb5c7a12400428822d5ce1a58f9f8db0018d"],["docs/legacy/branch-assets-b01/75b19c85faa6058e730c8b1a95bf97de46534056/docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md","75b19c85faa6058e730c8b1a95bf97de46534056"]]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('historical evidence or previous regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', '6db84723688937714110ec8fd69540810dfb6f65'):

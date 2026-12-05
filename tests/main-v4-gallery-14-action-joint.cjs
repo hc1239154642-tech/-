@@ -25,6 +25,35 @@ async function exercise(s,html,A){
  await test('same-generation append retains offscreen selected item for all scope operations',async()=>{const f=fixture();f.update({images:[...f.state.images,{resultId:'c'}]});for(const id of scoped){f.calls.length=0;await f.click(id);A.equal(JSON.stringify(f.calls.find(x=>x[0]===id)?.[1]),'["b"]');}});
  await test('new generation cannot implicitly apply previous selection',async()=>{const f=fixture();f.update({createdAt:2,images:[{resultId:'b',url:'https://new.example/b'}]});for(const id of scoped){f.calls.length=0;await f.click(id);A.equal(f.calls.filter(x=>x[0]===id).length,0);}});
  await test('keyword draft reinitializes after reverse task',async()=>{const f=fixture();f.update({taskId:'U',engineCategory:'reverse',createdAt:2});A.equal(f.$('#galleryLiveKeywordBar').hidden,true);f.update({taskId:'T',engineCategory:'keyword',createdAt:3,searchValue:'fresh'});A.equal(f.$('#galleryLiveKeyword').value,'fresh');});
+
+ // Selected IDs may be reused by a same-generation refresh. A real selection
+ // must stay with the same unique preview/source/candidate, not the new card.
+ for(const variant of ['unchanged','reorder','append','metadata','audit','preview','engine','source','source-membership','original','candidate','candidate-list','variant','removed','duplicate-before','duplicate-after','anchor-only'])await test('same generation selection '+variant,async()=>{
+   const f=fixture(),old=f.state.images[1];
+   Object.assign(old,{engineId:'bing',sourcePage:'https://source.example/a',sourcePages:['https://source.example/a'],originalUrl:'https://b.example/original',originalCandidateUrl:'https://b.example/large',originalCandidateUrls:['https://b.example/large'],variants:[{url:'https://b.example/variant',width:100}]});
+   if(variant==='duplicate-before')f.state.images.push({...old});
+   if(variant==='anchor-only')f.state.selected.clear();
+   let fresh=f.state.images.map(x=>JSON.parse(JSON.stringify(x))),row=fresh[1];
+   if(variant==='reorder')fresh.reverse();
+   if(variant==='append')fresh.push({resultId:'c',url:'https://c.example/c'});
+   if(variant==='metadata'){row.title='fresh';row.width=600;row.variants[0].width=900;}
+   if(variant==='audit'){row.originalVerified=true;row.originalWidth=4000;row.photoEvidenceSyncStatus='synced';}
+   if(variant==='preview'||variant==='anchor-only')row.url='https://b.example/replacement';
+   if(variant==='engine')row.engineId='yandex';
+   if(variant==='source')row.sourcePage='https://source.example/b';
+   if(variant==='source-membership')row.sourcePages.push('https://source.example/b');
+   if(variant==='original')row.originalUrl='https://b.example/other';
+   if(variant==='candidate')row.originalCandidateUrl='https://b.example/other';
+   if(variant==='candidate-list')row.originalCandidateUrls.push('https://b.example/other');
+   if(variant==='variant')row.variants[0].url='https://b.example/other';
+   if(variant==='removed')fresh=fresh.filter(x=>x.resultId!=='b');
+   if(variant==='duplicate-before')fresh.pop();
+   if(variant==='duplicate-after')fresh.push({...row});
+   f.update({images:fresh});
+   const retain=['unchanged','reorder','append','metadata','audit'].includes(variant);
+   A.equal(f.state.selected.size,retain?1:0);A.equal(f.api.inspect().selectionAnchorId,retain?'b':null);
+   for(const id of scoped){f.calls.length=0;await f.click(id);A.equal(f.calls.filter(x=>x[0]===id).length,retain?1:0);}
+ });
  return rows;
 }
 exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('gallery.html','utf8'),A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
