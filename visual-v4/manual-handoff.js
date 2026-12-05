@@ -15,7 +15,7 @@ function normalizeLimits(raw){
  for(const [key,value] of Object.entries(raw)){
   if(!LIMIT_KEYS.has(key))throw Error('人工交接包含未知限制字段：'+key);
   if(key==='formats'){
-   if(!Array.isArray(value)||value.length<1||value.length>12||value.some(x=>typeof x!=='string'||!/^[a-z0-9]{2,10}$/.test(x))||new Set(value).size!==value.length)throw Error('人工交接文件格式限制无效');
+   if(!Array.isArray(value)||value.length<1||value.length>12||Array.from(value).some(x=>typeof x!=='string'||!/^[a-z0-9]{2,10}$/.test(x))||new Set(value).size!==value.length)throw Error('人工交接文件格式限制无效');
    out.formats=Object.freeze(value.slice());
   }else if(key==='maxBytes'&&value===null){
    out.maxBytes=null;
@@ -78,7 +78,7 @@ function formatLimits(limits){
 }
 function senderAllowed(sender,extensionId,extensionBaseUrl){
  if(!sender||sender.id!==extensionId||typeof sender.url!=='string')return false;
- try{const base=new URL(extensionBaseUrl),url=new URL(sender.url);return url.origin===base.origin&&ALLOWED_SENDER_PATHS.has(url.pathname);}catch{return false;}
+ try{const base=new URL(extensionBaseUrl),url=new URL(sender.url);return base.protocol==='chrome-extension:'&&base.hostname===extensionId&&url.protocol===base.protocol&&url.host===base.host&&!url.username&&!url.password&&ALLOWED_SENDER_PATHS.has(url.pathname);}catch{return false;}
 }
 
 /* Shared historical v1 evidence projection. This is a receipt, not an execution
