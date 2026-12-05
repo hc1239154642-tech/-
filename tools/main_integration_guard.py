@@ -165,7 +165,7 @@ AUTHORIZED = {
     },
     'search-continuation.js': {
         'before': ('100644', '1fbfbe5ea45a983e2c37b540a8f5a95db0d9e28e'),
-        'after': ('100644', '776561772c03b96db52a01b464c23f4b83b849b9'),
+        'after': ('100644', 'c4e40800c135e1979d2886905bc7015373a9aa2a'),
         'test': 'tests/main-v4-collection-gallery-joint.cjs',
         'test_blob': ('100644', '6d30c32e6605fa5f1734f722a220ec4fd50a7c2c'),
     },
@@ -540,6 +540,8 @@ def check(ref):
         raise ValueError('prior input batch regression identity mismatch')
     if candidate.get('tests/main-v4-batch-history-inheritance.cjs') != ('100644', '3288d90e25982837e9185f7bb7809ac17bbb205d'):
         raise ValueError('batch history inheritance regression identity mismatch')
+    if candidate.get('tests/main-v4-legacy-p-pagination.cjs') != ('100644', 'd23cf0a33f353942ec62040c2537e13012b4f392'):
+        raise ValueError('legacy p pagination regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

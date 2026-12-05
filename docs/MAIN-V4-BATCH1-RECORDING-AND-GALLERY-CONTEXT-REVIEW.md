@@ -251,3 +251,12 @@ Current regressions pass 6 keyword-context, 13 selected-search-context, 41 gener
 ## Transfer correction and full worker readback
 
 Post-write comparison found background.js had been truncated during a prior tool-output transfer. The full local worker remained intact. Restored all 378,947 UTF-8 bytes through bounded character chunks and created the remote blob before updating the branch. Blob 0e7e01f058dc46c87ee3757ecb90653c66cfea95 matches git hash-object of the complete local file. Commit 948269baf8b233bd4432b5fefdd0cd6b12d97d2e restores the worker. A fresh fetch confirms zero tree differences between the complete local source and remote candidate, and the exact-source guard passes. Earlier remote truncated candidates must not be used for installation. Future large-file transfers must verify blob identity before updating the ref.
+
+
+## Remaining legacy functional families and p pagination recovery
+
+Ran 22 current suites for download lifecycle/quality/recovery, continuation and stop, Google regional routing, combined image/text inputs, resource/history/archive, adaptive learning dispatch and formal-engine/candidate isolation. All pass. The complete family-to-test mapping and bounded output are retained in REMAINING-HISTORICAL-FAMILY-REGRESSION.json.
+
+The original M02 scheduler suite passes all 10 historical cases directly. Historical image/text constraint behavior passes before an obsolete direct-combine source assertion; current popup uses planBatch with combine semantics and per-query constraints. Current keyword context and input-batch tests cover that entry.
+
+Original v1.19.30 continuation replay exposed a real capability regression: explicit next links using numeric p were rejected because p was absent from PAGE_KEYS. Restored p alongside the other numeric pagination keys. Same-origin/path, explicit next marker, preserved non-page query fields, duplicate-key rejection and forward-only constraints continue to apply. The entire original continuation suite now passes, including five-page cap, manual continuation beyond five and partial-result retention. Added a focused current regression for p=0 through p=4 and negative query/direction/duplicate-key cases. Existing stop-before-storage and site-rule continuation regressions pass.

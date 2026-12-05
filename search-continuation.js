@@ -35,7 +35,7 @@ function continuationPolicy(engine){
 // Conservative pagination: the explicit link must preserve every non-page
 // query field (including duplicate values). Unknown cursor formats fall back
 // to the existing guarded dynamic collector rather than guessing a URL.
-const PAGE_KEYS=new Set(['page','start','first','offset','pn','pageno','pageindex','pagenumber','pg']);
+const PAGE_KEYS=new Set(['page','start','first','offset','pn','pageno','pageindex','pagenumber','pg','p']);
 function paginationContext(a,b){
  const numeric=(u,k)=>{const vs=u.searchParams.getAll(k);return vs.length===1&&/^(0|[1-9]\d{0,8})$/.test(vs[0])?Number(vs[0]):null;};
  const keys=new Set([...a.searchParams.keys(),...b.searchParams.keys()]);let changed=0;
