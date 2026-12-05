@@ -68,10 +68,11 @@ function fixture(extra={}) {
   {store:'gallery',key:'valid-record',record:{payload:'small'},refs},
   {store:'gallery',key:'missing-record',refs},
   {store:'gallery',key:'oversized-record',record:{payload:'中'.repeat(Math.ceil((M.MAX_RECORD_BYTES+1)/3))},refs},
-  {store:'gallery',key:'nonserializable-record',record:{bad:()=>{}},refs}
+  {store:'gallery',key:'nonserializable-record',record:{bad:()=>{}},refs},
+  {store:'gallery',key:'nonplain-record',record:{bad:new Date(0)},refs}
  ],existing:{version:1,entries:[]},now:Date.now(),cryptoProvider:webcrypto});
  A.equal(mixedPlan.additions.length,1);
- A.deepEqual(mixedPlan.unresolved.map(x=>x.reason).sort(),['LEGACY_RECORD_INVALID','LEGACY_RECORD_INVALID','LEGACY_RECORD_TOO_LARGE']);
+ A.deepEqual(mixedPlan.unresolved.map(x=>x.reason).sort(),['LEGACY_RECORD_INVALID','LEGACY_RECORD_INVALID','LEGACY_RECORD_INVALID','LEGACY_RECORD_TOO_LARGE']);
  await A.rejects(()=>M.plan({namespace:'m151-boundary',rows:[{store:'gallery',key:'valid-record',record:{payload:'small'},refs}],existing:{version:1,entries:[]},now:Date.now(),cryptoProvider:{}}),/MIGRATION_SHA256_UNAVAILABLE/);
  console.log('PASS malformed and oversized legacy records are isolated; environment failures still stop the plan');
 

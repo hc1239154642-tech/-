@@ -68,7 +68,7 @@
    try{sourceFingerprint=await fingerprint(row.record,cryptoProvider);}
    catch(error){
     if(error?.message==='MIGRATION_RECORD_TOO_LARGE'){unresolved.push({legacyKey:k,reason:'LEGACY_RECORD_TOO_LARGE'});continue;}
-    if(['MIGRATION_RECORD_INVALID','MIGRATION_RECORD_NOT_SERIALIZABLE','MIGRATION_NON_PLAIN_OBJECT','MIGRATION_CYCLE'].includes(error?.message)){unresolved.push({legacyKey:k,reason:'LEGACY_RECORD_INVALID'});continue;}
+    if(['MIGRATION_RECORD_INVALID','MIGRATION_RECORD_NOT_SERIALIZABLE','MIGRATION_RECORD_NOT_PLAIN_DATA','MIGRATION_NON_PLAIN_OBJECT','MIGRATION_CYCLE'].includes(error?.message)){unresolved.push({legacyKey:k,reason:'LEGACY_RECORD_INVALID'});continue;}
     throw error;
    }
    const prior=known.get(k);

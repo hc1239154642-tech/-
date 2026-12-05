@@ -208,3 +208,10 @@ Twelve existing regression scripts were run consecutively on the local 5c2aecc-e
 Five historical branch heads contributed 23 unique CJS test blobs. Direct replay against current modules passed 3 and stopped 20 at historical API/schema/source-extraction differences or failing assertions. Full outputs and exact historical blob IDs are retained in M148-M151-HISTORICAL-TEST-REPLAY.json. Every stopped test remains pending explicit semantic adjudication.
 
 The historical dual-read test exposed a current defect. A legacy ledger containing an invalid object could be silently excluded from comparison and yield a consistent empty audit. The reconciler now rejects invalid legacy ledger records before identity matching. Null and malformed object cases are covered by the existing M151 compatibility regression. Legal legacy-envelope and current evidence compatibility groups continue to pass. Actual profile upgrade stays on the final host checklist.
+
+
+## Migration malformed-record isolation follow-up
+
+Direct boundary review found canonical emits MIGRATION_RECORD_NOT_PLAIN_DATA for nested Date/class values, while plan only recognized older error names. A single such historical record aborted the entire plan. The planner now recognizes its actual serialization error and records LEGACY_RECORD_INVALID for that row. The mixed-plan regression reproduces the original failure and verifies one valid addition alongside four isolated invalid/oversized records after repair. Crypto environment failure still rejects the plan. All existing M151 compatibility groups pass.
+
+Batch 1 completion remains open. A–E have existing source and automated regression coverage. F direct replay has 23 historical test blobs, 3 complete passes and 20 interrupted/failing cases awaiting individual semantic adjudication. These counts cover five selected branch heads and cannot be converted into a percentage of all historical feature inheritance. Windows/live-provider checks are collected for final unified acceptance.
