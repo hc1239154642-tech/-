@@ -23,7 +23,9 @@
 
 - 仓库：`hc1239154642-tech/-`
 - 集成分支：`integration/v4-convergence`
-- 当前 HEAD：`6f500c009f4c75ffeaf6b0566e4ddd1c73408212`
+- 代码检查点 HEAD：`6f500c009f4c75ffeaf6b0566e4ddd1c73408212`
+- 本交接文件提交：`ac1b4ad86a4558ac3ccf6b65c5e5ad975e5214b7`（仅新增基线文档，不改运行时代码）
+- 文档提交后的 PR head：`ac1b4ad86a4558ac3ccf6b65c5e5ad975e5214b7`
 - PR：[#100](https://github.com/hc1239154642-tech/-/pull/100)（Draft，未合并）
 - 主分支基线：`225398c7beb6cdc11db7d733ac74ed1204566f1d`
 - 相对先前检查点 `e57b138f931be3eeac2f257c56dec535bfae41dc`：前进 13 个提交。
@@ -31,6 +33,8 @@
 **新会话必须重新查询当前分支 HEAD、PR head/base、最新 Actions run 和构建产物。以上 SHA 是本次记录值，不可在未来会话中不经刷新就当作最新值。**
 
 ## 3. 本轮自动化证据
+
+- 文档提交后的复核工作流：Run `47519712685`（对交接文档提交触发；开始时为 in_progress，必须刷新最终状态，不得继承前一轮结论）。
 
 最新完整工作流：
 [Main V4 initial integration admission｜Run 47518882127](https://github.com/hc1239154642-tech/-/actions/runs/47518882127)
@@ -40,7 +44,7 @@
 - Pinterest 续页性能：新增 CJS 测试通过。Pinterest 续页采用单视口增量采集，等待上限 4 × 450ms；Bing 原有等待策略保持 5 × 650ms。不是 Pinterest 实站多页耗时验收。
 - 图片准备尺寸证据：7 项 CJS 断言通过，覆盖原图/上传副本尺寸、字节数、JPEG 元数据、超大解码拒绝和缺少解码器时 fail-closed。
 - Yandex TR：97 结果回执校验器使用合成 fixture 通过；CI 明确没有重放原始 97 卡片语料，也没有 Windows Chrome 实站验收。
-- 学习台/网页标记器：当前离线 DOM 与交互测试通过，包括标记工作台与录制分离、统一控制组；不等于 Windows 原生扩展、跨文档实机或正式规则交接验收。
+- 学习台/网页标记器：当前离线 DOM 与交互测试通过，包括标记工作台与录制分离、统一控制组；CJS 还覆盖同站文档导航后的暂停/恢复及停止后对已记录文档重新分析。以上仍是隔离 Chromium/模拟 transport，不等于 Windows 原生扩展跨标签验收或正式规则交接验收。
 - 统一引擎管理：两个管理页面均通过离线 DOM 测试；144 个独立 ID，104 正式 + 40 候选分离。
 - Chromium：本地文件选择、拖放、多图任务、图库身份/选择状态和 IndexedDB 下载校验测试通过；provider traffic 为 0，不是实际第三方网站下载验收。
 
@@ -73,7 +77,8 @@
 - 统一管理中的待审核候选：40
 - 当前候选全部：`pending-review`、`enabled=false`、`executable=false`、`hostVerified=false`、`collectionVerified=false`。
 - 40/40 来源分级完成只代表资料来源与能力边界有记录，不代表 40 个网站实测通过。
-- 104 引擎执行矩阵中的入口 GET 可达性与真实上传/结果能力分开记录；入口可达不等于上传成功。
+- 104 引擎执行矩阵：47/104 入口只读 GET 返回 200，57/104 未探测；104/104 的 Windows Chrome 上传、服务器接收、结果路由、解析、分页、原图和图库归属均为 NOT_RUN，hostAcceptance 全部 OPEN。入口可达不等于上传成功。
+- 40 个候选的来源证据分级记录为 40/40；50 个来源候选中另有 10 个 research-only 排除项，不进入 40 个待审核候选。
 
 ## 6. 已作废资料的处理规则
 
