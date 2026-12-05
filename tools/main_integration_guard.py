@@ -471,9 +471,9 @@ AUTHORIZED = {
     },
     'visual-v4/manual-result-learner-bridge.js': {
         'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),
-        'after': ('100644', '6ca79c6d79cfe3e9c5b1ac2ccd98b22d3aa68788'),
+        'after': ('100644', '6454661b5addc6f32eafbec4f17a27b8cb4ee925'),
         'test': 'tests/main-v4-manual-grant-integrity.cjs',
-        'test_blob': ('100644', '781ef9fb7bc5e62495c21f99df7161ba1a382025'),
+        'test_blob': ('100644', 'ef1c5e0217a1de659678840ac8d362fab63b4ae3'),
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
