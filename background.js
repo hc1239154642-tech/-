@@ -1208,27 +1208,37 @@ async function readCurrentLearnedUploadRule(engine,entry){
  if(typeof id!=='string'||!id)throw Error('LEARNED_UPLOAD_RULE_ID_MISSING');
  const saved=await chrome.storage.local.get('customEngines'),rows=saved.customEngines;
  if(!Array.isArray(rows))throw Error('LEARNED_UPLOAD_RULE_REGISTRY_UNAVAILABLE');
- const current=rows.find(x=>x?.id===id);
+ const matches=rows.filter(x=>x?.id===id);
+ if(matches.length>1)throw Error('LEARNED_UPLOAD_RULE_REGISTRY_AMBIGUOUS');
+ const current=matches[0];
  if(!current||current.uploadRuleStatus!=='active'||!current.uploadRule||!current.uploadRuleReceipt)throw Error('LEARNED_UPLOAD_RULE_REVOKED_OR_MISSING');
  let entryUrl,snapshotHome,currentHome;try{entryUrl=new URL(entry);snapshotHome=new URL(engine.home);currentHome=new URL(current.home);}catch{throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');}
  if(current.category!=='reverse'||current.home!==engine.home||current.uploadSelector!==engine.uploadSelector||JSON.stringify(current.uploadFlow??null)!==JSON.stringify(engine.uploadFlow??null)||entryUrl.protocol!=='https:'||entryUrl.search||entryUrl.hash||currentHome.protocol!=='https:'||currentHome.origin!==entryUrl.origin||currentHome.pathname!==entryUrl.pathname||currentHome.search||currentHome.hash||currentHome.username||currentHome.password||snapshotHome.protocol!=='https:'||snapshotHome.search||snapshotHome.hash||snapshotHome.origin!==currentHome.origin||snapshotHome.pathname!==currentHome.pathname)throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');
+ const snapshotKey=JSON.stringify(current);
  const rule=await jingsouVerifyLearnedUploadRule(current.uploadRule,{site:entryUrl.origin,inputSelector:current.uploadSelector});
  const receipt=current.uploadRuleReceipt,history=Array.isArray(current.uploadRuleHistory)?current.uploadRuleHistory:[current.uploadRule];
  if(current.activeUploadRuleRevision!==rule.revision||receipt.ruleId!==rule.ruleId||receipt.revision!==rule.revision||receipt.sha256!==rule.sha256||!history.some(x=>x?.ruleId===rule.ruleId&&x?.revision===rule.revision&&x?.sha256===rule.sha256))throw Error('LEARNED_UPLOAD_RULE_RECEIPT_MISMATCH');
  // A caller holding an older menu snapshot must not silently execute a newer or revoked rule.
  const snapshot=engine.uploadRuleReceipt;
  if(!snapshot||snapshot.ruleId!==receipt.ruleId||snapshot.revision!==receipt.revision||snapshot.sha256!==receipt.sha256||engine.activeUploadRuleRevision!==current.activeUploadRuleRevision)throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');
- return {engine:current,rule,receipt:{ruleId:receipt.ruleId,revision:receipt.revision,sha256:receipt.sha256,acceptedAt:receipt.acceptedAt,rollback:receipt.rollback===true}};
+ const isRuleCurrent=async()=>{
+  const latest=(await chrome.storage.local.get('customEngines')).customEngines;
+  const matching=Array.isArray(latest)?latest.filter(row=>row?.id===id):[];
+  return matching.length===1&&JSON.stringify(matching[0])===snapshotKey;
+ };
+ if(!await isRuleCurrent())throw Error('LEARNED_UPLOAD_RULE_STALE_SNAPSHOT');
+ return {engine:current,rule,isRuleCurrent,receipt:{ruleId:receipt.ruleId,revision:receipt.revision,sha256:receipt.sha256,acceptedAt:receipt.acceptedAt,rollback:receipt.rollback===true}};
 }
 async function fillCustomReverseUpload(tabId,engine,dataUrl,expectedUrl,options={}){
  await waitForTabReady(tabId,18000);const tab=await chrome.tabs.get(tabId),entry=new URL(tab.url),home=new URL(engine.home);
  if(entry.href!==expectedUrl||engine.uploadFlow&&entry.href!==home.href||entry.origin!==home.origin||entry.pathname!==home.pathname||entry.username||entry.password||tab.pendingUrl)throw Error('自定义上传目标已变化');
- let uploadRule=null,uploadReceipt=null;
+ let uploadRule=null,uploadReceipt=null,isRuleCurrent=null;
  if(engine.uploadRule){
   const accepted=await readCurrentLearnedUploadRule(engine,entry.href);
-  engine=accepted.engine;uploadRule=accepted.rule;uploadReceipt=accepted.receipt;
+  engine=accepted.engine;uploadRule=accepted.rule;uploadReceipt=accepted.receipt;isRuleCurrent=accepted.isRuleCurrent;
  }
- const bound={...options,...(uploadRule?{uploadRule,uploadRuleReceipt:uploadReceipt}:{})};
+ const callerCurrent=options.isCurrent||(()=>true);
+ const bound={...options,...(uploadRule?{uploadRule,uploadRuleReceipt:uploadReceipt,isCurrent:async()=>await callerCurrent()===true&&await isRuleCurrent()===true&&await callerCurrent()===true}:{})};
  if(engine.uploadFlow)return ResourceCollector.withLearnerUploadIntent(chrome.storage.local,navigator.locks,entry.origin,()=>ResourceCollector.executeUploadFlow(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,engine.uploadFlow,bound),{releaseVerified:true});
  return ResourceCollector.executeUploadBound(chrome,tabId,entry.href,engine.uploadSelector||'',dataUrl,bound);
 }
