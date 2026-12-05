@@ -33,9 +33,9 @@ AUTHORIZED = {
     },
     'tests/m148d-104-engine-stage-matrix.cjs': {
         'before': ('100644', '4daace29e2134e41c31d217240cfe1202bdbd653'),
-        'after': ('100644', 'a19aa9fb03b398b983bdab593f2bd3fa405541d2'),
+        'after': ('100644', 'c0f7ca5ab0b9dc18b411b5e2f4c1b9d98c8d94dd'),
         'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', 'a19aa9fb03b398b983bdab593f2bd3fa405541d2'),
+        'test_blob': ('100644', 'c0f7ca5ab0b9dc18b411b5e2f4c1b9d98c8d94dd'),
     },
     'resource/reverse-rule-extractor.js': {
         'before': ('100644', '04ea6da71e836fd7f62ff7f5cf92f6efdaa4ba83'),
