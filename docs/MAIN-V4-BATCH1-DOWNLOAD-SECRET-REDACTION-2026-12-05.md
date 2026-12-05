@@ -1,17 +1,5 @@
-# Download ledger secret-redaction repair
+# Download ledger redaction hardening follow-up
 
-Parent: b341b1585415276b529705d558704a2d56527491
+Parent: cf1bdcdd7f1f316e5d851741cb80fc6df0afbf87
 
-## Root cause
-
-The ledger comment promises no URLs, auth tokens or disk paths, but `redact()` only removed URLs and Windows paths. Free-text `errorCode` and other stored strings could still contain Authorization Bearer/Basic values, API keys, access/refresh tokens, client secrets, cookies, generic secret fields or common provider key formats.
-
-## Repair
-
-All free-text fields now redact Bearer/Basic credentials, credential key/value pairs (authorization, API keys, client secrets, access/refresh/id tokens, passwords, cookies, private keys, session/CSRF/XSRF tokens and generic secret fields), plus common `sk-`, GitHub token and AWS access-key patterns. Existing URL/path redaction, 140-character bound, numeric evidence and IDs remain unchanged.
-
-## Regression evidence
-
-Added seven adversarial secret cases plus URL and Windows path regression. Executed the exact updated ledger source in isolated V8: all seven secret values absent and `[SECRET_REDACTED]` present; URL/path values absent and their redaction markers present. CJS syntax compiled. The new exact-head Actions run must confirm full suite and integration guard; no local harness is claimed as CI.
-
-No network, download, permission or database schema changes. The ledger continues to store only bounded evidence and never raw URLs or filesystem paths.
+Expanded the previous credential-redaction repair to cover JWT, Slack-style and Google OAuth token shapes; URI schemes beyond HTTP(S) (file, chrome-extension, blob, data, mailto and javascript); and UNC/POSIX paths in addition to Windows paths. The adversarial CJS test now covers those values as well as bearer/basic, API key, access token, client secret, cookie and generic secret fields. All values are redacted before the existing 140-character truncation. Exact source and test syntax compile; focused source execution is recorded in the next CI result, not inferred from compilation. No schema, permissions, network or download behavior changed.

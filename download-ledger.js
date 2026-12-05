@@ -6,10 +6,13 @@ const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourc
 const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
 function redact(v){
   return String(v??"")
-    .replace(/https?:\/\/\S+/gi,"[URL_REDACTED]")
+    .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,"[URL_REDACTED]")
+    .replace(/\b(?:data|blob|mailto|javascript):\S+/gi,"[URL_REDACTED]")
     .replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]")
+    .replace(/\\\\[^\s\\]+\\[^\s]+/g,"[PATH_REDACTED]")
+    .replace(/(?:^|\s)\/(?:home|Users|mnt|tmp|var|etc|opt|root|private|Volumes|workspace|app|data)\/[^\s]+/g," [PATH_REDACTED]")
     .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/gi,"[SECRET_REDACTED]")
-    .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16})\b/g,"[SECRET_REDACTED]")
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|ya29\.[A-Za-z0-9._-]{10,})\b/g,"[SECRET_REDACTED]")
     .replace(/\b(authorization|proxy-authorization|auth(?:orization)?|api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|password|passwd|cookie|set-cookie|private[_-]?key|session[_-]?(?:id|token)?|csrf[_-]?token|xsrf[_-]?token)\s*[:=]\s*["']?[^&\s"'<>;,]+/gi,"$1=[SECRET_REDACTED]")
     .replace(/[\r\n\t]/g," ").slice(0,140);
 }
