@@ -181,3 +181,23 @@ Historical M148 test at cc78a29 rejects dimensions-only certification, then supp
 Current source regressions executed during this review pass 2 digest cases, 15 pixel-retention cases and 10 legacy compatibility/evidence-fence cases. They cover independent response-byte SHA-256, preservation across refresh, task-generation changes, changed final URL/byte length/MIME/source membership, conflicting asset identity and legacy receipt retention. The earlier photo evidence synchronization suite passed 20 cases. These results cover the named current contracts. Historical verificationHistory mapping still requires direct comparison.
 
 M149 review found boolean true accepted for both taskId and galleryTaskId. Malformed list-valued checks or object-valued evidence kind could also abort processing of the entire receipt batch. Commit 5c2aeccf264595acf5da29edd40d33d818195549 requires nonempty text identities and validates scalar types before set membership. Three focused regression cases reproduce the original boolean defect and pass after repair. Host receipt validator now passes 28 synthetic cases. Source guard passes with updated exact regression pins. Actual host receipts remain pending.
+
+
+## Continuous historical inheritance pass after 735e081
+
+M148 source comparison resolves the former inline verificationHistory into the shared append-only photo evidence ledger. Current m148-photo-evidence-sync verifies duplicate verification without a second write, changed bytes appending a second evidence version, SHA-256 tamper rejection, and v1 evidence upgrade with preserved cross-module identity. Current record fields carry assetId, evidenceId and verificationId. Legacy failure category and loader field names require a schema adapter for the historical test itself. This mapping is supported by current behavior tests and remains scoped to the described byte-evidence contracts.
+
+Twelve existing regression scripts were run consecutively on the local 5c2aecc-equivalent runtime tree. All exited zero. They cover M148 bookmark dispatch, executor receipt readback, learned upload productization, photo evidence synchronization, Yandex recovery, 104-engine stage matrix and host-ledger structure, followed by M150 bookmark site filters, shared identity, photo-batch recovery, unified action sessions and M151 identity compatibility. The run includes current source handlers with fixture transport/storage where supplied by each test. Native Chrome and live-site checklist entries remain pending.
+
+- tests/m148-bookmark-dispatch-queue.cjs — exit 0
+- tests/m148-executor-rule-receipt-readback.cjs — exit 0
+- tests/m148-learned-upload-rule-productization.cjs — exit 0
+- tests/m148-photo-evidence-sync.cjs — exit 0
+- tests/m148-yandex-tr-recovery-gallery-contract.cjs — exit 0
+- tests/m148d-104-engine-stage-matrix.cjs — exit 0
+- tests/m148d-host-acceptance-ledger.cjs — exit 0
+- tests/m150-bookmark-site-filter.cjs — exit 0
+- tests/m150-identity-contract.cjs — exit 0
+- tests/m150-photo-batch-recovery.cjs — exit 0
+- tests/m150-unified-action-session.cjs — exit 0
+- tests/main-v4-m151-identity-compat.cjs — exit 0
