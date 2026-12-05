@@ -114,8 +114,8 @@ function mergePageResults(all,pageImages,page,engineId){
     }
   });
   let added=0;
-  for(const item of pageImages||[]){
-    if(!item?.url&&!item?.originalUrl)continue;
+  for(const item of Array.isArray(pageImages)?pageImages:[]){
+    if((!item?.url&&!item?.originalUrl)||(item.engineId&&item.engineId!==engineId))continue;
     const key=identity(item);
     if(!key)continue;
     if(seen.has(key)){
