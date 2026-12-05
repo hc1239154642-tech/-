@@ -453,7 +453,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '4cf7e7d5f9d90bf03899fa78f38d770b511fe241'),
+        'after': ('100644', 'a2ca0b8993742942fbcb8f90bf168ba6741e0a62'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', 'cc5cc52d8f72ae321d76e2e35d91178bab238817'),
     },
