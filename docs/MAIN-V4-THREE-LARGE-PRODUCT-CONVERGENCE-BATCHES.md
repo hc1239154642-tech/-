@@ -215,3 +215,7 @@ CI 47487267918 (f723999) passed full CJS, actual offline Chromium and final gate
 ### Batch 3 Round 2 — retry extracted legacy fixture synchronization
 
 CI 47487758078 reported 306/307 CJS, changed_test_failure gallery-patch6-behavior.cjs, no new/missing tests. Its legacy extracted final commit callback omitted the newly required local writeRetry function. Keep all previous cases and extract the actual helper alongside the callback. Add late generation and late lease faults to its writer stub; reject a false locked admission without setting committed. Ran the seven actual extracted commit/fence cases (7/7) and re-executed complete retry 10/10 and common writer 11/11 on current runtime in V8 mocked environments. No runtime modification or lowered gate. Full CI remains required.
+
+### Batch 3 Round 2 — current download verification baseline
+
+Reproduced old quality-summary verification remaining accepted after changes to browser transfer bytes, MIME, required dimensions, original SHA-256 or evidence ID. Recompute the strong verification verdict against the current attempt, compare the stored proof fields, and downgrade inconsistent evidence in the presentation/export only; never overwrite stored historical evidence. Stable, timestamp-only, legacy and no-proof controls retained. Actual quality-core differential fixture: 6/20 before, 20/20 after. No real disk file/host or cryptographic computation claimed by this fixture. Full CI pending.

@@ -11,6 +11,19 @@
   function logicalKey(r){
     return JSON.stringify([clean(r.taskId),clean(r.resultId)]);
   }
+  // Verification is evidence for the current download baseline, not
+  // perpetual approval of a numeric browser download ID.
+  function currentVerification(check,record){
+    if(!check||typeof check!=="object")return null;
+    const strong=["PIXELS_AND_TRANSFER_BYTES_MATCH","PIXELS_TRANSFER_BYTES_AND_ORIGINAL_SHA256_MATCH","ORIGINAL_SHA256_MISMATCH"].includes(check.reason)||
+      ["sha256-match","mismatch"].includes(check.originalAuthenticity);
+    if(!strong)return check;
+    const basis={...record,expectedWidth:record.verifiedOriginalWidth||record.expectedWidth,expectedHeight:record.verifiedOriginalHeight||record.expectedHeight};
+    const observed=checkFile({format:check.format,width:check.width,height:check.height,size:check.bytes,sha256:check.sha256},basis);
+    const fields=["status","reason","originalAuthenticity","contentHashStatus","expectedSha256","photoEvidenceId","sha256"];
+    if((check.downloadId==null||Number(check.downloadId)===Number(record.id))&&fields.every(k=>observed[k]===check[k]))return check;
+    return {...check,status:"verification-inconclusive",reason:"DOWNLOAD_VERIFICATION_BASELINE_CHANGED",originalAuthenticity:"not-established",contentHashStatus:"stale"};
+  }
   function summarize(audit,checks={}){
     const groups=new Map();
     const source=Object.values(audit&&typeof audit==="object"?audit:{});
@@ -29,7 +42,7 @@
         bytesReceived:num(r.bytesReceived),totalBytes:num(r.totalBytes),
         reportedMime:clean(r.reportedMime,100),quality:clean(r.quality,50),
         verifiedOriginalSha256:clean(r.verifiedOriginalSha256,64),photoEvidenceId:clean(r.photoEvidenceId,140),
-        verification:checks[String(r.id)]||null
+        verification:currentVerification(checks[String(r.id)],r)
       });
     }
     return [...groups.values()].map(g=>{
