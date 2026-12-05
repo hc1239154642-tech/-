@@ -107,3 +107,7 @@ The download attempt writer and legacy migration sanitized caller-owned records 
 ### Batch 2 gallery original evidence write fences
 
 Pin the photo evidence receipt batch before waiting on the shared gallery storage lock. Recheck task/selection cancellation after the final compensation backup read, immediately before writing gallery/alias/evidence values. This preserves the existing complete receipt identity, atomic readback and rollback checks. Actual module functions in V8 with restricted fixture URL/clone/lock/storage: six targeted cases (alias absent/present, cancellation absent/present, receipt timestamp mutation and unchanged control) 3/6 before, 6/6 after. No native browser/storage or real photo-byte claim. Full CI pending.
+
+### Batch 2 bookmark collection input admission fences
+
+Ordinary and retry resource collection validated the keyword, site selection and scrolling flags before requesting host permissions, but could start a stale checkpoint after permission UI, the shared FIFO or the collection lock yielded. Capture the existing UI snapshot check, recheck immediately after permission, and pass it through the queued executor to the actual collection-lock entry before any checkpoint write. Existing resume semantics remain unchanged; this does not cancel an already admitted snapshot task. Exact joint source exercise in V8 with mocked permissions/network/lock and checkpoint sentinel: 12/21 before, 21/21 after (9 stale-input failure cases, 3 controls plus 9 existing cases). Full CI and real Chrome permission interaction remain pending.

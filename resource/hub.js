@@ -846,16 +846,18 @@ async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=nul
  const fullPlan=rows.map(x=>({id:x.id,url:x.url,ruleKey:JSON.stringify({rule:x.rule,scrolling,...(x.workflow?{workflow:x.workflow}:{})}),...(bookmarkContext?{targetRunId:x.targetRunId}:{})}));if(fullPlan.some(x=>x.ruleKey.length>4096))throw Error("采集规则序列化超限");return {rows,fullPlan,searchTaskId:bookmarkContext?.searchTaskId||null};
 }
 function newTask(mode,query,plan,prior,searchTaskId=null){return ResourceCatalog.task({version:searchTaskId?2:1,mode,base:canonical(snapshot),query,startedAt:new Date().toISOString(),plan,...(searchTaskId?{searchTaskId}:{}),completed:mode==='retry'?prior.batches.map(b=>({id:b.siteId,batch:b})):[]});}
-async function executeTask(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null){
+async function executeTask(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null,checkInputs=null){
  // Fully staged tasks have no network work: commit only the durable snapshot.
- if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples);
+ if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples,checkInputs);
  status('等待公共网络任务槽位；未开始采集');
- return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:collection',()=>executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples),{current:async()=>loaded&&snapshotKnown&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot)&&same(await readPending(),resume?checkpoint:null)});
+ return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:collection',()=>executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples,checkInputs),{current:async()=>loaded&&snapshotKnown&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot)&&same(await readPending(),resume?checkpoint:null)});
 }
-async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null){
+async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null,checkInputs=null){
  // The collection lock serializes tasks across resource windows. The data lock
  // protects each durable checkpoint and the final atomic resource commit.
  await navigator.locks.request(KEY+'Collect',async()=>{
+  // The FIFO or collection lock may have waited while UI inputs changed.
+  checkInputs?.();
   if(checkpoint.base!==canonical(snapshot))throw Error('原资源库已变化，不能恢复旧任务');
   if(resume){await assertBase();if(!same(await readPending(),checkpoint))throw Error('任务已变化，请刷新');}
   else if(formal){
@@ -938,6 +940,9 @@ async function collectResources(retry=false){
  if(busy||!loaded)return;
  if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');
  const query=$('keyword').value,scrolling=$('scrollCollect').checked,initialSelection=[...selected];
+ const checkInputs=()=>{
+  if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selected],initialSelection))throw Error('采集参数已变化，请重新发起');
+ };
  let selection=new Set(initialSelection),prior=collection,bookmarkContext=null,verifiedSamples=null;
  busy=true;
  try{
@@ -963,12 +968,13 @@ async function collectResources(retry=false){
   const expectedSearchTaskId=retry?(prior?.searchTaskId||null):(bookmarkContext?.searchTaskId||null);
   const planned=await collectionPlan(query,selection,scrolling,expectedSearchTaskId,!expectedSearchTaskId);
   let {rows,fullPlan}=planned;
-  if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selected],initialSelection))throw Error('采集参数在规划期间已变化，请重新发起');
+  checkInputs();
   if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
   if(!confirmPages(rows))return status('已取消分页采集');
   const origins=[...new Set(rows.map(x=>new URL(x.url).origin+'/*'))];
   if(!await chrome.permissions.request({origins}))return status('未授权采集');
-  await executeTask(newTask(retry?'retry':'new',query,fullPlan,prior,planned.searchTaskId),rows,scrolling,false,null,verifiedSamples);
+  checkInputs();
+  await executeTask(newTask(retry?'retry':'new',query,fullPlan,prior,planned.searchTaskId),rows,scrolling,false,null,verifiedSamples,checkInputs);
  }catch(e){status(e.message+'；未确认完成，请核对已保存资源及任务记录；如需恢复请刷新。');}
  finally{busy=false;}
 }

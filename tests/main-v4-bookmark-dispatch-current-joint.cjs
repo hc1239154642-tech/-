@@ -12,6 +12,32 @@ async function exercise(src){
  });
  const a=src.indexOf(" const verifyFresh=async()=>{",src.indexOf("async function runFormalSearch(")),b=src.indexOf("\n const execute=async()=>{",a);ok(a>=0&&b>a);
  for(const mode of ["normal","selection-changed","existing-tab"])await test("formal pre-open "+mode,async()=>{let current=true,failed=false;const row={url:"https://example.com/search"},env={row,check:async()=>true,checkInputs:()=>{if(!current)throw Error("stale")},chrome:{tabs:{query:async()=>{if(mode==="selection-changed")current=false;return mode==="existing-tab"?[{url:row.url}]:[]}}}};const run=new Function(...Object.keys(env),src.slice(a,b)+"\nreturn verifyFresh;")(...Object.values(env));try{await run()}catch{failed=true}eq(failed,mode!=="normal")});
+
+ // Exercise the ordinary collection entry and real queued/locked start.
+ const collectStart=src.indexOf('async function collectResources('),collectEnd=src.indexOf("$('resumeTask').onclick",collectStart);
+ const taskStart=src.indexOf('async function executeTask('),taskEnd=src.indexOf('function confirmPages(',taskStart);
+ ok(collectStart>=0&&collectEnd>collectStart&&taskStart>=0&&taskEnd>taskStart);
+ for(const boundary of ['permission','fifo','lock'])for(const change of ['none','query','selection','scroll'])await test('collection '+boundary+' '+change,async()=>{
+  const controls={keyword:{value:'garden'},scrollCollect:{checked:false}},selected=new Set(['a']),site={id:'a',url:'https://example.com/search',pages:['https://example.com/search'],rule:{}};
+  const mutate=()=>{if(change==='query')controls.keyword.value='other';if(change==='selection'){selected.clear();selected.add('b')}if(change==='scroll')controls.scrollCollect.checked=true;};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  let writes=0,network=0,locks=0,lastStatus='';
+  const env={$:id=>controls[id],selected,busy:false,loaded:true,pendingTask:null,collection:null,activeBookmarkSearch:null,BOOKMARK_RECEIPT:'receipt',KEY:'hub',snapshot:null,snapshotKnown:true,same,canonical:JSON.stringify,URL,
+    status:s=>{lastStatus=s;},confirm:()=>true,confirmPages:()=>true,drainBookmarkCollectionReceipt:async()=>({status:'delivered'}),
+    chrome:{runtime:{sendMessage:async()=>{}},storage:{local:{get:async()=>({})}},permissions:{request:async()=>{if(boundary==='permission')mutate();return true;}}},
+    navigator:{locks:{request:async(_k,fn)=>{locks++;if(boundary==='lock')mutate();return fn();}}},
+    JingSouNetworkAdmission:{run:async(_s,_l,_name,fn)=>{network++;if(boundary==='fifo')mutate();return fn();}},
+    collectionPlan:async()=>({rows:[site],fullPlan:[{id:'a'}],searchTaskId:null}),
+    newTask:()=>({base:'null',plan:[{id:'a'}],mode:'new',query:'garden',completed:[]}),
+    writePending:async()=>{writes++;throw Error('fixture stopped at first durable checkpoint');}
+  };
+  const run=new Function(...Object.keys(env),src.slice(taskStart,taskEnd)+'\n'+src.slice(collectStart,collectEnd)+'\nreturn collectResources;')(...Object.values(env));
+  await run();
+  eq(writes,change==='none'?1:0);
+  eq(network,boundary==='permission'&&change!=='none'?0:1);
+  eq(locks,boundary==='permission'&&change!=='none'?0:1);
+  if(change!=='none')ok(lastStatus.includes('采集参数已变化'));
+ });
  return results;
 }
 exercise(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');if(rows.some(r=>!r.pass))process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1});
