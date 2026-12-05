@@ -5,14 +5,33 @@ async function exercise(ledgerSrc,managerSrc){
  function database(initial,initialChecks=[]){
   let state={attempts:new Map(initial.map(x=>[x.id,clone(x)])),checks:new Map(initialChecks.map(x=>[x.downloadId,clone(x)]))};
   const db={close(){},transaction(names,mode){const local=Object.fromEntries(Object.entries(state).map(([k,m])=>[k,new Map([...m].map(([id,v])=>[id,clone(v)]))]));let pending=0,aborted=false;const tx={error:null,abort(){aborted=true;Promise.resolve().then(()=>tx.onabort?.())},objectStore(k){return {get(id){return req(()=>local[k].get(id))},getAll(){return req(()=>[...local[k].values()])},put(x){return req(()=>{local[k].set(k==="attempts"?x.id:x.downloadId,clone(x));return k==="attempts"?x.id:x.downloadId})},delete(id){return req(()=>local[k].delete(id))}}}};function req(f){const r={};pending++;Promise.resolve().then(()=>{if(aborted)return;r.result=f();r.onsuccess?.();if(--pending===0){Promise.resolve().then(()=>{if(aborted||pending!==0)return;if(mode==="readwrite")state=local;tx.oncomplete?.()})}});return r}return tx}};
-  const indexedDB={open(){const r={result:db};Promise.resolve().then(()=>r.onsuccess?.());return r}};
+  let openHold=null,openEntered=null;
+  const indexedDB={open(){const r={result:db},wait=openHold,entered=openEntered;openHold=null;openEntered=null;Promise.resolve().then(async()=>{if(wait){entered();await wait;}r.onsuccess?.();});return r}};
   const root={};const L=new Function("globalThis","indexedDB",ledgerSrc+"\nreturn globalThis.JingSouDownloadLedger;")(root,indexedDB);
-  return {L,read:()=>({rows:[...state.attempts.values()],checks:[...state.checks.values()]})};
+  return {L,holdOpen(){let release,entered;openHold=new Promise(r=>release=r);const reached=new Promise(r=>entered=r);openEntered=entered;return {release,reached};},read:()=>({rows:[...state.attempts.values()],checks:[...state.checks.values()]})};
  }
  const attempt={id:12,status:"completed",taskId:"T",resultId:"R",updatedAt:1,bytesReceived:10},other={id:13,status:"completed",updatedAt:1},check={downloadId:12,status:"verified-pass",sha256:"a".repeat(64)};
  for(const mode of ["exact","keys-only","changed","removed","active"])await test("verification write "+mode,async()=>{let current=mode==="changed"?{...attempt,bytesReceived:11}:mode==="active"?{...attempt,status:"downloading"}:attempt;const d=database(mode==="removed"?[]:[current]);let failed=false;try{await d.L.putCheck(check,mode==="keys-only"?Object.fromEntries(Object.entries(attempt).reverse()):attempt)}catch{failed=true}eq(failed,["changed","removed","active"].includes(mode));eq(d.read().checks.length,failed?0:1)});
  for(const mode of ["exact","changed-record","changed-check","active"])await test("atomic cleanup "+mode,async()=>{const d=database([mode==="changed-record"?{...attempt,bytesReceived:11}:mode==="active"?{...attempt,status:"downloading"}:attempt,other],[mode==="changed-check"?{...check,sha256:"b".repeat(64)}:check]);const sig=d.L.signature([12],[attempt,other],[check]);let failed=false;try{await d.L.remove([12],sig)}catch{failed=true}eq(failed,mode!=="exact");eq(d.read().rows.length,mode==="exact"?1:2);eq(d.read().checks.length,mode==="exact"?0:1)});
  await test("backup retains all selected ledger fields even without resultId",()=>{const start=managerSrc.indexOf("function exactCleanupBackup("),end=managerSrc.indexOf("function invalidateBackup(",start);ok(start>=0&&end>start);const core={json:()=>JSON.stringify({schema:"jingsou-download-quality-v1",records:[]}),summarize:()=>[]};const backup=new Function("audit","checks","core",managerSrc.slice(start,end)+"\nreturn JSON.parse(exactCleanupBackup([12,13]));")({12:attempt,13:other,14:{id:14,status:"running"}},{12:check,14:{downloadId:14,status:"verified-pass"}},core);eq(backup.attempts,[attempt,other]);eq(backup.checks,[check]);eq(backup.backupSchema,"jingsou-download-ledger-cleanup-v1")});
+
+ // Bind write inputs at invocation across the real async open boundary.
+ await test("download attempt cannot be replaced before database opens",async()=>{
+  const d=database([]),row={...attempt},hold=d.holdOpen();
+  const p=d.L.put(row);await hold.reached;row.id=13;row.resultId="wrong";hold.release();await p;
+  eq(d.read().rows[0].id,12);eq(d.read().rows[0].resultId,"R");
+ });
+ await test("legacy migration retains invocation record",async()=>{
+  const d=database([]),row={...attempt},hold=d.holdOpen();
+  const p=d.L.migrate({12:row});await hold.reached;row.id=13;row.resultId="wrong";hold.release();eq(await p,1);
+  eq(d.read().rows[0].id,12);eq(d.read().rows[0].resultId,"R");
+ });
+ for(const initiallyMatches of [true,false])await test("verification expected record snapshot initial match="+initiallyMatches,async()=>{
+  const d=database([attempt]),expected={...attempt,bytesReceived:initiallyMatches?10:11},hold=d.holdOpen();
+  const p=d.L.putCheck(check,expected);await hold.reached;expected.bytesReceived=initiallyMatches?11:10;hold.release();
+  let failed=false;try{await p}catch{failed=true}
+  eq(failed,!initiallyMatches);eq(d.read().checks.length,initiallyMatches?1:0);
+ });
  return rows;
 }
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');

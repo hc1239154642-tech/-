@@ -71,15 +71,17 @@ const checks=()=>action(CHECKS,"readonly",s=>s.getAll());
 async function snapshot(){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction([STORE,CHECKS],"readonly"),a=tx.objectStore(STORE).getAll(),b=tx.objectStore(CHECKS).getAll();tx.oncomplete=()=>{db.close();resolve({rows:a.result,checks:b.result});};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_READ_FAILED"));};});}
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
 function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),byCheck=new Map(checks.map(r=>[r.downloadId,r]));return JSON.stringify([...ids].sort((a,b)=>a-b).map(id=>[id,canonical(byId.get(id)??null),canonical(byCheck.get(id)??null)]));}
-const put=record=>action(STORE,"readwrite",s=>s.put(clean(record)));
+const put=async record=>{const requested=clean(record);return action(STORE,"readwrite",s=>s.put(requested));};
 async function putCheck(record,expectedAttempt=null){
   const check=clean(record,true);
+  // Pin the complete verification basis before awaiting IndexedDB.
+  const expectedSignature=expectedAttempt===null?null:JSON.stringify(canonical(expectedAttempt));
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction([STORE,CHECKS],"readwrite");
     const read=tx.objectStore(STORE).get(check.downloadId);let accepted=false;
     read.onsuccess=()=>{
-      accepted=read.result?.status==="completed"&&(expectedAttempt===null||JSON.stringify(canonical(read.result))===JSON.stringify(canonical(expectedAttempt)));
+      accepted=read.result?.status==="completed"&&(expectedSignature===null||JSON.stringify(canonical(read.result))===expectedSignature);
       if(accepted)tx.objectStore(CHECKS).put(check);
     };
     tx.oncomplete=()=>{
@@ -91,14 +93,15 @@ async function putCheck(record,expectedAttempt=null){
   });
 }
 async function migrate(snapshot){
-  const rows=Object.values(snapshot&&typeof snapshot==="object"?snapshot:{});
+  // Sanitize legacy records at invocation, not after opening the database.
+  const rows=[];
+  for(const raw of Object.values(snapshot&&typeof snapshot==="object"?snapshot:{})){try{rows.push(clean(raw));}catch{continue;}}
   // No overwrite: preserve newer ledger entries and provenance.
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(STORE,"readwrite"),s=tx.objectStore(STORE);
     let imported=0;
-    for(const raw of rows){
-      let row;try{row=clean(raw);}catch{continue;}
+    for(const row of rows){
       const read=s.get(row.id);
       read.onsuccess=()=>{if(!read.result){s.put(row);imported++;}};
     }
