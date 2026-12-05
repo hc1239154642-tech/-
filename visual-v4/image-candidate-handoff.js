@@ -47,23 +47,47 @@ function matchesGallerySelection(value,snapshot){
   return Object.entries(live).every(([key,v])=>value[key]===v||((key==='width'||key==='height')&&value[key]===null));
  }catch{return false;}
 }
+function canonicalEvidence(value){
+ if(Array.isArray(value))return value.map(canonicalEvidence);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonicalEvidence(value[k])]));
+ return value;
+}
+const exactEvidence=(a,b)=>JSON.stringify(canonicalEvidence(a))===JSON.stringify(canonicalEvidence(b));
+function galleryQueue(raw){
+ if(raw===undefined)return [];
+ if(!Array.isArray(raw)||raw.length>MAX_PENDING||new Set(raw.map(x=>x?.token)).size!==raw.length||
+    raw.some(x=>!x||!uuid(x.token)||!int(x.expiresAt,1,8640000000000000)||!validGallerySelection(x.row)))
+  throw Error('图库来源交接存储异常');
+ return raw;
+}
 async function storeGallerySelection(storage,locks,row,current){
  if(!storage?.get||!storage?.set||!locks?.request||!validGallerySelection(row))throw Error('图库来源交接不可用');
  return locks.request(GALLERY_KEY,async()=>{
-  const raw=(await storage.get(GALLERY_KEY))[GALLERY_KEY];
-  if(raw!==undefined&&!Array.isArray(raw))throw Error('图库来源交接存储异常');
-  if(!current())throw Error('图库选择已变化');
+  const raw=galleryQueue((await storage.get(GALLERY_KEY))[GALLERY_KEY]);
+  if(!await current())throw Error('图库选择已变化');
   const token=crypto.randomUUID(),expiresAt=Date.now()+TTL;
-  const next=[...(raw||[]).filter(x=>x?.expiresAt>Date.now()),{token,expiresAt,row}].slice(-MAX_PENDING);
+  const live=raw.filter(x=>x.expiresAt>Date.now());
+  if(live.length>=MAX_PENDING)throw Error('图库来源交接队列已满，请处理现有候选');
+  if(live.some(x=>x.token===token))throw Error('图库来源令牌重复');
+  const next=[...live,{token,expiresAt,row:{...row}}];
   await storage.set({[GALLERY_KEY]:next});
-  await readGallerySelection(storage,token);
+  const actual=galleryQueue((await storage.get(GALLERY_KEY))[GALLERY_KEY]);
+  if(!exactEvidence(actual,next))throw Error('图库来源交接回读失败');
+  if(!await current()){
+   // Remove only this invocation's unissued token, under the same lock.
+   const remaining=actual.filter(x=>x.token!==token);
+   await storage.set({[GALLERY_KEY]:remaining});
+   if(!exactEvidence(galleryQueue((await storage.get(GALLERY_KEY))[GALLERY_KEY]),remaining))
+    throw Error('图库来源失效令牌清理未确认');
+   throw Error('图库选择已变化');
+  }
   return token;
  });
 }
 async function readGallerySelection(storage,token){
  if(!storage?.get||!uuid(token))throw Error('图库来源令牌无效');
- const raw=(await storage.get(GALLERY_KEY))[GALLERY_KEY];
- const entry=Array.isArray(raw)&&raw.find(x=>x?.token===token);
+ const raw=galleryQueue((await storage.get(GALLERY_KEY))[GALLERY_KEY]);
+ const entry=raw.find(x=>x.token===token);
  if(!entry||!int(entry.expiresAt,Date.now()+1,Date.now()+TTL)||!validGallerySelection(entry.row))
   throw Error('图库来源不存在或已过期');
  return entry.row;
@@ -213,6 +237,7 @@ async function put(storage,locks,record){
  if(!storage?.get||!storage?.set||!locks?.request||!validPending(record))throw Error('学习器图片候选交接存储不可用');
  return locks.request(SESSION_LOCK,async()=>{
   const rows=(await readQueue(storage)).filter(x=>validPending(x));
+  if(!validPending(record))throw Error('候选已过期');
   if(rows.some(x=>x.token===record.token))throw Error('交接令牌重复');
   if(rows.length>=MAX_PENDING)throw Error('交接队列已满，请先处理现有候选');
   await writeQueue(storage,[...rows,record]);return record.token;
@@ -231,6 +256,7 @@ async function accept(session,local,locks,token,now=Date.now()){
   const saved=await locks.request(STORE_LOCK,async()=>{
    if(!validPending(row,Math.max(now,Date.now())))throw Error('候选已过期');
    const rows=savedRows((await local.get(STORE_KEY))[STORE_KEY]);
+   if(!validPending(row,Math.max(now,Date.now())))throw Error('候选已过期');
    const old=rows.find(x=>x.candidateId===row.candidateId);
    if(old){if(!sameEvidence(old,row))throw Error('候选身份冲突，禁止覆盖');return old;}
    if(rows.length>=MAX_SAVED)throw Error('独立候选库已满，未覆盖旧记录');
