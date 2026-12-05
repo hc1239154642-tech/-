@@ -2303,7 +2303,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // background-throttle upload dialogs and dynamically rendered results.
   const customResult=await runCustomSearch();
   if(!taskCurrent()){collectorGroups.delete(taskId);return {taskId,count:collected.size,engines:completed,stopped:true};}
-  await publishLiveResults(resultData, collected, engineStatuses, false);
+  if(await publishLiveResults(resultData, collected, engineStatuses, false)===false)return {taskId,count:0,engines:0,stopped:true};
   const completedGroupId=collectorGroups.get(taskId);
   if(completedGroupId!==undefined){
     if(!recoveryGuard.busy(taskId)){
@@ -2872,7 +2872,7 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
     const merged=JingSouGalleryQuality.preserveGalleryEvidence(snapshot,saved[key]);
     const values = {[key]: merged};
     if (activate || current?.taskId === snapshot.taskId) values.extractedImages = merged;
-    if(!canWrite())return false;
+    if(!canWrite(saved[key]|| (current?.taskId===snapshot.taskId?current:null)))return false;
     await chrome.storage.local.set(values);
     return current;
   }));
@@ -2923,8 +2923,9 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
     // A closed gallery must not be resurrected by the legacy extractedImages alias.
     const current=()=>[...galleryTabs.values()].includes(base.taskId);
     if(!current())return false;
+    const sameGeneration=row=>row?.taskId===base.taskId&&(Number(row.createdAt)||0)===(Number(base.createdAt)||0);
     const existing = await readGalleryTask(base.taskId);
-    if (!existing||!current()) return false;
+    if (!sameGeneration(existing)||!current()) return false;
     const merged = new Map(collected);
     const statuses = structuredClone(engineStatuses);
     const continued = new Set();
@@ -2955,10 +2956,10 @@ async function publishLiveResults(base, collected, engineStatuses, running) {
       statuses[engineId]={...status,count:actualCount,
         ...(reportedCount!==actualCount?{reportedCount}: {reportedCount:undefined})};
     }
-    await writeGalleryTask({ ...base, images: mergedImages, engineTabs:tabs,
+    const written=await writeGalleryTask({ ...base, images: mergedImages, engineTabs:tabs,
       engineStatuses: statuses, initialSearchRunning:running,
-      running:running||Object.values(statuses).some(x=>["searching","pending","continuing"].includes(x.status)), updatedAt: Date.now() });
-    return true;
+      running:running||Object.values(statuses).some(x=>["searching","pending","continuing"].includes(x.status)), updatedAt: Date.now() },false,row=>current()&&sameGeneration(row));
+    return written!==false;
   });
   return livePublishQueue;
 }

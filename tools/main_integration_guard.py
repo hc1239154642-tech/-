@@ -405,7 +405,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'b49982f486d5fb5081b9ec004c24f8a96bdacbc4'),
+        'after': ('100644', '68831c53de6cd445b9ea1feb8f13863bd1bc6860'),
         'test': 'tests/main-v4-readiness-document-cross-review.cjs',
         'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
@@ -566,6 +566,8 @@ def check(ref):
         raise ValueError('image recording history joint regression identity mismatch')
     if candidate.get('tests/main-v4-selection-render-boundary.cjs') != ('100644', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'):
         raise ValueError('selection render boundary regression identity mismatch')
+    if candidate.get('tests/main-v4-live-publish-generation.cjs') != ('100644', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'):
+        raise ValueError('live publication generation regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
