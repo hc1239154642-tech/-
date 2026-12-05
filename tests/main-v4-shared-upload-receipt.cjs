@@ -31,7 +31,14 @@ function exercise(H,U,A){
  A.equal(project({...failed,failed:false}),null);
  A.equal(H.uploadHandoffReceipt({...f,mode:'MANUAL_ONLY',evidence:set}),null);
  A.equal(H.uploadHandoffReceipt({...f,taskId:'https://private.example',evidence:set}),null);
- return 19;
+ const extensionId='abcdefghijklmnop',base='chrome-extension://'+extensionId+'/';
+ A.equal(H.senderAllowed({id:extensionId,url:base+'options.html'},extensionId,base),true);
+ A.equal(H.senderAllowed({id:extensionId,url:'chrome-extension://otherextension/options.html'},extensionId,base),false);
+ A.equal(H.senderAllowed({id:extensionId,url:'file:///options.html'},extensionId,base),false);
+ A.equal(H.senderAllowed({id:extensionId,url:base+'options.html'},extensionId,'chrome-extension://otherextension/'),false);
+ A.throws(()=>H.normalizeLimits({formats:['jpg',,]}),/文件格式限制无效/);
+ A.deepEqual(H.normalizeLimits({formats:['jpg','png']}).formats,['jpg','png']);
+ return 25;
 }
 async function exerciseContinuation(H,U,S,background,A){
  const taskId='task-1',engineId='bing-visual',url='https://www.bing.com/images/searchbyimage',handoffId='formal-1';
