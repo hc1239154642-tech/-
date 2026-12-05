@@ -62,10 +62,10 @@ function mutateSearchHistory(action) {
   return searchHistoryQueue;
 }
 async function updateBookmarkSearchHistory(taskId,status,rows){
- if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
  const seen=new Set();
  for(const row of rows){
-  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
      !['native','google-site'].includes(row.searchMode)||
      row.searchMode==='native'&&row.status==='opened'||row.searchMode==='google-site'&&row.status==='completed'||
      !['completed','opened','failed','stale'].includes(row.status)||!['','TARGET_FAILED','PLAN_STALE'].includes(row.errorCode||'')||
@@ -79,8 +79,15 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
  if(status!==expectedStatus)return false;
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
-  const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
+  const matches=current.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
+  if(matches.length!==1||matches[0].bookmarkSearch!==true)return false;
+  const index=current.indexOf(matches[0]);
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  const knownIds=new Set();
+  if(!knownTargets.length||knownTargets.length>10||!Array.from(knownTargets).every(old=>{
+   try{if(!old||knownIds.has(old.bookmarkId)||old.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,old.bookmarkId))return false;
+    knownIds.add(old.bookmarkId);return true;}catch{return false;}
+  }))return false;
   if(record.id!==taskId||record.searchTaskId!==taskId)return false;
   const knownById=new Map(knownTargets.map(old=>[old?.bookmarkId,old]));
   if(rows.length!==knownTargets.length||rows.some(row=>{const old=knownById.get(row.id);return !old||old.targetRunId!==row.targetRunId||old.searchMode!==row.searchMode;}))return false;
@@ -101,18 +108,25 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
 }
 
 async function updateBookmarkCollectionHistory(taskId,rows){
- if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(String(taskId||''))||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
  const seen=new Set();
  for(const row of rows){
-  if(!row||typeof row.id!=='string'||!row.id||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
      !['collected','empty','failed'].includes(row.collectionStatus)||!Number.isSafeInteger(row.itemCount)||row.itemCount<0||row.itemCount>200||
      row.collectionStatus==='collected'&&row.itemCount<1||row.collectionStatus!=='collected'&&row.itemCount!==0)return false;
   seen.add(row.id);
  }
  return mutateSearchHistory(async()=>{
   const {searchHistory}=await chrome.storage.local.get('searchHistory'),current=Array.isArray(searchHistory)?searchHistory:[];
-  const index=current.findIndex(item=>item?.taskId===taskId&&item?.bookmarkSearch===true);if(index<0)return false;
+  const matches=current.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
+  if(matches.length!==1||matches[0].bookmarkSearch!==true)return false;
+  const index=current.indexOf(matches[0]);
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
+  const knownIds=new Set();
+  if(!knownTargets.length||knownTargets.length>10||!Array.from(knownTargets).every(old=>{
+   try{if(!old||knownIds.has(old.bookmarkId)||old.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,old.bookmarkId))return false;
+    knownIds.add(old.bookmarkId);return true;}catch{return false;}
+  }))return false;
   if(record.id!==taskId||record.searchTaskId!==taskId||!['completed','partial','cancelled'].includes(record.status)||
      rows.some(row=>!knownTargets.some(old=>old?.bookmarkId===row.id&&old?.targetRunId===row.targetRunId&&old?.status==='completed'&&old?.searchMode==='native')))return false;
   // Collection state is monotonic, but a failed attempt is retryable:
