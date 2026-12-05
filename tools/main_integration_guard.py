@@ -399,9 +399,9 @@ AUTHORIZED = {
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
-        'after': ('100644', 'f8e1389ac30fbc5d950fadb2ff073ea25612d915'),
+        'after': ('100644', '37f2b994601385a2a1e707e61e1968ea81961651'),
         'test': 'tests/main-v4-shared-upload-receipt.cjs',
-        'test_blob': ('100644', '619a8a84a217525cea620eaea2d6c32ccec462ad'),
+        'test_blob': ('100644', '05e9ea45f5e124df4565e412f41405347c77a8d3'),
     },
     'adapters/upload-result-session.js': {
         'before': ('100644', '5b1ea94a66b1387e7c753e1195a9044adae78f7e'),
