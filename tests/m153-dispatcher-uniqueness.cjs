@@ -85,7 +85,7 @@ assert.equal(plan.targets[0].targetRunId,Identity.bookmarkTargetRunId(plan.searc
   assert.equal(rejected.completed,0);assert.equal(rejected.failed,2);
  }
  let calls=0;
- const stale=await Dispatch.dispatch(plan,{isCurrent:()=>++calls===1,admit:async(_target,run)=>run(),execute:async target=>nativeReceipt(target)});
+ const stale=await Dispatch.dispatch(plan,{isCurrent:()=>++calls<=3,admit:async(_target,run)=>run(),execute:async target=>nativeReceipt(target)});
  assert.equal(stale.completed,1);assert.equal(stale.stopped,true);assert.equal(stale.results[1].status,'stale');
  console.log('M153 dispatcher uniqueness and receipt contract: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
