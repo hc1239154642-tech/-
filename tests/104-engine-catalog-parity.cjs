@@ -36,7 +36,7 @@ const catalogIds=new Set(catalog.map(x=>x.id));
 for(const row of rows)A.ok(catalogIds.has(row.id),'matrix row missing from production catalog: '+row.id);
 A.deepEqual(catalog.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:44,keyword:54,design:6});
 const popup=fs.readFileSync('popup.js','utf8');
-A.ok(popup.includes('以图搜图 '+'' )===false || popup.includes('catalogCounts.reverse'),'popup must derive image-search count from production catalog');
+A.ok(popup.includes('catalogCounts.reverse'),'popup must derive image-search count from production catalog');
 A.ok(popup.includes('catalogCounts.keyword')&&popup.includes('catalogCounts.design'),'popup must distinguish keyword and design engines');
 A.ok(popup.includes('pendingCandidates')&&popup.includes('不计入可用引擎'),'40 review-only candidates must not be counted as formal executable engines');
 function family(prefix,expected){
