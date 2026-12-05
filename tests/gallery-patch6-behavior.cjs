@@ -51,7 +51,7 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
  const quality= require('../gallery-quality.js');
  const largeFilter=new Function('image','state','JingSouGalleryQuality','minWidth','maxWidth','minHeight','maxHeight','minPixels','minBytes','maxBytes','orientation','urlFilter','keyword',strictLarge);
  const qualityFixture={
-  classify:image=>({status:image.verified?'verified-original':'unverified-candidate'}),
+  classify:image=>({status:image.verified===true&&Number(image.originalWidth)*Number(image.originalHeight)>=4000000?'verified-large':image.originalWidth||image.originalHeight?'unverified-candidate':'unverified-candidate'}),
   effectiveDimensions:image=>({width:Number(image.originalWidth)||0,height:Number(image.originalHeight)||0}),
   keepLarge:image=>image.verified===true&&Number(image.originalWidth)>=1600&&Number(image.originalHeight)>=1200
  };
