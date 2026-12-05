@@ -117,9 +117,9 @@ AUTHORIZED = {
     },
     'tests/candidate-evidence-boundaries.cjs': {
         'before': ('100644', '540dec4f7ee0ad78e231f7840a16fd7c7ba187be'),
-        'after': ('100644', '8ab4133e7407428946cfc8c18e2f2165c163d9b6'),
+        'after': ('100644', '9e3209388d224157154e09a9864c507f59736808'),
         'test': 'tests/candidate-evidence-boundaries.cjs',
-        'test_blob': ('100644', '8ab4133e7407428946cfc8c18e2f2165c163d9b6'),
+        'test_blob': ('100644', '9e3209388d224157154e09a9864c507f59736808'),
     },
     'visual-v4/candidates.js': {
         'before': ('100644', '632d7ea37e3b8d09a3f1e423ffb980c0004ba86a'),
