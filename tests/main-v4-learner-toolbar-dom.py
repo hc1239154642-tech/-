@@ -13,6 +13,7 @@ with sync_playwright() as p:
  token='00000000-0000-4000-8000-000000000001'
  assert page.evaluate('t=>trace(fakeLocation.href,t,"start-chain",120000,true)',token)['state']=='recording'
  assert page.locator('[data-jingsou-action-tools]').count()==1 and page.evaluate('toolsRoot.mode')=='closed'
+ assert page.evaluate("getComputedStyle(document.querySelector('[data-jingsou-action-tools]')).top==='auto'&&getComputedStyle(document.querySelector('[data-jingsou-action-tools]')).bottom==='12px'&&getComputedStyle(document.querySelector('[data-jingsou-action-tools]')).left==='auto'")
  def button(label):
   box=page.evaluate('''label=>{const e=[...toolsRoot.querySelectorAll('button')].find(b=>b.textContent===label),r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}''',label);page.mouse.click(*box)
  def count():return page.evaluate("messages.filter(m=>m.type==='jingsouActionChainControl').length")
