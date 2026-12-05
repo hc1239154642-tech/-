@@ -77,3 +77,26 @@ async function main(){
  console.log('TOTAL',n,'PASS');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+async function candidateIdentityCases(Q){
+ const preview='https://cdn.example.com/preview.png',original='https://cdn.example.com/full.png',base={url:preview,resultId:'r',engineId:'bing',width:400,height:300};
+ const bytes={byteLength:2048,sha256:'a'.repeat(64),mimeType:'image/png',method:'fetched-bytes-sha256-v1',finalUrl:original};
+ const checked={status:'verified-large',url:original,width:2400,height:1800,byteEvidence:bytes};
+ const img={...base,originalCandidateUrl:original};
+ const cases=[
+ ['preview uppercase/default-port alias',()=>Q.candidates({...base,originalCandidateUrl:'https://CDN.example.com:443/preview.png'}).length===0],
+ ['preview fragment alias',()=>Q.candidates({...base,originalCandidateUrl:preview+'#fragment'}).length===0],
+ ['candidate aliases deduplicated',()=>JSON.stringify(Q.candidates({...img,originalCandidateUrls:['https://CDN.example.com:443/full.png',original+'#a']}))===JSON.stringify([original])],
+ ['non-string candidate rejected',()=>Q.candidates({...base,originalCandidateUrl:{toString:()=>original}}).length===0],
+ ['valid original retained',()=>Q.candidates(img)[0]===original],
+ ['redirected preview cannot produce verified probe',async()=>{const v=await Q.verifyCandidates(img,async()=>({width:2400,height:1800,byteEvidence:{...bytes,finalUrl:preview}}));return v.status==='unverified'&&v.attempted===1}],
+ ['redirected preview cannot produce verification patch',()=>Object.keys(Q.verificationPatch(img,{...checked,byteEvidence:{...bytes,finalUrl:preview}})).length===0],
+ ['stored redirected preview cannot count as verified original',()=>!Q.verifiedOriginalMatches({...img,originalVerified:true,verifiedOriginalUrl:original,originalWidth:2400,originalHeight:1800,originalByteEvidence:{...bytes,finalUrl:preview}})],
+ ['valid original probe still verifies',async()=>{const v=await Q.verifyCandidates(img,async()=>({width:2400,height:1800,byteEvidence:bytes}));return v.status==='verified-large'}],
+ ['redirect to distinct CDN still allowed',async()=>{const v=await Q.verifyCandidates(img,async()=>({width:2400,height:1800,byteEvidence:{...bytes,finalUrl:'https://other.example.com/full.png'}}));return v.status==='verified-large'}],
+ ['preview redirect can fall through to next independent candidate',async()=>{const next='https://cdn.example.com/other.png';const v=await Q.verifyCandidates({...img,originalCandidateUrls:[next]},async url=>({width:2400,height:1800,byteEvidence:{...bytes,finalUrl:url===original?preview:next}}));return v.status==='verified-large'&&v.url===next&&v.attempted===2}]
+ ];
+ const out=[];for(const [name,fn] of cases){try{out.push({name,pass:!!(await fn())})}catch(e){out.push({name,pass:false,error:String(e.message||e)})}}return out;
+}
+candidateIdentityCases(Q).then(rows=>{for(const row of rows)console.log(row.pass?'PASS':'FAIL',row.name,row.error||'');A.ok(rows.every(row=>row.pass),'candidate URL identity regression');}).catch(e=>{console.error(e);process.exitCode=1});
