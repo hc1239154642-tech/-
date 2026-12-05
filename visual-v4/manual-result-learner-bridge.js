@@ -94,6 +94,8 @@ async function verify(context,deps){
  const finalTab=await chrome.tabs.get(context.tabId);
  if(finalTab?.id!==context.tabId||finalTab.status!=='complete'||finalTab.pendingUrl||finalTab.url!==tab.url)
   throw Error('人工结果页标签在核验期间已变化');
+ if(await chrome.permissions.contains({origins:[grant.origin+'/*']})!==true)
+  throw Error('Chrome 单站读取权限在核验期间已撤销');
  // Storage, tab and permission reads are asynchronous. Never return a grant
  // that expired (or whose clock became invalid) while those reads were pending.
  const finalNow=typeof deps?.now==='function'?deps.now():Date.now();
