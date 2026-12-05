@@ -19,6 +19,12 @@ AUTHORIZED = {
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
         'test_blob': ('100644', '7359508b317f579835774fd6bc8d3526879319ad'),
     },
+    'tests/m153-bookmark-collection-identity.cjs': {
+        'before': ('100644', '2db4e2aec57040c407ed4db22396b803b4ee1ab5'),
+        'after': ('100644', 'f773f6c5be57c8ed266efe3a1ba46386fc2c3060'),
+        'test': 'tests/m153-bookmark-collection-identity.cjs',
+        'test_blob': ('100644', 'f773f6c5be57c8ed266efe3a1ba46386fc2c3060'),
+    },
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
         'after': ('100644', 'ba0e7563976cbcd57769701c22d8ffd2398a32ac'),
