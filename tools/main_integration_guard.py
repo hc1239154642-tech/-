@@ -407,13 +407,13 @@ AUTHORIZED = {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
         'after': ('100644', '7bfc13664ccc5036b6e87df25381d73076c4584e'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', '7ba69d4abaaa322161180486eb6fce832b6bcbd5'),
+        'test_blob': ('100644', 'ce50af394313d12d3693f266143d0958a6fe4025'),
     },
     'resource/identity-migration.js': {
         'before': None,
         'after': ('100644', '48be1b3b26b5914c5816cecbb64e4443bb16e0e9'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', '7ba69d4abaaa322161180486eb6fce832b6bcbd5'),
+        'test_blob': ('100644', 'ce50af394313d12d3693f266143d0958a6fe4025'),
     },
     'resource/photo-evidence-reconcile.js': {
         'before': None,

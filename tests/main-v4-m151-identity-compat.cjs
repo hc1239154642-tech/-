@@ -72,7 +72,8 @@ function fixture(extra={}) {
  ],existing:{version:1,entries:[]},now:Date.now(),cryptoProvider:webcrypto});
  A.equal(mixedPlan.additions.length,1);
  A.deepEqual(mixedPlan.unresolved.map(x=>x.reason).sort(),['LEGACY_RECORD_INVALID','LEGACY_RECORD_INVALID','LEGACY_RECORD_TOO_LARGE']);
- console.log('PASS malformed and oversized legacy records are isolated; valid rows still migrate');
+ await A.rejects(()=>M.plan({namespace:'m151-boundary',rows:[{store:'gallery',key:'valid-record',record:{payload:'small'},refs}],existing:{version:1,entries:[]},now:Date.now(),cryptoProvider:{}}),/MIGRATION_SHA256_UNAVAILABLE/);
+ console.log('PASS malformed and oversized legacy records are isolated; environment failures still stop the plan');
 
  const legacyEnvelope=fixture();const oldRow={version:1,taskId,taskCreatedAt:createdAt,engineId:'old-engine',resultId:'old-evidence',evidenceId:'old-evidence-id',assetId:'asset:sha256:'+'b'.repeat(64),sha256:'b'.repeat(64),byteLength:1234,format:'JPEG',method:'fetch-bytes-sha256-v1',width:2000,height:1500,status:'verified-large',candidateUrl:'https://legacy.example/original.jpg',finalUrl:'https://legacy.example/final.jpg',previewUrl:'https://legacy.example/preview.jpg',sourceUrl:'https://legacy.example/page',verifiedAt:Date.now(),identity:{...refs,assetId:'asset:sha256:'+'b'.repeat(64)}};
  legacyEnvelope.data[Q.PHOTO_EVIDENCE_KEY]={version:1,entries:[oldRow]};
