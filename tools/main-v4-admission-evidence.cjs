@@ -8,12 +8,13 @@ function checkAdmission(ledger,verify){
  const rows=ledger?.rows;
  if(!Array.isArray(rows)||rows.length!==IDS.length||new Set(rows.map(r=>r?.id)).size!==IDS.length||IDS.some(id=>!rows.some(r=>r?.id===id)))return {structuralPass:false,blocked:['INVALID_GROUP_IDENTITIES']};
  const blocked=[];
+ const paths=new Set(),digests=new Set();
  for(const row of rows){
   const fail=reason=>blocked.push(row.id+':'+reason);
   if(row.status!=='PASS'){fail('STATUS_NOT_PASS');continue;}
   const entries=row.review_evidence;
   if(!Array.isArray(entries)||!entries.length){fail('MISSING_REVIEW_EVIDENCE');continue;}
-  const paths=new Set(),digests=new Set(),kinds=new Set();
+  const kinds=new Set();
   for(const e of entries){
    if(!e||typeof e!=='object'||Array.isArray(e)||Object.keys(e).sort().join(',')!=='kind,path,sha256'||!KINDS.has(e.kind)||typeof e.path!=='string'||!/^docs\/evidence\/[A-Za-z0-9_.\/-]+$/.test(e.path)||e.path.split('/').some(x=>!x||x==='.'||x==='..')||typeof e.sha256!=='string'||!(/^[a-f0-9]{64}$/).test(e.sha256)){fail('INVALID_EVIDENCE_REFERENCE');continue;}
    if(paths.has(e.path)||digests.has(e.sha256)){fail('DUPLICATE_REVIEW_EVIDENCE');continue;}
@@ -22,7 +23,7 @@ function checkAdmission(ledger,verify){
    catch{fail('EVIDENCE_FILE_UNVERIFIED');continue;}
    kinds.add(e.kind);
   }
-  for(const kind of REQUIRED[row.id]||[])if(!kinds.has(kind))fail('MISSING_'+kind.toUpperCase().replaceAll('-','_'));
+  for(const kind of REQUIRED[row.id]||['source-review'])if(!kinds.has(kind))fail('MISSING_'+kind.toUpperCase().replaceAll('-','_'));
  }
  return {structuralPass:blocked.length===0,blocked};
 }
