@@ -10,7 +10,7 @@
  function validateRefs(value){
   if(!plain(value)||Object.keys(value).sort().join(',')!==REF_KEYS.slice().sort().join(','))throw Error('IDENTITY_REFS_SHAPE_INVALID');
   const safe=(v,k,max=512)=>{if(typeof v!=='string'||!v.trim()||v!==v.trim()||v.length>max||/[\x00-\x1f\x7f]/.test(v))throw Error('IDENTITY_REF_INVALID:'+k);return v;};
-  const out={searchTaskId:safe(value.searchTaskId,'searchTaskId'),engineRunId:safe(value.engineRunId,'engineRunId'),galleryId:safe(value.galleryId,'galleryId'),galleryItemId:safe(value.galleryItemId,'galleryItemId'),assetId:value.assetId===null?null:safe(value.assetId,'assetId',80),evidenceId:safe(value.evidenceId,'evidenceId',16384),sourceId:safe(value.sourceId,'sourceId',8192),verificationId:safe(value.verificationId,'verificationId',16384),sessionId:safe(value.sessionId,'sessionId',128)};
+  const out={searchTaskId:safe(value.searchTaskId,'searchTaskId'),engineRunId:safe(value.engineRunId,'engineRunId'),galleryId:safe(value.galleryId,'galleryId'),galleryItemId:safe(value.galleryItemId,'galleryItemId'),assetId:value.assetId===null?null:safe(value.assetId,'assetId',80).toLowerCase(),evidenceId:safe(value.evidenceId,'evidenceId',16384),sourceId:safe(value.sourceId,'sourceId',8192),verificationId:safe(value.verificationId,'verificationId',16384),sessionId:safe(value.sessionId,'sessionId',128)};
   if(out.engineRunId===out.searchTaskId||out.galleryItemId===out.galleryId)throw Error('IDENTITY_REF_COLLISION');
   if(out.assetId!==null&&!/^asset:sha256:[a-f0-9]{64}$/i.test(out.assetId))throw Error('IDENTITY_ASSET_REF_INVALID');
   return out;

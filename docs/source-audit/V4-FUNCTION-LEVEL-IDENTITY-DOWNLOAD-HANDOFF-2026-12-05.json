@@ -4,7 +4,7 @@
       "path": "resource/identity-migration.js",
       "legacyBaseline": "ABSENT_IN_225398C7",
       "sourceBlob": null,
-      "currentBlob": "90224b573435cda7956928c1eedb9d16cb260327",
+      "currentBlob": "d0536c043dfd97ab8ea23c8f31641ed3485ebba0",
       "sourceAvailability": "ADDED_AFTER_958B006",
       "uiEntryPoints": [
         "Resource Hub photo-evidence ledger audit and explicit identity-mapping migration controls"
@@ -156,9 +156,8 @@
           "kind": "function",
           "source": null,
           "current": {
-            "kind": "function",
-            "hash": "3c8a35f6",
-            "lines": 8
+            "hash": "a7d2e9a0",
+            "lines": 29
           },
           "sourceToCurrent": "NEW_MODULE"
         }

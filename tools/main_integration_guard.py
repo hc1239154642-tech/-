@@ -401,11 +401,11 @@ AUTHORIZED = {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
         'after': ('100644', '7bfc13664ccc5036b6e87df25381d73076c4584e'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
-        'test_blob': ('100644', '39004702e3214814584f86662d6d574acc3ce0c5'),
+        'test_blob': ('100644', '7d84e279f50b7fbcd3da48117a2d78b35f69ed20'),
     },
     'resource/identity-migration.js': {
         'before': None,
-        'after': ('100644', '90224b573435cda7956928c1eedb9d16cb260327'),
+        'after': ('100644', 'd0536c043dfd97ab8ea23c8f31641ed3485ebba0'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
         'test_blob': ('100644', '39004702e3214814584f86662d6d574acc3ce0c5'),
     },

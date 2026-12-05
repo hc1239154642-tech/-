@@ -34,6 +34,8 @@ function fixture(extra={}) {
  return {data,storage,locks,verified,record,legacy,runWrites:()=>writes};
 }
 (async()=>{
+ const uppercaseAssetRefs={...refs,assetId:'asset:sha256:'+'A'.repeat(64)};
+ A.equal(M.validateRefs(uppercaseAssetRefs).assetId,'asset:sha256:'+'a'.repeat(64));
  const f=fixture(),before=structuredClone(f.data),audit=await R.read(f.storage);
  A.equal(audit.galleryVerified,1);A.equal(audit.ledgerEntries,1);A.equal(audit.matched,1);A.equal(audit.conflicts,0);A.equal(audit.consistent,false);
  A.equal(audit.identityIndexMissing,1);A.equal(audit.identityMappings,0);
