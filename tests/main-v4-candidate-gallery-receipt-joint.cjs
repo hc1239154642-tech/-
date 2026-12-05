@@ -20,6 +20,29 @@ async function exercise(source,URLImpl){
  const candidate=()=>H.make({sourceTabId:1,sourceDocumentId:"D",sourcePage:"https://example.com/detail",imageUrl:"https://cdn.example/a.jpg",width:100,height:100});
  await test("pending expiry while waiting for session lock",async()=>{const m=mem(),x=candidate();await reject(()=>H.put(m.storage,{request:async(_n,fn)=>{now+=H.TTL+1;return fn()}},x));ok(!m.data[H.SESSION_KEY]?.length)});
  await test("pending expiry during archive read",async()=>{const m=mem(),l=mem(),x=candidate();await H.put(m.storage,m.locks,x);const get=l.storage.get;l.storage.get=async k=>{now+=H.TTL+1;return get(k)};await reject(()=>H.accept(m.storage,l.storage,m.locks,x.token));ok(!l.data[H.STORE_KEY]?.length);eq(m.data[H.SESSION_KEY].length,1)});
+
+ // A delayed storage lock/read cannot substitute the selection or nested
+ // candidate evidence after the caller has initiated the operation.
+ for(const boundary of ["lock","read"])for(const kind of ["gallery","candidate"])await test(kind+" snapshot during "+boundary,async()=>{
+  const m=mem();let release,entered,first=true;
+  const wait=new Promise(r=>release=r),reached=new Promise(r=>entered=r);
+  if(boundary==="lock")m.locks.request=async(_n,fn)=>{entered();await wait;return fn()};
+  else {const get=m.storage.get;m.storage.get=async k=>{if(first){first=false;entered();await wait}return get(k)}}
+  const original=clone(row),x=kind==="gallery"?clone(row):H.make({sourceTabId:1,sourceDocumentId:"D",sourcePage:row.sourceUrl,imageUrl:row.imageUrl,width:100,height:100,provenance:original,cardStructure:{schema:"jingsou-image-card-structure-1",candidates:[{selector:"div.card",tag:"div",classes:["card"],matchCount:2,childCount:2,imageCount:1,linkCount:1}]}});
+  const expected=clone(x);
+  const pending=kind==="gallery"?H.storeGallerySelection(m.storage,m.locks,x,async()=>true):H.put(m.storage,m.locks,x);
+  await reached;
+  x.width=200;
+  if(kind==="gallery"){x.resultId="other";x.imageId="other";}
+  else{x.provenance.resultId="other";x.provenance.imageId="other";x.cardStructure.candidates[0].childCount=3;}
+  release();
+  const token=await pending;
+  eq(kind==="gallery"?await H.readGallerySelection(m.storage,token):await H.receive(m.storage,token),expected);
+ });
+ await test("candidate creation copies gallery provenance",async()=>{
+  const p=clone(row),expected=clone(p),x=H.make({sourceTabId:1,sourceDocumentId:"D",sourcePage:p.sourceUrl,imageUrl:p.imageUrl,width:100,height:100,provenance:p});
+  p.resultId="different";p.imageId="different";eq(x.provenance,expected);
+ });
  return results;
 }
 exercise(fs.readFileSync(path.join(__dirname,'..','visual-v4/image-candidate-handoff.js'),'utf8'),URL).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');if(rows.some(r=>!r.pass))process.exitCode=1;}).catch(e=>{console.error(e);process.exitCode=1});

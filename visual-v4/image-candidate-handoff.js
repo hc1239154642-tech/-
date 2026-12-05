@@ -62,6 +62,7 @@ function galleryQueue(raw){
 }
 async function storeGallerySelection(storage,locks,row,current){
  if(!storage?.get||!storage?.set||!locks?.request||!validGallerySelection(row))throw Error('图库来源交接不可用');
+ const requested={...row};
  return locks.request(GALLERY_KEY,async()=>{
   const raw=galleryQueue((await storage.get(GALLERY_KEY))[GALLERY_KEY]);
   if(!await current())throw Error('图库选择已变化');
@@ -69,7 +70,7 @@ async function storeGallerySelection(storage,locks,row,current){
   const live=raw.filter(x=>x.expiresAt>Date.now());
   if(live.length>=MAX_PENDING)throw Error('图库来源交接队列已满，请处理现有候选');
   if(live.some(x=>x.token===token))throw Error('图库来源令牌重复');
-  const next=[...live,{token,expiresAt,row:{...row}}];
+  const next=[...live,{token,expiresAt,row:requested}];
   await storage.set({[GALLERY_KEY]:next});
   const actual=galleryQueue((await storage.get(GALLERY_KEY))[GALLERY_KEY]);
   if(!exactEvidence(actual,next))throw Error('图库来源交接回读失败');
@@ -158,7 +159,7 @@ function make(input,now=Date.now()){
  return {schema:1,candidateId:crypto.randomUUID(),token:crypto.randomUUID(),createdAt:now,expiresAt:now+TTL,
   sourceOrigin:new URL(page).origin,sourcePage:page,sourceTabId:input.sourceTabId,sourceDocumentId:input.sourceDocumentId,
   imageUrl:image,imageHost:new URL(image).hostname,width:input.width,height:input.height,
-  ...(input.provenance===undefined?{}:{provenance:input.provenance}),
+  ...(input.provenance===undefined?{}:{provenance:{...input.provenance}}),
   ...(input.detailCandidateUrl===undefined?{}:{detailCandidateUrl:input.detailCandidateUrl}),
   ...(input.cardStructure===undefined?{}:{cardStructure:cloneCardStructure(input.cardStructure)}),
   ...(input.manualContext===undefined?{}:{manualContext:{...input.manualContext}}),
@@ -235,12 +236,14 @@ async function writeQueue(storage,next){
 }
 async function put(storage,locks,record){
  if(!storage?.get||!storage?.set||!locks?.request||!validPending(record))throw Error('学习器图片候选交接存储不可用');
+ // Capture the validated JSON-only evidence before any asynchronous lock/read.
+ const requested=JSON.parse(JSON.stringify(record));
  return locks.request(SESSION_LOCK,async()=>{
   const rows=(await readQueue(storage)).filter(x=>validPending(x));
-  if(!validPending(record))throw Error('候选已过期');
-  if(rows.some(x=>x.token===record.token))throw Error('交接令牌重复');
+  if(!validPending(requested))throw Error('候选已过期');
+  if(rows.some(x=>x.token===requested.token))throw Error('交接令牌重复');
   if(rows.length>=MAX_PENDING)throw Error('交接队列已满，请先处理现有候选');
-  await writeQueue(storage,[...rows,record]);return record.token;
+  await writeQueue(storage,[...rows,requested]);return requested.token;
  });
 }
 async function receive(storage,token,now=Date.now()){
