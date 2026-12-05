@@ -36,3 +36,25 @@ A.throws(()=>session.observe({status:'input-set',evidence:{handoffAttempted:true
  A.ok(reads>=2);
  console.log('TOTAL 25 PASS; Yandex TR guarded retry, no duplicate handoff, exact task/engine/document gallery attribution');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+const queuedReadySource=bg.slice(bg.indexOf('function waitForQueuedUploadReady('),bg.indexOf('\n// Single queued upload lifecycle',bg.indexOf('function waitForQueuedUploadReady(')));
+A.ok(queuedReadySource.includes('document.readyState==="complete"'),'Yandex TR SPA readiness contract must inspect the top document');
+function queuedReadyFixture(tab,receipt){
+ const chrome={scripting:{executeScript:async()=>[{result:receipt}]}};
+ const read=async()=>({...tab});
+ return new Function('chrome','requireCollectorTab','URL',queuedReadySource+';return waitForQueuedUploadReady;')(chrome,read,URL);
+}
+(async()=>{
+ const url='https://yandex.com.tr/gorsel/search?rpt=imageview';
+ let tab={id:7,url,status:'loading',pendingUrl:''};
+ const wait=queuedReadyFixture(tab,{ready:true,url});
+ await wait(7,url,async()=>true,async()=>{});
+ A.equal(tab.status,'loading','same exact Yandex imageview route may use a completed document receipt while tab status remains loading');
+ const mismatch=queuedReadyFixture(tab,{ready:true,url:'https://yandex.com.tr/gorsel/search?rpt=imageview&changed=1'});
+ await A.rejects(mismatch(7,url,async()=>true,async()=>{}),/UPLOAD_PAGE_NOT_READY/);
+ const other=queuedReadyFixture({id:8,url:'https://example.com/search',status:'loading'}, {ready:true,url:'https://example.com/search'});
+ await A.rejects(other(8,'https://example.com/search',async()=>true,async()=>{}),/UPLOAD_PAGE_NOT_READY/);
+ const changed=queuedReadyFixture({...tab,url:'https://yandex.com.tr/gorsel/search?rpt=imageview&new=1'}, {ready:true,url});
+ await A.rejects(changed(7,url,async()=>true,async()=>{}),/UPLOAD_TARGET_CHANGED/);
+ console.log('PASS Yandex TR queued readiness: exact SPA document receipt only; mismatched URL and other providers remain blocked');
+})().catch(e=>{console.error(e);process.exitCode=1});
