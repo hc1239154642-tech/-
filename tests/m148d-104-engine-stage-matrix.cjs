@@ -10,7 +10,7 @@ const engineById=new Map(Array.from(sandbox.__ENGINE_CATALOG).map(engine=>[engin
 const Cap=require('../search-engine-capabilities.js');
 for(const row of data){const engine=engineById.get(row[ix('engineId')]);A.ok(engine,'missing production engine '+row[ix('engineId')]);const expected=engine.category==='keyword'?'keyword':engine.category==='design'?'design':Cap.describe(engine).family;A.equal(row[ix('family')],expected,'adapter family drift: '+engine.id);}
 A.ok(data.every(row=>row[ix('family')]),'all 104 rows require an explicit adapter family');
-A.deepEqual(data.reduce((o,row)=>(o[row[ix('family')]]=(o[row[ix('family')]]||0)+1,o),{}),data.reduce((o,row)=>(o[row[ix('family')]]=(o[row[ix('family')]]||0)+1,o),{}));
+A.deepEqual(data.reduce((o,row)=>(o[row[ix('family')]]=(o[row[ix('family')]]||0)+1,o),{}),{google:8,bing:9,yandex:9,pinterest:6,sogou:1,lenso:1,generic:10,keyword:54,design:6});
 A.equal(new Set(data.map(r=>r[ix('engineId')])).size,104,'engine IDs are unique');
 A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').length,47,'only 47 read-only entry probe records are marked reachable');
 A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='NOT_PROBED').length,57,'remaining 57 engines remain unprobed');
