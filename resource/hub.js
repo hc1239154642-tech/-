@@ -37,7 +37,7 @@ function outbox(){if(!globalThis.ResourceHistoryOutbox)throw Error("历史补偿
 function validateBookmarkCollectionReceipt(raw){
  if(!raw||raw.version!==1||typeof raw.searchTaskId!=='string'||!/^[a-zA-Z0-9:_-]{20,90}$/.test(raw.searchTaskId)||
     !Array.isArray(raw.targets)||!raw.targets.length||raw.targets.length>10)throw Error('书签采集回执补偿记录无效');
- const seen=new Set(),targets=raw.targets.map(row=>{
+ const seen=new Set(),targets=Array.from(raw.targets,row=>{
   if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id)||
      row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(raw.searchTaskId,row.id)||
      !['collected','empty','failed'].includes(row.collectionStatus)||
