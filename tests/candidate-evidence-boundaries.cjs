@@ -44,6 +44,8 @@ t('mobile-only evidence never upgrades to a desktop upload handoff',()=>{
 t('no candidate remains supported only by third-party community aggregation evidence',()=>{
  A.equal(pending.filter(x=>x.evidence==='community-list').length,0);
 const OFFICIAL_HOST_EXCEPTIONS=Object.freeze({
+ 'v4-nz-trademark':{host:'www.iponz.govt.nz',path:'/get-ip/trade-marks/search/',authority:'IPONZ official trade mark search guidance'},
+ 'v4-wipo-brand':{host:'www.wipo.int',path:'/en/web/global-brand-database/faqs_branddb',authority:'WIPO official Global Brand Database FAQ'},
  'v4-adobe-stock':{host:'helpx.adobe.com',path:'/in/stock/web/search-for-assets/find-similar-assets.html',authority:'Adobe official Help Center'},
  'v4-getty':{host:'view.ceros.com',path:'/getty-images-services/dei-search-guide',authority:'Getty Images provider-published search guide'},
  'v4-wildberries':{host:'t.me',path:'/s/rwb_press_service',authority:'RWB official press channel'},
@@ -53,7 +55,7 @@ const OFFICIAL_HOST_EXCEPTIONS=Object.freeze({
  'v4-amazon':{host:'www.aboutamazon.com',path:'/news/retail/how-to-use-amazon-lens',authority:'Amazon official corporate news'}
 });
 const normalizeHost=host=>host.toLowerCase().replace(/^www\./,'');
-const sameProviderDomain=(home,source)=>{const h=normalizeHost(new URL(home).hostname),s=normalizeHost(new URL(source).hostname);return s===h||s.endsWith('.'+h)||h.endsWith('.'+s);};
+const sameProviderDomain=(home,source)=>{const h=normalizeHost(new URL(home).hostname),s=normalizeHost(new URL(source).hostname);return s===h||s.endsWith('.'+h);};
 for(const row of pending){
  const source=new URL(row.source),exception=OFFICIAL_HOST_EXCEPTIONS[row.id];
  if(exception){
@@ -65,6 +67,7 @@ for(const row of pending){
  }else A.ok(sameProviderDomain(row.home,row.source),'evidence must be on provider domain or explicit official authority: '+row.id+' '+source.hostname);
 }
 A.deepEqual(pending.filter(row=>OFFICIAL_HOST_EXCEPTIONS[row.id]).map(row=>row.id).sort(),Object.keys(OFFICIAL_HOST_EXCEPTIONS).sort(),'all external authority exceptions must be explicitly pinned');
+for(const id of ['v4-nz-trademark','v4-wipo-brand']){const row=pending.find(x=>x.id===id);A.ok(row,'manual-only official registry candidate '+id);A.equal(row.mode,'manual',id+' must remain manual-only');A.equal(row.enabled,false,id+' must not be enabled');A.equal(row.executable,false,id+' must not be executable');}
 });
 t('AliExpress, Taobao and 1688 now have official mobile evidence but remain research-only',()=>{
  const expected={
