@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "镜搜",
-  "version": "1.19.31",
-  "description": "镜搜：多引擎以图搜图、书签分组关键词检索、搜索前优化、网页文字索引与本地视觉相似度评分（测试发行版）",
+  "version": "1.21.0.7",
+  "description": "镜搜 JingSou v1.21 M01-M08 R3.7 TEST：上传控件与诊断证据整改",
   "permissions": [
     "activeTab",
     "contextMenus",
@@ -86,7 +86,19 @@
     "https://www.jjkjnet.com/*",
     "https://www.znzmo.com/*",
     "https://su.znzmo.com/*",
-    "https://image.sogou.com/*"
+    "https://image.sogou.com/*",
+    "https://uk.pinterest.com/*",
+    "https://de.pinterest.com/*",
+    "https://fr.pinterest.com/*",
+    "https://jp.pinterest.com/*",
+    "https://google.com/*",
+    "https://google.com.hk/*",
+    "https://google.co.jp/*",
+    "https://google.co.uk/*",
+    "https://google.de/*",
+    "https://google.fr/*",
+    "https://google.ca/*",
+    "https://google.com.au/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -118,7 +130,11 @@
         "https://pic.sogou.com/*",
         "https://image.sogou.com/*",
         "https://www.pinterest.com/*",
-        "https://in.pinterest.com/*"
+        "https://in.pinterest.com/*",
+        "https://uk.pinterest.com/*",
+        "https://de.pinterest.com/*",
+        "https://fr.pinterest.com/*",
+        "https://jp.pinterest.com/*"
       ],
       "js": [
         "adapters/upload-rules.js",
@@ -141,5 +157,6 @@
     "32": "icons/icon32.png",
     "128": "icons/icon128.png"
   },
-  "options_page": "options.html"
+  "options_page": "options.html",
+  "version_name": "v1.21 M01-M08 R3.7"
 }

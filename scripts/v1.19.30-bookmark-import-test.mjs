@@ -18,5 +18,6 @@ assert.match(html,/id="bookmarkFile"/);
 assert.match(options,/groupPath: String\(groupPath\)/);
 assert.match(options,/keywordTemplateKey\(entry\.template\)/);
 assert.match(popup,/className="engine-folder"/);
-assert.match(popup,/state\.tab==="reverse"/);
+assert.match(popup,/selectEngineGroup\(items\)/);
+assert.match(popup,/search\.textContent="搜索本组"/);
 console.log("PASS bookmark URL template inference, unsafe scheme rejection, group UI and import wiring (static+pure Node). Browser DOM tree parsing requires independent browser acceptance.");

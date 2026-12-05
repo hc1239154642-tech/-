@@ -6,7 +6,20 @@ const ENGINE_CATALOG = [
   { id: "google-lens-jp", name: "Google 图片搜索 · 日本", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=ja&gl=JP&url={imageUrl}" },
   { id: "google-lens-uk", name: "Google 图片搜索 · 英国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-GB&gl=GB&url={imageUrl}" },
   { id: "google-lens-de", name: "Google 图片搜索 · 德国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=de&gl=DE&url={imageUrl}" },
+  // v1.20.4: same URL-mode adapter as the five existing Lens regions.
+  // Google may ignore hl/gl for visual matching; validate actual results separately.
+  { id: "google-lens-fr", name: "Google 图片搜索 · 法国", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=fr&gl=FR&url={imageUrl}" },
+  { id: "google-lens-ca", name: "Google 图片搜索 · 加拿大", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-CA&gl=CA&url={imageUrl}" },
+  { id: "google-lens-au", name: "Google 图片搜索 · 澳大利亚", category: "reverse", mode: "url", color: "#4285f4", template: "https://lens.google.com/uploadbyurl?hl=en-AU&gl=AU&url={imageUrl}" },
   { id: "bing-visual", name: "Bing 视觉搜索", category: "reverse", mode: "url", color: "#008373", template: "https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}" },
+  {"id":"bing-visual-us","name":"Bing 视觉搜索 · 美国（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"en-US","home":"https://www.bing.com/images?mkt=en-US&setlang=en","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=en-US&setlang=en"},
+  {"id":"bing-visual-uk","name":"Bing 视觉搜索 · 英国（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"en-GB","home":"https://www.bing.com/images?mkt=en-GB&setlang=en-gb","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=en-GB&setlang=en-gb"},
+  {"id":"bing-visual-de","name":"Bing 视觉搜索 · 德国（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"de-DE","home":"https://www.bing.com/images?mkt=de-DE&setlang=de","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=de-DE&setlang=de"},
+  {"id":"bing-visual-fr","name":"Bing 视觉搜索 · 法国（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"fr-FR","home":"https://www.bing.com/images?mkt=fr-FR&setlang=fr","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=fr-FR&setlang=fr"},
+  {"id":"bing-visual-jp","name":"Bing 视觉搜索 · 日本（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"ja-JP","home":"https://www.bing.com/images?mkt=ja-JP&setlang=jp","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=ja-JP&setlang=jp"},
+  {"id":"bing-visual-ca","name":"Bing 视觉搜索 · 加拿大（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"en-CA","home":"https://www.bing.com/images?mkt=en-CA&setlang=en","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=en-CA&setlang=en"},
+  {"id":"bing-visual-au","name":"Bing 视觉搜索 · 澳大利亚（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"en-AU","home":"https://www.bing.com/images?mkt=en-AU&setlang=en","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=en-AU&setlang=en"},
+  {"id":"bing-visual-hk","name":"Bing 视觉搜索 · 中国香港（试验）","category":"reverse","mode":"url","color":"#008373","regionCandidate":true,"market":"zh-HK","home":"https://www.bing.com/images?mkt=zh-HK&setlang=zh-hant","template":"https://www.bing.com/images/searchbyimage?cbir=sbi&imgurl={imageUrl}&mkt=zh-HK&setlang=zh-hant"},
   { id: "yandex", name: "Yandex 国际", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://yandex.com/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-ru", name: "Yandex 俄罗斯", category: "reverse", mode: "url", color: "#fc3f1d", template: "https://ya.ru/images/search?rpt=imageview&img_url={imageUrl}" },
   { id: "yandex-tr", name: "Yandex 土耳其", category: "reverse", mode: "url", color: "#fc3f1d", home: "https://yandex.com.tr/gorsel/", template: "https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}" },
@@ -21,6 +34,11 @@ const ENGINE_CATALOG = [
   { id: "baidu", name: "百度识图", category: "reverse", mode: "assist", color: "#2932e1", home: "https://graph.baidu.com/pcpage/index?tpl_from=pc" },
   { id: "lenso", name: "Lenso.ai", category: "reverse", mode: "assist", color: "#6c4cff", home: "https://lenso.ai/zh" },
   { id: "pinterest-lens", name: "Pinterest Lens 以图搜图", category: "reverse", mode: "assist", color: "#e60023", home: "https://in.pinterest.com/lens-search/" },
+  {"id":"pinterest-lens-us","name":"Pinterest Lens · 美国／国际（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://www.pinterest.com/lens-search/"},
+  {"id":"pinterest-lens-uk","name":"Pinterest Lens · 英国（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://uk.pinterest.com/lens-search/"},
+  {"id":"pinterest-lens-de","name":"Pinterest Lens · 德国（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://de.pinterest.com/lens-search/"},
+  {"id":"pinterest-lens-fr","name":"Pinterest Lens · 法国（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://fr.pinterest.com/lens-search/"},
+  {"id":"pinterest-lens-jp","name":"Pinterest Lens · 日本（试验）","category":"reverse","mode":"assist","color":"#e60023","regionCandidate":true,"home":"https://jp.pinterest.com/lens-search/"},
   { id: "lianty", name: "链图云（需官方客户端）", category: "reverse", mode: "assist", color: "#24a37c", home: "https://www.lianty.com/" },
   { id: "saucenao", name: "SauceNAO", category: "reverse", mode: "assist", color: "#a41919", home: "https://saucenao.com/" },
   { id: "ascii2d", name: "Ascii2D", category: "reverse", mode: "assist", color: "#555555", home: "https://ascii2d.net/" },
@@ -49,12 +67,25 @@ const ENGINE_CATALOG = [
   { id: "yandex-md-images", name: "Yandex 图片 · 摩尔多瓦", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.md/images/search?text={query}" },
   { id: "yandex-am-images", name: "Yandex 图片 · 亚美尼亚", category: "keyword", mode: "keyword", color: "#fc3f1d", template: "https://yandex.com.am/images/search?text={query}" },
   { id: "bing-images", name: "Bing 图片", category: "keyword", mode: "keyword", color: "#008373", template: "https://www.bing.com/images/search?q={query}" },
+  {"id":"bing-images-us","name":"Bing 图片 · 美国（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"en-US","template":"https://www.bing.com/images/search?q={query}&mkt=en-US&setlang=en"},
+  {"id":"bing-images-uk","name":"Bing 图片 · 英国（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"en-GB","template":"https://www.bing.com/images/search?q={query}&mkt=en-GB&setlang=en-gb"},
+  {"id":"bing-images-de","name":"Bing 图片 · 德国（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"de-DE","template":"https://www.bing.com/images/search?q={query}&mkt=de-DE&setlang=de"},
+  {"id":"bing-images-fr","name":"Bing 图片 · 法国（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"fr-FR","template":"https://www.bing.com/images/search?q={query}&mkt=fr-FR&setlang=fr"},
+  {"id":"bing-images-jp","name":"Bing 图片 · 日本（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"ja-JP","template":"https://www.bing.com/images/search?q={query}&mkt=ja-JP&setlang=jp"},
+  {"id":"bing-images-ca","name":"Bing 图片 · 加拿大（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"en-CA","template":"https://www.bing.com/images/search?q={query}&mkt=en-CA&setlang=en"},
+  {"id":"bing-images-au","name":"Bing 图片 · 澳大利亚（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"en-AU","template":"https://www.bing.com/images/search?q={query}&mkt=en-AU&setlang=en"},
+  {"id":"bing-images-hk","name":"Bing 图片 · 中国香港（试验）","category":"keyword","mode":"keyword","color":"#008373","regionCandidate":true,"market":"zh-HK","template":"https://www.bing.com/images/search?q={query}&mkt=zh-HK&setlang=zh-hant"},
   { id: "baidu-images", name: "百度图片", category: "keyword", mode: "keyword", color: "#2932e1", template: "https://image.baidu.com/search/index?tn=baiduimage&word={query}" },
   { id: "sogou-images", name: "搜狗图片", category: "keyword", mode: "keyword", color: "#ff6a00", template: "https://pic.sogou.com/pics?query={query}" },
   { id: "so-images", name: "360 图片", category: "keyword", mode: "keyword", color: "#19b955", template: "https://image.so.com/i?q={query}" },
   { id: "duckduckgo-images", name: "DuckDuckGo 图片", category: "keyword", mode: "keyword", color: "#de5833", template: "https://duckduckgo.com/?q={query}&iax=images&ia=images" },
   { id: "flickr", name: "Flickr", category: "keyword", mode: "keyword", color: "#ff0084", template: "https://www.flickr.com/search/?text={query}" },
   { id: "pinterest", name: "Pinterest", category: "keyword", mode: "keyword", color: "#e60023", template: "https://in.pinterest.com/search/pins/?q={query}" },
+  {"id":"pinterest-us","name":"Pinterest · 美国／国际（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://www.pinterest.com/search/pins/?q={query}"},
+  {"id":"pinterest-uk","name":"Pinterest · 英国（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://uk.pinterest.com/search/pins/?q={query}"},
+  {"id":"pinterest-de","name":"Pinterest · 德国（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://de.pinterest.com/search/pins/?q={query}"},
+  {"id":"pinterest-fr","name":"Pinterest · 法国（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://fr.pinterest.com/search/pins/?q={query}"},
+  {"id":"pinterest-jp","name":"Pinterest · 日本（试验）","category":"keyword","mode":"keyword","color":"#e60023","regionCandidate":true,"template":"https://jp.pinterest.com/search/pins/?q={query}"},
   { id: "mungfali", name: "Mungfali", category: "keyword", mode: "keyword", color: "#d95c39", template: "https://mungfali.com/explore.php?q={query}" },
   { id: "xiaohongshu", name: "小红书", category: "keyword", mode: "keyword", color: "#ff2442", template: "https://www.xiaohongshu.com/search_result?keyword={query}&source=web_search_result_notes" },
   { id: "huaban", name: "花瓣", category: "keyword", mode: "keyword", color: "#ea4c3b", template: "https://huaban.com/search?q={query}" },
@@ -79,6 +110,30 @@ const ENGINE_CATALOG = [
   { id: "znzmo-cad", name: "知末 CAD", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/cad.html?keyword={query}" },
   { id: "znzmo-picture", name: "知末 图片", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/picture.html?keyword={query}" }
 ];
+
+function jingsouManagedSiteKey(engine) {
+ if(!engine._builtin)return null;
+ const id=engine.id;
+ let m;
+ if((m=/^google-lens(?:-(hk|jp|uk|de|fr|ca|au))?$/.exec(id)))return "google:"+(m[1]||"default");
+ if((m=/^google(?:-(hk|jp|uk|de|fr|ca|au))?-images$/.exec(id)))return "google:"+(m[1]||"default");
+ if((m=/^yandex(?:-(ru|tr|kz|by|uz|az|ge|md|am))?(?:-images)?$/.exec(id)))return "yandex:"+(m[1]||"default");
+ if((m=/^bing-(?:visual|images)(?:-(us|uk|de|fr|jp|ca|au|hk))?$/.exec(id)))return "bing:"+(m[1]||"default");
+ if((m=/^pinterest(?:-lens)?(?:-(us|uk|de|fr|jp))?$/.exec(id)))return "pinterest:"+(m[1]||"default");
+ const exact={"baidu":"baidu","baidu-images":"baidu","sogou-visual":"sogou","sogou-images":"sogou","3d66-image":"3d66","3d66":"3d66","jjkjnet-visual":"jjkjnet","jjkjnet":"jjkjnet","znzmo-visual":"znzmo-su","znzmo-su":"znzmo-su"};
+ return Object.prototype.hasOwnProperty.call(exact,id)?exact[id]:null;
+}
+
+function jingsouManagedSiteGroup(engine,assignments,catalog=ENGINE_CATALOG){
+ const own=engine.groupPath||assignments?.[engine.id]||"";
+ const actual=catalog.find(x=>x.id===engine.id);
+ if(!actual||actual.category!==engine.category)return own;
+ const key=jingsouManagedSiteKey({...actual,_builtin:true});
+ if(!key)return own;
+ const peers=catalog.filter(x=>jingsouManagedSiteKey({...x,_builtin:true})===key);
+ const preferred=peers.find(x=>x.category!=="reverse")||peers[0];
+ return assignments?.[preferred.id]||peers.map(x=>assignments?.[x.id]).find(Boolean)||own;
+}
 
 const DEFAULT_ENABLED = {
   reverse: ["google-lens", "google-lens-hk", "google-lens-jp", "google-lens-uk", "google-lens-de", "bing-visual", "yandex", "yandex-ru", "yandex-tr", "yandex-kz", "yandex-by", "yandex-uz", "yandex-az", "yandex-md", "yandex-am", "tineye", "baidu", "lenso", "pinterest-lens", "lianty", "3d66-image", "sogou-visual"],

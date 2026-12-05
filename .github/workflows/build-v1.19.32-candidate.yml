@@ -1,0 +1,227 @@
+name: JingSou v1.20.0 RC6.1 selected-image 14MiB upload repair and privacy regression
+on:
+  push:
+    branches:
+      - fix/v1.19.32-groups-guide-history
+      - feature/v1.20-progressive-quality-performance
+    paths:
+      - .github/workflows/build-v1.19.32-candidate.yml
+      - gallery-quality.js
+      - selected-image-preparer.js
+      - scripts/v1.20-rc6-selected-image-large-test.mjs
+      - scripts/v1.19.30-yandex-selected-reupload-test.mjs
+      - scripts/v1.20-rc4-2-cdn-probe-test.mjs
+      - quality-core.js
+      - quality-manager.js
+      - scripts/v1.19.28-quality-test.mjs
+      - scripts/v1.20-rc4-3-download-byte-readback-test.mjs
+      - metrics/ab-comparison.js
+      - adaptive-search-scheduler.js
+      - scripts/v1.20-rc5-1-direct-slots-test.mjs
+      - scripts/v1.19.32-concurrency-test.mjs
+      - scripts/v1.20-rc5-2-first-fold-test.mjs
+      - diagnostic-rc6.js
+      - release-gate.js
+      - scripts/v1.20-rc6-triage-gate-test.mjs
+      - scripts/evaluate-release-gate.mjs
+      - scripts/v1.20-rc4-4-ab-metrics-test.mjs
+      - scripts/compare-imgscope.mjs
+      - adapters/visual-entry.js
+      - adapters/upload-confirmation.js
+      - adapters/result-confirmation.js
+      - search-result-readiness.js
+      - scripts/v1.20-rc4-1-srcset-parser-test.mjs
+      - scripts/v1.20-rc3-2-confirmation-test.mjs
+      - scripts/v1.20-rc3-3-safe-retry-test.mjs
+      - scripts/v1.20-rc3-4-result-proof-test.mjs
+      - scripts/v1.20-rc3-5-bugchain-audit-test.mjs
+      - scripts/v1.20-rc3-1-entry-browser-test.mjs
+      - adapters/upload-runtime.js
+      - adapters/upload-rules.js
+      - scripts/v1.20-rc2-region-upload-wait-test.mjs
+      - scripts/v1.20-rc2-visual-entry-browser-test.mjs
+      - gallery-hd-progress.js
+      - scripts/v1.20-rc2-hd-progress-test.mjs
+      - gallery-cross-engine.js
+      - gallery-grid-reconcile.js
+      - scripts/v1.20-progressive-dom-browser-test.mjs
+      - scripts/v1.20-first-visible-metric-test.mjs
+      - scripts/v1.20-imgscope-progressive-parity-test.mjs
+      - scripts/v1.20-imgscope-metadata-parity-test.mjs
+      - scripts/v1.20-imgscope-hit-rate-test.mjs
+      - scripts/v1.20-rc-selected-source-test.mjs
+      - scripts/v1.20-rc2-user-bugchain-regression.mjs
+      - scripts/v1.20-rc-installed-extension-test.mjs
+      - scripts/build-test-package.py
+      - gallery.css
+      - scripts/v1.20-cross-engine-grouping-test.mjs
+      - gallery.js
+      - gallery.html
+      - gallery-sidebar-layout.css
+      - diagnostics.html
+      - diagnostics.js
+      - diagnostic-bugchain.js
+      - diagnostics.css
+      - options.html
+      - options.css
+      - options.js
+      - popup.js
+      - scripts/v1.20-bugchain-export-test.mjs
+      - scripts/v1.20-responsive-candidate-persistence-test.mjs
+      - scripts/v1.20-site-group-test.mjs
+      - scripts/v1.20-group-palette-browser-test.mjs
+      - background.js
+      - scripts/v1.19.32-remediation-test.mjs
+      - scripts/v1.19.32-ui-group-regression-test.mjs
+      - adaptive-search-scheduler.js
+      - search-continuation.js
+      - scripts/v1.20-quality-performance-test.mjs
+      - scripts/v1.20-observability-regression-test.mjs
+      - scripts/v1.20-original-candidate-fallback-test.mjs
+      - scripts/v1.20-gallery-browser-test.mjs
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Audit and test first including high-resolution gallery regression
+        run: |
+          set -euo pipefail
+          node scripts/audit.mjs
+          find . -type f -name '*.js' -not -path './vendor/*' -not -path './dist/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+          node scripts/v1.19.32-remediation-test.mjs
+          node scripts/v1.19.32-concurrency-test.mjs
+          node scripts/v1.19.32-ui-group-regression-test.mjs
+          node scripts/v1.19.30-continuation-test.mjs
+          node scripts/v1.19.30-virtual-grid-test.mjs
+          node scripts/v1.19.30-unified-pagination-test.mjs
+          node scripts/v1.20-quality-performance-test.mjs
+          node scripts/v1.20-observability-regression-test.mjs
+          node scripts/v1.20-original-candidate-fallback-test.mjs
+          node scripts/v1.20-rc2-hd-progress-test.mjs
+          node scripts/v1.20-rc2-region-upload-wait-test.mjs
+          node scripts/v1.20-rc3-2-confirmation-test.mjs
+          node scripts/v1.20-rc3-3-safe-retry-test.mjs
+          node scripts/v1.20-rc3-4-result-proof-test.mjs
+          node scripts/v1.20-rc3-5-bugchain-audit-test.mjs
+          node scripts/v1.20-rc4-1-srcset-parser-test.mjs
+          node scripts/v1.20-rc4-2-cdn-probe-test.mjs
+          node scripts/v1.19.28-quality-test.mjs
+          node scripts/v1.20-rc4-3-download-byte-readback-test.mjs
+          node scripts/v1.20-rc4-4-ab-metrics-test.mjs
+          node scripts/v1.20-rc5-1-direct-slots-test.mjs
+          node scripts/v1.20-rc5-2-first-fold-test.mjs
+          node scripts/v1.20-rc6-triage-gate-test.mjs
+          node scripts/v1.19.30-yandex-selected-reupload-test.mjs
+          node scripts/v1.20-rc6-selected-image-large-test.mjs
+          node scripts/v1.20-bugchain-export-test.mjs
+          node scripts/v1.20-responsive-candidate-persistence-test.mjs
+          node scripts/v1.20-cross-engine-grouping-test.mjs
+          node scripts/v1.20-first-visible-metric-test.mjs
+          node scripts/v1.20-imgscope-progressive-parity-test.mjs
+          node scripts/v1.20-imgscope-metadata-parity-test.mjs
+          node scripts/v1.20-imgscope-hit-rate-test.mjs
+          node scripts/v1.20-rc-selected-source-test.mjs
+          node scripts/v1.20-rc2-user-bugchain-regression.mjs
+          node scripts/v1.20-site-group-test.mjs
+          node scripts/p0-permissions-test.mjs
+          node scripts/f4-runtime-test.mjs
+      - name: Chromium sidebar visual regression
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/jingsou-playwright" playwright@1.57.0
+          "$RUNNER_TEMP/jingsou-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-gallery-browser-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-group-palette-browser-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-progressive-dom-browser-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc2-visual-entry-browser-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc3-1-entry-browser-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc5-2-first-fold-test.mjs
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" node scripts/v1.20-rc6-selected-image-large-test.mjs
+      - name: Generate owned icons and branch-only RC6 test manifest
+        run: |
+          set -euo pipefail
+          python scripts/generate_jingsou_icons.py
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=Path('manifest.json')
+          m=json.loads(p.read_text('utf-8'))
+          assert m['name']=='镜搜'
+          assert m['version']=='1.19.31', 'source branch must remain rollback baseline'
+          is_rc=os.environ.get('GITHUB_REF_NAME')=='feature/v1.20-progressive-quality-performance'
+          m['version']='1.20.0' if is_rc else '1.19.32'
+          m['description']=('镜搜 v1.20.0 RC6.1：14MiB 原图自动生成识图上传副本、空响应区分及脱敏诊断（TEST-ONLY）'
+            if is_rc else '镜搜 v1.19.32：自适应多引擎搜索、高清原图核验与分组管理（实机待验收候选版）')
+          p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          PY
+      - name: Package with exact source SHA and actual replacement icon assets
+        env:
+          JINGSOU_RELEASE_CHANNEL: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'rc6' || 'test' }}
+        run: |
+          set -euo pipefail
+          python scripts/build-test-package.py --output build --name jingsou
+          python - <<'PY'
+          import json,hashlib,zipfile,struct,pathlib,subprocess
+          import os
+          expected='1.20.0' if os.environ.get('JINGSOU_RELEASE_CHANNEL') in ('rc1','rc2','rc3','rc4','rc5','rc6') else '1.19.32'
+          zpath=pathlib.Path('build/jingsou-'+expected+'-test-source.zip')
+          assert zpath.exists() and zpath.stat().st_size > 1000000
+          with zipfile.ZipFile(zpath) as z:
+              assert z.testzip() is None
+              m=json.loads(z.read('manifest.json'))
+              ident=json.loads(z.read('BUILD-IDENTITY.json'))
+              sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+              assert m['name']=='镜搜' and m['version']==expected
+              assert ident['test_only'] is True and ident['source_commit']==sha
+              assert ident['release_channel']==os.environ.get('JINGSOU_RELEASE_CHANNEL')
+              if expected=='1.20.0':
+                  channel=os.environ.get('JINGSOU_RELEASE_CHANNEL')
+                  assert ('-'+channel.replace('rc','rc.')+'+test.') in m.get('version_name','')
+              else:
+                  assert '-rc.1' not in m.get('version_name','') and '-rc.2' not in m.get('version_name','')
+              assert 'adaptive-search-scheduler.js' in z.namelist()
+              assert 'gallery-quality.js' in z.namelist()
+              for size in (16,32,128):
+                  path='icons/icon'+str(size)+'.png'
+                  png=z.read(path)
+                  assert png[:8]==bytes([137,80,78,71,13,10,26,10])
+                  assert struct.unpack('!II',png[16:24])==(size,size)
+                  assert m['icons'][str(size)]==path
+                  assert m['action']['default_icon'][str(size)]==path
+                  assert png==pathlib.Path(path).read_bytes()
+              print('CANDIDATE_ZIP_OK',sha,hashlib.sha256(zpath.read_bytes()).hexdigest())
+          PY
+      - name: Install unpacked candidate into real headless Chromium (MV3 smoke)
+        env:
+          JINGSOU_TEST_VERSION: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && '1.20.0' || '1.19.32' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jingsou-candidate-unpacked"
+          python - <<'PY'
+          import glob,zipfile,os
+          paths=glob.glob('build/jingsou-*-test-source.zip')
+          assert len(paths)==1,paths
+          with zipfile.ZipFile(paths[0]) as bundle:
+              assert bundle.testzip() is None
+              bundle.extractall(os.path.join(os.environ['RUNNER_TEMP'],'jingsou-candidate-unpacked'))
+          PY
+          PLAYWRIGHT_ENTRY="$RUNNER_TEMP/jingsou-playwright/node_modules/playwright/index.mjs" JINGSOU_UNPACKED_PATH="$RUNNER_TEMP/jingsou-candidate-unpacked" node scripts/v1.20-rc-installed-extension-test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.ref_name == 'feature/v1.20-progressive-quality-performance' && 'jingsou-v1.20.0-RC6.1-HOTFIX-TEST-ONLY' || 'jingsou-v1.19.32-candidate-TEST-ONLY' }}
+          path: |
+            build/jingsou-*-test-source.zip
+            build/BUILD-REPORT.json
+          if-no-files-found: error
+          retention-days: 30

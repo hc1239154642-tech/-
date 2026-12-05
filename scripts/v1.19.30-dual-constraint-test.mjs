@@ -22,5 +22,5 @@ for(const id of ["keywordImageFile","dualAiKeywords","dualRequireBoth","dualPrev
 assert.match(html,/dual-search\.js/);
 assert.match(js,/sourceImage: state\.tab === "reverse" \?/);
 assert.match(js,/const found=await recognizeImage/);
-assert.match(js,/JingSouDualSearch\.combine/);
+assert.match(js,/JingSouDualSearch\.planBatch/);
 console.log("PASS dual keyword planner: edits, combined constraints, missing terms, query caps, UI wiring; real browser AI/site results still require acceptance.");

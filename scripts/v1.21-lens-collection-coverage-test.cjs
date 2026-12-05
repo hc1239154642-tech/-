@@ -1,0 +1,42 @@
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const A=require("../search-continuation.js"),R=require("../search-result-readiness.js");
+const bg=fs.readFileSync("background.js","utf8");
+const a=bg.indexOf("async function collectLensViewportBatches("),b=bg.indexOf("// Google Lens may virtualize previous screens.",a),start=bg.indexOf("    const googleRealImage ="),end=bg.indexOf("    if (googleResults) {",start);
+assert.ok(a>=0&&b>a&&start>=0&&end>start);
+function makeSweep(source,A,R,scenario){
+ let pos=scenario.initial||0,moves=0,waits=0,current="https://www.google.com/search?udm=26&vsrid=abc",atEndSamples=0,reads=0;
+ const published=[],engine={id:"google-lens",name:"Google Lens"};
+ const images=ids=>ids.map(i=>({url:"https://img.test/"+i+".jpg"}));
+ const chrome={scripting:{executeScript:async({args})=>{
+   moves++;const before=pos;pos=args[0]?0:Math.min(scenario.end,pos+1);
+   return [{result:{moved:pos!==before,atEnd:pos===scenario.end}}];
+ }}};
+ const collect=async()=>{
+  reads++;if(scenario.changeAt===reads)current="https://www.google.com/search?udm=26&vsrid=other";
+  if(pos===scenario.end)atEndSamples++;
+  if(scenario.empty)return [];
+  return images(pos===scenario.end&&atEndSamples>=3?[pos*2,pos*2+1,99,100]:[pos*2,pos*2+1]);
+ };
+ const run=new Function("requireCollectorTab","JingSouResultReadiness","collectImagesFromTab","JingSouSearchContinuation","chrome","setTimeout",source+"\nreturn collectLensViewportBatches;")(async()=>({url:current}),R,collect,A,chrome,fn=>{waits++;fn();});
+ return {run:()=>run(1,engine,{primeScroll:scenario.prime!==false,resumeSweep:!!scenario.resume,onIntermediate:async rows=>published.push(...rows)}),stats:()=>({moves,waits,reads,published})};
+}
+async function testCases(source,previewSrc,A,R){
+ const assert=(x,m)=>{if(!x)throw Error(m)};
+ let count=0;
+ for(const end of [0,1,2,8,16])for(const initial of [...new Set([0,Math.floor(end/2),end])])for(const prime of [true,false]){
+  const f=makeSweep(source,A,R,{end,initial,prime,resume:!prime});const got=await f.run();const expected=[];
+  for(let pos=prime?0:initial;pos<=end;pos++)expected.push(pos*2,pos*2+1);expected.push(99,100);
+  const ids=got.map(x=>Number(x.url.match(/\/(\d+)\.jpg$/)[1]));
+  assert(ids.length===new Set(ids).size,"duplicate");
+  assert(expected.every(i=>ids.includes(i)),"missed virtual or late images "+JSON.stringify({end,initial,prime,ids,expected}));
+  assert(f.stats().published.length===got.length,"progress publication");count++;
+ }
+ for(const changeAt of [1,2,4]){const f=makeSweep(source,A,R,{end:8,changeAt});let failed=false;try{await f.run()}catch(e){failed=/RESULT_CONTEXT_CHANGED/.test(e.message)}assert(failed,"context guard");count++;}
+ const f=makeSweep(source,A,R,{end:3,empty:true});let failed=false;try{await f.run()}catch(e){failed=/未采集到图片/.test(e.message)}assert(failed,"empty must fail");count++;
+ const choose=new Function("imageUrl","bestSrcsetUrl",previewSrc+"\nreturn googlePreview;")(x=>typeof x==="string"?x:"",()=> "");
+ const img=(src,w,h,attrs={})=>({currentSrc:src,naturalWidth:w,naturalHeight:h,getAttribute:k=>attrs[k]||""});
+ for(const [i,expected] of [[img("data:image/gif;base64,AAA",1,1),""] ,[img("https://example.test/placeholder.png",0,0,{"data-src":"https://img.test/real.jpg"}),"https://img.test/real.jpg"],[img("https://img.test/real.jpg",0,0),"https://img.test/real.jpg"],[img("https://img.test/real.jpg",300,200),"https://img.test/real.jpg"],[img("https://example.test/blank.png",0,0),""]]){assert(choose(i)===expected,"preview "+expected);count++;}
+ for(const id of ["google-lens","google-lens-hk","bing-visual"]){let batch=0;const a=await A.collect(1,{id}, {currentUrl:async()=>"https://example.test/search",pagination:async()=>[],collect:async()=>batch===0?[{url:"https://img.test/first.jpg"}]:batch===3?[{url:"https://img.test/late.jpg"}]:[],advanceDynamic:async()=>{batch++;return {advanced:true}}},{maxPages:5});assert(a.images.length===(id.startsWith("google-lens")?2:1),"empty tolerance "+id);count++;}
+ return count;
+}
+test("Lens viewport collection: virtual slices, delayed images, placeholder exclusion, route change and bounded retry",async()=>assert.equal(await testCases(bg.slice(a,b),bg.slice(start,end),A,R),36));

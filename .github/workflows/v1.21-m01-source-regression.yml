@@ -1,0 +1,92 @@
+name: JingSou v1.21 M01–M08 source regression (not a release)
+on:
+  push:
+    branches:
+      - feat/v1.21.0-alpha.2-m01-engine-adapters
+      - feat/v1.21-m02-adaptive-scheduler
+      - feat/v1.21-m03-original-image-quality
+      - feat/v1.21-m04-progressive-gallery
+      - feat/v1.21-m05-cross-engine-aggregation
+      - feat/v1.21-m06-second-search-loop
+      - feat/v1.21-m07-engine-configuration
+      - feat/v1.21-m08-landscape-materials
+  pull_request:
+    branches:
+      - main
+      - fix/v1.20.4-keyword-second-search-gallery
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner started
+        run: |
+          printf 'RUNNER_STARTED=1\\nRUN_ID=%s\\nSOURCE_SHA=%s\\n' "$GITHUB_RUN_ID" "$GITHUB_SHA"
+  verify-source:
+    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'feat/v1.21.0-alpha.2-m01-engine-adapters' || startsWith(github.head_ref, 'feat/v1.21-m0')))
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Record exact source and runtime
+        run: |
+          git rev-parse HEAD
+          node --version
+          python --version
+      - name: All runtime JS syntax checks
+        run: |
+          set -euo pipefail
+          python -m json.tool manifest.json >/dev/null
+          find . -type f -name '*.js' -not -path './dist/*' -not -path './vendor/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Run full inherited and M01-M08 regression with per-test evidence
+        env:
+          JINGSOU_TEST_REPORT_DIR: ${{ runner.temp }}/jingsou-regression
+        run: |
+          set -euo pipefail
+          node scripts/run-v1.21-full-regression.cjs
+      - name: Upload regression evidence even on test failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-m01-m08-regression-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/jingsou-regression/
+          if-no-files-found: warn
+      - name: Determine frozen M-node package identity
+        id: module
+        shell: bash
+        env:
+          SOURCE_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$SOURCE_BRANCH" in
+            feat/v1.21.0-alpha.2-m01-*) MODULE=M01 ;;
+            feat/v1.21-m0[2-8]-*) NODE="${SOURCE_BRANCH#feat/v1.21-m}"; MODULE="M${NODE%%-*}" ;;
+            *) echo "Unrecognized M-node branch: $SOURCE_BRANCH" >&2; exit 1 ;;
+          esac
+          case "$MODULE" in M01|M02|M03|M04|M05|M06|M07|M08) ;; *) exit 1 ;; esac
+          echo "module=$MODULE" >> "$GITHUB_OUTPUT"
+          echo "package_name=jingsou-${MODULE,,}" >> "$GITHUB_OUTPUT"
+      - name: Build exact-source TEST-ONLY candidate
+        env:
+          EXPECTED_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          JINGSOU_RELEASE_CHANNEL: test
+        run: |
+          set -euo pipefail
+          python scripts/build-test-package.py --output "${RUNNER_TEMP}/jingsou-test" --name "${{ steps.module.outputs.package_name }}" --module "${{ steps.module.outputs.module }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-${{ steps.module.outputs.module }}-test-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/jingsou-test/
+          if-no-files-found: error

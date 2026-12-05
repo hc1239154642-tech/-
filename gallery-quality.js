@@ -1,0 +1,230 @@
+/* Gallery quality classification; visual evidence is not inferred from a URL.
+ * A missing preview size or an unverified original is a CANDIDATE, not failure.
+ */
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouGalleryQuality=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+const MIN_LARGE_PIXELS=4000000;
+function positive(v){if(typeof v!=="number"&&!(typeof v==="string"&&/^\d+$/.test(v.trim())))return 0;const n=Number(v);return Number.isSafeInteger(n)&&n>0?n:0;}
+function measuredPixels(w,h){return Number.isSafeInteger(w)&&w>0&&Number.isSafeInteger(h)&&h>0&&Number.isSafeInteger(w*h)?w*h:0;}
+function probeFailureCategory(error){
+ // Browser image loading hides HTTP response codes. Never fabricate a 403/404:
+ // if the loader cannot prove a status, classify only as blocked/unavailable.
+ const code=String(error?.code||error?.message||error||"").toUpperCase().slice(0,180);
+ if(/INVALID_ORIGINAL_URL|UNSAFE_URL/.test(code))return "INVALID_URL";
+ if(/NO_VALID_PIXELS|INVALID_DIMENSIONS/.test(code))return "INVALID_PIXELS";
+ if(/TIMEOUT/.test(code))return "TIMEOUT";
+ if(/\b(?:HTTP_?404|HTTP_?410|EXPIRED_CDN)\b/.test(code))return "EXPIRED_CDN";
+ if(/\b(?:HTTP_?401|HTTP_?403)\b/.test(code))return "ACCESS_DENIED";
+ if(/IMAGE_LOAD_FAILED|BLOCKED|NETWORK|UNAVAILABLE|FAILED/.test(code))return "IMAGE_UNAVAILABLE";
+ return "UNCLASSIFIED_FAILURE";
+}
+function candidates(image){
+ const preview=String(image?.url||"").trim();
+ const sources=[image?.originalCandidateUrl,image?.originalUrl,
+   ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
+   ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
+ const seen=new Set(),urls=[];
+ for(const entry of sources){
+   const raw=String(entry||"").trim();
+   if(!raw||raw===preview||seen.has(raw))continue;
+   try{
+     const u=new URL(raw);
+     if(u.protocol!=="https:"||u.username||u.password||
+        /^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(u.hostname))continue;
+   }catch{continue;}
+   seen.add(raw);urls.push(raw);
+ }
+ return urls;
+}
+function verifiedOriginalMatches(image){
+ const url=String(image?.verifiedOriginalUrl||"").trim();
+ if(image?.originalVerified!==true||!url||!measuredPixels(image.originalWidth,image.originalHeight))return false;
+ // Verification belongs to the CURRENT preferred URL, not an old variant
+ // retained in originalCandidateUrls after an engine refresh.
+ // Legacy dimensions without verifiedOriginalUrl cannot prove original quality.
+ const current=chooseOriginalCandidate(image);
+ return current.status==="candidate"&&current.url===url;
+}
+function effectiveDimensions(image){
+ const originalVerified=image?.originalVerified===true;
+ const originalWidth=positive(image?.originalWidth),originalHeight=positive(image?.originalHeight);
+ if(originalVerified&&verifiedOriginalMatches(image)&&originalWidth&&originalHeight)
+   return {width:originalWidth,height:originalHeight,source:"verified-original"};
+ const width=positive(image?.width),height=positive(image?.height);
+ if(width&&height&&!measuredPixels(width,height))return {width:0,height:0,source:"preview"};
+ return {width,height,source:"preview"};
+}
+function classify(image,minPixels=MIN_LARGE_PIXELS){
+ const previewPixels=measuredPixels(positive(image?.width),positive(image?.height));
+ const originalPixels=measuredPixels(positive(image?.originalWidth),positive(image?.originalHeight));
+ const verified=verifiedOriginalMatches(image)&&originalPixels>0;
+ const distinct=candidates(image).length>0;
+ if(verified&&originalPixels>=minPixels)return {status:"verified-large",pixels:originalPixels};
+ if(previewPixels>=minPixels)return {status:"preview-large",pixels:previewPixels};
+ // A legacy claimed-large original without URL is unverified evidence, not
+ // proof of 4MP and not proof that the image is below threshold.
+ if(!verified&&(distinct||!previewPixels||originalPixels>=minPixels))
+   return {status:"unverified-candidate",pixels:previewPixels};
+ return {status:"below-threshold",pixels:Math.max(previewPixels,originalPixels)};
+}
+function keepLarge(image,minPixels=MIN_LARGE_PIXELS){
+ return classify(image,minPixels).status!=="below-threshold";
+}
+function explain(items,minPixels=MIN_LARGE_PIXELS){
+ const counts={"verified-large":0,"preview-large":0,"unverified-candidate":0,"below-threshold":0};
+ for(const item of items||[])counts[classify(item,minPixels).status]++;
+ return {...counts,total:(items||[]).length};
+}
+function chooseOriginalCandidate(image){
+ const urls=candidates(image);
+ if(!urls.length){
+   const preview=String(image?.url||"").trim();
+   const sources=[image?.originalCandidateUrl,image?.originalUrl,
+     ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
+     ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
+   const hasDistinct=sources.some(raw=>String(raw||"").trim()&&String(raw).trim()!==preview);
+   return {url:"",urls:[],status:hasDistinct?"unsupported-url":"no-distinct-original",
+     reason:hasDistinct?"原图链接不受支持或不安全，无法核验":
+       "没有独立、可安全核验的 HTTPS 原图候选，不能凭缩略图推断高清"};
+ }
+ return {url:urls[0],urls,status:"candidate",
+   reason:"存在 "+urls.length+" 个原图候选，需读取实际像素后才能判定是否高清"};
+}
+
+// Sequential fallback across a capped set of distinct HTTPS original candidates.
+// A visible thumbnail or image-size field is never accepted as original proof.
+async function verifyCandidates(image,loader,{maxCandidates=3,minPixels=MIN_LARGE_PIXELS,isCancelled=()=>false}={}){
+ if(typeof loader!=="function")throw new TypeError("loader must be a function");
+ if(isCancelled())return {status:"cancelled",attempted:0,failed:0,reason:"任务切换，停止核验"};
+ const selected=chooseOriginalCandidate(image);
+ if(selected.status!=="candidate")return {status:"no-original",attempted:0,failed:0,
+   reason:selected.reason,urls:[]};
+ const limit=Math.max(1,Math.min(3,Math.floor(Number(maxCandidates)||3)));
+ const urls=selected.urls.slice(0,limit);
+ let attempted=0,failed=0,best=null;
+ const failures={};
+ const recordFailure=category=>{failed++;failures[category]=(failures[category]||0)+1;};
+ for(const url of urls){
+   if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
+   attempted++;
+   try{
+     const loaded=await loader(url);
+     if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
+     const decision=verifiedDecision(loaded?.width,loaded?.height,minPixels);
+     if(decision.status==="unverified"){recordFailure("INVALID_PIXELS");continue;}
+     const entry={url,width:decision.width,height:decision.height,pixels:decision.pixels,
+       status:decision.status};
+     if(!best||entry.pixels>best.pixels)best=entry;
+     if(entry.status==="verified-large")break;
+   }catch(error){
+     if(isCancelled())return {status:"cancelled",attempted,failed,reason:"任务切换，停止核验"};
+     recordFailure(probeFailureCategory(error));
+   }
+ }
+ if(best)return {...best,attempted,failed,failureCategories:failures,reason:best.status==="verified-large"?
+   "已读取实际原图像素，达到4MP门槛":"已读取实际原图像素，但未达到4MP门槛"};
+ return {status:"unverified",attempted,failed,failureCategories:failures,
+   reason:"已尝试 "+attempted+" 个原图候选，均未能读取有效像素；不代表图片质量低"};
+}
+function dominantProbeFailure(categories){
+ const rows=Object.entries(categories||{}).filter(([key,count])=>
+   /^[A-Z_]{3,35}$/.test(key)&&Number(count)>0)
+   .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ return rows[0]?.[0]||"";
+}
+function candidateKey(image){const selected=chooseOriginalCandidate(image);return JSON.stringify([selected.status,selected.urls]);}
+function verificationPatch(image,checked){
+ if(checked?.status==="verified-large"||checked?.status==="verified-below-threshold"){
+   const existing=candidates(image);
+   if(!existing.includes(checked.url)||!measuredPixels(checked.width,checked.height))return {};
+   const ordered=[checked.url,...existing.filter(url=>url!==checked.url)];
+   return {originalCandidateUrl:checked.url,originalCandidateUrls:ordered,
+     originalVerificationInputKey:candidateKey(image),
+     originalWidth:checked.width,originalHeight:checked.height,
+     originalVerified:true,verifiedOriginalUrl:checked.url,
+     originalVerificationStatus:checked.status,
+     originalVerificationFailure:dominantProbeFailure(checked.failureCategories),
+     originalVerificationReason:checked.reason};
+ }
+ if(checked?.status==="cancelled")return {};
+ return {originalVerified:false,verifiedOriginalUrl:"",originalVerificationInputKey:"",
+   originalVerificationCandidateKey:candidateKey(image),
+   originalVerificationFailure:dominantProbeFailure(checked?.failureCategories),
+   originalVerificationStatus:checked?.status||"unverified",
+   originalVerificationReason:String(checked?.reason||"原图未核验").slice(0,180)};
+}
+
+// A progressive refresh must not erase already saved audit evidence for the
+// same card. The input candidate fingerprint also covers promoted fallbacks.
+function retainAudit(fresh,saved){
+ if(!fresh?.resultId||fresh.resultId!==saved?.resultId||fresh.url!==saved.url||fresh.engineId!==saved.engineId)return fresh;
+ const freshKey=candidateKey(fresh),savedKey=candidateKey(saved);
+ if(freshKey!==savedKey&&freshKey!==saved.originalVerificationInputKey)return fresh;
+ if(verifiedOriginalMatches(saved)){
+   const patch=verificationPatch(fresh,{status:verifiedDecision(saved.originalWidth,saved.originalHeight).status,
+     url:saved.verifiedOriginalUrl,width:saved.originalWidth,height:saved.originalHeight,
+     reason:saved.originalVerificationReason});
+   if(!patch.originalVerified)return fresh;
+   return {...fresh,...patch,originalVerificationFailure:saved.originalVerificationFailure||""};
+ }
+ if(!verifiedOriginalMatches(fresh)&&["unverified","no-original"].includes(saved.originalVerificationStatus)&&
+    freshKey===savedKey&&(saved.originalVerificationCandidateKey===freshKey||
+      saved.originalVerificationCandidateKey===JSON.stringify(candidates(fresh)))){
+   return {...fresh,...verificationPatch(fresh,{status:saved.originalVerificationStatus,reason:saved.originalVerificationReason}),
+     originalVerificationFailure:saved.originalVerificationFailure||""};
+ }
+ return fresh;
+}
+// Bounded async pool: preserve input order while limiting simultaneous remote reads.
+async function mapLimit(items,limit,worker){
+ const list=Array.isArray(items)?items:[];
+ if(typeof worker!=="function")throw new TypeError("worker must be a function");
+ if(!list.length)return [];
+ const numericLimit=typeof limit==="number"&&Number.isFinite(limit)?Math.floor(limit):1;
+ const concurrency=Math.max(1,Math.min(3,list.length,numericLimit));
+ const results=new Array(list.length);let cursor=0;
+ async function run(){
+  while(true){
+   const index=cursor++;
+   if(index>=list.length)return;
+   results[index]=await worker(list[index],index);
+  }
+ }
+ await Promise.all(Array.from({length:concurrency},run));
+ return results;
+}
+
+function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
+ const w=width,h=height,pixels=measuredPixels(w,h);
+ if(!pixels)return {status:"unverified",pixels:0};
+ return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
+   width:w,height:h};
+}
+// Audit in bounded batches. Already-attempted images are not repeatedly
+// fetched without user selection; selecting cards explicitly permits retry.
+function selectAuditBatch(visible,selected,identify,{limit=30}={}){
+ const images=Array.isArray(visible)?visible:[];
+ const chosen=new Set(selected||[]);
+ const hasSelection=images.some(image=>chosen.has(identify(image)));
+ const untested=image=>{
+   if(verifiedOriginalMatches(image))return false;
+   // A stale or incomplete positive audit cannot exclude the new preferred image.
+   if(image?.originalVerified===true)return true;
+   if(image?.originalVerificationStatus==="no-original"&&candidates(image).length>0)return true;
+   if(typeof image?.originalVerificationCandidateKey==="string"&&
+      image.originalVerificationCandidateKey!==candidateKey(image)&&
+      image.originalVerificationCandidateKey!==JSON.stringify(candidates(image)))return true;
+   return !["unverified","no-original","verified-below-threshold","verified-large"].includes(
+     String(image?.originalVerificationStatus||""));
+ };
+ const explicit=images.filter(image=>chosen.has(identify(image)));
+ // With >30 selected images, finish untested selections first; when all have
+ // been attempted, an explicit subsequent click permits full manual retries.
+ const pending=explicit.filter(untested);
+ const auditTargets=hasSelection?(pending.length?pending:explicit):images.filter(untested);
+ const cap=Math.max(1,Math.min(30,Math.floor(Number(limit)||30)));
+ return {targets:auditTargets.slice(0,cap),remaining:Math.max(0,auditTargets.length-cap),
+   eligible:auditTargets.length,selected:hasSelection};
+}
+return {retainAudit,candidateKey,selectAuditBatch,classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifyCandidates,verificationPatch,verifiedDecision,probeFailureCategory,dominantProbeFailure,mapLimit,MIN_LARGE_PIXELS};
+});

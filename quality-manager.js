@@ -14,8 +14,8 @@ function saveBlob(name,type,content){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 function statusLabel(g){
-  if(g.verified)return "本地像素核验通过（原图真实性未证明）";
-  if(g.completed)return "下载完成 · 本地质量待核验";
+  if(g.verified)return "本地文件回读通过：下载字节数、格式与像素一致（原图来源未证明）";
+  if(g.completed)return "浏览器报告下载完成 · 磁盘文件仍待核验";
   if(g.failed)return "失败 / 中断";
   return "排队 / 下载中";
 }
@@ -60,7 +60,7 @@ function render(){
         const opt=el("option",String(a.downloadId));opt.value=String(a.downloadId);sel.append(opt);
       }
       const input=el("input");input.type="file";input.accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp";
-      const output=el("span","请明确选择与该下载 ID 对应的本地文件。不会上传图片。");
+      const output=el("span","先在浏览器下载记录中确认实际完成，再选择与该 ID 相符的磁盘图片；必须核对下载字节数、文件头及解码像素，不会上传图片。");
       input.addEventListener("change",async()=>{
         const f=input.files?.[0];if(!f)return;
         let bitmap;
@@ -75,7 +75,7 @@ function render(){
           checks={...checks,[id]:result};
           if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.putCheck({...result,downloadId:Number(id)});
           await chrome.storage.local.set({downloadQualityChecks:checks});
-          output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · ${result.reason}`;
+          output.textContent=`${result.status} · ${result.width}×${result.height}px · ${format} · ${result.reason} · 来源真实性未证明`;
           render();
         }catch(e){output.textContent="核验失败："+String(e?.message||e);}
         finally{bitmap?.close?.();input.value="";}

@@ -1,1 +1,35 @@
 .keyword-reference{display:flex;gap:9px;align-items:center;margin:2px 0 10px;padding:7px;border:1px solid #cfe4f5;border-radius:7px;background:#f7fbff}.keyword-reference img{width:62px;height:48px;object-fit:cover;border-radius:4px;background:#e8edf5}.keyword-reference div{min-width:0;display:grid;gap:2px}.keyword-reference b{font-size:12px;color:#267bc1}.keyword-reference span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#7b8794}.keyword-reference button{justify-self:start;padding:2px 0;border:0;background:none;color:#6b7c93;font-size:11px;cursor:pointer}
+
+/* v1.20.2: the upload action belongs to the thumbnail slot. */
+#keywordPanel .keyword-reference[hidden],
+#keywordPanel .keyword-reference img[hidden],
+#keywordPanel #keywordReferenceDetails[hidden]{display:none!important}
+#keywordPanel .keyword-reference{display:flex;align-items:flex-start;gap:12px;padding:10px;min-height:82px}
+#keywordPanel .keyword-reference-preview{position:relative;display:flex;flex:0 0 66px;width:66px;height:66px;align-items:center;justify-content:center;border:1px dashed #9aa8c8;border-radius:8px;background:#f3f6fb;overflow:hidden}
+#keywordPanel .keyword-reference-preview img:not([hidden]){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#keywordPanel .keyword-reference-preview .keyword-add-image{position:relative;z-index:1;flex:none;width:34px;height:34px;min-width:34px;margin:0;background:rgba(255,255,255,.92);border:1px solid #9aa8c8;border-radius:8px;font-size:24px;line-height:1;color:#3556d1}
+#keywordPanel .keyword-reference-preview img:not([hidden]) + .keyword-add-image{position:absolute;right:3px;bottom:3px;width:25px;height:25px;min-width:25px;font-size:18px}
+#keywordPanel #keywordReferenceDetails{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+#keywordPanel #keywordReferenceDetails .actions{display:flex;flex-wrap:wrap;gap:8px}
+#keywordPanel #keywordReferenceDetails .actions button{white-space:normal;text-align:left}
+
+/* Explicit empty / loaded states: empty shows only +, loaded shows only image. */
+#keywordPanel .keyword-reference-preview #keywordAddImage {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;min-width:0;margin:0;padding:0;
+  border:0;border-radius:7px;background:transparent;overflow:hidden;
+  cursor:pointer;font-size:30px;color:#3556d1;
+}
+#keywordPanel .keyword-reference-preview #keywordAddImageSymbol {
+  display:flex;align-items:center;justify-content:center;width:34px;height:34px;
+  border:1px dashed #8fa0c9;border-radius:7px;
+}
+#keywordPanel .keyword-reference-preview #keywordAddImage.has-image #keywordAddImageSymbol {display:none}
+#keywordPanel .keyword-reference-preview #keywordReferenceImage:not([hidden]) {
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  object-fit:cover;border-radius:7px;
+}
+#keywordPanel .keyword-reference-preview #keywordAddImage.has-image:hover::after {
+  content:"更换";position:absolute;inset:auto 0 0;background:rgba(0,0,0,.58);
+  color:#fff;font-size:11px;text-align:center;padding:2px;
+}
