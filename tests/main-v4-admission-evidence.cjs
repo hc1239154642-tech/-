@@ -14,6 +14,9 @@ function exercise(G,A,clone){
  ['missing file',d=>d.rows[0].review_evidence[0].path='docs/evidence/missing.json',false],
  ['wrong digest',d=>d.rows[0].review_evidence[0].sha256='f'.repeat(64),false],
  ['duplicate proof',d=>d.rows[0].review_evidence.push(clone(d.rows[0].review_evidence[0])),false],
+ ['cross-group reused path and digest',d=>d.rows[2].review_evidence=[clone(d.rows[0].review_evidence[0])],false],
+ ['cross-group same digest different path',d=>{d.rows[2].review_evidence[0].sha256=d.rows[0].review_evidence[0].sha256;},false],
+ ['wrong review kind for source group',d=>d.rows[0].review_evidence[0].kind='host-review',false],
  ['unapproved type',d=>d.rows[0].review_evidence[0].kind='synthetic-pass',false],
  ['no host review',d=>d.rows[5].review_evidence[0].kind='source-review',false],
  ['no license review',d=>d.rows[11].review_evidence=d.rows[11].review_evidence.filter(x=>x.kind!=='license-review'),false],
@@ -22,7 +25,7 @@ function exercise(G,A,clone){
  ];
  const known=new Map(ledger.rows.flatMap(x=>x.review_evidence.map(e=>[e.path,e.sha256])));
  let prior=0,after=0;
- for(const [name,change,want] of cases){const d=clone(ledger);change(d);if(old(d)===want)prior++;const r=G.checkAdmission(d,(p,h)=>known.get(p)===h);if(r.structuralPass===want)after++;else throw Error(name+': '+JSON.stringify(r));}
+ for(const [name,change,want] of cases){const d=clone(ledger);change(d);if(old(d)===want)prior++;const r=G.checkAdmission(d,(p,h)=>known.get(p)===h || (name==='cross-group same digest different path' && p===d.rows[2].review_evidence[0].path && h===d.rows[0].review_evidence[0].sha256));if(r.structuralPass===want)after++;else throw Error(name+': '+JSON.stringify(r));}
  A(after===cases.length);return {before:prior,after,total:cases.length};
 }
 const r=exercise(G,A,structuredClone);A.equal(r.after,r.total);
