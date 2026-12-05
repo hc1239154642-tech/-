@@ -381,7 +381,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'ef2c9136d21221c662a67c13d128cea93b1c6a7b'),
+        'after': ('100644', '0e7e01f058dc46c87ee3757ecb90653c66cfea95'),
         'test': 'tests/main-v4-readiness-document-cross-review.cjs',
         'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
@@ -532,6 +532,8 @@ def check(ref):
             raise ValueError('previous product regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-input-batch-joint.cjs') != ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'):
         raise ValueError('prior input batch regression identity mismatch')
+    if candidate.get('tests/main-v4-batch-history-inheritance.cjs') != ('100644', '3288d90e25982837e9185f7bb7809ac17bbb205d'):
+        raise ValueError('batch history inheritance regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

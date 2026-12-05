@@ -215,3 +215,14 @@ The historical dual-read test exposed a current defect. A legacy ledger containi
 Direct boundary review found canonical emits MIGRATION_RECORD_NOT_PLAIN_DATA for nested Date/class values, while plan only recognized older error names. A single such historical record aborted the entire plan. The planner now recognizes its actual serialization error and records LEGACY_RECORD_INVALID for that row. The mixed-plan regression reproduces the original failure and verifies one valid addition alongside four isolated invalid/oversized records after repair. Crypto environment failure still rejects the plan. All existing M151 compatibility groups pass.
 
 Batch 1 completion remains open. A–E have existing source and automated regression coverage. F direct replay has 23 historical test blobs, 3 complete passes and 20 interrupted/failing cases awaiting individual semantic adjudication. These counts cover five selected branch heads and cannot be converted into a percentage of all historical feature inheritance. Windows/live-provider checks are collected for final unified acceptance.
+
+
+## Functional inheritance adjudication under the clarified criterion
+
+The user clarified that historical functionality passes once integrated current code provides equivalent or better behavior. Historical function names, module names, schema spelling and source-extraction anchors are mapped to their current equivalents.
+
+The 20 previously interrupted direct replays are now adjudicated by capability. Together with the three complete direct passes, this selected group has 23/23 functional inheritance decisions, backed by 24 passing current CJS scripts. See M148-M151-FUNCTION-INHERITANCE-DECISIONS.json for each historical blob, its current regression and actual output. This scope covers five historical branch heads and 19 distinct test filenames.
+
+This comparison found and repaired the batch-history gap. Batch checkpoints persisted in the task center while search history retained started/count-zero. saveBatchTask now updates the matching batch history from the authoritative persisted task through the existing serialized history queue. Running, paused, cancelled, failed, completed and partial states carry actual retained result counts. Deleted history is left absent. Write/readback failure is reported while preserving the committed task checkpoint. The focused regression plus existing input-batch 17/17 and gallery identity 25/25 tests pass.
+
+The previous 20 direct-replay interruptions are resolved at the functional inheritance level for this selected group. Windows and live-site observations remain on the final unified acceptance checklist. Whole Batch 1 closure still requires the other historical capability families to be adjudicated.
