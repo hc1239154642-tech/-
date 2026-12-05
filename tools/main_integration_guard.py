@@ -29,13 +29,13 @@ AUTHORIZED = {
         'before': ('100644', 'c60a1f83e541da2808dd1f608e56933c9cc405f8'),
         'after': ('100644', '4f943a2fa394922d5ddb455ac3844b78be9f0fb8'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', '7359508b317f579835774fd6bc8d3526879319ad'),
+        'test_blob': ('100644', 'b0a6a174f8104d8b21a37c18fc2ae453b8e2d308'),
     },
     'tests/m153-bookmark-collection-identity.cjs': {
         'before': ('100644', '2db4e2aec57040c407ed4db22396b803b4ee1ab5'),
-        'after': ('100644', 'daac0662773b0b6b2f55be5eb62f620772d106fd'),
+        'after': ('100644', '03a6ca80b07ee640cfd3a21476e9de3c3ea8c3a9'),
         'test': 'tests/m153-bookmark-collection-identity.cjs',
-        'test_blob': ('100644', 'daac0662773b0b6b2f55be5eb62f620772d106fd'),
+        'test_blob': ('100644', '03a6ca80b07ee640cfd3a21476e9de3c3ea8c3a9'),
     },
     'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
         'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
@@ -435,7 +435,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'fa891646c4e4353842e51db70234f819a23210c3'),
+        'after': ('100644', '4cf7e7d5f9d90bf03899fa78f38d770b511fe241'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', 'cc5cc52d8f72ae321d76e2e35d91178bab238817'),
     },
