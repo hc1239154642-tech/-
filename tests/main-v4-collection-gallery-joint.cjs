@@ -53,3 +53,26 @@ async function exercise(S,B,G,V,URL,A){
  return rows;
 }
 exercise(...['search-continuation.js','background.js','gallery-grid-reconcile.js','gallery.js'].map(p=>fs.readFileSync(p,'utf8')),URL,A).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+
+
+async function exerciseProvenanceIsolation(B,S,URL){
+ const m={exports:{}};new Function('module','URL',S)(m,URL);const L=m.exports;
+ const cut=(a,b)=>{const i=B.indexOf(a),j=B.indexOf(b,i+1);if(i<0||j<0)throw Error('source anchor '+a);return B.slice(i,j)};
+ const engine={id:'bing-visual',category:'reverse'},p1='https://publisher.example.com/a',p2='https://publisher.example.com/b',p3='https://publisher.example.com/c',foreign='https://publisher.example.com/foreign',u='https://cdn.example.com/full.jpg';
+ const row={resultId:'own',engineId:engine.id,url:u,sourcePage:p1,sourcePages:[p1],originalCandidateUrls:[u],originalVerified:true,originalWidth:3000};
+ const updates=[{...row,sourcePage:p2,sourcePages:[p2],originalCandidateUrls:['https://cdn.example.com/b.jpg']},{...row,sourcePage:p3,sourcePages:[p3],originalCandidateUrls:['https://cdn.example.com/c.jpg']}],bad={...row,engineId:'other',sourcePage:foreign,sourcePages:[foreign],originalCandidateUrls:['https://cdn.example.com/foreign.jpg']};
+ const apply=new Function('JingSouSearchContinuation','imageSourcePages',cut('function applyContinuationProvenance(','\nfunction mergeImageIntoMap(')+';return applyContinuationProvenance')(L,x=>x.sourcePages);
+ const out=[],test=async(name,fn)=>{try{out.push({name,pass:!!(await fn())})}catch(e){out.push({name,pass:false,error:String(e.message||e)})}};
+ for(const [name,values,want] of [['multiple own updates',updates,[p1,p2,p3]],['mixed updates',[...updates,bad],[p1,p2,p3]],['foreign only',[bad],[p1]],['legacy update',[{...updates[0],engineId:undefined}],[p1,p2]]])await test(name,()=>{const map=new Map([['own',row],['other',{...row,engineId:'other',resultId:'other'}]]);apply(map,values,engine.id);const v=map.get('own');return JSON.stringify(v.sourcePages)===JSON.stringify(want)&&v.originalVerified===true&&v.originalWidth===3000&&v.resultId==='own'&&map.get('other').sourcePages.length===1&&!v.originalCandidateUrls.includes('https://cdn.example.com/foreign.jpg');});
+ await test('merge rejects foreign cards',()=>{const r=L.mergePageResults([],[bad,updates[0]],2,engine.id);return r.added===1&&r.items[0].sourcePages.includes(p2)&&!r.items[0].sourcePages.includes(foreign)});
+ await test('merge rejects non-array batches',()=>L.mergePageResults([row],{},2,engine.id).added===0);
+ for(const id of ['bing-visual','google-lens','google-images'])await test('sampling rejects foreign first row '+id,async()=>{
+  let reads=0;const e={id,name:id},first={...bad},good={...updates[0],engineId:id};
+  const env={JingSouSearchContinuation:L,JingSouResultReadiness:{resultRoute:()=>true},requireCollectorTab:async()=>({url:'https://www.example.com/search'}),collectImagesFromTab:async()=>[++reads===1?first:good],executePageScript:async()=>[{result:{moved:false,atEnd:true}}],executeReadAfterNavigation:async(_t,fn)=>fn(),setTimeout:fn=>fn()};
+  const run=new Function(...Object.keys(env),cut('async function collectLensViewportBatches(','async function getActiveTab(')+';return collectImagesWithStability')(...Object.values(env));
+  const published=[];const rows=await run(7,e,{primeScroll:true,expectedUrl:'https://www.example.com/search',documentId:'d1',onIntermediate:async b=>published.push(...b)});
+  return rows.length===1&&rows[0].engineId===id&&rows[0].sourcePage===p2&&!published.some(x=>x.engineId==='other');
+ });
+ return out;
+}
+exerciseProvenanceIsolation(fs.readFileSync('background.js','utf8'),fs.readFileSync('search-continuation.js','utf8'),URL).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');if(rows.some(r=>!r.pass))process.exitCode=1;}).catch(e=>{console.error(e);process.exitCode=1});
