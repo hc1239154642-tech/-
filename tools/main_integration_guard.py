@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/m153-dispatcher-uniqueness.cjs': {
+        'before': ('100644', 'c60a1f83e541da2808dd1f608e56933c9cc405f8'),
+        'after': ('100644', '4f943a2fa394922d5ddb455ac3844b78be9f0fb8'),
+        'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
+        'test_blob': ('100644', '7359508b317f579835774fd6bc8d3526879319ad'),
+    },
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
         'after': ('100644', 'ba0e7563976cbcd57769701c22d8ffd2398a32ac'),
@@ -117,7 +123,7 @@ AUTHORIZED = {
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
-        'after': ('100644', '535e0ddd4d83bbea693f96f8cde473245ad782b7'),
+        'after': ('100644', '69583b1813cbf60d8c1e355aad4da21686af8fdf'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', 'e5f9cd0dc832187b8390fa8438516c418349b7bf'),
     },
@@ -423,9 +429,9 @@ AUTHORIZED = {
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', '1bb15303b80cc92c10f700fa878cd0a2a6d4ed07'),
+        'after': ('100644', '7cdb9fc6f1dff114b10a47c1e8a1459fb2a2cb2c'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', '4f3cad8324ca99f70850882b79e6d30728e2d781'),
+        'test_blob': ('100644', '7359508b317f579835774fd6bc8d3526879319ad'),
     },
     'visual-v4/manual-result-learner-bridge.js': {
         'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),
