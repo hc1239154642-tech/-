@@ -56,7 +56,9 @@ def _is_real_image(engine_id,image):
  width=max(int(image.get("width") or 0),int(image.get("naturalWidth") or 0))
  height=max(int(image.get("height") or 0),int(image.get("naturalHeight") or 0))
  if engine_id=="paulgo":
-  return host not in ("","paulgo.io") and (width>=40 or height>=40 or bool(image.get("alt")))
+  # PaulGo serves thumbnails through its own /image proxy; measured image
+  # dimensions, not host inequality, distinguish it from a favicon/logo.
+  return bool(host) and (width>=40 or height>=40 or bool(image.get("alt")))
  return False
 
 def classify_sample(engine_id,sample):
@@ -67,7 +69,7 @@ def classify_sample(engine_id,sample):
   if int(sample.get("textLength") or 0)<40:return None
   source=[x for x in links if _host(x) not in ("","paulgo.io") and _host(x) not in IGNORED]
   if images and source:
-   return {"engineId":engine_id,"previewPaths":[x["path"] for x in images[:3]],"sourcePagePaths":source[:4],"evidence":"same result card contains non-logo preview and external publisher link"}
+   return {"engineId":engine_id,"kind":"general-web-result-thumbnail","siteAdapterEligible":False,"previewPaths":[x["path"] for x in images[:3]],"sourcePagePaths":source[:4],"evidence":"ordinary web result card contains PaulGo image proxy and external publisher link; not an image-category result"}
  if engine_id=="flickr":
   photo_links=[x for x in links if _host(x)=="www.flickr.com" and (re.search(r"/photos/[^/]+/\d+",urlsplit(x).path) or urlsplit(x).path=="/photo.gne")]
   photo_id=str(sample.get("photoId") or "")
@@ -75,17 +77,24 @@ def classify_sample(engine_id,sample):
    for value in photo_links:
     match=re.search(r"/photos/[^/]+/(\d+)",urlsplit(value).path)
     if match:photo_id=match.group(1);break
-  # Flickr tiles can be image-only: a verified photo ID, a static photo
-  # preview and that same photo's detail route are stronger than text length.
   if images and photo_links and photo_id:
-   return {"engineId":engine_id,"previewPaths":[x["path"] for x in images[:3]],"sourcePagePaths":photo_links[:3],"photoId":photo_id,"evidence":"Flickr photo tile binds a static photo preview to its own photo detail route"}
+   return {"engineId":engine_id,"kind":"photo-detail-bound-tile","siteAdapterEligible":False,"previewPaths":[x["path"] for x in images[:3]],"sourcePagePaths":photo_links[:3],"photoId":photo_id,"evidence":"Flickr photo preview binds to its own detail route"}
+ return None
+
+def unresolved_flickr_tile(sample):
+ if not isinstance(sample,dict):return None
+ images=[x for x in sample.get("imageRecords",[]) if _is_real_image("flickr",x)]
+ links=[str(x) for x in sample.get("sourceLinkPaths",[]) if isinstance(x,str) and x]
+ photo_links=[x for x in links if _host(x)=="www.flickr.com" and (re.search(r"/photos/[^/]+/\d+",urlsplit(x).path) or urlsplit(x).path=="/photo.gne")]
+ if images and not photo_links:
+  return {"previewPaths":[x["path"] for x in images[:3]],"photoId":str(sample.get("photoId") or ""),"evidence":"visible Flickr photo tile has a static preview but no attributable photo-detail link"}
  return None
 
 def classify_status(status,path,dom):
  p=urlsplit(path or "").path or "/"
  if status in (401,403,407,429) or dom.get("challengeSignal") or "/blocked" in p.lower():return "ACCESS_BLOCKED"
  if not isinstance(status,int) or status<200 or status>=400:return "HTTP_ERROR"
- if dom.get("resultCardCandidates"):return "RESULT_CARD_CANDIDATES"
+ if dom.get("structuralCandidateCount"):return "STRUCTURAL_CANDIDATES_UNVERIFIED"
  if p=="/" or int(dom.get("bodyTextLength") or 0)<180:return "HOME_OR_SHELL_ONLY"
  return "NO_RESULT_CARD_EVIDENCE"
 
@@ -145,20 +154,33 @@ async def inspect(browser,target):
    for(const el of document.querySelectorAll('a[href],button')){if(!visible(el))continue;const label=String(el.getAttribute('aria-label')||el.title||el.innerText||'').replace(/\s+/g,' ').trim().slice(0,48);if(!re.test(label))continue;pagination.push({tag:el.tagName,label,path:el.href?safe(el.href):'',disabled:el.disabled===true||el.getAttribute('aria-disabled')==='true'});if(pagination.length>=12)break;}
    return {titleLength:String(document.title||'').length,bodyTextLength:body.length,visibleImageCount:[...document.images].filter(visible).length,visibleAnchorCount:[...document.querySelectorAll('a[href]')].filter(visible).length,challengeSignal:/captcha|verify you are human|robot check|access denied|unusual traffic|blocked|验证码|访问受限/i.test(body),authSignal:/sign in|log in|登录|登入/i.test(body),selectors:out,paginationCandidates:pagination};
   }""",{"selectors":target["selectors"]})
-  candidates=[]
+  general_web=[];photo_cards=[];unresolved_tiles=[]
   for group in dom.get("selectors",[]):
    for sample in group.get("samples",[]):
     evidence=classify_sample(engine_id,sample)
     if evidence:
+     target=general_web if evidence.get("kind")=="general-web-result-thumbnail" else photo_cards
      key=(tuple(evidence.get("sourcePagePaths",[])),tuple(evidence.get("previewPaths",[])),evidence.get("photoId",""))
-     if not any(x.get("_key")==key for x in candidates):candidates.append({**evidence,"selector":group["selector"],"_key":key})
-  for item in candidates:item.pop("_key",None)
+     if not any(x.get("_key")==key for x in target):target.append({**evidence,"selector":group["selector"],"_key":key})
+    if engine_id=="flickr":
+     unresolved=unresolved_flickr_tile(sample)
+     if unresolved:
+      key=tuple(unresolved.get("previewPaths",[]))
+      if not any(x.get("_key")==key for x in unresolved_tiles):unresolved_tiles.append({**unresolved,"selector":group["selector"],"_key":key})
+  for group in (general_web,photo_cards,unresolved_tiles):
+   for item in group:item.pop("_key",None)
   row.update({k:v for k,v in dom.items() if k!="selectors"})
   row["selectorSamples"]=dom.get("selectors",[])
-  row["resultCardCandidateCount"]=len(candidates)
-  row["resultCardCandidates"]=candidates[:20]
-  row["candidateSamples"]=candidates[:20]
-  row["status"]=classify_status(row.get("httpStatus"),row.get("finalOriginPath"),{**dom,"resultCardCandidates":candidates})
+  row["generalWebThumbnailCount"]=len(general_web)
+  row["generalWebThumbnailCandidates"]=general_web[:20]
+  row["photoDetailBoundTileCount"]=len(photo_cards)
+  row["photoDetailBoundTiles"]=photo_cards[:20]
+  row["unresolvedPhotoTileCount"]=len(unresolved_tiles)
+  row["unresolvedPhotoTiles"]=unresolved_tiles[:20]
+  row["structuralCandidateCount"]=len(general_web)+len(photo_cards)+len(unresolved_tiles)
+  row["resultCardCandidateCount"]=len(photo_cards)
+  row["resultCardCandidates"]=photo_cards[:20]
+  row["status"]=classify_status(row.get("httpStatus"),row.get("finalOriginPath"),{**dom,"structuralCandidateCount":row["structuralCandidateCount"]})
  except Exception as exc:
   row["status"]="ENVIRONMENT_BLOCKED" if "ERR_BLOCKED_BY_ADMINISTRATOR" in str(exc) or "ERR_NETWORK_ACCESS_DENIED" in str(exc) else "NAVIGATION_OR_DOM_ERROR"
   row["errorClass"]=type(exc).__name__;row["error"]="navigation/DOM inspection failed; query and page content omitted";row["finalOriginPath"]=safe_path(page.url)

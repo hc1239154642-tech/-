@@ -461,6 +461,37 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: M158 PaulGo category and Flickr photo identity probe contract
+        run: node tests/104-engine-keyword-card-detail4-probe-contract.cjs
+      - name: M158 read-only detail boundary regression
+        run: python tests/104-engine-keyword-card-detail4-classification.py
+      - name: Read-only PaulGo category and Flickr photo identity detail
+        id: keyword-card-detail4-probe
+        timeout-minutes: 4
+        continue-on-error: true
+        env:
+          JING_SOU_CARD_DETAIL3_TARGETS: ${{ runner.temp }}/jingsou-card-detail3-targets.json
+          JING_SOU_CARD_DETAIL4_OUTPUT: ${{ runner.temp }}/jingsou-keyword-card-detail4.json
+        run: python tests/104-engine-keyword-card-detail4-probe.py
+      - name: Record M158 category and photo identity evidence
+        if: always()
+        env:
+          PROBE_OUTCOME: ${{ steps.keyword-card-detail4-probe.outcome }}
+        run: |
+          if [ "$PROBE_OUTCOME" = "success" ]; then
+            echo "- M158 PaulGo/Flickr detail: bounded read-only inspection completed; no click, scroll, parser promotion or pagination acceptance." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- M158 PaulGo/Flickr detail: **BLOCKED/INCOMPLETE** ($PROBE_OUTCOME)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload M158 category and photo identity evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-keyword-card-detail4-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-keyword-card-detail4.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: M147 bookmark per-site search target DOM regression
         run: python tests/m147-bookmark-site-search-selection-dom.py
 

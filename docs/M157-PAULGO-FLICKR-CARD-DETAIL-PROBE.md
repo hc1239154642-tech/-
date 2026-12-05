@@ -14,3 +14,9 @@ CI 首轮发现 Flickr 结果卡允许纯图片瓦片：原分类器把通用文
 ## M157 二级反例复核
 
 第二次 CI 发现测试把 Flickr 的有效 `/photos/user/123456789/` 链接写成负例。实际逻辑能够从详情路由提取 photo ID，这属于应保留的正例。现改为明确测试“无数字 photo ID 的 `/photos/user/` 页面”作为负例，并保留从详情路由提取 ID 的无文字正例。未放宽主机、图片类型或详情页关系。
+
+## M157 真实结果复核（Run 47452216312 / Artifact 15902684626）
+
+- PaulGo：HTTP 200；20 个普通网页结果节点，图片通过同站 `/image` 代理返回，样本自然尺寸约 225×225、300×168、228×126；同一卡片包含 ASLA、World Landscape Architect、BLS 等外部来源链接。它是普通网页搜索缩略图，不是已证实的图片分类结果，保留为 GENERAL_WEB_THUMBNAIL_CANDIDATES，不接入正式图片解析器。
+- Flickr：HTTP 200；24 个 `.photo-list-photo-view` 照片瓦片，样本有 `live.staticflickr.com` 图片 URL，但当前采样未取得对应 `/photos/用户/照片ID` 详情链接或可验证 photo ID；页面出现 `More` 按钮。暂记 UNRESOLVED_PHOTO_TILES，不能生成来源页 URL，也不启用分页。
+- 两站都保持 `liveVerified=false`、`siteAdapterAcceptance=false`、`paginationEvidenceVerified=false`。下一步 M158 只读核对分类入口、按钮容器、data-* 属性和照片链接关系。
