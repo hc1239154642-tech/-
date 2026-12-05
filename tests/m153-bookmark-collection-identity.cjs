@@ -5,6 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const Identity=require('../resource/identity.js');
 const Catalog=require('../resource/catalog.js');
+const Dispatch=require('../resource/bookmark-dispatch.js');
 const root=path.join(__dirname,'..');
 const hub=fs.readFileSync(path.join(root,'resource/hub.js'),'utf8');
 const taskId='bookmark-search-task-153';
@@ -108,20 +109,21 @@ async function testBookmarkContextRecovery(){
 const handoffStart=hub.indexOf('function bookmarkCollectionHandoff(');
 const handoffEnd=hub.indexOf('\nasync function startBookmarkSearchHistory(',handoffStart);
 assert.ok(handoffStart>=0&&handoffEnd>handoffStart,'search-to-collection handoff must be an isolated pure gate');
-const handoffContext={};vm.createContext(handoffContext);
+const handoffContext={ResourceBookmarkDispatch:Dispatch};vm.createContext(handoffContext);
 vm.runInContext(hub.slice(handoffStart,handoffEnd)+';globalThis.bookmarkCollectionHandoff=bookmarkCollectionHandoff;',handoffContext);
 const handoff=handoffContext.bookmarkCollectionHandoff;
 const dispatchTargets=[
- {id:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a')},
- {id:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b')}
+ {id:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a'),searchMode:'native',status:'ready'},
+ {id:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b'),searchMode:'google-site',status:'fallback'}
 ];
-const dispatch={searchTaskId:taskId,targets:dispatchTargets};
+const dispatch={requestId:'m153-bookmark-request-001',searchTaskId:taskId,targets:dispatchTargets};
 const sampleA={id:17,url:'https://site-a.example/search',documentId:'doc-a',searchTaskId:taskId,targetRunId:dispatchTargets[0].targetRunId,items:[{url:'https://site-a.example/a'},{url:'https://site-a.example/b'}]};
-const validA={id:'site-a',targetRunId:dispatchTargets[0].targetRunId,status:'completed',value:{dispatchStatus:'verified',searchTaskId:taskId,targetRunId:dispatchTargets[0].targetRunId,sample:sampleA}};
-const openedB={id:'site-b',targetRunId:dispatchTargets[1].targetRunId,status:'opened',value:{dispatchStatus:'opened',searchTaskId:taskId,targetRunId:dispatchTargets[1].targetRunId}};
-assert.deepEqual(JSON.parse(JSON.stringify(handoff(dispatch,{results:[validA]},'landscape',false,true).context.targets)),[],'history-disabled search cannot enter collection');
-assert.equal(handoff(dispatch,{results:[validA]},'landscape',true,false).samples,null,'unconfirmed history update cannot enter collection');
-let admitted=handoff(dispatch,{results:[validA,openedB]},'landscape',true,true);
+const validA={id:'site-a',targetRunId:dispatchTargets[0].targetRunId,status:'completed',value:{dispatchStatus:'verified',searchMode:'native',searchTaskId:taskId,targetRunId:dispatchTargets[0].targetRunId,sample:sampleA}};
+const openedB={id:'site-b',targetRunId:dispatchTargets[1].targetRunId,status:'opened',value:{dispatchStatus:'opened',searchMode:'google-site',searchTaskId:taskId,targetRunId:dispatchTargets[1].targetRunId}};
+const searchResult={requestId:dispatch.requestId,searchTaskId:taskId,results:[validA,openedB]};
+assert.deepEqual(JSON.parse(JSON.stringify(handoff(dispatch,{...searchResult,results:[validA]},'landscape',false,true).context.targets)),[],'history-disabled search cannot enter collection');
+assert.equal(handoff(dispatch,{...searchResult,results:[validA]},'landscape',true,false).samples,null,'unconfirmed history update cannot enter collection');
+let admitted=handoff(dispatch,searchResult,'landscape',true,true);
 assert.deepEqual(JSON.parse(JSON.stringify(admitted.context.targets)),[{id:'site-a',targetRunId:dispatchTargets[0].targetRunId}]);
 assert.equal(admitted.samples['site-a'].documentId,'doc-a');
 assert.equal(admitted.samples['site-b'],undefined,'opened fallback tabs are not verified result documents');
@@ -133,9 +135,11 @@ const forged=[
  {...validA,value:{...validA.value,sample:{...sampleA,items:[sampleA.items[0]]}}},
  {...validA,value:{...validA.value,sample:{...sampleA,items:Array(201).fill({url:'https://site-a.example/item'})}}}
 ];
-for(const item of forged)assert.equal(handoff(dispatch,{results:[item]},'landscape',true,true).context.targets.length,0,'forged or out-of-range result evidence must be blocked');
-admitted=handoff(dispatch,{results:[validA,validA]},'landscape',true,true);
+for(const item of forged)assert.equal(handoff(dispatch,{...searchResult,results:[item]},'landscape',true,true).context.targets.length,0,'forged or out-of-range result evidence must be blocked');
+admitted=handoff(dispatch,{...searchResult,results:[validA,validA]},'landscape',true,true);
 assert.equal(admitted.context.targets.length,1,'duplicate result rows cannot duplicate collection handoff');
+assert.equal(handoff(dispatch,{...searchResult,requestId:'other-request'},'landscape',true,true).context.targets.length,0,'foreign request receipt cannot enter collection');
+assert.equal(handoff(dispatch,{...searchResult,searchTaskId:'other-task'},'landscape',true,true).context.targets.length,0,'foreign search task cannot enter collection');
 assert.match(hub,/bookmarkCollectionHandoff\(dispatch,result,query,historyStarted,historyUpdated\)/);
 assert.doesNotMatch(hub,/const verifiedResults=historyStarted&&historyUpdated/);
 const helperStart=hub.indexOf('async function startBookmarkSearchHistory(');
