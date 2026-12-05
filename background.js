@@ -1,4 +1,4 @@
-importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adapters/result-rules.js");
+importScripts("engines.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "adaptive-search-scheduler.js", "adapters/result-rules.js");
 
 const activeBatchTasks = new Set();
 // Service-worker-owned history survives popup closure after the gallery opens.
@@ -21,10 +21,12 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
   if (!taskId) return;
   const {historyEnabled}=await chrome.storage.local.get("historyEnabled");
   if (historyEnabled===false) return;
+  const hasKeywordReference=type==="keyword"&&Boolean(options.sourceImage);
   const imageSearch=type==="reverse"||type==="image";
-  const thumbnail=imageSearch?await createHistoryThumbnail(value):"";
+  const thumbnail=hasKeywordReference?await createHistoryThumbnail(options.sourceImage):
+    imageSearch?await createHistoryThumbnail(value):"";
   const record={id:taskId,taskId,createdAt:Date.now(),
-    type:imageSearch?"reverse":type==="design"?"design":"keyword",
+    type:hasKeywordReference?"keyword-image":imageSearch?"reverse":type==="design"?"design":"keyword",
     thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,240),
     engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
     status:"started",count:0,batch:Boolean(options.batch),itemCount:Number(options.itemCount)||1};
@@ -63,11 +65,11 @@ async function addToCollectorGroup(tabId, groupKey, title) {
   if (groupId === undefined) {
     groupId = await chrome.tabs.group({ tabIds: tabId });
     collectorGroups.set(groupKey, groupId);
-    await chrome.tabGroups.update(groupId, { title, color: "blue", collapsed: true });
+    await chrome.tabGroups.update(groupId, { title, color: "blue", collapsed: false });
     return;
   }
   await chrome.tabs.group({ tabIds: tabId, groupId });
-  await chrome.tabGroups.update(groupId, { collapsed: true }).catch(() => {});
+  // Keep collector tabs uncollapsed until their page upload and parsing complete.
 }
 
 async function createCollectorTab(url, groupKey = "", groupTitle = "镜搜搜索") {
@@ -265,6 +267,15 @@ async function getSettings() {
 }
 
 chrome.runtime.onInstalled.addListener(async (details) => {
+  if(details.reason==="install"){
+    // These are preferences, not granted website permissions. An explicit
+    // F4 activation click is still required for optional wildcard origins.
+    const defaults=await chrome.storage.local.get(["trustedVisualUpload","shortcutEnabled"]);
+    const initial={};
+    if(typeof defaults.trustedVisualUpload!=="boolean")initial.trustedVisualUpload=true;
+    if(typeof defaults.shortcutEnabled!=="boolean")initial.shortcutEnabled=true;
+    if(Object.keys(initial).length)await chrome.storage.local.set(initial);
+  }
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: "jingsou-root", title: "镜搜", contexts: ["all"] });
     chrome.contextMenus.create({ id: "jingsou-image-search", parentId: "jingsou-root", title: "搜索此张图片", contexts: ["image"] });
@@ -872,9 +883,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const engineValue = engine => engine.mode === "assist" || engine.id.startsWith("yandex") && engine.category === "reverse" ? uploadValue : value;
   engines = engines.map(engine => asLocalUploadEngine(engine, engineValue(engine)));
   const taskId = crypto.randomUUID();
-  await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse");
+  await saveSearchHistory(taskId,engines,value,engines[0]?.category||"reverse",{sourceImage});
   const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
-  const trustedUpload = trustedVisualUpload === true && engines.some(engine => isTrustedUploadEngine(engine) && String(engineValue(engine)).startsWith("data:image/"));
+  const trustedUpload = trustedVisualUpload !== false && engines.some(engine => isTrustedUploadEngine(engine) && String(engineValue(engine)).startsWith("data:image/"));
   const trustedUploadFile = trustedUpload ? await createTrustedUploadFile(uploadValue) : null;
   try {
   const collected = new Map();
@@ -885,8 +896,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const galleryTab = await chrome.tabs.create({ url: `${chrome.runtime.getURL("gallery.html")}?task=${encodeURIComponent(taskId)}`, active: true });
   if (galleryTab.id) galleryTabs.set(galleryTab.id, taskId);
   collectorWindows.set(taskId, galleryTab.windowId);
-  const customSearch = customIds.length ? openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value)
-    .catch(error => ({results: [], error: error.message})) : Promise.resolve(null);
+  // Custom engines must share the resource budget; do not launch them in a
+  // separate unbounded parallel lane while built-in engines are uploading.
+  const runCustomSearch = () => customIds.length ?
+    openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value)
+      .catch(error => ({results: [], error: error.message})) : Promise.resolve(null);
 
   let completed = 0;
   let publishQueue = Promise.resolve();
@@ -911,8 +925,15 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       workerTab = created.tab;
       resultData.engineTabs[engine.id] = workerTab.id;
       isolated = created.isolated;
-      await waitForTabReady(workerTab.id, engine.mode === "assist" ? 25000 : 14000);
-      stage = "PAGE_LOADED";
+      const pageLoadCompleted=await waitForTabReady(workerTab.id,engine.mode==="assist"?25000:14000);
+      if(!pageLoadCompleted){
+        engineStatuses[engine.id]={...engineStatuses[engine.id],
+          pageLoadWarning:"PAGE_LOAD_TIMEOUT",stage:"PAGE_LOAD_TIMEOUT_CONTINUED"};
+        await publish(true);
+      }
+      // Slow SPA pages may be usable before browser 'complete'; continue the
+      // page-specific readiness probe but never record timeout as loaded.
+      stage = pageLoadCompleted ? "PAGE_LOADED" : "PAGE_LOAD_TIMEOUT_CONTINUED";
       const uploadStartUrl = (await chrome.tabs.get(workerTab.id).catch(() => ({ url: "" }))).url || "";
       const localUpload = engine.category === "reverse" && String(input).startsWith("data:image/");
       if (localUpload && !(trustedUploadFile && isTrustedUploadEngine(engine))) await queueSearchUpload(() => uploadSearchImage(workerTab.id,engine,input));
@@ -975,6 +996,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         metrics:{...snapshot,parsed,merged:added} };
       completed++;
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "success", durationMs: Date.now() - startedAt, count: parsed, diagnosis: added ? "OK" : "DEDUP_ALL", metrics: snapshot });
+      return {outcome:added>0?"positive":"neutral"};
     } catch (error) {
       // The user-proven Shift+right-click path can recover a late-rendering
       // Yandex result tab. Try it once automatically without reupload.
@@ -995,7 +1017,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
               stage:"YANDEX_AUTO_RECOVERED",status:"success",durationMs:Date.now()-startedAt,
               count:recovered.length,diagnosis:"AUTO_RECOVERED"});
-            return;
+            return {outcome:recoveredAdded>0?"positive":"neutral"};
           }
         }catch(recoveryError){
           console.warn("Yandex 首次自动补采仍未拿到结果",String(recoveryError?.message||recoveryError));
@@ -1017,6 +1039,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         metrics:snapshot,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
       await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed", durationMs: Date.now() - startedAt, diagnosis, metrics:snapshot, error: error.message });
+      return {outcome:JingSouAdaptiveSearch.normalize({status:"failed",diagnosis,error:reason})};
     } finally {
       // Keep collected pages in their collapsed task group. The user can close
       // the group once to remove every search page, without tab-strip clutter.
@@ -1024,13 +1047,40 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       await publish(true);
     }
   };
-  const directEngines = engines.filter((engine) => engine.mode !== "assist");
-  const uploadEngines = engines.filter((engine) => engine.mode === "assist");
-  await Promise.all([runConcurrent(directEngines, 4, searchEngine), runConcurrent(uploadEngines, 3, searchEngine)]);
+  const directEngines=engines.filter(engine=>engine.mode!=="assist");
+  const uploadEngines=engines.filter(engine=>engine.mode==="assist");
+  // History is diagnostic evidence, not proof of a site's live availability.
+  // The default remains 2. Never parallelize debugger/file uploads.
+  const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs");
+  const prior=JingSouAdaptiveSearch.evidence(diagnosticLogs,directEngines.map(x=>x.id));
+  const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
+  resultData.scheduler={mode:"adaptive",initialDirectLimit:prior.directLimit,
+    currentDirectLimit:prior.directLimit,uploadLimit:1,reason:prior.reason,
+    completedDirect:0,totalDirect:directEngines.length};
+  await publish(true);
+  await JingSouAdaptiveSearch.runWaves(ordered,{
+    initialLimit:prior.directLimit,onWave:searchEngine,
+    onProgress:async wave=>{
+      resultData.scheduler={...resultData.scheduler,
+        currentDirectLimit:wave.nextLimit,completedDirect:wave.completed,
+        lastWave:wave.results.map(x=>({engineId:x.engineId,outcome:x.outcome}))};
+      await publish(true);
+    }
+  });
+  // Even a healthy direct-search history cannot relax upload serialization.
+  await runConcurrent(uploadEngines,1,searchEngine);
   await publishQueue;
   await publishLiveResults(resultData, collected, engineStatuses, false);
+  // Only collapse the finished collector group: premature collapse can
+  // background-throttle upload dialogs and dynamically rendered results.
+  const customResult=await runCustomSearch();
+  const completedGroupId=collectorGroups.get(taskId);
+  if(completedGroupId!==undefined){
+    await chrome.tabGroups.update(completedGroupId,{collapsed:true}).catch(()=>{});
+    collectorGroups.delete(taskId);
+  }
   if (galleryTab?.id) try { await chrome.tabs.update(galleryTab.id, { active: true }); } catch {}
-  return { taskId, count: collected.size, engines: completed, custom: await customSearch };
+  return { taskId, count: collected.size, engines: completed, custom: customResult };
   } finally {
     collectorWindows.delete(taskId);
     if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
@@ -1715,24 +1765,48 @@ async function retryGalleryEngineOnce(engine, taskId, value) {
   try { return await retryLiveEngine(engine, taskId, value); }
   finally { activeGalleryRetries.delete(taskId); }
 }
+// Recover the browser's actual task group after an MV3 service-worker restart.
+// Never guess by tab title: only a tab id saved against this exact task is trusted.
+async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId) {
+  const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{})]
+    .filter(id=>Number.isInteger(id));
+  for(const id of [...new Set(ids)]){
+    const tab=await chrome.tabs.get(id).catch(()=>null);
+    if(tab && Number.isInteger(tab.groupId) && tab.groupId>=0){
+      const group=await chrome.tabGroups.get(tab.groupId).catch(()=>null);
+      if(group){
+        collectorGroups.set(taskId,tab.groupId);
+        collectorWindows.set(taskId,tab.windowId);
+        await chrome.tabGroups.update(tab.groupId,{collapsed:false}).catch(()=>{});
+        return {groupId:tab.groupId,windowId:tab.windowId};
+      }
+    }
+  }
+  return null;
+}
+
 async function retryLiveEngine(engine, taskId, value) {
   if (!engine?.id || !value) throw new Error("缺少重试参数");
   const data = await readGalleryTask(taskId);
   if (!data || (taskId && data.taskId !== taskId)) throw new Error("找不到此图库的搜索任务，请打开对应的结果页");
   taskId = data.taskId;
   if (!taskId || data.running) throw new Error("请等待当前图库搜索完成后再重试");
-  const statuses = data.engineStatuses || {};
+  const oldTabId=data.engineTabs?.[engine.id];
+  const statuses = {...(data.engineStatuses || {})};
   statuses[engine.id] = { name: engine.name, status: "searching", count: 0 };
   await writeGalleryTask({ ...data, running: true, engineStatuses: statuses, updatedAt: Date.now() });
   engine = asLocalUploadEngine(engine, value);
   const localImage = String(value).startsWith("data:image/");
   const {trustedVisualUpload} = await chrome.storage.local.get("trustedVisualUpload");
-  const trustedRetry = trustedVisualUpload === true && localImage && isTrustedUploadEngine(engine);
+  const trustedRetry = trustedVisualUpload !== false && localImage && isTrustedUploadEngine(engine);
   let tab;
   let isolated = false;
   let trustedUploadFile = null;
   const startedAt = Date.now();
+  let originalGroupId;
   try {
+    const recovered=await recoverCollectorGroup(taskId,data.engineTabs,engine.id);
+    originalGroupId=recovered?.groupId;
     if (trustedRetry) trustedUploadFile = await createTrustedUploadFile(value);
       const webCheck=JingSouEngineCapabilities.preflight(engine,value);
       if(!webCheck.ok)throw Error(webCheck.code+": "+webCheck.message);
@@ -1740,6 +1814,13 @@ async function retryLiveEngine(engine, taskId, value) {
     tab = created.tab;
     isolated = created.isolated;
     if (!tab?.id) throw new Error("无法创建后台搜索页面");
+    if(originalGroupId!==undefined && tab.groupId!==originalGroupId){
+      // Chrome group may have disappeared during tab creation. Do not claim a
+      // same-group replacement when the original group is no longer present.
+      const placed=await chrome.tabs.get(tab.id).catch(()=>null);
+      if(placed?.groupId!==originalGroupId)
+        throw Error("ORIGINAL_TASK_GROUP_CHANGED");
+    }
     await waitForTabReady(tab.id, 25000);
     const uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     if (localImage && !trustedUploadFile) await queueSearchUpload(() => uploadSearchImage(tab.id,engine,value));
@@ -1759,15 +1840,10 @@ async function retryLiveEngine(engine, taskId, value) {
     } else {
       await new Promise((resolve) => setTimeout(resolve, collectorDelay(engine, 1400)));
     }
-    // Retry must preserve all previously collected batches from the same engine
-    // and every other engine. A failed retry must not discard earlier results.
-    const prior=new Map();
-    for(const image of data.images||[]){
-      if(image.resultId)prior.set(image.resultId,image);
-      else appendUnmergedResult(prior,image,image.engineId||"legacy",prior.size);
-    }
-    const seen=new Set([...prior.values()].filter(x=>x.engineId===engine.id)
-      .map(x=>JingSouSearchContinuation.identity(x)));
+    // Stage the new engine results separately. Do NOT overwrite the old engine
+    // data until the new search really returned images and its task is current.
+    const staged=new Map();
+    const seen=new Set();
     let added=0,parsed=0;
     const result=await JingSouSearchContinuation.collect(tab.id,engine,createSearchPageAPI(),{
       maxPages:5,
@@ -1777,18 +1853,20 @@ async function retryLiveEngine(engine, taskId, value) {
           const key=JingSouSearchContinuation.identity(image);
           if(!key||seen.has(key))continue;
           seen.add(key);
-          appendUnmergedResult(prior,image,engine.id,prior.size);
-          added++;
+          if(appendUnmergedResult(staged,image,engine.id,staged.size))added++;
         }
         const live=await readGalleryTask(taskId);
         if(live?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
         statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
           maxPages:info.maxPages,batchMode:info.mode,count:seen.size,parsed};
         await writeGalleryTask({
-          ...live,images:[...prior.values()],engineStatuses:structuredClone(statuses),
+          ...live,images:[...(live.images||[]).filter(image=>image.engineId!==engine.id),
+            ...(data.images||[]).filter(image=>image.engineId===engine.id),
+            ...staged.values()],engineStatuses:structuredClone(statuses),
           running:true,updatedAt:Date.now()});
       }
     });
+    if(!staged.size)throw Error("RETRY_NO_NEW_RESULTS_OLD_ENGINE_PRESERVED");
     statuses[engine.id] = { name: engine.name,
       status:["PAGE_COLLECTION_FAILED","PAGE_NAVIGATION_FAILED","RESULT_CONTEXT_CHANGED","PAGE_URL_UNAVAILABLE","DYNAMIC_ADVANCE_FAILED"].includes(result.stoppedReason)?"partial":"done",
       count: seen.size,
@@ -1796,9 +1874,17 @@ async function retryLiveEngine(engine, taskId, value) {
     const latest=await readGalleryTask(taskId);
     if(latest?.taskId!==taskId)throw Error("SEARCH_TASK_CHANGED");
     await writeGalleryTask({
-      ...latest,images:[...prior.values()],running:false,
+      ...latest,images:[...(latest.images||[]).filter(image=>image.engineId!==engine.id),
+        ...staged.values()],running:false,
       engineTabs:{...latest.engineTabs,[engine.id]:tab.id},
       engineStatuses:structuredClone(statuses),updatedAt:Date.now() });
+    // Replacement is committed: only now close this engine's previous page.
+    // Never close another engine or a tab which was subsequently reassigned.
+    if(Number.isInteger(oldTabId)&&oldTabId!==tab.id){
+      const oldTab=await chrome.tabs.get(oldTabId).catch(()=>null);
+      if(oldTab && (originalGroupId===undefined || oldTab.groupId===originalGroupId))
+        await chrome.tabs.remove(oldTabId).catch(()=>{});
+    }
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "success", durationMs: Date.now() - startedAt, count: parsed });
     return { count: added, total:seen.size };
   } catch (error) {
@@ -1808,12 +1894,27 @@ async function retryLiveEngine(engine, taskId, value) {
         error: error.message || "重试失败",partialResultsPreserved:true };
       await writeGalleryTask({
         ...latest,running:false,engineStatuses:structuredClone(statuses),
-        updatedAt:Date.now() });
+        // A failed replacement restores old engine results and keeps its tab.
+        images:[...(latest.images||[]).filter(image=>image.engineId!==engine.id),
+          ...(data.images||[]).filter(image=>image.engineId===engine.id)],
+        engineTabs:latest.engineTabs,updatedAt:Date.now() });
     }
     await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "retry", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     throw error;
   } finally {
-    // Retry page stays in the same collapsed task group for inspection.
+    // One retry does not create a second lasting group. If it failed, discard
+    // the newly created page while retaining the previous engine page.
+    if(tab?.id){
+      const current=await readGalleryTask(taskId).catch(()=>null);
+      const accepted=current?.engineTabs?.[engine.id]===tab.id;
+      if(!accepted)await chrome.tabs.remove(tab.id).catch(()=>{});
+    }
+    const groupId=collectorGroups.get(taskId);
+    if(groupId!==undefined){
+      await chrome.tabGroups.update(groupId,{collapsed:true}).catch(()=>{});
+      collectorGroups.delete(taskId);
+    }
+    collectorWindows.delete(taskId);
     await releaseCollectorTab(isolated);
     if (trustedUploadFile) await removeTrustedUploadFile(trustedUploadFile.id);
     if (localImage && !trustedRetry) {
@@ -1923,7 +2024,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
     let isolated = false;
     engine = asLocalUploadEngine(engine, value);
     const local = engine.category === "reverse" && String(value).startsWith("data:image/");
-    const trusted = trustedVisualUpload === true && local && isTrustedUploadEngine(engine);
+    const trusted = trustedVisualUpload !== false && local && isTrustedUploadEngine(engine);
     let trustedUploadFile = null;
     const startedAt = Date.now();
     statuses[engine.id] = { ...statuses[engine.id], status: "searching" };
@@ -1986,11 +2087,19 @@ async function collectBatchImage(engines, value, onProgress, taskId = "") {
 function waitForTabReady(tabId, timeoutMs) {
   return new Promise((resolve) => {
     let settled = false;
-    const finish = () => { if (settled) return; settled = true; chrome.tabs.onUpdated.removeListener(listener); clearTimeout(timer); resolve(); };
-    const listener = (id, info) => { if (id === tabId && info.status === "complete") finish(); };
-    const timer = setTimeout(finish, timeoutMs);
+    const finish = (ready=false) => {
+      if(settled)return;
+      settled=true;chrome.tabs.onUpdated.removeListener(listener);
+      clearTimeout(timer);resolve(ready);
+    };
+    const listener = (id,info) => {
+      if(id===tabId&&info.status==="complete")finish(true);
+    };
+    const timer=setTimeout(()=>finish(false),timeoutMs);
     chrome.tabs.onUpdated.addListener(listener);
-    chrome.tabs.get(tabId).then((tab) => { if (tab.status === "complete") finish(); }).catch(finish);
+    chrome.tabs.get(tabId).then(tab=>{
+      if(tab.status==="complete")finish(true);
+    }).catch(()=>finish(false));
   });
 }
 

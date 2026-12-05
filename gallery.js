@@ -3,6 +3,7 @@ let engineClickTimer = null;
 const visualRecords=new Map();
 let visualReferenceIdentity="";
 let visualAnalysisInProgress=false;
+let selectionAnchorId=null;
 const $ = (selector) => document.querySelector(selector);
 init();
 
@@ -41,7 +42,7 @@ async function init() {
   $("#resolutionPreset").addEventListener("change", (event) => { $("#minMegapixels").value = event.target.value; render(); });
   $("#selectVisible").addEventListener("click", selectVisible);
   $("#invertVisible").addEventListener("click", invertVisible);
-  $("#clearSelection").addEventListener("click", () => { state.selected.clear(); render(); });
+  $("#clearSelection").addEventListener("click", () => { state.selected.clear(); selectionAnchorId=null; render(); });
   $("#showAllEngines").addEventListener("click", () => { state.activeEngineId = ""; updateEngineFilter(); render(); });
   $("#layout").addEventListener("change", applyLayout);
   $("#thumbSize").addEventListener("change", applyLayout);
@@ -52,7 +53,39 @@ async function init() {
   $("#continueEngineResults").addEventListener("click", continueSelectedEngine);
   $("#sendToKeyword").addEventListener("click", sendToKeywordSearch);
   $("#calculateVisual").addEventListener("click",calculateVisualSimilarity);
-  $("#visualRanking").addEventListener("change",render);
+  $("#verifyHighResolution").addEventListener("click",verifyHighResolutionSelection);
+  let keywordFilterTimer=null;
+  $("#keywordFilter").addEventListener("input",()=>{
+    clearTimeout(keywordFilterTimer);
+    keywordFilterTimer=setTimeout(()=>{render();refreshGalleryTextFilterState();},220);
+  });
+  $("#keywordAllTerms").addEventListener("change",()=>{render();refreshGalleryTextFilterState();});
+  $("#visualRanking").addEventListener("change",()=>{render();refreshGalleryTextFilterState();});
+  const popover=$("#galleryTextPopover"),trigger=$("#toggleGalleryText");
+  const setOpen=open=>{
+    popover.hidden=!open;
+    trigger.setAttribute("aria-expanded",String(open));
+    if(open)$("#keywordFilter").focus();
+    else if(popover.contains(document.activeElement))trigger.focus();
+  };
+  trigger.addEventListener("click",()=>setOpen(popover.hidden));
+  $("#closeGalleryText").addEventListener("click",()=>setOpen(false));
+  $("#applyGalleryText").addEventListener("click",()=>{render();refreshGalleryTextFilterState();setOpen(false);});
+  $("#clearGalleryText").addEventListener("click",()=>{
+    $("#keywordFilter").value="";
+    $("#keywordAllTerms").checked=true;
+    $("#visualRanking").checked=false;
+    $("#visualWeight").value="65";
+    $("#visualWeightValue").textContent="65%";
+    render();refreshGalleryTextFilterState();
+  });
+  document.addEventListener("pointerdown",event=>{
+    if(!popover.hidden&&!$("#galleryTextToolbar").contains(event.target))setOpen(false);
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!popover.hidden){event.preventDefault();setOpen(false);}
+  });
+  refreshGalleryTextFilterState();
   $("#visualWeight").addEventListener("input",()=>{$("#visualWeightValue").textContent=$("#visualWeight").value+"%";render();});
   $("#indexPublisherPages").addEventListener("click", indexPublisherPages);
   const downloadDetails = $("#downloadDetails");
@@ -701,15 +734,20 @@ function galleryEngineIcon(id) {
   return icons[id] ? `icons/engines/${icons[id]}` : "";
 }
 
+function refreshGalleryTextFilterState(){
+  const active=Boolean($("#keywordFilter").value.trim())||$("#visualRanking").checked;
+  $("#galleryTextActive").hidden=!active;
+  $("#toggleGalleryText").classList.toggle("is-active",active);
+}
 function toggleFilter(open) { $("#filterDrawer").classList.toggle("open", open); $("#filterDrawer").setAttribute("aria-hidden", String(!open)); $("#filterBackdrop").hidden = !open; }
-function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#keywordAllTerms").checked = true; $("#minWidth").value = "100"; $("#minHeight").value = "100"; $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
+function resetFilters() { ["minWidth", "maxWidth", "minHeight", "maxHeight", "minMegapixels", "minFileMB", "maxFileMB", "urlFilter", "keywordFilter"].forEach((id) => $("#" + id).value = ""); $("#keywordAllTerms").checked = true; $("#visualRanking").checked=false; $("#visualWeight").value="65"; $("#visualWeightValue").textContent="65%"; refreshGalleryTextFilterState(); $("#minWidth").value = "100"; $("#minHeight").value = "100"; $("#orientation").value = "all"; $("#resolutionPreset").value = "0"; $("#resultSort").value = "default"; render(); }
 
 let dimensionsRenderTimer = null;
 function isResultDecoration(image) {
   if (!image || (!image.url && !image.originalUrl)) return true;
   const width = Number(image.width) || 0, height = Number(image.height) || 0;
   const known = width > 0 && height > 0;
-  if (known && (width < 100 || height < 100)) return true;
+  if (known && (width < 100 || height < 100) && !JingSouGalleryQuality.candidates(image).length) return true;
   for (const url of [image.url,image.originalUrl]) {
     if (!url) continue;
     if (/^data:image\/svg/i.test(url)) return true;
@@ -749,13 +787,24 @@ function render() {
     if (keyword && !$("#visualRanking").checked && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;
     const bytes = Number(image.originalBytes || image.bytes) || 0;
     if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
-    // Unknown dimensions are checked after image load; do not hide an actual
-    // photo just because its pixel metadata has not arrived yet.
-    if (!image.width || !image.height) return minPixels === 0 && maxWidth === Infinity && maxHeight === Infinity && orientation === "all" && state.quickFilter === "all";
-    if (image.width < minWidth || image.width > maxWidth || image.height < minHeight || image.height > maxHeight || image.width * image.height < minPixels) return false;
-    const ratio = image.width / image.height;
+    // The displayed image may be a small search-engine thumbnail even when
+    // the source original is much larger. Never gate the original by thumbnail
+    // dimensions; for unknown original show an explicit UNVERIFIED candidate.
+    const quality=JingSouGalleryQuality.classify(image);
+    const dims=JingSouGalleryQuality.effectiveDimensions(image);
+    const waitingOriginal=state.quickFilter==="large"&&
+      quality.status==="unverified-candidate";
+    const width=dims.width,height=dims.height;
+    if(!width||!height){
+      if(waitingOriginal&&orientation==="all")return true;
+      return minPixels===0&&maxWidth===Infinity&&maxHeight===Infinity&&
+        orientation==="all"&&state.quickFilter==="all";
+    }
+    if(!waitingOriginal && (width<minWidth||width>maxWidth||
+       height<minHeight||height>maxHeight||width*height<minPixels))return false;
+    const ratio = width / height;
     const orientationPass = orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
-    const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && image.width * image.height >= 4000000) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
+    const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && JingSouGalleryQuality.keepLarge(image)) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
     return orientationPass && quickPass;
   });
   if($("#visualRanking").checked && $("#resultSort").value==="default"){
@@ -773,7 +822,10 @@ function render() {
     const factor = sort.endsWith("desc") ? -1 : 1;
     const metric = sort.startsWith("bytes")
       ? (image) => Number(image.originalBytes || image.bytes) || 0
-      : (image) => (Number(image.width) || 0) * (Number(image.height) || 0);
+      : (image) => {
+          const d=JingSouGalleryQuality.effectiveDimensions(image);
+          return d.width*d.height;
+        };
     state.visible = state.visible.map((image,index) => ({image,index}))
       .sort((a,b) => {
         const av = metric(a.image), bv = metric(b.image);
@@ -788,13 +840,26 @@ function render() {
     .map(([id,value]) => (value.name || id) + ": " + value.diagnosis);
   const progress = Object.values(state.engineStatuses);
   const finished = progress.filter((item) => item.status === "done" || item.status === "failed").length;
-  $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
+  const qualityCounts=JingSouGalleryQuality.explain(state.images);
+  $("#summary").textContent=state.quickFilter==="large"?
+    "高清大图：显示 "+state.visible.length+" 张（已核验原图≥4MP "+qualityCounts["verified-large"]+
+    " · 预览≥4MP "+qualityCounts["preview-large"]+
+    " · 原图待核验 "+qualityCounts["unverified-candidate"]+
+    " · 未达4MP "+qualityCounts["below-threshold"]+"）。待核验不代表达到高清标准。":
+    state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` :
+    `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
   if (!state.running && state.images.length) $("#refreshState").textContent = `结果已同步 · ${state.images.length} 张`;
+  // CSS masonry fills columns top-to-bottom; a descending array therefore
+  // still looks unsorted across the screen. Switch to row-major grid only
+  // while the user explicitly requests numeric ordering.
+  $("#grid").classList.toggle("sorted-order",sort!=="default");
   $("#grid").replaceChildren(...state.visible.map(makeCard));
   $("#emptyState").hidden = state.visible.length !== 0;
   if (!state.visible.length) {
     $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";
     $("#emptyState span").textContent = state.running ? "结果会在采集完成后自动出现在这里"
+      : state.quickFilter==="large" && state.images.length ?
+        "已采集 "+state.images.length+" 张，当前无可显示的 4MP 图或待核验候选。当前其它筛选（文字/尺寸/引擎）也可能排除结果；点击「全部」查看候选。"
       : state.images.length && !state.visible.length ? "已采集 " + state.images.length + " 张，当前全部被图库筛选条件排除；可重置筛选器"
       : diagnosis.length ? "采集诊断：" + diagnosis.slice(0,3).join("；") + "。可在插件诊断中心查看详细计数"
       : "没有图片结果，请在诊断中心检查引擎识别与采集阶段";
@@ -803,6 +868,31 @@ function render() {
 }
 
 function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
+function selectImageByClick(image,event){
+  const id=resultSelectionId(image);
+  const visibleIds=JingSouGallerySelection.visualOrder(
+    [...document.querySelectorAll("#grid .item")].map(card=>{
+      const rect=card.getBoundingClientRect();
+      return {id:card.querySelector('input[type="checkbox"]')?.dataset.url,
+        top:rect.top,left:rect.left};
+    })
+  );
+  const changed=JingSouGallerySelection.apply(state.selected,visibleIds,selectionAnchorId,id,Boolean(event?.shiftKey));
+  state.selected=changed.selected;
+  selectionAnchorId=changed.anchorId;
+  // All image cards are updated in place. Do not rebuild hundreds of previews
+  // on each Shift click; the source list, image geometry and scroll remain stable.
+  document.querySelectorAll("#grid .item").forEach(card=>{
+    const checkbox=card.querySelector('input[type="checkbox"]');
+    if(!checkbox)return;
+    const checked=state.selected.has(checkbox.dataset.url);
+    checkbox.checked=checked;
+    card.classList.toggle("selected",checked);
+  });
+  updateSelectionBar();
+  if(changed.range)$("#selectionHint").textContent=
+    "Shift 已按可见行从左到右选择 "+changed.count+" 张（含首尾）· 共选择 "+state.selected.size+" 张";
+}
 
 function makeCard(image, index) {
   const card = document.createElement("div");
@@ -810,7 +900,10 @@ function makeCard(image, index) {
   const check = document.createElement("input");
   check.type = "checkbox"; check.dataset.url = resultSelectionId(image); check.dataset.originalUrl = image.originalUrl || image.url; check.checked = state.selected.has(resultSelectionId(image));
   card.classList.toggle("selected", check.checked);
-  check.addEventListener("change", () => { if (check.checked) state.selected.add(resultSelectionId(image)); else state.selected.delete(resultSelectionId(image)); card.classList.toggle("selected", check.checked); updateSummary(); });
+  check.addEventListener("click", (event) => {
+    event.stopPropagation();
+    selectImageByClick(image,event);
+  });
   const img = document.createElement("img");
   // Preview is never re-encoded or resized into a new image file here.
   img.src = image.url || image.originalUrl; img.loading = state.lazyPreview ? "lazy" : "eager"; img.referrerPolicy = "no-referrer";
@@ -823,10 +916,24 @@ function makeCard(image, index) {
       dimensionsRenderTimer = setTimeout(render, 120);
     }
   });
-  img.addEventListener("click", () => { check.checked = !check.checked; check.dispatchEvent(new Event("change")); });
+  img.addEventListener("click", event => {
+    if(event.shiftKey)event.preventDefault();
+    selectImageByClick(image,event);
+  });
   const info = document.createElement("div"); info.className = "item-info";
   const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`; name.title = name.textContent;
-  const size = document.createElement("span"); size.textContent = image.width && image.height ? `${image.width} × ${image.height}` : "尺寸未知";
+  const size = document.createElement("span");
+  const displayDims=JingSouGalleryQuality.effectiveDimensions(image);
+  size.textContent=displayDims.width&&displayDims.height ?
+    `${displayDims.width} × ${displayDims.height}`+(displayDims.source==="verified-original"?" · 原图":" · 预览") : "尺寸未知";
+  if(state.quickFilter==="large"){
+    const quality=JingSouGalleryQuality.classify(image);
+    const evidence=document.createElement("span");evidence.className="quality-evidence";
+    evidence.textContent=quality.status==="verified-large"?"≥4MP · 原图已核验":
+      quality.status==="preview-large"?"≥4MP · 预览尺寸":
+      quality.status==="unverified-candidate"?"高清待核验 · 不能当作达标":"未达高清";
+    info.append(evidence);
+  }
   const badge = document.createElement("span"); badge.className = "size-badge"; badge.textContent = resolutionLevel(image);
   const originalSize = document.createElement("span");
   originalSize.className = "original-size-status";
@@ -842,23 +949,34 @@ function makeCard(image, index) {
   originalSize.hidden = true;
   originalSize.setAttribute("role", "status");
   verifyButton.addEventListener("click", async (event)=>{
-    event.preventDefault(); event.stopPropagation();
-    if (verifyButton.disabled) return;
+    event.preventDefault();event.stopPropagation();
+    if(verifyButton.disabled)return;
+    const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image);
+    originalSize.hidden=false;
+    if(candidate.status!=="candidate"){
+      image.originalVerificationStatus="no-original";
+      image.originalVerificationReason=candidate.reason;
+      originalSize.textContent=candidate.reason;return;
+    }
     verifyButton.disabled=true;
-    originalSize.hidden = false;
-    originalSize.textContent="正在核验原图…";
-    try {
-      const size=await measureOriginalImage(image.originalUrl||image.url);
-      image.originalWidth=size.width;
-      image.originalHeight=size.height;
-      image.originalVerified=true;
-      originalSize.textContent="原图已核验：" + size.width + " × " + size.height;
-      verifyButton.setAttribute("aria-label", "重新核验原图像素");
+    originalSize.textContent="正在核验独立原图候选…";
+    try{
+      const size=await measureOriginalImage(candidate.url,8000);
+      const decision=JingSouGalleryQuality.verifiedDecision(size.width,size.height);
+      image.originalWidth=size.width;image.originalHeight=size.height;
+      image.originalVerified=true;image.verifiedOriginalUrl=candidate.url;
+      image.originalVerificationStatus=decision.status;
+      image.originalVerificationReason=decision.status==="verified-large"?"真实原图达4MP":"真实原图不足4MP";
+      originalSize.textContent="原图 "+size.width+" × "+size.height+" · "+
+        (decision.status==="verified-large"?"达4MP":"未达4MP");
+      verifyButton.setAttribute("aria-label","重新核验原图像素");
     }catch(error){
-      originalSize.textContent="原图无法核验：可能有防盗链或需要登录";
+      image.originalVerified=false;image.originalVerificationStatus="unverified";
+      image.originalVerificationReason=String(error.message||error);
+      originalSize.textContent="原图未核验："+image.originalVerificationReason;
     }finally{
-      verifyButton.title = originalSize.textContent;
-      verifyButton.disabled = false;
+      verifyButton.title=originalSize.textContent;
+      verifyButton.disabled=false;
     }
   });
 
@@ -907,21 +1025,94 @@ function makeCard(image, index) {
   card.append(check, surface, info); return card;
 }
 
-function measureOriginalImage(url) {
-  return new Promise((resolve,reject)=>{
-    if (typeof url!=="string" || !/^(https?:\/\/|data:image\/)/i.test(url)) {
-      reject(new Error("无可核验的图片地址"));return;
-    }
-    const sample=new Image();
-    sample.referrerPolicy="no-referrer";
-    sample.onload=()=>{
-      const width=sample.naturalWidth,height=sample.naturalHeight;
-      if(width>0&&height>0)resolve({width,height});
-      else reject(new Error("图片未返回有效像素"));
-    };
-    sample.onerror=()=>reject(new Error("图片加载失败"));
-    sample.src=url;
-  });
+// User-triggered evidence pass: never label a preview-only URL as verified original.
+// A completed run records the exact observed pixel dimensions and failure reason.
+let highResolutionVerificationRunning=false;
+async function verifyHighResolutionSelection(){
+ const button=$("#verifyHighResolution"),status=$("#highResolutionStatus");
+ if(highResolutionVerificationRunning)return;
+ const visible=state.visible;
+ const selected=visible.filter(image=>state.selected.has(resultSelectionId(image)));
+ const targets=(selected.length?selected:visible).slice(0,12);
+ if(!targets.length){status.textContent="没有可核验的图库图片";return;}
+ const taskId=state.taskId;
+ const snapshots=targets.map(image=>({id:resultSelectionId(image),
+   preview:image.url||"",candidate:JingSouGalleryQuality.chooseOriginalCandidate(image)}));
+ highResolutionVerificationRunning=true;button.disabled=true;
+ let pass=0,below=0,noOriginal=0,failed=0;
+ const results=new Map();
+ try{
+   for(let i=0;i<snapshots.length;i++){
+     if(state.taskId!==taskId){status.textContent="任务已切换，停止旧图核验";return;}
+     const shot=snapshots[i];
+     if(shot.candidate.status!=="candidate"){
+       noOriginal++;
+       results.set(shot.id,{originalVerificationStatus:"no-original",
+         originalVerificationReason:shot.candidate.reason,originalVerified:false});
+     }else{
+       try{
+         const size=await measureOriginalImage(shot.candidate.url,8000);
+         const decision=JingSouGalleryQuality.verifiedDecision(size.width,size.height);
+         results.set(shot.id,{originalWidth:size.width,originalHeight:size.height,
+           originalVerified:true,verifiedOriginalUrl:shot.candidate.url,
+           originalVerificationStatus:decision.status,
+           originalVerificationReason:decision.status==="verified-large"?
+             "原图实际加载尺寸达到4MP":"原图实际加载尺寸不足4MP"});
+         if(decision.status==="verified-large")pass++;else below++;
+       }catch(error){
+         failed++;
+         results.set(shot.id,{originalVerified:false,
+           originalVerificationStatus:"unverified",
+           originalVerificationReason:String(error.message||error).slice(0,180)});
+       }
+     }
+     status.textContent="高清核验 "+(i+1)+"/"+snapshots.length+
+       " · ≥4MP "+pass+" · 不达标 "+below+" · 无独立原图 "+noOriginal+" · 加载失败 "+failed;
+   }
+   if(state.taskId!==taskId){status.textContent="任务已切换，结果不写入";return;}
+   const expected=new Map(snapshots.map(x=>[x.id,x]));
+   const update=image=>{
+     const id=resultSelectionId(image),shot=expected.get(id),result=results.get(id);
+     if(!shot||!result||String(image.url||"")!==shot.preview)return image;
+     if(JingSouGalleryQuality.chooseOriginalCandidate(image).url!==shot.candidate.url)return image;
+     return {...image,...result};
+   };
+   // Re-read immediately before committing. A subsequent collector refresh must
+   // not be replaced with a stale full in-memory snapshot.
+   const key=taskId?"galleryTask:"+taskId:"extractedImages";
+   const latest=(await chrome.storage.local.get(key))[key];
+   if(latest&&(latest.taskId||"")===taskId){
+     const images=(latest.images||[]).map(update);
+     await chrome.storage.local.set({[key]:{...latest,images,updatedAt:Date.now()}});
+     state.images=images;
+     render();
+   }
+   status.textContent="核验完成 "+snapshots.length+" 张：原图≥4MP "+pass+
+     " · 原图未达标 "+below+" · 无独立原图 "+noOriginal+
+     " · 加载失败/待核验 "+failed+"。不能核验不代表质量低。";
+ }finally{highResolutionVerificationRunning=false;button.disabled=false;}
+}
+function measureOriginalImage(url,timeoutMs=8000) {
+ return new Promise((resolve,reject)=>{
+   if(!imageOrigin(url)){reject(Error("INVALID_ORIGINAL_URL"));return;}
+   const sample=new Image();
+   let settled=false;
+   const finish=(error,dimensions)=>{
+     if(settled)return;settled=true;
+     clearTimeout(timer);
+     sample.onload=null;sample.onerror=null;
+     if(error)reject(error);else resolve(dimensions);
+   };
+   const timer=setTimeout(()=>{sample.src="";finish(Error("TIMEOUT_OR_UNAVAILABLE"));},timeoutMs);
+   sample.referrerPolicy="no-referrer";
+   sample.onload=()=>{
+     const width=sample.naturalWidth,height=sample.naturalHeight;
+     if(width>0&&height>0)finish(null,{width,height});
+     else finish(Error("NO_VALID_PIXELS"));
+   };
+   sample.onerror=()=>finish(Error("IMAGE_LOAD_FAILED_OR_BLOCKED"));
+   sample.src=url;
+ });
 }
 
 function getImageSourcePage(image) {
@@ -1142,7 +1333,9 @@ async function copyImageLink(image) {
 // The decision also prevents a verified smaller original from replacing a larger preview.
 function chooseQualityDownload(image, preferOriginal) {
   const preview=image?.url || image?.originalUrl || "";
-  const original=image?.originalCandidateUrl || image?.originalUrl || "";
+  const candidate=JingSouGalleryQuality.chooseOriginalCandidate(image);
+  const original=image?.originalVerified===true&&image?.verifiedOriginalUrl?
+    image.verifiedOriginalUrl:candidate.url;
   const hasDistinct=Boolean(original && preview && original!==preview);
   const previewPixels=(Number(image?.width)||0)*(Number(image?.height)||0);
   const originalPixels=(Number(image?.originalWidth)||0)*(Number(image?.originalHeight)||0);
@@ -1180,12 +1373,14 @@ async function downloadSingleImage(image) {
 function makeLink(url, text) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = text; link.addEventListener("click", (event) => event.stopPropagation()); return link; }
 
 function selectVisible() {
+  selectionAnchorId=null;
   const shouldCheck = state.visible.some((image) => !state.selected.has(resultSelectionId(image)));
   state.visible.forEach((image) => shouldCheck ? state.selected.add(resultSelectionId(image)) : state.selected.delete(resultSelectionId(image)));
   render();
 }
 
 function invertVisible() {
+  selectionAnchorId=null;
   state.visible.forEach((image) => state.selected.has(resultSelectionId(image)) ? state.selected.delete(resultSelectionId(image)) : state.selected.add(resultSelectionId(image)));
   render();
 }
@@ -1193,12 +1388,14 @@ function invertVisible() {
 function applyLayout() {
   const grid = $("#grid");
   grid.className = `layout-${$("#layout").value} thumb-${$("#thumbSize").value}`;
+  grid.classList.toggle("sorted-order",$("#resultSort").value!=="default");
 }
 
 function updateSelectionBar() { $("#selectedCount").textContent = `已选 ${state.selected.size} 张`; $("#selectionHint").textContent = state.selected.size ? "将优先下载可识别到的原始大图" : "选择图片后可批量下载"; }
 
 function resolutionLevel(image) {
-  const pixels = (image.width || 0) * (image.height || 0);
+  const dims=JingSouGalleryQuality.effectiveDimensions(image);
+  const pixels=dims.width*dims.height;
   if (!pixels) return "尺寸未知";
   if (pixels >= 12000000) return "超大图 · 12MP+";
   if (pixels >= 4000000) return "大图 · 4MP+";
@@ -1207,34 +1404,85 @@ function resolutionLevel(image) {
 }
 
 function bindBoxSelection() {
-  const grid = $("#grid"), selection = $("#selectionBox");
-  let start = null;
-  grid.addEventListener("pointerdown", (event) => {
-    if (event.target !== grid || event.button !== 0) return;
-    start = { x: event.clientX, y: event.clientY };
-    selection.style.display = "block";
-    selection.setPointerCapture?.(event.pointerId);
+  const main=document.querySelector(".results-main");
+  const grid=$("#grid"),selection=$("#selectionBox");
+  const threshold=6;
+  let gesture=null,suppressClick=false;
+  const clearHighlights=()=>grid.querySelectorAll(".item.box-hit").forEach(card=>card.classList.remove("box-hit"));
+  const repaintSelected=()=>{
+    grid.querySelectorAll(".item").forEach(card=>{
+      const checkbox=card.querySelector('input[type="checkbox"]');
+      if(!checkbox)return;
+      const checked=state.selected.has(checkbox.dataset.url);
+      checkbox.checked=checked;
+      card.classList.toggle("selected",checked);
+    });
+    updateSelectionBar();
+  };
+  const endGesture=(event,canceled=false)=>{
+    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    const active=gesture.dragging;
+    const oldUserSelect=gesture.oldUserSelect;
+    if(active&&!canceled){
+      const hits=[...grid.querySelectorAll(".item.box-hit")];
+      for(const card of hits){
+        const id=card.querySelector('input[type="checkbox"]')?.dataset.url;
+        if(id)state.selected.add(id);
+      }
+      if(hits.length)selectionAnchorId=null;
+      repaintSelected();
+      $("#selectionHint").textContent="框选了 "+hits.length+" 张 · 当前共选择 "+state.selected.size+" 张";
+      // A pointerup generated after a drag is followed by a synthetic click.
+      // Suppress that click so one dragged card isn't toggled off again.
+      suppressClick=true;
+    }
+    clearHighlights();
+    selection.style.display="none";
+    document.body.style.userSelect=oldUserSelect;
+    gesture=null;
+  };
+  main.addEventListener("pointerdown",event=>{
+    if(event.button!==0||(event.pointerType!=="mouse"&&event.pointerType!=="pen"))return;
+    // Include image surfaces, gaps and margins OUTSIDE #grid, inside results
+    // viewport. Exclude explicit controls and search/filter headers.
+    if(event.target.closest("button,a,input,select,textarea,label,[role=button],.results-header,.selection-bar,.item-actions,.item-info,.result-meta .view-switch"))return;
+    if(!main.contains(event.target))return;
+    gesture={pointerId:event.pointerId,x:event.clientX,y:event.clientY,
+      dragging:false,oldUserSelect:document.body.style.userSelect};
   });
-  document.addEventListener("pointermove", (event) => {
-    if (!start) return;
-    const left = Math.min(start.x, event.clientX), top = Math.min(start.y, event.clientY);
-    const right = Math.max(start.x, event.clientX), bottom = Math.max(start.y, event.clientY);
-    Object.assign(selection.style, { left: `${left}px`, top: `${top}px`, width: `${right-left}px`, height: `${bottom-top}px` });
-    document.querySelectorAll("#grid .item").forEach((card, index) => {
-      const rect = card.getBoundingClientRect();
-      const hit = rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top;
-      card.classList.toggle("box-hit", hit);
+  main.addEventListener("dragstart",event=>{
+    if(gesture&&(event.target instanceof Element)&&event.target.closest(".image-surface img"))event.preventDefault();
+  });
+  main.addEventListener("click",event=>{
+    if(!suppressClick)return;
+    suppressClick=false;
+    if(event.target.closest(".item")){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  },true);
+  document.addEventListener("pointermove",event=>{
+    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    if(!gesture.dragging&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<threshold)return;
+    if(!gesture.dragging){
+      gesture.dragging=true;
+      document.body.style.userSelect="none";
+      selection.style.display="block";
+    }
+    event.preventDefault();
+    const left=Math.min(gesture.x,event.clientX),top=Math.min(gesture.y,event.clientY);
+    const right=Math.max(gesture.x,event.clientX),bottom=Math.max(gesture.y,event.clientY);
+    Object.assign(selection.style,{left:left+"px",top:top+"px",
+      width:right-left+"px",height:bottom-top+"px"});
+    grid.querySelectorAll(".item").forEach(card=>{
+      const rect=card.getBoundingClientRect();
+      const hit=JingSouGallerySelection.intersects(rect,{x1:gesture.x,y1:gesture.y,x2:event.clientX,y2:event.clientY});
+      card.classList.toggle("box-hit",hit);
     });
   });
-  document.addEventListener("pointerup", () => {
-    if (!start) return;
-    document.querySelectorAll("#grid .item.box-hit").forEach((card) => {
-      const checkbox = card.querySelector("input");
-      state.selected.add(checkbox.dataset.url);
-      card.classList.remove("box-hit");
-    });
-    start = null; selection.style.display = "none"; render();
-  });
+  document.addEventListener("pointerup",event=>endGesture(event));
+  document.addEventListener("pointercancel",event=>endGesture(event,true));
+  window.addEventListener("blur",()=>{if(gesture)endGesture({pointerId:gesture.pointerId},true);});
 }
 
 function exportDownloadLinks(decisions) {

@@ -1,21 +1,27 @@
 const $ = (selector) => document.querySelector(selector);
 let customEngines = [];
+let keywordGroups = [];
 let localRules = [];
 let pendingBookmarkEntries = [];
 
 init();
 async function init() {
-  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
+  const data = await chrome.storage.local.get(["openInBackground", "trustedVisualUpload", "customEngines", "keywordGroups", "shortcutEnabled", "lazyPreview", "gatherDelay", "maxGatherPages", "downloadFormat", "downloadConcurrency", "downloadFolder", "downloadNameTemplate", "localRules", "cloudRulesUrl", "fluxDownPort"]);
   $("#openInBackground").checked = data.openInBackground !== false;
-  $("#trustedVisualUpload").checked = data.trustedVisualUpload === true;
-  $("#shortcutEnabled").checked = await JingSouF4.enabled().catch(() => false);
+  // New installs default to compatibility upload; an explicit false is respected.
+  $("#trustedVisualUpload").checked = data.trustedVisualUpload !== false;
+  await refreshF4Settings();
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.keywordGroups) {
+      keywordGroups = Array.isArray(changes.keywordGroups.newValue)?changes.keywordGroups.newValue:[];
+      render();
+    }
     if (area === "local" && changes.customEngines) {
       customEngines = changes.customEngines.newValue || [];
       render();
     }
     if (area === "local" && changes.shortcutEnabled) {
-      JingSouF4.enabled().then((value) => { $("#shortcutEnabled").checked = value; }).catch(() => { $("#shortcutEnabled").checked = false; });
+      void refreshF4Settings();
     }
   });
   $("#lazyPreview").checked = data.lazyPreview !== false;
@@ -28,6 +34,7 @@ async function init() {
   $("#cloudRulesUrl").value = data.cloudRulesUrl || "";
   $("#fluxDownPort").value = data.fluxDownPort || 17800;
   customEngines = data.customEngines || [];
+  keywordGroups = Array.isArray(data.keywordGroups)?data.keywordGroups:[];
   localRules = data.localRules || [];
   render(); renderRules(); bindSettings();
   if (await chrome.permissions.contains({permissions: ["management"]}).catch(() => false)) {
@@ -38,6 +45,7 @@ async function init() {
 function bindSettings() {
   ["openInBackground", "lazyPreview", "trustedVisualUpload"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, event.target.checked)));
   $("#shortcutEnabled").addEventListener("change", configureF4Shortcut);
+  $("#authorizeF4").addEventListener("click", authorizeF4Permission);
   ["gatherDelay", "maxGatherPages"].forEach((id) => $("#" + id).addEventListener("change", (event) => saveSetting(id, Number(event.target.value))));
   $("#downloadFormat").addEventListener("change", (event) => saveSetting("downloadFormat", event.target.value));
   $("#downloadConcurrency").addEventListener("change", (event) => saveSetting("downloadConcurrency", Math.min(16, Math.max(1, Number(event.target.value) || 8))));
@@ -92,6 +100,28 @@ $("#fluxDownForm").addEventListener("submit", async event => {
   }
 });
 
+async function refreshF4Settings(){
+  const saved=await chrome.storage.local.get("shortcutEnabled");
+  const desired=saved.shortcutEnabled!==false;
+  const active=await JingSouF4.enabled().catch(()=>false);
+  $("#shortcutEnabled").checked=desired;
+  $("#authorizeF4").hidden=!desired||active;
+  $("#f4PermissionStatus").textContent=active?
+    "F4 已启用：浏览器权限与监听器均已验证":desired?
+    "F4 默认勾选，但尚未获得必要网页权限；点击「授权启用 F4」后才可实际使用":
+    "F4 已关闭";
+}
+async function authorizeF4Permission(){
+  const button=$("#authorizeF4");button.disabled=true;
+  try{
+    await JingSouF4.setEnabled(true);
+  }catch(error){
+    showStatus("F4 授权未完成："+String(error.message||error));
+  }finally{
+    button.disabled=false;await refreshF4Settings();
+  }
+}
+
 async function configureF4Shortcut(event) {
   const field = event.target;
   field.disabled = true;
@@ -100,7 +130,7 @@ async function configureF4Shortcut(event) {
   } catch (error) {
     showStatus(`快捷键设置失败：${error.message}`);
   } finally {
-    field.checked = await JingSouF4.enabled().catch(() => false);
+    await refreshF4Settings();
     field.disabled = false;
   }
 }
@@ -168,6 +198,112 @@ async function submitKeywordSites(form, entries) {
   } finally {
     button.disabled = false;
   }
+}
+
+// Candidate-only inference. A browser tab is evidence of the observed URL,
+// not of an upload workflow. No saved engine until the user explicitly confirms.
+const templateCandidates={keyword:[],reverse:[]};
+async function websiteTabs(single=false){
+ const tabs=await chrome.tabs.query({currentWindow:true});
+ const pages=tabs.filter(tab=>JingSouSiteTemplates.safeUrl(tab.url));
+ if(!pages.length)throw Error("请先打开 HTTPS 搜索网站并实际执行一次搜索");
+ // Settings is typically the active tab: select the most recently visited
+ // real website instead of treating chrome-extension://options as a website.
+ pages.sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0));
+ return single?pages.slice(0,1):pages.slice(0,30);
+}
+function drawTemplateCandidates(kind){
+ const rows=templateCandidates[kind],prefix=kind==="keyword"?"keyword":"reverse";
+ const host=$("#"+prefix+"TemplateCandidates");host.replaceChildren();
+ for(const [index,candidate] of rows.entries()){
+  const line=document.createElement("div");line.className="template-candidate";
+  const check=document.createElement("input");check.type="checkbox";check.className="template-candidate-pick";
+  check.dataset.index=String(index);
+  check.checked=candidate.status==="ready";
+  check.disabled=candidate.status!=="ready";
+  const text=document.createElement("div");text.className="template-candidate-details";
+  const name=document.createElement("input");name.type="text";name.maxLength=100;
+  name.value=candidate.name||"未命名网站";name.setAttribute("aria-label","候选网站名称");
+  name.addEventListener("input",()=>candidate.name=name.value.trim());
+  const path=document.createElement("code");path.textContent=candidate.template||candidate.home||candidate.source||"";
+  const message=document.createElement("small");
+  message.textContent=candidate.status==="ready"?
+    "已识别实际 "+(kind==="keyword"?"关键词":"图片网址")+"参数："+candidate.observedKey+"，请复核后勾选保存":
+    candidate.reason;
+  text.append(name,path,message);
+  if(kind==="reverse"&&candidate.status!=="ready"){
+    const manual=document.createElement("button");manual.type="button";manual.textContent="填入上传网站表单";
+    manual.addEventListener("click",()=>{
+      $("#reverseName").value=candidate.name||"";
+      $("#reverseMode").value="assist";
+      $("#reverseAddress").value=candidate.home||"";
+      updateReverseFields();
+      showStatus("已填入候选上传页。请手动核对站点上传入口、选择器和权限后再保存");
+    });text.append(manual);
+  }
+  line.append(check,text);host.append(line);
+ }
+ const valid=rows.filter(c=>c.status==="ready").length;
+ $("#save"+(kind==="keyword"?"Keyword":"Reverse")+"Candidates").disabled=!valid;
+ $("#"+prefix+"TemplateStatus").textContent=
+  "识别 "+rows.length+" 个网站；可核对模板 "+valid+" 个，待人工确认 "+(rows.length-valid)+" 个。没有自动保存。";
+}
+async function inferOpenedWebsites(kind,single){
+ const prefix=kind==="keyword"?"keyword":"reverse";
+ const button=$("#infer"+(kind==="keyword"?"Keyword":"Reverse")+(single?"Current":"Tabs"));
+ button.disabled=true;
+ try{
+  const tabs=await websiteTabs(single);
+  templateCandidates[kind]=JingSouSiteTemplates.collect(tabs,kind,30);
+  drawTemplateCandidates(kind);
+ }catch(error){
+  $("#"+prefix+"TemplateStatus").textContent=String(error.message||error);
+ }finally{button.disabled=false;}
+}
+async function saveInferredSites(kind){
+ const key=kind==="keyword"?"Keyword":"Reverse";
+ const selected=[...document.querySelectorAll("#"+(kind==="keyword"?"keyword":"reverse")+"TemplateCandidates .template-candidate-pick:checked")];
+ const entries=selected.map(input=>templateCandidates[kind][Number(input.dataset.index)]).filter(Boolean);
+ if(!entries.length)return showStatus("请先勾选有效的搜索网址模板");
+ const button=$("#save"+key+"Candidates");button.disabled=true;
+ try{
+  if(kind==="keyword"){
+    const result=await addKeywordSites(entries.map(x=>({name:x.name,template:x.template})), $("#customCategory").value);
+    $("#keywordTemplateStatus").textContent="已保存 "+result.added+" 个关键词网站；跳过 "+result.skipped.length+" 个。"+result.skipped.slice(0,3).join("；");
+  }else{
+    const valid=entries.filter(x=>x.status==="ready"&&x.mode==="url"&&x.template?.includes("{imageUrl}"));
+    const origins=[...new Set(valid.map(x=>new URL(x.template).origin+"/*"))];
+    if(!valid.length)throw Error("没有可保存的图片 URL 模板");
+    // Permission request must occur directly in this user click handler.
+    if(origins.length&&!await chrome.permissions.request({origins}))
+      throw Error("未授予所选图片搜索网站权限，未保存任何模板");
+    let added=0,skipped=0;
+    await updateCustomEngines(saved=>{
+      const known=new Set([...ENGINE_CATALOG,...saved].filter(x=>x.category==="reverse").map(x=>x.template||x.home));
+      const append=[];
+      for(const entry of valid){
+        try{
+          const definition=customReverseDefinition("url",entry.template,"","");
+          const identifier=definition.template||definition.home;
+          if(known.has(identifier)){skipped++;continue;}
+          known.add(identifier);
+          append.push({id:"custom-"+crypto.randomUUID(),name:String(entry.name||new URL(entry.template).hostname).slice(0,100),
+            category:"reverse",...definition});
+        }catch{skipped++;}
+      }
+      added=append.length;
+      return append.length?[...saved,...append]:saved;
+    });
+    $("#reverseTemplateStatus").textContent="已保存 "+added+" 个图片网址搜索网站，跳过 "+skipped+" 个；上传型候选均未自动保存";
+  }
+ }catch(error){$("#"+(kind==="keyword"?"keyword":"reverse")+"TemplateStatus").textContent=String(error.message||error);}
+ finally{button.disabled=false;}
+}
+for(const kind of ["keyword","reverse"]){
+ const prefix=kind==="keyword"?"Keyword":"Reverse";
+ $("#infer"+prefix+"Current").addEventListener("click",()=>inferOpenedWebsites(kind,true));
+ $("#infer"+prefix+"Tabs").addEventListener("click",()=>inferOpenedWebsites(kind,false));
+ $("#save"+prefix+"Candidates").addEventListener("click",()=>saveInferredSites(kind));
 }
 
 $("#customForm").addEventListener("submit", event => {
@@ -341,49 +477,139 @@ function normalizeRule(rule) {
 }
 async function saveRules() { await chrome.storage.local.set({ localRules }); renderRules(); }
 
+function groupPathName(value){
+ const path=String(value||"").trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ");
+ if(!path||path.length>300||path==="未分组")throw Error("请输入有效分组名（不超过300字），不能使用系统保留名称「未分组」");
+ return path;
+}
+async function mutateKeywordGroups(mutator){
+ // Same lock as updateCustomEngines: group membership and empty groups commit together.
+ await navigator.locks.request("jingsou-custom-engines",async()=>{
+  const data=await chrome.storage.local.get(["customEngines","keywordGroups"]);
+  const before={engines:Array.isArray(data.customEngines)?data.customEngines:[],groups:Array.isArray(data.keywordGroups)?data.keywordGroups:[]};
+  const next=mutator(before);
+  await chrome.storage.local.set({customEngines:next.engines,keywordGroups:next.groups});
+  customEngines=next.engines;keywordGroups=next.groups;
+ });
+ render();
+}
+async function createKeywordGroup(name){
+ const path=groupPathName(name);
+ await mutateKeywordGroups(({engines,groups})=>{
+  if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))throw Error("该分组已经存在");
+  return {engines,groups:[...groups,path]};
+ });
+}
+async function renameKeywordGroup(from,newName){
+ const path=groupPathName(newName);
+ if(path===from)return;
+ await mutateKeywordGroups(({engines,groups})=>{
+  if(groups.includes(path)||engines.some(x=>x.category!=="reverse"&&x.groupPath===path))throw Error("目标分组已存在");
+  return {groups:[...new Set(groups.map(x=>x===from?path:x))],
+    engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===from?{...x,groupPath:path}:x)};
+ });
+}
+async function removeKeywordGroup(path){
+ await mutateKeywordGroups(({engines,groups})=>({
+   groups:groups.filter(x=>x!==path),
+   // Delete folder only; do not silently delete its websites.
+   engines:engines.map(x=>x.category!=="reverse"&&(x.groupPath||"未分组")===path?
+     {...x,groupPath:""}:x)
+ }));
+}
+async function moveKeywordEngine(engineId,path){
+ await mutateKeywordGroups(({engines,groups})=>{
+  if(path!=="未分组"&&!groups.includes(path)&&!engines.some(x=>x.category!=="reverse"&&x.groupPath===path))
+    throw Error("目标分组不存在");
+  return {groups,engines:engines.map(x=>x.id===engineId&&x.category!=="reverse"?{...x,groupPath:path==="未分组"?"":path}:x)};
+ });
+}
+$("#addKeywordGroup").addEventListener("click",async()=>{
+ const name=prompt("新建关键词网站分组（可以用 / 表示层级）","");
+ if(name===null)return;
+ try{await createKeywordGroup(name);showStatus("分组已创建，可将网站拖入文件夹");}
+ catch(error){showStatus(error.message);}
+});
 function render() {
   const keywordSites = customEngines.filter(engine => engine.category !== "reverse");
   $("#customKeywordCount").textContent = `（${keywordSites.length}）`;
   for (const [list, sites] of [["#customList", keywordSites], ["#customReverseList", customEngines.filter(engine => engine.category === "reverse")]]) {
     const host=$(list);host.replaceChildren();
     const groups=new Map();
+    if(list==="#customList"){
+      for(const name of keywordGroups)if(name&&name!=="未分组")groups.set(name,[]);
+    }
     for(const engine of sites){
       const path=list==="#customList"?(engine.groupPath||"未分组"):"以图搜图网站";
       if(!groups.has(path))groups.set(path,[]);
       groups.get(path).push(engine);
     }
+    if(list==="#customList"&&!groups.has("未分组"))groups.set("未分组",[]);
     for(const [path,items] of groups){
-      const folder=document.createElement("details");folder.className="bookmark-folder";folder.open=groups.size<=5;
+      const folder=document.createElement("details");folder.className="bookmark-folder";
+      folder.open=groups.size<=5;folder.dataset.groupPath=path;
       const heading=document.createElement("summary");heading.textContent=path+"（"+items.length+"）";
       folder.append(heading);
       if(list==="#customList"){
-        const actions=document.createElement("div");actions.className="bookmark-group-actions";
-        const rename=document.createElement("button");rename.type="button";rename.textContent="重命名分组";
-        rename.addEventListener("click",async()=>{
-          const next=prompt("新的书签分组路径（用 / 表示层级）",path==="未分组"?"":path);
-          if(next===null)return;
-          const newPath=next.trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ").slice(0,300);
-          try{
-            await updateCustomEngines(saved=>saved.map(value=>
-              value.category!=="reverse"&&(value.groupPath||"未分组")===path
-                ? {...value,groupPath:newPath} : value));
-          }catch(error){showStatus(error.message||"分组重命名失败");}
+        folder.addEventListener("dragover",event=>{
+          if(!event.dataTransfer?.types.includes("application/x-jingsou-keyword-site"))return;
+          event.preventDefault();event.dataTransfer.dropEffect="move";folder.classList.add("drop-target");
         });
-        actions.append(rename);folder.append(actions);
+        folder.addEventListener("dragleave",event=>{
+          if(!folder.contains(event.relatedTarget))folder.classList.remove("drop-target");
+        });
+        folder.addEventListener("drop",async event=>{
+          folder.classList.remove("drop-target");
+          const id=event.dataTransfer?.getData("application/x-jingsou-keyword-site");
+          if(!id)return;
+          event.preventDefault();event.stopPropagation();
+          try{await moveKeywordEngine(id,path);showStatus("网站已移动到「"+path+"」");}
+          catch(error){showStatus(error.message);}
+        });
+        const actions=document.createElement("div");actions.className="bookmark-group-actions";
+        if(path!=="未分组"){
+          const rename=document.createElement("button");rename.type="button";rename.textContent="重命名";
+          rename.addEventListener("click",async()=>{
+            const next=prompt("修改分组名称",path);
+            if(next===null)return;
+            try{await renameKeywordGroup(path,next);}
+            catch(error){showStatus(error.message);}
+          });
+          const remove=document.createElement("button");remove.type="button";remove.textContent="删除分组";
+          remove.title="只删除分组，不删除其中网站；网站移入未分组";
+          remove.addEventListener("click",async()=>{
+            if(!confirm("删除分组「"+path+"」？其中的 "+items.length+" 个网站将移到「未分组」，不会删除网站。"))return;
+            try{await removeKeywordGroup(path);}
+            catch(error){showStatus(error.message);}
+          });
+          actions.append(rename,remove);
+        }
+        const hint=document.createElement("small");hint.textContent="拖动下方网站卡片至其他分组";
+        actions.append(hint);folder.append(actions);
+      }
+      if(!items.length){
+        const hint=document.createElement("p");hint.className="help empty-folder";
+        hint.textContent="空分组 · 可拖入网站";folder.append(hint);
       }
       folder.append(...items.map(engine=>{
         const row=makeItem(engine.name,engine.template||engine.home,()=>
           updateCustomEngines(saved=>saved.filter(value=>value.id!==engine.id)).catch(error=>showStatus(error.message)));
         if(list==="#customList"){
+          row.draggable=true;row.dataset.engineId=engine.id;
+          row.title="拖动到其他网站分组";
+          row.addEventListener("dragstart",event=>{
+            event.dataTransfer.setData("application/x-jingsou-keyword-site",engine.id);
+            event.dataTransfer.effectAllowed="move";
+            row.classList.add("dragging");
+          });
+          row.addEventListener("dragend",()=>row.classList.remove("dragging"));
           const move=document.createElement("button");move.type="button";move.textContent="移动分组";
           move.addEventListener("click",async()=>{
-            const next=prompt("把网站移动到哪个分组？（用 / 表示层级）",engine.groupPath||"");
+            const next=prompt("把网站移动到哪个已存在分组？",engine.groupPath||"未分组");
             if(next===null)return;
-            const groupPath=next.trim().split("/").map(x=>x.trim()).filter(Boolean).join(" / ").slice(0,300);
-            try{
-              await updateCustomEngines(saved=>saved.map(value=>
-                value.id===engine.id?{...value,groupPath}:value));
-            }catch(error){showStatus(error.message||"移动失败");}
+            const target=next.trim()?groupPathName(next):"未分组";
+            try{await moveKeywordEngine(engine.id,target);}
+            catch(error){showStatus(error.message);}
           });
           row.append(move);
         }
@@ -398,6 +624,21 @@ function render() {
     empty.textContent = "尚未添加自定义网址";
     $("#customList").append(empty);
   }
+  const reverseBuiltin=ENGINE_CATALOG.filter(engine=>engine.category==="reverse");
+  $("#builtinReverseCount").textContent="（"+reverseBuiltin.length+"）";
+  const reverseHost=$("#builtinReverseList");
+  reverseHost.replaceChildren(...reverseBuiltin.map(engine=>{
+    const item=document.createElement("div");item.className="custom-item builtin-reverse-item";
+    const info=document.createElement("span");
+    const heading=document.createElement("b");heading.textContent=engine.name;
+    const mode=document.createElement("small");
+    mode.textContent="方式："+(engine.mode==="assist"?"上传图片（辅助）":engine.mode==="url"?"图片网址":"站点适配")+
+      " · 内置编号："+engine.id;
+    const address=document.createElement("small");address.className="builtin-reverse-address";
+    const url=String(engine.home||engine.template||"");
+    address.textContent="网站："+(url||"未设置公开地址");
+    info.append(heading,mode,address);item.append(info);return item;
+  }));
   const builtins = $("#builtinKeywordList");
   if (!builtins.childElementCount) {
     builtins.replaceChildren(...ENGINE_CATALOG.filter(engine => engine.category !== "reverse" && engine.template).map(engine => {

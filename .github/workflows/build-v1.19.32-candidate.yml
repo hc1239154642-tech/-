@@ -1,0 +1,86 @@
+name: JingSou v1.19.32 install candidate
+on:
+  push:
+    branches:
+      - fix/v1.19.32-groups-guide-history
+    paths:
+      - .github/workflows/build-v1.19.32-candidate.yml
+      - gallery-quality.js
+      - gallery.js
+      - background.js
+      - scripts/v1.19.32-remediation-test.mjs
+      - adaptive-search-scheduler.js
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Audit and test first including high-resolution gallery regression
+        run: |
+          set -euo pipefail
+          node scripts/audit.mjs
+          find . -type f -name '*.js' -not -path './vendor/*' -not -path './dist/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+          node scripts/v1.19.32-remediation-test.mjs
+          node scripts/v1.19.32-concurrency-test.mjs
+          node scripts/p0-permissions-test.mjs
+          node scripts/f4-runtime-test.mjs
+      - name: Generate owned icons and branch-only 1.19.32 manifest
+        run: |
+          set -euo pipefail
+          python scripts/generate_jingsou_icons.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('manifest.json')
+          m=json.loads(p.read_text('utf-8'))
+          assert m['name']=='镜搜'
+          assert m['version']=='1.19.31', 'source branch must remain rollback baseline'
+          m['version']='1.19.32'
+          m['description']='镜搜 v1.19.32：自适应多引擎搜索、高清原图核验与分组管理（实机待验收候选版）'
+          p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          PY
+      - name: Package with exact source SHA and actual replacement icon assets
+        run: |
+          set -euo pipefail
+          python scripts/build-test-package.py --output build --name jingsou
+          python - <<'PY'
+          import json,hashlib,zipfile,struct,pathlib,subprocess
+          zpath=pathlib.Path('build/jingsou-1.19.32-test-source.zip')
+          assert zpath.exists() and zpath.stat().st_size > 1000000
+          with zipfile.ZipFile(zpath) as z:
+              assert z.testzip() is None
+              m=json.loads(z.read('manifest.json'))
+              ident=json.loads(z.read('BUILD-IDENTITY.json'))
+              sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+              assert m['name']=='镜搜' and m['version']=='1.19.32'
+              assert ident['test_only'] is True and ident['source_commit']==sha
+              assert 'adaptive-search-scheduler.js' in z.namelist()
+              assert 'gallery-quality.js' in z.namelist()
+              for size in (16,32,128):
+                  path='icons/icon'+str(size)+'.png'
+                  png=z.read(path)
+                  assert png[:8]==bytes([137,80,78,71,13,10,26,10])
+                  assert struct.unpack('!II',png[16:24])==(size,size)
+                  assert m['icons'][str(size)]==path
+                  assert m['action']['default_icon'][str(size)]==path
+                  assert png==pathlib.Path(path).read_bytes()
+              print('CANDIDATE_ZIP_OK',sha,hashlib.sha256(zpath.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-v1.19.32-final-candidate-TEST-ONLY
+          path: |
+            build/jingsou-1.19.32-test-source.zip
+            build/BUILD-REPORT.json
+          if-no-files-found: error
+          retention-days: 30

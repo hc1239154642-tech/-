@@ -56,3 +56,21 @@
 .guide-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-top:9px;flex-wrap:wrap}
 .guide-actions button{font-size:12px;padding:7px 9px}
 #guideApply:disabled{opacity:.5;cursor:not-allowed}
+
+
+.engine-folder-actions{display:flex;gap:6px;align-items:center;padding:5px 8px}
+.engine-folder-actions button{font-size:11px;padding:5px 8px;border:1px solid #ced5e2;border-radius:6px;background:#fff;cursor:pointer}
+.engine-folder-actions button:hover{background:#f1f5fc}
+.engine-folder .engine-folder-items{padding:5px 8px}
+
+.keyword-upload-bar{display:flex;align-items:center;gap:12px;margin:8px 0}
+.keyword-upload-bar>span{font-size:13px;font-weight:600}
+.keyword-add-image{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;min-width:42px;border:1px dashed #7e89af;border-radius:10px;background:#f5f7ff;color:#485bd0;font-size:28px;line-height:1;cursor:pointer}
+.keyword-add-image:hover,.keyword-add-image:focus-visible{border-color:#4158d6;background:#e9eeff;outline:2px solid #9fb0ef}
+#keywordImageFile[hidden]{display:none!important}
+
+/* Reference uploader: keep the + in the label row, never beneath thumbnail. */
+#keywordPanel .keyword-upload-bar{display:flex;flex-flow:row nowrap;align-items:center;justify-content:space-between;width:100%;gap:8px}
+#keywordPanel .keyword-upload-bar>span{flex:1;min-width:0}
+#keywordPanel .keyword-add-image{flex:0 0 32px;width:32px;height:32px;min-width:32px;font-size:23px;border-radius:7px;margin:0;position:static;transform:none}
+#keywordPanel .keyword-reference{min-width:0}

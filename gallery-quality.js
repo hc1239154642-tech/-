@@ -1,0 +1,80 @@
+/* Gallery quality classification; visual evidence is not inferred from a URL.
+ * A missing preview size or an unverified original is a CANDIDATE, not failure.
+ */
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)root.JingSouGalleryQuality=api;})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+const MIN_LARGE_PIXELS=4000000;
+function positive(v){const n=Number(v);return Number.isFinite(n)&&n>0?n:0;}
+function candidates(image){
+ const preview=String(image?.url||"").trim();
+ const sources=[image?.originalCandidateUrl,image?.originalUrl,
+   ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[]),
+   ...(Array.isArray(image?.variants)?image.variants.map(x=>typeof x==="string"?x:x?.url):[])];
+ const seen=new Set(),urls=[];
+ for(const entry of sources){
+   const raw=String(entry||"").trim();
+   if(!raw||raw===preview||seen.has(raw))continue;
+   try{
+     const u=new URL(raw);
+     if(u.protocol!=="https:"||u.username||u.password||
+        /^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(u.hostname))continue;
+   }catch{continue;}
+   seen.add(raw);urls.push(raw);
+ }
+ return urls;
+}
+function verifiedOriginalMatches(image){
+ const url=String(image?.verifiedOriginalUrl||"").trim();
+ if(image?.originalVerified!==true)return false;
+ if(!url)return true; // legacy records without URL remain dimension-only evidence
+ return candidates(image).includes(url);
+}
+function effectiveDimensions(image){
+ const originalVerified=image?.originalVerified===true;
+ const originalWidth=positive(image?.originalWidth),originalHeight=positive(image?.originalHeight);
+ if(originalVerified&&verifiedOriginalMatches(image)&&originalWidth&&originalHeight)
+   return {width:originalWidth,height:originalHeight,source:"verified-original"};
+ return {width:positive(image?.width),height:positive(image?.height),source:"preview"};
+}
+function classify(image,minPixels=MIN_LARGE_PIXELS){
+ const previewPixels=positive(image?.width)*positive(image?.height);
+ const originalPixels=positive(image?.originalWidth)*positive(image?.originalHeight);
+ const verified=verifiedOriginalMatches(image)&&originalPixels>0;
+ const distinct=candidates(image).length>0;
+ if(verified&&originalPixels>=minPixels)return {status:"verified-large",pixels:originalPixels};
+ if(previewPixels>=minPixels)return {status:"preview-large",pixels:previewPixels};
+ if(!verified&&(distinct||!previewPixels))return {status:"unverified-candidate",pixels:previewPixels};
+ return {status:"below-threshold",pixels:Math.max(previewPixels,originalPixels)};
+}
+function keepLarge(image,minPixels=MIN_LARGE_PIXELS){
+ return classify(image,minPixels).status!=="below-threshold";
+}
+function explain(items,minPixels=MIN_LARGE_PIXELS){
+ const counts={"verified-large":0,"preview-large":0,"unverified-candidate":0,"below-threshold":0};
+ for(const item of items||[])counts[classify(item,minPixels).status]++;
+ return {...counts,total:(items||[]).length};
+}
+function chooseOriginalCandidate(image){
+ const urls=candidates(image);
+ if(!urls.length){
+   const preview=String(image?.url||"").trim();
+   const sources=[image?.originalCandidateUrl,image?.originalUrl,
+     ...(Array.isArray(image?.originalCandidateUrls)?image.originalCandidateUrls:[])];
+   const hasDistinct=sources.some(raw=>String(raw||"").trim()&&String(raw).trim()!==preview);
+   return {url:"",urls:[],status:hasDistinct?"unsupported-url":"no-distinct-original",
+     reason:hasDistinct?"原图链接不受支持或不安全，无法核验":
+       "没有独立、可安全核验的 HTTPS 原图候选，不能凭缩略图推断高清"};
+ }
+ return {url:urls[0],urls,status:"candidate",
+   reason:"存在 "+urls.length+" 个原图候选，需读取实际像素后才能判定是否高清"};
+}
+
+function verifiedDecision(width,height,threshold=MIN_LARGE_PIXELS){
+ const w=positive(width),h=positive(height);
+ if(!w||!h)return {status:"unverified",pixels:0};
+ const pixels=w*h;
+ return {status:pixels>=threshold?"verified-large":"verified-below-threshold",pixels,
+   width:w,height:h};
+}
+return {classify,keepLarge,explain,candidates,verifiedOriginalMatches,effectiveDimensions,chooseOriginalCandidate,verifiedDecision,MIN_LARGE_PIXELS};
+});

@@ -4,7 +4,7 @@
   <section><h2>搜索行为</h2><label class="row"><span><b>后台打开结果</b><small>多个结果自动组成浏览器标签组</small></span><input id="openInBackground" type="checkbox"></label>
     <label class="row"><span><b>兼容上传（使用 Chrome 调试器）</b><small>适用于要求真实文件选择的站点，开启后 Chrome 会显示调试提示。</small></span><input id="trustedVisualUpload" type="checkbox"></label></section>
   <section><h2>图片采集</h2>
-    <label class="row"><span><b>启用 F4 快捷键</b><small>按 F4 提取当前网页图片；开启时申请全部网页的访问权限，关闭时撤销该权限</small></span><input id="shortcutEnabled" type="checkbox"></label>
+    <label class="row"><span><b>启用 F4 快捷键（默认勾选）</b><small>按 F4 提取当前网页图片。首次使用需单独点击“授权启用 F4”批准网页访问权限；未经授权不代表已经生效。</small></span><input id="shortcutEnabled" type="checkbox" checked></label><div class="f4-permission-row"><button id="authorizeF4" type="button" hidden>授权启用 F4</button><span id="f4PermissionStatus" class="help" role="status"></span></div>
     <label class="row"><span><b>缩略图懒加载</b><small>图片很多或电脑较卡时建议开启</small></span><input id="lazyPreview" type="checkbox"></label>
     <div class="setting-grid"><label>分页抓取延时（毫秒）<input id="gatherDelay" type="number" min="0" max="30000"></label><label>最多抓取页数<input id="maxGatherPages" type="number" min="1" max="200"></label><label>下载格式<select id="downloadFormat"><option value="original">保留原格式</option><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></label><label>同时下载数量<input id="downloadConcurrency" type="number" min="1" max="16"></label><label>下载目录<input id="downloadFolder" type="text" placeholder="镜搜图片"></label><label>文件名模板<input id="downloadNameTemplate" type="text" placeholder="{index}-{engine}-{name}"></label></div>
   </section>
@@ -27,6 +27,15 @@
   </section>
   <section><h2>自定义关键词网站</h2><p class="help">网址模板必须包含 <code>{query}</code>，例如：<code>https://example.com/search?q={query}</code></p>
     <form id="customForm"><input id="customName" placeholder="网站名称" required><input id="customTemplate" type="url" placeholder="https://example.com/search?q={query}" required><select id="customCategory"><option value="keyword">关键词找图</option><option value="design">设计素材</option></select><button>添加</button></form>
+    <div class="template-auto-controls">
+      <h3>从当前网站 / 已打开网站生成关键词搜索模板</h3>
+      <p class="help">请先在网站实际输入关键词并执行一次搜索，再返回本页提取地址。未发现查询参数的站点不会被猜测成有效模板。批量生成仅预览，不自动保存。</p>
+      <button type="button" id="inferKeywordCurrent">识别当前网站</button>
+      <button type="button" id="inferKeywordTabs">批量识别已打开网站（最多30个）</button>
+      <p id="keywordTemplateStatus" class="help" role="status"></p>
+      <div id="keywordTemplateCandidates" class="template-candidate-list"></div>
+      <button type="button" id="saveKeywordCandidates" disabled>保存勾选且有效的关键词模板</button>
+    </div>
     <form id="customBatchForm">
       <label for="customBatchTemplates">批量添加</label>
       <p class="help" id="customBatchHelp">每行一个网址模板，也可用制表符分隔名称和网址。全部使用上方选中的分类。</p>
@@ -44,6 +53,7 @@
     </div>
     <p id="customKeywordStatus" role="status"></p>
     <h3>已添加的网站 <span id="customKeywordCount"></span></h3>
+    <div class="group-management"><button id="addKeywordGroup" type="button">＋ 新建分组</button><span>支持重命名、删除空/非空分组，以及将网站卡片拖入其他分组</span></div>
     <div id="customList"></div>
     <details><summary>查看内置关键词与设计素材网站</summary><ul id="builtinKeywordList"></ul></details>
   </section>
@@ -57,9 +67,23 @@
       <button>添加以图搜图网站</button>
     </form>
     <p class="help">网址方式可填带 {imageUrl} 的模板，或填搜索结果网址与对应的示例图片网址。上传方式请填写上传页地址。</p>
+    <div class="template-auto-controls">
+      <h3>从当前网站 / 已打开网站生成以图搜图模板</h3>
+      <p class="help">图片网址模式仅在地址中确实包含图片 URL 参数时自动生成；文件上传模式不能从网址证明有可用的上传控件，只会生成待确认候选。批量保存前需勾选并逐项核对。</p>
+      <button type="button" id="inferReverseCurrent">识别当前网站</button>
+      <button type="button" id="inferReverseTabs">批量识别已打开网站（最多30个）</button>
+      <p id="reverseTemplateStatus" class="help" role="status"></p>
+      <div id="reverseTemplateCandidates" class="template-candidate-list"></div>
+      <button type="button" id="saveReverseCandidates" disabled>保存勾选且有效的图片网址模板</button>
+    </div>
     <div id="customReverseList"></div>
+    <details id="builtinReverseDetails" class="builtin-reverse-details">
+      <summary>查看内置以图搜图网站（只读） <span id="builtinReverseCount"></span></summary>
+      <p class="help">内置网站由镜搜程序维护，此处展示搜索方式与地址，不能在本页删除或覆盖。具体能否上传或返回结果仍以真实网站验证为准。</p>
+      <div id="builtinReverseList"></div>
+    </details>
   </section>
   <section><h2>隐私</h2><p>镜搜不接入自有服务器，不收集搜索图片、关键词或使用统计。搜索内容会按你的选择发送至相应第三方网站。分页抓取会以当前浏览器登录状态访问同一网站；若服务器重定向到其他网站，插件将停止抓取。</p></section>
   <section><h2>开源声明</h2><p>本项目参考 NooBox。经核对上游仓库为 GPL-3.0，部分引擎图标与其文件一致，相关来源及授权状态详见第三方声明。正式发布前尚需完成授权审核。</p></section>
   <p id="status"></p>
-</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="options.js"></script></body></html>
+</main><script src="f4-control.js"></script><script src="engines.js"></script><script src="bookmark-import.js"></script><script src="site-template-candidates.js"></script><script src="options.js"></script></body></html>

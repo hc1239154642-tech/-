@@ -23,3 +23,25 @@
 .bookmark-row label{min-width:0;overflow-wrap:anywhere;font-size:12px}
 .bookmark-row input[type=text]{grid-column:2;width:100%;min-width:0;font-size:12px}
 #saveBookmarkSites:disabled{opacity:.55;cursor:not-allowed}
+
+
+.template-auto-controls{margin:16px 0;padding:13px;border:1px solid #dbe2ed;border-radius:10px;background:#f8fafc}
+.template-auto-controls>button{margin:5px 6px 5px 0}
+.template-candidate-list{display:grid;gap:8px;margin:8px 0}
+.template-candidate{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid #dbe2ed;border-radius:8px;background:#fff}
+.template-candidate-pick{margin-top:9px;flex-shrink:0}
+.template-candidate-details{min-width:0;display:grid;gap:5px;flex:1}
+.template-candidate-details input{width:100%;min-height:29px}
+.template-candidate-details code{font-size:11px;overflow-wrap:anywhere;white-space:normal}
+.template-candidate-details small{color:#64748b;line-height:1.45}
+.builtin-reverse-details{margin-top:16px}
+.builtin-reverse-address{overflow-wrap:anywhere;max-width:100%;display:block}
+.f4-permission-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+.group-management{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:9px 0 13px}
+.group-management>span{font-size:12px;color:#637083}
+.bookmark-folder.drop-target{outline:2px dashed #4467cd;background:#eff4ff}
+.bookmark-folder .empty-folder{padding:12px;margin:5px 0;background:#f8fafc;border:1px dashed #b8c3d5;border-radius:7px}
+.bookmark-folder [draggable="true"]{cursor:grab}
+.bookmark-folder [draggable="true"].dragging{opacity:.45;cursor:grabbing}
+.bookmark-group-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
