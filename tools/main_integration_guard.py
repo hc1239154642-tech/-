@@ -465,9 +465,9 @@ AUTHORIZED = {
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', '7cdb9fc6f1dff114b10a47c1e8a1459fb2a2cb2c'),
+        'after': ('100644', '822e58d1b94ae084c4c604866ff9ba4dfe64b78c'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
-        'test_blob': ('100644', '7359508b317f579835774fd6bc8d3526879319ad'),
+        'test_blob': ('100644', 'b0a6a174f8104d8b21a37c18fc2ae453b8e2d308'),
     },
     'visual-v4/manual-result-learner-bridge.js': {
         'before': ('100644', '504fa05bbf40a7dd0799888f4bff0e37d657e9dc'),
