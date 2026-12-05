@@ -43,3 +43,23 @@ async function exercise(bg,eng,URL,A){
  return results;
 }
 exercise(fs.readFileSync(process.env.BACKGROUND_SOURCE||'background.js','utf8'),fs.readFileSync('engines.js','utf8'),URL,A).then(rows=>{for(const row of rows)console.log(row.pass?'PASS':'FAIL',row.name,row.error||'');console.log('TOTAL',rows.filter(x=>x.pass).length+'/'+rows.length,'PASS');if(rows.some(x=>!x.pass))process.exitCode=1;},error=>{console.error(error);process.exitCode=1;});
+
+
+async function exerciseRuleFreshness(source,URL){
+ const a=source.indexOf('async function readCurrentLearnedUploadRule('),b=source.indexOf('\n\nasync function openSearches(',a);
+ if(a<0||b<a)throw Error('production learned-rule functions missing');
+ const entry='https://example.test/search',id='custom-11111111-1111-4111-8111-111111111111',rule={ruleId:'rule-1',revision:2,sha256:'a'.repeat(64)},receipt={...rule,acceptedAt:100};
+ const engine={id,category:'reverse',home:entry,uploadSelector:'#file',uploadRule:rule,uploadRuleStatus:'active',activeUploadRuleRevision:2,uploadRuleReceipt:receipt,uploadRuleHistory:[rule]};
+ const results=[];
+ for(const mode of ['stable','duplicate-before','revoked-during-hash','duplicate-during-hash','changed-during-hash','removed-in-upload-queue','revoked-in-upload-queue','duplicate-in-upload-queue','unrelated-row-change']){
+  let rows=JSON.parse(JSON.stringify([engine])),writes=0;
+  const change=()=>{if(mode.includes('duplicate'))rows.push(JSON.parse(JSON.stringify(rows[0])));else if(mode.includes('revoked'))rows[0].uploadRuleStatus='revoked';else if(mode==='changed-during-hash')rows[0].uploadSelector='#other';else if(mode==='removed-in-upload-queue')rows=[];else if(mode==='unrelated-row-change')rows.push({id:'other'});};
+  if(mode==='duplicate-before')change();
+  const deps={URL,chrome:{storage:{local:{get:async()=>({customEngines:JSON.parse(JSON.stringify(rows))})}},tabs:{get:async()=>({url:entry})}},waitForTabReady:async()=>{},jingsouVerifyLearnedUploadRule:async()=>{if(mode.includes('during-hash')||mode==='unrelated-row-change')change();return rule;},ResourceCollector:{executeUploadBound:async(_c,_t,_e,_s,_d,o)=>{if(mode.includes('in-upload-queue'))change();if(!await (o.isCurrent||(()=>true))())throw Error('TASK_CHANGED');writes++;return {status:'input-dispatched'}}}};
+  const f=new Function(...Object.keys(deps),source.slice(a,b)+';return fillCustomReverseUpload')(...Object.values(deps));
+  let succeeded=false;try{await f(7,engine,'data:image/png;base64,AA==',entry,{isCurrent:()=>true});succeeded=true}catch{}
+  const want=['stable','unrelated-row-change'].includes(mode);results.push({mode,pass:succeeded===want&&writes===(want?1:0)});
+ }
+ return results;
+}
+exerciseRuleFreshness(fs.readFileSync(process.env.BACKGROUND_SOURCE||'background.js','utf8'),URL).then(rows=>{for(const row of rows)console.log(row.pass?'PASS':'FAIL',row.mode);if(rows.some(row=>!row.pass))process.exitCode=1;}).catch(e=>{console.error(e);process.exitCode=1});
