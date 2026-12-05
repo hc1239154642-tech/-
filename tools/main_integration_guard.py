@@ -485,7 +485,7 @@ AUTHORIZED = {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
         'after': ('100644', 'c56752a3353ec05bbea252d4b3df5688bc6af1af'),
         'test': 'tests/main-v4-pinterest-continuation-performance.cjs',
-        'test_blob': ('100644', '8d34bc8fc0b082ea38aac953896e997384df4b0b'),
+        'test_blob': ('100644', '40eb3c82a17e7bf763af17f9a8cb62e019952842'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),

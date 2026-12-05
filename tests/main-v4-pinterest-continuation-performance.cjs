@@ -14,9 +14,9 @@ const apiContext=vm.createContext({
 });
 vm.runInContext(source.slice(start,end),apiContext);
 const api=apiContext.createSearchPageAPI();
-const pinterest={id:'pinterest-lens',category:'reverse'};
-const google={id:'google-lens',category:'reverse'};
-const bing={id:'bing-visual',category:'reverse'};
+const pinterest={id:'pinterest-lens',category:'reverse',template:'https://www.pinterest.com/lens-search/'};
+const google={id:'google-lens',category:'reverse',template:'https://lens.google.com/search'};
+const bing={id:'bing-visual',category:'reverse',template:'https://www.bing.com/images/searchbyimage'};
 (async()=>{
  for(const mode of ['first','next-link','load-more','infinite-scroll'])
   await api.collect(1,pinterest,{mode,expectedUrl:'https://www.pinterest.com/lens-search/',documentId:'doc-1'});
