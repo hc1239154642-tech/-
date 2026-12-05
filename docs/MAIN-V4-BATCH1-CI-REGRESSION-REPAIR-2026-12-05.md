@@ -22,3 +22,8 @@ Parent: 3390bf533c0f1c208d0721003610d7074f7c1465
 ## Remaining gates
 
 The 12-row semantic/host inheritance gate remains intentionally blocked: all rows still lack independent `review_evidence`, and several require Windows/native Chrome or live provider receipts. Do not mark mock results as host PASS and do not weaken the gate. The next batch continues source-level product reconciliation and closes each evidence requirement with actual artifacts. No merge, installer, release or cleanup is authorized by this correction.
+
+
+## Follow-up CI 47459098700
+
+The three previous stale assertions were corrected; the next actual merged-tree CJS differential reached 294/295 with no missing tests. One further stale assertion remained in the existing DupliChecker registry test: it expected the old wording and denied a 20MB limit, while the current official evidence record explicitly documents a 20MB upload cap and the privacy statement that uploaded images are deleted after processing and not shared with third parties. The corrected test now asserts the current record and keeps the provider research-only because third-party data flow remains unverified. The focused PR94 inheritance test also asserts deletion/privacy/Face Search boundaries. Exact-head CI is required to confirm the correction; no runtime behavior or permission changed.

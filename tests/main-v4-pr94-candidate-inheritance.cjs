@@ -14,7 +14,7 @@ async function exercise(files,URLImpl){
  test("Copyseeker conservative commercial terms and privacy",()=>{const n=get("copyseeker").note;ok(n.includes("不能据此认定商业用途获准")&&n.includes("不上传保密")&&n.includes("不构成镜搜第三方自动化授权"))});
  test("Magnific plan scope",()=>ok(get("freepik").note.includes("全部 Magnific 计划")));
  test("Reversely automated access restriction",()=>{const x=get("reversely");eq(x.mode,"research");ok(x.note.includes("bots/scripts"))});
- test("DupliChecker reported size and unresolved data flow",()=>{const x=get("duplichecker");eq(x.mode,"research");ok(x.note.includes("20MB")&&x.note.includes("第三方数据流仍需核实"))});
+ test("DupliChecker 20MB cap, post-processing deletion and unresolved third-party flow",()=>{const x=get("duplichecker");eq(x.mode,"research");ok(x.note.includes("20MB")&&x.note.includes("上传图片处理后删除")&&x.note.includes("不向第三方分享")&&x.note.includes("第三方数据流仍需核实")&&x.note.includes("Face Search"))});
  test("Reverly web plus app, inconsistent format",()=>{const x=get("reverly");eq(x.mode,"research");ok(x.note.includes("官方网页提供 Reverse Image Search")&&x.note.includes("格式说明不一致"))});
  test("all manual candidates share non-automating handoff",()=>{const m=R.pendingCandidates.filter(x=>x.mode==="manual");eq(m.length,23);for(const x of m){const y=H.create(R,E,x.id);ok(!y.formalExecutorEligible&&!y.automatedUpload&&!y.automatedSubmit&&!y.automatedCollection)}});
  test("all mobile records stay research and cannot hand off",()=>{const m=R.pendingCandidates.filter(x=>x.evidence==="mobile-doc");eq(m.length,7);for(const x of m){eq(x.mode,"research");let err;try{H.create(R,E,x.id)}catch(e){err=e}ok(err)}});
