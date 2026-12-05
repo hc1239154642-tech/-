@@ -113,8 +113,8 @@ const handoffContext={ResourceBookmarkDispatch:Dispatch};vm.createContext(handof
 vm.runInContext(hub.slice(handoffStart,handoffEnd)+';globalThis.bookmarkCollectionHandoff=bookmarkCollectionHandoff;',handoffContext);
 const handoff=handoffContext.bookmarkCollectionHandoff;
 const dispatchTargets=[
- {id:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a'),searchMode:'native',status:'ready'},
- {id:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b'),searchMode:'google-site',status:'fallback'}
+ {id:'site-a',title:'Site A',url:'https://site-a.example/search',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a'),searchMode:'native',status:'ready'},
+ {id:'site-b',title:'Site B',url:'https://www.google.com/search?q=site%3Asite-b.example+landscape',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b'),searchMode:'google-site',status:'fallback'}
 ];
 const dispatch={requestId:'m153-bookmark-request-001',searchTaskId:taskId,targets:dispatchTargets};
 const sampleA={id:17,url:'https://site-a.example/search',documentId:'doc-a',searchTaskId:taskId,targetRunId:dispatchTargets[0].targetRunId,items:[{url:'https://site-a.example/a'},{url:'https://site-a.example/b'}]};
