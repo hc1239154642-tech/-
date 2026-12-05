@@ -4,6 +4,8 @@ import json,os,re,subprocess
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 learner_css=(root/'resource/learner.css').read_text()
+hub_css=(root/'resource/hub.css').read_text()
+assert re.search(r'\.resource-workspace\{display:grid;grid-template-columns:minmax\(230px,280px\) minmax\(0,1fr\)',hub_css), 'resource hub must use bounded responsive two-pane layout'
 assert re.search(r'\.learner-workspace\{display:block;grid-template-columns:minmax\(0,1fr\)',learner_css), 'learner workspace must override inherited hub main grid'
 source=Path(os.environ.get('JINGSOU_COLLECTOR_SOURCE',root/'resource/collector.js'))
 fn=subprocess.check_output(['node','-e',"console.log(require(process.argv[1]).observeActionTrace.toString())",str(source)],text=True).strip()
