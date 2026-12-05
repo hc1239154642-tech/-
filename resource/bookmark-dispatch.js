@@ -56,14 +56,15 @@
   if(!validPlan(plan)||typeof admit!=='function'||typeof execute!=='function'||typeof isCurrent!=='function')throw Error('书签搜索派发参数无效或计划身份无效');
   const results=[];
   const stale=target=>({id:target.id,targetRunId:target.targetRunId,status:'stale',error:'搜索计划已变化'});
+  const current=()=>{try{return isCurrent(plan)===true;}catch{return false;}};
   for(const target of plan.targets){
-   if(!isCurrent(plan)){results.push(stale(target));break;}
+   if(!current()){results.push(stale(target));break;}
    try{
     const value=await admit(target,()=>{
-     if(!isCurrent(plan))throw Error('搜索计划已变化');
+     if(!current())throw Error('搜索计划已变化');
      return execute(target,plan);
     });
-    if(!isCurrent(plan)){results.push(stale(target));break;}
+    if(!current()){results.push(stale(target));break;}
     const expectedStatus=target.searchMode==='native'?'verified':'opened';
     if(!value||value.dispatchStatus!==expectedStatus||value.searchTaskId!==plan.searchTaskId||
        value.targetRunId!==target.targetRunId||value.searchMode!==target.searchMode)
@@ -80,7 +81,7 @@
     }else if(value.sample!==undefined||!Number.isSafeInteger(value.tabId)||value.tabId<0)
      throw Error('Google site 定向打开回执缺少有效标签页身份或携带了原生采集样本');
     results.push({id:target.id,targetRunId:target.targetRunId,status:expectedStatus==='verified'?'completed':'opened',value});
-   }catch(error){if(!isCurrent(plan)){results.push(stale(target));break;}results.push({id:target.id,targetRunId:target.targetRunId,status:'failed',error:String(error?.message||error).slice(0,180)});}
+   }catch(error){if(!current()){results.push(stale(target));break;}results.push({id:target.id,targetRunId:target.targetRunId,status:'failed',error:String(error?.message||error).slice(0,180)});}
   }
   return {requestId:plan.requestId,searchTaskId:plan.searchTaskId,total:plan.targets.length,
    completed:results.filter(x=>x.status==='completed').length,
