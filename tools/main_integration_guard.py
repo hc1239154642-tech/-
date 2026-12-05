@@ -29,7 +29,7 @@ AUTHORIZED = {
         'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
         'after': ('100644', 'f30d98660efc4d86e4800c4c1ca3c79caac22cf1'),
         'test': 'tests/m148d-104-engine-stage-matrix.cjs',
-        'test_blob': ('100644', '134358d6035de02f5d31fbdaa4237b9fb9d429a9'),
+        'test_blob': ('100644', 'c0f7ca5ab0b9dc18b411b5e2f4c1b9d98c8d94dd'),
     },
     'tests/m148d-104-engine-stage-matrix.cjs': {
         'before': ('100644', '4daace29e2134e41c31d217240cfe1202bdbd653'),
