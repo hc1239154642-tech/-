@@ -172,3 +172,26 @@ Historical input note 集成回归不通过.txt (PR48/bdbcf786) rechecked: prior
 ### Batch 3 Round 1 — legacy source-reference regression synchronization
 
 CI 47485779630 (8568ce9) yielded 302/303 CJS: only main-v4-recording-source-history.cjs failed; all offline browser checks passed, archive build withheld by CJS gate. Source inspection found the exact legacy UI regex sourceReference:rows[0].sourceReference no longer matches the intentionally fresh revision-checked restore row. Replace that assertion with three stronger checks: fresh selectedArchives(expected) reread, sourceReference:fresh.sourceReference, restoreActionArchive(fresh). All six current static assertions match; the previous exact assertion does not. Re-executed the actual 14-case learner archive UI behavior fixture, 14/14. No runtime modification; full native CI is still required, no change to final admission.
+
+
+## Batch 3 Round 1 — consolidated source review checkpoint (2026-12-05)
+
+Review scope freeze: exact Batch 2 handoff 22ed6a9ce6d177a8f85922be8c21ccdc4b8a124e -> Round 1 candidate 8481ae77170edec37cf176dec19ba2e45a266e63. Git compare reports eight commits, twelve modified/added paths, and three runtime modules changed. No new functionality, provider promotion, intermediate installer or main merge. The source review/defect remediation has reached a checkpoint; Round 1 clean full-CI signoff is pending, NOT asserted.
+
+Independent quick inventory on exact baseline/current blobs (unique line-start named function declarations and block-bodied arrow names; narrower regex than the earlier function ledger): background.js 209 -> 209, gallery.js 142 -> 142, resource/learner.js 54 -> 54; no missing names in this limited comparison. Blobs respectively b49982f486d5fb5081b9ec004c24f8a96bdacbc4 -> ec51fbbaa3353167c0f89f961fd89d03e8729f41; 658cbf4ba514992d7d523a664448c4c9617305ff -> d8ec38c7d3e62aeaf88b790bcb58f3427a2a2eca; bbe69a02e9ce73a73af4511a78081b7d127514c4 -> af5754e145d9b26c49d9cb87a2c5d06e473eed21. This comparison is same-author static inspection, not independent semantic acceptance. Retain historical named-function and successor ledgers rather than rerunning entire historical restoration.
+
+| Scope | Current evidence | Residual |
+|---|---|---|
+| Single/multi-file, drag/drop, worker and gallery | Actual offline Chromium CI 47485355504; exact distinct input refs and named gallery | Windows clipboard/F4 and live providers |
+| Gallery selection, sorting/grouping, 14 action entrypoints | 37/37 joint selection/action fixture, 20/20 rendered selection fence; actual metadata/replacement UI regression in CI; existing historic gesture and action tests | Real full gesture/filter/sort and every action on native result sets |
+| Search/collection/pagination/recovery | Existing Batch 2 joint suites, publisher generation 9/9; learned upload and gallery existing tests | Actual engine submission/receipt, result quality, 104-site matrix |
+| Four panels and 144 registry records | CI 47485355504 both management pages 144 IDs and 104/40 separation; existing four-panel/marker DOM | Native installed profile and disabled candidate restrictions remain |
+| Learner/recording/history | Fresh archive revision/restore 14/14, corrected legacy static source-reference assertions | latest full CI, actual multi-window/permission and recorded rule execution |
+| Download/original/keyword/history/bookmarks/resource | Existing joint tests and DOM; deletion readback 12/12 | actual bytes, file downloads, real collection/search, native history and backup/restore |
+| Host evidence tool | Inspected current host_acceptance_ledger.py and existing m149 synthetic validator, exact installed identity/digest/dedup and accepted=false remain | No independent host review, no real receipts; capability assertions not proof |
+
+Round 1 direct regression totals for the five runtime defect groups: before 25/37 + 6/20 + 5/9 + 5/14 + 7/12 = 48/92; after 92/92; 44 failing fixture cases corrected. These are scenario counts, not unique user bugs or file-count CJS totals. Prior full CI 47485355504 CJS 302/302, offline browser passes; later 47485779630 CJS 302/303 failed one stale regex (fixed by 8481ae7; actual 14-case fixture reran). Latest exact candidate CI: 47486126653 in_progress. No clean latest receipt claimed. Source-only checkpoint does not alter I01–I12 statuses.
+
+Original uploaded failure note (PR48, bdbcf786): P0 40 candidate source classification and registry tests; P1 upload/formal dispatch, 104 engines, 22 bugs; P2 Windows four panels and independent three-round release review. Re-read the note and retained candidate-source audit: static source classification 40/40, no candidate host acceptance; actual latest manager offline evidence exists. Do not count static or mock results as Windows, do not approve synthetic receipts.
+
+Round 2 work may proceed on unchanged source/evidence lanes while final Round 1 CI is queued; gate clean CJS before integrated acceptance and keep any actual failure isolated. Priority is whole-product adversarial review and concrete cross-module failures (stale generations, permissions, storage and rollback), not further speculative micro-patches. Round 3 remains exact candidate build, license, real host acceptance and independent review. No release until final gates pass.
