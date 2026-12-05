@@ -255,7 +255,7 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'bbe69a02e9ce73a73af4511a78081b7d127514c4'),
+        'after': ('100644', 'af5754e145d9b26c49d9cb87a2c5d06e473eed21'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
         'test_blob': ('100644', '07ab605217cee55cdc305896c9776d34aba3f534'),
     },
@@ -568,6 +568,8 @@ def check(ref):
         raise ValueError('selection render boundary regression identity mismatch')
     if candidate.get('tests/main-v4-live-publish-generation.cjs') != ('100644', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'):
         raise ValueError('live publication generation regression identity mismatch')
+    if candidate.get('tests/main-v4-learner-archive-selection-revision.cjs') != ('100644', '0c6c4999e1103d1668bf27bf954b25b13707e19b'):
+        raise ValueError('learner archive selection regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

@@ -21,6 +21,7 @@ function controls(){
  for(const [id,disabled] of [['startActionChain',busy||!target||!!actionChain||!!actionTraceToken],['stopActionChain',!actionChain],['exportActionChain',!!actionChain||!actionChainResult],['useActionChainDraft',manualOnly||busy||!!actionChain||!(actionChainResult?.inferred?.uploadDraft?.ready||actionChainResult?.inferred?.uploadDraft?.editable)||target?.origin!==actionChainResult?.trace?.site],['useActionChainCollection',manualOnly||busy||!!actionChain||actionChainResult?.inferred?.collectionDrafts?.length!==1||target?.origin!==actionChainResult?.trace?.site]])if($(id))$(id).disabled=disabled;
  for(const [id,disabled] of [['startActionTrace',busy||!target||!!actionTraceToken||!!actionChain],['stopActionTrace',busy||!actionTraceToken],['inferWorkflow',busy||!target||!!actionTraceToken],['exportInferredWorkflow',busy||!target||!!actionTraceToken]])if($(id))$(id).disabled=disabled;
  for(const id of ['refreshWorkflowHistory','loadWorkflowRevision','saveWorkflowRevision','workflowHistory'])if($(id))$(id).disabled=busy||!target||manualOnly;
+ for(const id of ['actionArchiveList','refreshActionArchive','restoreActionArchive','deleteActionArchive'])if($(id))$(id).disabled=busy;
  for(const id of ['bind','refreshTabs','tabChoice','candidates',...fields,'experienceDecision','experienceReason'])$(id).disabled=busy;
  $('markFeature').disabled=busy||!target;if($('applyMarkerToRecording'))$('applyMarkerToRecording').disabled=busy||!!actionChain||!target||!actionChainResult||!doc||!markers.has($('markerKind').value);
  if($('applyMarkerToScopedRecording'))$('applyMarkerToScopedRecording').disabled=busy||!!scopedLearning||!!actionChain||!scopedReview||scopedReview.trace!==scopedTrace||!target||!doc||!markers.has($('markerKind').value);
@@ -307,11 +308,29 @@ if($('startActionChain')){
   checkpoint(context.session);await context.session.archivePending;showChain();say('已将当前只读标记补入本次录制并重新分析；未认证或部署。'+(context.session.archiveFailed?' 本机历史写入失败，请导出当前记录。':''));
  });
  const archiveRows=async()=>ResourceAdaptive.actionArchiveRows((await chrome.storage.local.get(ResourceAdaptive.ACTION_ARCHIVE_KEY))[ResourceAdaptive.ACTION_ARCHIVE_KEY]);
- const archiveList=async()=>{const list=$('actionArchiveList');const rows=await archiveRows();list.replaceChildren();for(const r of rows){const o=document.createElement('option');o.value=r.id;o.textContent=new Date(r.at).toLocaleString()+' · '+r.trace.site+' · '+r.trace.state;list.append(o);}return rows;};
- const selectedArchives=async()=>{const rows=await archiveRows(),ids=[...$('actionArchiveList').selectedOptions].map(o=>o.value);return ids.map(id=>{const row=rows.find(r=>r.id===id);if(!row)throw Error('历史已变化，请刷新');return row;});};
+ const archiveList=async()=>{const list=$('actionArchiveList');const rows=await archiveRows();list.replaceChildren();for(const r of rows){const o=document.createElement('option');o.value=r.id;o.dataset.revision=String(r.revision);o.textContent=new Date(r.at).toLocaleString()+' · '+r.trace.site+' · '+r.trace.state;list.append(o);}return rows;};
+ const archiveSelection=()=>[...$('actionArchiveList').selectedOptions].map(o=>[o.value,Number(o.dataset.revision)]);
+ const selectedArchives=async(expected=archiveSelection())=>{
+  const rows=await archiveRows();
+  if(JSON.stringify(archiveSelection())!==JSON.stringify(expected))throw Error('历史选择已变化，请重新选择');
+  return expected.map(([id,revision])=>{const row=rows.find(r=>r.id===id);if(!row||row.revision!==revision)throw Error('历史已变化，请刷新');return row;});
+ };
  if($('inspectLearningContexts'))$('inspectLearningContexts').onclick=()=>run(async()=>{const f=$('repairFeature').value,selector=$('repairSelector').value.trim();if(!target)throw Error('先绑定目标');const r=await read(ResourceCollector.inspectLearningContexts,[target.url,selector?{feature:f,selector}:null]);$('learningContextStatus').textContent=JSON.stringify(r,null,2);say('已只读检查控件范围与候选；不自动替换或执行。');});
  if($('refreshActionArchive'))$('refreshActionArchive').onclick=()=>run(archiveList);
- if($('restoreActionArchive'))$('restoreActionArchive').onclick=()=>run(async()=>{const rows=await selectedArchives();if(rows.length!==1||rows[0].trace.site!==target?.origin)throw Error('先绑定原网站并选择一份记录');if(!await chrome.permissions.contains({origins:[target.origin+'/*']}))throw Error('原网站未授权');if(!confirm('仅恢复历史候选，不恢复认证或自动执行？'))return;const trace=ResourceAdaptive.restoreActionArchive(rows[0]);stoppedContext=null;actionChainResult={trace,markerReview:rows[0].markerReview||[],...(rows[0].sourceReference?{sourceReference:rows[0].sourceReference}:{})};actionChainResult.inferred=ResourceAdaptive.inferActionChain(trace,actionChainResult.markerReview);showChain();});
+ if($('restoreActionArchive'))$('restoreActionArchive').onclick=()=>run(async()=>{
+  const expected=archiveSelection(),bound=target,rows=await selectedArchives(expected);
+  if(rows.length!==1||rows[0].trace.site!==bound?.origin||target!==bound)throw Error('先绑定原网站并选择一份记录');
+  const origins=[bound.origin+'/*'];
+  if(!await chrome.permissions.contains({origins}))throw Error('原网站未授权');
+  if(!confirm('仅恢复历史候选，不恢复认证或自动执行？'))return;
+  const [fresh]=await selectedArchives(expected);
+  const live=safe(await chrome.tabs.get(bound.id));
+  if(target!==bound||live?.url!==bound.url||!await chrome.permissions.contains({origins})||target!==bound||JSON.stringify(archiveSelection())!==JSON.stringify(expected))throw Error('历史或目标页面已变化，请重新绑定并选择');
+  const trace=ResourceAdaptive.restoreActionArchive(fresh),markerReview=fresh.markerReview||[];
+  const next={trace,markerReview,...(fresh.sourceReference?{sourceReference:fresh.sourceReference}:{})};
+  next.inferred=ResourceAdaptive.inferActionChain(trace,markerReview);
+  stoppedContext=null;actionChainResult=next;showChain();
+ });
  if($('deleteActionArchive'))$('deleteActionArchive').onclick=()=>run(async()=>{const rows=await selectedArchives();if(rows.length!==1||!confirm('删除选中的本地学习历史？'))return;await ResourceAdaptive.deleteActionArchive(chrome.storage.local,navigator.locks,rows[0].id,rows[0].revision);await archiveList();});
  if($('joinActionArchives'))$('joinActionArchives').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowed('合并跨站历史动作归档');const rows=await selectedArchives();if(!confirm('按列表顺序组合历史观察（跨站/跨标签仅人工关联，不能证明跳转或执行）？'))return;const bundle=ResourceAdaptive.joinActionArchives(rows);renderActionChainReview(null);$('actionChainStatus').textContent=JSON.stringify(bundle,null,2);const blob=new Blob([JSON.stringify(bundle,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=JingSouExportNames.filename('多范围学习历史候选',chrome.runtime.getManifest().version);a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});
 
