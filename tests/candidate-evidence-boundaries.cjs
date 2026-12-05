@@ -86,8 +86,8 @@ t('Getty official Search by Image guide is source-verified but stays manual-only
 t('Pic Detective is not eligible for browser automation under its current Terms',()=>{
  const x=R.get('v4-picdetective');A.equal(x.mode,'research');A.match(x.note,/禁止脚本、机器人及自动化访问/);A.throws(()=>ctx.V4Expansion.handoff(all,'v4-picdetective'),/没有人工上传交接协议/);
 });
-t('Reverly privacy settings and iPhone-only boundary match current official page',()=>{
- const x=R.get('v4-reverly');A.equal(x.mode,'research');A.match(x.note,/仅提供 iPhone App/);A.match(x.note,/默认关闭/);A.match(x.note,/图片不写入服务器/);A.match(x.note,/用户删除/);
+t('Reverly web and app evidence remains research-only; format conflict and privacy boundary',()=>{
+ const x=R.get('v4-reverly');A.equal(x.mode,'research');A.match(x.note,/官方网页提供 Reverse Image Search/);A.match(x.note,/iPhone App/);A.match(x.note,/格式说明不一致/);A.match(x.note,/默认关闭/);A.match(x.note,/图片不写入服务器/);A.match(x.note,/用户删除/);
 });
 t('SearchByImage is classified as its own third-party product aggregator',()=>{
  const x=R.get('v4-searchbyimage');A.equal(x.mode,'research');A.match(x.note,/AliExpress、Alibaba、Amazon、eBay/);A.match(x.note,/不证明各商城原生接口开放/);A.match(x.note,/留存.*尚未核实/);
@@ -127,8 +127,8 @@ t('27-record source catalog JSON stays in exact identity and evidence parity wit
  for(const source of ctx.V4VisualCandidates){
   const row=byId.get(source.id);
   A.ok(row,'JSON source catalog missing '+source.id);
-  for(const key of ['name','region','kind','mode','evidence','home','source','note','retirementSource','retirementAt'])
-   A.equal(row[key],source[key],source.id+' JSON/JS drift: '+key);
+  A.deepEqual(Object.keys(row).sort(),Object.keys(source).sort(),source.id+' field set drift');
+  for(const key of Object.keys(source))A.deepEqual(row[key],source[key],source.id+' JSON/JS drift: '+key);
   A.equal(row.enabled,false,source.id+' JSON candidate unexpectedly enabled');
   A.equal(row.hostVerified,false,source.id+' JSON candidate unexpectedly host verified');
   A.equal(row.collectionVerified,false,source.id+' JSON candidate unexpectedly collection verified');
