@@ -15,9 +15,9 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 AUTHORIZED = {
     'network-admission.js': {
         'before': ('100644', '9fce10d3ab6e6dcf74aad546f428d1ef9510b693'),
-        'after': ('100644', 'fbe995c7c9e80ec19c33a5cd55801ee80a89cdf9'),
+        'after': ('100644', 'cef7a1e91871046b13b8ccc2fe5ce0cce2ab0022'),
         'test': 'tests/network-admission-token-isolation.cjs',
-        'test_blob': ('100644', '163deb3da73a586737d988448d082c4ea2530e3d'),
+        'test_blob': ('100644', '056efc00ad6d0987230a061140896bdef9f15f4c'),
     },
     'tests/network-admission-token-isolation.cjs': {
         'before': None,
