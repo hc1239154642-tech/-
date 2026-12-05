@@ -17,10 +17,10 @@
   if(!id(owner)||typeof action!=='function'||!storage?.get||!storage?.set||!locks?.request||!Number.isInteger(attempts)||attempts<1||attempts>120)throw Error('网络准入参数无效');
   const ticket=token();if(!id(ticket))throw Error('网络凭证无效');
   return locks.request(ownerKey(owner),{ifAvailable:true},async ownerLock=>{
-   if(!ownerLock)throw Error('同一网络任务正在执行');let registered=false;
+   if(!ownerLock)throw Error('同一网络任务正在执行');let registered=false,ticketCreatedAt=null;
    try{
     if(!await current())throw Error('任务已变化');
-    await mutate(storage,locks,(entries,now)=>{const stale=entries.findIndex(t=>t.owner===owner);if(stale>=0)entries.splice(stale,1);if(entries.length>=LIMIT)throw Error('已有等待任务或队列已满');if(!wait&&entries.length)throw Error('已有任务等待，未执行');entries.push({id:ticket,owner,createdAt:now,touchedAt:now});registered=true;},clock);
+    await mutate(storage,locks,(entries,now)=>{const stale=entries.findIndex(t=>t.owner===owner);if(stale>=0)entries.splice(stale,1);if(entries.length>=LIMIT)throw Error('已有等待任务或队列已满');if(!wait&&entries.length)throw Error('已有任务等待，未执行');if(entries.some(t=>t.id===ticket))throw Error('网络凭证重复');ticketCreatedAt=now;entries.push({id:ticket,owner,createdAt:now,touchedAt:now});registered=true;},clock);
     for(let i=0;i<(wait?attempts:1);i++){
      if(!await current())throw Error('任务已取消或变化');
      const head=await mutate(storage,locks,(entries,now)=>{const entry=entries.find(t=>t.id===ticket);if(!entry)throw Error('等待凭证已失效');entry.touchedAt=now;return entries[0]===entry;},clock);
@@ -32,7 +32,7 @@
      if(wait&&i+1<attempts)await sleep(delay);
     }
     throw Error('全局网络任务繁忙，请手动继续');
-   }finally{if(registered)try{await mutate(storage,locks,entries=>{const i=entries.findIndex(t=>t.id===ticket);if(i>=0)entries.splice(i,1);},clock);}catch(e){console.warn('网络等待凭证清理未确认；会按有效期过期',e);}}
+   }finally{if(registered)try{await mutate(storage,locks,entries=>{const i=entries.findIndex(t=>t.id===ticket&&t.owner===owner&&t.createdAt===ticketCreatedAt);if(i>=0)entries.splice(i,1);},clock);}catch(e){console.warn('网络等待凭证清理未确认；会按有效期过期',e);}}
   });
  }
  const api={KEY,LOCK,SLOTS,TTL,LIMIT,validate,reconcile,run};if(typeof module==='object')module.exports=api;else root.JingSouNetworkAdmission=api;
