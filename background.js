@@ -161,9 +161,15 @@ function removeSearchHistory(ids) {
   const selected=new Set(ids);
   return mutateSearchHistory(async()=>{
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
+    if(searchHistory!==undefined&&!Array.isArray(searchHistory))throw Error("搜索历史存储异常，未执行删除");
     const current=Array.isArray(searchHistory)?searchHistory:[];
     const remaining=current.filter(record=>!selected.has(String(record?.id||record?.taskId||"")));
-    if(remaining.length!==current.length)await chrome.storage.local.set({searchHistory:remaining});
+    if(remaining.length!==current.length){
+      await chrome.storage.local.set({searchHistory:remaining});
+      const saved=(await chrome.storage.local.get("searchHistory")).searchHistory;
+      const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+      if(!Array.isArray(saved)||canonical(saved)!==canonical(remaining))throw Error("搜索历史删除未确认，请刷新后核对");
+    }
     return current.length-remaining.length;
   });
 }
