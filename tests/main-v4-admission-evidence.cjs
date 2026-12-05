@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),G=require('../tools/main-v4-admission-evid
 function exercise(G,A,clone){
  const kinds={I02:['rollback-review'],I06:['host-review'],I10:['host-review'],I11:['independent-review'],I12:['host-review','independent-review','rollback-review','license-review','archive-review']};
  const ledger={rows:Array.from({length:12},(_,i)=>{const id='I'+String(i+1).padStart(2,'0');return {id,status:'PASS',review_evidence:(kinds[id]||['source-review']).map((kind,k)=>({kind,path:'docs/evidence/'+id+'-'+kind+'.json',sha256:String(i*5+k+1).padStart(64,'0')}))};})};
- const old=d=>Array.isArray(d.rows)&&d.rows.length===12&&new Set(d.rows.map(x=>x.id)).size===12&&d.rows.every(x=>x.status==='PASS'&&x.review_evidence?.length);
+ const old=d=>Array.isArray(d.rows)&&d.rows.length===12&&new Set(d.rows.map(x=>x.id)).size===12&&Array.from({length:12},(_,i)=>'I'+String(i+1).padStart(2,'0')).every(id=>d.rows.some(x=>x.id===id))&&d.rows.every(x=>x.status==='PASS'&&x.review_evidence?.length);
  const cases=[
  ['valid structural control',()=>{},true],
  ['pending status',d=>d.rows[0].status='PARTIAL',false],
