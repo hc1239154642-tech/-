@@ -4859,6 +4859,7 @@ async function collectLensViewportBatches(tabId,engine,{primeScroll=true,resumeS
     await verify();
     const fresh=[];
     for(const image of images){
+      if(!image||(image.engineId&&image.engineId!==engine.id))continue;
       const key=JingSouSearchContinuation.identity(image);
       if(key){if(!found.has(key)){found.set(key,image);fresh.push(image);}else found.set(key,JingSouSearchContinuation.joinProvenance(found.get(key),image));}
     }
@@ -4919,6 +4920,7 @@ async function collectGoogleLensSweep(tabId,engine,{primeScroll=true,resumeSweep
     const images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl,documentId});
     const fresh=[];
     for(const image of images){
+      if(!image||(image.engineId&&image.engineId!==engine.id))continue;
       const key=JingSouSearchContinuation.identity(image);
       if(key){if(!found.has(key)){found.set(key,image);fresh.push(image);}else found.set(key,JingSouSearchContinuation.joinProvenance(found.get(key),image));}
     }
@@ -4983,6 +4985,7 @@ async function collectImagesWithStability(tabId, engine, {primeScroll=true,resum
     const images=await collectImagesFromTab(tabId,engine,{primeScroll:primeScroll&&round===0,expectedUrl,documentId});
     const fresh=[];
     for(const image of images){
+      if(!image||(image.engineId&&image.engineId!==engine.id))continue;
       const key=JingSouSearchContinuation.identity(image);
       if(!key)continue;
       if(!accumulated.has(key)){accumulated.set(key,image);fresh.push(image);}
@@ -5224,8 +5227,9 @@ function applyContinuationProvenance(map, updates, engineId){
   if(!Array.isArray(updates)||!updates.length)return 0;
   const byIdentity=new Map();
   for(const item of updates){
+    if(!item||(item.engineId&&item.engineId!==engineId))continue;
     const key=JingSouSearchContinuation.identity(item);
-    if(key)byIdentity.set(key,item);
+    if(key)byIdentity.set(key,byIdentity.has(key)?JingSouSearchContinuation.joinProvenance(byIdentity.get(key),item):item);
   }
   let changed=0;
   for(const [id,current] of map){
