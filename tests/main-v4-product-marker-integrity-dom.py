@@ -27,13 +27,19 @@ with sync_playwright() as p:
  def changed_association_during_pick():
   setup();pick(new);page.evaluate("document.querySelector('#file').parentElement.append(Object.assign(document.createElement('input'),{type:'file'}))");page.keyboard.press('Escape');assert page.evaluate('()=>pickPromise')['status']=='cancelled';assert not page.evaluate("__jingsouFeatureMarkersV1.records.has('upload')")
  def unified_ui():
-  page.set_content(re.sub(r'<script\b[^>]*>.*?</script>|<link\b[^>]*>','',html,flags=re.S|re.I));host=page.locator('#primaryManualMarker');host.locator('summary').click()
+  page.set_content(re.sub(r'<script\\b[^>]*>.*?</script>|<link\\b[^>]*>','',html,flags=re.S|re.I))
+  recording=page.locator('#learnerPrimaryRecording');marker=page.locator('#webMarkerWorkbench')
+  assert recording.count()==1 and marker.count()==1
+  assert recording.locator('#primaryManualMarker').count()==0
+  assert marker.locator('#primaryManualMarker').count()==1
+  assert recording.evaluate("(el)=>Boolean(el.compareDocumentPosition(document.querySelector('#webMarkerWorkbench')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+  host=marker.locator('#primaryManualMarker');host.locator('summary').click()
   for key in ['markerKind','markFeature','verifyMarkers','trialWorkflowTrigger','useMarkedUpload','inspectMarkedImage','exportMarkedImage','handoffMarkedImage','workflowImageStatus']:
-   assert host.locator('#'+key).count()==1,key
+   assert page.locator('#'+key).count()==1,key
    if key!='workflowImageStatus':assert host.locator('#'+key).is_visible(),key
  check('cancel preserves valid prior receipt',valid_cancel)
  check('detached prior receipt removed before replacement',detached_prior)
  check('ambiguous association during cancelled replacement removes prior receipt',changed_association_during_pick)
- check('actual marker actions remain together in same visible fold',unified_ui)
+ check('marker workbench is separate from recording and keeps one unified control set',unified_ui)
  b.close()
 print('TOTAL',passed,'PASS',failed,'FAIL');assert failed==0
