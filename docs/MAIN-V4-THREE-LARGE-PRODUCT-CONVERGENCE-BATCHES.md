@@ -60,3 +60,10 @@ Recording startup now snapshots the gallery source before asynchronous stored-so
 ### Batch 2 gallery/learner/archive/history joint regression
 
 The new joint regression seeds a persisted image task, an existing collected card and its history row, then executes actual gallery evidence reading, selection-token storage/readback, source-reference validation and recording archive storage/readback. The restored source resolves to the same input reference, result ID and engine ID, and its task ID matches the original history row. Changing the stored gallery generation makes the old reference unreadable. The fixture starts at persisted gallery output and does not perform live search or native tab recording. Windows Chrome and real provider steps remain in the unified host checklist.
+
+
+### Batch 2 archive ownership and local history recovery
+
+A source-bound recording archive could previously be overwritten by a different session when no marker-review rows existed. The same archive now requires its original recording session identity as well as the existing source reference and revision. Regression reproduces the original overwrite acceptance, then verifies rejection and byte-for-byte unchanged stored history after repair.
+
+Completed batch tasks can now retry a failed history projection at worker startup. Recovery reads authoritative persisted task state and updates the matching existing history row through the shared history queue. It does not restart completed inputs or issue network operations. The actual startup recovery function is exercised with a terminal task and a stale history row; status/count recover to completed/2 and any attempt to mutate/restart that task would fail the fixture. Existing 17-case input/batch and 8-case photo queue recovery suites pass.

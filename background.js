@@ -3905,6 +3905,12 @@ async function resumePendingBatchTasks() {
   if(t.status==="running"||!t.pauseReason)t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
   t.status="paused";
  });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);throw error;}
+ // Retry local history projection even for completed tasks whose last write
+ // failed. This reads saved task state and never resumes external work.
+ for(const task of tasks){
+  try{await updateBatchSearchHistory(task.taskId);}
+  catch(error){console.warn("批量历史恢复未确认",task.taskId,error);}
+ }
 }
 
 async function cleanupExpiredBatchTasks(days = 30) {
