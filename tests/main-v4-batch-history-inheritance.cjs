@@ -30,5 +30,29 @@ async function run(status,results,{missing=false,lost=false}={}){
   ()=>{throw Error('terminal task must not restart');},console);
  await recover();
  A.equal(history[0].status,'completed');A.equal(history[0].count,2);
+
+ // An interrupted-task failure must not prevent independent task and history
+ // recovery, but must still reject the worker's network admission promise.
+ for(const mode of ['first','both','none','history']){
+  const tasks=[{taskId:'bad',status:'running',results:[{status:'searching',attempt:'a'}]},
+   {taskId:'good',status:'running',results:[{status:'searching',attempt:'b'}]},
+   {taskId:'done',status:'done',results:[{status:'done',images:[{},{}]}]}];
+  const visited=[],projected=[],warnings=[];
+  const recoverMany=new Function('JingsouTaskDB','activeBatchTasks','mutateBatchTask','updateBatchSearchHistory','console',
+   source.slice(recoveryStart,recoveryEnd)+';return resumePendingBatchTasks;')(
+   {list:async()=>structuredClone(tasks)},new Set(),async(id,change)=>{
+    visited.push(id);if(mode==='both'||mode==='first'&&id==='bad')throw Error(id);
+    change(tasks.find(t=>t.taskId===id));
+   },async id=>{projected.push(id);if(mode==='history'&&id==='bad')throw Error('projection');},
+   {warn(...args){warnings.push(args);}});
+  let error;try{await recoverMany();}catch(e){error=e;}
+  A.deepEqual(visited,['bad','good']);A.deepEqual(projected,['bad','good','done']);
+  A.equal(tasks[1].status,mode==='both'?'running':'paused');A.equal(tasks[2].status,'done');
+  if(mode==='first'||mode==='both'){
+   A.ok(error instanceof AggregateError);A.equal(error.errors.length,mode==='both'?2:1);
+   A.equal(error.message,'BATCH_STARTUP_RECOVERY_NOT_CONFIRMED');
+  }else A.equal(error,undefined);
+  if(mode==='history')A.equal(warnings.length,1);
+ }
  console.log('PASS batch history state/count inheritance, partial results, deleted history, lost write and save entry wiring');
 })().catch(e=>{console.error(e);process.exitCode=1;});

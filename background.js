@@ -3898,19 +3898,21 @@ async function controlBatchTask(message) {
 async function resumePendingBatchTasks() {
  // After a browser restart, an unconfirmed item may have already uploaded
  // externally. Keep its last checkpoint; never automatically resend it.
- const tasks=await JingsouTaskDB.list();
+ const tasks=await JingsouTaskDB.list(),recoveryFailures=[];
  for(const task of tasks.filter(x=>x.status==="running"||x.status==="paused"&&x.results.some(i=>i.attempt||i.status==="searching")))try{await mutateBatchTask(task.taskId,t=>{
   if(!["running","paused"].includes(t.status)||activeBatchTasks.has(t.taskId))return false;
   for(const item of t.results)if(item.status==="searching"||item.status==="pending"&&item.attempt){item.status="pending";delete item.attempt;}
   if(t.status==="running"||!t.pauseReason)t.pauseReason="浏览器重启导致任务中断；已确认输入保留，请手动继续未确认输入。";
   t.status="paused";
- });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);throw error;}
+ });}catch(error){console.warn("批量任务中断恢复未确认",task.taskId,error);recoveryFailures.push(error);}
  // Retry local history projection even for completed tasks whose last write
  // failed. This reads saved task state and never resumes external work.
  for(const task of tasks){
   try{await updateBatchSearchHistory(task.taskId);}
   catch(error){console.warn("批量历史恢复未确认",task.taskId,error);}
  }
+ // Finish independent local reconciliation, but keep new network admission closed.
+ if(recoveryFailures.length)throw new AggregateError(recoveryFailures,"BATCH_STARTUP_RECOVERY_NOT_CONFIRMED");
 }
 
 async function cleanupExpiredBatchTasks(days = 30) {
