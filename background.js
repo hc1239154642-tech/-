@@ -47,11 +47,11 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
   return mutateSearchHistory(async()=>{
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
-    if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
+    if(current.some(item=>item?.id===taskId||item?.taskId===taskId)){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_CONFLICT");return false;}
     const next=[record,...current].slice(0,30);
     await chrome.storage.local.set({searchHistory:next});
     const verify=await chrome.storage.local.get('searchHistory');
-    if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
+    if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next)){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_NOT_CONFIRMED");return false;}
     return true;
   });
 }
@@ -3571,12 +3571,14 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="image"||saved.status!=="running"||saved.total!==task.total||
      !Array.isArray(saved.results)||saved.results.length!==task.results.length||saved.results.some((row,i)=>row.index!==i||row.fileName!==task.results[i].fileName||row.sourceImage!==task.results[i].sourceImage)||
      JSON.stringify(saved.engines)!==JSON.stringify(task.engines))throw Error("BATCH_REFERENCE_WRITE_NOT_CONFIRMED");
-  await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length});
+  let historyPending=true;
   try{
+    await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length});
+    historyPending=false;
     const tab=await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
     if(!Number.isInteger(tab?.id))throw Error("BATCH_GALLERY_OPEN_NOT_CONFIRMED");
   }catch(error){
-    await mutateBatchTask(taskId,current=>{if(current.createdAt!==task.createdAt||current.status!=="running")return false;current.status="paused";current.pauseReason="批量图集未打开，请从任务中心手动恢复";});
+    await mutateBatchTask(taskId,current=>{if(current.createdAt!==task.createdAt||current.status!=="running")return false;current.status="paused";current.pauseReason=historyPending?"批量历史写入未确认，请从任务中心手动恢复":"批量图集未打开，请从任务中心手动恢复";});
     throw error;
   }
   // Opening the task page closes a popup; acknowledge durable creation now.
@@ -3598,12 +3600,14 @@ async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键�
   if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="keyword"||saved.status!=="running"||saved.total!==task.total||
      !Array.isArray(saved.results)||saved.results.length!==task.results.length||saved.results.some((row,i)=>row.index!==i||row.fileName!==task.results[i].fileName||row.sourceImage!==task.results[i].sourceImage)||
      JSON.stringify(saved.engines)!==JSON.stringify(task.engines))throw Error("BATCH_KEYWORD_WRITE_NOT_CONFIRMED");
-  await saveSearchHistory(taskId,engines,queue.join("；"),"keyword",{batch:true,itemCount:queue.length});
+  let historyPending=true;
   try{
+    await saveSearchHistory(taskId,engines,queue.join("；"),"keyword",{batch:true,itemCount:queue.length});
+    historyPending=false;
     const tab=await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
     if(!Number.isInteger(tab?.id))throw Error("BATCH_GALLERY_OPEN_NOT_CONFIRMED");
   }catch(error){
-    await mutateBatchTask(taskId,current=>{if(current.createdAt!==task.createdAt||current.status!=="running")return false;current.status="paused";current.pauseReason="批量图集未打开，请从任务中心手动恢复";});
+    await mutateBatchTask(taskId,current=>{if(current.createdAt!==task.createdAt||current.status!=="running")return false;current.status="paused";current.pauseReason=historyPending?"批量历史写入未确认，请从任务中心手动恢复":"批量图集未打开，请从任务中心手动恢复";});
     throw error;
   }
   processBatchTask(taskId).catch(console.error);

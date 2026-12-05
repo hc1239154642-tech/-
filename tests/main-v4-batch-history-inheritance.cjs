@@ -54,5 +54,33 @@ async function run(status,results,{missing=false,lost=false}={}){
   }else A.equal(error,undefined);
   if(mode==='history')A.equal(warnings.length,1);
  }
+
+ // Execute both real creation entrypoints and the history writer together.
+ const hs=source.indexOf('async function saveSearchHistory('),he=source.indexOf('function mutateSearchHistory(',hs);
+ const bs=source.indexOf('async function batchSearch('),be=source.indexOf('// Serialize each read/modify/write',bs);
+ A.ok(hs>=0&&he>hs&&bs>=0&&be>bs);
+ for(const kind of ['image','keyword'])for(const mode of ['normal','disabled','throw','lost','conflict','tab-fail']){
+  let disk=null,tabs=0,runs=0,writes=0,history=mode==='conflict'?[{id:'task',taskId:'task',count:99}]:[];
+  const chrome={storage:{local:{
+   get:async key=>key==='historyEnabled'?{historyEnabled:mode!=='disabled'}:{searchHistory:structuredClone(history)},
+   set:async value=>{writes++;if(mode==='throw')throw Error('storage error');if(mode!=='lost')history=structuredClone(value.searchHistory);}
+  }},runtime:{getURL:p=>'extension://id/'+p},tabs:{create:async()=>{tabs++;if(mode==='tab-fail')throw Error('tab error');return {id:1};}}};
+  const env={chrome,createHistoryThumbnail:async()=>'',JingSouIdentity:{searchTaskId:x=>x,engineRunId:(x,y)=>x+y},
+   mutateSearchHistory:fn=>fn(),recoveryStartup:Promise.resolve(),filterNewSearchEngines:async e=>e,isCustomReverseEngine:()=>false,
+   crypto:{randomUUID:()=> 'task'},safeRotationMetrics:()=>null,saveBatchTask:async t=>{disk=structuredClone(t);},
+   JingsouTaskDB:{get:async()=>structuredClone(disk)},mutateBatchTask:async(_id,fn)=>fn(disk),processBatchTask:async()=>{runs++;}};
+  const fn=new Function(...Object.keys(env),source.slice(hs,he)+'\n'+source.slice(bs,be)+'\nreturn '+(kind==='image'?'batchSearch':'batchKeywordSearch'))(...Object.values(env));
+  const input=kind==='image'?[{dataUrl:'data:image/png;base64,AA==',fileName:'a.png'}]:['oak'];
+  let error;try{await fn([{id:'engine',category:kind==='image'?'reverse':'keyword'}],input);}catch(e){error=e;}
+  if(['throw','lost','conflict'].includes(mode)){
+   A.ok(error);A.equal(disk.status,'paused');A.match(disk.pauseReason,/历史/);A.equal(tabs,0);A.equal(runs,0);
+   if(mode==='conflict'){A.equal(writes,0);A.equal(history[0].count,99);}
+  }else if(mode==='tab-fail'){
+   A.ok(error);A.equal(disk.status,'paused');A.match(disk.pauseReason,/图集/);A.equal(runs,0);A.equal(tabs,1);
+  }else{
+   A.equal(error,undefined);A.equal(runs,1);A.equal(tabs,1);A.equal(disk.status,'running');
+   A.equal(history.length,mode==='disabled'?0:1);if(mode==='disabled')A.equal(writes,0);
+  }
+ }
  console.log('PASS batch history state/count inheritance, partial results, deleted history, lost write and save entry wiring');
 })().catch(e=>{console.error(e);process.exitCode=1;});
