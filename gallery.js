@@ -1287,24 +1287,18 @@ function render() {
     if (keyword && !$("#visualRanking").checked && !JingSouPageTextIndex.score(image,keyword,{requireAll:$("#keywordAllTerms").checked}).matched) return false;
     const bytes = Number(image.originalBytes || image.bytes) || 0;
     if ((minBytes > 0 || maxBytes < Infinity) && (!bytes || bytes < minBytes || bytes > maxBytes)) return false;
-    // The displayed image may be a small search-engine thumbnail even when
-    // the source original is much larger. Never gate the original by thumbnail
-    // dimensions; for unknown original show an explicit UNVERIFIED candidate.
+    // "高清大图" is a strict verified-only view. Unknown candidates and
+    // small displayed thumbnails remain in "全部" until original bytes and
+    // decoded dimensions pass the shared quality contract.
     const quality=JingSouGalleryQuality.classify(image);
     const dims=JingSouGalleryQuality.effectiveDimensions(image);
-    const waitingOriginal=state.quickFilter==="large"&&
-      quality.status==="unverified-candidate";
     const width=dims.width,height=dims.height;
-    if(!width||!height){
-      if(waitingOriginal&&orientation==="all")return true;
-      return minPixels===0&&maxWidth===Infinity&&maxHeight===Infinity&&
-        orientation==="all"&&state.quickFilter==="all";
-    }
-    if(!waitingOriginal && (width<minWidth||width>maxWidth||
-       height<minHeight||height>maxHeight||width*height<minPixels))return false;
+    if(state.quickFilter==="large"&&!JingSouGalleryQuality.keepLarge(image))return false;
+    if(!width||!height)return minPixels===0&&maxWidth===Infinity&&maxHeight===Infinity&&orientation==="all"&&state.quickFilter==="all";
+    if(width<minWidth||width>maxWidth||height<minHeight||height>maxHeight||width*height<minPixels)return false;
     const ratio = width / height;
     const orientationPass = orientation === "all" || (orientation === "landscape" && ratio > 1.1) || (orientation === "portrait" && ratio < 0.9) || (orientation === "square" && ratio >= 0.9 && ratio <= 1.1);
-    const quickPass = state.quickFilter === "all" || (state.quickFilter === "large" && JingSouGalleryQuality.keepLarge(image)) || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
+    const quickPass = state.quickFilter === "all" || state.quickFilter === "large" || (state.quickFilter === "landscape" && ratio > 1.1) || (state.quickFilter === "portrait" && ratio < 0.9) || (state.quickFilter === "square" && ratio >= 0.9 && ratio <= 1.1);
     return orientationPass && quickPass;
   });
   if($("#visualRanking").checked && $("#resultSort").value==="default"){
