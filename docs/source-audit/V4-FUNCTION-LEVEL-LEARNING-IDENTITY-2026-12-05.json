@@ -3065,7 +3065,7 @@
       "path": "resource/identity.js",
       "legacyBaseline": "ABSENT_IN_225398C7",
       "sourceBlob": "277c5b80cc554356f66ad634496db09b1df4369c",
-      "currentBlob": "277c5b80cc554356f66ad634496db09b1df4369c",
+      "currentBlob": "9cf085e77f8c06af4130f00c2e9520c2737b99f7",
       "uiEntryPoints": [
         "shared identity API consumed by resource catalog, bookmark dispatch, gallery and evidence ledger"
       ],
@@ -3255,8 +3255,7 @@
             "lines": 1
           },
           "current": {
-            "kind": "function",
-            "hash": "05cffe2e",
+            "hash": "84be1583",
             "lines": 1
           },
           "sourceToCurrent": "UNCHANGED"

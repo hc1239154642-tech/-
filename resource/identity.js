@@ -1,7 +1,7 @@
 /* JingSou cross-module entity identity contract. IDs are deterministic within their declared scope. */
 (function(root){
 'use strict';
-function text(value,name,max=2048){if(typeof value!=='string'||!value||value.length>max)throw Error(name+' identity input invalid');return value;}
+function text(value,name,max=2048){if(typeof value!=='string'||!value||value!==value.trim()||value.length>max||/[\x00-\x1f\x7f]/.test(value))throw Error(name+' identity input invalid');return value;}
 function searchTaskId(value){return text(value,'searchTaskId',512);}
 function bookmarkSearchTaskId(value){const id=searchTaskId(value);if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(id))throw Error('bookmarkSearchTaskId identity input invalid');return id;}
 function engineRunId(taskId,engineId){return JSON.stringify([searchTaskId(taskId),text(engineId,'engineId',128)]);}
