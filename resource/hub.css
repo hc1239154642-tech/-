@@ -64,3 +64,12 @@
 .resource-content .search-target-controls{align-items:center;flex-wrap:wrap}
 .resource-content .search-target-controls label{margin:0;font-size:11px;color:#385574;font-weight:650}
 .resource-content #searchSiteFilter{flex:1 1 240px;min-width:180px;max-width:420px;margin:0;padding:6px 9px;border:1px solid #cbd8e6;border-radius:6px;background:#fff;font-size:12px}
+
+/* V4 workspace convergence: responsive, bounded two-pane layout; avoid inherited generic main grid. */
+.resource-workspace{display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr);align-items:start;max-width:1680px;margin:0 auto;gap:12px;padding:12px;}
+.resource-content{min-width:0;max-width:100%;overflow:hidden;}
+.resource-content>details{margin:8px 0;}
+.resource-content>details>summary{position:relative;padding:5px 2px;cursor:pointer;}
+.resource-content>details[open]{padding-bottom:12px;}
+.resource-bookmarks{min-width:0;}
+@media(max-width:820px){.resource-workspace{grid-template-columns:minmax(0,1fr);}.resource-bookmarks{position:static;max-height:40vh;}}
