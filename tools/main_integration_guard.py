@@ -483,7 +483,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'cf7e633eafd353c6eff69baf10f819703b76ccf8'),
+        'after': ('100644', '311b679607a4ad6c876216f9c9491ce4be2223d1'),
         'test': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs',
         'test_blob': ('100644', 'd613ba314f9be46289649583f546e72af4bb636c'),
     },
