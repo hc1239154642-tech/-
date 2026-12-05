@@ -10,3 +10,7 @@
 ## M157 交叉审查修正
 
 CI 首轮发现 Flickr 结果卡允许纯图片瓦片：原分类器把通用文字长度门槛错误地套用到 Flickr。现改为 Flickr 必须同时具备 live.staticflickr.com 非 Logo 图片、Flickr `/photos/` 详情链接及可提取的 photo ID；不要求可见文字。PaulGo 仍要求有足够文本、非 Logo 预览图和外部发布者链接。新增无文字 Flickr 正例及无详情页链接反例；所有结果仍为未验收候选，不提升正式 Parser。
+
+## M157 二级反例复核
+
+第二次 CI 发现测试把 Flickr 的有效 `/photos/user/123456789/` 链接写成负例。实际逻辑能够从详情路由提取 photo ID，这属于应保留的正例。现改为明确测试“无数字 photo ID 的 `/photos/user/` 页面”作为负例，并保留从详情路由提取 ID 的无文字正例。未放宽主机、图片类型或详情页关系。

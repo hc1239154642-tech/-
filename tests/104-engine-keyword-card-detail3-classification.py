@@ -32,7 +32,8 @@ assert not m.classify_sample("paulgo",{"textLength":120,"imageRecords":[{"path":
 flickr={"textLength":0,"photoId":"123456789","imageRecords":[{"path":"https://live.staticflickr.com/65535/123456789_abcd.jpg"}],"sourceLinkPaths":["https://www.flickr.com/photos/example/123456789/"]}
 assert m.classify_sample("flickr",flickr)
 assert not m.classify_sample("flickr",{"textLength":80,"photoId":"123456789","imageRecords":[{"path":"https://live.staticflickr.com/65535/123456789_abcd.jpg"}],"sourceLinkPaths":["https://www.flickr.com/search/"]})
-assert not m.classify_sample("flickr",{"textLength":80,"imageRecords":[{"path":"https://live.staticflickr.com/65535/123456789_abcd.jpg"}],"sourceLinkPaths":["https://www.flickr.com/photos/example/123456789/"]})
+assert m.classify_sample("flickr",{"textLength":0,"imageRecords":[{"path":"https://live.staticflickr.com/65535/123456789_abcd.jpg"}],"sourceLinkPaths":["https://www.flickr.com/photos/example/123456789/"]})
+assert not m.classify_sample("flickr",{"textLength":0,"imageRecords":[{"path":"https://live.staticflickr.com/65535/123456789_abcd.jpg"}],"sourceLinkPaths":["https://www.flickr.com/photos/example/"]})
 assert not m.classify_sample("flickr",{"textLength":80,"photoId":"123456789","imageRecords":[{"path":"https://www.flickr.com/logo.svg"}],"sourceLinkPaths":["https://www.flickr.com/photos/example/123456789/"]})
 assert m.classify_sample("flickr",{"textLength":0,"imageRecords":[{"path":"https://live.staticflickr.com/65535/123456789_abcd.jpg"}],"sourceLinkPaths":["https://www.flickr.com/photos/example/123456789/"]})
 assert not m.classify_sample("flickr",{"textLength":0,"photoId":"123456789","imageRecords":[{"path":"https://live.staticflickr.com/65535/123456789_abcd.jpg"}],"sourceLinkPaths":["https://www.flickr.com/search/"]})
