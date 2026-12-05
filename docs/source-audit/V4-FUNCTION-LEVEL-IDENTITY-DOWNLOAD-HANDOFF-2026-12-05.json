@@ -4,7 +4,7 @@
       "path": "resource/identity-migration.js",
       "legacyBaseline": "ABSENT_IN_225398C7",
       "sourceBlob": null,
-      "currentBlob": "48be1b3b26b5914c5816cecbb64e4443bb16e0e9",
+      "currentBlob": "90224b573435cda7956928c1eedb9d16cb260327",
       "sourceAvailability": "ADDED_AFTER_958B006",
       "uiEntryPoints": [
         "Resource Hub photo-evidence ledger audit and explicit identity-mapping migration controls"
@@ -80,8 +80,8 @@
           "kind": "function",
           "source": null,
           "current": {
-            "hash": "71956917",
-            "lines": 8
+            "hash": "da1548a0",
+            "lines": 7
           },
           "sourceToCurrent": "NEW_MODULE"
         },
@@ -112,8 +112,9 @@
           "kind": "function",
           "source": null,
           "current": {
-            "hash": "ef968246",
-            "lines": 26
+            "kind": "function",
+            "hash": "e976e68d",
+            "lines": 19
           },
           "sourceToCurrent": "NEW_MODULE"
         },
@@ -155,8 +156,9 @@
           "kind": "function",
           "source": null,
           "current": {
-            "hash": "a7d2e9a0",
-            "lines": 29
+            "kind": "function",
+            "hash": "3c8a35f6",
+            "lines": 8
           },
           "sourceToCurrent": "NEW_MODULE"
         }
@@ -166,7 +168,7 @@
       "path": "download-ledger.js",
       "legacyBaseline": "ABSENT_IN_225398C7",
       "sourceBlob": "b568936d46635abcb1edc363608e818567cda959",
-      "currentBlob": "d86b1634dae1f6eb1ecfdf679c1da4f6afd8896b",
+      "currentBlob": "1028f719848cefe97236f7a69a14b7a15b577e74",
       "sourceAvailability": "PRESENT_IN_958B006",
       "uiEntryPoints": [
         "background.js download pipeline and gallery.html download/evidence audit surfaces"
@@ -315,7 +317,7 @@
             "lines": 1
           },
           "current": {
-            "hash": "b6ab2a4c",
+            "hash": "7b597e05",
             "lines": 12
           },
           "sourceToCurrent": "UNCHANGED"

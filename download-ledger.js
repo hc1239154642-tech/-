@@ -8,7 +8,7 @@ function redact(v){
   return String(v??"")
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,"[URL_REDACTED]")
     .replace(/\b(?:data|blob|mailto|javascript):\S+/gi,"[URL_REDACTED]")
-    .replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]")
+    .replace(/[A-Za-z]:[\\/][^\s]+/g,"[PATH_REDACTED]")
     .replace(/\\\\[^\s\\]+\\[^\s]+/g,"[PATH_REDACTED]")
     .replace(/(?:^|\s)\/(?:home|Users|mnt|tmp|var|etc|opt|root|private|Volumes|workspace|app|data)\/[^\s]+/g," [PATH_REDACTED]")
     .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/gi,"[SECRET_REDACTED]")
