@@ -219,7 +219,7 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', '911fa9d1025ab1ba95c2938ce4532f1268419499'),
+        'after': ('100644', '216c8c5b4e739dfdae9de44d499a1062f71fb293'),
         'test': 'tests/main-v4-product-recording-pause.cjs',
         'test_blob': ('100644', 'b6116b7acb3dc59c91f66d00b59811709eb50f3b'),
     },
@@ -542,7 +542,7 @@ def check(ref):
         raise ValueError('batch history inheritance regression identity mismatch')
     if candidate.get('tests/main-v4-legacy-p-pagination.cjs') != ('100644', 'd23cf0a33f353942ec62040c2537e13012b4f392'):
         raise ValueError('legacy p pagination regression identity mismatch')
-    if candidate.get('tests/main-v4-recording-source-history.cjs') != ('100644', '9ff1f4bfa5a210fc6a956b2b3ce68b96c993dd5b'):
+    if candidate.get('tests/main-v4-recording-source-history.cjs') != ('100644', '200fdd76068ddb767a344c7f1995bab12d54bc91'):
         raise ValueError('recording source history regression identity mismatch')
     if candidate.get('tests/main-v4-image-recording-history-joint.cjs') != ('100644', 'c806090f167463c83816d682e528b1e704bca1e4'):
         raise ValueError('image recording history joint regression identity mismatch')

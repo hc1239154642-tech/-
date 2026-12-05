@@ -58,6 +58,36 @@ const R = require('../resource/adaptive.js');
   const changedTarget = {...target};
   await A.rejects(() => bind({...gallery}, changedTarget, async () => { changedTarget.id = 8; }, R), /录制目标/);
   A.equal(await bind({...gallery}, {id: 8, url: 'https://other.example/'}, async () => {}, R), undefined);
+
+  // Both lock contention and an asynchronous storage read must preserve
+  // the exact source and marker snapshot from the invocation boundary.
+  for (const boundary of ['lock', 'read']) {
+    for (const mode of ['source', 'marker', 'both', 'stable']) {
+      let value, writes=0, release, entered;
+      const wait=new Promise(resolve=>{release=resolve;});
+      const reached=new Promise(resolve=>{entered=resolve;});
+      let firstRead=true;
+      const delayedStorage={
+        get:async key=>{if(boundary==='read'&&firstRead){firstRead=false;entered();await wait;}return {[key]:structuredClone(value)};},
+        set:async record=>{writes++;value=structuredClone(record[R.ACTION_ARCHIVE_KEY]);}
+      };
+      const delayedLocks={request:async(_key,fn)=>{if(boundary==='lock'){entered();await wait;}return fn();}};
+      const chain=R.createActionChain('https://example.com',7,100,id);
+      chain.attach('33333333-3333-4333-8333-333333333333','live-doc',101);
+      const expectedSource={taskId:'image-task',createdAt:99,engineId:'bing',resultId:'result-1'};
+      const expectedMarkers=[{documentId:'document-1',kind:'search',selector:'body > input:nth-of-type(1)',triggerSelector:null}];
+      const suppliedSource=structuredClone(expectedSource),suppliedMarkers=structuredClone(expectedMarkers);
+      const pending=R.saveActionArchive(delayedStorage,delayedLocks,id,chain.result(),0,()=>200,suppliedMarkers,suppliedSource);
+      await reached;
+      if(mode==='source'||mode==='both')suppliedSource.resultId='another-image';
+      if(mode==='marker'||mode==='both')suppliedMarkers[0].selector='body > input:nth-of-type(2)';
+      release();
+      A.equal(await pending,1);A.equal(writes,1);
+      const stored=R.actionArchiveRows(value,201)[0];
+      A.deepEqual(stored.sourceReference,expectedSource);
+      A.deepEqual(stored.markerReview,expectedMarkers);
+    }
+  }
   console.log('PASS recording source identity persists, survives history revisions/readback and remains immutable');
 })().catch(error => {
   console.error(error);
