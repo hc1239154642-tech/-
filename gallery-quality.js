@@ -428,6 +428,8 @@ async function readGalleryEvidence(storage,locks,{taskId,createdAt,current}){
 async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,transform,acceptSnapshot=null,photoEvidenceRecords=[]}){
  if(typeof taskId!=='string'||!Number.isFinite(createdAt)||typeof current!=='function'||typeof transform!=='function')throw Error('图库任务身份无效');
  if(!Array.isArray(photoEvidenceRecords)||photoEvidenceRecords.length>30)throw Error('照片证据批次无效');
+ // Keep caller-owned receipts independent of the pending storage lock.
+ photoEvidenceRecords=structuredClone(photoEvidenceRecords);
  const key=taskId?'galleryTask:'+taskId:'extractedImages';
  return withGalleryStorage(locks,async()=>{
   const latest=(await storage.get(key))[key];
@@ -465,6 +467,8 @@ async function commitGalleryEvidence(storage,locks,{taskId,createdAt,current,tra
   if(ledgerChanged)values[PHOTO_EVIDENCE_KEY]=ledger;
   if(!current()||acceptSnapshot&&(!await acceptSnapshot(latest)||!current()))return null;
   const before=(await storage.get(Object.keys(values)))||{};
+  // The backup read can yield to cancellation or a different gallery selection.
+  if(!current())return null;
   try{
    await storage.set(values);
    const readback=(await storage.get(Object.keys(values)))||{};

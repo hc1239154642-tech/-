@@ -103,3 +103,7 @@ Upload-result acceptance previously retained caller-owned image arrays and neste
 ### Batch 2 download ledger invocation snapshots
 
 The download attempt writer and legacy migration sanitized caller-owned records after waiting for IndexedDB open. The verification writer compared a mutable expectedAttempt after that same asynchronous boundary. Pin sanitized attempt/migration records and a canonical verification-basis signature at invocation. Existing atomic two-store verification and cleanup checks remain unchanged. Executed the full exact joint exercise against both module versions with its simulated IndexedDB transaction environment: before 10/14, after 14/14, including attempt substitution, migration substitution, matching-to-mismatched and mismatched-to-matching verification basis mutations. This does not validate disk file bytes or native Chrome download behavior. Full CI pending.
+
+### Batch 2 gallery original evidence write fences
+
+Pin the photo evidence receipt batch before waiting on the shared gallery storage lock. Recheck task/selection cancellation after the final compensation backup read, immediately before writing gallery/alias/evidence values. This preserves the existing complete receipt identity, atomic readback and rollback checks. Actual module functions in V8 with restricted fixture URL/clone/lock/storage: six targeted cases (alias absent/present, cancellation absent/present, receipt timestamp mutation and unchanged control) 3/6 before, 6/6 after. No native browser/storage or real photo-byte claim. Full CI pending.

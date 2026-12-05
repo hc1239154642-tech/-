@@ -92,5 +92,31 @@ function fixture(extra={}) {
   await A.rejects(()=>R.read(storage),/照片证据记录字段无效/);
  }
  console.log('PASS malformed legacy ledger cannot report a consistent empty audit');
- console.log('PASS M151 identity compatibility: 6 focused groups');
+
+ // Actual gallery write path, with cancellation injected at the final backup
+ // read and receipt mutations injected during lock acquisition.
+ for(const alias of [false,true])for(const cancelled of [false,true]){
+  const f=fixture(),key='galleryTask:'+taskId;
+  if(alias)f.data.extractedImages=structuredClone(f.data[key]);
+  let active=true;const get=f.storage.get.bind(f.storage);
+  f.storage.get=async keys=>{const result=await get(keys);if(cancelled&&Array.isArray(keys))active=false;return result;};
+  const before=structuredClone(f.data);
+  const result=await Q.commitGalleryEvidence(f.storage,f.locks,{taskId,createdAt,current:()=>active,acceptSnapshot:()=>true,transform:rows=>rows.map((r,i)=>i? r:{...r,sourceText:'updated'})});
+  A.equal(result===null,cancelled);A.equal(f.runWrites(),cancelled?0:1);
+  if(cancelled)A.deepEqual(f.data,before);
+ }
+ for(const changed of [false,true]){
+  const f=fixture(),key='galleryTask:'+taskId;
+  f.data[Q.PHOTO_EVIDENCE_KEY]={schema:1,records:[]};
+  const receipt=structuredClone(f.record),expected=receipt.verifiedAt;
+  let release,entered;const wait=new Promise(r=>release=r),reached=new Promise(r=>entered=r);
+  const locks={request:async(_key,fn)=>{entered();await wait;return fn();}};
+  const pending=Q.commitGalleryEvidence(f.storage,locks,{taskId,createdAt,current:()=>true,transform:rows=>rows,photoEvidenceRecords:[receipt]});
+  await reached;if(changed)receipt.verifiedAt=expected-1;release();
+  const result=await pending;
+  A.ok(result);A.equal(f.runWrites(),1);A.equal(f.data[Q.PHOTO_EVIDENCE_KEY].records[0].verifiedAt,expected);
+  A.equal(f.data[key].images[0].photoEvidenceSyncStatus,'synced');
+ }
+ console.log('PASS final gallery backup read cancellation and receipt invocation snapshots (6 cases)');
+ console.log('PASS M151 identity compatibility: 6 focused groups plus gallery write fences');
 })().catch(e=>{console.error(e);process.exitCode=1;});
