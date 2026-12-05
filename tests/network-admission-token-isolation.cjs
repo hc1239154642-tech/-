@@ -24,6 +24,10 @@ function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {
  sleepGate.resolve();
  await A.rejects(()=>first,/网络任务繁忙/);
  A.equal((data[Q.KEY]?.entries||[]).length,0,'owner A cleanup removes only its own ticket');
+ const longOwner='resource:bookmark:'+'a'.repeat(90)+':'+'b'.repeat(512);
+ const accepted=Q.validate({version:1,entries:[{id:'ticket-1',owner:longOwner,createdAt:1000,touchedAt:1000}]},1000);
+ A.equal(accepted.entries.length,1,'maximum bookmark ID length must fit network owner contract');
+ console.log('PASS long bookmark owner identity remains within bounded 1024-character limit');
  console.log('PASS duplicate token cannot delete another owner queue ticket');
  console.log('TOTAL 1/1 PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
