@@ -115,6 +115,47 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     snapshot_page=until(context,lambda:next((x for x in context.pages if x.url.startswith(origin+'/gallery.html?task=') and x.url not in known),None),'batch reference snapshot did not open')
     snapshot_page.wait_for_function("(expected)=>document.querySelector('#sourcePreview')?.getAttribute('src')===expected",arg=data2)
     print('PASS actual Chromium DOM drop -> batch task -> two durable distinct references -> ordinary gallery snapshot',flush=True)
+    # Batch 3 Round 1: use the real extension UI and native storage change
+    # events to check selection persistence. The cards are generated locally
+    # and the named test task is isolated from the actual search/batch above.
+    phase='gallery-selection-refresh'
+    def local_preview(rgb):
+        w,h=160,120
+        raw=(b'\x00'+bytes(rgb)*w)*h
+        image=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b'')
+        return 'data:image/png;base64,'+base64.b64encode(image).decode()
+    local_a,local_b,local_c=(local_preview(rgb) for rgb in [(255,0,0),(0,255,0),(0,0,255)])
+    selection_task='batch3-offline-gallery-selection'
+    generation=int(time.time()*1000)
+    selection_key='galleryTask:'+selection_task
+    a={'resultId':'r1','engineId':'bing-visual','sourceEngine':'Bing','url':local_a,'width':160,'height':120,'sourcePage':'https://example.com/a'}
+    b={'resultId':'r2','engineId':'bing-visual','sourceEngine':'Bing','url':local_b,'width':160,'height':120,'sourcePage':'https://example.com/b'}
+    selection_snapshot={'taskId':selection_task,'createdAt':generation,'sourceImage':DATA,'searchValue':DATA,'engineCategory':'reverse','pageTitle':'Offline gallery selection fixture','images':[a,b],'running':False,'engineStatuses':{'bing-visual':{'name':'Bing','status':'done','count':2}}}
+    def publish_selection(rows):
+        selection_snapshot['images']=rows
+        worker.evaluate("async ([key,value])=>await chrome.storage.local.set({[key]:value})",[selection_key,selection_snapshot])
+    publish_selection([a,b])
+    selection_page=context.new_page()
+    selection_page.goto(origin+'/gallery.html?task='+selection_task)
+    selection_page.wait_for_function("()=>state.images.length===2&&document.querySelectorAll('#grid .item input[type=checkbox]').length===2")
+    def checkbox(id):
+        return selection_page.locator('#grid .item input[type="checkbox"][data-url="'+id+'"]')
+    checkbox('r1').click()
+    checkbox('r2').click()
+    assert selection_page.evaluate("()=>[...state.selected].sort()")==['r1','r2']
+    # A metadata update must preserve both actual checked controls.
+    metadata={**a,'title':'Metadata refreshed'}
+    publish_selection([metadata,b])
+    selection_page.wait_for_function("()=>state.images[0].title==='Metadata refreshed'&&state.selected.size===2")
+    assert checkbox('r1').is_checked() and checkbox('r2').is_checked()
+    # A reused ID with different preview and source must drop only that card.
+    replacement={**b,'url':local_c,'sourcePage':'https://example.com/replaced'}
+    publish_selection([metadata,replacement])
+    selection_page.wait_for_function("(url)=>state.images[1].url===url&&state.selected.size===1&&!state.selected.has('r2')&&document.querySelector('#grid input[data-url=r2]')?.checked===false",arg=local_c)
+    assert checkbox('r1').is_checked() and not checkbox('r2').is_checked()
+    assert selection_page.evaluate("()=>selectionAnchorId===null")
+    assert '已选 1 张' in selection_page.locator('#selectedCount').inner_text()
+    print('PASS actual Chromium gallery checkbox -> metadata refresh retains selection -> replacement invalidates only changed card',flush=True)
     # Check that the fixture itself cannot reach an un-intercepted public host.
     # An explicit failing request through the proxy is required, not a claim based on route alone.
     context.unroute_all(behavior='wait')
