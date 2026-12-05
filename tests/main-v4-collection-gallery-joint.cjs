@@ -16,6 +16,22 @@ async function exercise(S,B,G,V,URL,A){
   const out=await L.collect(7,E,api,{maxPages:1,onPage:async r=>published.push(...r.newImages)});
   A.equal(out.images.length,1);A.equal(published.length,1);A.equal(out.images[0].url,img('final').url);
  });
+
+ // Stop while binding a document, hashing the final page, or rechecking the
+ // document after hashing. Only already published intermediate slices survive.
+ for(const boundary of ['bind','digest','post-digest'])for(const intermediate of [false,true])await t('stop during '+boundary+' intermediate='+intermediate,async()=>{
+  let stopped=false,binds=0,collects=0,hashes=0;
+  const mod={exports:{}},receipts=[];
+  const mockRoot={crypto:{subtle:{digest:async()=>{hashes++;if(boundary==='digest')stopped=true;return new Uint8Array(32).buffer;}}}};
+  new Function('module','globalThis','URL','TextEncoder',S)(mod,mockRoot,URL,TextEncoder);
+  const api={currentUrl:async()=>origin,bindPage:async()=>{binds++;if(boundary==='bind'&&binds===1||boundary==='post-digest'&&hashes>0)stopped=true;return 'd1';},
+   collect:async(_tab,_engine,c)=>{collects++;if(intermediate)await c.onIntermediate([img('early')]);return intermediate?[img('early',{sourcePage:'https://example.com/late'}),img('final')]:[img('final')];}};
+  const out=await mod.exports.collect(7,E,api,{maxPages:1,captureReplayProof:true,isStopped:()=>stopped,onPage:async r=>receipts.push(r)});
+  A.equal(out.stoppedReason,'USER_STOPPED');A.equal(collects,boundary==='bind'?0:1);
+  A.equal(out.images.length,boundary==='bind'||!intermediate?0:1);
+  A.equal(receipts.filter(r=>!r.intermediate).length,0);
+  if(out.images.length){A.equal(out.images[0].url,img('early').url);A.ok(!out.images[0].sourcePages.includes('https://example.com/late'));A.equal(out.pages[0].partial,true);}
+ });
  const cut=(a,b)=>{const i=B.indexOf(a),j=B.indexOf(b,i+1);if(i<0||j<0)throw Error('source anchor '+a);return B.slice(i,j)};
  const source=cut('async function collectLensViewportBatches(','async function getActiveTab(');
  for(const id of ['google-lens','bing-visual','yandex-tr','pinterest-lens-de','google-images','sogou-images'])await t('sampling preserves later provenance '+id,async()=>{

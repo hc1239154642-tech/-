@@ -190,6 +190,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     try{
       if(bound){documentId=pendingDynamic?previousDocument:nextDocument;await assertPage();previousDocument=documentId;nextDocument=null;}
     }catch(error){stoppedReason=stopFor(error,isStopped,"RESULT_CONTEXT_CHANGED");break;}
+    if(isStopped()){stoppedReason="USER_STOPPED";break;}
     visited.add(url);
     let images,interimAdded=0,interimParsed=0,interimTouched=false,acceptIntermediate=true,publicationError=null;
     const preservePartial=()=>{
@@ -264,12 +265,14 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     }
     const undo={length:items.length,previous:new Map()};
     const finalUpdate=ingest(images,undo);
-    if(isStopped()){
-      // Previously published intermediate slices are intentionally preserved.
-      // This unpublished final delta is removed before returning.
+    const discardFinal=()=>{
+      // Retain earlier intermediate slices but remove the unpublished final delta.
       items.length=undo.length;
       for(const [index,record] of undo.previous)items[index]=record;
-      preservePartial();stoppedReason="USER_STOPPED";break;
+      for(const [key,index] of seen)if(index>=undo.length)seen.delete(key);
+    };
+    if(isStopped()){
+      discardFinal();preservePartial();stoppedReason="USER_STOPPED";break;
     }
     const pageAdded=interimAdded+finalUpdate.added;
     const pageDurationMs=Math.max(0,Date.now()-pageStartedAt);
@@ -286,7 +289,10 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
     }
     let replayProof=null;
     if(bound&&(captureReplayProof||page<=replayUntil)&&pageAdded>0&&mode!=="next-link"){
-      const digest=await replayFingerprint(items);await assertPage();
+      const digest=await replayFingerprint(items);
+      if(isStopped()){discardFinal();preservePartial();stoppedReason="USER_STOPPED";break;}
+      await assertPage();
+      if(isStopped()){discardFinal();preservePartial();stoppedReason="USER_STOPPED";break;}
       if(digest)replayProof={page,url,mode,digest};
     }
     if(page<=replayUntil){
