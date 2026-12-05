@@ -189,9 +189,9 @@ AUTHORIZED = {
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', 'a2b6381281c7eeca0b6701e396a54fd1f7ef7516'),
+        'after': ('100644', '89b39cad92cacd62426a440892ff8f258b965788'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', 'a2b6381281c7eeca0b6701e396a54fd1f7ef7516'),
+        'test_blob': ('100644', '89b39cad92cacd62426a440892ff8f258b965788'),
     },
     'gallery-keyword-second-search.js': {
         'before': ('100644', 'e63a31da03b34bfed186e1fdd1596cbf7383ceb6'),
