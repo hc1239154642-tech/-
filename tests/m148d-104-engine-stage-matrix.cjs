@@ -1,12 +1,11 @@
 'use strict';
-const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const A=require('node:assert/strict'),fs=require('node:fs');
 function csv(text){const rows=[];let row=[],cell='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')q=false;else cell+=c;}else if(c==='"')q=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'){row.push(cell);if(row.some(x=>x!==''))rows.push(row);row=[];cell='';}else if(c!=='\r')cell+=c;}if(cell||row.length){row.push(cell);rows.push(row);}return rows;}
 const rows=csv(fs.readFileSync('docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv','utf8'));
 const header=rows[0],ix=k=>header.indexOf(k),data=rows.slice(1);
 A.equal(data.length,104,'stage matrix includes every formal engine');
-const sandbox=vm.createContext({});
-vm.runInContext(fs.readFileSync('engines.js','utf8')+'\\n;globalThis.__ENGINE_CATALOG=ENGINE_CATALOG;',sandbox);
-const engineById=new Map(Array.from(sandbox.__ENGINE_CATALOG).map(engine=>[engine.id,engine]));
+require('../engines.js');
+const engineById=new Map(globalThis.ENGINE_CATALOG.map(engine=>[engine.id,engine]));
 const Cap=require('../search-engine-capabilities.js');
 for(const row of data){const engine=engineById.get(row[ix('engineId')]);A.ok(engine,'missing production engine '+row[ix('engineId')]);const expected=engine.category==='keyword'?'keyword':engine.category==='design'?'design':Cap.describe(engine).family;A.equal(row[ix('family')],expected,'adapter family drift: '+engine.id);}
 A.ok(data.every(row=>row[ix('family')]),'all 104 rows require an explicit adapter family');
