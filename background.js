@@ -1938,7 +1938,7 @@ async function assertUploadTarget(tabId,entryUrl,isCurrent){
 // Page-ready is a pre-handoff condition of the strict document binder.
 // Wait only on the already admitted exact URL, never adopt a new page here.
 // A timeout is not a successful page load and cannot trigger a file write.
-async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay){
+async async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay){
   const isYandexTrImageRoute=raw=>{try{const u=new URL(raw);return u.protocol==="https:"&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&u.pathname==="/gorsel/search"&&u.searchParams.get("rpt")==="imageview";}catch{return false;}};
   for(let step=0;step<=24;step++){
     if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
