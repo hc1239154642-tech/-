@@ -551,7 +551,7 @@ def self_test():
     assert difference({'a':a}, {'a':b}) == ['a']
     assert difference({'a':a}, {'a':('100755','a')}) == ['a']
     delta={'a':{'before':a,'after':b,'test':'test','test_blob':a}}
-    assert authorized_expected({'a':a},{'a':b,'test':a},delta)=={'a':b}
+    assert authorized_expected({'a':a},{'a':b,'test':a},delta)=={'a':b,'test':a}
     for bad in [{},{'a':b,'test':b}]:
         try:
             authorized_expected({'a':a},bad,delta)
