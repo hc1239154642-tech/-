@@ -185,6 +185,7 @@ async function testDurableCollectionReceiptOutbox(){
  assert.equal(value.targets[0].itemCount,4,'newer outbox payload must not be deleted by a late acknowledgement');
  assert.throws(()=>receiptApi.validate({...receipt,targets:[{...receipt.targets[0],targetRunId:'forged'}]}),/身份或数量无效/);
  assert.throws(()=>receiptApi.validate({...receipt,targets:[{...receipt.targets[0],collectionStatus:'collected',itemCount:0}]}),/身份或数量无效/);
+ for(const targets of [Array(1),[receipt.targets[0],,],[,receipt.targets[0]]])assert.throws(()=>receiptApi.validate({...receipt,targets}),/身份或数量无效/,'sparse durable receipt must be rejected before history delivery');
  console.log('PASS bookmark collection receipt outbox survives failed delivery and only clears exact acknowledged payload');
 }
 assert.match(hub,/update\[BOOKMARK_RECEIPT\]=validateBookmarkCollectionReceipt\(bookmarkReceipt\)/,'receipt intent must be stored in the same commit write as the resource snapshot');
