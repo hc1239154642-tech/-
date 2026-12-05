@@ -1293,7 +1293,7 @@ function render() {
     const quality=JingSouGalleryQuality.classify(image);
     const dims=JingSouGalleryQuality.effectiveDimensions(image);
     const width=dims.width,height=dims.height;
-    if(state.quickFilter==="large"&&!JingSouGalleryQuality.keepLarge(image))return false;
+    if(state.quickFilter==="large"&&quality.status!=="verified-large")return false;
     if(!width||!height)return minPixels===0&&maxWidth===Infinity&&maxHeight===Infinity&&orientation==="all"&&state.quickFilter==="all";
     if(width<minWidth||width>maxWidth||height<minHeight||height>maxHeight||width*height<minPixels)return false;
     const ratio = width / height;
