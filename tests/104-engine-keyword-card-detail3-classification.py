@@ -45,5 +45,6 @@ assert m.classify_status(403,"https://paulgo.io/search",{})=="ACCESS_BLOCKED"
 assert m.classify_status(502,"https://paulgo.io/search",{})=="HTTP_ERROR"
 assert m.classify_status(200,"https://paulgo.io/",{"bodyTextLength":100})=="HOME_OR_SHELL_ONLY"
 assert m.classify_status(200,"https://paulgo.io/search",{"bodyTextLength":900,"resultCardCandidates":[]})=="NO_RESULT_CARD_EVIDENCE"
-assert m.classify_status(200,"https://paulgo.io/search",{"bodyTextLength":900,"resultCardCandidates":[paul]})=="RESULT_CARD_CANDIDATES"
+assert m.classify_status(200,"https://paulgo.io/search",{"bodyTextLength":900,"structuralCandidateCount":12})=="STRUCTURAL_CANDIDATES_UNVERIFIED"
+assert m.classify_status(200,"https://paulgo.io/search",{"bodyTextLength":900,"structuralCandidateCount":0})=="NO_RESULT_CARD_EVIDENCE"
 print("PASS M157 exact target/request/redirect and PaulGo/Flickr card evidence boundaries")
