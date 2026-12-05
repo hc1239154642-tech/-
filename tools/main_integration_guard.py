@@ -411,7 +411,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '8fcfd2b7e734fd7d20b6aa38ba6fcd62e1a4e94c'),
+        'after': ('100644', 'd8ec38c7d3e62aeaf88b790bcb58f3427a2a2eca'),
         'test': 'tests/main-v4-engine-gestures.cjs',
         'test_blob': ('100644', 'a57daf648e34a8675c221b8d7c05ac49f7c44974'),
     },
@@ -564,6 +564,8 @@ def check(ref):
         raise ValueError('recording source history regression identity mismatch')
     if candidate.get('tests/main-v4-image-recording-history-joint.cjs') != ('100644', 'c806090f167463c83816d682e528b1e704bca1e4'):
         raise ValueError('image recording history joint regression identity mismatch')
+    if candidate.get('tests/main-v4-selection-render-boundary.cjs') != ('100644', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'):
+        raise ValueError('selection render boundary regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

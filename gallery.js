@@ -1395,6 +1395,12 @@ function render() {
       : diagnosis.length ? "采集诊断：" + diagnosis.slice(0,3).join("；") + "。可在插件诊断中心查看详细计数"
       : "没有图片结果，请在诊断中心检查引擎识别与采集阶段";
   }
+  // Bind selection operations to the result array actually rendered.
+  state.selectionViewImages=state.images;
+  const unique=new Set(),ambiguous=new Set();
+  for(const image of state.images){const id=resultSelectionId(image);if(!id)continue;if(unique.has(id))ambiguous.add(id);else unique.add(id);}
+  for(const id of ambiguous)unique.delete(id);
+  state.selectionViewIds=unique;
   updateSelectionBar();
   JingSouEvidencePopover.refresh?.();
 }
@@ -1462,15 +1468,18 @@ async function exportCurrentBugChain(){
  }finally{button.disabled=false;}
 }
 function resultSelectionId(image) { return image?.resultId || image?.url || ""; }
-function selectImageByClick(image,event){
+function selectImageByClick(image,event,taskId=state.taskId,createdAt=state.taskCreatedAt){
   const id=resultSelectionId(image);
+  if(state.selectionViewImages!==state.images||taskId!==state.taskId||createdAt!==state.taskCreatedAt||!state.selectionViewIds?.has(id)){
+    event?.preventDefault?.();return;
+  }
   const visibleIds=JingSouGallerySelection.visualOrder(
     [...document.querySelectorAll("#grid .item")].map(card=>{
       const rect=card.getBoundingClientRect();
       return {id:card.querySelector('input[type="checkbox"]')?.dataset.url,
         top:rect.top,left:rect.left};
     })
-  );
+  ).filter(id=>state.selectionViewIds.has(id));
   const changed=JingSouGallerySelection.apply(state.selected,visibleIds,selectionAnchorId,id,Boolean(event?.shiftKey));
   state.selected=changed.selected;
   selectionAnchorId=changed.anchorId;
@@ -1529,7 +1538,7 @@ function makeCard(image, index, fetchIndex=index) {
   card.classList.toggle("selected", check.checked);
   check.addEventListener("click", (event) => {
     event.stopPropagation();
-    selectImageByClick(image,event);
+    selectImageByClick(image,event,cardTaskId,cardCreatedAt);
   });
   const img = document.createElement("img");
   // Preview is never re-encoded or resized into a new image file here.
@@ -1563,7 +1572,7 @@ function makeCard(image, index, fetchIndex=index) {
   img.src=image.url||image.originalUrl;
   img.addEventListener("click", event => {
     if(event.shiftKey)event.preventDefault();
-    selectImageByClick(image,event);
+    selectImageByClick(image,event,cardTaskId,cardCreatedAt);
   });
   const info = document.createElement("div"); info.className = "item-info";
   const name = document.createElement("b"); name.textContent = image.sourceEngine || image.alt || `图片 ${index + 1}`; name.title = name.textContent;
@@ -2254,15 +2263,18 @@ async function downloadSingleImage(image,cardTaskId=state.taskId,cardCreatedAt=s
 function makeLink(url, text) { const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = text; link.addEventListener("click", (event) => event.stopPropagation()); return link; }
 
 function selectVisible() {
+  if(state.selectionViewImages!==state.images)return;
   selectionAnchorId=null;
-  const shouldCheck = state.visible.some((image) => !state.selected.has(resultSelectionId(image)));
-  state.visible.forEach((image) => shouldCheck ? state.selected.add(resultSelectionId(image)) : state.selected.delete(resultSelectionId(image)));
+  const selectable=state.visible.filter(image=>state.selectionViewIds?.has(resultSelectionId(image)));
+  const shouldCheck = selectable.some((image) => !state.selected.has(resultSelectionId(image)));
+  selectable.forEach((image) => shouldCheck ? state.selected.add(resultSelectionId(image)) : state.selected.delete(resultSelectionId(image)));
   render();
 }
 
 function invertVisible() {
+  if(state.selectionViewImages!==state.images)return;
   selectionAnchorId=null;
-  state.visible.forEach((image) => state.selected.has(resultSelectionId(image)) ? state.selected.delete(resultSelectionId(image)) : state.selected.add(resultSelectionId(image)));
+  state.visible.filter(image=>state.selectionViewIds?.has(resultSelectionId(image))).forEach((image) => state.selected.has(resultSelectionId(image)) ? state.selected.delete(resultSelectionId(image)) : state.selected.add(resultSelectionId(image)));
   render();
 }
 
@@ -2315,8 +2327,8 @@ function bindBoxSelection() {
     if(!gesture||event.pointerId!==gesture.pointerId)return;
     const active=gesture.dragging;
     const oldUserSelect=gesture.oldUserSelect;
-    if(active&&!canceled){
-      const hits=[...grid.querySelectorAll(".item.box-hit")];
+    if(active&&!canceled&&gesture.images===state.images&&gesture.visible===state.visible&&state.selectionViewImages===state.images){
+      const hits=[...grid.querySelectorAll(".item.box-hit")].filter(card=>state.selectionViewIds?.has(card.querySelector('input[type="checkbox"]')?.dataset.url));
       for(const card of hits){
         const id=card.querySelector('input[type="checkbox"]')?.dataset.url;
         if(id)state.selected.add(id);
@@ -2326,8 +2338,9 @@ function bindBoxSelection() {
       $("#selectionHint").textContent="框选了 "+hits.length+" 张 · 当前共选择 "+state.selected.size+" 张";
       // A pointerup generated after a drag is followed by a synthetic click.
       // Suppress that click so one dragged card isn't toggled off again.
-      suppressClick=true;
     }
+    // Do not turn a cancelled drag into a click on a replacement card.
+    if(active)suppressClick=true;
     clearHighlights();
     selection.style.display="none";
     document.body.style.userSelect=oldUserSelect;
@@ -2338,8 +2351,8 @@ function bindBoxSelection() {
     // Include image surfaces, gaps and margins OUTSIDE #grid, inside results
     // viewport. Exclude explicit controls and search/filter headers.
     if(event.target.closest("button,a,input,select,textarea,label,[role=button],.results-header,.selection-bar,.item-actions,.item-info,.result-meta .view-switch"))return;
-    if(!main.contains(event.target))return;
-    gesture={pointerId:event.pointerId,x:event.clientX,y:event.clientY,
+    if(!main.contains(event.target)||state.selectionViewImages!==state.images)return;
+    gesture={pointerId:event.pointerId,x:event.clientX,y:event.clientY,images:state.images,visible:state.visible,
       dragging:false,oldUserSelect:document.body.style.userSelect};
   });
   main.addEventListener("dragstart",event=>{
@@ -2355,6 +2368,10 @@ function bindBoxSelection() {
   },true);
   document.addEventListener("pointermove",event=>{
     if(!gesture||event.pointerId!==gesture.pointerId)return;
+    if(gesture.images!==state.images||gesture.visible!==state.visible||state.selectionViewImages!==state.images){
+      if(gesture.dragging){event.preventDefault();endGesture(event,true);}
+      return;
+    }
     if(!gesture.dragging&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<threshold)return;
     if(!gesture.dragging){
       gesture.dragging=true;
