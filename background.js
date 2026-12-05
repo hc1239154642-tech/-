@@ -20,13 +20,15 @@ async function createHistoryThumbnail(value) {
 }
 function normalizeBookmarkHistoryTargets(taskId,rows){
  if(!Array.isArray(rows)||!rows.length||rows.length>10)throw Error('BOOKMARK_HISTORY_TARGETS_INVALID');
- const seen=new Set();return rows.map(row=>{
-  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||seen.has(row.id))throw Error('BOOKMARK_HISTORY_TARGET_ID_INVALID');seen.add(row.id);
+ const seen=new Set();return Array.from(rows,row=>{
+  if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id))throw Error('BOOKMARK_HISTORY_TARGET_ID_INVALID');seen.add(row.id);
   const targetRunId=JingSouIdentity.bookmarkTargetRunId(taskId,row.id);if(row.targetRunId!==targetRunId)throw Error('BOOKMARK_HISTORY_TARGET_RUN_ID_MISMATCH');
+  if(typeof row.url!=='string'||!row.url)throw Error('BOOKMARK_HISTORY_URL_INVALID');
   let url;try{url=new URL(row.url);}catch{throw Error('BOOKMARK_HISTORY_URL_INVALID');}
-  if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!url.hostname||url.hostname==='localhost'||url.hostname.endsWith('.localhost')||url.hostname.endsWith('.local')||url.hostname.endsWith('.lan')||url.hostname.endsWith('.home.arpa')||url.hostname.endsWith('.internal')||url.hostname.endsWith('.test')||url.hostname.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(url.hostname)||url.hostname.includes(':'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
+  const host=url.hostname.toLowerCase().replace(/\.+$/,'');
+  if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!host||host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||host.endsWith('.lan')||host.endsWith('.home.arpa')||host.endsWith('.internal')||host.endsWith('.test')||host.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(host)||host.includes(':'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
   if(!['native','google-site'].includes(row.searchMode))throw Error('BOOKMARK_HISTORY_MODE_INVALID');
-  return {bookmarkId:row.id,targetRunId,title:String(row.title||row.id).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180),host:url.hostname.toLowerCase(),searchMode:row.searchMode,status:'queued',errorCode:''};
+  return {bookmarkId:row.id,targetRunId,title:String(row.title||row.id).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180),host,searchMode:row.searchMode,status:'queued',errorCode:''};
  });
 }
 async function saveSearchHistory(taskId,engines,value,type,options={}) {
@@ -49,6 +51,7 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     const current=Array.isArray(searchHistory)?searchHistory:[];
     if(options.batch===true&&current.some(item=>item?.id===taskId||item?.taskId===taskId))throw Error("BATCH_HISTORY_CREATE_CONFLICT");
     if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
+    if(current.some(item=>item?.searchTaskId===taskId)){if(options.batch===true)throw Error('BATCH_HISTORY_CREATE_CONFLICT');return false;}
     const next=[record,...current].slice(0,30);
     await chrome.storage.local.set({searchHistory:next});
     const verify=await chrome.storage.local.get('searchHistory');
