@@ -117,9 +117,9 @@ AUTHORIZED = {
     },
     'tests/candidate-evidence-boundaries.cjs': {
         'before': ('100644', '540dec4f7ee0ad78e231f7840a16fd7c7ba187be'),
-        'after': ('100644', '9b9b85ba9e3c1081d7e9fbf7d64461a6b1a5a00c'),
-        'test': 'tests/main-v4-pr94-candidate-inheritance.cjs',
-        'test_blob': ('100644', '89849e5e1f50a4b5bfcb5c9219bf7ed6b2b47d83'),
+        'after': ('100644', '8ab4133e7407428946cfc8c18e2f2165c163d9b6'),
+        'test': 'tests/candidate-evidence-boundaries.cjs',
+        'test_blob': ('100644', '8ab4133e7407428946cfc8c18e2f2165c163d9b6'),
     },
     'visual-v4/candidates.js': {
         'before': ('100644', '632d7ea37e3b8d09a3f1e423ffb980c0004ba86a'),
