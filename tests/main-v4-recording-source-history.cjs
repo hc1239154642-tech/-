@@ -41,7 +41,10 @@ const R = require('../resource/adaptive.js');
   A.equal(joined.captures[1].transition, 'manual-unverified');
   const ui = fs.readFileSync('resource/learner.js', 'utf8');
   A.match(ui, /Date.now,markerReview,session.sourceReference/);
-  A.match(ui, /sourceReference:rows\[0\].sourceReference/);
+  // Restore must use the fresh revision-checked archive, not its stale first read.
+  A.match(ui, /const \[fresh\]=await selectedArchives\(expected\)/);
+  A.match(ui, /sourceReference:fresh\.sourceReference/);
+  A.match(ui, /ResourceAdaptive\.restoreActionArchive\(fresh\)/);
   A.match(ui, /sourceReference:session.sourceReference/);
   A.match(ui, /target\?\.id!==sourceTargetId/);
   const begin = ui.indexOf('  let sourceReference;');

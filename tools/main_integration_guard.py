@@ -560,7 +560,7 @@ def check(ref):
         raise ValueError('batch history inheritance regression identity mismatch')
     if candidate.get('tests/main-v4-legacy-p-pagination.cjs') != ('100644', 'd23cf0a33f353942ec62040c2537e13012b4f392'):
         raise ValueError('legacy p pagination regression identity mismatch')
-    if candidate.get('tests/main-v4-recording-source-history.cjs') != ('100644', '200fdd76068ddb767a344c7f1995bab12d54bc91'):
+    if candidate.get('tests/main-v4-recording-source-history.cjs') != ('100644', 'edf6a5cfe31984b345332acf569c55378b366d9d'):
         raise ValueError('recording source history regression identity mismatch')
     if candidate.get('tests/main-v4-image-recording-history-joint.cjs') != ('100644', 'c806090f167463c83816d682e528b1e704bca1e4'):
         raise ValueError('image recording history joint regression identity mismatch')
