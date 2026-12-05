@@ -24,3 +24,10 @@ CI 首轮发现 Flickr 结果卡允许纯图片瓦片：原分类器把通用文
 ## M157 状态分类回归修正
 
 交叉审查发现测试仍将结构候选期望为旧状态 `RESULT_CARD_CANDIDATES`。现改为 `STRUCTURAL_CANDIDATES_UNVERIFIED`，并补充零候选时仍为 `NO_RESULT_CARD_EVIDENCE` 的反例。不会把普通网页缩略图或无来源照片瓦片升级为正式结果卡。
+
+
+## M157 最新复测回执（Run 47454501004 / Artifact 15903073414）
+
+- PaulGo：HTTP 200，但本次页面没有 `.result`、`.result-default`、`.category-general`、`.thumbnail_link` 等结果节点；title 长度 6、body 长度 3921、可见图片 1、链接 15。与此前 Run 47452216312 中 20 个结果节点、同站 `/image` 缩略图的结果不一致。按最新回执不升级适配器，标记为 NO_RESULT_CARD_EVIDENCE / 页面表现不稳定，等待 M158 对分类入口和表单做只读复核。
+- Flickr：HTTP 200；24 个照片瓦片节点，抽样 12 个可见瓦片；12 个去重静态预览样本均缺少可归属的详情链接；出现一个 `More` 按钮。标记为 STRUCTURAL_CANDIDATES_UNVERIFIED，M158 继续检查瓦片自身的属性与链接归属。
+- 两站仍未通过正式图片解析、原图来源或分页验收。

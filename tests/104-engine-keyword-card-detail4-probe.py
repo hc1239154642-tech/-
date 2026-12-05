@@ -11,6 +11,13 @@ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 TARGETS=Path(os.environ.get("JING_SOU_CARD_DETAIL3_TARGETS","/tmp/jingsou-card-detail3-targets.json"))
 OUTPUT=Path(os.environ.get("JING_SOU_CARD_DETAIL4_OUTPUT","/tmp/jingsou-keyword-card-detail4.json"))
 
+def classify_detail(engine_id,detail):
+ if engine_id=="paulgo":
+  return "IMAGE_CATEGORY_CONTROL_CANDIDATE" if detail.get("categoryLinks") or detail.get("categoryButtons") else "GENERAL_WEB_RESULTS_ONLY"
+ if engine_id=="flickr":
+  return "PHOTO_DETAIL_LINKS_FOUND" if detail.get("tilePhotoRoutes") else "PHOTO_TILES_WITHOUT_DETAIL_LINK"
+ return "UNCLASSIFIED"
+
 async def inspect(browser,target):
  eid=target["id"];host=m.EXPECTED[eid][0]
  context=await browser.new_context(locale="en-US",timezone_id="UTC",viewport={"width":1365,"height":900},service_workers="block")
@@ -37,6 +44,7 @@ async def inspect(browser,target):
    const sameOriginLinks=[...document.querySelectorAll('a[href]')].filter(visible).map(a=>({path:safe(a.href),label:String(a.innerText||a.getAttribute('aria-label')||a.title||'').replace(/\s+/g,' ').trim().slice(0,90),attrs:attrs(a)})).filter(x=>x.path&&sameOrigin(x.path));
    const forms=[...document.forms].filter(visible).slice(0,12).map(f=>({action:(()=>{const p=safe(f.action);return sameOrigin(p)?p:''})(),method:(f.method||'get').toUpperCase(),attrs:attrs(f),inputs:[...f.querySelectorAll('input,select,textarea')].slice(0,24).map(x=>({tag:x.tagName,name:x.name||'',type:x.type||'',attrs:attrs(x),optionLabels:x.tagName==='SELECT'?[...x.options].slice(0,12).map(o=>o.textContent.trim().slice(0,50)):[]}))}));
    const buttons=[...document.querySelectorAll('button,[role=button]')].filter(visible);
+   const categoryButtons=buttons.filter(b=>/(?:images?|photos?|pictures?)/i.test(String(b.innerText||b.getAttribute('aria-label')||b.title||''))).slice(0,12).map(buttonInfo);
    const nextButtons=buttons.filter(b=>/^(?:next(?: page)?|more|load more|show more)$/i.test(String(b.innerText||b.getAttribute('aria-label')||b.title||'').trim())).slice(0,8).map(buttonInfo);
    const categoryLinks=sameOriginLinks.filter(x=>/(?:^|\b)(?:images?|photos?|pictures?)(?:\b|$)|图片|照片/i.test(x.label)).slice(0,30).map(x=>({...x,queryKeys:(()=>{try{return [...new Set(new URL(x.path).searchParams.keys())]}catch{return []}})()}));
    const photoRoutes=sameOriginLinks.filter(x=>/\/photos\/[^/]+\/\d+|\/photo\.gne/i.test(x.path)).slice(0,30);
@@ -48,16 +56,13 @@ async def inspect(browser,target):
    const moreButtons=buttons.filter(b=>/^more$/i.test(String(b.innerText||b.getAttribute('aria-label')||b.title||'').trim())).slice(0,8).map(buttonInfo);
    const scriptHints={photoGne:0,photoPath:0,photoId:0,ownerId:0};
    for(const script of [...document.scripts].filter(x=>!x.src).slice(0,60)){const t=script.textContent||'';scriptHints.photoGne+=(t.match(/photo\.gne/g)||[]).length;scriptHints.photoPath+=(t.match(/\/photos\//g)||[]).length;scriptHints.photoId+=(t.match(/photo[_-]?id/ig)||[]).length;scriptHints.ownerId+=(t.match(/owner[_-]?id/ig)||[]).length;}
-   const tilePhotoRoutes=tiles.flatMap(tile=>tile.ancestorChain.map(x=>x.directHref).filter(path=>/\/photos\/[^/]+\/\d+|\/photo\.gne/i.test(path)));
+   const tilePhotoRoutes=tiles.flatMap(tile=>[...tile.ancestorChain.map(x=>x.directHref),...(tile.ancestorChain[0]?.links||[]).map(x=>x.path)].filter(path=>/\/photos\/[^/]+\/\d+|\/photo\.gne/i.test(path)));
    const resultRoot=document.querySelector('.search-photos-results');
-   return {titleLength:String(document.title||'').length,bodyTextLength:String(document.body?.innerText||'').length,visibleImageCount:[...document.images].filter(visible).length,categoryLinks,forms,nextButtons,photoRoutes,tilePhotoRoutes,tiles,moreButtons,resultRoot:resultRoot?{attrs:attrs(resultRoot),textLength:String(resultRoot.innerText||'').length,chain:chain(resultRoot)}:null,scriptHints};
+   return {titleLength:String(document.title||'').length,bodyTextLength:String(document.body?.innerText||'').length,visibleImageCount:[...document.images].filter(visible).length,categoryLinks,categoryButtons,forms,nextButtons,photoRoutes,tilePhotoRoutes,tiles,moreButtons,resultRoot:resultRoot?{attrs:attrs(resultRoot),textLength:String(resultRoot.innerText||'').length,chain:chain(resultRoot)}:null,scriptHints};
   }""",eid)
   out.update(detail)
-  if eid=="paulgo":
-   out["classification"]="IMAGE_CATEGORY_LINK_CANDIDATE" if detail.get("categoryLinks") else "GENERAL_WEB_RESULTS_ONLY"
-  else:
-   out["classification"]="PHOTO_DETAIL_LINKS_FOUND" if detail.get("tilePhotoRoutes") else "PHOTO_TILES_WITHOUT_DETAIL_LINK"
-   if detail.get("moreButtons"):out["paginationCandidate"]="MORE_BUTTON_UNVERIFIED"
+  out["classification"]=classify_detail(eid,detail)
+  if eid=="flickr" and detail.get("moreButtons"):out["paginationCandidate"]="MORE_BUTTON_UNVERIFIED"
   out["status"]="DETAIL_INSPECTED"
  except Exception as exc:
   out["status"]="NAVIGATION_OR_DOM_ERROR";out["errorClass"]=type(exc).__name__

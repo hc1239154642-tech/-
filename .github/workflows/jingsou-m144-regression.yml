@@ -5,10 +5,6 @@ on:
   push:
     branches:
       - fix/144-unified-registry-ui-batch
-  pull_request:
-    branches:
-      - dev/m-download-verification-fence
-      - fix/144-unified-registry-ui-batch
 
 permissions:
   contents: read
@@ -32,6 +28,8 @@ jobs:
         with:
           node-version: 20
 
+      - name: M144 workflow single-trigger efficiency contract
+        run: node tests/m144-workflow-single-trigger.cjs
       - name: Registry contracts
         run: node tests/engine-registry.cjs
       - name: Unified manual handoff contract

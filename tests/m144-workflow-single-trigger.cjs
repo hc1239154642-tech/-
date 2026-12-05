@@ -1,0 +1,10 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const y=fs.readFileSync('.github/workflows/jingsou-m144-regression.yml','utf8');
+const m=y.match(/^on:\s*\n([\s\S]*?)(?=^permissions:)/m);
+A.ok(m,'workflow trigger block exists');
+A.match(m[1],/^  push:/m);
+A.match(m[1],/^  workflow_dispatch:/m);
+A.doesNotMatch(m[1],/^  pull_request:/m,'push and pull_request must not launch duplicate full regression runs');
+A.equal((m[1].match(/^  push:/gm)||[]).length,1);
+console.log('PASS single CI trigger per branch push; manual dispatch retained; duplicate push+PR runs removed');
