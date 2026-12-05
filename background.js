@@ -3343,6 +3343,11 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
   taskId = data.taskId;
   if (!taskId || (data.running&&["pending","searching","continuing"].includes(data.engineStatuses?.[engine.id]?.status))) throw new Error("此引擎正在搜索或续采，请稍后重试");
   const mutate=lease.mutate|| (action=>action());
+  const writeRetry=async snapshot=>{
+    const written=await writeGalleryTask(snapshot,false,row=>sameTask(row)&&lease.current());
+    if(written===false)throw Error("SEARCH_TASK_CHANGED");
+    return written;
+  };
   const stillRunning=(snapshot,states)=>snapshot.initialSearchRunning===true||Object.values(states).some(x=>["pending","searching","continuing"].includes(x.status));
   // On worker restart the cache is empty; derive group membership only
   // from exact document receipts, not recycled persistent numeric tab IDs.
@@ -3371,7 +3376,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     await mutate(async()=>{
       const latest=await readGalleryTask(taskId);if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       statuses[engine.id].manualRecovery=true;
-      await writeGalleryTask({...latest,running:true,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},updatedAt:Date.now()});
+      await writeRetry({...latest,running:true,engineStatuses:{...latest.engineStatuses,[engine.id]:statuses[engine.id]},updatedAt:Date.now()});
     });
     await assertDispatchSnapshot([registered]);
     const webCheck=JingSouEngineCapabilities.preflight(engine,value);
@@ -3433,7 +3438,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         if(!sameTask(live)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
         statuses[engine.id]={...statuses[engine.id],status:"searching",page:info.page,
           maxPages:info.maxPages,batchMode:info.mode,count:(live.images||[]).filter(image=>image.engineId===engine.id).length,stagedCount:seen.size,parsed};
-        await writeGalleryTask({
+        await writeRetry({
           ...live,engineStatuses:{...live.engineStatuses,[engine.id]:statuses[engine.id]},
           running:true,updatedAt:Date.now()});
         });
@@ -3460,7 +3465,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         throw Error("RETRY_PARTIAL_OLD_ENGINE_PRESERVED: 续采未完整成功，保留旧引擎结果");
       if(!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const states={...current.engineStatuses,[engine.id]:statuses[engine.id]};
-      await writeGalleryTask({...current,engineSourceOverrides:sourceOverrides(current),images:[...(current.images||[]).filter(image=>image.engineId!==engine.id),...staged.values()],
+      await writeRetry({...current,engineSourceOverrides:sourceOverrides(current),images:[...(current.images||[]).filter(image=>image.engineId!==engine.id),...staged.values()],
         running:stillRunning(current,states),engineTabs:{...current.engineTabs,[engine.id]:tab.id},engineStatuses:states,updatedAt:Date.now()});
       committed=true;return current;
     });
@@ -3502,7 +3507,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         const partial={...statuses[engine.id],name:engine.name,status:"partial",count:staged.size,
           diagnosis:verifiedRemoval?"SEARCH_TAB_REMOVED":"RESULT_CONTEXT_CHANGED",partialResultsPreserved:true,uploadResultEvidence:evidence};
         const states={...latest.engineStatuses,[engine.id]:partial};
-        await writeGalleryTask({...latest,engineSourceOverrides:sourceOverrides(latest),images:[...(latest.images||[]),...staged.values()],engineTabs:nextTabs,
+        await writeRetry({...latest,engineSourceOverrides:sourceOverrides(latest),images:[...(latest.images||[]),...staged.values()],engineTabs:nextTabs,
           engineStatuses:states,running:stillRunning(latest,states),updatedAt:Date.now()});
         partialSaved=staged.size;partialReason=partial.diagnosis;return latest;
       }
@@ -3515,7 +3520,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
         !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===retained.id)&&count===0;
       statuses[engine.id] = { ...statuses[engine.id],name: engine.name,status: "failed",stagedCount:0,
         error: error.message || "重试失败",diagnosis:JingSouUploadConfirmation.classify(error),partialResultsPreserved:true,retryPageRetained:retainedRetryPage };
-      await writeGalleryTask({
+      await writeRetry({
         ...latest,running:stillRunning(latest,{...latest.engineStatuses,[engine.id]:statuses[engine.id]}),
         engineTabs:bindRetained?{...latest.engineTabs,[engine.id]:retained.id}:latest.engineTabs,
         engineStatuses:{...latest.engineStatuses,[engine.id]:{...statuses[engine.id],count}},

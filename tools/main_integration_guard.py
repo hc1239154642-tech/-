@@ -405,7 +405,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'b0d3304780abedea3da5a4ff714992ab2c4bfee9'),
+        'after': ('100644', 'b241747f07619db76b2cf99c698ced7b7876fd7e'),
         'test': 'tests/main-v4-readiness-document-cross-review.cjs',
         'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
@@ -576,6 +576,8 @@ def check(ref):
         raise ValueError('gallery close reopen regression identity mismatch')
     if candidate.get('tests/main-v4-live-failure-generation.cjs') != ('100644', 'ae5ddf6e643bd68fa53789213b999f89c4799148'):
         raise ValueError('live failure generation regression identity mismatch')
+    if candidate.get('tests/main-v4-retry-final-write-fence.cjs') != ('100644', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'):
+        raise ValueError('retry final write regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
