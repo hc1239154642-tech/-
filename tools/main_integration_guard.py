@@ -81,9 +81,9 @@ AUTHORIZED = {
     },
     'quality-core.js': {
         'before': ('100644', '3f63f0aa8daffd222b4d9734bdfe01454fb90a51'),
-        'after': ('100644', 'ba0e7563976cbcd57769701c22d8ffd2398a32ac'),
+        'after': ('100644', '42c2697121be54d5fe535f7a55aec0b2dce21307'),
         'test': 'tests/main-v4-download-verification-baseline.cjs',
-        'test_blob': ('100644', 'b2859f6dfad0318493e449dcf7eb752d9436b481'),
+        'test_blob': ('100644', '428bf27e6a73792c53e9d4329d3fafb31295d6c6'),
     },
     'tests/ad-chromium-original-search.py': {
         'before': ('100644', '213d5b7455d0cc8703c6f083070764cef311ff6d'),
