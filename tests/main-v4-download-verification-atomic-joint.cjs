@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-async function exercise(ledgerSrc,managerSrc){
+async function exercise(ledgerSrc,managerSrc,backgroundSrc,URL,TextEncoder){
  const rows=[],test=async(name,fn)=>{try{await fn();rows.push({name,pass:true})}catch(e){rows.push({name,pass:false,error:String(e.message||e)})}},ok=(x,m)=>{if(!x)throw Error(m||"assertion failed")},eq=(a,b)=>ok(JSON.stringify(a)===JSON.stringify(b),JSON.stringify([a,b])),clone=x=>JSON.parse(JSON.stringify(x));
  function database(initial,initialChecks=[]){
   let state={attempts:new Map(initial.map(x=>[x.id,clone(x)])),checks:new Map(initialChecks.map(x=>[x.downloadId,clone(x)]))};
@@ -32,7 +32,39 @@ async function exercise(ledgerSrc,managerSrc){
   let failed=false;try{await p}catch{failed=true}
   eq(failed,!initiallyMatches);eq(d.read().checks.length,initiallyMatches?1:0);
  });
+
+ // Execute the production download entry and identity reservation together.
+ // A read/digest fault must not submit that item or reject the entire batch.
+ const start=backgroundSrc.indexOf('const activeDownloadKeys='),end=backgroundSrc.indexOf('let fluxDownBatchActive',start);
+ ok(start>=0&&end>start);
+ for(const concurrency of [1,3])for(const mode of ['normal','first-read','last-read','all-read','hash-after-reserve','existing-duplicate'])await test('batch download '+concurrency+' '+mode,async()=>{
+  const ids=['a','b','c'],entries=ids.map(resultId=>({taskId:'T',resultId,url:'https://images.example/'+resultId+'.jpg'}));
+  const submitted=[],audited=[],hashCounts=new Map();let reads=0;
+  const env={URL,TextEncoder,console:{warn(){}},downloadAuditQueue:Promise.resolve(),
+   crypto:{subtle:{digest:async(_algorithm,bytes)=>{
+    const key=String.fromCharCode(...bytes),id=JSON.parse(key)[1],n=(hashCounts.get(id)||0)+1;hashCounts.set(id,n);
+    if(mode==='hash-after-reserve'&&id==='b'&&n===2)throw Error('digest unavailable');
+    return Uint8Array.from({length:32},()=>id.charCodeAt(0)).buffer;
+   }}},
+   chrome:{storage:{local:{get:async keys=>Array.isArray(keys)?{downloadFormat:'original',downloadConcurrency:concurrency}:{downloadAudit:{}}}},
+    downloads:{download:async arg=>{submitted.push(arg.url);return submitted.length},search:async()=>[]}},
+   JingSouDownloadLedger:{list:async()=>{reads++;if(mode==='all-read'||mode==='first-read'&&reads===1||mode==='last-read'&&reads===3)throw Error('ledger read failed');
+    return mode==='existing-duplicate'?[{id:99,taskId:'T',resultId:'b',status:'completed'}]:[];}},
+   JingSouGalleryQuality:{validOriginalByteEvidence:()=>null,verifiedOriginalMatches:()=>false},
+   updateDownloadAudit:async(id,row)=>{audited.push({id,...row})},downloadFailureCategory:()=> 'UNKNOWN'
+  };
+  const api=new Function(...Object.keys(env),backgroundSrc.slice(start,end)+'\nreturn {downloadImages,activeDownloadKeys};')(...Object.values(env));
+  const receipt=await api.downloadImages(entries);
+  const failed=mode==='all-read'?3:['first-read','last-read','hash-after-reserve'].includes(mode)?1:0;
+  const skipped=mode==='existing-duplicate'?1:0,queued=3-failed-skipped;
+  eq(receipt.failed,failed);eq(receipt.queued,queued);eq(receipt.skippedDuplicates,skipped);
+  eq(receipt.failureReasons,failed?{'下载记录核验失败':failed}:{});
+  eq(submitted.length,queued);eq(audited.length,queued);eq(api.activeDownloadKeys.size,0);
+  eq(new Set(audited.map(x=>x.resultId)).size,queued);
+  for(const row of audited){ok(ids.includes(row.resultId));eq(row.taskId,'T');ok(submitted.includes('https://images.example/'+row.resultId+'.jpg'));}
+  if(mode==='hash-after-reserve'||mode==='existing-duplicate')ok(!audited.some(x=>x.resultId==='b'));
+ });
  return rows;
 }
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
-exercise(read('download-ledger.js'),read('quality-manager.js')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');if(rows.some(r=>!r.pass))process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1});
+exercise(read('download-ledger.js'),read('quality-manager.js'),read('background.js'),URL,TextEncoder).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');if(rows.some(r=>!r.pass))process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1});

@@ -5330,9 +5330,10 @@ async function downloadImages(entries) {
   let nextIndex = 0;
   let skippedDuplicates=0;
   const downloadOne = async (item, index) => {
-    const lock=await reserveDownloadIdentity(item);
-    if(lock===null){skippedDuplicates++;return;}
+    let lock="";
     try {
+    lock=await reserveDownloadIdentity(item);
+    if(lock===null){skippedDuplicates++;return;}
     const identityHash=await downloadIdentityHash(item);
     const url = item.downloadUrl || item.originalUrl || item.url;
     if (typeof url!=="string" || !/^(?:https?:\/\/|data:image\/)/i.test(url)) {
@@ -5404,6 +5405,11 @@ async function downloadImages(entries) {
       }catch{}
       return;
     } catch (error) { fail(stage); console.warn("图片下载提交失败", downloadFailureCategory(error?.message)); }
+    } catch (error) {
+      // An unconfirmed ledger read or identity digest must block only this
+      // item. Other workers must finish before the batch receipt is returned.
+      fail("下载记录核验失败");
+      console.warn("下载身份核验失败",downloadFailureCategory(error?.message));
     } finally { if(lock)activeDownloadKeys.delete(lock); }
   };
   const concurrency = Math.min(Math.max(1, Number(downloadConcurrency) || (format === "original" ? 8 : 4)), format === "original" ? 16 : 8, Math.max(1, items.length));
