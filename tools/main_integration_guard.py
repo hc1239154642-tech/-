@@ -393,9 +393,9 @@ AUTHORIZED = {
     },
     'adapters/upload-result-session.js': {
         'before': ('100644', '5b1ea94a66b1387e7c753e1195a9044adae78f7e'),
-        'after': ('100644', '9aa9d39d5645d504740d243c50a0f39cccd9467c'),
+        'after': ('100644', '8954b831a202ff8eec49a1fcc379d1a3ce3aa767'),
         'test': 'tests/main-v4-upload-collection-lifecycle.cjs',
-        'test_blob': ('100644', '41211adeb28ea714e466126185e51a689b423b7d'),
+        'test_blob': ('100644', '55285b12ac84b0cf69402d6194c1b1f817eda3f2'),
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),

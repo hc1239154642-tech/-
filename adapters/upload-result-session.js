@@ -51,10 +51,13 @@
   }
   async function accept(images,expectedUrl,receipt=null,assertActive=null){
    if(readDocument&&(!receipt?.documentId||receipt.url!==expectedUrl))throw Error("RESULT_CONTEXT_CHANGED: RESULT_DOCUMENT_UNBOUND");
+   // Bind the actual candidate evidence at invocation, before asynchronous
+   // document verification can yield to a producer modifying its batch.
+   const candidates=Array.isArray(images)?structuredClone(images):[];
    const {url,documentId}=await capture(expectedUrl,receipt?.documentId);
    if(readDocument&&lastRoute===url&&lastDocument&&lastDocument!==documentId)throw Error("RESULT_CONTEXT_CHANGED");
    const batchKeys=new Set();
-   const filtered=(Array.isArray(images)?images:[]).filter(image=>{
+   const filtered=candidates.filter(image=>{
     if(!validImage(image)||image.engineId&&image.engineId!==engineId)return false;
     const key=identity(image);
     if(!key||known.has(key)||batchKeys.has(key))return false;
@@ -68,9 +71,11 @@
    return filtered;
   }
   async function assertPublish(){
-   const url=await route();
-   if(!lastRoute||lastRoute!==url)throw Error("RESULT_CONTEXT_CHANGED");
-   await capture(lastRoute,lastDocument);
+   const expectedUrl=lastRoute,expectedDocument=lastDocument;
+   const unchanged=()=>lastRoute===expectedUrl&&lastDocument===expectedDocument;
+   if(!expectedUrl||await route()!==expectedUrl||!unchanged())throw Error("RESULT_CONTEXT_CHANGED");
+   await capture(expectedUrl,expectedDocument);
+   if(!unchanged())throw Error("RESULT_CONTEXT_CHANGED");
   }
   function snapshot(){
    const handoffContract=sourceReceipt&&projectReceipt(sourceReceipt,{taskId,engineId,handoffStatus:handoff,writeAttemptEvidence,routeObserved,resultImages:seen.size});
