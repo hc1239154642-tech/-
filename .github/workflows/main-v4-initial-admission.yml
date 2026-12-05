@@ -129,6 +129,7 @@ jobs:
             ${{ runner.temp }}/jingsou-original-regression.json
             ${{ runner.temp }}/jingsou-original-python-dom.json
             ${{ runner.temp }}/jingsou-branch-audit.json
+            ${{ runner.temp }}/JingSou-consolidated-local-test.zip
           if-no-files-found: warn
           retention-days: 14
       - name: Require semantic inheritance and real host evidence before merge admission
