@@ -449,6 +449,7 @@ def authorized_expected(source, candidate, authorized):
         if source.get(path) != delta['before'] or candidate.get(delta['test']) != delta['test_blob']:
             raise ValueError('authorized change baseline or regression identity mismatch: '+path)
         expected[path] = delta['after']
+        expected[delta['test']] = delta['test_blob']
     return expected
 
 def verify_ledger(rows, old, source, candidate):
