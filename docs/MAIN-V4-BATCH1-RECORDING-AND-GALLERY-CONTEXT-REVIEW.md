@@ -157,3 +157,9 @@ Use one fixed image set and retain its original bytes and SHA-256 throughout the
 10. Run the 22 historical BUG receipts and three review rounds against the exact installed candidate, including failure injection, adjacent-flow regression, license review and installed-file/source digest comparison (I10, I11, I12).
 
 No host result is recorded by this checklist itself. Every step remains pending actual Windows Chrome/live-site receipts; the final accepted status requires the existing receipt validator and human review of the evidence, not source presence or mock tests.
+
+### M153 bookmark dispatcher and collection receipt binding
+
+Compared the recorded `fix/m153-dispatcher-receipt-binding` history (tip `b0ed314e7e5c8995ee39dc33de508fbc122ff72d`, feature commits including `513e5ba`, `72bc93d`, `6197965`, `ebbaf48`, `e4dec29`, `74743d5`, `f25f628`, `ac7fef1`, `e19e508`, `672ae1b` and `3106b5e`) with the active single dispatcher and Resource Hub. The historical contract binds each bookmark target to a stable `searchTaskId` and `targetRunId`, records terminal search receipts before collection, writes collection facts through a durable outbox, and prevents duplicate, unknown, stale or lower-quality receipts from overwriting committed history. Current tests prove the same user-visible boundary through one formal dispatcher; no parallel `resource/search-dispatch.js` is restored.
+
+Actual local regressions on the current source: dispatcher uniqueness/receipt contract PASS; collection-history lifecycle PASS across pending/missing/duplicate/fallback/wrong receipt/stale task/retry/readback cases; bookmark-gallery bridge 16/16; dispatch plan integrity 20/20. These are local Node tests, not Windows profile migration, live-site dispatch, or host acceptance. M153 receipt binding is covered at source-contract level; full historical function parity, first-party website behavior and I05/I11 admission remain open.
