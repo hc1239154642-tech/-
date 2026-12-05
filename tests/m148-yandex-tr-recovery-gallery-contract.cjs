@@ -37,7 +37,7 @@ A.throws(()=>session.observe({status:'input-set',evidence:{handoffAttempted:true
  console.log('TOTAL 25 PASS; Yandex TR guarded retry, no duplicate handoff, exact task/engine/document gallery attribution');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
-const queuedReadySource=bg.slice(bg.indexOf('function waitForQueuedUploadReady('),bg.indexOf('\n// Single queued upload lifecycle',bg.indexOf('function waitForQueuedUploadReady(')));
+const queuedReadySource=bg.slice(bg.indexOf('async function waitForQueuedUploadReady('),bg.indexOf('\n// Single queued upload lifecycle',bg.indexOf('async function waitForQueuedUploadReady(')));
 A.ok(queuedReadySource.includes('document.readyState==="complete"'),'Yandex TR SPA readiness contract must inspect the top document');
 function queuedReadyFixture(tab,receipt){
  const chrome={scripting:{executeScript:async()=>[{result:receipt}]}};
