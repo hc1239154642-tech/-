@@ -30,9 +30,10 @@
   seen.delete(value);return out;
  }
  async function fingerprint(record,cryptoProvider=globalThis.crypto){
-  const text=canonical(record);if(text.length>MAX_RECORD_BYTES)throw Error('MIGRATION_RECORD_TOO_LARGE');
+  const text=canonical(record),bytes=new TextEncoder().encode(text);
+  if(bytes.byteLength>MAX_RECORD_BYTES)throw Error('MIGRATION_RECORD_TOO_LARGE');
   if(!cryptoProvider?.subtle?.digest)throw Error('MIGRATION_SHA256_UNAVAILABLE');
-  const digest=await cryptoProvider.subtle.digest('SHA-256',new TextEncoder().encode(text));
+  const digest=await cryptoProvider.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
  }
  function empty(){return {version:1,entries:[]};}

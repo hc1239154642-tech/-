@@ -56,6 +56,11 @@ function fixture(extra={}) {
  const dp=await R.planMigration(duplicate.storage);A.equal(dp.plan.ambiguous.length,2);A.equal(dp.plan.additions.length,0);
  await A.rejects(()=>R.commitMigration(duplicate.storage,duplicate.locks,dp),/MIGRATION_PLAN_NOT_CLEAN/);A.equal(duplicate.runWrites(),0);
  console.log('PASS duplicate legacy source keys are ambiguous and not mapped');
+ const unicodeOverLimit={payload:'中'.repeat(Math.ceil((M.MAX_RECORD_BYTES+1)/3))};
+ A.ok(new TextEncoder().encode(M.canonical(unicodeOverLimit)).byteLength>M.MAX_RECORD_BYTES);
+ await A.rejects(()=>M.fingerprint(unicodeOverLimit,webcrypto),/MIGRATION_RECORD_TOO_LARGE/);
+ A.match(await M.fingerprint({payload:'small-utf8'},webcrypto),/^[a-f0-9]{64}$/);
+ console.log('PASS migration record size limit measures UTF-8 bytes, not UTF-16 code units');
  const legacyEnvelope=fixture();const oldRow={version:1,taskId,taskCreatedAt:createdAt,engineId:'old-engine',resultId:'old-evidence',evidenceId:'old-evidence-id',assetId:'asset:sha256:'+'b'.repeat(64),sha256:'b'.repeat(64),byteLength:1234,format:'JPEG',method:'fetch-bytes-sha256-v1',width:2000,height:1500,status:'verified-large',candidateUrl:'https://legacy.example/original.jpg',finalUrl:'https://legacy.example/final.jpg',previewUrl:'https://legacy.example/preview.jpg',sourceUrl:'https://legacy.example/page',verifiedAt:Date.now(),identity:{...refs,assetId:'asset:sha256:'+'b'.repeat(64)}};
  legacyEnvelope.data[Q.PHOTO_EVIDENCE_KEY]={version:1,entries:[oldRow]};
  const ledger=await Q.readPhotoEvidenceLedger(legacyEnvelope.storage);
