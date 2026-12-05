@@ -54,6 +54,22 @@ async function boundedBlob(response,signal){
  if(kind!==mime)throw Error("SELECTED_IMAGE_MIME_MISMATCH: 响应文件格式与 Content-Type 不一致");
  return {blob,mime:kind};
 }
+async function inspectDimensions(source,opts={}) {
+ const decode=opts.createImageBitmap||globalThis.createImageBitmap;
+ if(typeof decode!=="function")
+   throw Error("SELECTED_IMAGE_DIMENSIONS_UNAVAILABLE: 当前浏览器无法核验图片像素尺寸");
+ let bitmap;
+ try{
+   bitmap=await decode(source);
+   const width=Number(bitmap?.width),height=Number(bitmap?.height);
+   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>MAX_DECODED_PIXELS)
+     throw Error("SELECTED_IMAGE_DECODE_TOO_LARGE: 原图解码尺寸超出安全范围，请选择预览图");
+   return {width,height};
+ }catch(error){
+   if(/^SELECTED_IMAGE_/.test(String(error?.message||"")))throw error;
+   throw Error("SELECTED_IMAGE_DECODE_FAILED: 浏览器无法读取图片像素尺寸，请换用预览图");
+ }finally{try{bitmap?.close?.();}catch{}}
+}
 async function uploadCopy(source,opts){
  const decode=opts.createImageBitmap||globalThis.createImageBitmap;
  const Canvas=opts.OffscreenCanvas||globalThis.OffscreenCanvas;
@@ -63,7 +79,7 @@ async function uploadCopy(source,opts){
  try{
    bitmap=await decode(source);
    const width=Number(bitmap?.width),height=Number(bitmap?.height);
-   if(!width||!height||width*height>MAX_DECODED_PIXELS)
+   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>MAX_DECODED_PIXELS)
      throw Error("SELECTED_IMAGE_DECODE_TOO_LARGE: 原图解码尺寸超出安全范围，请选择预览图");
    const scale=Math.min(1,MAX_EDGE/Math.max(width,height));
    for(const factor of [1,0.78,0.60,0.44]){
@@ -75,7 +91,7 @@ async function uploadCopy(source,opts){
      ctx.drawImage(bitmap,0,0,w,h);
      const blob=await canvas.convertToBlob({type:"image/jpeg",quality:factor===1?0.84:0.72});
      if(blob?.size>0&&blob.size<=SEARCH_INLINE_BYTES)
-       return {blob,width:w,height:h};
+       return {blob,width:w,height:h,sourceWidth:width,sourceHeight:height};
    }
    throw Error("SELECTED_IMAGE_RESIZE_FAILED: 无法将原图制成安全的识图副本");
  }catch(error){
@@ -101,13 +117,14 @@ async function prepare(rawUrl,opts={}){
    if(!response.ok)throw Error("SELECTED_IMAGE_HTTP_"+Number(response.status)+": 图片源网站拒绝读取");
    const {blob,mime}=await boundedBlob(response,controller.signal);
    const normalize=blob.size>SEARCH_INLINE_BYTES||mime==="image/avif"||mime==="image/bmp";
-   const converted=normalize?await uploadCopy(blob,opts):{blob,width:0,height:0};
+   const converted=normalize?await uploadCopy(blob,opts):await (async()=>{const d=await inspectDimensions(blob,opts);return {blob,width:d.width,height:d.height,sourceWidth:d.width,sourceHeight:d.height};})();
    const toDataUrl=opts.toDataUrl||globalThis.blobToDataUrl;
    const dataUrl=await toDataUrl(converted.blob);
    if(!/^data:image\/(?:jpeg|png|webp|gif|bmp);base64,/i.test(dataUrl))
      throw Error("SELECTED_IMAGE_ENCODING_FAILED: 识图副本编码失败");
-   return {dataUrl,size:converted.blob.size,mime:converted.blob.type||mime,
-     normalized:normalize,sourceBytes:blob.size,
+   return {dataUrl,size:converted.blob.size,uploadBytes:converted.blob.size,
+     mime:converted.blob.type||mime,sourceMime:mime,normalized:normalize,dimensionsVerified:true,
+     sourceBytes:blob.size,sourceWidth:converted.sourceWidth,sourceHeight:converted.sourceHeight,
      uploadWidth:converted.width,uploadHeight:converted.height};
  }catch(error){
    if(controller.signal.aborted)throw Error("SELECTED_IMAGE_FETCH_TIMEOUT: 下载所选图片超时");
@@ -142,14 +159,15 @@ async function prepareInline(dataUrl,opts={}){
  // local image. The actual signature, not the filename/declared MIME, is authoritative.
  source=source.slice(0,source.size,kind);
  const normalize=source.size>SEARCH_INLINE_BYTES||kind==="image/bmp"||kind==="image/avif";
- const converted=normalize?await uploadCopy(source,opts):{blob:source,width:0,height:0};
+ const converted=normalize?await uploadCopy(source,opts):await (async()=>{const d=await inspectDimensions(source,opts);return {blob:source,width:d.width,height:d.height,sourceWidth:d.width,sourceHeight:d.height};})();
  const encode=opts.toDataUrl||globalThis.blobToDataUrl;
  if(typeof encode!=="function")throw Error("SELECTED_IMAGE_ENCODING_FAILED: 无法编码上传副本");
  const result=await encode(converted.blob);
  if(!/^data:image\/(?:png|jpeg|webp|gif|bmp);base64,/i.test(result))
   throw Error("SELECTED_IMAGE_ENCODING_FAILED: 无法生成上传副本");
- return {dataUrl:result,size:converted.blob.size,mime:converted.blob.type||kind,sourceMime:kind,
-  normalized:normalize,sourceBytes:source.size,
+ return {dataUrl:result,size:converted.blob.size,uploadBytes:converted.blob.size,
+  mime:converted.blob.type||kind,sourceMime:kind,normalized:normalize,dimensionsVerified:true,
+  sourceBytes:source.size,sourceWidth:converted.sourceWidth,sourceHeight:converted.sourceHeight,
   uploadWidth:converted.width,uploadHeight:converted.height};
 }
 return {prepare,prepareInline,imageKind,boundedBlob,uploadCopy,

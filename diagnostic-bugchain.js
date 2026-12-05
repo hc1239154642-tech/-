@@ -11,7 +11,7 @@ const LIMIT_EVENTS=1000,LIMIT_LOGS=500;
 const numericKeys=["rawImages","visibleImages","mediaCards","cssMedia","embeddedYandex",
  "parsed","merged","firstResultMs","firstBatchParsed","firstBatchAdded",
  "firstBatchCollectionMs","lastBatchDurationMs","totalSearchMs","totalPages",
- "sourceBytes","uploadBytes","uploadWidth","uploadHeight","normalized","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks","kzEntryClicks","entryRebound","recoveryCandidates","recoveryRejected","rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight"];
+ "sourceBytes","uploadBytes","sourceWidth","sourceHeight","uploadWidth","uploadHeight","normalized","dimensionsVerified","fileInputs","eligibleInputs","rankedInputs","entryControls","handoffAttempted","fileInputAccepted","queueWaitMs","pinterestEntryClicks","pinterestRedClicks","pinterestCameraClicks","kzEntryClicks","entryRebound","recoveryCandidates","recoveryRejected","rotationAngle","originalWidth","originalHeight","rotatedWidth","rotatedHeight"];
 function localMinuteStamp(date=new Date()){
  const pad=n=>String(n).padStart(2,"0");
  return [String(date.getFullYear()).padStart(4,"0"),pad(date.getMonth()+1),pad(date.getDate()),pad(date.getHours()),pad(date.getMinutes())].join("-");
@@ -103,6 +103,7 @@ function code(value){
  ["SELECTED_IMAGE_PREPARE_FAILED",/SELECTED_IMAGE_PREPARE_FAILED/],
  ["SELECTED_IMAGE_SOURCE_TOO_LARGE",/SELECTED_IMAGE_SOURCE_TOO_LARGE/],
  ["SELECTED_IMAGE_DECODE_TOO_LARGE",/SELECTED_IMAGE_DECODE_TOO_LARGE/],
+ ["SELECTED_IMAGE_DIMENSIONS_UNAVAILABLE",/SELECTED_IMAGE_DIMENSIONS_UNAVAILABLE/],
  ["SELECTED_IMAGE_EMPTY",/SELECTED_IMAGE_EMPTY/],
  ["SELECTED_IMAGE_INVALID_FORMAT",/SELECTED_IMAGE_INVALID_FORMAT/],
  ["SELECTED_IMAGE_MIME_MISMATCH",/SELECTED_IMAGE_MIME_MISMATCH/],

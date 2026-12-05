@@ -930,9 +930,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const channel=isInline?"INLINE":"REMOTE";
     const trace=(stage,status,errorCode="",result=null)=>{
       if(!taskId)return;
-      const metrics=result?{sourceBytes:result.sourceBytes,uploadBytes:result.size,
+      const metrics=result?{sourceBytes:result.sourceBytes,uploadBytes:result.uploadBytes??result.size,
+        sourceWidth:result.sourceWidth,sourceHeight:result.sourceHeight,
         uploadWidth:result.uploadWidth,uploadHeight:result.uploadHeight,
-        normalized:result.normalized?1:0}:{};
+        normalized:result.normalized?1:0,dimensionsVerified:result.dimensionsVerified?1:0}:{};
       void recordBugTraceBatch([{taskId,engineId,stage,status,errorCode,
         count:status==="done"?1:0,durationMs:Date.now()-startedAt,metrics}]);
     };
