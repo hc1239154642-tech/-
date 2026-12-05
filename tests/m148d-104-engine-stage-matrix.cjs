@@ -27,4 +27,46 @@ A.match(report,/windowsChromeAcceptance=false/);
 A.match(report,/zero visible file inputs/);
 const source=csv(fs.readFileSync('docs/EF-G-104-engine-rule-matrix.csv','utf8'));
 A.equal(source.length-1,104);
+
+// Rebuild the R09/R11/R12 source audit from the same production metadata used by the exporter.
+require('../engines.js');
+require('../adapters/result-rules.js');
+require('../adapters/upload-rules.js');
+require('../adapters/visual-entry.js');
+require('../adapters/upload-confirmation.js');
+const Seeds=require('../resource/engine-rule-seeds.js');
+const Extractor=require('../resource/reverse-rule-extractor.js');
+const ruleAudit=Extractor.build(Seeds.current());
+const auditRows=csv(fs.readFileSync('docs/R09-R11-R12-104-engine-audit.csv','utf8'));
+const auditHeader=auditRows[0],ai=k=>auditHeader.indexOf(k),auditById=new Map(auditRows.slice(1).map(row=>[row[ai('engine_id')],row]));
+A.equal(auditRows.length-1,104,'R09/R11/R12 audit covers all 104 engines');
+const j=v=>v==null?'':JSON.stringify(v);
+for(const row of ruleAudit.rows){
+ const a=auditById.get(row.id);A.ok(a,'missing audit row '+row.id);
+ const limits=row.facets.limits,result=row.facets.result,pagination=row.facets.pagination,lv=limits.value,rv=result.value,pv=pagination.value;
+ const r09=row.category!=='reverse'?'not-applicable':lv?.status||(lv?.maxBytes?'documented-executable':'unknown');
+ A.equal(a[ai('R09_status')],r09,'R09 status drift '+row.id);
+ A.equal(a[ai('R09_executable_limits')],j(lv?.maxBytes?lv:null),'R09 limits drift '+row.id);
+ A.equal(a[ai('R09_evidence')],j({sources:limits.source,advisory:lv?.status?lv:null}),'R09 evidence drift '+row.id);
+ A.equal(a[ai('R09_scope')],limits.scope||'','R09 scope drift '+row.id);
+ A.equal(a[ai('R11_status')],result.state,'R11 status drift '+row.id);
+ A.equal(a[ai('R11_parser')],rv?.parser||'','R11 parser drift '+row.id);
+ A.equal(a[ai('R11_item_selector')],rv?.itemSelector||'','R11 selector drift '+row.id);
+ A.equal(a[ai('R11_reference_type')],rv?.parserReferenceType||'','R11 reference type drift '+row.id);
+ A.equal(a[ai('R11_reference')],rv?.parserReference||'','R11 reference drift '+row.id);
+ A.equal(a[ai('R11_scope')],result.scope||'','R11 scope drift '+row.id);
+ A.equal(a[ai('R12_status')],pagination.state,'R12 status drift '+row.id);
+ A.equal(a[ai('R12_policy')],pv?.siteSpecificMechanism||'','R12 policy drift '+row.id);
+ A.equal(a[ai('R12_evidence')],pv?.evidence||'','R12 evidence drift '+row.id);
+ A.equal(a[ai('R12_note')],pv?.note||'','R12 note drift '+row.id);
+ A.equal(a[ai('R12_scope')],pagination.scope||'','R12 scope drift '+row.id);
+ A.equal(a[ai('live_verified')],'false','source reference must not be promoted to live verification '+row.id);
+}
+A.equal(ruleAudit.rows.filter(row=>row.facets.result.state==='source-reference').length,76,'76 result rules have source references');
+A.equal(ruleAudit.rows.filter(row=>row.facets.result.state==='unknown').length,28,'28 result rules remain unknown');
+for(const id of ['google-hk-images','google-jp-images','yandex-images','yandex-ru-images','bing-images','bing-images-us','pinterest','pinterest-us','google-lens-fr'])A.equal(scopeMap.get(id),'adapter-family','regional result rule scope '+id);
+A.equal(scopeMap.get('google-images'),'engine-id','base Google Images parser remains engine-specific');
+A.equal(ruleAudit.liveVerified,false,'source audit is not live acceptance');
+console.log('PASS R09/R11/R12 audit parity: 104/104; 76 source references, 28 unknown, 0 live-verified');
+
 console.log('TOTAL 15 PASS; 104-engine stage matrix preserves 47 GET-only and 57 unprobed gates');
