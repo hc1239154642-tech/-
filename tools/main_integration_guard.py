@@ -483,7 +483,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '700c62ddf85c0c2945805c532c8264aa5bb36c91'),
+        'after': ('100644', '3470e0fe896d852ca4c976887f992bb8a11a14a9'),
         'test': 'tests/main-v4-readiness-document-cross-review.cjs',
         'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
@@ -613,7 +613,7 @@ def check(ref):
         raise ValueError('prior bookmark result fence regression identity mismatch')
     if candidate.get('tests/main-v4-manual-grant-clock-fence.cjs') != ('100644', 'e7ab034494ac44062e8a5cfda098183707009390'):
         raise ValueError('prior manual grant clock regression identity mismatch')
-    if candidate.get('tests/main-v4-learned-rule-dispatch.cjs') != ('100644', 'c0697e1750289ba0ec5b0d075c82bcce75bfe201'):
+    if candidate.get('tests/main-v4-learned-rule-dispatch.cjs') != ('100644', '69f94f57ced931a55ce0cc4615e5d1c2b2605523'):
         raise ValueError('prior regression identity mismatch: tests/main-v4-learned-rule-dispatch.cjs')
     if candidate.get('tests/main-v4-bookmark-gallery-bridge.cjs') != ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'):
         raise ValueError('prior regression identity mismatch: tests/main-v4-bookmark-gallery-bridge.cjs')
