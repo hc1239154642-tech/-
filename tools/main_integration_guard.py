@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/m148-photo-evidence-sync.cjs': {
+        'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
+        'after': ('100644', 'e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe'),
+        'test': 'tests/m148-photo-evidence-sync.cjs',
+        'test_blob': ('100644', 'e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe'),
+    },
     'tests/m153-bookmark-history-admission.cjs': {
         'before': ('100644', '45e5ed6cf4d7c9e317c510cea2881508814a97c3'),
         'after': ('100644', '08b2ef55bb1607b2d7e8e020afdf90f482605fa1'),
@@ -501,7 +507,7 @@ AUTHORIZED = {
     },
     'gallery-quality.js': {
         'before': ('100644', '4ff57c808059724e4e4c5c0a3f2bb752ccfd4735'),
-        'after': ('100644', '22d728cf6196731d9a35e6fbec183565b246859b'),
+        'after': ('100644', '23d5ab42507713b1707eb00fb1a556c672111bba'),
         'test': 'tests/main-v4-m151-identity-compat.cjs',
         'test_blob': ('100644', 'ee7db5a72b9965982f597670413b0d4d7fd259fe'),
     },
