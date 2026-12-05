@@ -1,6 +1,8 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('background.js','utf8');
+A.ok(source.includes('sourceWidth:result.sourceWidth,sourceHeight:result.sourceHeight'));
+A.ok(source.includes('dimensionsVerified:result.dimensionsVerified?1:0'));
 const start=source.indexOf('function createSearchPageAPI('),end=source.indexOf('// Single-page legacy and manual collection',start);
 A.ok(start>=0&&end>start);
 const calls=[];
