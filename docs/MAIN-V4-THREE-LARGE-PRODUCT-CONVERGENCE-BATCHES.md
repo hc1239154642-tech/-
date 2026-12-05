@@ -48,3 +48,10 @@ Proceed to Batch 2 cross-module closure using the same input image set through i
 Current recording archives previously retained session/document/event identities while dropping the originating gallery task/image relationship. Recording sessions launched on the gallery source target now capture a validated sourceReference with taskId, createdAt, engineId and resultId after rechecking the saved gallery source. The target ID/URL must remain stable during that read. The archive stores this bounded reference, preserves it across revisions, rejects a changed source for the same archive, and validates it during readback. Legacy archives remain readable. Restored and exported actionChainResult includes the same reference for visible traceability.
 
 Added tests execute real archive save/read/revision functions with injected storage and locks. They cover exact source readback, caller-object mutation, source replacement rejection with unchanged storage, legacy archives and invalid metadata. Existing action-chain 30-case, archive 25-case, marker archive 18-case, recording controls/pause and toolbar controller suites pass. Windows/native cross-tab evidence remains on the final unified checklist.
+
+
+### Batch 2 cross-scope export and asynchronous source binding
+
+Cross-scope archive export previously discarded each capture's sourceReference. joinActionArchives now retains the validated source reference independently on each capture, including mixed old/new archives. Manual-unverified transitions and read-only recovery remain explicit.
+
+Recording startup now snapshots the gallery source before asynchronous stored-source verification, then rejects changed source fields or target ID/URL before creating the session. This prevents the checked old image from being replaced with another image's identity while awaiting storage. The production binding block is executed in the regression with stable input, changed image identity, changed tab and unrelated target cases. Existing archive and recording-control suites pass alongside the source-history regression.

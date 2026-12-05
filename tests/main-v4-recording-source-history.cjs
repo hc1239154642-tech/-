@@ -30,11 +30,31 @@ const R = require('../resource/adaptive.js');
   for (const invalid of [{...source, createdAt: 0}, {...source, taskId: true}, {...source, imageUrl: 'https://example.com/image.jpg'}]) {
     A.throws(() => R.validateActionSourceReference(invalid), /录制来源身份无效/);
   }
+  const other = {...legacy, id: '22222222-2222-4222-8222-222222222222'};
+  const joined = R.joinActionArchives([rows[0], other]);
+  A.equal(joined.captures[0].sourceReference.taskId, 'image-task');
+  A.equal(Object.hasOwn(joined.captures[1], 'sourceReference'), false);
+  A.equal(joined.deployable, false);
+  A.equal(joined.captures[1].transition, 'manual-unverified');
   const ui = fs.readFileSync('resource/learner.js', 'utf8');
   A.match(ui, /Date.now,markerReview,session.sourceReference/);
   A.match(ui, /sourceReference:rows\[0\].sourceReference/);
   A.match(ui, /sourceReference:session.sourceReference/);
   A.match(ui, /target\?\.id!==sourceTargetId/);
+  const begin = ui.indexOf('  let sourceReference;');
+  const end = ui.indexOf('  const sessionId=crypto.randomUUID()', begin);
+  A.ok(begin >= 0 && end > begin);
+  const bind = new Function('gallerySource', 'target', 'verifyGallerySource', 'ResourceAdaptive',
+    'return (async()=>{' + ui.slice(begin, end) + ';return sourceReference;})();');
+  const gallery = {taskId: 'image-task', createdAt: 99, engineId: 'bing', resultId: 'result-1',
+    sourceUrl: 'https://example.com/detail', tabId: 7};
+  const target = {id: 7, url: gallery.sourceUrl};
+  A.equal((await bind({...gallery}, {...target}, async () => {}, R)).taskId, 'image-task');
+  const changedSource = {...gallery};
+  await A.rejects(() => bind(changedSource, {...target}, async () => { changedSource.resultId = 'other'; }, R), /图库来源已变化/);
+  const changedTarget = {...target};
+  await A.rejects(() => bind({...gallery}, changedTarget, async () => { changedTarget.id = 8; }, R), /录制目标/);
+  A.equal(await bind({...gallery}, {id: 8, url: 'https://other.example/'}, async () => {}, R), undefined);
   console.log('PASS recording source identity persists, survives history revisions/readback and remains immutable');
 })().catch(error => {
   console.error(error);

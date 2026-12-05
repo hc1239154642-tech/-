@@ -244,9 +244,10 @@ if($('startActionChain')){
   let sourceReference;
   if(typeof gallerySource!=='undefined'&&gallerySource&&(gallerySource.tabId===target.id||gallerySource.sourceUrl===target.url)){
    const sourceTargetId=target.id,sourceTargetUrl=target.url;
-   await verifyGallerySource(gallerySource);
-   if(target?.id!==sourceTargetId||target?.url!==sourceTargetUrl)throw Error('录制目标已变化');
-   sourceReference=ResourceAdaptive.validateActionSourceReference({taskId:gallerySource.taskId,createdAt:gallerySource.createdAt,engineId:gallerySource.engineId,resultId:gallerySource.resultId});
+   const recordingSource={...gallerySource},sourceSignature=JSON.stringify(recordingSource);
+   await verifyGallerySource(recordingSource);
+   if(target?.id!==sourceTargetId||target?.url!==sourceTargetUrl||JSON.stringify(gallerySource)!==sourceSignature)throw Error('录制目标或图库来源已变化');
+   sourceReference=ResourceAdaptive.validateActionSourceReference({taskId:recordingSource.taskId,createdAt:recordingSource.createdAt,engineId:recordingSource.engineId,resultId:recordingSource.resultId});
   }
   const sessionId=crypto.randomUUID(),session={sessionId,sourceReference,tab:target.id,site:target.origin,model:ResourceAdaptive.createActionChain(target.origin,target.id,Date.now(),sessionId),pending:Promise.resolve(),last:null,stopping:false,paused:false,markerReview:new Map(),documentRefs:new Map(),archivePending:Promise.resolve(),archiveRevision:0,archiveFailed:false,archiveId:null};if($('persistActionChain')?.checked&&chrome.storage?.local&&typeof navigator!=='undefined'&&navigator.locks)session.archiveId=sessionId;actionChain=session;stoppedContext=null;checkpoint(session);actionChainResult=null;renderActionChainReview(null);
   const allowed=()=>chrome.permissions.contains({origins:[session.site+'/*']});
