@@ -144,3 +144,7 @@ Reopened original failure note and verified Batch 2 closeout CI 47482948834 (CJS
 ### Batch 3 Round 1 — actual Chromium selection-refresh regression
 
 Extended the existing real unpacked-extension offline smoke with a separate synthetic named gallery, generated local raster previews, actual checkbox clicks and native chrome.storage.onChanged events. Require metadata-only update to retain both selections, then replacement of one preview/source under the same ID/generation to clear only that checkbox and the stale Shift anchor. Verify actual rendered selected-count UI. No live provider traffic or personal profile. New browser regression pending CI; do not claim PASS until exact workflow receipt exists.
+
+### Batch 3 Round 1 — offline smoke source guard synchronization
+
+CI 47483741643 for 509742f completed: CJS and existing actual Chromium smoke succeeded; only final admission blocked. The next test-only commit 89e2370 modified the immutable-baseline smoke script without adding its exact authorization. CI 47483836848 source-preservation step failed; inspection verified the baseline blob 213d5b7455d0cc8703c6f083070764cef311ff6d and candidate blob e83ebd4343592c08c4fd1c38cbb13b04e8b24753. Add explicit before/after/test pin, preserving every other original path. This corrects a test integration bookkeeping omission, not a product defect or test relaxation. No runtime modification. Latest expanded browser smoke must still execute successfully before claiming actual UI evidence.

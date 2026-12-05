@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/ad-chromium-original-search.py': {
+        'before': ('100644', '213d5b7455d0cc8703c6f083070764cef311ff6d'),
+        'after': ('100644', 'e83ebd4343592c08c4fd1c38cbb13b04e8b24753'),
+        'test': 'tests/ad-chromium-original-search.py',
+        'test_blob': ('100644', 'e83ebd4343592c08c4fd1c38cbb13b04e8b24753'),
+    },
     'visual-v4/manual-learning-bridge.js': {
         'before': ('100644', '15a6c3e51d0ef9ed3aedd5d693d439273003adcc'),
         'after': ('100644', '3e7d96e640b0c07005ded0c692bf8ff4a0f81546'),
