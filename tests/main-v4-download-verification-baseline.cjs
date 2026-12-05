@@ -31,3 +31,22 @@ async function exercise(src){
  return rows;
 }
 exercise(fs.readFileSync('quality-core.js','utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+
+function exerciseIdentity(src){
+ const module={exports:{}};new Function("module","globalThis",src)(module,{});const Q=module.exports;
+ const a={id:1,taskId:'task',resultId:'x'.repeat(140),identityHash:'a'.repeat(64),status:'completed',updatedAt:1},b={...a,id:2,identityHash:'b'.repeat(64),status:'interrupted',updatedAt:2};
+ const cases=[
+ ['distinct hashes, same displayed IDs',[a,b],2],
+ ['same hash, different attempt IDs',[a,{...a,id:2}],1],
+ ['same hash, case difference',[a,{...a,id:2,identityHash:a.identityHash.toUpperCase()}],1],
+ ['same hash, changed display fields',[a,{...a,id:2,resultId:'changed'}],1],
+ ['legacy retries remain grouped',[{...a,identityHash:undefined},{...a,id:2,identityHash:undefined}],1],
+ ['hashed and legacy remain separate',[a,{...a,id:2,identityHash:undefined}],2],
+ ['invalid hashes cannot merge distinct attempts',[{...a,identityHash:'broken'},{...a,id:2,identityHash:'broken'}],2],
+ ['canonical decimal IDs accepted',[{...a,id:'1'}],1],
+ ['invalid ID records excluded',[null,'',false,true,[],[1],' 1','01','1e2',1.5,-1,Number.MAX_SAFE_INTEGER+1].map((id,i)=>({...a,id,resultId:'invalid-'+i})),0],
+ ['distinct original success and failed retry never conflated',[a,b],2]
+ ];
+ return cases.map(([name,records,count])=>{const groups=Q.summarize(records);let pass=groups.length===count;if(name.startsWith('distinct original'))pass=pass&&groups.some(g=>g.completed)&&groups.some(g=>g.failed);return {name,pass}});
+}
+const identityRows=exerciseIdentity(fs.readFileSync('quality-core.js','utf8'));for(const r of identityRows)console.log(r.pass?'PASS':'FAIL',r.name);if(identityRows.some(r=>!r.pass))process.exitCode=1;
