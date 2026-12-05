@@ -60,12 +60,13 @@ def _is_real_image(engine_id,image):
  return False
 
 def classify_sample(engine_id,sample):
- if not isinstance(sample,dict) or int(sample.get("textLength") or 0)<20:return None
+ if not isinstance(sample,dict):return None
  images=[x for x in sample.get("imageRecords",[]) if _is_real_image(engine_id,x)]
  links=[str(x) for x in sample.get("sourceLinkPaths",[]) if isinstance(x,str) and x]
  if engine_id=="paulgo":
+  if int(sample.get("textLength") or 0)<40:return None
   source=[x for x in links if _host(x) not in ("","paulgo.io") and _host(x) not in IGNORED]
-  if images and source and int(sample.get("textLength") or 0)>=40:
+  if images and source:
    return {"engineId":engine_id,"previewPaths":[x["path"] for x in images[:3]],"sourcePagePaths":source[:4],"evidence":"same result card contains non-logo preview and external publisher link"}
  if engine_id=="flickr":
   photo_links=[x for x in links if _host(x)=="www.flickr.com" and (re.search(r"/photos/[^/]+/\d+",urlsplit(x).path) or urlsplit(x).path=="/photo.gne")]
@@ -74,6 +75,8 @@ def classify_sample(engine_id,sample):
    for value in photo_links:
     match=re.search(r"/photos/[^/]+/(\d+)",urlsplit(value).path)
     if match:photo_id=match.group(1);break
+  # Flickr tiles can be image-only: a verified photo ID, a static photo
+  # preview and that same photo's detail route are stronger than text length.
   if images and photo_links and photo_id:
    return {"engineId":engine_id,"previewPaths":[x["path"] for x in images[:3]],"sourcePagePaths":photo_links[:3],"photoId":photo_id,"evidence":"Flickr photo tile binds a static photo preview to its own photo detail route"}
  return None

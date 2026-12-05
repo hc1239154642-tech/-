@@ -6,3 +6,7 @@
 边界：精确 HTTPS 主机、同源 GET、禁止跳转到其他主机；不点击、不滚动、不登录、不上传、不提交、不下载、不保存 HTML。只记录脱敏 origin/path 和有限 DOM 字段。
 验收：必须同一卡片同时绑定有效预览图与来源页。PaulGo 必须有非站内来源链接；Flickr 必须有 live.staticflickr.com 预览与 Flickr /photos/ 详情链接及 photo ID。Logo、favicon、搜索入口、社交链接、缺失任一关系均拒绝。
 本轮不会把结构候选直接升级为 Parser、liveVerified、分页或 Windows Chrome 实机通过；探测结果以 Actions artifact 为准。
+
+## M157 交叉审查修正
+
+CI 首轮发现 Flickr 结果卡允许纯图片瓦片：原分类器把通用文字长度门槛错误地套用到 Flickr。现改为 Flickr 必须同时具备 live.staticflickr.com 非 Logo 图片、Flickr `/photos/` 详情链接及可提取的 photo ID；不要求可见文字。PaulGo 仍要求有足够文本、非 Logo 预览图和外部发布者链接。新增无文字 Flickr 正例及无详情页链接反例；所有结果仍为未验收候选，不提升正式 Parser。
