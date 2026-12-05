@@ -12,7 +12,7 @@ const Extractor=require('../resource/reverse-rule-extractor');
 const db=Extractor.build(global.JingSouEngineRuleSeeds.current());
 const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
 const json=value=>value==null?'':JSON.stringify(value);
-const headers=['engine_id','engine_name','category','R09_status','R09_executable_limits','R09_evidence','R11_status','R11_parser','R11_item_selector','R11_reference_type','R11_reference','R12_status','R12_policy','R12_evidence','R12_note','live_verified'];
+const headers=['engine_id','engine_name','category','R09_status','R09_executable_limits','R09_evidence','R09_scope','R11_status','R11_parser','R11_item_selector','R11_reference_type','R11_reference','R11_scope','R12_status','R12_policy','R12_evidence','R12_note','R12_scope','live_verified'];
 const rows=[headers.map(quote).join(',')];
 for(const row of db.rows){
  const limits=row.facets.limits, result=row.facets.result, pagination=row.facets.pagination;
@@ -21,9 +21,9 @@ for(const row of db.rows){
  const resultValue=result?.value;
  const paginationValue=pagination?.value;
  rows.push([
-  row.id,row.name,row.category,r09Status,json(limitValue?.maxBytes?limitValue:null),json({sources:limits?.source,advisory:limitValue?.status?limitValue:null}),
-  result?.state||'unknown',resultValue?.parser||'',resultValue?.itemSelector||'',resultValue?.parserReferenceType||'',resultValue?.parserReference||'',
-  pagination?.state||'unknown',paginationValue?.siteSpecificMechanism||'',paginationValue?.evidence||'',paginationValue?.note||'',
+  row.id,row.name,row.category,r09Status,json(limitValue?.maxBytes?limitValue:null),json({sources:limits?.source,advisory:limitValue?.status?limitValue:null}),limits?.scope||'',
+  result?.state||'unknown',resultValue?.parser||'',resultValue?.itemSelector||'',resultValue?.parserReferenceType||'',resultValue?.parserReference||'',result?.scope||'',
+  pagination?.state||'unknown',paginationValue?.siteSpecificMechanism||'',paginationValue?.evidence||'',paginationValue?.note||'',pagination?.scope||'',
   row.liveVerified===true?'true':'false'
  ].map(quote).join(','));
 }
