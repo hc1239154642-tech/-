@@ -13,9 +13,21 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/host-bug-001-011.cjs': {
+        'before': ('100644', '05367acd0f37af9f3c9172237381cad72a6c14b2'),
+        'after': ('100644', '04d1e93e89377aa72a104b651e941ec9a8837c3f'),
+        'test': 'tests/host-bug-001-011.cjs',
+        'test_blob': ('100644', '04d1e93e89377aa72a104b651e941ec9a8837c3f'),
+    },
+    'tests/v4-visual-lab.cjs': {
+        'before': ('100644', '986e3fb238b1299d9f226084c57ef05bc5f5713e'),
+        'after': ('100644', '8813aca8c34df1b4b9cb36eddbdb7d57c739c7e4'),
+        'test': 'tests/v4-visual-lab.cjs',
+        'test_blob': ('100644', '8813aca8c34df1b4b9cb36eddbdb7d57c739c7e4'),
+    },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', 'aa1ec3cfd9e3af37a85e3eab4d7f0b68cffe0ccd'),
+        'after': ('100644', '70866637b5bfff53213bb675d1bd0772d13a113e'),
         'test': 'tests/main-v4-pr94-candidate-inheritance.cjs',
         'test_blob': ('100644', 'b7cae1e80cddd09a3836b9bf35dc867b7d447150'),
     },
