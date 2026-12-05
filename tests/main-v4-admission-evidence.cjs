@@ -1,0 +1,44 @@
+'use strict';
+const A=require('node:assert/strict'),G=require('../tools/main-v4-admission-evidence.cjs');
+function exercise(G,A,clone){
+ const kinds={I02:['rollback-review'],I06:['host-review'],I10:['host-review'],I11:['independent-review'],I12:['host-review','independent-review','rollback-review','license-review','archive-review']};
+ const ledger={rows:Array.from({length:12},(_,i)=>{const id='I'+String(i+1).padStart(2,'0');return {id,status:'PASS',review_evidence:(kinds[id]||['source-review']).map((kind,k)=>({kind,path:'docs/evidence/'+id+'-'+kind+'.json',sha256:String(i*5+k+1).padStart(64,'0')}))};})};
+ const old=d=>Array.isArray(d.rows)&&d.rows.length===12&&new Set(d.rows.map(x=>x.id)).size===12&&d.rows.every(x=>x.status==='PASS'&&x.review_evidence?.length);
+ const cases=[
+ ['valid structural control',()=>{},true],
+ ['pending status',d=>d.rows[0].status='PARTIAL',false],
+ ['empty evidence',d=>d.rows[0].review_evidence=[],false],
+ ['string evidence',d=>d.rows[0].review_evidence='claimed',false],
+ ['array of placeholder strings',d=>d.rows[0].review_evidence=['claimed'],false],
+ ['path traversal',d=>d.rows[0].review_evidence[0].path='docs/evidence/../secret.json',false],
+ ['missing file',d=>d.rows[0].review_evidence[0].path='docs/evidence/missing.json',false],
+ ['wrong digest',d=>d.rows[0].review_evidence[0].sha256='f'.repeat(64),false],
+ ['duplicate proof',d=>d.rows[0].review_evidence.push(clone(d.rows[0].review_evidence[0])),false],
+ ['unapproved type',d=>d.rows[0].review_evidence[0].kind='synthetic-pass',false],
+ ['no host review',d=>d.rows[5].review_evidence[0].kind='source-review',false],
+ ['no license review',d=>d.rows[11].review_evidence=d.rows[11].review_evidence.filter(x=>x.kind!=='license-review'),false],
+ ['duplicate group',d=>d.rows[1].id=d.rows[0].id,false],
+ ['unknown group',d=>d.rows[1].id='I99',false]
+ ];
+ const known=new Map(ledger.rows.flatMap(x=>x.review_evidence.map(e=>[e.path,e.sha256])));
+ let prior=0,after=0;
+ for(const [name,change,want] of cases){const d=clone(ledger);change(d);if(old(d)===want)prior++;const r=G.checkAdmission(d,(p,h)=>known.get(p)===h);if(r.structuralPass===want)after++;else throw Error(name+': '+JSON.stringify(r));}
+ A(after===cases.length);return {before:prior,after,total:cases.length};
+}
+const r=exercise(G,A,structuredClone);A.equal(r.after,r.total);
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'jingsou-admission-'));
+try{
+ const dir=path.join(root,'docs','evidence');fs.mkdirSync(dir,{recursive:true});
+ const bytes=Buffer.from('synthetic review summary');const digest=crypto.createHash('sha256').update(bytes).digest('hex');
+ fs.writeFileSync(path.join(dir,'summary.json'),bytes);
+ const verify=G.fileVerifier(root,fs,path,crypto);
+ A.equal(verify('docs/evidence/summary.json',digest),true);
+ A.equal(verify('docs/evidence/summary.json','f'.repeat(64)),false);
+ fs.writeFileSync(path.join(dir,'empty.json'),'');A.equal(verify('docs/evidence/empty.json',crypto.createHash('sha256').update('').digest('hex')),false);
+ A.throws(()=>verify('docs/evidence/nonexistent.json',digest));
+ fs.writeFileSync(path.join(root,'outside.json'),bytes);
+ fs.symlinkSync(path.join(root,'outside.json'),path.join(dir,'link.json'));
+ A.equal(verify('docs/evidence/link.json',digest),false);
+ console.log(JSON.stringify(r),'plus 5 filesystem contract cases; synthetic only, no host approval');
+}finally{fs.rmSync(root,{recursive:true,force:true});}
