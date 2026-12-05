@@ -405,7 +405,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'b241747f07619db76b2cf99c698ced7b7876fd7e'),
+        'after': ('100644', '87ec7e23426c284528432fc547a20e221f8dc5d8'),
         'test': 'tests/main-v4-readiness-document-cross-review.cjs',
         'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
@@ -578,6 +578,8 @@ def check(ref):
         raise ValueError('live failure generation regression identity mismatch')
     if candidate.get('tests/main-v4-retry-final-write-fence.cjs') != ('100644', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'):
         raise ValueError('retry final write regression identity mismatch')
+    if candidate.get('tests/main-v4-gallery-writer-generation-alias.cjs') != ('100644', 'dd000adb3cefdaa5410f8f72433030bff4de6e6d'):
+        raise ValueError('gallery writer generation alias regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

@@ -2878,10 +2878,16 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
     const key = galleryStorageKey(snapshot.taskId);
     const saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
     if (saved[key] && saved[key].taskId !== snapshot.taskId) throw Error("GALLERY_TASK_ID_MISMATCH");
-    const merged=JingSouGalleryQuality.preserveGalleryEvidence(snapshot,saved[key]);
+    const named=saved[key],alias=current?.taskId===snapshot.taskId?current:null;
+    const sameGeneration=row=>row?.taskId===snapshot.taskId&&(Number(row.createdAt)||0)===(Number(snapshot.createdAt)||0);
+    if(!canWrite(named||alias))return false;
+    // A named record and its active alias may refer to different generations.
+    // Never replace a conflicting named record or revive an old alias-only task.
+    if(named&&!sameGeneration(named)||!named&&alias&&!sameGeneration(alias)||activate&&alias&&!sameGeneration(alias))
+      throw Error("GALLERY_TASK_GENERATION_MISMATCH");
+    const merged=JingSouGalleryQuality.preserveGalleryEvidence(snapshot,named||alias);
     const values = {[key]: merged};
-    if (activate || current?.taskId === snapshot.taskId) values.extractedImages = merged;
-    if(!canWrite(saved[key]|| (current?.taskId===snapshot.taskId?current:null)))return false;
+    if (activate || sameGeneration(alias)) values.extractedImages = merged;
     await chrome.storage.local.set(values);
     return current;
   }));
