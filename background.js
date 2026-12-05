@@ -1954,10 +1954,11 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // Search input is not a download request. Use the in-memory file upload
   // path even when a legacy profile has trustedVisualUpload=true.
   let openedGallery=null,terminalFailure=false,previousActive=null;
+  const searchGeneration=Date.now();
   try {
   const collected = new Map();
   const engineStatuses = Object.fromEntries([...engines,...customSnapshot].map((engine) => [engine.id, { name: engine.name, status: "pending", count: 0 }]));
-  const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", textConstraints: textConstraints && typeof textConstraints.manual==="string" ? {manual:textConstraints.manual.slice(0,350),ai:String(textConstraints.ai||"").slice(0,350),mode:"source-text-index"} : null, images: [], createdAt: Date.now(), updatedAt: Date.now(), running: true, engineStatuses };
+  const resultData = { taskId, pageTitle: `${groupTitle} · 实时搜索`, pageUrl: "", engineCategory: engines[0]?.category || "reverse", searchValue: value || "", sourceImage: sourceImage || "", textConstraints: textConstraints && typeof textConstraints.manual==="string" ? {manual:textConstraints.manual.slice(0,350),ai:String(textConstraints.ai||"").slice(0,350),mode:"source-text-index"} : null, images: [], createdAt: searchGeneration, updatedAt: Date.now(), running: true, engineStatuses };
   const rotationInfo=safeRotationMetrics(rotation);
   if(rotationInfo&&typeof rotation.originalDataUrl==="string"&&/^data:image\//.test(rotation.originalDataUrl)&&rotation.originalDataUrl.length<21000000){resultData.rotationOriginal=rotation.originalDataUrl;resultData.rotationInfo=rotationInfo;}
   if(rotationInfo)void recordBugTraceBatch(engines.map(engine=>({taskId,engineId:engine.id,stage:"ROTATION_PREPARED",status:"searching",metrics:rotationInfo})));
@@ -2323,18 +2324,20 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     terminalFailure=true;
     if(openedGallery!==null){
       const failed=livePublishQueue.catch(()=>{}).then(async()=>{
-        if(galleryTabs.get(openedGallery)!==taskId)return;
+        const current=()=>galleryTabs.get(openedGallery)===taskId;
+        const sameGeneration=row=>row?.taskId===taskId&&row.createdAt===searchGeneration;
+        if(!current())return;
         const latest=await readGalleryTask(taskId);
-        if(latest?.taskId!==taskId)return;
+        if(!current()||!sameGeneration(latest))return;
         const statuses=Object.fromEntries(Object.entries(latest.engineStatuses||{}).map(([id,status])=>[
           id,!status.manualRecovery&&["pending","searching","continuing"].includes(status.status)?
             {...status,status:status.count>0?"partial":"failed",stage:"LIVE_SEARCH_INTERRUPTED",diagnosis:"LIVE_SEARCH_INTERRUPTED"}:status
         ]));
-        await writeGalleryTask({...latest,engineStatuses:statuses,initialSearchRunning:false,running:Object.values(statuses).some(x=>["pending","searching","continuing"].includes(x.status)),updatedAt:Date.now(),taskFailure:"LIVE_SEARCH_INTERRUPTED"});
+        await writeGalleryTask({...latest,engineStatuses:statuses,initialSearchRunning:false,running:Object.values(statuses).some(x=>["pending","searching","continuing"].includes(x.status)),updatedAt:Date.now(),taskFailure:"LIVE_SEARCH_INTERRUPTED"},false,row=>current()&&sameGeneration(row));
       });
       livePublishQueue=failed;
       await failed.catch(()=>{});
-    }else await rollbackPendingGallery(taskId,previousActive).catch(()=>{});
+    }else await rollbackPendingGallery(taskId,previousActive,searchGeneration).catch(()=>{});
     throw error;
   } finally {
     if(!recoveryGuard.busy(taskId))collectorWindows.delete(taskId);
@@ -2884,11 +2887,15 @@ function writeGalleryTask(snapshot, activate = false, canWrite = () => true) {
   }));
   return galleryWriteQueue;
 }
-function rollbackPendingGallery(taskId,previousActive){
+function rollbackPendingGallery(taskId,previousActive,expectedCreatedAt=null){
   galleryWriteQueue=galleryWriteQueue.catch(()=>{}).then(()=>JingSouGalleryQuality.withGalleryStorage(navigator.locks,async()=>{
     const key=galleryStorageKey(taskId),saved=await chrome.storage.local.get([key,"extractedImages"]),current=saved.extractedImages;
     if(saved[key] && saved[key].taskId!==taskId)throw Error("GALLERY_TASK_ID_MISMATCH");
-    if(current?.taskId===taskId){
+    const matches=row=>row?.taskId===taskId&&(expectedCreatedAt===null||row.createdAt===expectedCreatedAt);
+    // A late failure owns only its original generation, never a replacement.
+    if(saved[key]&&!matches(saved[key]))return false;
+    if(!matches(saved[key])&&!matches(current))return false;
+    if(matches(current)){
       const previous=previousActive?.taskId?
         (await chrome.storage.local.get(galleryStorageKey(previousActive.taskId)))[galleryStorageKey(previousActive.taskId)]:previousActive;
       if(previous && previousActive?.taskId && previous.taskId!==previousActive.taskId)throw Error("GALLERY_TASK_ID_MISMATCH");

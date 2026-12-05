@@ -405,7 +405,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '83595fa43182adc638e731f3912de6b512716daf'),
+        'after': ('100644', 'b0d3304780abedea3da5a4ff714992ab2c4bfee9'),
         'test': 'tests/main-v4-readiness-document-cross-review.cjs',
         'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
@@ -574,6 +574,8 @@ def check(ref):
         raise ValueError('search history deletion readback regression identity mismatch')
     if candidate.get('tests/main-v4-gallery-close-reopen.cjs') != ('100644', '93a886c24295f27a35cf3c92b3442bb57beac872'):
         raise ValueError('gallery close reopen regression identity mismatch')
+    if candidate.get('tests/main-v4-live-failure-generation.cjs') != ('100644', 'ae5ddf6e643bd68fa53789213b999f89c4799148'):
+        raise ValueError('live failure generation regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
