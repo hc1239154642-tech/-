@@ -47,24 +47,12 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
  const sortCode=extract(gallery,'  const sort = $("#resultSort").value;','  const diagnosis =');
  const quality=require('../gallery-quality.js');const images=[{id:'a',width:800,height:600},{id:'b',width:2000,height:2000},{id:'c',width:0,height:0},{id:'d',width:1000,height:1000},{id:'e',width:1000,height:1000}];
  for(const [mode,want] of [['resolution-desc','bdeac'],['resolution-asc','adebc'],['default','abcde']])await t('actual gallery sorting block '+mode,()=>{let state={visible:images.slice()};vm.runInNewContext(sortCode,{state,$:()=>({value:mode}),JingSouGalleryQuality:quality});A.equal(state.visible.map(x=>x.id).join(''),want);A.equal(images.map(x=>x.id).join(''),'abcde')});
- const strictLarge=extract(gallery,'    // "高清大图" is a strict verified-only view.','  });\n  if($("#visualRanking")');
- const quality= require('../gallery-quality.js');
- const largeFilter=new Function('image','state','JingSouGalleryQuality','minWidth','maxWidth','minHeight','maxHeight','minPixels','minBytes','maxBytes','orientation','urlFilter','keyword',strictLarge);
- const qualityFixture={
-  classify:image=>({status:image.verified===true&&Number(image.originalWidth)*Number(image.originalHeight)>=4000000?'verified-large':image.originalWidth||image.originalHeight?'unverified-candidate':'unverified-candidate'}),
-  effectiveDimensions:image=>({width:Number(image.originalWidth)||0,height:Number(image.originalHeight)||0}),
-  keepLarge:image=>image.verified===true&&Number(image.originalWidth)>=1600&&Number(image.originalHeight)>=1200
- };
- const filterBase={quickFilter:'large',selectedOnly:false,activeEngineId:'',engineCatalog:[],images:[],selected:new Set()};
- await t('strict 高清大图 excludes unverified 32px preview',()=>A.equal(largeFilter({width:32,height:32,originalWidth:0,originalHeight:0,verified:false},filterBase,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),false));
- await t('strict 高清大图 excludes large-looking but unverified candidate',()=>A.equal(largeFilter({width:3200,height:2400,originalWidth:3200,originalHeight:2400,verified:false},filterBase,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),false));
- await t('strict 高清大图 accepts only verified qualifying original',()=>A.equal(largeFilter({width:32,height:32,originalWidth:3200,originalHeight:2400,verified:true},filterBase,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),true));
  const strictStart=gallery.indexOf('    // "高清大图" is a strict verified-only view.');
  const strictEnd=gallery.indexOf('    return orientationPass && quickPass;',strictStart)+'    return orientationPass && quickPass;'.length;
  A.ok(strictStart>=0&&strictEnd>strictStart,'strict large filter source exists');
  const strictLarge=gallery.slice(strictStart,strictEnd);
  const largeFilter=new Function('image','state','JingSouGalleryQuality','minWidth','maxWidth','minHeight','maxHeight','minPixels','minBytes','maxBytes','orientation','urlFilter','keyword',strictLarge);
- const qualityFixture={classify:image=>({status:image.verified?'verified-original':'unverified-candidate'}),effectiveDimensions:image=>({width:Number(image.originalWidth)||0,height:Number(image.originalHeight)||0}),keepLarge:image=>image.verified===true&&Number(image.originalWidth)>=1600&&Number(image.originalHeight)>=1200};
+ const qualityFixture={classify:image=>({status:image.verified===true&&Number(image.originalWidth)*Number(image.originalHeight)>=4000000?'verified-large':'unverified-candidate'}),effectiveDimensions:image=>({width:Number(image.originalWidth)||0,height:Number(image.originalHeight)||0}),keepLarge:image=>image.verified===true&&Number(image.originalWidth)>=1600&&Number(image.originalHeight)>=1200};
  const largeState={quickFilter:'large',selectedOnly:false,activeEngineId:'',engineCatalog:[],images:[],selected:new Set()};
  await t('高清大图 excludes unverified 32px preview',()=>A.equal(largeFilter({width:32,height:32,originalWidth:0,originalHeight:0,verified:false},largeState,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),false));
  await t('高清大图 excludes unverified large-looking candidate',()=>A.equal(largeFilter({width:3200,height:2400,originalWidth:3200,originalHeight:2400,verified:false},largeState,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),false));
