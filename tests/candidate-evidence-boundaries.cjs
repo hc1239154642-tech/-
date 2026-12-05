@@ -52,7 +52,7 @@ const OFFICIAL_HOST_EXCEPTIONS=Object.freeze({
  'v4-1688':{host:'play.google.com',path:'/store/apps/details',query:{id:'com.alibaba.lite'},authority:'official Google Play app listing'},
  'v4-amazon':{host:'www.aboutamazon.com',path:'/news/retail/how-to-use-amazon-lens',authority:'Amazon official corporate news'}
 });
-const normalizeHost=host=>host.toLowerCase().replace(/^www\\./,'');
+const normalizeHost=host=>host.toLowerCase().replace(/^www\./,'');
 const sameProviderDomain=(home,source)=>{const h=normalizeHost(new URL(home).hostname),s=normalizeHost(new URL(source).hostname);return s===h||s.endsWith('.'+h)||h.endsWith('.'+s);};
 for(const row of pending){
  const source=new URL(row.source),exception=OFFICIAL_HOST_EXCEPTIONS[row.id];
