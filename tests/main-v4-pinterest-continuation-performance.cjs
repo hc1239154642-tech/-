@@ -8,7 +8,7 @@ const apiContext=vm.createContext({
  collectImagesFromTab:async(_tab,_engine,options)=>{calls.push({kind:'single',options});return [];},
  collectImagesWithStability:async(_tab,_engine,options)=>{calls.push({kind:'stable',options});return [];},
  inspectResultPagination(){},advanceSearchResultContent(){},
- ResourceCollector:{navigateBound(){},waitNavigationBound(){}},chrome:{},URL
+ ResourceCollector:{navigateBound(){},waitNavigationBound(){}},bindSearchPage(){},chrome:{},URL
 });
 vm.runInContext(source.slice(start,end),apiContext);
 const api=apiContext.createSearchPageAPI();
