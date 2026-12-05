@@ -43,6 +43,28 @@ t('mobile-only evidence never upgrades to a desktop upload handoff',()=>{
 });
 t('no candidate remains supported only by third-party community aggregation evidence',()=>{
  A.equal(pending.filter(x=>x.evidence==='community-list').length,0);
+const OFFICIAL_HOST_EXCEPTIONS=Object.freeze({
+ 'v4-adobe-stock':{host:'helpx.adobe.com',path:'/in/stock/web/search-for-assets/find-similar-assets.html',authority:'Adobe official Help Center'},
+ 'v4-getty':{host:'view.ceros.com',path:'/getty-images-services/dei-search-guide',authority:'Getty Images provider-published search guide'},
+ 'v4-wildberries':{host:'t.me',path:'/s/rwb_press_service',authority:'RWB official press channel'},
+ 'v4-aliexpress':{host:'play.google.com',path:'/store/apps/details',query:{id:'ru.aliexpress.buyer'},authority:'official Google Play app listing'},
+ 'v4-taobao':{host:'data.alibabagroup.com',path:'/ecms-files/886023430/c330302f-bfdd-4c79-a5ac-614446292e68.pdf',hash:'#page=23',authority:'Alibaba Group annual report'},
+ 'v4-1688':{host:'play.google.com',path:'/store/apps/details',query:{id:'com.alibaba.lite'},authority:'official Google Play app listing'},
+ 'v4-amazon':{host:'www.aboutamazon.com',path:'/news/retail/how-to-use-amazon-lens',authority:'Amazon official corporate news'}
+});
+const normalizeHost=host=>host.toLowerCase().replace(/^www\\./,'');
+const sameProviderDomain=(home,source)=>{const h=normalizeHost(new URL(home).hostname),s=normalizeHost(new URL(source).hostname);return s===h||s.endsWith('.'+h)||h.endsWith('.'+s);};
+for(const row of pending){
+ const source=new URL(row.source),exception=OFFICIAL_HOST_EXCEPTIONS[row.id];
+ if(exception){
+  A.equal(source.hostname,exception.host,'official evidence host '+row.id);
+  A.equal(source.pathname,exception.path,'official evidence path '+row.id);
+  if(exception.hash)A.equal(source.hash,exception.hash,'official evidence document page '+row.id);
+  for(const [key,value] of Object.entries(exception.query||{}))A.equal(source.searchParams.get(key),value,'official evidence app package '+row.id);
+  A.ok(exception.authority,'authority rationale required '+row.id);
+ }else A.ok(sameProviderDomain(row.home,row.source),'evidence must be on provider domain or explicit official authority: '+row.id+' '+source.hostname);
+}
+A.deepEqual(pending.filter(row=>OFFICIAL_HOST_EXCEPTIONS[row.id]).map(row=>row.id).sort(),Object.keys(OFFICIAL_HOST_EXCEPTIONS).sort(),'all external authority exceptions must be explicitly pinned');
 });
 t('AliExpress, Taobao and 1688 now have official mobile evidence but remain research-only',()=>{
  const expected={
