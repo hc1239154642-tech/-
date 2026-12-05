@@ -2254,7 +2254,7 @@
       },
       "source": null,
       "state": "LEGACY_ONLY",
-      "proposed_destination": "docs/DEVELOPMENT-WORKFLOW.md",
+      "proposed_destination": "docs/legacy/main-1.19.31/docs/DEVELOPMENT-WORKFLOW.md",
       "disposition": "PRESERVE_LEGACY_DOCUMENT",
       "functional_status": "NOT_RUN"
     },
