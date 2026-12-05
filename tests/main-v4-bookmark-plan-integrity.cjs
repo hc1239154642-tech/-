@@ -20,5 +20,11 @@ async function rejectPlan(plan){let calls=0;let err;try{await D.dispatch(plan,{a
  await test('duplicate result remains rejected',async()=>{const out=await D.dispatch(p,{admit:async(t,go)=>go(),execute:async(t,plan)=>{const r=receipt(t,plan);return t.searchMode==='native'?{...r,sample:{...r.sample,items:[r.sample.items[0],r.sample.items[0]]}}:r}});A.deepEqual([out.completed,out.opened,out.failed],[0,1,1])});
  await test('changed keyword remains rejected',()=>A.equal(D.matches(p,rows,'different','selected-a-b'),false));
  await test('single target failure remains isolated',async()=>{const out=await D.dispatch(p,{admit:async(t,go)=>go(),execute:async(t,plan)=>{if(t.id==='a')throw Error('failed');return receipt(t,plan)}});A.deepEqual([out.completed,out.opened,out.failed],[0,1,1])});
+ for(const mode of ['queued','native-return','native-error','fallback-return','fallback-error'])await test('stale '+mode+' cannot publish or continue',async()=>{
+  let live=true,executed=0,admitted=0;
+  const plan=mode.startsWith('fallback')?D.build([rows[1],rows[0]],'tree','selected-a-b','main-v4-bookmark-task-0001',1000):p;
+  const out=await D.dispatch(plan,{isCurrent:()=>live,admit:async(t,go)=>{admitted++;if(mode==='queued')live=false;return go()},execute:async(t,plan)=>{executed++;live=false;if(mode.endsWith('error'))throw Error('late failure');return receipt(t,plan)}});
+  A.equal(admitted,1);A.equal(executed,mode==='queued'?0:1);A.equal(out.stopped,true);A.deepEqual([out.completed,out.opened,out.failed],[0,0,0]);A.equal(out.results.length,1);A.equal(out.results[0].status,'stale');A.equal(Object.hasOwn(out.results[0],'value'),false);
+ });
  console.log(`TOTAL ${pass}/${pass+fail} PASS (${process.version})`);process.exitCode=fail?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1});
