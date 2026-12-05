@@ -21,9 +21,9 @@ AUTHORIZED = {
     },
     'tests/network-admission-token-isolation.cjs': {
         'before': None,
-        'after': ('100644', '163deb3da73a586737d988448d082c4ea2530e3d'),
+        'after': ('100644', '056efc00ad6d0987230a061140896bdef9f15f4c'),
         'test': 'tests/network-admission-token-isolation.cjs',
-        'test_blob': ('100644', '163deb3da73a586737d988448d082c4ea2530e3d'),
+        'test_blob': ('100644', '056efc00ad6d0987230a061140896bdef9f15f4c'),
     },
     'tests/m153-dispatcher-uniqueness.cjs': {
         'before': ('100644', 'c60a1f83e541da2808dd1f608e56933c9cc405f8'),
