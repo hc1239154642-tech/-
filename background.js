@@ -43,15 +43,17 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,bookmarkSearch?512:240),
     engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
     engineRuns:(engines||[]).filter(engine=>engine?.id).map(engine=>({engineId:engine.id,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)})),
-    status:"started",count:0,openedCount:0,batch:Boolean(options.batch),itemCount:bookmarkSearch?bookmarkTargets.length:Number(options.itemCount)||1,bookmarkSearch,bookmarkTargets};
+    status:"started",count:0,openedCount:0,batch:Boolean(options.batch),itemCount:bookmarkSearch?bookmarkTargets.length:Number(options.itemCount)||1,bookmarkSearch,bookmarkTargets,...(options.batch===true&&Number.isSafeInteger(options.batchCreatedAt)&&options.batchCreatedAt>0?{batchCreatedAt:options.batchCreatedAt}:{})};
   return mutateSearchHistory(async()=>{
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
     const current=Array.isArray(searchHistory)?searchHistory:[];
-    if(current.some(item=>item?.id===taskId||item?.taskId===taskId)){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_CONFLICT");return false;}
+    if(options.batch===true&&current.some(item=>item?.id===taskId||item?.taskId===taskId))throw Error("BATCH_HISTORY_CREATE_CONFLICT");
+    if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
     const next=[record,...current].slice(0,30);
     await chrome.storage.local.set({searchHistory:next});
     const verify=await chrome.storage.local.get('searchHistory');
-    if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next)){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_NOT_CONFIRMED");return false;}
+    const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+    if(!Array.isArray(verify.searchHistory)||(options.batch===true?canonical(verify.searchHistory)!==canonical(next):JSON.stringify(verify.searchHistory)!==JSON.stringify(next))){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_NOT_CONFIRMED");return false;}
     return true;
   });
 }
@@ -3565,15 +3567,15 @@ async function batchSearch(engines, items, groupTitle = "批量搜图") {
   const queue=items;
   if(queue.some(item=>!item||typeof item.dataUrl!=="string"||!/^data:image\/(?:png|jpeg|webp|gif|bmp);base64,/i.test(item.dataUrl)||item.dataUrl.length>Math.ceil(5*1024*1024/3)*4+128))throw Error("批量图片上传副本无效或超过5 MiB");
   const taskId = crypto.randomUUID();
-  const task = { taskId, kind: "image", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, rotationInfo:safeRotationMetrics(item.rotationInfo), status: "pending", images: [], engineStatuses: {} })) };
+  const task = { taskId, batchHistoryVersion:1, kind: "image", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((item, index) => ({ index, fileName: item.fileName || `图片-${index + 1}.png`, sourceImage: item.dataUrl, rotationInfo:safeRotationMetrics(item.rotationInfo), status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
   const saved=await JingsouTaskDB.get(taskId);
-  if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="image"||saved.status!=="running"||saved.total!==task.total||
+  if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="image"||saved.batchHistoryVersion!==1||saved.status!=="running"||saved.total!==task.total||
      !Array.isArray(saved.results)||saved.results.length!==task.results.length||saved.results.some((row,i)=>row.index!==i||row.fileName!==task.results[i].fileName||row.sourceImage!==task.results[i].sourceImage)||
      JSON.stringify(saved.engines)!==JSON.stringify(task.engines))throw Error("BATCH_REFERENCE_WRITE_NOT_CONFIRMED");
   let historyPending=true;
   try{
-    await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length});
+    await saveSearchHistory(taskId,engines,queue[0]?.dataUrl||"","image",{batch:true,itemCount:queue.length,batchCreatedAt:task.createdAt});
     historyPending=false;
     const tab=await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
     if(!Number.isInteger(tab?.id))throw Error("BATCH_GALLERY_OPEN_NOT_CONFIRMED");
@@ -3594,15 +3596,15 @@ async function batchKeywordSearch(engines, keywords, groupTitle = "批量关键�
   const queue = (keywords || []).map((item) => String(item).trim()).filter(Boolean).slice(0, 50);
   if (!queue.length) throw new Error("没有有效关键词");
   const taskId = crypto.randomUUID();
-  const task = { taskId, kind: "keyword", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((keyword, index) => ({ index, fileName: keyword, sourceImage: keyword, status: "pending", images: [], engineStatuses: {} })) };
+  const task = { taskId, batchHistoryVersion:1, kind: "keyword", title: groupTitle, status: "running", current: 0, total: queue.length, engines, createdAt: Date.now(), updatedAt: Date.now(), results: queue.map((keyword, index) => ({ index, fileName: keyword, sourceImage: keyword, status: "pending", images: [], engineStatuses: {} })) };
   await saveBatchTask(task);
   const saved=await JingsouTaskDB.get(taskId);
-  if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="keyword"||saved.status!=="running"||saved.total!==task.total||
+  if(!saved||saved.taskId!==taskId||saved.createdAt!==task.createdAt||saved.kind!=="keyword"||saved.batchHistoryVersion!==1||saved.status!=="running"||saved.total!==task.total||
      !Array.isArray(saved.results)||saved.results.length!==task.results.length||saved.results.some((row,i)=>row.index!==i||row.fileName!==task.results[i].fileName||row.sourceImage!==task.results[i].sourceImage)||
      JSON.stringify(saved.engines)!==JSON.stringify(task.engines))throw Error("BATCH_KEYWORD_WRITE_NOT_CONFIRMED");
   let historyPending=true;
   try{
-    await saveSearchHistory(taskId,engines,queue.join("；"),"keyword",{batch:true,itemCount:queue.length});
+    await saveSearchHistory(taskId,engines,queue.join("；"),"keyword",{batch:true,itemCount:queue.length,batchCreatedAt:task.createdAt});
     historyPending=false;
     const tab=await chrome.tabs.create({ url: `${chrome.runtime.getURL("batch.html")}?task=${encodeURIComponent(taskId)}`, active: true });
     if(!Number.isInteger(tab?.id))throw Error("BATCH_GALLERY_OPEN_NOT_CONFIRMED");
@@ -3841,6 +3843,9 @@ async function updateBatchSearchHistory(taskId) {
   const matches=current.filter(row=>row?.id===taskId&&row.taskId===taskId&&row.batch===true);
   if(matches.length!==1)return false;
   const record=matches[0];
+  // New tasks cannot project into an older generation's history.
+  // Legacy records without bindings retain their existing ID-only behavior.
+  if((task.batchHistoryVersion===1||Object.hasOwn(record,'batchCreatedAt'))&&(!Number.isSafeInteger(task.createdAt)||task.createdAt<1||record.batchCreatedAt!==task.createdAt))return false;
   const count=task.results.reduce((sum,item)=>sum+(Array.isArray(item.images)?item.images.length:0),0);
   let status;
   if(task.status==="running")status="started";
@@ -3853,7 +3858,8 @@ async function updateBatchSearchHistory(taskId) {
   if(JSON.stringify(next)===JSON.stringify(current))return true;
   await chrome.storage.local.set({searchHistory:next});
   const read=await chrome.storage.local.get("searchHistory");
-  if(JSON.stringify(read.searchHistory)!==JSON.stringify(next))throw Error("BATCH_HISTORY_READBACK_FAILED");
+  const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
+  if(!Array.isArray(read.searchHistory)||canonical(read.searchHistory)!==canonical(next))throw Error("BATCH_HISTORY_READBACK_FAILED");
   return true;
  });
 }

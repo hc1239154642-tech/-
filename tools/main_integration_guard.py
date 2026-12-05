@@ -387,7 +387,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'f7f040a2b2d56f02509aff3301ecf6b689831511'),
+        'after': ('100644', 'a483f50a334f8d5866e1c9c4cde085d0a608d420'),
         'test': 'tests/main-v4-readiness-document-cross-review.cjs',
         'test_blob': ('100644', 'b9e476210ac60ce31419ab74b63c50208eabe437'),
     },
@@ -538,7 +538,7 @@ def check(ref):
             raise ValueError('previous product regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-input-batch-joint.cjs') != ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'):
         raise ValueError('prior input batch regression identity mismatch')
-    if candidate.get('tests/main-v4-batch-history-inheritance.cjs') != ('100644', '6ba829ad8eab5e533b22a40e698807e1403f2ea2'):
+    if candidate.get('tests/main-v4-batch-history-inheritance.cjs') != ('100644', 'ff28e7b8d6bc048577ce5f6975a4d911f0d8b8c5'):
         raise ValueError('batch history inheritance regression identity mismatch')
     if candidate.get('tests/main-v4-legacy-p-pagination.cjs') != ('100644', 'd23cf0a33f353942ec62040c2537e13012b4f392'):
         raise ValueError('legacy p pagination regression identity mismatch')

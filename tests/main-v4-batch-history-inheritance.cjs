@@ -82,5 +82,28 @@ async function run(status,results,{missing=false,lost=false}={}){
    A.equal(history.length,mode==='disabled'?0:1);if(mode==='disabled')A.equal(writes,0);
   }
  }
+
+ // Ignore object key order only, never array order, values or nested identity.
+ const reorder=v=>Array.isArray(v)?v.map(reorder):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().reverse().map(k=>[k,reorder(v[k])])):v;
+ for(const mode of ['reordered-keys','changed-value','reordered-array']){
+  let disk=[];
+  const storage={get:async key=>key==='historyEnabled'?{historyEnabled:true}:{searchHistory:reorder(disk)},
+   set:async value=>{disk=structuredClone(value.searchHistory);if(mode==='changed-value')disk[0].engineRuns[0].engineRunId='wrong';if(mode==='reordered-array')disk[0].engines.reverse();}};
+  const fn=new Function('chrome','createHistoryThumbnail','JingSouIdentity','mutateSearchHistory',source.slice(hs,he)+';return saveSearchHistory;')(
+   {storage:{local:storage}},async()=>'',{searchTaskId:x=>x,engineRunId:(x,y)=>x+y},f=>f());
+  if(mode==='reordered-keys')A.equal(await fn('task',[{id:'a'},{id:'b'}],'oak','keyword',{batch:true,batchCreatedAt:100}),true);
+  else await A.rejects(()=>fn('task',[{id:'a'},{id:'b'}],'oak','keyword',{batch:true,batchCreatedAt:100}),/BATCH_HISTORY_CREATE_NOT_CONFIRMED/);
+ }
+ for(const mode of ['matching','other-generation','unbound','legacy','legacy-vs-bound','reordered-keys','changed-value']){
+  const task={taskId:'task',createdAt:100,status:'done',results:[{status:'done',images:[{},{}]}],...(['legacy','legacy-vs-bound'].includes(mode)?{}:{batchHistoryVersion:1})};
+  const old={id:'task',taskId:'task',batch:true,status:'started',count:0,...(['unbound','legacy'].includes(mode)?{}:{batchCreatedAt:mode==='other-generation'||mode==='legacy-vs-bound'?99:100})};
+  let rows=[structuredClone(old)],writes=0;
+  const store={get:async()=>({searchHistory:mode==='reordered-keys'?reorder(rows):structuredClone(rows)}),set:async value=>{writes++;rows=structuredClone(value.searchHistory);if(mode==='changed-value')rows[0].count=99;}};
+  const fn=new Function('mutateSearchHistory','JingsouTaskDB','chrome',source.slice(start,end)+';return updateBatchSearchHistory;')(f=>f(),{get:async()=>task},{storage:{local:store}});
+  if(mode==='changed-value'){await A.rejects(()=>fn('task'),/BATCH_HISTORY_READBACK_FAILED/);continue;}
+  const allowed=['matching','legacy','reordered-keys'].includes(mode);
+  A.equal(await fn('task'),allowed);A.equal(writes,allowed?1:0);
+  if(allowed)A.equal(rows[0].count,2);else A.deepEqual(rows,[old]);
+ }
  console.log('PASS batch history state/count inheritance, partial results, deleted history, lost write and save entry wiring');
 })().catch(e=>{console.error(e);process.exitCode=1;});
