@@ -8,7 +8,16 @@
   const TERMINAL=new Set(["completed","interrupted","canceled"]);
   const clean=(v,max=140)=>String(v??"").replace(/https?:\/\/\S+/gi,"[URL_REDACTED]").replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]").replace(/[\r\n\t]/g," ").slice(0,max);
   const num=v=>Math.max(0,Number.isFinite(Number(v))?Number(v):0);
+  function validDownloadId(value){
+    if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value))value=Number(value);
+    return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
+  }
   function logicalKey(r){
+    // Display fields are redacted/truncated; they are not a lossless identity.
+    if(typeof r.identityHash==='string'&&/^[a-f0-9]{64}$/i.test(r.identityHash))
+      return JSON.stringify(['sha256',r.identityHash.toLowerCase()]);
+    // Malformed nonempty hashes cannot be treated as trusted legacy identities.
+    if(r.identityHash!=null&&r.identityHash!=='')return JSON.stringify(['unconfirmed-attempt',Number(r.id)]);
     return JSON.stringify([clean(r.taskId),clean(r.resultId)]);
   }
   // Verification is evidence for the current download baseline, not
@@ -28,7 +37,7 @@
     const groups=new Map();
     const source=Object.values(audit&&typeof audit==="object"?audit:{});
     for(const r of source){
-      if(!r||!Number.isInteger(Number(r.id))||!r.resultId)continue;
+      if(!r||!validDownloadId(r.id)||!r.resultId)continue;
       const key=logicalKey(r);
       if(!groups.has(key))groups.set(key,{key,taskId:clean(r.taskId),resultId:clean(r.resultId),
         qualityIntent:clean(r.requestedQuality||"original"),attempts:[]});
