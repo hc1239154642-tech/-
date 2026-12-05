@@ -10,8 +10,9 @@
 - Manifest：MV3（`manifest_version: 3`）
 - 运行文件：204
 - ZIP：`JingSou-consolidated-local-test.zip`
-- ZIP 大小：8,847,954 bytes（约 8.85 MB）
-- SHA-256：`06b13827fd9cba690e393a79de13e9db120afa47f231b222beeb0baef67ecbc2`
+- ZIP 大小：目标为 204 个运行文件、约 8.85 MB；每次构建的精确字节数和 SHA-256 以最新成功 Actions artifact 内的 `BUILD-IDENTITY.json` 为准，不从历史报告复制固定哈希。
+- 历史参考包（Run `47518882127`）：8,847,954 bytes，SHA-256 `06b13827fd9cba690e393a79de13e9db120afa47f231b222beeb0baef67ecbc2`。
+- 打包修复复测（Run `47520679330`）：已排除根目录交接文档，204 个运行文件、8,847,955 bytes，ZIP CRC/逐项回读 PASS；当次身份测试因把字面量 `HEAD` 与完整 SHA 比较而误报，已修正测试脚本，不能将该次失败归因于插件包。
 - 构建基线：`958b006b004d6ff05dde6dcc06ba3e6295ca626b`
 - 精确合并检出构建提交：`9eff80b19ccc4f2bbe93608daeb861b8609ac404`
 - 构建树：`c449d350cd683199c41f53832a93961ab4e43232`
@@ -36,15 +37,17 @@
 
 - 文档提交后的复核工作流：Run `47519712685`（对交接文档提交触发；开始时为 in_progress，必须刷新最终状态，不得继承前一轮结论）。
 
-最新完整工作流：
-[Main V4 initial integration admission｜Run 47518882127](https://github.com/hc1239154642-tech/-/actions/runs/47518882127)
+最近已完成的源码回归工作流：
+[Main V4 initial integration admission｜Run 47520679330](https://github.com/hc1239154642-tech/-/actions/runs/47520679330)
+
+该次 CJS 316/316、Yandex 合成回执、Python/DOM、Chromium 离线交互均通过；打包内容已回到 204 文件并通过 CRC/逐项回读。身份测试误报（`HEAD` 未解析）已在后续提交修复，最终准入仍因 I01–I12 缺少规定的人工/宿主证据而阻断。后续新会话必须刷新更晚的 workflow run。
 
 - CJS 差分回归：当前 316/316；保留通过 176、同测试恢复 2、变更测试通过 49、新增测试通过 89；新失败 0、缺失测试 0。
 - Bing / Google Lens 上下文恢复：新增 CJS 测试通过。覆盖唯一结果身份、文档替换拒绝、缺少最终发布校验时 fail-closed；不是实际 Bing/Google 网站验收。
 - Pinterest 续页性能：新增 CJS 测试通过。Pinterest 续页采用单视口增量采集，等待上限 4 × 450ms；Bing 原有等待策略保持 5 × 650ms。不是 Pinterest 实站多页耗时验收。
 - 图片准备尺寸证据：7 项 CJS 断言通过，覆盖原图/上传副本尺寸、字节数、JPEG 元数据、超大解码拒绝和缺少解码器时 fail-closed。
 - Yandex TR：97 结果回执校验器使用合成 fixture 通过；CI 明确没有重放原始 97 卡片语料，也没有 Windows Chrome 实站验收。
-- 学习台/网页标记器：当前离线 DOM 与交互测试通过，包括标记工作台与录制分离、统一控制组；CJS 还覆盖同站文档导航后的暂停/恢复及停止后对已记录文档重新分析。以上仍是隔离 Chromium/模拟 transport，不等于 Windows 原生扩展跨标签验收或正式规则交接验收。
+- 学习台/网页标记器：当前离线 DOM 与交互测试通过，包括标记工作台与录制分离、统一控制组；CJS 覆盖同站文档导航后的暂停/恢复及停止后对已记录文档重新分析。以上仍是隔离 Chromium/模拟 transport，不等于 Windows 原生扩展跨标签验收或正式规则交接验收。
 - 统一引擎管理：两个管理页面均通过离线 DOM 测试；144 个独立 ID，104 正式 + 40 候选分离。
 - Chromium：本地文件选择、拖放、多图任务、图库身份/选择状态和 IndexedDB 下载校验测试通过；provider traffic 为 0，不是实际第三方网站下载验收。
 

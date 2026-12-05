@@ -17,13 +17,13 @@ AUTHORIZED = {
         'before': ('100644', '6b55026bd353b5a3e3bf3b856da4bbda94a701d0'),
         'after': ('100644', '1a394bdc0e1b04c87219aadad481b9d16b9dca80'),
         'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', '6f03438e262549ca48dd994a197e1a28e1510a6c'),
+        'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
     'tests/build-archive-identity.py': {
         'before': ('100644', '9fe7551c71498db45f1090cf84182c038ad1484f'),
-        'after': ('100644', '6f03438e262549ca48dd994a197e1a28e1510a6c'),
+        'after': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
         'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', '6f03438e262549ca48dd994a197e1a28e1510a6c'),
+        'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
     'tests/m148-photo-evidence-sync.cjs': {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),
@@ -593,7 +593,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '38d799fd7633ba959685074272eb643e7dd8930a'),
         'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', '6f03438e262549ca48dd994a197e1a28e1510a6c'),
+        'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
 
 }

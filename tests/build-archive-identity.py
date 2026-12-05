@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 archive = Path(sys.argv[1])
-expected_commit = sys.argv[2]
+expected_commit = subprocess.check_output(["git", "rev-parse", sys.argv[2] + "^{commit}"], text=True).strip()
 assert archive.is_file(), f"archive missing: {archive}"
 with zipfile.ZipFile(archive) as z:
     assert z.testzip() is None, "ZIP CRC failure"
