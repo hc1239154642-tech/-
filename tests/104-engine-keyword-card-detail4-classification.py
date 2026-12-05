@@ -13,5 +13,5 @@ assert not m.m.allowed_request("flickr","GET","https://live.staticflickr.com/pho
 assert not m.m.allowed_request("flickr","GET","https://evil.test/")
 src=p.read_text(encoding="utf8")
 for forbidden in [".click(",".fill(",".press(",".set_input_files(",".scroll(",".scrollTo(","page.content(","page.screenshot(","document.cookie","localStorage","sessionStorage","innerHTML","outerHTML"]):assert forbidden not in src,forbidden
-for required in ["data-photo-id","data-photo-url","aria-controls","aria-expanded","photo.gne","categoryLinks","photoRoutes","moreButtons","same-host HTTPS GET","paginationEvidenceVerified"]:assert required in src,required
+for required in ["data-photo-id","data-photo-url","aria-controls","aria-expanded","photo.gne","categoryLinks","photoRoutes","tilePhotoRoutes","moreButtons","same-host HTTPS GET","paginationEvidenceVerified"]:assert required in src,required
 print("PASS M158 exact-target, same-host GET, Flickr identity, PaulGo category and no-interaction contract")

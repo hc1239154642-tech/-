@@ -32,7 +32,7 @@ async def inspect(browser,target):
    const sameOrigin=p=>{try{return new URL(p).origin===location.origin}catch{return false}};
    const DATA_KEYS=new Set(['data-photo-id','data-photoid','data-photo-url','data-owner-id','data-owner','data-id','data-testid','data-test-id','data-view-id','data-action']);
    const attrs=e=>{const out={};for(const a of [...e.attributes])if(['id','class','role','title','aria-label','aria-controls','aria-expanded','type','name'].includes(a.name)||DATA_KEYS.has(a.name)){const value=a.name==='data-photo-url'?safe(a.value):String(a.value||'');out[a.name]=String(value||'').slice(0,120);}return out;};
-   const chain=e=>{const rows=[];for(let n=e,depth=0;n&&depth<6;n=n.parentElement,depth++){const links=[...n.querySelectorAll('a[href]')].slice(0,8).map(a=>({path:safe(a.href),label:String(a.innerText||a.getAttribute('aria-label')||a.title||'').trim().slice(0,70)})).filter(x=>x.path&&sameOrigin(x.path));rows.push({depth,tag:n.tagName,attrs:attrs(n),textLength:String(n.innerText||'').length,links});}return rows;};
+   const chain=e=>{const rows=[];for(let n=e,depth=0;n&&depth<6;n=n.parentElement,depth++){const links=[...n.querySelectorAll('a[href]')].slice(0,8).map(a=>({path:safe(a.href),label:String(a.innerText||a.getAttribute('aria-label')||a.title||'').trim().slice(0,70)})).filter(x=>x.path&&sameOrigin(x.path));rows.push({depth,tag:n.tagName,attrs:attrs(n),directHref:n.matches?.('a[href]')?safe(n.href):'',textLength:String(n.innerText||'').length,links});}return rows;};
    const buttonInfo=(b)=>({tag:b.tagName,attrs:attrs(b),label:String(b.innerText||b.getAttribute('aria-label')||b.title||'').trim().slice(0,80),disabled:b.disabled===true||b.getAttribute('aria-disabled')==='true',ancestorChain:chain(b)});
    const sameOriginLinks=[...document.querySelectorAll('a[href]')].filter(visible).map(a=>({path:safe(a.href),label:String(a.innerText||a.getAttribute('aria-label')||a.title||'').replace(/\s+/g,' ').trim().slice(0,90),attrs:attrs(a)})).filter(x=>x.path&&sameOrigin(x.path));
    const forms=[...document.forms].filter(visible).slice(0,12).map(f=>({action:(()=>{const p=safe(f.action);return sameOrigin(p)?p:''})(),method:(f.method||'get').toUpperCase(),attrs:attrs(f),inputs:[...f.querySelectorAll('input,select,textarea')].slice(0,24).map(x=>({tag:x.tagName,name:x.name||'',type:x.type||'',attrs:attrs(x),optionLabels:x.tagName==='SELECT'?[...x.options].slice(0,12).map(o=>o.textContent.trim().slice(0,50)):[]}))}));
@@ -48,14 +48,15 @@ async def inspect(browser,target):
    const moreButtons=buttons.filter(b=>/^more$/i.test(String(b.innerText||b.getAttribute('aria-label')||b.title||'').trim())).slice(0,8).map(buttonInfo);
    const scriptHints={photoGne:0,photoPath:0,photoId:0,ownerId:0};
    for(const script of [...document.scripts].filter(x=>!x.src).slice(0,60)){const t=script.textContent||'';scriptHints.photoGne+=(t.match(/photo\.gne/g)||[]).length;scriptHints.photoPath+=(t.match(/\/photos\//g)||[]).length;scriptHints.photoId+=(t.match(/photo[_-]?id/ig)||[]).length;scriptHints.ownerId+=(t.match(/owner[_-]?id/ig)||[]).length;}
+   const tilePhotoRoutes=tiles.flatMap(tile=>tile.ancestorChain.map(x=>x.directHref).filter(path=>/\/photos\/[^/]+\/\d+|\/photo\.gne/i.test(path)));
    const resultRoot=document.querySelector('.search-photos-results');
-   return {titleLength:String(document.title||'').length,bodyTextLength:String(document.body?.innerText||'').length,visibleImageCount:[...document.images].filter(visible).length,categoryLinks,forms,nextButtons,photoRoutes,tiles,moreButtons,resultRoot:resultRoot?{attrs:attrs(resultRoot),textLength:String(resultRoot.innerText||'').length,chain:chain(resultRoot)}:null,scriptHints};
+   return {titleLength:String(document.title||'').length,bodyTextLength:String(document.body?.innerText||'').length,visibleImageCount:[...document.images].filter(visible).length,categoryLinks,forms,nextButtons,photoRoutes,tilePhotoRoutes,tiles,moreButtons,resultRoot:resultRoot?{attrs:attrs(resultRoot),textLength:String(resultRoot.innerText||'').length,chain:chain(resultRoot)}:null,scriptHints};
   }""",eid)
   out.update(detail)
   if eid=="paulgo":
    out["classification"]="IMAGE_CATEGORY_LINK_CANDIDATE" if detail.get("categoryLinks") else "GENERAL_WEB_RESULTS_ONLY"
   else:
-   out["classification"]="PHOTO_DETAIL_LINKS_FOUND" if detail.get("photoRoutes") else "PHOTO_TILES_WITHOUT_DETAIL_LINK"
+   out["classification"]="PHOTO_DETAIL_LINKS_FOUND" if detail.get("tilePhotoRoutes") else "PHOTO_TILES_WITHOUT_DETAIL_LINK"
    if detail.get("moreButtons"):out["paginationCandidate"]="MORE_BUTTON_UNVERIFIED"
   out["status"]="DETAIL_INSPECTED"
  except Exception as exc:
