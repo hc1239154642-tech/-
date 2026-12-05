@@ -6,6 +6,7 @@ function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {
 (async()=>{
  const data={},held=new Set(),queues=new Map(),registered=deferred(),sleepGate=deferred();
  const locks={request:async(name,options,callback)=>{
+  if(typeof options==='function'){callback=options;options=undefined;}
   if(name.startsWith('jingsou:recovery-network-slot:'))return callback(null);
   if(options?.ifAvailable){if(held.has(name))return callback(null);held.add(name);try{return await callback({name});}finally{held.delete(name);}}
   const previous=queues.get(name)||Promise.resolve();let release;const gate=new Promise(r=>release=r),tail=previous.then(()=>gate);queues.set(name,tail);await previous;held.add(name);
