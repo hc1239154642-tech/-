@@ -5,6 +5,9 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 learner_css=(root/'resource/learner.css').read_text()
 hub_css=(root/'resource/hub.css').read_text()
+hub_js=(root/'resource/hub.js').read_text()
+assert "const d=elem('details'),title=elem('summary',site.title)" in hub_js, 'collector rules must be collapsed per site by default'
+assert "const d=elem('details'),summary=elem('summary',n.title)" in hub_js, 'search URL rules must be collapsed per site by default'
 assert re.search(r'\.resource-workspace\{display:grid;grid-template-columns:minmax\(230px,280px\) minmax\(0,1fr\)',hub_css), 'resource hub must use bounded responsive two-pane layout'
 assert re.search(r'\.learner-workspace\{display:block;grid-template-columns:minmax\(0,1fr\)',learner_css), 'learner workspace must override inherited hub main grid'
 source=Path(os.environ.get('JINGSOU_COLLECTOR_SOURCE',root/'resource/collector.js'))
