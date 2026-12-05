@@ -389,7 +389,7 @@ AUTHORIZED = {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
         'after': ('100644', 'a549b9196c1868a2365788e6a03e9e1bdfe09248'),
         'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', 'd6adb316f55ad6fa4fcecaa506b5bce96a71c77f'),
+        'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
@@ -549,9 +549,9 @@ AUTHORIZED = {
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
-        'after': ('100644', 'd6adb316f55ad6fa4fcecaa506b5bce96a71c77f'),
+        'after': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
         'test': 'tests/104-engine-catalog-parity.cjs',
-        'test_blob': ('100644', 'd6adb316f55ad6fa4fcecaa506b5bce96a71c77f'),
+        'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
     },
 }
 PINS = {'archive/v4.0.0.28-ad-run556': SOURCE,
