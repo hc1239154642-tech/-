@@ -544,6 +544,8 @@ def check(ref):
         raise ValueError('legacy p pagination regression identity mismatch')
     if candidate.get('tests/main-v4-recording-source-history.cjs') != ('100644', '77ba98627103d030e98f690d042e2481e3f2ec8d'):
         raise ValueError('recording source history regression identity mismatch')
+    if candidate.get('tests/main-v4-image-recording-history-joint.cjs') != ('100644', 'c806090f167463c83816d682e528b1e704bca1e4'):
+        raise ValueError('image recording history joint regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

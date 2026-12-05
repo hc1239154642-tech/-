@@ -55,3 +55,8 @@ Added tests execute real archive save/read/revision functions with injected stor
 Cross-scope archive export previously discarded each capture's sourceReference. joinActionArchives now retains the validated source reference independently on each capture, including mixed old/new archives. Manual-unverified transitions and read-only recovery remain explicit.
 
 Recording startup now snapshots the gallery source before asynchronous stored-source verification, then rejects changed source fields or target ID/URL before creating the session. This prevents the checked old image from being replaced with another image's identity while awaiting storage. The production binding block is executed in the regression with stable input, changed image identity, changed tab and unrelated target cases. Existing archive and recording-control suites pass alongside the source-history regression.
+
+
+### Batch 2 gallery/learner/archive/history joint regression
+
+The new joint regression seeds a persisted image task, an existing collected card and its history row, then executes actual gallery evidence reading, selection-token storage/readback, source-reference validation and recording archive storage/readback. The restored source resolves to the same input reference, result ID and engine ID, and its task ID matches the original history row. Changing the stored gallery generation makes the old reference unreadable. The fixture starts at persisted gallery output and does not perform live search or native tab recording. Windows Chrome and real provider steps remain in the unified host checklist.
