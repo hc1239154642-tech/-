@@ -72,7 +72,7 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
  await t('actual gallery card tries verified original then falls back to preview on load error',()=>{A.match(cardSource,/const imageSources=galleryCardImageSources\(image\)/);A.match(cardSource,/imageSourceIndex\+1<imageSources\.length/);A.match(cardSource,/if\(imageSources\[0\]\)img\.src=imageSources\[0\]/);});
   const loadStart=gallery.indexOf('  img.addEventListener("load", () => {');
   const loadBodyStart=loadStart+'  img.addEventListener("load", () => {'.length;
-  const loadEnd=gallery.indexOf('\\n  });',loadStart);
+  const loadEnd=gallery.indexOf('\n  });',loadStart);
   A.ok(loadStart>=0&&loadEnd>loadBodyStart,'actual gallery image load handler exists');
   const loadBody=gallery.slice(loadBodyStart,loadEnd);
   const runImageLoad=new Function(
