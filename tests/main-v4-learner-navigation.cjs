@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('resource/learner.html','utf8'),s=fs.readFileSync('resource/learner.js','utf8');
-const start=s.indexOf('function openLearningNavigationTarget('),end=s.indexOf("document.querySelector('.learner-quicknav')",start);
+const start=s.indexOf('function openLearningNavigationTarget('),end=s.indexOf("const learnerQuicknav=",start);
 A.ok(start>=0&&end>start);const ctx=vm.createContext({});vm.runInContext(s.slice(start,end),ctx);
 const root={tagName:'MAIN'},outer={tagName:'DETAILS',open:false,parentElement:root},inner={tagName:'DETAILS',open:false,parentElement:outer},target={parentElement:inner};
 A.equal(ctx.openLearningNavigationTarget(target),true);A.equal(outer.open,true);A.equal(inner.open,true);
