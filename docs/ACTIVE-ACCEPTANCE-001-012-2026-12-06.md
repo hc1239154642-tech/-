@@ -689,3 +689,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 下一步按新日志区分：页面异常/缺少依赖→修正测试夹具装载；无异常但加载慢→核对真实初始化阶段与耗时后才调整等待条件；资源库校验失败→保留完整状态错误并修复对应输入/夹具。禁止直接把 7 秒改大掩盖错误。
 - I01–I12 `review_evidence` 仍全部为空；本次仅修复测试诊断可观测性，不改变业务源码，不宣称八步端到端已通过。Windows Chrome、真实网站上传/结果采集及独立审查仍 NOT_RUN；PR 保持 Draft / TEST-ONLY，不合并、不发布、不清理历史 refs。
 - Skill V1.9.2 预检继续复用 ANTI-FAIL-06/13、ANTI-START-03/07/11、ANTI-DELIVERY-13；NEW_ANTI_PATTERN=NONE。
+
+
+## 2026-12-07｜正式执行 DOM 诊断夹具自身错误更正
+
+- 精确 Run [47671084434](https://github.com/hc1239154642-tech/-/actions/runs/47671084434)：预检 10/10、试运行 15/15、默认正式流程 15/15 通过；`WF_POST=1 WF_PAGE=1` 第二次正式 DOM 初始化仍在 7 秒等待超时。上一提交的诊断没有实际安装 pageerror/console 监听器：原因是测试把 `page.set_content(html)` 写在一行内，补丁锚点误含行首空格，替换未命中；诊断 except 随后因 `page_errors` 未定义报 NameError。该错误属于诊断夹具本身，不是产品源码。
+- 本次已按真实单行语句重新插入监听器，并保持超时诊断输出；同步更新 formal DOM 测试的精确 Blob pin。before 仍是原 V4 baseline `be53dd84d2c51acd9635b7c64968bc2b56afa0d8`，不伪造新增文件身份。
+- 下一次精确 HEAD CI 将给出 `WORKFLOW_FORMAL_INIT_DIAGNOSTICS`。在拿到它之前，不改产品初始化、不加长 timeout、不把失败归因于 POST/分页。其余独立支线继续按当前证据推进。
