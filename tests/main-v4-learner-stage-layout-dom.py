@@ -1,0 +1,33 @@
+"""Regression: learning workbench five-stage layout, responsive navigation and compact panels."""
+from pathlib import Path
+import os, re
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+html = (root / "resource/learner.html").read_text(encoding="utf-8")
+css = (root / "resource/learner.css").read_text(encoding="utf-8")
+html = re.sub(r'<script\\b[^>]*>.*?</script>|<link\\b[^>]*>', '', html, flags=re.S | re.I)
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(
+        executable_path=os.environ.get("JINGSOU_CHROMIUM") or None,
+        args=["--no-sandbox"],
+    )
+    page = browser.new_page(viewport={"width": 1365, "height": 900})
+    page.set_content(html)
+    page.add_style_tag(content=css)
+    nav = page.locator(".learner-quicknav")
+    assert nav.count() == 1
+    assert nav.locator("a[data-step]").count() == 5
+    assert nav.evaluate("e => getComputedStyle(e).display === 'grid'")
+    desktop_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
+    assert desktop_columns == 5, f"expected five desktop columns, got {desktop_columns}"
+    assert page.locator("#learnerRecordingPanel").evaluate("e => !e.open")
+    assert page.locator("#learnerMarkerPanel").evaluate("e => !e.open")
+    assert page.locator("#learnerControlHint").is_visible()
+    page.set_viewport_size({"width": 390, "height": 844})
+    mobile_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
+    assert mobile_columns == 2, f"expected two mobile columns, got {mobile_columns}"
+    print("PASS five-stage navigation, collapsed recording/marker panels and responsive layout", flush=True)
+    browser.close()
+print("TOTAL 1 learner-stage layout DOM regression PASS; local HTML/CSS only")
