@@ -1,0 +1,81 @@
+"""Local-only user attachment manager: IndexedDB persistence, bounds, export and delete."""
+from pathlib import Path
+import json, os, re
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parents[1]
+html=(root/"resource/learner.html").read_text(encoding="utf-8")
+css=(root/"resource/learner.css").read_text(encoding="utf-8")
+script=(root/"resource/learner-attachments.js").read_text(encoding="utf-8")
+html=re.sub(r'<script[^>]*>.*?</script>|<link[^>]*>','',html,flags=re.S|re.I)
+for forbidden in ["fetch(","XMLHttpRequest","FileReader",".arrayBuffer(","chrome.runtime.sendMessage"]:
+ assert forbidden not in script,f"attachment controller must not use {forbidden}"
+assert "MAX_FILES=20" in script and "MAX_FILE_BYTES=10*1024*1024" in script
+assert "MAX_TOTAL_BYTES=100*1024*1024" in script
+assert "jingsou-learner-attachments-v1" in script
+assert "restoreSupported:false" in script and "contentIncluded:false" in script
+with sync_playwright() as p:
+ browser=p.chromium.launch(executable_path=os.environ.get("JINGSOU_CHROMIUM") or None,args=["--no-sandbox"])
+ page=browser.new_page(accept_downloads=True)
+ external_requests=[]
+ def route_local(route):
+  if route.request.is_navigation_request():route.fulfill(status=200,content_type="text/html",body=html)
+  else:external_requests.append(route.request.url);route.abort()
+ page.route("**/*",route_local)
+ page.goto("http://127.0.0.1:8765/learner.html")
+ page.add_style_tag(content=css);page.add_script_tag(content=script)
+ page.wait_for_function("document.querySelector('#learnerAttachmentStatus') && document.querySelector('#learnerAttachmentStatus').textContent.includes('尚未添加附件')")
+ assert page.locator("#learnerAdvancedTools").evaluate("e => !e.open")
+ assert page.locator("#learnerAttachmentPanel").evaluate("e => !e.open")
+ assert page.locator("#learnerAttachmentPanel").evaluate("e => !!e.closest('#learnerAdvancedTools')")
+ page.locator("#learnerAdvancedTools > summary").click();page.locator("#learnerAttachmentPanel > summary").click()
+ page.locator("#learnerAttachmentInput").set_input_files([
+  {"name":"brief.pdf","mimeType":"application/pdf","buffer":b"%PDF-1.7\nlocal evidence"},
+  {"name":"notes.md","mimeType":"text/markdown","buffer":b"# local notes\n"},
+  {"name":"run.exe","mimeType":"application/octet-stream","buffer":b"MZ"}])
+ page.wait_for_function("document.querySelectorAll('#learnerAttachmentList > li').length === 2")
+ status=page.locator("#learnerAttachmentStatus").inner_text()
+ assert "run.exe" in status and "不支持的文件类型" in status
+ print("PASS allowed types, rejected executable, explicit user selection and local-only storage",flush=True)
+ page.reload();page.add_style_tag(content=css);page.add_script_tag(content=script)
+ page.wait_for_function("document.querySelectorAll('#learnerAttachmentList > li').length === 2")
+ page.locator("#learnerAdvancedTools > summary").click();page.locator("#learnerAttachmentPanel > summary").click()
+ print("PASS attachment metadata and file blobs persist across page reload",flush=True)
+ pdf_row=page.locator("#learnerAttachmentList > li").filter(has_text="brief.pdf")
+ with page.expect_download() as download_info:pdf_row.locator("button[data-action='download']").click()
+ download=download_info.value
+ assert download.suggested_filename=="brief.pdf"
+ with open(download.path(),"rb") as stream:assert stream.read()==b"%PDF-1.7\nlocal evidence"
+ print("PASS individual download preserves the original selected bytes",flush=True)
+ with page.expect_download() as manifest_info:page.locator("#learnerAttachmentExportIndex").click()
+ manifest_download=manifest_info.value
+ manifest=json.loads(Path(manifest_download.path()).read_text(encoding="utf-8"))
+ assert manifest["format"]=="jingsou-learner-attachment-index"
+ assert manifest["contentIncluded"] is False and manifest["restoreSupported"] is False
+ assert {row["name"] for row in manifest["attachments"]}=={"brief.pdf","notes.md"}
+ assert all("blob" not in row and "content" not in row for row in manifest["attachments"])
+ print("PASS JSON index exports metadata only and never embeds attachment content",flush=True)
+ page.on("dialog",lambda dialog:dialog.accept())
+ notes_row=page.locator("#learnerAttachmentList > li").filter(has_text="notes.md")
+ notes_row.locator("button[data-action='delete']").click()
+ page.wait_for_function("document.querySelectorAll('#learnerAttachmentList > li').length === 1")
+ assert "notes.md" not in page.locator("#learnerAttachmentList").inner_text()
+ print("PASS individual delete removes the selected local record",flush=True)
+ page.locator("#learnerAttachmentInput").set_input_files({"name":"oversize.pdf","mimeType":"application/pdf","buffer":b"x"*(10*1024*1024+1)})
+ page.wait_for_function("document.querySelector('#learnerAttachmentStatus').textContent.includes('单个附件超过 10 MiB 限制')")
+ assert page.locator("#learnerAttachmentList > li").count()==1
+ print("PASS per-file size limit rejects oversized content without storing it",flush=True)
+ page.locator("#learnerAttachmentClear").click()
+ page.wait_for_function("document.querySelectorAll('#learnerAttachmentList > li').length === 0")
+ many=[{"name":f"file-{i:02d}.txt","mimeType":"text/plain","buffer":f"attachment {i}".encode()} for i in range(21)]
+ page.locator("#learnerAttachmentInput").set_input_files(many)
+ page.wait_for_function("document.querySelectorAll('#learnerAttachmentList > li').length === 20")
+ assert "最多 20 个附件" in page.locator("#learnerAttachmentStatus").inner_text()
+ print("PASS 20-file count limit rejects the 21st file",flush=True)
+ page.locator("#learnerAttachmentClear").click()
+ page.wait_for_function("document.querySelectorAll('#learnerAttachmentList > li').length === 0")
+ assert page.locator("#learnerAttachmentClear").is_disabled()
+ assert page.locator("#learnerAttachmentExportIndex").is_disabled()
+ assert not external_requests,f"attachment flow attempted external requests: {external_requests}"
+ print("PASS clear-all, empty-state controls and zero external requests",flush=True)
+ browser.close()
+print("TOTAL 1 local-only attachment DOM regression PASS; no external service or upload")

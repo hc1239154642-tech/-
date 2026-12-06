@@ -39,3 +39,14 @@
 .learner-advanced-details{margin:10px 0;border:1px solid #dfe6ef;border-radius:8px;background:#fbfcfe}
 .learner-advanced-details>summary{padding:8px 10px;cursor:pointer;color:#3f526a;font-size:12px;font-weight:600}
 .learner-advanced-details[open]>summary{border-bottom:1px solid #e8edf3}
+
+.learner-attachment-panel>p{margin:8px 10px;color:#61748b;font-size:10px;line-height:1.55}
+.learner-attachment-toolbar{display:flex;gap:6px;flex-wrap:wrap}
+.learner-attachment-list{display:grid;gap:6px;list-style:none;margin:8px 0;padding:0}
+.learner-attachment-item{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;padding:8px 9px;border:1px solid #e1e8f0;border-radius:7px;background:#fff}
+.learner-attachment-info{display:grid;gap:2px;flex:1;min-width:180px;overflow-wrap:anywhere}
+.learner-attachment-info strong{font-size:11px;color:#344b65}
+.learner-attachment-info small{font-size:10px;color:#77879a}
+.learner-attachment-actions{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.learner-attachment-actions button{margin:0}
+@media(max-width:650px){.learner-attachment-item{align-items:flex-start}.learner-attachment-actions{width:100%;margin-left:0}}

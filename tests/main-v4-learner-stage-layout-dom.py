@@ -30,6 +30,10 @@ with sync_playwright() as p:
     assert page.locator("#learnerRevisionHistoryPanel").evaluate("e => !e.open")
     assert page.locator("#learnerAdvancedTools").evaluate("e => !e.open")
     assert page.locator("#learnerPageDraftManagement").evaluate("e => !e.open")
+    assert page.locator("#learnerAttachmentPanel").evaluate("e => !e.open")
+    assert page.locator("#learnerAttachmentPanel").evaluate("e => !!e.closest('#learnerAdvancedTools')")
+    assert page.locator("#learnerAttachmentInput").get_attribute("multiple") is not None
+    assert page.locator("#learnerAttachmentList").evaluate("e => getComputedStyle(e).display === 'grid'")
     assert page.locator("#learnerControlHint").is_visible()
     page.set_viewport_size({"width": 390, "height": 844})
     mobile_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")

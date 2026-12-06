@@ -58,4 +58,10 @@ A.match(disabled.title,/选择已打开的网页/);A.match(disabled.title,/确�
 A.equal(preserved.title,'existing specific guidance');
 disabledRows=[];enabledRows=[disabled];hintContext.updateDisabledControlHints(false,true,false);
 A.equal(disabled.title,'');A.equal(disabled.attrs['aria-description'],undefined);A.equal(disabled.dataset.learnerAutoHint,undefined);
-console.log('PASS quick navigation, five-stage structure and disabled-control prerequisite hints');
+A.ok(html.includes('id="learnerAttachmentPanel"')&&html.includes('id="learnerAttachmentInput"'),'user attachments are present as a separate optional local panel');
+A.match(html,/<input id="learnerAttachmentInput" type="file" multiple accept=/);
+A.ok(html.includes('<script src="learner-attachments.js"></script>'),'local attachment controller is loaded after the learner workbench');
+const attachmentSource=fs.readFileSync('resource/learner-attachments.js','utf8');
+A.ok(attachmentSource.includes('MAX_FILES=20')&&attachmentSource.includes('MAX_FILE_BYTES=10*1024*1024')&&attachmentSource.includes('MAX_TOTAL_BYTES=100*1024*1024'),'attachment count and storage limits are explicit');
+A.doesNotMatch(attachmentSource,/fetch\s*\(|XMLHttpRequest|FileReader|arrayBuffer\s*\(|chrome\.runtime\.sendMessage/,'attachments are stored as local blobs without parsing or external upload');
+console.log('PASS quick navigation, five-stage structure, disabled-control hints and local-only attachment contract');
