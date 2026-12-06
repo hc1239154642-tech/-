@@ -79,8 +79,10 @@ async function exercise(G,B,A){
   const img={isConnected:variant!=='detached',naturalWidth:300,naturalHeight:200},size={textContent:'initial'},badge={},card={classList:{remove(){}}};let rendered=0,reported=0;
   const src=cut(G,'img.addEventListener("load", () => {','if(imageSources[0])img.src=imageSources[0];');
   let onload;img.addEventListener=(_e,f)=>{onload=f;};
-  const fn=new Function('img','card','image','state','cardTaskId','cardCreatedAt','size','badge','reportFirstVisibleImageReady','resultSelectionId','resolutionLevel','clearTimeout','setTimeout','render','JingSouGalleryQuality','let dimensionsRenderTimer=null;\n'+src);
-  fn(img,card,image,state,state.taskId,1,size,badge,()=>reported++,x=>x.resultId,()=>'',()=>{},f=>{rendered++;return 1},()=>{},{effectiveDimensions:x=>x.originalVerified?{width:x.originalWidth,height:x.originalHeight,source:'verified-original'}:{width:x.width,height:x.height,source:'preview'}});
+  if(variant==='verified-original')image.verifiedOriginalUrl='https://example.com/original.jpg';
+  const imageSources=[image.url],quality={effectiveDimensions:x=>x.originalVerified?{width:x.originalWidth,height:x.originalHeight,source:'verified-original'}:{width:x.width,height:x.height,source:'preview'}};
+  const fn=new Function('img','card','image','state','cardTaskId','cardCreatedAt','size','badge','reportFirstVisibleImageReady','resultSelectionId','resolutionLevel','clearTimeout','setTimeout','render','JingSouGalleryQuality','imageSourceIndex','imageSources','let dimensionsRenderTimer=null;\n'+src);
+  fn(img,card,image,state,state.taskId,1,size,badge,()=>reported++,x=>x.resultId,()=>'',()=>{},f=>{rendered++;return 1},()=>{},quality,0,imageSources);
   if(variant==='stale-generation')state.taskCreatedAt=2;
   onload();
   const active=!['stale-generation','detached'].includes(variant);A.equal(raw.width,active?300:6000);A.equal(raw.height,active?200:4000);A.equal(rendered,active?1:0);

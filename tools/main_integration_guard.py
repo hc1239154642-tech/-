@@ -778,7 +778,7 @@ def check(ref):
     for name, sha in [["tests/main-v4-gallery-14-action-joint.cjs","63c70a81a4a835befccbe10e0a88cac096fdaaea"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md","53b06403505c685c73bf0037e5f4b0300c632da9"],["docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md","a5bb18db8a1705cc3196931379541eefd67691f7"],["docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md","23d080c2d2e92c68c10057be6f740ed4c5ee55ec"],["docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md","4fcbfb5c7a12400428822d5ce1a58f9f8db0018d"],["docs/legacy/branch-assets-b01/75b19c85faa6058e730c8b1a95bf97de46534056/docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md","75b19c85faa6058e730c8b1a95bf97de46534056"]]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('historical evidence or previous regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', 'e93e8fd560c1b4f17d1f1c9a83bbbedb770f649b'):
+    if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', '4ac0642e3cd0f52af6e9c049d3ecab90978abc9d'):
         raise ValueError('prior generation regression identity mismatch')
     for name, sha in [["tests/main-v4-four-panel-product-dom.py","f6c59ec292e3262fa575201cb9fc456e836dfed9"],["tests/main-v4-engine-open-publisher-joint.cjs","d0a730690ab4087302d121d7b4a62fe3f2226f7e"]]:
         if candidate.get(name) != ('100644', sha):
