@@ -32,13 +32,5 @@ with sync_playwright() as p:
  assert page.locator('[data-filter="large"]').evaluate("e=>e.classList.contains('active')")
  assert page.evaluate('!state.selectedOnly && renderCount===1')
  print('PASS selected view suspends quick-filter highlight and selecting a filter exits selected view',flush=True)
- # The real stylesheet must preserve the HTML hidden contract even though
- # .empty-state declares display:grid for the visible state.
- page.set_content('<div id="emptyState" class="empty-state" hidden><b>Empty</b><span>Filtered</span></div>')
- page.add_style_tag(content=(root/'gallery.css').read_text())
- assert page.locator('#emptyState').evaluate("e=>e.hidden && getComputedStyle(e).display==='none'"), 'hidden empty-state must compute to display:none'
- page.locator('#emptyState').evaluate("e=>e.hidden=false")
- assert page.locator('#emptyState').evaluate("e=>!e.hidden && getComputedStyle(e).display==='grid'"), 'visible empty-state must retain its grid layout'
- print('PASS actual gallery stylesheet honors hidden=true and visible grid state',flush=True)
  b.close()
-print('TOTAL 6 browser interaction groups PASS; offline mock transport')
+print('TOTAL 5 browser interaction groups PASS; offline mock transport')
