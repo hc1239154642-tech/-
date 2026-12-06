@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const U=require('../selected-image-preparer.js');
-const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0e0AAAAASUVORK5CYII=';
+const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
 const createImageBitmap=async()=>({width:1,height:1,close(){}});
 const toDataUrl=async blob=>'data:'+blob.type+';base64,'+Buffer.from(await blob.arrayBuffer()).toString('base64');
 (async()=>{

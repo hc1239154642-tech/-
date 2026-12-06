@@ -105,9 +105,9 @@ AUTHORIZED = {
     },
     'tests/ad-chromium-original-search.py': {
         'before': ('100644', '213d5b7455d0cc8703c6f083070764cef311ff6d'),
-        'after': ('100644', 'e83ebd4343592c08c4fd1c38cbb13b04e8b24753'),
+        'after': ('100644', 'b98382b6f2bd8c35ff0861095ef762a3dc4fd8e1'),
         'test': 'tests/ad-chromium-original-search.py',
-        'test_blob': ('100644', 'e83ebd4343592c08c4fd1c38cbb13b04e8b24753'),
+        'test_blob': ('100644', 'b98382b6f2bd8c35ff0861095ef762a3dc4fd8e1'),
     },
     'visual-v4/manual-learning-bridge.js': {
         'before': ('100644', '15a6c3e51d0ef9ed3aedd5d693d439273003adcc'),
@@ -585,7 +585,7 @@ AUTHORIZED = {
     },
     'tests/ad-image-input-gallery-sync.cjs': {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
-        'after': ('100644', '9b542b1a3ae7e16e4e99d047c83868c91fe0006b'),
+        'after': ('100644', '84f2084e9cb1715ed85fe41567b1f2fd80d00589'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
         'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
     },

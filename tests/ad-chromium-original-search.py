@@ -6,7 +6,7 @@ import base64, json, tempfile, time, struct, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-PNG=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0e0AAAAASUVORK5CYII=')
+PNG=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=')
 DATA='data:image/png;base64,'+base64.b64encode(PNG).decode()
 def until(context, fn, description, seconds=25):
     deadline=time.monotonic()+seconds
@@ -49,6 +49,11 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as p:
     popup.wait_for_function("()=>document.querySelector('#searchButton')&&!document.querySelector('#searchButton').disabled")
     popup.wait_for_function("""()=>JSON.stringify([...document.querySelectorAll('#engineList input:checked')].map(x=>x.value).sort())===JSON.stringify(['bing-visual','google-lens'])""")
     assert sorted(popup.locator('#engineList input:checked').evaluate_all('(nodes)=>nodes.map(x=>x.value)'))==['bing-visual','google-lens']
+    # The input fixture must genuinely decode; malformed IDAT CRC must not.
+    assert popup.evaluate("""async data=>{const blob=await (await fetch(data)).blob();const image=await createImageBitmap(blob);const ok=image.width===1&&image.height===1;image.close();return ok;}""",DATA)
+    corrupt=bytearray(PNG);corrupt[54]^=1
+    corrupt_data='data:image/png;base64,'+base64.b64encode(corrupt).decode()
+    assert popup.evaluate("""async data=>{try{const blob=await (await fetch(data)).blob();const image=await createImageBitmap(blob);image.close();return false;}catch{return true;}}""",corrupt_data)
     popup.locator('#fileInput').set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':PNG})
     popup.wait_for_function("()=>document.querySelector('#preview').hidden===false&&document.querySelector('#preview').src.startsWith('data:image/png')")
     # Observe native Chrome tab creation before triggering search. The offline
