@@ -349,6 +349,12 @@ AUTHORIZED = {
         'test': 'tests/bml-workflow-trial.cjs',
         'test_blob': ('100644', 'd3c4d0e1e7c2865372b38ca75bef1e39b0d3683b'),
     },
+    'tests/g-action-sequence-ui.cjs': {
+        'before': ('100644', 'd487e2f96d17867dc7fcb2e1b826803e16568ce2'),
+        'after': ('100644', '7640faa48cb4313fec68fe5165ec611e0753dae2'),
+        'test': 'tests/g-action-sequence-ui.cjs',
+        'test_blob': ('100644', '7640faa48cb4313fec68fe5165ec611e0753dae2'),
+    },
     'resource/scoped-learning.js': {
         'before': ('100644', 'f3008a9c594fb4a9d0af9cfdefa154b61a633059'),
         'after': ('100644', '1dcfa00fa611ff62961a039a26529331216cbe02'),
