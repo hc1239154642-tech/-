@@ -779,3 +779,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 已将剩余三处旧 `4` 计数改为 `8`：正式采集 `collect('formal-image')`、保存工作流普通试运行、含 searchReceipt 的正式部署；searchReceipt 自身仍为 4 次独立回执读取，不与 imageReads 混淆。
 - 保留两个不同阶段的 4 次预期：`failCommit` 在写入前重核验前注入故障，故仅有两张图片初次双读共 4 次；从已持久化 staging batch 恢复时复用既有证据，不重复读图，仍为 4 次。不得把这两种故障/恢复场景改成 8。
 - 本次只对齐测试断言与实际双读+预提交重核验实现，不改运行时代码；新增注释解释每条计数来源。最终需在精确 HEAD CI 验证整条默认 GET 与 POST+分页分支。
+
+
+## 2026-12-07｜纠正规则部署与图库证据的持久化边界
+
+- Run [47679345068](https://github.com/hc1239154642-tech/-/actions/runs/47679345068)：默认正式 GET 主流程已通过规则部署、重复/编码/权限/来源修订防护、表单执行、双读、采集、断点恢复、来源图片核验与持久化回读。新增的图库证据断言失败：规则部署完成后，`resourceHubAlphaV1.collection` 并不应该新增 publisherImage 条目。
+- 回查 `deployWorkflowRules()`：两张来源图片证据保存在本次 `verifiedTabs[].images` 的临时核验上下文中，部署前重新核验；最终只提交 `collectRules` 中的新规则/修订，**不会改写图库 collection**。这与后续正式 `collectFormalSearch` 才把 `publisherImage` 写入具体资源条目的职责分离一致。原先“部署后图库中必须出现两条 publisherImage”的测试断言是错误的。
+- 修复测试：部署前对 `collection` 做完整 JSON 快照，部署后断言图库结构不变；同时断言 `resourceHubAlphaV1.collectRules['0'].publisherImageLimit===2`，确认规则确实持久化。后续真实正式采集仍要求两条图片证据写入且 sourcePage/URL/SHA 绑定正确。
+- 这次修复明确区分“部署阶段临时核验证据”与“正式采集阶段图库证据”，不修改产品源码，不把临时证据伪装成已入库图片。

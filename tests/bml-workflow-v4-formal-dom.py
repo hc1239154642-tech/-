@@ -339,9 +339,11 @@ with sync_playwright() as p:
  assert page.evaluate('imageReads')==4 and page.evaluate('fixture.resourceHubAlphaV1')==old
  print('PASS a declaration change after both byte checks prevents deployment commit')
  page.evaluate("changeDeclarationAt=Infinity;imageReads=0;tabs=[];$('keyword').value='wood'")
+ before_collection=page.evaluate('JSON.stringify(fixture.resourceHubAlphaV1.collection)')
  assert '已提交并回读' in deploy(image_rule),page.locator('#multiRuleStatus').text_content()
  assert page.evaluate('imageReads')==8  # two distinct images x (initial two reads + commit-time two-read recheck)
- assert page.evaluate('''()=>{const items=fixture.resourceHubAlphaV1.collection.batches.flatMap(b=>b.items).filter(x=>x.publisherImage);return items.length===2&&new Set(items.map(x=>x.url)).size===2&&items.every(x=>x.publisherImage.sourcePage===x.url&&x.publisherImage.sha256==='a'.repeat(64));}''')
+ assert page.evaluate('(before)=>JSON.stringify(fixture.resourceHubAlphaV1.collection)===before',before_collection)
+ assert page.evaluate("fixture.resourceHubAlphaV1.collectRules['0'].publisherImageLimit===2")
  print('PASS image rule deployment verifies both sample details and preserves old revision on failure')
  page.evaluate('imageReads=0')
  before=page.evaluate('submits')
