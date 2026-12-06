@@ -295,3 +295,44 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - options.html：d9ed862c0616760cffbdef3b92c85f90f487107c。
 - options.js：2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5。
 - tools/main_integration_guard.py：65ab26a72e9d79f16c2f8ef97caf98f5f86eee57。
+
+
+## 13. 2026-12-06｜集中整改：学习台五阶段、图库空状态、地区试验管理
+
+**审查源码树：** PR #100 的代码审查快照 `2228d70617fcb7c7126aa2bff50d002c69d8f2e3`。以下记录是当前分支可见的实际代码与测试，不代表 Windows Chrome 或真实网站验收。
+
+### 001–003｜学习台五阶段产品结构
+
+- `resource/learner.html` 已形成五个独立主阶段：目标网站、操作录制、人工标记、页面与结果采集、规则与历史；对应容器为 `learnerTargetPanel`、`learnerRecordingPanel`、`learnerMarkerPanel`、`learnerCollectionPanel`、`learnerRuleHistoryPanel`。
+- 录制与标记分别收纳在独立折叠面板；页面链、采集和规则/历史分离；旧工具与补充功能归入 supplemental 区域，不再与五阶段主流程混排。
+- `resource/learner.js` 的导航处理会逐层展开目标所在的 details，并标记当前步骤；禁用控件按 busy、未绑定目标、人工只读会话和其他前置条件生成 title / aria-description 提示。
+- `resource/learner.css` 增加五阶段导航和折叠面板样式：宽屏五列、窄屏两列；录制和标记面板默认收起。
+- 当前静态核验：HTML 标签闭合、无重复 ID；五个导航 href 均指向现有目标；五个阶段容器均存在。`tests/main-v4-learner-navigation.cjs` 覆盖五阶段结构、嵌套 details 展开和禁用提示；`tests/main-v4-learner-stage-layout-dom.py` 覆盖响应式布局和折叠状态，并已加入 `tests/ad-original-python-dom.py` 的离线 DOM 清单。
+- `tests/main-v4-product-marker-integrity-dom.py` 与 `tests/r15-s57-s63-learned-upload-dom.py` 已适配外层阶段面板：测试先展开对应阶段及所有必要祖先 details，再验证标记/学习交接；不再把折叠容器误判为功能失效。
+- 仍需真实扩展页面验收：跨页面导航后录制接续、真实站点标记、人工修正交接、规则审核与正式执行器接收；离线 DOM 通过不能核销这些项。
+
+### 005｜图库空状态
+
+- `gallery.css` 增加 `.empty-state[hidden]{display:none!important}`，防止 `.empty-state{display:grid}` 覆盖 HTML hidden 属性。
+- 保留固定身份的 `tests/main-v4-product-hd-context-dom.py` 回归对象（Blob `0fee7e921926500b27f0ee93c54e5e2448b234b1`）；其中新增真实 gallery.css 的 computed-style 断言：hidden 时 display:none，显示时恢复 grid。未另建重复的图库空状态测试文件。
+- 此项尚待最新完整 Actions 结果复核；不得仅凭 CSS 字符串存在标记 PASS。
+
+### 011/012｜地区试验入口状态
+
+- `options.js` 新增地区试验筛选和 `地区试验 · 未实测` 状态标签；正式目录总数仍为 104，候选仍为 40，不把地区试验自动改为 disabled 或 pending-review。
+- `options.html` 与 `group-management.html` 均增加地区试验入口选项和状态解释。
+- `engines.js` 中 `regionCandidate=true` 共 26 条（Bing 16、Pinterest 10）；`docs/EF-G-104-engine-rule-matrix.csv` 仍为 104 行，`liveVerified=false` 为 104/104。地区标签仅区分试验身份，不代表站点已通过上传/结果采集实测。
+- `tests/main-v4-group-registry-product-dom.py` 增加 26 条筛选、状态标签和 144 项总数断言；既有 104 正式目录与 40 候选隔离契约保持不变。
+
+### 历史保护与当前验收边界
+
+- `tools/main_integration_guard.py` 已更新本批新增/修改文件的 before/after Blob 与对应回归测试 Blob；保留原始 HD 测试固定身份，不通过删除历史校验来绕过门禁。
+- 当前最新 PR #100 HEAD 为 `2228d70617fcb7c7126aa2bff50d002c69d8f2e3`；对应 Actions Run `47608969458` 当前为 pending，尚无分配的 job，不能记为通过。
+- 本轮没有 Windows Chrome 宿主回执、真实供应商上传/结果采集证据、真实分页/原图核验，也没有发布正式安装包。I01–I12 的最终准入和实机验收继续保持未通过，等待最新自动化与后续真实宿主证据。
+
+### 本节精确 Blob
+
+- `gallery.css`：`107594e37a4fc2fc84f7881b1358a78b16365d7b`；`resource/learner.html`：`d3f186f2c53e57098550444fcad80628c050cfd0`；`resource/learner.js`：`23479d8ecc7dbdfd25b9074b7e1931e97ef6ee9d`；`resource/learner.css`：`2936e10b2ec49c36a91de5dcdcff66f0dbc26859`。
+- `options.js`：`2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5`；`options.html`：`d9ed862c0616760cffbdef3b92c85f90f487107c`；`group-management.html`：`f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43`。
+- `tests/main-v4-group-registry-product-dom.py`：`174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24`；`tests/main-v4-learner-navigation.cjs`：`8c7d130004184e6dc9979fc210387b732fb13e7f`；`tests/main-v4-learner-stage-layout-dom.py`：`93b63f64a837d238950aab8cecfa1750fbae59f1`。
+- `tests/main-v4-product-marker-integrity-dom.py`：`4a7d0a1f9eff47570ad8e2017afaea682822f64e`；`tests/r15-s57-s63-learned-upload-dom.py`：`4e364fae3ca6c86892aa746e091794788511a141`；`tests/ad-original-python-dom.py`：`2a8f465e44cd2131ff627fa17959acb422b17440`。
