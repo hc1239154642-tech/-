@@ -499,11 +499,17 @@ AUTHORIZED = {
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', 'cc5cc52d8f72ae321d76e2e35d91178bab238817'),
     },
+    'tests/bookmark-browser-hub-dom.py': {
+        'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
+        'after': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+        'test': 'tests/bookmark-browser-hub-dom.py',
+        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+    },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
-        'after': ('100644', 'f2cab9b9235dc2450a131ca3cc341f1d357a201f'),
-        'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
-        'test_blob': ('100644', '36a1d11c5a39321dc7b7e15ec7530d109be39f23'),
+        'after': ('100644', '59fc5e31c53fd6c2d61dc2d092eee2a802d0f415'),
+        'test': 'tests/bookmark-browser-hub-dom.py',
+        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
@@ -571,11 +577,17 @@ AUTHORIZED = {
         'test': 'tests/main-v4-learner-stage-layout-dom.py',
         'test_blob': ('100644', 'cd536b0e9bc7f4e91a4bdbb4c48f91f2e109fad9'),
     },
+    'resource/workspace-mode.js': {
+        'before': None,
+        'after': ('100644', 'da1c8eba7908455075207956a3d40e51f2857fd1'),
+        'test': 'tests/bookmark-browser-hub-dom.py',
+        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+    },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
-        'after': ('100644', '4ec675873e5f1504e2d53b3a01b5d548f16832bd'),
-        'test': 'tests/main-v4-learner-toolbar-dom.py',
-        'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
+        'after': ('100644', '69d4fc86ba14a977c3e3295f7b830e53bcb23ae3'),
+        'test': 'tests/bookmark-browser-hub-dom.py',
+        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
     },
     'tests/main-v4-learner-toolbar-dom.py': {
         'before': None,
