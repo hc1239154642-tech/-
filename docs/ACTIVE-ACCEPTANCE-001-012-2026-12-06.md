@@ -250,3 +250,48 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - tests/main-v4-input-batch-joint.cjs：2af8a66fa80902ed09b5a49fe4dead4d7892d2e1。
 - tests/ad-image-input-gallery-sync.cjs：84f2084e9cb1715ed85fe41567b1f2fd80d00589。
 - tests/ad-chromium-original-search.py：b98382b6f2bd8c35ff0861095ef762a3dc4fd8e1。
+
+
+## 13. 2026-12-06｜集中整改：图库空状态、学习台五阶段与回归身份修复
+
+### 已完成的源码与结构调整
+
+- 图库空状态：gallery.css 增加 `.empty-state[hidden]{display:none!important}`，修复组件 `display:grid` 覆盖 HTML `hidden` 的问题；tests/main-v4-product-hd-context-dom.py 增加实际计算样式断言，分别验证 hidden 状态为 none、解除 hidden 后恢复 grid。
+- 地区试验入口：Bing 16 条、Pinterest 10 条，共 26 条地区试验入口；管理器独立显示「地区试验／未实测」并提供筛选，仍保留 104 正式目录 + 40 待核验候选的目录口径，不将地区试验显示为实站验收通过，也不改变其执行权限。
+- 学习台：resource/learner.html 与 learner.css 已重组为五个主流程阶段：目标网站、操作录制、人工标记、页面与结果采集、规则与历史。第 4、5 阶段现在是独立同级面板；旧人工采样、经验与内置规则资料单独归入辅助工具区。全部 193 个 DOM id 唯一。
+- 学习台导航测试：main-v4-learner-navigation.cjs 检查五阶段目标、面板边界、阶段 4/5 独立性和辅助工具分区；集成身份校验同步使用当前测试 Blob。
+- 测试夹具整改：CJS 导航测试的源码截取终点调整为 `const learnerQuicknav=`，不再截断声明；学习上传 DOM 测试先通过五阶段导航展开第 3 阶段，再操作嵌套标记器；标记器完整性 DOM 测试先展开第 3 阶段，再展开内部标记面板。
+- 精确身份门禁：main_integration_guard.py 的图库、标记器和学习台导航测试 Blob 已按当前文件同步；不得用放宽身份校验代替更新精确 Blob。
+
+### 104 项引擎真实验收状态（本次矩阵复核）
+
+- 执行矩阵为 104 行：47 条只读公开入口探测返回 HTTP 200；57 条尚未探测。
+- 104/104 的 liveVerified=false。
+- Windows Chrome 上传、上传触发器/input、服务端接收、结果路由、结果解析、分页、原图、图库归属、重复上传、重复卡片、失败反例与恢复等字段均为 NOT_RUN。
+- 因此 47 条 HTTP 200 只证明只读入口可达，不证明上传、搜索、采集、分页或原图功能可用；不得将 104 条目录记录写成 104 个已验收网站。
+
+### 自动化验收状态与边界
+
+- 历史 Run 47607362454 在旧测试版本上报告 CJS 320/321、Python DOM 16/17；失败项已定位为导航测试源码切片截断、折叠面板测试未展开外层阶段，以及对应的测试身份 Blob 未同步。已按实际用户操作路径修正测试夹具。
+- Run 47608586243 的首轮准入因图库 DOM 测试 Blob pin 仍指向旧值而阻断；后续已将 pin 更新为当前 `0fee7e921926500b27f0ee93c54e5e2448b234b1`。
+- Run 47608702625 是在上述 pin 更新前触发的旧 HEAD 运行；不能作为当前 HEAD 的通过证据。当前 PR #100 仍为 Draft，最新 HEAD 和 Actions 状态须在下一次会话实时复核。
+- 本节没有将离线 Chromium、mock provider 或 HTTP 200 冒充 Windows Chrome 实机和真实网站验收。真实站点、Windows Chrome、原始素材及服务端回执缺失的项目继续保持 NOT_RUN/BLOCKED。
+
+### 旧文件永久退役
+
+- 工作区 `/mnt/data` 中没有《集成回归不通过.txt》副本；GitHub main 与当前集成分支的根目录、docs 目录均无该文件。
+- 该文件永久退役，禁止再次检索、读取、恢复、重建、复制或下载。所有有效任务已迁移至本会话规则和本活动验收台账。
+
+### 本节精确 Blob
+
+- gallery.css：107594e37a4fc2fc84f7881b1358a78b16365d7b。
+- tests/main-v4-product-hd-context-dom.py：0fee7e921926500b27f0ee93c54e5e2448b234b1。
+- resource/learner.html：d3f186f2c53e57098550444fcad80628c050cfd0。
+- resource/learner.css：2936e10b2ec49c36a91de5dcdcff66f0dbc26859。
+- tests/main-v4-learner-navigation.cjs：8c7d130004184e6dc9979fc210387b732fb13e7f。
+- tests/main-v4-product-marker-integrity-dom.py：4a7d0a1f9eff47570ad8e2017afaea682822f64e。
+- tests/r15-s57-s63-learned-upload-dom.py：4e364fae3ca6c86892aa746e091794788511a141。
+- engine-registry.js：7edb282174a26b806fc050aede00932e0be9856c。
+- options.html：d9ed862c0616760cffbdef3b92c85f90f487107c。
+- options.js：2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5。
+- tools/main_integration_guard.py：65ab26a72e9d79f16c2f8ef97caf98f5f86eee57。

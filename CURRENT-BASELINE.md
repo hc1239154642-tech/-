@@ -10,7 +10,7 @@
 - 状态：Open / Draft，未合并；base `main`，base SHA `225398c7beb6cdc11db7d733ac74ed1204566f1d`。
 - 开发分支：`integration/v4-convergence`。
 - 最近一次代码/测试修复提交：`bbef46effb50ff1e83b97a4a9db6ccc0509d9318`（修复 gallery DOM 测试夹具，并同步更新精确 Blob pin）。
-- 最近一次活动验收台账提交：`03f992360c59b15b5183dd5828f0f4f17d47cb0b`（更新 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md`，补入图库空状态 CSS 实测和 104 项能力矩阵审计；不改运行时代码）。初始台账提交：`51483f1d5dbe5e19f848172944aea859cfdeb82a`。
+- 活动验收台账持续更新；每次会话以当前 PR 分支上的文件 Blob、最新提交与实际 Actions 为准，不以本文件静态记录的历史 SHA 代替实时核验。
 - 初始台账提交 `51483f` 时 Tree：`712c27e52250e4b20d6f27b292236f4e5347b826`；Tree 项数 1,162；Manifest：MV3，版本 `4.0.0.28`，204 个运行文件。后续文档提交改变 Tree/HEAD 时，仍以实时查询为准。
 - **本文件更新本身也会形成新的文档提交；当前 PR HEAD 不静态写死。每次新会话必须实时查询 PR #100 的 head SHA、base SHA、分支和最新 Actions。**
 - 原 V4 源码 756/756 个原始 blob 与 mode 保全；旧 main-only CI/dist 历史通过归档引用保留。未获准合并、发布或清理历史 refs。
@@ -79,4 +79,4 @@
 - 当前活动验收队列：`docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md`。
 - 详细开发执行规则：`docs/DEVELOPMENT-WORKFLOW.md`。
 - 主集成功能继承准入：`docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json`。
-- 旧《集成回归不通过.txt》不再承担启动职责；其中 PR #48 / `bdbcf786` 为历史检查点。当前活动任务按本文件和 001–012 台账核验，不恢复旧 22 项 BUG 清单。
+- 《集成回归不通过.txt》已永久退役：禁止检索、读取、恢复、重建、复制或下载。所有仍有效任务与证据以本会话规则、CURRENT-BASELINE.md、活动验收台账和实时 Git 为准；不恢复旧 22 项 BUG 清单。
