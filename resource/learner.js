@@ -15,7 +15,16 @@ function promotionReady(){const key=uploadTrialKey(),rows=uploadTrials.filter(t=
 async function digestHex(value){const bytes=new TextEncoder().encode(value),hash=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');}
 async function recordUploadTrial(added){const key=uploadTrialKey();if(!key||!doc)return;for(let i=uploadTrials.length-1;i>=0;i--)if(uploadTrials[i].key===key&&uploadTrials[i].doc===doc)uploadTrials.splice(i,1);const a=uploadAssociation();if(added<2||!a||uploadMarker?.doc!==doc||checked?.doc!==doc||checked.unique<2)return;const sample={sampleId:'sample-'+crypto.randomUUID(),documentHash:await digestHex(String(doc)),added,association:{relation:a.relation,method:a.method,triggerSelector:a.triggerSelector,inputSelector:a.inputSelector,triggerStructureHash:a.triggerStructureHash,inputStructureHash:a.inputStructureHash}};uploadTrials.push({key,doc,sample});if(uploadTrials.length>12)uploadTrials.shift();}
 const say=s=>{$('status').textContent=s;};
+function recordingControlsExplanation({busy,target,actionChain,actionTraceToken,actionChainResult}){
+ if(busy)return '正在处理，请等待当前操作完成。';
+ if(actionChain)return '正在录制；结束录制后可查看或导出候选。';
+ if(actionTraceToken)return '另一项录制正在进行，请先结束后再开始统一录制。';
+ if(!target)return '先在目标网页中选择标签页并点击“确认目标”，然后开始录制。';
+ if(actionChainResult)return '目标已绑定；可开始新录制，或查看和导出上次候选。';
+ return '目标已绑定；点击“开始统一动作录制”。结束后可导出候选。';
+}
 function controls(){
+ if($('recordingControlsHint'))$('recordingControlsHint').textContent=recordingControlsExplanation({busy,target,actionChain,actionTraceToken,actionChainResult});
  const manualCandidateOnly=manualCandidatePending||Boolean(manualCandidateContext&&!manualCandidateContext.formalExecutorEligible);
   const manualOnly=manualCandidateOnly||Boolean(manualGrantContext);
  for(const [id,disabled] of [['startActionChain',busy||!target||!!actionChain||!!actionTraceToken],['stopActionChain',!actionChain],['exportActionChain',!!actionChain||!actionChainResult],['useActionChainDraft',manualOnly||busy||!!actionChain||!(actionChainResult?.inferred?.uploadDraft?.ready||actionChainResult?.inferred?.uploadDraft?.editable)||target?.origin!==actionChainResult?.trace?.site],['useActionChainCollection',manualOnly||busy||!!actionChain||actionChainResult?.inferred?.collectionDrafts?.length!==1||target?.origin!==actionChainResult?.trace?.site]])if($(id))$(id).disabled=disabled;

@@ -345,13 +345,13 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '34a4c2fc14a9c6ad766b672e23d4a9138b4c4cb3'),
+        'after': ('100644', '1a4304a8e90cf7073de449a9ba9b5743dd97764d'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
         'test_blob': ('100644', '07ab605217cee55cdc305896c9776d34aba3f534'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '2305e48ea8b4f501296cb0f1f2a0892343c8a224'),
+        'after': ('100644', '6d557158b105822e9ffb6ef9ca6e3f3aca503201'),
         'test': 'tests/main-v4-product-marker-integrity-dom.py',
         'test_blob': ('100644', 'fc0b6e4083323a3b5144f17966cabda5a6ce5d76'),
     },
@@ -603,7 +603,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'e3e946859093d2fa0b7f96aee61b582b354e3a2b'),
+        'after': ('100644', '915b2115ef9446de003750f9f1851f4a35ad1041'),
         'test': 'tests/build-archive-identity.py',
         'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
@@ -752,6 +752,8 @@ def check(ref):
             raise ValueError('retry or learner navigation regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-selected-filter-mode.cjs') != ('100644', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'):
         raise ValueError('selected filter mode regression identity mismatch')
+    if candidate.get('tests/main-v4-recording-control-guidance.cjs') != ('100644', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'):
+        raise ValueError('recording control guidance regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
