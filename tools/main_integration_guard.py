@@ -499,6 +499,12 @@ AUTHORIZED = {
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', 'cc5cc52d8f72ae321d76e2e35d91178bab238817'),
     },
+    'tests/main-v4-bookmark-gallery-bridge-dom.py': {
+        'before': None,
+        'after': ('100644', 'c06a6a8bade61fc35cef1297630e83ac38aac056'),
+        'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
+        'test_blob': ('100644', 'c06a6a8bade61fc35cef1297630e83ac38aac056'),
+    },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
         'after': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
