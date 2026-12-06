@@ -108,8 +108,8 @@ t('Alibaba Upload Image has a complete manual-only handoff without implying auto
 
 
 function hostOf(row){
- const value=String(row.template||row.home||'').replace(/\\{[^}]+\\}/g,'placeholder');
- try{return new URL(value).hostname.toLowerCase().replace(/^www\\./,'').replace(/^m\\./,'');}catch{return '';}
+ const value=String(row.template||row.home||'').replace(/\{[^}]+\}/g,'placeholder');
+ try{return new URL(value).hostname.toLowerCase().replace(/^www\./,'').replace(/^m\./,'');}catch{return '';}
 }
 const providerLabels=new Set(['google','bing','yandex','pinterest','baidu','sogou','naver','yahoo','flickr','unsplash','adobe','shutterstock','alamy','etsy','ebay','alibaba','aliexpress','taobao','1688','amazon','perplexity','chatgpt','gemini','claude','copilot','kagi','tineye','lenso','saucenao','ascii2d','iqdb','3d66','so','lianty','znzmo','jjkjnet','magnific','vcg','wipo','tmview','depositphotos','istock','getty','pond5','stocksy','pixabay','123rf']);
 const publicSuffix2=new Set(['co.uk','com.tr','com.au','co.jp','com.hk','com.cn','com.br','com.mx','com.sg','com.my','com.tw','com.ua','com.am','com.ge','com.ar','co.kr','co.in','co.id','com.vn','com.ph','com.pk','com.sa','com.ae','co.za','com.ng','com.co']);
