@@ -77,7 +77,7 @@ async function exercise(G,B,A){
  for(const variant of ['unknown','wrong-metadata','verified-original','stale-generation','detached'])await t('preview pixels '+variant,async()=>{
   const image={resultId:'a',url:'https://example.com/preview.jpg',width:variant==='unknown'?0:6000,height:variant==='unknown'?0:4000,originalVerified:variant==='verified-original',originalWidth:8000,originalHeight:5000},raw={...image},state={...base(),images:[raw]};
   const img={isConnected:variant!=='detached',naturalWidth:300,naturalHeight:200},size={textContent:'initial'},badge={},card={classList:{remove(){}}};let rendered=0,reported=0;
-  const src=cut(G,'  img.addEventListener("load", () => {','  img.src=image.url||image.originalUrl;');
+  const src=cut(G,'img.addEventListener("load", () => {','if(imageSources[0])img.src=imageSources[0];');
   let onload;img.addEventListener=(_e,f)=>{onload=f;};
   const fn=new Function('img','card','image','state','cardTaskId','cardCreatedAt','size','badge','reportFirstVisibleImageReady','resultSelectionId','resolutionLevel','clearTimeout','setTimeout','render','JingSouGalleryQuality','let dimensionsRenderTimer=null;\n'+src);
   fn(img,card,image,state,state.taskId,1,size,badge,()=>reported++,x=>x.resultId,()=>'',()=>{},f=>{rendered++;return 1},()=>{},{effectiveDimensions:x=>x.originalVerified?{width:x.originalWidth,height:x.originalHeight,source:'verified-original'}:{width:x.width,height:x.height,source:'preview'}});
