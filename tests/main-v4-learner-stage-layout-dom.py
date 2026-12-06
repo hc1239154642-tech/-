@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 html = (root / "resource/learner.html").read_text(encoding="utf-8")
 css = (root / "resource/learner.css").read_text(encoding="utf-8")
-html = re.sub(r'<script\\b[^>]*>.*?</script>|<link\\b[^>]*>', '', html, flags=re.S | re.I)
+html = re.sub(r'<script[^>]*>.*?</script>|<link[^>]*>', '', html, flags=re.S | re.I)
 
 with sync_playwright() as p:
     browser = p.chromium.launch(
