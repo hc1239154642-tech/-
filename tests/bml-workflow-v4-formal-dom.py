@@ -35,7 +35,7 @@ with sync_playwright() as p:
  def save(p,token=None):
   return page.evaluate('''([p,token])=>ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(p),token,p.site)''',[p,token])['token']
  def run(q):
-  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;if(!$('open').disabled)throw Error('open must remain disabled until a fresh plan is generated');$('plan').click();}''',q)
+  page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;$('keyword').dispatchEvent(new Event('input',{bubbles:true}));if(searchPlan.length!==0||searchTargets.size!==0||!$('open').disabled)throw Error('keyword input must invalidate the prior search plan');$('plan').click();}''',q)
   page.wait_for_function("searchPlan.length===1&&searchTargets.size===1&&!$('open').disabled")
   plan_status=page.locator('#status').text_content();assert '已生成 1 个网站的搜索计划' in plan_status,plan_status
   page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()

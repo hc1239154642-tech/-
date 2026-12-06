@@ -728,3 +728,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 修复测试夹具：显式设置 `historyEnabled=false`，并为 `bookmarkSearchHistoryStart` 提供与真实后台关闭历史路径一致的 `{ok:true,recorded:false,historyDisabled:true}` 回执；其他未预期历史消息 fail closed。这样只隔离历史持久化子系统，继续测试正式执行器真实 handler、任务/标签/文档身份、表单提交和结果采集；不伪造历史已保存，也不绕过历史准入。
 - 保留 `run(q)` 的真实操作顺序（选书签→输入关键词→生成计划→检查选中目标/按钮启用→打开），保留 completed/opened/failed 计数与 submits/created/scans/checkpoint 断言。历史开启/关闭本身由现有 bookmark history 专项回归覆盖，不在本用例重复模拟后台数据库。
 - 下一精确 HEAD CI 必须先通过默认正式 GET，再通过 `WF_POST=1 WF_PAGE=1` POST+三页分页、去重、变更/替换文档、错误链接、冲突滚动和试运行回归；未跑到的分支一律 NOT_RUN。
+
+
+## 2026-12-07｜正式搜索重复执行用例模拟真实输入事件
+
+- Run [47674414441](https://github.com/hc1239154642-tech/-/actions/runs/47674414441)：预检 10/10、试运行 15/15、正式规则部署及首个正式关键词搜索均通过；首个正常搜索已核验 `已验证 1 / 仅打开 0 / 失败 0`，真实 handler 表单提交与 tab 创建计数正确。随后第二次测试失败发生在测试夹具自身的前置断言：它只用 `input.value=q` 改值，没有派发浏览器 `input` 事件，导致产品的 `keyword.oninput` 未运行，旧搜索计划和 `#open` 启用态未失效。
+- 修复 `run(q)`：设置关键词后派发真实 `input` 事件，立即断言旧 `searchPlan` 清空、`searchTargets` 清空、打开按钮禁用，再点击“生成搜索计划”并核验新计划/选中目标/按钮状态，最后执行打开。该断言验证产品的计划失效保护，不绕过保护。
+- 当前为测试交互时序修正，未修改业务源码。下一轮继续检查重复 URL 不重复提交、编码不兼容拒绝、规则修订失效、权限撤销、不确定提交不重试、POST pending 和分页边界；必须以精确 CI 输出为准。
