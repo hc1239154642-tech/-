@@ -654,3 +654,12 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - Run 的实际 merge checkout/source commit：`a8be2d6a4823104ba8febfd47776caa70c0d1b2e`；Tree `80a445af7bd6de936efad3751423213fe95227f2`。TEST ZIP：206 个运行文件，8,863,174 bytes，SHA-256 `b6c236f21d4ae9d866bc0eacda49c9201feb7863330271cba5c203a66f535f06`。仅作 CI 身份和回归证据，不作为中间安装包交付。
 - 最终准入仍 FAILURE：I01–I12 全部未达到 PASS。Windows Chrome、真实网站完整行为链、真实上传/服务端接收/分页/原图、外部独立审查及公开发行许可仍未通过；PR 保持 Draft，不合并、不发布、不清理历史 refs。
 - 通用 Skill 实时核验：V1.9.2，main `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`。开工预检复用 ANTI-START-01/03/07/11/15、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13；复用现有候选 FLY-JS-002，不复制规则、不重复写复盘。
+
+
+## 2026-12-06｜最新八步学习台 Chromium 初始化阻断诊断
+
+- 实时 HEAD `c0f55696935896b2096fd831248a3c9258e546ca`，PR #100 Draft / TEST-ONLY。最新 Run [47666661500](https://github.com/hc1239154642-tech/-/actions/runs/47666661500)：CJS、Python DOM 早期分组、图片准备、离线 Chromium 图片输入/图库和下载证据步骤通过；八步学习/试运行/正式执行 DOM 集成在 `loaded&&!busy` 初始化等待超时，未进入实际试运行断言。最终 I01–I12 仍全部 STATUS_NOT_PASS。
+- 分类：当前证据仅能确认测试夹具初始化超时，尚不能归因于产品源码。禁止猜测性改业务代码或重复跑全量 CI。对 `tests/bml-workflow-trial-dom.py` 增加 pageerror、console error、初始化 status/busy/loaded 采集，下一次运行直接打印首个真实初始化异常；该诊断修改被 guard 精确 pin。收到新错误证据后再按具体初始化链修复，并重跑该 DOM 用例及相关 CJS/DOM 回归。
+- 初步误判更正：`requireWorkflowExecutionPlan` 函数定义无递归；此前只看筛选输出相邻行造成误判，已回查完整定义确认。不得将此记作已发现产品 BUG。
+- 反模式预检：Skill V1.9.2 `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；复用 ANTI-START-01/03/07/11/15、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13。先读 Job/Step 与日志，区分夹具初始化、产品源码及最终准入；NEW_ANTI_PATTERN=NONE。
+- 不打包、不合并、不发布、不清理 refs。

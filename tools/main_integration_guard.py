@@ -349,6 +349,12 @@ AUTHORIZED = {
         'test': 'tests/bml-workflow-trial.cjs',
         'test_blob': ('100644', '00346f3875fdc55c0eeadd53130360c3a68dbf55'),
     },
+    'tests/bml-workflow-trial-dom.py': {
+        'before': None,
+        'after': ('100644', '95b433121254e63a6288881facbfba8be7cdbef2'),
+        'test': 'tests/bml-workflow-trial-dom.py',
+        'test_blob': ('100644', '95b433121254e63a6288881facbfba8be7cdbef2'),
+    },
     'tests/bml-workflow-trial.cjs': {
         'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
         'after': ('100644', '00346f3875fdc55c0eeadd53130360c3a68dbf55'),
