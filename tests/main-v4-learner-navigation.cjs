@@ -15,4 +15,17 @@ A.match(html,/<details class="learner-stage-panel" id="learnerRecordingPanel">/)
 A.match(html,/<details class="learner-stage-panel" id="learnerMarkerPanel">/);
 A.match(s,/getElementById\(link\.getAttribute\('href'\)\.slice\(1\)\)/);
 A.match(s,/learnerQuicknav\.querySelectorAll\('a'\)/);
-console.log('PASS quick navigation opens nested details, respects hidden sections and links to available marker');
+A.match(html,/id="learnerControlHint"/);
+const hintStart=s.indexOf('function updateDisabledControlHints('),hintEnd=s.indexOf('function controls()',hintStart);A.ok(hintStart>=0&&hintEnd>hintStart);
+const disabled={title:'',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+const preserved={title:'existing specific guidance',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+const enabled={title:'auto hint',dataset:{learnerAutoHint:'true'},attrs:{'aria-description':'auto hint'},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+let disabledRows=[disabled,preserved],enabledRows=[];
+const hintContext=vm.createContext({document:{querySelectorAll(selector){return selector.includes(':disabled')?disabledRows:enabledRows;}}});
+vm.runInContext(s.slice(hintStart,hintEnd),hintContext);
+hintContext.updateDisabledControlHints(false,false,false);
+A.match(disabled.title,/确认目标网页/);A.equal(disabled.attrs['aria-description'],disabled.title);
+A.equal(preserved.title,'existing specific guidance');
+disabledRows=[];enabledRows=[disabled];hintContext.updateDisabledControlHints(false,true,false);
+A.equal(disabled.title,'');A.equal(disabled.attrs['aria-description'],undefined);A.equal(disabled.dataset.learnerAutoHint,undefined);
+console.log('PASS quick navigation, five-stage structure and disabled-control prerequisite hints');
