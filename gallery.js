@@ -86,7 +86,7 @@ async function init() {
   await refreshDownloadAudit();
   $("#verifySavedFile").addEventListener("change", verifySelectedSavedImage);
   renderSourceConsole();
-  $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (!button) return; state.quickFilter = button.dataset.filter; document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("active", item === button)); render(); });
+  $("#quickFilters").addEventListener("click", (event) => { const button = event.target.closest("[data-filter]"); if (button) applyGalleryQuickFilter(button.dataset.filter); });
   $("#openFilter").addEventListener("click", () => toggleFilter(true));
   $("#closeFilter").addEventListener("click", () => toggleFilter(false));
   $("#filterBackdrop").addEventListener("click", () => toggleFilter(false));
@@ -1264,7 +1264,18 @@ function isResultDecoration(image) {
   return false;
 }
 
+function syncGalleryQuickFilterButtons() {
+  document.querySelectorAll("#quickFilters [data-filter]").forEach(item=>
+    item.classList.toggle("active", !state.selectedOnly && item.dataset.filter===state.quickFilter));
+}
+function applyGalleryQuickFilter(filter) {
+  state.selectedOnly=false;
+  state.quickFilter=filter;
+  syncGalleryQuickFilterButtons();
+  render();
+}
 function render() {
+  syncGalleryQuickFilterButtons();
   hideSourceHoverTip();
   closeAssociatedLinks();
   const minWidth = Number($("#minWidth").value) || 0;
@@ -1360,7 +1371,9 @@ function render() {
   const progress = Object.values(state.engineStatuses);
   const finished = progress.filter((item) => isTerminalEngineStatus(item.status)).length;
   const qualityCounts=JingSouGalleryQuality.explain(state.images);
-  $("#summary").textContent=state.quickFilter==="large"?
+  $("#summary").textContent=state.selectedOnly?
+    `查看已选：${state.visible.length} 张（暂不应用图库筛选；点击筛选按钮退出此视图）`:
+    state.quickFilter==="large"?
     "高清大图：显示 "+state.visible.length+" 张（已核验原图≥4MP "+qualityCounts["verified-large"]+
     " · 预览≥4MP "+qualityCounts["preview-large"]+
     " · 原图待核验 "+qualityCounts["unverified-candidate"]+
@@ -1383,8 +1396,8 @@ function render() {
   if (!state.visible.length) {
     $("#emptyState b").textContent = state.running ? "正在获取各搜索网站结果…" : "没有符合条件的图片";
     $("#emptyState span").textContent = state.running ? "结果会在采集完成后自动出现在这里"
-      : state.quickFilter==="large" && state.images.length ?
-        "已采集 "+state.images.length+" 张，当前无可显示的 4MP 图或待核验候选。当前其它筛选（文字/尺寸/引擎）也可能排除结果；点击「全部」查看候选。"
+      : !state.selectedOnly && state.quickFilter==="large" && state.images.length ?
+        "已采集 "+state.images.length+" 张，当前没有符合条件的已核验 4MP 原图。待核验候选不会显示在高清筛选中；点击「全部」查看。"
       : state.images.length && !state.visible.length ? "已采集 " + state.images.length + " 张，当前全部被图库筛选条件排除；可重置筛选器"
       : diagnosis.length ? "采集诊断：" + diagnosis.slice(0,3).join("；") + "。可在插件诊断中心查看详细计数"
       : "没有图片结果，请在诊断中心检查引擎识别与采集阶段";
@@ -1574,7 +1587,7 @@ function makeCard(image, index, fetchIndex=index) {
   const displayDims=JingSouGalleryQuality.effectiveDimensions(image);
   size.textContent=displayDims.width&&displayDims.height ?
     `${displayDims.width} × ${displayDims.height}`+(displayDims.source==="verified-original"?" · 原图":" · 预览") : "尺寸未知";
-  if(state.quickFilter==="large"){
+  if(!state.selectedOnly&&state.quickFilter==="large"){
     const quality=JingSouGalleryQuality.classify(image);
     const evidence=document.createElement("span");evidence.className="quality-evidence";
     evidence.textContent=quality.status==="verified-large"?"≥4MP · 原图已核验":

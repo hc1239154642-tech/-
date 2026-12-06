@@ -501,7 +501,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '2196086a872e9473f0b6c6bc839ec4d944fb0a69'),
+        'after': ('100644', '3041f20aa7ee09b0f54ade06111d6ebc63018fbf'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', '7f4a1106ff7aa62741ed71c039d3f0a33de5f5c8'),
     },
@@ -597,7 +597,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '2e4e7866463d58ad8f0664aeb54fede217409b97'),
+        'after': ('100644', 'e3e946859093d2fa0b7f96aee61b582b354e3a2b'),
         'test': 'tests/build-archive-identity.py',
         'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
@@ -744,6 +744,8 @@ def check(ref):
     for name, sha in [('tests/main-v4-retry-original-group.cjs', 'ec6ce9491e47468246f3ca19026a903612989486'), ('tests/main-v4-learner-navigation.cjs', 'c460aed0d03621398e92a1f12a9bc3cba43c92dc')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('retry or learner navigation regression identity mismatch: '+name)
+    if candidate.get('tests/main-v4-selected-filter-mode.cjs') != ('100644', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'):
+        raise ValueError('selected filter mode regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:
