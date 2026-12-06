@@ -165,9 +165,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', 'b0b516b85bb6a4406e57131599a6a5b0b193ce32'),
+        'after': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', 'b0b516b85bb6a4406e57131599a6a5b0b193ce32'),
+        'test_blob': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
     },
     'tests/candidate-evidence-boundaries.cjs': {
         'before': ('100644', '540dec4f7ee0ad78e231f7840a16fd7c7ba187be'),
