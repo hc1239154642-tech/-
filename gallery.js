@@ -1583,8 +1583,9 @@ function makeCard(image, index, fetchIndex=index) {
     // Keep its measured pixels in originalWidth/originalHeight; width/height
     // remain the preview dimensions used by preview classification.
     const loadedSource=String(imageSources[imageSourceIndex]||"").trim();
+    const previewSource=String(image?.url||image?.originalUrl||"").trim();
     const loadedVerifiedOriginal=loadedSource===String(image?.verifiedOriginalUrl||"").trim()
-      &&JingSouGalleryQuality.verifiedOriginalMatches(image);
+      &&loadedSource!==previewSource&&JingSouGalleryQuality.verifiedOriginalMatches(image);
     if(loadedVerifiedOriginal){
       const dims=JingSouGalleryQuality.effectiveDimensions(image);
       size.textContent=String(dims.width)+" × "+String(dims.height)+" · 原图";

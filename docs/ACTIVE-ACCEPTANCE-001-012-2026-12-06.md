@@ -567,3 +567,13 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 005：Run [47635024097](https://github.com/hc1239154642-tech/-/actions/runs/47635024097) 查明唯一 CJS 失败为 `main-v4-gallery-generation-joint.cjs`。夹具执行实际图片加载回调时缺少当前图片源与索引，由后续提交 `6ceb34e9` 补齐。本轮保留该修复并复测。
 - 仓库根目录 `AGENTS.md` 指向统一的会话启动规则，构建排除该开发文档。
 - 001、005 仍待真实素材与 Windows Chrome 实机核销。其余各组的实站证据和 I01–I12 最终准入状态按当前台账执行。
+
+## 9. 2026-12-06｜Run 47635670548 与 005 同源 URL 边界修复
+
+- PR #100 审查 HEAD：`aa9cb2b03b705c2beae763b7832fa7c531982388`。
+- Run [47635670548](https://github.com/hc1239154642-tech/-/actions/runs/47635670548)：CJS 321/321（175 retained pass、94 new pass、0 failure、0 missing）；Python DOM 19/19；Yandex 入口离线 DOM 7/7；Resource Hub DOM 27/27；设置页 2/2；录制/标记、四面板、暂停恢复和图库交互离线检查通过；离线 Chromium 扩展 smoke 与 IndexedDB/下载校验通过。
+- TEST 构建：4.0.0.28，206 个运行文件，SHA-256 `1f810d450105a8a8db4bff1aba62b565c7985f7106f9ab24f57ecf98dd069377`；source_commit `108f2979e8bfa622f5ee665dfe91e5b17afcbffa`；`publish=NOT_PUBLISHED`。
+- 最终准入仍 FAILURE：I01–I12 全部 STATUS_NOT_PASS；不得把自动化全绿记成产品验收通过。
+- 独立复现 005 第二个边界：当 `verifiedOriginalUrl` 与预览 `url/originalUrl` 完全相同时，旧修复仍将同一图片误当成“原图专用源”提前返回，导致 `width/height` 留在旧 32×32；原图核验后来失效时，预览分类继续错误。
+- 修复：只有加载源是已核验原图、且与预览源不同，才走原图专用早退；同 URL 的原图/预览作为同一资源处理，写入真实 naturalWidth/naturalHeight。新增实际 onload 回调反例，并验证核验失效后仍保留真实预览尺寸。
+- 本次源码与测试提交之后必须重新执行 CI；本节中的 Run 476356 是修复前证据，不能替代修复后验证。

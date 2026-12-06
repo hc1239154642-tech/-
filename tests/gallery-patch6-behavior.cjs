@@ -81,9 +81,9 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
     'clearTimeout','setTimeout','render','imageSourceIndex','imageSources','resultSelectionId',
     loadBody
   );
-  function imageLoadFixture({quickFilter,sourceIndex,loadedUrl,loadedWidth,loadedHeight,previewWidth=32,previewHeight=32}){
-    const previewUrl='https://preview.example/32x32.jpg';
+  function imageLoadFixture({quickFilter,sourceIndex,loadedUrl,loadedWidth,loadedHeight,previewWidth=32,previewHeight=32,sameUrl=false}){
     const originalUrl='https://cdn.example/original-3200.jpg';
+    const previewUrl=sameUrl?originalUrl:'https://preview.example/32x32.jpg';
     const raw={resultId:'same-card',url:previewUrl,originalUrl:previewUrl,width:previewWidth,height:previewHeight,
       originalVerified:true,verifiedOriginalUrl:originalUrl,originalWidth:3200,originalHeight:2400};
     const image={...raw},state={taskId:'T',taskCreatedAt:9,images:[raw],quickFilter};
@@ -96,11 +96,11 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
         ?{width:row.originalWidth,height:row.originalHeight,source:'verified-original'}
         :{width:row.width,height:row.height,source:'preview'}
     };
-    const imageSources=quickFilter==='large'?[originalUrl,previewUrl]:[previewUrl];
+    const imageSources=quickFilter==='large'?[...new Set([originalUrl,previewUrl])]:[previewUrl];
     A.equal(imageSources[sourceIndex],loadedUrl,'fixture loaded source must match its source index');
     runImageLoad(state,'T',9,img,card,()=>{},image,size,badge,()=> '大图',quality,0,()=>{},
       ()=>{renderCalls++;return 1;},()=>{},sourceIndex,imageSources,row=>row.resultId);
-    return {image,raw,size,badge,renderCalls};
+    return {image,raw,size,badge,renderCalls,quality};
   }
   const originalLoaded=imageLoadFixture({quickFilter:'large',sourceIndex:0,
     loadedUrl:'https://cdn.example/original-3200.jpg',loadedWidth:3200,loadedHeight:2400});
@@ -120,6 +120,15 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
   await t('ordinary view records preview pixels even when a verified original exists',()=>{
     A.equal(ordinaryPreview.image.width,32);A.equal(ordinaryPreview.image.height,32);
     A.equal(ordinaryPreview.raw.width,32);A.equal(ordinaryPreview.raw.height,32);
+  });
+  const sharedOriginalPreview=imageLoadFixture({quickFilter:'large',sourceIndex:0,
+    loadedUrl:'https://cdn.example/original-3200.jpg',loadedWidth:3200,loadedHeight:2400,sameUrl:true});
+  await t('same verified URL serves as original and preview and records the shared natural dimensions',()=>{
+    A.equal(sharedOriginalPreview.image.width,3200);A.equal(sharedOriginalPreview.image.height,2400);
+    A.equal(sharedOriginalPreview.raw.width,3200);A.equal(sharedOriginalPreview.raw.height,2400);
+    A.equal(sharedOriginalPreview.renderCalls,1);
+    sharedOriginalPreview.raw.originalVerified=false;
+    A.deepEqual(sharedOriginalPreview.quality.effectiveDimensions(sharedOriginalPreview.raw),{width:3200,height:2400,source:'preview'});
   });
  console.log(`${n}/${n} actual-source VM checks PASS (mocked browser APIs; not native)`);
 })().catch(e=>{console.error(e);process.exitCode=1});
