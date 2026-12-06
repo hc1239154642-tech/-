@@ -159,9 +159,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', 'a6889cdc9c7efd09c7266ac2bb3adc476ade7bf2'),
-        'test': 'tests/main-v4-pr94-candidate-inheritance.cjs',
-        'test_blob': ('100644', '89849e5e1f50a4b5bfcb5c9219bf7ed6b2b47d83'),
+        'after': ('100644', '4c66e2e5b1607872c2410514f9422969f65a2f09'),
+        'test': 'tests/engine-registry.cjs',
+        'test_blob': ('100644', '4c66e2e5b1607872c2410514f9422969f65a2f09'),
     },
     'tests/candidate-evidence-boundaries.cjs': {
         'before': ('100644', '540dec4f7ee0ad78e231f7840a16fd7c7ba187be'),
