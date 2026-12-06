@@ -10,20 +10,20 @@
 - 状态：Open / Draft，未合并；base `main`，base SHA `225398c7beb6cdc11db7d733ac74ed1204566f1d`。
 - 开发分支：`integration/v4-convergence`。
 - 最近一次代码/测试修复提交：`bbef46effb50ff1e83b97a4a9db6ccc0509d9318`（修复 gallery DOM 测试夹具，并同步更新精确 Blob pin）。
-- 最近一次活动验收台账提交：`51483f1d5dbe5e19f848172944aea859cfdeb82a`（只新增 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md`，不改运行时代码）。
-- 上述台账提交时 Tree：`712c27e52250e4b20d6f27b292236f4e5347b826`；Tree 项数 1,162；Manifest：MV3，版本 `4.0.0.28`，204 个运行文件。
+- 最近一次活动验收台账提交：`03f992360c59b15b5183dd5828f0f4f17d47cb0b`（更新 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md`，补入图库空状态 CSS 实测和 104 项能力矩阵审计；不改运行时代码）。初始台账提交：`51483f1d5dbe5e19f848172944aea859cfdeb82a`。
+- 初始台账提交 `51483f` 时 Tree：`712c27e52250e4b20d6f27b292236f4e5347b826`；Tree 项数 1,162；Manifest：MV3，版本 `4.0.0.28`，204 个运行文件。后续文档提交改变 Tree/HEAD 时，仍以实时查询为准。
 - **本文件更新本身也会形成新的文档提交；当前 PR HEAD 不静态写死。每次新会话必须实时查询 PR #100 的 head SHA、base SHA、分支和最新 Actions。**
 - 原 V4 源码 756/756 个原始 blob 与 mode 保全；旧 main-only CI/dist 历史通过归档引用保留。未获准合并、发布或清理历史 refs。
 
 ## 2. 最新精确 Actions 证据
 
 - Workflow：Main V4 initial integration admission。
-- 最近完成的相关 Run：[#47602264668](https://github.com/hc1239154642-tech/-/actions/runs/47602264668)，测试 HEAD `bbef46effb50ff1e83b97a4a9db6ccc0509d9318`。
+- 最近完成的相关 Run：[#47602614123](https://github.com/hc1239154642-tech/-/actions/runs/47602614123)，测试 HEAD `38fdde074a39d245571a6630b1fe965d83693490`。
 - 该 Run 的源码保护/历史归档 pin、分支审计、原始 CJS 回归、Python DOM、Yandex 历史回执合成验证、学习台/标记器、四面板、引擎管理、录制暂停、图库筛选交互、离线 Chromium、下载验证及 TEST 构建步骤均通过。
 - 本轮新增图库 quick-filter 交互组明确输出：`PASS selected view suspends quick-filter highlight and selecting a filter exits selected view`；`TOTAL 5 browser interaction groups PASS`。
 - Run 结论仍为 **FAILURE**，唯一最终失败门禁为 I01–I12 功能继承/真实宿主证据准入，不是本轮 gallery 测试夹具。
 - 最终门禁输出：I01–I12 全部 `STATUS_NOT_PASS`；不能将该 Run 写成全绿。
-- 新增活动验收台账提交 `51483f1d5dbe5e19f848172944aea859cfdeb82a` 后，Run [#47602432587](https://github.com/hc1239154642-tech/-/actions/runs/47602432587) 已启动/运行中；当前状态每次会话实时查询。
+- 初始活动验收台账提交 `51483f1d5dbe5e19f848172944aea859cfdeb82a` 对应 Run #47602432587 已完成，结论仍为 I01–I12 准入 BLOCKED。基线刷新提交 `38fdde074a39d245571a6630b1fe965d83693490` 对应 Run #47602614123 已完成；测试与构建步骤通过，最终仅 I01–I12 门禁失败。追加审计台账提交 `03f992360c59b15b5183dd5828f0f4f17d47cb0b` 对应 Run [#47603187175](https://github.com/hc1239154642-tech/-/actions/runs/47603187175) 已排队；当前状态每次会话实时查询。
 - 旧 Run #47533739022、#47595571677 等均保留为历史证据，不代表当前最新 HEAD。
 - TEST 构建仅用于 CI 身份与回归追溯，`publish=NOT_PUBLISHED`；不是 Windows Chrome 实机验收包或正式发行版。
 
@@ -62,3 +62,11 @@
 4. 不是只总结：执行本次目标对应的未完成工作；环境阻断时继续其他可执行事项。
 5. BUG 反馈未结束前不修改业务源码；收到集中整改指令后在同一大型批次内修复、补反例、回归。
 6. 实际修改必须 Commit → Push → 更新 PR，并核对远端 HEAD；不提前合并、不发布半成品。
+
+
+## 2026-12-06 追加审计
+
+- Run #47602614123 确认：Options 与 group-management 两处 144 项管理界面测试通过；图库 selected-view / quick-filter 交互通过；离线 Chromium 与 TEST 构建步骤通过。最终准入仍被 I01–I12 阻断。
+- 012 能力矩阵追加审计：104/104 正式目录记录的 `liveVerified=false`；26 条记录带 `regionCandidate=true`（Bing 16、Pinterest 10）；按 hostname 初步归并为 58 个主机名、22 个多 ID 主机组。hostname 归并不等于最终唯一站点数。
+- 005 追加实测：`.empty-state{display:grid}` 覆盖 Chromium `hidden` 默认规则，`hidden=true` 时计算样式仍为 grid；业务 CSS 尚未修改，待集中整改时修复。
+- 当前活动验收清单及全部 001–012 证据以 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md` 为准；实时 HEAD 和 Actions 必须重新查询。
