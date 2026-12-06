@@ -384,6 +384,7 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 
 - 104 条正式记录：以图搜图 44、关键词搜索 54、图库/设计 6；40 条待核验候选：反向搜索类 9、商品类 11、素材类 15、设计类 5。候选来源 50 条中另有 10 条 API/语义/移动端研究专用项被排除，不进入 144 项正式管理集合。
 - 按地区品牌别名及主机域名归并，144 条记录归为 70 个站点组。此归并用于发现跨入口映射，属于规范化分组，不等同于法律实体或独立网站数量。
+- 完整 144 行明细已落地到 docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv，逐条记录站点组、入口类别、地区、主机、入口 URL、上传/结果规则、实测状态及正式/候选双能力归属；tests/engine-registry.cjs 对 144 行逐字段与当前目录、规则和 104 行实测矩阵做一致性校验。
 - **正式目录同时具有以图搜图与关键词记录的 6 个站点组：**
 
 | 站点组 | 正式记录 | 以图搜图 | 关键词搜索 |
@@ -407,7 +408,7 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 
 - 前一完整集成 Run 47609724521：全量 CJS 321/321 通过，原 17 项 Python DOM、B05 Yandex 入口、B06 Resource Hub 交接、统一引擎管理、录制/标记、四面板、离线 Chromium 和 IndexedDB 下载校验步骤通过。
 - 该 Run 最终准入仍因 I01–I12 全部缺少 PASS 级功能验收状态而 BLOCKED；Yandex 97 图回执步骤明确为 synthetic fixtures only，不包含原始 97 张结果图回放或 Windows Chrome 实测。
-- 本节源码审查 HEAD 为 7331765ee6c93d24696fde6ca55b92974a9d05cd；对应 Actions Run 47611237139 当时为 pending，尚无 Job。新 HEAD 的最新完整回归尚未取得，不能把上一轮结果冒充当前 HEAD 结果。
+- 本节源码审查 HEAD 为 8c9bfce2f3c7618e9aa2c1f328adde436e249552；对应 Actions Run 47612081456 当时为 pending，尚无 Job。前一轮 47611475167 的 320/321 CJS 失败定位为新增站点映射测试将 VM realm 数组直接传给 strictDeepEqual；已改为 host Array 后重新触发回归，待最新 Run 确认。不能把上一轮结果冒充当前 HEAD 结果。
 - 本批没有 Windows Chrome 宿主回执，没有真实 Pinterest 三页性能证据，没有 Google/Bing/Yandex 真实上传与结果采集证据，没有 104 个正式引擎逐站通过证据，也没有发布正式安装包。001–012 全部保持开放，按原编号继续收口。
 
 ### 本节关键 Blob
@@ -415,7 +416,7 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - resource/learner.html：2823226fe4ae3da4128f47c5d52436568595c74b；resource/learner.js：9fd0596f062fee0f81189e177cd73727fe586c9e；resource/learner.css：8bdd53ffa1f8652745c322e131da2fe1ef2b706c。
 - tests/main-v4-learner-navigation.cjs：697dcffbab0c87aca0ebcca33a019e4bfa530944；tests/main-v4-learner-stage-layout-dom.py：d1c46865eaf577a44f512c179fcf82793495b9d7。
 - gallery.js：2087c22356937f98c2257284add34a4cda82367a；tests/gallery-patch6-behavior.cjs：047e66056530aadc66bfb81653c8f0e5da68b2da。
-- tests/engine-registry.cjs：1c7733d7abe539e14f42c249272c24742dd46d89；tools/main_integration_guard.py：574cacd6812d91a572a50fc6e75b0cb3b5ba1200。
+- tests/engine-registry.cjs：9cf4f82334601bca9729f5a031f0c3985fd0fd60；docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv：06f852f7aa15e7471dea5b016f08a2d2e7103f67；tools/main_integration_guard.py：8c9bfce2f3c7618e9aa2c1f328adde436e249552。
 - options.js：2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5；options.html：d9ed862c0616760cffbdef3b92c85f90f487107c；group-management.html：f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43。
 
 
