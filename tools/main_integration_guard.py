@@ -583,6 +583,12 @@ AUTHORIZED = {
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
         'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
     },
+    'tests/v3-alpha4-6.cjs': {
+        'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
+        'after': ('100644', '5c7d0fcc70b30332656162aaea7c7d390288fbed'),
+        'test': 'tests/v3-alpha4-6.cjs',
+        'test_blob': ('100644', '5c7d0fcc70b30332656162aaea7c7d390288fbed'),
+    },
     'tests/ad-image-input-gallery-sync.cjs': {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
         'after': ('100644', '84f2084e9cb1715ed85fe41567b1f2fd80d00589'),
