@@ -501,7 +501,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'eb4dc3abaca3096179cb3bf35ccd152898f05623'),
+        'after': ('100644', '2196086a872e9473f0b6c6bc839ec4d944fb0a69'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', '7f4a1106ff7aa62741ed71c039d3f0a33de5f5c8'),
     },
@@ -597,7 +597,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '38d799fd7633ba959685074272eb643e7dd8930a'),
+        'after': ('100644', '5c438f3432db86fd8fc24c88e2fab77694424f10'),
         'test': 'tests/build-archive-identity.py',
         'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
@@ -739,6 +739,8 @@ def check(ref):
         raise ValueError('gallery writer generation alias regression identity mismatch')
     if candidate.get('tests/main-v4-download-picker-attempt-fence.cjs') != ('100644', '3395107c3ef4710ca1967b2187093ed6fb5a8675'):
         raise ValueError('download picker attempt regression identity mismatch')
+    if candidate.get('tests/main-v4-hidden-selection-scope.cjs') != ('100644', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'):
+        raise ValueError('hidden selection scope regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

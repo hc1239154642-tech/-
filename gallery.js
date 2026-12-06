@@ -2286,7 +2286,7 @@ function updateSelectionBar() {
   const selectedButton=$("#showSelectedOnly");selectedButton.textContent=state.selectedOnly?"返回全部":"查看已选 ("+info.total+")";selectedButton.setAttribute("aria-pressed",String(state.selectedOnly));selectedButton.disabled=!state.selectedOnly&&!info.total;
   $("#selectedCount").textContent="已选 "+info.total+" 张"+(hidden?"（隐藏 "+hidden+"）":"");
   $("#selectionHint").textContent=info.total?
-    "将优先下载可识别到的原始大图"+(info.folded?" · 归并隐藏已选 "+info.folded+" 张":"")+
+    "下载所选及重新搜索包含全部已选图片（含隐藏项）；将优先下载可识别到的原始大图"+(info.folded?" · 归并隐藏已选 "+info.folded+" 张":"")+
     (info.otherHidden?" · 其它隐藏已选 "+info.otherHidden+" 张":""):
     "选择图片后可批量下载";
 }
