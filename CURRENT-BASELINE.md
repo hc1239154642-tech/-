@@ -7,64 +7,52 @@
 
 - 仓库：`hc1239154642-tech/-`
 - 当前 PR：[#100](https://github.com/hc1239154642-tech/-/pull/100)，标题为 V4.0.0.28 TEST-ONLY 主分支集成。
-- 状态：Open / Draft，未合并。
-- 开发分支：`integration/v4-convergence`
-- 本次代码/测试证据快照 HEAD：`c8fff22a687699f0360ae1540d641f6366b7afa2`（Run 47533739022 的测试对象）。随后报告文档提交：`3fe4081ead5e0aac7e111281840389eb57c38167`，只改文档、不改运行时代码。**当前 PR HEAD 不静态写死；每次对话必须实时查询。**
-- main：`225398c7beb6cdc11db7d733ac74ed1204566f1d`
-- PR base：`main`，base SHA 与 main 当前 HEAD 一致。
-- 代码/测试快照 c8fff 时 PR 比 main ahead 1,280 / behind 0；1,097 个变更文件（894 added、159 removed、40 modified、4 renamed）。后续文档提交会改变 ahead/commit 数，当前值每次实时查询。
-- 代码/测试快照 Tree：`fbcafac85e09b508e24ee65fa31c831a12e7aa2a`
-- Manifest：MV3，版本 `4.0.0.28`；204 个运行文件。
-- PR 描述记录：原 V4 源码 756/756 个原始 blob 与 mode 已保全；旧 main-only CI/dist 历史通过归档引用保留，未获准清理。语义继承、宿主、许可门禁仍未关闭。
+- 状态：Open / Draft，未合并；base `main`，base SHA `225398c7beb6cdc11db7d733ac74ed1204566f1d`。
+- 开发分支：`integration/v4-convergence`。
+- 最近一次代码/测试修复提交：`bbef46effb50ff1e83b97a4a9db6ccc0509d9318`（修复 gallery DOM 测试夹具，并同步更新精确 Blob pin）。
+- 最近一次活动验收台账提交：`51483f1d5dbe5e19f848172944aea859cfdeb82a`（只新增 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md`，不改运行时代码）。
+- 上述台账提交时 Tree：`712c27e52250e4b20d6f27b292236f4e5347b826`；Tree 项数 1,162；Manifest：MV3，版本 `4.0.0.28`，204 个运行文件。
+- **本文件更新本身也会形成新的文档提交；当前 PR HEAD 不静态写死。每次新会话必须实时查询 PR #100 的 head SHA、base SHA、分支和最新 Actions。**
+- 原 V4 源码 756/756 个原始 blob 与 mode 保全；旧 main-only CI/dist 历史通过归档引用保留。未获准合并、发布或清理历史 refs。
 
 ## 2. 最新精确 Actions 证据
 
-- Workflow：Main V4 initial integration admission
-- Run：[#47533739022](https://github.com/hc1239154642-tech/-/actions/runs/47533739022)
-- 测试 HEAD：`c8fff22a687699f0360ae1540d641f6366b7afa2`
-- 实际 PR merge checkout：`049100d3eda8eea8bbbc4b7dd0b53225bf815068`
-- Merge checkout Tree：`fbcafac85e09b508e24ee65fa31c831a12e7aa2a`
-- 工作流结论：**FAILURE**。前置源码/历史保护、分支审计、CJS、DOM、离线 Chromium 和 TEST 构建步骤成功；最终 I01–I12 准入步骤失败。
-
-### 已从原始 Actions artifact 下载并核对
-
-- CJS：316/316 PASS；缺失测试 0；新失败 0。
-- Python DOM：17/17 PASS。
-- 分支审计：154 个记录 refs、156 个当前 refs、146 个唯一 head；62 ancestor、82 diverged、1 unrelated、1 archive-retention-only。
-- 记录的历史 head 保留：142/142；清理状态仍为 BLOCKED。
-- 分支审计发现 4 个 moved/new/missing refs；不得据此删除或清理分支。
-- TEST ZIP：204 个运行文件，8,847,958 bytes；CRC 与精确回读 PASS。
-- TEST ZIP SHA-256：`fa2531c8d71ddd57590736873bb87411d06d74159ec42f5f16ebb5039473d8fd`。
-- 构建来源：`049100d3eda8eea8bbbc4b7dd0b53225bf815068`；`publish=NOT_PUBLISHED`。
-- 合并证据 artifact：ID `15938970493`，9,434,734 bytes，SHA-256 `fcb1f8616495696ed7844d482ae904db1df4a59c629e1944e5fd2ddd9447eb81`。
-- TEST ZIP 在 Actions 证据 artifact 内，不是公开 Release，也没有 Windows Chrome 实机验收。
+- Workflow：Main V4 initial integration admission。
+- 最近完成的相关 Run：[#47602264668](https://github.com/hc1239154642-tech/-/actions/runs/47602264668)，测试 HEAD `bbef46effb50ff1e83b97a4a9db6ccc0509d9318`。
+- 该 Run 的源码保护/历史归档 pin、分支审计、原始 CJS 回归、Python DOM、Yandex 历史回执合成验证、学习台/标记器、四面板、引擎管理、录制暂停、图库筛选交互、离线 Chromium、下载验证及 TEST 构建步骤均通过。
+- 本轮新增图库 quick-filter 交互组明确输出：`PASS selected view suspends quick-filter highlight and selecting a filter exits selected view`；`TOTAL 5 browser interaction groups PASS`。
+- Run 结论仍为 **FAILURE**，唯一最终失败门禁为 I01–I12 功能继承/真实宿主证据准入，不是本轮 gallery 测试夹具。
+- 最终门禁输出：I01–I12 全部 `STATUS_NOT_PASS`；不能将该 Run 写成全绿。
+- 新增活动验收台账提交 `51483f1d5dbe5e19f848172944aea859cfdeb82a` 后，Run [#47602432587](https://github.com/hc1239154642-tech/-/actions/runs/47602432587) 已启动/运行中；当前状态每次会话实时查询。
+- 旧 Run #47533739022、#47595571677 等均保留为历史证据，不代表当前最新 HEAD。
+- TEST 构建仅用于 CI 身份与回归追溯，`publish=NOT_PUBLISHED`；不是 Windows Chrome 实机验收包或正式发行版。
 
 ## 3. 当前最终准入阻断
 
-`docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json` 有 12 个准入组：I01–I12 均为 PARTIAL 或 OPEN，review_evidence 均为 0。最终门禁要求真实证据文件及 SHA-256，并要求指定的 source/host/rollback/independent/license/archive review 类型。不能用合成文件、虚构人工审查或修改门禁来获得 PASS。
+`docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json` 有 12 个主集成准入组。当前 review_evidence 仍为空；最终门禁要求真实证据文件及 SHA-256，并要求各组规定的 source/host/rollback/independent/license/archive review 类型。
 
-- I01–I12：没有任何一项达到 PASS。
+- I01–I12：尚无任何一项达到最终 PASS。
 - Windows Chrome 原生宿主验收：未完成。
 - 真实网站上传、提交、结果采集、分页与恢复：未完成。
-- 独立审查：未完成；PR #100 当前没有 Review 记录。
+- 独立审查：未完成；PR #100 尚无有效独立 Review 记录。
 - 许可审查：公共发行仍 BLOCKED。
 - Release：最新正式 Release 仍为 v1.19.31；没有 V4.0.0.28 正式 Release。
 - 不合并、不发布、不清理历史 refs。
+- I10 是历史宿主证据准入分组，不是旧 22 项 BUG 清单；旧 22 项已作废，不恢复、不迁移、不作为活动缺陷队列。
+- 当前 001–012 业务验收以 [活动验收台账](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md) 为准；I01–I12 与 001–012 不是一一对应关系。
 
 ## 4. 当前工作范围
 
-六项重点任务与逐项证据要求以 [V4.0.0.28 六项重点收口报告](docs/MAIN-V4-SIX-PRIORITIES-CLOSEOUT-2026-12-05.md) 为准：
+本轮唯一活动业务验收台账：[JingSou 001–012 当前活动验收台账](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)。
 
-1. 网页标记器与学习台分离、统一交互。
-2. Bing / Google Lens 上下文恢复与结果收束。
-3. Yandex TR 真实上传及结果采集。
-4. Pinterest 多页采集耗时与续采。
-5. 图片尺寸证据、高清下载与原始字节核验。
-6. 40 个候选网站逐站能力、条款和桌面/移动边界审核。
+- 001–003：学习台、统一录制器、独立标记器及五阶段交接。
+- 004、006、007、010：多引擎执行、Yandex TR/KZ、Bing/Google Lens 真实恢复。
+- 005、008、009：图库高清筛选、图片准备及 Pinterest 多页性能。
+- 011、012：全球视觉资源工作台、144 项统一引擎目录及逐站能力映射。
 
-104 个正式引擎的实站上传、结果、分页和宿主验收仍需真实证据；40 个候选继续保持 disabled / non-executable，不能只为数量达标而升级。
+六项重点收口报告 `docs/MAIN-V4-SIX-PRIORITIES-CLOSEOUT-2026-12-05.md` 和更早报告仅作为各自 Commit 的历史证据；若其 HEAD 与当前 PR 不一致，不得覆盖活动验收台账或实时 Git 状态。
 
-I10 是历史宿主准入分组，不等于恢复旧 22 项 BUG 为当前活动缺陷队列；不得重新登记已作废的 22 项清单。
+40 个候选继续保持 disabled / non-executable；不得仅为数量达标而升级。104 个正式引擎的实站上传、结果、分页和宿主验收仍需真实证据。
 
 ## 5. 每次对话强制执行
 
