@@ -34,7 +34,12 @@ A.ok(stage4Start>=0&&stage4End>stage4Start&&stage5Start>=stage4End&&stage5End>st
 const stage4=html.slice(stage4Start,stage4End),stage5=html.slice(stage5Start,stage5End);
 A.ok(stage4.includes('id="pageChainList"')&&!stage4.includes('id="workflowHistory"'));
 A.ok(stage5.includes('id="workflowHistory"')&&stage5.includes('id="workflowJson"'));
-A.ok(html.includes('<section class="learner-supplemental"'),'legacy tools are grouped outside the five-stage primary flow');
+A.ok(html.includes('<details class="learner-supplemental" id="learnerAdvancedTools">'),'legacy tools are collapsed outside the five-stage primary flow');
+A.ok(stage5.includes('id="learnerScopedRecordingPanel"')&&stage5.includes('id="learnerRevisionHistoryPanel"'));
+const revisionStart=html.indexOf('<details class="learner-advanced-details" id="learnerRevisionHistoryPanel">');
+const revisionEnd=matchingDetailsEnd(html,revisionStart);
+A.ok(revisionStart>stage5Start&&revisionEnd>revisionStart&&html.slice(revisionStart,revisionEnd).includes('id="workflowHistory"'),'revision history remains reachable in its own nested panel');
+A.ok(s.includes("const advanced=$('learnerAdvancedTools')")&&s.includes("productization.open=true"),'marked upload action expands the required advanced upload workflow');
 A.match(s,/getElementById\(link\.getAttribute\('href'\)\.slice\(1\)\)/);
 A.match(s,/learnerQuicknav\.querySelectorAll\('a'\)/);
 A.match(html,/id="learnerControlHint"/);

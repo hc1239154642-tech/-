@@ -24,6 +24,11 @@ with sync_playwright() as p:
     assert desktop_columns == 5, f"expected five desktop columns, got {desktop_columns}"
     assert page.locator("#learnerRecordingPanel").evaluate("e => !e.open")
     assert page.locator("#learnerMarkerPanel").evaluate("e => !e.open")
+    assert page.locator("#learnerCollectionPanel").evaluate("e => !e.open")
+    assert page.locator("#learnerRuleHistoryPanel").evaluate("e => !e.open")
+    assert page.locator("#learnerScopedRecordingPanel").evaluate("e => !e.open")
+    assert page.locator("#learnerRevisionHistoryPanel").evaluate("e => !e.open")
+    assert page.locator("#learnerAdvancedTools").evaluate("e => !e.open")
     assert page.locator("#learnerControlHint").is_visible()
     page.set_viewport_size({"width": 390, "height": 844})
     mobile_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
