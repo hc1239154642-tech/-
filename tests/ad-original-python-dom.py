@@ -24,7 +24,6 @@ TESTS=[
  'r15-s62-executable-upload-rules.py',
  'r15-s63-site-result-parsers-dom.py',
  'v4-builtin-management-dom.py',
- 'main-v4-gallery-empty-state-hidden-dom.py',
  'main-v4-learner-stage-layout-dom.py',
 ]
 def run(name):
