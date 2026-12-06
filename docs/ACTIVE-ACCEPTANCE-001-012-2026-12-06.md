@@ -764,3 +764,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 
 - Run [47677584376](https://github.com/hc1239154642-tech/-/actions/runs/47677584376)：CJS 回归通过，正式 DOM 在执行来源图片断言前出现 Python `IndentationError`。原因是插入 `before_created` 计数时命中了文件中更早的同名 `before` 变量位置，且新断言多缩进一级；不是产品代码或图片核验失败。
 - 已将 `before_created` 移至来源图片按钮点击前，统一该测试块缩进；保留四次读取、零额外表单提交、只开一个准确来源详情 tab 的断言。同步更新精确 guard Blob pin，重新跑完整 CI。
+
+
+## 2026-12-07｜两张来源图片的正式部署核验计数修正
+
+- Run [47678107541](https://github.com/hc1239154642-tech/-/actions/runs/47678107541)：CJS、17 个原 Python DOM、B05/B06、两页引擎管理、学习器/录制器、四面板、录制暂停、离线 Chromium 和 IndexedDB 下载检查均通过。八步 formal DOM 已通过来源图片核验、4 次读取（单张图片首次双读+提交前双读）、无额外表单提交、单详情页身份、证据回读、声明变化保留旧证据、预提交声明变化阻止部署等检查。
+- 唯一下一处失败：`publisherImageLimit=2` 的正式规则成功部署后，测试仍期待 `imageReads===4`。回查 `resource/hub.js`：正式流程选择两个不同关键词结果详情页；每张图执行 `verifyPublisherImage` 两次独立字节读取，并在 `writePending(...,beforeWrite)` 中对每张图执行 `recheckPublisherImage` 再读两次。因此两张图总计 2 × (2+2) = 8 次，不是 4 次。
+- 修复测试为 `imageReads===8`，并增加保存结果断言：恰好两张不同 URL 的图片有 publisherImage 证据、sourcePage 与 item.url 一致、SHA-256 匹配。保留声明变化、权限、提交与回读门禁；未修改业务源码。
