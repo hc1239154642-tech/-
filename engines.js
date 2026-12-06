@@ -360,6 +360,27 @@ function jingsouLearnedUploadDefinition(url,selector,catalog=ENGINE_CATALOG){
   if(builtin)throw Error("内置反搜网站须沿现有专用适配器审核，不能以学习规则覆盖或绕过");
   return customReverseDefinition("assist",url,"",selector);
 }
+function jingsouLearnedUploadPromotionReady(raw){
+ try{
+  if(!raw||typeof raw!=='object'||!Array.isArray(raw.rows)||typeof raw.key!=='string'||!raw.key||typeof raw.doc!=='string'||!raw.doc||raw.markerDoc!==raw.doc||raw.checked?.doc!==raw.doc||raw.checked.unique<2||raw.observation?.doc!==raw.doc||raw.observation.status!=='new-results-observed'||raw.observation.added<2||raw.observation.selector!==raw.selector||!raw.rule||JSON.stringify(raw.observation.rule)!==JSON.stringify(raw.rule))return false;
+  const a=raw.association,hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/i.test(v);
+  if(!a||a.relation!=='visible-trigger-to-file-input-v1'||typeof a.method!=='string'||!a.method||typeof a.triggerSelector!=='string'||!a.triggerSelector||typeof a.inputSelector!=='string'||a.inputSelector!==raw.selector||!hash(a.triggerStructureHash)||!hash(a.inputStructureHash))return false;
+  const flow=raw.uploadFlow==null?null:jingsouNormalizeUploadFlow(raw.uploadFlow);
+  if(flow&&(!flow.resultRule||!flow.resultRule.card||!flow.resultRule.title||!flow.resultRule.link))return false;
+  const rows=raw.rows.filter(row=>row?.key===raw.key),docs=new Set(),documentHashes=new Set(),sampleIds=new Set();
+  if(rows.length<2||rows.filter(row=>row.doc===raw.doc).length!==1)return false;
+  for(const row of rows){
+   const sample=row?.sample,sa=sample?.association;
+   if(typeof row.doc!=='string'||!row.doc||!sample||typeof sample.sampleId!=='string'||!sample.sampleId||!hash(sample.documentHash)||!Number.isInteger(sample.added)||sample.added<2||!sa||sa.relation!==a.relation||sa.method!==a.method||sa.triggerSelector!==a.triggerSelector||sa.inputSelector!==a.inputSelector||!hash(sa.triggerStructureHash)||!hash(sa.inputStructureHash))return false;
+   if(docs.has(row.doc)||documentHashes.has(sample.documentHash)||sampleIds.has(sample.sampleId))return false;
+   docs.add(row.doc);documentHashes.add(sample.documentHash);sampleIds.add(sample.sampleId);
+  }
+  const current=rows.find(row=>row.doc===raw.doc)?.sample?.association;
+  return docs.size>=2&&documentHashes.size>=2&&sampleIds.size===rows.length&&current?.triggerStructureHash===a.triggerStructureHash&&current?.inputStructureHash===a.inputStructureHash;
+ }catch{return false;}
+}
+globalThis.jingsouLearnedUploadPromotionReady=jingsouLearnedUploadPromotionReady;
+
 function jingsouNormalizeWorkflowSource(raw){
  if(raw===undefined||raw===null)return null;
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!=='rev,sha256'||!Number.isSafeInteger(raw.rev)||raw.rev<1||typeof raw.sha256!=='string'||! /^[a-f0-9]{64}$/i.test(raw.sha256))throw Error("图片行为链修订引用无效");

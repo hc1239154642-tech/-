@@ -10,6 +10,22 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  {sampleId:'sample-22222222-2222-4222-8222-222222222222',documentHash:'b'.repeat(64),added:3,association:{relation:'visible-trigger-to-file-input-v1',method:'unique-ancestor',triggerSelector:'button#upload',inputSelector:'input[type=file]#search-file',triggerStructureHash:'e'.repeat(64),inputStructureHash:'f'.repeat(64)}}
 ]};
 (async()=>{
+ const readyKey='upload-trial-key',selector=base.inputSelector,readyRule={card:'.card',title:'h2',link:'a',cover:''};
+ const association=(trigger,input)=>({relation:'visible-trigger-to-file-input-v1',method:'label-for',triggerSelector:base.triggerSelector,inputSelector:selector,triggerStructureHash:trigger,inputStructureHash:input});
+ const currentAssociation=association('c'.repeat(64),'d'.repeat(64)),readyRows=[
+  {key:readyKey,doc:'document-1',sample:{sampleId:'sample-ready-1',documentHash:'1'.repeat(64),added:2,association:association('a'.repeat(64),'b'.repeat(64))}},
+  {key:readyKey,doc:'document-2',sample:{sampleId:'sample-ready-2',documentHash:'2'.repeat(64),added:3,association:currentAssociation}}
+ ];
+ const readyInput={key:readyKey,rows:readyRows,doc:'document-2',association:currentAssociation,markerDoc:'document-2',checked:{doc:'document-2',unique:2},observation:{doc:'document-2',status:'new-results-observed',added:2,selector,rule:readyRule},selector,rule:readyRule,uploadFlow:null};
+ const complexFlow={version:1,steps:[{kind:'text',selector:'input#query',value:'architecture'}],submitSelector:'button#submit',resultRule:{card:'.result',title:'h2',link:'a',cover:''}};
+ A.equal(ctx.jingsouLearnedUploadPromotionReady(readyInput),true,'simple two-document upload promotion remains supported');
+ A.equal(ctx.jingsouLearnedUploadPromotionReady({...readyInput,uploadFlow:complexFlow}),true,'verified complex upload flows can reach promotion');
+ A.equal(ctx.jingsouLearnedUploadPromotionReady({...readyInput,uploadFlow:{...complexFlow,resultRule:{...complexFlow.resultRule,unknown:true}}}),false,'unknown flow fields remain rejected');
+ A.equal(ctx.jingsouLearnedUploadPromotionReady({...readyInput,rows:[readyRows[0],{...readyRows[1],sample:{...readyRows[1].sample,association:association('e'.repeat(64),'f'.repeat(64))}}]}),false,'current document structure must match its fresh observation');
+ A.equal(ctx.jingsouLearnedUploadPromotionReady({...readyInput,rows:[readyRows[0],{...readyRows[1],doc:'document-1'}]}),false,'two samples from one document are not independent');
+ A.equal(ctx.jingsouLearnedUploadPromotionReady({...readyInput,markerDoc:'document-1'}),false,'stale upload marker blocks promotion');
+ A.equal(ctx.jingsouLearnedUploadPromotionReady({...readyInput,observation:{...readyInput.observation,added:1}}),false,'fewer than two new results blocks promotion');
+ A.equal(ctx.jingsouLearnedUploadPromotionReady({...readyInput,observation:{...readyInput.observation,rule:{...readyRule,card:'.stale'}}}),false,'changed collection rule blocks promotion');
  const rule=await ctx.jingsouBuildLearnedUploadRule(base);
  A.equal(rule.schemaVersion,1);A.equal(rule.revision,1);A.equal(rule.relation,'visible-trigger-to-file-input-v1');
  A.equal((await ctx.jingsouVerifyLearnedUploadRule(rule,{site:base.site,inputSelector:base.inputSelector})).sha256,rule.sha256);
