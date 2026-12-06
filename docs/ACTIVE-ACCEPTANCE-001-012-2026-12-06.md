@@ -671,3 +671,12 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - Run 47668715480 暴露 guard pin 的另一项基线错误：该 DOM 测试在原 V4 source 中已存在，正确 before Blob 为 `f1a43854edc7a8c0144d0b9a3fa264a455d52381`，不能按新增文件写 before=None；已在后续提交纠正。不得把上一 Run 的 guard failure 当成业务源码回归。
 - 本修复等待新的精确 HEAD CI 验证；若 DOM 通过，再检查试运行/正式部署断言和最终 I01–I12 准入。真实网站与 Windows Chrome仍 NOT_RUN，I01–I12 review_evidence 仍为空；不合并、不发布、不清理历史 refs。
 - Skill V1.9.2 `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；复用 ANTI-FAIL-06/13、ANTI-START-07/11、ANTI-DELIVERY-13。根因分类为测试夹具依赖遗漏 + guard baseline pin 错误，未改业务运行逻辑；NEW_ANTI_PATTERN=NONE。
+
+
+## 2026-12-06｜八步试运行 DOM 第二轮故障定位
+
+- Run 47669230537：源码保护/历史 pin、CJS 全量差分、17 项原始 DOM、B05/B06、设置页和录制器回归均 PASS；八步试运行 DOM 已通过初始化、两关键词三页样本核验、admission 队列清空、复用已开标签、取消不沿用旧成功状态四项。
+- 新失败发生在滚动试验复选框点击：Playwright 明确报告元素不可见。原因是控件位于默认隐藏的高级工作区；测试只展开了内部 details，没有按产品 UI 先点击“显示高级工具”并进入“高级采集与诊断”页。产品工作区的默认隐藏行为正确，属于测试操作路径遗漏。
+- 修复测试：按真实 UI 点击 #toggleAdvancedMode，再点击 [data-workspace-tab=advanced]，随后展开内部 details 并勾选滚动。加载真实 workspace-mode.js，不直接移除 hidden 属性、不绕过用户交互。更新精确 Blob pin。
+- 此修改等待下一精确 HEAD CI；后续断点、修订保存、双样本部署、GET/POST 两种正式交接继续按原测试顺序执行。I01–I12 仍全部 STATUS_NOT_PASS；实站与 Windows Chrome NOT_RUN。
+- Skill V1.9.2；复用 ANTI-FAIL-06/13、ANTI-START-03/07、ANTI-DELIVERY-13；NEW_ANTI_PATTERN=NONE。
