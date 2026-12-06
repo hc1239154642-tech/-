@@ -1,5 +1,13 @@
 # JingSou 当前唯一基线｜V4.0.0.28 TEST
 
+## 最新实时检查点（2026-12-06）
+
+- PR #100：`integration/v4-convergence` → `main`，当前 HEAD `2b3a8cc8d920fedcd23ea39d3579e827e9745470`，Draft / TEST-ONLY。
+- 最新完整 Run [47665554225](https://github.com/hc1239154642-tech/-/actions/runs/47665554225)：CJS 321/321、Python DOM 19/19，源码、离线浏览器、下载验证及 TEST 构建步骤通过；最终 I01–I12 准入仍 FAILURE。
+- 测试构建 merge checkout `a8be2d6a4823104ba8febfd47776caa70c0d1b2e`，V4.0.0.28，206 个运行文件，ZIP SHA-256 `b6c236f21d4ae9d866bc0eacda49c9201feb7863330271cba5c203a66f535f06`。TEST-ONLY；host acceptance / independent review 未完成，公开发行许可 BLOCKED。
+- 八步统一执行计划已进入共享准入：关键词与图片执行器复用同一规则编译/修订 fence；不支持阶段保留人工审核。详细差异及限制见活动验收台账末尾最新 Run 记录。
+- 通用 Software Development Audit Skill：V1.9.2，main `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；开工前必须执行反模式预检。
+
 **核验日期：** 2026-12-06  
 **用途：** 当前动态产品基线快照；唯一会话入口为 docs/JingSou_会话启动与开发执行规则.md。每次新会话先读取唯一会话入口，再读取本文件、开发流程、活动验收台账与准入账本，并执行本次相关的未完成事项；不是只读不做。
 

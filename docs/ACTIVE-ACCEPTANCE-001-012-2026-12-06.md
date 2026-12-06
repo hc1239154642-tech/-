@@ -643,3 +643,14 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 修复共享契约检查：此前关键词投影只查阶段顺序及禁止重放，不核对实际适配器、站点、版本、人工/自动分类、错误暂停策略。新增 requireWorkflowExecutionPlan，试运行/部署投影、原生表单编译、已部署关键词规则回读、图片修订 fence 统一执行同一门禁；保留原始规则、已保存历史、动作执行方式和权限边界，不扩张未支持的图片分页与原图认证能力。
 - 使用实际源码函数抽取运行 6 个正常计划及 96 个变异反例，6/6 正常、96/96 拒绝；现有真实规则编译 CJS 增加 V1/V4/V5/V6/V8 和被篡改计划的回归断言。完整 CJS/CI 未完成前不核销。旧 Hub 正式规则 DOM 初始化及现行派发端到端仍待补验，真实网站与 Windows Chrome 仍 NOT_RUN；不打包、不合并、不发布。
 - 开工反模式预检：通用 Skill V1.9.2 `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；ANTI-START-01/03/07/11/15、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13。执行真实入口对照、隔离函数反例、精确 pin 原子提交、远端回读。新增经验已归并 ANTI-START-07 及候选索引 FLY-JS-002；不另写复盘，NEW_ANTI_PATTERN=CANDIDATE。
+
+
+## 2026-12-06｜最新执行器准入与全量回归（Run 47665554225）
+
+- PR #100 当前 HEAD：`2b3a8cc8d920fedcd23ea39d3579e827e9745470`，Draft / TEST-ONLY，base `225398c7beb6cdc11db7d733ac74ed1204566f1d`，未合并。
+- 本批在同一工作树中形成共享八步执行计划及强制准入函数 `requireWorkflowExecutionPlan`。统一核对站点、模式、八阶段顺序、各阶段实际适配器、人工/自动分类、错误暂停策略、禁止副作用重放和修订 fence。已接入关键词投影、原生 GET/POST 编译、正式关键词规则回读、图片行为链修订 fence；Hub 展示计划执行器。后台复用同一共享 fence，不保留第二套重复的执行计划准入逻辑。
+- 图片原图仍保持人工核验，图片分页/滚动不被误标为已支持；恢复阶段固定暂停并人工处理。稳定封面 URL 不等于原图字节核验。未扩大权限、未把候选或录制动作提升为可执行命令。
+- 定向验证：6 个正常计划通过、96 个变异计划拒绝；本地隔离函数测试不是实机证据。对应全量 Run [47665554225](https://github.com/hc1239154642-tech/-/actions/runs/47665554225)：CJS 321/321、Python DOM 19/19；Yandex 历史回执、B05/B06、两处引擎管理页、录制/标记、四面板、离线 Chromium、IndexedDB/下载校验及 TEST 构建步骤均 PASS。
+- Run 的实际 merge checkout/source commit：`a8be2d6a4823104ba8febfd47776caa70c0d1b2e`；Tree `80a445af7bd6de936efad3751423213fe95227f2`。TEST ZIP：206 个运行文件，8,863,174 bytes，SHA-256 `b6c236f21d4ae9d866bc0eacda49c9201feb7863330271cba5c203a66f535f06`。仅作 CI 身份和回归证据，不作为中间安装包交付。
+- 最终准入仍 FAILURE：I01–I12 全部未达到 PASS。Windows Chrome、真实网站完整行为链、真实上传/服务端接收/分页/原图、外部独立审查及公开发行许可仍未通过；PR 保持 Draft，不合并、不发布、不清理历史 refs。
+- 通用 Skill 实时核验：V1.9.2，main `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`。开工预检复用 ANTI-START-01/03/07/11/15、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13；复用现有候选 FLY-JS-002，不复制规则、不重复写复盘。
