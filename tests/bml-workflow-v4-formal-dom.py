@@ -36,6 +36,10 @@ with sync_playwright() as p:
   return page.evaluate('''([p,token])=>ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(p),token,p.site)''',[p,token])['token']
  def run(q):
   page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q);page.evaluate("$('open').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
+ def expect_search(q,completed,opened,failed):
+  result=run(q);expected=f'已验证 {completed}，仅打开 {opened}，失败 {failed} / 1'
+  assert expected in result,(expected,result)
+  return result
  def recover(q):
   page.evaluate('''q=>{selected=new Set(['0']);$('keyword').value=q;}''',q)
   page.evaluate("$('recoverFormalSearch').click()");page.wait_for_function('!busy');return page.locator('#status').text_content()
@@ -121,23 +125,23 @@ with sync_playwright() as p:
  token=save(pack)
  assert '已提交并回读' in deploy(pack),page.locator('#multiRuleStatus').text_content()
  assert page.evaluate('''submits===2&&created===2&&scans===6&&fixture[ResourceAdaptive.JOURNAL_KEY].entries[0].formReplay===true''');print('PASS deployment executes two actual-handler form submissions and persists marker')
- assert '打开 1/1' in run('glass'),page.locator('#status').text_content();assert page.evaluate('submits===3&&created===3');print('PASS normal search uses deployed form, not direct template')
- assert '打开 0/1' in run('glass') and page.evaluate('submits===3&&created===3');print('PASS duplicate result not submitted')
+ expect_search('glass',1,0,0);assert page.evaluate('submits===3&&created===3');print('PASS normal search uses deployed form, not direct template')
+ expect_search('glass',0,0,1);assert page.evaluate('submits===3&&created===3');print('PASS duplicate result not submitted')
  if not post:
-  assert '打开 0/1' in run('two words') and page.evaluate('submits===3&&created===3');print('PASS incompatible encoding refused without navigation')
+  expect_search('two words',0,0,1);assert page.evaluate('submits===3&&created===3');print('PASS incompatible encoding refused without navigation')
  else:
   assert page.evaluate('''async()=>{const a=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,{id:'0',url:'https://example.org/search?q=two%20words'},rules['0'],collectRules['0'],'two words');return a.method==='POST'&&a.actionUrl==='https://example.org/query'}''');print('PASS POST supports multiword result URL encoding')
  newer=json.loads(json.dumps(pack));newer['notes']['entry']='修订';token2=save(newer,token)
- assert '来源修订已变化' in run('brick') and page.evaluate('submits===3&&created===3');print('PASS changed draft blocks normal search without GET fallback')
+ changed_result=expect_search('brick',0,0,1);assert '来源修订已变化' in changed_result and page.evaluate('submits===3&&created===3');print('PASS changed draft blocks normal search without GET fallback')
  page.evaluate('tabs=[]');page.evaluate("$('keyword').value='wood'")
  assert '已提交并回读' in deploy(newer),page.locator('#multiRuleStatus').text_content();assert page.evaluate('''fixture[ResourceAdaptive.JOURNAL_KEY].entries[1].action==='reverify'&&submits===5''');print('PASS unchanged collection selectors allow action revalidation')
- assert '打开 1/1' in run('brick') and page.evaluate('submits===6');print('PASS revised rule runs from new head')
- page.evaluate('allow=false');assert '打开 0/1' in run('steel') and page.evaluate('submits===6');print('PASS revoked permission blocks action')
- page.evaluate('allow=true;window.uncertain=true');assert '打开 0/1' in run('steel') and page.evaluate('submits===7');print('PASS uncertain submission never retried or downgraded')
+ expect_search('brick',1,0,0);assert page.evaluate('submits===6');print('PASS revised rule runs from new head')
+ page.evaluate('allow=false');expect_search('steel',0,0,1);assert page.evaluate('submits===6');print('PASS revoked permission blocks action')
+ page.evaluate('allow=true;window.uncertain=true');expect_search('steel',0,0,1);assert page.evaluate('submits===7');print('PASS uncertain submission never retried or downgraded')
  assert page.evaluate('''async()=>{const A=ResourceAdaptive,b=await A.journalBackup(fixture[A.JOURNAL_KEY]);try{await A.journalRestorePlan(undefined,b);return false}catch(e){return /不能导入/.test(e.message)}}''');print('PASS backup cannot authorize new form replay')
  if post:
   assert page.evaluate('fixture[ResourceAdaptive.formalWorkflowCheckpointKey(\'https://example.org\')].state==="failed"&&fixture[ResourceAdaptive.formalWorkflowCheckpointKey(\'https://example.org\')].total===1')
-  page.evaluate('window.uncertain=false');assert '打开 0/1' in run('different') and page.evaluate('submits===7');print('PASS formal POST pending intent blocks a fresh dispatch after uncertain receipt')
+  page.evaluate('window.uncertain=false');expect_search('different',0,0,1);assert page.evaluate('submits===7');print('PASS formal POST pending intent blocks a fresh dispatch after uncertain receipt')
   page.evaluate("$('workflowTrialCheckpointAck').click()");page.wait_for_function('!busy');assert page.evaluate('fixture[ResourceAdaptive.formalWorkflowCheckpointKey(\'https://example.org\')].state==="acknowledged"');print('PASS existing manual acknowledgement releases POST pending state without replay')
  # New source-fence cases exercise the real collection/resume handlers.
  page.evaluate('allow=true;window.uncertain=false')
@@ -178,13 +182,12 @@ with sync_playwright() as p:
  # Re-deploy the latest draft and exercise the actual normal search handler.
  page.evaluate('tabs=[];allowContains=true;window.fault=null');page.evaluate("$('keyword').value='wood'")
  assert '已提交并回读' in deploy(third),page.locator('#multiRuleStatus').text_content()
- before=page.evaluate('({scans,submits})');assert '打开 1/1' in run('stable-readback')
+ before=page.evaluate('({scans,submits})');expect_search('stable-readback',1,0,0)
  assert page.evaluate('scans')==before['scans']+2 and page.evaluate('submits')==before['submits']+1
  print('PASS formal search independently reads result twice')
  for fault in ['content','document','permission']:
   before=page.evaluate('({scans,submits})');page.evaluate('''f=>{window.fault=f;window.faultAt=scans+2;allowContains=true}''',fault)
-  result=run('fault-'+fault)
-  assert '打开 0/1' in result,(fault,result)
+  result=expect_search('fault-'+fault,0,0,1)
   assert page.evaluate('submits')==before['submits']+1,(fault,'replayed')
   if post:
    assert page.evaluate('fixture[ResourceAdaptive.formalWorkflowCheckpointKey(\'https://example.org\')].state==="failed"'),fault

@@ -704,3 +704,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - Run [47671736306](https://github.com/hc1239154642-tech/-/actions/runs/47671736306) 的有效诊断：`pageErrors=[JingSouIdentity unavailable, JingSouIdentity unavailable, ResourceCatalog is not defined]`；`ResourceCatalog`、`ResourceAdaptive`、`JingSouIdentity`、`ResourceHistoryBridge` 缺失；Hub 状态 `读取失败：已保存资源库或规则损坏，已禁止写入；可导入有效备份：ResourceCatalog is not defined`，`loaded=false`。根因是 `tests/bml-workflow-v4-formal-dom.py` 手写依赖列表漏载 `resource/search-scope.js`、`resource/identity.js`、`resource/identity-migration.js`、`resource/bookmark-dispatch.js`、`resource/history-bridge.js`、视觉依赖等，导致 `resource/catalog.js` 无法注册 ResourceCatalog，随后 adaptive 无法初始化。不是产品运行代码缺陷，不是 POST/分页行为失败。
 - 修复：formal DOM 测试按已通过的 trial DOM 真实依赖顺序加载同一组 19 个模块；在初始化前增加关键依赖全量存在断言，若缺模块立即输出 `WORKFLOW_FORMAL_DEPENDENCY_DIAGNOSTICS` 并失败，不再等待 7 秒后模糊超时。正式 DOM 原始 before Blob 保持 `be53dd84d2c51acd9635b7c64968bc2b56afa0d8`，更新 after/test Blob 精确 pin。
 - 本次仍只改测试夹具、guard 和报告，不改产品运行时代码、不放宽功能门禁。下一精确 HEAD CI 必须确认正式 GET、POST、分页及故障注入分支实际执行，再看其业务断言；此前这些分支均不能记作 PASS。
+
+
+## 2026-12-07｜正式搜索回执测试与当前实现对齐
+
+- Run [47672411050](https://github.com/hc1239154642-tech/-/actions/runs/47672411050)：正式 DOM 已成功加载 19 项生产依赖，完成未跟踪规则拒绝、双关键词部署及两次真实 handler 表单提交（mock Chrome transport）断言；下一步失败位于 `run('glass')` 的状态断言。根因是旧测试仍期待 `打开 1/1` / `打开 0/1`，但当前 `resource/hub.js` 的统一书签派发状态已改为 `已验证 N，仅打开 N，失败 N / 总数`，不是执行器提交失败。
+- 修复测试断言，不改产品文案：新增 `expect_search()`，分别核验 completed/opened/failed 三个计数；将正常执行、重复 URL、关键词编码拒绝、修订变化、权限撤销、不确定提交、POST pending、稳定回读及故障注入分支映射到精确回执计数。保留原有 `submits`、`created`、`scans`、checkpoint 和资源库快照断言，避免只按文案通过。
+- 当前修复仍待精确 HEAD CI。后续默认 GET 正式链与 `WF_POST=1 WF_PAGE=1` POST+分页链必须都实际跑完；任何断言失败继续按状态/副作用/标签/持久化证据定位，不放宽门禁。
