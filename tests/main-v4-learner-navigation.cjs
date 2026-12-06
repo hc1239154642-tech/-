@@ -48,8 +48,8 @@ A.ok(s.includes("node.source==='action-trace'")&&s.includes('选择证据节点�
 A.ok(s.includes('pack.actionTrace?7:6'),'stage verdict edits preserve the V7 evidence contract');
 A.ok(s.includes("version:8,formReplay:null,uploadRuleRef")&&s.includes("workflowSource=saved.token"),'image upload registration upgrades V7 evidence into a V8 rule bound to the verified upload adapter');
 A.ok(s.includes('imageExecutionCandidate')&&s.includes('saveWorkflowRevision'),'V8 registration requires a saved and validated image workflow revision');
-A.match(s,/function promotionReady\\(\\)\\{try\\{[\\s\\S]*?jingsouLearnedUploadPromotionReady\\(/,'complex upload readiness uses the shared verified promotion contract');
-A.doesNotMatch(s,/!currentUploadFlow\\(\\)/,'complex upload flows are not blanket-blocked from promotion');
+A.match(s,/function promotionReady\(\)\{try\{[\s\S]*?jingsouLearnedUploadPromotionReady\(/,'complex upload readiness uses the shared verified promotion contract');
+A.doesNotMatch(s,/!currentUploadFlow\(\)/,'complex upload flows are not blanket-blocked from promotion');
 A.match(s,/getElementById\(link\.getAttribute\('href'\)\.slice\(1\)\)/);
 A.match(s,/learnerQuicknav\.querySelectorAll\('a'\)/);
 A.match(html,/id="learnerControlHint"/);
