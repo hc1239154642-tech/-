@@ -114,6 +114,7 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
   await t('HD original failure fallback records only the preview natural dimensions',()=>{
     A.equal(fallbackPreview.image.width,32);A.equal(fallbackPreview.image.height,32);
     A.equal(fallbackPreview.raw.width,32);A.equal(fallbackPreview.raw.height,32);
+    A.equal(fallbackPreview.size.textContent,"32 × 32 · 预览（原图加载失败）");
   });
   const ordinaryPreview=imageLoadFixture({quickFilter:'all',sourceIndex:0,
     loadedUrl:'https://preview.example/32x32.jpg',loadedWidth:32,loadedHeight:32,previewWidth:0,previewHeight:0});

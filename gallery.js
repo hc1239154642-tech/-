@@ -1592,6 +1592,8 @@ function makeCard(image, index, fetchIndex=index) {
       badge.textContent=resolutionLevel(image);
       return;
     }
+    const fellBackToPreview=imageSourceIndex>0&&loadedSource===previewSource;
+    if(fellBackToPreview)size.textContent=`${width} × ${height} · 预览（原图加载失败）`;
     if (Number(image.width)!==width || Number(image.height)!==height) {
       image.width=width;image.height=height;
       // Visual ranking / same-source mode may use card copies. Write back the
@@ -1601,7 +1603,7 @@ function makeCard(image, index, fetchIndex=index) {
         &&String(item.url||item.originalUrl||"")===String(image.url||image.originalUrl||""));
       if(raw){raw.width=width;raw.height=height;}
       const dims=JingSouGalleryQuality.effectiveDimensions(raw||image);
-      size.textContent=`${dims.width} × ${dims.height}`+(dims.source==="verified-original"?" · 原图":" · 预览");
+      if(!fellBackToPreview)size.textContent=`${dims.width} × ${dims.height}`+(dims.source==="verified-original"?" · 原图":" · 预览");
       badge.textContent=resolutionLevel(image);
       clearTimeout(dimensionsRenderTimer);
       dimensionsRenderTimer=setTimeout(render,120);
