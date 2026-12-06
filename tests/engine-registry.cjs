@@ -143,15 +143,15 @@ t('formal upload adapter coverage is explicit and separates direct from regional
  const rows=R.formalCatalog, u=ctx.JingSouUploadRules;
  const direct=rows.filter(x=>u.engines[x.id]),shared=rows.filter(x=>!u.engines[x.id]&&u.engines[u.canonicalEngineId(x.id)]);
  A.equal(direct.length,34);A.equal(shared.length,7);A.equal(direct.length+shared.length,41);
- A.deepEqual(rows.filter(x=>x.category==='reverse'&&!u.engines[u.canonicalEngineId(x.id)]).map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual']);
+ A.deepEqual(Array.from(rows.filter(x=>x.category==='reverse'&&!u.engines[u.canonicalEngineId(x.id)]),x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual']);
 });
 t('formal result-rule coverage does not disguise three assist/manual reverse entries',()=>{
  const rows=R.formalCatalog,resolve=ctx.JingSouResolveResultRule;
  A.equal(rows.filter(x=>resolve(x.id)).length,76);
- A.deepEqual(rows.filter(x=>x.category==='reverse'&&!resolve(x.id)).map(x=>x.id).sort(),['3d66-image','lianty','yandex-ge']);
+ A.deepEqual(Array.from(rows.filter(x=>x.category==='reverse'&&!resolve(x.id)),x=>x.id).sort(),['3d66-image','lianty','yandex-ge']);
 });
 t('all formal keyword records have query templates except the manual-only Yandex Georgia entry',()=>{
- const missing=R.formalCatalog.filter(x=>x.category==='keyword'&&!String(x.template||'').includes('{query}')).map(x=>x.id);
+ const missing=Array.from(R.formalCatalog.filter(x=>x.category==='keyword'&&!String(x.template||'').includes('{query}')),x=>x.id);
  A.deepEqual(missing,['yandex-ge-images']);
  A.equal(R.formalCatalog.filter(x=>x.category==='keyword'&&String(x.template||'').includes('{query}')).length,53);
 });
