@@ -696,3 +696,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 精确 Run [47671084434](https://github.com/hc1239154642-tech/-/actions/runs/47671084434)：预检 10/10、试运行 15/15、默认正式流程 15/15 通过；`WF_POST=1 WF_PAGE=1` 第二次正式 DOM 初始化仍在 7 秒等待超时。上一提交的诊断没有实际安装 pageerror/console 监听器：原因是测试把 `page.set_content(html)` 写在一行内，补丁锚点误含行首空格，替换未命中；诊断 except 随后因 `page_errors` 未定义报 NameError。该错误属于诊断夹具本身，不是产品源码。
 - 本次已按真实单行语句重新插入监听器，并保持超时诊断输出；同步更新 formal DOM 测试的精确 Blob pin。before 仍是原 V4 baseline `be53dd84d2c51acd9635b7c64968bc2b56afa0d8`，不伪造新增文件身份。
 - 下一次精确 HEAD CI 将给出 `WORKFLOW_FORMAL_INIT_DIAGNOSTICS`。在拿到它之前，不改产品初始化、不加长 timeout、不把失败归因于 POST/分页。其余独立支线继续按当前证据推进。
+
+
+## 2026-12-07｜正式执行 DOM 缺失依赖根因确认与修复
+
+- 纠正前两条 2026-12-07 记录中的测试归属：Run 47669721569 / 47671084434 的 `TOTAL 15/15 PASS` 属于前置 `bml-workflow-trial-dom.py`，不是 `bml-workflow-v4-formal-dom.py`。正式 DOM 第一次执行即在初始化阶段失败；`WF_POST=1 WF_PAGE=1` 后续场景没有执行。此前将 15/15 误记为默认正式流程通过、将失败误归于第二次 POST+分页启动，均以本条更正为准。
+- Run [47671736306](https://github.com/hc1239154642-tech/-/actions/runs/47671736306) 的有效诊断：`pageErrors=[JingSouIdentity unavailable, JingSouIdentity unavailable, ResourceCatalog is not defined]`；`ResourceCatalog`、`ResourceAdaptive`、`JingSouIdentity`、`ResourceHistoryBridge` 缺失；Hub 状态 `读取失败：已保存资源库或规则损坏，已禁止写入；可导入有效备份：ResourceCatalog is not defined`，`loaded=false`。根因是 `tests/bml-workflow-v4-formal-dom.py` 手写依赖列表漏载 `resource/search-scope.js`、`resource/identity.js`、`resource/identity-migration.js`、`resource/bookmark-dispatch.js`、`resource/history-bridge.js`、视觉依赖等，导致 `resource/catalog.js` 无法注册 ResourceCatalog，随后 adaptive 无法初始化。不是产品运行代码缺陷，不是 POST/分页行为失败。
+- 修复：formal DOM 测试按已通过的 trial DOM 真实依赖顺序加载同一组 19 个模块；在初始化前增加关键依赖全量存在断言，若缺模块立即输出 `WORKFLOW_FORMAL_DEPENDENCY_DIAGNOSTICS` 并失败，不再等待 7 秒后模糊超时。正式 DOM 原始 before Blob 保持 `be53dd84d2c51acd9635b7c64968bc2b56afa0d8`，更新 after/test Blob 精确 pin。
+- 本次仍只改测试夹具、guard 和报告，不改产品运行时代码、不放宽功能门禁。下一精确 HEAD CI 必须确认正式 GET、POST、分页及故障注入分支实际执行，再看其业务断言；此前这些分支均不能记作 PASS。
