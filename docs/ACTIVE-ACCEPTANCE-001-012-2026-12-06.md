@@ -297,7 +297,7 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - tools/main_integration_guard.py：65ab26a72e9d79f16c2f8ef97caf98f5f86eee57。
 
 
-## 13. 2026-12-06｜集中整改：学习台五阶段、图库空状态、地区试验管理
+## 14. 2026-12-06｜集中整改：学习台五阶段、图库空状态、地区试验管理
 
 **审查源码树：** PR #100 的代码审查快照 `2228d70617fcb7c7126aa2bff50d002c69d8f2e3`。以下记录是当前分支可见的实际代码与测试，不代表 Windows Chrome 或真实网站验收。
 
@@ -417,3 +417,49 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - gallery.js：2087c22356937f98c2257284add34a4cda82367a；tests/gallery-patch6-behavior.cjs：047e66056530aadc66bfb81653c8f0e5da68b2da。
 - tests/engine-registry.cjs：1c7733d7abe539e14f42c249272c24742dd46d89；tools/main_integration_guard.py：574cacd6812d91a572a50fc6e75b0cb3b5ba1200。
 - options.js：2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5；options.html：d9ed862c0616760cffbdef3b92c85f90f487107c；group-management.html：f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43。
+
+
+## 15. 2026-12-06｜学习台界面收束、图库回归恢复与下一轮准入
+
+### 本轮新增源码调整
+
+- 学习台五阶段保持独立：目标网站、操作录制、人工标记、页面与结果采集、规则与历史。
+- 第 4 阶段将本标签草稿和跨浏览器重启暂停草稿的保存、恢复、删除操作收进「草稿与暂停状态管理」折叠区；主流程保留 4 个可见主要操作。
+- 第 5 阶段的多范围授权录制和规则修订历史分别收进独立折叠区；规则历史导航会展开所有祖先 details。
+- 辅助工具与资料整体默认折叠；人工标记区与「结果卡片字段映射与只读采样」使用不同名称，避免被误认为重复模块。
+- 第 3 阶段点击「引用已点选上传控件」后，会自动展开辅助工具和上传规则试运行面板；仍要求用户选择测试图片、确认上传并人工核对，不自动重试。
+- 当前静态结构核查：196 个唯一 DOM ID、details 标签全部闭合；第 4 阶段 4 个主操作可见，草稿区默认折叠；第 5 阶段多范围录制和修订历史默认折叠；辅助工具默认折叠。
+- 图库空状态隐藏修复仍保留：`.empty-state[hidden]{display:none!important}`，并由实际计算样式断言覆盖。
+
+### 回归证据
+
+- Run 47610963729：**CJS 321/321 PASS，Python DOM 18/18 PASS**；覆盖学习台导航、标记器交互、阶段布局、图库空状态和图库预览像素路径。
+- 此 Run 的最终语义继承与真实宿主验收门禁仍为 BLOCKED；I01–I12 所需 Windows Chrome、真实网站上传/服务端接收/结果分页/原图/图库归属等证据未齐。离线测试通过不替代实机验收。
+- Run 47610596623 的唯一 CJS 失败已定位为 `main-v4-gallery-generation-joint.cjs` 使用旧图片加载代码截取边界；已改为当前 `img.addEventListener("load")` 与 `imageSources[0]` 入口，Run 476109 中该测试通过。
+- Run 476103 的准入身份问题为 `gallery-patch6-behavior.cjs` 自身 test_blob 与 gallery.js 所引用的 test_blob 不一致；已统一为当前真实 Blob。当前 guard 的重复 test_blob 冲突核查为 0。
+- 当前 HEAD 已继续增加第 4 阶段草稿折叠与对应测试；最新 Run 47611532941 仍为 pending，不能提前计为通过。Run 476109 的 TEST zip 不包含这项最新 UI 改动，不作为当前 HEAD 的交付包。
+
+### 仍未关闭的产品缺口
+
+- BUG-001-10「用户附件」仍未实现。当前学习台仅有 JSON 工作流导入和受限测试图片上传，不存在通用用户附件管理。为遵守现有手工学习边界，不擅自读取、解析或外传附件；后续如实现，必须先建立本机存储、用户主动选择、大小/类型限制、保留期限、单项删除/全部清除、导出和不自动上传的完整契约。
+- 104 正式引擎仍为 104/104 `liveVerified=false`；47 条只读入口 HTTP 200、57 条未探测。HTTP 200 不代表上传、搜索、结果解析、分页或原图通过。
+- EF-G 104 引擎规则矩阵：result-route unknown 61、result parser unknown 48、pagination unknown 48、upload unknown 61、method unknown 60、structure unknown 61、limits unknown 62、visual-entry unknown 64、popup unknown 71。
+- M152 既有差距报告记录 24 个关键词入口仍使用通用结果解析回退、12 条分页声明缺少站点来源证据、88 条分页行为尚未声明。既有站点探测结果按原证据保留，不重复探测或把 HTTP 可达写成解析通过。
+- 八步站点行为链已有记录、审查、GET/POST 受控试运行、数字分页和正式回执等能力；任意弹窗/点击、任意图片上传、原图权威认证和站点专属恢复仍受部署门禁限制，完整八步草稿不得冒充可部署规则。
+- Windows Chrome、真实网站、原始素材和独立复审仍未验收；PR #100 保持 Draft，不合并、不发布。
+
+### 当前继续顺序
+
+1. 完成当前 HEAD 的 Run 476115 回归；runner 不可用则记录 pending/blocked，不虚构通过。
+2. 收束 BUG-001-10 的本机附件契约，再决定实现；不绕过 manual-only 和隐私边界。
+3. 按 104 引擎矩阵逐站补真实证据；区分专用解析器、通用回退和未知状态，不按目录数量核销。
+4. 最后统一 Windows Chrome、真实网站、I01–I12、三轮独立审查、回退与发布许可验收。
+
+### 当前最新源码 Blob
+
+- resource/learner.html：98811be6de31afe1809de17ce2c20a3def7c3195。
+- resource/learner.css：8bdd53ffa1f8652745c322e131da2fe1ef2b706c。
+- resource/learner.js：9fd0596f062fee0f81189e177cd73727fe586c9e。
+- tests/main-v4-learner-navigation.cjs：c2d053407a2725916ae3ff555cb74a9ec3262f5a。
+- tests/main-v4-learner-stage-layout-dom.py：cd536b0e9bc7f4e91a4bdbb4c48f91f2e109fad9。
+- tools/main_integration_guard.py：895330b1a9bb11b91c6f23e3c288d22945402f71。
