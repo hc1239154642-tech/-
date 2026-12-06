@@ -336,3 +336,84 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - `options.js`：`2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5`；`options.html`：`d9ed862c0616760cffbdef3b92c85f90f487107c`；`group-management.html`：`f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43`。
 - `tests/main-v4-group-registry-product-dom.py`：`174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24`；`tests/main-v4-learner-navigation.cjs`：`8c7d130004184e6dc9979fc210387b732fb13e7f`；`tests/main-v4-learner-stage-layout-dom.py`：`93b63f64a837d238950aab8cecfa1750fbae59f1`。
 - `tests/main-v4-product-marker-integrity-dom.py`：`4a7d0a1f9eff47570ad8e2017afaea682822f64e`；`tests/r15-s57-s63-learned-upload-dom.py`：`4e364fae3ca6c86892aa746e091794788511a141`；`tests/ad-original-python-dom.py`：`2a8f465e44cd2131ff627fa17959acb422b17440`。
+
+
+## 14. 2026-12-06｜同一大型批次：12 项集中核查、图库原图显示修复与 144 项站点能力映射
+
+**执行边界：** 本节不读取或恢复任何已退役历史文件；仅基于当前集成分支源码、现存测试、正式目录和活动验收台账。原 001–012 编号继续作为唯一 BUG 验收编号，不拆成新的 BUG 批次。
+
+### 001–003｜学习台、录制器、标记器
+
+- 当前学习台主导航为五阶段：目标网站、操作录制、人工标记、页面与结果采集、规则与历史；五个主面板分别为 learnerTargetPanel、learnerRecordingPanel、learnerMarkerPanel、learnerCollectionPanel、learnerRuleHistoryPanel。
+- 页面链和修订历史另有独立子面板；辅助工具与资料归入默认收起的 learnerAdvancedTools，其标题为“辅助工具与资料（非五阶段主流程）”；原“人工修正及只读采样”重命名为“结果卡片字段映射与只读采样”，主流程中“人工标记与修正”只保留一个入口。
+- resource/learner.js 导航处理逐层展开目标所在的 details，并更新当前步骤；禁用控件按忙碌、目标绑定和人工只读会话等前置条件给出 title / aria-description。
+- tests/main-v4-learner-navigation.cjs 覆盖五阶段导航、目标展开和禁用提示；tests/main-v4-learner-stage-layout-dom.py 覆盖宽屏五列、移动端两列及主/子面板默认折叠。
+- 当前仍未核销跨文档导航后录制接续、真实网站人工标记与修订交接、正式执行器接收，以及 Windows Chrome 扩展页面实机行为。
+
+### 004、006、007、010｜多引擎上传、上下文、结果恢复与 Yandex
+
+- 当前统一上传/结果会话仍由 adapters/upload-result-session.js、adapters/upload-runtime.js、adapters/upload-confirmation.js 和后台结果读取链协作；结果回读要求任务、标签页、URL、documentId 和最终发布状态一致。
+- Bing / Google Lens 专项 CJS 契约覆盖唯一上传结果身份、同 URL 文档替换、缺少最终发布校验时 fail-closed；Yandex TR 合成回执校验覆盖 97 张卡片的身份与 SHA-256 比较及缺失/篡改反例。
+- 这些是本地合成与离线回归证据，不是 Google/Bing 实际结果页恢复，也不是 Yandex TR/KZ 实际上传回执。Yandex 不同地区、Bing 本地图片识图、Google Lens 结果采集和任务归属仍需 Windows Chrome 实站核验；004 的原始表现仍按现有活动记录逐项核对，不推测未记录的症状。
+
+### 005｜高清筛选与图库
+
+- 新发现并修复一个真实源码逻辑缺口：高清筛选使用“字节证据核验过的原图”作筛选依据，但卡片此前仍优先加载站点低清预览图，导致通过高清筛选却仍显示 32×32 预览图。
+- gallery.js 新增 galleryCardImageSources：仅在高清筛选且 verifiedOriginalMatches 成立时优先显示 verifiedOriginalUrl；普通视图继续使用轻量预览；原图加载失败时自动回退预览，不改变核验凭证。
+- tests/gallery-patch6-behavior.cjs 增加 5 项源代码契约：核验原图优先、普通视图预览、未核验候选拒绝、URL 去重和实际卡片失败回退。当前隔离 V8 检查 5/5 通过；仍待最新 Actions 和实际图库浏览器显示验收。
+- 已有 selected-only 视图、批量选择和空状态 hidden 修复继续保留。用户反馈的完整批量操作范围、空图库提示语义、32×32 实际图源分布仍须用真实结果数据复现，不能只凭 CSS/合成样本核销。
+
+### 008｜图片准备
+
+- 文件头与尺寸核验边界、损坏图片反例及解码清理已有专项 CJS 契约；之前完整 CJS 回归通过。
+- Chrome 原生解码、真实图片拖入/选择、上传前诊断和诊断回读仍未实机验收。
+
+### 009｜Pinterest 采集耗时
+
+- 现有性能契约确认 Pinterest 首屏执行完整扫描，续页只读增量视口；合成测试验证动态等待上限约 1.8 秒且不改变 Bing 的等待策略。
+- 这不是 Pinterest 实站耗时证据。首批结果数、三页累计结果数、总耗时、漏图/重复图仍需在真实 Pinterest 页面复测。
+
+### 011｜全球视觉资源工作台
+
+- 现有 Resource Hub 书签图库交接 DOM、四主面板导航、研究子视图延迟加载，以及视觉候选登记/人工交接已有离线交互测试；之前完整集成 Run 中 B06、四面板和 IMU 候选登记步骤通过。
+- 这些证据只证明离线页面结构与模拟交接，不证明用户原始截图中的所有模块、排序、附件、操作路径及真实浏览器布局均已复现。011 保持开放，需对照原始界面逐项验收。
+
+### 012｜144 项资源与两个搜索入口的映射
+
+**本次按生产目录、候选目录、上传规则和结果规则生成站点级能力核查。144 是目录记录数，不是 144 个已验证的唯一网站。**
+
+- 104 条正式记录：以图搜图 44、关键词搜索 54、图库/设计 6；40 条待核验候选：反向搜索类 9、商品类 11、素材类 15、设计类 5。候选来源 50 条中另有 10 条 API/语义/移动端研究专用项被排除，不进入 144 项正式管理集合。
+- 按地区品牌别名及主机域名归并，144 条记录归为 70 个站点组。此归并用于发现跨入口映射，属于规范化分组，不等同于法律实体或独立网站数量。
+- **正式目录同时具有以图搜图与关键词记录的 6 个站点组：**
+
+| 站点组 | 正式记录 | 以图搜图 | 关键词搜索 |
+|---|---:|---:|---:|
+| Google | 16 | 8 | 8 |
+| Bing | 18 | 9 | 9 |
+| Yandex（含 ya.ru 入口） | 20 | 10 | 10 |
+| Baidu | 2 | 1 | 1 |
+| Pinterest | 12 | 6 | 6 |
+| Sogou | 3 | 1 | 2 |
+
+- 另有一个混合目录组 so.com：正式目录只有 360 图片关键词入口 1 条，另有 360 识图候选 1 条。候选仍为人工/待核验、非正式执行器，不能把它算作正式双能力站点。因此目录层面是 7 个混合能力组，正式可执行目录层面仍只有上表 6 个。
+- 正式目录 41 条具备明确上传规则：34 条有精确 engine ID 规则，7 条通过规范化区域别名共享规则；其余 3 个反向搜索记录没有上传规则：yandex-ge、znzmo-visual、jjkjnet-visual，均为手动/辅助入口，不应为增加覆盖率而猜测自动上传选择器。
+- 正式目录 76 条可解析到明确或共享结果规则：73 条精确规则、3 条共享别名。反向搜索中没有显式结果规则的 3 项为 yandex-ge、lianty、3d66-image；它们分别受手动入口、官方客户端或专用辅助流程边界约束，不能仅凭“缺规则”就补通用解析器。
+- 54 条正式关键词记录中，53 条有 {query} 模板；唯一例外为手动入口 yandex-ge-images。不把手动入口伪装为可自动关键词提交。
+- 在当前 adapters/upload-rules.js 的 engines 和 adapters/result-rules.js 两张显式规则表中，精确规则键落在 144 项目录之外的数量为 0；上传 host 映射目标落在目录之外的数量也为 0。该结果只覆盖这两张显式规则表，不宣称已经穷举所有后台专用分支或历史适配代码。
+- 40 条候选当前均无显式上传/结果规则，且全部 enabled=false、executable=false、hostVerified=false、collectionVerified=false；候选只作为资源线索，不计入正式接入数量。
+- 正式矩阵 docs/EF-G-104-engine-rule-matrix.csv 仍为 104 行，liveVerified=true 仍为 0/104。目录映射、适配器存在和模板完整都不能代替逐站真实上传、结果、分页及实机验证。
+
+### 当前回归与最终准入边界
+
+- 前一完整集成 Run 47609724521：全量 CJS 321/321 通过，原 17 项 Python DOM、B05 Yandex 入口、B06 Resource Hub 交接、统一引擎管理、录制/标记、四面板、离线 Chromium 和 IndexedDB 下载校验步骤通过。
+- 该 Run 最终准入仍因 I01–I12 全部缺少 PASS 级功能验收状态而 BLOCKED；Yandex 97 图回执步骤明确为 synthetic fixtures only，不包含原始 97 张结果图回放或 Windows Chrome 实测。
+- 本节源码审查 HEAD 为 7331765ee6c93d24696fde6ca55b92974a9d05cd；对应 Actions Run 47611237139 当时为 pending，尚无 Job。新 HEAD 的最新完整回归尚未取得，不能把上一轮结果冒充当前 HEAD 结果。
+- 本批没有 Windows Chrome 宿主回执，没有真实 Pinterest 三页性能证据，没有 Google/Bing/Yandex 真实上传与结果采集证据，没有 104 个正式引擎逐站通过证据，也没有发布正式安装包。001–012 全部保持开放，按原编号继续收口。
+
+### 本节关键 Blob
+
+- resource/learner.html：2823226fe4ae3da4128f47c5d52436568595c74b；resource/learner.js：9fd0596f062fee0f81189e177cd73727fe586c9e；resource/learner.css：8bdd53ffa1f8652745c322e131da2fe1ef2b706c。
+- tests/main-v4-learner-navigation.cjs：697dcffbab0c87aca0ebcca33a019e4bfa530944；tests/main-v4-learner-stage-layout-dom.py：d1c46865eaf577a44f512c179fcf82793495b9d7。
+- gallery.js：2087c22356937f98c2257284add34a4cda82367a；tests/gallery-patch6-behavior.cjs：047e66056530aadc66bfb81653c8f0e5da68b2da。
+- tests/engine-registry.cjs：1c7733d7abe539e14f42c249272c24742dd46d89；tools/main_integration_guard.py：574cacd6812d91a572a50fc6e75b0cb3b5ba1200。
+- options.js：2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5；options.html：d9ed862c0616760cffbdef3b92c85f90f487107c；group-management.html：f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43。
