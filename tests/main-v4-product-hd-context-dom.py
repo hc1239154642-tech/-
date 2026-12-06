@@ -20,5 +20,16 @@ with sync_playwright() as p:
  print('PASS changed card does not open a new dialog with stale identity',flush=True)
  init();page.evaluate("state.images=[{...state.images[0],sourceText:'metadata only'},...state.images.slice(1)]");open_card();assert page.evaluate("opened.length===1&&opened[0].sourceText==='metadata only'")
  print('PASS metadata-only replacement uses fresh card object',flush=True)
+ # Exercise the real quick-filter state functions with browser DOM controls.
+ page.set_content('<div id="quickFilters"><button data-filter="all">全部</button><button data-filter="large">高清大图</button></div>')
+ quick=src[src.index('function syncGalleryQuickFilterButtons()'):src.index('function render() {')]
+ page.evaluate("window.state={selectedOnly:true,quickFilter:'large'};window.renderCount=0;window.render=()=>renderCount++")
+ page.add_script_tag(content=quick)
+ page.evaluate('syncGalleryQuickFilterButtons()')
+ assert not page.locator('[data-filter="large"]').evaluate("e=>e.classList.contains('active')")
+ page.evaluate("applyGalleryQuickFilter('large')")
+ assert page.locator('[data-filter="large"]').evaluate("e=>e.classList.contains('active')")
+ assert page.evaluate('!state.selectedOnly && renderCount===1')
+ print('PASS selected view suspends quick-filter highlight and selecting a filter exits selected view',flush=True)
  b.close()
-print('TOTAL 4 browser interaction groups PASS; offline mock transport')
+print('TOTAL 5 browser interaction groups PASS; offline mock transport')
