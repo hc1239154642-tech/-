@@ -359,13 +359,13 @@ AUTHORIZED = {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
         'after': ('100644', '9fd0596f062fee0f81189e177cd73727fe586c9e'),
         'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', 'c2d053407a2725916ae3ff555cb74a9ec3262f5a'),
+        'test_blob': ('100644', 'e4f2d54cc38eeb4a3c41f5b0dba34e4c54e086c0'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
         'after': ('100644', '98811be6de31afe1809de17ce2c20a3def7c3195'),
         'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', 'c2d053407a2725916ae3ff555cb74a9ec3262f5a'),
+        'test_blob': ('100644', 'e4f2d54cc38eeb4a3c41f5b0dba34e4c54e086c0'),
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
@@ -504,6 +504,12 @@ AUTHORIZED = {
         'after': ('100644', 'c06a6a8bade61fc35cef1297630e83ac38aac056'),
         'test': 'tests/main-v4-bookmark-gallery-bridge-dom.py',
         'test_blob': ('100644', 'c06a6a8bade61fc35cef1297630e83ac38aac056'),
+    },
+    'tests/v4-workspace-integration.cjs': {
+        'before': ('100644', '23e2a01bb8e62de052a138be91174c5fb903cd10'),
+        'after': ('100644', '095358738c30df523aca9ff474741ad55b15e80f'),
+        'test': 'tests/v4-workspace-integration.cjs',
+        'test_blob': ('100644', '095358738c30df523aca9ff474741ad55b15e80f'),
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
@@ -795,7 +801,7 @@ def check(ref):
         raise ValueError('download picker attempt regression identity mismatch')
     if candidate.get('tests/main-v4-hidden-selection-scope.cjs') != ('100644', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'):
         raise ValueError('hidden selection scope regression identity mismatch')
-    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'ec6ce9491e47468246f3ca19026a903612989486'), ('tests/main-v4-learner-navigation.cjs', 'c2d053407a2725916ae3ff555cb74a9ec3262f5a')]:
+    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'ec6ce9491e47468246f3ca19026a903612989486'), ('tests/main-v4-learner-navigation.cjs', 'e4f2d54cc38eeb4a3c41f5b0dba34e4c54e086c0')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('retry or learner navigation regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-selected-filter-mode.cjs') != ('100644', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'):
