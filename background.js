@@ -3298,7 +3298,21 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
 // Recover the browser's actual task group after an MV3 service-worker restart.
 // Never guess by tab title. The caller supplies only document-verified tabs;
 // an in-memory group created by this worker is the other eligible anchor.
-async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fallbackWindowId) {
+async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fallbackWindowId, sessionTabs={}) {
+  // Current worker-owned tabs remain identifiable even when the initial
+  // collection produced no final result-page receipt. Never use persisted
+  // numeric IDs alone after a worker restart.
+  engineTabs={...engineTabs};
+  for(const [engineId,id] of Object.entries(sessionTabs||{})){
+    const owner=collectorTabOwners.get(id);
+    if(!Number.isInteger(id)||owner?.taskId!==taskId||owner.engineId!==engineId)continue;
+    const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
+    const tab=engine?await chrome.tabs.get(id).catch(()=>null):null;
+    if(!tab)continue;
+    let allowed=isExistingEngineResultRoute(engine,tab.url);
+    try{const u=new URL(tab.url),home=new URL(uploadHome(engine));allowed=allowed||(u.protocol==="https:"&&u.origin===home.origin);}catch{}
+    if(allowed)engineTabs[engineId]=id;
+  }
   const known=collectorGroups.get(taskId);
   const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
   const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{})].filter(Number.isInteger);
@@ -3434,7 +3448,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       const latest=await readGalleryTask(taskId);
       if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const confirmed=await confirmedGalleryTabs(latest);
-      const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,collectorWindows.get(taskId));
+      const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,collectorWindows.get(taskId),latest.engineTabs);
       return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);
     });
     tab = created.tab;
