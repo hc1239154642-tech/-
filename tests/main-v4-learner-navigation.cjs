@@ -13,6 +13,28 @@ const steps=[...nav.matchAll(/<a href="#([^"]+)" data-step="(\d+)">([\s\S]*?)<\/
 A.deepEqual(steps,[['target','1'],['learnerPrimaryRecording','2'],['webMarkerWorkbench','3'],['pageChainList','4'],['workflowHistory','5']]);
 A.match(html,/<details class="learner-stage-panel" id="learnerRecordingPanel">/);
 A.match(html,/<details class="learner-stage-panel" id="learnerMarkerPanel">/);
+function matchingDetailsEnd(source,start){
+ let depth=0,pos=start;
+ while(pos<source.length){
+  const open=source.indexOf('<details',pos),close=source.indexOf('</details>',pos);
+  if(close<0)return -1;
+  if(open>=0&&open<close){depth++;pos=open+8;}
+  else{depth--;pos=close+10;if(depth===0)return pos;}
+ }
+ return -1;
+}
+A.ok(html.includes('<section class="learner-stage-panel learner-stage-static" id="learnerTargetPanel"'),'stage 1 target panel exists');
+A.ok(html.includes('<details class="learner-stage-panel" id="learnerCollectionPanel">'),'stage 4 collection panel exists');
+A.ok(html.includes('<details class="learner-stage-panel" id="learnerRuleHistoryPanel">'),'stage 5 rule/history panel exists');
+const stage4Start=html.indexOf('<details class="learner-stage-panel" id="learnerCollectionPanel">');
+const stage4End=matchingDetailsEnd(html,stage4Start);
+const stage5Start=html.indexOf('<details class="learner-stage-panel" id="learnerRuleHistoryPanel">');
+const stage5End=matchingDetailsEnd(html,stage5Start);
+A.ok(stage4Start>=0&&stage4End>stage4Start&&stage5Start>=stage4End&&stage5End>stage5Start,'stage 4 and 5 are independent panels');
+const stage4=html.slice(stage4Start,stage4End),stage5=html.slice(stage5Start,stage5End);
+A.ok(stage4.includes('id="pageChainList"')&&!stage4.includes('id="workflowHistory"'));
+A.ok(stage5.includes('id="workflowHistory"')&&stage5.includes('id="workflowJson"'));
+A.ok(html.includes('<section class="learner-supplemental"'),'legacy tools are grouped outside the five-stage primary flow');
 A.match(s,/getElementById\(link\.getAttribute\('href'\)\.slice\(1\)\)/);
 A.match(s,/learnerQuicknav\.querySelectorAll\('a'\)/);
 A.match(html,/id="learnerControlHint"/);
