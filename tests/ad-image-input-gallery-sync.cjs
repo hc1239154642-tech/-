@@ -2,10 +2,11 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const U=require('../selected-image-preparer.js');
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0e0AAAAASUVORK5CYII=';
+const createImageBitmap=async()=>({width:1,height:1,close(){}});
 const toDataUrl=async blob=>'data:'+blob.type+';base64,'+Buffer.from(await blob.arrayBuffer()).toString('base64');
 (async()=>{
  for(const type of ['image/png','image/x-png','application/octet-stream','']){
-  const result=await U.prepareInline('data:'+type+';base64,'+png,{toDataUrl});A.equal(result.sourceMime,'image/png');A.equal(result.dataUrl,'data:image/png;base64,'+png);
+  const result=await U.prepareInline('data:'+type+';base64,'+png,{toDataUrl,createImageBitmap});A.equal(result.sourceMime,'image/png');A.equal(result.dataUrl,'data:image/png;base64,'+png);
  }
  await A.rejects(U.prepareInline('data:application/octet-stream;base64,SGVsbG8=',{toDataUrl}),/签名无效/);
  const p=fs.readFileSync('popup.js','utf8'),html=fs.readFileSync('popup.html','utf8'),g=fs.readFileSync('gallery.js','utf8'),b=fs.readFileSync('background.js','utf8'),batch=fs.readFileSync('batch.js','utf8');

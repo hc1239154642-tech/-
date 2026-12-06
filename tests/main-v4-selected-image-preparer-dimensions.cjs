@@ -4,12 +4,13 @@ const P=require('../selected-image-preparer');
 const D=require('../diagnostic-bugchain');
 const png=(size=1024,width=1920,height=1080)=>{const bytes=new Uint8Array(size);bytes.set([137,80,78,71,13,10,26,10]);bytes.set([0,0,0,13,73,72,68,82],8);const put=(at,n)=>{bytes[at]=(n>>>24)&255;bytes[at+1]=(n>>>16)&255;bytes[at+2]=(n>>>8)&255;bytes[at+3]=n&255;};put(16,width);put(20,height);return new Blob([bytes],{type:'image/png'});};
 const jpeg=(width,height)=>new Blob([Uint8Array.from([0xff,0xd8,0xff,0xc0,0x00,0x11,0x08,(height>>8)&255,height&255,(width>>8)&255,width&255,0x03,0x01,0x11,0x00,0x02,0x11,0x00,0x03,0x11,0x00,0xff,0xd9])],{type:'image/jpeg'});
+const decodeValid=async blob=>{const bytes=new Uint8Array(await blob.arrayBuffer()); const dims=bytes[0]===255?{width:(bytes[9]<<8)|bytes[10],height:(bytes[7]<<8)|bytes[8]}:{width:new DataView(bytes.buffer).getUint32(16),height:new DataView(bytes.buffer).getUint32(20)};return {...dims,close(){}}};
 const dataUrl=async blob=>blob.type==='image/jpeg'?'data:image/jpeg;base64,AA==':'data:image/png;base64,AA==';
 const canvas=class{constructor(width,height){this.width=width;this.height=height;}getContext(){return {fillRect(){},drawImage(){}};}async convertToBlob({type}){return new Blob([new Uint8Array(128)],{type});}};
 async function inlineSmall(){
  const source=png(2048,1920,1080);
  const result=await P.prepareInline('data:image/png;base64,AA==',{
-  fetch:async()=>({blob:async()=>source}),toDataUrl:dataUrl
+  fetch:async()=>({blob:async()=>source}),toDataUrl:dataUrl,createImageBitmap:decodeValid
  });
  A.equal(result.normalized,false);A.equal(result.dimensionsVerified,true);
  A.equal(result.sourceWidth,1920);A.equal(result.sourceHeight,1080);
@@ -33,7 +34,7 @@ async function remoteSmall(){
  const source=png(4096,1600,900);
  const response={ok:true,headers:{get:key=>key==='content-length'?String(source.size):key==='content-type'?'image/png':null},body:null,blob:async()=>source};
  const result=await P.prepare('https://images.example/preview.png',{
-  permissionContains:async origins=>origins[0]==='https://images.example/*',fetch:async()=>response,toDataUrl:dataUrl,
+  createImageBitmap:decodeValid,permissionContains:async origins=>origins[0]==='https://images.example/*',fetch:async()=>response,toDataUrl:dataUrl,
   setTimeout:()=>1,clearTimeout:()=>{}
  });
  A.equal(result.dimensionsVerified,true);A.equal(result.sourceMime,'image/png');
@@ -44,7 +45,7 @@ async function remoteSmall(){
 async function jpegMetadata(){
  const source=jpeg(1280,720);
  const result=await P.prepareInline('data:image/jpeg;base64,AA==',{
-  fetch:async()=>({blob:async()=>source}),toDataUrl:dataUrl
+  fetch:async()=>({blob:async()=>source}),toDataUrl:dataUrl,createImageBitmap:decodeValid
  });
  A.equal(result.sourceWidth,1280);A.equal(result.sourceHeight,720);
  A.equal(result.uploadWidth,1280);A.equal(result.uploadHeight,720);
@@ -66,11 +67,13 @@ async function rejectMissingDecoder(){
  await inlineSmall();console.log('PASS inline small image records source and upload dimensions');
  await inlineResized();console.log('PASS normalized image records original and upload-copy dimensions');
  await remoteSmall();console.log('PASS remote preview records source and upload dimensions');
- await jpegMetadata();console.log('PASS JPEG SOF metadata records source and upload dimensions without raster decode');
+ await jpegMetadata();console.log('PASS JPEG image records decoded source and upload dimensions');
  await rejectOversizeDecode();console.log('PASS decompression-size guard applies before unnormalized upload');
  await rejectMissingDecoder();console.log('PASS missing pixel decoder fails closed without fabricated dimensions');
+ await A.rejects(P.prepareInline('data:image/png;base64,AA==',{fetch:async()=>({blob:async()=>png()}),toDataUrl:dataUrl,createImageBitmap:async()=>{throw Error('corrupt')}}),/SELECTED_IMAGE_DECODE_FAILED/);
+ console.log('PASS plausible image header with corrupt payload fails decode');
  const metrics=D.metrics({sourceWidth:1920,sourceHeight:1080,uploadWidth:1920,uploadHeight:1080,dimensionsVerified:1});
  A.equal(metrics.sourceWidth,1920);A.equal(metrics.sourceHeight,1080);A.equal(metrics.dimensionsVerified,1);
  console.log('PASS diagnostic allowlist retains source and upload dimension evidence');
- console.log('TOTAL 7 PASS');
+ console.log('TOTAL 8 PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -105,7 +105,6 @@ async function inspectDimensions(source,opts={},kind="") {
    throw Error("SELECTED_IMAGE_DIMENSIONS_UNAVAILABLE: 图片头部未包含有效像素尺寸");
   if(width*height>MAX_DECODED_PIXELS)
    throw Error("SELECTED_IMAGE_DECODE_TOO_LARGE: 原图像素总量超出安全范围，请选择预览图");
-  return {width,height};
  }
  const decode=opts.createImageBitmap||globalThis.createImageBitmap;
  if(typeof decode!=="function")
