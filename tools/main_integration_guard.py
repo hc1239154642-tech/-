@@ -77,7 +77,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '06f852f7aa15e7471dea5b016f08a2d2e7103f67'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', 'b0b516b85bb6a4406e57131599a6a5b0b193ce32'),
+        'test_blob': ('100644', '9cf4f82334601bca9729f5a031f0c3985fd0fd60'),
     },
     'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
         'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
