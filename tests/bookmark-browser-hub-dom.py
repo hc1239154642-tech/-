@@ -13,15 +13,23 @@ manifest=json.loads((root/'manifest.json').read_text(encoding='utf-8'))
 initial={'resourceHubAlphaV1':{'tree':[{'id':'0','title':'Existing','url':'https://existing.example/','disabled':False}],'rules':{'0':'https://existing.example/?q={query}'},'collectRules':{},'collection':None}}
 bookmarks=[{'id':'0','title':'Bookmarks bar','children':[{'id':'1','title':'Design','children':[{'id':'2','title':'A','url':'https://a.example/a'},{'id':'3','title':'B','url':'https://b.example/'}]},{'id':'4','title':'Life','children':[{'id':'5','title':'C','url':'https://c.example/'}]},{'id':'6','title':'Unsafe','url':'javascript:alert(1)'}]}]
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.route('**/*',lambda r:r.abort());page.set_content(html)
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.route('**/*',lambda r:r.abort());page.set_content(html)
  page.add_style_tag(content=(root/'resource/hub.css').read_text(encoding='utf-8'))
- page.evaluate('''s=>{window.fixture=structuredClone(s);window.permissionGrant=true;window.permissionCalls=0;window.treeCalls=0;window.bookmarkEvents={};window.confirm=()=>true;Object.defineProperty(crypto,'randomUUID',{value:()=> '11111111-1111-4111-8111-111111111111',configurable:true});Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()},configurable:true});window.chrome={storage:{local:{get:async k=>structuredClone(fixture),set:async o=>Object.assign(fixture,structuredClone(o))}},permissions:{request:async()=>{permissionCalls++;return permissionGrant}},bookmarks:{onChanged:{addListener:fn=>bookmarkEvents.changed=fn},onMoved:{addListener:fn=>bookmarkEvents.moved=fn},getTree:async()=>{treeCalls++;return structuredClone(window.bookmarkFixture)}},tabs:{create:async()=>({id:1})},runtime:{sendMessage:async()=>({ok:true})}};}''',initial)
+ page.evaluate('''s=>{window.fixture=structuredClone(s);window.permissionGrant=true;window.permissionCalls=0;window.treeCalls=0;window.bookmarkEvents={};window.confirm=()=>true;Object.defineProperty(crypto,'randomUUID',{value:()=> '11111111-1111-4111-8111-111111111111',configurable:true});Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()},configurable:true});const event=()=>({addListener(){},removeListener(){}});window.chrome={storage:{onChanged:event(),local:{get:async k=>structuredClone(fixture),set:async o=>Object.assign(fixture,structuredClone(o))}},permissions:{request:async()=>{permissionCalls++;return permissionGrant}},bookmarks:{onChanged:{addListener:fn=>bookmarkEvents.changed=fn},onMoved:{addListener:fn=>bookmarkEvents.moved=fn},onCreated:event(),onRemoved:event(),getTree:async()=>{treeCalls++;return structuredClone(window.bookmarkFixture)}},tabs:{query:async()=>[],get:async id=>({id,url:'https://example.com/'}),create:async()=>({id:1}),onUpdated:event(),onRemoved:event(),onActivated:event()},runtime:{id:'abcdefghijklmnopabcdefghijklmnop',getURL:p=>'chrome-extension://abcdefghijklmnopabcdefghijklmnop/'+p,getManifest:()=>({version:'4.0.0.28'}),onMessage:event(),sendMessage:async()=>({ok:true})}};}''',initial)
  page.evaluate('b=>window.bookmarkFixture=b',bookmarks)
  page.evaluate('v=>{chrome.runtime.getManifest=()=>({version:v})}',manifest['version'])
- for f in ['bookmark-import.js','resource/core.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/adaptive.js','export-names.js','resource/hub.js','resource/workspace-mode.js']:
-  page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
+ for f in re.findall(r'<script src="([^"]+)"', (root/'resource/hub.html').read_text(encoding='utf-8')):
+  if f in ('workspace-registry-status.js','../workspace-registry-status.js'):continue
+  page.add_script_tag(content=(root/'resource'/f).read_text(encoding='utf-8'))
+  if f=='hub.js':break
+ page.add_script_tag(content=(root/'resource/workspace-mode.js').read_text(encoding='utf-8'))
  page.evaluate('''()=>{Object.defineProperty(indexedDB,'databases',{configurable:true,value:async()=>[{name:ResourceHistory.DB}]});ResourceHistory.open=async()=>({close(){}});ResourceHistory.auditedRead=async()=>({tasks:[{id:'history-fixture',snapshot:{batches:[{siteId:window.auditBrowserSiteId,items:[{title:'history-1',url:'https://a.example/history-1'},{title:'history-2',url:'https://a.example/history-2'}]}]}}],count:2});}''')
- page.wait_for_function('loaded&&!busy',timeout=30000)
+ try:
+  page.wait_for_function('loaded&&!busy',timeout=30000)
+ except Exception as error:
+  state=page.evaluate('''()=>({loaded:typeof loaded==='undefined'?null:loaded,busy:typeof busy==='undefined'?null:busy,status:document.querySelector('#status')?.textContent||'',body:document.body.innerText.slice(0,1200)})''')
+  raise AssertionError(f'Resource Hub initialization timed out: {error}; pageErrors={errors}; state={state}') from error
+ ck(not errors,'resource hub initializes without JavaScript errors')
  # The default surface is a short three-step search. Rules, collection selectors,
  # photo evidence and backup tools are not mixed into the ordinary view.
  ck(page.evaluate('document.body.dataset.workspaceTab==="search"&&!document.querySelector("#bookmarkPanel").hidden&&!document.querySelector("#workspaceSearchPanel").hidden&&document.querySelector("#workspaceLibraryPanel").hidden&&document.querySelector("#workspaceSitesPanel").hidden&&document.querySelector("#workspaceAdvancedPanel").hidden'),'default mode opens the three-step search panel and hides other work areas')
