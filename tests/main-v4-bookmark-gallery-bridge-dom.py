@@ -25,6 +25,8 @@ with sync_playwright() as p:
  page.locator('#photoEvidencePanel details summary').click()
  page.locator('#photoEvidenceMigrationPlan').click();page.wait_for_function('document.querySelector("#photoEvidenceMigrationStatus").textContent.includes("身份迁移预览")')
  assert page.locator('#photoEvidenceMigrationCommit').is_disabled()
+ page.locator('[data-workspace-tab="library"]').click()
+ assert not page.locator('#workspaceLibraryPanel').is_hidden()
  button=page.locator('#openBookmarkGallery');assert button.is_enabled()
  page.evaluate('confirmed=false');button.click();assert page.evaluate('opened.length===0&&writes===0')
  page.evaluate('confirmed=true');button.click();page.wait_for_function('!busy&&opened.length===1')
