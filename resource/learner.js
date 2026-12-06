@@ -23,6 +23,30 @@ function recordingControlsExplanation({busy,target,actionChain,actionTraceToken,
  if(actionChainResult)return '目标已绑定；可开始新录制，或查看和导出上次候选。';
  return '目标已绑定；点击“开始统一动作录制”。结束后可导出候选。';
 }
+function updateDisabledControlHints(isBusy,hasTarget,isManualOnly){
+ const reason=isBusy
+  ?"学习台正在处理上一项操作，请等待状态恢复。"
+  :!hasTarget
+   ?"请先选择已打开的网页，再点击“确认目标”。"
+   :isManualOnly
+    ?"当前是人工候选或研究授权会话，仅允许已授权的只读观察；此操作不适用于当前会话。"
+    :"尚未满足前置条件。请完成本模块要求的观察、标记、双样本核验或授权，并查看对应状态提示。";
+ const selector='.learner-main button:disabled,.learner-main select:disabled,.learner-main input:disabled,.learner-main textarea:disabled';
+ document.querySelectorAll(selector).forEach(control=>{
+  if(!control.title||control.dataset.learnerAutoHint==='true'){
+   control.title=reason;
+   control.dataset.learnerAutoHint='true';
+   control.setAttribute('aria-description',reason);
+  }
+ });
+ document.querySelectorAll('.learner-main button:not(:disabled),.learner-main select:not(:disabled),.learner-main input:not(:disabled),.learner-main textarea:not(:disabled)').forEach(control=>{
+  if(control.dataset.learnerAutoHint==='true'){
+   control.removeAttribute('title');
+   control.removeAttribute('aria-description');
+   delete control.dataset.learnerAutoHint;
+  }
+ });
+}
 function controls(){
  if($('recordingControlsHint'))$('recordingControlsHint').textContent=recordingControlsExplanation({busy,target,actionChain,actionTraceToken,actionChainResult});
  const manualCandidateOnly=manualCandidatePending||Boolean(manualCandidateContext&&!manualCandidateContext.formalExecutorEligible);
@@ -56,6 +80,7 @@ function controls(){
  if($('exportScopedLearning'))$('exportScopedLearning').textContent=manualOnly?'导出人工候选范围观察':'导出多范围实际操作记录';
  if($('exportWorkflow'))$('exportWorkflow').textContent=manualOnly?'导出人工候选工作流观察':'导出网站八步行为链规则';
  for(const id of ['useObservedNextPage','applyWorkflowPublisherImages','useWorkflowForm','learnPaginationFirst','learnPaginationSecond','learnSearchFirst','learnSearchSecond','buildWorkflow','applyWorkflowStageReviews','compileScopedLearning','useScopedCollection','reviewScopedPlan','reviewScopedBindings','trialScopedDisclosure','trialScopedSequence','verifyScopedBusiness','learnPublicImageSize','verifyScopedImage','verifyPublisherImage','importWorkflowDraft','joinActionArchives'])if($(id))$(id).disabled=busy||manualOnly;
+ updateDisabledControlHints(busy,!!target,manualOnly);
 }
 function clearMarkers(){const compare=$('compareGallerySourceImage');if(compare)compare.hidden=!(gallerySource?.tabId===target?.id&&gallerySource?.sourceUrl===target?.url&&gallerySource);markers.clear();if(uploadMarker)$('uploadSelector').value='';uploadMarker=null;$('markerEvidence').textContent='';if($('workflowImageStatus'))$('workflowImageStatus').textContent='';}
 function invalidate(){checked=null;uploadObservation=null;$('samples').textContent='';controls();}
