@@ -50,6 +50,29 @@ async function trial(mode='ok',scrolling=false,payload=pack){
  const v6Get={...v4,version:6,formReplay:{...v4.formReplay,method:'GET',actionUrl:v4.template.replace('{query}','JINGSOU_WORKFLOW_QUERY')},stageVerdicts:makeStageVerdicts(R.parseWorkflow(JSON.stringify(v4)))};
  const v6Post={...v5,version:6,stageVerdicts:makeStageVerdicts(R.parseWorkflow(JSON.stringify(v5)))};
  await t('V6 requires eight per-stage human verdicts and linked evidence nodes for GET and POST',()=>{for(const p of [v6Get,v6Post]){const r=R.parseWorkflow(JSON.stringify(p));A.equal(r.pack.version,6);A.equal(r.pack.stageVerdicts.entry.verdict,'confirmed');A.ok(r.stages.every(x=>typeof x.machineObserved==='boolean'&&typeof x.inferredCandidate==='boolean'&&typeof x.missingEvidence==='boolean'));A.ok(!r.reasons.some(x=>x.startsWith('八步 ')));}A.equal(R.parseWorkflow(JSON.stringify(v6Get)).executionPlan.stages.find(x=>x.stage==='submit').executor,'native-get-form');A.equal(R.parseWorkflow(JSON.stringify(v6Get)).pack.formReplay.method,'GET');A.equal(R.parseWorkflow(JSON.stringify(v6Post)).pack.formReplay.method,'POST');});
+ await t('shared executor admission checks exact ordered plan, capabilities, source and recovery before form execution',()=>{
+  for(const payload of [pack,v4,v5,v6Get,v6Post]){
+   const review=R.parseWorkflow(JSON.stringify(payload));A.equal(R.requireWorkflowExecutionPlan(review),review.executionPlan);
+   for(const mutate of [
+    r=>r.executionPlan.version=2,
+    r=>r.executionPlan.site='https://other.example',
+    r=>r.executionPlan.mode='image',
+    r=>r.executionPlan.failurePolicy.sideEffectReplay='allowed',
+    r=>r.executionPlan.failurePolicy.onError='retry',
+    r=>r.executionPlan.failurePolicy.revisionFence='optional',
+    r=>r.executionPlan.stages.reverse(),
+    r=>r.executionPlan.stages[2].executor='manual-review',
+    r=>r.executionPlan.stages[3].executor='manual-review',
+    r=>r.executionPlan.stages[0].requiresHumanReview=false,
+    r=>r.executionPlan.stages[4].execution='manual-review',
+    r=>r.executionPlan.automatedStages=[]
+   ]){
+    const altered=structuredClone(review);mutate(altered);
+    A.throws(()=>R.requireWorkflowExecutionPlan(altered),/正式执行器/);
+    if(payload.formReplay)A.throws(()=>R.workflowFormAction(altered,'wood',payload.template.replace('{query}','wood')),/正式执行器/);
+   }
+  }
+ });
  await t('V6 incomplete, forged and unjustified not-applicable verdicts block compilation',()=>{const uncertain={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,entry:{verdict:'uncertain',node:null,reason:''}}};const review=R.parseWorkflow(JSON.stringify(uncertain));A.equal(review.projection,null);A.ok(review.reasons.some(x=>x.includes('八步 entry')));const forged={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,entry:{verdict:'confirmed',node:'not-a-real-node',reason:''}}};A.throws(()=>R.parseWorkflow(JSON.stringify(forged)),/匹配证据/);const na={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,popup:{verdict:'not-applicable',node:null,reason:''}}};A.throws(()=>R.parseWorkflow(JSON.stringify(na)),/不适用理由/);});
  await t('V6 mandatory and configured stages cannot be marked not applicable',()=>{
   const actionUrl=template.replace('{query}','JINGSOU_WORKFLOW_QUERY');
@@ -181,7 +204,7 @@ async function trial(mode='ok',scrolling=false,payload=pack){
  const imageRule={card:'article.card',title:'h2',link:'a',cover:'img'},engineId='custom-11111111-1111-4111-8111-111111111111',uploadRuleId='upload-rule-22222222-2222-4222-8222-222222222222',sha='a'.repeat(64),ref={engineId,ruleId:uploadRuleId,revision:1,sha256:sha};
  const base={...v7,version:8,mode:'image',template:null,formReplay:null,rule:imageRule,evidence:imageEvidence,terminal:id(2),bindings:[],observations:[],actionTrace:trace,actionMarkers:markers,uploadRuleRef:ref};
  const first=R.parseWorkflow(JSON.stringify({...base,stageVerdicts:uncertainVerdicts})),verdicts=Object.fromEntries(first.stages.map(stage=>{const event=stage.evidenceOptions.find(option=>option.source==='action-trace');return [stage.id,event?{verdict:'confirmed',node:event.id,reason:'人工核对图片行为事件'}:{verdict:'not-applicable',node:null,reason:'当前网站该步骤无独立动作'}];}));
- const pack={...base,stageVerdicts:verdicts},review=R.parseWorkflow(JSON.stringify(pack));A.equal(review.imageExecutionCandidate,true);A.equal(review.projection,null);A.equal(review.executionPlan.stages.find(x=>x.stage==='submit').executor,'learned-image-upload');A.equal(review.executionPlan.stages.find(x=>x.stage==='original').executor,'manual-review');A.ok(review.executionPlan.manualStages.includes('original'));A.ok(!review.executionPlan.automatedStages.includes('original'));
+ const pack={...base,stageVerdicts:verdicts},review=R.parseWorkflow(JSON.stringify(pack));A.equal(review.imageExecutionCandidate,true);A.equal(review.projection,null);A.equal(review.executionPlan.stages.find(x=>x.stage==='submit').executor,'learned-image-upload');A.equal(review.executionPlan.stages.find(x=>x.stage==='original').executor,'manual-review');A.ok(review.executionPlan.manualStages.includes('original'));A.ok(!review.executionPlan.automatedStages.includes('original'));A.equal(R.requireWorkflowExecutionPlan(review),review.executionPlan);const wrongPlan=structuredClone(review);wrongPlan.executionPlan.stages[6].executor='publisher-image-verifier';A.throws(()=>R.requireWorkflowExecutionPlan(wrongPlan),/阶段能力不一致/);
  const uploadRule={schemaVersion:1,ruleId:uploadRuleId,revision:1,sha256:sha,site,inputSelector:'body > input:nth-of-type(1)'},flow={version:1,steps:[],submitSelector:'body > button:nth-of-type(2)',resultRule:imageRule},engine={id:engineId,category:'reverse',home:site+'/',uploadSelector:uploadRule.inputSelector,uploadRule,uploadRuleStatus:'active',activeUploadRuleRevision:1,uploadRuleReceipt:{ruleId:uploadRuleId,revision:1,sha256:sha},uploadFlow:flow};
  const values={},storage={get:async key=>({[key]:structuredClone(values[key])}),set:async change=>Object.assign(values,structuredClone(change))},locks={request:async(_key,fn)=>fn()};
  const saved=await R.saveWorkflowRevision(storage,locks,JSON.stringify(pack),null,site),fence=await R.imageWorkflowExecutionFence(storage,site,saved.token,engine,uploadRule);A.equal(fence.revision,saved.rev);A.equal(await fence.isCurrent(),true);A.equal(fence.executionPlan.stages.find(x=>x.stage==='original').requiresHumanReview,true);

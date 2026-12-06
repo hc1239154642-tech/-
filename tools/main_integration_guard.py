@@ -345,15 +345,15 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', '39fdc29db9a622efec25c942e9194e761d092d78'),
+        'after': ('100644', 'f8167d30642f52876a8d157fbd746f17745593ae'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', 'de44b321088dda4f0e6897b17cae0575bb1ca7fe'),
+        'test_blob': ('100644', '00346f3875fdc55c0eeadd53130360c3a68dbf55'),
     },
     'tests/bml-workflow-trial.cjs': {
         'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
-        'after': ('100644', 'de44b321088dda4f0e6897b17cae0575bb1ca7fe'),
+        'after': ('100644', '00346f3875fdc55c0eeadd53130360c3a68dbf55'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', 'de44b321088dda4f0e6897b17cae0575bb1ca7fe'),
+        'test_blob': ('100644', '00346f3875fdc55c0eeadd53130360c3a68dbf55'),
     },
     'tests/g-action-sequence-ui.cjs': {
         'before': ('100644', 'd487e2f96d17867dc7fcb2e1b826803e16568ce2'),
