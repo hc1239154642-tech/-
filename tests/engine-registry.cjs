@@ -160,4 +160,49 @@ t('all 40 pending candidates remain outside upload and result adapter execution'
  A.equal(R.pendingCandidates.filter(x=>ctx.JingSouResolveResultRule(x.id)).length,0);
  A.ok(R.pendingCandidates.every(x=>!x.enabled&&!x.executable&&!x.hostVerified&&!x.collectionVerified));
 });
-console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
+t('144-row capability map matches current catalogs, aliases and verification matrix',()=>{
+ function parseCsv(text){
+  const rows=[];let row=[],field='',quoted=false;
+  for(let i=0;i<text.length;i++){
+   const c=text[i];
+   if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"')quoted=false;else field+=c;}
+   else if(c==='"')quoted=true;
+   else if(c===','){row.push(field);field='';}
+   else if(c==='\\n'){row.push(field);rows.push(row);row=[];field='';}
+   else if(c!=='\\r')field+=c;
+  }
+  if(field||row.length){row.push(field);rows.push(row);}
+  return rows;
+ }
+ const headers=['site_group','site_group_status','engine_id','display_name','record_status','category','region','host','entry_mode','entry_url','region_candidate','upload_rule','result_rule','live_verified','executable','formal_site_capabilities','candidate_site_capabilities'];
+ const mapRows=parseCsv(read('docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv'));
+ A.deepEqual(mapRows.shift(),headers);
+ A.equal(mapRows.length,144);
+ const records=new Map(mapRows.map(values=>[values[2],Object.fromEntries(headers.map((h,i)=>[h,values[i]]))]));
+ A.equal(records.size,144);
+ const matrixRows=parseCsv(read('docs/EF-G-104-engine-rule-matrix.csv'));
+ const matrixHeaders=matrixRows.shift(),liveIndex=matrixHeaders.indexOf('liveVerified');
+ const liveById=new Map(matrixRows.map(values=>[values[0],values[liveIndex]||'false']));
+ for(const row of R.managementCatalog){
+  const record=records.get(row.id),group=siteGroups.get(siteKey(row));
+  A.ok(record,'missing capability map record '+row.id);
+  const formalCaps=[...group.formal].sort(),candidateCaps=[...group.candidate].sort();
+  const formalDual=formalCaps.includes('reverse')&&formalCaps.includes('keyword');
+  const catalogDual=(formalCaps.includes('reverse')||candidateCaps.includes('reverse'))&&(formalCaps.includes('keyword')||candidateCaps.includes('keyword'));
+  const groupStatus=formalDual?'formal-dual':catalogDual?'candidate-mixed-dual':'single-or-other';
+  const upload=ctx.JingSouUploadRules,canonical=upload.canonicalEngineId(row.id);
+  const uploadRule=upload.engines[row.id]?'direct':upload.engines[canonical]?'shared-alias':'none';
+  const resultRule=Object.hasOwn(ctx.JingSouResultRules,row.id)?'direct':ctx.JingSouResolveResultRule(row.id)?'shared-alias':'none';
+  const expected={
+   site_group:siteKey(row),site_group_status:groupStatus,engine_id:row.id,display_name:row.name,
+   record_status:row.registryStatus==='formal'?'formal':'candidate',category:row.category,
+   region:row.region||'',host:hostOf(row),entry_mode:row.mode||'',entry_url:row.template||row.home||'',
+   region_candidate:row.regionCandidate===true?'true':'false',upload_rule:uploadRule,result_rule:resultRule,
+   live_verified:row.registryStatus==='formal'?(liveById.get(row.id)||'false'):'not_applicable',
+   executable:row.executable===true?'true':'false',
+   formal_site_capabilities:formalCaps.join('|'),candidate_site_capabilities:candidateCaps.join('|')
+  };
+  for(const [key,value] of Object.entries(expected))A.equal(record[key],value,row.id+' map field '+key);
+ }
+});
+console.log('TOTAL',n,'PASS; local pure-JS registry contracts and 144-record capability map, no host-site claims');
