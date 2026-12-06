@@ -17,7 +17,7 @@ A.match(s,/getElementById\(link\.getAttribute\('href'\)\.slice\(1\)\)/);
 A.match(s,/learnerQuicknav\.querySelectorAll\('a'\)/);
 A.match(html,/id="learnerControlHint"/);
 const hintStart=s.indexOf('function updateDisabledControlHints('),hintEnd=s.indexOf('function controls()',hintStart);A.ok(hintStart>=0&&hintEnd>hintStart);
-const disabled={title:'',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+const disabled={title:'',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];if(k==='title')this.title='';}};
 const preserved={title:'existing specific guidance',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
 const enabled={title:'auto hint',dataset:{learnerAutoHint:'true'},attrs:{'aria-description':'auto hint'},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
 let disabledRows=[disabled,preserved],enabledRows=[];
