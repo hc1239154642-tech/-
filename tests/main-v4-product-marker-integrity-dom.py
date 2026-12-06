@@ -36,6 +36,7 @@ with sync_playwright() as p:
   stage=page.locator('#learnerMarkerPanel')
   assert not stage.evaluate('e=>e.open'), 'marker stage starts collapsed'
   stage.evaluate('e=>e.open=true')
+  page.locator('#learnerMarkerPanel').evaluate("e=>{e.open=true}")
   host=marker.locator('#primaryManualMarker');host.locator('summary').click()
   for key in ['markerKind','markFeature','verifyMarkers','trialWorkflowTrigger','useMarkedUpload','inspectMarkedImage','exportMarkedImage','handoffMarkedImage','workflowImageStatus']:
    assert page.locator('#'+key).count()==1,key
