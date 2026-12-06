@@ -345,13 +345,13 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'af5754e145d9b26c49d9cb87a2c5d06e473eed21'),
+        'after': ('100644', '34a4c2fc14a9c6ad766b672e23d4a9138b4c4cb3'),
         'test': 'tests/main-v4-product-scoped-pause.cjs',
         'test_blob': ('100644', '07ab605217cee55cdc305896c9776d34aba3f534'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '32e44db10c47f34193f87c871520b817ea7ba104'),
+        'after': ('100644', '2305e48ea8b4f501296cb0f1f2a0892343c8a224'),
         'test': 'tests/main-v4-product-marker-integrity-dom.py',
         'test_blob': ('100644', 'fc0b6e4083323a3b5144f17966cabda5a6ce5d76'),
     },
@@ -495,7 +495,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'c56752a3353ec05bbea252d4b3df5688bc6af1af'),
+        'after': ('100644', '0b4973c0f814fcaf350a6489e1f230c9ed90860c'),
         'test': 'tests/main-v4-pinterest-continuation-performance.cjs',
         'test_blob': ('100644', '40eb3c82a17e7bf763af17f9a8cb62e019952842'),
     },
@@ -597,7 +597,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '5c438f3432db86fd8fc24c88e2fab77694424f10'),
+        'after': ('100644', '2e4e7866463d58ad8f0664aeb54fede217409b97'),
         'test': 'tests/build-archive-identity.py',
         'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
@@ -741,6 +741,9 @@ def check(ref):
         raise ValueError('download picker attempt regression identity mismatch')
     if candidate.get('tests/main-v4-hidden-selection-scope.cjs') != ('100644', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'):
         raise ValueError('hidden selection scope regression identity mismatch')
+    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'ec6ce9491e47468246f3ca19026a903612989486'), ('tests/main-v4-learner-navigation.cjs', 'c460aed0d03621398e92a1f12a9bc3cba43c92dc')]:
+        if candidate.get(name) != ('100644', sha):
+            raise ValueError('retry or learner navigation regression identity mismatch: '+name)
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

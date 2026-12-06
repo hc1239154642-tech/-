@@ -637,5 +637,21 @@ function invalidateIdleTarget(tabId){
 }
 chrome.tabs?.onUpdated?.addListener((tabId,change)=>{if(change.url||change.status==='loading')invalidateIdleTarget(tabId);});
 chrome.tabs?.onRemoved?.addListener(invalidateIdleTarget);
+function openLearningNavigationTarget(element){
+ if(!element||element.hidden)return false;
+ for(let parent=element.parentElement;parent;parent=parent.parentElement){
+  if(parent.hidden)return false;
+ }
+ for(let parent=element.parentElement;parent;parent=parent.parentElement){
+  if(parent.tagName==='DETAILS')parent.open=true;
+ }
+ return true;
+}
+document.querySelector('.learner-quicknav')?.addEventListener('click',event=>{
+ const link=event.target.closest('a[href^="#"]');
+ if(!link)return;
+ const target=document.getElementById(link.getAttribute('href').slice(1));
+ if(!openLearningNavigationTarget(target))event.preventDefault();
+});
 controls();run(async()=>{await refresh();await openManualCandidateContext();await openGalleryContext();});
 })();

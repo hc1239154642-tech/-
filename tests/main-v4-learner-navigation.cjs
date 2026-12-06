@@ -1,0 +1,13 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('resource/learner.html','utf8'),s=fs.readFileSync('resource/learner.js','utf8');
+const start=s.indexOf('function openLearningNavigationTarget('),end=s.indexOf("document.querySelector('.learner-quicknav')",start);
+A.ok(start>=0&&end>start);const ctx=vm.createContext({});vm.runInContext(s.slice(start,end),ctx);
+const root={tagName:'MAIN'},outer={tagName:'DETAILS',open:false,parentElement:root},inner={tagName:'DETAILS',open:false,parentElement:outer},target={parentElement:inner};
+A.equal(ctx.openLearningNavigationTarget(target),true);A.equal(outer.open,true);A.equal(inner.open,true);
+inner.open=false;outer.hidden=true;A.equal(ctx.openLearningNavigationTarget(target),false);A.equal(inner.open,false);
+A.equal(ctx.openLearningNavigationTarget(null),false);
+A.equal(ctx.openLearningNavigationTarget({hidden:true,parentElement:root}),false);
+A.match(html,/<a href="#webMarkerWorkbench">人工标记与修正<\/a>/);A.doesNotMatch(html,/<a href="#uploadSelector">/);
+A.match(s,/getElementById\(link\.getAttribute\('href'\)\.slice\(1\)\)/);
+console.log('PASS quick navigation opens nested details, respects hidden sections and links to available marker');
