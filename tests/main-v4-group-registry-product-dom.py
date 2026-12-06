@@ -26,6 +26,15 @@ with sync_playwright() as p:
   g.locator('#builtinEngineManager summary').click(); rows=g.locator('#builtinManageList > div'); assert rows.count()==144
   assert g.evaluate("new Set([...document.querySelectorAll('#builtinManageList > div')].map(e=>e.dataset.engineId)).size") == 144
   assert g.locator('[data-registry-status="formal"]').count()==104 and g.locator('[data-registry-status="pending-review"]').count()==40
+  # Regional variants remain in the formal directory, but must not be
+  # visually conflated with site-verified providers.
+  g.locator('#builtinManageFilter').select_option('region')
+  assert rows.count()==26
+  assert g.locator('[data-region-candidate="true"]').count()==26
+  assert g.locator('.builtin-manage-status', has_text='地区试验 · 未实测').count()==26
+  assert g.locator('[data-registry-status="formal"]').count()==26
+  g.locator('#builtinManageFilter').select_option('all')
+  assert rows.count()==144
   assert g.evaluate('JingSouEngineRegistry.pendingCandidates.every(e=>e.executable===false&&e.enabled===false)')
   assert rows.locator('select').count()==144
   g.locator('#builtinManageFilter').select_option('pending');assert rows.count()==40
