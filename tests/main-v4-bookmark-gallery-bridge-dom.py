@@ -12,9 +12,11 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=browser.new_page()
  page.route('**/*',lambda r:r.abort());page.set_content(html)
  page.evaluate('''s=>{window.fixture=structuredClone(s);window.opened=[];window.confirmed=true;window.writes=0;window.confirm=()=>confirmed;if(!crypto.subtle)Object.defineProperty(crypto,'subtle',{value:{digest:async()=>new Uint8Array(32).buffer}});Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()},configurable:true});window.chrome={storage:{local:{get:async()=>structuredClone(fixture),set:async o=>{writes++;Object.assign(fixture,structuredClone(o));}}},permissions:{request:async()=>false},bookmarks:{onChanged:{addListener(){}},onMoved:{addListener(){}}},tabs:{create:async o=>{opened.push(o);return {id:1};}},runtime:{getManifest:()=>({version:'4.0.0.28'}),getURL:p=>'chrome-extension://abcdefghijklmnopabcdefghijklmnop/'+p,sendMessage:async()=>({ok:true})}};}''',initial)
- for name in ['bookmark-import.js','resource/core.js','resource/identity.js','resource/identity-migration.js','resource/search-scope.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/adaptive.js','export-names.js','gallery-quality.js','resource/photo-evidence-reconcile.js','resource/hub.js']:
+ for name in ['bookmark-import.js','resource/core.js','resource/identity.js','resource/identity-migration.js','resource/search-scope.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/adaptive.js','export-names.js','gallery-quality.js','resource/photo-evidence-reconcile.js','resource/hub.js','resource/workspace-mode.js']:
   page.add_script_tag(content=(root/name).read_text())
  page.wait_for_function('loaded&&!busy',timeout=10000)
+ page.locator('#toggleAdvancedMode').click()
+ page.locator('[data-workspace-tab="advanced"]').click()
  assert page.locator('#photoEvidencePanel').count()==1
  assert page.locator('#photoEvidenceAudit').count()==1 and page.locator('#photoEvidenceAuditStatus').count()==1
  assert page.locator('#photoEvidenceRefresh').is_enabled() and page.locator('#photoEvidenceAudit').is_enabled()
