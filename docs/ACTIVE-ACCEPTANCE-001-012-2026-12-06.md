@@ -178,3 +178,43 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 整改方向（待集中整改启动后实施）：保留 104/40 目录边界和既有执行权限，不凭 regionCandidate 自动禁用；在管理器中显式区分“正式目录 / 地区试验 / 待核验候选 / 实测状态”，并补齐 26 条地区记录的筛选、标签和状态回归。
 - 精确 Blob：options.html 48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76；options.js 65b9524499019c172e57e2f0bed008d689adffa9；group-management.html 09b7b4e61a622c8d5c3a3503e8403111e18bf77d；tests/main-v4-group-registry-product-dom.py e62c8be3acd98f78f779109975e055c93a7f2a7c。
 - 本项为源码只读审计结论；本轮没有修改运行时代码，也没有将 26 条地区试验记录擅自改成 disabled 或 pending-review。
+
+
+## 11. 2026-12-06｜004/006/007/009/010 真实网站验收准备复核
+
+### 104 项站点验收矩阵的真实状态
+
+- docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv 共 104 条正式引擎记录：47 条只读公开入口探测为 ENTRY_REACHABLE / HTTP 200，57 条为 NOT_PROBED。
+- 104 条记录的 Windows Chrome 上传、上传控件触发、服务器接收、结果路由、结果解析、分页、原图、图库归属、重复上传、重复卡片、失败反例和恢复字段全部为 NOT_RUN；104 条 hostAcceptance 全部 OPEN。
+- 因此 47 个 HTTP 200 只证明公开入口可达，不证明上传、提交、结果采集、原图获取、分页、图库归属或恢复成功。不能将 47/104 写成 47 个已适配站点。
+- tests/m148d-104-engine-stage-matrix.cjs 对上述边界设有断言：所有 104 条 host gate 必须保持 OPEN，Windows Chrome 上传及后续站点阶段不得从 GET 探测提升为通过。
+
+### Yandex TR / KZ
+
+- Yandex TR 的公开入口可达，但实际 Windows Chrome 上传、服务器接收、结果路由、结果解析、分页、原图、图库归属及恢复仍为 NOT_RUN。
+- docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md 是待执行实机单，不是已完成回执。执行前必须恢复原始 418,330-byte 输入图、97 张历史结果图、97 个真实稳定 cardKey 和恰好 97 行 cardKey/imageFile 清单；缺少任何一项均为 BLOCKED，不允许用重新搜索结果补位。
+- 实机目标固定 yandex-tr / yandex.com.tr；文件控件需核验 input.CbirCore-FileInput[type=file]；最多一个初始 handoff 加一次受控恢复；最终结果路由必须由运行时识别器确认；taskId 必须等于 galleryTaskId；还需核对零重复上传、97 个 cardKey 和原图 SHA-256。
+- tests/m148-yandex-tr-recovery-gallery-contract.cjs 的 25 PASS 验证的是受控重试、晚到结果保留、task/tab/engine/document 绑定和图库归属契约；tests/yandex-tr-97case-replay-validator.py 的 15 PASS 使用合成 97 张 fixture。它们都不等于原始 97 张历史素材回放或 Windows Chrome 实机验收。
+- Yandex KZ 当前同样没有 Windows Chrome 上传及结果回执；不得以 TR 的共享 parser/selector 或入口 HTTP 200 代替 KZ 的独立验收。
+
+### Google Lens / Bing / Pinterest 与结果分页
+
+- M148D 矩阵中 Google Lens 8 条、Bing Visual 9 条、Pinterest Lens 6 条均只有公开入口探测；其上传和后续站点阶段仍 NOT_RUN。
+- tests/104-engine-runtime-coverage.cjs 明确声明 scope 是静态运行时接线审计，不进行供应商页面导航、上传、提交、结果采集或 Windows 宿主验收。
+- 当前静态审计仍显示：24 个关键词引擎只有 generic result fallback；88 个引擎的分页行为未声明站点规则；12 条已有 continuation 声明但缺少站点来源 URL；100 条缺少站点级分页来源；仅 4 条 continuation 有来源 URL。共享 parser 或 legacy guard 不等于站点分页能力已验证。
+- M152 旧报告列出的 24 个 generic keyword fallback、12 个缺少来源的分页声明及 88 个未声明分页行为，作为当前静态审计缺口继续参考；其中 PR #48 / 旧基线信息只作历史记录，不作为当前 HEAD 或当前 PR 状态。
+
+### 本轮结论与下一步
+
+- 004/006/007/009/010 的源码与验收准备已完成只读核对；当前缺口主要是逐站 Windows Chrome、真实网站上传/提交/结果、分页、原图、图库归属和恢复回执，而不是缺少一份通用 CI 测试。
+- 下一步按站点矩阵逐项准备实机证据；原始素材缺失、浏览器权限/环境不可用或需要用户现场操作的条目明确 BLOCKED/NOT_RUN，其他可审计事项继续推进。不得用合成 fixture、GET 200、共享 parser 或入口数量核销实站门禁。
+
+### 本节精确证据 Blob
+
+- docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv：f30d98660efc4d86e4800c4c1ca3c79caac22cf1。
+- docs/YANDEX-TR-WINDOWS-CHROME-REPLAY.md：f89b9c27d6ead21e55d34036f08bae2d332bea84。
+- docs/M152-104-ENGINE-RESULT-PAGINATION-GAPS.md：07f3788ebc81367786c3b5fdef244b27349d5e88。
+- tests/m148d-104-engine-stage-matrix.cjs：3e317f931b3e10e85590f3f92fee30d7492c5b28。
+- tests/m148-yandex-tr-recovery-gallery-contract.cjs：d613ba314f9be46289649583f546e72af4bb636c。
+- tests/yandex-tr-97case-replay-validator.py：40a6ea2001ebc2c1c43eeac2c3d3779d94a8db54。
+- tests/104-engine-runtime-coverage.cjs：4d285affaef32de8ae6092827a118e0da74d57ba。
