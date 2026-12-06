@@ -55,8 +55,13 @@ with sync_playwright() as p:
  for f in re.findall(r'<script src="([^"]+)"', (root/'resource/hub.html').read_text()):
   if f=='workspace-registry-status.js' or f=='../workspace-registry-status.js':continue
   h.add_script_tag(content=(root/'resource'/f).read_text())
-  if f=='hub.js':break
- h.wait_for_function('loaded===true&&!busy');h.click('#importImuSites');h.wait_for_function('!busy');ck(h.evaluate('writes===0&&networkCalls===0'),'resource user cancels without mutation or network')
+  if f=='hub.js':
+   h.add_script_tag(content=(root/'resource/workspace-mode.js').read_text())
+   break
+ h.wait_for_function('loaded===true&&!busy')
+ h.click('#toggleAdvancedMode')
+ h.click('[data-workspace-tab="sites"]')
+ h.click('#importImuSites');h.wait_for_function('!busy');ck(h.evaluate('writes===0&&networkCalls===0'),'resource user cancels without mutation or network')
  h.evaluate('accept=true');h.click('#importImuSites');h.wait_for_function("!busy && document.querySelector('#status').textContent.includes('模板已回读')")
  ck(h.evaluate("fixture.resourceHubAlphaV1.rules['1.0']==='https://pixabay.com/search?q={query}&page=1'&&fixture.resourceHubAlphaV1.rules['0']==='https://a.example/search?q={query}'&&fixture.resourceHubAlphaV1.sentinel==='preserve'&&Object.keys(fixture.resourceHubAlphaV1.collectRules).length===0&&networkCalls===0"),'resource append preserves IDs, fields and old rules, no collection approval or network')
  writes=h.evaluate('writes');h.click('#importImuSites');h.wait_for_function("!busy && document.querySelector('#status').textContent.includes('没有新的')");ck(h.evaluate('writes')==writes,'resource repeated import no write');ck(not errors,'resource no browser errors');b.close()
