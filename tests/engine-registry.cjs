@@ -6,6 +6,8 @@ ctx.V4VisualCandidates=require('../research/v4-visual-lab/catalog.js');
 ctx.V4Expansion=require('../research/v4-visual-lab/expansion.js');
 ctx.V4CandidatesN=require('../visual-v4/candidates.js');
 vm.runInContext(read('engine-registry.js'),ctx,{filename:'engine-registry.js'});
+vm.runInContext(read('adapters/upload-rules.js'),ctx,{filename:'adapters/upload-rules.js'});
+vm.runInContext(read('adapters/result-rules.js'),ctx,{filename:'adapters/result-rules.js'});
 const H=require('../visual-v4/manual-handoff.js');const R=ctx.JingSouEngineRegistry;let n=0;
 function t(name,fn){fn();console.log('PASS',++n,name);}
 t('formal execution catalog remains exactly 104',()=>A.equal(vm.runInContext('ENGINE_CATALOG.length',ctx),104));
@@ -104,4 +106,58 @@ t('Pond5 visual search is limited to its similar-video library',()=>{const x=ctx
 t('Alibaba image product search is explicitly a manual handoff',()=>{const x=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).find(x=>x.id==='v4-alibaba');A.equal(x.mode,'manual');A.ok(x.source.includes('seller.alibaba.com'));A.ok(x.note.includes('Upload Image'));});
 t('Alibaba Upload Image has a complete manual-only handoff without implying automation permission',()=>{const all=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion),x=all.find(x=>x.id==='v4-alibaba'),h=ctx.V4Expansion.handoff(all,'v4-alibaba');A.equal(x.mode,'manual');A.equal(h.status,'MANUAL_ONLY');A.match(h.instruction,/站内商品检索/);A.match(h.instruction,/不自动上传、提交、采集或下单/);});
 
+
+function hostOf(row){
+ const value=String(row.template||row.home||'').replace(/\\{[^}]+\\}/g,'placeholder');
+ try{return new URL(value).hostname.toLowerCase().replace(/^www\\./,'').replace(/^m\\./,'');}catch{return '';}
+}
+const providerLabels=new Set(['google','bing','yandex','pinterest','baidu','sogou','naver','yahoo','flickr','unsplash','adobe','shutterstock','alamy','etsy','ebay','alibaba','aliexpress','taobao','1688','amazon','perplexity','chatgpt','gemini','claude','copilot','kagi','tineye','lenso','saucenao','ascii2d','iqdb','3d66','so','lianty','znzmo','jjkjnet','magnific','vcg','wipo','tmview','depositphotos','istock','getty','pond5','stocksy','pixabay','123rf']);
+const publicSuffix2=new Set(['co.uk','com.tr','com.au','co.jp','com.hk','com.cn','com.br','com.mx','com.sg','com.my','com.tw','com.ua','com.am','com.ge','com.ar','co.kr','co.in','co.id','com.vn','com.ph','com.pk','com.sa','com.ae','co.za','com.ng','com.co']);
+function siteKey(row){
+ const host=hostOf(row);if(!host)return 'unknown:'+row.id;
+ if(host==='ya.ru')return 'yandex';
+ const labels=host.split('.'),brand=labels.find(x=>providerLabels.has(x));
+ if(brand)return brand;
+ const suffix=labels.slice(-2).join('.');
+ return publicSuffix2.has(suffix)?labels.slice(-3).join('.'):suffix;
+}
+const siteGroups=new Map();
+for(const row of R.managementCatalog){
+ const key=siteKey(row);
+ if(!siteGroups.has(key))siteGroups.set(key,{formal:new Set(),candidate:new Set(),ids:[]});
+ const group=siteGroups.get(key);group.ids.push(row.id);
+ (row.registryStatus==='formal'?group.formal:group.candidate).add(row.category);
+}
+const formalDual=[...siteGroups].filter(([,g])=>g.formal.has('reverse')&&g.formal.has('keyword')).map(([k])=>k).sort();
+const catalogDual=[...siteGroups].filter(([,g])=>(g.formal.has('reverse')||g.candidate.has('reverse'))&&(g.formal.has('keyword')||g.candidate.has('keyword'))).map(([k])=>k).sort();
+t('site-level mapping groups 144 records into 70 normalized provider/domain groups',()=>{A.equal(R.managementCatalog.length,144);A.equal(siteGroups.size,70);});
+t('six sites have both formal reverse-image and keyword search records',()=>A.deepEqual(formalDual,['baidu','bing','google','pinterest','sogou','yandex']));
+t('one additional 360/so.com dual-capability mapping is candidate-only for reverse search',()=>{A.equal(catalogDual.length,7);const g=siteGroups.get('so');A.deepEqual([...g.formal].sort(),['keyword']);A.deepEqual([...g.candidate].sort(),['reverse']);A.equal(R.get('v4-360-visual').executable,false);});
+t('upload and result adapter maps have no exact orphan engine keys outside the 144 registry',()=>{
+ const ids=new Set(R.managementCatalog.map(x=>x.id)),u=ctx.JingSouUploadRules,r=ctx.JingSouResultRules;
+ const orphan=[...new Set([...Object.keys(u.engines),...Object.keys(r)])].filter(id=>!ids.has(id)).sort();
+ const orphanHosts=[...new Set(Object.values(u.hosts))].filter(id=>!ids.has(id)).sort();
+ A.deepEqual(orphan,[]);A.deepEqual(orphanHosts,[]);
+});
+t('formal upload adapter coverage is explicit and separates direct from regional aliases',()=>{
+ const rows=R.formalCatalog, u=ctx.JingSouUploadRules;
+ const direct=rows.filter(x=>u.engines[x.id]),shared=rows.filter(x=>!u.engines[x.id]&&u.engines[u.canonicalEngineId(x.id)]);
+ A.equal(direct.length,21);A.equal(shared.length,20);A.equal(direct.length+shared.length,41);
+ A.deepEqual(rows.filter(x=>x.category==='reverse'&&!u.engines[u.canonicalEngineId(x.id)]).map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual']);
+});
+t('formal result-rule coverage does not disguise three assist/manual reverse entries',()=>{
+ const rows=R.formalCatalog,resolve=ctx.JingSouResolveResultRule;
+ A.equal(rows.filter(x=>resolve(x.id)).length,76);
+ A.deepEqual(rows.filter(x=>x.category==='reverse'&&!resolve(x.id)).map(x=>x.id).sort(),['3d66-image','lianty','yandex-ge']);
+});
+t('all formal keyword records have query templates except the manual-only Yandex Georgia entry',()=>{
+ const missing=R.formalCatalog.filter(x=>x.category==='keyword'&&!String(x.template||'').includes('{query}')).map(x=>x.id);
+ A.deepEqual(missing,['yandex-ge-images']);
+ A.equal(R.formalCatalog.filter(x=>x.category==='keyword'&&String(x.template||'').includes('{query}')).length,53);
+});
+t('all 40 pending candidates remain outside upload and result adapter execution',()=>{
+ A.equal(R.pendingCandidates.filter(x=>ctx.JingSouUploadRules.engines[ctx.JingSouUploadRules.canonicalEngineId(x.id)]).length,0);
+ A.equal(R.pendingCandidates.filter(x=>ctx.JingSouResolveResultRule(x.id)).length,0);
+ A.ok(R.pendingCandidates.every(x=>!x.enabled&&!x.executable&&!x.hostVerified&&!x.collectionVerified));
+});
 console.log('TOTAL',n,'PASS; local pure-JS registry contracts, no host-site claims');
