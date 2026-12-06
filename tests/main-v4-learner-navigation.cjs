@@ -13,6 +13,7 @@ const steps=[...nav.matchAll(/<a href="#([^"]+)" data-step="(\d+)">([\s\S]*?)<\/
 A.deepEqual(steps,[['target','1'],['learnerPrimaryRecording','2'],['webMarkerWorkbench','3'],['pageChainList','4'],['workflowHistory','5']]);
 A.match(html,/<details class="learner-stage-panel" id="learnerRecordingPanel">/);
 A.match(html,/<details class="learner-stage-panel" id="learnerMarkerPanel">/);
+function countButtonsAtDetailsDepth(source,wantedDepth){const re=/<\/?details[^>]*>|<button[^>]*>/gi;let depth=0,count=0,m;while((m=re.exec(source))){if(m[0].startsWith("<details"))depth++;else if(m[0].startsWith("</details"))depth--;else if(depth===wantedDepth)count++;}return count;}
 function matchingDetailsEnd(source,start){
  let depth=0,pos=start;
  while(pos<source.length){
@@ -31,6 +32,8 @@ const stage4End=matchingDetailsEnd(html,stage4Start);
 const stage5Start=html.indexOf('<details class="learner-stage-panel" id="learnerRuleHistoryPanel">');
 const stage5End=matchingDetailsEnd(html,stage5Start);
 A.ok(stage4Start>=0&&stage4End>stage4Start&&stage5Start>=stage4End&&stage5End>stage5Start,'stage 4 and 5 are independent panels');
+A.ok(stage4.includes('id="learnerPageDraftManagement"'),'stage 4 draft controls are grouped in a separate advanced panel');
+A.ok(countButtonsAtDetailsDepth(stage4,1)===4,'stage 4 keeps only four primary visible actions; draft management is collapsed');
 const stage4=html.slice(stage4Start,stage4End),stage5=html.slice(stage5Start,stage5End);
 A.ok(stage4.includes('id="pageChainList"')&&!stage4.includes('id="workflowHistory"'));
 A.ok(stage5.includes('id="workflowHistory"')&&stage5.includes('id="workflowJson"'));

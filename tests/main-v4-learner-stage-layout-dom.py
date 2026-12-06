@@ -29,6 +29,7 @@ with sync_playwright() as p:
     assert page.locator("#learnerScopedRecordingPanel").evaluate("e => !e.open")
     assert page.locator("#learnerRevisionHistoryPanel").evaluate("e => !e.open")
     assert page.locator("#learnerAdvancedTools").evaluate("e => !e.open")
+    assert page.locator("#learnerPageDraftManagement").evaluate("e => !e.open")
     assert page.locator("#learnerControlHint").is_visible()
     page.set_viewport_size({"width": 390, "height": 844})
     mobile_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
