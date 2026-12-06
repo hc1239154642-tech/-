@@ -915,8 +915,8 @@ function builtinManageRows(){
  const query=($("#builtinManageSearch")?.value||"").trim().toLowerCase();
  const category=$("#builtinManageCategory")?.value||"all",filter=$("#builtinManageFilter")?.value||"active";
  return catalog.filter(e=>{
-  const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review";
-  const stateMatch=filter==="all"||(filter==="deleted"&&removed)||(filter==="pending"&&!removed&&pending)||(filter==="formal"&&!removed&&!pending)||(filter==="active"&&!removed);
+  const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review",regionTrial=e.regionCandidate===true;
+  const stateMatch=filter==="all"||(filter==="deleted"&&removed)||(filter==="pending"&&!removed&&pending)||(filter==="region"&&!removed&&!pending&&regionTrial)||(filter==="formal"&&!removed&&!pending)||(filter==="active"&&!removed);
   const haystack=[e.name,e.id,e.region,e.kind,e.candidateKind,e.registryStatus,e.evidence,e.note,e.home,e.source,keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" ").toLowerCase();
   return stateMatch&&(category==="all"||e.category===category)&&(!query||haystack.includes(query));
  });
@@ -942,16 +942,17 @@ function renderBuiltinManager(){
  const host=$("#builtinManageList");if(!host)return;
  const catalog=builtinManagementCatalog(),summary=globalThis.JingSouEngineRegistry?.summary||{total:ENGINE_CATALOG.length,formal:ENGINE_CATALOG.length,pending:0};
  const rows=builtinManageRows(),deleted=catalog.filter(e=>jingsouEngineDeleted(e,hiddenEngineKeys));
+ const regionTrials=catalog.filter(e=>e.registryStatus!=="pending-review"&&e.regionCandidate===true).length;
  const valid=new Set(rows.map(e=>e.id));for(const id of builtinManageSelected)if(!valid.has(id))builtinManageSelected.delete(id);
- $("#builtinManageCount").textContent="（"+summary.total+" 项："+summary.formal+" 正式 / "+summary.pending+" 待核验 / "+deleted.length+" 已删除）";
+ $("#builtinManageCount").textContent="（"+summary.total+" 项："+summary.formal+" 正式目录（含 "+regionTrials+" 条地区试验） / "+summary.pending+" 待核验 / "+deleted.length+" 已删除）";
  host.replaceChildren(...rows.map(e=>{
-  const row=document.createElement("div");row.className="reverse-order-item";row.dataset.engineId=e.id;row.dataset.category=e.category||"unknown";row.dataset.registryStatus=e.registryStatus||"formal";
+  const row=document.createElement("div");row.className="reverse-order-item";row.dataset.engineId=e.id;row.dataset.category=e.category||"unknown";row.dataset.registryStatus=e.registryStatus||"formal";row.dataset.regionCandidate=e.regionCandidate===true?"true":"false";
   const check=document.createElement("input");check.type="checkbox";check.checked=builtinManageSelected.has(e.id);check.disabled=builtinManageBusy;check.setAttribute("aria-label","选择 "+e.name);
   check.onchange=()=>{if(check.checked)builtinManageSelected.add(e.id);else builtinManageSelected.delete(e.id);updateBuiltinManagerButtons();};
   const icon=makeSiteIcon(e);
   const info=document.createElement("span");info.className="builtin-manage-info";
   const name=document.createElement("span");name.textContent=e.name+" · "+e.id;name.className="builtin-manage-name";name.title=name.textContent;info.append(name);
-  const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review";
+  const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review",regionTrial=e.regionCandidate===true;
   const categoryLabels={reverse:"以图搜图",keyword:"关键词 / 商品搜索",design:"图库 / 设计素材"};
   const scope=document.createElement("small");scope.className="builtin-manage-category";
   scope.textContent=[categoryLabels[e.category]||e.category||"未分类",e.region||"",keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" · ");info.append(scope);
@@ -961,7 +962,8 @@ function renderBuiltinManager(){
    detail.textContent=[labels[e.evidence]||e.evidence||"",e.note||""].filter(Boolean).join(" · ")||"尚无充分核验证据";
    info.append(detail);
   }
-  const status=document.createElement("span");status.className="builtin-manage-status";status.textContent=removed?"已删除":pending?"待核验":jingsouEngineHidden(e,hiddenEngineKeys)?"已隐藏":"正式";
+  const status=document.createElement("span");status.className="builtin-manage-status";status.textContent=removed?"已删除":pending?"待核验":jingsouEngineHidden(e,hiddenEngineKeys)?(regionTrial?"已隐藏 · 地区试验":"已隐藏"):regionTrial?"地区试验 · 未实测":"正式";
+  if(regionTrial)status.title="已登记在正式目录，但属于地区参数试验入口；当前逐站上传与结果采集验收尚未完成，不代表已实测可用。";
   const actions=document.createElement("span");actions.className="builtin-manage-actions";
   const groupSelect=document.createElement("select");groupSelect.setAttribute("aria-label","为 "+e.id+" 选择分组");
   const paths=["未分组",...availableKeywordGroups()];
