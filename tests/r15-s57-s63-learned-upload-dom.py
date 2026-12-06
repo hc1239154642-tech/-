@@ -20,6 +20,7 @@ with sync_playwright() as p:
   page.click('#discover');page.wait_for_function("!document.querySelector('#pick').disabled");page.click('#pick');page.wait_for_function("!document.querySelector('#saveExperience').disabled")
   page.locator('.learner-quicknav a[href="#webMarkerWorkbench"]').click()
   page.wait_for_function("document.querySelector('#learnerMarkerPanel').open")
+  page.locator('#learnerMarkerPanel').evaluate("e=>{e.open=true}")
   page.locator('#markerKind').evaluate("e=>{const d=e.closest('details');if(d)d.open=true}")
   page.select_option('#markerKind','upload');page.click('#markFeature');page.wait_for_function("document.querySelector('#markerEvidence').textContent.includes('upload')")
   page.click('#useMarkedUpload');page.wait_for_function("document.querySelector('#uploadSelector').value==='#search'")
