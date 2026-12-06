@@ -73,6 +73,12 @@ AUTHORIZED = {
         'test': 'tests/m153-bookmark-collection-identity.cjs',
         'test_blob': ('100644', '03a6ca80b07ee640cfd3a21476e9de3c3ea8c3a9'),
     },
+    'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
+        'before': None,
+        'after': ('100644', '06f852f7aa15e7471dea5b016f08a2d2e7103f67'),
+        'test': 'tests/engine-registry.cjs',
+        'test_blob': ('100644', 'b0b516b85bb6a4406e57131599a6a5b0b193ce32'),
+    },
     'docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv': {
         'before': ('100644', 'dac8e27dc9ab6faa3b77d125f4790c7eb357037e'),
         'after': ('100644', 'f30d98660efc4d86e4800c4c1ca3c79caac22cf1'),
@@ -159,9 +165,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', 'f2e3416e5daab275888adfc2464556e0f568597b'),
-        'after': ('100644', '1c7733d7abe539e14f42c249272c24742dd46d89'),
+        'after': ('100644', 'b0b516b85bb6a4406e57131599a6a5b0b193ce32'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '1c7733d7abe539e14f42c249272c24742dd46d89'),
+        'test_blob': ('100644', 'b0b516b85bb6a4406e57131599a6a5b0b193ce32'),
     },
     'tests/candidate-evidence-boundaries.cjs': {
         'before': ('100644', '540dec4f7ee0ad78e231f7840a16fd7c7ba187be'),
