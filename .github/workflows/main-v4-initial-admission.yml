@@ -94,9 +94,11 @@ jobs:
       - name: B05 Yandex entry ambiguity and historical exact selector regression
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/main-v4-yandex-entry-ambiguity-dom.py
-      - name: B06 actual Resource Hub bookmark gallery handoff DOM
+      - name: B06 Resource Hub bookmark gallery handoff and simple/advanced workspace DOM
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
-        run: python tests/main-v4-bookmark-gallery-bridge-dom.py
+        run: |
+          python tests/main-v4-bookmark-gallery-bridge-dom.py
+          python tests/bookmark-browser-hub-dom.py
       - name: Both actual settings pages expose the same unified engine manager
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/main-v4-group-registry-product-dom.py
