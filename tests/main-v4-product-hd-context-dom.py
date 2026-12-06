@@ -23,9 +23,10 @@ with sync_playwright() as p:
  # Exercise the real quick-filter state functions with browser DOM controls.
  page.set_content('<div id="quickFilters"><button data-filter="all">全部</button><button data-filter="large">高清大图</button></div>')
  quick=src[src.index('function syncGalleryQuickFilterButtons()'):src.index('function render() {')]
- page.evaluate("window.state={selectedOnly:true,quickFilter:'large'};window.renderCount=0;window.render=()=>renderCount++")
+ page.evaluate("window.state={selectedOnly:true,quickFilter:'large'};window.renderCount=0;window.render=()=>{renderCount++;};void 0")
  page.add_script_tag(content=quick)
  page.evaluate('syncGalleryQuickFilterButtons()')
+ assert page.evaluate('renderCount===0'), 'render stub must not run during fixture setup'
  assert not page.locator('[data-filter="large"]').evaluate("e=>e.classList.contains('active')")
  page.evaluate("applyGalleryQuickFilter('large')")
  assert page.locator('[data-filter="large"]').evaluate("e=>e.classList.contains('active')")
