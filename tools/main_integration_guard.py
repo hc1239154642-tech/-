@@ -513,15 +513,15 @@ AUTHORIZED = {
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
-        'after': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+        'after': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
         'after': ('100644', '59fc5e31c53fd6c2d61dc2d092eee2a802d0f415'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
@@ -593,13 +593,13 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'da1c8eba7908455075207956a3d40e51f2857fd1'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
         'after': ('100644', '69d4fc86ba14a977c3e3295f7b830e53bcb23ae3'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
     },
     'tests/main-v4-learner-toolbar-dom.py': {
         'before': None,
@@ -659,7 +659,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '605ef37dbea12dd8065d4f7069b8857f32ec4ab8'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
+        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
     },
 
 }
