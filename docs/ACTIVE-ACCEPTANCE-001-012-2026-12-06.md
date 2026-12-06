@@ -129,3 +129,40 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 40 个 review-only 候选仍独立于 104 正式目录；不得把 26 条 regionCandidate、40 条 review-only candidate 和 104 条 formal registration 混为同一种状态。
 
 以上均为源码/矩阵静态审计，不是实站验收；所有 104 项仍保持 `liveVerified=false`，直到有真实浏览器和网站回执。
+
+
+## 9. 2026-12-06｜001–003、005、011/012 当前源码只读复核
+
+**审计代码树快照：** PR #100 开发分支 HEAD 56cdd839a4f0ec4f5948940146188db039d870fe。本节只记录实际读取到的源码、测试和矩阵，不代表 Windows Chrome 或真实网站验收；本轮未修改业务运行时代码。
+
+### 001–003｜学习台、录制器、标记器
+
+- 当前 resource/learner.html 的快捷导航仍指向五个内容锚点：#target、#pageChainList、#workflowJson、#webMarkerWorkbench、#scopedLearningStatus。页面主要分区标题仍是“1.目标网页、2.人工修正及只读采样、3.人工经验、4.内置逆向规则资料”等；这些锚点不是五个完整连续的产品阶段面板。
+- resource/learner.js 中另有八步网站行为链：搜索入口、弹窗/展开、提交搜索、搜索成功、结果采集、分页、来源图片/原图、错误恢复。八步行为链与产品要求的五阶段交付流程不是同一概念，不能用八步候选或五个快捷锚点宣称五阶段闭环已完成。
+- tests/main-v4-four-panel-product-dom.py 验证的是弹窗四个一级面板、学习台稳定标签打开、研究子视图延迟加载等交互；tests/main-v4-learner-navigation.cjs 验证嵌套 details 展开、隐藏区阻止跳转和人工标记锚点；这些测试不覆盖五阶段跨页面真实站点闭环。
+- tests/main-v4-learner-toolbar-dom.py 与 tests/main-v4-product-recording-pause-dom.py 验证关闭 Shadow DOM 工具栏、只读点选、录制暂停/继续/结束等离线交互，但运行时传输由 mock 替代，不等于原生扩展实机验收。
+- tests/main-v4-product-marker-integrity-dom.py 验证标记工作区与录制区分离、标记控件只保留一套；该测试通过仍不能证明人工修正、规则审核和正式执行器交接已在真实站点端到端闭环。
+- 本轮只读结论：现有四面板、录制器和标记器组件及离线测试均有实际实现；五阶段产品流程呈现和真实站点/Windows Chrome 交接证据仍未关闭，不重复开发已通过的离线组件。
+
+### 005｜图库空状态与筛选
+
+- gallery.html 中 #emptyState 节点带 HTML hidden 属性；gallery.js 通过 $("#emptyState").hidden = state.visible.length !== 0 控制显隐。
+- 当前实际加载的 gallery.css 仍含 .empty-state{display:grid}。本次逐一核对 gallery.html 引入的 gallery-refresh.css、gallery-viewer.css、gallery-fixes.css、gallery-sidebar-layout.css、gallery-keyword-second-search.css，未发现针对 #emptyState[hidden] 或通用 hidden 状态的覆盖修正。
+- tests/main-v4-product-hd-context-dom.py 当前覆盖卡片身份、任务 generation、高清筛选退出 selected view 等 5 组交互，但未断言 #emptyState 的 computed display；因此不能用该测试核销空状态 CSS 缺陷。
+- 本轮没有修改 CSS。此前独立 Chromium 记录的 hidden=true 仍计算为 grid 的复现问题保持 OPEN，集中整改时需补最小失败反例和实际 computed-style 回归。
+
+### 011/012｜统一引擎目录与逐站能力
+
+- 当前 engine-registry.js 的目录契约仍为 104 formal + 40 pending review；源候选 50 条，其中 10 条 research-only，不进入正式或待审计候选。
+- engine-registry.js 将正式目录统一映射为 registryStatus=formal、executable=true；候选目录映射为 pending-review、executable=false、enabled=false。
+- engines.js 中有 26 条 regionCandidate=true 地区试验记录（现有台账分类为 Bing 16、Pinterest 10）；由于正式目录映射不区分该字段，这 26 条仍进入 formal/executable 统计。该状态不证明其真实站点不可用，但必须在管理器、适配映射和实测状态中明确区分地区试验与已验证正式能力。
+- docs/EF-G-104-engine-rule-matrix.csv 仍为 104 行，类别为 reverse 44、keyword 54、design 6；liveVerified=false 为 104/104。当前 104 项目录登记不等于 104 个网站已实测可用。
+- tests/104-engine-catalog-parity.cjs 校验 104 ID、分类数量、正式目录与矩阵一致性以及候选不计入正式可用数量；tests/104-engine-matrix-integrity.cjs 校验 104 行矩阵完整性，并只在 liveVerified=true 时要求相应能力字段不再是 unknown。当前 liveVerified 全 false，因此这些测试通过不构成实站能力验收。
+- 本轮只读结论：144 项目录结构数量与隔离规则有自动化覆盖；正式目录逐站能力、地区试验状态、keyword/design 结果适配缺口及实站可用性仍需继续审计，不能以数量对齐或矩阵完整代替逐站验收。
+
+### 本节读取到的精确源码/测试 Blob
+
+- resource/learner.html：6d557158b105822e9ffb6ef9ca6e3f3aca503201；resource/learner.js：1a4304a8e90cf7073de449a9ba9b5743dd97764d；resource/scoped-learning.js：1dcfa00fa611ff62961a039a26529331216cbe02。
+- gallery.html：35251edaac31f448b8e64e92bff69646f34ca8e9；gallery.css：2209ebc47d13707142dc6711de901517bd6563e1；gallery.js：3041f20aa7ee09b0f54ade06111d6ebc63018fbf。
+- engine-registry.js：7edb282174a26b806fc050aede00932e0be9856c；engines.js：56240d9f67c95fb7489d97397e20e543454e4e45；docs/EF-G-104-engine-rule-matrix.csv：a54de030de1b2d7121ff586fc10c134af0c05ec4。
+- tests/main-v4-four-panel-product-dom.py：f6c59ec292e3262fa575201cb9fc456e836dfed9；tests/main-v4-learner-navigation.cjs：c460aed0d03621398e92a1f12a9bc3cba43c92dc；tests/main-v4-learner-toolbar-dom.py：b451228eee942367cea95e05ad00c02911525457；tests/main-v4-product-marker-integrity-dom.py：fc0b6e4083323a3b5144f17966cabda5a6ce5d76；tests/main-v4-product-hd-context-dom.py：b894d50cbe6574b7f2ed69a1af1c3befc5799022。
