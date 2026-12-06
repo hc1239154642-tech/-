@@ -152,7 +152,7 @@ async function trial(mode='ok',scrolling=false,payload=pack){
   const trace=makeActionTrace('image'),markers=[{documentId:'document-1',kind:'upload',selector:'body > input:nth-of-type(1)',triggerSelector:'body > button:nth-of-type(1)'},{documentId:'document-1',kind:'results',selector:'body > main:nth-of-type(1)',triggerSelector:null}];
   const imageNodes=[node(1,'upload',['upload'],null,'start'),node(2,'search',['results'],id(1),'upload-result-observed')];
   const imageEvidence={format:'jingsou-page-chain-evidence',version:1,origin:site,exportedAt:at+10,nodeCount:2,nodes:imageNodes};
-  const base={...v7,mode:'image',template:null,formReplay:null,evidence:imageEvidence,terminal:id(2),actionTrace:trace,actionMarkers:markers,stageVerdicts:uncertainVerdicts};
+  const base={...v7,mode:'image',template:null,formReplay:null,evidence:imageEvidence,terminal:id(2),bindings:[],observations:[],actionTrace:trace,actionMarkers:markers,stageVerdicts:uncertainVerdicts};
   const candidate=R.parseWorkflow(JSON.stringify(base)),verdicts=Object.fromEntries(candidate.stages.map(stage=>{const event=stage.evidenceOptions.find(option=>option.source==='action-trace');return [stage.id,event?{verdict:'confirmed',node:event.id,reason:'人工核对上传行为事件'}:{verdict:'uncertain',node:null,reason:''}];}));
   const savedPack={...base,stageVerdicts:verdicts},review=R.parseWorkflow(JSON.stringify(savedPack));
   A.equal(review.pack.mode,'image');A.deepEqual(review.pack.actionTrace,trace);A.ok(review.pack.actionTrace);A.equal(review.projection,null);A.ok(review.reasons.some(reason=>reason.includes('现有学习上传规则')));

@@ -341,13 +341,13 @@ AUTHORIZED = {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
         'after': ('100644', 'b293e3169f0f1faefaad3427683acf7a99dfd279'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', 'd3c4d0e1e7c2865372b38ca75bef1e39b0d3683b'),
+        'test_blob': ('100644', '7652f7dd779b43e8be96b1d9843baee1bff55464'),
     },
     'tests/bml-workflow-trial.cjs': {
         'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
-        'after': ('100644', 'd3c4d0e1e7c2865372b38ca75bef1e39b0d3683b'),
+        'after': ('100644', '7652f7dd779b43e8be96b1d9843baee1bff55464'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', 'd3c4d0e1e7c2865372b38ca75bef1e39b0d3683b'),
+        'test_blob': ('100644', '7652f7dd779b43e8be96b1d9843baee1bff55464'),
     },
     'tests/g-action-sequence-ui.cjs': {
         'before': ('100644', 'd487e2f96d17867dc7fcb2e1b826803e16568ce2'),
