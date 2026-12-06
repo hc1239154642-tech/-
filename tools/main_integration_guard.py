@@ -645,9 +645,9 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '915b2115ef9446de003750f9f1851f4a35ad1041'),
-        'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
+        'after': ('100644', '605ef37dbea12dd8065d4f7069b8857f32ec4ab8'),
+        'test': 'tests/bookmark-browser-hub-dom.py',
+        'test_blob': ('100644', 'f50d9e3a0194ccfc46c37a52096c060853c9b716'),
     },
 
 }
