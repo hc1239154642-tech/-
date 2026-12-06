@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-shot existing M144 offline Python/DOM checks, independent of CJS failures.
+"""M144 offline Python/DOM checks plus current focused regression checks, independent of CJS failures.
 Explicit allowlist from the original workflow. No live provider calls, private
 uploads, or fabricated host receipts. All process outputs and timeouts retained.
 """
@@ -24,6 +24,7 @@ TESTS=[
  'r15-s62-executable-upload-rules.py',
  'r15-s63-site-result-parsers-dom.py',
  'v4-builtin-management-dom.py',
+ 'main-v4-gallery-empty-state-hidden-dom.py',
 ]
 def run(name):
     start=time.monotonic()
