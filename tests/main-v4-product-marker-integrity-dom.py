@@ -33,6 +33,9 @@ with sync_playwright() as p:
   assert recording.locator('#primaryManualMarker').count()==0
   assert marker.locator('#primaryManualMarker').count()==1
   assert recording.evaluate("(el)=>Boolean(el.compareDocumentPosition(document.querySelector('#webMarkerWorkbench')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+  stage=page.locator('#learnerMarkerPanel')
+  assert not stage.evaluate('e=>e.open'), 'marker stage starts collapsed'
+  stage.evaluate('e=>e.open=true')
   host=marker.locator('#primaryManualMarker');host.locator('summary').click()
   for key in ['markerKind','markFeature','verifyMarkers','trialWorkflowTrigger','useMarkedUpload','inspectMarkedImage','exportMarkedImage','handoffMarkedImage','workflowImageStatus']:
    assert page.locator('#'+key).count()==1,key
