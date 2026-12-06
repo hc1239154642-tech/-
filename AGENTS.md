@@ -46,7 +46,7 @@
 
 ## 6. Software Development Audit Skill 数据飞轮
 
-执行本规则时采用当前可取得的最新 Software Development & Adversarial Audit Skill。本次核对到的最新可用副本为 **V1.8.0（2026-12-02）**，位于 ChatGPT Library 的 `SKILL-v1.8.md`；若后续可访问到更新版本，先核实版本与内容再升级引用，不凭文件名或时间猜测。
+执行本规则时以通用 Skill 仓库 [`hc1239154642-tech/-software-development-audit-skills`](https://github.com/hc1239154642-tech/-software-development-audit-skills) 的 `main/SKILL.md` 为唯一权威来源；本次已核实 **V1.9.2**，提交 `8dc14277fe980e21993fac912910c1eb06644370`。每次新会话仍须实时核对该仓库 `main` 的版本与 Commit，不把 ChatGPT Library 旧快照、本地安装副本或聊天摘要当作最新依据。开工前读取 Skill 的 L 节及 [低效做法避坑清单](https://github.com/hc1239154642-tech/-software-development-audit-skills/blob/main/docs/LOW-EFFICIENCY-PRACTICES-V1.8.4_ZH.md)，失败时查 ANTI-FAIL，交付前查 ANTI-DELIVERY；只把命中 ID、替代动作和证据引用写入本项目现有检查点，不复制规则或另建重复复盘。
 
 每批按以下数据飞轮闭环，并将可复用经验沉淀回本文件或对应通用 Skill，避免重复记录同一条规则：
 
