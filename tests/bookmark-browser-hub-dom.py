@@ -14,13 +14,32 @@ initial={'resourceHubAlphaV1':{'tree':[{'id':'0','title':'Existing','url':'https
 bookmarks=[{'id':'0','title':'Bookmarks bar','children':[{'id':'1','title':'Design','children':[{'id':'2','title':'A','url':'https://a.example/a'},{'id':'3','title':'B','url':'https://b.example/'}]},{'id':'4','title':'Life','children':[{'id':'5','title':'C','url':'https://c.example/'}]},{'id':'6','title':'Unsafe','url':'javascript:alert(1)'}]}]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();page.route('**/*',lambda r:r.abort());page.set_content(html)
+ page.add_style_tag(content=(root/'resource/hub.css').read_text(encoding='utf-8'))
  page.evaluate('''s=>{window.fixture=structuredClone(s);window.permissionGrant=true;window.permissionCalls=0;window.treeCalls=0;window.bookmarkEvents={};window.confirm=()=>true;Object.defineProperty(crypto,'randomUUID',{value:()=> '11111111-1111-4111-8111-111111111111',configurable:true});Object.defineProperty(navigator,'locks',{value:{request:async(k,fn)=>fn()},configurable:true});window.chrome={storage:{local:{get:async k=>structuredClone(fixture),set:async o=>Object.assign(fixture,structuredClone(o))}},permissions:{request:async()=>{permissionCalls++;return permissionGrant}},bookmarks:{onChanged:{addListener:fn=>bookmarkEvents.changed=fn},onMoved:{addListener:fn=>bookmarkEvents.moved=fn},getTree:async()=>{treeCalls++;return structuredClone(window.bookmarkFixture)}},tabs:{create:async()=>({id:1})},runtime:{sendMessage:async()=>({ok:true})}};}''',initial)
  page.evaluate('b=>window.bookmarkFixture=b',bookmarks)
  page.evaluate('v=>{chrome.runtime.getManifest=()=>({version:v})}',manifest['version'])
- for f in ['bookmark-import.js','resource/core.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/adaptive.js','export-names.js','resource/hub.js']:
+ for f in ['bookmark-import.js','resource/core.js','resource/collector.js','resource/catalog.js','research/history-store.js','resource/history-outbox.js','resource/adaptive.js','export-names.js','resource/hub.js','resource/workspace-mode.js']:
   page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
  page.evaluate('''()=>{Object.defineProperty(indexedDB,'databases',{configurable:true,value:async()=>[{name:ResourceHistory.DB}]});ResourceHistory.open=async()=>({close(){}});ResourceHistory.auditedRead=async()=>({tasks:[{id:'history-fixture',snapshot:{batches:[{siteId:window.auditBrowserSiteId,items:[{title:'history-1',url:'https://a.example/history-1'},{title:'history-2',url:'https://a.example/history-2'}]}]}}],count:2});}''')
  page.wait_for_function('loaded&&!busy',timeout=30000)
+ # The default surface is a short three-step search. Rules, collection selectors,
+ # photo evidence and backup tools are not mixed into the ordinary view.
+ ck(page.evaluate('document.body.dataset.workspaceTab==="search"&&!document.querySelector("#bookmarkPanel").hidden&&!document.querySelector("#workspaceSearchPanel").hidden&&document.querySelector("#workspaceLibraryPanel").hidden&&document.querySelector("#workspaceSitesPanel").hidden&&document.querySelector("#workspaceAdvancedPanel").hidden'),'default mode opens the three-step search panel and hides other work areas')
+ ck(page.evaluate('document.querySelector("#keyword").isConnected&&document.querySelector("#plan").isConnected&&document.querySelector("#open").isConnected&&getComputedStyle(document.querySelector("#bookmarkManagementAdvanced")).display==="none"'),'keyword, site tree and search actions remain; advanced bookmark import tools stay hidden')
+ page.locator('[data-workspace-tab="library"]').click()
+ ck(page.evaluate('document.body.dataset.workspaceTab==="library"&&document.querySelector("#bookmarkPanel").hidden&&!document.querySelector("#workspaceLibraryPanel").hidden&&!document.querySelector("#resources").closest("[data-workspace-panel]").hidden'),'resource library is a separate tab without the bookmark sidebar')
+ page.locator('[data-workspace-tab="history"]').click()
+ ck(page.evaluate('document.body.dataset.workspaceTab==="history"&&!document.querySelector("#workspaceHistoryPanel").hidden&&!document.querySelector("#historyArchivePanel").closest("[data-workspace-panel]").hidden'),'history archive is separated from daily search')
+ page.locator('#toggleAdvancedMode').click()
+ ck(page.evaluate('document.body.classList.contains("advanced-mode")&&document.querySelector("#toggleAdvancedMode").getAttribute("aria-pressed")==="true"&&!document.querySelector("[data-workspace-tab=sites]").hidden&&!document.querySelector("[data-workspace-tab=advanced]").hidden'),'advanced mode explicitly reveals rule and diagnostic tabs')
+ page.locator('[data-workspace-tab="sites"]').click()
+ ck(page.evaluate('document.body.dataset.workspaceTab==="sites"&&!document.querySelector("#rules").closest("[data-workspace-panel]").hidden'),'site search templates are isolated in website management')
+ page.locator('[data-workspace-tab="advanced"]').click()
+ ck(page.evaluate('document.body.dataset.workspaceTab==="advanced"&&!document.querySelector("#collectRules").closest("[data-workspace-panel]").hidden&&!document.querySelector("#photoEvidencePanel").closest("[data-workspace-panel]").hidden'),'collector selectors and photo evidence are isolated in advanced tools')
+ page.locator('#toggleAdvancedMode').click()
+ ck(page.evaluate('document.body.dataset.workspaceTab==="search"&&!document.body.classList.contains("advanced-mode")&&document.querySelector("[data-workspace-tab=sites]").hidden&&document.querySelector("[data-workspace-tab=advanced]").hidden'),'hiding advanced mode returns safely to the simple search surface')
+ page.locator('#toggleAdvancedMode').click()
+ page.locator('#bookmarkManagementAdvanced').evaluate('e=>{e.open=true}')
  # Directory preview reads the tree but does not persist anything.
  page.locator('#browserPreview').click();page.wait_for_function('!document.querySelector("#browserImportPanel").hidden')
  ck(page.evaluate('permissionCalls===1&&treeCalls===1'),'folder preview requests optional permission and reads tree once')
