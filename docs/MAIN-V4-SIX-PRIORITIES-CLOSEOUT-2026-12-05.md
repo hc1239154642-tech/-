@@ -123,3 +123,29 @@
 
 本项按单一根因保留一个编号；不得拆成多个重复缺陷，也不得因历史文档门禁已通过而降低其他准入条件。
 
+## 2026-12-06｜PR #100 当前 HEAD 与原始 CI artifact 回读（本节覆盖本报告较早的 SHA/Run 快照）
+
+### 当前 Git 快照
+- PR #100：Open / Draft / 未合并；base `main`。
+- `integration/v4-convergence` HEAD：`c8fff22a687699f0360ae1540d641f6366b7afa2`；main：`225398c7beb6cdc11db7d733ac74ed1204566f1d`。
+- Manifest：4.0.0.28；MV3；204 个运行文件。
+- PR：1,280 commits ahead、0 behind；1,097 changed files（894 added、159 removed、40 modified、4 renamed）。
+- PR #100 仍是 TEST-ONLY。当前没有 V4.0.0.28 正式 Release。
+
+### Run 47533739022 原始 artifact 核验
+- 该 Run 精确对应 PR HEAD `c8fff22a687699f0360ae1540d641f6366b7afa2`，实际 merge checkout 为 `049100d3eda8eea8bbbc4b7dd0b53225bf815068`，Tree 为 `fbcafac85e09b508e24ee65fa31c831a12e7aa2a`。
+- 原始 artifact ID：`15938970493`；artifact ZIP：9,434,734 bytes；SHA-256：`fcb1f8616495696ed7844d482ae904db1df4a59c629e1944e5fd2ddd9447eb81`。
+- 解包后 CJS 报告：316/316 PASS、0 failed、0 missing tests、0 new test failures。
+- Python DOM 报告：17/17 PASS。
+- 离线 Chromium 输入、扩展 worker、图库回读和下载验证 fence 步骤成功；这些结果不代表真实 provider 流量或 Windows Chrome 实机验收。
+- 内含 TEST ZIP：204 个运行文件、8,847,958 bytes、CRC / exact readback PASS，SHA-256 `fa2531c8d71ddd57590736873bb87411d06d74159ec42f5f16ebb5039473d8fd`；`publish=NOT_PUBLISHED`。
+- 分支审计：154 recorded refs、156 current refs、146 unique heads；142/142 历史 head 保留；cleanup BLOCKED。4 个 refs 为 moved/new/missing，不能清理或删除。
+
+### 最终失败的真实原因
+- Workflow 在 `tests/main-v4-admission-evidence.cjs` 的结构准入检查失败：I01–I12 全部 `STATUS_NOT_PASS`。
+- 当前准入账本 12 行均为 PARTIAL 或 OPEN，review_evidence 0；需要按每组要求补齐真实 source/host/rollback/independent/license/archive 证据，并经人工核验。
+- 不得通过把状态改成 PASS、填充合成 evidence 或放宽 gate 来消除失败。
+- PR 当前无 Review 记录；独立审查、Windows Chrome 实机、真实网站验收和公开发行许可仍未关闭。
+
+本次为当前 HEAD 的报告刷新；旧的 PR HEAD 4ce2da、Run 47523732122、Run 47520679330 等记录保留为历史，不再代表当前最新状态。
+
