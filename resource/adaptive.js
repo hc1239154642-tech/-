@@ -259,7 +259,7 @@ function workflowExecutionPlan(review){
   else if(stage==='pagination'&&review.paginationReview?.kind==='numeric')executor='bounded-numeric-pagination';
   else if(stage==='pagination'&&review.paginationReview?.kind==='scroll')executor='bounded-scroll';
   else if(stage==='original'&&review.imageExecutionCandidate)executor='learned-image-source-verifier';
-  else if(stage==='original'&&review.publisherImageCandidate)executor='publisher-image-verifier';
+  else if(stage==='original'&&review.pack.mode==='keyword'&&review.projection&&row.action==='verify-publisher-image'&&row.execution==='existing-verifier')executor='publisher-image-verifier';
   else if(stage==='recovery')executor='pause-manual-review';
   const requiresHumanReview=['manual-review','read-only-entry-preflight','pause-manual-review'].includes(executor);
   return {sequence:index+1,stage,action:row.action,executor,execution:requiresHumanReview?'manual-review':'existing-verifier',requiresHumanReview,refs:row.refs||[],nodes:row.nodes||[]};

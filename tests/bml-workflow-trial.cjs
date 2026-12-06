@@ -77,12 +77,16 @@ async function trial(mode='ok',scrolling=false,payload=pack){
     [numeric,['pagination']],[scrolling,['pagination']],[original,['original']],[popup,['popup']]]){
    const clean=R.parseWorkflow(JSON.stringify(draft));
    A.ok(clean.projection,JSON.stringify(clean.reasons));
+   const originalPlan=clean.executionPlan.stages.find(row=>row.stage==='original');
+   A.equal(originalPlan.executor,draft===original?'publisher-image-verifier':'manual-review');
+   A.equal(originalPlan.requiresHumanReview,draft!==original);
    for(const stage of stages){
     const altered={...draft,stageVerdicts:{...draft.stageVerdicts,[stage]:{verdict:'not-applicable',node:null,reason:'人工标记为不适用'}}};
     const review=R.parseWorkflow(JSON.stringify(altered));
     A.equal(review.pack.stageVerdicts[stage].verdict,'not-applicable');
     A.equal(review.projection,null,stage);
     A.equal(review.stages.find(row=>row.id===stage).missingEvidence,true,stage);
+    A.equal(review.executionPlan.stages.find(row=>row.stage==='original').executor,'manual-review',stage);
    }
   }
   const optional={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,...Object.fromEntries(

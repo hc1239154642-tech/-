@@ -616,3 +616,12 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 | 三 · 交叉回归 | 在同一工作树由两个实际 Agent 分别补反例和只读复核，公共编译接口由主线串行修改。修订库 17/17、多阶段观察 40/40、归档修订 14/14、工作流发布边界 64/64、书签执行交接 30/30、重搜行为 44/44，Pinterest 续采及学习台导航专项通过。容量、图片数和选择器长度完成边界二分。 |
 
 当前正式执行能力仍以现有可核验的关键词 GET/POST 路径为限。人工上传、复杂交互、风险恢复及真实站点的端到端通用能力仍需验证。上述 Agent 复核和离线测试不替代外部独立审查或 Windows Chrome 实机。当前可用技能目录及工作区未找到 Software Development Audit Skill 数据飞轮，本批通过实际源码差异、边界测试与回执维护审计。此批未生成中间安装包。
+
+
+## 2026-12-06｜八步统一执行计划：来源图片核验映射修复
+
+- 实时 PR #100 HEAD 从 `334e1ad` 前进至 `48346c2416ef44f2e3215a53abee46c9f2ec7952`，先对比并继承并发的八步统一执行契约，不覆盖其他开发者成果。
+- 根因：`workflowDraft` 已将经过规则和表单证据核验的原图阶段写为 `verify-publisher-image` / `existing-verifier`，但 `workflowExecutionPlan` 错读未放进 review 对象的 `publisherImageCandidate`，导致该合法候选被误标为 manual-review。实际抽取最新源码函数复现，整改前为 manual-review；整改后为 publisher-image-verifier。仅在 keyword 模式、有投影、阶段动作和 existing-verifier 同时成立时映射，不提升未通过或人工阶段权限。
+- 使用实际源码函数进行四项独立条件的 16 组合穷举，16/16 通过（隔离函数运行，非完整浏览器/CI）。既有 V6 编译反例中追加真实规则正向与未核验否定断言；全量 CJS/CI 尚未执行完成。精确运行时/测试 Blob pin 同一提交更新。
+- 001–003/011/I09：此修复仅限执行计划分类，不代表正式执行器或 Windows Chrome/真实网站已验收。旧 Hub 正式规则 DOM 初始化及现行派发路径的端到端整合仍开放；未修改历史完整测试断言，未打包、未合并、未发布。
+- 通用 Skill V1.9.2 `8dc14277fe980e21993fac912910c1eb06644370`：ANTI-START-01/03/07/11/15，ANTI-FAIL-01/03；实时 HEAD、先失败反例后修、共享 guard 原子更新；NEW_ANTI_PATTERN=NONE。
