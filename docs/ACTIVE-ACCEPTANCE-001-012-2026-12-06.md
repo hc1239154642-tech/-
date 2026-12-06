@@ -470,11 +470,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 
 ### 本轮真实 Git / CI 身份
 
-- 代码验收分支：integration/v4-convergence；本节自动化回归对应 PR #100 HEAD 79bdcf76873b7bbfe97873e7b0ba4cd2d2c45dc0，PR 仍为 Draft / TEST-ONLY，目标 main，未合并。
+- 代码验收分支：integration/v4-convergence；本节自动化回归对应 PR #100 HEAD 555f2f8c93db324a08f306d2daa9d9e52a27aad4，PR 仍为 Draft / TEST-ONLY，目标 main，未合并。
 - main 基线 SHA：225398c7beb6cdc11db7d733ac74ed1204566f1d；main 的 manifest.json 仍为 v1.19.31，开发分支为 V4.0.0.28。
-- 最新完整自动化 Run：47629905653。全量 CJS 321/321 PASS；Python DOM 19/19 PASS；Resource Hub 简化/高级工作台 DOM、图库交接、四面板/IMU 导入、Yandex 地区专项、离线 Chromium 和 IndexedDB 下载核验均通过。
+- 最新完整自动化 Run：47630598036。全量 CJS 321/321 PASS；Python DOM 19/19 PASS；Resource Hub 简化/高级工作台 DOM、图库交接、四面板/IMU 导入、Yandex 地区专项、离线 Chromium 和 IndexedDB 下载核验均通过。
 - 该 Run 的唯一最终失败是 I01–I12 语义/真实宿主准入门禁：7 项 PARTIAL、5 项 OPEN、0 项 PASS，review evidence 为空。不能把 CI 的代码测试和构建通过改写为真实网站或 Windows Chrome 验收通过。
-- 同一 Run 构建的 JingSou-consolidated-local-test.zip 来自 PR merge checkout 7a0efffbcd924889b3f67613f31b18a0b09a85c8，tree c860a21bf320e1b007e142f327e402d0e92d5b07；V4.0.0.28，共 206 个运行文件，8,857,179 bytes，SHA-256 717110d8a43e09c9e491830b6f6ad145f646a9320278b3b059693b359a1c7360。这是 CI 生成的本地 TEST 构建，不是正式 Release，也没有 Windows Chrome 实机验收。
+- 同一 Run 构建的 JingSou-consolidated-local-test.zip 来自 PR merge checkout 48a1539a7b58705481798c4b1e042d51044c57f4，tree 9b9cbd59a562df4b08ad41640614fb6ab34efd1e；V4.0.0.28，共 206 个运行文件，8,857,181 bytes，SHA-256 54165561b98fabc91a1db0bc5db49b46faaa08d17fb5e905c2960860d9b273a8。BUILD-IDENTITY 标记 channel=TEST-ONLY、remote_sync=NOT_RUN、host_acceptance=NOT_RUN、independent_review=NOT_RUN、license_review=BLOCKED for public distribution；仅限私有开发测试，不得对外公开发布。Windows Chrome 实机验收尚未执行。
 
 ### 001–003｜学习台与标记/录制流程
 
@@ -526,3 +526,6 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - resource/learner-attachments.js：02dafc7e75b93da2ef76bb8f85d6f456fd7da1b2。
 - docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv：06f852f7aa15e7471dea5b016f08a2d2e7103f67。
 - tools/main_integration_guard.py：df62ccc17635b9b0648f0c7a31ce3ef44054543f。
+
+- Run 47630598036 是 555f2f8c 之后的完整复核，CJS 321/321、Python DOM 19/19，所有源码/离线测试/构建步骤通过，仍只在 I01–I12 最终语义与真实宿主门禁处 BLOCKED。
+- 本次台账/基线更新本身只改文档；运行时代码仍是上述 206 文件 TEST 构建。后续仅因文档提交触发的 CI 不视为新的运行时代码改动。

@@ -84,12 +84,15 @@
 
 ## 7. 2026-12-06｜当前 PR / 自动化 / 构建身份刷新
 
-- 本次实时核验 PR #100：integration/v4-convergence，Draft / TEST-ONLY，base main；本次代码回归 HEAD 79bdcf76873b7bbfe97873e7b0ba4cd2d2c45dc0，main base SHA 225398c7beb6cdc11db7d733ac74ed1204566f1d。PR 未合并。
+- 本次实时核验 PR #100：integration/v4-convergence，Draft / TEST-ONLY，base main；本次代码回归 HEAD 555f2f8c93db324a08f306d2daa9d9e52a27aad4，main base SHA 225398c7beb6cdc11db7d733ac74ed1204566f1d。PR 未合并。
 - main 的 manifest.json 为 v1.19.31；开发分支为 V4.0.0.28。V4.0.0.28 尚未成为正式 main Release。
-- 最新自动化 Run 47629905653：CJS 321/321，Python DOM 19/19，构建 TEST archive 成功；最终 I01–I12 语义/真实宿主门禁仍 BLOCKED（7 PARTIAL、5 OPEN、0 PASS，review evidence 为空）。
-- TEST archive：merge checkout 7a0efffbcd924889b3f67613f31b18a0b09a85c8，tree c860a21bf320e1b007e142f327e402d0e92d5b07，V4.0.0.28，206 个运行文件，8,857,179 bytes，SHA-256 717110d8a43e09c9e491830b6f6ad145f646a9320278b3b059693b359a1c7360。该包仅是 CI 本地 TEST 构建，不是正式发布包。
+- 最新自动化 Run 47630598036：CJS 321/321，Python DOM 19/19，构建 TEST archive 成功；最终 I01–I12 语义/真实宿主门禁仍 BLOCKED（7 PARTIAL、5 OPEN、0 PASS，review evidence 为空）。
+- TEST archive：merge checkout 48a1539a7b58705481798c4b1e042d51044c57f4，tree 9b9cbd59a562df4b08ad41640614fb6ab34efd1e，V4.0.0.28，206 个运行文件，8,857,181 bytes，SHA-256 54165561b98fabc91a1db0bc5db49b46faaa08d17fb5e905c2960860d9b273a8。仅限私有开发测试，remote_sync / host_acceptance / independent_review 均 NOT_RUN，license_review 对公开分发 BLOCKED。
 - 001–003：学习台五阶段和本机附件库已有源码/自动化覆盖；Windows Chrome 真实站点交接仍未验收。
 - 011：Resource Hub 已按三步搜索与独立工作区重构；真实站点搜索、采集、规则交接仍待验收。
 - 012：144 行能力映射、70 个规范化站点组、104 formal + 40 candidate；104/104 liveVerified=false，40 个候选保持禁用。
 - 旧 22 项 BUG 清单继续永久退役；当前活动缺陷只看 docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md。I01–I12 是独立准入门禁，不与 001–012 一一对应。
 - 后续会话必须重新读取本文件和活动台账，并实时查询最新 PR HEAD / Actions；本节 SHA 仅表示本次审计快照，不得作为未来会话的当前 HEAD。
+
+- Run 47630598036 是 555f2f8c 之后的完整复核，CJS 321/321、Python DOM 19/19，所有源码/离线测试/构建步骤通过，仍只在 I01–I12 最终语义与真实宿主门禁处 BLOCKED。
+- 本次台账/基线更新本身只改文档；运行时代码仍是上述 206 文件 TEST 构建。后续仅因文档提交触发的 CI 不视为新的运行时代码改动。
