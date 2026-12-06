@@ -98,3 +98,34 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 开发规则：`docs/DEVELOPMENT-WORKFLOW.md`。
 - 主集成准入账本：`docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json`。
 - 六项旧收口报告及更早报告：仅作为对应历史 Commit 的证据，不得覆盖本文件与实时 Git HEAD。
+
+
+## 8. 2026-12-06 追加只读审计发现
+
+### 001–003 学习台结构
+
+- 当前快捷导航的五个锚点是 `#target`、`#pageChainList`、`#workflowJson`、`#webMarkerWorkbench`、`#scopedLearningStatus`；它们是内容定位点，不是五个完整、连续的产品阶段面板。
+- `main-v4-learner-navigation.cjs`、录制暂停/继续、工具栏和标记归档离线检查通过；这证明导航和交互部件有实现，不证明五阶段流程已完整呈现，也不证明原生扩展跨站实机通过。
+
+### 005 图库空状态与预览
+
+- `gallery.js` 在有结果时设置 `emptyState.hidden=true`。
+- `gallery.css` 的 `.empty-state{display:grid}` 覆盖 Chromium 的 `hidden` 默认显示规则；独立 Chromium 复现得到 `hidden=true` 但 `getComputedStyle(...).display === "grid"`。其他图库 CSS 中未找到 `#emptyState[hidden]` 或通用 `[hidden]` 覆盖修正。
+- 这是已复现的运行时 CSS 缺陷；本轮未修改业务 CSS，待集中整改时加入回归测试并修复。
+- 卡片 `img.src` 当前优先使用 `image.url`，只有它为空时才回退 `image.originalUrl`；原图尺寸另由核验字段展示。因此 32×32 现象需要结合真实图片 URL、naturalWidth/naturalHeight 和原图候选复现，不能仅凭卡片尺寸推断原图也是 32×32。
+
+### 012 104 项注册目录与实际能力差距
+
+数据来源：`engines.js`、`engine-registry.js`、`docs/EF-G-104-engine-rule-matrix.csv`、显式 upload/result/provider adapter 映射。
+
+- 104 条正式目录记录：reverse 44、keyword 54、design 6。
+- 104 行能力矩阵的 `liveVerified` 全部为 `false`（104/104）。因此“正式 104”只表示进入正式配置目录，不表示已实站验证可用。
+- reverse 44：visual-entry 字段为 adapter-family 33、engine-id 5、manual-home-only 1、unknown 5；upload 为 engine-id 21、adapter-family 20、not-applicable 1、unknown 2；result 为 engine-id 13、adapter-family 28、unknown 3；pagination 为 shared-policy 33、engine-id 8、unknown 3。
+- keyword 54：result 为 adapter-family 13、engine-id 2、unknown 39；pagination 为 shared-policy 15、unknown 39。visual-entry/upload 对关键词项多数为 unknown 或 not-applicable，不能把这类字段缺省误判成以图搜图缺陷。
+- design 6：visual-entry、popup、upload、method、result、pagination 等字段当前全部为 unknown；仍需逐站补齐入口、结果和分页证据。
+- 26 条正式目录记录带 `regionCandidate=true`：Bing 地区试验 16 条、Pinterest 地区试验 10 条。它们目前仍被 `engine-registry.js` 的正式目录映射标记为 `registryStatus=formal`、`executable=true`。这不自动证明它们不可用，但正式/试验/实测三种状态必须在管理器和统计口径中区分，不能把地区试验配置写成实测通过。
+- 按 `template/home` 的主机名进行初步归并：104 个 ID 对应 58 个不同 hostname；22 个 hostname 组包含多个 ID，其中 20 组跨 reverse/keyword/design 分类。主要是 Google Lens 同主机地区项、Bing reverse/keyword 地区项、Yandex 同地区双能力项、Pinterest 地区项，以及 3D溜溜/集简/搜狗/知末等同站多入口。hostname 归并不是最终 canonical site 去重，地区子域、路径和查询参数仍需核验。
+- 对已检查的显式 upload-rules、result-rules、visual-entry、provider-readiness 和 search-engine-capabilities 映射，未发现指向 104 正式目录之外的孤立 adapter ID。当前更明确的问题是：适配器多为 family 继承，keyword 39 项与 design 6 项的 result 分类仍为 unknown，不能据此宣称逐站适配完成。
+- 40 个 review-only 候选仍独立于 104 正式目录；不得把 26 条 regionCandidate、40 条 review-only candidate 和 104 条 formal registration 混为同一种状态。
+
+以上均为源码/矩阵静态审计，不是实站验收；所有 104 项仍保持 `liveVerified=false`，直到有真实浏览器和网站回执。
