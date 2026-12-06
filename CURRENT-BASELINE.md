@@ -121,3 +121,12 @@
 - 独立复现 005 第二个边界：当 `verifiedOriginalUrl` 与预览 `url/originalUrl` 完全相同时，旧修复仍将同一图片误当成“原图专用源”提前返回，导致 `width/height` 留在旧 32×32；原图核验后来失效时，预览分类继续错误。
 - 修复：只有加载源是已核验原图、且与预览源不同，才走原图专用早退；同 URL 的原图/预览作为同一资源处理，写入真实 naturalWidth/naturalHeight。新增实际 onload 回调反例，并验证核验失效后仍保留真实预览尺寸。
 - 本次源码与测试提交之后必须重新执行 CI；本节中的 Run 476356 是修复前证据，不能替代修复后验证。
+
+## 10. 2026-12-06｜最新修复后 CI 基线
+
+- 当前审查 HEAD：`d055fe465c1b965821f75f9c4b34c09c3001a7d0`。
+- Run [47636317802](https://github.com/hc1239154642-tech/-/actions/runs/47636317802)：CJS 321/321、Python DOM 19/19、离线 Chromium/IndexedDB/下载/归档检查通过；TEST build 4.0.0.28 / 206 runtime files / SHA-256 `b35c88f96cb92c7e45519c40aacdf7e9d438bd4594a826104689e8eaf626ee03`，未发布。
+- 本 Run 最终准入失败的唯一阶段是 I01–I12 产品语义/真实宿主准入：12/12 STATUS_NOT_PASS，review_evidence 0。不要把前序自动化通过折算成产品完成率。
+- 005 的同 URL 原图/预览尺寸边界修复及反例测试已纳入该 HEAD 的 CJS 321/321。
+- 001 的附件关联逻辑已接入工作流修订历史 API；当前测试以 mock history 验证附件元数据持久化，真实 ResourceAdaptive 修订库集成与 Windows Chrome 仍待验。
+- 后续继续从实时 PR HEAD 与新 Run 开始，不将本节 SHA 作为未来固定 HEAD。
