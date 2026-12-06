@@ -236,7 +236,35 @@ function workflowDraft(raw,now=Date.now()){
  {stage:'pagination',action:paginationReview?.kind==='scroll'?'bounded-scroll':paginationReview?.nextSelector?'verify-next-link-and-numeric-pages':rule?.pagination?'bounded-numeric-pages':'review-pagination',refs:refs(pageIds,['pagination']),execution:paginationReview?'existing-verifier':'manual-review'},
  {stage:'original',action:publisherImageCandidate?'verify-publisher-image':'review-detail-image',refs:refs(detailIds,['image','detail']),execution:publisherImageCandidate?'existing-verifier':'manual-review'},
  {stage:'recovery',action:'pause-manual-review',execution:'manual-review'}];
- return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version>=3?{observations}:{}),...(stageVerdicts?{stageVerdicts}:{}),...(raw.version>=4?{formReplay:formReplay||null}:{}),...(raw.version>=7?{actionTrace,actionMarkers}:{}),...(raw.version>=8?{uploadRuleRef}:{})},stages,operations,paginationReview,observations:observations.map(workflowObservationSummary),actionTraceReview:actionInference?.stageReview||null,reasons,imageExecutionCandidate,projection:reasons.length||raw.mode!=='keyword'?null:formReplay?.method==='POST'?'keyword-post-collection':'keyword-get-collection',liveVerified:false};
+ const review={pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version>=3?{observations}:{}),...(stageVerdicts?{stageVerdicts}:{}),...(raw.version>=4?{formReplay:formReplay||null}:{}),...(raw.version>=7?{actionTrace,actionMarkers}:{}),...(raw.version>=8?{uploadRuleRef}:{})},stages,operations,paginationReview,observations:observations.map(workflowObservationSummary),actionTraceReview:actionInference?.stageReview||null,reasons,imageExecutionCandidate,projection:reasons.length||raw.mode!=='keyword'?null:formReplay?.method==='POST'?'keyword-post-collection':'keyword-get-collection',liveVerified:false};
+ review.executionPlan=workflowExecutionPlan(review);return review;
+}
+// Canonical dispatch contract shared by keyword and image formal executors.
+// It describes which existing adapter may run each stage; it never invents a handler.
+function workflowExecutionPlan(review){
+ const rows=review?.operations;
+ if(!review?.pack||!Array.isArray(rows)||rows.length!==WORKFLOW_STAGES.length)throw Error('八步执行计划结构无效');
+ const byStage=new Map(rows.map(row=>[row.stage,row]));
+ if(byStage.size!==WORKFLOW_STAGES.length||WORKFLOW_STAGES.some(stage=>!byStage.has(stage)))throw Error('八步执行计划缺少阶段或存在重复阶段');
+ const stages=WORKFLOW_STAGES.map((stage,index)=>{
+  const row=byStage.get(stage);let executor='manual-review';
+  if(stage==='entry')executor='read-only-entry-preflight';
+  else if(stage==='popup'&&review.pack.formReplay?.disclosure&&row.execution==='existing-verifier')executor='native-details-verifier';
+  else if(stage==='submit'&&review.pack.mode==='image'&&review.imageExecutionCandidate)executor='learned-image-upload';
+  else if(stage==='submit'&&review.pack.mode==='keyword'&&review.projection)executor=review.pack.formReplay?.method==='POST'?'native-post-form':'same-origin-get-template';
+  else if(stage==='success'&&review.pack.mode==='image'&&review.imageExecutionCandidate)executor='learned-upload-result-verifier';
+  else if(stage==='success'&&review.pack.mode==='keyword'&&review.projection)executor='result-sample-verifier';
+  else if(stage==='collect'&&review.pack.mode==='image'&&review.imageExecutionCandidate)executor='learned-upload-result-collector';
+  else if(stage==='collect'&&review.pack.mode==='keyword'&&review.projection)executor='resource-collector';
+  else if(stage==='pagination'&&review.paginationReview?.kind==='numeric')executor='bounded-numeric-pagination';
+  else if(stage==='pagination'&&review.paginationReview?.kind==='scroll')executor='bounded-scroll';
+  else if(stage==='original'&&review.imageExecutionCandidate)executor='learned-image-source-verifier';
+  else if(stage==='original'&&review.publisherImageCandidate)executor='publisher-image-verifier';
+  else if(stage==='recovery')executor='pause-manual-review';
+  const requiresHumanReview=['manual-review','read-only-entry-preflight','pause-manual-review'].includes(executor);
+  return {sequence:index+1,stage,action:row.action,executor,execution:requiresHumanReview?'manual-review':'existing-verifier',requiresHumanReview,refs:row.refs||[],nodes:row.nodes||[]};
+ });
+ return {format:'jingsou-workflow-execution-plan',version:1,site:review.pack.site,mode:review.pack.mode,stages,automatedStages:stages.filter(x=>!x.requiresHumanReview).map(x=>x.stage),manualStages:stages.filter(x=>x.requiresHumanReview).map(x=>x.stage),failurePolicy:{onError:'pause',onAmbiguous:'pause',sideEffectReplay:'forbidden',revisionFence:'required'}};
 }
 // Derived, ordered review of the selected path. Never grants replay rights.
 function workflowEdgeReview(review){
@@ -449,6 +477,7 @@ function workflowPreflightPlan(review,nodeId){
 function parseWorkflow(text,now=Date.now()){if(typeof text!=='string'||new TextEncoder().encode(text).length>WORKFLOW_LIMIT)throw Error('行为链规则包超限');return workflowDraft(JSON.parse(text),now);}
 function workflowProjection(text,now=Date.now()){
  const review=parseWorkflow(text,now);if(!review.projection)throw Error('不能交给正式执行器：'+review.reasons.join('；'));
+ if(!review.executionPlan||review.executionPlan.stages.map(x=>x.stage).join(',')!==WORKFLOW_STAGES.join(',')||review.executionPlan.failurePolicy.sideEffectReplay!=='forbidden')throw Error('正式执行器八步契约或副作用恢复门禁无效');
  const {site,template,rule,previousRule}=review.pack;const row={site,template,rule,terms:[]};
  // Use the SAME deployment, negative evidence, sample verification and revision journal path.
  return previousRule?upgradePack([{...row,previousRule}]):multiPack([row]);
@@ -546,7 +575,7 @@ async function imageWorkflowExecutionFence(storage,site,token,engine,uploadRule,
  const flowRule=engine.uploadFlow?.resultRule;if(!flowRule||signature(normalizedRule(flowRule))!==signature(review.pack.rule))throw Error('图片行为链采集规则与正式上传执行器不一致');
  const isCurrent=async()=>{const latest=workflowJournal((await storage.get(WORKFLOW_JOURNAL_KEY))[WORKFLOW_JOURNAL_KEY],Date.now()),current=latest.entries.filter(entry=>entry.pack.site===site&&entry.pack.mode==='image').at(-1);if(!current||signature(await workflowHeadToken(current))!==signature(token))return false;const next=workflowDraft(current.pack,Date.now());return next.imageExecutionCandidate&&signature(next.pack.uploadRuleRef)===signature(ref);};
  if(!await isCurrent())throw Error('图片行为链修订在核验期间发生变化');
- return {revision:head.rev,sha256:head.sha256,pack:review.pack,uploadRuleRef:ref,isCurrent};
+ return {revision:head.rev,sha256:head.sha256,pack:review.pack,uploadRuleRef:ref,executionPlan:review.executionPlan,isCurrent};
 }
 // Only an explicitly verified form deployment marker authorizes this path.
 // An old journal row with workflowSource alone is NOT a replay authorization.
@@ -654,5 +683,5 @@ async function withWorkflowTrialCheckpoint(storage,locks,{text,plan,source,scrol
 async function acknowledgeWorkflowTrial(storage,locks,expected,clock=Date.now,key=WORKFLOW_TRIAL_KEY){
  return locks.request(key,{ifAvailable:true},async held=>{if(!held)throw Error('试运行仍占用执行锁');const row=await readWorkflowTrialCheckpoint(storage,key);if(!row||!['running','failed'].includes(row.state)||signature(row)!==signature(expected))throw Error('待核对检查点已变化，请刷新');const next=workflowTrialCheckpoint({...row,state:'acknowledged',at:clock()});await storage.set({[key]:next});if(signature(await readWorkflowTrialCheckpoint(storage,key))!==signature(next))throw Error('人工核对写入未确认');return next;});
 }
-const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,imageWorkflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,validateActionMarkers,validateActionSourceReference,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
+const api={KEY,MAX,LIMIT,origin,fingerprint,validate,append,rank,rejectedForDeployment,record,withCandidateReview,stats,terms,termIndex,recall,transferDrafts,makeDraftPack,parseDraftPack,HANDOFF_KEY,HANDOFF_TTL,readHandoff,storeHandoff,consumeHandoff,handoffSites,PACK_LIMIT,WORKFLOW_FORMAT,WORKFLOW_LIMIT,WORKFLOW_STAGES,WORKFLOW_JOURNAL_KEY,WORKFLOW_JOURNAL_MAX,WORKFLOW_JOURNAL_BYTES,workflowJournal,workflowHistory,workflowExecutionFence,imageWorkflowExecutionFence,saveWorkflowRevision,WORKFLOW_TRIAL_KEY,formalWorkflowCheckpointKey,workflowTrialCheckpoint,readWorkflowTrialCheckpoint,withWorkflowTrialCheckpoint,acknowledgeWorkflowTrial,workflowPath,workflowBindings,workflowObservations,workflowObservationSummary,workflowEdgeReview,inferWorkflowSequence,createActionChain,inferActionChain,ACTION_ARCHIVE_KEY,validateActionSnapshot,validateActionMarkers,validateActionSourceReference,actionArchiveRows,saveActionArchive,deleteActionArchive,restoreActionArchive,joinActionArchives,actionEvidenceReview,updateWorkflowObservation,reviseWorkflowObservationVerdict,workflowPreflightPlan,workflowDraft,workflowExecutionPlan,parseWorkflow,workflowProjection,samplePageUrls,workflowTrialPlan,workflowFormAction,formalWorkflowMarker,formalWorkflowForm,formalWorkflowExport,parseExecutionPack,multiPack,parseMultiPack,deploymentPlan,reviewMultiPack,registrySnapshot,MULTI_LIMIT,MULTI_MAX,upgradePack,JOURNAL_KEY,JOURNAL_MAX,journal,appendJournal,manualRevisionPlan,rollbackPack,journalBackup,journalRestorePlan,JOURNAL_BACKUP_LIMIT,exportBackup,restoreBackup};if(typeof module==='object')module.exports=api;else root.ResourceAdaptive=api;
 })(globalThis);
