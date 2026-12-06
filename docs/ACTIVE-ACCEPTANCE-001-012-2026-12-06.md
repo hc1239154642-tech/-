@@ -218,3 +218,35 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - tests/m148-yandex-tr-recovery-gallery-contract.cjs：d613ba314f9be46289649583f546e72af4bb636c。
 - tests/yandex-tr-97case-replay-validator.py：40a6ea2001ebc2c1c43eeac2c3d3779d94a8db54。
 - tests/104-engine-runtime-coverage.cjs：4d285affaef32de8ae6092827a118e0da74d57ba。
+
+
+## 12. 2026-12-06｜008 图片准备与图库交接只读复核
+
+### 图片准备器当前实现
+
+- selected-image-preparer.js 先核验响应 MIME 与文件头魔数，支持 PNG/JPEG/WebP/GIF/BMP/AVIF；远程图片读取要求用户已授权来源站点权限。
+- 文件大小门槛：5 MiB 以内允许 inline 原字节路径；远程源文件最大 40 MiB；实际解码像素上限 70,000,000；上传副本最长边限制 2048。超过 inline 阈值时可生成 JPEG 上传副本，同时保留 sourceWidth/sourceHeight、uploadWidth/uploadHeight、sourceBytes/uploadBytes 等原图与上传副本证据。
+- 图片尺寸不能只信文件头：代码还要求浏览器 createImageBitmap 返回有效宽高；缺少解码器、解码失败、尺寸异常或超过像素上限均 fail closed，不伪造尺寸。原图与上传副本分开记录，不将上传压缩副本冒充原图下载来源。
+
+### 已有自动化证据边界
+
+- tests/main-v4-selected-image-preparer-dimensions.cjs 有 8 项回归：小图保留原尺寸、大图上传副本缩放、远程预览、JPEG 尺寸、解码像素上限、缺少 decoder 拒绝、损坏 payload 拒绝、诊断字段 allowlist 保留尺寸证据。
+- tests/ad-image-input-gallery-sync.cjs 检查 MIME 归一化、统一图片准备入口、输入 revision 防旧文件覆盖、图库引用写入回读、所选重搜和批次启动故障注入。
+- tests/main-v4-input-batch-joint.cjs 检查关键词批次持久化回读、图像输入状态、旧响应/旧文件读取隔离和批量任务身份。
+- tests/ad-chromium-original-search.py 使用实际 Chromium 扩展加载、真实本地文件选择、实际 runtime message、真实标签创建和扩展存储/图库回读；覆盖两张不同图片的多文件选择、DOM DataTransfer 拖放、批次任务、图库快照和选择状态刷新。
+- 上述 Chromium 测试使用离线 provider fixture、拦截外网请求和 mock provider 页面；DOM DataTransfer 不是 Windows OS 文件管理器拖放，也不代表真实供应商上传或结果提取准确率。脚本文件头明确排除 live provider upload / extraction acceptance。
+
+### 本轮结论
+
+- 单图/多图准备、解码尺寸核验、原图/上传副本区分、图库交接与持久化有明确实现和自动化覆盖；本轮没有发现需要重复开发的既有离线输入链路。
+- 尚未完成 Windows Chrome 原生宿主、操作系统级拖放、真实网站上传接收、供应商提交与结果采集、原图下载字节核验及现场诊断数据回读。必须保留为 NOT_RUN/BLOCKED，不能用离线 Chromium 或 mock 回归核销。
+- 本轮只读审计未修改业务运行时代码。
+
+### 本节精确 Blob
+
+- selected-image-preparer.js：5279f7985ae2023a01203f41731b498dcede9ab6。
+- tests/main-v4-selected-image-preparer-dimensions.cjs：aeb03168f860c71fef555a343812d1361cfa4b6d。
+- tests/main-v4-product-upload-ready.cjs：bf874385fb44b46f10099e43ff6e97cb05edd662。
+- tests/main-v4-input-batch-joint.cjs：2af8a66fa80902ed09b5a49fe4dead4d7892d2e1。
+- tests/ad-image-input-gallery-sync.cjs：84f2084e9cb1715ed85fe41567b1f2fd80d00589。
+- tests/ad-chromium-original-search.py：b98382b6f2bd8c35ff0861095ef762a3dc4fd8e1。
