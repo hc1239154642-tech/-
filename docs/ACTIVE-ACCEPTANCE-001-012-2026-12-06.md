@@ -720,3 +720,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 同一轮 012/104 静态交叉复核：144 行能力图 = 104 formal + 40 candidate；正式 104 ID 与执行矩阵 104 ID 精确一一对应，无重复、无缺失，分类 44 reverse / 54 keyword / 6 design；归一化站点组 70。六个正式 reverse+keyword 双能力组为 Google、Bing、Yandex、Baidu、Pinterest、Sogou；`so-images` 正式关键词项与 `v4-360-visual` 候选反向项组成唯一 candidate-mixed `so` 组，候选仍禁用；3d66、znzmo、jjkjnet 为正式 design+reverse 混合组，不误算成 keyword 双能力。
 - 逐条能力边界复核：`yandex-ge`、`lianty`、`3d66-image` 当前 result_rule 为 none，分别保持 assisted/manual、需官方客户端或结果自动采集未接入的限制；`znzmo-visual` 与 `jjkjnet-visual` 虽 upload_rule 字段为 none，但有专用 upload-runtime 代码，不按字段空值误判为无上传实现。此为源码映射审计，不是实站 PASS。
 - 104 站点执行矩阵：47/104 仅公开 GET 入口 HTTP 200，57/104 未探测；104/104 Windows Chrome 上传、服务端接收、结果路由/解析、分页、原图、图库归属、重复上传/卡片和恢复仍 NOT_RUN，hostAcceptance 104 OPEN。不得将目录对齐、HTTP 200 或适配器代码存在写成站点验收。
+
+
+## 2026-12-07｜正式搜索任务历史准入夹具补齐与前项纠正
+
+- 纠正 Run [47673181664](https://github.com/hc1239154642-tech/-/actions/runs/47673181664) 的前一轮根因描述：`expect_search` 收到的空字符串不是单纯的旧状态文案；补齐“生成计划→打开”后，真实回执进一步显示 `搜索任务历史未能建立（身份冲突或存储失败）`。回查 `startBookmarkSearchHistory()`，正式搜索在打开任何网站前必须获得后台历史准入回执；当前 formal DOM 的 `chrome.runtime` mock 仅提供 `getManifest`，没有 `sendMessage`，导致调用抛错并按 fail-closed 规则拒绝派发。此前“旧状态文案是根因”表述不准确，以本条为准。
+- 修复测试夹具：显式设置 `historyEnabled=false`，并为 `bookmarkSearchHistoryStart` 提供与真实后台关闭历史路径一致的 `{ok:true,recorded:false,historyDisabled:true}` 回执；其他未预期历史消息 fail closed。这样只隔离历史持久化子系统，继续测试正式执行器真实 handler、任务/标签/文档身份、表单提交和结果采集；不伪造历史已保存，也不绕过历史准入。
+- 保留 `run(q)` 的真实操作顺序（选书签→输入关键词→生成计划→检查选中目标/按钮启用→打开），保留 completed/opened/failed 计数与 submits/created/scans/checkpoint 断言。历史开启/关闭本身由现有 bookmark history 专项回归覆盖，不在本用例重复模拟后台数据库。
+- 下一精确 HEAD CI 必须先通过默认正式 GET，再通过 `WF_POST=1 WF_PAGE=1` POST+三页分页、去重、变更/替换文档、错误链接、冲突滚动和试运行回归；未跑到的分支一律 NOT_RUN。
