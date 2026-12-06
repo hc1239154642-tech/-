@@ -70,5 +70,56 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
  await t('verified original falls back to preview when the original URL is also the preview',()=>A.deepEqual(sourceResolver({quickFilter:'large'},sourceQuality)({...sourceImage,url:sourceImage.verifiedOriginalUrl,originalUrl:sourceImage.verifiedOriginalUrl}),['https://cdn.example/original-3200.jpg']));
  const cardStart=gallery.indexOf('function makeCard('),cardEnd=gallery.indexOf('function ',cardStart+12),cardSource=gallery.slice(cardStart,cardEnd);
  await t('actual gallery card tries verified original then falls back to preview on load error',()=>{A.match(cardSource,/const imageSources=galleryCardImageSources\(image\)/);A.match(cardSource,/imageSourceIndex\+1<imageSources\.length/);A.match(cardSource,/if\(imageSources\[0\]\)img\.src=imageSources\[0\]/);});
+  const loadStart=gallery.indexOf('  img.addEventListener("load", () => {');
+  const loadBodyStart=loadStart+'  img.addEventListener("load", () => {'.length;
+  const loadEnd=gallery.indexOf('\\n  });',loadStart);
+  A.ok(loadStart>=0&&loadEnd>loadBodyStart,'actual gallery image load handler exists');
+  const loadBody=gallery.slice(loadBodyStart,loadEnd);
+  const runImageLoad=new Function(
+    'state','cardTaskId','cardCreatedAt','img','card','reportFirstVisibleImageReady',
+    'image','size','badge','resolutionLevel','JingSouGalleryQuality','dimensionsRenderTimer',
+    'clearTimeout','setTimeout','render','imageSourceIndex','imageSources','resultSelectionId',
+    loadBody
+  );
+  function imageLoadFixture({quickFilter,sourceIndex,loadedUrl,loadedWidth,loadedHeight,previewWidth=32,previewHeight=32}){
+    const previewUrl='https://preview.example/32x32.jpg';
+    const originalUrl='https://cdn.example/original-3200.jpg';
+    const raw={resultId:'same-card',url:previewUrl,originalUrl:previewUrl,width:previewWidth,height:previewHeight,
+      originalVerified:true,verifiedOriginalUrl:originalUrl,originalWidth:3200,originalHeight:2400};
+    const image={...raw},state={taskId:'T',taskCreatedAt:9,images:[raw],quickFilter};
+    const img={naturalWidth:loadedWidth,naturalHeight:loadedHeight,isConnected:true};
+    const card={classList:{remove(){}}},size={textContent:''},badge={textContent:'' };
+    let renderCalls=0;
+    const quality={
+      verifiedOriginalMatches:row=>row?.originalVerified===true&&row?.verifiedOriginalUrl===originalUrl,
+      effectiveDimensions:row=>row?.originalVerified
+        ?{width:row.originalWidth,height:row.originalHeight,source:'verified-original'}
+        :{width:row.width,height:row.height,source:'preview'}
+    };
+    const imageSources=quickFilter==='large'?[originalUrl,previewUrl]:[previewUrl];
+    A.equal(imageSources[sourceIndex],loadedUrl,'fixture loaded source must match its source index');
+    runImageLoad(state,'T',9,img,card,()=>{},image,size,badge,()=> '大图',quality,0,()=>{},
+      ()=>{renderCalls++;return 1;},()=>{},sourceIndex,imageSources,row=>row.resultId);
+    return {image,raw,size,badge,renderCalls};
+  }
+  const originalLoaded=imageLoadFixture({quickFilter:'large',sourceIndex:0,
+    loadedUrl:'https://cdn.example/original-3200.jpg',loadedWidth:3200,loadedHeight:2400});
+  await t('verified original load preserves the provider preview pixel fields',()=>{
+    A.equal(originalLoaded.image.width,32);A.equal(originalLoaded.image.height,32);
+    A.equal(originalLoaded.raw.width,32);A.equal(originalLoaded.raw.height,32);
+    A.match(originalLoaded.size.textContent,/原图/);A.equal(originalLoaded.renderCalls,0);
+  });
+  const fallbackPreview=imageLoadFixture({quickFilter:'large',sourceIndex:1,
+    loadedUrl:'https://preview.example/32x32.jpg',loadedWidth:32,loadedHeight:32,previewWidth:0,previewHeight:0});
+  await t('HD original failure fallback records only the preview natural dimensions',()=>{
+    A.equal(fallbackPreview.image.width,32);A.equal(fallbackPreview.image.height,32);
+    A.equal(fallbackPreview.raw.width,32);A.equal(fallbackPreview.raw.height,32);
+  });
+  const ordinaryPreview=imageLoadFixture({quickFilter:'all',sourceIndex:0,
+    loadedUrl:'https://preview.example/32x32.jpg',loadedWidth:32,loadedHeight:32,previewWidth:0,previewHeight:0});
+  await t('ordinary view records preview pixels even when a verified original exists',()=>{
+    A.equal(ordinaryPreview.image.width,32);A.equal(ordinaryPreview.image.height,32);
+    A.equal(ordinaryPreview.raw.width,32);A.equal(ordinaryPreview.raw.height,32);
+  });
  console.log(`${n}/${n} actual-source VM checks PASS (mocked browser APIs; not native)`);
 })().catch(e=>{console.error(e);process.exitCode=1});

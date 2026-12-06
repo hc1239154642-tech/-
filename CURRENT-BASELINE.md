@@ -96,3 +96,18 @@
 
 - Run 47630598036 是 555f2f8c 之后的完整复核，CJS 321/321、Python DOM 19/19，所有源码/离线测试/构建步骤通过，仍只在 I01–I12 最终语义与真实宿主门禁处 BLOCKED。
 - 本次台账/基线更新本身只改文档；运行时代码仍是上述 206 文件 TEST 构建。后续仅因文档提交触发的 CI 不视为新的运行时代码改动。
+
+
+## 8. 2026-12-06｜PR #100 独立复核补记（审查起点 HEAD 7e7f189）
+
+- 仓库：`hc1239154642-tech/-`；PR #100；分支 `integration/v4-convergence` → `main`；审查起点 HEAD `7e7f18901927a436093b6d3c5f77525edc45b3ec`，base `225398c7beb6cdc11db7d733ac74ed1204566f1d`。
+- Git 差异核验：`555f2f8c93db324a08f306d2daa9d9e52a27aad4` → `7e7f189` 仅 1 个文档提交、2 个文档文件变化；没有运行时代码变化。
+- Run [47630598036](https://github.com/hc1239154642-tech/-/actions/runs/47630598036) 对应代码回归 HEAD `555f2f8c`；Run [47631051765](https://github.com/hc1239154642-tech/-/actions/runs/47631051765) 对应当前文档 HEAD `7e7f189`。两次 CJS 均为 321/321、Python DOM 均为 19/19；离线 Chromium、源码保护、历史回放、构建步骤通过，最终仅在 I01–I12 语义/真实宿主准入步骤失败。后者不是新增产品代码测试。
+- Run 47631051765 构建的 TEST ZIP：版本 4.0.0.28，206 个运行文件，8,857,180 bytes，SHA-256 `5c759450edd924568bdb83abb84bb31bd027dfa9654669502aef34da99efca4d`；BUILD-IDENTITY 的 source_commit 为 `ff34efe94a0902b3961e6435af74b53a949a9023`，source_tree 为 `95178598905ff80f22bfba5284b3641532e6d9de`。对应 Actions 证据 ZIP 为 9,447,242 bytes，GitHub artifact digest `32296c95c2508303c53ab0acdcdf81d4164c72ec79409acce59d0e77b68825e4`。
+- 对 Run 47630598036 的安装包逐文件比较：两包均为 206 个文件，仅 `BUILD-IDENTITY.json` 不同，其余 205 个文件 SHA-256 完全一致。Run 476305 包为 8,857,181 bytes，SHA-256 `54165561b98fabc91a1db0bc5db49b46faaa08d17fb5e905c2960860d9b273a8`。1 byte 差异来自构建来源身份，不是运行时代码变化。
+- `BUILD-IDENTITY.json` 仓库跟踪文件标明自身为非权威源码元数据；安装包内生成的身份文件才是本次构建身份。两包均为 TEST-ONLY，`publish=NOT_PUBLISHED`、`host_acceptance=NOT_RUN`、`independent_review=NOT_RUN`，公开发行许可仍 BLOCKED。
+- 当前准入账本仍为 7 PARTIAL / 5 OPEN / 0 PASS；I01–I12 每组 `review_evidence=[]`。GitHub PR review submissions 与 inline review threads 均为 0。本次模型只读代码审查记录不冒充外部人工独立审批。
+- 104 个正式引擎的 `liveVerified=false` 为 104/104；40 个候选仍 disabled / non-executable。104 站执行矩阵中，47 个仅有只读入口 HTTP 200，57 个未探测；104/104 的 Windows Chrome 上传、服务端接收、结果路由、解析、分页、原图及图库归属均为 NOT_RUN。
+- 当前 main 的 `manifest.json` 仍为 v1.19.31；V4.0.0.28 未正式 Release。PR 保持 Draft，不合并、不发布、不清理历史 refs。
+- 本次独立源码复核另发现 005 高清图库的原图加载事件曾把原图 naturalWidth/naturalHeight 写入预览 `width/height` 字段。对应源码修正与实际事件回调反例测试已纳入本次审查提交；本提交的 CI 必须重新查询，不提前核销通过。
+- 本节是 2026-12-06 审查快照。后续会话仍须实时读取 PR HEAD、最新 Actions、当前包身份及准入账本，不得把本节起点 SHA 当作未来当前 HEAD。

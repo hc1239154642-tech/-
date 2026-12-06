@@ -1579,6 +1579,18 @@ function makeCard(image, index, fetchIndex=index) {
     reportFirstVisibleImageReady(image,img);
     const width=img.naturalWidth,height=img.naturalHeight;
     if(!width||!height)return;
+    // A verified original is a different resource from the provider preview.
+    // Keep its measured pixels in originalWidth/originalHeight; width/height
+    // remain the preview dimensions used by preview classification.
+    const loadedSource=String(imageSources[imageSourceIndex]||"").trim();
+    const loadedVerifiedOriginal=loadedSource===String(image?.verifiedOriginalUrl||"").trim()
+      &&JingSouGalleryQuality.verifiedOriginalMatches(image);
+    if(loadedVerifiedOriginal){
+      const dims=JingSouGalleryQuality.effectiveDimensions(image);
+      size.textContent=String(dims.width)+" × "+String(dims.height)+" · 原图";
+      badge.textContent=resolutionLevel(image);
+      return;
+    }
     if (Number(image.width)!==width || Number(image.height)!==height) {
       image.width=width;image.height=height;
       // Visual ranking / same-source mode may use card copies. Write back the
