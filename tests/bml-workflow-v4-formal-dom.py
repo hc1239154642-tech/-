@@ -292,6 +292,10 @@ with sync_playwright() as p:
  };
  JingSouHDBackground.descriptor=async()=>{imageReads++;return {width:640,height:480,sha256:'a'.repeat(64)};};renderCatalog();
  }''')
+ page.locator('[data-workspace-tab="library"]').click()
+ assert page.locator('#workspaceLibraryPanel').is_visible()
+ assert page.locator('#resources article').count()>=1
+ assert page.get_by_role('button',name='核验来源图片').count()>=1
  button=page.get_by_role('button',name='核验来源图片').first
  before=page.evaluate('submits')
  button.click();page.wait_for_function('!busy')

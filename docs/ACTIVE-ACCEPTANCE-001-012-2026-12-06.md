@@ -735,3 +735,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - Run [47674414441](https://github.com/hc1239154642-tech/-/actions/runs/47674414441)：预检 10/10、试运行 15/15、正式规则部署及首个正式关键词搜索均通过；首个正常搜索已核验 `已验证 1 / 仅打开 0 / 失败 0`，真实 handler 表单提交与 tab 创建计数正确。随后第二次测试失败发生在测试夹具自身的前置断言：它只用 `input.value=q` 改值，没有派发浏览器 `input` 事件，导致产品的 `keyword.oninput` 未运行，旧搜索计划和 `#open` 启用态未失效。
 - 修复 `run(q)`：设置关键词后派发真实 `input` 事件，立即断言旧 `searchPlan` 清空、`searchTargets` 清空、打开按钮禁用，再点击“生成搜索计划”并核验新计划/选中目标/按钮状态，最后执行打开。该断言验证产品的计划失效保护，不绕过保护。
 - 当前为测试交互时序修正，未修改业务源码。下一轮继续检查重复 URL 不重复提交、编码不兼容拒绝、规则修订失效、权限撤销、不确定提交不重试、POST pending 和分页边界；必须以精确 CI 输出为准。
+
+
+## 2026-12-07｜来源图片核验测试补齐资源库工作区导航
+
+- Run [47674947498](https://github.com/hc1239154642-tech/-/actions/runs/47674947498)：正式 GET 路径已通过部署、实际表单提交、重复提交拦截、修订变化、权限撤销、不确定提交、采集、双读、文档替换拦截、断点恢复和滚动增长检查；下一处失败在来源图片核验按钮的 Playwright click。
+- 根因：`resource/hub.html` 的 `#workspaceLibraryPanel` 是独立标签面板，初始默认 `search`，带 `hidden`；测试虽然调用 `renderCatalog()`，却没有执行用户真实的“资源搜索→资源库”导航，故按钮位于隐藏面板，Playwright 等待可见性超时。源码中的 `renderCatalog()` 会在 `JingSouScopedLearning` 和 `JingSouHDBackground` 可用时生成“核验来源图片”按钮，不是按钮缺失或业务 handler 未接线。
+- 修复测试：点击 `[data-workspace-tab="library"]`，断言 `#workspaceLibraryPanel` 可见、资源卡片存在、来源图片核验按钮存在，再点击按钮执行原有核验、来源声明变化、持久化绑定和恢复断言。只补齐真实导航，不改产品 UI。
+- 默认 GET 链此前已完成到来源图片核验入口；新测试需确认该段完整通过，再继续 POST+分页独立分支。Windows Chrome 和真实站点仍未执行。
