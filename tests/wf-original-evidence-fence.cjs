@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),Q=require(process.env.WF_QUALITY_MODULE||'../gallery-quality');
 const row={resultId:'R1',engineId:'bing',url:'https://img.example/preview.png',sourcePage:'https://example.com/a',sourcePages:['https://example.com/b'],originalUrl:'https://img.example/full.png',width:500,height:300};
-const checked={status:'verified-large',url:row.originalUrl,width:2500,height:1600,reason:'measured fixture'};
+const checked={status:'verified-large',url:row.originalUrl,width:2500,height:1600,reason:'measured fixture',byteEvidence:{sha256:'a'.repeat(64),byteLength:2048,mimeType:'image/png',finalUrl:row.originalUrl,method:'fetched-bytes-sha256-v1'}};
 const fail={status:'unverified',reason:'failed fixture'};
 // Baseline adapter reproduces the actual old gallery.js pre-commit fence.
 const snapshot=Q.originalAuditIdentity||(r=>JSON.stringify([r.resultId||r.url,r.url||'',Q.candidateKey(r)])),guard=Q.guardedVerificationPatch||((r,k,c)=>snapshot(r)===k?Q.verificationPatch(r,c):{});

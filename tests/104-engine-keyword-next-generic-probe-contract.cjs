@@ -1,0 +1,11 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+const py=fs.readFileSync('tests/104-engine-keyword-next-generic-probe.py','utf8');
+const test=fs.readFileSync('tests/104-engine-keyword-next-generic-probe-classification.py','utf8');
+const targets=fs.readFileSync('tests/104-engine-keyword-next-generic-targets.cjs','utf8');
+for(const token of ['mungfali.com','huaban.com','xiaohongshu.com','weixin.sogou.com','search.yahoo.com','page.evaluate','liveVerified','siteAdapterAcceptance','paginationEvidenceVerified'])A.ok(py.includes(token),token);
+for(const token of ['private','evil.test','POST','AUTH_SIGNAL','NO_RESULT_STRUCTURE'])A.ok(test.includes(token),token);
+A.ok(targets.includes("IDS=['mungfali','huaban','xiaohongshu','wechat-search','yahoo-web']"));
+A.ok(py.indexOf('async def main():')<py.indexOf('from playwright.async_api import async_playwright'));
+A.ok(!/\.click\s*\(|\.scroll\s*\(|set_input_files|\.fill\s*\(/.test(py));
+console.log('PASS M155 five-engine read-only probe source contract');

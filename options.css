@@ -71,3 +71,26 @@
 #sitePaletteStatus{min-height:16px;overflow-wrap:anywhere}
 @media(max-width:760px){.site-palette-grid{grid-template-columns:1fr}.site-palette-filters{grid-template-columns:1fr}.site-candidate-control select{max-width:138px}}
 @media(prefers-color-scheme:dark){.bookmark-folder .empty-folder{background:#242a35}.bookmark-folder.drop-target{background:#25355a}.template-auto-controls{background:#242a35}}
+
+/* M-144: unified engine manager list and candidate evidence presentation. */
+#builtinEngineManager>summary{cursor:pointer;font-weight:650}
+#builtinEngineManager .reverse-sort-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(125px,155px));gap:8px;align-items:center;margin:10px 0}
+#builtinEngineManager .reverse-sort-toolbar input,#builtinEngineManager .reverse-sort-toolbar select{width:100%;min-width:0;padding:8px 9px;font-size:12px}
+#builtinEngineManager .reverse-sort-toolbar button{padding:7px 9px;font-size:12px;white-space:nowrap}
+#builtinManageList{display:grid;gap:7px;max-height:560px;overflow:auto;padding:3px 2px}
+#builtinManageList .reverse-order-item{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto auto;gap:9px;align-items:center;min-width:0;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+.builtin-manage-info{display:grid;gap:2px;min-width:0}
+.builtin-manage-name{font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.builtin-manage-info small{font-size:11px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.builtin-manage-status{font-size:11px;color:var(--muted);white-space:nowrap}
+.builtin-manage-actions{display:flex;align-items:center;gap:5px}
+.builtin-manage-actions button{padding:6px 8px;font-size:11px;white-space:nowrap}
+.builtin-manage-actions .builtin-manage-open{background:#eef2ff;color:#334b9b;border:1px solid #d9e1ff}
+#builtinManageStatus{min-height:18px;overflow-wrap:anywhere}
+@media(max-width:760px){
+ #builtinEngineManager .reverse-sort-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #builtinEngineManager .reverse-sort-toolbar input{grid-column:1/-1}
+ #builtinManageList .reverse-order-item{grid-template-columns:20px 28px minmax(0,1fr) auto;gap:7px}
+ .builtin-manage-actions{grid-column:3/-1;justify-content:flex-end}
+ .builtin-manage-status{align-self:start}
+}

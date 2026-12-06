@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 from playwright.sync_api import sync_playwright
-root=Path(__file__).resolve().parents[1];html=(root/'gallery.html').read_text();pane=re.search(r'<details id="apiEvidencePanel">.*?</details>',html,re.S).group()
+root=Path(__file__).resolve().parents[1];html=(root/'gallery.html').read_text();pane=re.search(r'<details id="apiEvidencePanel" hidden>.*?</details>',html,re.S).group().replace(" hidden>",">",1)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page();requests=[];errors=[];page.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:errors.append(str(e)));page.route('**/*',lambda route:route.abort());page.set_content(pane+'<div id="grid">existing production result</div>')
  page.evaluate('''()=>{window.reads=0;window.writes=0;window.store={};window.chrome={storage:{local:{get:async()=>{reads++;return structuredClone(store)},set:async()=>{writes++;throw Error('read only')}}}}}''')

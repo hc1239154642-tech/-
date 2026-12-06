@@ -18,7 +18,7 @@
  const FAMILY_IDS=Object.freeze({
    google:Object.freeze(["google-lens","google-lens-hk","google-lens-jp","google-lens-uk","google-lens-de","google-lens-fr","google-lens-ca","google-lens-au"]),
    bing:Object.freeze(["bing-visual","bing-visual-us","bing-visual-uk","bing-visual-de","bing-visual-fr","bing-visual-jp","bing-visual-ca","bing-visual-au","bing-visual-hk"]),
-   yandex:Object.freeze(["yandex","yandex-ru","yandex-tr","yandex-kz","yandex-by","yandex-uz","yandex-az","yandex-ge","yandex-md","yandex-am"]),
+   yandex:Object.freeze(["yandex","yandex-ru","yandex-tr","yandex-kz","yandex-by","yandex-uz","yandex-az","yandex-md","yandex-am"]),
    pinterest:Object.freeze(["pinterest-lens","pinterest-lens-us","pinterest-lens-uk","pinterest-lens-de","pinterest-lens-fr","pinterest-lens-jp"]),
    sogou:Object.freeze(["sogou-visual"]),
    lenso:Object.freeze(["lenso"])

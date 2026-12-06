@@ -1,0 +1,30 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs');
+function csv(text){const rows=[];let row=[],cell='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')q=false;else cell+=c;}else if(c==='"')q=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'){row.push(cell);if(row.some(x=>x!==''))rows.push(row);row=[];cell='';}else if(c!=='\r')cell+=c;}if(cell||row.length){row.push(cell);rows.push(row);}return rows;}
+const rows=csv(fs.readFileSync('docs/M148D-104-ENGINE-EXECUTION-MATRIX.csv','utf8'));
+const header=rows[0],ix=k=>header.indexOf(k),data=rows.slice(1);
+A.equal(data.length,104,'stage matrix includes every formal engine');
+A.equal(new Set(data.map(r=>r[ix('engineId')])).size,104,'engine IDs are unique');
+A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').length,46,'latest read-only entry probe has 46 reachable records');
+A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='HTTP_ERROR').length,1,'one latest read-only entry probe returned an HTTP error');
+A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='NOT_PROBED').length,57,'remaining 57 engines remain unprobed');
+const latestFailure=data.find(r=>r[ix('engineId')]==='jjkjnet-visual');
+A.ok(latestFailure,'jjkjnet visual entry row exists');
+A.equal(latestFailure[ix('publicEntryProbe')],'HTTP_ERROR');
+A.equal(latestFailure[ix('probeHttpStatus')],'502');
+A.equal(latestFailure[ix('evidenceRef')],'workflow-artifact:15902762060');
+A.equal(data.filter(r=>r[ix('publicEntryProbe')]==='ENTRY_REACHABLE').every(r=>r[ix('probeHttpStatus')]==='200'),true);
+A.ok(data.every(r=>r[ix('hostAcceptance')]==='OPEN'),'all 104 host gates remain open');
+for(const gate of ['windowsChromeUpload','uploadTriggerInput','serverAcceptance','resultRoute','resultParser','pagination','originalImage','galleryOwnership','duplicateUpload','duplicateCards','failureCounterexamples','recovery'])
+ A.ok(data.every(r=>r[ix(gate)]==='NOT_RUN'),gate+' must not be falsely promoted from a GET probe');
+const tr=data.find(r=>r[ix('engineId')]==='yandex-tr');
+A.ok(tr,'Yandex TR record exists');
+A.equal(tr[ix('publicEntryProbe')],'ENTRY_REACHABLE');
+A.equal(tr[ix('windowsChromeUpload')],'NOT_RUN');
+const report=fs.readFileSync('docs/M148D-47-ENTRY-PROBE-RESULTS-2026-12-01.md','utf8');
+A.match(report,/47 records inspected; 47 returned/);
+A.match(report,/windowsChromeAcceptance=false/);
+A.match(report,/zero visible file inputs/);
+const source=csv(fs.readFileSync('docs/EF-G-104-engine-rule-matrix.csv','utf8'));
+A.equal(source.length-1,104);
+console.log('TOTAL 15 PASS; 104-engine stage matrix preserves 47 GET-only and 57 unprobed gates');

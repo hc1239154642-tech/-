@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0;
+const $=id=>document.getElementById(id), KEY='resourceHubAlphaV1', PENDING=KEY+'Pending', ARCHIVE_LIMIT=64*1024*1024;let catalogPage=0,pendingTask=null,tree=[],rules={},selected=new Set(),searchPlan=[],searchTargets=new Set(),searchPlanQuery=null,searchPlanSelection=null,searchPlanPage=0,busy=false,loaded=false,snapshotKnown=false,snapshot=null,collectRules={},catalog=[],collection=null,visualScores=new Map(),visualContext=null,visualEpoch=0,activeBookmarkSearch=null;
 const status=s=>{$('status').textContent=s;};const elem=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
 // Local, bounded observations. Separate from resource/task commits; no search terms, page URLs or raw errors.
 const HEALTH=KEY+'RuleHealth',HEALTH_LIMIT=100;let healthRenderEpoch=0;
@@ -59,11 +59,45 @@ if($('importOutbox'))$('importOutbox').onchange=async e=>{const f=e.target.files
 if($('checkRollback'))$('checkRollback').onclick=async()=>{if(busy)return;busy=true;try{const r=await navigator.locks.request(KEY,()=>outbox().rollbackCheck());outboxStatus(r.safe?'补偿槽、未完成任务及隔离区均为空；仅通过当前时点前置检查，降级前仍须停止所有窗口写入并备份完整配置。':'禁止降级：补偿='+r.kind+'，未完成任务='+r.pending+'，隔离证据='+r.quarantine+'；请保留现场。');}catch(e){outboxStatus('禁止降级：检查未确认 '+e.message);}finally{busy=false;historyControls();}};
 const bookmarkOpen=new Set(),bookmarkShown=new Map();let bookmarkEditorPage=0;
 function selectedEditorSites(){const sites=ResourceHub.flatten(tree).filter(n=>selected.has(n.id)&&!n.disabled);if(ResourceHub.flatten(tree).length<=1000)return sites;bookmarkEditorPage=Math.max(0,Math.min(bookmarkEditorPage,Math.ceil(sites.length/20)-1));return sites.slice(bookmarkEditorPage*20,bookmarkEditorPage*20+20);}
+function searchSelectionKey(){return ResourceSearchScope.selectionKey(selected);}
+function clearSearchPlan(message='搜索范围或规则已变化，请重新生成搜索计划。'){
+ searchPlan=[];searchTargets.clear();searchPlanQuery=null;searchPlanSelection=null;searchPlanPage=0;
+ if($('searchSiteFilter'))$('searchSiteFilter').value='';
+ $('results').replaceChildren();$('searchPlanPagination').replaceChildren();$('searchPlanPagination').hidden=true;$('open').disabled=true;$('searchTargetControls').hidden=true;
+ $('searchScopeStatus').textContent=message;
+}
+function filteredSearchPlan(){return ResourceSearchScope.filterRows(searchPlan,$('searchSiteFilter')?.value||'');}
+function updateSearchScopeStatus(){
+ const native=ResourceSearchScope.readyRows(searchPlan).length,fallback=searchPlan.filter(x=>x.status==='fallback').length,openable=ResourceSearchScope.openableRows(searchPlan).length,picked=ResourceSearchScope.selectedRows(searchPlan,searchTargets);
+ const visible=filteredSearchPlan(),visibleOpenable=ResourceSearchScope.openableRows(visible).length,visiblePicked=ResourceSearchScope.selectedRows(visible,searchTargets).length;
+ const unconfigured=searchPlan.filter(x=>x.status==='unconfigured').length;
+ $('searchScopeStatus').textContent='本次计划 '+searchPlan.length+' 个书签网站：原生搜索 '+native+'，Google 定向搜索 '+fallback+'，不可搜索 '+unconfigured+'；当前筛选显示 '+visible.length+' 个；已勾选 '+picked.length+' 个（筛选内 '+visiblePicked+' 个）。'+(picked.length>10?' 最多一次打开10站，请减少勾选。':'');
+ $('open').disabled=!picked.length||picked.length>10;
+ $('searchSelectAll').disabled=!visibleOpenable;$('searchInvert').disabled=!visibleOpenable;$('searchClear').disabled=!searchTargets.size;
+ $('searchTargetControls').hidden=!searchPlan.length;
+}
+function renderCurrentSearchPlan(){
+ const filtered=filteredSearchPlan(),pages=Math.ceil(filtered.length/100);
+ searchPlanPage=Math.max(0,Math.min(searchPlanPage,Math.max(0,pages-1)));
+ const start=searchPlanPage*100,pageRows=filtered.slice(start,start+100);
+ ResourceSearchScope.renderPlan($('results'),pageRows,searchTargets,next=>{searchTargets=next;updateSearchScopeStatus();});
+ if(!filtered.length&&searchPlan.length)$('results').append(elem('p','没有匹配的网站；清空筛选即可恢复完整列表。'));
+ const nav=$('searchPlanPagination');nav.replaceChildren();nav.hidden=pages<=1;
+ if(pages>1){const prev=elem('button','上一页'),next=elem('button','下一页');prev.type=next.type='button';prev.disabled=searchPlanPage===0;next.disabled=searchPlanPage+1>=pages;prev.onclick=()=>{if(searchPlanPage>0){searchPlanPage--;renderCurrentSearchPlan();}};next.onclick=()=>{if(searchPlanPage+1<pages){searchPlanPage++;renderCurrentSearchPlan();}};nav.append(prev,elem('span','第 '+(searchPlanPage+1)+' / '+pages+' 页 · 显示 '+(start+1)+'–'+Math.min(start+100,filtered.length)+' / '+filtered.length+' 个匹配网站（总计划 '+searchPlan.length+'）'),next);}
+}
+function renderSearchPlan(rows){
+ const paths=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x.path||[]]));
+ searchPlan=rows.map(row=>({...row,path:paths.get(row.id)||[]}));
+ searchPlanPage=0;searchPlanQuery=$('keyword').value;searchPlanSelection=searchSelectionKey();
+ $('searchSiteFilter').value='';
+ searchTargets=ResourceSearchScope.selectAll(searchPlan);
+ renderCurrentSearchPlan();updateSearchScopeStatus();
+}
 function render(){
- $('results').replaceChildren();const root=$('tree');root.replaceChildren();const leaves=ResourceHub.flatten(tree),large=leaves.length>1000;
+ clearSearchPlan('书签选择或资源库发生变化；请重新生成搜索计划。');const root=$('tree');root.replaceChildren();const leaves=ResourceHub.flatten(tree),large=leaves.length>1000;
  function walk(nodes,parent,key){let shown=0;const more=elem('button');more.type='button';function block(){const end=large?Math.min(nodes.length,Math.max(shown+100,bookmarkShown.get(key)||0)):nodes.length;for(const n of nodes.slice(shown,end)){if(n.children){const d=elem('details'),s=elem('summary'),c=elem('input');c.type='checkbox';const children=ResourceHub.flatten(n.children).filter(x=>!x.disabled);c.checked=children.length>0&&children.every(x=>selected.has(x.id));c.indeterminate=!c.checked&&children.some(x=>selected.has(x.id));c.disabled=!children.length;c.onchange=()=>{for(const x of children)c.checked?selected.add(x.id):selected.delete(x.id);render();};s.append(c,document.createTextNode(n.title||'未命名文件夹'));d.append(s);d.open=!large||bookmarkOpen.has(n.id);let mounted=false;const mount=()=>{if(!mounted){mounted=true;walk(n.children,d,n.id);}};if(d.open)mount();d.addEventListener('toggle',()=>{if(d.open){bookmarkOpen.add(n.id);mount();}else bookmarkOpen.delete(n.id);});parent.insertBefore(d,more);}else{const l=elem('label'),c=elem('input');c.type='checkbox';c.disabled=n.disabled;c.checked=selected.has(n.id);c.onchange=()=>{c.checked?selected.add(n.id):selected.delete(n.id);render();};l.append(c,document.createTextNode(n.title||n.url||'不支持的网址'));parent.insertBefore(l,more);}}shown=end;if(large)bookmarkShown.set(key,shown);more.hidden=shown===nodes.length;more.textContent='继续显示（'+shown+'/'+nodes.length+'）';}parent.append(more);more.onclick=block;block();}
  walk(tree,root,'root');const r=$('rules');r.replaceChildren();const sites=selectedEditorSites();if(large){const total=leaves.filter(x=>selected.has(x.id)&&!x.disabled).length;if(total>20){const nav=elem('div'),prev=elem('button','上一组规则'),next=elem('button','下一组规则');prev.disabled=bookmarkEditorPage===0;next.disabled=(bookmarkEditorPage+1)*20>=total;prev.onclick=()=>{if(!busy){bookmarkEditorPage--;render();}};next.onclick=()=>{if(!busy){bookmarkEditorPage++;render();}};nav.append(prev,elem('span',' 已选 '+total+' 站 · 编辑 '+(bookmarkEditorPage*20+1)+'–'+Math.min(total,(bookmarkEditorPage+1)*20)+'（仅编辑区分页，选择不变；切页前请保存草稿） '),next);r.append(nav);}}
-for(const n of sites){const l=elem('label',n.title),i=elem('input');i.type='text';i.value=rules[n.id]||'';i.placeholder=n.url+' · {query}';i.onchange=async()=>{if(busy){i.value=rules[n.id]||"";return status("正在保存，请稍后重试");}busy=true;try{if(i.value)ResourceHub.searchUrl(n,i.value,'test');if(collectRules[n.id]?.pagination){const probe=ResourceHub.searchUrl(n,i.value,'page-validation');ResourceCollector.pageUrls(probe,collectRules[n.id],i.value);}const next={...rules,[n.id]:i.value};await commit({tree,rules:next,collectRules,collection});rules=next;$('results').replaceChildren();status('规则已保存');}catch(e){status('未保存：'+e.message);i.value=rules[n.id]||'';}finally{busy=false;}};l.append(i);r.append(l);} renderCollector();}
+for(const n of sites){const l=elem('label',n.title),i=elem('input');i.type='text';i.value=rules[n.id]||'';i.placeholder=n.url+' · {query}';i.onchange=async()=>{if(busy){i.value=rules[n.id]||"";return status("正在保存，请稍后重试");}busy=true;try{if(i.value)ResourceHub.searchUrl(n,i.value,'test');if(collectRules[n.id]?.pagination){const probe=ResourceHub.searchUrl(n,i.value,'page-validation');ResourceCollector.pageUrls(probe,collectRules[n.id],i.value);}const next={...rules,[n.id]:i.value};await commit({tree,rules:next,collectRules,collection});rules=next;clearSearchPlan('搜索规则已更新，请重新生成搜索计划。');status('规则已保存');}catch(e){status('未保存：'+e.message);i.value=rules[n.id]||'';}finally{busy=false;}};l.append(i);r.append(l);} renderCollector();}
 if($('importImuSites'))$('importImuSites').onclick=async()=>{if(busy||!loaded)return;busy=true;try{const plan=JingSouIMUDiscovery.resourcePlan((await chrome.storage.local.get('customEngines')).customEngines,tree,ResourceHub);if(!plan.length)return status('没有新的已登记 IMU 候选；已有站点不覆盖。');if(!confirm('追加 '+plan.length+' 个 IMU 视觉候选及关键词模板？采集规则仍需独立核验，不自动搜索。'))return;const next=ResourceHub.appendTree(tree,plan.map(r=>({title:r.title,url:r.url})),'IMU 视觉网站候选'),nextRules={...rules};const added=ResourceHub.flatten(next).filter(x=>x.id.startsWith(String(tree.length)+'.'));if(added.length!==plan.length)throw Error('新增站点映射不一致');for(let i=0;i<plan.length;i++){if(added[i].url!==plan[i].url)throw Error('站点映射已改变');ResourceHub.searchUrl(added[i],plan[i].template,'validation');nextRules[added[i].id]=plan[i].template;}await commit({...snapshot,tree:next,rules:nextRules,collectRules});tree=next;rules=nextRules;render();renderCatalog();historyControls();status('追加 '+plan.length+' 站，模板已回读；采集及翻页规则待核验。');}catch(e){status('IMU 导入未确认：'+e.message);}finally{busy=false;}};
 async function commitBrowserBookmarks(imported,namespace,expectedEpoch=browserEpoch){
  if(expectedEpoch!==browserEpoch)throw Error('书签快照已变化，请重新读取');
@@ -122,10 +156,14 @@ async function appendImportedBookmarks(file){
  }finally{busy=false;}}
 $('file').onchange=async e=>{const f=e.target.files[0];try{if(f)await appendImportedBookmarks(f);}catch(e){status('导入失败（'+String(f?.name||'HTML')+'）：'+e.message);}finally{e.target.value='';}};
 $('all').onclick=()=>{selected=new Set(ResourceHub.flatten(tree).filter(n=>!n.disabled).map(n=>n.id));render();};$('none').onclick=()=>{selected.clear();render();};
-$('keyword').oninput=()=>{$('results').replaceChildren();for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
-function makePlan(dedupe=true){try{return ResourceHub.plan(tree,selected,rules,$('keyword').value,dedupe);}catch(e){status('无效搜索关键词：'+e.message);return null;}}
-$('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan(),r=$('results');r.replaceChildren();if(!rows)return;let shown=0;const more=elem('button');more.type='button';function show(){const end=Math.min(rows.length,shown+100);for(const row of rows.slice(shown,end)){const d=elem('div',row.title+' · '+(row.status==='ready'?'搜索入口':'未配置'));if(row.url){const a=elem('a',' 打开');a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';d.append(a);}r.insertBefore(d,more);}shown=end;more.hidden=shown===rows.length;more.textContent='继续显示（'+shown+'/'+rows.length+'）';}r.append(more);more.onclick=show;show();status('生成 '+rows.length+' 个入口；未执行采集。');};
-async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false}={}){
+$('keyword').oninput=()=>{clearSearchPlan('关键词已变化，请重新生成搜索计划。');for(const p of document.querySelectorAll('.rule-preview'))p.replaceChildren();};
+function makePlan(dedupe=true){try{const keyword=$('keyword').value,sites=new Map(ResourceHub.flatten(tree).map(x=>[x.id,x]));return ResourceHub.plan(tree,selected,rules,keyword,dedupe).map(row=>{if(row.status==='ready')return {...row,searchMode:'native'};const fallback=ResourceSearchScope.googleSiteUrl(sites.get(row.id),keyword);return fallback?{...row,url:fallback,status:'fallback',searchMode:'google-site'}:row;});}catch(e){status('无效搜索关键词：'+e.message);return null;}}
+$('plan').onclick=()=>{if(busy||!loaded)return status('请等待初始化或保存');const rows=makePlan();if(!rows)return;if(!rows.length){clearSearchPlan('没有勾选有效书签网站；请先在左侧勾选目标网站。');return status('没有勾选有效书签网站');}renderSearchPlan(rows);status('已生成 '+rows.length+' 个网站的搜索计划；原生模板优先，未配置的公开网站使用 Google site: 备用，可逐站调整后再打开。');};
+$('searchSiteFilter').oninput=()=>{searchPlanPage=0;renderCurrentSearchPlan();updateSearchScopeStatus();};
+$('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectVisible(filteredSearchPlan(),searchTargets,searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
+$('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invertVisible(filteredSearchPlan(),searchTargets,searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
+$('searchClear').onclick=()=>{searchTargets.clear();renderCurrentSearchPlan();updateSearchScopeStatus();};
+async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false,admitted=false,searchTaskId='',targetRunId=''}={}){
  const A=ResourceAdaptive,C=ResourceCollector,origin=new URL(row.url).origin;
  const formalPost=action.method==='POST',formalGet=!formalPost&&(checkpointGet||recover);
  const check=async()=>{
@@ -138,7 +176,7 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
   await check();
   if((await chrome.tabs.query({})).some(t=>t.url===row.url||t.pendingUrl===row.url))throw Error('已存在同址结果页，请人工核对，未重复提交');
  };
- return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:workflow-formal',async()=>{
+ const execute=async()=>{
   if(!recover)await verifyFresh();
   const read=async(step=async()=>{},binding=null)=>{
    await check();
@@ -159,35 +197,70 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
    const searchReceiptProof=rule.searchReceipt?await verifySearchReceipt(sample,rule.searchReceipt,check):null;
    await recheckRulePages([sample],rule,check);
    await check();
-   return {...sample,searchReceiptProof};
+   return {...sample,searchTaskId,targetRunId,searchReceiptProof};
   };
   if(!formalPost&&!formalGet)return read();
   const plan={row:{site:origin,id:row.id},pages:[row.url],action:{source:action.source,revision:action.revision,method:action.method,actionUrl:action.actionUrl}};
   return A.withWorkflowTrialCheckpoint(chrome.storage.local,navigator.locks,{text:action.workflowText,plan,source:action.source,scroll:false,formalPost,formalGet,recover,reuseVerified,isolateFormal:true},read);
- },{current:check,wait:false});
+ };
+ return admitted?execute():JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:workflow-formal',execute,{current:check,wait:false});
 }
 async function openSearches(recover=false){
  if(busy||!loaded)return status('请等待初始化或保存');
- const plan=makePlan();if(!plan)return;
- const rows=plan.filter(x=>x.status==='ready'),query=$('keyword').value;
+ const query=$('keyword').value;
+ let plan,rows;
+ if(recover){plan=makePlan();if(!plan)return;rows=plan.filter(x=>x.status==='ready');}
+ else{
+  if(!ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection))return status('搜索计划已过期；请重新生成后再打开。');
+  plan=searchPlan;rows=ResourceSearchScope.selectedRows(plan,searchTargets);
+ }
  if(!rows.length)return status('没有已配置的搜索');
  if(recover&&rows.length!==1)return status('请选择一个待复核站点并输入原关键词');
  if(rows.length>10)return status('请缩小范围至10站以内');
- if(!recover&&!confirm('打开 '+rows.length+' 个网站搜索？已部署的 V4/V5 规则会实际提交学习到的 GET/POST 搜索表单。'))return;
+ if(!recover){const fallbackCount=rows.filter(x=>x.searchMode==='google-site').length;if(!confirm('打开 '+rows.length+' 个网站搜索？其中 '+fallbackCount+' 个使用 Google site: 定向搜索（只打开 Google 结果页）；其余原生搜索按已部署规则执行。'))return;}
+ const treeSelection=searchSelectionKey();
+ const targetSelection=ResourceSearchScope.selectionKey(new Set(rows.map(row=>row.id)));
+ const selectionSignature=JSON.stringify([treeSelection,targetSelection]);
+ const dispatch=ResourceBookmarkDispatch.build(rows,query,selectionSignature,crypto.randomUUID());
  busy=true;
  try{
-  let ok=0;const failures=[];
-  for(const row of rows){
-   try{
-    await assertBase();
-    const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
-    if(recover&&!action)throw Error('请选择原正式表单搜索规则');
-    if(action)await runFormalSearch(row,query,action,{recover});
-    else await chrome.tabs.create({url:row.url,active:false});
-    ok++;
-   }catch(e){failures.push(row.title+'：'+String(e.message||e).slice(0,160));}
+ let historyStarted=false,historyUpdated=false,historyDisabled=false;
+ try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryStart',searchTaskId:dispatch.searchTaskId,query,targets:dispatch.targets.map(t=>({id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode}))});historyStarted=ack?.ok===true&&ack.recorded===true;historyDisabled=ack?.ok===true&&ack.historyDisabled===true;}catch{}
+ if(!historyStarted&&!historyDisabled)return status('搜索历史未确认（身份冲突或存储失败）；未打开网站，请检查后重试。');
+ const isCurrent=()=>{
+  if($('keyword').value!==query||searchSelectionKey()!==treeSelection)return false;
+  if(recover){
+   const fresh=makePlan();if(!fresh)return false;
+   return ResourceBookmarkDispatch.matches(dispatch,fresh.filter(row=>row.status==='ready'),query,selectionSignature);
   }
-  status((recover?'原结果页只读复核 ':'打开 ')+ok+'/'+rows.length+' 个网站；未归档采集。'+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):''));
+  if(!ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection))return false;
+  const currentRows=ResourceSearchScope.selectedRows(searchPlan,searchTargets);
+  const currentSignature=JSON.stringify([searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets)]);
+  return currentSignature===selectionSignature&&ResourceBookmarkDispatch.matches(dispatch,currentRows,query,selectionSignature);
+ };
+  const result=await ResourceBookmarkDispatch.dispatch(dispatch,{
+   isCurrent,
+   admit:(target,run)=>JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:bookmark:'+dispatch.requestId+':'+target.id,run,{current:isCurrent,wait:false}),
+   execute:async target=>{
+    if(!isCurrent())throw Error('搜索计划或已选网站发生变化');
+    await assertBase();
+    const row=rows.find(item=>item.id===target.id);
+    if(!row)throw Error('目标网站已失效');
+    if(target.searchMode==='google-site'){const tab=await chrome.tabs.create({url:row.url,active:false});return {dispatchStatus:'opened',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,tabId:tab.id,searchMode:'google-site'};}
+    const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
+    if(!action)throw Error('该站点没有可执行的正式关键词搜索规则；请先配置站内搜索规则，或明确选择 Google site: 定向搜索。');
+    const sample=await runFormalSearch(row,query,action,{recover,admitted:true,searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId});
+    return {dispatchStatus:'verified',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,searchMode:'native',sample};
+   }
+  });
+  const failures=result.results.filter(item=>item.status==='failed').map(item=>{
+   const target=dispatch.targets.find(row=>row.id===item.id);
+   return (target?.title||item.id)+'：'+String(item.error||'未确认').slice(0,160);
+  });
+  const historyTargets=dispatch.targets.map(target=>{const outcome=result.results.find(x=>x.id===target.id);return {id:target.id,targetRunId:target.targetRunId,title:target.title,url:target.url,searchMode:target.searchMode,status:outcome?.status||'stale',errorCode:outcome?.status==='failed'?'TARGET_FAILED':outcome?.status==='stale'?'PLAN_STALE':''};});
+ const historyStatus=result.stopped?'cancelled':result.failed>0?(result.completed>0||result.opened>0?'partial':'failed'):result.opened>0?(result.completed>0?'partial':'opened'):'completed';
+ if(historyStarted)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate',searchTaskId:dispatch.searchTaskId,status:historyStatus,targets:historyTargets});historyUpdated=ack?.updated===true;}catch{}
+ status((recover?'原结果页只读复核：':'书签搜索派发：')+'已验证 '+result.completed+'，仅打开 '+result.opened+'，失败 '+result.failed+' / '+result.total+'；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':historyDisabled?'已关闭':'未确认'));
  }finally{busy=false;}
 }
 $('open').onclick=()=>openSearches();
@@ -379,8 +452,11 @@ async function verifySearchReceipt(sample,rule,check){
  const url=origin+rule.path.replace('{operationId}',operationId);
  const receipt=await JingSouScopedLearning.verifyBusinessReceipt({url,operationId,idField:rule.idField,statusField:rule.statusField,expectedStatus:rule.expectedStatus},{site:origin,quality:Q,permitted,current:async()=>await check()===true&&await read()===operationId});
  if(receipt.state!=='supplied-contract-matched')throw Error('搜索回执与当前结果文档不匹配或已经变化');
+ const contract={url,operationId,idField:rule.idField,statusField:rule.statusField,expectedStatus:rule.expectedStatus};
  return {operationId,recheck:async()=>{
   if(!await permitted()||await read()!==operationId)throw Error('搜索操作标识在写入前已变化');
+  const finalReceipt=await JingSouScopedLearning.recheckBusinessReceipt(contract,{site:origin,quality:Q,permitted,current:async()=>await check()===true&&await read()===operationId});
+  if(finalReceipt.state!=='supplied-contract-matched')throw Error('搜索业务回执在写入前已变化或不匹配');
  }};
 }
 async function runWorkflowSamples(plan,rule,check,step,{recover=false,onOpen=()=>{}}={}){
@@ -606,13 +682,36 @@ async function collectionWorkflowCheck(row,query,marker){
   if(!action||!same({source:action.source,revision:action.revision},marker)||!await chrome.permissions.contains({origins:[new URL(row.url).origin+'/*']}))throw Error('正式 V4 采集规则或授权已变化');}
  return true;
 }
-async function collectionPlan(query,selection,scrolling){
- let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
- if(!rows.length||rows.length>10)throw Error('请选择1至10个已配置采集规则的网站');for(const row of rows){if(scrolling&&row.rule.scopedRoot&&!row.rule.scrollPlan)throw Error('嵌套采集不支持顶层滚动，请取消滚动选项');row.pages=ResourceCollector.pageUrls(row.url,row.rule,rules[row.id]);row.workflow=await collectionWorkflowMarker(row);}
- if(rows.reduce((n,x)=>n+x.pages.length-1,0)>10)throw Error('本次额外分页最多10页，请缩小搜索范围');
- const fullPlan=rows.map(x=>({id:x.id,url:x.url,ruleKey:JSON.stringify({rule:x.rule,scrolling,...(x.workflow?{workflow:x.workflow}:{})})}));if(fullPlan.some(x=>x.ruleKey.length>4096))throw Error("采集规则序列化超限");return {rows,fullPlan};
+async function bookmarkContextForCollection(query,siteIds,expectedSearchTaskId=null){
+ let context=activeBookmarkSearch;
+ if(expectedSearchTaskId||!context||context.query!==query){
+  const stored=await chrome.storage.local.get(['resourceBookmarkSearchContext','searchHistory']);
+  if(expectedSearchTaskId){
+   const record=(stored.searchHistory||[]).find(x=>x?.bookmarkSearch===true&&x.searchTaskId===expectedSearchTaskId&&x.value===query);
+   context=record?{searchTaskId:record.searchTaskId,query:record.value,targets:(record.bookmarkTargets||[]).filter(x=>x.status==='completed').map(x=>({id:x.bookmarkId,targetRunId:x.targetRunId}))}:null;
+  }else{
+   context=stored.resourceBookmarkSearchContext||null;
+   if(!context||context.query!==query){
+    const record=(stored.searchHistory||[]).find(x=>x?.bookmarkSearch===true&&x.value===query&&(x.bookmarkTargets||[]).some(t=>siteIds.includes(t.bookmarkId)&&t.status==='completed'));
+    context=record?{searchTaskId:record.searchTaskId,query:record.value,targets:(record.bookmarkTargets||[]).filter(x=>x.status==='completed').map(x=>({id:x.bookmarkId,targetRunId:x.targetRunId}))}:null;
+   }
+  }
+ }
+ if(!context||context.query!==query||expectedSearchTaskId&&context.searchTaskId!==expectedSearchTaskId)return null;
+ const targetRunById=new Map((context.targets||[]).map(x=>[x.id,x.targetRunId]));
+ if(!siteIds.length||siteIds.some(id=>!targetRunById.has(id)))return null;
+ return {searchTaskId:context.searchTaskId,targetRunById};
 }
-function newTask(mode,query,plan,prior){return ResourceCatalog.task({version:1,mode,base:canonical(snapshot),query,startedAt:new Date().toISOString(),plan,completed:mode==='retry'?prior.batches.map(b=>({id:b.siteId,batch:b})):[]});}
+async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=null){
+ let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));
+ if(!rows.length||rows.length>10)throw Error('请选择1至10个已配置采集规则的网站');
+ const bookmarkContext=await bookmarkContextForCollection(query,rows.map(x=>x.id),expectedSearchTaskId);
+ if(bookmarkContext)rows=rows.map(row=>({...row,targetRunId:bookmarkContext.targetRunById.get(row.id)}));
+ for(const row of rows){if(scrolling&&row.rule.scopedRoot&&!row.rule.scrollPlan)throw Error('嵌套采集不支持顶层滚动，请取消滚动选项');row.pages=ResourceCollector.pageUrls(row.url,row.rule,rules[row.id]);row.workflow=await collectionWorkflowMarker(row);}
+ if(rows.reduce((n,x)=>n+x.pages.length-1,0)>10)throw Error('本次额外分页最多10页，请缩小搜索范围');
+ const fullPlan=rows.map(x=>({id:x.id,url:x.url,ruleKey:JSON.stringify({rule:x.rule,scrolling,...(x.workflow?{workflow:x.workflow}:{})}),...(bookmarkContext?{targetRunId:x.targetRunId}:{})}));if(fullPlan.some(x=>x.ruleKey.length>4096))throw Error("采集规则序列化超限");return {rows,fullPlan,searchTaskId:bookmarkContext?.searchTaskId||null};
+}
+function newTask(mode,query,plan,prior,searchTaskId=null){return ResourceCatalog.task({version:searchTaskId?2:1,mode,base:canonical(snapshot),query,startedAt:new Date().toISOString(),plan,...(searchTaskId?{searchTaskId}:{}),completed:mode==='retry'?prior.batches.map(b=>({id:b.siteId,batch:b})):[]});}
 async function executeTask(checkpoint,rows,scrolling,resume,formal=null){
  // Fully staged tasks have no network work: commit only the durable snapshot.
  if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume);
@@ -747,6 +846,8 @@ async function readPublisherImage(sourceUrl,current){
  const evidence=await JingSouScopedLearning.verifyPublisherImage(first.result,{quality:Q,load:JingSouHDBackground.descriptor,permitted,current:declarationCurrent});
  return {record:{...evidence,checkedAt:new Date().toISOString()},recheck:async()=>{
   if(!await declarationCurrent())throw Error('来源图片声明或授权已变化');
+  await JingSouScopedLearning.recheckPublisherImage(first.result,evidence,{quality:Q,load:JingSouHDBackground.descriptor,permitted,current:declarationCurrent});
+  if(!await declarationCurrent())throw Error('来源图片声明或授权已变化');
  }};
 }
 async function verifyCollectedSource(source,output){
@@ -788,3 +889,19 @@ if($('adaptiveStatus'))refreshAdaptiveStats();
 // Recovery reference panel uses existing resource store; no silent deployment.
 if($('openRecoveryLearner'))$('openRecoveryLearner').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')});
 if($('engineSeedLibrary')&&globalThis.JingSouEngineRuleSeedUI)JingSouEngineRuleSeedUI.mount($('engineSeedLibrary'),{onApply:async row=>{if(busy||!loaded)throw Error('资源库未就绪');busy=true;try{const plan=JingSouEngineRuleSeeds.templatePlan(JingSouEngineRuleSeeds.current().rows,row.id,ResourceHub.flatten(tree),selected,rules,ResourceHub),count=Object.keys(plan).length;if(!count)return '无未配置同源网站';if(!confirm('保存 '+count+' 个同源关键词搜索模板？不部署采集规则。'))return '已取消';return await JingSouReverseRuleExtractor.withTemplateReference(chrome.storage.local,navigator.locks,row,async exact=>{const fresh=JingSouEngineRuleSeeds.templatePlan(JingSouEngineRuleSeeds.current().rows,exact.id,ResourceHub.flatten(tree),selected,rules,ResourceHub);if(!same(fresh,plan))throw Error('模板计划已变化，请重新选择');const next={...rules,...fresh};await commit({tree,rules:next,collectRules,collection});rules=next;render();return '已保存 '+count+' 个模板；未部署采集规则。';});}finally{busy=false;}}});
+
+const workspaceNavigation=document.querySelector('.resource-workspace-nav');
+if(workspaceNavigation){
+ const nav=workspaceNavigation;
+ const links=[...nav.querySelectorAll('a[href^="#"]')];
+ function activeResourceSection(){
+  for(const link of links){
+   if(link.hash===location.hash)link.setAttribute('aria-current','location');
+   else link.removeAttribute('aria-current');
+  }
+ }
+ const size=new ResizeObserver(()=>document.body.style.setProperty('--resource-nav-height',`${nav.offsetHeight+8}px`));
+ size.observe(nav);
+ window.addEventListener('hashchange',activeResourceSection);
+ activeResourceSection();
+}

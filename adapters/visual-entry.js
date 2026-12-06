@@ -318,12 +318,19 @@
   const loc=root.location||globalThis.location;
   if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||!["/","/images/","/images"].includes(loc.pathname))return {status:"unsupported"};
   const raw=[...new Set(queryDeep(root,"input[type='file']"))];
-  const exact=raw.filter(n=>n.matches?.("input[type='file']#image-search.image-search__picker"));
-  const eligible=exact.filter(n=>!n.disabled&&n.isConnected!==false&&!n.hasAttribute?.("capture")&&!n.closest?.("[inert]")&&!/video|audio|pdf/i.test(n.getAttribute?.("accept")||""));
-  const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0};
+  // The 2026-12-01 read-only probe observed CbirCore-FileInput on all
+  // nine active Yandex reverse regions, including KZ. Keep the older KZ
+  // selector as a compatibility fallback, but never select an unrelated
+  // generic file input.
+  const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
+  const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
+  const exact=[...new Set([...observed,...legacy])];
+  const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
+  const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0,
+    selectorEvidence:{observed:observed.length,legacy:legacy.length}};
   if(exact.length>1)return {status:"ambiguous",metrics};
   if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],metrics};
-  if(exact.length)return {status:"not-found",metrics};
+  if(exact.length)return {status:"unsafe",metrics};
   const icons=queryDeep(root,SITE_ENTRY["yandex-kz"]).filter(present);
   const targets=[...new Set(icons.map(n=>n.closest?.("button,[role='button'],label[for='image-search'],a[href],[tabindex='0']")).filter(n=>present(n)&&!NEGATIVE.test(evidence(n))))];
   if(icons.length)return targets.length===1?{status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}}:{status:targets.length>1?"ambiguous":"not-found",metrics};

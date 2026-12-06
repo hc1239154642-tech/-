@@ -10,7 +10,6 @@ globalThis.JingSouResultRules = {
   "yandex-by": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "yandex-uz": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "yandex-az": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
-  "yandex-ge": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "yandex-md": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "yandex-am": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" },
   "google-lens": { parser: "lens", itemSelector: "a[href],img" },
@@ -19,6 +18,12 @@ globalThis.JingSouResultRules = {
   "google-lens-uk": { parser: "lens", itemSelector: "a[href],img" },
   "google-lens-de": { parser: "lens", itemSelector: "a[href],img" },
   baidu: { parser: "baidu", itemSelector: "[data-objurl],[data-imgurl],.graph-image-card,.imgitem" },
+  // Public GET/DOM probe 2026-12-02: 30 result-card candidates on image.baidu.com.
+  // The runtime still validates a real image + source anchor before admitting a card.
+  "baidu-images": { parser: "baidu", itemSelector: ".cos-masonry-container-item,.img-cell-w6C5O" },
+  // Separate keyword-image routes: do not reuse the unrelated legacy visual-search selector.
+  "sogou-images": { parser: "sogou-images", itemSelector: ".img-layout" },
+  "so-images": { parser: "so-images", itemSelector: ".cell" },
   tineye: { parser: "tineye", itemSelector: ".match,.match-row", continuation: "explicit-link-only", continuationEvidence: "https://tineye.com/faq/", continuationNote: "Sort controls are not pagination; follow only a visible explicit next-page link." },
   lenso: {
     parser: "lenso", itemSelector: "[class*='result'],[class*='image'],article",
@@ -56,6 +61,26 @@ globalThis.JingSouResultRules = {
 // Main keyword entries and exact region candidates share the same parser
 // metadata; the caller retains the requested engine ID. No fuzzy aliases.
 globalThis.JingSouResultRules["bing-images"] = globalThis.JingSouResultRules["bing-visual"];
+
+// Google Images keyword routes use the dedicated Google result-page extractor
+// in collectImagesFromTab. Register that contract explicitly so the 104-engine
+// audit does not confuse a runtime parser path with a missing adapter.
+globalThis.JingSouResultRules["google-images"] = {
+  parser: "google-images",
+  itemSelector: "img",
+  continuation: "legacy-guarded",
+  continuationNote: "Google Images extraction is handled by the guarded Google result-page branch; this is not a verified pagination contract."
+};
+for (const code of ["hk", "jp", "uk", "de", "fr", "ca", "au"]) {
+  globalThis.JingSouResultRules["google-" + code + "-images"] = globalThis.JingSouResultRules["google-images"];
+}
+
+// Yandex keyword-image routes use the same provider DOM/state parser as
+// Yandex reverse-image results. Keep Georgia excluded: its entry is manual-only.
+globalThis.JingSouResultRules["yandex-images"] = globalThis.JingSouResultRules.yandex;
+for (const code of ["ru", "tr", "kz", "by", "uz", "az", "md", "am"]) {
+  globalThis.JingSouResultRules["yandex-" + code + "-images"] = globalThis.JingSouResultRules.yandex;
+}
 globalThis.JingSouResultRules["pinterest"] = { ...globalThis.JingSouResultRules["pinterest-lens"], parser: "pinterest-keyword" };
 for (const code of ["us", "uk", "de", "fr", "jp", "ca", "au", "hk"]) {
   globalThis.JingSouResultRules["bing-visual-" + code] = globalThis.JingSouResultRules["bing-visual"];

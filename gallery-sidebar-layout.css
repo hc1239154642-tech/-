@@ -56,3 +56,4 @@
 #engineStrip .engine-tile[data-status="partial"]::after{background:#eab308}
 #engineStrip .engine-tile:is([data-status="pending"],[data-status="continuing"])::after{background:#168bff}
 #engineStrip .engine-tile:is([data-status="site-unreachable"],[data-status="verification-required"],[data-status="interrupted"])::after{background:#e5484d}
+#engineStrip .engine-tile[data-status="saved-results"]::after{background:#64748b}

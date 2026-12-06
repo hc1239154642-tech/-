@@ -2,7 +2,7 @@
 (function(root){
 "use strict";
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks";
-const FIELDS=new Set(["id","attemptId","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
+const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
 const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity"]);
 function redact(v){return String(v??"").replace(/https?:\/\/\S+/gi,"[URL_REDACTED]").replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]").replace(/[\r\n\t]/g," ").slice(0,140);}
 function clean(o,check=false){
@@ -46,6 +46,10 @@ async function action(storeName,mode,operation){
     tx.onerror=()=>{db.close();reject(tx.error||Error("TX_ERROR"));};
     tx.onabort=()=>{db.close();reject(tx.error||Error("TX_ABORTED"));};
   });
+}
+function withLock(operation){
+  if(!globalThis.navigator?.locks?.request)throw Error("下载账本同步锁不可用");
+  return globalThis.navigator.locks.request("jingsou-download-ledger-sync",operation);
 }
 const get=id=>action(STORE,"readonly",s=>s.get(Number(id)));
 const list=()=>action(STORE,"readonly",s=>s.getAll());
@@ -114,5 +118,5 @@ function eligibleForCleanup(records,{days=30,now=Date.now(),statuses=["completed
   return records.filter(r=>r&&accepted.has(r.status)&&Number(r.updatedAt||0)>0&&Number(r.updatedAt)<cutoff)
     .map(r=>Number(r.id)).filter(Number.isSafeInteger);
 }
-root.JingSouDownloadLedger={get,list,checks,put,putCheck,migrate,remove,clean,eligibleForCleanup};
+root.JingSouDownloadLedger={get,list,checks,put,putCheck,migrate,remove,clean,eligibleForCleanup,withLock};
 })(globalThis);

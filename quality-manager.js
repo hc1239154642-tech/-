@@ -159,13 +159,16 @@ function bindRetention(){
     try{
       // First remove matching records from the legacy cache, or an old snapshot
       // could migrate deleted rows back into the authoritative IDB ledger.
+      const result=await JingSouDownloadLedger.withLock(async()=>{
       const deleted=new Set(ids);
       const cached=await chrome.storage.local.get("downloadAudit");
       const cleanSnapshot=Object.fromEntries(Object.entries(cached.downloadAudit||{}).filter(([id])=>!deleted.has(Number(id))));
       await chrome.storage.local.set({downloadAudit:cleanSnapshot});
-      const result=await JingSouDownloadLedger.remove(ids);
+      const removed=await JingSouDownloadLedger.remove(ids);
       const localChecks=await chrome.storage.local.get("downloadQualityChecks");
       await chrome.storage.local.set({downloadQualityChecks:Object.fromEntries(Object.entries(localChecks.downloadQualityChecks||{}).filter(([id])=>!deleted.has(Number(id))))});
+      return removed;
+      });
       await refreshDurableAudit();
       $("qualityMaintenanceStatus").textContent="已清理 "+result.deleted+" 条，跳过 "+result.skipped+" 条；原始图片文件未修改";
     }catch(e){
@@ -179,7 +182,10 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const data=await chrome.storage.local.get(["downloadAudit","downloadQualityChecks"]);
   audit=data.downloadAudit||{};checks=data.downloadQualityChecks||{};
   try{
-    if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.migrate(audit);
+    if(globalThis.JingSouDownloadLedger)await JingSouDownloadLedger.withLock(async()=>{
+      const current=await chrome.storage.local.get("downloadAudit");
+      await JingSouDownloadLedger.migrate(current.downloadAudit||{});
+    });
     await refreshDurableAudit();
   }catch(e){console.warn("下载账本读取失败，使用兼容快照",String(e?.message||e));}
   $("qualityFilter")?.addEventListener("change",e=>{filter=e.target.value;page=0;render();});

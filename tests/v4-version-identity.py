@@ -16,15 +16,22 @@ for commit in ['41fe53a','818860e','b5f5069']:
  check('historical override rejected '+commit,lambda commit=commit:rejects(prior(commit)))
 for label in ['4.0.0.18 HOST-TEST','4.0.0.21 HOST-TEST','4.0.0.21','',None,'V3 Beta','V2 Alpha']:
  check('V4 display override rejected '+repr(label),lambda label=label:rejects({'version':'4.0.0.21','version_name':label}))
-for version in ['4.0.0.21','4.0.0.22','4.0.0.23','4.0.0.24','5.0.0.0']:
+for version in ['4.0.0.21','4.0.0.22','4.0.0.23','4.0.0.24','4.0.0.25','5.0.0.0']:
  check('no override accepted '+version,lambda version=version:validate_display_version({'version':version}))
 check('historical V3 build compatibility',lambda:validate_display_version({'version':'3.0.0.2','version_name':'legacy'}))
 m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
-assert m['version']=='4.0.0.24' and m['name']=='镜搜'
+assert m['version']=='4.0.0.25' and m['name']=='镜搜'
 old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
 assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
 assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest']
-assert {k:v for k,v in m.items() if k not in ('version','permissions','optional_permissions')}=={k:v for k,v in old.items() if k not in ('version','version_name','permissions','optional_permissions')}
+expected_hosts=[x for x in old['host_permissions'] if x!='https://yandex.ge/*']+['https://yandex.com.ge/*']
+assert m['host_permissions']==expected_hosts, 'only the known-unreachable Yandex Georgia host is replaced by the official .com.ge homepage'
+expected_content_scripts=json.loads(json.dumps(old['content_scripts']))
+for item in expected_content_scripts:
+ item['matches']=[x for x in item['matches'] if x!='https://yandex.ge/*']
+assert m['content_scripts']==expected_content_scripts, 'remove only the obsolete Yandex.ge content-script match; .com.ge remains manual-only'
+excluded=('version','permissions','optional_permissions','host_permissions','content_scripts')
+assert {k:v for k,v in m.items() if k not in excluded}=={k:v for k,v in old.items() if k not in ('version','version_name') and k not in excluded}
 assert 'chrome.runtime.getManifest().version;' in (root/'popup.js').read_text()
 assert 'getManifest().version_name' not in (root/'popup.js').read_text()
 check('manifest and popup contract; other manifest fields unchanged',lambda:None)

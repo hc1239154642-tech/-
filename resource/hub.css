@@ -3,3 +3,59 @@
 #resources article{border:1px solid #d9e0e8;border-radius:8px;padding:12px;margin:10px 0;overflow-wrap:anywhere}#resources article img{display:block;max-width:100%;max-height:220px;object-fit:contain}#collectRules>div{border-bottom:1px solid #d9e0e8;padding:8px 0}
 
 .rule-preview{margin:6px 0;max-height:220px;overflow:auto;overflow-wrap:anywhere}.rule-preview:not(:empty){padding:10px;border:1px solid #d9e0e8;background:#f5f7fa}.rule-preview p{margin:5px 0;font-size:13px}
+
+.resource-workspace-header{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:18px 22px;background:linear-gradient(115deg,#fff,#eef4fb);border-bottom:1px solid #dce5ef}
+.resource-workspace-header .eyebrow{margin:0 0 3px;color:#58718c;font-size:10px;letter-spacing:1.8px}
+.resource-workspace-header h1{font-size:21px;letter-spacing:.01em}
+.resource-workspace-header p{margin:4px 0;color:#66778c;font-size:11px}
+.resource-workspace-header [data-engine-registry-status]{max-width:42%;padding:7px 10px;border:1px solid #dbe5ef;border-radius:7px;background:#ffffffb8;overflow-wrap:anywhere}
+.resource-workspace-nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid #dce5ef;background:#fffffff2;backdrop-filter:blur(8px)}
+.resource-workspace-nav a{padding:5px 9px;border:1px solid #dbe5ef;border-radius:6px;background:#f8fbff;color:#345b85;font-size:11px;text-decoration:none}
+.resource-workspace-nav a[aria-current="location"],.resource-workspace-nav a:hover{border-color:#9ab4d1;background:#edf5ff}
+.resource-workspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr);align-items:start;gap:12px;padding:12px}
+.resource-bookmarks{position:sticky;top:54px;max-height:calc(100vh - 70px);overflow:auto;padding:13px}
+.resource-content{min-width:0;padding:14px}
+.resource-content>h2{margin:0 0 7px;padding-bottom:7px;border-bottom:1px solid #e7edf4;font-size:17px}
+.resource-content>h3{margin:16px 0 7px;padding-top:9px;border-top:1px solid #e8eef5;font-size:13px}
+.resource-content details{margin:8px 0;padding:8px 10px;border:1px solid #e1e8f0;border-radius:8px;background:#fbfcfe}
+.resource-content details summary{font-weight:650;color:#385574}
+.resource-content label{display:inline-flex;flex-direction:column;gap:3px;margin:5px 8px 5px 0;vertical-align:top;font-size:11px;color:#516277}
+.resource-content input:not([type=checkbox]):not([type=file]),.resource-content select,.resource-content textarea{max-width:100%;padding:6px 8px;border:1px solid #ccd8e5;border-radius:6px;background:#fff;font:12px system-ui}
+.resource-content button{padding:6px 9px;border:1px solid #cbd8e7;border-radius:6px;background:#f8fbff;color:#34577d;font-size:11px}
+.resource-content button:hover:not(:disabled){background:#edf5ff;border-color:#9ab4d1}
+.resource-content button:disabled{opacity:.45}
+.resource-content #rules,.resource-content #collectRules{display:grid;gap:7px}
+.resource-content #rules>div,.resource-content #collectRules>div{padding:9px;border:1px solid #e2e9f1;border-radius:7px;background:#fff}
+.resource-content #results{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.resource-content #results>div{padding:10px;border:1px solid #dfe7f0;border-radius:8px;background:#fbfcfe}
+.resource-content #resources{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.resource-content #resources article{margin:0;padding:9px;border:1px solid #dfe7f0;border-radius:8px;background:#fff}
+.resource-content #resources article img{max-height:150px;width:100%;object-fit:contain}
+.resource-content fieldset{margin:10px 0;padding:10px;border:1px solid #dfe7f0;border-radius:8px}
+.resource-content legend{padding:0 5px;font-weight:650;color:#3e5875}
+.resource-content pre,.resource-content [role=status]{overflow-wrap:anywhere;font-size:11px}
+@media(max-width:760px){.resource-workspace{grid-template-columns:minmax(0,1fr)}.resource-bookmarks{position:static;max-height:none}.resource-workspace-header{align-items:flex-start;flex-direction:column}.resource-workspace-header [data-engine-registry-status]{max-width:100%}}
+
+.resource-workspace :is(#bookmarkPanel,#resourceSearch,#rules,#collectRules,#historyArchivePanel,#resources){scroll-margin-top:var(--resource-nav-height,72px)}
+
+.resource-content .search-keyword-label{display:block;margin:10px 0 2px;font-size:12px;font-weight:650;color:#385574}
+.resource-content #keyword{display:block;width:min(100%,560px);min-height:36px;font-size:14px}
+.resource-content #searchScopeStatus{margin:6px 0 9px;padding:7px 9px;border:1px solid #dce6f0;border-radius:7px;background:#f7faff;color:#53677f}
+.resource-content .search-target-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:8px 0;padding:7px;border:1px solid #dce6f0;border-radius:7px;background:#f8fbff}
+.resource-content .search-target-controls span{font-size:11px;font-weight:650;color:#385574}
+.resource-content #results .search-plan-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
+.resource-content #results .search-plan-row>label{display:flex;align-items:center;gap:7px;margin:0;font-size:12px;color:#26384b}
+.resource-content #results .search-plan-row>label input{margin:0}
+.resource-content #results .search-plan-row .search-plan-meta{min-width:0;overflow-wrap:anywhere;font-size:11px;color:#61748a}
+.resource-content #results .search-plan-row .search-plan-meta a{margin-left:6px}
+.resource-content #results .search-plan-row[data-status="unconfigured"]{background:#fffaf1;border-color:#eadfc9}
+.resource-content #results .search-plan-row[data-status="unconfigured"] label{color:#80623a}
+
+.resource-content .search-plan-pagination{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:6px;border-top:1px solid #e4ebf3}
+.resource-content .search-plan-pagination span{font-size:11px;color:#61748a}
+
+.resource-content #results .search-plan-row[data-status="fallback"]{background:#f4f8ff;border-color:#d7e3f2}
+
+.resource-content .search-target-controls{align-items:center;flex-wrap:wrap}
+.resource-content .search-target-controls label{margin:0;font-size:11px;color:#385574;font-weight:650}
+.resource-content #searchSiteFilter{flex:1 1 240px;min-width:180px;max-width:420px;margin:0;padding:6px 9px;border:1px solid #cbd8e6;border-radius:6px;background:#fff;font-size:12px}

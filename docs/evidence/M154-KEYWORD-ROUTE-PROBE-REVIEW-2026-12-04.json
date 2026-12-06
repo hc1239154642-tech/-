@@ -1,0 +1,75 @@
+{
+  "schema": "jingsou-keyword-route-probe-review",
+  "version": 1,
+  "sourceArtifact": {
+    "runId": 47338533824,
+    "artifactId": 15842486047,
+    "commit": "9f84a52529d57cc1841624a6cc16fe4d67fe1dfb"
+  },
+  "targetCount": 5,
+  "liveVerified": false,
+  "siteAdapterAcceptance": false,
+  "paginationEvidenceVerified": false,
+  "records": [
+    {
+      "id": "naver-image-route",
+      "status": "NO_RESULT_STRUCTURE",
+      "httpStatus": 200,
+      "finalOriginPath": "https://search.naver.com/search.naver",
+      "titleLength": 34,
+      "bodyTextLength": 251,
+      "visibleImageCount": 0,
+      "visibleAnchorCount": 29,
+      "resultCardCandidates": 0,
+      "review": "No visible image DOM in this read-only snapshot; investigate resource/region dependency before any adapter decision."
+    },
+    {
+      "id": "swisscows-image-route",
+      "status": "NO_RESULT_STRUCTURE",
+      "httpStatus": 200,
+      "finalOriginPath": "https://swisscows.com/en/images",
+      "titleLength": 45,
+      "bodyTextLength": 767,
+      "visibleImageCount": 4,
+      "visibleAnchorCount": 19,
+      "resultCardCandidates": 0,
+      "review": "Observed candidate containers are logo, navigation, app buttons and footer; not image result cards."
+    },
+    {
+      "id": "3d66",
+      "status": "NO_RESULT_STRUCTURE",
+      "httpStatus": 200,
+      "finalOriginPath": "https://www.3d66.com/search.html",
+      "titleLength": 12,
+      "bodyTextLength": 192,
+      "visibleImageCount": 0,
+      "visibleAnchorCount": 0,
+      "resultCardCandidates": 0,
+      "review": "No result DOM candidates."
+    },
+    {
+      "id": "jjkjnet",
+      "status": "HTTP_ERROR",
+      "httpStatus": 404,
+      "finalOriginPath": "https://www.jjkjnet.com/search/index/keyword/landscape%20architecture.html",
+      "titleLength": 6,
+      "bodyTextLength": 727,
+      "visibleImageCount": 0,
+      "visibleAnchorCount": 1,
+      "resultCardCandidates": 0,
+      "review": "Catalog path template returned 404; route requires re-discovery."
+    },
+    {
+      "id": "znzmo-picture",
+      "status": "HTTP_ERROR",
+      "httpStatus": 403,
+      "finalOriginPath": "https://www.znzmo.com/picture.html",
+      "titleLength": 13,
+      "bodyTextLength": 167,
+      "visibleImageCount": 0,
+      "visibleAnchorCount": 0,
+      "resultCardCandidates": 0,
+      "review": "Request denied; do not infer site capability or failure."
+    }
+  ]
+}
