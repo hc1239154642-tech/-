@@ -25,3 +25,7 @@
 .learner-stage-panel>section h3{margin-top:2px}
 @media(max-width:900px){.learner-quicknav{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.learner-quicknav{grid-template-columns:repeat(2,minmax(0,1fr));position:static}.learner-quicknav a{min-height:50px;padding:7px}.learner-step-copy small{white-space:normal;line-height:1.25}.learner-stage-panel>summary{grid-template-columns:auto auto;gap:7px}.learner-stage-panel>summary small{grid-column:2}}
+
+.learner-control-hint{max-width:1480px;margin:0 auto 9px;padding:7px 11px;border:1px solid #e1e8f1;border-radius:7px;background:#f8fafc;color:#62758b;font-size:10px;line-height:1.45}
+.learner-main button:disabled,.learner-main select:disabled,.learner-main input:disabled,.learner-main textarea:disabled{cursor:not-allowed;opacity:.56}
+.learner-main button:disabled{filter:saturate(.55)}
