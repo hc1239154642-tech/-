@@ -750,3 +750,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - Run [47675880638](https://github.com/hc1239154642-tech/-/actions/runs/47675880638)：资源库标签导航、面板可见性、资源卡片及“核验来源图片”按钮定位均通过；正式 GET 路径前序断言通过。点击来源图片核验后，来源声明图片链接和“原图身份未确认”文案断言通过；下一条 `imageReads===2 && submits===before` 副作用计数断言失败。
 - 当前证据只能确认来源图片 UI handler 已运行并生成声明图片链接，不能确认两次字节读取次数或提交计数是否符合预期。未将其归因于产品缺陷或测试错误。本次增加精确诊断：按钮所属卡片文本/链接、imageReads、submits、click 前计数、创建标签及最终状态；将比较写成独立数值断言，下一轮据真实值区分来源 URL、图片 descriptor 读取次数、意外表单提交或测试计数问题。
 - 仅更新测试与 guard，不修改 `resource/hub.js`、`resource/scoped-learning.js`、`gallery-hd-background.js` 等业务源码；不降低两次独立字节读取和无表单提交的原验收要求。
+
+
+## 2026-12-07｜来源图片核验四次读取边界确认
+
+- Run [47676884920](https://github.com/hc1239154642-tech/-/actions/runs/47676884920) 的诊断值：`imageReads=4`、`submits=23` 与 click 前 `before=23` 完全一致、`created=24`，新增 tab URL 精确为被点击卡片的 `https://example.org/item/23/0`；来源声明链接和“原图身份未确认”状态已通过，原记录成功回读。
+- 四次 descriptor 读取是当前设计要求，不是过量调用：`verifyPublisherImage()` 初次独立字节核验读取两次；`commit(...,beforeWrite=recheck)` 在持锁写入前调用 `recheckPublisherImage()`，重新完整核验两次，防止初次核验与持久化之间来源图片被替换。源码 `resource/hub.js:1049-1053` 与 `resource/scoped-learning.js:recheckPublisherImage` 明确形成该调用链。
+- 修正测试：期待 `imageReads===4`；分别断言 `submits` 未增加、只创建一个来源详情 tab 且 URL 与当前卡片来源链接完全一致；保留记录绑定、SHA-256、尺寸、未认证状态及损坏凭据拒绝断言。没有降低读取次数，也没有修改产品源码。
+- 本轮正式 GET 主链已推进到来源图片核验与持久化回读；剩余同文件的来源声明变化、预提交变化、POST+分页分支仍须继续通过 CI。其他自动化 DOM、四面板、录制器、图库及下载步骤在该 Run 中均通过；TEST archive 因 step 17 失败而跳过，I01–I12 准入仍失败。
