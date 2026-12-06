@@ -563,7 +563,7 @@ AUTHORIZED = {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
         'after': ('100644', '2936e10b2ec49c36a91de5dcdcff66f0dbc26859'),
         'test': 'tests/main-v4-learner-stage-layout-dom.py',
-        'test_blob': ('100644', '40a8b84c5b7b9d4a6841eac1245cf5dd061369a8'),
+        'test_blob': ('100644', '93b63f64a837d238950aab8cecfa1750fbae59f1'),
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
