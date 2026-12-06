@@ -21,7 +21,7 @@ const disabled={title:'',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;}
 const preserved={title:'existing specific guidance',dataset:{},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
 const enabled={title:'auto hint',dataset:{learnerAutoHint:'true'},attrs:{'aria-description':'auto hint'},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
 let disabledRows=[disabled,preserved],enabledRows=[];
-const hintContext=vm.createContext({document:{querySelectorAll(selector){return selector.includes(':disabled')?disabledRows:enabledRows;}}});
+const hintContext=vm.createContext({document:{querySelectorAll(selector){return selector.includes('button:disabled')?disabledRows:enabledRows;}}});
 vm.runInContext(s.slice(hintStart,hintEnd),hintContext);
 hintContext.updateDisabledControlHints(false,false,false);
 A.match(disabled.title,/确认目标网页/);A.equal(disabled.attrs['aria-description'],disabled.title);
