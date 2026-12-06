@@ -787,3 +787,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 回查 `deployWorkflowRules()`：两张来源图片证据保存在本次 `verifiedTabs[].images` 的临时核验上下文中，部署前重新核验；最终只提交 `collectRules` 中的新规则/修订，**不会改写图库 collection**。这与后续正式 `collectFormalSearch` 才把 `publisherImage` 写入具体资源条目的职责分离一致。原先“部署后图库中必须出现两条 publisherImage”的测试断言是错误的。
 - 修复测试：部署前对 `collection` 做完整 JSON 快照，部署后断言图库结构不变；同时断言 `resourceHubAlphaV1.collectRules['0'].publisherImageLimit===2`，确认规则确实持久化。后续真实正式采集仍要求两条图片证据写入且 sourcePage/URL/SHA 绑定正确。
 - 这次修复明确区分“部署阶段临时核验证据”与“正式采集阶段图库证据”，不修改产品源码，不把临时证据伪装成已入库图片。
+
+
+## 2026-12-07｜业务回执与正式采集预提交复核计数补齐
+
+- Run [47680091167](https://github.com/hc1239154642-tech/-/actions/runs/47680091167)：正式 GET 端到端已通过图片规则部署（8 次读取）、规则部署不改图库、正式采集写入两条图片证据、普通试运行双图复核、故障/恢复复用 staging 等检查；下一处断言在含 `searchReceipt` 的部署。
+- `verifySearchReceipt()` 首次调用 `verifyBusinessReceipt()`：每个业务回执执行两次独立 fetch；部署写入前 `proof.recheck()` 调用 `recheckBusinessReceipt()`，再次完整执行两次 fetch。两个关键词的两个回执总计 2 × (2+2) = 8 次 `receiptReads`，不是旧测试的 4。已修正部署断言为 8。
+- 同一保存规则后的正式采集 `collect('entry-full')` 有两个来源图片，每张图首次双读并在 `writePending` 前再次双读，总计 8 次 `imageReads`，已将旧的 4 修正为 8。
+- 保留失败/恢复的 4 次：`failCommit`/内容故障在预提交重核验前中断，已完成两张图的首次双读共 4 次；恢复复用已暂存图片证据，不再次读取，仍为 4。`receipt-drift` 在首次业务回执双读后、提交前复核时检测操作标识变化，因此只增加 2 次回执 fetch，保留该断言。
