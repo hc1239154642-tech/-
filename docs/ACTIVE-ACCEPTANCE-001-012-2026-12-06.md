@@ -711,3 +711,12 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - Run [47672411050](https://github.com/hc1239154642-tech/-/actions/runs/47672411050)：正式 DOM 已成功加载 19 项生产依赖，完成未跟踪规则拒绝、双关键词部署及两次真实 handler 表单提交（mock Chrome transport）断言；下一步失败位于 `run('glass')` 的状态断言。根因是旧测试仍期待 `打开 1/1` / `打开 0/1`，但当前 `resource/hub.js` 的统一书签派发状态已改为 `已验证 N，仅打开 N，失败 N / 总数`，不是执行器提交失败。
 - 修复测试断言，不改产品文案：新增 `expect_search()`，分别核验 completed/opened/failed 三个计数；将正常执行、重复 URL、关键词编码拒绝、修订变化、权限撤销、不确定提交、POST pending、稳定回读及故障注入分支映射到精确回执计数。保留原有 `submits`、`created`、`scans`、checkpoint 和资源库快照断言，避免只按文案通过。
 - 当前修复仍待精确 HEAD CI。后续默认 GET 正式链与 `WF_POST=1 WF_PAGE=1` POST+分页链必须都实际跑完；任何断言失败继续按状态/副作用/标签/持久化证据定位，不放宽门禁。
+
+
+## 2026-12-07｜正式搜索 DOM 测试补齐真实“生成计划→打开”操作
+
+- Run [47673181664](https://github.com/hc1239154642-tech/-/actions/runs/47673181664)：初始化依赖修复后，预检 10/10、试运行 15/15 通过；正式规则部署两次实际 handler 表单提交和持久化标记通过。正式搜索断言拿到空状态字符串，回查发现不是回执文案错误：`resource/hub.js` 的 `render()` 会清空旧 searchPlan 并禁用 `#open`；产品要求先点击 `#plan` 生成与当前关键词/书签选择绑定的新计划，再打开。旧测试只设置 bookmark `selected` 后直接点击禁用的 `#open`，没有执行用户真实操作顺序，故 click 无效，`#status` 保持空字符串。
+- 修复 `run(q)`：设置书签选择和关键词→断言打开按钮仍禁用→点击“生成搜索计划”→断言 `searchPlan.length===1`、`searchTargets.size===1`、打开按钮启用及生成回执→点击打开→等待实际 handler 完成。保留 `expect_search()` 对 completed/opened/failed 三个回执计数的精确核对。仅修正测试操作路径，不改产品代码、不启用旧计划、不绕过禁用门禁。
+- 同一轮 012/104 静态交叉复核：144 行能力图 = 104 formal + 40 candidate；正式 104 ID 与执行矩阵 104 ID 精确一一对应，无重复、无缺失，分类 44 reverse / 54 keyword / 6 design；归一化站点组 70。六个正式 reverse+keyword 双能力组为 Google、Bing、Yandex、Baidu、Pinterest、Sogou；`so-images` 正式关键词项与 `v4-360-visual` 候选反向项组成唯一 candidate-mixed `so` 组，候选仍禁用；3d66、znzmo、jjkjnet 为正式 design+reverse 混合组，不误算成 keyword 双能力。
+- 逐条能力边界复核：`yandex-ge`、`lianty`、`3d66-image` 当前 result_rule 为 none，分别保持 assisted/manual、需官方客户端或结果自动采集未接入的限制；`znzmo-visual` 与 `jjkjnet-visual` 虽 upload_rule 字段为 none，但有专用 upload-runtime 代码，不按字段空值误判为无上传实现。此为源码映射审计，不是实站 PASS。
+- 104 站点执行矩阵：47/104 仅公开 GET 入口 HTTP 200，57/104 未探测；104/104 Windows Chrome 上传、服务端接收、结果路由/解析、分页、原图、图库归属、重复上传/卡片和恢复仍 NOT_RUN，hostAcceptance 104 OPEN。不得将目录对齐、HTTP 200 或适配器代码存在写成站点验收。
