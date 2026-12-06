@@ -12,6 +12,7 @@
  };
  const byId=id=>document.getElementById(id);
  const input=byId('learnerAttachmentInput'),list=byId('learnerAttachmentList'),status=byId('learnerAttachmentStatus');
+ const history=byId('workflowHistory');
  const exportButton=byId('learnerAttachmentExportIndex'),clearButton=byId('learnerAttachmentClear');
  if(!input||!list||!status||!exportButton||!clearButton)return;
  let dbPromise=null;
@@ -48,10 +49,22 @@
     const name=document.createElement('strong');name.textContent=safeName(row.name);
     const meta=document.createElement('small');meta.textContent=[row.mimeType||'未知类型',formatBytes(row.size),formatTime(row.addedAt)].join(' · ');
     info.append(name,meta);
+    if(row.workflow){const linked=document.createElement('small');linked.textContent='行为链修订 r'+row.workflow.rev+' · '+row.workflow.site;info.append(linked);}
     const actions=document.createElement('span');actions.className='learner-attachment-actions';
     const download=makeButton('下载','download','下载附件 '+safeName(row.name));download.addEventListener('click',()=>void downloadOne(row.id));
     const remove=makeButton('删除','delete','删除附件 '+safeName(row.name));remove.addEventListener('click',()=>void deleteOne(row.id));
-    actions.append(download,remove);item.append(info,actions);return item;
+    actions.append(download,remove);
+    if(history){
+     const link=makeButton('关联已选修订','link','关联附件 '+safeName(row.name));
+     link.addEventListener('click',()=>void linkRevision(row.id));
+     actions.append(link);
+     if(row.workflow){
+      const unlink=makeButton('解除关联','unlink','解除附件关联 '+safeName(row.name));
+      unlink.addEventListener('click',()=>void updateRevision(row.id,null));
+      actions.append(unlink);
+     }
+    }
+    item.append(info,actions);return item;
    }));
    exportButton.disabled=rows.length===0;clearButton.disabled=rows.length===0;
    setStatus(rows.length?'已保存 '+rows.length+'/'+MAX_FILES+' 个附件，占用 '+formatBytes(total)+' / '+formatBytes(MAX_TOTAL_BYTES)+'。仅保存在本机，不会自动上传。':'尚未添加附件。附件只保存在本机，不会自动上传。');
@@ -60,25 +73,58 @@
  async function addFiles(files){
   const incoming=Array.from(files||[]);if(!incoming.length)return;
   try{
-   const existing=await readAll();let count=existing.length,total=existing.reduce((sum,row)=>sum+(Number(row.size)||0),0);
-   const accepted=[],rejected=[];
-   for(const file of incoming){
-    const ext=extension(file.name),allowed=TYPES[ext];let reason='';
-    if(!allowed)reason='不支持的文件类型';
-    else if(file.type&&!allowed.includes(String(file.type).toLowerCase()))reason='文件类型与扩展名不匹配';
-    else if(!Number.isFinite(file.size)||file.size<=0)reason='文件为空或大小无效';
-    else if(file.size>MAX_FILE_BYTES)reason='单个附件超过 10 MiB 限制';
-    else if(count>=MAX_FILES)reason='最多 20 个附件';
-    else if(total+file.size>MAX_TOTAL_BYTES)reason='附件总量超过 100 MiB 限制';
-    if(reason){rejected.push(safeName(file.name)+'：'+reason);continue;}
-    const mimeType=String(file.type||allowed[0]).toLowerCase();
-    accepted.push({id:crypto.randomUUID(),name:safeName(file.name),mimeType,size:file.size,lastModified:Number(file.lastModified)||0,addedAt:Date.now(),blob:file.slice(0,file.size,mimeType)});
-    count++;total+=file.size;
-   }
-   if(accepted.length){const db=await openDb(),tx=db.transaction(STORE,'readwrite'),done=transactionDone(tx),store=tx.objectStore(STORE);for(const row of accepted)store.add(row);await done;}
+   const db=await openDb(),tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);
+   const done=transactionDone(tx);
+   // Check and reserve quota inside the same write transaction across tabs.
+   const result=requestValue(store.getAll()).then(existing=>{
+    let count=existing.length,total=existing.reduce((sum,row)=>sum+(Number(row.size)||0),0);
+    const accepted=[],rejected=[];
+    for(const file of incoming){
+     const ext=extension(file.name),allowed=TYPES[ext];let reason='';
+     if(!allowed)reason='不支持的文件类型';
+     else if(file.type&&!allowed.includes(String(file.type).toLowerCase()))reason='文件类型与扩展名不匹配';
+     else if(!Number.isFinite(file.size)||file.size<=0)reason='文件为空或大小无效';
+     else if(file.size>MAX_FILE_BYTES)reason='单个附件超过 10 MiB 限制';
+     else if(count>=MAX_FILES)reason='最多 20 个附件';
+     else if(total+file.size>MAX_TOTAL_BYTES)reason='附件总量超过 100 MiB 限制';
+     if(reason){rejected.push(safeName(file.name)+'：'+reason);continue;}
+     const mimeType=String(file.type||allowed[0]).toLowerCase();
+     accepted.push({id:crypto.randomUUID(),name:safeName(file.name),mimeType,size:file.size,lastModified:Number(file.lastModified)||0,addedAt:Date.now(),blob:file.slice(0,file.size,mimeType)});
+     count++;total+=file.size;
+    }
+    for(const row of accepted)store.add(row);
+    return {accepted,rejected};
+   });
+   const [{accepted,rejected}]=await Promise.all([result,done]);
    await render();
    const message=['已添加 '+accepted.length+' 个附件。'];if(rejected.length)message.push('跳过 '+rejected.length+' 个：'+rejected.join('；'));setStatus(message.join(' '));
   }catch(error){setStatus('附件保存失败：'+String(error?.message||error)+'。请检查本机存储空间后重试。');}
+ }
+ async function linkRevision(id){
+  try{
+   const option=history.selectedOptions[0],site=option?.dataset.site,rev=Number(option?.value),at=Number(option?.dataset.savedAt);
+   if(!site||!Number.isSafeInteger(rev)||rev<1||!Number.isSafeInteger(at)||at<=0)
+    throw new Error('请先在行为链修订历史中选择本站已保存修订');
+   const data=await ResourceAdaptive.workflowHistory(chrome.storage.local,site);
+   if(history.selectedOptions[0]!==option||!data.rows.some(row=>row.rev===rev&&row.at===at&&row.pack.site===site))
+    throw new Error('所选行为链修订已变化，请刷新历史');
+   await updateRevision(id,{site,rev,at});
+  }catch(error){setStatus('附件关联失败：'+String(error?.message||error));}
+ }
+ async function updateRevision(id,workflow){
+  try{
+   const db=await openDb(),tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);
+   const done=transactionDone(tx);
+   const update=requestValue(store.get(id)).then(row=>{
+    if(!row)throw new Error('附件已删除');
+    if(workflow)row.workflow=workflow;
+    else delete row.workflow;
+    store.put(row);
+   });
+   await Promise.all([update,done]);
+   await render();
+   setStatus(workflow?'已关联行为链修订 r'+workflow.rev+'。':'已解除修订关联。');
+  }catch(error){setStatus('附件关联写入失败：'+String(error?.message||error));}
  }
  async function downloadOne(id){try{const row=await readOne(id);if(!row||!(row.blob instanceof Blob))throw new Error('附件不存在或文件数据不可用');triggerDownload(row.blob,row.name);setStatus('已请求下载 '+safeName(row.name)+'；请在浏览器下载记录中确认保存。');}catch(error){setStatus('附件下载失败：'+String(error?.message||error));}}
  async function deleteOne(id){try{const row=await readOne(id);if(!row)return;if(!confirm('确定从本机附件库删除「'+safeName(row.name)+'」？'))return;const db=await openDb(),tx=db.transaction(STORE,'readwrite'),done=transactionDone(tx);tx.objectStore(STORE).delete(id);await done;await render();setStatus('已删除附件 '+safeName(row.name)+'。');}catch(error){setStatus('删除附件失败：'+String(error?.message||error));}}
@@ -86,7 +132,7 @@
  async function exportIndex(){
   try{
    const rows=await readAll();if(!rows.length)throw new Error('当前没有可导出的附件');
-   const manifest={format:'jingsou-learner-attachment-index',version:1,exportedAt:new Date().toISOString(),contentIncluded:false,restoreSupported:false,attachments:rows.map(row=>({id:row.id,name:safeName(row.name),mimeType:row.mimeType,size:row.size,lastModified:row.lastModified,addedAt:row.addedAt}))};
+   const manifest={format:'jingsou-learner-attachment-index',version:1,exportedAt:new Date().toISOString(),contentIncluded:false,restoreSupported:false,attachments:rows.map(row=>({id:row.id,name:safeName(row.name),mimeType:row.mimeType,size:row.size,lastModified:row.lastModified,addedAt:row.addedAt,...(row.workflow?{workflow:row.workflow}:{})}))};
    const blob=new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'}),day=new Date().toISOString().slice(0,10);
    triggerDownload(blob,'JingSou-Learner-Attachments-'+day+'.json');
    setStatus('已导出附件清单；清单不包含文件内容，原文件请逐项下载。');

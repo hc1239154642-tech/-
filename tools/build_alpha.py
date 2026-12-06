@@ -8,7 +8,7 @@ sha=git('rev-parse',args.commit+'^{commit}').decode().strip();tree=git('rev-pars
 files={}
 for name in git('ls-tree','-r','--name-only','-z',sha).decode().split('\0'):
  if name.startswith('research/') and name not in ('research/history.html','research/history-store.js','research/history-ui.js','research/v4-visual-lab/index.html','research/v4-visual-lab/lab.css','research/v4-visual-lab/catalog.js','research/v4-visual-lab/adapter.js','research/v4-visual-lab/expansion.js','research/v4-visual-lab/lab.js'):continue
- if not name or name.startswith(('docs/','tests/','tools/','.github/',)) or name in ('BUILD-IDENTITY.json','CURRENT-BASELINE.md'):continue
+ if not name or name.startswith(('docs/','tests/','tools/','.github/',)) or name in ('BUILD-IDENTITY.json','CURRENT-BASELINE.md','AGENTS.md'):continue
  files[name]=git('show',sha+':'+name)
 assert 'CURRENT-BASELINE.md' not in files, 'session handoff documentation must never ship in the extension ZIP'
 m=json.loads(files['manifest.json']);assert re.fullmatch(r'\d+(\.\d+){0,3}',m['version']) and all(0<=int(x)<=65535 for x in m['version'].split('.'))

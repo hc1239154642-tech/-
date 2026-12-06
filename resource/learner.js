@@ -415,7 +415,12 @@ if($('importWorkflowDraft'))$('importWorkflowDraft').onchange=()=>{
 };
 // Reopen only the portable JSON, never the live controls, document, or upload state.
 async function refreshWorkflowHistory(){
- if(!target)throw Error('请先绑定网站');const site=target.origin,A=ResourceAdaptive,data=await A.workflowHistory(chrome.storage.local,site),list=$('workflowHistory');if(target?.origin!==site)throw Error('目标已变化');list.replaceChildren(new Option('请选择已保存修订',''));for(const row of [...data.rows].reverse())list.append(new Option('r'+row.rev+' · '+(row.pack.mode==='keyword'?'关键词':'以图搜图')+' · '+new Date(row.at).toLocaleString(),String(row.rev)));$('workflowRevisionStatus').textContent='本网站 '+data.rows.length+' 个草稿修订；读取不会恢复执行权限。';return data;
+ if(!target)throw Error('请先绑定网站');const site=target.origin,A=ResourceAdaptive,data=await A.workflowHistory(chrome.storage.local,site),list=$('workflowHistory');if(target?.origin!==site)throw Error('目标已变化');list.replaceChildren(new Option('请选择已保存修订',''));for(const row of [...data.rows].reverse()){
+  const option=new Option('r'+row.rev+' · '+(row.pack.mode==='keyword'?'关键词':'以图搜图')+' · '+new Date(row.at).toLocaleString(),String(row.rev));
+  option.dataset.site=site;
+  option.dataset.savedAt=String(row.at);
+  list.append(option);
+ }$('workflowRevisionStatus').textContent='本网站 '+data.rows.length+' 个草稿修订；读取不会恢复执行权限。';return data;
 }
 if($('refreshWorkflowHistory'))$('refreshWorkflowHistory').onclick=()=>run(refreshWorkflowHistory);
 if($('loadWorkflowRevision'))$('loadWorkflowRevision').onclick=()=>run(async()=>{

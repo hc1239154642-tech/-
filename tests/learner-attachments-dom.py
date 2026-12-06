@@ -15,7 +15,8 @@ assert "jingsou-learner-attachments-v1" in script
 assert "restoreSupported:false" in script and "contentIncluded:false" in script
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get("JINGSOU_CHROMIUM") or None,args=["--no-sandbox"])
- page=browser.new_page(accept_downloads=True)
+ context=browser.new_context(accept_downloads=True)
+ page=context.new_page()
  external_requests=[]
  def route_local(route):
   if route.request.is_navigation_request():route.fulfill(status=200,content_type="text/html",body=html)
@@ -46,6 +47,21 @@ with sync_playwright() as p:
  assert download.suggested_filename=="brief.pdf"
  with open(download.path(),"rb") as stream:assert stream.read()==b"%PDF-1.7\nlocal evidence"
  print("PASS individual download preserves the original selected bytes",flush=True)
+ page.evaluate("""() => {
+  const list=document.querySelector('#workflowHistory'),item=new Option('修订 7','7');
+  item.dataset.site='https://example.com';item.dataset.savedAt='1234';list.replaceChildren(item);
+  window.chrome={storage:{local:{}}};
+  window.ResourceAdaptive={workflowHistory:async (_storage,site)=>({rows:[
+   {rev:7,at:1234,pack:{site:'https://example.com'}}
+  ]})};
+ }""")
+ pdf_row.locator("button[data-action='link']").click()
+ pdf_row.get_by_text("行为链修订 r7 · https://example.com",exact=True).wait_for()
+ page.reload();page.add_style_tag(content=css);page.add_script_tag(content=script)
+ page.locator("#learnerAdvancedTools > summary").click();page.locator("#learnerAttachmentPanel > summary").click()
+ pdf_row.get_by_text("行为链修订 r7 · https://example.com",exact=True).wait_for()
+ print("PASS binding to a saved revision survives reload",flush=True)
+
  with page.expect_download() as manifest_info:page.locator("#learnerAttachmentExportIndex").click()
  manifest_download=manifest_info.value
  manifest=json.loads(Path(manifest_download.path()).read_text(encoding="utf-8"))
@@ -53,6 +69,9 @@ with sync_playwright() as p:
  assert manifest["contentIncluded"] is False and manifest["restoreSupported"] is False
  assert {row["name"] for row in manifest["attachments"]}=={"brief.pdf","notes.md"}
  assert all("blob" not in row and "content" not in row for row in manifest["attachments"])
+ assert next(row for row in manifest["attachments"] if row["name"]=="brief.pdf")["workflow"]=={"rev":7,"site":"https://example.com","at":1234}
+ pdf_row.locator("button[data-action='unlink']").click()
+ pdf_row.get_by_text("行为链修订 r7 · https://example.com",exact=True).wait_for(state="detached")
  print("PASS JSON index exports metadata only and never embeds attachment content",flush=True)
  page.on("dialog",lambda dialog:dialog.accept())
  notes_row=page.locator("#learnerAttachmentList > li").filter(has_text="notes.md")
@@ -75,6 +94,19 @@ with sync_playwright() as p:
  page.wait_for_function("document.querySelectorAll('#learnerAttachmentList > li').length === 0")
  assert page.locator("#learnerAttachmentClear").is_disabled()
  assert page.locator("#learnerAttachmentExportIndex").is_disabled()
+ other=page.context.new_page()
+ other.route("**/*",route_local)
+ other.goto(page.url);other.add_script_tag(content=script)
+ other.locator("#learnerAdvancedTools > summary").click()
+ other.locator("#learnerAttachmentPanel > summary").click()
+ for index, tab in enumerate([page,other]):
+  tab.locator("#learnerAttachmentInput").set_input_files([
+   {"name":f"tab-{index}-{i}.txt","mimeType":"text/plain","buffer":b"quota"} for i in range(15)])
+ for tab in [page,other]:
+  tab.wait_for_function("document.querySelector('#learnerAttachmentStatus').textContent.includes('已添加')")
+ page.reload();page.add_script_tag(content=script)
+ page.wait_for_function("document.querySelectorAll('#learnerAttachmentList > li').length === 20")
+ print("PASS separate tabs share one atomic quota",flush=True)
  assert not external_requests,f"attachment flow attempted external requests: {external_requests}"
  print("PASS clear-all, empty-state controls and zero external requests",flush=True)
  browser.close()

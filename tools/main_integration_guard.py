@@ -15,7 +15,7 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 AUTHORIZED = {
     'tools/build_alpha.py': {
         'before': ('100644', '6b55026bd353b5a3e3bf3b856da4bbda94a701d0'),
-        'after': ('100644', '1a394bdc0e1b04c87219aadad481b9d16b9dca80'),
+        'after': ('100644', '9acafccc0d9aa85136c7b344c9c94d62808132eb'),
         'test': 'tests/build-archive-identity.py',
         'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
@@ -357,25 +357,25 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '9fd0596f062fee0f81189e177cd73727fe586c9e'),
+        'after': ('100644', 'ed9e29fda046e0e28a47f385404a9147e2215d41'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', 'f3ab3217b346a58946864ade1c337f02516df803'),
     },
     'resource/learner-attachments.js': {
         'before': None,
-        'after': ('100644', '02dafc7e75b93da2ef76bb8f85d6f456fd7da1b2'),
+        'after': ('100644', 'c0d555632502db8ee53a59e932e2cd627e81103b'),
         'test': 'tests/learner-attachments-dom.py',
-        'test_blob': ('100644', '03a0b26db39c2e0e23e0ab8388f61c95989271c6'),
+        'test_blob': ('100644', '53958ac61324d628f9e6400a8df0322ce2212d2d'),
     },
     'tests/learner-attachments-dom.py': {
         'before': None,
-        'after': ('100644', '03a0b26db39c2e0e23e0ab8388f61c95989271c6'),
+        'after': ('100644', '53958ac61324d628f9e6400a8df0322ce2212d2d'),
         'test': 'tests/learner-attachments-dom.py',
-        'test_blob': ('100644', '03a0b26db39c2e0e23e0ab8388f61c95989271c6'),
+        'test_blob': ('100644', '53958ac61324d628f9e6400a8df0322ce2212d2d'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '1a5ba69a18432d280e2fb19d48be0260eb15990b'),
+        'after': ('100644', '3a452c636f91dd4881a4cdd8f81c48a3bfd4a88b'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', 'f3ab3217b346a58946864ade1c337f02516df803'),
     },
