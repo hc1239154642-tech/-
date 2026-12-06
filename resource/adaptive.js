@@ -251,14 +251,15 @@ function workflowExecutionPlan(review){
   if(stage==='entry')executor='read-only-entry-preflight';
   else if(stage==='popup'&&review.pack.formReplay?.disclosure&&row.execution==='existing-verifier')executor='native-details-verifier';
   else if(stage==='submit'&&review.pack.mode==='image'&&review.imageExecutionCandidate)executor='learned-image-upload';
-  else if(stage==='submit'&&review.pack.mode==='keyword'&&review.projection)executor=review.pack.formReplay?.method==='POST'?'native-post-form':'same-origin-get-template';
+  else if(stage==='submit'&&review.pack.mode==='keyword'&&review.projection)executor=review.pack.formReplay?.method==='POST'?'native-post-form':review.pack.formReplay?'native-get-form':'same-origin-get-template';
   else if(stage==='success'&&review.pack.mode==='image'&&review.imageExecutionCandidate)executor='learned-upload-result-verifier';
   else if(stage==='success'&&review.pack.mode==='keyword'&&review.projection)executor='result-sample-verifier';
   else if(stage==='collect'&&review.pack.mode==='image'&&review.imageExecutionCandidate)executor='learned-upload-result-collector';
   else if(stage==='collect'&&review.pack.mode==='keyword'&&review.projection)executor='resource-collector';
-  else if(stage==='pagination'&&review.paginationReview?.kind==='numeric')executor='bounded-numeric-pagination';
-  else if(stage==='pagination'&&review.paginationReview?.kind==='scroll')executor='bounded-scroll';
-  else if(stage==='original'&&review.imageExecutionCandidate)executor='learned-image-source-verifier';
+  else if(stage==='pagination'&&review.pack.mode==='keyword'&&review.projection&&review.paginationReview?.kind==='numeric')executor='bounded-numeric-pagination';
+  else if(stage==='pagination'&&review.pack.mode==='keyword'&&review.projection&&review.paginationReview?.kind==='scroll')executor='bounded-scroll';
+  // Learned upload verifies stable result/cover URLs, not publisher original bytes.
+  // Keep the original stage manual until a dedicated original verifier is connected.
   else if(stage==='original'&&review.pack.mode==='keyword'&&review.projection&&row.action==='verify-publisher-image'&&row.execution==='existing-verifier')executor='publisher-image-verifier';
   else if(stage==='recovery')executor='pause-manual-review';
   const requiresHumanReview=['manual-review','read-only-entry-preflight','pause-manual-review'].includes(executor);

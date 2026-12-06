@@ -625,3 +625,12 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 使用实际源码函数进行四项独立条件的 16 组合穷举，16/16 通过（隔离函数运行，非完整浏览器/CI）。既有 V6 编译反例中追加真实规则正向与未核验否定断言；全量 CJS/CI 尚未执行完成。精确运行时/测试 Blob pin 同一提交更新。
 - 001–003/011/I09：此修复仅限执行计划分类，不代表正式执行器或 Windows Chrome/真实网站已验收。旧 Hub 正式规则 DOM 初始化及现行派发路径的端到端整合仍开放；未修改历史完整测试断言，未打包、未合并、未发布。
 - 通用 Skill V1.9.2 `8dc14277fe980e21993fac912910c1eb06644370`：ANTI-START-01/03/07/11/15，ANTI-FAIL-01/03；实时 HEAD、先失败反例后修、共享 guard 原子更新；NEW_ANTI_PATTERN=NONE。
+
+
+## 2026-12-06｜八步执行契约与实际执行器对齐
+
+- 基线 `658193d21033f45e0b338a7737dbe070d8897b8e`。逐段对照 `workflowFormAction`、Hub `runFormalSearch`、后台 `fillCustomReverseUpload` 与 `ResourceCollector.executeUploadFlow`。V4/V6 原生 GET 表单曾被执行计划错误归为模板直达；V8 上传执行器只核验稳定新增结果及封面 URL，却被计划错误归为原图核验。两处用真实抽取的执行计划函数复现。
+- 业务源码整改：区分历史模板 GET、原生 GET、原生 POST；图片模式原图阶段保持人工核验（稳定封面不证明原图字节），分页/滚动只为可执行关键词投影分类。无自动追加上传/分页、无权限放宽、无版本迁移。保留现有真实上传/采集行为和原图独立核验门禁。
+- 精确抽取函数，穷举 mode × form × projection × imageCandidate × pagination 共 96 组合，96/96 通过；现有 V4/V5/V6/V8 真实编译及 image fence CJS 增加对应断言，精确 Blob pins 同提交更新。新全量 CI 尚待对应 HEAD 回执。隔离函数不是原生宿主或真实站点验收。
+- 001–003/011/I09：正式规则端到端 DOM 夹具仍开放；104 正式引擎实站验证、Windows Chrome、独立审查仍 NOT_RUN。网络 DNS 无法拉取完整 Git 仓库，未运行本地完整 CJS 或 DOM，不打包、不合并、不发布。
+- Skill V1.9.2：复用 ANTI-START-01/03/07/11/15、ANTI-FAIL-01/03、ANTI-DELIVERY 证据分层；NEW_ANTI_PATTERN=NONE。
