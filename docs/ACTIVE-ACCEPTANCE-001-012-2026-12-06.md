@@ -663,3 +663,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 初步误判更正：`requireWorkflowExecutionPlan` 函数定义无递归；此前只看筛选输出相邻行造成误判，已回查完整定义确认。不得将此记作已发现产品 BUG。
 - 反模式预检：Skill V1.9.2 `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；复用 ANTI-START-01/03/07/11/15、ANTI-FAIL-06/13、ANTI-DELIVERY-01/13。先读 Job/Step 与日志，区分夹具初始化、产品源码及最终准入；NEW_ANTI_PATTERN=NONE。
 - 不打包、不合并、不发布、不清理 refs。
+
+## 2026-12-06｜八步学习台 DOM 初始化夹具根因与修复
+
+- Run 47668490964 的诊断日志已确认不是正式工作台源码递归或初始化故障，而是新增 Chromium 夹具漏加载真实页面依赖：`resource/identity.js` 未加载，导致 `JingSouIdentity unavailable`；后续 `resource/catalog.js` 无法注册 `ResourceCatalog`，资源库初始化拒绝，`loaded=false`。此前只检查等待超时不足以定位，已增加 pageerror/console/status 诊断。
+- 修复 `tests/bml-workflow-trial-dom.py` 的脚本装载顺序，补齐并按 `hub.html` 依赖顺序加载 `search-scope.js`、`identity.js`、`identity-migration.js`、`bookmark-dispatch.js`、`history-bridge.js` 等真实依赖；不是修改产品运行代码或放宽初始化门禁。保留初始化失败时的诊断输出。更新 main_integration_guard 精确 Blob pin。
+- Run 47668715480 暴露 guard pin 的另一项基线错误：该 DOM 测试在原 V4 source 中已存在，正确 before Blob 为 `f1a43854edc7a8c0144d0b9a3fa264a455d52381`，不能按新增文件写 before=None；已在后续提交纠正。不得把上一 Run 的 guard failure 当成业务源码回归。
+- 本修复等待新的精确 HEAD CI 验证；若 DOM 通过，再检查试运行/正式部署断言和最终 I01–I12 准入。真实网站与 Windows Chrome仍 NOT_RUN，I01–I12 review_evidence 仍为空；不合并、不发布、不清理历史 refs。
+- Skill V1.9.2 `fd8ef1d60a4b77ed21ef13c451f2ae5d0618c016`；复用 ANTI-FAIL-06/13、ANTI-START-07/11、ANTI-DELIVERY-13。根因分类为测试夹具依赖遗漏 + guard baseline pin 错误，未改业务运行逻辑；NEW_ANTI_PATTERN=NONE。
