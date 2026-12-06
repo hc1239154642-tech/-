@@ -339,15 +339,15 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', 'ab7631d09b0ed4343cf5af15a8cd6bf291665591'),
+        'after': ('100644', 'b293e3169f0f1faefaad3427683acf7a99dfd279'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', '6001e6652e09f0e2c053d8d567083dbbeb74d640'),
+        'test_blob': ('100644', 'd3c4d0e1e7c2865372b38ca75bef1e39b0d3683b'),
     },
     'tests/bml-workflow-trial.cjs': {
         'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
-        'after': ('100644', '6001e6652e09f0e2c053d8d567083dbbeb74d640'),
+        'after': ('100644', 'd3c4d0e1e7c2865372b38ca75bef1e39b0d3683b'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', '6001e6652e09f0e2c053d8d567083dbbeb74d640'),
+        'test_blob': ('100644', 'd3c4d0e1e7c2865372b38ca75bef1e39b0d3683b'),
     },
     'resource/scoped-learning.js': {
         'before': ('100644', 'f3008a9c594fb4a9d0af9cfdefa154b61a633059'),
@@ -363,7 +363,7 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '4e417a8d8fb46f1f1684bb1768b7ea722c9772e2'),
+        'after': ('100644', 'a7a1e0c52abe6be36a8b679f9cd13cd49bec0c21'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '3e94b105f0074b58b54155494e86cf12f24994fb'),
     },

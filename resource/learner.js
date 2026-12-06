@@ -385,7 +385,7 @@ if($('applyWorkflowStageReviews'))$('applyWorkflowStageReviews').onclick=()=>run
  say(next.projection?'八步人工判定已保存；仍须双独立样本、负例和正式执行器回执。':'八步判定已保存，但未确认步骤继续阻断正式执行器：'+next.reasons.join('；'));
 });
 function workflowWithCurrentActionTrace(review){
- const trace=ResourceAdaptive.validateActionSnapshot(actionChainResult.trace),markers=ResourceAdaptive.validateActionMarkers(actionChainResult.markerReview||[],trace),inferred=ResourceAdaptive.inferActionChain(trace,markers);
+ const trace=actionChainResult.trace,markers=actionChainResult.markerReview||[],inferred=ResourceAdaptive.inferActionChain(trace,markers);
  const stageVerdicts=review.pack.stageVerdicts||Object.fromEntries(ResourceAdaptive.WORKFLOW_STAGES.map(stage=>[stage,{verdict:'uncertain',node:null,reason:''}]));
  const next=ResourceAdaptive.workflowDraft({...review.pack,version:7,formReplay:review.pack.formReplay??null,actionTrace:trace,actionMarkers:markers,notes:inferred.notes,stageVerdicts});
  return {next,inferred};
