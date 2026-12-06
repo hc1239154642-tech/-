@@ -4,3 +4,24 @@
 .learner-main .action-chain-stage summary{cursor:pointer;font-size:11px}
 .learner-main .action-chain-stage p{margin:5px 0;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
 .learner-main #actionChainStageReview>p{margin:3px 0;padding:5px 7px;border-radius:5px;background:#f5f8fc;font-size:10px}
+
+
+/* Five-stage learning workflow: visible hierarchy, compact step navigation. */
+.learner-quicknav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:9px;margin-bottom:12px}
+.learner-quicknav a{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:7px;min-width:0;min-height:54px;padding:8px 9px;border:1px solid var(--learner-line);border-radius:8px;background:#fff;color:var(--learner-ink)}
+.learner-quicknav a:hover,.learner-quicknav a[aria-current="step"]{border-color:#91acd0;background:#f1f6fc}
+.learner-step-index{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#eaf1fa;color:#315f98;font-size:11px;font-weight:750}
+.learner-step-copy{display:grid;gap:1px;min-width:0}
+.learner-step-copy strong{overflow:hidden;color:#2d4561;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.learner-step-copy small{overflow:hidden;color:#718198;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.learner-stage-panel{margin:10px 0!important;padding:0!important;border:1px solid #dbe4ef!important;border-radius:9px!important;background:#fff!important;overflow:hidden}
+.learner-stage-panel>summary{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:9px;padding:11px 13px;color:#2d4561;cursor:pointer;list-style-position:inside}
+.learner-stage-panel>summary::marker{color:#6883a4}
+.learner-stage-panel>summary strong{font-size:12px}
+.learner-stage-panel>summary small{min-width:0;color:#718198;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.learner-stage-panel-index{padding:3px 7px;border-radius:5px;background:#edf3fa;color:#315f98;font-size:10px;font-weight:700}
+.learner-stage-panel[open]>summary{border-bottom:1px solid #e8eef5;background:#f8fbff}
+.learner-stage-panel>section{padding:10px 13px}
+.learner-stage-panel>section h3{margin-top:2px}
+@media(max-width:900px){.learner-quicknav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.learner-quicknav{grid-template-columns:repeat(2,minmax(0,1fr));position:static}.learner-quicknav a{min-height:50px;padding:7px}.learner-step-copy small{white-space:normal;line-height:1.25}.learner-stage-panel>summary{grid-template-columns:auto auto;gap:7px}.learner-stage-panel>summary small{grid-column:2}}
