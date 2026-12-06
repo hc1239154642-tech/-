@@ -1536,6 +1536,13 @@ function reportFirstVisibleImageReady(image,img){
  }));
 }
 
+function galleryCardImageSources(image,quickFilter=state.quickFilter){
+  const preview=String(image?.url||image?.originalUrl||"").trim();
+  const original=quickFilter==="large"&&JingSouGalleryQuality.verifiedOriginalMatches(image)
+    ?String(image?.verifiedOriginalUrl||"").trim():"";
+  return [...new Set([original,preview].filter(Boolean))];
+}
+
 function makeCard(image, index, fetchIndex=index) {
   const cardTaskId=state.taskId,cardCreatedAt=state.taskCreatedAt;
   const card = document.createElement("div");
@@ -1548,13 +1555,24 @@ function makeCard(image, index, fetchIndex=index) {
     selectImageByClick(image,event,cardTaskId,cardCreatedAt);
   });
   const img = document.createElement("img");
-  // Preview is never re-encoded or resized into a new image file here.
+  // The verified-only HD view displays the verified original first; ordinary
+  // views retain the lightweight provider preview. If the original is offline,
+  // fall back to that preview without changing its verification evidence.
+  const imageSources=galleryCardImageSources(image);
+  let imageSourceIndex=0;
   const fetchPolicy=previewFetchPolicy(fetchIndex,state.lazyPreview);
   img.loading=virtualEnabled?"eager":fetchPolicy.loading;img.fetchPriority=fetchPolicy.fetchPriority;
   img.decoding=fetchPolicy.decoding;
   img.referrerPolicy = "no-referrer";
-  img.addEventListener("error", () => {card.classList.add("broken");img.alt="缩略图加载失败，双击重试";});
-  img.addEventListener("dblclick",event=>{if(!card.classList.contains("broken"))return;event.preventDefault();event.stopPropagation();card.classList.remove("broken");img.src=image.url||image.originalUrl;});
+  img.addEventListener("error", () => {
+    if(imageSourceIndex+1<imageSources.length){img.src=imageSources[++imageSourceIndex];return;}
+    card.classList.add("broken");img.alt="图片加载失败，双击重试";
+  });
+  img.addEventListener("dblclick",event=>{
+    if(!card.classList.contains("broken"))return;
+    event.preventDefault();event.stopPropagation();card.classList.remove("broken");
+    imageSourceIndex=0;if(imageSources[0])img.src=imageSources[0];
+  });
   img.addEventListener("load", () => {
     if(state.taskId!==cardTaskId||state.taskCreatedAt!==cardCreatedAt||!img.isConnected)return;
     card.classList.remove("broken");
@@ -1576,7 +1594,7 @@ function makeCard(image, index, fetchIndex=index) {
       dimensionsRenderTimer=setTimeout(render,120);
     }
   });
-  img.src=image.url||image.originalUrl;
+  if(imageSources[0])img.src=imageSources[0];
   img.addEventListener("click", event => {
     if(event.shiftKey)event.preventDefault();
     selectImageByClick(image,event,cardTaskId,cardCreatedAt);
