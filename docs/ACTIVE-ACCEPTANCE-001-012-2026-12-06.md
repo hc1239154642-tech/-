@@ -327,7 +327,7 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 ### 历史保护与当前验收边界
 
 - `tools/main_integration_guard.py` 已更新本批新增/修改文件的 before/after Blob 与对应回归测试 Blob；保留原始 HD 测试固定身份，不通过删除历史校验来绕过门禁。
-- 当前最新 PR #100 HEAD 为 `2228d70617fcb7c7126aa2bff50d002c69d8f2e3`；对应 Actions Run `47608969458` 当前为 pending，尚无分配的 job，不能记为通过。
+- 代码审查快照为 `2228d70617fcb7c7126aa2bff50d002c69d8f2e3`；本节文档归档前 PR #100 HEAD 为 `d7153dae945c379e10b783b770dc0579764e271d`，对应 Actions Run `47609202603` 为 pending 且尚无分配的 job，不能记为通过。本次文档更新会产生新 HEAD，后续以实时 Git/Actions 核验为准。
 - 本轮没有 Windows Chrome 宿主回执、真实供应商上传/结果采集证据、真实分页/原图核验，也没有发布正式安装包。I01–I12 的最终准入和实机验收继续保持未通过，等待最新自动化与后续真实宿主证据。
 
 ### 本节精确 Blob
