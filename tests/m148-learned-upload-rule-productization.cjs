@@ -25,9 +25,10 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:base.samples.map(x=>({...x,association:{...x.association,method:'guessed'}}))}),/关联结构证据/);
  await A.rejects(ctx.jingsouBuildLearnedUploadRule({...base,samples:base.samples.map(x=>({...x,association:{...x.association,inputStructureHash:'not-a-hash'}}))}),/关联结构证据/);
  await A.rejects(ctx.jingsouVerifyLearnedUploadRule({...rule,negativeEvidence:{suite:'missing',cases:[]}}),/负例证据/);
- const registered=await ctx.jingsouRegisterLearnedUpload(storage,locks,{name:'Demo visual search',url:base.site+'/',selector:base.inputSelector,id:'custom-11111111-1111-4111-8111-111111111111',uploadRule:rule,verify:async()=>true});
- A.equal(registered.length,1);let engine=registered[0];
- A.equal(engine.uploadRuleReceipt.sha256,rule.sha256);A.equal(engine.activeUploadRuleRevision,1);A.equal(engine.uploadRuleStatus,'active');
+ const workflowSource={rev:7,sha256:'b'.repeat(64)},uploadFlow={version:1,steps:[],submitSelector:'#submit',resultRule:{card:'.card',title:'h2',link:'a',cover:'img'}};
+ const registered=await ctx.jingsouRegisterLearnedUpload(storage,locks,{name:'Demo visual search',url:base.site+'/',selector:base.inputSelector,id:'custom-11111111-1111-4111-8111-111111111111',uploadRule:rule,uploadFlow,workflowSource,verify:async()=>true});
+ A.equal(registered.length,1);let engine=registered[0];A.equal(JSON.stringify(engine.workflowSource),JSON.stringify(workflowSource));A.equal(engine.uploadRuleReceipt.sha256,rule.sha256);A.equal(engine.activeUploadRuleRevision,1);A.equal(engine.uploadRuleStatus,'active');
+ await A.rejects(ctx.jingsouRegisterLearnedUpload(storage,locks,{name:'Invalid workflow',url:base.site+'/',selector:base.inputSelector,id:'custom-33333333-3333-4333-8333-333333333333',uploadRule:rule,uploadFlow,workflowSource:{rev:0,sha256:'bad'},verify:async()=>true}),/图片行为链修订引用无效/);
  const next=await ctx.jingsouBuildLearnedUploadRule({...base,ruleId:'upload-rule-33333333-3333-4333-8333-333333333333',samples:[
  {...base.samples[0],sampleId:'sample-44444444-4444-4444-8444-444444444444'},
  {...base.samples[1],sampleId:'sample-55555555-5555-4555-8555-555555555555'}
@@ -51,5 +52,12 @@ const base={site:'https://example.test',triggerSelector:'button#upload',inputSel
  A.match(bg,/engine\.uploadRuleReceipt/,'executor requires rule acceptance receipt');
  A.match(bg,/current\.uploadRuleStatus!=='active'/,'executor refuses revoked rule versions');
  A.match(bg,/current\.activeUploadRuleRevision!==rule\.revision/,'executor fences stale rule revision');
- console.log('TOTAL 40 PASS; per-sample trigger/input evidence, dual independent documents, negative cases, receipt, readback, revision and rollback');
+ const background=fs.readFileSync('background.js','utf8'),start=background.indexOf('async function readCurrentLearnedUploadRule('),end=background.indexOf('\nasync function fillCustomReverseUpload(',start);
+ A.ok(start>=0&&end>start);A.match(background,/resource\/adaptive\.js/);A.match(background,/ResourceAdaptive\.imageWorkflowExecutionFence/);
+ const liveEngine=engine,liveEntry=liveEngine.home,liveRule=liveEngine.uploadRule,liveSource=liveEngine.workflowSource;let fenceCurrent=true,fenceCalls=0;
+ const bgChrome={storage:{local:{get:async()=>({customEngines:[structuredClone(liveEngine)]})}}},adaptiveStub={imageWorkflowExecutionFence:async(_storage,site,source,current,verified)=>{fenceCalls++;A.equal(site,base.site);A.equal(JSON.stringify(source),JSON.stringify(liveSource));A.equal(current.id,liveEngine.id);A.equal(verified.sha256,liveRule.sha256);return {isCurrent:async()=>fenceCurrent};}};
+ const reader=new Function('chrome','jingsouVerifyLearnedUploadRule','ResourceAdaptive','URL',background.slice(start,end)+';return readCurrentLearnedUploadRule;')(bgChrome,async()=>liveRule,adaptiveStub,URL);
+ const accepted=await reader(liveEngine,liveEntry);A.equal(await accepted.isRuleCurrent(),true);A.equal(fenceCalls,1);fenceCurrent=false;A.equal(await accepted.isRuleCurrent(),false);
+ await A.rejects(reader({...liveEngine,workflowSource:{rev:8,sha256:'c'.repeat(64)}},liveEntry),/STALE_SNAPSHOT/);
+ console.log('TOTAL 50 PASS; per-sample upload proof, V8 workflow binding, runtime fence, negative cases, readback and rollback');
 })().catch(e=>{console.error(e);process.exitCode=1});

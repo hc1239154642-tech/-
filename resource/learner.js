@@ -475,17 +475,29 @@ $('checkUpload').onclick=()=>run(async()=>{assertManualCandidateAutomationAllowe
 $('registerUpload').onclick=()=>run(async()=>{
  if(manualCandidateContext&&!manualCandidateContext.formalExecutorEligible)throw Error('该官方候选当前仅允许人工交接；不得试上传、自动采集或注册正式执行器。');
  if(!promotionReady())throw Error('须在同一稳定入口的两个独立文档分别试上传并观察至少两条新增不同结果');
- const name=$('uploadEngineName').value.trim(),url=uploadObservation?.entryUrl||target.url,selector=$('uploadSelector').value.trim(),boundDoc=doc,key=uploadTrialKey(),uploadFlow=currentUploadFlow(),association=uploadAssociation(),samples=uploadTrials.filter(t=>t.key===key).slice(-2).map(t=>t.sample),uploadRule=await jingsouBuildLearnedUploadRule({site:new URL(url).origin,triggerSelector:association.triggerSelector,inputSelector:selector,samples});
+ const name=$('uploadEngineName').value.trim(),url=uploadObservation?.entryUrl||target.url,selector=$('uploadSelector').value.trim(),boundDoc=doc,key=uploadTrialKey(),uploadFlow=currentUploadFlow(),association=uploadAssociation(),samples=uploadTrials.filter(t=>t.key===key).slice(-2).map(t=>t.sample),engineId='custom-'+crypto.randomUUID(),uploadRule=await jingsouBuildLearnedUploadRule({site:new URL(url).origin,triggerSelector:association.triggerSelector,inputSelector:selector,samples});
  if(!name||name.length>100)throw Error('请输入自定义搜图网站名称');
- if(!confirm('将 '+url+' 的已观察控件加入现有自定义搜图列表？今后仅在主动选择该引擎时使用。观察不是网站正式验收，不会自动上传或启用。'))return;
- await ResourceAdaptive.withCandidateReview(chrome.storage.local,navigator.locks,url,rule(),()=>jingsouRegisterLearnedUpload(chrome.storage.local,navigator.locks,{name,url,selector,id:'custom-'+crypto.randomUUID(),uploadRule,...(uploadFlow?{uploadFlow}:{}),verify:async()=>{
-  if(!promotionReady()||uploadTrialKey()!==key||doc!==boundDoc)return false;
-  if(uploadFlow?.resultRule.coverOrigins&&!await chrome.permissions.contains({origins:uploadFlow.resultRule.coverOrigins.map(o=>o+'/*')}))return false;
-  const rows=await read(ResourceCollector.extract,[target.url,uploadFlow?.resultRule||rule()],uploadFlow?.resultRule.coverOrigins||[]),covers=new Map(uploadObservation.stableCovers||[]);
-  if(doc!==boundDoc||!Array.isArray(rows)||rows.length>200||new Set(rows.filter(x=>!uploadFlow?.resultRule.cover||covers.get(x.url)===x.cover).map(x=>x.url).filter(x=>uploadFlow?uploadObservation.stableUrls?.includes(x):!uploadObservation.before.has(x))).size<2)return false;
-  await read(()=>location.href,[],uploadFlow?.resultRule.coverOrigins||[]);return doc===boundDoc;
- }}));
- $('uploadStatus').textContent='已登记到现有自定义搜图列表并回读；请在主面板主动勾选，真实网站仍需实机验收。';
+ const workflowCandidate=$('workflowJson')?.value.trim()?currentWorkflow():null,bindWorkflow=workflowCandidate?.pack.mode==='image'&&workflowCandidate.pack.version>=7;
+ if(bindWorkflow&&!uploadFlow?.resultRule)throw Error('要绑定八步图片行为链，必须先完成正式结果采集规则与上传流程');
+ if(bindWorkflow&&JSON.stringify(ResourceCollector.rule(uploadFlow.resultRule))!==JSON.stringify(ResourceCollector.rule(workflowCandidate.pack.rule)))throw Error('八步行为链的采集规则与上传执行器结果规则不一致，请先统一规则');
+ if(!confirm('将 '+url+' 的已观察控件加入现有自定义搜图列表？仅在主动选择该引擎时使用。若当前已有 V7 图片行为链，将先升级为绑定上传规则的 V8 修订。'))return;
+ await ResourceAdaptive.withCandidateReview(chrome.storage.local,navigator.locks,url,rule(),async()=>{
+  let workflowSource=null;
+  if(bindWorkflow){
+   const uploadRuleRef={engineId,ruleId:uploadRule.ruleId,revision:uploadRule.revision,sha256:uploadRule.sha256},bound=ResourceAdaptive.workflowDraft({...workflowCandidate.pack,version:8,formReplay:null,uploadRuleRef});
+   if(!bound.imageExecutionCandidate)throw Error('八步图片行为链尚有阻断：'+bound.reasons.join('；'));
+   const saved=await ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(bound.pack),workflowBase,new URL(url).origin);
+   workflowSource=saved.token;workflowBase=saved.token;$('workflowJson').value=JSON.stringify(bound.pack,null,2);showWorkflow(bound);
+  }
+  return jingsouRegisterLearnedUpload(chrome.storage.local,navigator.locks,{name,url,selector,id:engineId,uploadRule,...(workflowSource?{workflowSource}:{}),...(uploadFlow?{uploadFlow}:{}),verify:async()=>{
+   if(!promotionReady()||uploadTrialKey()!==key||doc!==boundDoc)return false;
+   if(uploadFlow?.resultRule.coverOrigins&&!await chrome.permissions.contains({origins:uploadFlow.resultRule.coverOrigins.map(o=>o+'/*')}))return false;
+   const rows=await read(ResourceCollector.extract,[target.url,uploadFlow?.resultRule||rule()],uploadFlow?.resultRule.coverOrigins||[]),covers=new Map(uploadObservation.stableCovers||[]);
+   if(doc!==boundDoc||!Array.isArray(rows)||rows.length>200||new Set(rows.filter(x=>!uploadFlow?.resultRule.cover||covers.get(x.url)===x.cover).map(x=>x.url).filter(x=>uploadFlow?uploadObservation.stableUrls?.includes(x):!uploadObservation.before.has(x))).size<2)return false;
+   await read(()=>location.href,[],uploadFlow?.resultRule.coverOrigins||[]);return doc===boundDoc;
+  }});
+ });
+ $('uploadStatus').textContent=bindWorkflow?'已登记并绑定 V8 八步图片行为链与当前上传规则；正式运行仍逐次核验规则身份、回执和页面状态。':'已登记为兼容旧版上传规则；尚未绑定 V8 八步行为链，仍需继续完成统一学习交接。';
 });
 if($('startScopedLearning')){
  const scopedPause=$('pauseScopedLearning');

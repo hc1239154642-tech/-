@@ -360,20 +360,25 @@ function jingsouLearnedUploadDefinition(url,selector,catalog=ENGINE_CATALOG){
   if(builtin)throw Error("内置反搜网站须沿现有专用适配器审核，不能以学习规则覆盖或绕过");
   return customReverseDefinition("assist",url,"",selector);
 }
-async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,verify,uploadFlow,uploadRule}){
-  if(typeof name!=="string"||!name.trim()||name.length>100||typeof id!=="string"||!/^custom-[a-z0-9-]{1,80}$/i.test(id)||typeof verify!=="function")throw Error("学习上传登记参数无效");
-  const base=jingsouLearnedUploadDefinition(url,selector);
-  const verifiedRule=uploadRule===undefined?null:await jingsouVerifyLearnedUploadRule(uploadRule,{site:new URL(url).origin,inputSelector:selector});
-  const definition=customReverseDefinition(base.mode,base.home,"",base.uploadSelector,uploadFlow,uploadRule);
-  return jingsouMutateCustomEngines(storage,locks,async saved=>{
-    if(saved.length>=300)throw Error("自定义引擎已达上限");
-    if([...ENGINE_CATALOG,...saved].some(e=>e?.id===id))throw Error("引擎身份冲突");
-    if(saved.some(e=>e?.category==="reverse"&&e.mode==="assist"&&e.home===definition.home))throw Error("此上传入口已登记，请在设置中核对原规则");
-    if(await verify()!==true)throw Error("双样本或目标文档核验未确认");
-    const row={id,name:name.trim(),category:"reverse",...definition};
-    if(!verifiedRule)return [...saved,{...row,uploadRuleStatus:'legacy-unversioned'}];
-    return [...saved,{...row,uploadRule:verifiedRule,uploadRuleHistory:[verifiedRule],uploadRuleStatus:'active',activeUploadRuleRevision:verifiedRule.revision,uploadRuleReceipt:{ruleId:verifiedRule.ruleId,revision:verifiedRule.revision,sha256:verifiedRule.sha256,acceptedAt:Date.now()}}];
-  });
+function jingsouNormalizeWorkflowSource(raw){
+ if(raw===undefined||raw===null)return null;
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!=='rev,sha256'||!Number.isSafeInteger(raw.rev)||raw.rev<1||typeof raw.sha256!=='string'||! /^[a-f0-9]{64}$/i.test(raw.sha256))throw Error("图片行为链修订引用无效");
+ return {rev:raw.rev,sha256:raw.sha256.toLowerCase()};
+}
+async function jingsouRegisterLearnedUpload(storage,locks,{name,url,selector,id,verify,uploadFlow,uploadRule,workflowSource}){
+ if(typeof name!=="string"||!name.trim()||name.length>100||typeof id!=="string"||!/^custom-[a-z0-9-]{1,80}$/i.test(id)||typeof verify!=="function")throw Error("学习上传登记参数无效");
+ const base=jingsouLearnedUploadDefinition(url,selector),verifiedRule=uploadRule===undefined?null:await jingsouVerifyLearnedUploadRule(uploadRule,{site:new URL(url).origin,inputSelector:selector}),source=jingsouNormalizeWorkflowSource(workflowSource);
+ if(source&&(!verifiedRule||!uploadFlow?.resultRule))throw Error("绑定八步行为链必须同时提供已核验上传规则和正式结果采集规则");
+ const definition=customReverseDefinition(base.mode,base.home,"",base.uploadSelector,uploadFlow,uploadRule);
+ return jingsouMutateCustomEngines(storage,locks,async saved=>{
+  if(saved.length>=300)throw Error("自定义引擎已达上限");
+  if([...ENGINE_CATALOG,...saved].some(e=>e?.id===id))throw Error("引擎身份冲突");
+  if(saved.some(e=>e?.category==="reverse"&&e.mode==="assist"&&e.home===definition.home))throw Error("此上传入口已登记，请在设置中核对原规则");
+  if(await verify()!==true)throw Error("双样本或目标文档核验未确认");
+  const row={id,name:name.trim(),category:"reverse",...definition,...(source?{workflowSource:source}:{})};
+  if(!verifiedRule)return [...saved,{...row,uploadRuleStatus:'legacy-unversioned'}];
+  return [...saved,{...row,uploadRule:verifiedRule,uploadRuleHistory:[verifiedRule],uploadRuleStatus:'active',activeUploadRuleRevision:verifiedRule.revision,uploadRuleReceipt:{ruleId:verifiedRule.ruleId,revision:verifiedRule.revision,sha256:verifiedRule.sha256,acceptedAt:Date.now()}}];
+ });
 }
 
 function customReverseSummary(response) {

@@ -171,5 +171,18 @@ async function trial(mode='ok',scrolling=false,payload=pack){
   const tampered=structuredClone(values[R.WORKFLOW_JOURNAL_KEY]);tampered.entries[0].pack.actionTrace.segments[0].events[0].kind='field';values[R.WORKFLOW_JOURNAL_KEY]=tampered;
   await A.rejects(R.formalWorkflowForm(storage,target,v7.template,v7.rule,'wood'));
  });
+ await t('V8 image workflow binds one saved eight-stage revision to the exact active learned upload rule and result collector',async()=>{
+ const trace=makeActionTrace('image'),markers=[{documentId:'document-1',kind:'upload',selector:'body > input:nth-of-type(1)',triggerSelector:'body > button:nth-of-type(1)'},{documentId:'document-1',kind:'results',selector:'body > main:nth-of-type(1)',triggerSelector:null}],imageNodes=[node(1,'upload',['upload'],null,'start'),node(2,'search',['results'],id(1),'upload-result-observed')],imageEvidence={format:'jingsou-page-chain-evidence',version:1,origin:site,exportedAt:at+10,nodeCount:2,nodes:imageNodes};
+ const imageRule={card:'article.card',title:'h2',link:'a',cover:'img'},engineId='custom-11111111-1111-4111-8111-111111111111',uploadRuleId='upload-rule-22222222-2222-4222-8222-222222222222',sha='a'.repeat(64),ref={engineId,ruleId:uploadRuleId,revision:1,sha256:sha};
+ const base={...v7,version:8,mode:'image',template:null,formReplay:null,rule:imageRule,evidence:imageEvidence,terminal:id(2),bindings:[],observations:[],actionTrace:trace,actionMarkers:markers,uploadRuleRef:ref};
+ const first=R.parseWorkflow(JSON.stringify({...base,stageVerdicts:uncertainVerdicts})),verdicts=Object.fromEntries(first.stages.map(stage=>{const event=stage.evidenceOptions.find(option=>option.source==='action-trace');return [stage.id,event?{verdict:'confirmed',node:event.id,reason:'人工核对图片行为事件'}:{verdict:'not-applicable',node:null,reason:'当前网站该步骤无独立动作'}];}));
+ const pack={...base,stageVerdicts:verdicts},review=R.parseWorkflow(JSON.stringify(pack));A.equal(review.imageExecutionCandidate,true);A.equal(review.projection,null);
+ const uploadRule={schemaVersion:1,ruleId:uploadRuleId,revision:1,sha256:sha,site,inputSelector:'body > input:nth-of-type(1)'},flow={version:1,steps:[],submitSelector:'body > button:nth-of-type(2)',resultRule:imageRule},engine={id:engineId,category:'reverse',home:site+'/',uploadSelector:uploadRule.inputSelector,uploadRule,uploadRuleStatus:'active',activeUploadRuleRevision:1,uploadRuleReceipt:{ruleId:uploadRuleId,revision:1,sha256:sha},uploadFlow:flow};
+ const values={},storage={get:async key=>({[key]:structuredClone(values[key])}),set:async change=>Object.assign(values,structuredClone(change))},locks={request:async(_key,fn)=>fn()};
+ const saved=await R.saveWorkflowRevision(storage,locks,JSON.stringify(pack),null,site),fence=await R.imageWorkflowExecutionFence(storage,site,saved.token,engine,uploadRule);A.equal(fence.revision,saved.rev);A.equal(await fence.isCurrent(),true);
+ await A.rejects(R.imageWorkflowExecutionFence(storage,site,saved.token,{...engine,id:'custom-33333333-3333-4333-8333-333333333333'},uploadRule),/身份不一致/);
+ await A.rejects(R.imageWorkflowExecutionFence(storage,site,saved.token,engine,{...uploadRule,revision:2}),/身份不一致/);
+ const changed={...pack,notes:{...pack.notes,recovery:'保留人工暂停，不执行副作用恢复'}};await R.saveWorkflowRevision(storage,locks,JSON.stringify(changed),saved.token,site);A.equal(await fence.isCurrent(),false);
+ });
  console.log('TOTAL',n,'PASS; actual workbench handlers and document fences, simulated Chrome');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -46,6 +46,8 @@ A.ok(s.includes("const advanced=$('learnerAdvancedTools')")&&s.includes("product
 A.ok(s.includes('actionTrace:trace')&&s.includes('actionMarkers:markers')&&s.includes('version:7'),'full action recording and markers are embedded into the V7 workflow revision');
 A.ok(s.includes("node.source==='action-trace'")&&s.includes('选择证据节点／录制事件'),'stage review can select exact recorded events as evidence');
 A.ok(s.includes('pack.actionTrace?7:6'),'stage verdict edits preserve the V7 evidence contract');
+A.ok(s.includes("version:8,formReplay:null,uploadRuleRef")&&s.includes("workflowSource=saved.token"),'image upload registration upgrades V7 evidence into a V8 rule bound to the verified upload adapter');
+A.ok(s.includes('imageExecutionCandidate')&&s.includes('saveWorkflowRevision'),'V8 registration requires a saved and validated image workflow revision');
 A.match(s,/getElementById\(link\.getAttribute\('href'\)\.slice\(1\)\)/);
 A.match(s,/learnerQuicknav\.querySelectorAll\('a'\)/);
 A.match(html,/id="learnerControlHint"/);
