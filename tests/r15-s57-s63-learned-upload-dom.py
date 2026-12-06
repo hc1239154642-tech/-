@@ -24,7 +24,7 @@ with sync_playwright() as p:
   page.locator('#markerKind').evaluate("e=>{const d=e.closest('details');if(d)d.open=true}")
   page.select_option('#markerKind','upload');page.click('#markFeature');page.wait_for_function("document.querySelector('#markerEvidence').textContent.includes('upload')")
   page.click('#useMarkedUpload');page.wait_for_function("document.querySelector('#uploadSelector').value==='#search'")
-  page.evaluate("document.querySelector('#uploadSelector').closest('details').open=true")
+  page.locator('#uploadSelector').evaluate("e=>{for(let p=e.parentElement;p;p=p.parentElement){if(p.tagName==='DETAILS')p.open=true;}}")
   page.locator('#uploadFile').set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':png})
   page.click('#testUpload')
   try: page.wait_for_function("!document.querySelector('#checkUpload').disabled")
