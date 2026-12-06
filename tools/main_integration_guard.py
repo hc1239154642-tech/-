@@ -377,7 +377,7 @@ AUTHORIZED = {
         'before': ('100644', '15bb65aea7c443259fecf671c208177012148627'),
         'after': ('100644', '515f8a843a6479a38748a833a527fe179a0cf17e'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', 'e62c8be3acd98f78f779109975e055c93a7f2a7c'),
+        'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
     },
     'tests/v3-alpha7-9.cjs': {
         'before': ('100644', 'a83d6f244f202f0a9c6404cd332337c22ea062bf'),
