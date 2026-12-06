@@ -127,6 +127,7 @@
 
 ### 当前 Git 快照
 - PR #100：Open / Draft / 未合并；base `main`。
+- 本次代码/测试证据快照为 HEAD `c8fff22a687699f0360ae1540d641f6366b7afa2`（Run 47533739022）；随后报告文档刷新提交 `3fe4081ead5e0aac7e111281840389eb57c38167`，仅改文档。当前 PR HEAD 和最新 Actions 结果每次会话均须实时查询，不沿用静态 SHA。
 - `integration/v4-convergence` HEAD：`c8fff22a687699f0360ae1540d641f6366b7afa2`；main：`225398c7beb6cdc11db7d733ac74ed1204566f1d`。
 - Manifest：4.0.0.28；MV3；204 个运行文件。
 - PR：1,280 commits ahead、0 behind；1,097 changed files（894 added、159 removed、40 modified、4 renamed）。

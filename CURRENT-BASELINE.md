@@ -9,11 +9,11 @@
 - 当前 PR：[#100](https://github.com/hc1239154642-tech/-/pull/100)，标题为 V4.0.0.28 TEST-ONLY 主分支集成。
 - 状态：Open / Draft，未合并。
 - 开发分支：`integration/v4-convergence`
-- 当前 HEAD：`c8fff22a687699f0360ae1540d641f6366b7afa2`
+- 本次代码/测试证据快照 HEAD：`c8fff22a687699f0360ae1540d641f6366b7afa2`（Run 47533739022 的测试对象）。随后报告文档提交：`3fe4081ead5e0aac7e111281840389eb57c38167`，只改文档、不改运行时代码。**当前 PR HEAD 不静态写死；每次对话必须实时查询。**
 - main：`225398c7beb6cdc11db7d733ac74ed1204566f1d`
 - PR base：`main`，base SHA 与 main 当前 HEAD 一致。
-- PR 比 main：ahead 1,280 / behind 0；1,097 个变更文件（894 added、159 removed、40 modified、4 renamed）。
-- PR HEAD Tree：`fbcafac85e09b508e24ee65fa31c831a12e7aa2a`
+- 代码/测试快照 c8fff 时 PR 比 main ahead 1,280 / behind 0；1,097 个变更文件（894 added、159 removed、40 modified、4 renamed）。后续文档提交会改变 ahead/commit 数，当前值每次实时查询。
+- 代码/测试快照 Tree：`fbcafac85e09b508e24ee65fa31c831a12e7aa2a`
 - Manifest：MV3，版本 `4.0.0.28`；204 个运行文件。
 - PR 描述记录：原 V4 源码 756/756 个原始 blob 与 mode 已保全；旧 main-only CI/dist 历史通过归档引用保留，未获准清理。语义继承、宿主、许可门禁仍未关闭。
 
