@@ -1,7 +1,7 @@
 # JingSou 当前唯一基线｜V4.0.0.28 TEST
 
 **核验日期：** 2026-12-06  
-**用途：** 新会话启动入口。每次对话必须先读取本文件、开发规则和本 HEAD 对应的收口报告，并执行本次相关的未完成事项；不是只读不做。
+**用途：** 当前动态产品基线快照；唯一会话入口为 docs/JingSou_会话启动与开发执行规则.md。每次新会话先读取唯一会话入口，再读取本文件、开发流程、活动验收台账与准入账本，并执行本次相关的未完成事项；不是只读不做。
 
 ## 1. 当前 Git 身份
 
@@ -56,7 +56,7 @@
 
 ## 5. 每次对话强制执行
 
-1. 读取 `docs/DEVELOPMENT-WORKFLOW.md` 和本文件。
+1. 读取 `docs/JingSou_会话启动与开发执行规则.md`（唯一入口），再读取本文件与 `docs/DEVELOPMENT-WORKFLOW.md`。
 2. 实时核对 main、当前开发分支、PR、Release、Commit SHA、Manifest、Tree 和最新 Actions。
 3. 读取与最新 HEAD 对应的六项收口报告、准入账本及最新失败日志/证据包。
 4. 不是只总结：执行本次目标对应的未完成工作；环境阻断时继续其他可执行事项。
@@ -70,3 +70,13 @@
 - 012 能力矩阵追加审计：104/104 正式目录记录的 `liveVerified=false`；26 条记录带 `regionCandidate=true`（Bing 16、Pinterest 10）；按 hostname 初步归并为 58 个主机名、22 个多 ID 主机组。hostname 归并不等于最终唯一站点数。
 - 005 追加实测：`.empty-state{display:grid}` 覆盖 Chromium `hidden` 默认规则，`hidden=true` 时计算样式仍为 grid；业务 CSS 尚未修改，待集中整改时修复。
 - 当前活动验收清单及全部 001–012 证据以 `docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md` 为准；实时 HEAD 和 Actions 必须重新查询。
+
+
+## 6. 会话入口与动态文件职责
+
+- 唯一会话启动规则：`docs/JingSou_会话启动与开发执行规则.md`。
+- 当前动态产品基线：本文件 `CURRENT-BASELINE.md`；每次会话实时更新 Git/PR/Actions 身份，不将历史 SHA 当作当前值。
+- 当前活动验收队列：`docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md`。
+- 详细开发执行规则：`docs/DEVELOPMENT-WORKFLOW.md`。
+- 主集成功能继承准入：`docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json`。
+- 旧《集成回归不通过.txt》不再承担启动职责；其中 PR #48 / `bdbcf786` 为历史检查点。当前活动任务按本文件和 001–012 台账核验，不恢复旧 22 项 BUG 清单。
