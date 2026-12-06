@@ -656,11 +656,14 @@ function openLearningNavigationTarget(element){
  }
  return true;
 }
-document.querySelector('.learner-quicknav')?.addEventListener('click',event=>{
+const learnerQuicknav=document.querySelector('.learner-quicknav');
+learnerQuicknav?.addEventListener('click',event=>{
  const link=event.target.closest('a[href^="#"]');
  if(!link)return;
  const target=document.getElementById(link.getAttribute('href').slice(1));
- if(!openLearningNavigationTarget(target))event.preventDefault();
+ if(!openLearningNavigationTarget(target)){event.preventDefault();return;}
+ learnerQuicknav.querySelectorAll('a').forEach(item=>item.removeAttribute('aria-current'));
+ link.setAttribute('aria-current','step');
 });
 controls();run(async()=>{await refresh();await openManualCandidateContext();await openGalleryContext();});
 })();
