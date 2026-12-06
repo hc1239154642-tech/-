@@ -19,6 +19,12 @@ AUTHORIZED = {
         'test': 'tests/build-archive-identity.py',
         'test_blob': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
     },
+    'tests/ad-original-python-dom.py': {
+        'before': ('100644', 'cc74d331f6c47bc5e8ad41756a64093ef796a925'),
+        'after': ('100644', '2a8f465e44cd2131ff627fa17959acb422b17440'),
+        'test': 'tests/ad-original-python-dom.py',
+        'test_blob': ('100644', '2a8f465e44cd2131ff627fa17959acb422b17440'),
+    },
     'tests/build-archive-identity.py': {
         'before': ('100644', '9fe7551c71498db45f1090cf84182c038ad1484f'),
         'after': ('100644', '26edbc3b407ac9f9d0b248b5b2d2f46bab78ddba'),
@@ -345,15 +351,15 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '1a4304a8e90cf7073de449a9ba9b5743dd97764d'),
-        'test': 'tests/main-v4-product-scoped-pause.cjs',
-        'test_blob': ('100644', '07ab605217cee55cdc305896c9776d34aba3f534'),
+        'after': ('100644', '23479d8ecc7dbdfd25b9074b7e1931e97ef6ee9d'),
+        'test': 'tests/main-v4-learner-navigation.cjs',
+        'test_blob': ('100644', '8c7d130004184e6dc9979fc210387b732fb13e7f'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
-        'after': ('100644', '6d557158b105822e9ffb6ef9ca6e3f3aca503201'),
-        'test': 'tests/main-v4-product-marker-integrity-dom.py',
-        'test_blob': ('100644', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'),
+        'after': ('100644', 'd3f186f2c53e57098550444fcad80628c050cfd0'),
+        'test': 'tests/main-v4-learner-navigation.cjs',
+        'test_blob': ('100644', '8c7d130004184e6dc9979fc210387b732fb13e7f'),
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
@@ -391,6 +397,12 @@ AUTHORIZED = {
         'test': 'tests/main-v4-collection-gallery-joint.cjs',
         'test_blob': ('100644', 'f8a68ae9e5254f38efe3b50fe116e30d883468ad'),
     },
+    'tests/r15-s57-s63-learned-upload-dom.py': {
+        'before': ('100644', '05284d32090c9531de0a523148ed80e96e6460d8'),
+        'after': ('100644', '4e364fae3ca6c86892aa746e091794788511a141'),
+        'test': 'tests/ad-original-python-dom.py',
+        'test_blob': ('100644', '2a8f465e44cd2131ff627fa17959acb422b17440'),
+    },
     'tests/r15-s57-s63-unified.cjs': {
         'before': ('100644', 'cae5d00e36e1b431bc5fd1107d291fef8f453263'),
         'after': ('100644', '1d5ca78c836a44823eb428421fd043f910151004'),
@@ -403,17 +415,23 @@ AUTHORIZED = {
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
     },
+    'options.html': {
+        'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
+        'after': ('100644', 'd9ed862c0616760cffbdef3b92c85f90f487107c'),
+        'test': 'tests/main-v4-group-registry-product-dom.py',
+        'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
+    },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '65b9524499019c172e57e2f0bed008d689adffa9'),
+        'after': ('100644', '2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', 'e62c8be3acd98f78f779109975e055c93a7f2a7c'),
+        'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
-        'after': ('100644', '09b7b4e61a622c8d5c3a3503e8403111e18bf77d'),
+        'after': ('100644', 'f36ed9c0defbc5c5dceec9e73fc8dd7dac791b43'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
-        'test_blob': ('100644', 'e62c8be3acd98f78f779109975e055c93a7f2a7c'),
+        'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
     },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
@@ -450,6 +468,12 @@ AUTHORIZED = {
         'after': ('100644', 'cdc1e2a430bc7af0e8a1b7f9562750c377326936'),
         'test': 'tests/m149-host-acceptance-ledger-validator.py',
         'test_blob': ('100644', 'cdc1e2a430bc7af0e8a1b7f9562750c377326936'),
+    },
+    'gallery.css': {
+        'before': ('100644', '2209ebc47d13707142dc6711de901517bd6563e1'),
+        'after': ('100644', '107594e37a4fc2fc84f7881b1358a78b16365d7b'),
+        'test': 'tests/main-v4-product-hd-context-dom.py',
+        'test_blob': ('100644', '0fee7e921926500b27f0ee93c54e5e2448b234b1'),
     },
     'gallery.html': {
         'before': ('100644', '18a53209e642dc51c5969b5c7725f5920c826e69'),
@@ -537,9 +561,9 @@ AUTHORIZED = {
     },
     'resource/learner.css': {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
-        'after': ('100644', '1c0312dc6a93cea97e958df0c1583633044503e1'),
-        'test': 'tests/main-v4-learner-toolbar-dom.py',
-        'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
+        'after': ('100644', '2936e10b2ec49c36a91de5dcdcff66f0dbc26859'),
+        'test': 'tests/main-v4-learner-stage-layout-dom.py',
+        'test_blob': ('100644', '40a8b84c5b7b9d4a6841eac1245cf5dd061369a8'),
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
