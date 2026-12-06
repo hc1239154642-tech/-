@@ -99,10 +99,10 @@ function workflowObservations(raw,path,bindings,now=Date.now()){
 }
 function workflowObservationSummary(row){const a=row.before.receipt,b=row.after.receipt;return {modalOpened:!a.modal&&b.modal,modalClosed:a.modal&&!b.modal,busyAppeared:!a.busy&&b.busy,busyCleared:a.busy&&!b.busy,alertPresent:b.alert,resultControlObserved:b.controls.some(x=>x.feature==='results'&&x.state==='structural-match'),verdict:row.verdict};}
 const STAGE_VERDICTS=['confirmed','not-applicable','rejected','uncertain','missing'];
-function workflowStageEvidenceOptions(stage,path,bindings,observations){
+function workflowStageEvidenceOptions(stage,path,bindings,observations,actionInference=null){
  const observed=new Set(observations.flatMap(row=>{const summary=workflowObservationSummary(row);if(stage==='popup'&&(summary.modalOpened||summary.modalClosed))return [row.after.node];if(stage==='submit'&&(summary.busyAppeared||summary.busyCleared))return [row.after.node];if(stage==='recovery'&&row.verdict==='expected'&&(summary.busyCleared||summary.modalClosed))return [row.after.node];return [];}));
  const has=(node,feature)=>node.features.includes(feature)||bindings.some(b=>b.node===node.id&&b.feature===feature);
- return path.filter(node=>{
+ const pageOptions=path.filter(node=>{
   if(!node||node.truncated||node.transitionEvidenceVersion!==1)return false;
   if(stage==='entry')return has(node,'search')||has(node,'upload');
   if(stage==='popup')return observed.has(node.id)||node.transition==='spa-state-observed';
@@ -113,7 +113,12 @@ function workflowStageEvidenceOptions(stage,path,bindings,observations){
   if(stage==='original')return has(node,'image')||has(node,'detail');
   if(stage==='recovery')return observed.has(node.id)||node.transition==='manual-navigation';
   return false;
- }).map(node=>({id:node.id,role:node.role,transition:node.transition}));
+ }).map(node=>({id:node.id,role:node.role,transition:node.transition,source:'page-chain'}));
+ // Action events are evidence references only. They never become replay commands.
+ const actionOptions=(actionInference?.stages?.[stage]||[]).filter(row=>typeof row.eventId==='string').map(row=>({
+  id:'action:'+row.eventId,role:'action-event',transition:row.action,source:'action-trace',document:row.document,step:row.step
+ }));
+ return [...pageOptions,...actionOptions];
 }
 function workflowStageVerdicts(raw,evidenceOptions){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==[...WORKFLOW_STAGES].sort().join(','))throw Error('八步人工判定结构无效');
@@ -121,10 +126,16 @@ function workflowStageVerdicts(raw,evidenceOptions){
 }
 function workflowDraft(raw,now=Date.now()){
  const C=root.ResourceCollector||require('./collector.js'),B=root.JingSouBookmarks||require('../bookmark-import.js'),H=root.ResourceHub||require('./core.js');
- if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==(raw.version>=6?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,stageVerdicts,template,terminal,version':raw.version>=4?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw.version===3?'bindings,evidence,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw.version===2?'bindings,evidence,format,mode,notes,previousRule,rule,site,template,terminal,version':'evidence,format,mode,notes,previousRule,rule,site,template,terminal,version')||raw.format!==WORKFLOW_FORMAT||![1,2,3,4,5,6].includes(raw.version)||!['keyword','image'].includes(raw.mode))throw Error('行为链规则格式无效');
+ const expectedKeys=raw?.version>=7?'actionMarkers,actionTrace,bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,stageVerdicts,template,terminal,version':raw?.version>=6?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,stageVerdicts,template,terminal,version':raw?.version>=4?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw?.version===3?'bindings,evidence,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw?.version===2?'bindings,evidence,format,mode,notes,previousRule,rule,site,template,terminal,version':'evidence,format,mode,notes,previousRule,rule,site,template,terminal,version';
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==expectedKeys||raw.format!==WORKFLOW_FORMAT||![1,2,3,4,5,6,7].includes(raw.version)||!['keyword','image'].includes(raw.mode))throw Error('行为链规则格式无效');
+ if(raw.version>=4&&raw.mode==='image'&&raw.version<7)throw Error('图片行为链需要 V7 统一录制证据契约');
  const p=C.readPageChainEvidence(JSON.stringify(raw.evidence),now),site=origin(raw.site);if(site!==raw.site||site!==p.origin)throw Error('行为链规则与观察来源不一致');
+ const actionTrace=raw.version>=7?validateActionSnapshot(raw.actionTrace):null;
+ const actionMarkers=raw.version>=7?validateActionMarkers(raw.actionMarkers,actionTrace):[];
+ if(actionTrace&&actionTrace.site!==site)throw Error('统一动作录制与行为链网站来源不一致');
+ const actionInference=actionTrace?inferActionChain(actionTrace,actionMarkers):null;
  const path=workflowPath(p,raw.terminal),bindings=raw.version>=2?workflowBindings(raw.bindings,path):[],observations=raw.version>=3?workflowObservations(raw.observations,path,bindings,now):[];
- const evidenceOptions=new Map(WORKFLOW_STAGES.map(stage=>[stage,workflowStageEvidenceOptions(stage,path,bindings,observations)]));
+ const evidenceOptions=new Map(WORKFLOW_STAGES.map(stage=>[stage,workflowStageEvidenceOptions(stage,path,bindings,observations,actionInference)]));
  const stageVerdicts=raw.version>=6?workflowStageVerdicts(raw.stageVerdicts,evidenceOptions):null;
  // Never combine disconnected branches to claim a complete workflow.
  if(!raw.notes||typeof raw.notes!=='object'||Array.isArray(raw.notes)||Object.keys(raw.notes).sort().join(',')!==[...WORKFLOW_STAGES].sort().join(',')||WORKFLOW_STAGES.some(k=>typeof raw.notes[k]!=='string'||raw.notes[k].length>400||/[\x00-\x08\x0b-\x1f\x7f]/.test(raw.notes[k])))throw Error('八步人工说明无效');
@@ -138,6 +149,10 @@ function workflowDraft(raw,now=Date.now()){
  const submit=path.findIndex((n,i)=>i>0&&clean(n)&&clean(path[i-1])&&n.transition===transition&&path[i-1].features.includes(feature));
  const result=submit<0?-1:path.findIndex((n,i)=>i>=submit&&clean(n)&&n.role==='search'&&n.features.includes('results')&&path.slice(submit+1,i+1).every(x=>clean(x)&&x.transition==='spa-state-observed'&&x.role==='search'));
  const pagination=result<0?-1:path.findIndex((n,i)=>i>result&&clean(n)&&clean(path[i-1])&&n.transition==='pagination-observed'&&n.features.includes('results')&&path.slice(result+1,i+1).every(x=>clean(x)&&x.role==='search'&&['spa-state-observed','pagination-observed'].includes(x.transition)));
+ const actionSubmit=actionInference?.actions.findIndex(row=>raw.mode==='keyword'?['submit','submit-trigger'].includes(row.kind):['file','submit-trigger'].includes(row.kind))??-1;
+ const actionResult=actionSubmit<0?-1:actionInference.actions.findIndex((row,index)=>index>actionSubmit&&['result-container','result-card','result-title','result-link'].includes(row.kind));
+ const observedSubmit=submit>=0||actionSubmit>=0,observedResult=result>=0||actionResult>=0;
+ const observedPagination=pagination>=0||!!actionInference?.stages?.pagination?.length;
  // A V6 stage can be marked inapplicable only if the deployed rule
  // would never execute that step. Preserve incomplete drafts for review.
  const requiredReviews=new Set(['entry','submit','success','collect']);
@@ -145,20 +160,23 @@ function workflowDraft(raw,now=Date.now()){
  if(rule?.pagination||rule?.scrollPlan)requiredReviews.add('pagination');
  if(rule?.publisherImageLimit)requiredReviews.add('original');
  const stages=[
-  {id:'entry',state:submit>=0?'observed':'pending'},
+  {id:'entry',state:observedSubmit?'observed':'pending'},
   {id:'popup',state:'manual-review'},
-  {id:'submit',state:submit>=0?'observed':'pending'},
-  {id:'success',state:result>=0?'observed':'pending'},
-  {id:'collect',state:result>=0&&rule?'candidate':'pending'},
+  {id:'submit',state:observedSubmit?'observed':'pending'},
+  {id:'success',state:observedResult?'observed':'pending'},
+  {id:'collect',state:observedResult&&rule?'candidate':'pending'},
   {id:'pagination',state:'manual-review'},
   {id:'original',state:'manual-review'},
   {id:'recovery',state:'pause-manual-review'}
  ].map(stage=>{const options=evidenceOptions.get(stage.id),verdict=stageVerdicts?.[stage.id]||{verdict:'unreviewed',node:null,reason:''};return {...stage,manualVerdict:verdict.verdict,evidenceNode:verdict.node,machineObserved:options.length>0,inferredCandidate:['observed','candidate'].includes(stage.state),missingEvidence:verdict.verdict!=='confirmed'&&(requiredReviews.has(stage.id)||verdict.verdict!=='not-applicable'),evidenceOptions:options};});
- const reasons=[];if(observations.some(x=>x.verdict!=='expected'))reasons.push('存在异常或未确认的人工操作观察，须修订并重新核验');if(stageVerdicts)for(const stage of stages){if(stage.missingEvidence)reasons.push('八步 '+stage.id+(requiredReviews.has(stage.id)?' 是此规则执行的必需步骤，须绑定证据并人工确认':' 尚未完成人工确认'));}if(raw.mode!=='keyword')reasons.push('图片上传不能由此规则包自动执行');if(!template)reasons.push('缺少同源 GET 模板');if(!rule)reasons.push('缺少采集规则');if(submit<0||result<0)reasons.push('缺少同一行为链中的提交及结果观察');if(rule?.pagination&&pagination<0)reasons.push('缺少提交后分页观察');
+ const reasons=[];if(observations.some(x=>x.verdict!=='expected'))reasons.push('存在异常或未确认的人工操作观察，须修订并重新核验');if(stageVerdicts)for(const stage of stages){if(stage.missingEvidence)reasons.push('八步 '+stage.id+(requiredReviews.has(stage.id)?' 是此规则执行的必需步骤，须绑定证据并人工确认':' 尚未完成人工确认'));}
+ if(actionTrace&&(actionTrace.state!=='stopped'||actionTrace.segments.some(segment=>!segment.complete)))reasons.push('统一动作录制未完整结束或存在未确认文档，不能作为规则核验依据');
+ if(raw.mode==='image')reasons.push('图片上传行为已保存；正式执行仍须通过现有学习上传规则与上传回执核验，当前不生成图片执行投影');
+ if(raw.mode==='keyword'&&!template)reasons.push('缺少同源 GET 模板');if(!rule)reasons.push('缺少采集规则');if(!observedSubmit||!observedResult)reasons.push('缺少同一行为链中的提交及结果观察');if(rule?.pagination&&!observedPagination)reasons.push('缺少提交后的分页观察');
  // V4 GET / V5 POST are explicit candidates, not imported approvals.
  // POST permits only the keyword. GET may include one reviewed numeric page field.
  let formReplay=null;
- if(raw.version>=4){
+ if(raw.version>=4&&raw.mode==='keyword'&&(raw.version<7||raw.formReplay!==null)){
   const f=raw.formReplay,contractKeys=raw.version>=5?['actionUrl','entryUrl','method','node']:['entryUrl','node'];if(f&&Object.hasOwn(f,'disclosure'))contractKeys.push('disclosure');if(!f||Object.keys(f).sort().join(',')!==contractKeys.sort().join(',')||raw.mode!=='keyword'||!template||submit<1||f.node!==path[submit-1].id)throw Error('V4 表单入口必须对应已观察的关键词提交前节点');
   const u=new URL(f.entryUrl),dest=new URL(template.replace('{query}','JINGSOU_WORKFLOW_QUERY'));
   const safePath=x=>!/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(x.pathname));
@@ -184,15 +202,16 @@ function workflowDraft(raw,now=Date.now()){
   }else if(raw.version>=6)throw Error('V6 表单方法仅允许已核验的 GET 或 POST');else formReplay={entryUrl:u.href,node:f.node};
   if(disclosure)formReplay.disclosure=disclosure;
  }
- if(raw.version>=4&&raw.version<6&&raw.formReplay===null)throw Error('V4/V5 规则包必须包含已观察表单入口');if(raw.version>=6&&!formReplay)reasons.push('缺少同源表单入口人工确认');
- if(rule?.searchReceipt&&!formReplay)reasons.push('搜索回执须随正式表单行为链部署');
- if(rule?.pagination?.nextSelector&&!formReplay)reasons.push('下一页链接核验须随正式表单行为链部署');
- if(rule?.publisherImageLimit&&!formReplay)reasons.push('来源图片核验须随正式表单行为链部署');
+ if(raw.mode==='keyword'&&raw.version>=4&&raw.version<6&&raw.formReplay===null)throw Error('V4/V5 规则包必须包含已观察表单入口');if(raw.mode==='keyword'&&raw.version>=6&&!formReplay)reasons.push('缺少同源表单入口人工确认');
+ if(raw.mode==='keyword'&&rule?.searchReceipt&&!formReplay)reasons.push('搜索回执须随正式表单行为链部署');
+ if(raw.mode==='keyword'&&rule?.pagination?.nextSelector&&!formReplay)reasons.push('下一页链接核验须随正式表单行为链部署');
+ if(raw.mode==='keyword'&&rule?.publisherImageLimit&&!formReplay)reasons.push('来源图片核验须随正式表单行为链部署');
+ if(raw.version>=7&&raw.mode==='image'&&raw.formReplay!==null)throw Error('图片上传行为不得伪装为关键词表单');
  const paginationReview=reasons.length?null:rule?.pagination?{
   kind:'numeric',pages:rule.pagination.pages,keywords:formReplay?2:1,nextSelector:rule.pagination.nextSelector||null
  }:rule?.scrollPlan?{kind:'scroll',...rule.scrollPlan,keywords:2}:null;
  if(paginationReview)stages.find(stage=>stage.id==='pagination').state='candidate';
- const publisherImageCandidate=!!(rule?.publisherImageLimit&&formReplay&&!reasons.length);
+ const publisherImageCandidate=!!(raw.mode==='keyword'&&rule?.publisherImageLimit&&formReplay&&!reasons.length);
  if(publisherImageCandidate)stages.find(stage=>stage.id==='original').state='candidate';
  const refs=(ids,kinds)=>bindings.filter(b=>ids.includes(b.node)&&kinds.includes(b.feature));
  const entryIds=submit>0?[path[submit-1].id]:[],resultIds=result>=0?[path[result].id]:[],pageIds=pagination>=0?[path[pagination-1].id]:[],detailIds=path.filter(n=>clean(n)&&n.role==='detail').map(n=>n.id);
@@ -205,7 +224,7 @@ function workflowDraft(raw,now=Date.now()){
  {stage:'pagination',action:paginationReview?.kind==='scroll'?'bounded-scroll':paginationReview?.nextSelector?'verify-next-link-and-numeric-pages':rule?.pagination?'bounded-numeric-pages':'review-pagination',refs:refs(pageIds,['pagination']),execution:paginationReview?'existing-verifier':'manual-review'},
  {stage:'original',action:publisherImageCandidate?'verify-publisher-image':'review-detail-image',refs:refs(detailIds,['image','detail']),execution:publisherImageCandidate?'existing-verifier':'manual-review'},
  {stage:'recovery',action:'pause-manual-review',execution:'manual-review'}];
- return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version>=3?{observations}:{}),...(stageVerdicts?{stageVerdicts}:{}),...(raw.version>=4?{formReplay:formReplay||null}:{})},stages,operations,paginationReview,observations:observations.map(workflowObservationSummary),reasons,projection:reasons.length?null:formReplay?.method==='POST'?'keyword-post-collection':'keyword-get-collection',liveVerified:false};
+ return {pack:{format:WORKFLOW_FORMAT,version:raw.version,site,mode:raw.mode,template,rule,previousRule,evidence:p,terminal:raw.terminal,notes:Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,raw.notes[k]])),...(raw.version>=2?{bindings}:{}),...(raw.version>=3?{observations}:{}),...(stageVerdicts?{stageVerdicts}:{}),...(raw.version>=4?{formReplay:formReplay||null}:{}),...(raw.version>=7?{actionTrace,actionMarkers}:{})},stages,operations,paginationReview,observations:observations.map(workflowObservationSummary),actionTraceReview:actionInference?.stageReview||null,reasons,projection:reasons.length?null:formReplay?.method==='POST'?'keyword-post-collection':'keyword-get-collection',liveVerified:false};
 }
 // Derived, ordered review of the selected path. Never grants replay rights.
 function workflowEdgeReview(review){
@@ -348,7 +367,7 @@ function actionChainStageReview(stages){
 }
 function inferActionChain(chain,markerReview=[]){
  const stages=Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,[]])),actions=[];let previous=null;
- for(const [i,s] of chain.segments.entries()){previous=null;for(const e of s.events){const a={step:actions.length+1,document:i+1,...e,requiresHumanReview:true};actions.push(a);if(e.kind==='pause-gap'){previous=null;continue;}const add=(k,h)=>stages[k].push({step:a.step,document:a.document,selector:a.selector,action:h,state:'recorded-candidate'});
+ for(const [i,s] of chain.segments.entries()){previous=null;for(const e of s.events){const a={step:actions.length+1,document:i+1,...e,requiresHumanReview:true};actions.push(a);if(e.kind==='pause-gap'){previous=null;continue;}const add=(k,h)=>stages[k].push({step:a.step,document:a.document,eventId:a.eventId,selector:a.selector,action:h,state:'recorded-candidate'});
  if(['click','open-trigger','search-control','upload-control'].includes(e.kind))add('entry',e.kind+'-candidate');if(e.kind==='modal-opened'||e.kind==='modal-closed')add('popup',e.kind);else if(previous&&!previous.signals.modal&&e.signals.modal)add('popup','modal-observed-after-prior-action');if(['field','choice','select-choice','check-choice','file','submit','submit-trigger'].includes(e.kind))add('submit',e.kind);if(e.kind==='result-container'){add('collect','repeated-card-container-candidate');add('success','result-structure-not-success-proof');}if(['result-card','result-title','result-link','result-cover','result-no-cover'].includes(e.kind))add('collect',e.kind+'-candidate');if(e.kind==='route')add('success','same-origin-route-change-not-success-proof');if(e.kind==='pagination'||e.kind==='scroll'||e.kind==='next-control')add('pagination',e.kind);if(['link','image-candidate','download-link'].includes(e.kind))add('original','link-or-image-needs-source-review');if(e.kind==='alert-cleared')add('recovery','alert-cleared-not-recovery-proof');if(e.signals.alert||['unsupported','alert-present'].includes(e.kind))add('recovery','inspect-alert-or-unsupported');if(e.kind==='busy-started')add('success','busy-started-not-success-proof');if(e.kind==='busy-ended'||previous?.signals.busy&&!e.signals.busy)add('success','busy-cleared-not-success-proof');previous=e;}}
  const stageReview=actionChainStageReview(stages);
  const notes=Object.fromEntries(WORKFLOW_STAGES.map(k=>[k,stages[k].length?stages[k].map(x=>x.step+':'+x.action+'('+x.state+')').join('；').slice(0,400):'尚无对应观察证据，需人工补充与核验']));
@@ -383,7 +402,7 @@ function inferActionChain(chain,markerReview=[]){
 function inferUploadDraft(actions,chain){
  const files=actions.filter(a=>a.kind==='file');if(files.length!==1)return {ready:false,editable:false,reasons:['需要唯一实际文件选择观察'],selector:null,plan:null};const file=files[0],before=actions.filter(a=>a.step<file.step),after=actions.filter(a=>a.step>file.step),blocked=[],required=[],steps=[];
  if(chain.segments.length!==1||!chain.segments[0].complete||chain.segments[0].end!=='stopped'||chain.state!=='stopped'||actions.some(a=>a.kind==='route'||a.kind==='pause-gap'))blocked.push('跨文档、路由变化、录制暂停或不完整记录不得转换为同文档上传草稿');
- const passive=new Set(['search-control','upload-control','next-control','image-candidate','result-container','result-card','result-title','result-link','result-cover','result-no-cover','modal-opened','modal-closed','busy-started','busy-ended','alert-cleared','result-changed']);
+ const passive=new Set(['search-control','upload-control','next-control','image-candidate','result-container','result-card','result-title','result-link','result-cover','result-no-cover','modal-opened','modal-closed','busy-started','busy-ended','alert-present','alert-cleared','pagination','scroll','result-changed']);
  for(const a of before){if(passive.has(a.kind))continue;if(a.kind==='open-trigger'){const next=before.find(x=>x.step>a.step&&!passive.has(x.kind))||file;const expect=next.selector;if(!expect||expect===a.selector)blocked.push('展开后的控件需人工明确');steps.push({kind:'open',selector:a.selector,expect});}else if(['field','select-choice','check-choice'].includes(a.kind)){const [kind,key]=({field:['text','value'],'select-choice':['select','index'],'check-choice':['check','checked']})[a.kind];steps.push({kind,selector:a.selector,[key]:null});required.push({step:steps.length,kind,key,selector:a.selector});}else blocked.push('有无法自动映射的前置动作 '+a.kind);}
  const active=after.filter(a=>!passive.has(a.kind)),submits=active.filter(a=>a.kind==='submit-trigger');if(active.some(a=>!['submit-trigger','submit'].includes(a.kind))||submits.length>1||active.filter(a=>a.kind==='submit').length>1||active.some(a=>a.kind==='submit')&&!submits.length)blocked.push('上传后的提交序列需要人工核对');if(steps.length>8||new Set(steps.map(s=>s.selector)).size!==steps.length||steps.some(s=>!s.selector||s.selector===file.selector)||submits.some(s=>s.selector===file.selector||steps.some(x=>x.selector===s.selector))||!steps.length&&!submits.length)blocked.push('操作序列不满足现有复杂上传规则边界');
  // Null placeholders are deliberately rejected by the existing production normalizer.
