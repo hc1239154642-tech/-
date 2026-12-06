@@ -7,7 +7,14 @@ let n=0;function t(name,fn){fn();console.log('PASS',++n,name);}
 const tabs=[...popup.matchAll(/class="tab[^"]*" data-tab="([^"]+)"/g)].map(x=>x[1]);
 t('four product panels remain peers in the work view',()=>A.deepEqual(tabs,['reverse','keyword','resource','lab']));
 t('four panel tabs fit one row rather than wrapping to a second row',()=>A.ok(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))')));
-t('resource panel has its own product identity',()=>{A.match(hub,/<header class="resource-workspace-header">/);A.match(hub,/JINGSOU \/ RESOURCE WORKSPACE/);A.match(hub,/resource-workspace-nav/);for(const id of ['bookmarkPanel','resourceSearch','rules','collectRules','historyArchivePanel','resources']){A.ok(hub.includes('href="#'+id+'"'));A.ok(hub.includes('id="'+id+'"'));}});
+t('resource panel has its own product identity and five separated work areas',()=>{
+ A.match(hub,/<header class="resource-workspace-header">/);A.match(hub,/JINGSOU \/ RESOURCE WORKSPACE/);A.match(hub,/resource-workspace-nav/);
+ for(const id of ['bookmarkPanel','resourceSearch','rules','collectRules','historyArchivePanel','resources','photoEvidencePanel'])A.ok(hub.includes('id="'+id+'"'));
+ for(const tab of ['search','library','history','sites','advanced'])A.ok(hub.includes('data-workspace-tab="'+tab+'"'));
+ const panelOf=id=>{const i=hub.indexOf('id="'+id+'"');const before=hub.slice(0,i);const panels=[...before.matchAll(/<section[^>]*id="([^"]+)"[^>]*data-workspace-panel="([^"]+)"/g)];return panels.at(-1)?.[1]||null;};
+ A.equal(panelOf('rules'),'workspaceSitesPanel');A.equal(panelOf('collectRules'),'workspaceAdvancedPanel');A.equal(panelOf('historyArchivePanel'),'workspaceHistoryPanel');A.equal(panelOf('resources'),'workspaceLibraryPanel');A.equal(panelOf('photoEvidencePanel'),'workspaceEvidencePanel');
+ A.ok(hub.includes('id="toggleAdvancedMode"'));A.ok(hub.includes('id="workspaceSearchPanel"'));A.ok(hub.includes('id="workspaceLibraryPanel"'));
+});
 t('visual lab is no longer mislabeled as the resource workbench',()=>{A.match(lab,/<h1>全球视觉搜索实验室<\/h1>/);A.doesNotMatch(lab,/原有104项引擎保持不变/);});
 t('research lab loads the canonical 50-entry candidate registry before its controller',()=>{const order=['catalog.js','expansion.js','../../visual-v4/candidates.js','lab.js'].map(x=>researchLab.indexOf(x));A.ok(order.every(x=>x>=0));A.ok(order.every((x,i)=>i===0||order[i-1]<x));A.ok(researchLabJs.includes('V4CandidatesN.catalog(globalThis.V4VisualCandidates,globalThis.V4Expansion)'));});
 t('research lab uses the full catalogue for manual handoff and semantic prompt',()=>{A.ok(researchLabJs.includes('ex.handoff(catalog,x.id)'));A.ok(researchLabJs.includes('ex.prompt($(\'handoff\').value,$(\'goal\').value,catalog)'));});
