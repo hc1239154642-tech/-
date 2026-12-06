@@ -277,7 +277,6 @@ with sync_playwright() as p:
  assert page.evaluate('new Set(scrollAdvances).size===2&&collectRules["0"].scrollPlan.steps===1')
  print('PASS workflow deployment persists scroll only after both result documents grow')
  page.evaluate("$('scrollCollect').checked=true")
- before_created=page.evaluate('created')
  before=page.evaluate('submits')
  assert '已保存本次结果' in collect('unified-scroll','collectFormalSearch'),page.locator('#status').text_content()
  assert page.evaluate('fixture.resourceHubAlphaV1.collection.batches[0].items.length===3&&scrollAdvances.length===3')
@@ -299,15 +298,16 @@ with sync_playwright() as p:
  assert page.get_by_role('button',name='核验来源图片').count()>=1
  button=page.get_by_role('button',name='核验来源图片').first
  button_context=button.evaluate("b=>({articleText:b.closest('article')?.innerText,links:[...(b.closest('article')?.querySelectorAll('a')||[])].map(a=>a.href)})")
+ before_created=page.evaluate('created')
  before=page.evaluate('submits')
  button.click();page.wait_for_function('!busy')
  assert page.get_by_role('link',name='查看来源声明图片').count()==1
  assert page.get_by_text('原图身份未确认',exact=False).count()==1
  diagnostic=page.evaluate('(expected)=>({imageReads,submits,expected,created,tabs:tabs.map(t=>({id:t.id,url:t.url})),status:document.querySelector("#status")?.textContent,articleCount:document.querySelectorAll("#resources article").length})',before)
  print('SOURCE_IMAGE_VERIFY_DIAGNOSTICS',json.dumps({'button':button_context,'state':diagnostic},ensure_ascii=False),flush=True)
-  # Two byte reads for the initial proof, then two more for the commit-time recheck.
-  assert diagnostic['imageReads']==4 and diagnostic['submits']==before,diagnostic
-  assert diagnostic['created']==before_created+1 and diagnostic['tabs'][-1]['url']==button_context['links'][0],diagnostic
+ # Two byte reads for the initial proof, then two more for the commit-time recheck.
+ assert diagnostic['imageReads']==4 and diagnostic['submits']==before,diagnostic
+ assert diagnostic['created']==before_created+1 and diagnostic['tabs'][-1]['url']==button_context['links'][0],diagnostic
  assert page.evaluate('''()=>{const saved=fixture.resourceHubAlphaV1.collection,b=saved.batches[0],x=b.items[0],e=x.publisherImage;
   if(e?.sourcePage!==x.url||e.sha256!=='a'.repeat(64)||e.originalVerified!==false||b.items.slice(1).some(i=>i.publisherImage))return false;
   const corrupt=structuredClone(saved);corrupt.batches[0].items[0].publisherImage.sourcePage='https://example.org/other';

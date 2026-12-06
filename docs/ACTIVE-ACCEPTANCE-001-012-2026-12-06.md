@@ -758,3 +758,9 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 四次 descriptor 读取是当前设计要求，不是过量调用：`verifyPublisherImage()` 初次独立字节核验读取两次；`commit(...,beforeWrite=recheck)` 在持锁写入前调用 `recheckPublisherImage()`，重新完整核验两次，防止初次核验与持久化之间来源图片被替换。源码 `resource/hub.js:1049-1053` 与 `resource/scoped-learning.js:recheckPublisherImage` 明确形成该调用链。
 - 修正测试：期待 `imageReads===4`；分别断言 `submits` 未增加、只创建一个来源详情 tab 且 URL 与当前卡片来源链接完全一致；保留记录绑定、SHA-256、尺寸、未认证状态及损坏凭据拒绝断言。没有降低读取次数，也没有修改产品源码。
 - 本轮正式 GET 主链已推进到来源图片核验与持久化回读；剩余同文件的来源声明变化、预提交变化、POST+分页分支仍须继续通过 CI。其他自动化 DOM、四面板、录制器、图库及下载步骤在该 Run 中均通过；TEST archive 因 step 17 失败而跳过，I01–I12 准入仍失败。
+
+
+## 2026-12-07｜来源图片四次读取断言的测试缩进修正
+
+- Run [47677584376](https://github.com/hc1239154642-tech/-/actions/runs/47677584376)：CJS 回归通过，正式 DOM 在执行来源图片断言前出现 Python `IndentationError`。原因是插入 `before_created` 计数时命中了文件中更早的同名 `before` 变量位置，且新断言多缩进一级；不是产品代码或图片核验失败。
+- 已将 `before_created` 移至来源图片按钮点击前，统一该测试块缩进；保留四次读取、零额外表单提交、只开一个准确来源详情 tab 的断言。同步更新精确 guard Blob pin，重新跑完整 CI。
