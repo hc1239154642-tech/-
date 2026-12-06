@@ -699,7 +699,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '605ef37dbea12dd8065d4f7069b8857f32ec4ab8'),
+        'after': ('100644', '457f5fbe81eb4a33161ddf5c67b521690f551124'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
     },
