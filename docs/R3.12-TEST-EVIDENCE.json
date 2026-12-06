@@ -1,0 +1,342 @@
+{
+  "old": {
+    "checks": 2062,
+    "transitionSequences": 1000,
+    "actualBugChainReplayed": true,
+    "summary": {
+      "tasks": 1,
+      "engineChains": 9,
+      "failures": 9,
+      "finalFailures": 6,
+      "partialChains": 2,
+      "stageEvents": 105,
+      "diagnosticLogs": 15
+    },
+    "selectedChains": [
+      {
+        "id": "3d66-image",
+        "final": "partial",
+        "count": 189,
+        "error": "SEARCH_TAB_REMOVED"
+      },
+      {
+        "id": "google-lens",
+        "final": "done",
+        "count": 101,
+        "error": ""
+      },
+      {
+        "id": "bing-visual",
+        "final": "partial",
+        "count": 55,
+        "error": "RESULT_CONTEXT_CHANGED"
+      },
+      {
+        "id": "pinterest-lens-uk",
+        "final": "failed",
+        "count": 0,
+        "error": "UPLOAD_CONTROL_NOT_FOUND"
+      }
+    ],
+    "result": "PASS"
+  },
+  "reg": {
+    "checks": 86,
+    "result": "PASS",
+    "replays": [
+      {
+        "file": "下載.json",
+        "summary": {
+          "tasks": 1,
+          "engineChains": 8,
+          "failures": 5,
+          "finalFailures": 3,
+          "partialChains": 1,
+          "stageEvents": 115,
+          "diagnosticLogs": 9
+        }
+      },
+      {
+        "file": "下載 (1).json",
+        "summary": {
+          "tasks": 1,
+          "engineChains": 21,
+          "failures": 18,
+          "finalFailures": 16,
+          "partialChains": 1,
+          "stageEvents": 149,
+          "diagnosticLogs": 22
+        }
+      }
+    ]
+  },
+  "extra": {
+    "result": "PASS",
+    "checks": 41,
+    "latestReplay": {
+      "tasks": 1,
+      "engineChains": 6,
+      "failures": 5,
+      "finalFailures": 3,
+      "partialChains": 0,
+      "stageEvents": 142,
+      "diagnosticLogs": 8
+    },
+    "counts": [
+      [
+        "pinterest-lens",
+        74
+      ],
+      [
+        "pinterest-lens-uk",
+        53
+      ],
+      [
+        "pinterest-lens-de",
+        76
+      ]
+    ]
+  },
+  "dom": {
+    "result": "PASS",
+    "domCases": 46,
+    "pixelCases": 8,
+    "cases": [
+      {
+        "host": "in",
+        "mode": "red",
+        "pass": true
+      },
+      {
+        "host": "in",
+        "mode": "late-red",
+        "pass": true
+      },
+      {
+        "host": "in",
+        "mode": "ready",
+        "pass": true
+      },
+      {
+        "host": "in",
+        "mode": "camera",
+        "pass": true
+      },
+      {
+        "host": "in",
+        "mode": "ambiguous",
+        "pass": true
+      },
+      {
+        "host": "in",
+        "mode": "busy",
+        "pass": true
+      },
+      {
+        "host": "in",
+        "mode": "error-no-red",
+        "pass": true
+      },
+      {
+        "host": "uk",
+        "mode": "red",
+        "pass": true
+      },
+      {
+        "host": "uk",
+        "mode": "late-red",
+        "pass": true
+      },
+      {
+        "host": "uk",
+        "mode": "ready",
+        "pass": true
+      },
+      {
+        "host": "uk",
+        "mode": "camera",
+        "pass": true
+      },
+      {
+        "host": "uk",
+        "mode": "ambiguous",
+        "pass": true
+      },
+      {
+        "host": "uk",
+        "mode": "busy",
+        "pass": true
+      },
+      {
+        "host": "uk",
+        "mode": "error-no-red",
+        "pass": true
+      },
+      {
+        "host": "www",
+        "mode": "red",
+        "pass": true
+      },
+      {
+        "host": "www",
+        "mode": "late-red",
+        "pass": true
+      },
+      {
+        "host": "www",
+        "mode": "ready",
+        "pass": true
+      },
+      {
+        "host": "www",
+        "mode": "camera",
+        "pass": true
+      },
+      {
+        "host": "www",
+        "mode": "ambiguous",
+        "pass": true
+      },
+      {
+        "host": "www",
+        "mode": "busy",
+        "pass": true
+      },
+      {
+        "host": "www",
+        "mode": "error-no-red",
+        "pass": true
+      },
+      {
+        "host": "de",
+        "mode": "red",
+        "pass": true
+      },
+      {
+        "host": "de",
+        "mode": "late-red",
+        "pass": true
+      },
+      {
+        "host": "de",
+        "mode": "ready",
+        "pass": true
+      },
+      {
+        "host": "de",
+        "mode": "camera",
+        "pass": true
+      },
+      {
+        "host": "de",
+        "mode": "ambiguous",
+        "pass": true
+      },
+      {
+        "host": "de",
+        "mode": "busy",
+        "pass": true
+      },
+      {
+        "host": "de",
+        "mode": "error-no-red",
+        "pass": true
+      },
+      {
+        "host": "fr",
+        "mode": "red",
+        "pass": true
+      },
+      {
+        "host": "fr",
+        "mode": "late-red",
+        "pass": true
+      },
+      {
+        "host": "fr",
+        "mode": "ready",
+        "pass": true
+      },
+      {
+        "host": "fr",
+        "mode": "camera",
+        "pass": true
+      },
+      {
+        "host": "fr",
+        "mode": "ambiguous",
+        "pass": true
+      },
+      {
+        "host": "fr",
+        "mode": "busy",
+        "pass": true
+      },
+      {
+        "host": "fr",
+        "mode": "error-no-red",
+        "pass": true
+      },
+      {
+        "host": "jp",
+        "mode": "red",
+        "pass": true
+      },
+      {
+        "host": "jp",
+        "mode": "late-red",
+        "pass": true
+      },
+      {
+        "host": "jp",
+        "mode": "ready",
+        "pass": true
+      },
+      {
+        "host": "jp",
+        "mode": "camera",
+        "pass": true
+      },
+      {
+        "host": "jp",
+        "mode": "ambiguous",
+        "pass": true
+      },
+      {
+        "host": "jp",
+        "mode": "busy",
+        "pass": true
+      },
+      {
+        "host": "jp",
+        "mode": "error-no-red",
+        "pass": true
+      },
+      {
+        "site": "kz",
+        "ready": true,
+        "pass": true
+      },
+      {
+        "site": "kz",
+        "ready": false,
+        "pass": true
+      },
+      {
+        "site": "lenso",
+        "ready": true,
+        "pass": true
+      },
+      {
+        "site": "lenso",
+        "ready": false,
+        "pass": true
+      }
+    ],
+    "externalSite": "NOT_RUN"
+  },
+  "ui": {
+    "result": "BLOCKED_OR_FAILED",
+    "error": "Timeout 6000ms exceeded while waiting for event \"serviceworker\""
+  }
+}

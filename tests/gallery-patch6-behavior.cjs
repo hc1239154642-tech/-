@@ -1,0 +1,63 @@
+const A=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{execFileSync}=require('node:child_process');
+const background=fs.readFileSync('background.js','utf8'),gallery=fs.readFileSync('gallery.js','utf8'),second=fs.readFileSync('gallery-keyword-second-search.js','utf8');
+let n=0;async function t(name,f){await f();n++;console.log('PASS',name)}
+const extract=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:10,windowId:1}},failGroup=false,moveAfter=false,loseGroupDuringJoin=false}={}){
+ const calls=[],c={collectorGroups:new Map(known===undefined?[]:[['T',known]]),collectorWindows:new Map(),chrome:{windows:{getLastFocused:async()=>({id:1})},tabGroups:{get:async id=>{if(!(id in groups))throw Error('missing');return {windowId:groups[id]}},update:async()=>{}},tabs:{get:async id=>{if(!tabs[id])throw Error('missing');return {...tabs[id]}},create:async o=>{calls.push(['create',o]);tabs[99]={id:99,groupId:-1,windowId:o.windowId,url:o.url};return {...tabs[99]}},group:async o=>{calls.push(['group',o]);if(loseGroupDuringJoin&&o.groupId===10){delete groups[10];throw Error('group lost');}if(failGroup)throw Error('group lost');const id=o.groupId??30;groups[id]=tabs[99].windowId;tabs[99].groupId=moveAfter?20:id;return id},remove:async id=>{calls.push(['remove',id]);delete tabs[id]}}}};vm.createContext(c);vm.runInContext(extract(background,'async function recoverCollectorGroup','async function retryLiveEngine')+'\nthis.api={recoverCollectorGroup,createRetryCollectorTab};',c);return {c,calls,tabs,api:c.api};
+}
+(async()=>{
+ await t('existing group recovered from saved task tabs',async()=>{let e=env();let r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');A.equal(r.groupId,10);A.equal(r.windowId,1)});
+ await t('cached group disagrees with stored task tabs: reject',async()=>{let e=env({known:20});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
+ await t('split groups reject even when cache agrees with one',async()=>{let e=env({known:10,tabs:{1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:20,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/)});
+ await t('ungrouped task tabs split across windows: reject',async()=>{let e=env({groups:{},tabs:{1:{id:1,groupId:-1,windowId:1},2:{id:2,groupId:-1,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
+ await t('grouped and ungrouped task tabs split across windows: reject',async()=>{let e=env({tabs:{1:{id:1,groupId:10,windowId:1},2:{id:2,groupId:-1,windowId:2}}});await A.rejects(e.api.recoverCollectorGroup('T',{a:1,b:2},'a'),/AMBIGUOUS/);A.equal(e.calls.length,0)});
+ await t('closed group creates a fresh group for the retry tab alone',async()=>{
+   const e=env({known:10,groups:{}}),r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
+   A.equal(r.groupId,null);
+   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
+   A.equal(placed.tab.groupId,30);A.equal(e.calls[1][1].tabIds.join(','),'99');
+   A.equal(e.tabs[1].groupId,10);A.equal(e.tabs[2].groupId,10);
+ });
+ await t('valid group receives only the new retry tab',async()=>{
+   const e=env(),r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
+   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
+   A.equal(placed.tab.groupId,10);A.equal(e.calls[1][1].tabIds.join(','),'99');
+   A.equal(e.tabs[1].groupId,10);A.equal(e.tabs[2].groupId,10);
+ });
+ await t('closed window falls back to the current browser window',async()=>{
+   const e=env({groups:{},tabs:{}}),r=await e.api.recoverCollectorGroup('T',{},'a');
+   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
+   A.equal(placed.windowId,1);A.equal(placed.tab.groupId,30);
+ });
+ await t('group disappearing during join rebuilds without moving existing tabs',async()=>{
+   const e=env({loseGroupDuringJoin:true}),r=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
+   const placed=await e.api.createRetryCollectorTab('https://example.org',r,'T');
+   A.equal(placed.tab.groupId,30);A.equal(e.calls[2][1].tabIds.join(','),'99');
+   A.equal(e.tabs[1].groupId,10);A.equal(e.tabs[2].groupId,10);
+ });
+ await t('grouping failure: remove only untouched newly created tab',async()=>{let e=env({failGroup:true});await A.rejects(e.api.createRetryCollectorTab('https://example.org',{groupId:10,windowId:1,tabIds:[]},'T'),/group lost/);A.equal(e.tabs[99],undefined);A.ok(e.tabs[1]&&e.tabs[2])});
+ await t('moved retry tab not accepted or closed',async()=>{let e=env({moveAfter:true});await A.rejects(e.api.createRetryCollectorTab('https://example.org',{groupId:10,windowId:1,tabIds:[]},'T'),/CHANGED/);A.ok(e.tabs[99]);A.ok(!e.calls.some(x=>x[0]==='remove'))});
+ const writeFence=extract(background,'  const writeRetry=async snapshot=>{','  const stillRunning=');
+ const block=extract(background,'    const latest=await mutate(async()=>{\n      const current=await readGalleryTask(taskId);','    // Replacement is committed:');
+ for(const [name,options,success] of [['replace only chosen engine',{},true],['group changed',{groupId:20},false],['tab reused by other engine',{shared:true},false],['partial preserves old results',{partial:true},false],['task changed',{stale:true},false],['generation changed inside writer',{lateGeneration:true},false],['lease lost inside writer',{lateLease:true},false]])await t('actual retry commit callback: '+name,async()=>{
+   const old={taskId:'T',images:[{engineId:'a',url:'old-a'},{engineId:'b',url:'old-b'}],engineTabs:{a:1,b:options.shared?99:2},engineStatuses:{a:{status:'done'},b:{status:'done'}}};let written=null;
+   const c={taskId:'T',sameTask:task=>task?.taskId==='T'&&(Number(task.createdAt)||0)===(Number(old.createdAt)||0),mutate:fn=>fn(),readGalleryTask:async()=>old,lease:{current:()=>!options.stale},uploadSession:null,tab:{id:99},originalGroupId:10,originalWindowId:1,chrome:{tabs:{get:async()=>({id:99,groupId:options.groupId??10,windowId:1})}},engine:{id:'a'},statuses:{a:{status:options.partial?'partial':'done'}},sourceOverrides:()=>({}),staged:new Map([['new',{engineId:'a',url:'new-a'}]]),stillRunning:()=>false,writeGalleryTask:async(x,activate,canWrite)=>{A.equal(activate,false);A.equal(typeof canWrite,'function');if(options.lateLease)c.lease.current=()=>false;if(!canWrite(options.lateGeneration?{...old,createdAt:2}:old))return false;written=x;},committed:false};
+   const r=vm.runInNewContext('(async()=>{'+writeFence+block+'})()',c);if(success){await r;A.equal(written.taskId,'T');A.equal(written.images.map(x=>x.url).join(','),'old-b,new-a');A.equal(written.engineTabs.a,99);A.equal(written.engineTabs.b,2);A.equal(c.committed,true)}else{await A.rejects(r);A.equal(written,null);A.equal(c.committed,false)}
+ });
+ const sortCode=extract(gallery,'  const sort = $("#resultSort").value;','  const diagnosis =');
+ const quality=require('../gallery-quality.js');const images=[{id:'a',width:800,height:600},{id:'b',width:2000,height:2000},{id:'c',width:0,height:0},{id:'d',width:1000,height:1000},{id:'e',width:1000,height:1000}];
+ for(const [mode,want] of [['resolution-desc','bdeac'],['resolution-asc','adebc'],['default','abcde']])await t('actual gallery sorting block '+mode,()=>{let state={visible:images.slice()};vm.runInNewContext(sortCode,{state,$:()=>({value:mode}),JingSouGalleryQuality:quality});A.equal(state.visible.map(x=>x.id).join(''),want);A.equal(images.map(x=>x.id).join(''),'abcde')});
+ const strictStart=gallery.indexOf('    // "高清大图" is a strict verified-only view.');
+ const strictEnd=gallery.indexOf('    return orientationPass && quickPass;',strictStart)+'    return orientationPass && quickPass;'.length;
+ A.ok(strictStart>=0&&strictEnd>strictStart,'strict large filter source exists');
+ const strictLarge=gallery.slice(strictStart,strictEnd);
+ const largeFilter=new Function('image','state','JingSouGalleryQuality','minWidth','maxWidth','minHeight','maxHeight','minPixels','minBytes','maxBytes','orientation','urlFilter','keyword',strictLarge);
+ const qualityFixture={classify:image=>({status:image.verified===true&&Number(image.originalWidth)*Number(image.originalHeight)>=4000000?'verified-large':'unverified-candidate'}),effectiveDimensions:image=>({width:Number(image.originalWidth)||0,height:Number(image.originalHeight)||0}),keepLarge:image=>image.verified===true&&Number(image.originalWidth)>=1600&&Number(image.originalHeight)>=1200};
+ const largeState={quickFilter:'large',selectedOnly:false,activeEngineId:'',engineCatalog:[],images:[],selected:new Set()};
+ await t('高清大图 excludes unverified 32px preview',()=>A.equal(largeFilter({width:32,height:32,originalWidth:0,originalHeight:0,verified:false},largeState,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),false));
+ await t('高清大图 excludes unverified large-looking candidate',()=>A.equal(largeFilter({width:3200,height:2400,originalWidth:3200,originalHeight:2400,verified:false},largeState,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),false));
+ await t('高清大图 accepts verified qualifying original',()=>A.equal(largeFilter({width:32,height:32,originalWidth:3200,originalHeight:2400,verified:true},largeState,qualityFixture,0,Infinity,0,Infinity,0,0,Infinity,'all','',''),true));
+ const submitCode=extract(second,' async function submit(){',' chrome.storage.onChanged.addListener');
+ for(const [name,override,expected,closed] of [['success',{},1,true],['missing receipt',{answer:{ok:true}},1,false],['reference still pending',{referencePending:true},0,false],['reference failed',{referenceFailed:true},0,false],['no selected engine',{selectedIds:new Set()},0,false],['no query',{query:''},0,false],['duplicate submission',{submitting:true},0,false]])await t('actual second-search handler: '+name,async()=>{let calls=[],didClose=false;let c={sourceCurrent:()=>true,opened:true,sitesReady:true,referencePending:false,referenceFailed:false,submitting:false,session:1,reference:'data:image/png;base64,AA==',engineCache:[{id:'a'},{id:'b'}],selectedIds:new Set(['a']),draftId:'D',cancelBox:null,syncSubmit(){},close(){didClose=true},query:'garden',answer:{ok:true,opened:true,taskId:'t',galleryTabId:42},...override};c.$=id=>({value:c.query,textContent:''});c.chrome={runtime:{sendMessage:async m=>{calls.push(m);return c.answer}}};vm.createContext(c);await vm.runInContext(submitCode+'\nsubmit()',c);A.equal(calls.length,expected);A.equal(didClose,closed);if(expected){A.equal(calls[0].engines.length,1);A.equal(calls[0].engines[0].id,'a');A.equal(calls[0].sourceImage,c.reference);A.equal(calls[0].requestId,'D')}});
+ console.log(`${n}/${n} actual-source VM checks PASS (mocked browser APIs; not native)`);
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,98 @@
+[
+  {
+    "group": "popup",
+    "name": "initialized without runtime errors",
+    "status": "PASS"
+  },
+  {
+    "group": "popup",
+    "name": "reverse hidden JP and retained other region",
+    "status": "PASS"
+  },
+  {
+    "group": "popup",
+    "name": "keyword tab hidden state linked",
+    "status": "PASS"
+  },
+  {
+    "group": "popup",
+    "name": "selection persistence across modes and hidden engines",
+    "status": "PASS"
+  },
+  {
+    "group": "popup",
+    "name": "keyword search dispatch message",
+    "status": "PASS"
+  },
+  {
+    "group": "popup",
+    "name": "history rendered",
+    "status": "PASS"
+  },
+  {
+    "group": "popup",
+    "name": "delete selected history",
+    "status": "PASS"
+  },
+  {
+    "group": "options",
+    "name": "initialized no runtime errors",
+    "status": "PASS"
+  },
+  {
+    "group": "options",
+    "name": "all reverse sites including hidden",
+    "status": "PASS"
+  },
+  {
+    "group": "options",
+    "name": "individual hide and restore all without selection loss",
+    "status": "PASS"
+  },
+  {
+    "group": "options",
+    "name": "row reorder persist and reset",
+    "status": "PASS"
+  },
+  {
+    "group": "options",
+    "name": "new group move rename delete without deleting engine",
+    "status": "PASS"
+  },
+  {
+    "group": "gallery",
+    "name": "initial render three cards",
+    "status": "PASS"
+  },
+  {
+    "group": "gallery",
+    "name": "numeric resolution and bytes sorting",
+    "status": "PASS"
+  },
+  {
+    "group": "gallery",
+    "name": "select all invert clear",
+    "status": "PASS"
+  },
+  {
+    "group": "gallery",
+    "name": "keyword second search selected image and hidden filter",
+    "status": "PASS"
+  },
+  {
+    "group": "gallery",
+    "name": "failed reference blocks submit until explicit removal",
+    "status": "PASS"
+  },
+  {
+    "group": "gallery",
+    "name": "single-engine retry retains same task and KZ entry",
+    "status": "PASS"
+  },
+  {
+    "group": "gallery",
+    "name": "no unhandled UI runtime errors",
+    "status": "PASS"
+  }
+]
+TOTAL 19 PASS 19 FAIL 0

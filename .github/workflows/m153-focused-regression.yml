@@ -1,0 +1,179 @@
+name: M153 Focused Contract Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/m153-integration-dedup-audit
+      - fix/ad-final-convergence-20261203
+  pull_request:
+    branches:
+      - fix/144-unified-registry-ui-batch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jingsou-m153-focused-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  m153-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify single bookmark dispatcher and receipt semantics
+        if: success() || failure()
+        run: node tests/m153-dispatcher-uniqueness.cjs
+      - name: M153 bookmark history URL admission boundaries
+        if: success() || failure()
+        run: node tests/m153-bookmark-history-target-normalization.cjs
+      - name: M153 bookmark search history durable admission readback
+        if: success() || failure()
+        run: node tests/m153-bookmark-history-admission.cjs
+      - name: Verify unified manual handoff contract and runtime dispatch
+        if: success() || failure()
+        run: node tests/manual-handoff-contract.cjs && node tests/manual-handoff-runtime.cjs
+      - name: Verify bounded read-only manual result structure capture
+        if: success() || failure()
+        run: node tests/manual-result-reader.cjs
+      - name: Verify one-time unverified image candidate handoff ledger
+        if: success() || failure()
+        run: node tests/image-candidate-handoff.cjs
+      - name: M155 marked image relation and learner handoff regression
+        if: success() || failure()
+        run: node tests/m155-marked-image-relation.cjs
+      - name: M159 manual result grant to learner candidate handoff
+        if: success() || failure()
+        run: node tests/m159-manual-grant-learner-bridge.cjs
+      - name: M161 manual structure snapshot to image candidate binding
+        if: success() || failure()
+        run: node tests/m161-manual-structure-candidate-binding.cjs
+      - name: M160 bookmark tree filter and selected-site keyword dispatch
+        if: success() || failure()
+        run: node tests/m160-bookmark-tree-selection.cjs
+      - name: Verify single/multi-document action-session persistence
+        if: success() || failure()
+        run: node --test tests/m150-unified-action-session.cjs
+      - name: M153 gallery original-byte and Photo Evidence Ledger synchronization
+        if: success() || failure()
+        run: node tests/m148-photo-evidence-sync.cjs
+      - name: Verify bookmark search sample identity and no-resubmit collection handoff
+        if: success() || failure()
+        run: node tests/m153-bookmark-collection-identity.cjs
+      - name: M153 resource snapshot plan and target identity contract
+        if: success() || failure()
+        run: node tests/m153-catalog-identity-contract.cjs
+      - name: Verify collected facts are persisted separately in bookmark history
+        if: success() || failure()
+        run: node tests/m153-bookmark-collection-history.cjs
+      - name: Verify bookmark search dispatch receipts are identity-bound and immutable
+        if: success() || failure()
+        run: node tests/m153-bookmark-search-history.cjs
+      - name: M153 cross-module search-to-collection acceptance
+        if: success() || failure()
+        run: node tests/m153-cross-module-acceptance.cjs
+      - name: Local upload and selected-image gallery handoff regression
+        if: success() || failure()
+        run: node tests/ad-image-input-gallery-sync.cjs && node tests/m-final-rotation-race.cjs && node tests/bug007-rotation-interaction.cjs
+      - name: Original collector globals and grouping runtime regression
+        if: success() || failure()
+        run: node tests/ad-original-collector-runtime.cjs
+      - name: Exhaustive formal engine modes and recursive bisection
+        if: success() || failure()
+        run: node tests/ad-formal-mode-bisect.cjs
+      - name: Restore hash-locked public IMU historical test input (not runtime)
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/data
+          sudo chown "$(id -u):$(id -g)" /mnt/data
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 90 --retry 1 'https://raw.githubusercontent.com/qsniyg/maxurl/585ccd66b10426a1f6ebe430095989cd556b50fe/userscript_smaller.user.js' -o "$tmp"
+          printf '%s  %s\n' 'b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c' "$tmp" | sha256sum -c -
+          test "$(git hash-object "$tmp")" = cd0e1d899c894c5a35514aa56806be988213cda3
+          test "$(wc -c < "$tmp")" -eq 3762201
+          install -m 0444 "$tmp" '/mnt/data/Image Max URL.js'
+          echo 'PASS exact upstream IMU input; external test fixture only'
+      - name: Full original CJS regression inventory (report every failure)
+        if: success() || failure()
+        run: python tests/ad-full-original-regression.py
+      - name: Upload full original regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-original-regression-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-original-regression.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Preserve exact tracked source for private-input local regression
+        if: always()
+        run: |
+          git archive --format=zip --output="$RUNNER_TEMP/jingsou-audit-source.zip" "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP" && sha256sum jingsou-audit-source.zip > jingsou-audit-source.zip.sha256)
+      - name: Upload audit-only source (no private fixture, no installable build)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-audit-source-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/jingsou-audit-source.zip
+            ${{ runner.temp }}/jingsou-audit-source.zip.sha256
+          if-no-files-found: error
+          retention-days: 1
+      - name: Install Playwright Chromium for unpacked extension smoke
+        id: browser_setup
+        if: success() || failure()
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/chromium ]; then
+            executable="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+            test -x "$executable"
+            sudo ln -s "$executable" /usr/bin/chromium
+          fi
+      - name: Existing M144 Python and DOM tests (single batch, all receipts)
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/ad-original-python-dom.py
+      - name: Upload original Python DOM evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-original-python-dom-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-original-python-dom.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Actual Chromium popup to worker to gallery smoke (offline providers)
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/ad-chromium-original-search.py
+      - name: Reject unresolved original regression failures before packaging
+        if: success()
+        run: |
+          python -c 'import json,os,pathlib; d=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"jingsou-original-regression.json").read_text()); assert d["failed"]==0 and not d["classification"]["missing_test"], "Unresolved original tests remain; TEST archive blocked"'
+      - name: Build exact-commit private TEST package after all focused contracts pass
+        if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
+        run: |
+          python tools/build_alpha.py "$GITHUB_SHA" "$RUNNER_TEMP/JingSou_4.0.0.28_AD_TEST.zip" --baseline 86e8c324f33c45f5d2a85c687bc0ccb59c2d1427
+          python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou_4.0.0.28_AD_TEST.zip" "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP" && sha256sum -c JingSou_4.0.0.28_AD_TEST.zip.sha256)
+      - name: Upload focused TEST archive and checksum
+        if: success() && github.ref == 'refs/heads/fix/ad-final-convergence-20261203'
+        uses: actions/upload-artifact@v4
+        with:
+          name: JingSou_4.0.0.28_AD_TEST
+          path: |
+            ${{ runner.temp }}/JingSou_4.0.0.28_AD_TEST.zip
+            ${{ runner.temp }}/JingSou_4.0.0.28_AD_TEST.zip.sha256
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

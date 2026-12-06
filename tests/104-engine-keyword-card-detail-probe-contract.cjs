@@ -1,0 +1,11 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process');
+const payload=JSON.parse(cp.execFileSync('node',['tests/104-engine-keyword-card-detail-targets.cjs'],{encoding:'utf8'}));
+A.equal(payload.schema,1);A.deepEqual(payload.targets.map(x=>x.id),['dogpile','qwant']);
+const py=fs.readFileSync('tests/104-engine-keyword-card-detail-probe.py','utf8');
+A.match(py,/page\.goto\(target\["url"\],wait_until="domcontentloaded",timeout=TIMEOUT_MS\)/);
+A.match(py,/page\.wait_for_timeout\(1200\)/);
+A.match(py,/imagePaths/);A.match(py,/linkPaths/);A.match(py,/safe_path/);A.match(py,/classify_result_cards/);A.match(py,/resultCardCandidateCount/);A.match(py,/externalImageHosts/);A.match(py,/externalResultLinkHosts/);A.match(py,/HOME_OR_SHELL_ONLY/);A.match(py,/NO_RESULT_CARD_EVIDENCE/);A.match(py,/RESULT_CARD_CANDIDATES/);A.match(py,/HTTP_OK_PENDING_DOM/);A.match(py,/DOM_INSPECTION_FAILED/);A.doesNotMatch(py,/RESULT_SURFACE_REACHED/);
+A.match(py,/liveVerified":False/);A.match(py,/siteAdapterAcceptance":False/);
+for(const forbidden of [/\.click\s*\(/,/\.fill\s*\(/,/\.press\s*\(/,/\.set_input_files\s*\(/,/\.screenshot\s*\(/,/\.scroll_into_view_if_needed\s*\(/,/page\.content\s*\(/,/document\.cookie/])A.doesNotMatch(py,forbidden);
+console.log('PASS Dogpile/Qwant bounded card-detail probe contract; GET/DOM read only');

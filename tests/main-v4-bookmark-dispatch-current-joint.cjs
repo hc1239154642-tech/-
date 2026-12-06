@@ -1,0 +1,67 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+async function exercise(src){
+ const results=[],test=async(name,fn)=>{try{await fn();results.push({name,pass:true})}catch(e){results.push({name,pass:false,error:String(e.message||e)})}},ok=(x,m)=>{if(!x)throw Error(m||"assertion failed")},eq=(a,b)=>ok(a===b,JSON.stringify([a,b]));
+ const start=src.indexOf("   execute:async target=>{",src.indexOf("async function openSearches(")),end=src.indexOf("\n   }\n  });",start);ok(start>=0&&end>start);
+ const callback=src.slice(start,end)+"\n   }";
+ for(const mode of ["fallback-normal","fallback-stale-base","native-normal","native-stale-base","native-stale-rule","native-stale-execute"])await test(mode,async()=>{
+  const native=mode.startsWith("native"),target={id:"a",targetRunId:"T-a",searchMode:native?"native":"google-site",url:"https://example.com/search"},row={...target},dispatch={searchTaskId:"T"},calls={open:0,formal:0,rule:0,sideEffect:0};let current=true;
+  const env={isCurrent:()=>current,assertBase:async()=>{if(mode.includes("stale-base"))current=false},rows:[row],dispatch,query:"garden",recover:false,rules:{a:{}},collectRules:{a:{}},chrome:{storage:{local:{}},tabs:{create:async()=>{calls.open++;return {id:12}}}},ResourceAdaptive:{formalWorkflowForm:async()=>{calls.rule++;if(mode==="native-stale-rule")current=false;return {method:"GET"}}},runFormalSearch:async(_row,_q,_a,opts)=>{calls.formal++;if(mode==="native-stale-execute")current=false;if(opts.checkInputs)opts.checkInputs();calls.sideEffect++;return {id:12}}};
+  const run=new Function(...Object.keys(env),"return ({"+callback+"}).execute;")(...Object.values(env));let err;try{await run(target)}catch(e){err=e}
+  const stale=mode.includes("stale");eq(Boolean(err),stale);eq(calls.open,mode==="fallback-normal"?1:0);eq(calls.sideEffect,mode==="native-normal"?1:0);if(mode.includes("stale-base"))eq(calls.rule,0);if(mode==="native-stale-rule")eq(calls.formal,0);
+ });
+ const a=src.indexOf(" const verifyFresh=async()=>{",src.indexOf("async function runFormalSearch(")),b=src.indexOf("\n const execute=async()=>{",a);ok(a>=0&&b>a);
+ for(const mode of ["normal","selection-changed","existing-tab"])await test("formal pre-open "+mode,async()=>{let current=true,failed=false;const row={url:"https://example.com/search"},env={row,check:async()=>true,checkInputs:()=>{if(!current)throw Error("stale")},chrome:{tabs:{query:async()=>{if(mode==="selection-changed")current=false;return mode==="existing-tab"?[{url:row.url}]:[]}}}};const run=new Function(...Object.keys(env),src.slice(a,b)+"\nreturn verifyFresh;")(...Object.values(env));try{await run()}catch{failed=true}eq(failed,mode!=="normal")});
+
+ // Exercise the ordinary collection entry and real queued/locked start.
+ const collectStart=src.indexOf('async function collectResources('),collectEnd=src.indexOf("$('resumeTask').onclick",collectStart);
+ const taskStart=src.indexOf('async function executeTask('),taskEnd=src.indexOf('function confirmPages(',taskStart);
+ ok(collectStart>=0&&collectEnd>collectStart&&taskStart>=0&&taskEnd>taskStart);
+ for(const boundary of ['permission','fifo','lock'])for(const change of ['none','query','selection','scroll'])await test('collection '+boundary+' '+change,async()=>{
+  const controls={keyword:{value:'garden'},scrollCollect:{checked:false}},selected=new Set(['a']),site={id:'a',url:'https://example.com/search',pages:['https://example.com/search'],rule:{}};
+  const mutate=()=>{if(change==='query')controls.keyword.value='other';if(change==='selection'){selected.clear();selected.add('b')}if(change==='scroll')controls.scrollCollect.checked=true;};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  let writes=0,network=0,locks=0,lastStatus='';
+  const env={$:id=>controls[id],selected,busy:false,loaded:true,pendingTask:null,collection:null,activeBookmarkSearch:null,BOOKMARK_RECEIPT:'receipt',KEY:'hub',snapshot:null,snapshotKnown:true,same,canonical:JSON.stringify,URL,
+    status:s=>{lastStatus=s;},confirm:()=>true,confirmPages:()=>true,drainBookmarkCollectionReceipt:async()=>({status:'delivered'}),
+    chrome:{runtime:{sendMessage:async()=>{}},storage:{local:{get:async()=>({})}},permissions:{request:async()=>{if(boundary==='permission')mutate();return true;}}},
+    navigator:{locks:{request:async(_k,fn)=>{locks++;if(boundary==='lock')mutate();return fn();}}},
+    JingSouNetworkAdmission:{run:async(_s,_l,_name,fn)=>{network++;if(boundary==='fifo')mutate();return fn();}},
+    collectionPlan:async()=>({rows:[site],fullPlan:[{id:'a'}],searchTaskId:null}),
+    newTask:()=>({base:'null',plan:[{id:'a'}],mode:'new',query:'garden',completed:[]}),
+    writePending:async()=>{writes++;throw Error('fixture stopped at first durable checkpoint');}
+  };
+  const run=new Function(...Object.keys(env),src.slice(taskStart,taskEnd)+'\n'+src.slice(collectStart,collectEnd)+'\nreturn collectResources;')(...Object.values(env));
+  await run();
+  eq(writes,change==='none'?1:0);
+  eq(network,boundary==='permission'&&change!=='none'?0:1);
+  eq(locks,boundary==='permission'&&change!=='none'?0:1);
+  if(change!=='none')ok(lastStatus.includes('采集参数已变化'));
+ });
+ return results;
+}
+exercise(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');if(rows.some(r=>!r.pass))process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exerciseCollectionHandoff(src,Dispatch){
+ const a=src.indexOf('function bookmarkCollectionHandoff('),b=src.indexOf('\nasync function startBookmarkSearchHistory',a);
+ if(a<0||b<a)throw Error('missing production handoff');
+ const handoff=new Function('ResourceBookmarkDispatch',src.slice(a,b)+'\nreturn bookmarkCollectionHandoff')(Dispatch);
+ const plan=Dispatch.build([{id:'a',title:'A',url:'https://a.example.com/search',searchMode:'native',status:'ready'}],'tree','selection','main-v4-bookmark-task-0001',1000),target=plan.targets[0];
+ const result={requestId:plan.requestId,searchTaskId:plan.searchTaskId,results:[{id:target.id,targetRunId:target.targetRunId,status:'completed',value:{dispatchStatus:'verified',searchMode:'native',searchTaskId:plan.searchTaskId,targetRunId:target.targetRunId,sample:{id:11,documentId:'doc',url:target.url,searchTaskId:plan.searchTaskId,targetRunId:target.targetRunId,items:[{url:'https://a.example.com/one'},{url:'https://a.example.com/two'}]}}}]};
+ const cases=[
+ ['valid handoff',()=>{},true],
+ ['foreign task',(_p,r)=>r.searchTaskId='other',false],
+ ['foreign request',(_p,r)=>r.requestId='other',false],
+ ['fallback target',(p,r)=>{p.targets[0].searchMode='google-site';p.targets[0].status='fallback'},false],
+ ['fallback receipt',(_p,r)=>r.results[0].value.searchMode='google-site',false],
+ ['wrong result URL',(_p,r)=>r.results[0].value.sample.url='https://a.example.com/other',false],
+ ['duplicate image URL',(_p,r)=>r.results[0].value.sample.items[1]=r.results[0].value.sample.items[0],false],
+ ['sparse sample',(_p,r)=>delete r.results[0].value.sample.items[1],false],
+ ['unsafe sample',(_p,r)=>r.results[0].value.sample.items[1].url='javascript:alert(1)',false],
+ ['history acknowledgement absent',()=>{},false,false],
+ ];
+ return cases.map(([name,change,want,ack=true])=>{const p=JSON.parse(JSON.stringify(plan)),r=JSON.parse(JSON.stringify(result));change(p,r);try{const h=handoff(p,r,p.query,true,ack),ok=h.context.targets.length===(want?1:0)&&Boolean(h.samples)===want;return {name,pass:ok}}catch(e){return {name,pass:false,error:String(e.message||e)}}});
+}
+
+const handoffCases=exerciseCollectionHandoff(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../resource/bookmark-dispatch.js'));for(const row of handoffCases)console.log(row.pass?'PASS':'FAIL',row.name,row.error||'');if(handoffCases.some(r=>!r.pass))process.exitCode=1;

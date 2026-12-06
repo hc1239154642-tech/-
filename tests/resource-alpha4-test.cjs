@@ -1,0 +1,28 @@
+const A=require('node:assert/strict'),H=require('../resource/core'),C=require('../resource/collector'),R=require('../resource/catalog');
+const site={url:'https://example.org/'},rule={card:'.card',title:'h2',link:'a'},testCounts={};
+let group='R1';function t(name,fn){try{fn();testCounts[group]=(testCounts[group]||0)+1;}catch(e){console.error(group,name);throw e;}}
+const pag=(param='page',pages=3)=>({...rule,pagination:{param,pages}});
+t('canonical browser URL',()=>A.equal(H.searchUrl(site,'https://EXAMPLE.org:443/?q={query}','书 籍'),'https://example.org/?q=%E4%B9%A6%20%E7%B1%8D'));
+t('default one page',()=>A.deepEqual(C.pageUrls('https://EXAMPLE.org:443/?q=x',rule,''),['https://example.org/?q=x']));
+for(const field of ['cover','identifier'])for(const v of [null,false,0,[],{}])t('strict optional '+field,()=>A.throws(()=>C.rule({...rule,[field]:v})));
+for(const p of [null,{},[],{param:'page',pages:0},{param:'page',pages:4},{param:'page',pages:2.5},{param:'page',pages:'2'},{param:'',pages:2},{param:'q&evil',pages:2},{param:'__proto__',pages:2}])t('invalid pagination rule',()=>A.throws(()=>C.rule({...rule,pagination:p})));
+const tpl='https://example.org/search?q={query}&page=1';const u=H.searchUrl(site,tpl,'book');const plans=C.pageUrls(u,pag(),tpl);
+t('three pages',()=>A.deepEqual(plans.map(x=>new URL(x).searchParams.get('page')),['1','2','3']));
+group='R2';
+for(const start of [0,1,7,999997])for(const pages of [2,3])for(const param of ['page','p','p.index'])for(const q of ['中文 PPT','a&b=+#%','..','a/b','🎵'])t('pagination matrix',()=>{const template=`https://EXAMPLE.org:443/search?q={query}&${param}=${start}&lang=zh#results`;const out=C.pageUrls(H.searchUrl(site,template,q),pag(param,pages),template);A.equal(out.length,pages);for(const [i,x]of out.entries()){const p=new URL(x);A.equal(p.origin,'https://example.org');A.equal(p.pathname,'/search');A.equal(p.hash,'#results');A.equal(p.searchParams.get('q'),q);A.equal(p.searchParams.get(param),String(start+i));A.equal(p.searchParams.get('lang'),'zh');}});
+for(const [template,q,param] of [['https://example.org/?q={query}','book','page'],['https://example.org/?page={query}','1','page'],['https://example.org/?q={query}&page=1&page=2','book','page'],['https://example.org/?q={query}&page=-1','book','page'],['https://example.org/?q={query}&page=01','book','page'],['https://example.org/?q={query}&page=1.5','book','page'],['https://example.org/?q={query}&page=999998','book','page'],['https://example.org/?q={query}&page=1000000','book','page'],['https://example.org/?q={query}&page=1{query}','book','page']])t('unsafe pagination',()=>A.throws(()=>C.pageUrls(H.searchUrl(site,template,q),pag(param),template)));
+t('wrong template origin',()=>A.throws(()=>C.pageUrls(u,pag(),'https://evil.invalid/?q={query}&page=1')));
+t('non-http page',()=>A.throws(()=>C.pageUrls('file:///tmp/a',rule,'')));
+const plan=[{id:'0',url:u,ruleKey:JSON.stringify({rule:C.rule(pag()),scrolling:false})},{id:'1',url:'https://second.example/?q=book',ruleKey:JSON.stringify({rule:C.rule(rule),scrolling:false})}];
+const batch={siteId:'0',site:'A',items:[{title:'Book',url:'https://example.org/book#1'}]};const task={version:1,mode:'new',base:'null',query:'book',startedAt:'2026-11-25T00:00:00Z',plan,completed:[{id:'0',batch}]};
+t('round trip task',()=>A.deepEqual(R.task(JSON.parse(JSON.stringify(R.task(task)))),R.task(task)));
+t('recorded source fragment',()=>A.equal(R.task(task).completed[0].batch.items[0].url,'https://example.org/book#1'));
+t('error outcome',()=>A.equal(R.task({...task,completed:[...task.completed,{id:'1',error:'timeout'}]}).completed.length,2));
+for(const patch of [{version:2},{mode:'bad'},{base:null},{query:' '},{startedAt:'bad'},{plan:[]},{plan:[plan[0],plan[0]]},{plan:[{...plan[0],ruleKey:'bad'}]},{plan:[{...plan[0],ruleKey:'{}'}]},{plan:[{...plan[0],url:'https://EXAMPLE.org:443/'}]},{completed:[{id:'9',batch}]},{completed:[{id:'0',batch,error:'bad'}]},{completed:[{id:'0'}]},{completed:[{id:'0',batch:{...batch,siteId:'1'}}]},{completed:[{id:'0',batch:{...batch,items:[{title:'Foreign',url:'https://evil.invalid/'}]}}]},{completed:[{id:'0',batch:{...batch,items:[]}}]},{completed:[{id:'0',error:''}]},{completed:[{id:'0',error:'x'.repeat(1025)}]},{completed:[{id:'0',batch},{id:'0',error:'duplicate'}]}])t('corrupt task rejected',()=>A.throws(()=>R.task({...task,...patch})));
+group='R3';const tree=H.normalize([site]);const library={tree,rules:{0:tpl},collectRules:{0:pag()},collection:null};const envelope={format:'jingsou-resource-hub',version:1,data:library};
+t('archive pagination roundtrip',()=>A.deepEqual(R.archive(envelope,H,C).collectRules['0'].pagination,{param:'page',pages:3}));
+t('archive rejects pagination keyword',()=>A.throws(()=>R.archive({...envelope,data:{...library,collectRules:{0:pag('q')}}},H,C)));
+t('archive rejects wrong site ID',()=>A.throws(()=>R.archive({...envelope,data:{...library,tree:[{...tree[0],id:'9'}]}},H,C)));
+t('legacy missing IDs accepted',()=>A.equal(R.library({...library,tree:[site]},H,C,true).tree[0].id,'0'));
+t('legacy conflicting IDs rejected',()=>A.throws(()=>R.library({...library,tree:[{...site,id:'9'}]},H,C,true)));
+console.log('Alpha4 logical checks',JSON.stringify(testCounts),'TOTAL',Object.values(testCounts).reduce((a,b)=>a+b,0));

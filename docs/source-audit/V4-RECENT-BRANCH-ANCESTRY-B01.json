@@ -1,0 +1,1585 @@
+{
+  "candidate": "f85ce0e0b85679b1bf521d63b40b0a5afcfbd5f3",
+  "scope": "10 priority branches; graph containment only, cleanup blocked",
+  "results": [
+    {
+      "name": "fix/ad-final-convergence-20261203",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 592,
+      "merge_base": "958b006b004d6ff05dde6dcc06ba3e6295ca626b",
+      "unique_changed_files": []
+    },
+    {
+      "name": "fix/144-unified-registry-ui-batch",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 632,
+      "merge_base": "4caa467b93288803db1b67506f12418de071a7a7",
+      "unique_changed_files": []
+    },
+    {
+      "name": "dev/m-download-verification-fence",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 1376,
+      "merge_base": "4c4eea04387953b037c2add4a928e849e973936a",
+      "unique_changed_files": []
+    },
+    {
+      "name": "feat/m151-issues-70-75-closeout",
+      "status": "diverged",
+      "ahead": 272,
+      "behind": 933,
+      "merge_base": "f634b055bdd8ebdd39180ba80f515e316ac5d5c2",
+      "unique_changed_files": [
+        {
+          "path": ".github/workflows/jingsou-m144-regression.yml",
+          "status": "modified"
+        },
+        {
+          "path": "adapters/upload-confirmation.js",
+          "status": "modified"
+        },
+        {
+          "path": "background.js",
+          "status": "modified"
+        },
+        {
+          "path": "docs/BML-BUG22-LOCAL-REPLAY-20261128.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/BUG22-HISTORICAL-REPLAY-RECOVERY-2026-12-02.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/EF-G-BUG22-HANDOFF.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M-144-104-ENGINE-GAP-AUDIT-2026-11-30.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M-144-CANDIDATE-EVIDENCE-AUDIT-2026-11-30.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M-144-UNIFIED-REGISTRY-UI-BATCH.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M148D-104-ENGINE-BUG22-AUDIT.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M149-DYNAMIC-ENTRY-PROBE-2026-12-02.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M149-READONLY-ENTRY-PROBE-2026-12-02.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M151-ISSUES-70-75-CLOSEOUT.md",
+          "status": "added"
+        },
+        {
+          "path": "gallery-quality.js",
+          "status": "modified"
+        },
+        {
+          "path": "gallery.html",
+          "status": "modified"
+        },
+        {
+          "path": "gallery.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.json",
+          "status": "modified"
+        },
+        {
+          "path": "resource/adaptive.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/bookmark-gallery-bridge.js",
+          "status": "added"
+        },
+        {
+          "path": "resource/collector.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/identity-migration.js",
+          "status": "added"
+        },
+        {
+          "path": "resource/identity.js",
+          "status": "added"
+        },
+        {
+          "path": "resource/learner.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/photo-evidence-reconcile.js",
+          "status": "added"
+        },
+        {
+          "path": "resource/search-dispatch.js",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-dynamic-entry-probe-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-dynamic-entry-probe.py",
+          "status": "added"
+        },
+        {
+          "path": "tests/bml-workflow-v4-formal-dom.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/build-workflow-artifact-paths.py",
+          "status": "added"
+        },
+        {
+          "path": "tests/candidate-evidence-boundaries.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/engine-registry.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/legacy-alpha3/legacy.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/m147-bookmark-site-search-selection.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/m148-action-event-identity.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m148-identity-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m148-trigger-association-evidence-dom.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/m149-host-acceptance-ledger-validator.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/m150-photo-evidence-sync.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m150-resource-search-dispatch.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m150-unified-action-session.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-action-recorder-lifecycle.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-batch-indexeddb-restart-dom.py",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-batch-recovery-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-bookmark-gallery-bridge.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-bookmark-search-finalize-receipt.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-bookmark-search-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-bookmark-search-integration.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-bookmark-search-selection-dom.py",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-bookmark-tree-scale.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-identity-migration.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-photo-evidence-dual-read.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m151-photo-evidence-identity-envelope.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/manual-handoff-contract.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-handoff-runtime-v1.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/manual-handoff-runtime.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/r15-s57-s63-learned-upload-dom.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/r15-s62-executable-upload-rules.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/upload-handoff-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tools/host_acceptance_ledger.py",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/manual-handoff.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/upload-handoff-contract.js",
+          "status": "added"
+        }
+      ]
+    },
+    {
+      "name": "fix/m153-integration-dedup-audit",
+      "status": "diverged",
+      "ahead": 314,
+      "behind": 718,
+      "merge_base": "f6f9e4141c9f61ba4f5c94b32784ab649b14f50e",
+      "unique_changed_files": [
+        {
+          "path": ".github/workflows/jingsou-m144-regression.yml",
+          "status": "modified"
+        },
+        {
+          "path": ".github/workflows/m153-focused-regression.yml",
+          "status": "added"
+        },
+        {
+          "path": "background.js",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M149-HISTORICAL-BUGCHAIN-RECOVERY.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M153-BOOKMARK-URL-ADMISSION-CONSISTENCY-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-DISPATCH-PLAN-ADMISSION-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-FULL-LANE-DURABLE-ADMISSION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-INTEGRATION-DEDUP-AUDIT-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-M160-PARALLEL-WORKSTREAM-PLAN-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M155-MANUAL-RESULT-STRUCTURE-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M156-OFFICIAL-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M157-MOBILE-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M158-PROVIDER-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-DUPLICATE-GRANT-URL-PARAMETER-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-GRANT-CLOCK-FAIL-CLOSED-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-MANUAL-GRANT-LEARNER-BRIDGE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M160-BOOKMARK-TREE-SELECTION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M161-FOURTH-BATCH-KEYWORD-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "gallery-quality.js",
+          "status": "modified"
+        },
+        {
+          "path": "options.html",
+          "status": "modified"
+        },
+        {
+          "path": "options.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.json",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/expansion.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/lab.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/bookmark-dispatch.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/collector.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.css",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/identity.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/search-scope.js",
+          "status": "modified"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-targets.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/candidate-evidence-boundaries.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/image-candidate-handoff.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m148-photo-evidence-sync.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/m150-identity-contract.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/m150-unified-action-session.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-identity.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-admission.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-target-normalization.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-search-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-catalog-identity-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-cross-module-acceptance.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-dispatcher-uniqueness.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m155-marked-image-relation.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m159-manual-grant-learner-bridge.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m160-bookmark-tree-selection.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/manual-handoff-contract.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-handoff-runtime.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-result-reader.cjs",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/candidates.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/formal-bridge.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/image-candidate-handoff.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/manual-result-learner-bridge.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/manual-result-reader.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/ui.js",
+          "status": "modified"
+        }
+      ]
+    },
+    {
+      "name": "fix/m153-history-replay-repair",
+      "status": "diverged",
+      "ahead": 292,
+      "behind": 718,
+      "merge_base": "f6f9e4141c9f61ba4f5c94b32784ab649b14f50e",
+      "unique_changed_files": [
+        {
+          "path": ".github/workflows/jingsou-m144-regression.yml",
+          "status": "modified"
+        },
+        {
+          "path": ".github/workflows/m153-focused-regression.yml",
+          "status": "added"
+        },
+        {
+          "path": "background.js",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M149-HISTORICAL-BUGCHAIN-RECOVERY.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M153-BOOKMARK-URL-ADMISSION-CONSISTENCY-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-DISPATCH-PLAN-ADMISSION-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-FULL-LANE-DURABLE-ADMISSION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-INTEGRATION-DEDUP-AUDIT-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-M160-PARALLEL-WORKSTREAM-PLAN-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M155-MANUAL-RESULT-STRUCTURE-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M156-OFFICIAL-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M157-MOBILE-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M158-PROVIDER-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-DUPLICATE-GRANT-URL-PARAMETER-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-GRANT-CLOCK-FAIL-CLOSED-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-MANUAL-GRANT-LEARNER-BRIDGE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M160-BOOKMARK-TREE-SELECTION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M161-FOURTH-BATCH-KEYWORD-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "options.html",
+          "status": "modified"
+        },
+        {
+          "path": "options.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.json",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/expansion.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/lab.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/bookmark-dispatch.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/collector.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.css",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/search-scope.js",
+          "status": "modified"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-targets.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/candidate-evidence-boundaries.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/image-candidate-handoff.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m150-unified-action-session.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-identity.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-admission.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-target-normalization.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-search-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-catalog-identity-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-dispatcher-uniqueness.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m155-marked-image-relation.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m159-manual-grant-learner-bridge.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m160-bookmark-tree-selection.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/manual-handoff-contract.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-handoff-runtime.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-result-reader.cjs",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/candidates.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/formal-bridge.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/image-candidate-handoff.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/manual-result-learner-bridge.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/manual-result-reader.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/ui.js",
+          "status": "modified"
+        }
+      ]
+    },
+    {
+      "name": "fix/m153-history-state-contract",
+      "status": "diverged",
+      "ahead": 278,
+      "behind": 718,
+      "merge_base": "f6f9e4141c9f61ba4f5c94b32784ab649b14f50e",
+      "unique_changed_files": [
+        {
+          "path": ".github/workflows/jingsou-m144-regression.yml",
+          "status": "modified"
+        },
+        {
+          "path": ".github/workflows/m153-focused-regression.yml",
+          "status": "added"
+        },
+        {
+          "path": "background.js",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M149-HISTORICAL-BUGCHAIN-RECOVERY.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M153-BOOKMARK-URL-ADMISSION-CONSISTENCY-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-DISPATCH-PLAN-ADMISSION-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-FULL-LANE-DURABLE-ADMISSION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-INTEGRATION-DEDUP-AUDIT-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-M160-PARALLEL-WORKSTREAM-PLAN-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M155-MANUAL-RESULT-STRUCTURE-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M156-OFFICIAL-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M157-MOBILE-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M158-PROVIDER-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-DUPLICATE-GRANT-URL-PARAMETER-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-GRANT-CLOCK-FAIL-CLOSED-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-MANUAL-GRANT-LEARNER-BRIDGE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M160-BOOKMARK-TREE-SELECTION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M161-FOURTH-BATCH-KEYWORD-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "options.html",
+          "status": "modified"
+        },
+        {
+          "path": "options.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.json",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/expansion.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/lab.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/bookmark-dispatch.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/collector.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.css",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/search-scope.js",
+          "status": "modified"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-targets.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/candidate-evidence-boundaries.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/image-candidate-handoff.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m150-unified-action-session.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-identity.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-admission.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-target-normalization.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-search-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-dispatcher-uniqueness.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m155-marked-image-relation.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m159-manual-grant-learner-bridge.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m160-bookmark-tree-selection.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/manual-handoff-contract.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-handoff-runtime.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-result-reader.cjs",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/candidates.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/formal-bridge.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/image-candidate-handoff.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/manual-result-learner-bridge.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/manual-result-reader.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/ui.js",
+          "status": "modified"
+        }
+      ]
+    },
+    {
+      "name": "fix/m153-catalog-snapshot-identity",
+      "status": "diverged",
+      "ahead": 278,
+      "behind": 718,
+      "merge_base": "f6f9e4141c9f61ba4f5c94b32784ab649b14f50e",
+      "unique_changed_files": [
+        {
+          "path": ".github/workflows/jingsou-m144-regression.yml",
+          "status": "modified"
+        },
+        {
+          "path": ".github/workflows/m153-focused-regression.yml",
+          "status": "added"
+        },
+        {
+          "path": "background.js",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M149-HISTORICAL-BUGCHAIN-RECOVERY.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M153-BOOKMARK-URL-ADMISSION-CONSISTENCY-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-DISPATCH-PLAN-ADMISSION-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-FULL-LANE-DURABLE-ADMISSION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-INTEGRATION-DEDUP-AUDIT-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-M160-PARALLEL-WORKSTREAM-PLAN-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M155-MANUAL-RESULT-STRUCTURE-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M156-OFFICIAL-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M157-MOBILE-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M158-PROVIDER-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-DUPLICATE-GRANT-URL-PARAMETER-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-GRANT-CLOCK-FAIL-CLOSED-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-MANUAL-GRANT-LEARNER-BRIDGE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M160-BOOKMARK-TREE-SELECTION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M161-FOURTH-BATCH-KEYWORD-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "options.html",
+          "status": "modified"
+        },
+        {
+          "path": "options.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.json",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/expansion.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/lab.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/bookmark-dispatch.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/collector.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.css",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/search-scope.js",
+          "status": "modified"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-targets.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/candidate-evidence-boundaries.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/image-candidate-handoff.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m150-unified-action-session.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-identity.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-admission.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-target-normalization.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-search-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-catalog-identity-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-dispatcher-uniqueness.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m155-marked-image-relation.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m159-manual-grant-learner-bridge.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m160-bookmark-tree-selection.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/manual-handoff-contract.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-handoff-runtime.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-result-reader.cjs",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/candidates.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/formal-bridge.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/image-candidate-handoff.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/manual-result-learner-bridge.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/manual-result-reader.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/ui.js",
+          "status": "modified"
+        }
+      ]
+    },
+    {
+      "name": "fix/m153-dispatcher-receipt-binding",
+      "status": "diverged",
+      "ahead": 280,
+      "behind": 718,
+      "merge_base": "f6f9e4141c9f61ba4f5c94b32784ab649b14f50e",
+      "unique_changed_files": [
+        {
+          "path": ".github/workflows/jingsou-m144-regression.yml",
+          "status": "modified"
+        },
+        {
+          "path": ".github/workflows/m153-focused-regression.yml",
+          "status": "added"
+        },
+        {
+          "path": "background.js",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M149-HISTORICAL-BUGCHAIN-RECOVERY.md",
+          "status": "modified"
+        },
+        {
+          "path": "docs/M153-BOOKMARK-URL-ADMISSION-CONSISTENCY-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-DISPATCH-PLAN-ADMISSION-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-FULL-LANE-DURABLE-ADMISSION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-INTEGRATION-DEDUP-AUDIT-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M153-M160-PARALLEL-WORKSTREAM-PLAN-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M155-MANUAL-RESULT-STRUCTURE-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M156-OFFICIAL-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M157-MOBILE-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M158-PROVIDER-CANDIDATE-EVIDENCE-RECHECK-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-DUPLICATE-GRANT-URL-PARAMETER-FENCE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-GRANT-CLOCK-FAIL-CLOSED-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M159-MANUAL-GRANT-LEARNER-BRIDGE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M160-BOOKMARK-TREE-SELECTION-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "docs/M161-FOURTH-BATCH-KEYWORD-PROBE-2026-12-03.md",
+          "status": "added"
+        },
+        {
+          "path": "options.html",
+          "status": "modified"
+        },
+        {
+          "path": "options.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/catalog.json",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/expansion.js",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "research/v4-visual-lab/lab.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/bookmark-dispatch.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/catalog.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/collector.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.css",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/learner.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/search-scope.js",
+          "status": "modified"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-contract.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe-round4-targets.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/104-engine-keyword-result-probe.py",
+          "status": "modified"
+        },
+        {
+          "path": "tests/candidate-evidence-boundaries.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/image-candidate-handoff.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m150-unified-action-session.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-collection-identity.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-admission.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-history-target-normalization.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-bookmark-search-history.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m153-dispatcher-uniqueness.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m155-marked-image-relation.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m159-manual-grant-learner-bridge.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/m160-bookmark-tree-selection.cjs",
+          "status": "added"
+        },
+        {
+          "path": "tests/manual-handoff-contract.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-handoff-runtime.cjs",
+          "status": "modified"
+        },
+        {
+          "path": "tests/manual-result-reader.cjs",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/candidates.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/formal-bridge.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/image-candidate-handoff.js",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/index.html",
+          "status": "modified"
+        },
+        {
+          "path": "visual-v4/manual-result-learner-bridge.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/manual-result-reader.js",
+          "status": "added"
+        },
+        {
+          "path": "visual-v4/ui.js",
+          "status": "modified"
+        }
+      ]
+    },
+    {
+      "name": "feat/m150-concentrated-remediation",
+      "status": "diverged",
+      "ahead": 7,
+      "behind": 1277,
+      "merge_base": "6a744b25ab8971d5b6ad2ed04d26e1681b34e5eb",
+      "unique_changed_files": [
+        {
+          "path": "background.js",
+          "status": "modified"
+        },
+        {
+          "path": "resource/bookmark-dispatch.js",
+          "status": "added"
+        },
+        {
+          "path": "resource/hub.html",
+          "status": "modified"
+        },
+        {
+          "path": "resource/hub.js",
+          "status": "modified"
+        },
+        {
+          "path": "tests/m150-bookmark-dispatch.cjs",
+          "status": "added"
+        }
+      ]
+    }
+  ]
+}

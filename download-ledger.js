@@ -2,9 +2,21 @@
 (function(root){
 "use strict";
 const NAME="jingsou-download-ledger", STORE="attempts", CHECKS="checks";
-const FIELDS=new Set(["id","attemptId","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
-const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity"]);
-function redact(v){return String(v??"").replace(/https?:\/\/\S+/gi,"[URL_REDACTED]").replace(/[A-Za-z]:\\[^\s]+/g,"[PATH_REDACTED]").replace(/[\r\n\t]/g," ").slice(0,140);}
+const FIELDS=new Set(["id","attemptId","identityHash","taskId","resultId","sourceEngine","originalLinkStatus","status","requestedQuality","retryMode","failureCategory","errorCode","updatedAt","createdAt","completedAt","previewWidth","previewHeight","verifiedOriginalWidth","verifiedOriginalHeight","verifiedOriginalSha256","photoEvidenceId","quality","bytesReceived","totalBytes","reportedMime","submissionAttempts"]);
+const CFIELDS=new Set(["downloadId","status","reason","format","width","height","bytes","checkedAt","originalAuthenticity","sha256","expectedSha256","photoEvidenceId","contentHashStatus"]);
+function redact(v){
+  return String(v??"")
+    .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,"[URL_REDACTED]")
+    .replace(/\b(?:data|blob|mailto|javascript):\S+/gi,"[URL_REDACTED]")
+    .replace(/[A-Za-z]:[\\/][^\s]+/g,"[PATH_REDACTED]")
+    .replace(/\\\\[^\s\\]+\\[^\s]+/g,"[PATH_REDACTED]")
+    .replace(/(?:^|\s)\/(?:home|Users|mnt|tmp|var|etc|opt|root|private|Volumes|workspace|app|data)\/[^\s]+/g," [PATH_REDACTED]")
+    .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/gi,"[SECRET_REDACTED]")
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|ya29\.[A-Za-z0-9._-]{10,})\b/g,"[SECRET_REDACTED]")
+    .replace(/\b(authorization|proxy-authorization|auth(?:orization)?|api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|password|passwd|cookie|set-cookie|private[_-]?key|session[_-]?(?:id|token)?|csrf[_-]?token|xsrf[_-]?token)\s*[:=]\s*["']?[^&\s"'<>;,]+/gi,"$1=[SECRET_REDACTED]")
+    .replace(/[\r\n\t]/g," ").slice(0,140);
+}
+function validId(value){if(typeof value==='string'&&/^(0|[1-9]\d*)$/.test(value))value=Number(value);return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;}
 function clean(o,check=false){
   if(!o||typeof o!=="object")throw Error("INVALID_RECORD");
   const allowed=check?CFIELDS:FIELDS,out={};
@@ -13,9 +25,11 @@ function clean(o,check=false){
     else if(typeof o[k]==="number"&&Number.isFinite(o[k]))out[k]=Math.max(0,o[k]);
     else if(typeof o[k]==="boolean")out[k]=o[k];
   }
-  const k=check?"downloadId":"id",id=Number(o[k]);
-  if(!Number.isSafeInteger(id)||id<0)throw Error("INVALID_ID");
+  const k=check?"downloadId":"id",id=validId(o[k]);
+  if(id===null)throw Error("INVALID_ID");
   out[k]=id;
+  const hashFields=check?["sha256","expectedSha256"]:["verifiedOriginalSha256"];
+  for(const field of hashFields)if(out[field]&&!/^[a-f0-9]{64}$/i.test(out[field]))throw Error("INVALID_SHA256");
   if(!check)out.attemptId="chrome-"+id;
   return out;
 }
@@ -47,20 +61,47 @@ async function action(storeName,mode,operation){
     tx.onabort=()=>{db.close();reject(tx.error||Error("TX_ABORTED"));};
   });
 }
-const get=id=>action(STORE,"readonly",s=>s.get(Number(id)));
+function withLock(operation){
+  if(!globalThis.navigator?.locks?.request)throw Error("下载账本同步锁不可用");
+  return globalThis.navigator.locks.request("jingsou-download-ledger-sync",operation);
+}
+const get=id=>{const n=validId(id);if(n===null)return Promise.reject(Error("INVALID_ID"));return action(STORE,"readonly",s=>s.get(n));};
 const list=()=>action(STORE,"readonly",s=>s.getAll());
 const checks=()=>action(CHECKS,"readonly",s=>s.getAll());
-const put=record=>action(STORE,"readwrite",s=>s.put(clean(record)));
-const putCheck=record=>action(CHECKS,"readwrite",s=>s.put(clean(record,true)));
+async function snapshot(){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction([STORE,CHECKS],"readonly"),a=tx.objectStore(STORE).getAll(),b=tx.objectStore(CHECKS).getAll();tx.oncomplete=()=>{db.close();resolve({rows:a.result,checks:b.result});};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_READ_FAILED"));};});}
+function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
+function signature(ids,rows,checks){const byId=new Map(rows.map(r=>[r.id,r])),byCheck=new Map(checks.map(r=>[r.downloadId,r]));return JSON.stringify([...ids].sort((a,b)=>a-b).map(id=>[id,canonical(byId.get(id)??null),canonical(byCheck.get(id)??null)]));}
+const put=async record=>{const requested=clean(record);return action(STORE,"readwrite",s=>s.put(requested));};
+async function putCheck(record,expectedAttempt=null){
+  const check=clean(record,true);
+  // Pin the complete verification basis before awaiting IndexedDB.
+  const expectedSignature=expectedAttempt===null?null:JSON.stringify(canonical(expectedAttempt));
+  const db=await open();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction([STORE,CHECKS],"readwrite");
+    const read=tx.objectStore(STORE).get(check.downloadId);let accepted=false;
+    read.onsuccess=()=>{
+      accepted=read.result?.status==="completed"&&(expectedSignature===null||JSON.stringify(canonical(read.result))===expectedSignature);
+      if(accepted)tx.objectStore(CHECKS).put(check);
+    };
+    tx.oncomplete=()=>{
+      db.close();
+      if(accepted)resolve(check.downloadId);
+      else reject(Error("该下载记录已清理、变化或未完成"));
+    };
+    tx.onabort=()=>{db.close();reject(tx.error||Error("TX_ABORTED"));};
+  });
+}
 async function migrate(snapshot){
-  const rows=Object.values(snapshot&&typeof snapshot==="object"?snapshot:{});
+  // Sanitize legacy records at invocation, not after opening the database.
+  const rows=[];
+  for(const raw of Object.values(snapshot&&typeof snapshot==="object"?snapshot:{})){try{rows.push(clean(raw));}catch{continue;}}
   // No overwrite: preserve newer ledger entries and provenance.
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(STORE,"readwrite"),s=tx.objectStore(STORE);
     let imported=0;
-    for(const raw of rows){
-      let row;try{row=clean(raw);}catch{continue;}
+    for(const row of rows){
       const read=s.get(row.id);
       read.onsuccess=()=>{if(!read.result){s.put(row);imported++;}};
     }
@@ -71,32 +112,32 @@ async function migrate(snapshot){
 }
 // A single transaction removes both an attempt and its file-check evidence.
 // Active records are never eligible, even if callers supply their IDs.
-async function remove(ids){
-  const selected=[...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(n=>Number.isSafeInteger(n)&&n>=0))];
+async function remove(ids,expectedSignature=null){
+  const selected=[...new Set((Array.isArray(ids)?ids:[]).map(validId).filter(n=>n!==null))];
   if(!selected.length)return {deleted:0,skipped:0};
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction([STORE,CHECKS],"readwrite");
     const attempts=tx.objectStore(STORE),verifications=tx.objectStore(CHECKS);
     let deleted=0,skipped=0;
-    for(const id of selected){
-      const req=attempts.get(id);
-      req.onsuccess=()=>{
-        if(!req.result){skipped++;return;}
-        if(!["completed","interrupted","canceled"].includes(req.result.status)){skipped++;return;}
-        attempts.delete(id);verifications.delete(id);deleted++;
-      };
-    }
+    let mismatch=false;
+    function removeRows(rows){const byId=new Map(rows.map(r=>[r.id,r]));for(const id of selected){const row=byId.get(id);if(!row||!["completed","interrupted","canceled"].includes(row.status)){skipped++;continue;}attempts.delete(id);verifications.delete(id);deleted++;}}
+    const read=attempts.getAll();
+    if(expectedSignature!==null){
+      const readChecks=verifications.getAll();let arrived=0;
+      const finish=()=>{if(++arrived!==2)return;if(signature(selected,read.result,readChecks.result)!==expectedSignature){mismatch=true;tx.abort();return;}removeRows(read.result);};
+      read.onsuccess=readChecks.onsuccess=finish;
+    }else read.onsuccess=()=>removeRows(read.result);
     tx.oncomplete=()=>{db.close();resolve({deleted,skipped});};
     tx.onerror=()=>{db.close();reject(tx.error||Error("LEDGER_DELETE_FAILED"));};
-    tx.onabort=()=>{db.close();reject(tx.error||Error("LEDGER_DELETE_ABORTED"));};
+    tx.onabort=()=>{db.close();reject(Error(mismatch?"下载记录或核验证据已变化，请重新备份":String(tx.error?.message||"LEDGER_DELETE_ABORTED")));};
   });
 }
 function eligibleForCleanup(records,{days=30,now=Date.now(),statuses=["completed","interrupted","canceled"]}={}){
   const cutoff=now-Math.max(1,Math.floor(Number(days)||30))*86400000;
   const accepted=new Set(statuses.filter(x=>["completed","interrupted","canceled"].includes(x)));
   return records.filter(r=>r&&accepted.has(r.status)&&Number(r.updatedAt||0)>0&&Number(r.updatedAt)<cutoff)
-    .map(r=>Number(r.id)).filter(Number.isSafeInteger);
+    .map(r=>validId(r.id)).filter(n=>n!==null);
 }
-root.JingSouDownloadLedger={get,list,checks,put,putCheck,migrate,remove,clean,eligibleForCleanup};
+root.JingSouDownloadLedger={get,list,checks,snapshot,signature,put,putCheck,migrate,remove,clean,eligibleForCleanup,withLock};
 })(globalThis);

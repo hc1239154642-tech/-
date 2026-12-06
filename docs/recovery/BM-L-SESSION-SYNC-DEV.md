@@ -1,0 +1,22 @@
+# BM09–BM16 × L01–L11 · session draft and browser source audit
+
+Base ae1298380e2e5c3e66be2abfeb8eb1545e6f6d69 / tree 7aa2328aef4805468042a1c4d65310bb3e0fcdbe. DEV only, no intermediate install package, no new permission. Existing learner and resource hub remain the only respective UI entry points; no new worker or execution queue.
+
+| Node | Evidence / implemented | Remaining |
+|---|---|---|
+| L03 | Explicit session draft save, resume and clear in learner; bounded list + Web Locks + write/readback. Tab ID, exact document ID and URL SHA256 fence. No raw page URL, result samples, upload state, verification approval, or automatic execution. | Native MV3 suspension/resume and automatic task lease recovery NOT_RUN; session clears on browser restart. Hash is an identity check, not encryption. Selectors are user-supplied and may contain literal attributes; do not put credentials in them. |
+| L05/L06 | Three manual label classes; bounded visible DOM feature counts. Candidate rule may be restored only for fresh sampling. | Real classification quality and full point picker across arbitrary site features not certified. |
+| L02/L07/L10 | Up to 12 active-tab drafts, 8-hour TTL; 13th rejected without eviction. Same URL new document rejected; same document URL change invalidates hash. | Same-URL SPA mutation cannot be reliably inferred from URL; restored rules remain unverified, require fresh sampling. No automatic across-document learning. |
+| BM14 | Workbench subscribes to bookmark changes after opt-in permission; preview invalidation; re-read whole tree before selected-folder append. Read-only complete snapshot audit of unchanged, changed, missing, ambiguous, new native IDs. | No continuous background sync, automatic deletion, conflict overwrite or cross-profile identity guarantee. Snapshot comparison is not atomic with native browser edits. |
+| BM12/BM13/BM15 | No new code in POST, authorization API or PSE ranking this round. Existing route/registry protections regression-tested. | Formal POST dispatch, API authorization, real exclusion/ranking execution remain open. |
+| BM16/L11 | Local Node full regression 111 scripts, JS checks 107, selected Python/Chromium 15 scripts. Historical 1539 assertions PASS (includes five original JSON replays). New session/sync Node 11, offline learner DOM 7, bookmark DOM 13 (9 previous + 4 new). | Independent Agent NOT_RUN, native Chrome host NOT_RUN, 104 live sites and 22 bug final closure NOT_RUN, public license gate open. |
+
+## Six inventories
+1. Old protection: existing book import, resource learner GET discovery/handoff, original upload learning, built-in management, historical replay, resource DOM workflows and core rule contracts preserved by actual reruns (see external evidence logs). Host-only behaviors NOT_RUN.
+2. New: session draft and manual page markers; read-only native bookmark delta audit; event-driven preview invalidation.
+3. Optimization: no second learner/executor; compare full snapshot before commit; fail closed on permission/document changes; no silent draft eviction.
+4. Defect/limitation evidence: previously in-memory-only draft; no bookmark source change preview fence. New tests assert failure of stale selection, expired/future draft, duplicate identity, readback failure and wrong document. Browser HTTPS navigation failed with ERR_BLOCKED_BY_ADMINISTRATOR; reran offline with explicit mocked digest (Node uses real WebCrypto). Tool/environment fault not a product failure.
+5. Risks: selectors are user-provided; 8h/12 limits are conservative decisions; session not durable across browser restart. Bookmark IDs local to browser profile; event signals only while hub open; same URL SPA mutation requires re-sampling. PSE/POST/API/native/independent/host/104 engine/22 BUG gates remain open.
+6. Regression: 111/111 Node scripts; 107/107 JS syntax; 15/15 selected Python/Chromium. Actual draft admission bisection 12/13, 4 probes. No changes to original fixtures. Local self-review focused R1 target/privacy/write, R2 boundary/permission/stale, R3 integration/old tests. No independent agent or real live-host acceptance.
+
+Next safe work: L04/L06/L07 dedicated user-selected feature element marker and SPA structural revision evidence; L03 native task checkpoint; BM12 explicit POST execution handoff with replay prevention; BM14 conflict review UI and profile binding; BM15 authorized PSE and real scope filtering; BM16/L11 converge. Keep S61–S63 open. Source archive is not an installer.

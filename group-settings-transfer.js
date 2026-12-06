@@ -1,0 +1,225 @@
+/* Portable local group settings, v1.20.2.
+ * Data-only JSON, never executes imported content.
+ * No search history, image bytes, authentication, cookies or rules.
+ */
+(function(root,factory){
+ const api=factory(root);
+ if(typeof module==="object"&&module.exports)module.exports=api;
+ if(root)root.JingSouGroupTransfer=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(root){
+"use strict";
+const SCHEMA="jingsou-site-settings-v2";
+const LEGACY_SCHEMA="jingsou-group-settings-v1";
+const CATEGORIES=["keyword","design","reverse"];
+const MAX_FILE_BYTES=1024*1024;
+function backupByteLength(report){
+ let bytes=0;
+ for(const ch of JSON.stringify(report,null,2)){const n=ch.codePointAt(0);bytes+=n<=0x7f?1:n<=0x7ff?2:n<=0xffff?3:4;}
+ return bytes;
+}
+function plain(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;}
+function label(value,max=300){if(typeof value!=="string")throw Error("INVALID_GROUP_LABEL");
+ const result=value.trim();if(!result||result.length>max||/[\x00-\x1f\x7f]/.test(result))throw Error("INVALID_GROUP_LABEL");return result;}
+function group(value){const result=label(value);if(result==="未分组")throw Error("RESERVED_GROUP_NAME");return result;}
+function id(value){if(typeof value!=="string"||!/^[-a-zA-Z0-9_]{2,100}$/.test(value))throw Error("INVALID_ENGINE_ID");return value;}
+function unique(items){return [...new Set(items)];}
+function visibilityKeys(value){
+ if(!Array.isArray(value)||value.length>1000||value.some(k=>typeof k!=="string"||!/^(?:deleted:[-a-zA-Z0-9_]{2,100}|id:[-a-zA-Z0-9_]{2,100}|site:[-a-zA-Z0-9_]{2,100}(?::[-a-zA-Z0-9_]{2,100})?)$/.test(k)))throw Error("INVALID_HIDDEN_ENGINE_KEYS");
+ return unique(value);
+}
+function validTemplate(value,category){
+ if(typeof value!=="string"||value.length>2000)throw Error("INVALID_ENGINE_TEMPLATE");
+ if(category==="reverse"&&!value.includes("{query}"))return value;
+ if(!value.includes("{query}"))throw Error("INVALID_ENGINE_TEMPLATE");
+ let url;try{url=new URL(value.replaceAll("{query}","example"));}catch{throw Error("INVALID_ENGINE_TEMPLATE");}
+ if(url.protocol!=="https:"||url.username||url.password)throw Error("INVALID_ENGINE_TEMPLATE");
+ return value;
+}
+function safeReverseUrl(value){
+ if(typeof value!=="string"||value.length>2000||!value.trim())throw Error("INVALID_REVERSE_URL");
+ let url;try{url=new URL(value.replaceAll("{imageUrl}","https://example.org/image.jpg"));}
+ catch{throw Error("INVALID_REVERSE_URL");}
+ if(url.protocol!=="https:"||url.username||url.password)throw Error("INVALID_REVERSE_URL");
+ return value;
+}
+// Guard metadata is part of the execution contract, not presentation data.
+// Older backups without discovery remain readable, but cannot downgrade an
+// already-guarded engine on merge/replace. Never copy unrecognized metadata.
+function safeDiscovery(raw,template,category){
+ if(!plain(raw)||category==='reverse')throw Error('INVALID_DISCOVERY_CONTRACT');
+ const B=root?.JingSouBookmarks||(typeof module==='object'&&module.exports?require('./bookmark-import.js'):null);
+ if(!B)throw Error('DISCOVERY_VALIDATOR_UNAVAILABLE');
+ const source=raw.source;
+ if(['contextsearch-get','opensearch-get','learned-form-get'].includes(source)){
+  if(B.normalizeSearchTemplate(template)!==template)throw Error('INVALID_DISCOVERY_TEMPLATE');
+  if(source==='learned-form-get')B.formEntry(template,new URL(template).origin);
+  return {source};
+ }
+ if(source==='google-site-fallback'){
+  if(typeof raw.scope!=='string'||!B.googleSiteTemplate(raw.scope)||B.googleSiteTemplate(raw.scope)!==template)throw Error('INVALID_DISCOVERY_SCOPE');
+  const result={source,scope:raw.scope};
+  if(raw.originSource!==undefined){if(!['bookmark','current-tabs','google-pse-filter'].includes(raw.originSource))throw Error('INVALID_DISCOVERY_ORIGIN');result.originSource=raw.originSource;}
+  if(raw.pseLabels!==undefined){if(!Array.isArray(raw.pseLabels)||raw.pseLabels.length>12||raw.pseLabels.some(x=>typeof x!=='string'||!x||x.length>300||/[\x00-\x1f\x7f]/.test(x)))throw Error('INVALID_DISCOVERY_LABEL');result.pseLabels=[...raw.pseLabels];}
+  if(raw.pseScore!==undefined){if(!Number.isFinite(raw.pseScore)||raw.pseScore<=0||raw.pseScore>1)throw Error('INVALID_DISCOVERY_SCORE');result.pseScore=raw.pseScore;}
+  if(raw.pseMode!==undefined){if(raw.pseMode!=='FILTER')throw Error('INVALID_DISCOVERY_MODE');result.pseMode=raw.pseMode;}
+  for(const k of ['scopeApproximate','includeSubdomains'])if(raw[k]!==undefined){if(typeof raw[k]!=='boolean')throw Error('INVALID_DISCOVERY_FLAG');if(raw[k])result[k]=true;}
+  return result;
+ }
+ if(source==='imu-domain-r5'){
+  // Preserve the observed identity used by the IMU catalog; execution still
+  // checks the engine id and exact URL contract. Do not import arbitrary fields.
+  if(category!=='design'||typeof raw.sourceHost!=='string'||!/^[-a-z0-9.]{1,253}$/i.test(raw.sourceHost)||!Number.isSafeInteger(raw.line)||raw.line<1||raw.observedSamples!==2)throw Error('INVALID_IMU_DISCOVERY');
+  if(B.normalizeSearchTemplate(template)!==template)throw Error('INVALID_DISCOVERY_TEMPLATE');
+  return {source,sourceHost:raw.sourceHost,line:raw.line,observedSamples:2};
+ }
+ throw Error('UNKNOWN_DISCOVERY_CONTRACT');
+}
+function safeCustom(e){
+ if(e?.uploadFlow!==undefined)throw Error("复杂上传规则须在学习器重新核验，不允许由分组设置导入或静默降级");
+ if(!plain(e))throw Error("INVALID_CUSTOM_ENGINE");
+ const category=CATEGORIES.includes(e.category)?e.category:null;
+ if(!category)throw Error("INVALID_ENGINE_CATEGORY");
+ const output={id:id(e.id),name:label(e.name,120),category,mode:e.mode==="assist"?"assist":e.mode==="url"?"url":"keyword",
+ color:/^#[0-9a-fA-F]{6}$/.test(e.color||"")?e.color:"#64748b"};
+ if(category!=="reverse"){
+  output.mode="keyword";output.template=validTemplate(e.template,category);
+ }else{
+  if(e.mode!=="url"&&e.mode!=="assist")throw Error("INVALID_REVERSE_MODE");
+  output.mode=e.mode;
+  if(e.mode==="url"){
+   if(typeof e.template!=="string"||e.template.split("{imageUrl}").length!==2)
+     throw Error("INVALID_REVERSE_TEMPLATE");
+   output.template=safeReverseUrl(e.template);
+  }else{
+   output.home=safeReverseUrl(e.home);
+   if(e.uploadSelector!==undefined){
+    if(typeof e.uploadSelector!=="string"||e.uploadSelector.length>300||
+       /[\x00-\x1f\x7f]/.test(e.uploadSelector))throw Error("INVALID_UPLOAD_SELECTOR");
+    output.uploadSelector=e.uploadSelector;
+   }
+  }
+ }
+ if(e.groupPath)output.groupPath=group(e.groupPath);
+ if(e.discovery!==undefined)output.discovery=safeDiscovery(e.discovery,output.template,category);
+ return output;
+}
+function normalize(input,builtinIds=[]){
+ if(!plain(input)||![SCHEMA,LEGACY_SCHEMA].includes(input.schema))throw Error("UNSUPPORTED_GROUP_BACKUP");
+ const includesReverse=input.schema===SCHEMA;
+ if(!plain(input.data))throw Error("INVALID_GROUP_BACKUP");
+ const d=input.data,known=new Set(builtinIds);
+ if(!Array.isArray(d.keywordGroups)||d.keywordGroups.length>300)throw Error("INVALID_GROUPS");
+ const keywordGroups=unique(d.keywordGroups.map(group));
+ if(!plain(d.keywordBuiltinGroups)||Object.keys(d.keywordBuiltinGroups).length>500)throw Error("INVALID_BUILTIN_GROUPS");
+ const keywordBuiltinGroups={};
+ for(const [key,value] of Object.entries(d.keywordBuiltinGroups)){
+  if(!known.has(key))continue;
+  keywordBuiltinGroups[id(key)]=group(value);
+ }
+ if(!Array.isArray(d.customEngines)||d.customEngines.length>300)throw Error("INVALID_CUSTOM_ENGINES");
+ const customEngines=d.customEngines.map(e=>{
+  if(!includesReverse&&e?.category==="reverse")throw Error("REVERSE_ENGINE_NOT_IN_LEGACY_BACKUP");
+  const safe=safeCustom(e);
+  if(known.has(safe.id))throw Error("CUSTOM_ENGINE_ID_COLLIDES_WITH_BUILTIN");
+  return safe;
+ });
+ if(unique(customEngines.map(x=>x.id)).length!==customEngines.length)throw Error("DUPLICATE_CUSTOM_ENGINE");
+ if(!plain(d.enabled))throw Error("INVALID_ENABLED");
+ const enabled={};
+ for(const category of CATEGORIES){
+  const values=d.enabled[category]||[];
+  if(!Array.isArray(values)||values.length>600)throw Error("INVALID_ENABLED");
+  enabled[category]=unique(values.map(id));
+ }
+ const result={keywordGroups,keywordBuiltinGroups,customEngines,enabled};
+ if(includesReverse){
+  if(!Array.isArray(d.reverseEngineOrder)||d.reverseEngineOrder.length>500)
+   throw Error("INVALID_REVERSE_ORDER");
+  result.reverseEngineOrder=unique(d.reverseEngineOrder.map(id));
+  result.includesReverse=true;
+  if(Object.prototype.hasOwnProperty.call(d,"hiddenEngineKeys"))result.hiddenEngineKeys=visibilityKeys(d.hiddenEngineKeys);
+ }
+ return result;
+}
+function exportSettings(stored,builtinIds=[]){
+ const raw={
+  schema:SCHEMA,createdAt:new Date().toISOString(),
+  data:{
+   keywordGroups:Array.isArray(stored.keywordGroups)?stored.keywordGroups:[],
+   keywordBuiltinGroups:stored.keywordBuiltinGroups||{},
+   customEngines:(stored.customEngines||[]).filter(x=>CATEGORIES.includes(x.category)),
+   reverseEngineOrder:Array.isArray(stored.reverseEngineOrder)?stored.reverseEngineOrder:[],
+   enabled:stored.enabled||{},
+   hiddenEngineKeys:Array.isArray(stored.hiddenEngineKeys)?stored.hiddenEngineKeys:[]
+  }
+ };
+ const report={...raw,data:normalize(raw,builtinIds)};
+ if(backupByteLength(report)>MAX_FILE_BYTES)throw Error("BACKUP_FILE_LIMIT");
+ return report;
+}
+function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],preserveBuiltinIds=[]}={}){
+ // Legacy v1 imports must preserve existing reverse engines and their order.
+ // V2 imports include all categories; merge/replace applies to reverse too.
+ const prior=Array.isArray(current.customEngines)?current.customEngines:[];
+ const extended=incoming.includesReverse===true;
+ // A portable group backup must never remove or downgrade a locally trialled
+ // complex upload contract (even through replace mode).
+ if(extended&&prior.some(e=>e?.uploadFlow!==undefined&&(replace||incoming.customEngines.some(x=>x.id===e.id))))throw Error("复杂上传规则须在学习器核验与管理，禁止通过分组导入覆盖或删除");
+ const reverse=extended?[]:prior.filter(x=>x.category==="reverse");
+ const protectedIds=new Set(reverse.map(e=>e.id));
+ if(incoming.customEngines.some(e=>protectedIds.has(e.id)))throw Error("LEGACY_REVERSE_ENGINE_ID_COLLISION");
+ const currentMutable=extended?prior:prior.filter(x=>x.category!=="reverse");
+ const oldById=new Map(currentMutable.map(e=>[e.id,e]));
+ for(const e of incoming.customEngines){const old=oldById.get(e.id);if(old?.discovery&&(e.discovery?.source!==old.discovery.source||e.template!==old.template||e.discovery?.scope!==old.discovery.scope))throw Error('GUARDED_ENGINE_CONTRACT_CONFLICT');}
+ const customEngines=replace?[...incoming.customEngines]:[...currentMutable];
+ if(!replace){
+  const byId=new Map(customEngines.map((e,i)=>[e.id,i]));
+  for(const engine of incoming.customEngines){
+   if(byId.has(engine.id))customEngines[byId.get(engine.id)]=engine;
+   else{byId.set(engine.id,customEngines.length);customEngines.push(engine);}
+  }
+ }
+ const legacyProtectedIds=new Set([...reverseBuiltinIds,...preserveBuiltinIds]);
+ const legacyReverseGroups=!extended?Object.fromEntries(Object.entries(current.keywordBuiltinGroups||{}).filter(([id])=>legacyProtectedIds.has(id))):{};
+ const incomingGroups=extended?incoming.keywordBuiltinGroups:Object.fromEntries(Object.entries(incoming.keywordBuiltinGroups||{}).filter(([id])=>!legacyProtectedIds.has(id)));
+ const keywordBuiltinGroups=replace?{...legacyReverseGroups,...incomingGroups}:
+   {...(current.keywordBuiltinGroups||{}),...incomingGroups};
+ const protectedGroups=extended?[]:[...Object.values(legacyReverseGroups),...reverse.map(e=>e.groupPath)].filter(Boolean);
+ const keywordGroups=replace?unique([...incoming.keywordGroups,...protectedGroups]):
+   unique([...(current.keywordGroups||[]),...incoming.keywordGroups]);
+ const oldEnabled=current.enabled||{};
+ const enabled={...oldEnabled,
+  keyword:replace?incoming.enabled.keyword:unique([...(oldEnabled.keyword||[]),...incoming.enabled.keyword]),
+  design:replace?incoming.enabled.design:unique([...(oldEnabled.design||[]),...incoming.enabled.design])};
+ if(extended)enabled.reverse=replace?incoming.enabled.reverse:
+   unique([...(oldEnabled.reverse||[]),...incoming.enabled.reverse]);
+ const reverseEngineOrder=extended?
+   (replace?incoming.reverseEngineOrder:
+     unique([...(current.reverseEngineOrder||[]),...incoming.reverseEngineOrder])):
+   (current.reverseEngineOrder||[]);
+ const finalEngines=[...reverse,...customEngines];
+ // Only clean known custom IDs; unknown built-ins must remain compatible
+ // with backups from other versions. Legacy imports never change reverse.
+ const knownCustomIds=new Set([...prior,...incoming.customEngines].map(e=>e.id));
+ const finalCategory=new Map(finalEngines.map(e=>[e.id,e.category]));
+ const matchesCategory=(id,category)=>!knownCustomIds.has(id)||finalCategory.get(id)===category;
+ for(const category of CATEGORIES){
+  if(category==="reverse"&&!extended)continue;
+  enabled[category]=(enabled[category]||[]).filter(id=>matchesCategory(id,category));
+ }
+ const result={customEngines:finalEngines,keywordBuiltinGroups,
+  keywordGroups,enabled,reverseEngineOrder:extended?reverseEngineOrder.filter(id=>matchesCategory(id,"reverse")):reverseEngineOrder};
+ if(Array.isArray(incoming.hiddenEngineKeys))result.hiddenEngineKeys=visibilityKeys(replace?incoming.hiddenEngineKeys:[...(current.hiddenEngineKeys||[]),...incoming.hiddenEngineKeys]);
+ else if(Array.isArray(current.hiddenEngineKeys))result.hiddenEngineKeys=visibilityKeys(current.hiddenEngineKeys);
+ // Reject an import transaction that would make the next backup invalid.
+ // Do not silently truncate existing groups or selected websites.
+ if(result.keywordGroups.length>300)throw Error("MERGED_GROUP_LIMIT");
+ if(Object.keys(result.keywordBuiltinGroups).length>500)throw Error("MERGED_BUILTIN_GROUP_LIMIT");
+ if(result.customEngines.length>300)throw Error("MERGED_CUSTOM_ENGINE_LIMIT");
+ if(CATEGORIES.some(category=>(result.enabled[category]||[]).length>600))throw Error("MERGED_ENABLED_LIMIT");
+ if(result.reverseEngineOrder.length>500)throw Error("MERGED_REVERSE_ORDER_LIMIT");
+ if(backupByteLength({schema:SCHEMA,createdAt:new Date().toISOString(),data:{...result,includesReverse:true}})>MAX_FILE_BYTES)throw Error("MERGED_BACKUP_FILE_LIMIT");
+ return result;
+}
+return {SCHEMA,LEGACY_SCHEMA,MAX_FILE_BYTES,backupByteLength,normalize,exportSettings,mergeSettings};
+});

@@ -1,0 +1,16 @@
+const A=require('node:assert/strict'),cp=require('node:child_process'),vm=require('node:vm');
+const H=require('../gallery-hd-rules'),D=require('../search-continuation');
+const old={module:{exports:{}},URL,console};vm.runInNewContext(cp.execFileSync('git',['show','818860e:gallery-hd-rules.js'],{encoding:'utf8'}),old);
+const oldD={module:{exports:{}},URL,console};vm.runInNewContext(cp.execFileSync('git',['show','818860e:search-continuation.js'],{encoding:'utf8'}),oldD);
+let n=0;function t(name,fn){fn();console.log('PASS',++n,name)}
+const tail='ab/cd/ef/abcdefabcdefabcdefabcdefabcdefab',base='https://i.pinimg.com/',preview=base+'236x/'+tail+'.jpg';
+const inputs=[];for(const ext of ['jpg','png','webp','gif','jpeg'])for(const size of ['474x','736x','1200x','originals'])inputs.push(base+size+'/'+tail+'.'+ext);
+let probes=0;function bisect(list){probes++;const bad=list.filter(x=>old.module.exports.forImage({url:preview,originalCandidateUrls:[x]})[0]?.url!==x);if(!bad.length)return [];if(list.length===1)return bad;const m=Math.floor(list.length/2);return [...bisect(list.slice(0,m)),...bisect(list.slice(m))]}
+t('baseline fails to prioritize 19 of 20 observed alternatives',()=>A.equal(bisect(inputs).length,19));console.log('B recursive probes',probes);
+for(const url of inputs)t('observed exact asset first '+url,()=>{const rows=H.forImage({url:preview,originalCandidateUrls:[url]});A.equal(rows[0].url,url);A.equal(rows[0].rule,'pinimg-observed-candidate');A.ok(rows.length<=6);A.ok(rows.every(x=>x.status==='candidate'));});
+for(const url of [base+'originals/'+tail+'.jpg?token=x',base+'originals/'+tail+'.jpg#x','https://i.pinimg.com.evil.example/originals/'+tail+'.jpg','https://user:pass@i.pinimg.com/originals/'+tail+'.jpg',base+'originals/'+tail.replace('abcdef','123456')+'.jpg',base+'75x/'+tail+'.jpg',base+'236x/'+tail+'.png'])t('no direct observed promotion '+url,()=>A.ok(H.forImage({url:preview,originalCandidateUrls:[url]}).every(x=>x.rule!=='pinimg-observed-candidate')));
+t('at most two observed alternatives, reserve generated original candidates',()=>{const r=H.forImage({url:preview,originalCandidateUrls:inputs.filter(x=>!x.includes('originals'))});A.equal(r.filter(x=>x.rule==='pinimg-observed-candidate').length,2);A.ok(r.slice(0,3).some(x=>x.url.includes('/originals/')));});
+t('non-Pinterest unchanged',()=>A.deepEqual(H.forImage({url:'https://cdn.pixabay.com/photo/2020/01/02/03/04/tree_640.jpg'}),JSON.parse(JSON.stringify(old.module.exports.forImage({url:'https://cdn.pixabay.com/photo/2020/01/02/03/04/tree_640.jpg'})))));
+for(const invalid of ['javascript:alert(1)','https://user:pass@example.com/','not-url','ftp://example.com/'])t('D invalid primary replaced by valid continuation source '+invalid,()=>{const a={url:preview,sourcePage:invalid},b={url:preview,sourcePage:'https://www.pinterest.com/pin/123/'};A.equal(oldD.module.exports.joinProvenance(a,b).sourcePage,invalid);const r=D.joinProvenance(a,b);A.equal(r.sourcePage,b.sourcePage);A.deepEqual(r.sourcePages,[b.sourcePage]);});
+t('D valid old source preserved',()=>{const a={url:preview,sourcePage:'https://example.com/a'},b={url:preview,sourcePage:'https://example.com/b'};A.equal(D.joinProvenance(a,b).sourcePage,a.sourcePage);});
+console.log('TOTAL',n,'PASS');
