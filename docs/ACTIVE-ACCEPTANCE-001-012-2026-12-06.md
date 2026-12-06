@@ -680,3 +680,12 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 修复测试：按真实 UI 点击 #toggleAdvancedMode，再点击 [data-workspace-tab=advanced]，随后展开内部 details 并勾选滚动。加载真实 workspace-mode.js，不直接移除 hidden 属性、不绕过用户交互。更新精确 Blob pin。
 - 此修改等待下一精确 HEAD CI；后续断点、修订保存、双样本部署、GET/POST 两种正式交接继续按原测试顺序执行。I01–I12 仍全部 STATUS_NOT_PASS；实站与 Windows Chrome NOT_RUN。
 - Skill V1.9.2；复用 ANTI-FAIL-06/13、ANTI-START-03/07、ANTI-DELIVERY-13；NEW_ANTI_PATTERN=NONE。
+
+
+## 2026-12-07｜正式执行器 POST + 分页组合回归初始化诊断
+
+- 精确 Run [47669721569](https://github.com/hc1239154642-tech/-/actions/runs/47669721569)，PR HEAD `9487aaa413ad80affd97633db5391c1451466819`。预检 10/10、试运行 15/15、默认正式 GET/采集/恢复及分页前置相关测试通过；唯一八步集成测试失败出现在 `WF_POST=1 WF_PAGE=1 python tests/bml-workflow-v4-formal-dom.py` 第二次启动的 `loaded&&!busy` 等待。前一次默认 `python tests/bml-workflow-v4-formal-dom.py` 已完成其 15/15 断言。失败发生在 POST+分页场景任何业务断言之前，不能归因 POST/分页功能，也不能归因产品运行源码。
+- 上轮新增诊断曾加在 trial DOM 文件，未覆盖真正失败的 formal DOM；本轮更正为对 `tests/bml-workflow-v4-formal-dom.py` 增加 pageerror、console error、初始化状态、关键模块可用性、状态栏和注入脚本清单采集，失败时输出 `WORKFLOW_FORMAL_INIT_DIAGNOSTICS`。该文件原本与 V4 源文件相同（before Blob `be53dd84d2c51acd9635b7c64968bc2b56afa0d8`），新改动按精确 before/after/test Blob 加入 `main_integration_guard.py`，不放宽准入。
+- 下一步按新日志区分：页面异常/缺少依赖→修正测试夹具装载；无异常但加载慢→核对真实初始化阶段与耗时后才调整等待条件；资源库校验失败→保留完整状态错误并修复对应输入/夹具。禁止直接把 7 秒改大掩盖错误。
+- I01–I12 `review_evidence` 仍全部为空；本次仅修复测试诊断可观测性，不改变业务源码，不宣称八步端到端已通过。Windows Chrome、真实网站上传/结果采集及独立审查仍 NOT_RUN；PR 保持 Draft / TEST-ONLY，不合并、不发布、不清理历史 refs。
+- Skill V1.9.2 预检继续复用 ANTI-FAIL-06/13、ANTI-START-03/07/11、ANTI-DELIVERY-13；NEW_ANTI_PATTERN=NONE。
