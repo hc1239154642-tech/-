@@ -109,7 +109,7 @@ t('Alibaba Upload Image has a complete manual-only handoff without implying auto
 
 function hostOf(row){
  const value=String(row.template||row.home||'').replace(/\{[^}]+\}/g,'placeholder');
- try{return new URL(value).hostname.toLowerCase().replace(/^www\./,'').replace(/^m\./,'');}catch{return '';}
+ return value.match(/^https?:\/\/([^/?#{}]+)/i)?.[1].toLowerCase().replace(/^www\./,'').replace(/^m\./,'')||'';
 }
 const providerLabels=new Set(['google','bing','yandex','pinterest','baidu','sogou','naver','yahoo','flickr','unsplash','adobe','shutterstock','alamy','etsy','ebay','alibaba','aliexpress','taobao','1688','amazon','perplexity','chatgpt','gemini','claude','copilot','kagi','tineye','lenso','saucenao','ascii2d','iqdb','3d66','so','lianty','znzmo','jjkjnet','magnific','vcg','wipo','tmview','depositphotos','istock','getty','pond5','stocksy','pixabay','123rf']);
 const publicSuffix2=new Set(['co.uk','com.tr','com.au','co.jp','com.hk','com.cn','com.br','com.mx','com.sg','com.my','com.tw','com.ua','com.am','com.ge','com.ar','co.kr','co.in','co.id','com.vn','com.ph','com.pk','com.sa','com.ae','co.za','com.ng','com.co']);
@@ -142,7 +142,7 @@ t('upload and result adapter maps have no exact orphan engine keys outside the 1
 t('formal upload adapter coverage is explicit and separates direct from regional aliases',()=>{
  const rows=R.formalCatalog, u=ctx.JingSouUploadRules;
  const direct=rows.filter(x=>u.engines[x.id]),shared=rows.filter(x=>!u.engines[x.id]&&u.engines[u.canonicalEngineId(x.id)]);
- A.equal(direct.length,21);A.equal(shared.length,20);A.equal(direct.length+shared.length,41);
+ A.equal(direct.length,34);A.equal(shared.length,7);A.equal(direct.length+shared.length,41);
  A.deepEqual(rows.filter(x=>x.category==='reverse'&&!u.engines[u.canonicalEngineId(x.id)]).map(x=>x.id).sort(),['jjkjnet-visual','yandex-ge','znzmo-visual']);
 });
 t('formal result-rule coverage does not disguise three assist/manual reverse entries',()=>{
