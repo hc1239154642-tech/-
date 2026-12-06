@@ -353,13 +353,13 @@ AUTHORIZED = {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
         'after': ('100644', '23479d8ecc7dbdfd25b9074b7e1931e97ef6ee9d'),
         'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', '8c7d130004184e6dc9979fc210387b732fb13e7f'),
+        'test_blob': ('100644', 'ebc46e557ab8b33244a1b44c5f8685e357cafd9f'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
         'after': ('100644', 'd3f186f2c53e57098550444fcad80628c050cfd0'),
         'test': 'tests/main-v4-learner-navigation.cjs',
-        'test_blob': ('100644', '8c7d130004184e6dc9979fc210387b732fb13e7f'),
+        'test_blob': ('100644', 'ebc46e557ab8b33244a1b44c5f8685e357cafd9f'),
     },
     'tests/g-action-chain-dom.py': {
         'before': ('100644', '11e146d046d08e22330c79752c815e78342446b5'),
@@ -771,7 +771,7 @@ def check(ref):
         raise ValueError('download picker attempt regression identity mismatch')
     if candidate.get('tests/main-v4-hidden-selection-scope.cjs') != ('100644', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'):
         raise ValueError('hidden selection scope regression identity mismatch')
-    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'ec6ce9491e47468246f3ca19026a903612989486'), ('tests/main-v4-learner-navigation.cjs', '8c7d130004184e6dc9979fc210387b732fb13e7f')]:
+    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'ec6ce9491e47468246f3ca19026a903612989486'), ('tests/main-v4-learner-navigation.cjs', 'ebc46e557ab8b33244a1b44c5f8685e357cafd9f')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('retry or learner navigation regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-selected-filter-mode.cjs') != ('100644', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'):

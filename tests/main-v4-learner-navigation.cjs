@@ -46,7 +46,7 @@ let disabledRows=[disabled,preserved],enabledRows=[];
 const hintContext=vm.createContext({document:{querySelectorAll(selector){return selector.includes('button:disabled')?disabledRows:enabledRows;}}});
 vm.runInContext(s.slice(hintStart,hintEnd),hintContext);
 hintContext.updateDisabledControlHints(false,false,false);
-A.match(disabled.title,/确认目标网页/);A.equal(disabled.attrs['aria-description'],disabled.title);
+A.match(disabled.title,/选择已打开的网页/);A.match(disabled.title,/确认目标/);A.equal(disabled.attrs['aria-description'],disabled.title);
 A.equal(preserved.title,'existing specific guidance');
 disabledRows=[];enabledRows=[disabled];hintContext.updateDisabledControlHints(false,true,false);
 A.equal(disabled.title,'');A.equal(disabled.attrs['aria-description'],undefined);A.equal(disabled.dataset.learnerAutoHint,undefined);
