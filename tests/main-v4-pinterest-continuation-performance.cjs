@@ -54,5 +54,41 @@ const bing={id:'bing-visual',category:'reverse',template:'https://www.bing.com/i
  const b=advanceHarness(bing,'https://www.bing.com/images/searchbyimage');
  const bResult=await b.run();A.equal(bResult.advanced,true);A.deepEqual(b.waits,[650,650,650,650,650]);
  console.log('PASS Pinterest dynamic wait is bounded at 1.8s while Bing timing remains unchanged');
- console.log('TOTAL 4 performance assertions PASS');
+ const continuation=require('../search-continuation.js');
+ const url='https://www.pinterest.com/lens-search/';
+ const image=(id,source=id)=>({url:`https://fixtures.example/images/${id}.png`,sourcePage:`https://fixtures.example/pin/${source}`});
+ const samples=[[image('a'),image('b')],[image('b','b2'),image('c')],[image('a'),image('d')]];
+ function feed(){
+  let viewport=0;
+  return {currentUrl:async()=>url,bindPage:async()=> 'doc-1',pagination:async()=>[],
+   advanceDynamic:async()=>{viewport++;return {advanced:true,mode:'infinite-scroll'};},
+   collect:async(_tab,_engine,{onIntermediate})=>{
+    if(viewport===0)await onIntermediate([samples[0][0]]);
+    return samples[viewport];
+   }};
+ }
+ const receipts=[],proofs=[];
+ const collected=await continuation.collect(1,pinterest,feed(),{maxPages:3,captureReplayProof:true,
+  onPage:row=>{receipts.push(row);if(row.replayProof)proofs.push(row.replayProof);}});
+ A.equal(collected.visitedPages,3);
+ A.deepEqual(collected.pages.map(row=>row.added),[2,1,1]);
+ A.deepEqual(collected.images.map(row=>row.url),['a','b','c','d'].map(id=>image(id).url));
+ A.deepEqual(collected.images[1].sourcePages,[image('b').sourcePage,image('b','b2').sourcePage]);
+ A.equal(receipts[0].mode,'early-visible');
+ let stopped=false;
+ const partial=await continuation.collect(1,pinterest,feed(),{maxPages:3,isStopped:()=>stopped,
+  onPage:row=>{if(row.page===2)stopped=true;}});
+ A.equal(partial.stoppedReason,'USER_STOPPED');
+ A.equal(partial.visitedPages,2);
+ const newlyPublished=[];
+ const replayed=await continuation.collect(1,pinterest,feed(),{maxPages:3,allowReverseReplay:true,
+  replay:{url,proofs:proofs.slice(0,2)},onPage:row=>newlyPublished.push(...row.newImages)});
+ A.deepEqual(replayed.images.map(row=>row.url),collected.images.map(row=>row.url));
+ A.deepEqual(newlyPublished.map(row=>row.url),[image('d').url]);
+ const changed=feed();
+ changed.collect=async()=>[image('unexpected')];
+ await A.rejects(continuation.collect(1,pinterest,changed,{maxPages:3,allowReverseReplay:true,
+  replay:{url,proofs:proofs.slice(0,2)}}),/DYNAMIC_REPLAY_EVIDENCE_CHANGED/);
+ console.log('PASS Pinterest three-page controller fixture: early results, deduplication, stop, exact replay and changed-prefix rejection');
+ console.log('TOTAL 5 performance and continuation groups PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});

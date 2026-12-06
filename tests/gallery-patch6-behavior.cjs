@@ -44,6 +44,38 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
    const c={taskId:'T',sameTask:task=>task?.taskId==='T'&&(Number(task.createdAt)||0)===(Number(old.createdAt)||0),mutate:fn=>fn(),readGalleryTask:async()=>old,lease:{current:()=>!options.stale},uploadSession:null,tab:{id:99},originalGroupId:10,originalWindowId:1,chrome:{tabs:{get:async()=>({id:99,groupId:options.groupId??10,windowId:1})}},engine:{id:'a'},statuses:{a:{status:options.partial?'partial':'done'}},sourceOverrides:()=>({}),staged:new Map([['new',{engineId:'a',url:'new-a'}]]),stillRunning:()=>false,writeGalleryTask:async(x,activate,canWrite)=>{A.equal(activate,false);A.equal(typeof canWrite,'function');if(options.lateLease)c.lease.current=()=>false;if(!canWrite(options.lateGeneration?{...old,createdAt:2}:old))return false;written=x;},committed:false};
    const r=vm.runInNewContext('(async()=>{'+writeFence+block+'})()',c);if(success){await r;A.equal(written.taskId,'T');A.equal(written.images.map(x=>x.url).join(','),'old-b,new-a');A.equal(written.engineTabs.a,99);A.equal(written.engineTabs.b,2);A.equal(c.committed,true)}else{await A.rejects(r);A.equal(written,null);A.equal(c.committed,false)}
  });
+ const closePrior=extract(background,'    // Replacement is committed:','    void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_REPLACED"');
+ for(const [name,groups,keep] of [['valid group',undefined,false],['lost group',{},true]])await t('retry tab count after successful commit: '+name,async()=>{
+   const e=env({groups}),oldTabSnapshot={...e.tabs[1]},original=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
+   const {tab,groupId}=await e.api.createRetryCollectorTab('https://example.org',original,'T');
+   A.equal(Object.keys(e.tabs).length,3,'new A may coexist with old A and B before commit');
+   const latest={engineTabs:{a:1,b:2}};
+   const snapshot={engineTabs:{...latest.engineTabs,a:tab.id}};
+   await vm.runInNewContext('(async()=>{'+closePrior+'})()',{
+    tab,latest,originalGroupId:groupId,oldTabId:1,oldTabSnapshot,chrome:e.c.chrome,
+    engine:{id:'a'},data:{},confirmedGalleryTab:async()=>1,traceCollectorClose:()=>{}
+   });
+   A.equal(Boolean(e.tabs[1]),keep);
+   A.equal(snapshot.engineTabs.a,99);
+   A.equal(snapshot.engineTabs.b,2);
+   A.deepEqual(e.tabs[2],{id:2,groupId:10,windowId:1});
+ });
+ const failedRetry=extract(background,'      // Keep old image records and their binding','    }\n    return latest;\n    });');
+ for(const count of [0,1])await t('retry failure keeps the recovery tab and conditionally binds it: old results '+count,async()=>{
+   const retained={id:99,url:'https://example.org',groupId:10,windowId:1};
+   const old={engineTabs:{a:1,b:2},engineStatuses:{b:{status:'done'}},images:count?[{engineId:'a'},{engineId:'b'}]:[{engineId:'b'}]};
+   let saved;
+   await vm.runInNewContext('(async()=>{'+failedRetry+'})()',{
+    latest:old,retained,tab:retained,retryEntryUrl:retained.url,originalGroupId:10,groupConfirmed:true,
+    retainedRetryPage:true,lease:{current:()=>true},engine:{id:'a',name:'A'},count,
+    statuses:{},error:Error('No results'),JingSouUploadConfirmation:{classify:()=> 'NO_RESULTS'},
+    stillRunning:()=>false,writeRetry:async next=>{saved=next;}
+   });
+   A.equal(saved.engineTabs.a,count?1:99);
+   A.equal(saved.engineTabs.b,2);
+   A.equal(saved.images,old.images);
+   A.equal(saved.engineStatuses.a.retryPageRetained,true);
+ });
  const sortCode=extract(gallery,'  const sort = $("#resultSort").value;','  const diagnosis =');
  const quality=require('../gallery-quality.js');const images=[{id:'a',width:800,height:600},{id:'b',width:2000,height:2000},{id:'c',width:0,height:0},{id:'d',width:1000,height:1000},{id:'e',width:1000,height:1000}];
  for(const [mode,want] of [['resolution-desc','bdeac'],['resolution-asc','adebc'],['default','abcde']])await t('actual gallery sorting block '+mode,()=>{let state={visible:images.slice()};vm.runInNewContext(sortCode,{state,$:()=>({value:mode}),JingSouGalleryQuality:quality});A.equal(state.visible.map(x=>x.id).join(''),want);A.equal(images.map(x=>x.id).join(''),'abcde')});

@@ -47,20 +47,34 @@ with sync_playwright() as p:
  assert download.suggested_filename=="brief.pdf"
  with open(download.path(),"rb") as stream:assert stream.read()==b"%PDF-1.7\nlocal evidence"
  print("PASS individual download preserves the original selected bytes",flush=True)
- page.evaluate("""() => {
-  const list=document.querySelector('#workflowHistory'),item=new Option('修订 7','7');
-  item.dataset.site='https://example.com';item.dataset.savedAt='1234';list.replaceChildren(item);
-  window.chrome={storage:{local:{}}};
-  window.ResourceAdaptive={workflowHistory:async (_storage,site)=>({rows:[
-   {rev:7,at:1234,pack:{site:'https://example.com'}}
-  ]})};
+ for name in ["bookmark-import.js","resource/identity.js","resource/core.js","resource/collector.js","resource/adaptive.js"]:
+  page.add_script_tag(content=(root/name).read_text(encoding="utf-8"))
+ learner=(root/"resource/learner.js").read_text(encoding="utf-8")
+ page.add_script_tag(content=learner[learner.index("async function refreshWorkflowHistory()"):learner.index("if($('refreshWorkflowHistory'))")])
+ saved=page.evaluate("""async () => {
+  const A=ResourceAdaptive,site='https://example.com',now=Date.now(),id=crypto.randomUUID();
+  window.$=id=>document.getElementById(id);
+  window.target={origin:site};
+  window.chrome={storage:{local:{
+   get:async key=>({[key]:JSON.parse(localStorage.getItem(key)||'null')??undefined}),
+   set:async values=>Object.entries(values).forEach(([key,value])=>localStorage.setItem(key,JSON.stringify(value)))
+  }}};
+  const pack={format:A.WORKFLOW_FORMAT,version:1,site,mode:'keyword',template:null,rule:null,previousRule:null,
+   evidence:{format:'jingsou-page-chain-evidence',version:1,origin:site,exportedAt:now-1,nodeCount:1,
+    nodes:[{id,at:now-2,revisionHash:'a'.repeat(64),role:'home',features:['search'],nodeCount:10,
+     truncated:false,from:null,transition:'start',sameUrlAsPrevious:false,transitionEvidenceVersion:1}]},
+   terminal:id,notes:Object.fromEntries(A.WORKFLOW_STAGES.map(key=>[key,'']))};
+  const saved=await A.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(pack),null,site);
+  const history=await refreshWorkflowHistory();
+  return {rev:saved.rev,site,at:history.rows[0].at};
  }""")
+ page.evaluate("rev=>document.querySelector('#workflowHistory').value=String(rev)",saved['rev'])
  pdf_row.locator("button[data-action='link']").click()
- pdf_row.get_by_text("行为链修订 r7 · https://example.com",exact=True).wait_for()
+ pdf_row.get_by_text("行为链修订 r1 · https://example.com",exact=True).wait_for()
  page.reload();page.add_style_tag(content=css);page.add_script_tag(content=script)
  page.locator("#learnerAdvancedTools > summary").click();page.locator("#learnerAttachmentPanel > summary").click()
- pdf_row.get_by_text("行为链修订 r7 · https://example.com",exact=True).wait_for()
- print("PASS binding to a saved revision survives reload",flush=True)
+ pdf_row.get_by_text("行为链修订 r1 · https://example.com",exact=True).wait_for()
+ print("PASS real revision journal, history selection and IndexedDB attachment binding survive reload",flush=True)
 
  with page.expect_download() as manifest_info:page.locator("#learnerAttachmentExportIndex").click()
  manifest_download=manifest_info.value
@@ -69,9 +83,9 @@ with sync_playwright() as p:
  assert manifest["contentIncluded"] is False and manifest["restoreSupported"] is False
  assert {row["name"] for row in manifest["attachments"]}=={"brief.pdf","notes.md"}
  assert all("blob" not in row and "content" not in row for row in manifest["attachments"])
- assert next(row for row in manifest["attachments"] if row["name"]=="brief.pdf")["workflow"]=={"rev":7,"site":"https://example.com","at":1234}
+ assert next(row for row in manifest["attachments"] if row["name"]=="brief.pdf")["workflow"]==saved
  pdf_row.locator("button[data-action='unlink']").click()
- pdf_row.get_by_text("行为链修订 r7 · https://example.com",exact=True).wait_for(state="detached")
+ pdf_row.get_by_text("行为链修订 r1 · https://example.com",exact=True).wait_for(state="detached")
  print("PASS JSON index exports metadata only and never embeds attachment content",flush=True)
  page.on("dialog",lambda dialog:dialog.accept())
  notes_row=page.locator("#learnerAttachmentList > li").filter(has_text="notes.md")

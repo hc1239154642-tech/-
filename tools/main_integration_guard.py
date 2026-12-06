@@ -291,9 +291,9 @@ AUTHORIZED = {
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', 'bb7ce95ca45b10089e25e884cbb0919f00e987eb'),
+        'after': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', 'bb7ce95ca45b10089e25e884cbb0919f00e987eb'),
+        'test_blob': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
     },
     'gallery-keyword-second-search.js': {
         'before': ('100644', 'e63a31da03b34bfed186e1fdd1596cbf7383ceb6'),
@@ -365,13 +365,13 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'c0d555632502db8ee53a59e932e2cd627e81103b'),
         'test': 'tests/learner-attachments-dom.py',
-        'test_blob': ('100644', '53958ac61324d628f9e6400a8df0322ce2212d2d'),
+        'test_blob': ('100644', 'c0fae11d4f06dbaf7802c8d852d17fe9965dc7db'),
     },
     'tests/learner-attachments-dom.py': {
         'before': None,
-        'after': ('100644', '53958ac61324d628f9e6400a8df0322ce2212d2d'),
+        'after': ('100644', 'c0fae11d4f06dbaf7802c8d852d17fe9965dc7db'),
         'test': 'tests/learner-attachments-dom.py',
-        'test_blob': ('100644', '53958ac61324d628f9e6400a8df0322ce2212d2d'),
+        'test_blob': ('100644', 'c0fae11d4f06dbaf7802c8d852d17fe9965dc7db'),
     },
     'resource/learner.html': {
         'before': ('100644', 'cdcc426ca283670086b8a390981323d8ed2d66d3'),
@@ -557,13 +557,13 @@ AUTHORIZED = {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
         'after': ('100644', '0b4973c0f814fcaf350a6489e1f230c9ed90860c'),
         'test': 'tests/main-v4-pinterest-continuation-performance.cjs',
-        'test_blob': ('100644', '40eb3c82a17e7bf763af17f9a8cb62e019952842'),
+        'test_blob': ('100644', '27a604e358b02d1955901fdd4d4fcd479c5c33f8'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
         'after': ('100644', '07e1442b9db75490af03a9cfdbbf9e5d8bdb457f'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', 'bb7ce95ca45b10089e25e884cbb0919f00e987eb'),
+        'test_blob': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
