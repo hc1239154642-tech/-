@@ -297,11 +297,14 @@ with sync_playwright() as p:
  assert page.locator('#resources article').count()>=1
  assert page.get_by_role('button',name='核验来源图片').count()>=1
  button=page.get_by_role('button',name='核验来源图片').first
+ button_context=button.evaluate("b=>({articleText:b.closest('article')?.innerText,links:[...(b.closest('article')?.querySelectorAll('a')||[])].map(a=>a.href)})")
  before=page.evaluate('submits')
  button.click();page.wait_for_function('!busy')
  assert page.get_by_role('link',name='查看来源声明图片').count()==1
  assert page.get_by_text('原图身份未确认',exact=False).count()==1
- assert page.evaluate('imageReads===2&&submits')==before
+ diagnostic=page.evaluate('(expected)=>({imageReads,submits,expected,created,tabs:tabs.map(t=>({id:t.id,url:t.url})),status:document.querySelector("#status")?.textContent,articleCount:document.querySelectorAll("#resources article").length})',before)
+ print('SOURCE_IMAGE_VERIFY_DIAGNOSTICS',json.dumps({'button':button_context,'state':diagnostic},ensure_ascii=False),flush=True)
+ assert diagnostic['imageReads']==2 and diagnostic['submits']==before,diagnostic
  assert page.evaluate('''()=>{const saved=fixture.resourceHubAlphaV1.collection,b=saved.batches[0],x=b.items[0],e=x.publisherImage;
   if(e?.sourcePage!==x.url||e.sha256!=='a'.repeat(64)||e.originalVerified!==false||b.items.slice(1).some(i=>i.publisherImage))return false;
   const corrupt=structuredClone(saved);corrupt.batches[0].items[0].publisherImage.sourcePage='https://example.org/other';

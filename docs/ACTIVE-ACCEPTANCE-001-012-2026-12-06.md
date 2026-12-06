@@ -743,3 +743,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 根因：`resource/hub.html` 的 `#workspaceLibraryPanel` 是独立标签面板，初始默认 `search`，带 `hidden`；测试虽然调用 `renderCatalog()`，却没有执行用户真实的“资源搜索→资源库”导航，故按钮位于隐藏面板，Playwright 等待可见性超时。源码中的 `renderCatalog()` 会在 `JingSouScopedLearning` 和 `JingSouHDBackground` 可用时生成“核验来源图片”按钮，不是按钮缺失或业务 handler 未接线。
 - 修复测试：点击 `[data-workspace-tab="library"]`，断言 `#workspaceLibraryPanel` 可见、资源卡片存在、来源图片核验按钮存在，再点击按钮执行原有核验、来源声明变化、持久化绑定和恢复断言。只补齐真实导航，不改产品 UI。
 - 默认 GET 链此前已完成到来源图片核验入口；新测试需确认该段完整通过，再继续 POST+分页独立分支。Windows Chrome 和真实站点仍未执行。
+
+
+## 2026-12-07｜来源图片核验副作用计数诊断
+
+- Run [47675880638](https://github.com/hc1239154642-tech/-/actions/runs/47675880638)：资源库标签导航、面板可见性、资源卡片及“核验来源图片”按钮定位均通过；正式 GET 路径前序断言通过。点击来源图片核验后，来源声明图片链接和“原图身份未确认”文案断言通过；下一条 `imageReads===2 && submits===before` 副作用计数断言失败。
+- 当前证据只能确认来源图片 UI handler 已运行并生成声明图片链接，不能确认两次字节读取次数或提交计数是否符合预期。未将其归因于产品缺陷或测试错误。本次增加精确诊断：按钮所属卡片文本/链接、imageReads、submits、click 前计数、创建标签及最终状态；将比较写成独立数值断言，下一轮据真实值区分来源 URL、图片 descriptor 读取次数、意外表单提交或测试计数问题。
+- 仅更新测试与 guard，不修改 `resource/hub.js`、`resource/scoped-learning.js`、`gallery-hd-background.js` 等业务源码；不降低两次独立字节读取和无表单提交的原验收要求。
