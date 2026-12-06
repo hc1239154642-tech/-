@@ -50,6 +50,59 @@ async function trial(mode='ok',scrolling=false,payload=pack){
  const v6Post={...v5,version:6,stageVerdicts:makeStageVerdicts(R.parseWorkflow(JSON.stringify(v5)))};
  await t('V6 requires eight per-stage human verdicts and linked evidence nodes for GET and POST',()=>{for(const p of [v6Get,v6Post]){const r=R.parseWorkflow(JSON.stringify(p));A.equal(r.pack.version,6);A.equal(r.pack.stageVerdicts.entry.verdict,'confirmed');A.ok(r.stages.every(x=>typeof x.machineObserved==='boolean'&&typeof x.inferredCandidate==='boolean'&&typeof x.missingEvidence==='boolean'));A.ok(!r.reasons.some(x=>x.startsWith('八步 ')));}A.equal(R.parseWorkflow(JSON.stringify(v6Get)).pack.formReplay.method,'GET');A.equal(R.parseWorkflow(JSON.stringify(v6Post)).pack.formReplay.method,'POST');});
  await t('V6 incomplete, forged and unjustified not-applicable verdicts block compilation',()=>{const uncertain={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,entry:{verdict:'uncertain',node:null,reason:''}}};const review=R.parseWorkflow(JSON.stringify(uncertain));A.equal(review.projection,null);A.ok(review.reasons.some(x=>x.includes('八步 entry')));const forged={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,entry:{verdict:'confirmed',node:'not-a-real-node',reason:''}}};A.throws(()=>R.parseWorkflow(JSON.stringify(forged)),/匹配证据/);const na={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,popup:{verdict:'not-applicable',node:null,reason:''}}};A.throws(()=>R.parseWorkflow(JSON.stringify(na)),/不适用理由/);});
+ await t('V6 mandatory and configured stages cannot be marked not applicable',()=>{
+  const actionUrl=template.replace('{query}','JINGSOU_WORKFLOW_QUERY');
+  const reviewed=changes=>{
+   const draft={...v6Get,...changes};
+   return {...draft,stageVerdicts:makeStageVerdicts(R.parseWorkflow(JSON.stringify(draft)))};
+  };
+  const numeric=reviewed({template,rule,formReplay:{...v6Get.formReplay,actionUrl}});
+  const scrolling=reviewed({rule:C.rule({...v6Get.rule,scrollPlan:{steps:2,delay:300}})});
+  const sourceNodes=rows.map((row,index)=>index===1?{...row,features:['image',...row.features].sort()}:row);
+  const original=reviewed({rule:C.rule({...v6Get.rule,publisherImageLimit:1}),evidence:{...pack.evidence,nodes:sourceNodes}});
+  const details='body > details:nth-of-type(1)';
+  const trigger={feature:'search',selector:details+' > summary:nth-of-type(1)'};
+  const search={feature:'search',selector:details+' > form:nth-of-type(1) > input:nth-of-type(1)'};
+  const entry={...rows[0],from:id(4),transition:'spa-state-observed',sameUrlAsPrevious:true};
+  const before={...snapshot(0),node:id(4),at,refs:[trigger]};
+  const after={...snapshot(0),refs:[search]};
+  const popup=reviewed({
+   evidence:{...pack.evidence,nodeCount:4,nodes:[{...node(4,'home',['search'],null,'start'),at},entry,...rows.slice(1)]},
+   bindings:[{node:id(4),...trigger},{node:id(1),...search},{node:id(2),...refs[1]}],
+   observations:[{before,after,verdict:'expected'},{before:after,after:snapshot(1),verdict:'expected'}],
+   formReplay:{...v6Get.formReplay,disclosure:details}
+  });
+  for(const [draft,stages] of [[v6Get,['entry','submit','success','collect']],[v6Post,['entry','submit','success','collect']],
+    [numeric,['pagination']],[scrolling,['pagination']],[original,['original']],[popup,['popup']]]){
+   const clean=R.parseWorkflow(JSON.stringify(draft));
+   A.ok(clean.projection,JSON.stringify(clean.reasons));
+   for(const stage of stages){
+    const altered={...draft,stageVerdicts:{...draft.stageVerdicts,[stage]:{verdict:'not-applicable',node:null,reason:'人工标记为不适用'}}};
+    const review=R.parseWorkflow(JSON.stringify(altered));
+    A.equal(review.pack.stageVerdicts[stage].verdict,'not-applicable');
+    A.equal(review.projection,null,stage);
+    A.equal(review.stages.find(row=>row.id===stage).missingEvidence,true,stage);
+   }
+  }
+  const optional={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,...Object.fromEntries(
+    ['popup','pagination','original','recovery'].map(stage=>[stage,{verdict:'not-applicable',node:null,reason:'该规则未配置此操作'}]))}};
+  A.equal(R.parseWorkflow(JSON.stringify(optional)).projection,'keyword-get-collection');
+ });
+ await t('saved V6 repair draft cannot authorize an existing formal entry',async()=>{
+  const values={};
+  const storage={get:async key=>({[key]:structuredClone(values[key])}),set:async change=>Object.assign(values,structuredClone(change))};
+  const locks={request:async(_key,fn)=>fn()};
+  const repair={...v6Get,stageVerdicts:{...v6Get.stageVerdicts,entry:{verdict:'not-applicable',node:null,reason:'人工标记为不适用'}}};
+  const {rev,token}=await R.saveWorkflowRevision(storage,locks,JSON.stringify(repair),null,site);
+  const {rows}=await R.workflowHistory(storage,site);
+  A.equal(rows[0].rev,rev);
+  A.equal(rows[0].pack.stageVerdicts.entry.verdict,'not-applicable');
+  values[R.JOURNAL_KEY]=R.appendJournal(undefined,[{id:'0',site,template:repair.template,rule:repair.rule,terms:[],
+   workflowSource:token,formReplay:true}]);
+  const target={id:'0',url:site+'/search?q=wood'};
+  await A.rejects(R.formalWorkflowForm(storage,target,repair.template,repair.rule,'wood'),/规则无法编译/);
+  await A.rejects(R.formalWorkflowExport(storage,target,repair.template,repair.rule),/规则无法编译/);
+ });
  await t('form deployment cannot silently downgrade through a selector-only revision or historical marker loss',async()=>{const row={site,template:v5.template,rule:v5.rule,terms:[],id:'0',workflowSource:{rev:1,sha256:'a'.repeat(64)},formReplay:true};const journal=R.appendJournal(undefined,[row]);const changed=C.rule({...v5.rule,card:'.other'});const upgrade=R.manualRevisionPlan({id:'0',url:site},v5.template,v5.rule,changed);A.throws(()=>R.appendJournal(journal,upgrade),/不得被未核验/);const prior=journal.entries[0],legacy={version:1,entries:[prior,{...prior,rev:2,action:'upgrade',rule:changed,previousRule:prior.rule}]};delete legacy.entries[1].formReplay;delete legacy.entries[1].workflowSource;const storage={get:async k=>({[k]:legacy})};await A.rejects(R.formalWorkflowMarker(storage,{id:'0',url:site+'/search?q=wood'},v5.template),/禁止降级/);});
  console.log('TOTAL',n,'PASS; actual workbench handlers and document fences, simulated Chrome');
 })().catch(e=>{console.error(e);process.exitCode=1});

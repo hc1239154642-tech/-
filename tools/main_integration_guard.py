@@ -339,9 +339,15 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', '216c8c5b4e739dfdae9de44d499a1062f71fb293'),
-        'test': 'tests/main-v4-product-recording-pause.cjs',
-        'test_blob': ('100644', 'b6116b7acb3dc59c91f66d00b59811709eb50f3b'),
+        'after': ('100644', '43a9d80f10e39a5db4e16d32ac802ba23430498c'),
+        'test': 'tests/bml-workflow-trial.cjs',
+        'test_blob': ('100644', '9b01de8893898c9b8f1c5e15b672fc00b0971f9e'),
+    },
+    'tests/bml-workflow-trial.cjs': {
+        'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
+        'after': ('100644', '9b01de8893898c9b8f1c5e15b672fc00b0971f9e'),
+        'test': 'tests/bml-workflow-trial.cjs',
+        'test_blob': ('100644', '9b01de8893898c9b8f1c5e15b672fc00b0971f9e'),
     },
     'resource/scoped-learning.js': {
         'before': ('100644', 'f3008a9c594fb4a9d0af9cfdefa154b61a633059'),

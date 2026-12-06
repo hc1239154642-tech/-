@@ -115,15 +115,17 @@ function workflowStageEvidenceOptions(stage,path,bindings,observations){
   return false;
  }).map(node=>({id:node.id,role:node.role,transition:node.transition}));
 }
-function workflowStageVerdicts(raw,path,bindings,observations){
+function workflowStageVerdicts(raw,evidenceOptions){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==[...WORKFLOW_STAGES].sort().join(','))throw Error('八步人工判定结构无效');
- return Object.fromEntries(WORKFLOW_STAGES.map(stage=>{const v=raw[stage];if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).sort().join(',')!=='node,reason,verdict'||!STAGE_VERDICTS.includes(v.verdict)||v.node!==null&&typeof v.node!=='string'||typeof v.reason!=='string'||v.reason.length>240||/[\x00-\x08\x0b-\x1f\x7f]/.test(v.reason))throw Error('八步人工判定字段无效：'+stage);const options=workflowStageEvidenceOptions(stage,path,bindings,observations),ids=new Set(options.map(x=>x.id));if(v.verdict==='confirmed'&&(!v.node||!ids.has(v.node))||v.node!==null&&!ids.has(v.node)||v.verdict==='not-applicable'&&(v.node!==null||!v.reason.trim()))throw Error('八步人工判定缺少匹配证据或不适用理由：'+stage);return [stage,{verdict:v.verdict,node:v.node,reason:v.reason}];}));
+ return Object.fromEntries(WORKFLOW_STAGES.map(stage=>{const v=raw[stage];if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).sort().join(',')!=='node,reason,verdict'||!STAGE_VERDICTS.includes(v.verdict)||v.node!==null&&typeof v.node!=='string'||typeof v.reason!=='string'||v.reason.length>240||/[\x00-\x08\x0b-\x1f\x7f]/.test(v.reason))throw Error('八步人工判定字段无效：'+stage);const ids=new Set(evidenceOptions.get(stage).map(x=>x.id));if(v.verdict==='confirmed'&&(!v.node||!ids.has(v.node))||v.node!==null&&!ids.has(v.node)||v.verdict==='not-applicable'&&(v.node!==null||!v.reason.trim()))throw Error('八步人工判定缺少匹配证据或不适用理由：'+stage);return [stage,{verdict:v.verdict,node:v.node,reason:v.reason}];}));
 }
 function workflowDraft(raw,now=Date.now()){
  const C=root.ResourceCollector||require('./collector.js'),B=root.JingSouBookmarks||require('../bookmark-import.js'),H=root.ResourceHub||require('./core.js');
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).sort().join(',')!==(raw.version>=6?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,stageVerdicts,template,terminal,version':raw.version>=4?'bindings,evidence,formReplay,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw.version===3?'bindings,evidence,format,mode,notes,observations,previousRule,rule,site,template,terminal,version':raw.version===2?'bindings,evidence,format,mode,notes,previousRule,rule,site,template,terminal,version':'evidence,format,mode,notes,previousRule,rule,site,template,terminal,version')||raw.format!==WORKFLOW_FORMAT||![1,2,3,4,5,6].includes(raw.version)||!['keyword','image'].includes(raw.mode))throw Error('行为链规则格式无效');
  const p=C.readPageChainEvidence(JSON.stringify(raw.evidence),now),site=origin(raw.site);if(site!==raw.site||site!==p.origin)throw Error('行为链规则与观察来源不一致');
- const path=workflowPath(p,raw.terminal),bindings=raw.version>=2?workflowBindings(raw.bindings,path):[],observations=raw.version>=3?workflowObservations(raw.observations,path,bindings,now):[];const stageVerdicts=raw.version>=6?workflowStageVerdicts(raw.stageVerdicts,path,bindings,observations):null;
+ const path=workflowPath(p,raw.terminal),bindings=raw.version>=2?workflowBindings(raw.bindings,path):[],observations=raw.version>=3?workflowObservations(raw.observations,path,bindings,now):[];
+ const evidenceOptions=new Map(WORKFLOW_STAGES.map(stage=>[stage,workflowStageEvidenceOptions(stage,path,bindings,observations)]));
+ const stageVerdicts=raw.version>=6?workflowStageVerdicts(raw.stageVerdicts,evidenceOptions):null;
  // Never combine disconnected branches to claim a complete workflow.
  if(!raw.notes||typeof raw.notes!=='object'||Array.isArray(raw.notes)||Object.keys(raw.notes).sort().join(',')!==[...WORKFLOW_STAGES].sort().join(',')||WORKFLOW_STAGES.some(k=>typeof raw.notes[k]!=='string'||raw.notes[k].length>400||/[\x00-\x08\x0b-\x1f\x7f]/.test(raw.notes[k])))throw Error('八步人工说明无效');
  const rule=raw.rule===null?null:normalizedRule(raw.rule),previousRule=raw.previousRule===null?null:normalizedRule(raw.previousRule);
@@ -136,6 +138,12 @@ function workflowDraft(raw,now=Date.now()){
  const submit=path.findIndex((n,i)=>i>0&&clean(n)&&clean(path[i-1])&&n.transition===transition&&path[i-1].features.includes(feature));
  const result=submit<0?-1:path.findIndex((n,i)=>i>=submit&&clean(n)&&n.role==='search'&&n.features.includes('results')&&path.slice(submit+1,i+1).every(x=>clean(x)&&x.transition==='spa-state-observed'&&x.role==='search'));
  const pagination=result<0?-1:path.findIndex((n,i)=>i>result&&clean(n)&&clean(path[i-1])&&n.transition==='pagination-observed'&&n.features.includes('results')&&path.slice(result+1,i+1).every(x=>clean(x)&&x.role==='search'&&['spa-state-observed','pagination-observed'].includes(x.transition)));
+ // A V6 stage can be marked inapplicable only if the deployed rule
+ // would never execute that step. Preserve incomplete drafts for review.
+ const requiredReviews=new Set(['entry','submit','success','collect']);
+ if(raw.formReplay?.disclosure)requiredReviews.add('popup');
+ if(rule?.pagination||rule?.scrollPlan)requiredReviews.add('pagination');
+ if(rule?.publisherImageLimit)requiredReviews.add('original');
  const stages=[
   {id:'entry',state:submit>=0?'observed':'pending'},
   {id:'popup',state:'manual-review'},
@@ -145,8 +153,8 @@ function workflowDraft(raw,now=Date.now()){
   {id:'pagination',state:'manual-review'},
   {id:'original',state:'manual-review'},
   {id:'recovery',state:'pause-manual-review'}
- ].map(stage=>{const options=workflowStageEvidenceOptions(stage.id,path,bindings,observations),verdict=stageVerdicts?.[stage.id]||{verdict:'unreviewed',node:null,reason:''};return {...stage,manualVerdict:verdict.verdict,evidenceNode:verdict.node,machineObserved:options.length>0,inferredCandidate:['observed','candidate'].includes(stage.state),missingEvidence:!['confirmed','not-applicable'].includes(verdict.verdict),evidenceOptions:options};});
- const reasons=[];if(observations.some(x=>x.verdict!=='expected'))reasons.push('存在异常或未确认的人工操作观察，须修订并重新核验');if(stageVerdicts)for(const stage of WORKFLOW_STAGES){const verdict=stageVerdicts[stage];if(!['confirmed','not-applicable'].includes(verdict.verdict))reasons.push('八步 '+stage+' 尚未完成人工确认');}if(raw.mode!=='keyword')reasons.push('图片上传不能由此规则包自动执行');if(!template)reasons.push('缺少同源 GET 模板');if(!rule)reasons.push('缺少采集规则');if(submit<0||result<0)reasons.push('缺少同一行为链中的提交及结果观察');if(rule?.pagination&&pagination<0)reasons.push('缺少提交后分页观察');
+ ].map(stage=>{const options=evidenceOptions.get(stage.id),verdict=stageVerdicts?.[stage.id]||{verdict:'unreviewed',node:null,reason:''};return {...stage,manualVerdict:verdict.verdict,evidenceNode:verdict.node,machineObserved:options.length>0,inferredCandidate:['observed','candidate'].includes(stage.state),missingEvidence:verdict.verdict!=='confirmed'&&(requiredReviews.has(stage.id)||verdict.verdict!=='not-applicable'),evidenceOptions:options};});
+ const reasons=[];if(observations.some(x=>x.verdict!=='expected'))reasons.push('存在异常或未确认的人工操作观察，须修订并重新核验');if(stageVerdicts)for(const stage of stages){if(stage.missingEvidence)reasons.push('八步 '+stage.id+(requiredReviews.has(stage.id)?' 是此规则执行的必需步骤，须绑定证据并人工确认':' 尚未完成人工确认'));}if(raw.mode!=='keyword')reasons.push('图片上传不能由此规则包自动执行');if(!template)reasons.push('缺少同源 GET 模板');if(!rule)reasons.push('缺少采集规则');if(submit<0||result<0)reasons.push('缺少同一行为链中的提交及结果观察');if(rule?.pagination&&pagination<0)reasons.push('缺少提交后分页观察');
  // V4 GET / V5 POST are explicit candidates, not imported approvals.
  // POST permits only the keyword. GET may include one reviewed numeric page field.
  let formReplay=null;
