@@ -166,3 +166,15 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - gallery.html：35251edaac31f448b8e64e92bff69646f34ca8e9；gallery.css：2209ebc47d13707142dc6711de901517bd6563e1；gallery.js：3041f20aa7ee09b0f54ade06111d6ebc63018fbf。
 - engine-registry.js：7edb282174a26b806fc050aede00932e0be9856c；engines.js：56240d9f67c95fb7489d97397e20e543454e4e45；docs/EF-G-104-engine-rule-matrix.csv：a54de030de1b2d7121ff586fc10c134af0c05ec4。
 - tests/main-v4-four-panel-product-dom.py：f6c59ec292e3262fa575201cb9fc456e836dfed9；tests/main-v4-learner-navigation.cjs：c460aed0d03621398e92a1f12a9bc3cba43c92dc；tests/main-v4-learner-toolbar-dom.py：b451228eee942367cea95e05ad00c02911525457；tests/main-v4-product-marker-integrity-dom.py：fc0b6e4083323a3b5144f17966cabda5a6ce5d76；tests/main-v4-product-hd-context-dom.py：b894d50cbe6574b7f2ed69a1af1c3befc5799022。
+
+
+## 10. 2026-12-06｜012 统一引擎管理器的地区试验状态显示缺口
+
+- options.html 与 group-management.html 的说明均将目录概括为 104 正式 + 40 待核验，候选不自动启用、不进入正式执行器；这对 40 条 pending-review 候选的隔离规则有明确说明。
+- 但 options.js 的 builtinManageRows() 仅以 registryStatus === "pending-review" 区分候选；正式筛选条件是未删除且非 pending。regionCandidate=true 不参与状态筛选。
+- options.js 的 renderBuiltinManager() 状态标签仅区分“已删除 / 待核验 / 已隐藏 / 正式”，没有 regionCandidate 分支。因此 26 条仍属于 formal 的地区试验记录会显示“正式”状态，虽然部分名称自身带有“试验”字样，造成状态口径不一致。
+- engine-registry.js 当前把所有 formalCatalog 记录统一映射为 registryStatus=formal、executable=true；该行为本身不证明这些地区入口无效，但不能把地区试验标记、正式目录登记和真实网站验证混为一类。
+- tests/main-v4-group-registry-product-dom.py 验证 144 个唯一 ID、104 formal / 40 pending-review、40 候选不可执行及分组/备份行为；没有断言 26 条 regionCandidate 的状态标签、筛选归类或 liveVerified 语义，因此现有 144 项 DOM 通过不能发现上述 UI 状态歧义。
+- 整改方向（待集中整改启动后实施）：保留 104/40 目录边界和既有执行权限，不凭 regionCandidate 自动禁用；在管理器中显式区分“正式目录 / 地区试验 / 待核验候选 / 实测状态”，并补齐 26 条地区记录的筛选、标签和状态回归。
+- 精确 Blob：options.html 48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76；options.js 65b9524499019c172e57e2f0bed008d689adffa9；group-management.html 09b7b4e61a622c8d5c3a3503e8403111e18bf77d；tests/main-v4-group-registry-product-dom.py e62c8be3acd98f78f779109975e055c93a7f2a7c。
+- 本项为源码只读审计结论；本轮没有修改运行时代码，也没有将 26 条地区试验记录擅自改成 disabled 或 pending-review。
