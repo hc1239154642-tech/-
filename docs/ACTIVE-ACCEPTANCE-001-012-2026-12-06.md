@@ -771,3 +771,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - Run [47678107541](https://github.com/hc1239154642-tech/-/actions/runs/47678107541)：CJS、17 个原 Python DOM、B05/B06、两页引擎管理、学习器/录制器、四面板、录制暂停、离线 Chromium 和 IndexedDB 下载检查均通过。八步 formal DOM 已通过来源图片核验、4 次读取（单张图片首次双读+提交前双读）、无额外表单提交、单详情页身份、证据回读、声明变化保留旧证据、预提交声明变化阻止部署等检查。
 - 唯一下一处失败：`publisherImageLimit=2` 的正式规则成功部署后，测试仍期待 `imageReads===4`。回查 `resource/hub.js`：正式流程选择两个不同关键词结果详情页；每张图执行 `verifyPublisherImage` 两次独立字节读取，并在 `writePending(...,beforeWrite)` 中对每张图执行 `recheckPublisherImage` 再读两次。因此两张图总计 2 × (2+2) = 8 次，不是 4 次。
 - 修复测试为 `imageReads===8`，并增加保存结果断言：恰好两张不同 URL 的图片有 publisherImage 证据、sourcePage 与 item.url 一致、SHA-256 匹配。保留声明变化、权限、提交与回读门禁；未修改业务源码。
+
+
+## 2026-12-07｜统一修正所有双图片路径的读取计数契约
+
+- 代码交叉核对 `verifyDeclaredWorkflowSamples()` 与 `deployWorkflowRules()`：两张不同详情页各自执行初次 `verifyPublisherImage` 双读，部署/试运行提交前再对每张图执行 `recheckPublisherImage` 双读，因此双图片正式部署及普通试运行都应 `imageReads=8`。正式采集的 `executeTask` 同样在 `writePending(...,beforeWrite)` 前重读两张图，正常提交也是 8。
+- 已将剩余三处旧 `4` 计数改为 `8`：正式采集 `collect('formal-image')`、保存工作流普通试运行、含 searchReceipt 的正式部署；searchReceipt 自身仍为 4 次独立回执读取，不与 imageReads 混淆。
+- 保留两个不同阶段的 4 次预期：`failCommit` 在写入前重核验前注入故障，故仅有两张图片初次双读共 4 次；从已持久化 staging batch 恢复时复用既有证据，不重复读图，仍为 4 次。不得把这两种故障/恢复场景改成 8。
+- 本次只对齐测试断言与实际双读+预提交重核验实现，不改运行时代码；新增注释解释每条计数来源。最终需在精确 HEAD CI 验证整条默认 GET 与 POST+分页分支。

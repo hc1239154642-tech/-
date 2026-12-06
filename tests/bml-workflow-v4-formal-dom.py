@@ -346,7 +346,7 @@ with sync_playwright() as p:
  page.evaluate('imageReads=0')
  before=page.evaluate('submits')
  assert '已保存本次结果' in collect('formal-image','collectFormalSearch')
- assert page.evaluate('imageReads')==4 and page.evaluate('submits')==before+1
+ assert page.evaluate('imageReads')==8 and page.evaluate('submits')==before+1  # two images, each initial proof + precommit recheck
  assert page.evaluate('fixture.resourceHubAlphaV1.collection.batches[0].items.map(i=>!!i.publisherImage)')==[True,True,False]
  print('PASS deployed image rule verifies bounded detail items during formal collection')
  old=page.evaluate('structuredClone(fixture.resourceHubAlphaV1)')
@@ -359,7 +359,7 @@ with sync_playwright() as p:
  page.wait_for_function('!busy')
  trial_status=page.locator('#workflowTrialStatus').text_content()
  assert '两个关键词的窗口滚动核验通过' in trial_status and '来源图片核验 2 个详情页' in trial_status,trial_status
- assert page.evaluate('imageReads===4&&fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY].phase==="done"')
+ assert page.evaluate('imageReads===8&&fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY].phase==="done"')  # trial rechecks both images
  assert page.evaluate('fixture.resourceHubAlphaV1')==old
  print('PASS local trial checks declared scroll and images without changing the resource library')
  page.evaluate("changeClaim=true;imageReads=0;$('keyword').value='verify-failure-one';$('multiRuleSecond').value='verify-failure-two';$('trialSavedWorkflow').click()")
@@ -410,7 +410,7 @@ with sync_playwright() as p:
  $('keyword').value='entry-test-one';$('multiRuleSecond').value='entry-test-two';
  }''')
  assert '已提交并回读' in deploy_saved(),page.locator('#multiRuleStatus').text_content()
- assert page.evaluate('disclosures===2&&imageReads===4&&receiptReads===4')
+ assert page.evaluate('disclosures===2&&imageReads===8&&receiptReads===4')  # two images x four byte reads; two search receipts x two reads
  page.evaluate('window.blockDisclosure=true')
  before=page.evaluate('submits')
  assert '搜索展开未确认' in collect('entry-closed','collectFormalSearch')
