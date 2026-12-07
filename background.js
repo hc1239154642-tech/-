@@ -2455,15 +2455,23 @@ async function recoverPinterestLateInput(tabId,engine,entryUrl,error,attempt,{in
  const safe=async()=>{const c=await inspect();return c.taskCurrent===true&&c.sameEntry===true&&c.blocked===false&&await isCurrent();};
  const deadline=clock()+5000;
  for(let i=0;i<11&&clock()<=deadline;i++){
-  if(!await safe())throw error;
+  if(!await safe()||clock()>deadline)throw error;
   const ready=await probe(tabId,entryUrl,engine,isCurrent,error.documentId);
+  // Browser API reads can settle after the discovery window. A late
+  // completion cannot authorize a new upload or enqueue another attempt.
+  if(clock()>deadline)throw error;
   if(ready?.documentId===error.documentId&&ready.selector){
-   await onRetry();const queuedAt=clock();
+   await onRetry();
+   if(clock()>deadline||!await safe()||clock()>deadline)throw error;
+   const queuedAt=clock();
    return queue(async()=>{
     if(!await safe())throw error;
     const confirmed=await probe(tabId,entryUrl,engine,isCurrent,error.documentId);
     if(!confirmed||confirmed.documentId!==ready.documentId||confirmed.selector!==ready.selector)throw error;
     await onQueued(clock()-queuedAt,"upload-direct-lane");
+    // Logging yields control. Recheck blocked/current state before handing
+    // off to the production action, which rebinds the exact input/document.
+    if(!await safe())throw error;
     return action(entryUrl,ready.documentId,ready.selector);
    },tabId,true,{isCurrent});
   }

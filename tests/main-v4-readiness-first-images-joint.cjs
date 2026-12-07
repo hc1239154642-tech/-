@@ -110,14 +110,14 @@ Promise.all([exerciseUnifiedBudget(read('adapters/provider-readiness.js'),read('
 async function exerciseBoundedLateRecovery(bg,U,A){
  const i=bg.indexOf('function pinterestLateInputEligible('),j=bg.indexOf('async function runGuardedUpload(',i);
  const recover=new Function(bg.slice(i,j)+'\nreturn recoverPinterestLateInput;')();
- for(const mode of ['late','missing','foreign-doc','changed','blocked','attempted','prior-write','wrong-engine','queue-change','no-click-late']){
-  let now=0,writes=0,retries=0,probes=0,queued=0,current=true;
+ for(const mode of ['late','missing','foreign-doc','changed','blocked','attempted','prior-write','wrong-engine','queue-change','no-click-late','inspect-overrun','probe-overrun','retry-overrun','log-cancel','log-blocked']){
+  let now=0,writes=0,retries=0,probes=0,queued=0,current=true,blockedAfterLog=false;
   const engine={id:mode==='wrong-engine'?'google-lens':'pinterest-lens-de',category:'reverse'},url='https://de.pinterest.com/lens-search/';
   const error=Object.assign(Error('first attempt failed'),{documentId:'doc1',evidence:{engineId:engine.id,phase:'FAILED',errorCode:mode==='no-click-late'?'UPLOAD_CONTROL_NOT_FOUND':'PINTEREST_PANEL_INPUT_TIMEOUT',handoffAttempted:mode==='prior-write',fileInputAccepted:false,siteResultRoute:false,siteAccepted:false,images:0,steps:mode==='no-click-late'?[{stage:'FAILED'}]:[{stage:'ENTRY_FOUND'},{stage:'FAILED'}]}});
-  const opts={clock:()=>now,delay:async n=>{now+=n},isCurrent:()=>current,inspect:async()=>({taskCurrent:current,sameEntry:mode!=='changed',blocked:mode==='blocked'}),probe:async()=>{probes++;return now<1000||mode==='missing'?null:{documentId:mode==='foreign-doc'?'doc2':'doc1',selector:'exact'}},queue:async(fn,_id,direct)=>{A.equal(direct,true);queued++;if(mode==='queue-change')current=false;return fn()},action:async(u,d,s)=>{A.equal(u,url);A.equal(d,'doc1');A.equal(s,'exact');writes++;return 'ok'},onRetry:async()=>{retries++},onQueued:()=>{}};
+  const opts={clock:()=>now,delay:async n=>{now+=n},isCurrent:()=>current,inspect:async()=>{if(mode==='inspect-overrun')now+=6000;return {taskCurrent:current,sameEntry:mode!=='changed',blocked:mode==='blocked'||blockedAfterLog}},probe:async()=>{probes++;if(mode==='probe-overrun')now+=6000;return now<1000||mode==='missing'?null:{documentId:mode==='foreign-doc'?'doc2':'doc1',selector:'exact'}},queue:async(fn,_id,direct)=>{A.equal(direct,true);queued++;if(mode==='queue-change')current=false;return fn()},action:async(u,d,s)=>{A.equal(u,url);A.equal(d,'doc1');A.equal(s,'exact');writes++;return 'ok'},onRetry:async()=>{retries++;if(mode==='retry-overrun')now+=6000},onQueued:()=>{if(mode==='log-cancel')current=false;if(mode==='log-blocked')blockedAfterLog=true}};
   const run=()=>recover(7,engine,url,error,mode==='attempted'?2:1,opts);
   if(['late','no-click-late'].includes(mode)){A.equal(await run(),'ok');A.equal(writes,1);A.equal(retries,1);A.equal(queued,1);}
-  else{await A.rejects(run);A.equal(writes,0);if(['attempted','prior-write','wrong-engine'].includes(mode))A.equal(probes,0);}
+  else{await A.rejects(run);A.equal(writes,0);if(['attempted','prior-write','wrong-engine','inspect-overrun'].includes(mode))A.equal(probes,0);if(['inspect-overrun','probe-overrun','retry-overrun'].includes(mode))A.equal(queued,0);}
  }
  const url='https://yandex.com.tr/gorsel/search?rpt=imageview&cbir_id=fixture',engine={id:'yandex-tr',category:'reverse'};
  const i2=bg.indexOf('async function waitForYandexFirstResults('),j2=bg.indexOf('// R3.10:',i2);
@@ -134,7 +134,7 @@ async function exerciseBoundedLateRecovery(bg,U,A){
   if(mode==='replaced'){A.equal((await run()).ready,true);A.equal(reads,2);A.equal(published,1);}
   else{await A.rejects(run);A.equal(published,0);}
  }
- return 17;
+ return 22;
 }
 
 exerciseBoundedLateRecovery(read('background.js'),require('../adapters/upload-result-session.js'),require('node:assert/strict')).then(n=>console.log('PASS bounded recovery',n)).catch(e=>{console.error(e);process.exitCode=1});
