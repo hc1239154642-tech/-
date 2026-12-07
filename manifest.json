@@ -15,8 +15,7 @@
     "downloads",
     "unlimitedStorage",
     "offscreen",
-    "alarms",
-    "debugger"
+    "alarms"
   ],
   "optional_permissions": [
     "management",

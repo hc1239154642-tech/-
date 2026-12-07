@@ -5,7 +5,7 @@ const entry='https://example.com/upload';let pass=0,fail=0;
 async function test(name,initial,advance,expected){try{let tab={id:1,url:entry,status:'complete',...initial},active=true,waits=0,actions=0;const ctx=vm.createContext({JingSouUploadConfirmation:U,queueSearchUpload:async f=>f(),resolveQueuedEntry:async()=>entry,assertUploadTarget:async(id,url,cur)=>{if(!await cur()||tab.id!==id||tab.url!==url||tab.pendingUrl)throw Error('UPLOAD_TARGET_CHANGED')},requireCollectorTab:async()=>({...tab}),inspectPreHandoffRetry:async()=>({taskCurrent:active,sameEntry:true,blocked:false})});vm.runInContext(src.slice(start,end),ctx);const run=()=>ctx.runGuardedUpload(1,{id:'bing-visual',category:'reverse'},entry,async()=>{actions++;if(tab.status!=='complete')throw Error('RESULT_CONTEXT_CHANGED');return 'ok'},()=>active,f=>f(),{resolveEntry:false,delay:async()=>{waits++;advance?.(tab,waits,()=>active=false)}});if(expected==='ok'){A.equal(await run(),'ok');A.equal(actions,1)}else{await A.rejects(run,new RegExp(expected));A.equal(actions,0)}A.ok(waits<=24);pass++;console.log('PASS',name,waits,actions)}catch(e){fail++;console.log('FAIL',name,e.message)}}
 
 async function directLaneTests(){
- const qsrc=src.slice(src.indexOf('let uploadHandoffQueue ='),src.indexOf('async function handoffTrustedUpload('));
+ const qsrc=src.slice(src.indexOf('let uploadHandoffQueue ='),src.indexOf('async function uploadSearchImage('));
  const ctx=vm.createContext({URL,JingSouUploadConfirmation:U,allowedRegionalEntry:()=>true,requireCollectorTab:async id=>({...tabs.get(id)}),assertUploadTarget:async(id,url,cur)=>{const x=tabs.get(id);if(!await cur()||x.url!==url||x.pendingUrl)throw Error('UPLOAD_TARGET_CHANGED')},resolveQueuedEntry:async(id,e,url)=>url,inspectPreHandoffRetry:async()=>({taskCurrent:true,sameEntry:true,blocked:false}),chrome:{scripting:{executeScript:async({target})=>{const t=tabs.get(target.tabId);if(target.documentIds&&target.documentIds[0]!==t.doc)return [];return [{frameId:0,documentId:t.doc,result:t.control===true}]}}}});
  const url='https://yandex.com.tr/gorsel/search?rpt=imageview',engine={id:'yandex-tr',category:'reverse'},tabs=new Map();
  vm.runInContext(qsrc+'\n'+src.slice(start,end),ctx);
@@ -29,7 +29,7 @@ async function directLaneTests(){
 
 
 async function boundedQueueTests(){
- const qsrc=src.slice(src.indexOf('let uploadHandoffQueue ='),src.indexOf('async function handoffTrustedUpload('));
+ const qsrc=src.slice(src.indexOf('let uploadHandoffQueue ='),src.indexOf('async function uploadSearchImage('));
  let clock=0,id=0;const timers=new Map();
  const fakeDate={now:()=>clock};
  const ctx=vm.createContext({Date:fakeDate,setTimeout:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearTimeout:i=>timers.delete(i)});

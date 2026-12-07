@@ -18,6 +18,23 @@ with zipfile.ZipFile(archive) as z:
     assert "CURRENT-BASELINE.md" not in names, "root handoff document leaked into runtime archive"
     assert "manifest.json" in names
     assert "BUILD-IDENTITY.json" in names
+    # Independently check the exact archive members and source bytes, including
+    # known research-only exclusions; arbitrary developer files must not ship.
+    research_runtime = {"research/history.html","research/history-store.js","research/history-ui.js","research/v4-visual-lab/index.html","research/v4-visual-lab/lab.css","research/v4-visual-lab/catalog.js","research/v4-visual-lab/adapter.js","research/v4-visual-lab/expansion.js","research/v4-visual-lab/lab.js"}
+    def runtime_path(p):
+        if p.startswith("research/"):
+            return p in research_runtime
+        if p in ("manifest.json","THIRD_PARTY_NOTICES.md"):
+            return True
+        if p.startswith(("LICENSES/","icons/","models/","vendor/")):
+            return True
+        return p.endswith((".js",".html",".css")) and ("/" not in p or p.startswith(("adapters/","resource/","visual-v4/","metrics/")))
+    expected = {p for p in source_paths if runtime_path(p)} | {"BUILD-IDENTITY.json"}
+    assert names == expected, (sorted(names-expected),sorted(expected-names))
+    assert len(z.namelist()) == len(names), "duplicate ZIP members"
+    for p in names-{"BUILD-IDENTITY.json"}:
+        assert z.read(p) == subprocess.check_output(["git","show",expected_commit+":"+p]), "source bytes mismatch: "+p
+
     manifest = json.loads(z.read("manifest.json"))
     identity = json.loads(z.read("BUILD-IDENTITY.json"))
     assert identity["source_commit"] == expected_commit, (identity.get("source_commit"), expected_commit)

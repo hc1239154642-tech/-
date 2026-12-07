@@ -21,8 +21,8 @@ for version in ['4.0.0.21','4.0.0.22','4.0.0.23','4.0.0.24','4.0.0.25','5.0.0.0'
 check('historical V3 build compatibility',lambda:validate_display_version({'version':'3.0.0.2','version_name':'legacy'}))
 m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
 assert m['version']=='4.0.0.28' and m['name']=='镜搜'
-old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
-assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
+old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms');expected.remove('debugger')
+assert m['permissions']==expected, 'only the documented alarms addition and retired CDP debugger removal are admitted'
 assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest','clipboardRead','contentSettings']
 assert 'contentSettings' not in m['permissions'] and m['optional_permissions'].count('contentSettings')==1, 'clipboard site rules must remain optional and unique'
 expected_hosts=[x for x in old['host_permissions'] if x!='https://yandex.ge/*']+['https://yandex.com.ge/*']

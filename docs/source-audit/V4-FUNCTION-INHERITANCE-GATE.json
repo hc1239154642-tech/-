@@ -10,7 +10,6 @@
       "status": "PARTIAL",
       "paths": [
         "tools/main_integration_guard.py",
-        "tests/ad-original-collector-runtime.cjs",
         "tests/ad-original-collector-runtime.cjs"
       ],
       "gap": "2026-12-05 Batch 2 checkpoint (runtime ed87838e98d9e27709e952548b54b9b7c78a883a, exact merge checkout 312423cbfe7545ecee72a39bcd59f82950bfbb29, CI 47482264974): Exact merge checkout source guard, 154 recorded refs / 142 retained unique recorded heads, historical replay and full CJS pass. Keep historical refs; semantic retirement is not authorized. Earlier notes below are historical; stale CI-pending statements do not describe the latest run. | Historical: 756/756 source blobs preserved; collector replay needs full checkout; new CI receipt outstanding; CI 47363585565 failed two CJS: exact ancestor common block changed by one approved generation check, and retry commit extracted fixture missing sameTask dependency. Exact one-line reversal restores all other common-block bytes, five actual callback scenarios locally pass in V8; revised full tests pending CI.",

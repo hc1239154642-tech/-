@@ -9,6 +9,9 @@ files={}
 for name in git('ls-tree','-r','--name-only','-z',sha).decode().split('\0'):
  if name.startswith('research/') and name not in ('research/history.html','research/history-store.js','research/history-ui.js','research/v4-visual-lab/index.html','research/v4-visual-lab/lab.css','research/v4-visual-lab/catalog.js','research/v4-visual-lab/adapter.js','research/v4-visual-lab/expansion.js','research/v4-visual-lab/lab.js'):continue
  if not name or name.startswith(('docs/','tests/','tools/','.github/',)) or name in ('BUILD-IDENTITY.json','CURRENT-BASELINE.md','AGENTS.md'):continue
+ # Ship only recognized runtime assets; repository notes/logs and arbitrary
+ # future root files are not implicitly included in the product archive.
+ if not (name in ('manifest.json','THIRD_PARTY_NOTICES.md') or name.startswith(('LICENSES/','icons/','models/','vendor/')) or (name.endswith(('.js','.html','.css')) and ('/' not in name or name.startswith(('adapters/','resource/','visual-v4/','metrics/','research/'))))):continue
  files[name]=git('show',sha+':'+name)
 assert 'CURRENT-BASELINE.md' not in files, 'session handoff documentation must never ship in the extension ZIP'
 m=json.loads(files['manifest.json']);assert re.fullmatch(r'\d+(\.\d+){0,3}',m['version']) and all(0<=int(x)<=65535 for x in m['version'].split('.'))
