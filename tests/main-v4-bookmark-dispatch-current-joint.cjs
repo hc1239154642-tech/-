@@ -499,3 +499,16 @@ function exerciseRetryReason(src,A){
 }
 
 console.log('PASS explicit retry fences',exerciseRetryHistory(fs.readFileSync('background.js','utf8'),require('../resource/bookmark-dispatch.js'),require('../resource/identity.js'),require('node:assert/strict')),exerciseRetryReason(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')));
+
+function exercisePreviewDetailFence(src,A,URLClass=URL){
+ const i=src.indexOf('function previewLinkKind('),j=src.indexOf('async function verifyPreviewDetail(',i);
+ const candidate=new Function('URL',src.slice(i,j)+'\nreturn previewDetailCandidate;')(URLClass);
+ const source={siteId:'a',url:'https://example.com/book/123',title:'Book'},site={id:'a',url:'https://example.com/'},rule={publisherImageLimit:1},item={url:source.url,title:source.title},batch={siteId:'a',items:[item]},run={plan:{targets:[{id:'a',searchMode:'google-site',sourceOrigin:'https://example.com'}]},targets:[{id:'a',searchMode:'google-site',state:'preview',learningOrigin:'https://example.com'}],batches:new Map([['a',batch]])};
+ A.equal(candidate(run,source,site,rule).item,item);
+ A.equal(candidate({...run,plan:null},source,site,rule),null);A.equal(candidate(run,source,{...site,url:'https://foreign.example/'},rule),null);
+ A.equal(candidate(run,source,site,{}),null);A.equal(candidate(run,{...source,title:'changed'},site,rule),null);
+ for(const url of ['https://example.com/','https://example.com/search','https://example.com/book.pdf','https://example.com/book?q=x','http://example.com/book','https://example.com/book#x'])A.equal(candidate(run,{...source,url},site,rule),null);
+ batch.items.push({url:'https://example.com/book/2',title:'Other',publisherImage:{}});A.equal(candidate(run,source,site,rule),null);A.equal(candidate(run,source,site,{publisherImageLimit:2}).item,item);
+ return 13;
+}
+console.log('PASS exact preview detail eligibility',exercisePreviewDetailFence(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')));

@@ -36,7 +36,7 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
   if (!taskId) return false;
   const {historyEnabled}=await chrome.storage.local.get("historyEnabled");
   if (historyEnabled===false) return false;
-  const bookmarkSearch=options.bookmarkSearch===true,bookmarkTargets=bookmarkSearch?normalizeBookmarkHistoryTargets(taskId,options.bookmarkTargets,value):[];
+  const bookmarkSearch=options.bookmarkSearch===true,reportAdmission=bookmarkSearch&&options.reportAdmissionFailure===true,bookmarkTargets=bookmarkSearch?normalizeBookmarkHistoryTargets(taskId,options.bookmarkTargets,value):[];
   const hasKeywordReference=type==="keyword"&&Boolean(options.sourceImage);
   const imageSearch=type==="reverse"||type==="image";
   const thumbnail=hasKeywordReference?await createHistoryThumbnail(options.sourceImage):
@@ -49,15 +49,20 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     status:"started",count:0,openedCount:0,batch:Boolean(options.batch),itemCount:bookmarkSearch?bookmarkTargets.length:Number(options.itemCount)||1,bookmarkSearch,bookmarkTargets,...(options.batch===true&&Number.isSafeInteger(options.batchCreatedAt)&&options.batchCreatedAt>0?{batchCreatedAt:options.batchCreatedAt}:{})};
   return mutateSearchHistory(async()=>{
     const {searchHistory}=await chrome.storage.local.get("searchHistory");
+    if(reportAdmission){
+      if((await chrome.storage.local.get('historyEnabled')).historyEnabled===false)throw Error('BOOKMARK_HISTORY_DISABLED_DURING_ADMISSION');
+      if(searchHistory!==undefined&&!Array.isArray(searchHistory))throw Error('BOOKMARK_HISTORY_STORAGE_INVALID');
+      if(Array.isArray(searchHistory)&&searchHistory.some(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId))throw Error('BOOKMARK_HISTORY_CREATE_CONFLICT');
+    }
     const current=Array.isArray(searchHistory)?searchHistory:[];
     if(options.batch===true&&current.some(item=>item?.id===taskId||item?.taskId===taskId))throw Error("BATCH_HISTORY_CREATE_CONFLICT");
     if(current.some(item=>item?.id===taskId||item?.taskId===taskId))return false;
     if(current.some(item=>item?.searchTaskId===taskId)){if(options.batch===true)throw Error('BATCH_HISTORY_CREATE_CONFLICT');return false;}
     const next=[record,...current].slice(0,30);
-    await chrome.storage.local.set({searchHistory:next});
+    try{await chrome.storage.local.set({searchHistory:next});}catch(e){if(reportAdmission)throw Error('BOOKMARK_HISTORY_WRITE_FAILED');throw e;}
     const verify=await chrome.storage.local.get('searchHistory');
     const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
-    if(!Array.isArray(verify.searchHistory)||(options.batch===true?canonical(verify.searchHistory)!==canonical(next):JSON.stringify(verify.searchHistory)!==JSON.stringify(next))){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_NOT_CONFIRMED");return false;}
+    if(!Array.isArray(verify.searchHistory)||(options.batch===true?canonical(verify.searchHistory)!==canonical(next):JSON.stringify(verify.searchHistory)!==JSON.stringify(next))){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_NOT_CONFIRMED");if(reportAdmission)throw Error("BOOKMARK_HISTORY_CREATE_NOT_CONFIRMED");return false;}
     return true;
   });
 }
@@ -1112,7 +1117,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         normalizeBookmarkHistoryTargets(taskId,message.targets,message.query);
         const {historyEnabled}=await chrome.storage.local.get('historyEnabled');
         if(historyEnabled===false)return {ok:true,recorded:false,historyDisabled:true};
-        const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
+        const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets,reportAdmissionFailure:true});
         return {ok:true,recorded:recorded===true};
       }
       if(message.type==='bookmarkSearchTargetRetryReceipt')return {ok:true,updated:await commitBookmarkTargetRetry(taskId,message.expected,message.target,message.outcome,message.items)};

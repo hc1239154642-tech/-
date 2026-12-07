@@ -656,6 +656,35 @@ function previewLinkKind(raw){
   return '网页链接（未核验详情）';
  }catch{return '未核验链接';}
 }
+function previewDetailCandidate(run,source,site,rule,URLClass=URL){
+ if(!run?.plan||!source||!site||site.disabled||site.id!==source.siteId||!Number.isInteger(rule?.publisherImageLimit)||rule.publisherImageLimit<1||rule.publisherImageLimit>3)return null;
+ const target=run.targets.find(t=>t.id===source.siteId&&t.searchMode==='google-site'&&t.state==='preview'),original=run.plan.targets.find(t=>t.id===source.siteId&&t.searchMode==='google-site'),batch=run.batches.get(source.siteId);
+ if(!target||!original||!batch||batch.siteId!==site.id||!Array.isArray(batch.items))return null;
+ try{const u=new URLClass(source.url),origin=new URLClass(site.url).origin;if(u.protocol!=='https:'||u.href!==source.url||u.origin!==origin||original.sourceOrigin!==origin||target.learningOrigin!==origin||u.username||u.password||u.port||u.search||u.hash||u.pathname==='/'||previewLinkKind(u.href)!=='网页链接（未核验详情）')return null;}catch{return null;}
+ const matches=batch.items.filter(x=>x.url===source.url&&x.title===source.title);
+ if(matches.length!==1||matches[0].publisherImage||batch.items.filter(x=>x.publisherImage).length>=rule.publisherImageLimit)return null;
+ return {batch,item:matches[0],target,original};
+}
+async function verifyPreviewDetail(run,source,button){
+ if(busy||!loaded||aggregateRun!==run||run.dispatching||run.collecting||pendingTask!==null)return status('当前任务未结束或待恢复，请稍后再核验');
+ const site=ResourceHub.flatten(tree).find(n=>n.id===source.siteId&&!n.disabled),rule=collectRules[source.siteId],template=rules[source.siteId],candidate=previewDetailCandidate(run,source,site,rule);
+ if(!candidate||!template)return status('该链接没有适用的详情来源图规则或已达到核验额度，请先学习／补采规则');
+ busy=true;button.disabled=true;
+ try{
+  await assertBase();
+  const pack=await ResourceAdaptive.formalWorkflowExport(chrome.storage.local,site,template,rule);
+  if(!pack||pack.rule?.publisherImageLimit!==rule.publisherImageLimit)throw Error('当前规则没有已部署并核验的来源图能力');
+  const origins=[candidate.original.sourceOrigin+'/*'];
+  if(!await chrome.permissions.request({origins}))throw Error('未授权详情读取');
+  const current=async()=>{if(aggregateRun!==run||!button.isConnected||pendingTask!==null||!loaded||run.dispatching||run.collecting)return false;await assertBase();const live=ResourceHub.flatten(tree).find(n=>n.id===site.id&&!n.disabled),next=previewDetailCandidate(run,source,live,collectRules[site.id]);if(!next||next.batch!==candidate.batch||next.item!==candidate.item||rules[site.id]!==template||!same(rule,collectRules[site.id])||!await chrome.permissions.contains({origins}))return false;return same(pack,await ResourceAdaptive.formalWorkflowExport(chrome.storage.local,live,template,collectRules[site.id]));};
+  const {record,recheck}=await JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:publisher-image',()=>readPublisherImage(source.url,current),{current,wait:false});
+  const evidence=ResourceCatalog.publisherImage(record,source.url);if(!evidence||!await current())throw Error('来源图片证据或原任务已变化');
+  await recheck();if(!await current())throw Error('核验后任务或规则已变化');
+  run.batches.set(site.id,{...candidate.batch,items:candidate.batch.items.map(item=>item===candidate.item?{...item,publisherImage:evidence}:item)});
+  run.message='定向详情来源图已二次核验；仅更新本次预览，可收藏证据，不改写原历史、不认定原图。';renderAggregate();
+ }catch(e){status('二次核验未保存：'+String(e.message||e).slice(0,160));}finally{busy=false;if(button.isConnected)button.disabled=false;}
+}
+
 function makeResourceCard(item,{favorite=false,previewOnly=false}={}){
  const d=elem('article');d.className='aggregate-card';const source=item.sources?.[0]||item;
  const cover=elem('div');cover.className='aggregate-cover';cover.textContent=({image:'图片',book:'书籍',paper:'文章',film:'视频',ppt:'PPT'}[item.type]||'资源链接');
@@ -680,7 +709,7 @@ function makeResourceCard(item,{favorite=false,previewOnly=false}={}){
  }catch(e){status('收藏未确认：'+e.message);}};
  actions.append(save);
  const task=aggregateRun,record=favorite?item:null;
- if(previewOnly){const target=task?.targets.find(t=>t.id===source.siteId&&t.searchMode==='google-site');if(target?.learningOrigin){const learn=elem('button','学习／补采规则');learn.type='button';learn.title='未获得本链接的独立详情采集规则；先学习核验，不自动提交';learn.onclick=async()=>{try{await openSiteLearning({id:target.id,origin:target.learningOrigin},()=>aggregateRun===task&&learn.isConnected);}catch(e){status('学习台未打开：'+e.message);}};actions.append(learn);}}
+ if(previewOnly){const target=task?.targets.find(t=>t.id===source.siteId&&t.searchMode==='google-site');if(target?.learningOrigin){const learn=elem('button','学习／补采规则');learn.type='button';learn.title='未获得本链接的独立详情采集规则；先学习核验，不自动提交';learn.onclick=async()=>{try{await openSiteLearning({id:target.id,origin:target.learningOrigin},()=>aggregateRun===task&&learn.isConnected);}catch(e){status('学习台未打开：'+e.message);}};actions.append(learn);const site=ResourceHub.flatten(tree).find(n=>n.id===source.siteId&&!n.disabled);if(previewDetailCandidate(task,source,site,collectRules[source.siteId])){const detail=elem('button','二次核验来源图');detail.type='button';detail.title='仅使用当前已部署的来源图规则；核验公开同源详情，不更改历史';detail.onclick=()=>verifyPreviewDetail(task,source,detail);actions.append(detail);}}}
  const current=()=>favorite?favoriteRecordCurrent(record,async()=>(await chrome.storage.local.get(FAVORITES_KEY))[FAVORITES_KEY]):aggregateRun===task;
  if(resourceImageDownloadCandidate(item)){
   const download=elem('button','下载图片（非原图）');download.type='button';
@@ -762,8 +791,11 @@ function renderSiteRuleList(){
   const all=siteRuleProjection(ResourceHub.flatten(tree),rules,collectRules),rows=all.filter(r=>(state==='all'||r.state===state)&&(!q||[r.title,r.host,r.path].some(x=>x.toLowerCase().includes(q))));
   const table=elem('table'),head=elem('tr');table.setAttribute('aria-label','网站规则配置状态（不是实站验收）');for(const label of ['网站','搜索模板','采集规则','分页/滚动','封面（非原图）','来源图核验配置','操作']){const th=elem('th',label);th.scope='col';head.append(th);}table.append(head);
   const pageWindow=siteRulePageWindow(rows.length,siteRulePage);siteRulePage=pageWindow.index;
+  const visibleIds=rows.map(r=>r.id),visibleSet=new Set(visibleIds);
+  for(const [id,mode] of [['siteRuleSelectVisible','all'],['siteRuleInvertVisible','invert'],['siteRuleClearVisible','clear']])if($(id)){$(id).disabled=busy||!loaded||!rows.length;$(id).onclick=()=>{if(busy||!loaded)return;for(const key of visibleIds){if(mode==='all')selected.add(key);else if(mode==='clear')selected.delete(key);else selected.has(key)?selected.delete(key):selected.add(key);}resourceSelectionAnchors.delete('site-rule');render();};}
+  if($('siteRuleSelectionCount'))$('siteRuleSelectionCount').textContent='已选 '+selected.size+' 站（筛选外 '+[...selected].filter(id=>!visibleSet.has(id)).length+'）';
   for(const row of rows.slice(pageWindow.start,pageWindow.end)){
-   const tr=elem('tr'),site=elem('td');const title=elem('strong',row.title);title.title=row.title+'\n'+row.url;const domain=elem('small',row.host);domain.title=row.url;site.append(title,domain);tr.append(site,elem('td',row.search?'已配置':'未配置'),elem('td',row.collection?'已配置':'未配置'),elem('td',row.pagination?'数字分页':row.scroll?'滚动':'未配置'),elem('td',row.cover?'选择器已配置':'未配置'),elem('td',row.publisherImageLimit?'配置 '+row.publisherImageLimit+' 张／待执行核验（非原图认证）':'未配置；原图身份未确认'));
+   const tr=elem('tr'),site=elem('td');const title=elem('strong',row.title);title.title=row.title+'\n'+row.url;const domain=elem('small',row.host);domain.title=row.url;const pick=elem('label'),check=elem('input');check.type='checkbox';check.checked=selected.has(row.id);check.disabled=busy||!loaded;check.setAttribute('aria-label','选择网站 '+row.title);bindResourceCheck(check,(checked,shift)=>{if(busy||!loaded){check.checked=selected.has(row.id);return;}if(shift)selected=resourceRange('site-rule',selected,visibleIds,row.id,true);else{resourceSelectionAnchors.set('site-rule',row.id);checked?selected.add(row.id):selected.delete(row.id);}render();});pick.append(check,title);site.append(pick,domain);tr.append(site,elem('td',row.search?'已配置':'未配置'),elem('td',row.collection?'已配置':'未配置'),elem('td',row.pagination?'数字分页':row.scroll?'滚动':'未配置'),elem('td',row.cover?'选择器已配置':'未配置'),elem('td',row.publisherImageLimit?'配置 '+row.publisherImageLimit+' 张／待执行核验（非原图认证）':'未配置；原图身份未确认'));
    const action=elem('td'),edit=elem('button','编辑搜索'),collect=elem('button','编辑采集');edit.type=collect.type='button';
    const selectSite=()=>{if(busy||!loaded)return false;if(!selected.has(row.id))selected.add(row.id);const leaves=ResourceHub.flatten(tree);if(leaves.length>1000){const i=leaves.filter(x=>selected.has(x.id)&&!x.disabled).findIndex(x=>x.id===row.id);bookmarkEditorPage=Math.max(0,Math.floor(i/20));}render();return true;};
    edit.onclick=()=>{if(!selectSite())return;const d=[...$('rules').querySelectorAll('details')].find(x=>x.dataset.siteId===row.id);if(d){d.open=true;d.scrollIntoView({block:'nearest'});}};
