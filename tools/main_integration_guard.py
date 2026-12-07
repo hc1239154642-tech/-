@@ -21,9 +21,9 @@ AUTHORIZED = {
     },
     'tests/bml-site-workflow-ui.cjs': {
         'before': ('100644', '6434fcce82e95f515a10b243209075c8b70b3ad0'),
-        'after': ('100644', '72e3e3bbd164e46a20cad21ec6a740572d6036ed'),
+        'after': ('100644', '3d5888dbc253614b812f5d343f9ac3aec2176628'),
         'test': 'tests/bml-site-workflow-ui.cjs',
-        'test_blob': ('100644', '72e3e3bbd164e46a20cad21ec6a740572d6036ed'),
+        'test_blob': ('100644', '3d5888dbc253614b812f5d343f9ac3aec2176628'),
     },
     "tests/history-native-idb.html": {
         'before': ('100644', '8ff90811fe109c3427b68353ca1a2c3d2727128b'),
@@ -69,9 +69,9 @@ AUTHORIZED = {
     },
     'tests/ad-full-original-regression.py': {
         'before': ('100644', 'a69b70ef42a111d977772934ffa0517ef387dc2b'),
-        'after': ('100644', '3ccbfdc7945374b10b0956a424718f703b13fd84'),
+        'after': ('100644', 'dec73e96a9258df43ca84c59b209e80a58849ebd'),
         'test': 'tests/ad-full-original-regression.py',
-        'test_blob': ('100644', '3ccbfdc7945374b10b0956a424718f703b13fd84'),
+        'test_blob': ('100644', 'dec73e96a9258df43ca84c59b209e80a58849ebd'),
     },
     'gallery-hd-background.js': {
         'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
