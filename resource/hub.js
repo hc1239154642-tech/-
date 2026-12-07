@@ -2066,25 +2066,30 @@ async function collectionWorkflowCheck(row,query,marker){
  return true;
 }
 async function bookmarkContextForCollection(query,siteIds,expectedSearchTaskId=null){
- let context=activeBookmarkSearch;
- if(expectedSearchTaskId||!context||context.query!==query){
-  const stored=await chrome.storage.local.get(['resourceBookmarkSearchContext','searchHistory']);
-  if(expectedSearchTaskId){
-   const record=(stored.searchHistory||[]).find(x=>x?.bookmarkSearch===true&&x.searchTaskId===expectedSearchTaskId&&x.value===query);
-   context=record?{searchTaskId:record.searchTaskId,query:record.value,targets:(record.bookmarkTargets||[]).filter(x=>x.status==='completed').map(x=>({id:x.bookmarkId,targetRunId:x.targetRunId}))}:null;
-  }else{
-   context=stored.resourceBookmarkSearchContext||null;
-   if(context?.historyDisabled===true)return null;
-   if(!context||context.query!==query){
-    const record=(stored.searchHistory||[]).find(x=>x?.bookmarkSearch===true&&x.value===query&&(x.bookmarkTargets||[]).some(t=>siteIds.includes(t.bookmarkId)&&t.status==='completed'));
-    context=record?{searchTaskId:record.searchTaskId,query:record.value,targets:(record.bookmarkTargets||[]).filter(x=>x.status==='completed').map(x=>({id:x.bookmarkId,targetRunId:x.targetRunId}))}:null;
-   }
+ // The durable history, not a matching keyword or the first matching row,
+ // authorizes collection. Reject duplicate aliases and mixed target identities.
+ const stored=await chrome.storage.local.get(['resourceBookmarkSearchContext','searchHistory']);
+ const history=stored.searchHistory;
+ if(!Array.isArray(history)||!Array.isArray(siteIds)||!siteIds.length||new Set(siteIds).size!==siteIds.length)return null;
+ const context=activeBookmarkSearch?.query===query?activeBookmarkSearch:stored.resourceBookmarkSearchContext;
+ if(!expectedSearchTaskId&&context?.historyDisabled===true)return null;
+ const taskId=expectedSearchTaskId||(context?.query===query?context.searchTaskId:null);
+ if(!taskId)return null;
+ try{
+  if(JingSouIdentity.bookmarkSearchTaskId(taskId)!==taskId)return null;
+  const matches=history.filter(x=>x?.id===taskId||x?.taskId===taskId||x?.searchTaskId===taskId);
+  if(matches.length!==1)return null;
+  const record=matches[0],targets=record.bookmarkTargets;
+  if(record.bookmarkSearch!==true||record.id!==taskId||record.taskId!==taskId||record.searchTaskId!==taskId||record.value!==query||!['completed','partial','cancelled'].includes(record.status)||!Array.isArray(targets)||!targets.length||targets.length>30)return null;
+  const seen=new Set(),targetRunById=new Map();
+  for(const target of targets){
+   if(!target||seen.has(target.bookmarkId)||target.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,target.bookmarkId))return null;
+   seen.add(target.bookmarkId);
+   if(target.status==='completed'&&target.searchMode==='native')targetRunById.set(target.bookmarkId,target.targetRunId);
   }
- }
- if(!context||context.query!==query||expectedSearchTaskId&&context.searchTaskId!==expectedSearchTaskId)return null;
- const targetRunById=new Map((context.targets||[]).map(x=>[x.id,x.targetRunId]));
- if(!siteIds.length||siteIds.some(id=>!targetRunById.has(id)))return null;
- return {searchTaskId:context.searchTaskId,targetRunById};
+  if(siteIds.some(id=>!targetRunById.has(id)))return null;
+  return {searchTaskId:taskId,targetRunById};
+ }catch{return null;}
 }
 async function collectionPlan(query,selection,scrolling,expectedSearchTaskId=null,ignoreBookmarkContext=false){
  let rows=ResourceHub.plan(tree,selection,rules,query,false).filter(x=>x.status==='ready'&&collectRules[x.id]).map(x=>({...x,url:new URL(x.url).href,rule:ResourceCollector.rule(collectRules[x.id])}));

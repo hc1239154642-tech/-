@@ -653,11 +653,11 @@ AUTHORIZED = {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
         'after': ('100644', '98cd3fd415d20be27a45247623063a6c3e34ce0c'),
         'test': 'tests/main-v4-bookmark-query-contract.cjs',
-        'test_blob': ('100644', 'e8bc0aa81da43c96e8f54b694263145b8c7e6fdc'),
+        'test_blob': ('100644', 'dcbe8b379f77b4fb401c32932208f726642862e6'),
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '0507890f22bb31eab338fc8e4cb48e21d1773e1a'),
+        'after': ('100644', 'd96334b330f581857edb6bd9b87bb87287037845'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '2acf1ec0f10f30834ccfd4db9d1a68ddc42bb120'),
     },
@@ -789,7 +789,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '0507890f22bb31eab338fc8e4cb48e21d1773e1a'),
+        'after': ('100644', 'd96334b330f581857edb6bd9b87bb87287037845'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
