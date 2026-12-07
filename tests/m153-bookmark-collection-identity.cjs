@@ -82,13 +82,13 @@ const contextStart=hub.indexOf('async function bookmarkContextForCollection(');
 const contextEnd=hub.indexOf('\nasync function collectionPlan(',contextStart);
 assert.ok(contextStart>=0&&contextEnd>contextStart,'collection context resolver must be isolated for boundary tests');
 const storedHistory=[
- {bookmarkSearch:true,searchTaskId:taskId,value:'landscape',bookmarkTargets:[
-  {bookmarkId:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a'),status:'completed'},
-  {bookmarkId:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b'),status:'opened'}
+ {id:taskId,taskId,bookmarkSearch:true,searchTaskId:taskId,value:'landscape',status:'partial',bookmarkTargets:[
+  {bookmarkId:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a'),searchMode:'native',status:'completed'},
+  {bookmarkId:'site-b',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-b'),searchMode:'google-site',status:'opened'}
  ]}
 ];
 async function resolveBookmarkContext(query,ids,expectedTaskId=null,active=null,history=storedHistory){
- const ctx={activeBookmarkSearch:active,chrome:{storage:{local:{get:async()=>({resourceBookmarkSearchContext:null,searchHistory:history})}}}};
+ const ctx={JingSouIdentity:Identity,activeBookmarkSearch:active,chrome:{storage:{local:{get:async()=>({resourceBookmarkSearchContext:null,searchHistory:history})}}}};
  vm.createContext(ctx);
  vm.runInContext(hub.slice(contextStart,contextEnd)+';globalThis.resolve=bookmarkContextForCollection;',ctx);
  return ctx.resolve(query,ids,expectedTaskId);
@@ -101,8 +101,11 @@ async function testBookmarkContextRecovery(){
  assert.equal(await resolveBookmarkContext('different query',['site-a'],taskId),null,'a task cannot be reused with a different query');
  assert.equal(await resolveBookmarkContext('landscape',['site-a'],'another-task'),null,'a different search task cannot be silently substituted');
  const active={searchTaskId:taskId,query:'landscape',targets:[{id:'site-a',targetRunId:Identity.bookmarkTargetRunId(taskId,'site-a')}]};
- const fromActive=await resolveBookmarkContext('landscape',['site-a'],null,active,[]);
+ const fromActive=await resolveBookmarkContext('landscape',['site-a'],null,active,storedHistory);
  assert.equal(fromActive.searchTaskId,taskId);
+ assert.equal(await resolveBookmarkContext('landscape',['site-a'],null,active,[]),null,'in-memory sample cannot replace deleted or missing durable history');
+ assert.equal(await resolveBookmarkContext('landscape',['site-a','site-b'],null,active,storedHistory),null,'active selection cannot include an opened fallback target');
+ assert.equal(await resolveBookmarkContext('landscape',['site-a'],taskId,null,[...storedHistory,...storedHistory]),null,'duplicate durable task must not be adopted');
  assert.equal(await resolveBookmarkContext('landscape',['site-a','site-b'],null,active,[]),null,'selection cannot exceed verified active search targets');
  console.log('M153 bookmark collection context recovery: PASS');
 }

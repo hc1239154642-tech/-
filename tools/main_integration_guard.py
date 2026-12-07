@@ -177,9 +177,9 @@ AUTHORIZED = {
     },
     'tests/m153-bookmark-collection-identity.cjs': {
         'before': ('100644', '2db4e2aec57040c407ed4db22396b803b4ee1ab5'),
-        'after': ('100644', '4ec062b0c82fadb09e8f58dc85392efaf7ebcdbb'),
+        'after': ('100644', '32b92bcdb1d19fd4fedf1182172146cb0cbfb1c4'),
         'test': 'tests/m153-bookmark-collection-identity.cjs',
-        'test_blob': ('100644', '4ec062b0c82fadb09e8f58dc85392efaf7ebcdbb'),
+        'test_blob': ('100644', '32b92bcdb1d19fd4fedf1182172146cb0cbfb1c4'),
     },
     'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
         'before': None,
