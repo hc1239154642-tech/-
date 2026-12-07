@@ -300,3 +300,33 @@ async function exercisePublisherDownload(src,html){
  console.log('PASS publisher download exact digest/dimensions/source context and hub raster dependency');
 }
 exercisePublisherDownload(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),fs.readFileSync(path.join(__dirname,'..','resource/hub.html'),'utf8')).catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exerciseMultiSourceDownload(src,D,A){
+ const image=new Function('ResourceBookmarkDispatch',src.slice(src.indexOf('function resourceImageDownloadCandidate('),src.indexOf('async function submitResourceImageDownload('))+'\nreturn resourceImageDownloadCandidate;')(D);
+ const start=src.indexOf('function resourcePdfDownloadCandidate('),end=src.indexOf('function appendResourceFileDownloads(',start);
+ let allowed=true,sent=[];
+ const api=new Function('ResourceBookmarkDispatch','chrome','status',src.slice(start,end)+'\nreturn {resourceFileDownloadCandidates,resourcePdfDownloadCandidate,resourceDownloadCurrent,submitResourcePdfDownload};')(D,{
+  permissions:{request:async()=>true,contains:async()=>allowed},runtime:{sendMessage:async msg=>{sent.push(msg);return {ok:true,queued:1,auditConfirmed:true};}}
+ },()=>{});
+ const pdf='https://example.org/a.pdf',ppt='https://example.net/b.pptx',mp4='https://example.org/c.mp4';
+ const item={type:'paper',cover:'https://example.net/cover.png',sources:[{url:'https://example.org/article',site:'A'},{url:pdf,site:'A'},{url:ppt,site:'B'},{url:pdf,site:'A duplicate'},{url:mp4,site:'A'},{url:'https://localhost/x.pdf'},{url:'http://example.org/a.pdf'},{url:'https://example.org/a.pdf#page=2'}]};
+ A.deepEqual(api.resourceFileDownloadCandidates(item).map(x=>x.url),[pdf,ppt,mp4]);
+ A.equal(api.resourcePdfDownloadCandidate(item),pdf);
+ A.equal(image(item),null);
+ A.equal(image({...item,cover:'https://example.org/cover.png'}).source,item.sources[0].url);
+ A.equal(image({type:'image',cover:'https://other.example/cover.png',sources:[{url:'https://example.org/first'},{url:'https://example.org/direct.jpg'}]}).url,'https://example.org/direct.jpg');
+ A.equal(image({type:'image',cover:'broken',url:'https://example.org/direct.jpg'}).url,'https://example.org/direct.jpg');
+ const button={isConnected:true,disabled:false,textContent:''};
+ await api.submitResourcePdfDownload(item,button,async()=>true,{url:ppt,ext:'pptx'});
+ A.deepEqual(sent,[{type:'downloadResourceFile',url:ppt}]);A.equal(button.disabled,false);
+ await api.submitResourcePdfDownload(item,button,async()=>true,{url:'https://example.org/not-listed.pdf',ext:'pdf'});A.equal(sent.length,1);
+ allowed=false;await api.submitResourcePdfDownload(item,button,async()=>true,{url:pdf,ext:'pdf'});A.equal(sent.length,1);allowed=true;
+ let n=0;await api.submitResourcePdfDownload(item,button,async()=>++n===1,{url:pdf,ext:'pdf'});A.equal(sent.length,1);
+ A.equal(await api.resourceDownloadCurrent({isConnected:false},()=>{throw Error('detached');},async()=>true),false);
+ A.equal(await api.resourceDownloadCurrent(button,async()=>false,()=>{throw Error('stale');}),false);
+ A.equal(await api.resourceDownloadCurrent(button,async()=>true,async()=>true),true);
+ console.log('PASS multi-source direct files, exact first-cover provenance, selected URL and stale permission/context fences');
+}
+
+exerciseMultiSourceDownload(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../resource/bookmark-dispatch.js'),require('node:assert/strict')).catch(e=>{console.error(e);process.exitCode=1});
