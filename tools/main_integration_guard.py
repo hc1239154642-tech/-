@@ -73,7 +73,7 @@ AUTHORIZED = {
         'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
         'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', '5cd32f4d8b7df0f3e7b8fdf6eff440306c0862b6'),
+        'test_blob': ('100644', 'a74a3a53e019caee9127a967d5ea6fe258beea2e'),
     },
     'resource/search-scope.js': {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
@@ -641,7 +641,7 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', 'fe65fc4eef5d729a30726b561a9da62b9a741a12'),
+        'after': ('100644', 'e22e821a3951d1fa9814a0a7042d451892d62299'),
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
     },
@@ -779,7 +779,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', 'd4f80fbed565e35e19ab631dcf7d8315bbf795a4'),
+        'after': ('100644', '250177cfd56a9611c42ee4e99759143cfdf31c22'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', 'ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8'),
     },
@@ -1013,7 +1013,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'),
     ('tests/main-v4-retry-original-group.cjs', '3d61ea12968061879958334ee05b293bc7ee9f64'),
     ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
-    ('tests/main-v4-runtime-cleanup-boundary.cjs', '5cd32f4d8b7df0f3e7b8fdf6eff440306c0862b6'),
+    ('tests/main-v4-runtime-cleanup-boundary.cjs', 'a74a3a53e019caee9127a967d5ea6fe258beea2e'),
     ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),

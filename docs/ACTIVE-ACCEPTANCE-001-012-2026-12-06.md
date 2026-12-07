@@ -97,3 +97,5 @@ I01–I12 的准入账本继续以 [V4-FUNCTION-INHERITANCE-GATE.json](source-au
 同批界面冗余清理：13个核心JS模块简单无嵌套函数体精确比对未发现跨文件完全相同体（不等价于语义去重）；15个产品HTML、21个CSS静态加载盘点中2份旧图库样式无正式加载边，精确历史Blob归档后退役。resource/hub.css 去掉窄屏重复预览操作列规则：高特异性常规选择器在窄屏仍优先于低特异性通用规则，保留通用窄屏最大宽度与列规则；新增全产品CSS加载边/退役引用和重复选择器回归。未改变正式页面HTML与上传/搜索功能。新提交完整CI及真实视觉验收未执行，不核销I01–I12。
 
 CI追踪整改：fc8f5a11 对应 Run47863675053 已完成；CJS step9 唯一日志列出的失败为 wf-learned-upload-gallery.cjs 使用已删除废弃磁盘上传注释作为 runLiveSearch 截取结束边界（AssertionError: missing source boundary），正式准入 step26 仍失败。保留原测试用例、改为下一实际函数 injectUploadAdapter 的声明边界，验证截取源码与测试 JS 可解析；同步精确测试门禁哈希，不恢复废弃代码、不降低测试断言。新提交完整CI尚待执行。
+
+同批继续：popup engineIcon 与 gallery sourceConsoleBrand 均仅转发公共引擎显示函数，删除两个局部壳，直接调用 jingsouEngineIconPath / jingsouEngineBrand，未修改参数/返回/界面逻辑。options managedSitePairKey 暂保留（现有独立DOM fixture 有对应依赖）。静态图标盘点32份引擎PNG均在公共映射，3份插件PNG均在manifest；不误删有效资源。新增全量图标目录与当前引擎目录映射及manifest实际路径集合一致性断言，新增两个壳退役断言，JS解析通过；完整回归尚待运行。

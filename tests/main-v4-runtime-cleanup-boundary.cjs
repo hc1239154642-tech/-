@@ -151,3 +151,17 @@ const hubCss=read('resource/hub.css');
 A.equal(hubCss.split('.history-task-row.history-preview-row>.history-task-actions{grid-column:2}').length-1,1,'history preview action style duplicated');
 A.match(hubCss,/@media\(max-width:600px\)\{\.history-task-row>\.history-task-actions\{grid-column:3;max-width:128px\}\}/);
 console.log('PASS all '+styles.length+' product stylesheets statically loaded, two unused gallery styles archived');
+
+// Use the canonical engine presentation helpers directly; no shadow wrapper.
+A.doesNotMatch(read('popup.js'),/\bfunction engineIcon\(/);
+A.match(read('popup.js'),/const path=jingsouEngineIconPath\(engineId\)/);
+A.doesNotMatch(gallery,/\bfunction sourceConsoleBrand\(/);
+A.match(gallery,/const name=jingsouEngineBrand\(e\)/);
+const iconVm=require('node:vm'),iconCtx={};iconVm.createContext(iconCtx);iconVm.runInContext(read('engines.js'),iconCtx);
+const iconFiles=fs.readdirSync(path.join(root,'icons/engines')).map(x=>'icons/engines/'+x).sort();
+const actualIconPaths=[...new Set(iconCtx.ENGINE_CATALOG.map(e=>iconCtx.jingsouEngineIconPath(e.id)))].sort();
+A.deepEqual(iconFiles,actualIconPaths,'engine icon file without a live catalog mapping, or missing mapped file');
+const manifestIcons=[...new Set([...Object.values(manifest.icons||{}),...Object.values(manifest.action?.default_icon||{})])].sort();
+const rootIcons=fs.readdirSync(path.join(root,'icons'),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>'icons/'+x.name).sort();
+A.deepEqual(rootIcons,manifestIcons,'extension icon file without manifest mapping');
+console.log('PASS direct shared engine helpers and exact icon asset coverage');

@@ -1059,7 +1059,6 @@ function localUploadEngine(engine) {
   return { ...engine, mode: "assist", home };
 }
 
-function engineIcon(id) { return jingsouEngineIconPath(id); }
 
 async function refreshHistory() {
   const {searchHistory}=await chrome.storage.local.get("searchHistory");
@@ -1213,7 +1212,7 @@ function renderHistory() {
     }
     const icons=document.createElement("div");icons.className="history-engines";
     (Array.isArray(record.engines)?record.engines:[]).slice(0,10).forEach(engineId=>{
-      const path=engineIcon(engineId);
+      const path=jingsouEngineIconPath(engineId);
       if(path){const icon=document.createElement("img");icon.src=path;icon.title=engineId;icons.append(icon);}
     });
     const remove=document.createElement("button");remove.className="history-delete";

@@ -516,7 +516,6 @@ function galleryRegionIdentity(engine){
 let sourceConsoleEpoch=0;
 const sourceConsoleOpen=new Map();
 function sourceConsoleSignature(s){return JSON.stringify([s.taskId,s.engineCategory,[...new Set([...Object.keys(s.engineStatuses||{}),...(s.images||[]).map(x=>x.engineId).filter(Boolean)])].sort()]);}
-function sourceConsoleBrand(engine){return jingsouEngineBrand(engine);}
 function bindEngineTileGestures(button,engine){
  const canCollect=()=>engine.category!=="design"&&!isCustomReverseEngine(engine);
  const schedule=action=>{
@@ -569,7 +568,7 @@ async function renderSourceConsole() {
 
   const currentIds=new Set([...Object.keys(state.engineStatuses||{}),...state.images.map(i=>i.engineId).filter(Boolean),state.activeEngineId].filter(Boolean));
   const rows=jingsouVisibleEngines(state.engineCatalog,state.hiddenEngineKeys).filter(engine=>(textTask?["keyword","design"].includes(engine.category):engine.category===state.engineCategory)&&(mode!=='task'||(currentIds.size?currentIds.has(engine.id):enabled.includes(engine.id))));
-  const matches=(e,group='')=>!query||[e.name,e.id,sourceConsoleBrand(e),galleryRegionIdentity(e).region,group].some(v=>String(v||'').toLocaleLowerCase().includes(query));
+  const matches=(e,group='')=>!query||[e.name,e.id,jingsouEngineBrand(e),galleryRegionIdentity(e).region,group].some(v=>String(v||'').toLocaleLowerCase().includes(query));
   function makeTile(engine){
     const button = document.createElement("button"); button.className = `engine-tile${enabled.includes(engine.id) ? " active" : ""}`; button.title = isCustomReverseEngine(engine) ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索` : engine.category==="reverse"||engine.category==="keyword" ? `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索 · Shift+左击续采已打开的结果页` : `${engine.name} · 单击筛选 · 双击打开 · 右击重新搜索`; button.type = "button";
     const icon = jingsouEngineIcon(engine);
@@ -588,7 +587,7 @@ async function renderSourceConsole() {
   function grid(items){const el=document.createElement('div');el.className='engine-folder-grid';el.append(...items.map(makeTile));return el;}
   let brandPanelSerial=0;
   function brands(items,key){
-    const grouped=new Map();for(const e of items){const name=sourceConsoleBrand(e);if(!grouped.has(name))grouped.set(name,[]);grouped.get(name).push(e);}
+    const grouped=new Map();for(const e of items){const name=jingsouEngineBrand(e);if(!grouped.has(name))grouped.set(name,[]);grouped.get(name).push(e);}
     const box=document.createElement('div');box.className='engine-brand-grid';
     let rowCards=[],rowPanels=[];
     for(const [name,es] of grouped){
