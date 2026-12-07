@@ -113,7 +113,7 @@ body:not(.advanced-mode) .workspace-advanced{display:none!important}
 .resource-content .aggregate-types button[aria-pressed=true]{background:#edf5ff;color:#1e4c7c;border-color:#8eabc9;font-weight:650}
 .aggregate-site-status{display:flex;gap:6px;flex-wrap:wrap}
 .aggregate-site-status p{margin:0;padding:5px 8px;border:1px solid #dce4ed;border-radius:6px;font-size:11px;max-width:100%;overflow-wrap:anywhere}
-.aggregate-site-status [data-state=failed],.aggregate-site-status [data-state=stale]{color:#a12424;border-color:#efc9c9}
+.aggregate-site-status [data-state=failed],.aggregate-site-status [data-state=stale],.aggregate-site-status [data-state=timeout]{color:#a12424;border-color:#efc9c9}
 .aggregate-site-status [data-state=saved]{color:#166534;border-color:#bedfc7}
 .aggregate-tools{padding:6px 0;justify-content:flex-start}
 .aggregate-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}

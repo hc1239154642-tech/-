@@ -720,3 +720,22 @@ async function exerciseRetryDurableFence(src,A,URLClass=URL){
  return modes.length;
 }
 exerciseRetryDurableFence(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')).then(n=>console.log('PASS original retry durable admission and post-ack handoff',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exercisePreviewTerminalState(src,A,URLClass=URL){
+ const a=src.indexOf('async function readGoogleSitePreview('),b=src.indexOf('async function closeConfirmedEmptyGoogle(',a);
+ const queryUrl='https://www.google.com/search?q=tree',site={url:'https://example.com/'};
+ for(const mode of ['loading','unhydrated','unknown-empty','changed','denied','challenge','confirmed-empty','stable']){
+  let reads=0;
+  const env={URL:URLClass,ResourceBookmarkDispatch:{safeTargetUrl:x=>x},aggregateSiteRoute:(x,y)=>x===y,assertBase:async()=>{},extractGoogleSiteLinks:()=>{},chrome:{permissions:{contains:async()=>mode!=='denied'},tabs:{get:async()=>({id:7,url:mode==='changed'?'https://other.example/':queryUrl,status:mode==='loading'?'loading':'complete'})}},ResourceCollector:{executeBound:async()=>{reads++;if(mode==='challenge')throw Error('human verification');return {documentId:'doc',result:mode==='unhydrated'?{pending:true}:mode==='unknown-empty'?[]:mode==='confirmed-empty'?{explicitNoResults:true}:[{url:'https://example.com/a',title:'A'}]}}}};
+  const api=new Function(...Object.keys(env),src.slice(a,b)+'\nreturn {readGoogleSitePreview,aggregatePreviewState};')(...Object.values(env));
+  let p;try{p={items:await api.readGoogleSitePreview(7,{url:queryUrl},site,()=>{},{wait:async()=>{}})}}catch(e){p={error:e.message,errorCode:e.code}}
+  A.equal(api.aggregatePreviewState(p),['loading','unhydrated','unknown-empty'].includes(mode)?'timeout':mode==='confirmed-empty'?'empty':mode==='stable'?'preview':'opened');
+  if(['unhydrated','unknown-empty'].includes(mode))A.equal(reads,16);
+ }
+ const i=src.indexOf('function updateAggregate('),j=src.indexOf('function finishAggregate(',i),target={id:'a',state:'preview',count:1},run={taskId:'task',targets:[target],batches:new Map([['a',{items:[{}]}]])};
+ const update=new Function('aggregateRun','appendDiagnosticTransition','renderAggregate',src.slice(i,j)+'\nreturn updateAggregate;')(run,()=>{},()=>{});
+ update('task','a','timeout',null,'timeout');A.equal(target.state,'timeout');A.equal(target.count,0);A.equal(run.batches.size,0);
+ return 13;
+}
+exercisePreviewTerminalState(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')).then(n=>console.log('PASS distinct directed preview terminal outcomes',n)).catch(e=>{console.error(e);process.exitCode=1});
