@@ -467,23 +467,27 @@ async function submitResourceImageDownload(item,button,context){
  finally{button.disabled=false;}
 }
 function resourcePdfDownloadCandidate(item){
+ const candidate=resourceFileDownloadCandidate(item);return candidate?.ext==='pdf'?candidate.url:null;
+}
+function resourceFileDownloadCandidate(item){
  const source=item.sources?.[0]||item;
  try{
   const url=new URL(source.url);
-  return ResourceBookmarkDispatch.safeTargetUrl(source.url)===source.url&&url.protocol==='https:'&&!url.port&&!url.hash&&/\.pdf$/i.test(url.pathname)?url.href:null;
+  const ext=/\.(pdf|pptx|mp4)$/i.exec(url.pathname)?.[1]?.toLowerCase();
+  return ResourceBookmarkDispatch.safeTargetUrl(source.url)===source.url&&url.protocol==='https:'&&!url.port&&!url.hash&&ext?{url:url.href,ext}:null;
  }catch{return null;}
 }
 async function submitResourcePdfDownload(item,button,context){
- if(button.disabled)return;const url=resourcePdfDownloadCandidate(item);if(!url)return;
+ if(button.disabled)return;const candidate=resourceFileDownloadCandidate(item);if(!candidate)return;const {url,ext}=candidate,label=ext.toUpperCase();
  button.disabled=true;
  try{
-  if(!await chrome.permissions.request({origins:[new URL(url).origin+'/*']}))throw Error('未授权读取PDF来源');
+  if(!await chrome.permissions.request({origins:[new URL(url).origin+'/*']}))throw Error('未授权读取资源来源');
   if(!button.isConnected||!context())throw Error('当前资源已变化');
-  const ack=await chrome.runtime.sendMessage({type:'downloadResourcePdf',url});
+  const ack=await chrome.runtime.sendMessage({type:'downloadResourceFile',url});
   if(!ack?.ok||ack.queued!==1)throw Error(ack?.error||'浏览器未确认下载');
-  if(button.isConnected&&context())button.textContent=ack.auditConfirmed?'已提交PDF下载':'已提交，审计未确认';
-  status('浏览器已接收PDF下载请求；文件头及MIME已核对，实际完成状态见下载记录。');
- }catch(e){if(button.isConnected&&context())button.textContent='重试PDF下载';status('PDF下载未确认：'+e.message);}
+  if(button.isConnected&&context())button.textContent=ack.auditConfirmed?'已提交'+label+'下载':'已提交，审计未确认';
+  status('浏览器已接收'+label+'下载请求；MIME及有限容器证据已核对，不代表文件可正常打开。实际完成状态见下载记录。');
+ }catch(e){if(button.isConnected&&context())button.textContent='重试'+label+'下载';status(label+'下载未确认：'+e.message);}
  finally{button.disabled=false;}
 }
 function makeResourceCard(item,{favorite=false}={}){
@@ -512,8 +516,9 @@ function makeResourceCard(item,{favorite=false}={}){
   download.onclick=()=>submitResourceImageDownload(item,download,()=>favorite?favoriteRows.some(x=>same(x,record)):aggregateRun===task);
   actions.append(download);
  }
- if(resourcePdfDownloadCandidate(item)){
-  const pdf=elem('button','下载PDF');pdf.type='button';pdf.title='仅直接HTTPS PDF，8 MiB以内；核验文件头和MIME，不通过图片转换';
+ const file=resourceFileDownloadCandidate(item);
+ if(file){
+  const pdf=elem('button','下载'+file.ext.toUpperCase());pdf.type='button';pdf.title='仅直接HTTPS PDF/PPTX/MP4，8 MiB以内；有限容器和MIME核验，不通过图片转换';
   const task=aggregateRun,record=favorite?item:null;
   pdf.onclick=()=>submitResourcePdfDownload(item,pdf,()=>favorite?favoriteRows.some(x=>same(x,record)):aggregateRun===task);
   actions.append(pdf);

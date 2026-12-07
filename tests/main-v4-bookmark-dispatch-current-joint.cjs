@@ -238,22 +238,46 @@ exercisePreviewRemoval(fs.readFileSync(path.join(__dirname,'..','background.js')
 
 
 async function exercisePdfDownload(src,hub){
- const A=require('node:assert/strict'),D=require('../resource/bookmark-dispatch.js'),a=src.indexOf('function directPdfUrl('),b=src.indexOf('let fluxDownBatchActive',a);
+ const A=require('node:assert/strict'),D=require('../resource/bookmark-dispatch.js'),a=src.indexOf('function directResourceUrl('),b=src.indexOf('let fluxDownBatchActive',a);
  const code=src.slice(a,b),url='https://example.com/design.pdf',bytes=new Uint8Array([37,80,68,70,45,49,46,55,10,37,69,79,70]);
  function fixture(mode='ok'){
   const calls=[],audit=[];let permission=true;
   const chrome={permissions:{contains:async()=>permission},downloads:{download:async args=>{calls.push(args);return 17;},search:async()=>[{id:17,state:'complete',bytesReceived:bytes.length,totalBytes:bytes.length,mime:'application/pdf'}]}};
-  const fetch=async()=>{if(mode==='revoked')permission=false;let reads=0;return {ok:true,url:mode==='redirect'?'https://else.example/design.pdf':url,headers:{get:k=>k==='content-type'?(mode==='html'?'text/html':'application/pdf'):mode==='large'?String(9*1024*1024):null},body:{getReader:()=>({read:async()=>reads++?{done:true}:{done:false,value:mode==='bad-header'?new Uint8Array([1,2,3]):bytes},cancel:async()=>{}})}}};
+  const fetch=async()=>{if(mode==='revoked')permission=false;let reads=0;return {ok:true,status:mode==='partial'?206:200,url:mode==='redirect'?'https://else.example/design.pdf':url,headers:{get:k=>k==='content-type'?(mode==='html'?'text/html':'application/pdf'):mode==='large'?String(9*1024*1024):null},body:{getReader:()=>({read:async()=>reads++?{done:true}:{done:false,value:mode==='bad-header'?new Uint8Array([1,2,3]):bytes},cancel:async()=>{}})}}};
   const api=new Function('ResourceBookmarkDispatch','URL','chrome','fetch','updateDownloadAudit','downloadFailureCategory','btoa',code+'\nreturn {directPdfUrl,validPdfHeader,downloadResourcePdf};')(D,URL,chrome,fetch,async(id,patch)=>{if(mode==='audit-failure')throw Error('audit');audit.push({id,...patch});},()=> 'DOWNLOAD_INTERRUPTED',x=>Buffer.from(x,'latin1').toString('base64'));
   return {api,calls,audit};
  }
  let f=fixture();A.equal(f.api.directPdfUrl(url).href,url);A.equal(f.api.directPdfUrl('https://example.com/view'),null);A.equal(f.api.directPdfUrl('http://example.com/design.pdf'),null);A.equal(f.api.directPdfUrl('https://example.com/design.pdf#page=1'),null);
  A.equal(f.api.validPdfHeader(bytes),true);A.equal(f.api.validPdfHeader(bytes.slice(0,7)),false);
  const result=await f.api.downloadResourcePdf(url);A.equal(result.queued,1);A.equal(result.auditConfirmed,true);A.equal(f.calls[0].filename,'镜搜资源/design.pdf');A.ok(f.calls[0].url.startsWith('data:application/pdf;base64,'));A.equal(f.audit.at(-1).status,'completed');
- for(const mode of ['html','bad-header','redirect','large','revoked']){f=fixture(mode);await A.rejects(f.api.downloadResourcePdf(url));A.equal(f.calls.length,0);}
+ for(const mode of ['html','bad-header','redirect','large','revoked','partial']){f=fixture(mode);await A.rejects(f.api.downloadResourcePdf(url));A.equal(f.calls.length,0);}
  f=fixture('audit-failure');const partial=await f.api.downloadResourcePdf(url);A.equal(partial.queued,1);A.equal(partial.auditConfirmed,false);A.equal(f.calls.length,1);
  const candidate=new Function('ResourceBookmarkDispatch',hub.slice(hub.indexOf('function resourcePdfDownloadCandidate('),hub.indexOf('async function submitResourcePdfDownload('))+'\nreturn resourcePdfDownloadCandidate;')(D);
  A.equal(candidate({sources:[{url}],cover:'https://example.com/a.jpg'}),url);A.equal(candidate({sources:[{url:'https://example.com/view'}],cover:url}),null);
  console.log('PASS bounded PDF submission: URL, header, MIME, size, redirect, revocation, receipt/audit and non-cover source');
 }
 exercisePdfDownload(fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8'),fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exerciseResourceContainers(src){
+ const A=require('node:assert/strict'),D=require('../resource/bookmark-dispatch.js'),a=src.indexOf('function directResourceUrl('),b=src.indexOf('const activeResourcePdf=',a);
+ const api=new Function('ResourceBookmarkDispatch','URL',src.slice(a,b)+'\nreturn {directResourceUrl,validPptxContainer,validMp4Container};')(D,URL);
+ function zip(names){
+  const local=[],central=[];let off=0;
+  for(const name of names){
+   const n=Buffer.from(name),body=Buffer.from('x'),l=Buffer.alloc(30),c=Buffer.alloc(46);
+   l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt32LE(1,18);l.writeUInt32LE(1,22);l.writeUInt16LE(n.length,26);
+   c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(1,20);c.writeUInt32LE(1,24);c.writeUInt16LE(n.length,28);c.writeUInt32LE(off,42);
+   local.push(l,n,body);central.push(c,n);off+=l.length+n.length+body.length;
+  }
+  const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(names.length,8);end.writeUInt16LE(names.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(off,16);return Buffer.concat([...local,cd,end]);
+ }
+ function box(kind,body){const h=Buffer.alloc(8);h.writeUInt32BE(8+body.length);h.write(kind,4);return Buffer.concat([h,body]);}
+ const names=['[Content_Types].xml','_rels/.rels','ppt/presentation.xml'];
+ const ppt=zip(names),mp4=Buffer.concat([box('ftyp',Buffer.from('isom0000')),box('moov',Buffer.from('x')),box('mdat',Buffer.from('x'))]);
+ A.equal(api.validPptxContainer(ppt),true);A.equal(api.validPptxContainer(zip(names.slice(0,2))),false);A.equal(api.validPptxContainer(zip([...names,'../evil'])),false);A.equal(api.validPptxContainer(zip([...names,'ppt/vbaProject.bin'])),false);A.equal(api.validPptxContainer(ppt.subarray(0,ppt.length-1)),false);
+ A.equal(api.validMp4Container(mp4),true);A.equal(api.validMp4Container(mp4.subarray(0,mp4.length-1)),false);A.equal(api.validMp4Container(box('ftyp',Buffer.from('isom0000'))),false);
+ A.equal(api.directResourceUrl('https://example.com/demo.pptx').ext,'pptx');A.equal(api.directResourceUrl('https://example.com/demo.mp4').ext,'mp4');for(const ext of ['ppt','pptm','m3u8','html','exe'])A.equal(api.directResourceUrl('https://example.com/demo.'+ext),null);
+ console.log('PASS resource container evidence: PPTX directory/MP4 boxes, invalid/macro/truncated rejection; not full parsing');
+}
+exerciseResourceContainers(fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8'));

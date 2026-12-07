@@ -1215,9 +1215,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
-  if (message.type === "downloadResourcePdf") {
+  if (message.type === "downloadResourcePdf" || message.type === "downloadResourceFile") {
     if(_sender.url?.split("?")[0]!==chrome.runtime.getURL("resource/hub.html")){sendResponse({ok:false,error:"RESOURCE_DOWNLOAD_SENDER_INVALID"});return;}
-    downloadResourcePdf(message.url).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+    (message.type==="downloadResourcePdf"?downloadResourcePdf(message.url):downloadResourceFile(message.url)).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
   }
   if (message.type === "downloadImages") {
     downloadImages(message.images || message.urls || [])
@@ -5899,18 +5899,69 @@ async function downloadImages(entries) {
 }
 
 // Direct PDF resources use their own bounded byte path, never image conversion.
-function directPdfUrl(raw){
+function directResourceUrl(raw){
  if(typeof raw!=='string'||raw.length>8192||ResourceBookmarkDispatch.safeTargetUrl(raw)!==raw)return null;
- const url=new URL(raw);
- return url.protocol==='https:'&&!url.port&&!url.hash&&/\.pdf$/i.test(url.pathname)?url:null;
+ const url=new URL(raw),ext=/\.(pdf|pptx|mp4)$/i.exec(url.pathname)?.[1]?.toLowerCase();
+ if(url.protocol!=='https:'||url.port||url.hash||!ext)return null;
+ const mime={pdf:'application/pdf',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',mp4:'video/mp4'}[ext];
+ return {url,ext,mime};
+}
+function directPdfUrl(raw){
+ const entry=directResourceUrl(raw);return entry?.ext==='pdf'?entry.url:null;
 }
 function validPdfHeader(bytes){
  return bytes?.length>=8&&[37,80,68,70,45].every((v,i)=>bytes[i]===v)&&
    bytes[5]>=48&&bytes[5]<=57&&bytes[6]===46&&bytes[7]>=48&&bytes[7]<=57;
 }
+// Container evidence only: no extraction, XML execution or macro handling.
+function validPptxContainer(bytes){
+ if(!(bytes instanceof Uint8Array)||bytes.length<22)return false;
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length;
+ let end=-1;
+ for(let i=n-22;i>=Math.max(0,n-65557);i--)if(v.getUint32(i,true)===0x06054b50&&i+22+v.getUint16(i+20,true)===n){end=i;break;}
+ if(end<0||v.getUint16(end+4,true)||v.getUint16(end+6,true))return false;
+ const count=v.getUint16(end+10,true),size=v.getUint32(end+12,true),offset=v.getUint32(end+16,true);
+ if(!count||count>4096||count!==v.getUint16(end+8,true)||offset+size!==end)return false;
+ const seen=new Set(),required=new Set(['[Content_Types].xml','_rels/.rels','ppt/presentation.xml']);
+ let p=offset;
+ for(let k=0;k<count;k++){
+  if(p+46>end||v.getUint32(p,true)!==0x02014b50)return false;
+  const flags=v.getUint16(p+8,true),method=v.getUint16(p+10,true),packed=v.getUint32(p+20,true),nameLen=v.getUint16(p+28,true),extra=v.getUint16(p+30,true),comment=v.getUint16(p+32,true),local=v.getUint32(p+42,true);
+  if(flags&1||![0,8].includes(method)||v.getUint16(p+34,true)||!nameLen||nameLen>1024||p+46+nameLen+extra+comment>end||local+30>offset||v.getUint32(local,true)!==0x04034b50)return false;
+  const localName=v.getUint16(local+26,true),localExtra=v.getUint16(local+28,true),dataStart=local+30+localName+localExtra;
+  if(localName!==nameLen||dataStart+packed>offset||v.getUint16(local+6,true)!==flags||v.getUint16(local+8,true)!==method)return false;
+  const name=String.fromCharCode(...bytes.subarray(p+46,p+46+nameLen));
+  if(name!==String.fromCharCode(...bytes.subarray(local+30,local+30+localName))||seen.has(name)||name.startsWith('/')||name.includes('\\')||name.includes('\0')||name.split('/').includes('..')||/vbaProject|(?:^|\/)activeX\//i.test(name))return false;
+  seen.add(name);
+  if(required.has(name)){if(!packed||!v.getUint32(p+24,true))return false;required.delete(name);}
+  p+=46+nameLen+extra+comment;
+ }
+ return p===end&&!required.size;
+}
+function validMp4Container(bytes){
+ if(!(bytes instanceof Uint8Array)||bytes.length<24)return false;
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length;
+ let p=0,moov=false,mdat=false,boxes=0;
+ while(p<n){
+  if(++boxes>4096||p+8>n)return false;
+  const size=v.getUint32(p),kind=String.fromCharCode(...bytes.subarray(p+4,p+8));
+  // Support only complete, bounded ordinary boxes on this download path.
+  if(size<8||p+size>n)return false;
+  if(p===0&&(kind!=='ftyp'||size<16||(size-16)%4!==0))return false;
+  if(kind==='moov'){if(moov||size<=8)return false;moov=true;}
+  if(kind==='mdat'){if(size<=8)return false;mdat=true;}
+  p+=size;
+ }
+ return p===n&&moov&&mdat;
+}
 const activeResourcePdf=new Set();
 async function downloadResourcePdf(raw){
- const url=directPdfUrl(raw);if(!url)throw Error('PDF直链无效');
+ if(!directPdfUrl(raw))throw Error('PDF直链无效');
+ return downloadResourceFile(raw);
+}
+async function downloadResourceFile(raw){
+ const entry=directResourceUrl(raw);if(!entry)throw Error('资源直链无效');
+ const {url,ext,mime:expectedMime}=entry;
  const origins=[url.origin+'/*'],allowed=()=>chrome.permissions.contains({origins});
  if(activeResourcePdf.has(url.href))throw Error('此文件正在提交下载，请勿重复操作');
  activeResourcePdf.add(url.href);
@@ -5921,27 +5972,27 @@ async function downloadResourcePdf(raw){
   if(!await allowed())throw Error('未授权读取PDF来源');
   const response=await fetch(url.href,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:ctrl.signal});
   const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase(),size=Number(response.headers.get('content-length'));
-  if(!response.ok||response.url!==url.href||mime!=='application/pdf'||size>limit||!response.body)throw Error('来源没有返回可核验的PDF文件，或超过8 MiB');
+  if(!response.ok||response.status!==200||response.url!==url.href||mime!==expectedMime||size>limit||!response.body)throw Error('来源未返回完整、类型匹配的文件，或超过8 MiB');
   reader=response.body.getReader();const chunks=[];let total=0;
-  for(;;){const {done,value}=await reader.read();if(done)break;if(!value||!value.byteLength)continue;total+=value.byteLength;if(total>limit)throw Error('PDF超过8 MiB');chunks.push(value);}
+  for(;;){const {done,value}=await reader.read();if(done)break;if(!value||!value.byteLength)continue;total+=value.byteLength;if(total>limit)throw Error('资源文件超过8 MiB');chunks.push(value);}
   const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
-  if(!validPdfHeader(bytes))throw Error('PDF文件头不匹配，未提交下载');
+  if(!(ext==='pdf'?validPdfHeader(bytes):ext==='pptx'?validPptxContainer(bytes):validMp4Container(bytes)))throw Error('文件容器证据不匹配，未提交下载');
   if(ctrl.signal.aborted||!await allowed())throw Error('来源授权或读取时限已变化');
   const pieces=[];for(let i=0;i<bytes.length;i+=16384)pieces.push(String.fromCharCode(...bytes.subarray(i,i+16384)));
-  const dataUrl='data:application/pdf;base64,'+btoa(pieces.join(''));
-  let filename=url.pathname.split('/').pop()||'resource.pdf';try{filename=decodeURIComponent(filename);}catch{}
-  filename=filename.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g,'_').replace(/\.pdf$/i,'').slice(0,100).trim()||'resource';
+  const dataUrl='data:'+expectedMime+';base64,'+btoa(pieces.join(''));
+  let filename=url.pathname.split('/').pop()||'resource.'+ext;try{filename=decodeURIComponent(filename);}catch{}
+  filename=filename.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g,'_').replace(/\.(pdf|pptx|mp4)$/i,'').slice(0,100).trim()||'resource';
   if(!await allowed()||ctrl.signal.aborted)throw Error('提交前授权已变化');
-  const id=await chrome.downloads.download({url:dataUrl,filename:'镜搜资源/'+filename+'.pdf',conflictAction:'uniquify',saveAs:false});
+  const id=await chrome.downloads.download({url:dataUrl,filename:'镜搜资源/'+filename+'.'+ext,conflictAction:'uniquify',saveAs:false});
   if(!Number.isInteger(id)||id<0)throw Error('浏览器未确认下载任务');
   let auditConfirmed=false;
   try{
-   await updateDownloadAudit(id,{status:'queued',sourceEngine:url.hostname,requestedQuality:'resource-file',quality:'resource-file',reportedMime:'application/pdf',bytesReceived:0});
+   await updateDownloadAudit(id,{status:'queued',sourceEngine:url.hostname,requestedQuality:'resource-file',quality:'resource-file',reportedMime:expectedMime,bytesReceived:0});
    const [actual]=await chrome.downloads.search({id});
    if(actual?.id===id&&['complete','interrupted'].includes(actual.state))await updateDownloadAudit(id,{status:actual.state==='complete'?'completed':'interrupted',bytesReceived:Math.max(0,Number(actual.bytesReceived)||0),totalBytes:Math.max(0,Number(actual.totalBytes)||0),reportedMime:String(actual.mime||'').slice(0,100),...(actual.state==='interrupted'?{errorCode:String(actual.error||'UNKNOWN').slice(0,80),failureCategory:downloadFailureCategory(actual.error)}:{})});
    auditConfirmed=true;
   }catch{}
-  // Byte header and MIME were inspected, not full PDF parse or saved disk bytes.
+  // MIME and bounded container evidence, not full file parsing or saved disk bytes.
   return {queued:1,downloadId:id,auditConfirmed,checkedBytes:total};
  }finally{clearTimeout(timer);if(reader)try{await reader.cancel();}catch{}ctrl.abort();activeResourcePdf.delete(url.href);}
 }
