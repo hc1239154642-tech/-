@@ -92,3 +92,35 @@ const bing={id:'bing-visual',category:'reverse',template:'https://www.bing.com/i
  console.log('PASS Pinterest three-page controller fixture: early results, deduplication, stop, exact replay and changed-prefix rejection');
  console.log('TOTAL 5 performance and continuation groups PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+async function exercisePinterestEntryBudget(runtime,visual,A){
+ const start=runtime.indexOf('      if(pinterest){'),end=runtime.indexOf('      if(target==="yandex-kz"){',start);
+ A.ok(start>=0&&end>start);
+ const ds=visual.indexOf(' function pinterestDecision('),de=visual.indexOf(' function kzSurface(',ds);A.ok(ds>=0&&de>ds);
+ const decide=new Function(visual.slice(ds,de)+'\nreturn pinterestDecision;')();
+ const rows=[];
+ for(const mode of ['missing','late-input','loading','panel','error-wait','login','late-panel','transient-missing']){
+  let now=0,clicks=0,writes=0,marks=[];
+  const document={get readyState(){return mode==='loading'?'loading':'complete'}};
+  const surface=()=>{if(mode==='login')return {status:'login'};if(mode==='error-wait')return {status:'error-wait'};
+   if(mode==='panel')return {status:'panel-open'};
+   if(mode==='late-input'&&now>=14000)return {status:'input-ready',input:{}};
+   if(mode==='late-panel'&&now>=14000)return now>=30000?{status:'input-ready',input:{}}:{status:'button-ready',entry:'camera',button:{click(){clicks++}}};
+   if(mode==='transient-missing'&&now>=10000&&now<11000)return {status:'error-wait'};
+   return {status:'not-found'};};
+  const globals={JingSouVisualEntry:{pinterestSurface:surface,pinterestDecision:decide},JingSouUploadRuntime:{metrics:{}}};
+  const env={pinterest:true,globalThis:globals,Date:{now:()=>now},document,deadline:45000,checkScope:()=>true,wait:async ms=>{now+=ms},mark:(stage,d)=>marks.push([stage,d?.code]),banner:()=>{},file:{},inScope:()=>true,apply:()=>{writes++;return true}};
+  const out=await new Function(...Object.keys(env),'return (async()=>{'+runtime.slice(start,end)+'})()')(...Object.values(env));
+  if(mode==='missing'){A.equal(now,15000);A.equal(marks.at(-1)[1],'UPLOAD_CONTROL_NOT_FOUND');}
+  if(mode==='transient-missing')A.equal(now,26000);
+  if(['loading','panel','error-wait'].includes(mode))A.equal(now,45000);
+  if(mode==='login')A.equal(now,0);
+  const success=['late-input','late-panel'].includes(mode);A.equal(out,success);A.equal(writes,success?1:0);A.equal(clicks,mode==='late-panel'?1:0);
+  if(mode==='late-panel')A.equal(now,30000);
+  rows.push(mode);
+ }
+ return rows;
+}
+
+exercisePinterestEntryBudget(fs.readFileSync('adapters/upload-runtime.js','utf8'),fs.readFileSync('adapters/visual-entry.js','utf8'),A).then(rows=>console.log('PASS Pinterest bounded entry budget',rows.join(', '))).catch(e=>{console.error(e);process.exitCode=1;});

@@ -69,7 +69,7 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', '0a4b0b7361ecc8dd9accf72e653eab79efa7e261'),
+        'after': ('100644', '1e31a2786ca856786ccaa8463344f6ab2840b5b2'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
         'test_blob': ('100644', 'd09037f93d394da0e444084245280365b6254537'),
     },
@@ -681,9 +681,9 @@ AUTHORIZED = {
     },
     'adapters/upload-result-session.js': {
         'before': ('100644', '5b1ea94a66b1387e7c753e1195a9044adae78f7e'),
-        'after': ('100644', '8954b831a202ff8eec49a1fcc379d1a3ce3aa767'),
+        'after': ('100644', 'f75f08983180ddebd0d675402cfc343850167df2'),
         'test': 'tests/main-v4-upload-collection-lifecycle.cjs',
-        'test_blob': ('100644', '55285b12ac84b0cf69402d6194c1b1f817eda3f2'),
+        'test_blob': ('100644', '248a5a25ad9c87a4d869a81e220bf8d1be28dc82'),
     },
     'tests/wf-learned-upload-gallery.cjs': {
         'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),

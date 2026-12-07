@@ -164,7 +164,7 @@
       // Never use generic open(), recovery fallback, or a second button click.
       if(pinterest){
         const adapter=globalThis.JingSouVisualEntry;
-        let state="idle",lastStatus="not-found";
+        let state="idle",lastStatus="not-found",idleMissingSince=null;
         while(Date.now()<deadline){
           if(!checkScope())return false;
           const surface=adapter.pinterestSurface();
@@ -172,6 +172,13 @@
           if(surface.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
           const next=adapter.pinterestDecision(state,surface);
           state=next.state;
+          // A complete, unchanged, missing-entry surface should not monopolize
+          // the focus lane for the full hard budget. Loading, explicit site
+          // error/recovery controls, and an opened panel retain their budget.
+          if(state==="idle"&&surface.status==="not-found"&&document.readyState==="complete"){
+            if(idleMissingSince===null)idleMissingSince=Date.now();
+            if(Date.now()-idleMissingSince>=15000)break;
+          }else idleMissingSince=null;
           if(next.action==="stop"){
             const code=surface.status==="busy"?"PINTEREST_UPLOAD_IN_PROGRESS":surface.status==="login"?"LOGIN_REQUIRED":"UPLOAD_TARGET_HOST_MISMATCH";
             mark("FAILED",{code});

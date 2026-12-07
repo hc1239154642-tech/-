@@ -66,6 +66,10 @@
    // A timed-out read may settle after the caller has abandoned it.
    // Check the caller's lease synchronously immediately before changing state.
    assertActive?.();
+   // TR may replace its initial empty CBIR document during hydration. An empty
+   // read is progress, not a publishable document receipt. Never rebind an
+   // already accepted result or relax the exact receipt check above.
+   if(engineId==="yandex-tr"&&seen.size===0&&filtered.length===0){routeObserved=true;return filtered;}
    for(const image of filtered)seen.add(identity(image));
    lastRoute=url;lastDocument=documentId;routeObserved=true;
    return filtered;
