@@ -812,7 +812,6 @@ $("#addKeywordGroup").addEventListener("click",async()=>{
  catch(error){showStatus(error.message);}
 });
 // Local icons only: avoid remote favicon requests or invalid chrome://favicon2.
-function siteIconPath(id) { return jingsouEngineIconPath(id); }
 
 function makeSiteIcon(engine){
  const wrap=document.createElement("span");wrap.className="candidate-site-icon";

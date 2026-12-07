@@ -579,7 +579,7 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', '8cd3aa5eb2f1fb28dc34d212743132a1c5f9b32c'),
+        'after': ('100644', 'fe65fc4eef5d729a30726b561a9da62b9a741a12'),
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
     },
@@ -591,7 +591,7 @@ AUTHORIZED = {
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '50603760f0f6e0745dbf51ea934a55eb61b51182'),
+        'after': ('100644', 'fbdbe158807ac6f024c717b1202629eea8da7484'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
     },
@@ -711,13 +711,13 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '55a87c03c291d9bcb0adfde07b522a6ed4f4fac4'),
+        'after': ('100644', 'bfa27f45af9f4794f6cb69d4c91098af8169c136'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '07e1442b9db75490af03a9cfdbbf9e5d8bdb457f'),
+        'after': ('100644', '0a3ebcea57825a5f28704f61b4e04ccdebe699d1'),
         'test': 'tests/gallery-patch6-behavior.cjs',
         'test_blob': ('100644', 'ae515d5edfd6437cd3f1f2663a6f2c8465dcc4a8'),
     },
@@ -936,7 +936,7 @@ def check(ref):
     for name, sha in [["tests/main-v4-gallery-14-action-joint.cjs","63c70a81a4a835befccbe10e0a88cac096fdaaea"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md","53b06403505c685c73bf0037e5f4b0300c632da9"],["docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md","a5bb18db8a1705cc3196931379541eefd67691f7"],["docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md","23d080c2d2e92c68c10057be6f740ed4c5ee55ec"],["docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md","4fcbfb5c7a12400428822d5ce1a58f9f8db0018d"],["docs/legacy/branch-assets-b01/75b19c85faa6058e730c8b1a95bf97de46534056/docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md","75b19c85faa6058e730c8b1a95bf97de46534056"]]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('historical evidence or previous regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', '4ac0642e3cd0f52af6e9c049d3ecab90978abc9d'):
+    if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', 'fccdcc697a6dea07391ff166740a2e8f6cee3b1c'):
         raise ValueError('prior generation regression identity mismatch')
     for name, sha in [["tests/main-v4-four-panel-product-dom.py","dc6896025cb3475802aa5469ae166b0181d54c31"],["tests/main-v4-engine-open-publisher-joint.cjs","80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e"]]:
         if candidate.get(name) != ('100644', sha):
@@ -978,6 +978,8 @@ def check(ref):
         raise ValueError('selected filter mode regression identity mismatch')
     if candidate.get('tests/main-v4-recording-control-guidance.cjs') != ('100644', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'):
         raise ValueError('recording control guidance regression identity mismatch')
+    if candidate.get('tests/main-v4-runtime-cleanup-boundary.cjs') != ('100644', 'c0120371e626b6eafcf9592cc08aa0d752a8ae42'):
+        raise ValueError('runtime cleanup regression identity mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     lost = difference(expected, candidate)
     if lost:

@@ -28,3 +28,8 @@ The full function inventories and per-function fingerprints are in the two JSON 
 ## Acceptance boundary
 
 The referenced tests cover local contracts, DOM and offline Chromium flows. They do not prove live-site upload, server acceptance, 104-engine result quality, Windows native permissions or real downloader installation. The separate I01–I12 functional gate remains authoritative; this ledger does not promote any gate to PASS.
+
+
+## 2026-12-07 runtime cleanup delta (base `0a77dd0d`)
+
+Explicit user-authorized source cleanup, not a change to historical inventory counts. Retire unused `popup.js:escapeHtml`, `options.js:siteIconPath`, `gallery.js:galleryEngineIcon`, `background.js:collectorDelay` and its only caller-dependent `isTrustedUploadEngine` wrapper. Current icon rendering uses `jingsouEngineIcon`; popup uses DOM textContent; existing provider readiness/adaptive wait and capability contracts are retained. No feature, permission or historical ref removed. Gallery extraction test end anchor migrated to next live declaration, all existing assertions retained. Historical inventory is a dated comparison; these five names are explicitly retired, not missing functionality. Source syntax compiled via V8; new full CJS/DOM/host gates pending. Historical disk/CDP handoff and old gallery merge compatibility test dependencies intentionally retained pending semantic regression migration; no broad deletion.

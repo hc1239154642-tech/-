@@ -2931,7 +2931,6 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   }
 }
 
-function isTrustedUploadEngine(engine) { return JingSouEngineCapabilities.trustedUpload(engine); }
 
 async function waitForDownload(downloadId) {
   return new Promise((resolve, reject) => {
@@ -4757,14 +4756,6 @@ function waitForTabReady(tabId, timeoutMs) {
       if(tab.status==="complete")finish(true);
     }).catch(()=>finish(false));
   });
-}
-
-function collectorDelay(engine, directDelay) {
-  if (engine.mode !== "assist") return directDelay;
-  // These services upload first, then redirect to an asynchronously rendered
-  // result page. Do not parse the landing screen as if it were a result set.
-  if (isTrustedUploadEngine(engine)) return 14000;
-  return 6500;
 }
 
 // Shared strict injection for page reads and dynamic controls. Unbound legacy

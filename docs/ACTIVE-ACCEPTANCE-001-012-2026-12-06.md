@@ -131,3 +131,6 @@ I01–I12 的准入账本继续以 [V4-FUNCTION-INHERITANCE-GATE.json](source-au
 
 
 **最终产品化历史回归继承检查点（基于 `916a84186fc47bebbb6f3799ac579952e1f7fc92`）：** 对仍分叉的 `fix/144-unified-registry-ui-batch`（`8cda19479`）新增23项历史探针/CI测试文件、5项修改测试进行了路径与差异核查。历史外站探针仅作证据，不以过时HTTP计数升级当前站点；旧生产防护已被现行实现继承。将旧分支书签5种危险URL、5种损坏计划、6种伪造回执及人工候选/待处理状态拒绝自动执行的负例补回现行两份已接入全量CI的测试，同时覆盖现行只读授权限制；未删除原断言、未改变生产源码/权限、未核销I01–I12或UI。测试源码V8语法编译通过；Code Mode无URL全局导致真实模块动态探针无法运行（环境阻断，非功能失败），完整Node/CI待验。单Agent自审，非独立审查。SOURCE/test pin同提交更新。
+
+
+**最终产品化源码清理检查点（`0a77dd0d` 后）：** 上一提交 Run47825334137 Steps4–25 PASS、Step26 正式准入失败。盘点产品树无完全相同Blob文件；8个高风险JS模块命名函数引用检查发现未使用旧包装/等待函数及历史测试依赖。经当前源码与正式页面检查，删除 popup.escapeHtml、options.siteIconPath、gallery.galleryEngineIcon、background.collectorDelay 及仅为其服务的 isTrustedUploadEngine（5个函数）；保留统一引擎图标、真实文档绑定与自适应等待。图库retry测试截取结束锚点改为下一实际函数，保留断言；新增全量受Git追踪产品JS/HTML退役符号及替代入口回归，精确Blob保护同步。旧磁盘/CDP上传、图库合并旧函数仍有独立历史测试，未经迁移不删除。单Agent自审，生产源码语法编译通过；完整CI/宿主/独立审查仍待验，不核销，不删历史分支，不打中间包。

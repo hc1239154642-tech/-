@@ -1231,7 +1231,6 @@ async function retryEngine(engine) {
   }
 }
 
-function galleryEngineIcon(id) { return jingsouEngineIcon(id); }
 
 function refreshGalleryTextFilterState(){
   const active=Boolean($("#keywordFilter").value.trim())||$("#visualRanking").checked;

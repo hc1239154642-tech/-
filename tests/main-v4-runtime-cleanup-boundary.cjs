@@ -1,0 +1,16 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const retired=['escapeHtml','siteIconPath','galleryEngineIcon','collectorDelay','isTrustedUploadEngine'];
+const files=cp.execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(p=>/\.(?:js|html)$/.test(p)&&!/^(?:docs|tests|tools|vendor|\.github)\//.test(p));
+A.ok(files.includes('background.js')&&files.includes('popup.js')&&files.includes('options.js')&&files.includes('gallery.js'));
+for(const p of files)for(const name of retired)A.doesNotMatch(read(p),new RegExp('\\b'+name+'\\b'),p+' retains retired helper '+name);
+const bg=read('background.js'),gallery=read('gallery.js'),options=read('options.js');
+A.match(bg,/async function uploadSearchImage\(/);
+A.match(bg,/AUTO_DOWNLOAD_DISABLED/);
+A.match(bg,/function executePageScript\(/);
+A.match(bg,/waitForProviderReadiness/);
+A.match(gallery,/function refreshGalleryTextFilterState\(/);
+A.match(options,/function makeSiteIcon\(/);
+A.match(options,/jingsouEngineIcon\(engine\)/);
+console.log('PASS five unused helpers retired; all tracked product JS/HTML references and supported successors checked');

@@ -1359,7 +1359,6 @@ async function toPng(blob) {
 }
 
 function setStatus(message) { $("#status").textContent = message; }
-function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" })[char]); }
 
 function showWorkspaceFrame(button){
  const panel=button?.closest('.embedded-panel');if(!panel)return;

@@ -9,7 +9,7 @@ async function exercise(G,B,A){
  const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[];
-  const fn=compile(cut(G,'async function retryEngine(','function galleryEngineIcon('),'retryEngine',{state,$:()=>summary,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome:{runtime:{sendMessage:async m=>{messages.push(m);return response.promise}}}});
+  const fn=compile(cut(G,'async function retryEngine(','function refreshGalleryTextFilterState('),'retryEngine',{state,$:()=>summary,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome:{runtime:{sendMessage:async m=>{messages.push(m);return response.promise}}}});
   const run=fn(E);
   if(variant==='generation')state.taskCreatedAt=2;
   if(variant==='task')state.taskId='task-002';
