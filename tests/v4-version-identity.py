@@ -23,7 +23,8 @@ m=json.loads((root/'manifest.json').read_text());validate_display_version(m)
 assert m['version']=='4.0.0.28' and m['name']=='镜搜'
 old=prior('b5f5069');expected=list(old['permissions']);expected.insert(expected.index('debugger'),'alarms')
 assert m['permissions']==expected, 'only the documented alarms permission addition is admitted'
-assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest','clipboardRead']
+assert m['optional_permissions']==old['optional_permissions']+['webNavigation','webRequest','clipboardRead','contentSettings']
+assert 'contentSettings' not in m['permissions'] and m['optional_permissions'].count('contentSettings')==1, 'clipboard site rules must remain optional and unique'
 expected_hosts=[x for x in old['host_permissions'] if x!='https://yandex.ge/*']+['https://yandex.com.ge/*']
 expected_hosts.insert(expected_hosts.index('https://www.bing.com/*')+1,'https://bing.com/*')
 assert m['host_permissions']==expected_hosts, 'only documented Yandex Georgia replacement and exact Bing apex alias are admitted'

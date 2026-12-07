@@ -591,15 +591,15 @@ AUTHORIZED = {
     },
     'tests/v4-n01-n06.cjs': {
         'before': ('100644', '9efa98d3c07bb99cb91bdf1327faa1ce258f66b3'),
-        'after': ('100644', '8d58227d9e7cf4ea044f65e83c9cc0c029e1b5a3'),
+        'after': ('100644', '514051a579e74a07efde94ae09c8ae710f0d1055'),
         'test': 'tests/v4-n01-n06.cjs',
-        'test_blob': ('100644', '8d58227d9e7cf4ea044f65e83c9cc0c029e1b5a3'),
+        'test_blob': ('100644', '514051a579e74a07efde94ae09c8ae710f0d1055'),
     },
     'tests/v4-version-identity.py': {
         'before': ('100644', '1831f12cb8b750875e628c1d2d0b86ca8b501db8'),
-        'after': ('100644', '209534b5f35d151d0a58104fe19b0f3041cc1204'),
+        'after': ('100644', '89b16dc67f61cee7546763571a647615c0b50547'),
         'test': 'tests/v4-version-identity.py',
-        'test_blob': ('100644', '209534b5f35d151d0a58104fe19b0f3041cc1204'),
+        'test_blob': ('100644', '89b16dc67f61cee7546763571a647615c0b50547'),
     },
     'tools/host_acceptance_ledger.py': {
         'before': ('100644', 'ae336956ffdd07e5d781a1ae26577cfd7160c884'),

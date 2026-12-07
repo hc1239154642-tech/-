@@ -37,7 +37,7 @@
 | HOST-004-H / 011 | P1 | 搜索与聚合两页最终布局、单主入口、封面/来源/下载 | INTEGRATED | b5d85861 B06 55/55；搜索/聚合顶部增加原正式搜图与图文入口；卡片同源可用图片下载、真实缩略图；不把下载提交当作文件完成；新增直接HTTPS PDF（8 MiB以内、20秒读取、无凭据、禁止重定向、MIME及PDF头校验），独立文件通道复用下载账本，不走图像转换；实际生产路径6项替身API验证通过；文件未在宿主落盘核验 | 新 CI/实机，原图及PPT/视频下载资格、七界面冻结图对照 |
 | HOST-QA-01 / I11 | P0 | 完整 CI 覆盖当前开发分支 | VERIFIED | `695b1975` 修复 workflow 分支过滤；Run 47743119570 实际运行（0 skip 变为完整执行），源码保护通过，CJS 320/323，B05/B06/其他 DOM 均通过；最终失败仍存在 | 仅 CI 触发修复完成；三条回归转 HOST-QA-03；仍保留全部门禁 |
 | HOST-QA-02 / I01–I12 | P0 | 七界面、真实网站、Windows Chrome、独立审查/回退/发布门禁 | BLOCKED | 本地/离线/替身证据不等于实站；当前无完整实机和独立证据 | 宿主及独立验证条件具备后统一验收；不可提前关闭 |
-| HOST-QA-03 / I11 | P0 | 全量回归纠错 | REGRESSION_FAIL | 8a59072c Run 47759538263 Steps4–24通过；92ceacac Run 47759900096 Step9 两个旧学习台VM失败；699f802f Run 47760296897 Step9 四文件失败（另有m153、bookmark-dispatch-current-joint）。本轮补真实新增DOM API夹具及节点切换断言，恢复历史函数提取边界与事件绑定位置，追加迟到回执拒绝断言；整文件JS语法和定向实际渲染通过；705723fd Run47761160391 仅 bml-site-workflow-ui.cjs 仍失败，其他3项恢复；源码检查确认旧测试 createElement 对所有标签覆写click，新增导航无法触发；仅a保留导出click，真实按钮事件与导出夹具分开；新增失败断言日志（不改测试门禁） | 最新精确HEAD完整CJS/DOM/TEST复验；未降低旧断言，实机准入独立阻断 |
+| HOST-QA-03 / I11 | P0 | 全量回归纠错 | REGRESSION_FAIL | 5c2066ec Run47761960443 Steps4–24 全通过、仅Step25失败。2c2c6387 Run47762533303 Step9 322/323、Step12 v4-version-identity.py、Step25失败；实际日志定位两处旧manifest精确权限集合缺少新可选contentSettings。更新明确许可契约，仍强制其他权限及manifest字段完全一致，新增不得成为强制权限和唯一性断言。 | 精确HEAD完整CI复验；真实Chrome授权与独立实机准入仍阻断 |
 
 **最新核验口径：** 上一精确 HEAD `b5d85861bd1af761b581ebe305ae26683d620510`，Run [47750181591](https://github.com/hc1239154642-tech/-/actions/runs/47750181591)，merge checkout `2759ff2132b1674824fea6b0c447e36d2b1e169d`，Job 146400987263，Artifact 16029882878，SHA256 7c28424e9eee3f3baa1fa3f0e523416b9dad1aaa30b5f23b6959345de1657e16。实际 CJS 323/323、B05 12/12、B06 55/55；Step21 原生历史测试入口等待 NATIVE 标记超时120秒，源码核查发现 fixture HTML 未加载 catalog 必需的 identity.js，补齐脚本及初始化诊断并等待新 CI 实证；Step22通过、Step23 TEST构建跳过、Step25 I01–I12 STATUS_NOT_PASS。不是完整通过。本次接通原正式搜图/图文搜索参考图单次会话交接、同源 HTTPS 图片冻结字节经原下载链、数据 URL 文件扩展名按 MIME、历史缩略图，新增实际生产函数定向 V8 16/16（固定 URL 与 API 替身，不是完整 Node 或浏览器验收），新增原有 CJS/DOM 反例；语法检查通过。参考图交接上限5 MiB、有效期120秒、使用后清除；实际搜索仍需用户在正式搜图页选择引擎提交，不是资源站内原生图文搜索；下载封面/图片不冒称原图，不把浏览器接受当成功落盘。未完成真实外站、Windows、独立审查、七界面最终一致性及非图片下载。无中间安装包。
 
@@ -70,6 +70,8 @@
 **回归定位检查点：** 705723fd Run47761160391 CJS仅剩 bml-site-workflow-ui.cjs，另3文件通过。原夹具document.createElement为所有元素重写click，破坏新增节点导航事件；改为仅导出a覆盖click，其他元素保持真实事件模拟。定向2项通过；全量报告失败时输出最后4000字符，保留原CI门禁；未声称CJS清零。当前容器实际 git ls-remote 失败 Could not resolve host: github.com，完整Node仍依赖CI。
 
 **剪贴板权限检查点：** 官方接口 https://developer.chrome.com/docs/extensions/reference/api/contentSettings 与 /reference/api/permissions；高级剪贴板为整站权限非仅图片。可选权限由用户主动开启，已选内置反搜域名同步且阻止策略保留。实际策略函数替身测试通过，Node/真实浏览器未验。默认无全局规则；旧直传链不变。当前候选、自定义、普通关键词站不自动授权。
+
+**权限回归检查点：** 47761960443 Step4–24已通过；47762533303完整日志指出v4-n01-n06.cjs与v4-version-identity.py精确可选权限列表与新增contentSettings冲突。仅更新这项已登记的可选权限契约，保留原全部字段对比，增加强制权限拒绝和唯一性。未降低安全门禁。实际容器 git ls-remote 已返回 Could not resolve host: github.com，Node完整回归走CI。ANTI-FAIL-06/13/15。
 
 **下一执行入口：** 实时读取新 HEAD/CI，优先确认原生历史 fixture 及新参考图/下载 CJS/DOM。HOST-003-C 已完成开发回归，不重复；继续 HOST-003-D/004-D 原群组重搜/历史管理、003-E 原图及非图片能力、004-E/F/G/H 规则与诊断/学习台、001-B/002-B 真实上传取消/恢复/结果生命周期；保留冻结界面和所有最终准入。内部节点仅在台账留证，不要求用户确认，不逐节点交付。大型批次未收口；不能因单个支线完成而暂停其他可执行工作。
 
