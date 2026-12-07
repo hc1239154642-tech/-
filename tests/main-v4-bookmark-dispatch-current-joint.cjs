@@ -538,3 +538,27 @@ function exerciseAggregateReadback(src,C,D,I,A,URLClass=URL){
  return 17;
 }
 console.log('PASS exact task durable aggregate readback',exerciseAggregateReadback(fs.readFileSync('resource/hub.js','utf8'),require('../resource/catalog.js'),require('../resource/bookmark-dispatch.js'),require('../resource/identity.js'),require('node:assert/strict')));
+
+function exerciseCollectionFailureProjection(src,A){
+ const a=src.indexOf('function planAggregateRefresh('),b=src.indexOf('async function refreshAggregateEvidence(',a);
+ const api=new Function(src.slice(a,b)+'\nreturn {planAggregateRefresh,applyAggregateReadback};')();
+ const plan={searchTaskId:'task',query:'q',targets:[{id:'a',searchMode:'native',targetRunId:'a-run',url:'https://example.com/search'}]};
+ const row={bookmarkId:'a',targetRunId:'a-run',host:'example.com',searchMode:'native',status:'completed',collectionStatus:'failed',collectedCount:0};
+ const record={id:'task',taskId:'task',searchTaskId:'task',bookmarkSearch:true,value:'q',status:'completed',bookmarkTargets:[row]};
+ const run={taskId:'task',query:'q',plan,historyStarted:true,historyUpdated:true,targets:[{id:'a',searchMode:'native',state:'verified',count:2}],batches:new Map([['a',{items:[1,2]}]])};
+ const stored={library:null,pending:null,searchHistory:[record]},opts={catalog:{},dispatch:{validPlan:()=>true},equal:(x,y)=>JSON.stringify(x)===JSON.stringify(y),URLClass:class{constructor(){this.hostname='example.com'}}};
+ const read=()=>api.planAggregateRefresh(run,stored,opts);
+ const out=read();A.equal(out.collectionFailed,1);A.equal(out.updates.length,1);A.equal(out.updates[0].collectionFailed,true);
+ const apply=new Function('appendDiagnosticTransition',src.slice(src.indexOf('function applyAggregateReadback('),b)+'\nreturn applyAggregateReadback;')(()=>{});
+ apply(run,out);A.equal(run.targets[0].collectionFailed,true);A.equal(run.targets[0].state,'verified');A.equal(run.targets[0].count,2);A.equal(run.batches.get('a').items.length,2);
+ const recovery=new Function(src.slice(src.indexOf('function diagnosticRecoveryAction('),src.indexOf('function diagnosticRecoveryAvailability('))+'\nreturn diagnosticRecoveryAction;')();
+ const ctx={searchTaskId:'task',query:'q',samples:{a:{documentId:'d'}}};
+ A.equal(recovery(run,null,null,ctx),'collect');A.equal(recovery(run,null,null,{...ctx,searchTaskId:'other'}),null);
+ apply(run,{updates:[{id:'a',state:'saved',batch:{items:[3]}}]});A.equal(run.targets[0].collectionFailed,false);A.equal(run.targets[0].state,'saved');
+ row.collectedCount=1;A.throws(read);row.collectedCount=0;row.status='opened';A.throws(read);
+ const u=src.indexOf('function updateAggregate('),v=src.indexOf('function finishAggregate(',u);
+ const update=new Function('aggregateRun','appendDiagnosticTransition','renderAggregate',src.slice(u,v)+'\nreturn updateAggregate;')(run,()=>{},()=>{});
+ update('task','a','empty',[]);A.equal(run.batches.has('a'),false);A.equal(run.targets[0].count,0);
+ return 15;
+}
+console.log('PASS durable collection failure projection and recovery',exerciseCollectionFailureProjection(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')));
