@@ -13,3 +13,5 @@
 - 清理检查点 `fb5dd9cfeac0a1c1b1d983c0c32f0d3643aa7cdd`：[Run47828391535](https://github.com/hc1239154642-tech/-/actions/runs/47828391535) CJS 323/324，无缺失；旧权限断言及共享回执 pin 已在后续提交修正。新 CI 必须实时读取，不能继承旧结果。
 
 - 清理后完整开发回归通过：`b6fc7fb0ddb4a3087e2eb9a77a53f4cad2a208ef`，[Run47829597201](https://github.com/hc1239154642-tech/-/actions/runs/47829597201)，合并检查树 `f620ade911a049052022efa04b6b82c5c7e95a1e`，324/324 CJS，Steps4–25 PASS、Step26正式准入失败；临时TEST构建206文件，SHA256 `ecc4e1bcc36f3d387ca295d3dfd294da860a6382cdf9bc1dfe5f28ac8e6b6d65`，未发布。后续仅历史资料归档与对应测试/保护更新，以实时CI确认当前提交。
+
+- `26d617c48259d4020496318cfb6c3e10960552e1` [Run47834346197](https://github.com/hc1239154642-tech/-/actions/runs/47834346197)：CJS324/324，Steps4–25 PASS，Step26正式准入FAIL，精确merge checkout daac3bf10c3ac54788c0f99316887d83810ff64d，TEST构建206文件 SHA256 5370578a6754b8e8693b4a3128ed1b079d74037f968da25590144e0d635a6562。后续新增早期资料和旧上传入口归档，新CI以PR实时HEAD为准。

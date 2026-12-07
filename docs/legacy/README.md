@@ -50,3 +50,26 @@
 | [MAIN-V4-BATCH1-PRODUCT-GROUP-AND-EVIDENCE-REVIEW.md](https://github.com/hc1239154642-tech/-/blob/b6fc7fb0ddb4a3087e2eb9a77a53f4cad2a208ef/docs/MAIN-V4-BATCH1-PRODUCT-GROUP-AND-EVIDENCE-REVIEW.md) | `e7be277256c28f9f76a710ba0bea4c135d39af57` |
 | [MAIN-V4-BATCH1-PRODUCT-JOINT-AND-CI-RECOVERY-2026-12-04.md](https://github.com/hc1239154642-tech/-/blob/b6fc7fb0ddb4a3087e2eb9a77a53f4cad2a208ef/docs/MAIN-V4-BATCH1-PRODUCT-JOINT-AND-CI-RECOVERY-2026-12-04.md) | `509d00512016fb6601211a00bc7e1a8f250c0809` |
 | [MAIN-V4-BATCH1-RECORDING-AND-GALLERY-CONTEXT-REVIEW.md](https://github.com/hc1239154642-tech/-/blob/b6fc7fb0ddb4a3087e2eb9a77a53f4cad2a208ef/docs/MAIN-V4-BATCH1-RECORDING-AND-GALLERY-CONTEXT-REVIEW.md) | `d5b4a33b6da936a84381c961935444ce8416fb1e` |
+
+## 早期版本资料与退役入口（15份文档、1个源码文件）
+
+源于 V1 历史归档及 V3 开发过程，原字节保留在已完成324/324回归的 `26d617c48259d4020496318cfb6c3e10960552e1`。保留现行 CHANGELOG 链接的审核文档、真实验收及兼容测试。旧上传入口已由 Manifest 的 adapters/upload-rules.js 与 adapters/upload-runtime.js 取代。
+
+| 归档文件 | 原始 Git Blob |
+|---|---|
+| [docs/AUDIT-1.10.0.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.10.0.md) | `5bd7c5315633dbe798b6d1c77b048a136a44ea19` |
+| [docs/AUDIT-1.11.0.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.11.0.md) | `ea6d61b109d22eeabdbae5e518a655abfe542634` |
+| [docs/AUDIT-1.12.0.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.12.0.md) | `720e0c91f3c5433981ec22858ea098308ba7a184` |
+| [docs/AUDIT-1.13.0.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.13.0.md) | `23f671193379df99f345b84b90f83796cfa15a01` |
+| [docs/AUDIT-1.14.0.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.14.0.md) | `8363fe098bcde71f71988f2e7eca8da93d2af940` |
+| [docs/AUDIT-1.6.1.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.6.1.md) | `69f2443ee1fa882638ed392faf11bcf9848cb3af` |
+| [docs/AUDIT-1.7.0.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.7.0.md) | `12c6b9153172b50a8e047111e5740ac94c2297fc` |
+| [docs/AUDIT-1.8.0.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.8.0.md) | `c68b817eec0c67558e4290f55b5da45b06ebc42c` |
+| [docs/AUDIT-1.9.0.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.9.0.md) | `ea15437d0926f52de00645361fd823a60ea761cf` |
+| [docs/V3-ALPHA1-DEV.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-ALPHA1-DEV.md) | `a78d75aa826cb5cf83da320e0a77542636c92e03` |
+| [docs/V3-ALPHA2-ALPHA3-DEV.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-ALPHA2-ALPHA3-DEV.md) | `8eb470bbd7c3bb5c818948842620d53de1ecedfa` |
+| [docs/V3-ALPHA4-ALPHA6-DEV.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-ALPHA4-ALPHA6-DEV.md) | `9e833e3737f3784ca1eed1e03fe66d3ad763c540` |
+| [docs/V3-ALPHA7-ALPHA9-DEV.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-ALPHA7-ALPHA9-DEV.md) | `3c1749f9d548fdc8ed11b176d63156dce1b4fcc5` |
+| [docs/V3-BETA1-BETA3-DEV.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-BETA1-BETA3-DEV.md) | `ae8f16cb78057ae05914b19ea4f7238c724aa46a` |
+| [docs/V3-RC1-RC3-DEV.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-RC1-RC3-DEV.md) | `e0aeae010aab29f8e2960f89a46d4a611d4b4446` |
+| [upload-adapter.js](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/upload-adapter.js) | `b7b08a28556c321de4dd2bc6608b1762992d5f8a` |

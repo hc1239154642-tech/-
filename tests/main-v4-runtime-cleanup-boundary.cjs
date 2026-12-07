@@ -57,3 +57,25 @@ for(const p of ['AGENTS.md','CURRENT-BASELINE.md','docs/ACTIVE-ACCEPTANCE-001-01
  const src=read(p);for(const [retired] of additionalReports) A.ok(!src.includes(path.basename(retired)),p+' retains stale active report reference '+retired);
 }
 console.log('PASS 25 additional process reports recoverable by exact ancestor and blob; active reference fences retained');
+
+// Selected old baseline reports and the inactive upload adapter are intentionally retired.
+const versionArchive='26d617c48259d4020496318cfb6c3e10960552e1';
+const versionReports=[["docs/AUDIT-1.10.0.md","5bd7c5315633dbe798b6d1c77b048a136a44ea19"],["docs/AUDIT-1.11.0.md","ea6d61b109d22eeabdbae5e518a655abfe542634"],["docs/AUDIT-1.12.0.md","720e0c91f3c5433981ec22858ea098308ba7a184"],["docs/AUDIT-1.13.0.md","23f671193379df99f345b84b90f83796cfa15a01"],["docs/AUDIT-1.14.0.md","8363fe098bcde71f71988f2e7eca8da93d2af940"],["docs/AUDIT-1.6.1.md","69f2443ee1fa882638ed392faf11bcf9848cb3af"],["docs/AUDIT-1.7.0.md","12c6b9153172b50a8e047111e5740ac94c2297fc"],["docs/AUDIT-1.8.0.md","c68b817eec0c67558e4290f55b5da45b06ebc42c"],["docs/AUDIT-1.9.0.md","ea15437d0926f52de00645361fd823a60ea761cf"],["docs/V3-ALPHA1-DEV.md","a78d75aa826cb5cf83da320e0a77542636c92e03"],["docs/V3-ALPHA2-ALPHA3-DEV.md","8eb470bbd7c3bb5c818948842620d53de1ecedfa"],["docs/V3-ALPHA4-ALPHA6-DEV.md","9e833e3737f3784ca1eed1e03fe66d3ad763c540"],["docs/V3-ALPHA7-ALPHA9-DEV.md","3c1749f9d548fdc8ed11b176d63156dce1b4fcc5"],["docs/V3-BETA1-BETA3-DEV.md","ae8f16cb78057ae05914b19ea4f7238c724aa46a"],["docs/V3-RC1-RC3-DEV.md","e0aeae010aab29f8e2960f89a46d4a611d4b4446"],["upload-adapter.js","b7b08a28556c321de4dd2bc6608b1762992d5f8a"]];
+git('merge-base','--is-ancestor',versionArchive,'HEAD');
+for(const [p,sha] of versionReports){
+ A.equal(git('rev-parse',versionArchive+':'+p),sha,'archive blob mismatch');
+ A.ok(!fs.existsSync(path.join(root,p)),p+' remains in active tree');
+ A.ok(archiveIndex.includes('/blob/'+versionArchive+'/'+p)&&archiveIndex.includes(sha),'archive link missing '+p);
+}
+// Guard and source-audit metadata deliberately retain archive paths; runtime must not.
+const retiredFile='upload-adapter.js';
+for(const p of files) A.ok(!read(p).includes(retiredFile),p+' depends on retired adapter');
+A.ok(!JSON.stringify(manifest).includes(retiredFile));
+for(const p of active.filter(p=>p!=='tools/main_integration_guard.py')){
+ const src=read(p);for(const [retired] of versionReports)A.ok(!src.includes(path.basename(retired)),p+' depends on archived file '+retired);
+}
+for(const p of ['AGENTS.md','CURRENT-BASELINE.md','docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md','docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json']){
+ const src=read(p);for(const [retired] of versionReports)A.ok(!src.includes(path.basename(retired)),p+' retains stale reference '+retired);
+}
+A.ok(manifest.content_scripts.some(x=>x.js.includes('adapters/upload-rules.js')&&x.js.includes('adapters/upload-runtime.js')));
+console.log('PASS old version documents and inactive upload file recoverable; production dependency and manifest checks passed');

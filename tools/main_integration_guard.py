@@ -9,6 +9,27 @@ SOURCE_TREE = 'fb9fd429b0741f30b46ac2d788926b8f94995b52'
 OLD = '225398c7beb6cdc11db7d733ac74ed1204566f1d'
 OLD_TREE = 'aa7d78608486a95b69b8ac02bd4cb73cf06ef21a'
 LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
+# Explicit user-authorized, byte-identical retirement from active checkout only.
+# Preserve immutable baseline/ancestor and fail closed on any unlisted loss.
+RETIREMENT_ANCESTOR = '26d617c48259d4020496318cfb6c3e10960552e1'
+RETIRED_PATHS = {
+    'docs/AUDIT-1.10.0.md': ('100644', '5bd7c5315633dbe798b6d1c77b048a136a44ea19'),
+    'docs/AUDIT-1.11.0.md': ('100644', 'ea6d61b109d22eeabdbae5e518a655abfe542634'),
+    'docs/AUDIT-1.12.0.md': ('100644', '720e0c91f3c5433981ec22858ea098308ba7a184'),
+    'docs/AUDIT-1.13.0.md': ('100644', '23f671193379df99f345b84b90f83796cfa15a01'),
+    'docs/AUDIT-1.14.0.md': ('100644', '8363fe098bcde71f71988f2e7eca8da93d2af940'),
+    'docs/AUDIT-1.6.1.md': ('100644', '69f2443ee1fa882638ed392faf11bcf9848cb3af'),
+    'docs/AUDIT-1.7.0.md': ('100644', '12c6b9153172b50a8e047111e5740ac94c2297fc'),
+    'docs/AUDIT-1.8.0.md': ('100644', 'c68b817eec0c67558e4290f55b5da45b06ebc42c'),
+    'docs/AUDIT-1.9.0.md': ('100644', 'ea15437d0926f52de00645361fd823a60ea761cf'),
+    'docs/V3-ALPHA1-DEV.md': ('100644', 'a78d75aa826cb5cf83da320e0a77542636c92e03'),
+    'docs/V3-ALPHA2-ALPHA3-DEV.md': ('100644', '8eb470bbd7c3bb5c818948842620d53de1ecedfa'),
+    'docs/V3-ALPHA4-ALPHA6-DEV.md': ('100644', '9e833e3737f3784ca1eed1e03fe66d3ad763c540'),
+    'docs/V3-ALPHA7-ALPHA9-DEV.md': ('100644', '3c1749f9d548fdc8ed11b176d63156dce1b4fcc5'),
+    'docs/V3-BETA1-BETA3-DEV.md': ('100644', 'ae8f16cb78057ae05914b19ea4f7238c724aa46a'),
+    'docs/V3-RC1-RC3-DEV.md': ('100644', 'e0aeae010aab29f8e2960f89a46d4a611d4b4446'),
+    'upload-adapter.js': ('100644', 'b7b08a28556c321de4dd2bc6608b1762992d5f8a'),
+}
 # Explicit tested repairs only. Every other original path and mode stays locked.
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
@@ -29,7 +50,7 @@ AUTHORIZED = {
         'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
         'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', '9a01a456004fc721bbe595c7033a5c1a66ff2790'),
+        'test_blob': ('100644', '0a3bb0edacc972b32e99043b96ca4d00675e1efe'),
     },
     'resource/search-scope.js': {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
@@ -879,7 +900,15 @@ def authorized_expected(source, candidate, authorized):
         expected[delta['test']] = delta['test_blob']
     return expected
 
-def verify_ledger(rows, old, source, candidate):
+def verify_retirement(retired, old, source, candidate, archive):
+    for p, identity in retired.items():
+        if not (p.startswith('docs/') and p.endswith('.md') or p == 'upload-adapter.js'):
+            raise ValueError('unapproved retirement type: '+p)
+        if (source.get(p) or old.get(p)) != identity or archive.get(p) != identity or p in candidate:
+            raise ValueError('retirement identity mismatch: '+p)
+    return set(retired)
+
+def verify_ledger(rows, old, source, candidate, retired=()):
     if len(rows) != len({r['path'] for r in rows}) or {r['path'] for r in rows} != set(old) | set(source):
         raise ValueError('ledger coverage mismatch')
     for row in rows:
@@ -893,7 +922,7 @@ def verify_ledger(rows, old, source, candidate):
             raise ValueError('unexpected V4 destination: ' + p)
         if p not in source:
             dest = row['proposed_destination']
-            if dest and candidate.get(dest) != old[p]:
+            if dest and candidate.get(dest) != old[p] and dest not in retired:
                 raise ValueError('missing legacy document: ' + p)
             if not dest and row['disposition'] != 'ARCHIVE_ONLY_PENDING_SEMANTIC_REVIEW':
                 raise ValueError('unapproved legacy retirement: ' + p)
@@ -996,22 +1025,26 @@ def check(ref):
         raise ValueError('selected filter mode regression identity mismatch')
     if candidate.get('tests/main-v4-recording-control-guidance.cjs') != ('100644', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'):
         raise ValueError('recording control guidance regression identity mismatch')
-    if candidate.get('tests/main-v4-runtime-cleanup-boundary.cjs') != ('100644', '9a01a456004fc721bbe595c7033a5c1a66ff2790'):
+    if candidate.get('tests/main-v4-runtime-cleanup-boundary.cjs') != ('100644', '0a3bb0edacc972b32e99043b96ca4d00675e1efe'):
         raise ValueError('runtime cleanup regression identity mismatch')
     if candidate.get('tests/main-v4-shared-upload-receipt.cjs') != ('100644', 'a52910a8732e9423dc5b3150a297f1ba710a707a'):
         raise ValueError('historical CDP replay regression identity mismatch')
     if candidate.get('docs/source-audit/V4-HISTORICAL-PROBE-INHERITANCE-2026-12-04.json') != ('100644', '99f75d647378dc5fd52b1b2a410e1117100e6e35'):
         raise ValueError('historical probe canonical document reference mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
+    git('merge-base', '--is-ancestor', RETIREMENT_ANCESTOR, head)
+    retired = verify_retirement(RETIRED_PATHS, old, source, candidate, tree(RETIREMENT_ANCESTOR))
+    for path in retired:
+        expected.pop(path, None)
     lost = difference(expected, candidate)
     if lost:
         raise ValueError('missing or changed V4 paths: ' + ', '.join(lost))
     ledger = json.loads(git('show', head + ':' + LEDGER))
     if (ledger['old_commit'], ledger['old_tree'], ledger['source_commit'], ledger['source_tree']) != (OLD, OLD_TREE, SOURCE, SOURCE_TREE):
         raise ValueError('ledger baseline mismatch')
-    verify_ledger(ledger['rows'], old, source, candidate)
+    verify_ledger(ledger['rows'], old, source, candidate, retired)
     return {'head':head, 'candidate_tree':git('rev-parse',head+'^{tree}').decode().strip(),
-            'exact_v4_files':len(source)-len(AUTHORIZED), 'authorized_deltas':sorted(AUTHORIZED), 'candidate_files':len(candidate),
+            'exact_v4_files':len(source)-len(AUTHORIZED)-len(retired & set(source)), 'retired_paths':sorted(retired), 'authorized_deltas':sorted(AUTHORIZED), 'candidate_files':len(candidate),
             'admission':'PASS', 'functional_acceptance':'NOT_RUN', 'cleanup':'BLOCKED', 'release':'BLOCKED'}
 
 def self_test():
@@ -1040,7 +1073,21 @@ def self_test():
             pass
         else:
             raise AssertionError('negative ledger accepted')
-    print('PASS: exact bytes/mode, deletion/change injection, ledger omission, unauthorized retirement, missing archived document')
+    retired_path='docs/old.md'
+    assert verify_retirement({retired_path:a},{retired_path:a},{},{},{retired_path:a})=={retired_path}
+    for requested, original, archived, present in [
+        ({retired_path:b},{retired_path:a},{retired_path:a},{}),
+        ({retired_path:a},{retired_path:a},{},{}),
+        ({retired_path:a},{retired_path:a},{retired_path:a},{retired_path:a}),
+        ({'background.js':a},{'background.js':a},{'background.js':a},{})
+    ]:
+        try:
+            verify_retirement(requested, original, {}, present, archived)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('unverified retirement accepted')
+    print('PASS: exact bytes/mode, deletion/change injection, ledger omission, unauthorized retirement, missing archived document, retirement blob and type fences')
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
