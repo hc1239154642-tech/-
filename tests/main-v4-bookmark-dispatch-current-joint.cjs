@@ -588,3 +588,62 @@ async function exerciseBookmarkPlanAppend(src,catalog,I,A,URLClass,cryptoProvide
  return 17;
 }
 exerciseBookmarkPlanAppend(fs.readFileSync('resource/hub.js','utf8'),fs.readFileSync('resource/catalog.js','utf8'),require('../resource/identity.js'),require('node:assert/strict'),URL,require('node:crypto').webcrypto,TextEncoder).then(n=>console.log('PASS explicit append and exact gallery plan prefix',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exerciseBookmarkAppendEntry(src,C,I,A,URLClass){
+ const task='bookmark-search-task-12345',query='tree',mk=id=>({id,url:'https://example.com/'+id,ruleKey:'{"rule":{},"scrolling":false}',targetRunId:I.bookmarkTargetRunId(task,id)}),a=mk('a'),b=mk('b'),c=mk('c');
+ const start=src.indexOf('async function collectResources('),end=src.indexOf("$('resumeTask').onclick",start),cases=['append','cancel','query','missing-sample','changed-rule','permission-change','other-task','duplicate'];
+ for(const mode of cases){
+  const prior={searchTaskId:task,query,plan:[a],errors:[],batches:[{siteId:'a',items:[{title:'A'}]}]};
+  const plan=mode==='changed-rule'?[{...a,ruleKey:'changed'},b]:mode==='duplicate'?[a,b,b]:[b,a];
+  const controls={keyword:{value:mode==='query'?'other':query},scrollCollect:{checked:false}},selected=new Set(['b']);
+  const sample={searchTaskId:task,targetRunId:b.targetRunId,id:7,documentId:'d',url:b.url,items:[{url:'https://example.com/one'},{url:'https://example.com/two'}]};
+  const context={searchTaskId:mode==='other-task'?'foreign':task,query,targets:[{id:'b',targetRunId:b.targetRunId}],samples:mode==='missing-sample'?{}:{b:sample}};
+  let writes=0,requests=0,confirms=0,networkIds=[],message='',seenPlan=null;
+  const env={$:id=>controls[id],selected,busy:false,loaded:true,pendingTask:null,collection:prior,activeBookmarkSearch:context,BOOKMARK_RECEIPT:'receipt',same:(x,y)=>JSON.stringify(x)===JSON.stringify(y),URL:URLClass,ResourceCatalog:C,
+   status:s=>{message=s},confirm:()=>{confirms++;return mode!=='cancel'},confirmPages:()=>true,drainBookmarkCollectionReceipt:async()=>({status:'delivered'}),
+   chrome:{runtime:{sendMessage:async()=>{}},storage:{local:{}},permissions:{request:async()=>{requests++;if(mode==='permission-change')controls.keyword.value='changed';return true;}}},
+   navigator:{locks:{}},
+   collectionPlan:async(_q,selection)=>{const fullPlan=plan.filter(p=>selection.has(p.id));return {rows:fullPlan.map(p=>({...p,searchTaskId:task,pages:[p.url]})),fullPlan,searchTaskId:task}},
+   newTask:(m,q,p,old,id)=>{A.equal(m,'retry');A.equal(id,task);A.equal(old,prior);return {plan:p,completed:old.batches};},
+   executeTask:async(checkpoint,rows,_scroll,_resume,_formal,samples,check)=>{check();writes++;networkIds=rows.map(r=>r.id);seenPlan=checkpoint.plan;A.equal(samples.b,sample);A.equal(checkpoint.completed,prior.batches);}
+  };
+  const run=new Function(...Object.keys(env),src.slice(start,end)+'\nreturn collectResources;')(...Object.values(env));
+  await run(true);A.equal(writes,mode==='append'?1:0);
+  if(mode==='append'){A.deepEqual(networkIds,['b']);A.deepEqual(seenPlan,[a,b]);A.equal(requests,1);A.equal(confirms,1);}
+  if(mode==='cancel'){A.equal(requests,0);A.equal(confirms,1);}
+  if(mode==='permission-change')A.equal(requests,1);
+  if(['query','missing-sample','changed-rule','other-task','duplicate'].includes(mode))A.equal(requests,0);
+  A.deepEqual(prior.plan,[a]);A.equal(prior.batches.length,1);
+ }
+ return cases.length;
+}
+exerciseBookmarkAppendEntry(fs.readFileSync('resource/hub.js','utf8'),require('../resource/catalog.js'),require('../resource/identity.js'),require('node:assert/strict'),URL).then(n=>console.log('PASS production append entry integration',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exerciseAppendGalleryPublication(C,I,Q,A,cryptoProvider,clone=structuredClone){
+ const task='bookmark-task-1234567890123456',key='resourceHubAlphaV1',named='galleryTask:'+task,q='tree';
+ const plan=id=>({id,url:'https://example.com/search/'+id,ruleKey:'{}',targetRunId:I.bookmarkTargetRunId(task,id)}),a=plan('a'),b=plan('b');
+ const batch=p=>({siteId:p.id,site:p.id,searchTaskId:task,targetRunId:p.targetRunId,items:[{title:p.id,url:'https://example.com/'+p.id,cover:'https://example.com/cover-'+p.id+'.png',type:'image',identifier:''}]});
+ const receipt=p=>({bookmarkId:p.id,targetRunId:p.targetRunId,host:'example.com',searchMode:'native',status:'completed',collectionStatus:'collected',collectedCount:1});
+ const original={query:q,searchTaskId:task,requested:1,createdAt:'2026-12-04T00:00:00.000Z',plan:[a],batches:[batch(a)],errors:[]};
+ const history={id:task,taskId:task,searchTaskId:task,bookmarkSearch:true,value:q,status:'completed',bookmarkTargets:[receipt(a)]};
+ for(const mode of ['append','old-rule-changed','old-batch-changed','foreign-receipt','pending-receipt','removed-card']){
+  const data={[key]:{collection:clone(original)},searchHistory:[clone(history)]};let writes=0;
+  const storage={get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).filter(k=>Object.hasOwn(data,k)).map(k=>[k,clone(data[k])])),set:async values=>{writes++;Object.assign(data,clone(values));}};
+  const locks={request:async(_k,fn)=>fn()},publish=expected=>C.publishBookmarkGallery({storage,locks,quality:Q,expected,cryptoProvider});
+  await publish(original);const oldId=data[named].images[0].galleryItemId;
+  data[named].images[0].originalVerified=true;
+  if(mode==='removed-card')data[named].images=[];
+  const next={...clone(original),requested:2,plan:[a,b],batches:[batch(a),batch(b)]};
+  if(mode==='old-rule-changed')next.plan[0]={...a,ruleKey:'changed'};
+  if(mode==='old-batch-changed')next.batches[0].items[0].title='changed';
+  data[key].collection=next;data.searchHistory[0].bookmarkTargets.push(mode==='foreign-receipt'?{...receipt(b),targetRunId:'wrong'}:receipt(b));
+  if(mode==='pending-receipt')data[key+'BookmarkCollectionReceiptPending']={};
+  const before=clone(data[named]),allow=['append','removed-card'].includes(mode);
+  if(allow){const result=await publish(next);A.equal(result.taskId,task);A.equal(data[named].images.length,mode==='removed-card'?1:2);A.equal(data[named].images.at(-1).bookmarkTargetRunId,b.targetRunId);if(mode==='append'){A.equal(data[named].images[0].galleryItemId,oldId);A.equal(data[named].images[0].originalVerified,true);}A.equal(writes,2);}
+  else{await A.rejects(()=>publish(next));A.deepEqual(data[named],before);A.equal(writes,1);}
+ }
+ return 6;
+}
+exerciseAppendGalleryPublication(require('../resource/catalog.js'),require('../resource/identity.js'),require('../gallery-quality.js'),require('node:assert/strict'),require('node:crypto').webcrypto).then(n=>console.log('PASS actual gallery append publication and identity preservation',n)).catch(e=>{console.error(e);process.exitCode=1});
