@@ -80,3 +80,7 @@
 
 - [docs/DEVELOPMENT-WORKFLOW.md](https://github.com/hc1239154642-tech/-/blob/eeaa55e8672d0a9432ba6fff7b6ccf9d7bab9f88/docs/DEVELOPMENT-WORKFLOW.md) · `a4cd0bed862b65447a2f501af4b9fd8adae86937`
 - [docs/JingSou_会话启动与开发执行规则.md](https://github.com/hc1239154642-tech/-/blob/eeaa55e8672d0a9432ba6fff7b6ccf9d7bab9f88/docs/JingSou_%E4%BC%9A%E8%AF%9D%E5%90%AF%E5%8A%A8%E4%B8%8E%E5%BC%80%E5%8F%91%E6%89%A7%E8%A1%8C%E8%A7%84%E5%88%99.md) · `7dad6c3f3d81518456cdada27344249758c629e9`
+
+## 活动台账的历史检查点归档
+
+[完整原始动态台账及逐检查点证据](https://github.com/hc1239154642-tech/-/blob/07827fa43f9e42dd2f0687b69283e9dc54e65a28/docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md) · 原始Blob `d513a71d443ebc46e4d070d3593e5bd791366790`。当前活动文件保留现行14项任务、7界面、正式门禁、最新已验证清理结果；历史失败与测试过程在该不可变祖先中完整保留。
