@@ -56,7 +56,7 @@ AUTHORIZED = {
         'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
         'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', '0a3bb0edacc972b32e99043b96ca4d00675e1efe'),
+        'test_blob': ('100644', 'cefc0b2a37f1a751ee7e2946dff37f8858246681'),
     },
     'resource/search-scope.js': {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
@@ -994,7 +994,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'),
     ('tests/main-v4-retry-original-group.cjs', '3d61ea12968061879958334ee05b293bc7ee9f64'),
     ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
-    ('tests/main-v4-runtime-cleanup-boundary.cjs', '0a3bb0edacc972b32e99043b96ca4d00675e1efe'),
+    ('tests/main-v4-runtime-cleanup-boundary.cjs', 'cefc0b2a37f1a751ee7e2946dff37f8858246681'),
     ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),

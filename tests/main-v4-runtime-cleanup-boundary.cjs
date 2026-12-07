@@ -79,3 +79,45 @@ for(const p of ['AGENTS.md','CURRENT-BASELINE.md','docs/ACTIVE-ACCEPTANCE-001-01
 }
 A.ok(manifest.content_scripts.some(x=>x.js.includes('adapters/upload-rules.js')&&x.js.includes('adapters/upload-runtime.js')));
 console.log('PASS old version documents and inactive upload file recoverable; production dependency and manifest checks passed');
+
+
+// Final-batch static load-edge fence. A source file in the tree does not
+// imply it is loaded by the extension. These edges cover manifest scripts,
+// actual HTML script tags, classic worker imports and the F4 registration.
+const isProduct=p=>/\.(?:js|html|css)$/.test(p)&&!/^(?:docs|tests|tools|vendor|\.github|research\/fixtures)\//.test(p);
+const allProduct=new Set(git('ls-files','-z').split('\0').filter(isProduct));
+for(const base of ['225398c7beb6cdc11db7d733ac74ed1204566f1d','958b006b004d6ff05dde6dcc06ba3e6295ca626b']){
+ const oldProduct=git('ls-tree','-r','--name-only',base).split('\n').filter(isProduct);
+ A.deepEqual(oldProduct.filter(p=>!allProduct.has(p)).sort(),[retiredFile],'unadjudicated historical source path loss');
+}
+const devCalculators=new Set(['release-gate.js','metrics/ab-comparison.js']);
+const runtime=new Set([...allProduct].filter(p=>/\.(?:js|html)$/.test(p)&&!devCalculators.has(p)));
+const loaded=new Set();
+const addLoad=(from,p,relative=false)=>{
+ const dest=relative?path.posix.normalize(path.posix.join(path.posix.dirname(from),p)):p;
+ if(dest.startsWith('vendor/')){A.ok(fs.existsSync(path.join(root,dest)),from+' missing '+dest);return;}
+ A.ok(runtime.has(dest),from+' references absent runtime script '+dest);
+ loaded.add(dest);
+};
+for(const p of [manifest.background.service_worker,...manifest.content_scripts.flatMap(c=>c.js||[])])addLoad('manifest.json',p);
+for(const p of runtime)if(p.endsWith('.html')){
+ for(const m of read(p).matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi))addLoad(p,m[1],true);
+}
+for(const p of ['background.js','f4-control.js']){
+ for(const m of read(p).matchAll(/\bimportScripts\s*\(([^)]*)\)|\b(?:files|js)\s*:\s*\[([^\]]*)\]/g)){
+  for(const x of (m[1]||m[2]).matchAll(/["']([a-zA-Z0-9_./-]+\.js)["']/g))addLoad(p,x[1]);
+ }
+}
+const scripts=[...runtime].filter(p=>p.endsWith('.js')),pages=[...runtime].filter(p=>p.endsWith('.html'));
+A.deepEqual(scripts.filter(p=>!loaded.has(p)),[],'runtime JS lacks a formal static load edge');
+// Loaded scripts may still have incomplete behavior. Keep the actual
+// cross-module entry and state-machine tests in the full regression.
+A.match(bg,/await recoverCollectorGroup\(taskId,confirmed,engine\.id,collectorWindows\.get\(taskId\),latest\.engineTabs,latest\)/);
+A.match(bg,/await readinessWithYandexTrRetry\(workerTab\.id,engine/);
+A.match(bg,/await readinessWithYandexTrRetry\(tab\.id,engine/);
+A.match(read('resource/hub.js'),/ResourceBookmarkDispatch\.dispatch\(/);
+A.match(read('resource/hub.js'),/ResourceHistoryBridge\.archive\(/);
+A.match(read('resource/learner.js'),/ResourceCollector\.executeUploadFlow\(/);
+A.match(read('resource/learner.js'),/JingSouManualLearningBridge\.consume\(/);
+A.match(read('resource/learner.js'),/JingSouImageCandidateHandoff\.readGallerySelection\(/);
+console.log('PASS historical file presence, '+scripts.length+' runtime scripts / '+pages.length+' HTML pages static loading; selected formal dispatch and cross-module handoff call sites. Not semantic or host acceptance.');
