@@ -790,8 +790,8 @@ async function moveBuiltinKeywordEngine(engineId,path){
   const selected=builtinManagementCatalog().find(x=>x.id===engineId);
   // Preserve existing same-site grouping for formal peers; pending records are
   // individually assignable metadata, never executable engine definitions.
-  const key=selected.registryStatus==="pending-review"?null:managedSitePairKey({...selected,_builtin:true});
-  const ids=key?ENGINE_CATALOG.filter(x=>managedSitePairKey({...x,_builtin:true})===key).map(x=>x.id):[engineId];
+  const key=selected.registryStatus==="pending-review"?null:jingsouManagedSiteKey({...selected,_builtin:true});
+  const ids=key?ENGINE_CATALOG.filter(x=>jingsouManagedSiteKey({...x,_builtin:true})===key).map(x=>x.id):[engineId];
   for(const id of ids){if(path==="未分组")delete changed[id];else changed[id]=path;}
   return {engines,groups,builtinGroups:changed};
  });
@@ -828,11 +828,10 @@ function makeSiteIcon(engine){
  }else fallback();
  return wrap;
 }
-function managedSitePairKey(engine){return jingsouManagedSiteKey(engine);}
 function managedSiteCards(sites) {
  const groups=new Map(),cards=[];
  for(const engine of sites){
-  const key=managedSitePairKey(engine);
+  const key=jingsouManagedSiteKey(engine);
   if(!key){cards.push({...engine,_members:[engine]});continue;}
   if(!groups.has(key)){const members=[];groups.set(key,members);cards.push(members);}
   groups.get(key).push(engine);

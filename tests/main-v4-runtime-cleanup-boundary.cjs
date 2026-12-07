@@ -165,3 +165,8 @@ const manifestIcons=[...new Set([...Object.values(manifest.icons||{}),...Object.
 const rootIcons=fs.readdirSync(path.join(root,'icons'),{withFileTypes:true}).filter(x=>x.isFile()).map(x=>'icons/'+x.name).sort();
 A.deepEqual(rootIcons,manifestIcons,'extension icon file without manifest mapping');
 console.log('PASS direct shared engine helpers and exact icon asset coverage');
+
+// Settings also uses the shared paired-site identity contract directly.
+A.doesNotMatch(options,/\bfunction managedSitePairKey\(/);
+A.match(options,/jingsouManagedSiteKey\(\{\.\.\.selected,_builtin:true\}\)/);
+A.match(options,/jingsouManagedSiteKey\(\{\.\.\.x,_builtin:true\}\)/);
