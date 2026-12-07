@@ -220,3 +220,18 @@ async function exerciseSiteRuleEvidence(src){
  console.log('PASS site rule evidence: 11 assertions, exact site/revision, stale deployment and rollback refusal');
 }
 exerciseSiteRuleEvidence(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exercisePreviewRemoval(src,A){
+ const start=src.indexOf('function planPreviewRemoval('),end=src.indexOf('function removeBookmarkPreviewHistory(',start);
+ const plan=new Function(src.slice(start,end)+'\nreturn planPreviewRemoval;')();
+ const snap={searchTaskId:'task-a',query:'garden',targets:[{id:'a',items:[{url:'https://a.example/a'}]}]};
+ const row={id:'task-a',taskId:'task-a',searchTaskId:'task-a',bookmarkSearch:true,bookmarkPreview:snap,bookmarkTargets:[{native:true}],collectionStatus:'collected'},other={id:'other'};
+ const validate=r=>r.bookmarkPreview;
+ const next=plan([row,other],[snap],validate);
+ A.equal(next[0].bookmarkPreview,undefined);A.equal(next[0].bookmarkPreviewRemoved,true);A.equal(next[0].collectionStatus,'collected');A.equal(next[0].bookmarkTargets,row.bookmarkTargets);A.equal(next[1],other);A.equal(row.bookmarkPreview,snap);
+ for(const [rows,expected] of [[[row],[{...snap,query:'changed'}]],[[row,row],[snap]],[[row],[snap,snap]],[[other],[snap]],[[next[0]],[snap]]])A.throws(()=>plan(rows,expected,validate));
+ A.throws(()=>plan([row],[snap],()=>({...snap,query:'corrupt'})));
+ console.log('PASS 12 preview-only deletion identity, preservation and stale selection checks');
+}
+exercisePreviewRemoval(fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8'),require('node:assert/strict'));

@@ -118,7 +118,7 @@ async function updateBookmarkSearchPreview(taskId,entries){
   if(historyEnabled===false||!Array.isArray(searchHistory))return false;
   const matches=searchHistory.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
   if(matches.length!==1||matches[0].id!==taskId)return false;
-  const record=matches[0];let preview;
+  const record=matches[0];if(record.bookmarkPreviewRemoved===true)return false;let preview;
   try{preview=ResourceBookmarkDispatch.previewSnapshot(record,entries);}catch{return false;}
   if(record.bookmarkPreview!==undefined)return JSON.stringify(record.bookmarkPreview)===JSON.stringify(preview);
   const next=searchHistory.map(item=>item===record?{...record,bookmarkPreview:preview}:item);
@@ -128,6 +128,40 @@ async function updateBookmarkSearchPreview(taskId,entries){
  });
 }
 
+// Preview-only deletion shares the sole search history mutation queue.
+// Retain the original search identity and native history; a tombstone
+// prevents an already-dispatched late preview receipt resurrecting results.
+function planPreviewRemoval(current,expected,validate){
+ if(!Array.isArray(current)||!Array.isArray(expected)||!expected.length||expected.length>30)throw Error('定向历史删除范围无效');
+ const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ const wanted=new Map();
+ for(const snap of expected){
+  const id=snap?.searchTaskId;
+  if(typeof id!=='string'||!id||wanted.has(id)||JSON.stringify(snap).length>500000)throw Error('定向历史选择无效');
+  wanted.set(id,snap);
+ }
+ for(const [id,snap] of wanted){
+  const matches=current.filter(r=>r?.id===id||r?.taskId===id||r?.searchTaskId===id);
+  if(matches.length!==1||matches[0].bookmarkPreviewRemoved===true||!matches[0].bookmarkPreview)throw Error('定向历史已变化，请刷新');
+  const r=matches[0],actual=validate(r,r.bookmarkPreview.targets);
+  if(canonical(actual)!==canonical(r.bookmarkPreview)||canonical(actual)!==canonical(snap))throw Error('定向历史内容已变化，请刷新');
+ }
+ return current.map(r=>{
+  if(!wanted.has(r?.id))return r;
+  const {bookmarkPreview,...rest}=r;
+  return {...rest,bookmarkPreviewRemoved:true};
+ });
+}
+function removeBookmarkPreviewHistory(expected){
+ return mutateSearchHistory(async()=>{
+  const current=(await chrome.storage.local.get('searchHistory')).searchHistory;
+  const next=planPreviewRemoval(current,expected,ResourceBookmarkDispatch.previewSnapshot);
+  await chrome.storage.local.set({searchHistory:next});
+  const actual=(await chrome.storage.local.get('searchHistory')).searchHistory;
+  if(JSON.stringify(actual)!==JSON.stringify(next))throw Error('定向历史删除未确认，请刷新核对');
+  return expected.length;
+ });
+}
 async function updateBookmarkCollectionHistory(taskId,rows){
  if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!Array.isArray(rows)||!rows.length||rows.length>30)return false;
  const seen=new Set();
@@ -932,6 +966,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const updated=await updateBookmarkSearchHistory(taskId,message.status,message.targets);
       return {ok:true,updated};
     }).then(sendResponse,error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+  }
+  if(message?.type==='removeBookmarkPreviewHistory'){
+    if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
+    Promise.resolve().then(()=>removeBookmarkPreviewHistory(message.expected)).then(removed=>sendResponse({ok:true,removed}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
   }
   if(message?.type==="removeSearchHistory"){
     if(_sender.url?.split("?")[0]!==chrome.runtime.getURL("popup.html"))return;

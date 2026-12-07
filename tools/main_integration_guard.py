@@ -287,7 +287,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', '905a2f2f6d66cb612fa2c2b6d620113fe4955c71'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'fd65273e10f03baae823172197382ea68d63afa0'),
+        'test_blob': ('100644', '88fe2ced1d95c0c160a0728336eaa9080078113d'),
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
@@ -621,9 +621,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '656eca78e48ee6062330c3f1fd629393610bf48f'),
+        'after': ('100644', 'acd2cf90ac9fb12769e196f2673d8641796c5eb3'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'fd65273e10f03baae823172197382ea68d63afa0'),
+        'test_blob': ('100644', '88fe2ced1d95c0c160a0728336eaa9080078113d'),
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
@@ -645,7 +645,7 @@ AUTHORIZED = {
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
-        'after': ('100644', '3cea3bb0198303de196e46b91a09e0fcd38ddb37'),
+        'after': ('100644', 'b285670c935d5c87312428f79818da5b615db6c5'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'db1bcf31d63011f94b3785c5b8b676d0a8d907a5'),
     },
@@ -675,7 +675,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'b9b84bc6a05571a849823eb4f92ebb88a5e3e77f'),
+        'after': ('100644', '09cea6be44f8f1fb2769697183f566c39a9c180f'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -753,7 +753,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '656eca78e48ee6062330c3f1fd629393610bf48f'),
+        'after': ('100644', 'acd2cf90ac9fb12769e196f2673d8641796c5eb3'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },

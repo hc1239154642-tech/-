@@ -758,7 +758,7 @@ function updateHistorySelection(){
  if($('historyClearSelection'))$('historyClearSelection').disabled=!historyTaskSelection.size;
 }
 
-let previewHistoryRows=[];
+let previewHistoryRows=[],previewHistorySelection=new Map(),previewHistoryVisible=[],previewHistoryAudited=false;
 function projectPreviewHistory(raw){
  if(raw===undefined)return [];
  if(!Array.isArray(raw))throw Error('搜索历史格式无效');
@@ -775,12 +775,50 @@ function projectPreviewHistory(raw){
 function renderPreviewHistory(){
  const root=$('previewHistoryRows');if(!root)return;root.replaceChildren();
  const q=String($('historyTaskQuery')?.value||'').normalize('NFKC').trim().toLowerCase(),days=$('historyTaskDays')?.value||'all',type=$('historyTaskType')?.value||'all',since=days==='all'?-Infinity:Date.now()-Number(days)*86400000;
- for(const row of previewHistoryRows.filter(x=>Date.parse(x.createdAt)>=since&&(!q||[x.query,x.id,...x.targets.map(t=>t.title)].some(v=>String(v).normalize('NFKC').toLowerCase().includes(q)))&&historyMatchesType({snapshot:{batches:x.snapshot.targets}},type)).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt))){
+ const visible=previewHistoryRows.filter(x=>Date.parse(x.createdAt)>=since&&(!q||[x.query,x.id,...x.targets.map(t=>t.title)].some(v=>String(v).normalize('NFKC').toLowerCase().includes(q)))&&historyMatchesType({snapshot:{batches:x.snapshot.targets}},type)).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+ previewHistoryVisible=visible;const ids=new Set(visible.map(x=>x.id));for(const id of previewHistorySelection.keys())if(!ids.has(id))previewHistorySelection.delete(id);
+ for(const row of visible){
   const d=elem('article');d.className='history-task-row';const title=elem('strong',row.query),meta=elem('p',new Date(row.createdAt).toLocaleString()+' · 定向链接预览 · '+row.snapshot.targets.length+' 站 · '+row.snapshot.targets.reduce((n,t)=>n+t.items.length,0)+' 条');
-  const open=elem('button','打开定向快照');open.type='button';open.onclick=()=>openPreviewHistory(row);const replay=elem('button','按历史生成重搜计划');replay.type='button';replay.onclick=()=>prepareHistoryReplay(row,'preview');d.classList.add('history-preview-row');const actions=elem('div');actions.className='history-task-actions';actions.append(open,replay);d.append(title,meta,actions);root.append(d);
+  const open=elem('button','打开定向快照');open.type='button';open.onclick=()=>openPreviewHistory(row);const replay=elem('button','按历史生成重搜计划');replay.type='button';replay.onclick=()=>prepareHistoryReplay(row,'preview');d.classList.add('history-preview-row');const actions=elem('div');actions.className='history-task-actions';const pick=elem('label'),check=elem('input');check.type='checkbox';check.checked=previewHistorySelection.has(row.id);check.setAttribute('aria-label','选择定向历史 '+row.query);check.onchange=()=>{if(check.checked)previewHistorySelection.set(row.id,row);else previewHistorySelection.delete(row.id);updatePreviewSelection();};pick.append(check,document.createTextNode('选择'));actions.append(open,replay,pick);d.append(title,meta,actions);root.append(d);
  }
  if(!root.childElementCount)root.append(elem('p','暂无符合筛选的定向链接历史。'));
+ updatePreviewSelection();
 }
+function updatePreviewSelection(){
+ const scope=$('previewDeleteScope')?.value||'selected';
+ if($('previewSelectionCount'))$('previewSelectionCount').textContent='已选 '+previewHistorySelection.size+' 项';
+ if($('previewSelectAll'))$('previewSelectAll').disabled=!previewHistoryAudited||!previewHistoryVisible.length;
+ if($('previewClearSelection'))$('previewClearSelection').disabled=!previewHistorySelection.size;
+ if($('previewDeleteTasks'))$('previewDeleteTasks').disabled=!previewHistoryAudited||(scope==='selected'?!previewHistorySelection.size:!previewHistoryRows.length);
+}
+async function removeSelectedPreviewHistory(){
+ if(busy||aggregateStarting||!loaded||!previewHistoryAudited)return;
+ const scope=$('previewDeleteScope').value,days=['7','15','30'].includes(scope)?Number(scope):null;
+ if(!['selected','all','7','15','30'].includes(scope))return;
+ const expected=scope==='selected'?[...previewHistorySelection.values()]:previewHistoryRows.filter(x=>days===null||Date.parse(x.createdAt)>=Date.now()-days*86400000);
+ if(!expected.length)return;
+ if(!confirm('仅删除 '+expected.length+' 个定向链接快照？同任务正式归档、收藏和普通搜索历史仍保留，原混合结果之后只能回看剩余正式快照。'))return;
+ busy=true;
+ try{
+  await navigator.locks.request(KEY,async()=>{
+   await assertBase();
+   if(await readPending()!==null||await outbox().load()!==null)throw Error('存在待恢复任务，请先处理');
+   const actual=projectPreviewHistory((await chrome.storage.local.get('searchHistory')).searchHistory);
+   for(const row of expected)if(!same(actual.find(x=>x.id===row.id),row))throw Error('定向历史已变化，请刷新');
+   const receipt=await chrome.runtime.sendMessage({type:'removeBookmarkPreviewHistory',expected:expected.map(x=>x.snapshot)});
+   if(!receipt?.ok||receipt.removed!==expected.length)throw Error(receipt?.error||'删除回执未确认');
+   const after=projectPreviewHistory((await chrome.storage.local.get('searchHistory')).searchHistory);
+   if(after.some(x=>expected.some(y=>y.id===x.id)))throw Error('删除回读未确认');
+  });
+  previewHistorySelection.clear();await refreshPreviewHistory(historyTaskEpoch);
+  $('previewHistoryStatus').textContent='已删除 '+expected.length+' 个定向快照，正式归档和收藏未修改。';
+ }catch(e){$('previewHistoryStatus').textContent='删除未确认：'+e.message;}
+ finally{busy=false;updatePreviewSelection();}
+}
+if($('previewSelectAll'))$('previewSelectAll').onclick=()=>{previewHistorySelection=new Map(previewHistoryVisible.map(x=>[x.id,x]));renderPreviewHistory();};
+if($('previewClearSelection'))$('previewClearSelection').onclick=()=>{previewHistorySelection.clear();renderPreviewHistory();};
+if($('previewDeleteScope'))$('previewDeleteScope').onchange=updatePreviewSelection;
+if($('previewDeleteTasks'))$('previewDeleteTasks').onclick=removeSelectedPreviewHistory;
 
 function composeHistoryAggregate(archived,preview){
  if(!archived&&!preview)throw Error('没有历史快照');
@@ -830,7 +868,8 @@ async function openPreviewHistory(expected){
 }
 async function refreshPreviewHistory(epoch){
  if(!$('previewHistoryRows'))return;
- try{const rows=projectPreviewHistory((await chrome.storage.local.get('searchHistory')).searchHistory);if(epoch!==historyTaskEpoch)return;previewHistoryRows=rows;renderPreviewHistory();$('previewHistoryStatus').textContent='已校验 '+rows.length+' 个定向链接快照；随原搜索历史保存和清理。';}
+ previewHistoryAudited=false;previewHistorySelection.clear();updatePreviewSelection();
+ try{const rows=projectPreviewHistory((await chrome.storage.local.get('searchHistory')).searchHistory);if(epoch!==historyTaskEpoch)return;previewHistoryRows=rows;previewHistoryAudited=true;renderPreviewHistory();$('previewHistoryStatus').textContent='已校验 '+rows.length+' 个定向链接快照；随原搜索历史保存和清理。';}
  catch(e){if(epoch===historyTaskEpoch){previewHistoryRows=[];renderPreviewHistory();$('previewHistoryStatus').textContent='定向历史不可读取：'+e.message+'；未改写原记录。';}}
 }
 // Prepare a new search through the existing dispatcher. History is evidence,
@@ -968,7 +1007,7 @@ async function removeSelectedHistoryTasks(){
  finally{busy=false;updateHistorySelection();}
 }
 if($('historyTaskRefresh'))$('historyTaskRefresh').onclick=refreshHistoryTaskRows;
-for(const id of ['historyTaskQuery','historyTaskDays','historyTaskType'])if($(id))$(id)[id==='historyTaskQuery'?'oninput':'onchange']=()=>{historyTaskSelection.clear();renderHistoryTaskRows();};
+for(const id of ['historyTaskQuery','historyTaskDays','historyTaskType'])if($(id))$(id)[id==='historyTaskQuery'?'oninput':'onchange']=()=>{historyTaskSelection.clear();previewHistorySelection.clear();renderHistoryTaskRows();};
 if($('historySelectAll'))$('historySelectAll').onclick=()=>{historyTaskSelection=new Map(historyTaskVisible.map(x=>[x.id,x]));renderHistoryTaskRows();};
 if($('historyClearSelection'))$('historyClearSelection').onclick=()=>{historyTaskSelection.clear();renderHistoryTaskRows();};
 if($('historyDeleteScope'))$('historyDeleteScope').onchange=updateHistorySelection;
