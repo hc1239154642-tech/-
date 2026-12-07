@@ -72,3 +72,16 @@ const attachmentSource=fs.readFileSync('resource/learner-attachments.js','utf8')
 A.ok(attachmentSource.includes('MAX_FILES=20')&&attachmentSource.includes('MAX_FILE_BYTES=10*1024*1024')&&attachmentSource.includes('MAX_TOTAL_BYTES=100*1024*1024'),'attachment count and storage limits are explicit');
 A.doesNotMatch(attachmentSource,/fetch\s*\(|XMLHttpRequest|FileReader|arrayBuffer\s*\(|chrome\.runtime\.sendMessage/,'attachments are stored as local blobs without parsing or external upload');
 console.log('PASS quick navigation, five-stage structure, disabled-control hints and local-only attachment contract');
+
+const reviewStart=s.indexOf('function workflowReviewIdentity('),reviewEnd=s.indexOf('let displayedWorkflowIdentity=',reviewStart);
+const identity=new Function(s.slice(reviewStart,reviewEnd)+'\nreturn {workflowReviewIdentity,workflowReviewMatches};')();
+const key=identity.workflowReviewIdentity('https://a.example','{"draft":1}');
+A.equal(identity.workflowReviewMatches(key,'https://a.example','{"draft":1}'),true);
+A.equal(identity.workflowReviewMatches(key,'https://a.example','{"draft":2}'),false);
+A.equal(identity.workflowReviewMatches(key,'https://b.example','{"draft":1}'),false);
+A.equal(identity.workflowReviewMatches(null,'https://a.example',''),false);
+A.equal(identity.workflowReviewIdentity(undefined,'{}'),null);
+A.match(s,/version:pack\.version===8\?8:pack\.actionTrace\?7:6/);
+A.match(s,/workflowStageReason-/);
+A.match(html,/id="workflowStepList"/);
+console.log('PASS 8 reviewed draft identity and V8 preservation contracts');

@@ -35,7 +35,12 @@ with sync_playwright() as p:
     assert page.locator("#learnerAttachmentInput").get_attribute("multiple") is not None
     assert page.locator("#learnerAttachmentList").evaluate("e => getComputedStyle(e).display === 'grid'")
     assert page.locator("#learnerControlHint").is_visible()
+    page.locator("#learnerRuleHistoryPanel").evaluate("e => e.open=true")
+    page.locator("#workflowStepList").evaluate("""e=>{for(let i=0;i<8;i++){const b=document.createElement('button');b.textContent='节点 '+i;e.append(b)}}""")
+    assert page.locator(".workflow-review-workspace").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===2")
+    assert page.locator("#workflowStepList button").count()==8
     page.set_viewport_size({"width": 390, "height": 844})
+    assert page.locator(".workflow-review-workspace").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1")
     mobile_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
     assert mobile_columns == 2, f"expected two mobile columns, got {mobile_columns}"
     print("PASS five-stage navigation, collapsed recording/marker panels and responsive layout", flush=True)
