@@ -679,7 +679,8 @@ $('compareGallerySourceImage').onclick=()=>run(async()=>{
   if(JSON.stringify(latest)!==JSON.stringify(declaration))throw Error('详情页声明已变化');
   const record=H.make({sourcePage:selection.sourceUrl,sourceTabId:tabId,sourceDocumentId:doc,
    imageUrl:declaration.url,width:candidate.width,height:candidate.height,provenance:selection,
-   byteObservation:{method:'independent-double-read-sha256-v1',previewSha256:preview.sha256,candidateSha256:candidate.sha256}});
+   byteObservation:{method:'independent-double-read-sha256-v1',previewSha256:preview.sha256,candidateSha256:candidate.sha256,
+    byteLength:candidate.byteLength,mimeType:candidate.mimeType,finalUrl:candidate.finalUrl,width:candidate.width,height:candidate.height}});
   const token=await H.put(chrome.storage.session,navigator.locks,record);
   const tab=await chrome.tabs.create({url:chrome.runtime.getURL('visual-v4/index.html')+'?embed=evidence&imageHandoff='+token});
   if(!Number.isInteger(tab?.id))throw Error('候选已暂存，证据工作台未打开');

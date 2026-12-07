@@ -1126,7 +1126,7 @@ async function validateSearchRequest(engines = []) {
 
 // Only the URLs proved by the learned upload receipt may enter the gallery.
 // Bind two independent reads to its exact document; preview links are not originals.
-async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{onRecovered=()=>{},onPageBound=()=>{}}={}){
+async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{onRecovered=()=>{},onPageBound=()=>{},onCheckpoint=async()=>{}}={}){
  const flow=engine.uploadFlow,origin=new URL(entry).origin;
  // Learned upload flows are single-document by default.  Never silently
  // publish a first-page subset when a site reports additional pages unless a
@@ -1169,6 +1169,7 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{o
  if(!await check())throw Error("搜索任务或授权已变化");
  const cards=[];for(const [url,r] of second){if(first.get(url)?.cover!==r.cover||first.get(url)?.title!==r.title||flow.resultRule.cover&&observed.get(url)!==r.cover)continue;cards.push({url:r.cover,title:r.title.slice(0,512),sourcePage:url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
  if(recovered&&cards.length)onRecovered();
+ if(flow.continuation)await onCheckpoint({cards:structuredClone(cards),entry,documentId:receipt.documentId});
  if(flow.continuation){
   const policy=flow.continuation,seen=new Set([entry]),unique=new Set(cards.map(x=>x.sourcePage));
   let pageUrl=entry,documentId=receipt.documentId;
@@ -1195,6 +1196,7 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{o
    for(const row of secondPage.result){if(!safe(row?.url)||!safeCover(row.cover)||typeof row.title!=='string'||!row.title.trim()||stable.get(row.url)!==JSON.stringify(row)||unique.has(row.url))continue;unique.add(row.url);cards.push({url:row.cover,title:row.title.slice(0,512),sourcePage:row.url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
    if(!await check())throw Error('TASK_CHANGED');
    onPageBound({entry:pageUrl,documentId});
+   await onCheckpoint({cards:structuredClone(cards),entry:pageUrl,documentId});
   }
   }catch(cause){
    const error=Error('LEARNED_PAGINATION_INTERRUPTED',{cause});
@@ -1254,7 +1256,11 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           const resultCurrent=async()=>await isCurrent()===true&&(!accepted||await accepted.isRuleCurrent()===true)&&await isCurrent()===true;
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
           let recoveredRead=false,finalPage={entry:uploadReceipt.resultUrl||entry,documentId:uploadReceipt.documentId};
-          const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent,{onRecovered:()=>{recoveredRead=true;},onPageBound:page=>{finalPage=page;}});
+          const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent,{onRecovered:()=>{recoveredRead=true;},onPageBound:page=>{finalPage=page;},onCheckpoint:async page=>{
+           if(!await resultCurrent())throw Error('TASK_CHANGED');
+           await bindSearchPage(tab.id,page.entry,page.documentId);
+           await options.onResult(engine,tab,{...page,isCurrent:resultCurrent,checkpoint:true},'partial');
+          }});
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
           report={cards,...finalPage,isCurrent:resultCurrent,recoveredRead};
         }
@@ -2112,9 +2118,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(galleryTabs.get(galleryTab.id)!==taskId)return;
       if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
       const count=report?.cards.length||0;
-      for(const image of report?.cards||[])appendUnmergedResult(collected,image,engine.id,collected.size);
+      for(const image of report?.cards||[])if(![...collected.values()].some(row=>row.engineId===engine.id&&row.url===image.url&&row.sourcePage===image.sourcePage))appendUnmergedResult(collected,image,engine.id,collected.size);
       engineStatuses[engine.id]={name:engine.name,count,status:count?"partial":status==="failed"?"failed":"partial",diagnosis:count?"LEARNED_PREVIEWS_ONLY":"MANUAL_REVIEW_REQUIRED",...(report?.recoveredRead&&count?{readRecovery:"same-document-double-read"}:{}),...(error?{error:String(error).slice(0,200)}:{})};
-      completed++;await publish(true).catch(e=>console.warn("CUSTOM_GALLERY_PROGRESS_FAILED",String(e?.message||e).slice(0,90)));
+      if(!report?.checkpoint)completed++;await publish(true).catch(e=>console.warn("CUSTOM_GALLERY_PROGRESS_FAILED",String(e?.message||e).slice(0,90)));
     }}).catch(error => {for(const e of customSnapshot)if(engineStatuses[e.id]?.status==="pending")engineStatuses[e.id]={name:e.name,count:0,status:"failed",diagnosis:"CUSTOM_SEARCH_INTERRUPTED"};return {results: [], error: error.message};}) : Promise.resolve(null);
 
   let completed = 0;

@@ -13,11 +13,17 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'gallery-hd-background.js': {
+        'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
+        'after': ('100644', '54b62c1d34685b08dacadf248b42bbcd92214e80'),
+        'test': 'tests/m148-photo-evidence-sync.cjs',
+        'test_blob': ('100644', 'e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe'),
+    },
     'tests/image-candidate-handoff.cjs': {
         'before': ('100644', 'bd2a67b572d2ea630111a0a5f51d9db7ce9fc82a'),
-        'after': ('100644', 'fbc0d92686862c8fb3784465bc1eff8618f9c26c'),
+        'after': ('100644', '1b38b381668484420871ea62ed68a0a6a6ae08af'),
         'test': 'tests/image-candidate-handoff.cjs',
-        'test_blob': ('100644', 'fbc0d92686862c8fb3784465bc1eff8618f9c26c'),
+        'test_blob': ('100644', '1b38b381668484420871ea62ed68a0a6a6ae08af'),
     },
     'tests/bml-workflow-v5-post-dom.py': {
         'before': ('100644', '9d9e6e7b215629f4424fe99a879c4f96887524bd'),
@@ -219,7 +225,7 @@ AUTHORIZED = {
     },
     'visual-v4/image-candidate-handoff.js': {
         'before': ('100644', 'dfe380aad04d44bbecc80d3b43d7b11ecc341ab0'),
-        'after': ('100644', '1ab08d3e364f18a6c9e56160e415dbee71eb7508'),
+        'after': ('100644', 'e9cb9f810d537823eff908d6815e20bc1b7a73f6'),
         'test': 'tests/main-v4-candidate-gallery-receipt-joint.cjs',
         'test_blob': ('100644', '8ca245493310fc66b9dbe2007da3325350194615'),
     },
@@ -417,7 +423,7 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', '1e3115714fada275e7ddf5f71fb47cbe04b88740'),
+        'after': ('100644', '73ae9567b22ca7ddbf10369efec30ff93c277c06'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '95e00534daa97a959e8a87004ab5d3826fb85747'),
     },
@@ -621,7 +627,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '92bc3ed80d3e555be44f6551143f7c28e62c3627'),
+        'after': ('100644', 'c70f6022332c8ee947f6b97e02e65bbc46559717'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },

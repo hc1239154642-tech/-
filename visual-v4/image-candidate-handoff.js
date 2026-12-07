@@ -144,6 +144,11 @@ function validManualContext(value,createdAt){
  return true;
 }
 function validByteObservation(value){
+ if(value&&Object.keys(value).length>3){
+  if(Object.keys(value).sort().join(',')!=='byteLength,candidateSha256,finalUrl,height,method,mimeType,previewSha256,width'||!Number.isSafeInteger(value.byteLength)||value.byteLength<1||value.byteLength>16777216||!/^image\/(png|jpeg|webp|gif|bmp|avif|tiff)$/.test(value.mimeType)||!int(value.width,1,100000)||!int(value.height,1,100000))return false;
+  try{if(imageUrl(value.finalUrl)!==value.finalUrl)return false;}catch{return false;}
+  const {byteLength,mimeType,finalUrl,width,height,...hashes}=value;return validByteObservation(hashes);
+ }
  return !!value&&Object.keys(value).sort().join(',')==='candidateSha256,method,previewSha256'&&value.method==='independent-double-read-sha256-v1'&&/^[a-f0-9]{64}$/.test(value.candidateSha256)&&/^[a-f0-9]{64}$/.test(value.previewSha256);
 }
 function recordKeys(row,keys){

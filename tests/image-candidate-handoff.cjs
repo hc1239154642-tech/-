@@ -25,6 +25,10 @@ function candidate(overrides={}){
  const session=memory(),local=memory();
  const byteObservation={method:'independent-double-read-sha256-v1',previewSha256:'a'.repeat(64),candidateSha256:'b'.repeat(64)};
  const byteRow=candidate({byteObservation});
+ const fullProof={...byteObservation,byteLength:1024,mimeType:'image/png',finalUrl:'https://images.stocksy.com/assets/photo-123.jpg',width:2400,height:1600};
+ const fullRow=candidate({byteObservation:fullProof});
+ A.deepEqual(fullRow.byteObservation,fullProof);
+ for(const delta of [{byteLength:0},{mimeType:'text/html'},{width:0},{finalUrl:'javascript:bad'}])A.throws(()=>candidate({byteObservation:{...fullProof,...delta}}));
  const byteSession=memory();
  const byteToken=await H.put(byteSession.storage,byteSession.locks,byteRow);
  A.deepEqual((await H.receive(byteSession.storage,byteToken)).byteObservation,byteObservation);
