@@ -859,6 +859,13 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 
 ## 2026-12-07｜本轮收束检查点
 
+### 最新回读补记
+
+- PR #100 已由用户授权合并，merge Commit `aa79f025ba479f08e0c2b7b7e000c3f79a777311`；运行源码检查点 `c73b93f8`。分页按已观察链接执行，同源文档绑定，逐页发布检查点；异常保留此前图库结果，停止导航重试。原图候选交接增加双读哈希、字节长度、MIME、最终 URL、解码尺寸观察证据；候选仍需独立审核，不自动授权规则或下载许可。
+- 回归执行器 `003e925f54abeb1cc8c785a5209aeffc45e02701`：`IMU_SOURCE=/tmp/jingsou-imu-exact.js python3 tools/with_alpha4_replay.py python3 tests/ad-full-original-regression.py`，323/323 PASS，0 missing。夹具 SHA-256 `b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c`；运行前校验，仅迁移读取路径，不修改断言。
+- 学习附件真实离线 Chromium DOM 已补跑通过；工作流 DOM 15/15。此结果替代下方历史环境阻断，不能作为 Windows 或真实网站验收。
+- CI Run 47733228748 已结束 FAILURE，失败步骤为最终语义继承和真实宿主证据准入。完整 CI 不是全绿，I01–I12、独立审查和 Windows 实机仍待验收。
+
 - 源码级集中回归：学习上传 65/65、规则产品化 50/50、八阶段工作流 48/48、工作流 DOM 15/15、资源工作台 DOM 27/27；集成保护检查 PASS。
 - 学习附件 DOM 因执行环境缺少 Playwright Chromium 未执行；该环境阻断不计为通过。
 - 本轮结论：源码与模拟门禁收束完成，但产品验收轮未完成。学习器图片分页连续采集、真实原图独立字节回读、真实 Chrome/MV3 重启、104 个正式引擎实站验证、I01–I12、三轮独立审查和 Windows 实机仍 OPEN。保持 Draft/TEST-ONLY，不生成正式安装包。
