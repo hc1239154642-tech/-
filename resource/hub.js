@@ -428,17 +428,20 @@ function finishAggregate(taskId,message,{terminal=false}={}){
  }
  aggregateRun.message=message;renderAggregate();
 }
-// Stop only the live dispatch owned by this view. Already verified batches
-// remain readable; in-flight external actions settle under their own fences.
+// Stop only the live operation owned by this view. Verified batches and
+// durable checkpoints remain readable; an in-flight atomic write must settle.
 function stopAggregateDispatch(run){
- if(!run||aggregateRun!==run||run.cancelRequested||!run.dispatching)return false;
+ if(!run||aggregateRun!==run||run.cancelRequested||(!run.dispatching&&!run.collecting))return false;
  run.cancelRequested=true;
  for(const target of run.targets)if(['waiting','searching'].includes(target.state)){
   target.state='cancelled';target.message='已请求停止后续派发';
   appendDiagnosticTransition(target,'cancelled',target.count,Date.now());
  }
- run.message='已请求停止后续搜索；保留已核验结果，正在等待执行中的请求安全结束。';
+ run.message=run.collecting?'已请求停止后续正式采集；已提交的保存操作将安全结束，保留已核验结果与待恢复记录。':'已请求停止后续搜索；保留已核验结果，正在等待执行中的请求安全结束。';
  renderAggregate();return true;
+}
+function checkAggregateCollection(run,taskId){
+ if(!run||run.taskId!==taskId||run.cancelRequested||!run.collecting)throw Error('聚合任务已停止或变化；未提交的采集不再继续');
 }
 function favoriteData(raw){
  if(raw===undefined)return [];
@@ -813,8 +816,8 @@ function currentDiagnosticRecovery(){
  return {...diagnosticRecoveryAvailability(action,{busy,starting:aggregateStarting,loaded,control:action?$(action):null}),action};
 }
 function syncDiagnosticRecovery(){
- const button=$('diagnosticRecover'),hint=$('diagnosticRecoveryHint');if(!button)return;
- const state=currentDiagnosticRecovery();button.disabled=!state.enabled;button.title=state.reason;if(hint)hint.textContent=state.reason;
+ const hint=$('diagnosticRecoveryHint'),state=currentDiagnosticRecovery();
+ for(const id of ['diagnosticRecover','aggregateRecover']){const button=$(id);if(button){button.disabled=!state.enabled;button.title=state.reason;}}if(hint)hint.textContent=state.reason;
 }
 // Record only observed transitions from the current in-memory aggregate. No
 // synthetic history, URL/query/body, or raw exception text in the export.
@@ -860,7 +863,7 @@ if($('siteRuleState'))$('siteRuleState').onchange=()=>{siteRulePage=0;renderSite
 if($('siteRuleRefresh'))$('siteRuleRefresh').onclick=renderSiteRuleList;
 document.querySelector('[data-workspace-tab="sites"]')?.addEventListener('click',renderSiteRuleList);
 if($('diagnosticRefresh'))$('diagnosticRefresh').onclick=()=>{renderDiagnosticDashboard();void renderHealth();};
-if($('diagnosticRecover'))$('diagnosticRecover').onclick=()=>{const state=currentDiagnosticRecovery();syncDiagnosticRecovery();if(!state.enabled)return status('未恢复：'+state.reason);$(state.action).click();};
+for(const id of ['diagnosticRecover','aggregateRecover'])if($(id))$(id).onclick=()=>{const state=currentDiagnosticRecovery();syncDiagnosticRecovery();if(!state.enabled)return status('未恢复：'+state.reason);$(state.action).click();};
 if($('diagnosticLearner'))$('diagnosticLearner').onclick=()=>$('openRecoveryLearner')?.click();
 if($('diagnosticExport'))$('diagnosticExport').onclick=()=>{const out=$('diagnosticExportStatus');try{
  const envelope=diagnosticSnapshot(aggregateRun,chrome.runtime.getManifest().version,Date.now());
@@ -873,7 +876,7 @@ function renderAggregate(){
  const list=$('aggregateCards');if(!list||!aggregateRun)return;
  if($('aggregateArchive'))$('aggregateArchive').disabled=!collection||collection.searchTaskId!==aggregateRun.taskId;
  if($('aggregateRefresh'))$('aggregateRefresh').disabled=false;
- if($('aggregateStop')){$('aggregateStop').disabled=!aggregateRun.dispatching||aggregateRun.cancelRequested===true;$('aggregateStop').title=$('aggregateStop').disabled?'当前没有可停止的搜索派发（正式采集恢复请使用原任务入口）':'停止本次后续派发，保留已核验结果';}
+ if($('aggregateStop')){$('aggregateStop').disabled=(!aggregateRun.dispatching&&!aggregateRun.collecting)||aggregateRun.cancelRequested===true;$('aggregateStop').title=$('aggregateStop').disabled?'当前没有可停止的聚合操作':'停止本次后续派发或采集，保留已核验结果';}
  const select=$('aggregateSource'),prior=select.value;
  select.replaceChildren(elem('option','全部网站'));select.firstChild.value='all';
  for(const target of aggregateRun.targets){const o=elem('option',target.title);o.value=target.id;select.append(o);}select.value=aggregateRun.targets.some(t=>t.id===prior)?prior:'all';
@@ -942,15 +945,22 @@ async function startAggregateSearch(){
   const outcome=await openSearches(false,{aggregate:true,confirmed:true});
   if(!outcome||aggregateRun?.taskId!==outcome.taskId||outcome.stopped||aggregateRun.cancelRequested)return;
   if(outcome.canCollect&&activeBookmarkSearch?.searchTaskId===outcome.taskId){
+   const run=aggregateRun;run.collecting=true;
    finishAggregate(outcome.taskId,'原生样本已核验，正在保存正式采集结果…');
-   await collectResources(false,{auto:true,expectedTaskId:outcome.taskId});
+   try{await collectResources(false,{auto:true,expectedTaskId:outcome.taskId});}finally{run.collecting=false;}
+   if(aggregateRun!==run)return;
+   if(run.cancelRequested){
+    if(collection?.searchTaskId===outcome.taskId){for(const b of collection.batches){const target=run.targets.find(t=>t.id===b.siteId);if(target){target.state='saved';target.count=b.items.length;run.batches.set(b.siteId,b);appendDiagnosticTransition(target,'saved',target.count,Date.now());}}run.message='已停止后续操作；原子保存已经完成，请核对正式采集结果。';}
+    else run.message='已停止后续正式采集；保留已核验结果。'+(pendingTask?.searchTaskId===outcome.taskId?'本次任务已留恢复记录。':'尚未确认正式保存。');
+    renderAggregate();return;
+   }
    if(collection?.searchTaskId===outcome.taskId){
     for(const b of collection.batches)updateAggregate(outcome.taskId,b.siteId,'saved',b.items);
     finishAggregate(outcome.taskId,'正式采集已保存 '+collection.batches.length+' 站。'+(aggregateRun?.previewNote||''));
    }else finishAggregate(outcome.taskId,'原生样本可查看，但正式采集尚未确认保存。'+$('status').textContent);
   }else finishAggregate(outcome.taskId,'搜索已结束。请查看各站状态；定向预览不冒充正式采集。'+(aggregateRun?.previewNote||''));
  }catch(e){status('聚合搜索未确认：'+e.message);if(aggregateRun&&aggregateRun!==priorAggregate)finishAggregate(aggregateRun.taskId,$('status').textContent,{terminal:true});}
- finally{aggregateStarting=false;}
+ finally{aggregateStarting=false;syncDiagnosticRecovery();}
 }
 if($('startAggregateSearch'))$('startAggregateSearch').onclick=startAggregateSearch;
 for(const [button,mode,input] of [['resourceReverseReference','reverse','resourceReferenceImage'],['resourceKeywordReference','keyword','resourceReferenceImage'],['aggregateReverseReference','reverse','aggregateReferenceImage'],['aggregateKeywordReference','keyword','aggregateReferenceImage']])if($(button))$(button).onclick=()=>openResourceReference(mode,input);
@@ -1862,7 +1872,7 @@ async function executeTask(checkpoint,rows,scrolling,resume,formal=null,verified
  // Fully staged tasks have no network work: commit only the durable snapshot.
  if(!rows.length)return executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples,checkInputs);
  status('等待公共网络任务槽位；未开始采集');
- return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:collection',()=>executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples,checkInputs),{current:async()=>loaded&&snapshotKnown&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot)&&same(await readPending(),resume?checkpoint:null)});
+ return JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:collection',()=>executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal,verifiedSamples,checkInputs),{current:async()=>{try{checkInputs?.();return loaded&&snapshotKnown&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot)&&same(await readPending(),resume?checkpoint:null);}catch{return false;}}});
 }
 async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,verifiedSamples=null,checkInputs=null){
  // The collection lock serializes tasks across resource windows. The data lock
@@ -1897,23 +1907,24 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,
     await check();
    });
    rows=[];
-  }else await writePending(null,checkpoint);
+  }else await writePending(null,checkpoint,checkInputs);
   const priorCount=checkpoint.mode==='retry'?(collection?.batches.length||0):0;
   let healthFailures=0;for(const row of rows){checkInputs?.();let outcome,diagnostic=null;try{const check=()=>{checkInputs?.();return collectionWorkflowCheck(row,checkpoint.query,row.workflow);},verified=verifiedSamples?.[row.id]||null,pageSamples=row.pages.length>1?[]:null;const batch=await collectSite(row,scrolling,check,verified,pageSamples),verifiedImages=new Map();if(row.rule.publisherImageLimit){const urls=[...new Set(batch.items.map(item=>item.url))].slice(0,row.rule.publisherImageLimit);for(const url of urls)verifiedImages.set(url,await readPublisherImage(url,check));batch.items=batch.items.map(item=>verifiedImages.has(item.url)?{...item,publisherImage:verifiedImages.get(item.url).record}:item);}if(verified?.searchReceiptProof)await verified.searchReceiptProof.recheck();if(pageSamples){await recheckRulePages(pageSamples,row.rule,check);if(row.rule.pagination?.nextSelector)for(let i=1;i<pageSamples.length;i++)await checkNextPageLink(pageSamples[i-1],pageSamples[i].url,row.rule,check);}for(const image of verifiedImages.values())await image.recheck();outcome={id:row.id,batch};}catch(e){diagnostic=e?.ruleHealth??null;outcome={id:row.id,error:(row.title+': '+(e?.message||String(e))).slice(0,1024)};}
    checkInputs?.();
-   const next=ResourceCatalog.task({...checkpoint,completed:[...checkpoint.completed,outcome]});await writePending(checkpoint,next);checkpoint=next;
+   const next=ResourceCatalog.task({...checkpoint,completed:[...checkpoint.completed,outcome]});await writePending(checkpoint,next,checkInputs);checkpoint=next;
    try{const plan=checkpoint.plan.find(p=>p.id===row.id);await saveHealth({siteId:row.id,origin:new URL(plan.url).origin,ruleKey:plan.ruleKey,at:Date.now(),state:outcome.batch?'collected':diagnostic?.status||'unverified-failure',diagnostic});}catch{healthFailures++;}
   }
+  checkInputs?.();
   if(checkpoint.completed.length!==checkpoint.plan.length)throw Error('任务仍有未处理站点');
   const batches=checkpoint.completed.filter(o=>o.batch).map(o=>o.batch),errors=checkpoint.completed.filter(o=>o.error!==undefined).map(o=>o.error),successes=batches.length-priorCount;let collectionHistorySaved=null;
   const bookmarkReceipt=bookmarkCollectionReceiptForTask(checkpoint);
-  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan,...(checkpoint.searchTaskId?{searchTaskId:checkpoint.searchTaskId}:{})});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;const verifySources=async()=>{for(const batch of batches){const planned=checkpoint.plan.find(p=>p.id===batch.siteId);await collectionWorkflowCheck(planned,checkpoint.query,JSON.parse(planned.ruleKey).workflow??null);}};
+  if(successes>0){const next=ResourceCatalog.restore({query:checkpoint.query,requested:checkpoint.plan.length,batches,errors,createdAt:new Date().toISOString(),plan:checkpoint.plan,...(checkpoint.searchTaskId?{searchTaskId:checkpoint.searchTaskId}:{})});if(!next)throw Error('采集快照校验失败');ResourceCatalog.library({tree,rules,collectRules,collection:next},ResourceHub,ResourceCollector);const autoArchive=!!$('autoHistory')?.checked;const verifySources=async()=>{for(const batch of batches){const planned=checkpoint.plan.find(p=>p.id===batch.siteId);await collectionWorkflowCheck(planned,checkpoint.query,JSON.parse(planned.ruleKey).workflow??null);checkInputs?.();}};
    const save=()=>commit({tree,rules,collectRules,collection:next},checkpoint,false,autoArchive,null,verifySources,bookmarkReceipt);
    // Match the deployment lock order: workflow journal -> experience -> hub.
    // Hold the source locks through the final write, not only the last read.
    if(globalThis.ResourceAdaptive)await navigator.locks.request(ResourceAdaptive.WORKFLOW_JOURNAL_KEY,()=>navigator.locks.request(ResourceAdaptive.KEY,save));else await save();collection=next;catalog=ResourceCatalog.aggregate(next.batches);showContext();renderCatalog();if(autoArchive)await drainHistory();
 }
-  else await writePending(checkpoint,null,null,bookmarkReceipt);
+  else await writePending(checkpoint,null,checkInputs,bookmarkReceipt);
   if(checkpoint.searchTaskId){try{const receipt=await drainBookmarkCollectionReceipt(chrome.storage.local,message=>chrome.runtime.sendMessage(message),navigator.locks,BOOKMARK_RECEIPT);collectionHistorySaved=receipt.status==='delivered';}catch{collectionHistorySaved=false;}}
   status('本次读取 '+successes+'/'+(checkpoint.plan.length-priorCount)+' 站；'+(successes?'已保存本次结果 '+catalog.length+' 条':'未替换旧结果')+'；'+errors.join('；')+(healthFailures?'；'+healthFailures+' 条诊断历史未确认保存':'')+(collectionHistorySaved===false?(successes?'；资源已保存，但搜索历史的 collected 状态回写未确认':'；本次未产生成功资源批次，搜索历史的失败状态回写未确认'):'')+(collectionHistorySaved===true?'；搜索历史已回写独立 collected 状态':''));
   await renderHealth();
@@ -1954,6 +1965,7 @@ async function collectResources(retry=false,{auto=false,expectedTaskId=null}={})
  if(pendingTask!==null)return status('存在未完成采集，请先恢复或放弃');
  const query=$('keyword').value,scrolling=$('scrollCollect').checked,initialSelection=[...selected];
  const checkInputs=()=>{
+  if(expectedTaskId)checkAggregateCollection(aggregateRun,expectedTaskId);
   if($('keyword').value!==query||$('scrollCollect').checked!==scrolling||!same([...selected],initialSelection))throw Error('采集参数已变化，请重新发起');
  };
  let selection=new Set(initialSelection),prior=collection,bookmarkContext=null,verifiedSamples=null;

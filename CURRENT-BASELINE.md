@@ -10,3 +10,5 @@
 
 
 - R2 内部源码检查点：`cfec24612a5cd577e14e8f346d0b49c4c2c74fac` 已修 TR 空采集文档锁与 Pinterest 无进展等待；本次进一步接通 TR 正式 live/retry 自适应等待。完整 CI、宿主与独立验收尚未核销，精确 HEAD 以 PR #102 实时回读为准。
+
+- R2 当前批次继续：`e26d2b0aebaa3b8eb7e4384ec3b707ae9a4ac9dd` [Run47790269779](https://github.com/hc1239154642-tech/-/actions/runs/47790269779) CJS323/323、开发步骤通过，最终准入失败；后续 `2b71d2bae8fc46eb589922a805ea4f82c2994d54` [Run47791033133](https://github.com/hc1239154642-tech/-/actions/runs/47791033133) CJS门禁失败，具体用例日志待回读。以实时PR HEAD为唯一源码身份，不发布中间包。
