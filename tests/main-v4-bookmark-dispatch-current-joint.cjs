@@ -673,3 +673,21 @@ function exerciseGoogleEmptyChallenge(src,A){
  return cases.length;
 }
 console.log('PASS challenge cannot authorize explicit empty',exerciseGoogleEmptyChallenge(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')));
+
+
+async function exerciseConfirmedEmptyClose(src,A,URLClass=URL){
+ const a=src.indexOf('async function closeConfirmedEmptyGoogle('),b=src.indexOf('function aggregateTypeMatches(',a);
+ const close=new Function('extractGoogleSiteLinks','URL',src.slice(a,b)+'\nreturn closeConfirmedEmptyGoogle;')(()=>{},URLClass);
+ const tab={id:17,windowId:2},receipt={tabId:17,documentId:'doc',url:'https://www.google.com/search?q=tree'},site={url:'https://example.com/'};
+ const cases=['valid','disabled','wrong-tab','activated','active','pinned','audible','discarded','pending','wrong-url','wrong-window','wrong-document','not-empty','challenge','cancelled','late-activated','late-navigation','remove-failed'];
+ for(const mode of cases){
+  let reads=0,removes=0,activated=mode==='activated';
+  const live={...tab,url:receipt.url,status:'complete',active:false,pinned:false,audible:false,discarded:false};
+  const chromeApi={tabs:{get:async()=>{reads++;return {...live,...(mode==='active'?{active:true}:mode==='pinned'?{pinned:true}:mode==='audible'?{audible:true}:mode==='discarded'?{discarded:true}:mode==='pending'?{pendingUrl:receipt.url}:mode==='wrong-url'||mode==='late-navigation'&&reads>1?{url:'https://example.com/'}:mode==='wrong-window'?{windowId:3}:{})}},remove:async()=>{removes++;if(mode==='remove-failed')throw Error('gone')}}};
+  const collector={executeBound:async(_c,_id,_u,_f,_args,opt)=>{await opt.beforeAction();if(mode==='challenge')throw Error('challenge');if(mode==='late-activated')activated=true;return {documentId:mode==='wrong-document'?'new':'doc',result:mode==='not-empty'?[]:{explicitNoResults:true}}}};
+  const out=await close({tab,receipt:mode==='wrong-tab'?{...receipt,tabId:18}:receipt,site,enabled:mode!=='disabled',wasActivated:()=>activated,checkCurrent:()=>{if(mode==='cancelled')throw Error('cancelled')},chromeApi,collector});
+  A.equal(out,mode==='valid');A.equal(removes,['valid','remove-failed'].includes(mode)?1:0);
+ }
+ return cases.length;
+}
+exerciseConfirmedEmptyClose(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')).then(n=>console.log('PASS opt-in owned confirmed-empty cleanup',n)).catch(e=>{console.error(e);process.exitCode=1});

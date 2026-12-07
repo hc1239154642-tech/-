@@ -399,6 +399,22 @@ async function readGoogleSitePreview(tabId,row,site,checkCurrent,{wait=ms=>new P
  }
  throw Error('定向结果页面未就绪');
 }
+async function closeConfirmedEmptyGoogle({tab,receipt,site,enabled=false,wasActivated=()=>true,checkCurrent,chromeApi=chrome,collector=ResourceCollector}={}){
+ if(!enabled||!tab||!receipt||tab.id!==receipt.tabId||!Number.isInteger(tab.id)||!Number.isInteger(tab.windowId)||!receipt.documentId||!site?.url||wasActivated())return false;
+ const current=async()=>{checkCurrent();if(wasActivated())throw Error('页面已被用户使用');return true;};
+ const safe=live=>live?.id===tab.id&&live.windowId===tab.windowId&&live.url===receipt.url&&live.status==='complete'&&!live.pendingUrl&&live.active===false&&!live.pinned&&!live.audible&&!live.discarded;
+ try{
+  await current();
+  if(!safe(await chromeApi.tabs.get(tab.id)))return false;
+  const proof=await collector.executeBound(chromeApi,tab.id,receipt.url,extractGoogleSiteLinks,[receipt.url,new URL(site.url).origin],{documentId:receipt.documentId,beforeAction:current});
+  if(proof.documentId!==receipt.documentId||proof.result?.explicitNoResults!==true)return false;
+  await current();
+  if(!safe(await chromeApi.tabs.get(tab.id))||wasActivated())return false;
+  checkCurrent();
+  await chromeApi.tabs.remove(tab.id);
+  return true;
+ }catch{return false;}
+}
 function aggregateTypeMatches(item,type){
  const formats=(item.sources||[]).map(s=>String(s.metadata?.format||'').toUpperCase());
  return type==='all'||type==='pdf'&&formats.includes('PDF')||type==='article'&&['paper','other'].includes(item.type)&&!formats.includes('PDF')||item.type===type;
@@ -1165,12 +1181,13 @@ async function startAggregateSearch(){
   if(!ResourceSearchScope.validateSnapshot(searchPlan,query,searchSelectionKey(),searchPlanQuery,searchPlanSelection)){const plan=makePlan();if(!plan)return;renderSearchPlan(plan);}
   const rows=ResourceSearchScope.selectedRows(searchPlan,searchTargets);
   if(!rows.length||rows.length>ResourceBookmarkDispatch.MAX_TARGETS)return status('请选择1至30个可搜索网站');
-  const snapshotKey=JSON.stringify([query,searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets),rows]);
+  const closeConfirmedEmpty=$('closeConfirmedEmptyGoogle')?.checked===true;
+  const snapshotKey=JSON.stringify([query,searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets),rows,closeConfirmedEmpty]);
   if(!confirm('搜索 '+rows.length+' 站（每10站分批、共享两槽）并显示聚合结果？原生正式规则将采集；Google 定向仅读取公开同源链接预览；历史开启时保存可回读的链接快照。'))return;
   const origins=[...new Set(rows.map(row=>new URL(row.url).origin+'/*'))];
   if(!await chrome.permissions.request({origins}))return status('未授权本次搜索结果读取');
-  if(snapshotKey!==JSON.stringify([$('keyword').value,searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets),ResourceSearchScope.selectedRows(searchPlan,searchTargets)]))return status('搜索范围已变化，请重新发起');
-  const outcome=await openSearches(false,{aggregate:true,confirmed:true});
+  if(snapshotKey!==JSON.stringify([$('keyword').value,searchSelectionKey(),ResourceSearchScope.selectionKey(searchTargets),ResourceSearchScope.selectedRows(searchPlan,searchTargets),$('closeConfirmedEmptyGoogle')?.checked===true]))return status('搜索范围已变化，请重新发起');
+  const outcome=await openSearches(false,{aggregate:true,confirmed:true,closeConfirmedEmpty});
   if(!outcome||aggregateRun?.taskId!==outcome.taskId||outcome.stopped||aggregateRun.cancelRequested)return;
   if(outcome.canCollect&&activeBookmarkSearch?.searchTaskId===outcome.taskId){
    const run=aggregateRun;run.collecting=true;
@@ -1509,7 +1526,7 @@ if($('previewDeleteScope'))$('previewDeleteScope').onchange=updatePreviewSelecti
 if($('previewDeleteTasks'))$('previewDeleteTasks').onclick=removeSelectedPreviewHistory;
 document.querySelector('[data-workspace-tab="history"]')?.addEventListener('click',()=>{if(loaded&&!busy)void refreshHistoryTaskRows();});
 
-async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){
+async function openSearches(recover=false,{aggregate=false,confirmed=false,closeConfirmedEmpty=false}={}){
  if(busy||!loaded)return status('请等待初始化或保存');
  const query=$('keyword').value;
  let plan,rows;
@@ -1566,12 +1583,25 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){
     if(!row)throw Error('目标网站已失效');
     if(aggregate)updateAggregate(dispatch.searchTaskId,target.id,'searching');
     if(target.searchMode==='google-site'){
-     const tab=await chrome.tabs.create({url:row.url,active:false});
-     if(aggregate){
-      try{const site=ResourceHub.flatten(tree).find(n=>n.id===row.id);const items=await readGoogleSitePreview(tab.id,row,site,assertCurrent,{onBound:binding=>{if(aggregateRun?.taskId===dispatch.searchTaskId)aggregateRun.bindings.set(target.id,{...binding,searchMode:'google-site'});}});assertCurrent();previews.set(target.id,{items});}
-      catch(e){assertCurrent();previews.set(target.id,{error:String(e.message||e).slice(0,180)});}
-     }
-     return {dispatchStatus:'opened',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,tabId:tab.id,searchMode:'google-site'};
+     const activated=new Set(),track=info=>activated.add(info.tabId);
+     const tracking=aggregate&&closeConfirmedEmpty&&!!chrome.tabs.onActivated?.addListener&&!!chrome.tabs.onActivated?.removeListener;
+     if(tracking)chrome.tabs.onActivated.addListener(track);
+     try{
+      const tab=await chrome.tabs.create({url:row.url,active:false});
+      if(aggregate){
+       try{
+        const site=ResourceHub.flatten(tree).find(n=>n.id===row.id);
+        const items=await readGoogleSitePreview(tab.id,row,site,assertCurrent,{onBound:binding=>{if(aggregateRun?.taskId===dispatch.searchTaskId)aggregateRun.bindings.set(target.id,{...binding,searchMode:'google-site'});}});
+        assertCurrent();
+        const receipt=aggregateRun?.taskId===dispatch.searchTaskId?aggregateRun.bindings.get(target.id):null;
+        const closed=items.length===0&&tracking&&await closeConfirmedEmptyGoogle({tab,receipt,site,enabled:true,wasActivated:()=>activated.has(tab.id),checkCurrent:assertCurrent});
+        assertCurrent();
+        if(closed&&aggregateRun?.taskId===dispatch.searchTaskId)aggregateRun.bindings.delete(target.id);
+        previews.set(target.id,{items,...(closed?{error:'已确认搜索无结果；按本次设置关闭后台定向页'}:{})});
+       }catch(e){assertCurrent();previews.set(target.id,{error:String(e.message||e).slice(0,180)});}
+      }
+      return {dispatchStatus:'opened',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,tabId:tab.id,searchMode:'google-site'};
+     }finally{if(tracking)chrome.tabs.onActivated.removeListener(track);}
     }
     const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
     assertCurrent();
