@@ -75,19 +75,19 @@ async function exerciseAggregatePreview(src){
  const expected='https://www.google.com/search?q=site%3Aexample.com+garden',origin='https://example.com';
  const item=(url,title)=>({url,title,type:'other',identifier:'',cover:null});
  const good=item(origin+'/a','A'),foreign=item('https://other.com/b','B'),changed=item(origin+'/a','Changed');
- for(const mode of ['stable','changed-content','wrong-origin','wrong-document','permission','wrong-query','pending','cancelled']){
+ for(const mode of ['stable','explicit-empty','one-empty','changed-content','wrong-origin','wrong-document','permission','wrong-query','pending','cancelled']){
   let reads=0,permission=true,current=true;
   const chrome={tabs:{get:async id=>({id,url:mode==='wrong-query'?expected+'x':expected,status:'complete',...(mode==='pending'?{pendingUrl:'https://example.com/'}:{})})},permissions:{contains:async()=>permission}};
   if(mode==='permission')permission=false;if(mode==='cancelled')current=false;
   const ResourceCollector={executeBound:async(_chrome,_id,_url,_fn,_args,opts)=>{
    await opts.beforeAction();reads++;
-   const result=mode==='wrong-origin'?[foreign]:mode==='changed-content'&&reads===2?[changed]:[good,foreign];
+   const result=mode==='explicit-empty'||(mode==='one-empty'&&reads===1)?{explicitNoResults:true}:mode==='wrong-origin'?[foreign]:mode==='changed-content'&&reads===2?[changed]:[good,foreign];
    return {documentId:mode==='wrong-document'&&reads===2?'doc2':'doc1',result};
   }};
   const env={URL,chrome,ResourceCollector,ResourceBookmarkDispatch:Dispatch,assertBase:async()=>{}};
   const api=new Function(...Object.keys(env),src.slice(begin,end)+'\nreturn {readGoogleSitePreview,aggregateSiteRoute};')(...Object.values(env));
   const run=()=>api.readGoogleSitePreview(7,{url:expected},{url:origin+'/',disabled:false},()=>{if(!current)throw Error('stale')});
-  if(mode==='stable'){A.deepEqual(await run(),[good]);A.equal(reads,2);}
+  if(mode==='stable'){A.deepEqual(await run(),[good]);A.equal(reads,2);}else if(mode==='explicit-empty'){A.deepEqual(await run(),[]);A.equal(reads,2);}
   else await A.rejects(run);
   console.log('PASS aggregate preview',mode);
  }
@@ -410,3 +410,21 @@ function exerciseScopedSiteLearning(hub,learner,A,URL,URLSearchParams){
 }
 
 exerciseScopedSiteLearning(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),fs.readFileSync(path.join(__dirname,'..','resource/learner.js'),'utf8'),require('node:assert/strict'),URL,URLSearchParams);
+
+
+function exerciseR2TerminalAndPage(src,A){
+ const a=src.indexOf('function finishAggregate('),b=src.indexOf('function favoriteData(',a);
+ const run={taskId:'r2',targets:[{state:'waiting',count:0},{state:'searching',count:2},{state:'preview',count:4}]};
+ const events=[];let renders=0;
+ const finish=new Function('aggregateRun','appendDiagnosticTransition','renderAggregate',src.slice(a,b)+'\nreturn finishAggregate;')(run,(t,s,c)=>events.push([s,c]),()=>renders++);
+ finish('other','no',{terminal:true});A.equal(renders,0);
+ finish('r2','progress');A.equal(run.targets[0].state,'waiting');
+ finish('r2','failed',{terminal:true});A.deepEqual(run.targets.map(t=>t.state),['failed','failed','preview']);A.equal(run.targets[1].count,2);A.deepEqual(events,[['failed',0],['failed',2]]);
+ const i=src.indexOf('function siteRulePageWindow('),j=src.indexOf('function renderSiteRuleList(',i);
+ const page=new Function(src.slice(i,j)+'\nreturn siteRulePageWindow;')();
+ A.deepEqual(page(13896,69),{pages:70,index:69,start:13800,end:13896});
+ A.deepEqual(page(3,69),{pages:1,index:0,start:0,end:3});A.deepEqual(page(0,5),{pages:1,index:0,start:0,end:0});
+ console.log('PASS R2 terminal history failure and bounded full rule paging');
+}
+
+exerciseR2TerminalAndPage(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('node:assert/strict'));

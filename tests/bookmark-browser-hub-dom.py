@@ -158,6 +158,9 @@ with sync_playwright() as p:
  ck('已选 1 项' in page.locator('#historySelectionCount').inner_text(),'history selection captures original task')
  page.locator('#historyClearSelection').click()
  ck(page.locator('#historyDeleteTasks').is_disabled(),'empty deletion selection disabled')
+ # R2 terminal history admission failure.
+ page.evaluate("""()=>{beginAggregate({searchTaskId:'r2-terminal-test',query:'garden',targets:[{id:'a',title:'A',searchMode:'google-site'},{id:'b',title:'B',searchMode:'native'}]});finishAggregate('r2-terminal-test','history admission failed',{terminal:true});}""")
+ ck(page.locator('#aggregateSiteStatus [data-state=failed]').count()==2 and '正在等待' not in page.locator('#aggregateEmpty').inner_text(),'history admission failure terminates all waiting targets')
  # Rule overview and diagnostic dashboard retain actual data from existing stores.
  page.locator('#toggleAdvancedMode').click() if page.locator('#toggleAdvancedMode').get_attribute('aria-pressed')=='false' else None
  page.locator('[data-workspace-tab="sites"]').click()
@@ -165,6 +168,8 @@ with sync_playwright() as p:
  ck(page.locator('#siteRuleList th').filter(has_text='封面（非原图）').count()==1,'cover configuration is not presented as original-image verification')
  ck(page.locator('#siteRuleList th').filter(has_text='来源图核验配置').count()==1,'publisher image configuration separate from cover')
  ck(page.locator('#siteRuleList .site-rule-actions').count()>0,'site rule controls stay in a grouped operation area')
+ ck(page.locator('#siteRuleList .site-rule-menu[open]').count()==0,'rule action groups are compact by default')
+ ck(page.locator('#siteRuleList th').first.evaluate("e=>e.getBoundingClientRect().width/e.closest('table').getBoundingClientRect().width<0.4"),'rule name column consumes less than forty percent')
  # The earlier conflict-audit fixture intentionally mutates in-memory rules/collection
  # without persistence. Restore the real saved baseline through the same validator
  # as initialization, rather than disabling the production stale-snapshot fence.
@@ -172,10 +177,12 @@ with sync_playwright() as p:
  ck(page.evaluate('loaded&&!busy&&same(snapshot,fixture.resourceHubAlphaV1)'),'site learning fixture restores authoritative stored baseline')
  # Simulate another window changing persisted state; refusal must precede tab creation.
  page.evaluate("""()=>{window.siteLearningSaved=structuredClone(fixture.resourceHubAlphaV1);fixture.resourceHubAlphaV1.tree[0].title+=' external';}""")
+ page.locator('#siteRuleList tr').filter(has_text='a.example').first.locator('.site-rule-menu summary').click()
  page.locator('#siteRuleList tr').filter(has_text='a.example').first.get_by_role('button',name='学习本站',exact=True).click()
  page.wait_for_function("document.querySelector('#siteRuleStatus').textContent.includes('资源库已在其他窗口修改')",timeout=5000)
  ck(page.evaluate('siteLearningTabs.length===0'),'stale storage refuses site learning handoff')
  page.evaluate("()=>{fixture.resourceHubAlphaV1=siteLearningSaved;renderSiteRuleList()}")
+ page.locator('#siteRuleList tr').filter(has_text='a.example').first.locator('.site-rule-menu summary').click()
  page.locator('#siteRuleList tr').filter(has_text='a.example').first.get_by_role('button',name='学习本站',exact=True).click()
  try:
   page.wait_for_function('siteLearningTabs.length===1',timeout=5000)

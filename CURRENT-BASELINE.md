@@ -5,6 +5,6 @@
 - main `c96974d8703c285e40ed97ff960b95d31dddfc03`，当前活动 [PR #102](https://github.com/hc1239154642-tech/-/pull/102)，开发分支 `fix/v4-host-feedback-20261207`，Draft。
 - 上轮统一测试包：JingSou-V4.0.0.28-HOST-TEST-5949affc.zip；源码 `5949affcb91c4cb60da2be03b8a6c197cd7c7c39`，构建 `464108fbb9ace845f9a10aba8cdfa94de8961cbd`，Tree `92276aeacfab7b2f903ec592198bb01306d3a335`，SHA256 `e4ce9fcd130462a49ec4def82e548793c5224c88c0541322588cb61c0fb01aec`，[原CI产物](https://github.com/hc1239154642-tech/-/actions/runs/47775573267/artifacts/16040436459)。仅测试基线，不冒充新整改产物。
 - 当前唯一开发清单：[活动验收台账第0节](docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md#0-唯一动态-bug--开发任务状态表新会话先读)，HOST-R2-01–14（9 P0、5 P1）；旧22项清单已按用户要求退出活动执行队列，[历史冻结记录](https://github.com/hc1239154642-tech/-/blob/0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba/docs/ACTIVE-ACCEPTANCE-001-012-2026-12-06.md)，不继承旧完成率。七UI/正式准入独立保留。
-- 读取前文档HEAD `0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba` / Tree `6e939982a695388be71506d067e12c3066b38b55`，[Run47776461575](https://github.com/hc1239154642-tech/-/actions/runs/47776461575) Steps4–24 success、Step25 failure；本轮只更新MD，尚未修复实机BUG或构建新包。每次继续先实时回读Git/CI，按当前14项原行更新。
+- 读取前文档HEAD `0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba` / Tree `6e939982a695388be71506d067e12c3066b38b55`，[Run47776461575](https://github.com/hc1239154642-tech/-/actions/runs/47776461575) Steps4–24 success、Step25 failure；R2首轮已局部修改聚合终态、明确无结果识别、书签及规则表布局/分页；新完整CI与实机尚未验收，未构建新包。每次继续先实时回读Git/CI，按当前14项原行更新；上一文档HEAD 7da730fe Run47781877108 Steps4–24 success、Step25 failure，不继承至新源码。
 - Windows实机已收到失败反馈，最终视觉、独立审查及正式发布仍未通过。
 
