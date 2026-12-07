@@ -60,9 +60,9 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
     if(current.some(item=>item?.searchTaskId===taskId)){if(options.batch===true)throw Error('BATCH_HISTORY_CREATE_CONFLICT');return false;}
     const next=[record,...current].slice(0,30);
     try{await chrome.storage.local.set({searchHistory:next});}catch(e){if(reportAdmission)throw Error('BOOKMARK_HISTORY_WRITE_FAILED');throw e;}
-    const verify=await chrome.storage.local.get('searchHistory');
+    let verify;try{verify=await chrome.storage.local.get('searchHistory');}catch(e){if(reportAdmission)throw Error('BOOKMARK_HISTORY_READBACK_FAILED');throw e;}
     const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v);
-    if(!Array.isArray(verify.searchHistory)||(options.batch===true?canonical(verify.searchHistory)!==canonical(next):JSON.stringify(verify.searchHistory)!==JSON.stringify(next))){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_NOT_CONFIRMED");if(reportAdmission)throw Error("BOOKMARK_HISTORY_CREATE_NOT_CONFIRMED");return false;}
+    if(!Array.isArray(verify?.searchHistory)||((options.batch===true||bookmarkSearch)?canonical(verify.searchHistory)!==canonical(next):JSON.stringify(verify.searchHistory)!==JSON.stringify(next))){if(options.batch===true)throw Error("BATCH_HISTORY_CREATE_NOT_CONFIRMED");if(reportAdmission)throw Error("BOOKMARK_HISTORY_CREATE_NOT_CONFIRMED");return false;}
     return true;
   });
 }

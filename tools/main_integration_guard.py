@@ -147,9 +147,9 @@ AUTHORIZED = {
     },
     'tests/m153-bookmark-history-admission.cjs': {
         'before': ('100644', '45e5ed6cf4d7c9e317c510cea2881508814a97c3'),
-        'after': ('100644', '08b2ef55bb1607b2d7e8e020afdf90f482605fa1'),
+        'after': ('100644', '656cb8657dfd934d07e688209b084b366c596b8d'),
         'test': 'tests/m153-bookmark-history-admission.cjs',
-        'test_blob': ('100644', '08b2ef55bb1607b2d7e8e020afdf90f482605fa1'),
+        'test_blob': ('100644', '656cb8657dfd934d07e688209b084b366c596b8d'),
     },
     'tests/m153-bookmark-collection-history.cjs': {
         'before': ('100644', '0aecb5ba2061ffa6ed4094bb9b47b2513d473d11'),
@@ -711,7 +711,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '8124d0c84d3d040af43c95632febb2935660405d'),
+        'after': ('100644', '42af561868d2ca3b6d133279acb07610816da549'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
