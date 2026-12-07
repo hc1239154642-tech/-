@@ -1146,6 +1146,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
+  if (message.type === "downloadResourcePdf") {
+    if(_sender.url?.split("?")[0]!==chrome.runtime.getURL("resource/hub.html")){sendResponse({ok:false,error:"RESOURCE_DOWNLOAD_SENDER_INVALID"});return;}
+    downloadResourcePdf(message.url).then(result=>sendResponse({ok:true,...result}),error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+  }
   if (message.type === "downloadImages") {
     downloadImages(message.images || message.urls || [])
       .then((result) => sendResponse({ ok: true, ...result }))
@@ -5823,6 +5827,54 @@ async function downloadImages(entries) {
   await Promise.all(Array.from({ length: concurrency }, async () => { while (nextIndex < items.length) { const index = nextIndex++; await downloadOne(items[index], index); } }));
   // queued means Chrome accepted a download request, not that bytes were saved.
   return { count:queued, queued, failed, failureReasons, skippedDuplicates };
+}
+
+// Direct PDF resources use their own bounded byte path, never image conversion.
+function directPdfUrl(raw){
+ if(typeof raw!=='string'||raw.length>8192||ResourceBookmarkDispatch.safeTargetUrl(raw)!==raw)return null;
+ const url=new URL(raw);
+ return url.protocol==='https:'&&!url.port&&!url.hash&&/\.pdf$/i.test(url.pathname)?url:null;
+}
+function validPdfHeader(bytes){
+ return bytes?.length>=8&&[37,80,68,70,45].every((v,i)=>bytes[i]===v)&&
+   bytes[5]>=48&&bytes[5]<=57&&bytes[6]===46&&bytes[7]>=48&&bytes[7]<=57;
+}
+const activeResourcePdf=new Set();
+async function downloadResourcePdf(raw){
+ const url=directPdfUrl(raw);if(!url)throw Error('PDF直链无效');
+ const origins=[url.origin+'/*'],allowed=()=>chrome.permissions.contains({origins});
+ if(activeResourcePdf.has(url.href))throw Error('此文件正在提交下载，请勿重复操作');
+ activeResourcePdf.add(url.href);
+ const limit=8*1024*1024;
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+ let reader;
+ try{
+  if(!await allowed())throw Error('未授权读取PDF来源');
+  const response=await fetch(url.href,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:ctrl.signal});
+  const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase(),size=Number(response.headers.get('content-length'));
+  if(!response.ok||response.url!==url.href||mime!=='application/pdf'||size>limit||!response.body)throw Error('来源没有返回可核验的PDF文件，或超过8 MiB');
+  reader=response.body.getReader();const chunks=[];let total=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;if(!value||!value.byteLength)continue;total+=value.byteLength;if(total>limit)throw Error('PDF超过8 MiB');chunks.push(value);}
+  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  if(!validPdfHeader(bytes))throw Error('PDF文件头不匹配，未提交下载');
+  if(ctrl.signal.aborted||!await allowed())throw Error('来源授权或读取时限已变化');
+  const pieces=[];for(let i=0;i<bytes.length;i+=16384)pieces.push(String.fromCharCode(...bytes.subarray(i,i+16384)));
+  const dataUrl='data:application/pdf;base64,'+btoa(pieces.join(''));
+  let filename=url.pathname.split('/').pop()||'resource.pdf';try{filename=decodeURIComponent(filename);}catch{}
+  filename=filename.replace(/[\\/:*?"<>|\x00-\x1f\x7f]/g,'_').replace(/\.pdf$/i,'').slice(0,100).trim()||'resource';
+  if(!await allowed()||ctrl.signal.aborted)throw Error('提交前授权已变化');
+  const id=await chrome.downloads.download({url:dataUrl,filename:'镜搜资源/'+filename+'.pdf',conflictAction:'uniquify',saveAs:false});
+  if(!Number.isInteger(id)||id<0)throw Error('浏览器未确认下载任务');
+  let auditConfirmed=false;
+  try{
+   await updateDownloadAudit(id,{status:'queued',sourceEngine:url.hostname,requestedQuality:'resource-file',quality:'resource-file',reportedMime:'application/pdf',bytesReceived:0});
+   const [actual]=await chrome.downloads.search({id});
+   if(actual?.id===id&&['complete','interrupted'].includes(actual.state))await updateDownloadAudit(id,{status:actual.state==='complete'?'completed':'interrupted',bytesReceived:Math.max(0,Number(actual.bytesReceived)||0),totalBytes:Math.max(0,Number(actual.totalBytes)||0),reportedMime:String(actual.mime||'').slice(0,100),...(actual.state==='interrupted'?{errorCode:String(actual.error||'UNKNOWN').slice(0,80),failureCategory:downloadFailureCategory(actual.error)}:{})});
+   auditConfirmed=true;
+  }catch{}
+  // Byte header and MIME were inspected, not full PDF parse or saved disk bytes.
+  return {queued:1,downloadId:id,auditConfirmed,checkedBytes:total};
+ }finally{clearTimeout(timer);if(reader)try{await reader.cancel();}catch{}ctrl.abort();activeResourcePdf.delete(url.href);}
 }
 
 let fluxDownBatchActive = false;

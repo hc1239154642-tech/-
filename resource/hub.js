@@ -466,6 +466,26 @@ async function submitResourceImageDownload(item,button,context){
  }catch(e){button.textContent='重试下载';status('下载未确认：'+e.message);}
  finally{button.disabled=false;}
 }
+function resourcePdfDownloadCandidate(item){
+ const source=item.sources?.[0]||item;
+ try{
+  const url=new URL(source.url);
+  return ResourceBookmarkDispatch.safeTargetUrl(source.url)===source.url&&url.protocol==='https:'&&!url.port&&!url.hash&&/\.pdf$/i.test(url.pathname)?url.href:null;
+ }catch{return null;}
+}
+async function submitResourcePdfDownload(item,button,context){
+ if(button.disabled)return;const url=resourcePdfDownloadCandidate(item);if(!url)return;
+ button.disabled=true;
+ try{
+  if(!await chrome.permissions.request({origins:[new URL(url).origin+'/*']}))throw Error('未授权读取PDF来源');
+  if(!button.isConnected||!context())throw Error('当前资源已变化');
+  const ack=await chrome.runtime.sendMessage({type:'downloadResourcePdf',url});
+  if(!ack?.ok||ack.queued!==1)throw Error(ack?.error||'浏览器未确认下载');
+  if(button.isConnected&&context())button.textContent=ack.auditConfirmed?'已提交PDF下载':'已提交，审计未确认';
+  status('浏览器已接收PDF下载请求；文件头及MIME已核对，实际完成状态见下载记录。');
+ }catch(e){if(button.isConnected&&context())button.textContent='重试PDF下载';status('PDF下载未确认：'+e.message);}
+ finally{button.disabled=false;}
+}
 function makeResourceCard(item,{favorite=false}={}){
  const d=elem('article');d.className='aggregate-card';const source=item.sources?.[0]||item;
  const cover=elem('div');cover.className='aggregate-cover';cover.textContent=({image:'图片',book:'书籍',paper:'文章',film:'视频',ppt:'PPT'}[item.type]||'资源链接');
@@ -491,6 +511,12 @@ function makeResourceCard(item,{favorite=false}={}){
   const task=aggregateRun,record=favorite?item:null;
   download.onclick=()=>submitResourceImageDownload(item,download,()=>favorite?favoriteRows.some(x=>same(x,record)):aggregateRun===task);
   actions.append(download);
+ }
+ if(resourcePdfDownloadCandidate(item)){
+  const pdf=elem('button','下载PDF');pdf.type='button';pdf.title='仅直接HTTPS PDF，8 MiB以内；核验文件头和MIME，不通过图片转换';
+  const task=aggregateRun,record=favorite?item:null;
+  pdf.onclick=()=>submitResourcePdfDownload(item,pdf,()=>favorite?favoriteRows.some(x=>same(x,record)):aggregateRun===task);
+  actions.append(pdf);
  }
  if(favorite){
   const del=elem('button','移除');del.type='button';del.onclick=()=>applyFavoriteBatch('remove',[item]);actions.append(del);
