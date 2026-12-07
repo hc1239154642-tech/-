@@ -647,3 +647,16 @@ async function exerciseAppendGalleryPublication(C,I,Q,A,cryptoProvider,clone=str
  return 6;
 }
 exerciseAppendGalleryPublication(require('../resource/catalog.js'),require('../resource/identity.js'),require('../gallery-quality.js'),require('node:assert/strict'),require('node:crypto').webcrypto).then(n=>console.log('PASS actual gallery append publication and identity preservation',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exerciseMixedPreviewPrimary(src,C,A){
+ const i=src.indexOf('function aggregateSourceRows('),j=src.indexOf('function renderAggregate(',i);
+ A.ok(i>=0&&j>i);const rows=new Function(src.slice(i,j)+'\nreturn aggregateSourceRows;')();
+ const url='https://example.com/book',p={siteId:'p',site:'Google preview',items:[{url,title:'Unverified preview',type:'other',cover:null}]},n={siteId:'n',site:'Native',items:[{url,title:'Verified book',type:'book',cover:'https://example.com/cover.png'}]};
+ const targets=[{id:'p',searchMode:'google-site'},{id:'n',searchMode:'native'}],run={targets,batches:new Map([['p',p],['n',n]])};
+ let out=rows(run,'all',C);A.equal(out.length,1);A.equal(out[0].item.title,'Verified book');A.equal(out[0].item.type,'book');A.equal(out[0].item.cover,'https://example.com/cover.png');A.equal(out[0].item.sources[0].siteId,'n');A.equal(out[0].previewOnly,false);A.equal(out[0].previewSourceCount,1);
+ out=rows(run,'p',C);A.equal(out[0].item.title,'Unverified preview');A.equal(out[0].previewOnly,true);A.equal(out[0].previewSourceCount,1);
+ out=rows(run,'n',C);A.equal(out[0].previewSourceCount,0);A.equal(out[0].previewOnly,false);A.equal(run.batches.get('p'),p);
+ return 14;
+}
+console.log('PASS mixed source primary evidence and preview isolation',exerciseMixedPreviewPrimary(fs.readFileSync('resource/hub.js','utf8'),require('../resource/catalog.js'),require('node:assert/strict')));
