@@ -425,13 +425,13 @@ AUTHORIZED = {
         'before': ('100644', 'bc091a6b4685196d5a2ed4236227d5a9ecda44bc'),
         'after': ('100644', '8d378abda8ecda8d45b30a24346b53b5fe4a6b49'),
         'test': 'tests/main-v4-four-panel-product-dom.py',
-        'test_blob': ('100644', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'),
+        'test_blob': ('100644', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     },
     'popup.html': {
         'before': ('100644', '3920a6670f60bf257cdecaf08d07d4abb8d14f30'),
-        'after': ('100644', 'c2e00cd9ba5d41f51f1717a9a2250f24219f7667'),
+        'after': ('100644', 'f94d0bd4c8493a797cf51b166d5a2e4efe4a5719'),
         'test': 'tests/main-v4-four-panel-product-dom.py',
-        'test_blob': ('100644', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'),
+        'test_blob': ('100644', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
@@ -579,7 +579,7 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', '8d9ad41b6c643fdcc99b6cde1a06d111c8dea465'),
+        'after': ('100644', '8cd3aa5eb2f1fb28dc34d212743132a1c5f9b32c'),
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
     },
@@ -897,7 +897,7 @@ def check(ref):
     for name, sha in [('tests/main-v4-product-marker-reconcile.cjs', '5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1'), ('tests/main-v4-product-publisher-batches.cjs', '68e9da196b2cf32c769ec23f4a13d57b344986e1'), ('tests/main-v4-product-marker-integrity-dom.py', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'), ('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'), ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'), ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'), ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('marker and publisher regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'), ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'), ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'), ('tests/main-v4-four-panel-product-dom.py', 'f6c59ec292e3262fa575201cb9fc456e836dfed9'), ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'), ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'd026e55222fb61b82b5d1426dde2f845e48e7caa')]:
+    for name, sha in [('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'), ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'), ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'), ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'), ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'), ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'd026e55222fb61b82b5d1426dde2f845e48e7caa')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('workspace regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-product-pixel-retention.cjs') != ('100644', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'):
@@ -936,7 +936,7 @@ def check(ref):
             raise ValueError('historical evidence or previous regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', '4ac0642e3cd0f52af6e9c049d3ecab90978abc9d'):
         raise ValueError('prior generation regression identity mismatch')
-    for name, sha in [["tests/main-v4-four-panel-product-dom.py","f6c59ec292e3262fa575201cb9fc456e836dfed9"],["tests/main-v4-engine-open-publisher-joint.cjs","80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e"]]:
+    for name, sha in [["tests/main-v4-four-panel-product-dom.py","dc6896025cb3475802aa5469ae166b0181d54c31"],["tests/main-v4-engine-open-publisher-joint.cjs","80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e"]]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('previous product regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-input-batch-joint.cjs') != ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'):
@@ -955,7 +955,7 @@ def check(ref):
         raise ValueError('live publication generation regression identity mismatch')
     if candidate.get('tests/main-v4-learner-archive-selection-revision.cjs') != ('100644', '0c6c4999e1103d1668bf27bf954b25b13707e19b'):
         raise ValueError('learner archive selection regression identity mismatch')
-    if candidate.get('tests/main-v4-search-history-delete-readback.cjs') != ('100644', 'bf80d4eb6d16f4e6c625d6e05194ba310eeca7af'):
+    if candidate.get('tests/main-v4-search-history-delete-readback.cjs') != ('100644', 'ae106f569300fca569f9278b750c1ab61f00a953'):
         raise ValueError('search history deletion readback regression identity mismatch')
     if candidate.get('tests/main-v4-gallery-close-reopen.cjs') != ('100644', '93a886c24295f27a35cf3c92b3442bb57beac872'):
         raise ValueError('gallery close reopen regression identity mismatch')

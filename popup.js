@@ -1,5 +1,6 @@
 const state = { imageInputRevision:0, loadingImage:false, keywordReferenceSource:"", keywordRecognitionVersion:0, guidePlan:null, guideSignature:"", tab: "reverse", keywordSiteCategory:"all", view: "work", dataUrl: "", fileName: "image.png", batchFiles: [], enabled: {}, customEngines: [], keywordGroups:[], keywordBuiltinGroups: {}, reverseEngineOrder:[], engineGroup:"", engineRangeAnchor:null, history: [] };
 const historySelection = new Set();
+let historyRangeAnchor=null;
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
@@ -133,6 +134,8 @@ function bindEvents() {
   $("#clearHistory").addEventListener("click", clearHistory);
   $("#deleteSelectedHistory").addEventListener("click", deleteSelectedHistory);
   $("#historySelectAll").addEventListener("change", toggleHistorySelectAll);
+  $("#historyInvert")?.addEventListener("click",()=>applyHistorySelectionAction("invert"));
+  $("#historyClearSelection")?.addEventListener("click",()=>applyHistorySelectionAction("clear"));
   $("#historyDateRange").addEventListener("change", updateHistoryControls);
   $("#historySearch").addEventListener("input", renderHistory);
   $("#historyType").addEventListener("change", renderHistory);
@@ -1098,16 +1101,34 @@ function updateHistoryControls() {
   const all=$("#historySelectAll");
   all.checked=visibleIds.size>0&&selectedVisible===visibleIds.size;
   all.indeterminate=selectedVisible>0&&selectedVisible<visibleIds.size;
+  if($("#historyInvert"))$("#historyInvert").disabled=!visibleIds.size;
+  if($("#historyClearSelection"))$("#historyClearSelection").disabled=!selected;
   const matching=historyDateIds(state.history,$("#historyDateRange").value);
   const byDate=$("#deleteHistoryRange");
   byDate.disabled=matching.size===0;
   byDate.textContent=matching.size?"删除 "+matching.size+" 条":"删除所选日期";
   $("#clearHistory").disabled=total===0;
 }
+// Same stable-ID Shift range as gallery and resource workbench. A filtered
+// out anchor starts a new range; hidden selections survive visible actions.
+function historySelectionChange(selected,visible,anchor,id,checked,shift,logic=JingSouGallerySelection){
+ const ids=[...new Set(visible.filter(Boolean))],next=new Set(selected);
+ if(!id||!ids.includes(id))return {selected:next,anchorId:anchor};
+ if(shift&&ids.includes(anchor))return logic.apply(next,ids,anchor,id,true);
+ checked?next.add(id):next.delete(id);
+ return {selected:next,anchorId:id};
+}
+function applyHistorySelectionAction(action){
+ const visible=new Set(historyFilteredRows().map(historyRecordId).filter(Boolean));
+ if(action==="clear")historySelection.clear();
+ else if(action==="invert")for(const id of visible)historySelection.has(id)?historySelection.delete(id):historySelection.add(id);
+ else return;
+ historyRangeAnchor=null;renderHistory();
+}
 function toggleHistorySelectAll(event) {
   const visibleIds=new Set(historyFilteredRows().map(historyRecordId).filter(Boolean));
   for(const id of visibleIds){if(event.target.checked)historySelection.add(id);else historySelection.delete(id);}
-  renderHistory();
+  historyRangeAnchor=null;renderHistory();
 }
 async function deleteHistoryWhere(predicate,description) {
   const {searchHistory}=await chrome.storage.local.get("searchHistory");
@@ -1155,10 +1176,21 @@ function renderHistory() {
     const id=historyRecordId(record);
     const checkbox=document.createElement("input");checkbox.type="checkbox";
     checkbox.className="history-pick";checkbox.checked=historySelection.has(id);
+    checkbox.dataset.historyId=id;checkbox.disabled=!id;
     checkbox.setAttribute("aria-label","选择搜索历史 "+new Date(record.createdAt).toLocaleString());
+    checkbox.title="单击勾选 · Shift 连续选择";
+    let shift=false;
+    checkbox.addEventListener("click",event=>{shift=Boolean(event.shiftKey);});
     checkbox.addEventListener("change",()=>{
-      if(checkbox.checked)historySelection.add(id);else historySelection.delete(id);
-      card.classList.toggle("selected",checkbox.checked);
+      const range=shift;shift=false;
+      const result=historySelectionChange(historySelection,historyFilteredRows().map(historyRecordId),historyRangeAnchor,id,checkbox.checked,range);
+      historySelection.clear();for(const selectedId of result.selected)historySelection.add(selectedId);
+      historyRangeAnchor=result.anchorId;
+      // Update the currently rendered checkboxes without remounting the list
+      // or losing keyboard focus on a Shift click.
+      for(const pick of container.querySelectorAll("input.history-pick")){
+        pick.checked=historySelection.has(pick.dataset.historyId);pick.closest(".history-card")?.classList.toggle("selected",pick.checked);
+      }
       updateHistoryControls();
     });
     card.classList.toggle("selected",checkbox.checked);
