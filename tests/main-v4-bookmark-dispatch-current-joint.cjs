@@ -374,3 +374,23 @@ function exerciseUiStateSemantics(hub,learner,A){
 }
 
 exerciseUiStateSemantics(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),fs.readFileSync(path.join(__dirname,'..','resource/learner.js'),'utf8'),require('node:assert/strict'));
+
+
+function exerciseDiagnosticExport(src,A){
+ const start=src.indexOf('const DIAGNOSTIC_STATES='),end=src.indexOf('function renderDiagnosticDashboard(',start);A.ok(start>=0&&end>start);
+ const {appendDiagnosticTransition,diagnosticSnapshot}=new Function(src.slice(start,end)+'\nreturn {appendDiagnosticTransition,diagnosticSnapshot};')();
+ const site={id:'a',title:'private title',searchMode:'native',state:'failed',count:0,message:'https://private.example/?secret=1'};
+ appendDiagnosticTransition(site,'waiting',0,1);appendDiagnosticTransition(site,'waiting',0,2);appendDiagnosticTransition(site,'searching',0,3);appendDiagnosticTransition(site,'failed',0,4);
+ A.equal(site.diagnosticTrace.length,3);A.equal(site.diagnosticTrace[2].state,'failed');
+ const run={taskId:'task-123',query:'private search',targets:[site],batches:new Map([['a',{items:['secret image']} ]])};
+ const out=diagnosticSnapshot(run,'4.0.0.28',100);A.equal(out.scope,'current-session');A.equal(out.traceComplete,false);A.equal(out.targets[0].hasDiagnosticMessage,true);A.equal(out.targets[0].transitions.length,3);
+ const raw=JSON.stringify(out);for(const secret of ['private','secret','https://','query','batches'])A.ok(!raw.includes(secret));
+ const historical=diagnosticSnapshot({...run,taskId:'archive:old'},'4.0.0.28',100);A.equal(historical.scope,'historical-readonly');A.equal(historical.targets[0].transitions.length,0);
+ for(let i=0;i<30;i++)appendDiagnosticTransition(site,i%2?'searching':'waiting',0,10+i);
+ A.equal(site.diagnosticTrace.length,24);A.equal(site.diagnosticTraceDropped,9);
+ appendDiagnosticTransition(site,'bogus',0,123);A.equal(site.diagnosticTrace.length,24);
+ A.throws(()=>diagnosticSnapshot(null,'v',100));A.throws(()=>diagnosticSnapshot({...run,targets:[{...site,state:'bogus'}]},'v',100));
+ console.log('PASS diagnostic bounded observed stage export, historical isolation and private payload omission');
+}
+
+exerciseDiagnosticExport(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('node:assert/strict'));

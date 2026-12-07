@@ -163,6 +163,7 @@ with sync_playwright() as p:
  page.locator('[data-workspace-tab="sites"]').click()
  ck(page.locator('#siteRuleList table tr').count()>1,'site rules show actual bookmark configuration rows')
  ck(page.locator('#siteRuleList th').filter(has_text='封面（非原图）').count()==1,'cover configuration is not presented as original-image verification')
+ ck(page.locator('#siteRuleList th').filter(has_text='来源图核验配置').count()==1,'publisher image configuration separate from cover')
  ck(page.locator('#siteRuleList .site-rule-actions').count()>0,'site rule controls stay in a grouped operation area')
  page.set_viewport_size({'width':390,'height':844})
  ck(page.locator('#siteRuleList').evaluate("e=>e.scrollWidth>e.clientWidth && getComputedStyle(e).overflowX==='auto'"),'narrow rule table scrolls in its own region')
@@ -174,6 +175,16 @@ with sync_playwright() as p:
  ck(page.locator('#diagnosticSummary strong').count()==3 and '历史快照' not in page.locator('#diagnosticTasks').inner_text(),'diagnostic dashboard shows actual current task states')
  ck(page.locator('#diagnosticRecoveryHint').is_visible() and bool(page.locator('#diagnosticRecoveryHint').inner_text().strip()),'diagnostic recovery has an accessible visible reason')
  ck(page.locator('#diagnosticRecover').get_attribute('title')==page.locator('#diagnosticRecoveryHint').inner_text(),'visible recovery reason matches control state')
+ # Use actual current task transition code, then inspect the generated local JSON blob.
+ page.evaluate("""()=>{beginAggregate({searchTaskId:'diagnostic-export-00000001',query:'private query',targets:[{id:'a',title:'Private A',searchMode:'native'}]});updateAggregate('diagnostic-export-00000001','a','searching');updateAggregate('diagnostic-export-00000001','a','failed',null,'private error https://example.com');}""")
+ page.locator('[data-workspace-tab="advanced"]').click()
+ ck(page.locator('#diagnosticTasks details').count()==1,'observed task transitions accessible in diagnostics')
+ page.evaluate("""()=>{window.originalObjectUrl=URL.createObjectURL;window.originalAnchorClick=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{b.text().then(t=>window.diagnosticExportFixture=JSON.parse(t));return 'blob:fixture';};HTMLAnchorElement.prototype.click=function(){};}""")
+ page.locator('#diagnosticExport').click()
+ page.wait_for_function('window.diagnosticExportFixture!==undefined')
+ ck(page.evaluate("""()=>{const e=diagnosticExportFixture;return e.taskId==='diagnostic-export-00000001'&&e.targets[0].transitions.map(x=>x.state).join(',')==='waiting,searching,failed'&&!JSON.stringify(e).includes('private')}"""),'diagnostic export requests observed task-only JSON with no private text')
+ page.evaluate("()=>{URL.createObjectURL=originalObjectUrl;HTMLAnchorElement.prototype.click=originalAnchorClick}")
+
  # Mixed readback through production projection: no cross-mode relabeling.
  page.evaluate("""()=>{const id='mixed-history-00000000001',native='a',fallback='b',rid=s=>JingSouIdentity.bookmarkTargetRunId(id,s),query='mixed garden',createdAt='2026-12-07T00:00:00Z',snapshot={query,requested:1,createdAt,errors:[],searchTaskId:id,plan:[{id:native,url:'https://a.example/search?q=mixed',ruleKey:'{}',targetRunId:rid(native)}],batches:[{siteId:native,site:'Native A',items:[{url:'https://a.example/one',title:'Native result',type:'other',identifier:'',cover:null}],searchTaskId:id,targetRunId:rid(native)}]};window.historyFixture={id:'archive-mixed',query,createdAt,count:1,snapshot};const record={id,taskId:id,searchTaskId:id,bookmarkSearch:true,status:'partial',value:query,completedAt:Date.parse(createdAt),bookmarkTargets:[{bookmarkId:native,title:'Native A',searchMode:'native',status:'completed',targetRunId:rid(native)},{bookmarkId:fallback,title:'Preview B',searchMode:'google-site',status:'opened',sourceOrigin:'https://b.example',targetRunId:rid(fallback)}]};record.bookmarkPreview=ResourceBookmarkDispatch.previewSnapshot(record,[{id:fallback,targetRunId:rid(fallback),sourceOrigin:'https://b.example',items:[{url:'https://b.example/one.pdf',title:'Preview result'}]}]);fixture.searchHistory=[record];}""")
  page.locator('[data-workspace-tab="history"]').click()
