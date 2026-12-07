@@ -69,4 +69,36 @@ async function exportChecks(S,A){
  });
  return rows;
 }
-Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A)]).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+function batchBoxChecks(S,logic){
+ const rows=[],a=S.indexOf('function bindBoxSelection()'),z=S.indexOf('async function exportHtml()',a);
+ if(a<0||z<=a)throw Error('box selection boundary');
+ const prefix=S.slice(0,S.indexOf('const $ = (selector)'));
+ const makeCard=(key,x)=>{const flags=new Set();return {dataset:{key},classList:{toggle:(k,v)=>v?flags.add(k):flags.delete(k),remove:k=>flags.delete(k),contains:k=>flags.has(k)},getBoundingClientRect:()=>({left:x,right:x+10,top:10,bottom:20})}};
+ for(const mode of ['stable','reverse','short','cancel','blur','wrong-pointer','wrong-pointer-up','replaced-task','replaced-DOM','control','non-primary','second-drag']){
+  try{
+   const handlers={},box={style:{display:'none'}},task={taskId:'T',createdAt:1,results:[{index:0,images:[{resultId:'a'},{resultId:'b'}]}]};
+   let cards=[makeCard('0:0',10),makeCard('0:1',30)],updates=0;
+   const original=[...cards],query=q=>q.includes('box-hit')?cards.filter(n=>n.classList.contains('box-hit')):cards;
+   const list={querySelectorAll:query,contains:n=>cards.includes(n),addEventListener:(k,f)=>handlers['list:'+k]=f};
+   const env={$:q=>q==='#taskList'?list:box,document:{querySelectorAll:query,addEventListener:(k,f)=>handlers[k]=f},window:{addEventListener:(k,f)=>handlers[k]=f},JingSouGallerySelection:logic,allResults:()=>[{key:'0:0'},{key:'0:1'}],updateSelection:()=>updates++};
+   const api=new Function(...Object.keys(env),prefix+S.slice(a,z)+'\nreturn {bindBoxSelection,selected,set:x=>task=x};')(...Object.values(env));
+   api.set(task);api.bindBoxSelection();
+   const ev=(x,y,more={})=>({pointerId:1,button:0,isPrimary:true,clientX:x,clientY:y,target:{closest:()=>null},preventDefault(){},...more});
+   const fire=(k,e)=>handlers[k]?.(e);
+   fire('list:pointerdown',mode==='reverse'?ev(50,30):mode==='short'?ev(10,10):ev(0,0,mode==='control'?{target:{closest:q=>q.includes('button')?{}:null}}:mode==='non-primary'?{isPrimary:false}:{}));
+   fire('pointermove',mode==='reverse'?ev(0,0):mode==='short'?ev(13,13):ev(50,30,mode==='wrong-pointer'?{pointerId:2}:{}));
+   if(mode==='cancel')fire('pointercancel',ev(50,30));
+   if(mode==='blur')fire('blur');
+   if(mode==='wrong-pointer-up'){fire('pointerup',ev(50,30,{pointerId:2}));if(api.selected.size)throw Error('foreign pointer committed');}
+   if(mode==='replaced-task'||mode==='replaced-DOM'){if(mode==='replaced-task')api.set({...task,createdAt:2});cards=[makeCard('0:0',10),makeCard('0:1',30)];fire('pointermove',ev(50,30));}
+   fire('pointerup',ev(50,30));
+   if(mode==='second-drag'){api.selected.clear();fire('list:pointerdown',ev(0,0));fire('pointermove',ev(25,30));fire('pointerup',ev(25,30));}
+   const want=['stable','reverse','wrong-pointer-up'].includes(mode)?['0:0','0:1']:mode==='second-drag'?['0:0']:[];
+   if(JSON.stringify([...api.selected].sort())!==JSON.stringify(want))throw Error('selection mismatch '+JSON.stringify([...api.selected]));
+   if(box.style.display!=='none'||[...original,...cards].some(n=>n.classList.contains('box-hit')))throw Error('stale drag highlights');
+   rows.push({name:'batch box '+mode,pass:true});
+  }catch(e){rows.push({name:'batch box '+mode,pass:false,error:String(e.message||e)})}
+ }
+ return rows;
+}
+Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js')))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});

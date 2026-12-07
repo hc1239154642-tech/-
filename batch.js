@@ -78,7 +78,42 @@ function label(value) { return value.status === "done" ? `${value.count || 0} �
 function allResults() { return batchSelectionRows(task); }
 function updateSelection() { $("#downloadSelected").disabled=!selected.size;$("#selectedCount").textContent = `已选 ${selected.size} 张`; document.querySelectorAll(".result[data-key]").forEach((node) => node.classList.toggle("selected", selected.has(node.dataset.key))); }
 async function downloadSelected() { const images = allResults().filter(({ key }) => selected.has(key)).map(({ image }) => image); if (!images.length) return; const scope=batchScope(task);const response = await chrome.runtime.sendMessage({ type: "downloadImages", images }); if(batchScope(task)!==scope)return;$("#selectedCount").textContent = response.ok ? `已开始下载 ${response.count} 张${response.failed ? `，失败 ${response.failed} 张` : ""}` : response.error || "下载失败"; }
-function bindBoxSelection() { const list = $("#taskList"), box = $("#selectionBox"); let start = null; list.addEventListener("pointerdown", (event) => { if (event.target.closest(".result") || event.button !== 0) return; start = { x: event.clientX, y: event.clientY }; box.style.display = "block"; }); document.addEventListener("pointermove", (event) => { if (!start) return; const left = Math.min(start.x, event.clientX), top = Math.min(start.y, event.clientY), right = Math.max(start.x, event.clientX), bottom = Math.max(start.y, event.clientY); Object.assign(box.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` }); document.querySelectorAll(".result[data-key]").forEach((node) => { const rect = node.getBoundingClientRect(); node.classList.toggle("box-hit", rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top); }); }); document.addEventListener("pointerup", () => { if (!start) return; document.querySelectorAll(".result.box-hit").forEach((node) => { selected.add(node.dataset.key); node.classList.remove("box-hit"); }); start = null; box.style.display = "none"; updateSelection(); }); }
+function bindBoxSelection() {
+  const list=$("#taskList"),box=$("#selectionBox");
+  let gesture=null;
+  const cards=()=>Array.from(list.querySelectorAll(".result[data-key]"));
+  const clear=()=>{
+    if(gesture)for(const node of gesture.cards)node.classList.remove("box-hit");
+    for(const node of cards())node.classList.remove("box-hit");
+    box.style.display="none";gesture=null;
+  };
+  const current=()=>gesture&&gesture.task===task&&gesture.cards.every(node=>list.contains(node));
+  const finish=(event,canceled=false)=>{
+    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    if(!canceled&&gesture.dragging&&current()){
+      const keys=new Set(allResults().map(row=>row.key));
+      for(const node of gesture.cards)if(node.classList.contains("box-hit")&&keys.has(node.dataset.key))selected.add(node.dataset.key);
+      updateSelection();
+    }
+    clear();
+  };
+  list.addEventListener("pointerdown",event=>{
+    if(!task||gesture||event.button!==0||event.isPrimary===false||event.target.closest(".result,button,a,input,select,textarea,label,[role=button]"))return;
+    gesture={pointerId:event.pointerId,task,cards:cards(),x:event.clientX,y:event.clientY,dragging:false};
+  });
+  document.addEventListener("pointermove",event=>{
+    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    if(!current()){clear();return;}
+    if(!gesture.dragging&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<6)return;
+    gesture.dragging=true;box.style.display="block";event.preventDefault();
+    const {x,y}=gesture,left=Math.min(x,event.clientX),top=Math.min(y,event.clientY);
+    Object.assign(box.style,{left:left+"px",top:top+"px",width:Math.abs(event.clientX-x)+"px",height:Math.abs(event.clientY-y)+"px"});
+    for(const node of gesture.cards)node.classList.toggle("box-hit",JingSouGallerySelection.intersects(node.getBoundingClientRect(),{x1:x,y1:y,x2:event.clientX,y2:event.clientY}));
+  });
+  document.addEventListener("pointerup",event=>finish(event));
+  document.addEventListener("pointercancel",event=>finish(event,true));
+  window.addEventListener("blur",clear);
+}
 
 async function exportHtml() {
   if (!task) return;
