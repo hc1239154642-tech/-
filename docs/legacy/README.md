@@ -96,3 +96,20 @@
 | [docs/AUDIT-R3.12.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-R3.12.md) | `c4c99291e740aedf2c31794583d8ee4a57eae86c` |
 | [docs/V4-LOCAL-HD-REPLACEMENT.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-LOCAL-HD-REPLACEMENT.md) | `976d5dd6e98eb72cffcda342bd898c0829148eb7` |
 | [docs/v2-alpha3-three-round-audit.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/v2-alpha3-three-round-audit.md) | `109c45ba247625146901707780d50408f6691349` |
+
+## 2026-12-08｜后续旧版本中间开发记录归档（10份）
+
+同一集中清理批次：V2/V3 增量开发与 V4 ABCD 旧阶段过程报告从工作树退役。原始字节以同一不可变祖先和 Blob 固定；保留实机反馈、原始来源/许可、测试、当前准入与正式运行源码。当前文件树全量盘点 978 个文件，未发现同 Blob 重复文件或常见临时包/缓存。前一次清理 CI 已通过源码继承及 CJS 步骤，后续门禁未完成；本次新提交仍需完整回归。
+
+| 归档文件 | 原始 Git Blob |
+|---|---|
+| [docs/V2-M06-M07-DEV-CHECKPOINT.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V2-M06-M07-DEV-CHECKPOINT.md) | `08f27c893e5b027ad6afb9b98a1aee15671af667` |
+| [docs/V2-PATCH6-MAINTENANCE.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V2-PATCH6-MAINTENANCE.md) | `da77f3e2708cd2e62bf20c34db5dc96710ff3467` |
+| [docs/V3-RC3-GATE-REMEDIATION.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-RC3-GATE-REMEDIATION.md) | `eb405fd870e17eebbd39c8c4be86d800c5edf523` |
+| [docs/V3-RC3-INTEGRATED-AUDIT.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-RC3-INTEGRATED-AUDIT.md) | `0cc4237a5cd86e4814e05f9f760ed7f83e0d9382` |
+| [docs/V4-ABCD-R7.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R7.md) | `cd9df2536c4feccba300cb573aa94c6d5d4168de` |
+| [docs/V4-ABCD-R8.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R8.md) | `21b9c07a6c1e1bc670bebf08241bb9b0313be906` |
+| [docs/V4-ABCD-R9.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R9.md) | `40fdeddf29bb2827dd3afb58c4e9ea59df771ddb` |
+| [docs/V4-ABCD-R10.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R10.md) | `842d439e0ae5fe14cc5c54dc2b4214b2ed911f3a` |
+| [docs/V4-ABCD-R11.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R11.md) | `c411fe8fadf69d94990c1565af79069f8ca32e1f` |
+| [docs/V4-ABCD-R13.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R13.md) | `de59424b610abca7d6e623fca0a7a88c7f508904` |
