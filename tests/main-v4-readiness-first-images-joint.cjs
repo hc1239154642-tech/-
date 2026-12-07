@@ -64,3 +64,44 @@ async function exerciseActualTrPlan(provider,A){
 }
 
 exerciseActualTrPlan(read('adapters/provider-readiness.js'),require('node:assert/strict')).then(rows=>console.log('PASS actual provider plan',rows.length)).catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exerciseUnifiedBudget(provider,capabilities,catalog,A){
+ const load=s=>{const m={exports:{}};new Function("module","globalThis",s)(m,{});return m.exports};
+ const P=load(provider),C=load(capabilities),engines=new Function(catalog+"\nreturn ENGINE_CATALOG;")();
+ const counts={};let total=0,blocked=0;
+ for(const e of engines)for(const mode of ["live","retry","batch"]){
+  if(!C.preflight(e,"").ok){blocked++;continue;}
+  for(const local of e.category==="reverse"?[false,true]:[false]){
+   const ctx={engine:e,capability:C.describe(e),mode,local,handoffStatus:local?"input-set":""},plan=P.plan(ctx);
+   A.ok(["visual","yandex","pinterest","route","adaptive"].includes(plan.kind));
+   let calls=0;const cb=async(...args)=>{calls++;const b=plan.kind==="yandex"?args[1].budget:plan.kind==="visual"||plan.kind==="pinterest"?args[1]:args[0];A.ok(b.open());return {ready:true,media:true}};
+   await P.run(ctx,{routeMs:30000,visual:cb,yandex:cb,pinterest:cb,route:cb,adaptive:cb});A.equal(calls,1);
+   total++;counts[plan.kind]=(counts[plan.kind]||0)+1;
+  }
+ }
+ for(const mode of ["fast","stall","progress","loading","repeated","cancel"]){
+  let now=0,current=true,extensions=0;const b=P.makeBudget({softMs:10000,hardMs:30000,clock:()=>now,sleep:async ms=>{now+=ms},isCurrent:()=>current,onProgress:()=>extensions++});
+  if(mode==="fast"){A.ok(b.open());A.equal(now,0);continue;}
+  if(mode==="cancel"){current=false;await A.rejects(()=>b.pause(1000),/TASK_CHANGED/);continue;}
+  while(b.open()){if(mode==="progress"&&now>=9000||mode==="repeated")b.observe({route:true});if(mode==="loading")b.observe({loading:true});await b.pause(1000);}
+  A.equal(now,mode==="stall"?10000:30000);A.equal(extensions,mode==="stall"?0:1);
+ }
+ return {catalog:engines.length,total,counts,blocked};
+}
+async function exerciseGenericAdaptive(bg,provider,A,URLClass=URL){
+ const m={exports:{}};new Function("module","globalThis",provider)(m,{});const P=m.exports;
+ const i=bg.indexOf("async function waitForAdaptiveSearchPage("),j=bg.indexOf("async function recoverCurrentResult(",i);A.ok(i>=0&&j>i);
+ for(const mode of ["fast","late","empty","foreign","loading","cancel","changed-document","legacy"]){
+  let now=0,reads=0;const url="https://example.test/search?q=x",engine={id:"fixture",category:mode==="legacy"?"reverse":"keyword"};
+  const tab=()=>({url:mode==="foreign"?"https://foreign.test/":url,status:mode==="loading"?"loading":"complete"});
+  const env={URL:URLClass,JingSouKeywordRouteGuard:{check:(_e,u)=>({valid:u===url})},JingSouResultReadiness:{resultRoute:()=>false},requireCollectorTab:async()=>tab(),bindSearchPage:async(_t,_u,d)=>{if(mode==="changed-document"&&d)throw Error("RESULT_CONTEXT_CHANGED");return "d"},collectImagesFromTab:async()=>{reads++;return mode==="empty"||mode==="late"&&now<3000?[]:[{url:"https://example.test/a.jpg"}]},JingSouResultConfirmation:{validImage:()=>true}};
+  const fn=new Function(...Object.keys(env),bg.slice(i,j)+"\nreturn waitForAdaptiveSearchPage;")(...Object.values(env));
+  const b=P.makeBudget({softMs:5000,clock:()=>now,sleep:async ms=>{now+=ms},isCurrent:()=>mode!=="cancel"});
+  if(["foreign","loading","cancel","changed-document"].includes(mode)){await A.rejects(()=>fn(1,engine,"x",url,b));if(mode!=="changed-document")A.equal(reads,0);}
+  else{const out=await fn(1,engine,"x",url,b);A.equal(out.ready,["fast","late"].includes(mode));if(mode==="fast"||mode==="legacy")A.equal(now,0);if(mode==="late")A.ok(now>=3000&&now<4000);if(mode==="empty")A.equal(now,5000);}
+ }
+ return 8;
+}
+
+Promise.all([exerciseUnifiedBudget(read('adapters/provider-readiness.js'),read('search-engine-capabilities.js'),read('engines.js'),require('node:assert/strict')),exerciseGenericAdaptive(read('background.js'),read('adapters/provider-readiness.js'),require('node:assert/strict'))]).then(rows=>console.log('PASS unified adaptive readiness',JSON.stringify(rows))).catch(e=>{console.error(e);process.exitCode=1});
