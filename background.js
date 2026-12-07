@@ -794,16 +794,32 @@ async function applySearchClipboardRules(api,origins,stillAllowed){
   return {applied,already,blocked};
  }catch(error){try{await api.clear({scope:'regular'});}catch{}throw error;}
 }
-let searchClipboardQueue=Promise.resolve();
-function syncSearchClipboardRules(){
+let searchClipboardQueue=Promise.resolve(),searchClipboardEpoch=0;
+function syncSearchClipboardRules(preference=undefined){
+ const epoch=searchClipboardEpoch;
  searchClipboardQueue=searchClipboardQueue.catch(()=>{}).then(async()=>{
-  const keys=['searchClipboardOptIn','enabled','hiddenEngineKeys','searchByImageEnabled'],settings=await chrome.storage.local.get(keys);
-  if(!await chrome.permissions.contains({permissions:['contentSettings']}))return {available:false,applied:0,already:0,blocked:0};
+  const permission={permissions:['contentSettings']},keys=['searchClipboardOptIn','enabled','hiddenEngineKeys','searchByImageEnabled'];
+  const allowed=()=>chrome.permissions.contains(permission);
+  if(epoch!==searchClipboardEpoch)throw Error('剪贴板权限已撤销，请重新授权');
+  if(typeof preference==='boolean'){
+   if(preference&&!await allowed())throw Error('尚未授权浏览器内容设置');
+   if(epoch!==searchClipboardEpoch)throw Error('剪贴板权限已撤销');
+   await chrome.storage.local.set({searchClipboardOptIn:preference});
+  }
+  const settings=await chrome.storage.local.get(keys);
+  if(!await allowed()){
+   if(settings.searchClipboardOptIn===true)await chrome.storage.local.set({searchClipboardOptIn:false});
+   return {available:false,applied:0,already:0,blocked:0,cleared:false};
+  }
   const api=chrome.contentSettings?.clipboard;
   if(!api)throw Error('当前Chrome版本不支持剪贴板内容设置');
   const selected={...settings,enabled:settings.enabled||DEFAULT_ENABLED},origins=settings.searchClipboardOptIn===true?searchClipboardOrigins(selected,ENGINE_CATALOG,chrome.runtime.getManifest(),uploadHome,jingsouEngineHidden):[];
-  const stillAllowed=async()=>await chrome.permissions.contains({permissions:['contentSettings']})&&JSON.stringify(await chrome.storage.local.get(keys))===JSON.stringify(settings);
-  return {available:true,...await applySearchClipboardRules(api,origins,stillAllowed)};
+  const stillAllowed=async()=>{
+   if(epoch!==searchClipboardEpoch||!await allowed())return false;
+   const now=await chrome.storage.local.get(keys);
+   return epoch===searchClipboardEpoch&&keys.every(k=>JSON.stringify(now[k])===JSON.stringify(settings[k]));
+  };
+  return {available:true,...await applySearchClipboardRules(api,origins,stillAllowed),cleared:settings.searchClipboardOptIn!==true};
  });
  return searchClipboardQueue;
 }
@@ -815,6 +831,15 @@ chrome.storage.onChanged?.addListener((changes,area)=>{
   void chrome.storage.local.get('searchClipboardOptIn').then(s=>{if(s.searchClipboardOptIn===true)refreshSearchClipboardRules();}).catch(()=>{});
  }
 });
+function resetSearchClipboardConsent(change){
+ if(change?.permissions?.includes('contentSettings')){
+  searchClipboardEpoch++;
+  // A grant of the API itself is not consent to change website rules.
+  void syncSearchClipboardRules(false).catch(e=>console.warn('剪贴板授权状态未确认',String(e?.message||e).slice(0,120)));
+ }
+}
+chrome.permissions?.onRemoved?.addListener(resetSearchClipboardConsent);
+chrome.permissions?.onAdded?.addListener(resetSearchClipboardConsent);
 
 chrome.runtime.onStartup.addListener(async () => {
   if((await chrome.storage.local.get('searchClipboardOptIn')).searchClipboardOptIn===true)refreshSearchClipboardRules();
@@ -1011,9 +1036,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if(message?.type==='setSearchClipboardOptIn'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('options.html')||_sender.tab?.incognito||typeof message.enabled!=='boolean'){sendResponse({ok:false,error:'CLIPBOARD_SETTINGS_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{
-      if(message.enabled&&!await chrome.permissions.contains({permissions:['contentSettings']}))throw Error('尚未授权浏览器内容设置');
-      await chrome.storage.local.set({searchClipboardOptIn:message.enabled});
-      return {ok:true,...await syncSearchClipboardRules()};
+      return {ok:true,...await syncSearchClipboardRules(message.enabled)};
     }).then(sendResponse,error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
   }
   if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'||message?.type==='bookmarkSearchPreviewSave'){

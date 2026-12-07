@@ -284,12 +284,25 @@ async function setSearchClipboardPreference(enabled){
   }
   const result=await chrome.runtime.sendMessage({type:'setSearchClipboardOptIn',enabled});
   if(!result?.ok)throw Error(result?.error||'设置未确认');
-  out.textContent=enabled?(result.available?'已设置 '+result.applied+' 个入口域名；原已允许 '+result.already+'，保留阻止 '+result.blocked+'。':'浏览器权限未确认。'):'镜搜的剪贴板规则已请求撤销；原有浏览器设置保留。';
+  out.textContent=enabled?(result.available?'已设置 '+result.applied+' 个入口域名；原已允许 '+result.already+'，保留阻止 '+result.blocked+'。':'浏览器权限未确认。'):result.cleared?'已撤销镜搜设置的剪贴板规则；原浏览器规则保留。':'自动授权偏好已关闭；浏览器权限缺失，无法回读网站规则，请在浏览器网站设置核对。';
  }catch(e){out.textContent='设置未确认：'+String(e.message||e);}
  finally{on.disabled=off.disabled=false;}
 }
 $("#enableSearchClipboard")?.addEventListener('click',()=>setSearchClipboardPreference(true));
 $("#disableSearchClipboard")?.addEventListener('click',()=>setSearchClipboardPreference(false));
+async function refreshSearchClipboardPreferenceStatus(){
+ const out=$("#searchClipboardStatus"),on=$("#enableSearchClipboard");
+ if(!out||!on||on.disabled)return;
+ try{
+  const saved=await chrome.storage.local.get('searchClipboardOptIn'),allowed=await chrome.permissions.contains({permissions:['contentSettings']});
+  if(on.disabled)return;
+  out.textContent=saved.searchClipboardOptIn===true&&allowed?'自动授权偏好已开启；具体网站授权以浏览器实际规则为准。':'自动授权未开启；仍优先使用直接文件上传。';
+ }catch{if(!on.disabled)out.textContent='权限状态未确认；仍可尝试直接文件上传。';}
+}
+if($("#searchClipboardStatus")){
+ void refreshSearchClipboardPreferenceStatus();
+ chrome.permissions?.onRemoved?.addListener(change=>{if(change?.permissions?.includes('contentSettings'))void refreshSearchClipboardPreferenceStatus();});
+}
 async function saveSetting(key, value) { await chrome.storage.local.set({ [key]: value }); showStatus("设置已保存"); }
 
 function keywordTemplateKey(template) {

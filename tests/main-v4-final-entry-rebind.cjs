@@ -37,3 +37,22 @@ async function searchClipboardContracts(){
  console.log('PASS clipboard origin selection, deny preservation, exact pattern and revoke on stale input (mock API only)');
 }
 searchClipboardContracts().catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function searchClipboardRevocationContracts(){
+ const a=bg.indexOf('function searchClipboardOrigins('),b=bg.indexOf('chrome.runtime.onStartup.addListener(async () => {',a);
+ const state={searchClipboardOptIn:false,enabled:{reverse:['a']},hiddenEngineKeys:[],searchByImageEnabled:true};let granted=true,sets=0,clears=0,removed,added;
+ const chrome={storage:{local:{get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,state[k]])),set:async patch=>Object.assign(state,patch)},onChanged:{addListener(){}}},
+ permissions:{contains:async()=>granted,onRemoved:{addListener:fn=>removed=fn},onAdded:{addListener:fn=>added=fn}},
+ contentSettings:{clipboard:{clear:async()=>{clears++;sets=0},get:async()=>({setting:sets?'allow':'ask'}),set:async()=>{sets++;}}},
+ runtime:{getManifest:()=>({host_permissions:['https://a.example/*']})}};
+ const api=new Function('URL','chrome','DEFAULT_ENABLED','ENGINE_CATALOG','uploadHome','jingsouEngineHidden',bg.slice(a,b)+'\nreturn {syncSearchClipboardRules};')(URL,chrome,state.enabled,[{id:'a',category:'reverse',home:'https://a.example/images'}],e=>e.home,()=>false);
+ A.equal((await api.syncSearchClipboardRules(true)).applied,1);A.equal(state.searchClipboardOptIn,true);A.equal(sets,1);
+ granted=false;removed({permissions:['contentSettings']});const missing=await api.syncSearchClipboardRules();A.equal(state.searchClipboardOptIn,false);A.equal(missing.cleared,false);
+ granted=true;added({permissions:['contentSettings']});await api.syncSearchClipboardRules();A.equal(state.searchClipboardOptIn,false);A.equal(sets,0);
+ A.equal((await api.syncSearchClipboardRules(true)).applied,1);A.equal(sets,1);
+ A.equal((await api.syncSearchClipboardRules(false)).cleared,true);A.equal(sets,0);A.equal(state.searchClipboardOptIn,false);
+ state.searchClipboardOptIn=true;granted=false;await api.syncSearchClipboardRules();A.equal(state.searchClipboardOptIn,false);A.ok(clears>=3);
+ console.log('PASS clipboard permission removal/re-addition, explicit re-consent and missing-permission reset');
+}
+searchClipboardRevocationContracts().catch(e=>{console.error(e);process.exitCode=1});
