@@ -81,7 +81,7 @@
    const fresh=await capture(expected);
    if(!fresh.documentId||fresh.documentId===receipt.documentId)return false;
    const verified=await capture(expected,fresh.documentId);
-   return verified.documentId===fresh.documentId&&seen.size===0&&!lastDocument;
+   return verified.documentId===fresh.documentId&&seen.size===0&&!lastDocument?verified:false;
   }
   async function assertPublish(){
    const expectedUrl=lastRoute,expectedDocument=lastDocument;

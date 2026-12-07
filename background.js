@@ -1940,7 +1940,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
   const hardDeadline=startedAt+(engine.id==='yandex-tr'?Math.max(timeoutMs,95000):timeoutMs);
   let routeBudgetGranted=false;
   let last="等待 Yandex CBIR 结果页";
-  let sawResultRoute=false,landingSince=0,kzEntrySeen=false,trDocumentRetried=false;
+  let sawResultRoute=false,landingSince=0,kzEntrySeen=false,trDocumentRetried=false,reboundReceipt=null;
   while(budget?budget.open():Date.now()<deadline){
     await budget?.check();
     if(session)await session.current();
@@ -1955,11 +1955,14 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
       routeBudgetGranted=true;deadline=hardDeadline;
     }
     if(session&&(tab.pendingUrl||tab.status!=="complete")){await (budget?budget.pause(650):new Promise(resolve=>setTimeout(resolve,650)));continue;}
+    // A verified replacement is a specific document, not permission to
+    // capture another document or a different CBIR route on the next turn.
+    if(reboundReceipt&&tab.url!==reboundReceipt.url)throw Error("RESULT_CONTEXT_CHANGED");
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
       if(!sawResultRoute){sawResultRoute=true;onEvidence("YANDEX_RESULT_ROUTE_OBSERVED",{});}
       let receipt=null;
       try{
-        receipt=await session?.capture?.(tab.url);
+        receipt=await session?.capture?.(tab.url,reboundReceipt?.documentId);
         let parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})});
         if(session)parsed=await session.accept(parsed,tab.url,receipt);
         const validated=JingSouResultConfirmation.check({
@@ -1975,7 +1978,8 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
       }catch(error){
         if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await (budget?budget.pause(650):new Promise(resolve=>setTimeout(resolve,650)));continue;}
         if(engine.id==="yandex-tr"&&!trDocumentRetried&&receipt?.documentId&&/RESULT_CONTEXT_CHANGED/.test(String(error?.message||error))&&typeof session?.confirmUnpublishedDocumentReplacement==="function"){
-          if(await session.confirmUnpublishedDocumentReplacement(receipt)){trDocumentRetried=true;onEvidence("YANDEX_RESULT_DOCUMENT_REBOUND",{});await budget?.check();continue;}
+          const replacement=await session.confirmUnpublishedDocumentReplacement(receipt);
+          if(replacement?.documentId&&replacement.url===receipt.url){reboundReceipt=replacement;trDocumentRetried=true;onEvidence("YANDEX_RESULT_DOCUMENT_REBOUND",{});await budget?.check();continue;}
         }
         if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;
         last="CBIR 结果页渲染中："+String(error?.message||error).slice(0,100);

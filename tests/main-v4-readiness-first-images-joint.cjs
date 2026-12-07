@@ -121,20 +121,20 @@ async function exerciseBoundedLateRecovery(bg,U,A){
  }
  const url='https://yandex.com.tr/gorsel/search?rpt=imageview&cbir_id=fixture',engine={id:'yandex-tr',category:'reverse'};
  const i2=bg.indexOf('async function waitForYandexFirstResults('),j2=bg.indexOf('// R3.10:',i2);
- for(const mode of ['replaced','unchanged','repeated','cancelled','foreign-route','unverified','already-accepted']){
+ for(const mode of ['replaced','unchanged','repeated','cancelled','foreign-route','unverified','already-accepted','rebound-replaced','rebound-route','rebound-empty-replaced']){
   let doc='d1',page=url,current=true,reads=0,published=0,now=0;
   const tab=()=>({id:7,url:page,status:'complete'}),image={url:'https://example.test/a.jpg',engineId:engine.id};
   const session=U.make({taskId:'task',engineId:engine.id,tabId:7,entryUrl:url,identity:x=>x.url,validImage:x=>!!x.url,resultRoute:(_e,u)=>u===url,isCurrent:async()=>current,readTab:async()=>tab(),readDocument:async(_id,u,d)=>{if(u!==page||d&&d!==doc)throw Error('RESULT_CONTEXT_CHANGED');return doc}});
   session.observe({status:mode==='unverified'?'unverified':'input-set',evidence:{handoffAttempted:true}});
   if(mode==='already-accepted')await session.accept([image],url,await session.capture(url));
   const base=session.assertPublish;session.assertPublish=async()=>{await base();published++};
-  const env={Date:{now:()=>now},setTimeout:fn=>{now+=650;fn()},chrome:{tabs:{get:async()=>tab()}},requireCollectorTab:async()=>tab(),JingSouResultReadiness:{resultRoute:(_e,u)=>u===url},collectImagesFromTab:async()=>{reads++;if(reads===1||mode==='repeated'){if(mode!=='unchanged')doc='d'+(reads+1);if(mode==='cancelled')current=false;if(mode==='foreign-route')page=url+'x';throw Error('RESULT_CONTEXT_CHANGED')}return [image]},JingSouResultConfirmation:{check:({images})=>({confirmed:images.length>0,count:images.length}),validImage:()=>true},inspectCollectorSnapshot:async()=>({})};
+  const env={Date:{now:()=>now},setTimeout:fn=>{now+=650;fn()},chrome:{tabs:{get:async()=>tab()}},requireCollectorTab:async()=>tab(),JingSouResultReadiness:{resultRoute:(_e,u)=>u===url},collectImagesFromTab:async()=>{reads++;if(reads===1||mode==='repeated'){if(mode!=='unchanged')doc='d'+(reads+1);if(mode==='cancelled')current=false;if(mode==='foreign-route')page=url+'x';throw Error('RESULT_CONTEXT_CHANGED')}if(mode==='rebound-empty-replaced'&&reads===2)return [];return [image]},JingSouResultConfirmation:{check:({images})=>({confirmed:images.length>0,count:images.length}),validImage:()=>true},inspectCollectorSnapshot:async()=>({})};
   const fn=new Function(...Object.keys(env),bg.slice(i2,j2)+'\nreturn waitForYandexFirstResults;')(...Object.values(env));
-  const run=()=>fn(7,engine,45000,{session});
+  const run=()=>fn(7,engine,45000,{session,onEvidence:stage=>{if(stage==='YANDEX_RESULT_DOCUMENT_REBOUND'){if(mode==='rebound-replaced')doc='d3';if(mode==='rebound-route')page=url+'x';}},budget:mode==='rebound-empty-replaced'?{open:()=>now<45000,check:async()=>{},observe:()=>{},pause:async ms=>{now+=ms;if(reads===2)doc='d3'}}:null});
   if(mode==='replaced'){A.equal((await run()).ready,true);A.equal(reads,2);A.equal(published,1);}
-  else{await A.rejects(run);A.equal(published,0);}
+  else{await A.rejects(run);A.equal(published,0);if(mode.startsWith('rebound-')){A.equal(reads,mode==='rebound-empty-replaced'?2:1);A.equal(session.snapshot().validUniqueImages,0);if(mode==='rebound-route')A.equal(now,0);}}
  }
- return 22;
+ return 25;
 }
 
 exerciseBoundedLateRecovery(read('background.js'),require('../adapters/upload-result-session.js'),require('node:assert/strict')).then(n=>console.log('PASS bounded recovery',n)).catch(e=>{console.error(e);process.exitCode=1});
