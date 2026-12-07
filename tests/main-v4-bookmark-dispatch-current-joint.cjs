@@ -205,3 +205,18 @@ function exerciseHistoryReplayPlan(src){
  console.log('PASS history replay plan: 13 assertions, exact scope, immutable old task, changed/missing origins refused');
 }
 exerciseHistoryReplayPlan(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'));
+
+
+async function exerciseSiteRuleEvidence(src){
+ const A=require('node:assert/strict'),start=src.indexOf('async function siteRuleEvidence('),end=src.indexOf('function renderSiteRuleList(',start);
+ const read=new Function('URL',src.slice(start,end)+'\nreturn siteRuleEvidence;')(URL);
+ const site={id:'0',url:'https://a.example/'},template='https://a.example/?q={query}',rule={card:'.result'},entry={id:'0',site:'https://a.example',template,rev:2,action:'upgrade',previousRule:{card:'.old'}};
+ const storage={get:async()=>({journal:{entries:[entry]}})};
+ const adapter={JOURNAL_KEY:'journal',journal:r=>r,workflowHistory:async()=>({heads:{keyword:{rev:4},image:{rev:5}}}),formalWorkflowExport:async()=>({formReplay:true}),rollbackPack:()=>({})};
+ let info=await read(site,template,rule,storage,adapter);A.equal(info.revision,2);A.equal(info.keywordRevision,4);A.equal(info.imageRevision,5);A.equal(info.rollback,true);A.match(info.formal,/一致/);
+ info=await read(site,template,rule,storage,{...adapter,formalWorkflowExport:async()=>{throw Error('来源变化')},rollbackPack:()=>{throw Error('stale')}});A.match(info.formal,/待重新核验/);A.equal(info.rollback,false);
+ info=await read({...site,id:'1'},template,rule,storage,{...adapter,formalWorkflowExport:async()=>null});A.equal(info.revision,null);A.equal(info.rollback,false);A.match(info.formal,/无正式/);
+ await A.rejects(read(site,template,rule,storage,{...adapter,journal:()=>{throw Error('损坏')}}),/损坏/);
+ console.log('PASS site rule evidence: 11 assertions, exact site/revision, stale deployment and rollback refusal');
+}
+exerciseSiteRuleEvidence(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).catch(e=>{console.error(e);process.exitCode=1});
