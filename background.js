@@ -329,9 +329,10 @@ function safeRotationMetrics(raw){
 }
 function recordBugTraceBatch(entries) {
  const now=Date.now(),cutoff=now-30*24*60*60*1000;
- const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>
-   JingSouBugChain.normalizeEvent({...entry,createdAt:entry.createdAt||now})
- ).filter(entry=>entry.taskId&&entry.engineId);
+ const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(entry=>{
+   const {collectorTabId,...clean}=entry;
+   return JingSouBugChain.normalizeEvent({...collectorTraceContext(collectorTabId,entry.taskId,entry.engineId),...clean,createdAt:entry.createdAt||now});
+ }).filter(entry=>entry.taskId&&entry.engineId);
  if(!safe.length)return bugTraceQueue;
  bugTraceQueue=bugTraceQueue.catch(()=>{}).then(async()=>{
    const {diagnosticTraceEvents}=await chrome.storage.local.get("diagnosticTraceEvents");
@@ -372,6 +373,14 @@ function traceCollectorDocument(tabId,documentId){
  if(!owner||typeof documentId!=="string"||!documentId||owner.lastDocumentId===documentId)return;
  owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();
  void recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);
+}
+// Link only an explicitly named, currently owned tab. No guessing by engine
+// or by latest event; snapshot aliases synchronously before any queued write.
+function collectorTraceContext(tabId,taskId,engineId){
+ if(!Number.isInteger(tabId))return {};
+ const owner=collectorTabOwners.get(tabId);
+ if(!owner||owner.taskId!==taskId||owner.engineId!==engineId)return {};
+ return Object.fromEntries(["attemptRef","tabRef","groupRef","documentRef"].filter(k=>typeof owner[k]==="string").map(k=>[k,owner[k]]));
 }
 function traceCollectorClose(tabId){
  const owner=collectorTabOwners.get(tabId);if(!owner)return;
@@ -622,6 +631,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   const bound=directSelector?await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expectedDocumentId):await ResourceCollector.executeBound(chrome,tabId,entryUrl,()=>location.href,[],{documentId:expectedDocumentId});
   if(!bound?.documentId||(!directSelector&&bound.result!==entryUrl)||(directSelector&&bound.selector!==directSelector))throw Error("UPLOAD_TARGET_CHANGED");
   const documentId=bound.documentId;
+  if(typeof traceCollectorDocument==="function")traceCollectorDocument(tabId,documentId);
   if (engine.id === "3d66-image" && !/^data:image\/(?:png|jpeg);/i.test(value)) {
     await ensureOffscreenDocument();
     const converted = await chrome.runtime.sendMessage({target:"offscreen",type:"convertImage",url:value,format:"png"});
@@ -635,7 +645,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   try{await injectUploadAdapter(tabId,entryUrl,isCurrent,documentId);}catch(error){
     if(/TASK_CHANGED|UPLOAD_TARGET_CHANGED/.test(String(error?.message||error)))throw error;
-    if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_INJECTION",status:"failed",errorCode:"UPLOAD_SCRIPT_INJECTION_FAILED"}]);
+    if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,stage:"UPLOAD_INJECTION",status:"failed",errorCode:"UPLOAD_SCRIPT_INJECTION_FAILED"}]);
     throw Error("UPLOAD_SCRIPT_INJECTION_FAILED: 无法注入搜索上传适配器");
   }
   await assertUploadTarget(tabId,entryUrl,isCurrent);
@@ -663,7 +673,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     const handoffContract=rawEvidence&&typeof JingSouManualHandoff!=='undefined'?JingSouManualHandoff.uploadHandoffReceipt({mode:'FORMAL_EXECUTOR',engineId:engine.id,handoffId:crypto.randomUUID(),taskId,startedAt:handoffStartedAt,evidence:rawEvidence}):null;
     const evidence=handoffContract?{...rawEvidence,handoffContract}:rawEvidence;
     if(taskId&&evidence&&JingSouUploadConfirmation)
-      void recordBugTraceBatch([{taskId,engineId:engine.id,
+      void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,
         stage:evidence.phase==="FILE_SET"?"UPLOAD_FILE_INPUT_SET":
           evidence.phase==="FAILED"?"UPLOAD_FAILED":"UPLOAD_HANDOFF_UNVERIFIED",
         status:uploaded?"searching":"failed",
@@ -677,7 +687,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
         if(context.taskCurrent&&context.sameEntry&&!context.blocked){
           const alternate=current.hostname==="pic.sogou.com"?"https://image.sogou.com/":"https://pic.sogou.com/";
           await assertUploadTarget(tabId,tab.url,isCurrent);
-          if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ALTERNATE_ENTRY",status:"searching"}]);
+          if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,stage:"UPLOAD_ALTERNATE_ENTRY",status:"searching"}]);
           await chrome.tabs.update(tabId,{url:alternate});
           await waitForTabReady(tabId,25000);
           const moved=await requireCollectorTab(tabId);
@@ -708,10 +718,10 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
     // Navigation after injection is ambiguous, not a confirmed write.
     if (!isTransientFrameRemoved(error)) {
       const code=JingSouUploadConfirmation.classify?.(error)||"UNKNOWN";
-      if(taskId&&!error?.evidence?.failed)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_EXECUTION",status:"failed",errorCode:code==="UNKNOWN"?"UPLOAD_RUNTIME_EXCEPTION":code}]);
+      if(taskId&&!error?.evidence?.failed)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,stage:"UPLOAD_EXECUTION",status:"failed",errorCode:code==="UNKNOWN"?"UPLOAD_RUNTIME_EXCEPTION":code}]);
       throw error;
     }
-    if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_HANDOFF_UNVERIFIED",status:"searching",errorCode:"UPLOAD_HANDOFF_UNVERIFIED"}]);
+    if(taskId)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tabId,stage:"UPLOAD_HANDOFF_UNVERIFIED",status:"searching",errorCode:"UPLOAD_HANDOFF_UNVERIFIED"}]);
     return {status:"unverified",evidence:null};
   }
 }
@@ -734,6 +744,7 @@ function isYandexSearchHost(host) {
 }
 
 function recordEngineDiagnostic(entry) {
+  const context=Number.isInteger(entry.collectorTabId)&&typeof collectorTraceContext==="function"?collectorTraceContext(entry.collectorTabId,entry.taskId,entry.engineId):{};
   diagnosticQueue = diagnosticQueue.then(async () => {
     const stored = await chrome.storage.local.get(["diagnosticLogs", "engineHealth"]);
     const logs = stored.diagnosticLogs || [];
@@ -741,6 +752,7 @@ function recordEngineDiagnostic(entry) {
     entry.status==="partial"?"partial":
     entry.status==="no-results"||(entry.status==="success"&&!(Number(entry.count)>0))
       ?"no-results":"failed",durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/gi, "[image data removed]").replace(/https?:\/\/[^\s"\x27<>]+/gi, "[url removed]").slice(0, 500) };
+    Object.assign(safe,context);
     safe.diagnosis = String(entry.diagnosis || "").replace(/[^A-Z0-9_]/g,"").slice(0,45);
     safe.hitPolicyVersion="actual-added-v1";
     // Browser/strategy are coarse labels only; never store user-agent, search words,
@@ -2558,7 +2570,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       ].join("|");
       if(traceFingerprints.get(engineId)===signature)continue;
       traceFingerprints.set(engineId,signature);
-      changes.push({createdAt:at,taskId,engineId,
+      changes.push({createdAt:at,taskId,engineId,collectorTabId:resultData.engineTabs?.[engineId],
         stage:current.stage||String(current.status||"pending").toUpperCase(),
         status:current.status||"pending",page:current.page||0,
         count:current.count||0,durationMs:current.totalSearchMs||0,
@@ -2621,14 +2633,14 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         },taskCurrent,fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn),{
           onQueued:(queueWaitMs,lane)=>{
             searchStrategy=lane;engineUploadStrategies.set(engine.id,lane);
-            void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_QUEUE_ENTERED",status:"searching",searchStrategy:lane,metrics:{queueWaitMs}}]);
+            void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"UPLOAD_QUEUE_ENTERED",status:"searching",searchStrategy:lane,metrics:{queueWaitMs}}]);
           },
-          onRebound:()=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]),
+          onRebound:()=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]),
           onRetry:async()=>{stage="UPLOAD_PRE_HANDOFF_RETRY";engineStatuses[engine.id]={...engineStatuses[engine.id],stage,status:"searching"};await publish(true);}
         });
         uploadSession?.observe(uploadHandoff);
       }
-      const checked=await readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
+      const checked=await readinessWithYandexTrRetry(workerTab.id,engine,{local:localUpload,trusted,uploadStartUrl,uploadHandoff,mode:"live",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage,status:"searching",metrics}]),onStage:next=>{stage=next;}},{taskId,value:input,isCurrent:taskCurrent,withFocus:fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn)});
       uploadSession=checked.session;const ready=checked.readiness;
       if(!await taskCurrent())throw Error("TASK_CHANGED");
       if(ready.first)yandexFirstImages=ready.first.images||[];
@@ -2644,7 +2656,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           firstResultMs=Date.now()-startedAt;
           firstBatchParsed=yandexFirstImages.length;
           firstBatchAdded=added;
-          void recordBugTraceBatch([{taskId,engineId:engine.id,
+          void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
             stage:"RESULT_IMAGES_CONFIRMED",status:"done",
             count:added,durationMs:firstResultMs}]);
         }
@@ -2657,7 +2669,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         const routeUrl=(await chrome.tabs.get(workerTab.id).catch(()=>({url:""}))).url||"";
         const routeClass=classifyBingVisualRoute(routeUrl);
         engineStatuses[engine.id]={...engineStatuses[engine.id],resultSurface:routeClass};
-        void recordBugTraceBatch([{taskId,engineId:engine.id,stage:routeClass,
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:routeClass,
           status:"searching",count:added,searchStrategy}]);
       }
       stage="COLLECTING";
@@ -2682,7 +2694,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
             firstBatchCollectionMs=Number(info.elapsedMs)||0;
             // Actual collector additions, never "website opened" or suggestions,
             // are the only proof of a first matched result in the Bug chain.
-            void recordBugTraceBatch([{taskId,engineId:engine.id,
+            void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
               stage:"RESULT_IMAGES_CONFIRMED",status:"done",
               count:added-beforeAdded,durationMs:elapsedMs}]);
           }
@@ -2710,7 +2722,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,uploadResultEvidence:uploadSession?.snapshot() };
       completed++;
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name,
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id, engineName: engine.name,
         stage,status:added>0?(engineStatuses[engine.id].status==="partial"?"partial":"success"):"no-results",
         durationMs:totalSearchMs,count:added,
         diagnosis:engineStatuses[engine.id].diagnosis,
@@ -2752,7 +2764,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
               diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL"};
             await publish(true);
             completed++;
-            await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
+            await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id,engineName:engine.name,
               stage:"AUTO_READ_RECOVERED",status:recoveredAdded>0?"success":"no-results",durationMs:totalSearchMs,
               count:recoveredAdded,diagnosis:recoveredAdded?"AUTO_RECOVERED":"DEDUP_ALL",
               searchStrategy,metrics:performanceMetrics});
@@ -2762,10 +2774,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           const code=JingSouReadRecovery.classify(recoveryError);
           const specific=JingSouEngineHealth.failureCode({error:recoveryError});
           if(code!=="UNKNOWN"&&code!=="AUTO_RECOVERY_EMPTY")recoveryDiagnosis=specific!=="UNKNOWN"?specific:code==="CONTEXT_LOST"?"RESULT_CONTEXT_CHANGED":code==="UPLOAD_FAILURE"?"UPLOAD_FAILED":code;
-          void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"AUTO_READ_RECOVERY_FAILED",status:"failed",errorCode:JingSouReadRecovery.classify(recoveryError)}]);
+          void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,stage:"AUTO_READ_RECOVERY_FAILED",status:"failed",errorCode:JingSouReadRecovery.classify(recoveryError)}]);
         }
       }else if(["google","bing","pinterest","yandex"].includes(JingSouEngineCapabilities.describe(engine).family)){
-        void recordBugTraceBatch([{taskId,engineId:engine.id,
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:workerTab?.id,
           stage:"AUTO_RETRY_SKIPPED",status:"searching",count:0,
           durationMs:Date.now()-startedAt,errorCode:retryPolicy.code}]);
       }
@@ -2798,7 +2810,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         firstResultMs,firstBatchParsed,firstBatchAdded,firstBatchCollectionMs,
         lastBatchDurationMs,totalSearchMs,metrics:performanceMetrics,error:reason||"采集失败" };
       console.warn(`无法采集 ${engine.name}`, error);
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage, status: "failed",
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:workerTab?.id, engineName: engine.name, stage, status: "failed",
         durationMs: totalSearchMs, diagnosis, searchStrategy, metrics:performanceMetrics, error: reason,
         healthStatus:retained?"partial":needsHuman?"verification-required":unreachable?"site-unreachable":"failed",
         healthCount:retained?[...collected.values()].filter(item=>item.engineId===engine.id).length:0 });
@@ -4002,10 +4014,10 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const isCurrent=async()=>{if(!lease.current()||!sameTask(await readGalleryTask(taskId)))return false;await assertDispatchSnapshot([registered]);return lease.current();};
     let uploadHandoff;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-      async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;retryEntryUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
+      async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;retryEntryUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
         return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,actualEntry,documentId,directSelector);},isCurrent,lease.withUploadFocus||(fn=>fn()));
     uploadSession?.observe(uploadHandoff);
-    const checked=await readinessWithYandexTrRetry(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent,withFocus:lease.withUploadFocus||(fn=>fn())});
+    const checked=await readinessWithYandexTrRetry(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent,withFocus:lease.withUploadFocus||(fn=>fn())});
     uploadSession=checked.session;const readiness=checked.readiness;
     // Stage the new engine results separately. Do NOT overwrite the old engine
     // data until the new search really returned images and its task is current.
@@ -4039,7 +4051,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
           ...live,engineStatuses:{...live.engineStatuses,[engine.id]:statuses[engine.id]},
           running:true,updatedAt:Date.now()});
         });
-        void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_BATCH_STAGED",
+        void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_BATCH_STAGED",
           status:"searching",page:info.page,count:added,durationMs:Date.now()-startedAt}]);
       }
     });
@@ -4073,9 +4085,9 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       if(oldTab && oldTabSnapshot && originalGroupId!==undefined && oldTab.groupId===originalGroupId && oldTab.url===oldTabSnapshot.url && oldTab.windowId===oldTabSnapshot.windowId && !Object.entries(latest.engineTabs||{}).some(([id,t])=>id!==engine.id&&t===oldTabId)&&await confirmedGalleryTab(data,engine.id,[oldTab])===oldTabId)
         {traceCollectorClose(oldTabId);await chrome.tabs.remove(oldTabId).catch(()=>{});}
     }
-    void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_REPLACED",
+    void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_REPLACED",
       status:statuses[engine.id].status,page:result.visitedPages,count:added,errorCode:statuses[engine.id].status==="partial"?result.stoppedReason:"",durationMs:Date.now()-startedAt}]);
-    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: statuses[engine.id].status==="partial"?"partial":"success", diagnosis:statuses[engine.id].status==="partial"?result.stoppedReason:"OK", durationMs: Date.now() - startedAt, count: added,
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id, engineName: engine.name, stage: "RETRY", status: statuses[engine.id].status==="partial"?"partial":"success", diagnosis:statuses[engine.id].status==="partial"?result.stoppedReason:"OK", durationMs: Date.now() - startedAt, count: added,
       metrics:{parsed,merged:added,totalPages:result.visitedPages,totalSearchMs:Date.now()-startedAt},
       healthStatus:statuses[engine.id].status==="partial"?"partial":"success",
       healthDiagnosis:statuses[engine.id].status==="partial"?result.stoppedReason:undefined });
@@ -4127,7 +4139,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     return latest;
     });
     if(partialSaved){
-      await recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_PARTIAL_SAVED",status:"partial",count:partialSaved,errorCode:partialReason,durationMs:Date.now()-startedAt}]);
+      await recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_PARTIAL_SAVED",status:"partial",count:partialSaved,errorCode:partialReason,durationMs:Date.now()-startedAt}]);
       return {count:partialSaved,total:partialSaved,partial:true};
     }
     if(committed)return {count:(latest?.images||[]).filter(image=>image.engineId===engine.id).length,diagnosticWarning:"POST_COMMIT_DIAGNOSTIC_FAILED"};
@@ -4139,11 +4151,11 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       ?"RESULT_PARSE_EMPTY":/RESULT_CONTEXT_CHANGED/.test(failureText)
       ?"RESULT_CONTEXT_CHANGED":/SEARCH_TAB_/.test(failureText)
       ?"SEARCH_TAB_REMOVED":"RETRY_FAILED";
-    void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_ROLLED_BACK",
+    void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"RETRY_ROLLED_BACK",
       status:"failed",count:(data.images||[]).filter(item=>item.engineId===engine.id).length,
       durationMs:Date.now()-startedAt,errorCode:diagnosticCode,
       searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct"}]);
-    await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
+    await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id, engineName: engine.name, stage: "RETRY", status: "failed", durationMs: Date.now() - startedAt, diagnosis: diagnosticCode, searchStrategy:localImage?"retry-memory-upload":engine.mode==="assist"?"upload-serial":"adaptive-direct", error: error.message });
     if(retainedRetryPage)throw Error((error.message||"重试失败")+"；重搜网页已保留，可在浏览器中手动处理后续采");
     throw error;
   } finally {
@@ -4623,11 +4635,11 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
         // Commit uncertainty before the first external write, not after handoff.
         statuses[engine.id]={...statuses[engine.id],uploadIntent:true};await persistProgress();await assertEngineCurrent();
         uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-        async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,engineCurrent);
+        async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,engineCurrent);
           return uploadSearchImage(tab.id,engine,value,taskId,engineCurrent,false,actualEntry,documentId,directSelector);},engineCurrent);}
       uploadSession?.observe(uploadHandoff);await assertEngineCurrent();
       // Never invoke upload/reupload readiness for a resumed result session.
-      const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id),null,JingSouProviderReadiness.makeBudget({softMs:JingSouResultReadiness.waitMs(engine.id),isCurrent:engineCurrent}))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent:engineCurrent});
+      const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id),null,JingSouProviderReadiness.makeBudget({softMs:JingSouResultReadiness.waitMs(engine.id),isCurrent:engineCurrent}))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent:engineCurrent});
       uploadSession=checked.session;const readiness=checked.readiness;await assertEngineCurrent();
       let added=0,parsed=0;
       if(!replaying&&readiness.first?.images?.length){
@@ -4678,7 +4690,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       if(resume&&!outcome.pages?.some(p=>p.page===resume.page&&!p.partial))throw Error("RESUME_PAGE_NOT_CONFIRMED");
       statuses[engine.id]={...statuses[engine.id],status:JingSouSearchContinuation.isPartialStop(outcome.stoppedReason)?"partial":"done",
         count:added,page:outcome.visitedPages,paginationStop:outcome.stoppedReason,uploadResultEvidence:uploadSession?.snapshot()||(uploadReplay?resume.evidence:undefined)};
-      await recordEngineDiagnostic({taskId,engineId:engine.id,engineName:engine.name,
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id,engineName:engine.name,
         stage:"batch-search",
         status:added>0?(statuses[engine.id].status==="partial"?"partial":"success"):"no-results",
         durationMs:Date.now()-startedAt,count:added,
@@ -4690,7 +4702,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       if(fatalError)throw fatalError;
       if(resume){fatalError=error||Error("RESUME_PAGE_NOT_CONFIRMED");throw fatalError;}
       statuses[engine.id] = { ...statuses[engine.id], status: "failed", error: error.message || "采集失败" };
-      await recordEngineDiagnostic({ taskId, engineId: engine.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
+      await recordEngineDiagnostic({ taskId, engineId: engine.id, collectorTabId:tab?.id, engineName: engine.name, stage: "batch-search", status: "failed", durationMs: Date.now() - startedAt, error: error.message });
     } finally {
       // Batch pages stay in the collapsed task group; close the group to clear.
       await releaseCollectorTab(isolated);

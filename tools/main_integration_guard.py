@@ -381,9 +381,9 @@ AUTHORIZED = {
     },
     'tests/ad-original-collector-runtime.cjs': {
         'before': ('100644', 'fabdb57133db882a117714c70eb6c0db4a099fe7'),
-        'after': ('100644', '039d63e1fa7908c52a2b3327dd36a7df726df9ac'),
+        'after': ('100644', '0f27fe5913af7d93638bf2a5b02eb5cc87493bd0'),
         'test': 'tests/ad-original-collector-runtime.cjs',
-        'test_blob': ('100644', '039d63e1fa7908c52a2b3327dd36a7df726df9ac'),
+        'test_blob': ('100644', '0f27fe5913af7d93638bf2a5b02eb5cc87493bd0'),
     },
     'tests/m-nine-gap.cjs': {
         'before': ('100644', '40c925e7368c21949293121025533948a71f5e65'),
@@ -435,9 +435,9 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', 'a90555a8680ddeae35b7caac0874fb83fff6ba0d'),
+        'after': ('100644', 'ac0e52beba77bd9bc8293c5590503c6a4ad7b91c'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '61fc9a8a29f509d879eea701be48709e6f62c797'),
+        'test_blob': ('100644', '4cad7dbaab38192b61742bd34759a8132be787a9'),
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
@@ -711,7 +711,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'f528461e6d1b3f16ead64a9da7bbedd7630712be'),
+        'after': ('100644', '811aa1afc8132b3d6b4bff96560afbbd5e606a6e'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -803,7 +803,7 @@ AUTHORIZED = {
         'before': ('100644', '865c1bd51b58a4fbaaf08e02863b6436b851ed0c'),
         'after': ('100644', '5279f7985ae2023a01203f41731b498dcede9ab6'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '61fc9a8a29f509d879eea701be48709e6f62c797'),
+        'test_blob': ('100644', '4cad7dbaab38192b61742bd34759a8132be787a9'),
     },
     'tests/v3-alpha4-6.cjs': {
         'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
@@ -815,7 +815,7 @@ AUTHORIZED = {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
         'after': ('100644', '84f2084e9cb1715ed85fe41567b1f2fd80d00589'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '61fc9a8a29f509d879eea701be48709e6f62c797'),
+        'test_blob': ('100644', '4cad7dbaab38192b61742bd34759a8132be787a9'),
     },
     'tests/m-recovery-and-image-observation.cjs': {
         'before': ('100644', 'bef1e8c0cf335d9cbab212c96cc844b316be8a8d'),
@@ -928,7 +928,7 @@ def check(ref):
         raise ValueError('prior regression identity mismatch: tests/main-v4-provider-serialized-pixel-fence.cjs')
     if candidate.get('tests/main-v4-product-selected-search-context.cjs') != ('100644', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'):
         raise ValueError('prior regression identity mismatch: tests/main-v4-product-selected-search-context.cjs')
-    for name, sha in [('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'), ('tests/ad-original-collector-runtime.cjs', '039d63e1fa7908c52a2b3327dd36a7df726df9ac')]:
+    for name, sha in [('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'), ('tests/ad-original-collector-runtime.cjs', '0f27fe5913af7d93638bf2a5b02eb5cc87493bd0')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('batch 1 consolidated regression identity mismatch: '+name)
     for name, sha in [["tests/main-v4-gallery-14-action-joint.cjs","63c70a81a4a835befccbe10e0a88cac096fdaaea"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md","53b06403505c685c73bf0037e5f4b0300c632da9"],["docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md","a5bb18db8a1705cc3196931379541eefd67691f7"],["docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md","23d080c2d2e92c68c10057be6f740ed4c5ee55ec"],["docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md","4fcbfb5c7a12400428822d5ce1a58f9f8db0018d"],["docs/legacy/branch-assets-b01/75b19c85faa6058e730c8b1a95bf97de46534056/docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md","75b19c85faa6058e730c8b1a95bf97de46534056"]]:

@@ -233,9 +233,15 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const rootFailure=currentFailures.find(e=>!["AUTO_RETRY_SKIPPED","AUTO_READ_RECOVERY_FAILED"].includes(e.stage)&&!["","UNKNOWN","ERROR_MESSAGE_REDACTED","RETRY_FAILED","AUTO_RECOVERY_EMPTY"].includes(e.errorCode))||currentFailures[0];
   const retainedCount=current.reduce((n,e)=>["RESULT_IMAGES_CONFIRMED","CONTINUATION_PAGE","CONTINUATION_FAILED","CONTINUATION_DONE","MERGED","RETRY_REPLACED","RETRY_PARTIAL_SAVED","RETRY_ROLLED_BACK"].includes(e.stage)?Math.max(n,e.count):n,0);
   const finalStatus=lastOutcome?.status==="failed"&&lastOutcome.stage==="CONTINUATION_FAILED"&&retainedCount>0?"partial":lastOutcome?.status||"unknown";
-  const attempts=new Map();for(const event of ordered)if(event.attemptRef){const row=attempts.get(event.attemptRef)||{attemptRef:event.attemptRef,tabRefs:new Set(),groupRefs:new Set(),documentRefs:new Set(),observedEvents:0};row.observedEvents++;for(const key of ["tab","group","document"])if(event[key+"Ref"])row[key+"Refs"].add(event[key+"Ref"]);attempts.set(event.attemptRef,row);}
+  const bindingOnly=new Set(["COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_DOCUMENT_BOUND"]);
+  const attempts=new Map();for(const event of ordered)if(event.attemptRef){
+   const row=attempts.get(event.attemptRef)||{attemptRef:event.attemptRef,tabRefs:new Set(),groupRefs:new Set(),documentRefs:new Set(),observedEvents:0,linkedPhaseEvents:0,linkedFailureRecords:0,lastLinkedPhase:"",lastLinkedStatus:""};
+   row.observedEvents++;for(const key of ["tab","group","document"])if(event[key+"Ref"])row[key+"Refs"].add(event[key+"Ref"]);
+   if(!bindingOnly.has(event.stage)){row.linkedPhaseEvents++;row.lastLinkedPhase=event.stage;row.lastLinkedStatus=event.status;if(failures.includes(event))row.linkedFailureRecords++;}
+   attempts.set(event.attemptRef,row);
+  }
   return {taskId:chain.taskId,engineId:chain.engineId,
-   ...(attempts.size?{observedContexts:[...attempts.values()].map(row=>({...row,tabRefs:[...row.tabRefs],groupRefs:[...row.groupRefs],documentRefs:[...row.documentRefs]})),contextEvidence:"observed-binding-events-only"}:{}),
+   ...(attempts.size?{observedContexts:[...attempts.values()].map(row=>({...row,tabRefs:[...row.tabRefs],groupRefs:[...row.groupRefs],documentRefs:[...row.documentRefs]})),contextEvidence:[...attempts.values()].some(row=>row.linkedPhaseEvents>0)?"explicit-tab-bound-events":"observed-binding-events-only"}:{}),
    firstAt:ordered[0]?.createdAt||0,lastAt:last?.createdAt||0,
    finalStatus,eventCount:ordered.length,
    latestOperationFailureRecords:currentFailures.length,estimatedDistinctFailureRecords:countDistinct(failures),estimatedLatestDistinctFailureRecords:countDistinct(currentFailures),retainedCount,

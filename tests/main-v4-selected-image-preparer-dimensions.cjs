@@ -84,7 +84,7 @@ async function exerciseOpaqueContext(src,D,A){
  const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
  let sequence=0;const events=[],tabs=new Map([[1,{id:1,groupId:7,windowId:3}],[2,{id:2,groupId:7,windowId:3}],[3,{id:3,groupId:-1,windowId:3}]]);
  const env={crypto:{randomUUID:()=>uuid(++sequence)},chrome:{tabs:{get:async id=>tabs.get(id)},tabGroups:{get:async id=>({id,windowId:3})}},recordBugTraceBatch:async rows=>events.push(...rows.map(D.normalizeEvent))};
- const api=new Function(...Object.keys(env),src.slice(i,j)+'\nreturn {traceCollectorTab,traceCollectorDocument};')(...Object.values(env));
+ const api=new Function(...Object.keys(env),src.slice(i,j)+'\nreturn {traceCollectorTab,traceCollectorDocument,collectorTraceContext};')(...Object.values(env));
  api.traceCollectorTab(1,'task-a','lens');api.traceCollectorTab(2,'task-a','lens');api.traceCollectorTab(3,'task-b','lens');api.traceCollectorDocument(1,'private-document-id');api.traceCollectorDocument(1,'private-document-id');api.traceCollectorDocument(1,'different-private-document');
  for(let i=0;i<10;i++)await Promise.resolve();
  const groups=events.filter(x=>x.stage==='COLLECTOR_GROUP_OBSERVED'),docs=events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND');
@@ -93,7 +93,15 @@ async function exerciseOpaqueContext(src,D,A){
  const report=D.buildReport({events:[...events,{taskId:'task-a',engineId:'lens',stage:'MERGED',status:'done',createdAt:1},{taskId:'task-a',engineId:'lens',stage:'COLLECTOR_GROUP_OBSERVED',status:'searching',createdAt:2,groupRef:uuid(99)}]});
  const chain=report.chains.find(x=>x.taskId==='task-a');A.equal(chain.finalStatus,'done');A.equal(chain.observedContexts.length,2);A.ok(!JSON.stringify(report).includes('private-document'));
  A.ok(!('tabRef' in D.normalizeEvent({tabRef:'https://private.test/'})));A.ok(!('groupRef' in D.normalizeEvent({groupRef:'7'})));
- return 11;
+ const context=api.collectorTraceContext(1,'task-a','lens'),other=api.collectorTraceContext(2,'task-a','lens');
+ A.equal(context.tabRef,docs[1].tabRef);A.equal(context.documentRef,docs[1].documentRef);A.equal(context.groupRef,other.groupRef);A.notEqual(context.attemptRef,other.attemptRef);
+ for(const [id,task,engine] of [[1,'task-b','lens'],[1,'task-a','bing'],[99,'task-a','lens'],[null,'task-a','lens']])A.deepEqual(api.collectorTraceContext(id,task,engine),{});
+ const phases=[{...context,taskId:'task-a',engineId:'lens',stage:'UPLOAD_FAILED',status:'failed',createdAt:3,errorCode:'UPLOAD_CONTROL_NOT_FOUND'},{...other,taskId:'task-a',engineId:'lens',stage:'RETRY_REPLACED',status:'done',createdAt:4,count:2}];
+ const linked=D.buildReport({events:[...events,...phases]}).chains.find(x=>x.taskId==='task-a');
+ A.equal(linked.contextEvidence,'explicit-tab-bound-events');A.equal(linked.observedContexts.find(x=>x.attemptRef===context.attemptRef).linkedFailureRecords,1);
+ A.equal(linked.observedContexts.find(x=>x.attemptRef===other.attemptRef).lastLinkedStatus,'done');
+ A.ok(!JSON.stringify(linked).includes('private-document'));A.ok(!('collectorTabId' in D.normalizeEvent({...phases[0],collectorTabId:1})));
+ return 24;
 }
 
 exerciseOpaqueContext(require('node:fs').readFileSync('background.js','utf8'),D,A).then(n=>console.log('PASS opaque context evidence',n)).catch(e=>{console.error(e);process.exitCode=1});
