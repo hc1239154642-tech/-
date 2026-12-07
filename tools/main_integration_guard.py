@@ -51,9 +51,9 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', '5d01ec42d9cfae65240bc0ca0e13bbb9c8ce2374'),
+        'after': ('100644', '0a4b0b7361ecc8dd9accf72e653eab79efa7e261'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '77dcb300c67ec3bf72a70c0642a9266b44576859'),
+        'test_blob': ('100644', 'd09037f93d394da0e444084245280365b6254537'),
     },
     'tests/ad-full-original-regression.py': {
         'before': ('100644', 'a69b70ef42a111d977772934ffa0517ef387dc2b'),
@@ -651,9 +651,9 @@ AUTHORIZED = {
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
-        'after': ('100644', '63a75bf27c62e47ec5616b9ab9f00b2e692eb0cd'),
+        'after': ('100644', '94e2c17b572ea6ea06181cb2985afe76f0c60a67'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '77dcb300c67ec3bf72a70c0642a9266b44576859'),
+        'test_blob': ('100644', 'd09037f93d394da0e444084245280365b6254537'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
@@ -675,7 +675,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '193b549694c5a1e815ae2477881d6e6010b7b38b'),
+        'after': ('100644', '1d15ead8802c18c757ee3642eac733bb04aa7c1a'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },

@@ -32,6 +32,30 @@ with sync_playwright() as p:
   ok=actual['uploaded']==want and actual['clicks']==0 and actual['changes']==int(want) and actual['files']==int(want) and actual['phase']==('FILE_SET' if want else 'FAILED')
   print('PASS' if ok else 'FAIL',name,actual,flush=True)
   if not ok:failed.append(name)
+ # New KZ real-layout fixture on an intercepted local response. No network
+ # request or real clipboard is involved; original 12 TR cases stay intact.
+ modern='<button aria-label="Поиск по картинке" aria-haspopup="dialog" class="HeaderDesktopActions-CbirButton HeaderDesktopActions-Button HeaderDesktopActions-Item" type="button">camera</button>'
+ legacy='<button type="button"><svg class="search3__svg_camera" width="32" height="32"></svg></button>'
+ panel='<div class="CbirPanel-FileControls"><button class="CbirPanel-FileControlsButton Button_view_action">Выбрать файл</button><button class="ImagePasteButton CbirPanel-FileControlsButton">Вставить из буфера</button></div>'
+ cases_kz=[('modern camera',modern,'button-ready'),('legacy camera',legacy,'button-ready'),('dual camera ambiguity',modern+legacy,'ambiguous'),('existing panel',modern+panel,'panel-open'),('panel with file',modern+panel+hidden,'input-ready'),('duplicate inputs',modern+hidden+hidden,'ambiguous'),('paste only',panel,'panel-open')]
+ page.route('https://yandex.kz/images/',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
+ for name,html,status in cases_kz:
+  page.goto('https://yandex.kz/images/');page.set_content(html);page.add_script_tag(content=source)
+  actual=page.evaluate('''()=>{const s=JingSouVisualEntry.kzSurface();return {status:s.status,modern:s.button?.classList.contains("HeaderDesktopActions-CbirButton")||false}}''')
+  ok=actual['status']==status and (name!='modern camera' or actual['modern'])
+  print('PASS' if ok else 'FAIL','KZ',name,actual,flush=True)
+  if not ok:failed.append(name)
+ # Use the actual KZ upload runtime; the direct control must never click
+ # the camera, file picker or clipboard button.
+ page.goto('https://yandex.kz/images/');page.set_content(modern+panel+hidden)
+ for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
+  page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
+ page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
+ actual=page.evaluate('''async ([data,selector])=>{const uploaded=await JingSouUploadRuntime.start({engineId:'yandex-kz',origin:location.origin,entryUrl:location.href,dataUrl:data,directSelector:selector});return {uploaded,phase:JingSouUploadRuntime.lastEvidence.phase,clicks,changes}}''',[data,selector])
+ ok=actual=={'uploaded':True,'phase':'FILE_SET','clicks':0,'changes':1}
+ print('PASS' if ok else 'FAIL','KZ exact file handoff without clipboard',actual,flush=True)
+ if not ok:failed.append('KZ exact file handoff')
  browser.close()
 assert not failed,failed
 print('TOTAL 12 PASS; offline DOM only, no actual site upload')
+print('KZ ADDITIONAL 8 PASS; intercepted offline DOM only')

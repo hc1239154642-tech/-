@@ -2023,7 +2023,7 @@ function allowedRegionalEntry(engine,url){
     }
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(u.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
     if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&(["/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>["source","from"].includes(k))||isYandexTrUploadRoute(engine,u.href));
-    if(engine.id==="yandex-kz")return u.hostname==="yandex.kz"&&["/","/images","/images/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
+    if(engine.id==="yandex-kz")return !u.hash&&u.hostname==="yandex.kz"&&["/","/images","/images/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
     if(engine.category==="reverse"&&/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)&&isYandexSearchHost(u.hostname))return ["/","/images","/images/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from")||(["/images/search","/gorsel/search"].includes(u.pathname)&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt"));
   }catch{}return false;
 }
@@ -2083,7 +2083,7 @@ function isYandexTrUploadRoute(engine,raw){
 }
 function directUploadSelector(engine,entryUrl){
   if(engine?.category!=="reverse"||!allowedRegionalEntry(engine,entryUrl))return null;
-  if(isYandexTrUploadRoute(engine,entryUrl))return "input.CbirCore-FileInput[type=file]";
+  if(isYandexTrUploadRoute(engine,entryUrl)||engine.id==="yandex-kz")return "input.CbirCore-FileInput[type=file]";
   if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id))return "input[type=file][name=encoded_image]";
   if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return "#sb_fileinput[type=file]";
   if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return "#lens-file-upload[data-test-id='lens-file-upload'][type='file']";
@@ -2102,6 +2102,9 @@ async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expected
     try{rows=await chrome.scripting.executeScript({target:documentId?{tabId,documentIds:[documentId]}:{tabId,frameIds:[0]},args:[selector,entryUrl],func:(sel,url)=>{
       if(location.href!==url||!document.body||document.readyState==="loading"||document.querySelector('input[type=password],iframe[src*=captcha i],[id*=captcha i]'))return false;
       const hits=[...document.querySelectorAll(sel)];
+      // A KZ legacy picker alongside the new CBIR input is ambiguous;
+      // do not admit it to the direct lane before runtime's final guard.
+      if(sel==="input.CbirCore-FileInput[type=file]"&&location.hostname==="yandex.kz"&&document.querySelector("input[type=file]#image-search.image-search__picker"))return false;
       return hits.length===1&&hits[0].isConnected&&!hits[0].matches(':disabled,[capture],[aria-disabled=true]')&&!hits[0].closest('[inert],[aria-disabled=true]')&&!hits[0].files?.length;
     }});}catch{return null;}
     const r=Array.isArray(rows)&&rows.length===1?rows[0]:null;

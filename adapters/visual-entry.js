@@ -323,7 +323,7 @@
  }
  function kzSurface(root=document){
   const loc=root.location||globalThis.location;
-  if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||!["/","/images/","/images"].includes(loc.pathname))return {status:"unsupported"};
+  if(!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.port||loc.username||loc.password||loc.hash||!["/","/images/","/images"].includes(loc.pathname))return {status:"unsupported"};
   const raw=[...new Set(queryDeep(root,"input[type='file']"))];
   // The 2026-12-01 read-only probe observed CbirCore-FileInput on all
   // nine active Yandex reverse regions, including KZ. Keep the older KZ
@@ -338,9 +338,16 @@
   if(exact.length>1)return {status:"ambiguous",metrics};
   if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],metrics};
   if(exact.length)return {status:"unsafe",metrics};
+  // HOST-002-C: KZ /images/ now exposes the shared HeaderDesktopActions
+  // camera rather than the old search3 SVG. Keep both, dedupe by button,
+  // reject ambiguous visible targets, and never click the clipboard control.
   const icons=queryDeep(root,SITE_ENTRY["yandex-kz"]).filter(present);
-  const targets=[...new Set(icons.map(n=>n.closest?.("button,[role='button'],label[for='image-search'],a[href],[tabindex='0']")).filter(n=>present(n)&&!NEGATIVE.test(evidence(n))))];
-  if(icons.length)return targets.length===1?{status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}}:{status:targets.length>1?"ambiguous":"not-found",metrics};
+  const modern=queryDeep(root,'button.HeaderDesktopActions-CbirButton[aria-haspopup="dialog"]');
+  const targets=[...new Set([...modern,...icons.map(n=>n.closest?.("button,[role='button'],label[for='image-search'],a[href],[tabindex='0']"))].filter(n=>present(n)&&n.isConnected&&!n.closest?.("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")&&!NEGATIVE.test(evidence(n))))];
+  if(targets.length>1)return {status:"ambiguous",metrics:{...metrics,entryControls:targets.length}};
+  // An already expanded file panel is a wait state, not another camera click.
+  if(queryDeep(root,".CbirPanel-FileControls").some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
+  if(targets.length===1)return {status:"button-ready",button:targets[0],entry:"camera",metrics:{...metrics,entryControls:1}};
   return {status:"not-found",metrics};
  }
  // These selectors come from the previous production entry adapters. They
