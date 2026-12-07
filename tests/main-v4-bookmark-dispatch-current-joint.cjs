@@ -442,3 +442,21 @@ async function exerciseAggregateStop(src,A){
 }
 
 exerciseAggregateStop(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('node:assert/strict')).then(n=>console.log('PASS aggregate stop',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exerciseResourceSelection(src,Selection,A){
+ const i=src.indexOf('const resourceSelectionAnchors='),j=src.indexOf('function filteredBookmarkTree(',i);A.ok(i>=0&&j>i);
+ const api=new Function('JingSouGallerySelection','same',src.slice(i,j)+'\nreturn {resourceRange,resourceRecordRange,reconcileResourceSelection,resourceSelectVisible,resourceHiddenCount};')(Selection,(x,y)=>JSON.stringify(x)===JSON.stringify(y));
+ const rows=Array.from({length:13896},(_,i)=>({id:'s'+i,v:i})),map=new Map([['s13895',rows[13895]]]);
+ api.resourceRecordRange('history',map,rows.slice(0,200),'id','s0',false);api.resourceRecordRange('history',map,rows.slice(0,200),'id','s199',true);
+ A.equal(map.size,201);A.equal(api.resourceHiddenCount(map,rows.slice(0,200),'id'),1);
+ api.resourceSelectVisible(map,rows.slice(0,200),'id',true);A.equal(map.size,1);A.ok(map.has('s13895'));
+ api.resourceSelectVisible(map,rows.slice(200,400),'id');A.equal(map.size,201);
+ api.reconcileResourceSelection(map,rows.map(x=>x.id==='s13895'?{...x,v:-1}:x),'id');A.equal(map.size,200);A.ok(!map.has('s13895'));
+ const a=api.resourceRange('bookmark',new Set(['hidden']),['x','y','z'],'x',false);
+ const b=api.resourceRange('bookmark',a,['y','z'],'z',true);A.equal(b.size,3);A.ok(b.has('hidden')&&b.has('x')&&b.has('z')&&!b.has('y'));
+ const c=api.resourceRange('search-plan',new Set(),['x','y','z'],'z',true);A.equal(c.size,1);
+ return 10;
+}
+
+console.log('PASS shared resource selection 13896 fixture',exerciseResourceSelection(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../gallery-selection.js'),require('node:assert/strict')));

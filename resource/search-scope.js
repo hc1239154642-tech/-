@@ -36,13 +36,13 @@
   if(checked)next.add(id);else next.delete(id);
   return next;
  }
- function renderPlan(container,rows,ids,onChange){
+ function renderPlan(container,rows,ids,onChange,options={}){
   if(!container||typeof container.replaceChildren!=='function'||typeof onChange!=='function')throw Error('搜索计划界面参数无效');
   let currentIds=new Set(ids);container.replaceChildren();
   for(const row of rows){
    const native=row.status==='ready',fallback=row.status==='fallback',openable=native||fallback,item=document.createElement('div');item.className='search-plan-row';item.dataset.status=row.status;
    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=openable&&ids.has(row.id);check.disabled=!openable;check.dataset.siteId=row.id;
-   if(openable)check.addEventListener('change',()=>{currentIds=toggle(rows,currentIds,row.id,check.checked);onChange(new Set(currentIds));});
+   if(openable){let shift=false;check.addEventListener('click',event=>{shift=Boolean(event.shiftKey);});check.addEventListener('change',()=>{currentIds=typeof options.select==='function'?options.select(currentIds,row.id,check.checked,shift):toggle(rows,currentIds,row.id,check.checked);shift=false;for(const node of container.querySelectorAll?.('input[data-site-id]')||[])node.checked=!node.disabled&&currentIds.has(node.dataset.siteId);onChange(new Set(currentIds));});}
    label.append(check,document.createTextNode(row.title||'未命名网站'));
    const meta=document.createElement('span');meta.className='search-plan-meta';meta.textContent=(Array.isArray(row.path)?row.path.join(' / '):'')+(native?' · 网站原生搜索':fallback?' · Google 定向搜索（site:）':' · 不可搜索：未配置且网址不支持定向搜索');
    if(typeof row.url==='string'&&row.url){const a=document.createElement('a');a.textContent=native?'打开站内搜索':fallback?'打开 Google 定向搜索':'打开网站主页';a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';meta.append(a);}
