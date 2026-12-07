@@ -1199,14 +1199,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: error.message }));
     return true;
   }
-  if (message.type === "collectExistingEngineResults") {
-    collectExistingEngineResults(message.engineId,message.taskId,message.tabId,message.continuePages === true,undefined,message.createdAt)
-      .then(result=>sendResponse({ok:true,...result}))
-      .catch(error=>sendResponse({ok:false,error:error.message||"采集失败"}));
-    return true;
-  }
-  if (message.type === "collectExistingBingResults") {
-    collectExistingBingResults(message.taskId,message.tabId)
+  if (message.type === "collectExistingEngineResults" || message.type === "collectExistingBingResults") {
+    // Legacy Bing requests keep their original no-continuation, no-generation semantics.
+    const legacy=message.type === "collectExistingBingResults";
+    collectExistingEngineResults(legacy?"bing-visual":message.engineId,message.taskId,message.tabId,legacy?false:message.continuePages === true,undefined,legacy?null:message.createdAt)
       .then(result=>sendResponse({ok:true,...result}))
       .catch(error=>sendResponse({ok:false,error:error.message||"采集失败"}));
     return true;
@@ -3453,13 +3449,6 @@ async function appendExistingEngineResults(taskId, engine, tabId, outcome, conti
   },false,canWrite);
   if(written===false)return {stopped:true};
   return {added,count:outcome.parsed ?? images.length,total:prior.size,tabId,pages:visitedPages,partial,stopped:stoppedReason==="USER_STOPPED"};
-}
-
-// Recover already-rendered Bing Visual Search results without repeating file upload.
-// Explicit user action only. Refuse ambiguous candidate pages rather than attach
-// results from a different Bing search to the current gallery.
-async function collectExistingBingResults(taskId,chosenTabId=null) {
-  return collectExistingEngineResults("bing-visual",taskId,chosenTabId,false);
 }
 
 async function focusGalleryEnginePage(taskId,engineId,createdAt=null){

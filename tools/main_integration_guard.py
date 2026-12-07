@@ -45,6 +45,13 @@ RETIRED_PATHS = {
     'docs/V4-ABCD-R13.md': ('100644', 'de59424b610abca7d6e623fca0a7a88c7f508904'),
     'gallery-actions.css': ('100644', '1aae4b0e74e7284980f65b30ea6856d9fa7e8bb5'),
     'gallery-classic.css': ('100644', 'f3d64ed6c0d9c7bef0a5ae4dfb11bd2738c3e773'),
+    'docs/AUDIT-1.19.28-ROUND4.md': ('100644', '232d7195266e8fbf3745afd1e8a6d2ca5e336f4c'),
+    'docs/V2-ALPHA9-PATCH2-GATE.md': ('100644', 'caa0b826bb820118c5c366d6096ddaa08cd8f6f1'),
+    'docs/V2-ALPHA9-PATCH3-REPAIR.md': ('100644', 'b0f83fc6fc5667983be70eae3c4163646eed4af1'),
+    'docs/V2-ALPHA9-PATCH4-OUTBOX.md': ('100644', '89aab5e52d82f004a81d657d133c7f5ce6c93147'),
+    'docs/V2-ALPHA9-PATCH5-RECOVERY.md': ('100644', '590886f8b09d79067693981d4ed4990c9986901b'),
+    'docs/V2.0-ALPHA2-SIX-INVENTORIES.md': ('100644', '6feff09163ed659e8b805cd69dff6b1a204e16ee'),
+    'docs/V2.0-ALPHA6-SIX-INVENTORIES.md': ('100644', '57d018b8b224afb9c89fdc030e10d82f4aba49a8'),
     'upload-adapter.js': ('100644', 'b7b08a28556c321de4dd2bc6608b1762992d5f8a'),
 }
 # Explicit tested repairs only. Every other original path and mode stays locked.
@@ -73,7 +80,7 @@ AUTHORIZED = {
         'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
         'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', '7e81c7c99ce1db54a224027b876bc1960e4287cb'),
+        'test_blob': ('100644', 'fe2fa63ca0760e51ad656a25603f1a6ef06e6064'),
     },
     'resource/search-scope.js': {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
@@ -771,9 +778,15 @@ AUTHORIZED = {
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
     },
+    'tests/bml-gallery-document-recovery.cjs': {
+        'before': ('100644', 'c4441df983002ffeab989e06c293ee88e1061276'),
+        'after': ('100644', '534bc19089a38f13a6b6c62709148026439ccfd5'),
+        'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
+        'test_blob': ('100644', 'fe2fa63ca0760e51ad656a25603f1a6ef06e6064'),
+    },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'c5a63a95549675e3d8c8c671a1167486cb97e256'),
+        'after': ('100644', '81704350aa9a4e1376d90f62102db1b05b542d76'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
     },
@@ -1013,7 +1026,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'),
     ('tests/main-v4-retry-original-group.cjs', '3d61ea12968061879958334ee05b293bc7ee9f64'),
     ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
-    ('tests/main-v4-runtime-cleanup-boundary.cjs', '7e81c7c99ce1db54a224027b876bc1960e4287cb'),
+    ('tests/main-v4-runtime-cleanup-boundary.cjs', 'fe2fa63ca0760e51ad656a25603f1a6ef06e6064'),
     ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),

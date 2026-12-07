@@ -120,3 +120,15 @@
 
 - [gallery-actions.css](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/gallery-actions.css) — `1aae4b0e74e7284980f65b30ea6856d9fa7e8bb5`
 - [gallery-classic.css](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/gallery-classic.css) — `f3d64ed6c0d9c7bef0a5ae4dfb11bd2738c3e773`
+
+## 2026-12-08｜旧版本增量审查及修复过程报告（7份）
+
+均为已替代的阶段性开发资料，原始证据仍在固定祖先，未删除真站回执、许可、回退、现行契约或原始测试。保留 CHANGELOG 仍引用的 v1.19.3–8 原文，不制造断链。
+
+- [docs/AUDIT-1.19.28-ROUND4.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/AUDIT-1.19.28-ROUND4.md) — `232d7195266e8fbf3745afd1e8a6d2ca5e336f4c`
+- [docs/V2-ALPHA9-PATCH2-GATE.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V2-ALPHA9-PATCH2-GATE.md) — `caa0b826bb820118c5c366d6096ddaa08cd8f6f1`
+- [docs/V2-ALPHA9-PATCH3-REPAIR.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V2-ALPHA9-PATCH3-REPAIR.md) — `b0f83fc6fc5667983be70eae3c4163646eed4af1`
+- [docs/V2-ALPHA9-PATCH4-OUTBOX.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V2-ALPHA9-PATCH4-OUTBOX.md) — `89aab5e52d82f004a81d657d133c7f5ce6c93147`
+- [docs/V2-ALPHA9-PATCH5-RECOVERY.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V2-ALPHA9-PATCH5-RECOVERY.md) — `590886f8b09d79067693981d4ed4990c9986901b`
+- [docs/V2.0-ALPHA2-SIX-INVENTORIES.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V2.0-ALPHA2-SIX-INVENTORIES.md) — `6feff09163ed659e8b805cd69dff6b1a204e16ee`
+- [docs/V2.0-ALPHA6-SIX-INVENTORIES.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V2.0-ALPHA6-SIX-INVENTORIES.md) — `57d018b8b224afb9c89fdc030e10d82f4aba49a8`
