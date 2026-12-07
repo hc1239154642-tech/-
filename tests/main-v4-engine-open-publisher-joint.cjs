@@ -39,7 +39,7 @@ async function exercise(g,b,A,URL){
   if(variant==='reassigned')next.engineTabs.bing=9;
   if(variant==='shared')next.engineTabs.yandex=7;
   if(variant==='busy')next.engineStatuses={bing:{status:'continuing'}};
-  const fn=compile(cut(b,'async function focusGalleryEnginePage(','async function retryGalleryEngineOnce('),'focusGalleryEnginePage',{URL,readGalleryTask:async()=>++reads===1?initial:next,ENGINE_CATALOG:[{id:'bing'}],isExistingEngineResultRoute:(_e,u)=>u==='https://bing.test/results',uploadHome:()=> 'https://bing.test/',isGalleryEngineBusy:()=>false,chrome:{tabs:{get:async()=>variant==='busy'?null:{id:7,url:variant==='wrong-route'?'https://foreign.test/':'https://bing.test/results'},update:async()=>{writes++}}}});
+  const fn=compile(cut(b,'async function focusGalleryEnginePage(','async function retryGalleryEngineOnce('),'focusGalleryEnginePage',{URL,collectorTabOwners:new Map([[7,{taskId:'T',engineId:'bing'}]]),confirmedGalleryTab:async()=>undefined,readGalleryTask:async()=>++reads===1?initial:next,ENGINE_CATALOG:[{id:'bing'}],isExistingEngineResultRoute:(_e,u)=>u==='https://bing.test/results',uploadHome:()=> 'https://bing.test/',isGalleryEngineBusy:()=>false,chrome:{tabs:{get:async()=>variant==='busy'?null:{id:7,url:variant==='wrong-route'?'https://foreign.test/':'https://bing.test/results'},update:async()=>{writes++}}}});
   let result,err;try{result=await fn('T','bing',variant==='legacy'?undefined:variant==='wrong-generation'?2:1)}catch(e){err=e}
   if(['wrong-generation','generation-during-read','reassigned'].includes(variant)){A.ok(err);A.equal(writes,0);}else{A.equal(!!err,false);A.equal(writes,['valid','legacy'].includes(variant)?1:0);if(variant==='busy')A.equal(result.busy,true);}
  });

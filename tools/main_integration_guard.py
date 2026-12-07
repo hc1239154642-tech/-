@@ -363,9 +363,9 @@ AUTHORIZED = {
     },
     'tests/gallery-patch6-behavior.cjs': {
         'before': ('100644', '9cbbd1c07a2aad2e2dcda88af22397649687f810'),
-        'after': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
+        'after': ('100644', 'e5333595992a092373a73ee3d7db6e960d274273'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
+        'test_blob': ('100644', 'e5333595992a092373a73ee3d7db6e960d274273'),
     },
     'gallery-keyword-second-search.js': {
         'before': ('100644', 'e63a31da03b34bfed186e1fdd1596cbf7383ceb6'),
@@ -621,7 +621,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'af2017fc9bef8ef66367f72e294f692a1bacb30d'),
+        'after': ('100644', 'b76ecb5c198333b07dfa4151b3819490c0a95721'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '44b7ea90f10add42f1dd01088ac1693a2d180515'),
     },
@@ -639,15 +639,15 @@ AUTHORIZED = {
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
-        'after': ('100644', '15937b4a7c97955743943fb64493a4fea3dde70f'),
+        'after': ('100644', '6508a9c1c31227f54113c21ab9041ca13885e0a4'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '15937b4a7c97955743943fb64493a4fea3dde70f'),
+        'test_blob': ('100644', '6508a9c1c31227f54113c21ab9041ca13885e0a4'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
         'after': ('100644', '3cea3bb0198303de196e46b91a09e0fcd38ddb37'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '15937b4a7c97955743943fb64493a4fea3dde70f'),
+        'test_blob': ('100644', '6508a9c1c31227f54113c21ab9041ca13885e0a4'),
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
@@ -683,7 +683,7 @@ AUTHORIZED = {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
         'after': ('100644', '07e1442b9db75490af03a9cfdbbf9e5d8bdb457f'),
         'test': 'tests/gallery-patch6-behavior.cjs',
-        'test_blob': ('100644', '325204f19119f65065140cb82c7a9830faa2d195'),
+        'test_blob': ('100644', 'e5333595992a092373a73ee3d7db6e960d274273'),
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
@@ -725,13 +725,13 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'da1c8eba7908455075207956a3d40e51f2857fd1'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '15937b4a7c97955743943fb64493a4fea3dde70f'),
+        'test_blob': ('100644', '6508a9c1c31227f54113c21ab9041ca13885e0a4'),
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
         'after': ('100644', '444949b6bdd1007c731d3c2a12ed1f28c4b1659d'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '15937b4a7c97955743943fb64493a4fea3dde70f'),
+        'test_blob': ('100644', '6508a9c1c31227f54113c21ab9041ca13885e0a4'),
     },
     'tests/main-v4-learner-toolbar-dom.py': {
         'before': None,
@@ -753,7 +753,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'af2017fc9bef8ef66367f72e294f692a1bacb30d'),
+        'after': ('100644', 'b76ecb5c198333b07dfa4151b3819490c0a95721'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
@@ -791,7 +791,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '485a68e425acf82f832c345302edef39f5408042'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '15937b4a7c97955743943fb64493a4fea3dde70f'),
+        'test_blob': ('100644', '6508a9c1c31227f54113c21ab9041ca13885e0a4'),
     },
 
 }
@@ -900,7 +900,7 @@ def check(ref):
             raise ValueError('historical evidence or previous regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', '4ac0642e3cd0f52af6e9c049d3ecab90978abc9d'):
         raise ValueError('prior generation regression identity mismatch')
-    for name, sha in [["tests/main-v4-four-panel-product-dom.py","f6c59ec292e3262fa575201cb9fc456e836dfed9"],["tests/main-v4-engine-open-publisher-joint.cjs","d0a730690ab4087302d121d7b4a62fe3f2226f7e"]]:
+    for name, sha in [["tests/main-v4-four-panel-product-dom.py","f6c59ec292e3262fa575201cb9fc456e836dfed9"],["tests/main-v4-engine-open-publisher-joint.cjs","80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e"]]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('previous product regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-input-batch-joint.cjs') != ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'):
