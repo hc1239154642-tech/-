@@ -77,3 +77,23 @@ async function rejectMissingDecoder(){
  console.log('PASS diagnostic allowlist retains source and upload dimension evidence');
  console.log('TOTAL 8 PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+
+async function exerciseOpaqueContext(src,D,A){
+ const i=src.indexOf('const collectorTabOwners=new Map()'),j=src.indexOf('function traceCollectorClose(',i);A.ok(i>=0&&j>i);
+ const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+ let sequence=0;const events=[],tabs=new Map([[1,{id:1,groupId:7,windowId:3}],[2,{id:2,groupId:7,windowId:3}],[3,{id:3,groupId:-1,windowId:3}]]);
+ const env={crypto:{randomUUID:()=>uuid(++sequence)},chrome:{tabs:{get:async id=>tabs.get(id)},tabGroups:{get:async id=>({id,windowId:3})}},recordBugTraceBatch:async rows=>events.push(...rows.map(D.normalizeEvent))};
+ const api=new Function(...Object.keys(env),src.slice(i,j)+'\nreturn {traceCollectorTab,traceCollectorDocument};')(...Object.values(env));
+ api.traceCollectorTab(1,'task-a','lens');api.traceCollectorTab(2,'task-a','lens');api.traceCollectorTab(3,'task-b','lens');api.traceCollectorDocument(1,'private-document-id');api.traceCollectorDocument(1,'private-document-id');api.traceCollectorDocument(1,'different-private-document');
+ for(let i=0;i<10;i++)await Promise.resolve();
+ const groups=events.filter(x=>x.stage==='COLLECTOR_GROUP_OBSERVED'),docs=events.filter(x=>x.stage==='COLLECTOR_DOCUMENT_BOUND');
+ A.equal(groups.length,2);A.equal(groups[0].groupRef,groups[1].groupRef);A.ok(groups[0].attemptRef!==groups[1].attemptRef);
+ A.equal(docs.length,2);A.ok(docs[0].documentRef!==docs[1].documentRef);A.equal(docs[0].tabRef,docs[1].tabRef);
+ const report=D.buildReport({events:[...events,{taskId:'task-a',engineId:'lens',stage:'MERGED',status:'done',createdAt:1},{taskId:'task-a',engineId:'lens',stage:'COLLECTOR_GROUP_OBSERVED',status:'searching',createdAt:2,groupRef:uuid(99)}]});
+ const chain=report.chains.find(x=>x.taskId==='task-a');A.equal(chain.finalStatus,'done');A.equal(chain.observedContexts.length,2);A.ok(!JSON.stringify(report).includes('private-document'));
+ A.ok(!('tabRef' in D.normalizeEvent({tabRef:'https://private.test/'})));A.ok(!('groupRef' in D.normalizeEvent({groupRef:'7'})));
+ return 11;
+}
+
+exerciseOpaqueContext(require('node:fs').readFileSync('background.js','utf8'),D,A).then(n=>console.log('PASS opaque context evidence',n)).catch(e=>{console.error(e);process.exitCode=1});

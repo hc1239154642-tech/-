@@ -17,7 +17,7 @@ AUTHORIZED = {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
         'after': ('100644', '069cdf47e2fae5f49bb22bc43fea1690ef335b74'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'd2eac54d658f0ebb93573268f18f5248ea44d169'),
+        'test_blob': ('100644', '7307c6a57b8ff0ff0411d7e2a3371199307c2730'),
     },
     'tests/r15-s61-upload-replay.cjs': {
         'before': ('100644', '1ecf6f5c04f9b8d316833f608b12af68e4924fab'),
@@ -323,7 +323,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', '905a2f2f6d66cb612fa2c2b6d620113fe4955c71'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'd2eac54d658f0ebb93573268f18f5248ea44d169'),
+        'test_blob': ('100644', '7307c6a57b8ff0ff0411d7e2a3371199307c2730'),
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
@@ -435,9 +435,9 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', '2a21151087cdc599ae357b930271df0856cc196e'),
+        'after': ('100644', 'a90555a8680ddeae35b7caac0874fb83fff6ba0d'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
+        'test_blob': ('100644', '61fc9a8a29f509d879eea701be48709e6f62c797'),
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
@@ -657,9 +657,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '90d4946dc9dab171e10187a261172ad1917d4d82'),
+        'after': ('100644', 'fac655ed7b77aacc7faf80e94a1e4ca2ff4bcc68'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'd2eac54d658f0ebb93573268f18f5248ea44d169'),
+        'test_blob': ('100644', '7307c6a57b8ff0ff0411d7e2a3371199307c2730'),
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
@@ -711,7 +711,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '59a7f0f57a386860c3b4e351c493efee26bdebb1'),
+        'after': ('100644', '92a7a648551196acb4265f23b556b47ab15b0c58'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -789,7 +789,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '90d4946dc9dab171e10187a261172ad1917d4d82'),
+        'after': ('100644', 'fac655ed7b77aacc7faf80e94a1e4ca2ff4bcc68'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
@@ -803,7 +803,7 @@ AUTHORIZED = {
         'before': ('100644', '865c1bd51b58a4fbaaf08e02863b6436b851ed0c'),
         'after': ('100644', '5279f7985ae2023a01203f41731b498dcede9ab6'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
+        'test_blob': ('100644', '61fc9a8a29f509d879eea701be48709e6f62c797'),
     },
     'tests/v3-alpha4-6.cjs': {
         'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
@@ -815,7 +815,7 @@ AUTHORIZED = {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
         'after': ('100644', '84f2084e9cb1715ed85fe41567b1f2fd80d00589'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
+        'test_blob': ('100644', '61fc9a8a29f509d879eea701be48709e6f62c797'),
     },
     'tests/m-recovery-and-image-observation.cjs': {
         'before': ('100644', 'bef1e8c0cf335d9cbab212c96cc844b316be8a8d'),

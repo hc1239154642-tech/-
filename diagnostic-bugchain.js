@@ -134,6 +134,9 @@ function metrics(value){
    out[key]=number(value[key]);
  return out;
 }
+function contextRefs(entry){
+ const refs={};for(const key of ["attemptRef","tabRef","groupRef","documentRef"])if(typeof entry[key]==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entry[key]))refs[key]=entry[key];return refs;
+}
 function normalizeEvent(raw){
  const entry=raw&&typeof raw==="object"?raw:{};
  const stage=/^[A-Z][A-Z0-9_]{1,59}$/.test(String(entry.stage||""))
@@ -145,6 +148,7 @@ function normalizeEvent(raw){
    ["failed","partial","site-unreachable","verification-required"].includes(entry.status)
    &&code(stage)!=="ERROR_MESSAGE_REDACTED"?code(stage):rawCode;
  return {
+  ...contextRefs(entry),
   createdAt:number(entry.createdAt,10000000000000),
   taskId:token(entry.taskId,80),
   engineId:token(entry.engineId,80),
@@ -199,7 +203,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
     e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
   const last=ordered[ordered.length-1];
-  const lastOutcome=[...ordered].reverse().find(e=>!["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"].includes(e.stage));
+  const lastOutcome=[...ordered].reverse().find(e=>!["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_DOCUMENT_BOUND","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"].includes(e.stage));
   // Keep historical failures, but attribute the current diagnosis to the
   // newest operation rather than a previous retry.
   const boundary=ordered.reduce((n,e,i)=>["RETRY_STARTED","CONTINUATION_STARTED"].includes(e.stage)?i:n,0);
@@ -229,7 +233,9 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const rootFailure=currentFailures.find(e=>!["AUTO_RETRY_SKIPPED","AUTO_READ_RECOVERY_FAILED"].includes(e.stage)&&!["","UNKNOWN","ERROR_MESSAGE_REDACTED","RETRY_FAILED","AUTO_RECOVERY_EMPTY"].includes(e.errorCode))||currentFailures[0];
   const retainedCount=current.reduce((n,e)=>["RESULT_IMAGES_CONFIRMED","CONTINUATION_PAGE","CONTINUATION_FAILED","CONTINUATION_DONE","MERGED","RETRY_REPLACED","RETRY_PARTIAL_SAVED","RETRY_ROLLED_BACK"].includes(e.stage)?Math.max(n,e.count):n,0);
   const finalStatus=lastOutcome?.status==="failed"&&lastOutcome.stage==="CONTINUATION_FAILED"&&retainedCount>0?"partial":lastOutcome?.status||"unknown";
+  const attempts=new Map();for(const event of ordered)if(event.attemptRef){const row=attempts.get(event.attemptRef)||{attemptRef:event.attemptRef,tabRefs:new Set(),groupRefs:new Set(),documentRefs:new Set(),observedEvents:0};row.observedEvents++;for(const key of ["tab","group","document"])if(event[key+"Ref"])row[key+"Refs"].add(event[key+"Ref"]);attempts.set(event.attemptRef,row);}
   return {taskId:chain.taskId,engineId:chain.engineId,
+   ...(attempts.size?{observedContexts:[...attempts.values()].map(row=>({...row,tabRefs:[...row.tabRefs],groupRefs:[...row.groupRefs],documentRefs:[...row.documentRefs]})),contextEvidence:"observed-binding-events-only"}:{}),
    firstAt:ordered[0]?.createdAt||0,lastAt:last?.createdAt||0,
    finalStatus,eventCount:ordered.length,
    latestOperationFailureRecords:currentFailures.length,estimatedDistinctFailureRecords:countDistinct(failures),estimatedLatestDistinctFailureRecords:countDistinct(currentFailures),retainedCount,

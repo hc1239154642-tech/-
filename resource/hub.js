@@ -338,7 +338,7 @@ function extractGoogleSiteLinks(expected,origin){
  const headings=root?.querySelectorAll('h3')||[];
  const emptyText=[...document.querySelectorAll('#topstuff,#search,#bres')].map(e=>String(e.innerText||'')).join('\n');
  if(!headings.length&&/did not match any documents|no results found for|找不到符合搜尋字詞|找不到符合搜索字词|没有找到与.{0,150}相关的结果|沒有找到與.{0,150}相關的結果|未找到与.{0,150}相关的结果/i.test(emptyText))return {explicitNoResults:true};
- if(!root)throw Error('未找到公开搜索结果区');
+ if(!root)return {pending:true};
  const out=new Map();
  for(const heading of root.querySelectorAll('h3')){
   const a=heading.closest('a[href]');
@@ -358,7 +358,7 @@ function extractGoogleSiteLinks(expected,origin){
  }
  return [...out.values()];
 }
-async function readGoogleSitePreview(tabId,row,site,checkCurrent){
+async function readGoogleSitePreview(tabId,row,site,checkCurrent,{wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
  if(!Number.isInteger(tabId)||!site||site.disabled||!ResourceBookmarkDispatch.safeTargetUrl(site.url))throw Error('书签网站身份无效');
  const origin=new URL(site.url).origin,origins=['https://www.google.com/*'];
  const current=async()=>{checkCurrent();await assertBase();if(!await chrome.permissions.contains({origins}))throw Error('未获 Google 定向结果读取权限');checkCurrent();return true;};
@@ -367,18 +367,31 @@ async function readGoogleSitePreview(tabId,row,site,checkCurrent){
   await current();const now=await chrome.tabs.get(tabId);
   if(now.id!==tabId||now.pendingUrl&&!aggregateSiteRoute(now.pendingUrl,row.url)||now.url&&now.url!=='about:blank'&&!aggregateSiteRoute(now.url,row.url))throw Error('定向结果页跳转或身份变化');
   if(now.status==='complete'&&!now.pendingUrl&&aggregateSiteRoute(now.url,row.url)){tab=now;break;}
-  await new Promise(r=>setTimeout(r,250));
+  await wait(250);
  }
  if(!tab)throw Error('定向结果页面未就绪');
- const first=await ResourceCollector.executeBound(chrome,tabId,tab.url,extractGoogleSiteLinks,[tab.url,origin],{beforeAction:current});
- const second=await ResourceCollector.executeBound(chrome,tabId,tab.url,extractGoogleSiteLinks,[tab.url,origin],{documentId:first.documentId,beforeAction:current});
- if(!first.documentId||first.documentId!==second.documentId)throw Error('定向结果文档回执无效');
- if(first.result?.explicitNoResults===true&&second.result?.explicitNoResults===true){await current();return [];}
- if(!Array.isArray(first.result)||!Array.isArray(second.result)||first.result.length>200||second.result.length>200)throw Error('定向结果文档回执无效');
- const stable=new Map(second.result.map(x=>[x.url,JSON.stringify(x)]));
- const items=first.result.filter(x=>stable.get(x.url)===JSON.stringify(x)&&ResourceBookmarkDispatch.safeTargetUrl(x.url)===x.url&&new URL(x.url).origin===origin&&typeof x.title==='string'&&x.title.trim());
- if(!items.length)throw Error('未获得稳定、同源的公开搜索结果链接');
- await current();return items;
+ let documentId=null;
+ // Only an absent/unhydrated result area or an empty nonterminal list may
+ // retry; contradictory empty claims or changed identities still fail closed.
+ // Reuse the exact document receipt across all probes; no reload or re-search.
+ for(let probe=0;probe<8;probe++){
+  const first=await ResourceCollector.executeBound(chrome,tabId,tab.url,extractGoogleSiteLinks,[tab.url,origin],{...(documentId?{documentId}:{}),beforeAction:current});
+  if(!first.documentId||documentId&&first.documentId!==documentId)throw Error('定向结果文档回执无效');
+  documentId=first.documentId;
+  const second=await ResourceCollector.executeBound(chrome,tabId,tab.url,extractGoogleSiteLinks,[tab.url,origin],{documentId,beforeAction:current});
+  if(documentId!==second.documentId)throw Error('定向结果文档回执无效');
+  if(first.result?.explicitNoResults===true&&second.result?.explicitNoResults===true){await current();return [];}
+  if(first.result?.explicitNoResults===true||second.result?.explicitNoResults===true)throw Error('定向无结果证据不稳定');
+  if(first.result?.pending===true||second.result?.pending===true||Array.isArray(first.result)&&!first.result.length||Array.isArray(second.result)&&!second.result.length){
+   if(probe<7){await current();await wait(350);continue;}throw Error('定向结果页面尚未显示稳定链接');
+  }
+  if(!Array.isArray(first.result)||!Array.isArray(second.result)||first.result.length>200||second.result.length>200)throw Error('定向结果文档回执无效');
+  const stable=new Map(second.result.map(x=>[x.url,JSON.stringify(x)]));
+  const items=first.result.filter(x=>stable.get(x.url)===JSON.stringify(x)&&ResourceBookmarkDispatch.safeTargetUrl(x.url)===x.url&&new URL(x.url).origin===origin&&typeof x.title==='string'&&x.title.trim());
+  if(!items.length)throw Error('未获得稳定、同源的公开搜索结果链接');
+  await current();return items;
+ }
+ throw Error('定向结果页面未就绪');
 }
 function aggregateTypeMatches(item,type){
  const formats=(item.sources||[]).map(s=>String(s.metadata?.format||'').toUpperCase());
@@ -627,7 +640,17 @@ function appendResourceFileDownloads(actions,item,context){
   actions.append(b);
  }
 }
-function makeResourceCard(item,{favorite=false}={}){
+// A Google link is not a verified book, cover, author or downloadable file.
+// Classify only the observable URL shape, with unknown pages kept generic.
+function previewLinkKind(raw){
+ try{const u=new URL(raw);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '未核验链接';
+  if(/\.(?:pdf|pptx?|png|jpe?g|webp|gif|mp4|webm)$/i.test(u.pathname))return '文件格式链接（未核验内容）';
+  if(/\/(?:search|results)(?:\/|$)/i.test(u.pathname)||['q','query','keyword','search','s'].some(k=>u.searchParams.has(k)))return '搜索入口链接';
+  if(u.pathname==='/'&&!u.search)return '网站入口链接';
+  return '网页链接（未核验详情）';
+ }catch{return '未核验链接';}
+}
+function makeResourceCard(item,{favorite=false,previewOnly=false}={}){
  const d=elem('article');d.className='aggregate-card';const source=item.sources?.[0]||item;
  const cover=elem('div');cover.className='aggregate-cover';cover.textContent=({image:'图片',book:'书籍',paper:'文章',film:'视频',ppt:'PPT'}[item.type]||'资源链接');
  if(item.cover){
@@ -638,9 +661,10 @@ function makeResourceCard(item,{favorite=false}={}){
    const image=elem('img');url=URL.createObjectURL(blob);image.alt=item.title;image.referrerPolicy='no-referrer';image.onload=()=>URL.revokeObjectURL(url);image.onerror=()=>{URL.revokeObjectURL(url);image.remove();load.disabled=false;cover.append(load);};image.src=url;cover.replaceChildren(image);
   }catch(e){if(url)URL.revokeObjectURL(url);load.disabled=false;status('封面未加载：'+e.message);}};cover.append(load);
  }
- const title=elem('strong',item.title),meta=elem('p',source.site+(item.sources?.length>1?' · '+item.sources.length+' 个来源':'')+(favorite?' · '+item.folder+' · '+new Date(item.savedAt).toLocaleDateString():''));meta.className='aggregate-meta';
+ if(previewOnly)cover.textContent='Google 定向链接';
+ const title=elem('strong',item.title),meta=elem('p',(previewOnly?'定向预览 · '+previewLinkKind(source.url)+' · ':'')+source.site+(item.sources?.length>1?' · '+item.sources.length+' 个来源':'')+(favorite?' · '+item.folder+' · '+new Date(item.savedAt).toLocaleDateString():''));meta.className='aggregate-meta';
  const actions=elem('div');actions.className='aggregate-actions';
- const link=elem('a','打开来源');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';actions.append(link);
+ const link=elem('a',previewOnly?'打开预览链接':'打开来源');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';actions.append(link);
  const savedFavorite=favoriteRows.find(x=>x.url===source.url);
  const refreshEvidence=!!savedFavorite&&!!source.publisherImage&&!same(savedFavorite.publisherImage,source.publisherImage);
  const save=elem('button',favorite?'移动分类':refreshEvidence?'更新收藏来源图证据':savedFavorite?'已收藏':'收藏');save.type='button';
@@ -650,6 +674,7 @@ function makeResourceCard(item,{favorite=false}={}){
  }catch(e){status('收藏未确认：'+e.message);}};
  actions.append(save);
  const task=aggregateRun,record=favorite?item:null;
+ if(previewOnly){const target=task?.targets.find(t=>t.id===source.siteId&&t.searchMode==='google-site');if(target?.learningOrigin){const learn=elem('button','学习／补采规则');learn.type='button';learn.title='未获得本链接的独立详情采集规则；先学习核验，不自动提交';learn.onclick=async()=>{try{await openSiteLearning({id:target.id,origin:target.learningOrigin},()=>aggregateRun===task&&learn.isConnected);}catch(e){status('学习台未打开：'+e.message);}};actions.append(learn);}}
  const current=()=>favorite?favoriteRecordCurrent(record,async()=>(await chrome.storage.local.get(FAVORITES_KEY))[FAVORITES_KEY]):aggregateRun===task;
  if(resourceImageDownloadCandidate(item)){
   const download=elem('button','下载图片（非原图）');download.type='button';
@@ -861,7 +886,7 @@ function renderAggregate(){
  list.dataset.layout=$('aggregateLayout').value;
  const pages=Math.max(1,Math.ceil(rows.length/AGGREGATE_PAGE_SIZE));
  aggregatePage=Math.max(0,Math.min(aggregatePage,pages-1));
- list.replaceChildren(...rows.slice(aggregatePage*AGGREGATE_PAGE_SIZE,(aggregatePage+1)*AGGREGATE_PAGE_SIZE).map(x=>makeResourceCard(x)));
+ list.replaceChildren(...rows.slice(aggregatePage*AGGREGATE_PAGE_SIZE,(aggregatePage+1)*AGGREGATE_PAGE_SIZE).map(x=>makeResourceCard(x,{previewOnly:!!x.sources?.length&&x.sources.every(s=>aggregateRun.targets.some(t=>t.id===s.siteId&&t.searchMode==='google-site'))})));
  $('aggregateCount').textContent=rows.length+' 条';
  const nav=$('aggregatePages');if(nav){nav.replaceChildren();nav.hidden=pages<=1;if(pages>1){const prev=elem('button','上一页'),next=elem('button','下一页');prev.type=next.type='button';prev.disabled=aggregatePage===0;next.disabled=aggregatePage+1>=pages;prev.onclick=()=>{aggregatePage--;renderAggregate();};next.onclick=()=>{aggregatePage++;renderAggregate();};nav.append(prev,elem('span','第 '+(aggregatePage+1)+' / '+pages+' 页'),next);}}
  $('aggregateEmpty').hidden=rows.length>0;$('aggregateEmpty').textContent=aggregateRun.targets.some(t=>['waiting','searching'].includes(t.state))?'正在等待可核验结果…':'当前筛选没有可核验结果。请查看各站状态或调整筛选。';

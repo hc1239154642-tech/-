@@ -75,20 +75,20 @@ async function exerciseAggregatePreview(src){
  const expected='https://www.google.com/search?q=site%3Aexample.com+garden',origin='https://example.com';
  const item=(url,title)=>({url,title,type:'other',identifier:'',cover:null});
  const good=item(origin+'/a','A'),foreign=item('https://other.com/b','B'),changed=item(origin+'/a','Changed');
- for(const mode of ['stable','explicit-empty','one-empty','changed-content','wrong-origin','wrong-document','permission','wrong-query','pending','cancelled']){
+ for(const mode of ['stable','explicit-empty','one-empty','changed-content','wrong-origin','wrong-document','permission','wrong-query','pending','cancelled','late-media','never-media','late-document-changed']){
   let reads=0,permission=true,current=true;
   const chrome={tabs:{get:async id=>({id,url:mode==='wrong-query'?expected+'x':expected,status:'complete',...(mode==='pending'?{pendingUrl:'https://example.com/'}:{})})},permissions:{contains:async()=>permission}};
   if(mode==='permission')permission=false;if(mode==='cancelled')current=false;
   const ResourceCollector={executeBound:async(_chrome,_id,_url,_fn,_args,opts)=>{
    await opts.beforeAction();reads++;
-   const result=mode==='explicit-empty'||(mode==='one-empty'&&reads===1)?{explicitNoResults:true}:mode==='wrong-origin'?[foreign]:mode==='changed-content'&&reads===2?[changed]:[good,foreign];
-   return {documentId:mode==='wrong-document'&&reads===2?'doc2':'doc1',result};
+   const result=mode==='explicit-empty'||(mode==='one-empty'&&reads===1)?{explicitNoResults:true}:mode==='never-media'||['late-media','late-document-changed'].includes(mode)&&reads<=2?{pending:true}:mode==='wrong-origin'?[foreign]:mode==='changed-content'&&reads===2?[changed]:[good,foreign];
+   return {documentId:mode==='wrong-document'&&reads===2||mode==='late-document-changed'&&reads===3?'doc2':'doc1',result};
   }};
   const env={URL,chrome,ResourceCollector,ResourceBookmarkDispatch:Dispatch,assertBase:async()=>{}};
   const api=new Function(...Object.keys(env),src.slice(begin,end)+'\nreturn {readGoogleSitePreview,aggregateSiteRoute};')(...Object.values(env));
-  const run=()=>api.readGoogleSitePreview(7,{url:expected},{url:origin+'/',disabled:false},()=>{if(!current)throw Error('stale')});
+  const run=()=>api.readGoogleSitePreview(7,{url:expected},{url:origin+'/',disabled:false},()=>{if(!current)throw Error('stale')},{wait:async()=>{}});
   if(mode==='stable'){A.deepEqual(await run(),[good]);A.equal(reads,2);}else if(mode==='explicit-empty'){A.deepEqual(await run(),[]);A.equal(reads,2);}
-  else await A.rejects(run);
+  else if(mode==='late-media'){A.deepEqual(await run(),[good]);A.equal(reads,4);}else {await A.rejects(run);if(mode==='never-media')A.equal(reads,16);}
   console.log('PASS aggregate preview',mode);
  }
  const a=src.indexOf('function favoriteData('),b=src.indexOf('async function loadFavorites(',a);
@@ -460,3 +460,14 @@ function exerciseResourceSelection(src,Selection,A){
 }
 
 console.log('PASS shared resource selection 13896 fixture',exerciseResourceSelection(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../gallery-selection.js'),require('node:assert/strict')));
+
+
+function exercisePreviewLinkKinds(src,A,URLClass=URL){
+ const i=src.indexOf('function previewLinkKind('),j=src.indexOf('function makeResourceCard(',i);A.ok(i>=0&&j>i);
+ const kind=new Function('URL',src.slice(i,j)+'\nreturn previewLinkKind;')(URLClass);
+ A.equal(kind('https://example.com/'),'网站入口链接');A.equal(kind('https://example.com/search?q=book'),'搜索入口链接');
+ A.equal(kind('https://example.com/book.pdf'),'文件格式链接（未核验内容）');A.equal(kind('https://example.com/book/123'),'网页链接（未核验详情）');
+ A.equal(kind('javascript:alert(1)'),'未核验链接');return 5;
+}
+
+console.log('PASS preview link type labels',exercisePreviewLinkKinds(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('node:assert/strict')));

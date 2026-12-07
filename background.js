@@ -298,12 +298,35 @@ function recordBugTraceBatch(entries) {
  return bugTraceQueue;
 }
 const collectorGroups = new Map();
-const collectorTabOwners=new Map();
+const collectorTabOwners=new Map(),collectorGroupTraceRefs=new Map();
 function traceCollectorTab(tabId,taskId,engineId){
  if(!Number.isInteger(tabId)||!taskId||!engineId)return;
  if(collectorTabOwners.size>=1000)collectorTabOwners.delete(collectorTabOwners.keys().next().value);
- collectorTabOwners.set(tabId,{taskId,engineId});
- void recordBugTraceBatch([{taskId,engineId,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
+ const owner={taskId,engineId,attemptRef:crypto.randomUUID(),tabRef:crypto.randomUUID()};
+ collectorTabOwners.set(tabId,owner);
+ void recordBugTraceBatch([{...owner,stage:"COLLECTOR_TAB_BOUND",status:"searching"}]);
+ // Read actual placement, not the cached group ID. Export only random aliases,
+ // scoped to this worker/task; never export Chrome numeric IDs or page URLs.
+ void (async()=>{
+  const tab=await chrome.tabs.get(tabId);
+  if(collectorTabOwners.get(tabId)!==owner||tab?.id!==tabId||!Number.isInteger(tab.groupId)||tab.groupId<0)return;
+  const group=await chrome.tabGroups.get(tab.groupId);
+  const after=await chrome.tabs.get(tabId);
+  if(collectorTabOwners.get(tabId)!==owner||group?.windowId!==tab.windowId||after?.groupId!==tab.groupId||after.windowId!==tab.windowId)return;
+  const key=JSON.stringify([taskId,tab.windowId,tab.groupId]);
+  if(!collectorGroupTraceRefs.has(key)){
+   if(collectorGroupTraceRefs.size>=1000)collectorGroupTraceRefs.delete(collectorGroupTraceRefs.keys().next().value);
+   collectorGroupTraceRefs.set(key,crypto.randomUUID());
+  }
+  owner.groupRef=collectorGroupTraceRefs.get(key);
+  await recordBugTraceBatch([{...owner,stage:"COLLECTOR_GROUP_OBSERVED",status:"searching"}]);
+ })().catch(()=>{});
+}
+function traceCollectorDocument(tabId,documentId){
+ const owner=collectorTabOwners.get(tabId);
+ if(!owner||typeof documentId!=="string"||!documentId||owner.lastDocumentId===documentId)return;
+ owner.lastDocumentId=documentId;owner.documentRef=crypto.randomUUID();
+ void recordBugTraceBatch([{...owner,stage:"COLLECTOR_DOCUMENT_BOUND",status:"searching"}]);
 }
 function traceCollectorClose(tabId){
  const owner=collectorTabOwners.get(tabId);if(!owner)return;
@@ -1805,6 +1828,7 @@ async function createUploadResultSession(taskId,tabId,engine,entryUrl,isCurrent)
 async function bindSearchPage(tabId,url,documentId=null){
   const receipt=await ResourceCollector.executeBound(chrome,tabId,url,()=>location.href,[],{documentId});
   if(typeof receipt?.documentId!=="string"||!receipt.documentId||documentId&&documentId!==receipt.documentId)throw Error("RESULT_CONTEXT_CHANGED");
+  if(typeof traceCollectorDocument==="function")traceCollectorDocument(tabId,receipt.documentId);
   return receipt.documentId;
 }
 function createSearchPageAPI(isCurrent=null){
