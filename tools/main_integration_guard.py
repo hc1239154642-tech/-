@@ -13,6 +13,18 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/bml-workflow-v5-post-dom.py': {
+        'before': ('100644', '9d9e6e7b215629f4424fe99a879c4f96887524bd'),
+        'after': ('100644', '3e4c68b814456175041fe324802e1f07fff87bb6'),
+        'test': 'tests/bml-workflow-v5-post-dom.py',
+        'test_blob': ('100644', '3e4c68b814456175041fe324802e1f07fff87bb6'),
+    },
+    'tests/bml-workflow-v5-post-boundary-dom.py': {
+        'before': ('100644', '3a1c47e614e711597a62a8969a430f92ef86fe63'),
+        'after': ('100644', 'bb1cef1b274831d557d9e87bb9dba2639a0845fd'),
+        'test': 'tests/bml-workflow-v5-post-boundary-dom.py',
+        'test_blob': ('100644', 'bb1cef1b274831d557d9e87bb9dba2639a0845fd'),
+    },
     'tools/build_alpha.py': {
         'before': ('100644', '6b55026bd353b5a3e3bf3b856da4bbda94a701d0'),
         'after': ('100644', '9acafccc0d9aa85136c7b344c9c94d62808132eb'),
@@ -345,9 +357,9 @@ AUTHORIZED = {
     },
     'resource/adaptive.js': {
         'before': ('100644', 'bf84f2d6a36c4f7e959556414f6910c134157f5e'),
-        'after': ('100644', 'f8167d30642f52876a8d157fbd746f17745593ae'),
+        'after': ('100644', '431b7e479229e5188af19cc03570b8134f259faa'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', '00346f3875fdc55c0eeadd53130360c3a68dbf55'),
+        'test_blob': ('100644', 'b0d4846ddd686c8a637d1b744663b0ce836896b3'),
     },
     'tests/bml-workflow-v4-formal-dom.py': {
         'before': ('100644', 'be53dd84d2c51acd9635b7c64968bc2b56afa0d8'),
@@ -363,9 +375,9 @@ AUTHORIZED = {
     },
     'tests/bml-workflow-trial.cjs': {
         'before': ('100644', 'd0e28ba8d0daa5c2c61b3a1ea8a4654fcc18bc8f'),
-        'after': ('100644', '00346f3875fdc55c0eeadd53130360c3a68dbf55'),
+        'after': ('100644', 'b0d4846ddd686c8a637d1b744663b0ce836896b3'),
         'test': 'tests/bml-workflow-trial.cjs',
-        'test_blob': ('100644', '00346f3875fdc55c0eeadd53130360c3a68dbf55'),
+        'test_blob': ('100644', 'b0d4846ddd686c8a637d1b744663b0ce836896b3'),
     },
     'tests/g-action-sequence-ui.cjs': {
         'before': ('100644', 'd487e2f96d17867dc7fcb2e1b826803e16568ce2'),
@@ -381,7 +393,7 @@ AUTHORIZED = {
     },
     'resource/collector.js': {
         'before': ('100644', '20ff623d456e0230a82960163b65b1c6ba51dc38'),
-        'after': ('100644', 'a848527d9acf73b0a3689ff4b7a0e35396fa742b'),
+        'after': ('100644', '96e2311b53a0f76910d6c5fd7f1fd73a572abc16'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
@@ -717,7 +729,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', 'e46418d728b0463335d46de86fc1dcf856eab41a'),
+        'after': ('100644', '0ea667f503ebbeb5402c5d836942b3ab020be788'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
     },

@@ -91,9 +91,9 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),Fixture) a
   assert ok,label;n+=1;print('PASS',n,label,flush=True)
  def prepare(markup):
   state.update(markup=markup,posts=[],requests=[],redirect=None);page.goto(entry);page.add_script_tag(content=source)
- def submit(q='garden',dest=None,act=action,sel=selector):
+ def submit(q='garden',dest=None,act=action,sel=selector,page_param=None):
   dest=dest or entry+'search?q='+quote(q,safe="~!*'()")
-  return page.evaluate('''([entry,sel,q,dest,act])=>{try{return {receipt:ResourceCollector.submitWorkflowGetForm(entry,sel,'q',q,dest,act)}}catch(e){return {error:e.message}}}''',[entry,sel,q,dest,act])
+  return page.evaluate('''([entry,sel,q,dest,act,pageParam])=>{try{return {receipt:ResourceCollector.submitWorkflowGetForm(entry,sel,'q',q,dest,act,pageParam)}}catch(e){return {error:e.message}}}''',[entry,sel,q,dest,act,page_param])
  for q in ['garden','landscape design','园林设计','a&b+c=1']:
   prepare(good);dest=entry+'search?q='+quote(q,safe="~!*'()")
   r=submit(q,dest);page.wait_for_url(dest);page.wait_for_load_state()
@@ -102,6 +102,17 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),Fixture) a
   prepare(markup);r=submit();ck('error' in r and not state['posts'] and page.url==entry,label+' rejected before dispatch')
  for label,act,dest in [('cross-origin plan','https://other.example/query',None),('sensitive action',entry+'delete',None),('action query',action+'?x=1',None),('wrong result query',action,entry+'search?q=wrong'),('duplicate result query',action,entry+'search?q=garden&q=garden')]:
   prepare(good);r=submit(act=act,dest=dest);ck('error' in r and not state['posts'],label+' rejected')
+ # Real POST -> 303 -> exact first numeric GET -> verified GET next link.
+ prepare(good)
+ dest=entry+'search?q=garden&page=1'
+ state['redirect']=dest
+ r=submit(dest=dest,page_param='page');page.wait_for_url(dest);page.wait_for_load_state()
+ ck(r['receipt']['status']=='native-post-dispatched' and len(state['posts'])==1 and parse_qs(state['posts'][0][0])=={'q':['garden']} and state['requests'].count(('GET',dest))==1,'native POST numeric redirect sends keyword only')
+ page.add_script_tag(content=source)
+ next_url=entry+'search?q=garden&page=2'
+ ck(page.evaluate("([u,v])=>ResourceCollector.verifyNextPageLink(u,v,'a[rel=next]')",[dest,next_url]),'native POST result has exact reviewed next link')
+ page.goto(next_url)
+ ck(len(state['posts'])==1 and state['requests'].count(('GET',next_url))==1,'next page GET never resubmits POST')
  details='body > details:nth-of-type(1)'
  search=details+' > form:nth-of-type(1) > input:nth-of-type(1)'
  prepare('<details><summary>Search</summary><form action="/search"><input type=search name=q><input type=hidden name=page value=1><button>Search</button></form></details>')

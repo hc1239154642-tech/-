@@ -192,7 +192,9 @@ function workflowDraft(raw,now=Date.now()){
   const u=new URL(f.entryUrl),dest=new URL(template.replace('{query}','JINGSOU_WORKFLOW_QUERY'));
   const safePath=x=>!/(?:^|\/)(?:login|logout|signin|signup|register|account|checkout|payment|delete|upload|subscribe)(?:\/|$)/i.test(decodeURIComponent(x.pathname));
   const params=[...dest.searchParams],keyword=params.find(([,value])=>value==='JINGSOU_WORKFLOW_QUERY');
-  const page=raw.version===4||raw.version>=6&&f.method==='GET'?rule?.pagination:null;
+  // POST sends only the keyword; a reviewed numeric page belongs to the redirected GET result.
+  const post=f.method==='POST',page=rule?.pagination;
+  if(post&&page&&(!page.nextSelector||!observedPagination||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(page.param)))throw Error('POST 分页须有人工分页观察及明确下一页链接，且页码为公开参数');
   const validParams=keyword&&(page?params.length===2&&page.param!==keyword[0]&&/^(0|[1-9]\d{0,5})$/.test(dest.searchParams.get(page.param)||''):params.length===1);
   if(page&&validParams)C.pageUrls(dest.href,rule,template);
   if(u.href!==f.entryUrl||u.origin!==site||u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||!safePath(u)||!safePath(dest)||!validParams||!/^[-A-Za-z0-9_.]{1,64}$/.test(keyword[0])||/(?:password|passwd|token|secret|session|csrf|auth|credential|api[_-]?key|email|phone|user[_-]?id|account|signature)/i.test(keyword[0])||u.href===dest.href)throw Error('V4/V5 仅支持公开同源单字段表单及确定结果地址');
@@ -206,7 +208,7 @@ function workflowDraft(raw,now=Date.now()){
   }
   if(raw.version===5||raw.version>=6&&f.method==='POST'){
    const action=new URL(f.actionUrl);
-   if(f.method!=='POST'||action.href!==f.actionUrl||action.origin!==site||action.protocol!=='https:'||action.username||action.password||action.port||action.search||action.hash||!safePath(action)||rule?.pagination)throw Error('V5 仅支持同源公开单字段 POST；不支持查询参数、敏感入口或自动数字分页');
+   if(f.method!=='POST'||action.href!==f.actionUrl||action.origin!==site||action.protocol!=='https:'||action.username||action.password||action.port||action.search||action.hash||!safePath(action))throw Error('V5 仅支持同源公开单字段 POST；不支持查询参数或敏感入口');
    formReplay={entryUrl:u.href,node:f.node,method:'POST',actionUrl:action.href};
   }else if(raw.version>=6&&f.method==='GET'){
    const action=new URL(f.actionUrl);if(action.href!==dest.href||action.origin!==site||action.protocol!=='https:'||action.username||action.password||action.port||!safePath(action))throw Error('V6 GET 动作地址必须与已审查模板及同源结果地址完全一致');formReplay={entryUrl:u.href,node:f.node,method:'GET',actionUrl:action.href};

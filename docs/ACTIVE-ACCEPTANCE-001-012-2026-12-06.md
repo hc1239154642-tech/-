@@ -810,3 +810,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 预检 Skill V1.9.3 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`，ANTI-START-07/11/17、ANTI-FAIL-13/15/16。发现 `openCustomReverseSearches` 上传结束后，`collectLearnedUploadCards` 及 `runLiveSearch` 仅查任务/引擎快照，未继续检查工作流 journal 修订。旧源码提取故障注入：第二次读取期间修订失效仍交接两张预览。
 - 修改 background.js：复用 `readCurrentLearnedUploadRule`（包含 V8 imageWorkflowExecutionFence），当前身份门禁贯穿两次读取及图库交接，接收端在绑定文档/权限复核前后拒绝修订变化；回调只在当前内存中使用，不持久化，不扩大权限，不重新上传，保留旧规则及非原图标记。
 - 实际抽取的生产函数/接收代码执行 11/11 正反路径（模拟 Chrome API，固定 HTTPS URL 替身，仅测修订身份链非 URL 校验）。原有全量 CJS `wf-learned-upload-gallery.cjs` 增加 4 项真实运行入口断言，更新精确 guard。完整 CJS/CI/真实宿主未运行；图片自动分页/原图/复杂恢复仍未完成，不核销 I07/I09/I10。NEW_ANTI_PATTERN=NONE（复用 ANTI-START-07）。
+
+
+## 2026-12-07｜同一集中批次：POST 首次提交与结果页数字分页分离
+
+- 基线 `d9713fe65d07c2a1837b81602a4c79edc8756716`，Run [47724359385](https://github.com/hc1239154642-tech/-/actions/runs/47724359385)：上一轮 CJS/原 DOM 与 GET 43/43 通过，POST+分页失败于编译器原限制；I01–I12 未通过。不是拆分新的开发批次。
+- 真实缺口：POST 的结果 URL 可由服务器 303 返回固定数字页码，而原编译器把结果页参数和表单提交字段混同，拒绝 POST+分页；原 native form guard 也只允许 GET 带 pageParam。修改 adaptive.js 与 collector.js：POST 仅提交公开同源单关键词字段，pageParam 只验证结果 URL；必须已有人工分页观察、显式下一页链接、公开固定数字参数、唯一关键词和页码。仍拒绝敏感参数、额外表单字段、跨源、未知跳转；后续页复用现有 next-link 检查及只读采集，绝不重复 POST。GET 隐藏页码字段约束保持。
+- 实际源码提取旧拒绝复现；新 admission 条件与 native guard 共 35/35 个固定组合通过（固定测试替身，非浏览器）。新增 CJS 编译器正反例、现有 POST DOM/FormData 11 个反例及 4 个正例、原有本地 HTTPS native fixture POST→303→GET→下一页 GET 3 项；将两种 POST 测试实际加入独立 CI 执行；原正式 GET 和 POST+分页用例保留。精确源码/测试/工作流 guard 同步更新，完整 CI 未完成，真实网站未验证。不核销 I07/I09/I10。未实现图片分页、图片原图或跨重启恢复。反模式预检复用 Skill V1.9.3 ANTI-START-07/11/17、ANTI-FAIL-13/15/16；本轮未增加同类重复规则。
