@@ -394,3 +394,19 @@ function exerciseDiagnosticExport(src,A){
 }
 
 exerciseDiagnosticExport(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('node:assert/strict'));
+
+
+function exerciseScopedSiteLearning(hub,learner,A,URL,URLSearchParams){
+ const pick=(src,start,end,ret,args,vals)=>{const a=src.indexOf(start),b=src.indexOf(end,a);A.ok(a>=0&&b>a);return new Function(...args,src.slice(a,b)+'\nreturn '+ret+';')(...vals);};
+ const origin=pick(hub,'function resourceLearningOrigin(','async function openSiteLearning(','resourceLearningOrigin',['URL'],[URL]);
+ const {readResourceSiteScope,resourceSiteCandidates}=pick(learner,'function readResourceSiteScope(','const resourceSiteScope=','{readResourceSiteScope,resourceSiteCandidates}',['URL'],[URL]);
+ const p=s=>new URLSearchParams(s),scope=readResourceSiteScope(p('resourceSiteOrigin=https%3A%2F%2Fa.example'));
+ A.deepEqual(scope,{origin:'https://a.example'});
+ A.equal(origin('https://a.example/search?q=x'),'https://a.example');A.equal(origin('https://user@a.example/'),null);A.equal(origin('javascript:alert(1)'),null);
+ A.equal(readResourceSiteScope(p('tab=3')),null);
+ for(const q of ['resourceSiteOrigin=https%3A%2F%2Fa.example%2Fpath','resourceSiteOrigin=https%3A%2F%2Fa.example&resourceSiteOrigin=https%3A%2F%2Fb.example','resourceSiteOrigin=https%3A%2F%2Fa.example&manualGrant=token','resourceSiteOrigin=https%3A%2F%2Fa.example&tab=4','resourceSiteOrigin=javascript%3Aalert(1)'])A.equal(readResourceSiteScope(p(q)).invalid,true);
+ const tabs=[{id:1,origin:'https://a.example'},{id:2,origin:'https://b.example'},{id:3,origin:'https://a.example'}];A.deepEqual(resourceSiteCandidates(scope,tabs).map(x=>x.id),[1,3]);A.deepEqual(resourceSiteCandidates({invalid:true},tabs),[]);A.deepEqual(resourceSiteCandidates(null,tabs),tabs);
+ console.log('PASS scoped site-learning origin, conflict rejection and matching tabs');
+}
+
+exerciseScopedSiteLearning(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),fs.readFileSync(path.join(__dirname,'..','resource/learner.js'),'utf8'),require('node:assert/strict'),URL,URLSearchParams);

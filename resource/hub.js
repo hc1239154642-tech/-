@@ -349,7 +349,7 @@ let aggregatePage=0;
 const AGGREGATE_PAGE_SIZE=100;
 function beginAggregate(dispatch){
  aggregatePage=0;
- aggregateRun={taskId:dispatch.searchTaskId,query:dispatch.query,targets:dispatch.targets.map(t=>({id:t.id,title:t.title,searchMode:t.searchMode,state:'waiting',count:0})),batches:new Map(),message:'正在搜索所选网站…'};
+ aggregateRun={taskId:dispatch.searchTaskId,query:dispatch.query,targets:dispatch.targets.map(t=>({id:t.id,title:t.title,searchMode:t.searchMode,learningOrigin:resourceLearningOrigin(t.searchMode==='google-site'?t.sourceOrigin:t.url),state:'waiting',count:0})),batches:new Map(),message:'正在搜索所选网站…'};
  for(const target of aggregateRun.targets)appendDiagnosticTransition(target,'waiting',0,Date.now());
  aggregateType='all';
  if($('aggregateQuery'))$('aggregateQuery').value=dispatch.query;
@@ -629,7 +629,7 @@ function renderFavorites(){
 function siteRuleProjection(sites,searchRules,collectionRules){
  return sites.filter(site=>!site.disabled).map(site=>{
   const search=!!searchRules[site.id],r=collectionRules[site.id],collection=!!r;
-  return {id:site.id,title:site.title||site.url,host:new URL(site.url).hostname,path:(site.path||[]).join(' / '),state:search&&collection?'both':search?'search':collection?'collection':'unconfigured',search,collection,pagination:!!r?.pagination,scroll:!!r?.scrollPlan,cover:!!r?.cover,publisherImageLimit:Number.isInteger(r?.publisherImageLimit)&&r.publisherImageLimit>=1&&r.publisherImageLimit<=3?r.publisherImageLimit:0};
+  return {id:site.id,title:site.title||site.url,url:site.url,host:new URL(site.url).hostname,path:(site.path||[]).join(' / '),state:search&&collection?'both':search?'search':collection?'collection':'unconfigured',search,collection,pagination:!!r?.pagination,scroll:!!r?.scrollPlan,cover:!!r?.cover,publisherImageLimit:Number.isInteger(r?.publisherImageLimit)&&r.publisherImageLimit>=1&&r.publisherImageLimit<=3?r.publisherImageLimit:0};
  });
 }
 // Read-only evidence detail; the actual deployment validator is reused.
@@ -649,6 +649,16 @@ async function siteRuleEvidence(site,template,rule,storage,adaptive){
   try{adaptive.rollbackPack(saved,latest.rev,[site],{[site.id]:template},{[site.id]:rule});rollback=true;}catch{}
  }
  return {revision:latest?.rev||null,revisionCount:revisions.length,keywordRevision:keyword?.rev||null,imageRevision:image?.rev||null,formal,rollback};
+}
+function resourceLearningOrigin(raw){
+ try{const u=new URL(raw);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.origin:null;}catch{return null;}
+}
+async function openSiteLearning(expected,isCurrent){
+ if(busy||!loaded||!isCurrent()||!expected.origin)throw Error('当前网站或任务已变化，请刷新');
+ await assertBase();
+ const site=ResourceHub.flatten(tree).find(x=>x.id===expected.id&&!x.disabled);
+ if(!isCurrent()||busy||!loaded||!site||resourceLearningOrigin(site.url)!==expected.origin||(expected.url!==undefined&&site.url!==expected.url))throw Error('当前网站或任务已变化，请刷新');
+ await chrome.tabs.create({url:chrome.runtime.getURL('resource/learner.html')+'?resourceSiteOrigin='+encodeURIComponent(expected.origin)});
 }
 function renderSiteRuleList(){
  const root=$('siteRuleList');if(!root)return;root.replaceChildren();
@@ -687,7 +697,8 @@ function renderSiteRuleList(){
     const panel=$('trialSavedWorkflow')?.closest('details');if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'});}
     status('已选 '+row.title+'；可查看修订、试运行或导出回退核验包，尚未访问网站或部署规则。');
    };
-   const buttons=elem('div');buttons.className='site-rule-actions';buttons.append(edit,collect,inspect,tools);action.append(buttons,evidence);tr.append(action);table.append(tr);
+   const learn=elem('button','学习本站');learn.type='button';learn.onclick=async()=>{try{await openSiteLearning({id:row.id,url:row.url,origin:resourceLearningOrigin(row.url)},()=>learn.isConnected);}catch(e){$('siteRuleStatus').textContent='学习台未打开：'+e.message;}};
+   const buttons=elem('div');buttons.className='site-rule-actions';buttons.append(edit,collect,inspect,tools,learn);action.append(buttons,evidence);tr.append(action);table.append(tr);
   }
   root.append(table);$('siteRuleStatus').textContent=rows.length+' / '+all.length+' 站'+(rows.length>200?'（显示前200站，请进一步筛选）':'')+'。配置状态不代表真实站点或正式部署通过；修订与双样本核验沿用原规则工具。';
  }catch(e){$('siteRuleStatus').textContent='规则索引不可读取：'+e.message;}
@@ -747,6 +758,7 @@ function renderDiagnosticDashboard(){
   const row=elem('article');row.className='diagnostic-task';row.dataset.state=t.state;
   const label=({waiting:'排队',searching:'搜索中',preview:'定向链接预览',verified:'原生样本已核验（未确认保存）',saved:'正式采集已保存',failed:'失败',opened:'仅打开、未确认采集',stale:'任务已变化'})[t.state]||'未知状态';
   row.append(elem('strong',t.title),elem('p',label+' · '+t.count+' 条'),elem('p',t.message||'无附加诊断'));if(t.diagnosticTrace?.length){const detail=elem('details');detail.append(elem('summary','本次已记录阶段（'+t.diagnosticTrace.length+'）'));for(const e of t.diagnosticTrace)detail.append(elem('p',new Date(e.at).toLocaleTimeString()+' · '+e.state+' · '+e.count+' 条'));if(t.diagnosticTraceDropped)detail.append(elem('p','更早阶段 '+t.diagnosticTraceDropped+' 条已超出本次保留上限'));row.append(detail);}
+  if(t.learningOrigin&&['failed','opened','stale'].includes(t.state)&&!aggregateRun.taskId.startsWith('archive:')&&!aggregateRun.taskId.startsWith('preview-history:')){const run=aggregateRun,learn=elem('button','学习此站');learn.type='button';learn.onclick=async()=>{try{await openSiteLearning({id:t.id,origin:t.learningOrigin},()=>learn.isConnected&&aggregateRun===run&&run.targets.includes(t)&&['failed','opened','stale'].includes(t.state));}catch(e){$('diagnosticStatus').textContent='学习台未打开：'+e.message;}};row.append(learn);}
   root.append(row);
  }
  if(!targets.length)root.append(elem('p','暂无本次资源任务。下方规则健康观察记录可回看实际采集诊断。'));
