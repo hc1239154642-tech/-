@@ -299,7 +299,7 @@ AUTHORIZED = {
         'before': ('100644', '36997e5c612aa1a9c708e22e54fe570cfa10055d'),
         'after': ('100644', '439fe0b8cb4ea63fa3d6cd2b10aa803f943748a5'),
         'test': 'tests/main-v4-readiness-first-images-joint.cjs',
-        'test_blob': ('100644', '7d4f018c0403dd4be4508e1e983d3d62d113bf94'),
+        'test_blob': ('100644', 'dd6a85418e571a363b67d3b7c92e61f9db9e4f5e'),
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
@@ -693,7 +693,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '54735392c2e341411c9ea119051d9c66214c6af9'),
+        'after': ('100644', '5960077baa87bcbbba736628d40ab257f6e4b0b1'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
