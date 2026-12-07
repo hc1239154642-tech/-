@@ -28,6 +28,11 @@ RETIRED_PATHS = {
     'docs/V3-ALPHA7-ALPHA9-DEV.md': ('100644', '3c1749f9d548fdc8ed11b176d63156dce1b4fcc5'),
     'docs/V3-BETA1-BETA3-DEV.md': ('100644', 'ae8f16cb78057ae05914b19ea4f7238c724aa46a'),
     'docs/V3-RC1-RC3-DEV.md': ('100644', 'e0aeae010aab29f8e2960f89a46d4a611d4b4446'),
+    'docs/AUDIT-R3.10.md': ('100644', '4cb961285f779bc652defb5b1befa181d9a56d26'),
+    'docs/AUDIT-R3.11.md': ('100644', 'c9a9e89c3baaa6fa7dbd103d3a6b5e434b070b9b'),
+    'docs/AUDIT-R3.12.md': ('100644', 'c4c99291e740aedf2c31794583d8ee4a57eae86c'),
+    'docs/V4-LOCAL-HD-REPLACEMENT.md': ('100644', '976d5dd6e98eb72cffcda342bd898c0829148eb7'),
+    'docs/v2-alpha3-three-round-audit.md': ('100644', '109c45ba247625146901707780d50408f6691349'),
     'upload-adapter.js': ('100644', 'b7b08a28556c321de4dd2bc6608b1762992d5f8a'),
 }
 # Explicit tested repairs only. Every other original path and mode stays locked.
@@ -56,7 +61,7 @@ AUTHORIZED = {
         'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
         'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', 'cefc0b2a37f1a751ee7e2946dff37f8858246681'),
+        'test_blob': ('100644', 'cb1a9aad891f03b025e17979a4a6857b75c5cc60'),
     },
     'resource/search-scope.js': {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
@@ -996,7 +1001,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'),
     ('tests/main-v4-retry-original-group.cjs', '3d61ea12968061879958334ee05b293bc7ee9f64'),
     ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
-    ('tests/main-v4-runtime-cleanup-boundary.cjs', 'cefc0b2a37f1a751ee7e2946dff37f8858246681'),
+    ('tests/main-v4-runtime-cleanup-boundary.cjs', 'cb1a9aad891f03b025e17979a4a6857b75c5cc60'),
     ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
