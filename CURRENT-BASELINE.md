@@ -5,8 +5,8 @@
 - main 当前已合并 PR #101，唯一实机反馈起点 `c96974d8703c285e40ed97ff960b95d31dddfc03`，Tree `cd228fe759b6c8c98d25486a9fd09f681782e1d6`。
 - 已交付 TEST-ONLY ZIP SHA256 `c12b11ab25ab142111f59898d9a60db3c97db9e891570dfe0b4f9c1bf8b5cf71`；此 ZIP 仅为本次用户实机反馈基线，不冒充新整改源码。
 - 同一大型整改批次权威开发分支：`fix/v4-host-feedback-20261207` → main，实时查询 HEAD/PR/Actions。当前 HOST-001—004 及子项开发状态见活动验收台账第 0 节，七界面契约见本文件引用台账的 HOST-001—004 节；以下旧 PR #100 各节点全部仅为历史证据。
-- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；`ca17874d` [Run47774996193](https://github.com/hc1239154642-tech/-/actions/runs/47774996193) Steps5–22、24 success；Step4仅历史测试文件身份授权缺失、Step23跳过、Step25准入失败；`5949affcb91c4cb60da2be03b8a6c197cd7c7c39` 已补精确guard及实机清单，精确新HEAD完整CI待验。七界面与22项开发任务独立统计。
-- Windows 与真实站点、独立审查及正式发布仍未通过。无中间安装包，不提前合并。
+- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；下一轮统一私有HOST-TEST冻结包已交付，构建 PR merge checkout `464108fbb9ace845f9a10aba8cdfa94de8961cbd`，Tree `92276aeacfab7b2f903ec592198bb01306d3a335`，对应开发HEAD `5949affcb91c4cb60da2be03b8a6c197cd7c7c39`，[Run47775573267](https://github.com/hc1239154642-tech/-/actions/runs/47775573267) Steps4–24 success、Step25 failure，CJS323/323、Python DOM19/19、B06 79/79。[原CI证据及安装包](https://github.com/hc1239154642-tech/-/actions/runs/47775573267/artifacts/16040436459)，内层ZIP 206文件、8,907,955 bytes、SHA256 `e4ce9fcd130462a49ec4def82e548793c5224c88c0541322588cb61c0fb01aec`；容器重算一致。后续仅文档变更不重新打包，准确构建身份保留。原台账含实机操作清单；正式发布未准入。
+- Windows 与真实站点、独立审查及正式发布仍未通过。统一HOST-TEST为本批次实机验收输入，不是中间开发包或正式Release，不提前合并。
 
 
 ## 历史检查点（2026-12-06；不可当作当前任务状态）
