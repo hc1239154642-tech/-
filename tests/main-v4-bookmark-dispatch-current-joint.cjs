@@ -187,3 +187,21 @@ function exerciseDiagnosticRecoveryIdentity(src){
  console.log('PASS diagnostic recovery identity: '+cases.length+' cases; history and unrelated pending tasks cannot recover');
 }
 exerciseDiagnosticRecoveryIdentity(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'));
+
+
+function exerciseHistoryReplayPlan(src){
+ const a=src.indexOf('function historyReplayTargets('),b=src.indexOf('async function prepareHistoryReplay(',a);
+ A.ok(a>=0&&b>a);
+ const {historyReplayTargets,validateHistoryReplayRows}=new Function(src.slice(a,b)+'\nreturn {historyReplayTargets,validateHistoryReplayRows};')();
+ const archive={id:'archive-a',snapshot:{query:'garden',searchTaskId:'task-a',plan:[{id:'a',url:'https://a.example/search?q=garden'}]}};
+ const preview={id:'task-a',query:'garden',snapshot:{targets:[{id:'b',sourceOrigin:'https://b.example'}]}};
+ const rows=[{id:'a',url:'https://a.example/search?q=garden',status:'ready',searchMode:'native'},{id:'b',url:'https://www.google.com/search?q=site:b.example+garden',sourceOrigin:'https://b.example',status:'fallback',searchMode:'google-site'}];
+ const replay=historyReplayTargets(archive,preview);A.equal(replay.query,'garden');A.equal(replay.targets.size,2);A.equal(validateHistoryReplayRows(replay,rows),rows);
+ A.equal(historyReplayTargets(null,preview).targets.size,1);A.equal(historyReplayTargets(archive,null).targets.size,1);
+ A.throws(()=>historyReplayTargets({snapshot:{query:'garden'}},null),/缺少站点计划/);
+ A.throws(()=>historyReplayTargets(archive,{...preview,id:'task-b'}),/身份不一致/);
+ A.throws(()=>historyReplayTargets(archive,{...preview,snapshot:{targets:[{id:'a',sourceOrigin:'https://b.example'}]}}),/重复/);
+ for(const invalid of [rows.slice(0,1),[rows[0],rows[0]],[{...rows[0],url:'https://evil.example/search?q=garden'},rows[1]],[rows[0],{...rows[1],sourceOrigin:'https://evil.example'}],[{...rows[0],searchMode:'google-site'},rows[1]]])A.throws(()=>validateHistoryReplayRows(replay,invalid));
+ console.log('PASS history replay plan: 13 assertions, exact scope, immutable old task, changed/missing origins refused');
+}
+exerciseHistoryReplayPlan(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'));
