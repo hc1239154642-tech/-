@@ -136,6 +136,20 @@
       const extension = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/bmp":"bmp","image/avif":"avif"}[blob.type] || "png";
       const file=new File([blob],pending.fileName||"jingsou-image."+extension,{type:blob.type||"image/png",lastModified:Date.now()});
       const deadline=Date.now()+rule.timeoutMs;
+      // Background direct lanes are allowed only to hand off an already
+      // observed exact input. No button clicks, fallback selectors or retry
+      // of an ambiguous write are permitted on this path.
+      if(pending.directSelector){
+        const expected={"yandex-tr":"input.CbirCore-FileInput[type=file]","google-lens":"input[type=file][name=encoded_image]","bing-visual":"#sb_fileinput[type=file]","pinterest-lens":"#lens-file-upload[data-test-id='lens-file-upload'][type='file']"}[target];
+        if(!expected||pending.directSelector!==expected||!checkScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return false;}
+        const hits=[...document.querySelectorAll(expected)],surface=globalThis.JingSouVisualEntry.scan(target);
+        if(surface?.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
+        if(hits.length!==1||surface?.status!=="input-ready"||surface.input!==hits[0]||!globalThis.JingSouVisualEntry.safeFileInput(hits[0],{file})){
+          mark("FAILED",{code:"UPLOAD_CONTROL_AMBIGUOUS"});return false;
+        }
+        if(!apply(hits[0],file,mark,inScope)){mark("HANDOFF_UNVERIFIED");return false;}
+        mark("FILE_SET");banner("镜搜已填入文件控件，尚未确认网站接收图片…",true);return true;
+      }
       if (target === "jjkjnet-visual") {
         if (location.hostname !== "www.jjkjnet.com" || !/^\/home\/index\/sotu(?:[/.]|$)/i.test(location.pathname))
           throw Error("请在集简登录后打开「上传搜图」页面");

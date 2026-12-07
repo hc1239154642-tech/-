@@ -1,5 +1,13 @@
 # JingSou 当前唯一基线｜V4.0.0.28 TEST
 
+## 2026-12-07｜统一 HOST-TEST 后当前整改入口
+
+- main 当前已合并 PR #101，唯一实机反馈起点 `c96974d8703c285e40ed97ff960b95d31dddfc03`，Tree `cd228fe759b6c8c98d25486a9fd09f681782e1d6`。
+- 已交付 TEST-ONLY ZIP SHA256 `c12b11ab25ab142111f59898d9a60db3c97db9e891570dfe0b4f9c1bf8b5cf71`；此 ZIP 仅为本次用户实机反馈基线，不冒充新整改源码。
+- 同一大型整改批次权威开发分支：`fix/v4-host-feedback-20261207` → main，实时查询 HEAD/PR/Actions。当前 HOST-001—004 与七界面契约见活动验收台账末尾；以下旧 PR #100 各节点全部仅为历史证据。
+- Windows 与真实站点、独立审查及正式发布仍未通过。无中间安装包，不提前合并。
+
+
 ## 最新实时检查点（2026-12-06）
 
 - PR #100：`integration/v4-convergence` → `main`，当前 HEAD `2b3a8cc8d920fedcd23ea39d3579e827e9745470`，Draft / TEST-ONLY。

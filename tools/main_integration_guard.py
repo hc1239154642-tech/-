@@ -13,6 +13,12 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'adapters/upload-runtime.js': {
+        'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
+        'after': ('100644', '5d01ec42d9cfae65240bc0ca0e13bbb9c8ce2374'),
+        'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
+        'test_blob': ('100644', '77dcb300c67ec3bf72a70c0642a9266b44576859'),
+    },
     'tests/ad-full-original-regression.py': {
         'before': ('100644', 'a69b70ef42a111d977772934ffa0517ef387dc2b'),
         'after': ('100644', '3ccbfdc7945374b10b0956a424718f703b13fd84'),
@@ -245,7 +251,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', '69583b1813cbf60d8c1e355aad4da21686af8fdf'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'cc5cc52d8f72ae321d76e2e35d91178bab238817'),
+        'test_blob': ('100644', '93335251387896476c0a28b002c8f3b4befadcf7'),
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
@@ -579,9 +585,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '3f38ee5d9147565817eaa3209cecdd29997118e0'),
+        'after': ('100644', '2e5b5be5d2473539351ce0903c7f7b8a3fa82b7f'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'cc5cc52d8f72ae321d76e2e35d91178bab238817'),
+        'test_blob': ('100644', '93335251387896476c0a28b002c8f3b4befadcf7'),
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
@@ -597,21 +603,21 @@ AUTHORIZED = {
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
-        'after': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'after': ('100644', 'e82da84803cb8f02beb4e6517e77b75dad96fa50'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'e82da84803cb8f02beb4e6517e77b75dad96fa50'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
-        'after': ('100644', '59fc5e31c53fd6c2d61dc2d092eee2a802d0f415'),
+        'after': ('100644', '6fe3ae813cb7b0286fd5ea9c4ac22fe02576b397'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'e82da84803cb8f02beb4e6517e77b75dad96fa50'),
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
         'after': ('100644', '63a75bf27c62e47ec5616b9ab9f00b2e692eb0cd'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
-        'test_blob': ('100644', '7c964282e4e4dfe150ca48eb81140a1430de006f'),
+        'test_blob': ('100644', '77dcb300c67ec3bf72a70c0642a9266b44576859'),
     },
     'visual-v4/manual-handoff.js': {
         'before': ('100644', 'cb986d911161a347663ade8e8b4677f0171382af'),
@@ -633,7 +639,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'c70f6022332c8ee947f6b97e02e65bbc46559717'),
+        'after': ('100644', '0283faff85e09bdfdd0d34378fb6b917e8725e4b'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -683,13 +689,13 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'da1c8eba7908455075207956a3d40e51f2857fd1'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'e82da84803cb8f02beb4e6517e77b75dad96fa50'),
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
-        'after': ('100644', '69d4fc86ba14a977c3e3295f7b830e53bcb23ae3'),
+        'after': ('100644', 'b56500f3d849d6d5c2a884896738541b1a3349ce'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'e82da84803cb8f02beb4e6517e77b75dad96fa50'),
     },
     'tests/main-v4-learner-toolbar-dom.py': {
         'before': None,
@@ -711,7 +717,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '3f38ee5d9147565817eaa3209cecdd29997118e0'),
+        'after': ('100644', '2e5b5be5d2473539351ce0903c7f7b8a3fa82b7f'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
@@ -749,7 +755,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '0ea667f503ebbeb5402c5d836942b3ab020be788'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
+        'test_blob': ('100644', 'e82da84803cb8f02beb4e6517e77b75dad96fa50'),
     },
 
 }
@@ -824,7 +830,7 @@ def check(ref):
             raise ValueError('workspace regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-product-pixel-retention.cjs') != ('100644', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'):
         raise ValueError('pixel retention regression identity mismatch')
-    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', 'bf874385fb44b46f10099e43ff6e97cb05edd662')]:
+    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', '85fb89b2129403784cef91de2b465ac3e0afd9cb')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('product regression identity mismatch: '+name)
     for name, sha in [('tests/main-v4-final-entry-rebind.cjs', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:

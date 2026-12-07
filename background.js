@@ -374,9 +374,26 @@ async function withUploadTabFocus(tabId,galleryTabId,action){
   }
 }
 let uploadHandoffQueue = Promise.resolve();
-function queueSearchUpload(upload) {
-  const next = uploadHandoffQueue.catch(() => {}).then(upload);
-  uploadHandoffQueue = next;
+const directUploadQueues=Array.from({length:3},()=>Promise.resolve());
+const uploadTabQueues=new Map();
+let directUploadCursor=0;
+// Only a proven, document-bound input may run without the foreground lock.
+// Every upload still has a per-tab exclusion fence across tasks.
+function queueSearchUpload(upload,tabId=null,direct=false) {
+  const run=()=>{
+    if(direct){
+      const index=directUploadCursor++%directUploadQueues.length;
+      const next=directUploadQueues[index].catch(()=>{}).then(upload);
+      directUploadQueues[index]=next;return next;
+    }
+    const next=uploadHandoffQueue.catch(()=>{}).then(upload);
+    uploadHandoffQueue=next;return next;
+  };
+  if(!Number.isInteger(tabId))return run();
+  const next=(uploadTabQueues.get(tabId)||Promise.resolve()).catch(()=>{}).then(run);
+  uploadTabQueues.set(tabId,next);
+  const clear=()=>{if(uploadTabQueues.get(tabId)===next)uploadTabQueues.delete(tabId);};
+  next.then(clear,clear);
   return next;
 }
 
@@ -439,7 +456,7 @@ async function handoffTrustedUpload(tabId, engineId, path, taskId="",isCurrent=(
   });
 }
 
-async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>true,blankReloaded=false,lockedEntry="",expectedDocumentId=null) {
+async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>true,blankReloaded=false,lockedEntry="",expectedDocumentId=null,directSelector=null) {
   const handoffStartedAt=Date.now();
   if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
   const tab = await requireCollectorTab(tabId);
@@ -456,8 +473,8 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   // Bind the actual committed main document BEFORE asynchronous conversion or
   // adapter injection. A same-URL reload is not the same upload target.
   const entryUrl=current.href;
-  const bound=await ResourceCollector.executeBound(chrome,tabId,entryUrl,()=>location.href,[],{documentId:expectedDocumentId});
-  if(bound.result!==entryUrl||!bound.documentId)throw Error("UPLOAD_TARGET_CHANGED");
+  const bound=directSelector?await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expectedDocumentId):await ResourceCollector.executeBound(chrome,tabId,entryUrl,()=>location.href,[],{documentId:expectedDocumentId});
+  if(!bound?.documentId||(!directSelector&&bound.result!==entryUrl)||(directSelector&&bound.selector!==directSelector))throw Error("UPLOAD_TARGET_CHANGED");
   const documentId=bound.documentId;
   if (engine.id === "3d66-image" && !/^data:image\/(?:png|jpeg);/i.test(value)) {
     await ensureOffscreenDocument();
@@ -478,7 +495,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   await assertUploadTarget(tabId,entryUrl,isCurrent);
   try {
     const rows = await chrome.scripting.executeScript({
-      target: {tabId,documentIds:[documentId]}, args: [{engineId: engine.id, origin: current.origin, entryUrl, dataUrl: value}],
+      target: {tabId,documentIds:[documentId]}, args: [{engineId: engine.id, origin: current.origin, entryUrl, dataUrl: value,directSelector}],
       func: async pending=>{
         const runtime=globalThis.JingSouUploadRuntime;
         try{
@@ -1363,7 +1380,7 @@ async function openSearches(engines, value, groupTitle, background = true, taskI
     await waitForTabReady(tabId, 25000); // advisory; exact upload guard remains mandatory
     const entry=(await chrome.tabs.get(tabId)).url||"";
     const isCurrent=async()=>{await assertDispatchSnapshot([registered]);return !taskId||Boolean(await readGalleryTask(taskId));};
-    await runGuardedUpload(tabId,engine,entry,(actualEntry,documentId)=>uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,actualEntry,documentId),isCurrent);
+    await runGuardedUpload(tabId,engine,entry,(actualEntry,documentId,directSelector)=>uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,actualEntry,documentId,directSelector),isCurrent);
     if (/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)) await waitForPinterestLensResults(tabId, 60000,engine);
     if (engine.id.startsWith("yandex")&&engine.category==="reverse") await waitForYandexFirstResults(tabId,engine,engine.id==="yandex-tr"?45000:95000);
     if (["3d66-image","znzmo-visual","jjkjnet-visual"].includes(engine.id)) await waitForRecognizedResultRoute(tabId,engine,60000);
@@ -1771,7 +1788,7 @@ async function readinessWithYandexTrRetry(tabId,engine,ctx,{taskId,value,isCurre
         session=replacement;
         // Once a new handoff begins, do not infer success from late navigation.
         return uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,first);
-      }));
+      }),tabId);
       if(next===null){retried=false;return resumeLate();}
       session?.observe(next);
       ctx={...ctx,uploadStartUrl:first,uploadHandoff:next};
@@ -2022,49 +2039,83 @@ async function assertUploadTarget(tabId,entryUrl,isCurrent){
 // Page-ready is a pre-handoff condition of the strict document binder.
 // Wait only on the already admitted exact URL, never adopt a new page here.
 // A timeout is not a successful page load and cannot trigger a file write.
-async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay){
-  const isYandexTrImageRoute=raw=>{try{const u=new URL(raw);return u.protocol==="https:"&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&u.pathname==="/gorsel/search"&&u.searchParams.get("rpt")==="imageview";}catch{return false;}};
+async function waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay,engine=null){
   for(let step=0;step<=24;step++){
     if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
     const tab=await requireCollectorTab(tabId);
     if(tab.id!==tabId||!entryUrl||tab.url!==entryUrl||tab.pendingUrl||!/^https:\/\//i.test(entryUrl))throw Error("UPLOAD_TARGET_CHANGED: 上传目标页面已变化");
+    // Only the observed TR landing page may admit a still-loading document.
+    // For the other providers a complete tab remains mandatory.
+    if(engine&&(tab.status==="complete"||isYandexTrUploadRoute(engine,entryUrl)&&tab.status==="loading")){
+      const direct=await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent);
+      if(direct)return direct;
+    }
     if(tab.status==="complete"){
       if(!await isCurrent())throw Error("TASK_CHANGED: 上传任务已取消");
-      return;
-    }
-    // Yandex TR's imageview route can remain tab.status=loading while its
-    // SPA shell has already completed the active document. Permit handoff
-    // only after a same-tab, same-URL top-frame readyState receipt.
-    if(tab.status==="loading"&&isYandexTrImageRoute(entryUrl)){
-      const ready=await chrome.scripting.executeScript({target:{tabId,frameIds:[0]},func:()=>({ready:document.readyState==="complete",url:location.href})}).catch(()=>[]);
-      const receipt=ready?.[0]?.result;
-      if(receipt?.ready===true&&receipt.url===entryUrl&&await isCurrent()){
-        const current=await requireCollectorTab(tabId);
-        if(current.id===tabId&&current.url===entryUrl&&!current.pendingUrl)return;
-      }
+      return null;
     }
     if(tab.status!=="loading"||step===24)throw Error("UPLOAD_PAGE_NOT_READY: 上传目标页面未完成加载，尚未交接文件");
     await delay(500);
   }
 }
-// Single queued upload lifecycle for the live, retry, batch, legacy and custom entrypoints.
-// Site-specific adapter/session behavior remains in the supplied action.
+function isYandexTrUploadRoute(engine,raw){
+  try{const u=new URL(raw);return engine?.id==="yandex-tr"&&u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&u.pathname==="/gorsel/search"&&u.searchParams.getAll("rpt").length===1&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt");}catch{return false;}
+}
+function directUploadSelector(engine,entryUrl){
+  if(engine?.category!=="reverse"||!allowedRegionalEntry(engine,entryUrl))return null;
+  if(isYandexTrUploadRoute(engine,entryUrl))return "input.CbirCore-FileInput[type=file]";
+  if(/^google-lens(?:-(?:hk|jp|uk|de|fr|ca|au))?$/.test(engine.id))return "input[type=file][name=encoded_image]";
+  if(/^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id))return "#sb_fileinput[type=file]";
+  if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return "#lens-file-upload[data-test-id='lens-file-upload'][type='file']";
+  return null;
+}
+async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expectedDocumentId=null){
+  const selector=directUploadSelector(engine,entryUrl);
+  if(!selector)return null;
+  const checkTab=async()=>{
+    await assertUploadTarget(tabId,entryUrl,isCurrent);
+    const tab=await requireCollectorTab(tabId);
+    return tab.status==="complete"||isYandexTrUploadRoute(engine,entryUrl)&&tab.status==="loading";
+  };
+  const read=async documentId=>{
+    let rows;
+    try{rows=await chrome.scripting.executeScript({target:documentId?{tabId,documentIds:[documentId]}:{tabId,frameIds:[0]},args:[selector,entryUrl],func:(sel,url)=>{
+      if(location.href!==url||!document.body||document.readyState==="loading"||document.querySelector('input[type=password],iframe[src*=captcha i],[id*=captcha i]'))return false;
+      const hits=[...document.querySelectorAll(sel)];
+      return hits.length===1&&hits[0].isConnected&&!hits[0].matches(':disabled,[capture],[aria-disabled=true]')&&!hits[0].closest('[inert],[aria-disabled=true]')&&!hits[0].files?.length;
+    }});}catch{return null;}
+    const r=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+    return r?.frameId===0&&typeof r.documentId==="string"&&r.documentId&&(!documentId||r.documentId===documentId)&&r.result===true?r.documentId:null;
+  };
+  if(!await checkTab())return null;
+  const id=await read(expectedDocumentId);
+  if(!id||!await checkTab()||await read(id)!==id||!await checkTab())return null;
+  return {documentId:id,selector};
+}
+// Page preparation is outside the foreground lock. An admitted exact input
+// is rechecked after its bounded direct lane wait, without activating the tab.
+// The fallback action retains the existing serialized foreground path.
 async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus=fn=>fn(),{
   resolveEntry=true,onQueued=()=>{},onRebound=()=>{},onRetry=async()=>{},delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 }={}){
   const inspect=()=>inspectPreHandoffRetry(tabId,entryUrl,isCurrent);
-  let attempt=0,queuedAt=Date.now(),retryDocumentId=null;
-  return JingSouUploadConfirmation.runPreHandoffRetry(()=>queueSearchUpload(()=>withFocus(async()=>{
-    await onQueued(Date.now()-queuedAt);
+  let attempt=0,retryDocumentId=null;
+  return JingSouUploadConfirmation.runPreHandoffRetry(async()=>{
     if(attempt===0&&resolveEntry){const previous=entryUrl;entryUrl=await resolveQueuedEntry(tabId,engine,entryUrl,isCurrent);if(previous!==entryUrl)await onRebound(entryUrl,previous);}
-    await waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay);
-    await assertUploadTarget(tabId,entryUrl,isCurrent);
-    if(attempt>0&&!JingSouUploadConfirmation.preHandoffRetry({
-      ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
-    }))throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已变化");
-    attempt++;
-    try{return await action(entryUrl,retryDocumentId);}catch(error){if(error?.code==="PRE_HANDOFF_CONTROL_NOT_FOUND")retryDocumentId=error.documentId||null;throw error;}
-  })),{engine,localUpload:true,inspect,onRetry:async()=>{await onRetry();await delay(650);queuedAt=Date.now();}});
+    const ready=await waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay,resolveEntry?engine:null);
+    const queuedAt=Date.now();
+    const execute=async()=>{
+      await onQueued(Date.now()-queuedAt);
+      await assertUploadTarget(tabId,entryUrl,isCurrent);
+      if(attempt>0&&!JingSouUploadConfirmation.preHandoffRetry({
+        ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
+      }))throw Error("UPLOAD_CANCELLED: 重试排队期间页面或任务已变化");
+      if(ready&&(!await probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,retryDocumentId||ready.documentId)||retryDocumentId&&retryDocumentId!==ready.documentId))throw Error("UPLOAD_TARGET_CHANGED: 上传控件或文档已变化");
+      attempt++;
+      try{return await action(entryUrl,retryDocumentId||ready?.documentId||null,ready?.selector||null);}catch(error){if(error?.code==="PRE_HANDOFF_CONTROL_NOT_FOUND")retryDocumentId=error.documentId||null;throw error;}
+    };
+    return queueSearchUpload(()=>ready?execute():withFocus(execute),tabId,!!ready);
+  },{engine,localUpload:true,inspect,onRetry:async()=>{await onRetry();await delay(650);}});
 }
 
 async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, onOpened = ()=>{}, rotation=null, customSnapshot=[]) {
@@ -2193,10 +2244,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       const trusted=false;
       let uploadHandoff=null;
       if(localUpload){
-        uploadHandoff=await runGuardedUpload(workerTab.id,engine,uploadStartUrl,async (actualEntry,documentId)=>{
+        uploadHandoff=await runGuardedUpload(workerTab.id,engine,uploadStartUrl,async (actualEntry,documentId,directSelector)=>{
           uploadStartUrl=actualEntry;
           uploadSession=await createUploadResultSession(taskId,workerTab.id,engine,uploadStartUrl,taskCurrent);
-          return uploadSearchImage(workerTab.id,engine,input,taskId,taskCurrent,false,actualEntry,documentId);
+          return uploadSearchImage(workerTab.id,engine,input,taskId,taskCurrent,false,actualEntry,documentId,directSelector);
         },taskCurrent,fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn),{
           onQueued:queueWaitMs=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_QUEUE_ENTERED",status:"searching",metrics:{queueWaitMs}}]),
           onRebound:()=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]),
@@ -2391,9 +2442,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   // Independent bounded lanes: normal URL searches can proceed while local
   // image upload sites are loading. Previously all direct jobs ran BEFORE
   // serial (1-at-a-time) upload jobs, so one slow site stalled every next one.
-  // Only the actual browser file/picker handoff stays strictly serialized
-  // by queueSearchUpload and withUploadTabFocus (global cross-task lock).
-  const uploadWorkerLimit=3; // bounded workers; file handoff remains serialized
+  // Proven exact inputs use bounded direct lanes. Focus-dependent picker
+  // actions stay serialized; same-tab handoffs remain mutually exclusive.
+  const uploadWorkerLimit=3;
   const {diagnosticLogs=[]}=await chrome.storage.local.get("diagnosticLogs").catch(()=>({}));
   const agent=String(navigator?.userAgent||"");
   const browserFamily=/Edg\//.test(agent)?"Edge":/(Chrome|Chromium)\//.test(agent)?"Chrome":"unknown";
@@ -2401,7 +2452,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const ordered=JingSouAdaptiveSearch.order(directEngines,prior.reports);
   resultData.scheduler={mode:"adaptive-two-lane",initialDirectLimit:prior.directLimit,
     currentDirectLimit:prior.directLimit,uploadLimit:uploadWorkerLimit,
-    uploadHandoffLimit:1,reason:prior.reason,
+    uploadHandoffLimit:1,directUploadLimit:3,reason:prior.reason,
     completedDirect:0,totalDirect:directEngines.length,
     completedUpload:0,totalUpload:uploadEngines.length};
   await publish(true);
@@ -3561,8 +3612,8 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
     const isCurrent=async()=>{if(!lease.current()||!sameTask(await readGalleryTask(taskId)))return false;await assertDispatchSnapshot([registered]);return lease.current();};
     let uploadHandoff;
     if(localImage)uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-      async (actualEntry,documentId)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;retryEntryUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
-        return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,actualEntry,documentId);},isCurrent,lease.withUploadFocus||(fn=>fn()));
+      async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;retryEntryUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,isCurrent);
+        return uploadSearchImage(tab.id,engine,value,taskId,isCurrent,false,actualEntry,documentId,directSelector);},isCurrent,lease.withUploadFocus||(fn=>fn()));
     uploadSession?.observe(uploadHandoff);
     const checked=await readinessWithYandexTrRetry(tab.id,engine,{local:localImage,trusted:false,uploadStartUrl,uploadHandoff,mode:"retry",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent,withFocus:lease.withUploadFocus||(fn=>fn())});
     uploadSession=checked.session;const readiness=checked.readiness;
@@ -4182,8 +4233,8 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
         // Commit uncertainty before the first external write, not after handoff.
         statuses[engine.id]={...statuses[engine.id],uploadIntent:true};await persistProgress();await assertEngineCurrent();
         uploadHandoff=await runGuardedUpload(tab.id,engine,uploadStartUrl,
-        async (actualEntry,documentId)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,engineCurrent);
-          return uploadSearchImage(tab.id,engine,value,taskId,engineCurrent,false,actualEntry,documentId);},engineCurrent);}
+        async (actualEntry,documentId,directSelector)=>{if(uploadStartUrl!==actualEntry)void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]);uploadStartUrl=actualEntry;uploadSession=await createUploadResultSession(taskId,tab.id,engine,uploadStartUrl,engineCurrent);
+          return uploadSearchImage(tab.id,engine,value,taskId,engineCurrent,false,actualEntry,documentId,directSelector);},engineCurrent);}
       uploadSession?.observe(uploadHandoff);await assertEngineCurrent();
       // Never invoke upload/reupload readiness for a resumed result session.
       const checked=uploadReplay?{session:null,readiness:await waitForRecognizedResultRoute(tab.id,engine,JingSouResultReadiness.waitMs(engine.id))}:await readinessWithYandexTrRetry(tab.id,engine,{local,trusted:false,uploadStartUrl,uploadHandoff,mode:"batch",session:uploadSession,onEvidence:(stage,metrics)=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage,status:"searching",metrics}])},{taskId,value,isCurrent:engineCurrent});

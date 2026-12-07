@@ -6,7 +6,7 @@ async function exercise(src){
  const callback=src.slice(start,end)+"\n   }";
  for(const mode of ["fallback-normal","fallback-stale-base","native-normal","native-stale-base","native-stale-rule","native-stale-execute"])await test(mode,async()=>{
   const native=mode.startsWith("native"),target={id:"a",targetRunId:"T-a",searchMode:native?"native":"google-site",url:"https://example.com/search"},row={...target},dispatch={searchTaskId:"T"},calls={open:0,formal:0,rule:0,sideEffect:0};let current=true;
-  const env={isCurrent:()=>current,assertBase:async()=>{if(mode.includes("stale-base"))current=false},rows:[row],dispatch,query:"garden",recover:false,rules:{a:{}},collectRules:{a:{}},chrome:{storage:{local:{}},tabs:{create:async()=>{calls.open++;return {id:12}}}},ResourceAdaptive:{formalWorkflowForm:async()=>{calls.rule++;if(mode==="native-stale-rule")current=false;return {method:"GET"}}},runFormalSearch:async(_row,_q,_a,opts)=>{calls.formal++;if(mode==="native-stale-execute")current=false;if(opts.checkInputs)opts.checkInputs();calls.sideEffect++;return {id:12}}};
+  const env={isCurrent:()=>current,assertBase:async()=>{if(mode.includes("stale-base"))current=false},rows:[row],dispatch,query:"garden",recover:false,aggregate:false,rules:{a:{}},collectRules:{a:{}},chrome:{storage:{local:{}},tabs:{create:async()=>{calls.open++;return {id:12}}}},ResourceAdaptive:{formalWorkflowForm:async()=>{calls.rule++;if(mode==="native-stale-rule")current=false;return {method:"GET"}}},runFormalSearch:async(_row,_q,_a,opts)=>{calls.formal++;if(mode==="native-stale-execute")current=false;if(opts.checkInputs)opts.checkInputs();calls.sideEffect++;return {id:12}}};
   const run=new Function(...Object.keys(env),"return ({"+callback+"}).execute;")(...Object.values(env));let err;try{await run(target)}catch(e){err=e}
   const stale=mode.includes("stale");eq(Boolean(err),stale);eq(calls.open,mode==="fallback-normal"?1:0);eq(calls.sideEffect,mode==="native-normal"?1:0);if(mode.includes("stale-base"))eq(calls.rule,0);if(mode==="native-stale-rule")eq(calls.formal,0);
  });
@@ -65,3 +65,36 @@ function exerciseCollectionHandoff(src,Dispatch){
 }
 
 const handoffCases=exerciseCollectionHandoff(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../resource/bookmark-dispatch.js'));for(const row of handoffCases)console.log(row.pass?'PASS':'FAIL',row.name,row.error||'');if(handoffCases.some(r=>!r.pass))process.exitCode=1;
+
+
+// Host-independent execution of the actual preview fence, not synthetic successes.
+async function exerciseAggregatePreview(src){
+ const A=require('node:assert/strict'),Dispatch=require('../resource/bookmark-dispatch.js');
+ const begin=src.indexOf('function aggregateSiteRoute('),end=src.indexOf('function aggregateTypeMatches(',begin);
+ A.ok(begin>=0&&end>begin);
+ const expected='https://www.google.com/search?q=site%3Aexample.com+garden',origin='https://example.com';
+ const item=(url,title)=>({url,title,type:'other',identifier:'',cover:null});
+ const good=item(origin+'/a','A'),foreign=item('https://other.com/b','B'),changed=item(origin+'/a','Changed');
+ for(const mode of ['stable','changed-content','wrong-origin','wrong-document','permission','wrong-query','pending','cancelled']){
+  let reads=0,permission=true,current=true;
+  const chrome={tabs:{get:async id=>({id,url:mode==='wrong-query'?expected+'x':expected,status:'complete',...(mode==='pending'?{pendingUrl:'https://example.com/'}:{})})},permissions:{contains:async()=>permission}};
+  if(mode==='permission')permission=false;if(mode==='cancelled')current=false;
+  const ResourceCollector={executeBound:async(_chrome,_id,_url,_fn,_args,opts)=>{
+   await opts.beforeAction();reads++;
+   const result=mode==='wrong-origin'?[foreign]:mode==='changed-content'&&reads===2?[changed]:[good,foreign];
+   return {documentId:mode==='wrong-document'&&reads===2?'doc2':'doc1',result};
+  }};
+  const env={URL,chrome,ResourceCollector,ResourceBookmarkDispatch:Dispatch,assertBase:async()=>{}};
+  const api=new Function(...Object.keys(env),src.slice(begin,end)+'\nreturn {readGoogleSitePreview,aggregateSiteRoute};')(...Object.values(env));
+  const run=()=>api.readGoogleSitePreview(7,{url:expected},{url:origin+'/',disabled:false},()=>{if(!current)throw Error('stale')});
+  if(mode==='stable'){A.deepEqual(await run(),[good]);A.equal(reads,2);}
+  else await A.rejects(run);
+  console.log('PASS aggregate preview',mode);
+ }
+ const a=src.indexOf('function favoriteData('),b=src.indexOf('async function loadFavorites(',a);
+ const validate=new Function('ResourceBookmarkDispatch','ResourceCatalog',src.slice(a,b)+'\nreturn favoriteData;')(Dispatch,require('../resource/catalog.js'));
+ const sample={url:origin+'/a',title:'A',site:'Site',folder:'未分类',savedAt:1,type:'other'};
+ A.deepEqual(validate([sample]),[sample]);for(const invalid of [[sample,sample],[{...sample,url:'javascript:alert(1)'}],[{...sample,folder:'__all__'}],[{...sample,type:'fake'}]])A.throws(()=>validate(invalid));
+ console.log('PASS aggregate favorite storage schema rejects duplicate, unsafe and invalid records');
+}
+exerciseAggregatePreview(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).catch(e=>{console.error(e);process.exitCode=1});
