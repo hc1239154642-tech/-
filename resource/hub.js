@@ -250,7 +250,7 @@ $('searchSiteFilter').oninput=()=>{searchPlanPage=0;renderCurrentSearchPlan();up
 $('searchSelectAll').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.selectVisible(filteredSearchPlan(),searchTargets,searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchInvert').onclick=()=>{if(!searchPlan.length)return;searchTargets=ResourceSearchScope.invertVisible(filteredSearchPlan(),searchTargets,searchPlan);renderCurrentSearchPlan();updateSearchScopeStatus();};
 $('searchClear').onclick=()=>{searchTargets.clear();renderCurrentSearchPlan();updateSearchScopeStatus();};
-async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false,admitted=false,searchTaskId='',targetRunId=''}={}){
+async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,reuseVerified=false,checkpointGet=false,admitted=false,searchTaskId='',targetRunId='',onBound=null,retryBinding=null}={}){
  const A=ResourceAdaptive,C=ResourceCollector,origin=new URL(row.url).origin;
  const formalPost=action.method==='POST',formalGet=!formalPost&&(checkpointGet||recover);
  const check=async()=>{
@@ -276,6 +276,8 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
     binding={tabId:tab.id,documentId:result.documentId};
     if(formalPost||formalGet)await step('pages',0,binding);
    }
+   if(retryBinding&&(binding.tabId!==retryBinding.tabId||binding.documentId!==retryBinding.documentId))throw Error('原任务文档已变化，禁止重搜接管');
+   onBound?.(binding);
    const rule=collectRules[row.id];
    const sample=await captureRuleSample(row.url,rule,null,binding.tabId,{documentId:binding.documentId,check});
    if(new Set(sample.items.map(x=>x.url)).size<2)throw Error('未取得足够的独立结果，保留现场');
@@ -287,6 +289,7 @@ async function runFormalSearch(row,query,action,{recover=false,checkInputs=null,
    await check();
    return {...sample,searchTaskId,targetRunId,searchReceiptProof};
   };
+  if(retryBinding&&!formalPost)return read(undefined,retryBinding);
   if(!formalPost&&!formalGet)return read();
   const plan={row:{site:origin,id:row.id},pages:[row.url],action:{source:action.source,revision:action.revision,method:action.method,actionUrl:action.actionUrl}};
   return A.withWorkflowTrialCheckpoint(chrome.storage.local,navigator.locks,{text:action.workflowText,plan,source:action.source,scroll:false,formalPost,formalGet,recover,reuseVerified,isolateFormal:true},read);
@@ -358,7 +361,7 @@ function extractGoogleSiteLinks(expected,origin){
  }
  return [...out.values()];
 }
-async function readGoogleSitePreview(tabId,row,site,checkCurrent,{wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+async function readGoogleSitePreview(tabId,row,site,checkCurrent,{wait=ms=>new Promise(r=>setTimeout(r,ms)),onBound=null,expectedDocumentId=null}={}){
  if(!Number.isInteger(tabId)||!site||site.disabled||!ResourceBookmarkDispatch.safeTargetUrl(site.url))throw Error('书签网站身份无效');
  const origin=new URL(site.url).origin,origins=['https://www.google.com/*'];
  const current=async()=>{checkCurrent();await assertBase();if(!await chrome.permissions.contains({origins}))throw Error('未获 Google 定向结果读取权限');checkCurrent();return true;};
@@ -370,14 +373,14 @@ async function readGoogleSitePreview(tabId,row,site,checkCurrent,{wait=ms=>new P
   await wait(250);
  }
  if(!tab)throw Error('定向结果页面未就绪');
- let documentId=null;
+ let documentId=expectedDocumentId;
  // Only an absent/unhydrated result area or an empty nonterminal list may
  // retry; contradictory empty claims or changed identities still fail closed.
  // Reuse the exact document receipt across all probes; no reload or re-search.
  for(let probe=0;probe<8;probe++){
   const first=await ResourceCollector.executeBound(chrome,tabId,tab.url,extractGoogleSiteLinks,[tab.url,origin],{...(documentId?{documentId}:{}),beforeAction:current});
   if(!first.documentId||documentId&&first.documentId!==documentId)throw Error('定向结果文档回执无效');
-  documentId=first.documentId;
+  documentId=first.documentId;onBound?.({tabId,documentId,url:tab.url});
   const second=await ResourceCollector.executeBound(chrome,tabId,tab.url,extractGoogleSiteLinks,[tab.url,origin],{documentId,beforeAction:current});
   if(documentId!==second.documentId)throw Error('定向结果文档回执无效');
   if(first.result?.explicitNoResults===true&&second.result?.explicitNoResults===true){await current();return [];}
@@ -402,7 +405,7 @@ const AGGREGATE_PAGE_SIZE=100;
 function beginAggregate(dispatch){
  aggregatePage=0;
  aggregateRun={taskId:dispatch.searchTaskId,query:dispatch.query,targets:dispatch.targets.map(t=>({id:t.id,title:t.title,searchMode:t.searchMode,learningOrigin:resourceLearningOrigin(t.searchMode==='google-site'?t.sourceOrigin:t.url),state:'waiting',count:0})),batches:new Map(),message:'正在搜索所选网站…'};
- aggregateRun.dispatching=true;
+ aggregateRun.dispatching=true;aggregateRun.plan=dispatch;aggregateRun.bindings=new Map();
  for(const target of aggregateRun.targets)appendDiagnosticTransition(target,'waiting',0,Date.now());
  aggregateType='all';
  if($('aggregateQuery'))$('aggregateQuery').value=dispatch.query;
@@ -872,6 +875,93 @@ if($('diagnosticExport'))$('diagnosticExport').onclick=()=>{const out=$('diagnos
  out.textContent='已请求保存当前任务只读诊断快照，请检查下载文件；不含关键词、网址、图片或错误原文，不代表完整失败链。';
  }catch(e){out.textContent='未导出：'+e.message;}};
 document.querySelector('[data-workspace-tab="advanced"]')?.addEventListener('click',()=>{renderDiagnosticDashboard();void renderHealth();});
+// Only the original live task's owned tab and exact result document are
+// eligible. No URL guessing, new group, unrelated tab, or repeat POST.
+function aggregateTargetRetryReason(run,target,{busy=false,starting=false,pending=null,loaded=true}={}){
+ if(!run?.plan||!target||!run.targets.includes(target)||!run.plan.targets.some(t=>t.id===target.id))return '不是当前搜索任务';
+ if(busy||starting||run.dispatching||run.collecting||!loaded)return '当前任务尚未结束';
+ if(pending!==null)return '请先处理原采集恢复记录';
+ if(run.historyStarted&&!run.historyUpdated)return '原任务历史回执未确认';
+ if(!['failed','opened','empty','stale','cancelled'].includes(target.state))return '已有可核验结果，无需异常重搜';
+ const binding=run.bindings?.get(target.id);
+ if(!binding?.documentId||!Number.isInteger(binding.tabId)||binding.searchMode!==target.searchMode)return '原任务无可核验文档，禁止盲目重提';
+ return '';
+}
+async function reloadAggregateGoogle(run,binding,row,site,check,{wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+ const current=async()=>{check();await assertBase();if(!await chrome.permissions.contains({origins:['https://www.google.com/*']}))throw Error('Google读取权限已变化');check();return true;};
+ const old=await ResourceCollector.executeBound(chrome,binding.tabId,binding.url,()=>location.href,[],{documentId:binding.documentId,beforeAction:current});
+ if(old.documentId!==binding.documentId||old.result!==binding.url||!aggregateSiteRoute(binding.url,row.url))throw Error('原定向文档已变化');
+ await current();
+ const result=await chrome.scripting.executeScript({target:{tabId:binding.tabId,documentIds:[binding.documentId]},args:[binding.url,row.url],func:(expected,next)=>{
+  if(location.href!==expected||window!==window.top||document.prerendering||document.querySelector('input[type=password],iframe[src*=captcha i],[id*=captcha i]')||/unusual traffic|verify you are human|人机验证|验证码/i.test((document.body?.innerText||'').slice(0,12000)))return false;
+  location.assign(next);return true;
+ }});
+ if(!Array.isArray(result)||result.length!==1||result[0].frameId!==0||result[0].documentId!==binding.documentId||result[0].result!==true)throw Error('定向重搜交接未确认，不自动重复提交');
+ for(let i=0;i<60;i++){
+  await current();const tab=await chrome.tabs.get(binding.tabId);
+  if(tab.id!==binding.tabId||tab.pendingUrl&&!aggregateSiteRoute(tab.pendingUrl,row.url)||tab.url&&!aggregateSiteRoute(tab.url,row.url))throw Error('定向重搜目标已变化');
+  if(tab.status==='complete'&&!tab.pendingUrl){
+   const fresh=await ResourceCollector.executeBound(chrome,binding.tabId,tab.url,()=>location.href,[],{beforeAction:current});
+   if(fresh.documentId!==binding.documentId&&fresh.result===tab.url){
+    run.bindings.set(row.id,{tabId:binding.tabId,documentId:fresh.documentId,url:tab.url,searchMode:'google-site'});
+    return readGoogleSitePreview(binding.tabId,row,site,check,{wait,expectedDocumentId:fresh.documentId});
+   }
+  }
+  await wait(250);
+ }
+ throw Error('定向重搜结果未就绪');
+}
+async function retryAggregateTarget(run,target){
+ const reason=aggregateTargetRetryReason(run,target,{busy,starting:aggregateStarting,pending:pendingTask,loaded});if(reason)return status(reason);
+ const original=run.plan.targets.find(t=>t.id===target.id),binding=run.bindings.get(target.id);
+ const query=run.query,site=ResourceHub.flatten(tree).find(n=>n.id===target.id&&!n.disabled);
+ const rows=makePlanForSelection(new Set([target.id]),query,false),row=rows?.[0];
+ if(!site||!row||row.id!==original.id||row.url!==original.url||row.searchMode!==original.searchMode||row.sourceOrigin!==original.sourceOrigin||$('keyword').value!==query)return status('原搜索站点、关键词或规则已变化，请从搜索页重新生成计划');
+ const oldState=target.state,oldCount=target.count;
+ const attempt=crypto.randomUUID();busy=true;run.dispatching=true;run.cancelRequested=false;run.retryAttempt=attempt;
+ const check=()=>{if(aggregateRun!==run||run.retryAttempt!==attempt||run.cancelRequested||$('keyword').value!==query||pendingTask!==null)throw Error('原重搜任务已停止或变化');};
+ try{
+  await assertBase();check();
+  const storage=await chrome.storage.local.get(['searchHistory','historyEnabled','resourceBookmarkSearchContext']);
+  const expected=storage.searchHistory?.find(x=>x.id===run.taskId&&x.searchTaskId===run.taskId&&x.bookmarkSearch===true&&x.value===query);
+  if(run.historyStarted&&(!expected||storage.historyEnabled===false))throw Error('原任务历史已变化');
+  if(run.historyStarted&&expected.bookmarkPreview?.targets?.some(t=>t.id===target.id))throw Error('原定向快照已归档，不能覆盖；请显式创建独立搜索');
+  if(run.historyStarted&&!expected.bookmarkTargets?.some(t=>t.bookmarkId===target.id&&t.targetRunId===original.targetRunId&&['failed','stale',...(original.searchMode==='google-site'?['opened']:[])].includes(t.status)))throw Error('原站点已不属于可重搜终态');
+  if(original.searchMode==='native'&&run.historyStarted&&expected.bookmarkTargets.find(t=>t.bookmarkId===target.id)?.collectionStatus!==undefined)throw Error('请使用原任务采集恢复入口');
+  if(!await chrome.permissions.request({origins:[new URL(row.url).origin+'/*']}))throw Error('未授权原站点');check();
+  updateAggregate(run.taskId,target.id,'searching',null,'在原标签页重搜／复核');
+  const result=await JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:bookmark-retry:'+run.taskId+':'+target.id,async()=>{
+   check();
+   if(original.searchMode==='google-site')return {items:await reloadAggregateGoogle(run,binding,row,site,check),status:'opened'};
+   const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
+   check();if(!action||!same(action,binding.action))throw Error('原正式规则修订已变化');
+   const sample=await runFormalSearch(row,query,action,{recover:true,reuseVerified:true,admitted:true,searchTaskId:run.taskId,targetRunId:original.targetRunId,checkInputs:check,retryBinding:binding});
+   return {sample,items:sample.items,status:'completed'};
+  },{current:()=>{try{check();return true}catch{return false}},wait:true});
+  check();
+  let durable=false;
+  if(run.historyStarted){
+   const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchTargetRetryReceipt',searchTaskId:run.taskId,expected,target:original,outcome:result.status,items:original.searchMode==='google-site'?result.items:[]});
+   durable=ack?.updated===true;if(!durable)throw Error('本次重搜历史未确认，保留旧任务记录');
+  }
+  check();
+  if(result.sample){
+   const outcome={id:original.id,targetRunId:original.targetRunId,status:'completed',value:{dispatchStatus:'verified',searchMode:'native',searchTaskId:run.taskId,targetRunId:original.targetRunId,sample:result.sample}};
+   run.outcomes?.set(target.id,outcome);
+   // A committed resource snapshot has its own frozen plan; never silently
+   // expand it with a newly verified search. Before any formal save, reuse
+   // the normal exact search-to-collection handoff for all verified samples.
+   if(durable&&collection?.searchTaskId!==run.taskId&&storage.resourceBookmarkSearchContext?.searchTaskId===run.taskId){
+    const handoff=bookmarkCollectionHandoff(run.plan,{requestId:run.plan.requestId,searchTaskId:run.taskId,results:[...run.outcomes.values()]},query,true,true);
+    if(handoff.samples)activeBookmarkSearch={...handoff.context,samples:handoff.samples};
+   }
+  }
+  updateAggregate(run.taskId,target.id,result.sample?'verified':result.items.length?'preview':'empty',result.items,durable?'原任务重搜历史已确认':'当前会话结果，历史关闭');
+  run.message=result.sample&&collection?.searchTaskId===run.taskId?'原任务新增核验样本；既有正式采集快照保持不变，不自动扩展。':'指定站重搜／复核结束；未重派其他站。';
+ }catch(e){if(aggregateRun===run&&!run.cancelRequested){target.state=oldState;target.count=oldCount;target.message='重搜未确认：'+String(e.message||e).slice(0,160);appendDiagnosticTransition(target,target.state,target.count,Date.now());run.message=target.message;}}
+ finally{busy=false;if(aggregateRun===run){run.dispatching=false;run.retryAttempt=null;renderAggregate();}}
+}
+
 function renderAggregate(){
  const list=$('aggregateCards');if(!list||!aggregateRun)return;
  if($('aggregateArchive'))$('aggregateArchive').disabled=!collection||collection.searchTaskId!==aggregateRun.taskId;
@@ -880,7 +970,7 @@ function renderAggregate(){
  const select=$('aggregateSource'),prior=select.value;
  select.replaceChildren(elem('option','全部网站'));select.firstChild.value='all';
  for(const target of aggregateRun.targets){const o=elem('option',target.title);o.value=target.id;select.append(o);}select.value=aggregateRun.targets.some(t=>t.id===prior)?prior:'all';
- $('aggregateSiteStatus').replaceChildren(...aggregateRun.targets.map(t=>{const p=elem('p',t.title+' · '+({waiting:'排队',searching:'搜索中',preview:'定向预览',empty:'无结果（已结束）',verified:'原生样本已核验',saved:'正式采集已保存',failed:'失败',opened:'仅打开',stale:'任务已变化',cancelled:'已停止派发'}[t.state]||t.state)+(t.count?' · '+t.count+' 条':'')+(t.message?' · '+t.message:''));p.dataset.state=t.state;return p;}));
+ $('aggregateSiteStatus').replaceChildren(...aggregateRun.targets.map(t=>{const p=elem('p',t.title+' · '+({waiting:'排队',searching:'搜索中',preview:'定向预览',empty:'无结果（已结束）',verified:'原生样本已核验',saved:'正式采集已保存',failed:'失败',opened:'仅打开',stale:'任务已变化',cancelled:'已停止派发'}[t.state]||t.state)+(t.count?' · '+t.count+' 条':'')+(t.message?' · '+t.message:''));p.dataset.state=t.state;if(['failed','opened','empty','stale','cancelled'].includes(t.state)&&aggregateRun.plan){const run=aggregateRun,retry=elem('button',t.searchMode==='native'?'复核原站':'重搜本站');retry.type='button';const reason=aggregateTargetRetryReason(run,t,{busy,starting:aggregateStarting,pending:pendingTask,loaded});retry.disabled=!!reason;retry.title=reason||'仅复用原任务标签和文档';retry.onclick=()=>retryAggregateTarget(run,t);p.append(retry);}return p;}));
  $('aggregateStatus').textContent=aggregateRun.message;
  for(const button of $('aggregateTypes').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.type===aggregateType));
  const batches=[...aggregateRun.batches.values()].filter(b=>select.value==='all'||b.siteId===select.value);
@@ -960,7 +1050,7 @@ async function startAggregateSearch(){
    }else finishAggregate(outcome.taskId,'原生样本可查看，但正式采集尚未确认保存。'+$('status').textContent);
   }else finishAggregate(outcome.taskId,'搜索已结束。请查看各站状态；定向预览不冒充正式采集。'+(aggregateRun?.previewNote||''));
  }catch(e){status('聚合搜索未确认：'+e.message);if(aggregateRun&&aggregateRun!==priorAggregate)finishAggregate(aggregateRun.taskId,$('status').textContent,{terminal:true});}
- finally{aggregateStarting=false;syncDiagnosticRecovery();}
+ finally{aggregateStarting=false;if(aggregateRun)renderAggregate();syncDiagnosticRecovery();}
 }
 if($('startAggregateSearch'))$('startAggregateSearch').onclick=startAggregateSearch;
 for(const [button,mode,input] of [['resourceReverseReference','reverse','resourceReferenceImage'],['resourceKeywordReference','keyword','resourceReferenceImage'],['aggregateReverseReference','reverse','aggregateReferenceImage'],['aggregateKeywordReference','keyword','aggregateReferenceImage']])if($(button))$(button).onclick=()=>openResourceReference(mode,input);
@@ -1302,6 +1392,7 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){
  const admission=await startBookmarkSearchHistory(dispatch,query);
  if(!admission.dispatch){const reason='搜索任务历史未能建立，未打开任何网站。'+(admission.error?' '+admission.error:'');if(aggregate)finishAggregate(dispatch.searchTaskId,reason,{terminal:true});return status(reason+' 请检查历史后重试。');}
  const historyStarted=admission.historyStarted;
+ if(aggregate&&aggregateRun?.taskId===dispatch.searchTaskId)aggregateRun.historyStarted=historyStarted;
  let historyUpdated=false;
  const isCurrent=()=>{
   if(aggregate&&(aggregateRun?.taskId!==dispatch.searchTaskId||aggregateRun.cancelRequested))return false;
@@ -1337,7 +1428,7 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){
     if(target.searchMode==='google-site'){
      const tab=await chrome.tabs.create({url:row.url,active:false});
      if(aggregate){
-      try{const site=ResourceHub.flatten(tree).find(n=>n.id===row.id);const items=await readGoogleSitePreview(tab.id,row,site,assertCurrent);assertCurrent();previews.set(target.id,{items});}
+      try{const site=ResourceHub.flatten(tree).find(n=>n.id===row.id);const items=await readGoogleSitePreview(tab.id,row,site,assertCurrent,{onBound:binding=>{if(aggregateRun?.taskId===dispatch.searchTaskId)aggregateRun.bindings.set(target.id,{...binding,searchMode:'google-site'});}});assertCurrent();previews.set(target.id,{items});}
       catch(e){assertCurrent();previews.set(target.id,{error:String(e.message||e).slice(0,180)});}
      }
      return {dispatchStatus:'opened',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,tabId:tab.id,searchMode:'google-site'};
@@ -1345,7 +1436,7 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){
     const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
     assertCurrent();
     if(!action)throw Error('该站点没有可执行的正式关键词搜索规则；请先配置站内搜索规则，或明确选择 Google site: 定向搜索。');
-    const sample=await runFormalSearch(row,query,action,{recover,admitted:true,searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,checkInputs:assertCurrent});
+    const sample=await runFormalSearch(row,query,action,{recover,admitted:true,searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,checkInputs:assertCurrent,onBound:binding=>{if(aggregate&&aggregateRun?.taskId===dispatch.searchTaskId)aggregateRun.bindings.set(target.id,{...binding,searchMode:'native',url:row.url,action:structuredClone(action)});}});
     assertCurrent();
     return {dispatchStatus:'verified',searchTaskId:dispatch.searchTaskId,targetRunId:target.targetRunId,searchMode:'native',sample};
    }
@@ -1357,6 +1448,7 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){
   });
   const {targets:historyTargets,status:historyStatus}=ResourceBookmarkDispatch.historyReceipt(dispatch,result);
  if(historyStarted)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchHistoryUpdate',searchTaskId:dispatch.searchTaskId,status:historyStatus,targets:historyTargets});historyUpdated=ack?.updated===true;}catch{}
+ if(aggregate&&aggregateRun?.taskId===dispatch.searchTaskId){aggregateRun.historyUpdated=historyUpdated;aggregateRun.outcomes=new Map(result.results.map(x=>[x.id,x]));}
  let previewSaved=false;
  const previewTargets=aggregate&&!result.stopped?dispatch.targets.filter(t=>result.results.some(r=>r.id===t.id&&r.status==='opened')&&previews.get(t.id)?.items?.length&&t.sourceOrigin).map(t=>({id:t.id,targetRunId:t.targetRunId,sourceOrigin:t.sourceOrigin,items:previews.get(t.id).items})):[];
  if(historyStarted&&historyUpdated&&previewTargets.length)try{const ack=await chrome.runtime.sendMessage({type:'bookmarkSearchPreviewSave',searchTaskId:dispatch.searchTaskId,targets:previewTargets});previewSaved=ack?.updated===true;}catch{}

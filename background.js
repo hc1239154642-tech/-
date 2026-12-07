@@ -112,6 +112,46 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
 }
 
 
+// Explicit single-target retry has a separate compare-and-swap contract.
+ // The ordinary initial-history terminal receipt remains immutable.
+function planBookmarkTargetRetry(record,taskId,target,outcome,items,now){
+ if(!record||record.bookmarkSearch!==true||record.id!==taskId||record.taskId!==taskId||record.searchTaskId!==taskId||!Array.isArray(record.bookmarkTargets)||!record.bookmarkTargets.length||record.bookmarkTargets.length>30||!Number.isSafeInteger(record.completedAt)||record.completedAt<1||!["completed","partial","opened","cancelled","failed"].includes(record.status))throw Error("BOOKMARK_RETRY_HISTORY_CHANGED");
+ const [identity]=normalizeBookmarkHistoryTargets(taskId,[target],record.value);
+ const matches=record.bookmarkTargets.filter(t=>t.bookmarkId===identity.bookmarkId);
+ if(matches.length!==1)throw Error("BOOKMARK_RETRY_TARGET_CHANGED");
+ const old=matches[0],google=identity.searchMode==="google-site";
+ if(old.targetRunId!==identity.targetRunId||old.host!==identity.host||old.searchMode!==identity.searchMode||old.sourceOrigin!==identity.sourceOrigin||
+   !["failed","stale",...(google?["opened"]:[])].includes(old.status)||
+   outcome!==(google?"opened":"completed")||old.collectionStatus!==undefined||!Number.isSafeInteger(now)||now<1||
+   !Array.isArray(items)||items.length>200||!google&&items.length)throw Error("BOOKMARK_RETRY_TARGET_CHANGED");
+ const attempts=Number(old.retryCount)||0;if(!Number.isSafeInteger(attempts)||attempts<0||attempts>=20)throw Error("BOOKMARK_RETRY_LIMIT");
+ const targets=record.bookmarkTargets.map(t=>t===old?{...old,status:outcome,errorCode:"",retryCount:attempts+1,lastRetryAt:now}:t);
+ const count=targets.filter(t=>t.status==="completed").length,openedCount=targets.filter(t=>t.status==="opened").length,failed=targets.some(t=>t.status==="failed"),stale=targets.some(t=>t.status==="stale");
+ const status=stale?"cancelled":failed?(count||openedCount?"partial":"failed"):openedCount?(count?"partial":"opened"):"completed";
+ const next={...record,bookmarkTargets:targets,count,openedCount,status};
+ if(google&&items.length&&["partial","opened"].includes(status)&&record.bookmarkPreviewRemoved!==true){
+  const prior=record.bookmarkPreview?.targets||[];
+  if(record.bookmarkPreview!==undefined&&JSON.stringify(ResourceBookmarkDispatch.previewSnapshot(record,prior))!==JSON.stringify(record.bookmarkPreview))throw Error("BOOKMARK_RETRY_PREVIEW_CHANGED");
+  // Do not replace an archived preview or resurrect an explicitly deleted one.
+  if(prior.some(t=>t.id===identity.bookmarkId))throw Error("BOOKMARK_RETRY_PREVIEW_ALREADY_SAVED");
+  next.bookmarkPreview=ResourceBookmarkDispatch.previewSnapshot(next,[...prior,{id:identity.bookmarkId,targetRunId:identity.targetRunId,sourceOrigin:identity.sourceOrigin,items}]);
+ }
+ return next;
+}
+async function commitBookmarkTargetRetry(taskId,expected,target,outcome,items){
+ return mutateSearchHistory(async()=>{
+  const {searchHistory,historyEnabled}=await chrome.storage.local.get(["searchHistory","historyEnabled"]);
+  if(historyEnabled===false||!Array.isArray(searchHistory))return false;
+  const matches=searchHistory.filter(t=>t?.id===taskId||t?.taskId===taskId||t?.searchTaskId===taskId);
+  const canonical=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+  if(matches.length!==1||canonical(matches[0])!==canonical(expected))return false;
+  const nextRecord=planBookmarkTargetRetry(matches[0],taskId,target,outcome,items,Date.now());
+  const next=searchHistory.map(t=>t===matches[0]?nextRecord:t);
+  await chrome.storage.local.set({searchHistory:next});
+  return canonical((await chrome.storage.local.get("searchHistory")).searchHistory)===canonical(next);
+ });
+}
+
 async function updateBookmarkSearchPreview(taskId,entries){
  return mutateSearchHistory(async()=>{
   const {searchHistory,historyEnabled}=await chrome.storage.local.get(['searchHistory','historyEnabled']);
@@ -1063,7 +1103,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return {ok:true,...await syncSearchClipboardRules(message.enabled)};
     }).then(sendResponse,error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
   }
-  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'||message?.type==='bookmarkSearchPreviewSave'){
+  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'||message?.type==='bookmarkSearchPreviewSave'||message?.type==='bookmarkSearchTargetRetryReceipt'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{
       const taskId=JingSouIdentity.bookmarkSearchTaskId(String(message.searchTaskId||''));
@@ -1075,6 +1115,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
         return {ok:true,recorded:recorded===true};
       }
+      if(message.type==='bookmarkSearchTargetRetryReceipt')return {ok:true,updated:await commitBookmarkTargetRetry(taskId,message.expected,message.target,message.outcome,message.items)};
       if(message.type==='bookmarkSearchPreviewSave')return {ok:true,updated:await updateBookmarkSearchPreview(taskId,message.targets)};
       if(message.type==='bookmarkSearchCollectionUpdate'){
         const updated=await updateBookmarkCollectionHistory(taskId,message.targets);

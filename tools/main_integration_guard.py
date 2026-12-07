@@ -17,7 +17,7 @@ AUTHORIZED = {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
         'after': ('100644', '069cdf47e2fae5f49bb22bc43fea1690ef335b74'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'd96083cc17ad5e84877e77a3dd6ce16839b13904'),
+        'test_blob': ('100644', '9a8ec8b0b7fd99365fb8628233197224ce1b8bef'),
     },
     'tests/r15-s61-upload-replay.cjs': {
         'before': ('100644', '1ecf6f5c04f9b8d316833f608b12af68e4924fab'),
@@ -323,7 +323,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', '905a2f2f6d66cb612fa2c2b6d620113fe4955c71'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'd96083cc17ad5e84877e77a3dd6ce16839b13904'),
+        'test_blob': ('100644', '9a8ec8b0b7fd99365fb8628233197224ce1b8bef'),
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
@@ -657,9 +657,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'c4f54413f780a4cd93bf73b5346a3d1837569aea'),
+        'after': ('100644', 'dbf76f72f9d32a6eff1d503577b19689c4361c75'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'd96083cc17ad5e84877e77a3dd6ce16839b13904'),
+        'test_blob': ('100644', '9a8ec8b0b7fd99365fb8628233197224ce1b8bef'),
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
@@ -711,7 +711,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '50a6fb874419b9f2f91cb5970adf52ccacc338d4'),
+        'after': ('100644', 'a1a9c4222d362d7ab032c1f7d0b9bae3a64b0448'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -789,7 +789,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'c4f54413f780a4cd93bf73b5346a3d1837569aea'),
+        'after': ('100644', 'dbf76f72f9d32a6eff1d503577b19689c4361c75'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },

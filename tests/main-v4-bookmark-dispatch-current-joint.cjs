@@ -473,3 +473,29 @@ function exercisePreviewLinkKinds(src,A,URLClass=URL){
 }
 
 console.log('PASS preview link type labels',exercisePreviewLinkKinds(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('node:assert/strict')));
+
+
+function exerciseRetryHistory(bg,Dispatch,Identity,A,URLClass=URL){
+ const i=bg.indexOf('function planBookmarkTargetRetry('),j=bg.indexOf('async function commitBookmarkTargetRetry(',i);
+ const normalize=(id,rows)=>rows.map(t=>({bookmarkId:t.id,targetRunId:Identity.bookmarkTargetRunId(id,t.id),host:new URLClass(t.url).hostname,searchMode:t.searchMode,sourceOrigin:t.sourceOrigin}));
+ const plan=new Function('normalizeBookmarkHistoryTargets','ResourceBookmarkDispatch',bg.slice(i,j)+'\nreturn planBookmarkTargetRetry;')(normalize,Dispatch);
+ const id='bookmark-search-task-12345',target={id:'a',targetRunId:Identity.bookmarkTargetRunId(id,'a'),url:'https://www.google.com/search?q=site%3Aexample.com+tree',sourceOrigin:'https://example.com',searchMode:'google-site'};
+ const native={id:'b',targetRunId:Identity.bookmarkTargetRunId(id,'b'),url:'https://example.org/search?q=tree',searchMode:'native'};
+ const record={id,taskId:id,searchTaskId:id,bookmarkSearch:true,value:'tree',status:'partial',completedAt:10,bookmarkTargets:[{...normalize(id,[target])[0],status:'opened'},{...normalize(id,[native])[0],status:'failed'}]};
+ const item={url:'https://example.com/a',title:'A'};
+ const next=plan(record,id,target,'opened',[item],20);A.equal(next.bookmarkPreview.targets[0].items[0].url,item.url);A.equal(next.bookmarkTargets[0].retryCount,1);A.equal(next.bookmarkTargets[1],record.bookmarkTargets[1]);
+ const recovered=plan(next,id,native,'completed',[],21);A.equal(recovered.count,1);A.equal(recovered.bookmarkPreview,next.bookmarkPreview);
+ A.throws(()=>plan(next,id,target,'opened',[item],22));A.throws(()=>plan(record,'foreign',target,'opened',[item],22));
+ A.throws(()=>plan(record,id,{...target,sourceOrigin:'https://other.com'},'opened',[item],22));A.throws(()=>plan(record,id,target,'completed',[],22));
+ A.throws(()=>plan(record,id,target,'opened',[{...item,url:'https://other.com/a'}],22));
+ const deleted=plan({...record,bookmarkPreviewRemoved:true},id,target,'opened',[item],23);A.equal(deleted.bookmarkPreview,undefined);A.equal(deleted.bookmarkPreviewRemoved,true);
+ return 10;
+}
+function exerciseRetryReason(src,A){
+ const i=src.indexOf('function aggregateTargetRetryReason('),j=src.indexOf('async function reloadAggregateGoogle(',i);
+ const reason=new Function(src.slice(i,j)+'\nreturn aggregateTargetRetryReason;')();
+ const t={id:'a',state:'failed',searchMode:'native'},run={plan:{targets:[{id:'a'}]},targets:[t],bindings:new Map([['a',{tabId:7,documentId:'d',searchMode:'native'}]])};
+ A.equal(reason(run,t), '');A.ok(reason(run,{...t}));A.ok(reason(run,t,{pending:{}}));A.ok(reason(run,t,{busy:true}));A.ok(reason({...run,historyStarted:true},t));A.ok(reason({...run,bindings:new Map()},t));t.state='saved';A.ok(reason(run,t));return 7;
+}
+
+console.log('PASS explicit retry fences',exerciseRetryHistory(fs.readFileSync('background.js','utf8'),require('../resource/bookmark-dispatch.js'),require('../resource/identity.js'),require('node:assert/strict')),exerciseRetryReason(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')));
