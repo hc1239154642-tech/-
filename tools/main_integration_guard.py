@@ -927,6 +927,84 @@ def verify_ledger(rows, old, source, candidate, retired=()):
             if not dest and row['disposition'] != 'ARCHIVE_ONLY_PENDING_SEMANTIC_REVIEW':
                 raise ValueError('unapproved legacy retirement: ' + p)
 
+# Single source of truth for supplemental regression and historical evidence pins.
+PINNED_FILES = (
+    ('docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md', '23d080c2d2e92c68c10057be6f740ed4c5ee55ec'),
+    ('docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md', '4fcbfb5c7a12400428822d5ce1a58f9f8db0018d'),
+    ('docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md', '53b06403505c685c73bf0037e5f4b0300c632da9'),
+    ('docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md', 'a5bb18db8a1705cc3196931379541eefd67691f7'),
+    ('docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md', '75b19c85faa6058e730c8b1a95bf97de46534056'),
+    ('docs/source-audit/V4-HISTORICAL-PROBE-INHERITANCE-2026-12-04.json', '99f75d647378dc5fd52b1b2a410e1117100e6e35'),
+    ('tests/ad-original-collector-runtime.cjs', '0f27fe5913af7d93638bf2a5b02eb5cc87493bd0'),
+    ('tests/main-v4-batch-history-inheritance.cjs', 'ff28e7b8d6bc048577ce5f6975a4d911f0d8b8c5'),
+    ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'd026e55222fb61b82b5d1426dde2f845e48e7caa'),
+    ('tests/main-v4-bookmark-gallery-bridge.cjs', '4e3150cfe0f2560591d0a8668bba88dbc738f704'),
+    ('tests/main-v4-bookmark-result-fence.cjs', '762907433afd12b6ab6790a7a45137b91fa12956'),
+    ('tests/main-v4-download-picker-attempt-fence.cjs', '3395107c3ef4710ca1967b2187093ed6fb5a8675'),
+    ('tests/main-v4-engine-open-publisher-joint.cjs', '80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e'),
+    ('tests/main-v4-final-bookmark-retry.cjs', '3671a4c250aae013e22dbc0374be0e517946b972'),
+    ('tests/main-v4-final-entry-rebind.cjs', 'e512fa3371dbaadc49d6e799cac4e2c62c88b215'),
+    ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e'),
+    ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893'),
+    ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'),
+    ('tests/main-v4-gallery-14-action-joint.cjs', '63c70a81a4a835befccbe10e0a88cac096fdaaea'),
+    ('tests/main-v4-gallery-close-reopen.cjs', '93a886c24295f27a35cf3c92b3442bb57beac872'),
+    ('tests/main-v4-gallery-generation-joint.cjs', 'fccdcc697a6dea07391ff166740a2e8f6cee3b1c'),
+    ('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'),
+    ('tests/main-v4-gallery-writer-generation-alias.cjs', 'dd000adb3cefdaa5410f8f72433030bff4de6e6d'),
+    ('tests/main-v4-hidden-selection-scope.cjs', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'),
+    ('tests/main-v4-image-recording-history-joint.cjs', 'c806090f167463c83816d682e528b1e704bca1e4'),
+    ('tests/main-v4-input-batch-joint.cjs', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'),
+    ('tests/main-v4-learned-rule-dispatch.cjs', '69f94f57ced931a55ce0cc4615e5d1c2b2605523'),
+    ('tests/main-v4-learner-archive-selection-revision.cjs', '0c6c4999e1103d1668bf27bf954b25b13707e19b'),
+    ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'),
+    ('tests/main-v4-learner-navigation.cjs', 'd26e46bd5c216dc0338b0337623f6a963a3c28a1'),
+    ('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'),
+    ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'),
+    ('tests/main-v4-legacy-p-pagination.cjs', 'd23cf0a33f353942ec62040c2537e13012b4f392'),
+    ('tests/main-v4-live-failure-generation.cjs', 'ae5ddf6e643bd68fa53789213b999f89c4799148'),
+    ('tests/main-v4-live-publish-generation.cjs', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'),
+    ('tests/main-v4-m151-identity-compat.cjs', 'ee7db5a72b9965982f597670413b0d4d7fd259fe'),
+    ('tests/main-v4-manual-grant-clock-fence.cjs', 'e7ab034494ac44062e8a5cfda098183707009390'),
+    ('tests/main-v4-pinterest-continuation-performance.cjs', 'b8ac3be0755e76da6925dcecd5d523872b9ab0b4'),
+    ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'),
+    ('tests/main-v4-product-download-context.cjs', '4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),
+    ('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'),
+    ('tests/main-v4-product-hd-context-dom.py', '87972b6720c3dd939b4de3cbf3b2e0f2090d44bc'),
+    ('tests/main-v4-product-keyword-context.cjs', '77e21c01e2f92e0c60d6eb38610e2f21877feb14'),
+    ('tests/main-v4-product-marker-integrity-dom.py', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'),
+    ('tests/main-v4-product-marker-reconcile.cjs', '5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1'),
+    ('tests/main-v4-product-pixel-retention.cjs', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'),
+    ('tests/main-v4-product-publisher-batches.cjs', '68e9da196b2cf32c769ec23f4a13d57b344986e1'),
+    ('tests/main-v4-product-recording-controls.cjs', 'c1e35708347e25c8bd1a991bb2deba33a5547da5'),
+    ('tests/main-v4-product-recording-pause-dom.py', 'fd34c47077f5334597192bb781681b59b5c25171'),
+    ('tests/main-v4-product-recording-pause.cjs', 'b6116b7acb3dc59c91f66d00b59811709eb50f3b'),
+    ('tests/main-v4-product-selected-search-context.cjs', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'),
+    ('tests/main-v4-product-upload-ready.cjs', '28d717e740479d515368254477fe97dd845ac8c9'),
+    ('tests/main-v4-product-visual-batches.cjs', '573104eb837639a46b09ae3c9ad550891cfd2ffe'),
+    ('tests/main-v4-provider-serialized-pixel-fence.cjs', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'),
+    ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
+    ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
+    ('tests/main-v4-retry-final-write-fence.cjs', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'),
+    ('tests/main-v4-retry-original-group.cjs', 'd3baec245722ec55fcefadf361e2511f7fa0b322'),
+    ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
+    ('tests/main-v4-runtime-cleanup-boundary.cjs', '0a3bb0edacc972b32e99043b96ca4d00675e1efe'),
+    ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),
+    ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
+    ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
+    ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
+    ('tools/main_branch_audit.py', '86c403ac554a4319758617f6ad71c8d46bb01e5e'),
+)
+
+def verify_pinned_files(candidate, pins):
+    seen = set()
+    for name, sha in pins:
+        if name in seen:
+            raise ValueError('duplicate supplemental pin: '+name)
+        seen.add(name)
+        if candidate.get(name) != ('100644', sha):
+            raise ValueError('supplemental regression or evidence identity mismatch: '+name)
+
 def check(ref):
     head = git('rev-parse', ref + '^{commit}').decode().strip()
     for commit, expected in [(SOURCE, SOURCE_TREE), (OLD, OLD_TREE)]:
@@ -938,99 +1016,9 @@ def check(ref):
         if actual != sha:
             raise ValueError('archive pin moved: ' + refname)
     old, source, candidate = tree(OLD), tree(SOURCE), tree(head)
-    for name, sha in [["tests/main-v4-product-marker-integrity-dom.py","4a7d0a1f9eff47570ad8e2017afaea682822f64e"],["tests/main-v4-product-marker-reconcile.cjs","5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1"],["tests/main-v4-learner-toolbar-controller.cjs","c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440"],["tests/main-v4-product-publisher-batches.cjs","68e9da196b2cf32c769ec23f4a13d57b344986e1"],["tests/main-v4-final-legacy-migration.cjs","63cbce378c8c3313b94498bcf74e134aa381ca6e"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["tests/main-v4-product-recording-pause.cjs","b6116b7acb3dc59c91f66d00b59811709eb50f3b"],["tests/main-v4-product-recording-controls.cjs","c1e35708347e25c8bd1a991bb2deba33a5547da5"],["tests/main-v4-product-keyword-context.cjs","77e21c01e2f92e0c60d6eb38610e2f21877feb14"],["tests/main-v4-product-recording-pause-dom.py","fd34c47077f5334597192bb781681b59b5c25171"],["tests/main-v4-product-hd-context-dom.py","87972b6720c3dd939b4de3cbf3b2e0f2090d44bc"],["tests/main-v4-m151-identity-compat.cjs","ee7db5a72b9965982f597670413b0d4d7fd259fe"]]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('recording and gallery regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-product-marker-reconcile.cjs', '5b5e2afa16225db0a50ef25d02a455d2e2f2dbf1'), ('tests/main-v4-product-publisher-batches.cjs', '68e9da196b2cf32c769ec23f4a13d57b344986e1'), ('tests/main-v4-product-marker-integrity-dom.py', '4a7d0a1f9eff47570ad8e2017afaea682822f64e'), ('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'), ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'), ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'), ('tests/main-v4-fluxdown-handoff-fence.cjs', '79a436af263a3217930eee00fa153e259e9aa893')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('marker and publisher regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-learner-toolbar-controller.cjs', 'c6a6f390a7e99fd2d6fc72f7e7d08f6f42fd2440'), ('tests/main-v4-learner-toolbar-dom.py', 'b451228eee942367cea95e05ad00c02911525457'), ('tests/main-v4-learner-marker-archive.cjs', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'), ('tests/main-v4-four-panel-product-dom.py', 'dc6896025cb3475802aa5469ae166b0181d54c31'), ('tests/main-v4-popup-clipboard-button.cjs', 'c27ae21dde798228490bfcd4bff101778c07f968'), ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'd026e55222fb61b82b5d1426dde2f845e48e7caa')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('workspace regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-product-pixel-retention.cjs') != ('100644', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'):
-        raise ValueError('pixel retention regression identity mismatch')
-    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', '28d717e740479d515368254477fe97dd845ac8c9')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('product regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-final-entry-rebind.cjs', 'e512fa3371dbaadc49d6e799cac4e2c62c88b215'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('review regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-final-bookmark-retry.cjs', '3671a4c250aae013e22dbc0374be0e517946b972'), ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('final regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-pinterest-continuation-performance.cjs') != ('100644', 'b8ac3be0755e76da6925dcecd5d523872b9ab0b4'):
-        raise ValueError('Pinterest entry regression identity mismatch')
+    verify_pinned_files(candidate, PINNED_FILES)
     if len(old) != 281 or len(source) != 756:
         raise ValueError('baseline count mismatch')
-    for name, sha in [('tests/main-v4-product-download-context.cjs','4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),('tools/main_branch_audit.py','86c403ac554a4319758617f6ad71c8d46bb01e5e')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('batch 1 regression or audit identity mismatch: '+name)
-    if candidate.get('tests/main-v4-bookmark-result-fence.cjs') != ('100644', '762907433afd12b6ab6790a7a45137b91fa12956'):
-        raise ValueError('prior bookmark result fence regression identity mismatch')
-    if candidate.get('tests/main-v4-manual-grant-clock-fence.cjs') != ('100644', 'e7ab034494ac44062e8a5cfda098183707009390'):
-        raise ValueError('prior manual grant clock regression identity mismatch')
-    if candidate.get('tests/main-v4-learned-rule-dispatch.cjs') != ('100644', '69f94f57ced931a55ce0cc4615e5d1c2b2605523'):
-        raise ValueError('prior regression identity mismatch: tests/main-v4-learned-rule-dispatch.cjs')
-    if candidate.get('tests/main-v4-bookmark-gallery-bridge.cjs') != ('100644', '4e3150cfe0f2560591d0a8668bba88dbc738f704'):
-        raise ValueError('prior regression identity mismatch: tests/main-v4-bookmark-gallery-bridge.cjs')
-    if candidate.get('tests/main-v4-provider-serialized-pixel-fence.cjs') != ('100644', 'a48740c263b0bc0a48f13ab8d27c8e88abab6441'):
-        raise ValueError('prior regression identity mismatch: tests/main-v4-provider-serialized-pixel-fence.cjs')
-    if candidate.get('tests/main-v4-product-selected-search-context.cjs') != ('100644', 'c5a1369bc8554b7a0dcf7451c2606d00ebae329b'):
-        raise ValueError('prior regression identity mismatch: tests/main-v4-product-selected-search-context.cjs')
-    for name, sha in [('tests/main-v4-gallery-keyword-learner-joint.cjs', 'e704d676826e02cbb8aee3f54f90200b59e92ecc'), ('tests/ad-original-collector-runtime.cjs', '0f27fe5913af7d93638bf2a5b02eb5cc87493bd0')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('batch 1 consolidated regression identity mismatch: '+name)
-    for name, sha in [["tests/main-v4-gallery-14-action-joint.cjs","63c70a81a4a835befccbe10e0a88cac096fdaaea"],["tests/main-v4-product-visual-batches.cjs","573104eb837639a46b09ae3c9ad550891cfd2ffe"],["docs/legacy/branch-assets-b01/53b06403505c685c73bf0037e5f4b0300c632da9/docs/M148E-KEYWORD-RESULT-PROBE-ROUND2.md","53b06403505c685c73bf0037e5f4b0300c632da9"],["docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md","a5bb18db8a1705cc3196931379541eefd67691f7"],["docs/legacy/branch-assets-b01/23d080c2d2e92c68c10057be6f740ed4c5ee55ec/docs/M155-GENERIC-KEYWORD-PROBE.md","23d080c2d2e92c68c10057be6f740ed4c5ee55ec"],["docs/legacy/branch-assets-b01/4fcbfb5c7a12400428822d5ce1a58f9f8db0018d/docs/M156-ZNZMO-ROUTE-PROBE.md","4fcbfb5c7a12400428822d5ce1a58f9f8db0018d"],["docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md","75b19c85faa6058e730c8b1a95bf97de46534056"]]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('historical evidence or previous regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-gallery-generation-joint.cjs') != ('100644', 'fccdcc697a6dea07391ff166740a2e8f6cee3b1c'):
-        raise ValueError('prior generation regression identity mismatch')
-    for name, sha in [["tests/main-v4-four-panel-product-dom.py","dc6896025cb3475802aa5469ae166b0181d54c31"],["tests/main-v4-engine-open-publisher-joint.cjs","80898ead3cf9a6e8c1cb9ab90ff3670c1e29364e"]]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('previous product regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-input-batch-joint.cjs') != ('100644', '2af8a66fa80902ed09b5a49fe4dead4d7892d2e1'):
-        raise ValueError('prior input batch regression identity mismatch')
-    if candidate.get('tests/main-v4-batch-history-inheritance.cjs') != ('100644', 'ff28e7b8d6bc048577ce5f6975a4d911f0d8b8c5'):
-        raise ValueError('batch history inheritance regression identity mismatch')
-    if candidate.get('tests/main-v4-legacy-p-pagination.cjs') != ('100644', 'd23cf0a33f353942ec62040c2537e13012b4f392'):
-        raise ValueError('legacy p pagination regression identity mismatch')
-    if candidate.get('tests/main-v4-recording-source-history.cjs') != ('100644', 'edf6a5cfe31984b345332acf569c55378b366d9d'):
-        raise ValueError('recording source history regression identity mismatch')
-    if candidate.get('tests/main-v4-image-recording-history-joint.cjs') != ('100644', 'c806090f167463c83816d682e528b1e704bca1e4'):
-        raise ValueError('image recording history joint regression identity mismatch')
-    if candidate.get('tests/main-v4-selection-render-boundary.cjs') != ('100644', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'):
-        raise ValueError('selection render boundary regression identity mismatch')
-    if candidate.get('tests/main-v4-live-publish-generation.cjs') != ('100644', 'd6b6fbdcaafb6df0d39815678e0265122928b5d2'):
-        raise ValueError('live publication generation regression identity mismatch')
-    if candidate.get('tests/main-v4-learner-archive-selection-revision.cjs') != ('100644', '0c6c4999e1103d1668bf27bf954b25b13707e19b'):
-        raise ValueError('learner archive selection regression identity mismatch')
-    if candidate.get('tests/main-v4-search-history-delete-readback.cjs') != ('100644', 'ae106f569300fca569f9278b750c1ab61f00a953'):
-        raise ValueError('search history deletion readback regression identity mismatch')
-    if candidate.get('tests/main-v4-gallery-close-reopen.cjs') != ('100644', '93a886c24295f27a35cf3c92b3442bb57beac872'):
-        raise ValueError('gallery close reopen regression identity mismatch')
-    if candidate.get('tests/main-v4-live-failure-generation.cjs') != ('100644', 'ae5ddf6e643bd68fa53789213b999f89c4799148'):
-        raise ValueError('live failure generation regression identity mismatch')
-    if candidate.get('tests/main-v4-retry-final-write-fence.cjs') != ('100644', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'):
-        raise ValueError('retry final write regression identity mismatch')
-    if candidate.get('tests/main-v4-gallery-writer-generation-alias.cjs') != ('100644', 'dd000adb3cefdaa5410f8f72433030bff4de6e6d'):
-        raise ValueError('gallery writer generation alias regression identity mismatch')
-    if candidate.get('tests/main-v4-download-picker-attempt-fence.cjs') != ('100644', '3395107c3ef4710ca1967b2187093ed6fb5a8675'):
-        raise ValueError('download picker attempt regression identity mismatch')
-    if candidate.get('tests/main-v4-hidden-selection-scope.cjs') != ('100644', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'):
-        raise ValueError('hidden selection scope regression identity mismatch')
-    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'd3baec245722ec55fcefadf361e2511f7fa0b322'), ('tests/main-v4-learner-navigation.cjs', 'd26e46bd5c216dc0338b0337623f6a963a3c28a1')]:
-        if candidate.get(name) != ('100644', sha):
-            raise ValueError('retry or learner navigation regression identity mismatch: '+name)
-    if candidate.get('tests/main-v4-selected-filter-mode.cjs') != ('100644', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'):
-        raise ValueError('selected filter mode regression identity mismatch')
-    if candidate.get('tests/main-v4-recording-control-guidance.cjs') != ('100644', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'):
-        raise ValueError('recording control guidance regression identity mismatch')
-    if candidate.get('tests/main-v4-runtime-cleanup-boundary.cjs') != ('100644', '0a3bb0edacc972b32e99043b96ca4d00675e1efe'):
-        raise ValueError('runtime cleanup regression identity mismatch')
-    if candidate.get('tests/main-v4-shared-upload-receipt.cjs') != ('100644', 'a52910a8732e9423dc5b3150a297f1ba710a707a'):
-        raise ValueError('historical CDP replay regression identity mismatch')
-    if candidate.get('docs/source-audit/V4-HISTORICAL-PROBE-INHERITANCE-2026-12-04.json') != ('100644', '99f75d647378dc5fd52b1b2a410e1117100e6e35'):
-        raise ValueError('historical probe canonical document reference mismatch')
     expected = authorized_expected(source, candidate, AUTHORIZED)
     git('merge-base', '--is-ancestor', RETIREMENT_ANCESTOR, head)
     retired = verify_retirement(RETIRED_PATHS, old, source, candidate, tree(RETIREMENT_ANCESTOR))
@@ -1073,6 +1061,15 @@ def self_test():
             pass
         else:
             raise AssertionError('negative ledger accepted')
+    # Supplemental pin consolidation must keep exact bytes and file modes.
+    verify_pinned_files({'test':a}, [('test','a')])
+    for snapshot, pins in [({}, [('test','a')]), ({'test':b}, [('test','a')]), ({'test':('100755','a')}, [('test','a')]), ({'test':a}, [('test','a'),('test','a')])]:
+        try:
+            verify_pinned_files(snapshot, pins)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('invalid supplemental pin accepted')
     retired_path='docs/old.md'
     assert verify_retirement({retired_path:a},{retired_path:a},{},{},{retired_path:a})=={retired_path}
     for requested, original, archived, present in [

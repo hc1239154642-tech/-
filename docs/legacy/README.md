@@ -73,3 +73,10 @@
 | [docs/V3-BETA1-BETA3-DEV.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-BETA1-BETA3-DEV.md) | `ae8f16cb78057ae05914b19ea4f7238c724aa46a` |
 | [docs/V3-RC1-RC3-DEV.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V3-RC1-RC3-DEV.md) | `e0aeae010aab29f8e2960f89a46d4a611d4b4446` |
 | [upload-adapter.js](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/upload-adapter.js) | `b7b08a28556c321de4dd2bc6608b1762992d5f8a` |
+
+## 重复执行规则归并
+
+`AGENTS.md` 是唯一执行依据。以下两处旧路径改为兼容跳转，原文保留于前置提交 `eeaa55e8672d0a9432ba6fff7b6ccf9d7bab9f88`：
+
+- [docs/DEVELOPMENT-WORKFLOW.md](https://github.com/hc1239154642-tech/-/blob/eeaa55e8672d0a9432ba6fff7b6ccf9d7bab9f88/docs/DEVELOPMENT-WORKFLOW.md) · `a4cd0bed862b65447a2f501af4b9fd8adae86937`
+- [docs/JingSou_会话启动与开发执行规则.md](https://github.com/hc1239154642-tech/-/blob/eeaa55e8672d0a9432ba6fff7b6ccf9d7bab9f88/docs/JingSou_%E4%BC%9A%E8%AF%9D%E5%90%AF%E5%8A%A8%E4%B8%8E%E5%BC%80%E5%8F%91%E6%89%A7%E8%A1%8C%E8%A7%84%E5%88%99.md) · `7dad6c3f3d81518456cdada27344249758c629e9`
