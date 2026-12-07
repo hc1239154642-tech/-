@@ -2890,11 +2890,6 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
 }
 
 
-// R3.5: deprecated disk-backed search upload. Search must never download input.
-async function createTrustedUploadFile(_dataUrl) {
-  throw Error("AUTO_DOWNLOAD_DISABLED: 搜索不会自动下载参考图片，请在网页手动上传");
-}
-
 // Main frame is replaced during a real visual-search upload/redirect.
 // Reattach to the current document on the next read; never replay a file upload.
 // Only retry injection of definitions before file handoff, never replay upload.

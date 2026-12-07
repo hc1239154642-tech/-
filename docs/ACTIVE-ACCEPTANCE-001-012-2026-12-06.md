@@ -91,3 +91,5 @@ I01–I12 的准入账本继续以 [V4-FUNCTION-INHERITANCE-GATE.json](source-au
 旧版本过程报告5份从活动工作树退役，归档原文及精确 Blob 见 [统一历史索引](legacy/README.md)。同步增强源码继承门禁及原清理回归，保持严格归档身份校验。未删除运行源码、测试证据、许可证、正式验收门禁或 Git 历史。清理后完整 CI、独立审查、实际宿主：NOT_RUN；不改变任何 HOST 或 I01–I12 验收状态。
 
 同批后续：旧版本过程报告10份退役，累计15份；完整文件树978项（删除前）按 Blob 去重，无精确重复、无临时压缩包或缓存。上一提交 a48d3a98 的 Run47862495095 步骤4–16已通过；后续步骤当时未完成。本次新提交的CI与宿主验证未运行，不核销正式验收。归档恢复与代码门禁见原有索引及原测试；未删除任何运行源码。
+
+同批源码清理：七个核心运行模块（background/gallery/options/popup/resource hub/learner/upload-runtime）共713个行首函数声明检查，无同文件重复命名；background.js 唯一单次出现的废弃 createTrustedUploadFile 仅抛 AUTO_DOWNLOAD_DISABLED、无实际调用，删除该旧磁盘上传空壳。现行 uploadSearchImage 仍经 JingSouUploadRuntime 内存交接，未修改实际上传路径。新增原有回归的全运行JS/HTML禁止退役符号及上传体禁止自动下载断言，更新精确源码与测试哈希门禁。历史对照记录仍为原基线证据，不代表当前源码存在旧函数。完整 CI 与宿主验收尚待验证；不核销 HOST 或 I01–I12。
