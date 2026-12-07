@@ -97,6 +97,18 @@ async function main(){
  A.throws(()=>compose(mixArchive,{...mixPreview,targets:mixPreview.targets.map(x=>x.id===native.id?{...x,searchMode:'google-site'}:x)}));
  A.equal(compose(mixArchive,null).batches.size,1);A.equal(compose(null,mixPreview).batches.size,1);
  pass('mixed history restores native and preview by exact original task and target identities, without merging foreign records');
+ // Historical fix/144-unified-registry-ui-batch negative contracts, adapted to the current 30-target dispatcher and exact identity.
+ for(const url of ['https://[::1]/','http://test.localhost/','http://nas.lan/','http://router.home.arpa/','http://127.1/']) A.equal(Dispatch.safeTargetUrl(url),null);
+ let rejectedCalls=0;
+ for(const damaged of [{...plan,searchTaskId:'foreign'},{...plan,targets:[plan.targets[0],plan.targets[0]]},{...plan,targets:[{...plan.targets[0],targetRunId:'foreign'}]},{...plan,targets:[{...plan.targets[0],url:null}]},{...plan,targets:[{...plan.targets[0],url:undefined}]}]){
+  await A.rejects(()=>Dispatch.dispatch(damaged,{admit:async(t,go)=>go(),execute:async()=>{rejectedCalls++;}}),/计划身份/);
+ }
+ A.equal(rejectedCalls,0);pass('historical unsafe hosts and damaged plans fail before dispatch');
+ for(const change of [r=>({...r,searchTaskId:'foreign'}),r=>({...r,targetRunId:'foreign'}),r=>({...r,dispatchStatus:'opened'}),r=>({...r,sample:{...r.sample,documentId:''}}),r=>({...r,sample:{...r.sample,url:'https://other.example.com/'}}),r=>({...r,sample:{...r.sample,items:[r.sample.items[0],r.sample.items[0]]}})]){
+  const forged=await Dispatch.dispatch(plan,{admit:async(t,go)=>go(),execute:async(t,p)=>change(receipt(t,p))});
+  A.equal(forged.failed,2);A.equal(forged.completed,0);
+ }
+ pass('historical foreign task, document and duplicate-result receipts cannot become success');
  const hub=fs.readFileSync(path.join(__dirname,'../resource/hub.js'),'utf8'),html=fs.readFileSync(path.join(__dirname,'../resource/hub.html'),'utf8'),popup=fs.readFileSync(path.join(__dirname,'../popup.js'),'utf8'),background=fs.readFileSync(path.join(__dirname,'../background.js'),'utf8');
  A.match(hub,/ResourceBookmarkDispatch\.build\(rows,query,selectionSignature,crypto\.randomUUID\(\)\)/);A.match(hub,/ResourceBookmarkDispatch\.dispatch\(dispatch,/);A.match(hub,/JingSouNetworkAdmission\.run\(chrome\.storage\.local,navigator\.locks,'resource:bookmark:'/);A.match(hub,/runFormalSearch\(row,query,action,\{recover,admitted:true,searchTaskId:dispatch\.searchTaskId,targetRunId:target\.targetRunId,checkInputs:assertCurrent,onBound:binding=>\{if\(aggregate&&aggregateRun\?\.taskId===dispatch\.searchTaskId\)aggregateRun\.bindings\.set\(target\.id,\{\.\.\.binding,searchMode:'native',url:row\.url,action:structuredClone\(action\)\}\);\}\}\)/);A.match(hub,/dispatchStatus:'opened'/);A.match(hub,/dispatchStatus:'verified'/);A.match(hub,/没有可执行的正式关键词搜索规则/);A.ok(!hub.includes("searchMode:'native-open-only'"));A.ok(html.indexOf('src="identity.js"')<html.indexOf('src="bookmark-dispatch.js"'));A.match(html,/<script src="bookmark-dispatch\.js"><\/script>/);A.match(hub,/bookmarkSearchHistoryStart/);A.match(hub,/bookmarkSearchHistoryUpdate/);A.match(background,/bookmarkSearchHistoryStart/);A.match(background,/bookmarkSearchHistoryUpdate/);A.match(background,/openedCount/);A.match(background,/\['completed','opened','failed','stale'\]/);A.ok(background.includes('resource/hub.html'));A.match(popup,/仅打开 Google 定向结果页/);A.match(popup,/record\.bookmarkTargets/);A.match(popup,/history-bookmark-targets/);pass('resource hub uses shared FIFO admission and writes per-site task receipts to shared history');
  console.log('TOTAL',n,'PASS; bookmark selection and keyword dispatch share the formal network admission queue');

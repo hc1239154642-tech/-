@@ -321,7 +321,7 @@ AUTHORIZED = {
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
-        'after': ('100644', 'a9810ea98780600147c759dea78d6ed3d10a2723'),
+        'after': ('100644', 'a34779d87f79073fcf25618a9685629791ad1fdb'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '9da84422cad5a993741b721fe7c1da0a32adc6f1'),
     },
@@ -411,9 +411,9 @@ AUTHORIZED = {
     },
     'tests/g-action-chain-ui.cjs': {
         'before': ('100644', '6d93a5255ef415f121865e4b592823ae9d24e6d8'),
-        'after': ('100644', '9658333fad4ffe3fee82990ac627e10530084620'),
+        'after': ('100644', 'ab4b783c0dad61da2259fbeca5db6a1da5890f0b'),
         'test': 'tests/g-action-chain-ui.cjs',
-        'test_blob': ('100644', '9658333fad4ffe3fee82990ac627e10530084620'),
+        'test_blob': ('100644', 'ab4b783c0dad61da2259fbeca5db6a1da5890f0b'),
     },
     'tests/v4-imu-discovery-dom.py': {
         'before': ('100644', '273481ad2414b964fde657c086fb0dc4c0110d3e'),
