@@ -1,7 +1,7 @@
-let task = null,refreshEpoch=0,batchSelectionAnchor=null;
+let task = null,refreshEpoch=0,batchSelectionAnchor=null,batchDownloadBusy=false;
 const selected = new Set();
 function batchScope(t){return t?JSON.stringify([t.taskId,t.createdAt]):null;}
-function batchResultIdentity(x){return JSON.stringify([x?.resultId||'',x?.engineId||'',x?.url||'',x?.originalUrl||'',x?.sourcePage||'']);}
+function batchResultIdentity(x){return JSON.stringify([x?.resultId||'',x?.engineId||'',x?.url||'',x?.originalUrl||'',x?.sourcePage||'',x?.downloadUrl||'']);}
 function batchSelectionRows(t){const rows=t?.results.flatMap(item=>(item.images||[]).map((image,i)=>({key:`${item.index}:${i}`,identity:batchResultIdentity(image),image})))||[],counts=new Map();for(const row of rows)counts.set(row.key,(counts.get(row.key)||0)+1);return rows.filter(row=>counts.get(row.key)===1);}
 const $ = (selector) => document.querySelector(selector);
 const keepAlivePort = chrome.runtime.connect({ name: "batch-task" });
@@ -9,8 +9,8 @@ setInterval(() => keepAlivePort.postMessage({ type: "ping" }), 20000);
 init();
 
 async function init() {
-  await refreshTask();
   chrome.storage.onChanged.addListener((changes, area) => { if (area === "local" && changes.batchTaskSignal?.newValue) refreshTask(); });
+  await refreshTask();
   $("#exportHtml").addEventListener("click", exportHtml);
   $("#pauseTask").addEventListener("click", () => control("pauseBatch"));
   $("#resumeTask").addEventListener("click", () => control("resumeBatch"));
@@ -32,10 +32,10 @@ async function refreshTask() {
 async function control(type, extra = {}) { if (!task) return;const owner=task,scope=batchScope(owner); try { const reply=await chrome.runtime.sendMessage({ type, ...extra, taskId:owner.taskId,createdAt:owner.createdAt }); if(!reply?.ok)throw Error(reply?.error||"操作未确认"); await refreshTask(); }catch(error){await refreshTask();if(batchScope(task)===scope)$("#summary").textContent+=" · "+error.message;} }
 
 function updateTask(next) {
-  if(!next){task=null;selected.clear();batchSelectionAnchor=null;$("#taskList").replaceChildren();for(const id of ["pauseTask","resumeTask","cancelTask","exportHtml","downloadSelected"])$("#"+id).disabled=true;$("#summary").textContent="批量任务不存在或已删除";updateSelection();return;}
+  if(!next){task=null;selected.clear();batchSelectionAnchor=null;$("#batchDownloadStatus").textContent="";$("#taskList").replaceChildren();for(const id of ["pauseTask","resumeTask","cancelTask","exportHtml","downloadSelected"])$("#"+id).disabled=true;$("#summary").textContent="批量任务不存在或已删除";updateSelection();return;}
   const requested = new URLSearchParams(location.search).get("task");
   if (requested && next.taskId !== requested) return;
-  if(batchScope(task)!==batchScope(next)){selected.clear();batchSelectionAnchor=null;}
+  if(batchScope(task)!==batchScope(next)){selected.clear();batchSelectionAnchor=null;$("#batchDownloadStatus").textContent="";}
   else{const before=new Map(batchSelectionRows(task).map(x=>[x.key,x.identity])),after=new Map(batchSelectionRows(next).map(x=>[x.key,x.identity]));for(const key of selected)if(!before.has(key)||before.get(key)!==after.get(key))selected.delete(key);}
   if(batchSelectionAnchor&&!batchSelectionRows(next).some(row=>row.key===batchSelectionAnchor.key&&row.identity===batchSelectionAnchor.identity))batchSelectionAnchor=null;
   task = next;
@@ -90,8 +90,30 @@ function selectBatchCard(ownerScope,key,identity,shift=false){
   batchSelectionAnchor=next.anchorId?{key:next.anchorId,identity:byKey.get(next.anchorId).identity}:null;
   updateSelection();
 }
-function updateSelection() { $("#downloadSelected").disabled=!selected.size;const nodes=Array.from(document.querySelectorAll(".result[data-key]")),visible=new Set(nodes.map(node=>node.dataset.key)),hidden=[...selected].filter(key=>!visible.has(key)).length; $("#selectedCount").textContent = `已选 ${selected.size} 张${hidden?`（含未展示 ${hidden} 张）`:""}`; nodes.forEach((node) => node.classList.toggle("selected", selected.has(node.dataset.key))); }
-async function downloadSelected() { const images = allResults().filter(({ key }) => selected.has(key)).map(({ image }) => image); if (!images.length) return; const scope=batchScope(task);const response = await chrome.runtime.sendMessage({ type: "downloadImages", images }); if(batchScope(task)!==scope)return;$("#selectedCount").textContent = response.ok ? `已开始下载 ${response.count} 张${response.failed ? `，失败 ${response.failed} 张` : ""}` : response.error || "下载失败"; }
+function updateSelection() { $("#downloadSelected").disabled=batchDownloadBusy||!selected.size;const nodes=Array.from(document.querySelectorAll(".result[data-key]")),visible=new Set(nodes.map(node=>node.dataset.key)),hidden=[...selected].filter(key=>!visible.has(key)).length; $("#selectedCount").textContent = `已选 ${selected.size} 张${hidden?`（含未展示 ${hidden} 张）`:""}`; nodes.forEach((node) => node.classList.toggle("selected", selected.has(node.dataset.key))); }
+async function downloadSelected() {
+  if(!task||batchDownloadBusy)return;
+  const scope=batchScope(task),taskId=task.taskId;
+  const snapshot=allResults().filter(row=>selected.has(row.key));
+  if(!snapshot.length||snapshot.length!==selected.size)return;
+  const matches=rows=>{const map=new Map(rows.map(row=>[row.key,row]));return snapshot.every(row=>map.get(row.key)?.identity===row.identity);};
+  const current=()=>batchScope(task)===scope;
+  const sameSelection=()=>current()&&selected.size===snapshot.length&&snapshot.every(row=>selected.has(row.key))&&matches(allResults());
+  const status=$("#batchDownloadStatus");
+  batchDownloadBusy=true;updateSelection();status.textContent="正在核对 "+snapshot.length+" 张图片…";
+  try{
+    const fresh=await JingsouTaskDB.get(taskId);
+    if(!current())return;
+    if(batchScope(fresh)!==scope||!sameSelection()||!matches(batchSelectionRows(fresh))){
+      status.textContent="图片或选择已变化，本次未提交下载";return;
+    }
+    const response=await chrome.runtime.sendMessage({type:"downloadImages",images:snapshot.map(row=>row.image)});
+    if(!current())return;
+    if(!response?.ok){status.textContent=response?.error||"下载请求未确认";return;}
+    status.textContent="本次 "+snapshot.length+" 张：已提交 "+(response.queued??response.count??0)+"，失败 "+(response.failed||0)+"，跳过重复 "+(response.skippedDuplicates||0)+"；完成情况见下载记录";
+  }catch(error){if(current())status.textContent="下载请求失败："+String(error?.message||error);}
+  finally{batchDownloadBusy=false;updateSelection();}
+}
 function bindBoxSelection() {
   const list=$("#taskList"),box=$("#selectionBox");
   let gesture=null;

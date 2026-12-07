@@ -130,4 +130,41 @@ function batchRangeChecks(S,logic){
  }
  return rows;
 }
-Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),Promise.resolve(batchRangeChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js')))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+async function batchDownloadChecks(S){
+ const rows=[],prefix=S.slice(0,S.indexOf('const $ = (selector)')),a=S.indexOf('function allResults()'),z=S.indexOf('function bindBoxSelection()',a);
+ for(const mode of ['normal','duplicate-click','removed-disk','changed-url','changed-download-url','changed-selection','new-task','late-selection','late-task','rejected','missing-response','duplicate-receipt','read-error']){
+  try{
+   const task={taskId:'T',createdAt:1,results:[{index:0,images:[{resultId:'a',url:'https://img.test/a'},{resultId:'b',url:'https://img.test/b'}]}]};
+   const clone=x=>JSON.parse(JSON.stringify(x));let fresh=clone(task),release,reply,requests=[],reads=0;
+   const pending=new Promise(r=>release=r),response=new Promise(r=>reply=r),nodes={},$=id=>nodes[id]??(nodes[id]={textContent:'',disabled:false});
+   const env={$,document:{querySelectorAll:()=>[]},JingsouTaskDB:{get:async()=>{reads++;if(mode==='read-error')throw Error('disk');return pending;}},chrome:{runtime:{sendMessage:async m=>{requests.push(m);if(mode==='rejected')throw Error('offline');return response;}}}};
+   const api=new Function(...Object.keys(env),prefix+S.slice(a,z)+'\nreturn {set:x=>task=x,selected,run:downloadSelected};')(...Object.values(env));
+   api.set(task);api.selected.add('0:0');
+   const run=api.run();if(mode==='duplicate-click')await api.run();
+   if(mode==='removed-disk')fresh=null;
+   if(mode==='changed-url')fresh.results[0].images[0].url='https://img.test/replaced';
+   if(mode==='changed-download-url')fresh.results[0].images[0].downloadUrl='https://img.test/other';
+   if(mode==='changed-selection'){api.selected.clear();api.selected.add('0:1');}
+   if(mode==='new-task'){api.set({...task,createdAt:2});api.selected.clear();$('#batchDownloadStatus').textContent='new';}
+   release(fresh);for(let k=0;k<5;k++)await Promise.resolve();
+   if(mode==='late-selection'){api.selected.clear();api.selected.add('0:1');}
+   if(mode==='late-task'){api.set({...task,createdAt:2});api.selected.clear();$('#batchDownloadStatus').textContent='new';}
+   reply(mode==='missing-response'?undefined:mode==='duplicate-receipt'?{ok:true,queued:0,skippedDuplicates:1}:{ok:true,queued:1});
+   await run;
+   const noSend=['removed-disk','changed-url','changed-download-url','changed-selection','new-task','read-error'].includes(mode);
+   if(requests.length!==(noSend?0:1)||reads!==1)throw Error('dispatch/read count '+requests.length+'/'+reads);
+   if(requests.length&&requests[0].images[0].resultId!=='a')throw Error('wrong selected image');
+   if($('#downloadSelected').disabled!==!api.selected.size)throw Error('busy state leaked');
+   const msg=$('#batchDownloadStatus').textContent;
+   if(['new-task','late-task'].includes(mode)&&msg!=='new')throw Error('stale task receipt');
+   if(['removed-disk','changed-url','changed-download-url','changed-selection'].includes(mode)&&!msg.includes('未提交'))throw Error('missing blocked receipt');
+   if(mode==='duplicate-receipt'&&!msg.includes('跳过重复 1'))throw Error('duplicate receipt');
+   if(mode==='missing-response'&&!msg.includes('未确认'))throw Error('missing response');
+   if(['rejected','read-error'].includes(mode)&&!msg.includes('失败'))throw Error('missing failure');
+   if(mode==='late-selection'&&!$('#selectedCount').textContent.includes('已选 1 张'))throw Error('selection count overwritten');
+   rows.push({name:'batch download '+mode,pass:true});
+  }catch(e){rows.push({name:'batch download '+mode,pass:false,error:String(e.message||e)});}
+ }
+ return rows;
+}
+Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),Promise.resolve(batchRangeChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),batchDownloadChecks(fs.readFileSync('batch.js','utf8'))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
