@@ -122,6 +122,7 @@ with sync_playwright() as p:
   assert '样本核验通过' in page.locator('#workflowTrialStatus').text_content()
   assert page.evaluate("submits===beforeTrialSubmits+2&&fixture[ResourceAdaptive.WORKFLOW_TRIAL_KEY].total===6&&fixture[ResourceAdaptive.JOURNAL_KEY].entries.length===1")
   print('PASS saved trial previews all planned pages, then runs without deploying')
+  print('TOTAL 8 POST/pagination groups PASS; actual offline Chromium, simulated navigation and Chrome APIs')
   b.close()
   raise SystemExit
  assert '必须先保存' in deploy(pack) and page.evaluate('created===0');print('PASS untracked import refuses replay deployment')
@@ -412,7 +413,7 @@ with sync_playwright() as p:
  $('keyword').value='entry-test-one';$('multiRuleSecond').value='entry-test-two';
  }''')
  assert '已提交并回读' in deploy_saved(),page.locator('#multiRuleStatus').text_content()
- assert page.evaluate('disclosures===2&&imageReads===8&&receiptReads===8')  # two images x four byte reads; two search receipts x two reads  # two receipts x (initial two reads + precommit two-read recheck)
+ assert page.evaluate('disclosures===2&&imageReads===8&&receiptReads===8')  # each of two images and two receipts: initial double read + precommit double read
  page.evaluate('window.blockDisclosure=true')
  before=page.evaluate('submits')
  assert '搜索展开未确认' in collect('entry-closed','collectFormalSearch')
@@ -427,11 +428,18 @@ with sync_playwright() as p:
  print('PASS saved workflow opens the reviewed search disclosure, submits, verifies results, collects, scrolls and saves images')
  page.evaluate("window.fault='content';window.faultAt=scans+2;imageReads=0")
  assert '搜索并采集未确认' in collect('entry-recover','collectFormalSearch')
+ # Fault occurs during result readback, before any durable image batch exists.
+ failed=page.evaluate('({imageReads,pending:fixture.resourceHubAlphaV1Pending??null})')
+ assert failed=={'imageReads':0,'pending':None},failed
  page.evaluate('window.fault=null')
- before=page.evaluate('({submits,disclosures})')
- assert '已保存本次结果' in collect('entry-recover','recoverFormalCollection')
- assert page.evaluate('({submits,disclosures})')==before
- assert page.evaluate('imageReads===4&&fixture.resourceHubAlphaV1.collection.batches[0].items.length===3')
+ before=page.evaluate('({submits,disclosures,receiptReads})')
+ assert '已保存本次结果' in collect('entry-recover','recoverFormalCollection'),page.locator('#status').text_content()
+ recovered=page.evaluate('''()=>({submits,disclosures,receiptReads,imageReads,query:fixture.resourceHubAlphaV1.collection.query,items:fixture.resourceHubAlphaV1.collection.batches[0].items})''')
+ assert recovered['submits']==before['submits'] and recovered['disclosures']==before['disclosures'],recovered
+ assert recovered['imageReads']==8 and recovered['receiptReads']==before['receiptReads']+4,recovered
+ assert recovered['query']=='entry-recover' and len(recovered['items'])==3,recovered
+ assert [bool(x.get('publisherImage')) for x in recovered['items']]==[True,True,False],recovered
+ assert all(x['publisherImage']['sourcePage']==x['url'] and x['publisherImage']['sha256']=='a'*64 for x in recovered['items'][:2]),recovered
  print('PASS the same saved rule recovers the result and finishes collection without reopening the entry or resubmitting')
  old=page.evaluate('structuredClone(fixture.resourceHubAlphaV1)')
  before=page.evaluate('({submits,receiptReads})')

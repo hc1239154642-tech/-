@@ -795,3 +795,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - `verifySearchReceipt()` 首次调用 `verifyBusinessReceipt()`：每个业务回执执行两次独立 fetch；部署写入前 `proof.recheck()` 调用 `recheckBusinessReceipt()`，再次完整执行两次 fetch。两个关键词的两个回执总计 2 × (2+2) = 8 次 `receiptReads`，不是旧测试的 4。已修正部署断言为 8。
 - 同一保存规则后的正式采集 `collect('entry-full')` 有两个来源图片，每张图首次双读并在 `writePending` 前再次双读，总计 8 次 `imageReads`，已将旧的 4 修正为 8。
 - 保留失败/恢复的 4 次：`failCommit`/内容故障在预提交重核验前中断，已完成两张图的首次双读共 4 次；恢复复用已暂存图片证据，不再次读取，仍为 4。`receipt-drift` 在首次业务回执双读后、提交前复核时检测操作标识变化，因此只增加 2 次回执 fetch，保留该断言。
+
+
+## 2026-12-07｜集中核对暂存前后恢复边界与并列回归执行
+
+- 真实 Run [47680745420](https://github.com/hc1239154642-tech/-/actions/runs/47680745420)，HEAD `b001e6fa8bc5b1485aa346773667f3c19ea5da5a`：GET 已通过保存规则的展开、提交、结果验证、滚动、两图采集与保存，失败位于 `entry-recover` 后的旧 `imageReads===4` 断言。原故障注入发生在第二次结果读取而非暂存后；`recoverFormalCollection` 复用原文档、重新核验业务回执与采集，并对两图执行首次双读和暂存前双读。已修正为验证失败时零图片读取、无持久化批次；恢复时 8 次图像读取、4 次回执读取、原搜索提交/展开计数不变、三项结果与两条来源证据精确绑定。此前 fully-staged `resumeTask` 零重新读取断言保留，不混淆两类恢复。
+- 将八阶段 CI 的 preflight、trial、formal GET、formal POST+pagination 分别运行并输出 BML_RESULT/exit，所有失败仍使该 Step 失败；不再因 GET 先失败而跳过 POST。原有 CJS、17 组 DOM、离线 Chromium、构建、语义及真实宿主门禁保持。同步更新正式测试和 workflow 的精确 guard pins，不修改产品运行源码。
+- 本地容器有 Chromium/Playwright，但 GitHub DNS 不可达，无法通过 git clone 取得完整源码运行；此次由远端 CI 执行，未冒充本地或实机验收。防重复低效：复用 Skill V1.9.3 ANTI-START-11/17、ANTI-FAIL-13/15/16；同类断言一批核对，独立失败不阻塞另一路测试。I01–I12 的实际审查证据仍为空，不放行合并。

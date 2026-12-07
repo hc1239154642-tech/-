@@ -351,9 +351,9 @@ AUTHORIZED = {
     },
     'tests/bml-workflow-v4-formal-dom.py': {
         'before': ('100644', 'be53dd84d2c51acd9635b7c64968bc2b56afa0d8'),
-        'after': ('100644', 'aafcc3d24abaf47ad1414dbf37583674e896eb51'),
+        'after': ('100644', '9282ff89aadca94b2d0237c85e68f320ca4cd788'),
         'test': 'tests/bml-workflow-v4-formal-dom.py',
-        'test_blob': ('100644', 'aafcc3d24abaf47ad1414dbf37583674e896eb51'),
+        'test_blob': ('100644', '9282ff89aadca94b2d0237c85e68f320ca4cd788'),
     },
     'tests/bml-workflow-trial-dom.py': {
         'before': ('100644', 'f1a43854edc7a8c0144d0b9a3fa264a455d52381'),
@@ -711,7 +711,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '457f5fbe81eb4a33161ddf5c67b521690f551124'),
+        'after': ('100644', 'e46418d728b0463335d46de86fc1dcf856eab41a'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'fde0dbfa7206ee70c4c9ae6bfb27d1d3c920e53a'),
     },

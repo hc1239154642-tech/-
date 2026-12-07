@@ -111,10 +111,23 @@ jobs:
       - name: Eight-stage learning, trial and formal execution Chromium integration
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
-          python tests/bml-workflow-preflight-dom.py
-          python tests/bml-workflow-trial-dom.py
-          python tests/bml-workflow-v4-formal-dom.py
-          WF_POST=1 WF_PAGE=1 python tests/bml-workflow-v4-formal-dom.py
+          failed=0
+          run_case() {
+            local label="$1"; shift
+            echo "::group::BML $label"
+            local rc=0
+            "$@" || rc=$?
+            echo "::endgroup::"
+            echo "BML_RESULT $label exit=$rc"
+            if [ "$rc" -ne 0 ]; then
+              failed=1
+            fi
+          }
+          run_case preflight python tests/bml-workflow-preflight-dom.py
+          run_case trial python tests/bml-workflow-trial-dom.py
+          run_case formal-get env WF_POST=0 WF_PAGE=0 python tests/bml-workflow-v4-formal-dom.py
+          run_case formal-post-pagination env WF_POST=1 WF_PAGE=1 python tests/bml-workflow-v4-formal-dom.py
+          exit "$failed"
       - name: Four-panel navigation and candidate-to-resource product flow
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
