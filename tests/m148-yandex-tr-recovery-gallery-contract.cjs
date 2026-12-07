@@ -37,24 +37,48 @@ A.throws(()=>session.observe({status:'input-set',evidence:{handoffAttempted:true
  console.log('TOTAL 25 PASS; Yandex TR guarded retry, no duplicate handoff, exact task/engine/document gallery attribution');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
-const queuedReadySource=bg.slice(bg.indexOf('async function waitForQueuedUploadReady('),bg.indexOf('\n// Single queued upload lifecycle',bg.indexOf('async function waitForQueuedUploadReady(')));
-A.ok(queuedReadySource.includes('document.readyState==="complete"'),'Yandex TR SPA readiness contract must inspect the top document');
-function queuedReadyFixture(tab,receipt){
- const chrome={scripting:{executeScript:async()=>[{result:receipt}]}};
+// Production readiness contract now requires an exact input and two
+// top-document receipts, not document.readyState alone.
+const start=bg.indexOf('async function waitForQueuedUploadReady(');
+const end=bg.indexOf('// Page preparation is outside the foreground lock.',start);
+A.ok(start>=0&&end>start);
+const queuedReadySource=bg.slice(start,end);
+function queuedReadyFixture(tab,mode='stable'){
+ let reads=0,waits=0;
+ const chrome={scripting:{executeScript:async({target,args})=>{
+  reads++;
+  A.equal(target.tabId,tab.id);
+  A.deepEqual(args,['input.CbirCore-FileInput[type=file]',tab.url]);
+  const bound=Array.isArray(target.documentIds);
+  if(bound)A.deepEqual(target.documentIds,['doc-a']);else A.deepEqual(target.frameIds,[0]);
+  if(mode==='wrong-url'||mode==='missing-input')return [{frameId:0,documentId:'doc-a',result:false}];
+  return [{frameId:mode==='wrong-frame'?1:0,documentId:mode==='changed-document'&&bound?'doc-b':'doc-a',result:true}];
+ }}};
  const read=async()=>({...tab});
- return new Function('chrome','requireCollectorTab','URL',queuedReadySource+';return waitForQueuedUploadReady;')(chrome,read,URL);
+ const assertTarget=async(id,url,current)=>{if(!await current()||id!==tab.id||url!==tab.url||tab.pendingUrl)throw Error('UPLOAD_TARGET_CHANGED');};
+ const wait=new Function('chrome','requireCollectorTab','URL','allowedRegionalEntry','assertUploadTarget',queuedReadySource+';return waitForQueuedUploadReady;')(chrome,read,URL,()=>true,assertTarget);
+ return {run:(id,url,engine)=>wait(id,url,async()=>true,async()=>{waits++},engine),stats:()=>({reads,waits})};
 }
 (async()=>{
- const url='https://yandex.com.tr/gorsel/search?rpt=imageview';
- let tab={id:7,url,status:'loading',pendingUrl:''};
- const wait=queuedReadyFixture(tab,{ready:true,url});
- await wait(7,url,async()=>true,async()=>{});
- A.equal(tab.status,'loading','same exact Yandex imageview route may use a completed document receipt while tab status remains loading');
- const mismatch=queuedReadyFixture(tab,{ready:true,url:'https://yandex.com.tr/gorsel/search?rpt=imageview&changed=1'});
- await A.rejects(mismatch(7,url,async()=>true,async()=>{}),/UPLOAD_PAGE_NOT_READY/);
- const other=queuedReadyFixture({id:8,url:'https://example.com/search',status:'loading'}, {ready:true,url:'https://example.com/search'});
- await A.rejects(other(8,'https://example.com/search',async()=>true,async()=>{}),/UPLOAD_PAGE_NOT_READY/);
- const changed=queuedReadyFixture({...tab,url:'https://yandex.com.tr/gorsel/search?rpt=imageview&new=1'}, {ready:true,url});
- await A.rejects(changed(7,url,async()=>true,async()=>{}),/UPLOAD_TARGET_CHANGED/);
- console.log('PASS Yandex TR queued readiness: exact SPA document receipt only; mismatched URL and other providers remain blocked');
+ const url='https://yandex.com.tr/gorsel/search?rpt=imageview',engine={id:'yandex-tr',category:'reverse'};
+ const tab={id:7,url,status:'loading',pendingUrl:''};
+ let f=queuedReadyFixture(tab);
+ A.deepEqual(await f.run(7,url,engine),{documentId:'doc-a',selector:'input.CbirCore-FileInput[type=file]'});
+ A.deepEqual(f.stats(),{reads:2,waits:0});
+ A.equal(tab.status,'loading');
+ for(const mode of ['wrong-url','missing-input','wrong-frame','changed-document']){
+  f=queuedReadyFixture(tab,mode);
+  await A.rejects(f.run(7,url,engine),/UPLOAD_PAGE_NOT_READY/);
+  A.equal(f.stats().waits,24);
+ }
+ f=queuedReadyFixture({id:8,url:'https://example.com/search',status:'loading'});
+ await A.rejects(f.run(8,'https://example.com/search',{id:'bing-visual',category:'reverse'}),/UPLOAD_PAGE_NOT_READY/);
+ A.equal(f.stats().reads,0);
+ f=queuedReadyFixture({...tab,url:url+'&new=1'});
+ await A.rejects(f.run(7,url,engine),/UPLOAD_TARGET_CHANGED/);
+ A.equal(f.stats().reads,0);
+ f=queuedReadyFixture({...tab,pendingUrl:url+'#changed'});
+ await A.rejects(f.run(7,url,engine),/UPLOAD_TARGET_CHANGED/);
+ A.equal(f.stats().reads,0);
+ console.log('PASS Yandex TR queued readiness: exact input and same top document double read; invalid input/URL/frame/document and other loading providers remain blocked');
 })().catch(e=>{console.error(e);process.exitCode=1});

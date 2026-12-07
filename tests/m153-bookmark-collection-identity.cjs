@@ -143,7 +143,7 @@ assert.equal(handoff(dispatch,{...searchResult,searchTaskId:'other-task'},'lands
 assert.match(hub,/bookmarkCollectionHandoff\(dispatch,result,query,historyStarted,historyUpdated\)/);
 assert.doesNotMatch(hub,/const verifiedResults=historyStarted&&historyUpdated/);
 const helperStart=hub.indexOf('async function startBookmarkSearchHistory(');
-const helperEnd=hub.indexOf('\nasync function openSearches(',helperStart);
+const helperEnd=hub.indexOf('\n// A distinct, current-task result view.',helperStart);
 assert.ok(helperStart>=0&&helperEnd>helperStart,'durable history admission helper must exist');
 async function testHistoryAdmission(response,throws=false){
  const calls=[];
@@ -204,7 +204,9 @@ assert.match(hub,/try\{receiptRecovery=await drainBookmarkCollectionReceipt/,'re
  assert.deepEqual(await testHistoryAdmission(null),{dispatch:false,historyStarted:false});
  assert.deepEqual(await testHistoryAdmission(null,true),{dispatch:false,historyStarted:false});
  const admission=hub.indexOf('const admission=await startBookmarkSearchHistory(dispatch,query)');
- const refusal=hub.indexOf('if(!admission.dispatch)return status(',admission);
+ const refusal=hub.indexOf('if(!admission.dispatch){',admission);
+ const refusalEnd=hub.indexOf('const historyStarted=admission.historyStarted',refusal);
+ assert.match(hub.slice(refusal,refusalEnd),/return status\(/,'refused history must return before any external dispatch');
  const dispatchAt=hub.indexOf('ResourceBookmarkDispatch.dispatch(dispatch,{',admission);
  assert.ok(admission>=0&&refusal>admission&&dispatchAt>refusal,'task identity conflict/storage failure must block external dispatch');
  assert.ok(hub.indexOf('const historyStarted=admission.historyStarted',admission)<dispatchAt,'history-disabled search must remain distinct from verified collection handoff');

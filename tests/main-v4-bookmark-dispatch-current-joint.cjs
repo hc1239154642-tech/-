@@ -113,3 +113,25 @@ function exerciseHistoryTaskProjection(src){
  console.log('PASS history task projection: stable snapshot, five rejects, keyword and date filters');
 }
 exerciseHistoryTaskProjection(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'));
+
+
+function exerciseFavoriteBatch(src){
+ const A=require('node:assert/strict'),D=require('../resource/bookmark-dispatch.js'),C=require('../resource/catalog.js');
+ const a=src.indexOf('function favoriteData('),b=src.indexOf('function favoriteStatus(',a);
+ A.ok(a>=0&&b>a);
+ const api=new Function('ResourceBookmarkDispatch','ResourceCatalog','same',src.slice(a,b)+'\nreturn {favoriteData,favoriteBatchChange,favoriteTypeMatches,favoriteFromResource};')(D,C,(x,y)=>JSON.stringify(x)===JSON.stringify(y));
+ const x={url:'https://example.com/a.pdf',title:'A',site:'Site',folder:'未分类',savedAt:1,type:'other'};
+ const y={...x,url:'https://example.com/b',title:'B',type:'image'};
+ const prior=[x,y];
+ A.deepEqual(api.favoriteBatchChange(prior,[x],'move','项目'),[{...x,folder:'项目'},y]);
+ A.deepEqual(api.favoriteBatchChange(prior,[x],'remove'),[y]);A.deepEqual(prior,[x,y]);
+ for(const expected of [[{...x,folder:'changed'}],[{...x,url:'https://example.com/missing'}],[x,x],[]])A.throws(()=>api.favoriteBatchChange(prior,expected,'remove'));
+ for(const folder of ['', '__all__','x'.repeat(81),' padded '])A.throws(()=>api.favoriteBatchChange(prior,[x],'move',folder));
+ A.equal(api.favoriteTypeMatches(x,'pdf'),true);A.equal(api.favoriteTypeMatches(x,'article'),false);A.equal(api.favoriteTypeMatches(y,'image'),true);
+ const saved=api.favoriteFromResource({title:'PDF',type:'other',cover:'https://example.com/cover.png'},{url:x.url,site:'Site',metadata:{format:'PDF'}});
+ A.equal(saved.cover,'https://example.com/cover.png');A.equal(saved.format,'PDF');
+ A.throws(()=>api.favoriteData([{...x,cover:'https://other.example/cover.png'}]));
+ A.equal(api.favoriteFromResource({title:'PDF',type:'other',cover:'https://other.example/cover.png'},{url:x.url,site:'Site'}).cover,undefined);
+ console.log('PASS favorite batch selection identity, preservation, type filters and same-origin cover metadata');
+}
+exerciseFavoriteBatch(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'));
