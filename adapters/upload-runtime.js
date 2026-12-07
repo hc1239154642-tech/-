@@ -1,5 +1,16 @@
 (() => {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  // Missing-control time is measured per stage, not from page entry.
+  // Loading, changed state and explicit progress reset the idle window;
+  // the provider's existing outer deadline is never extended.
+  function createEntryIdle(clock=()=>Date.now()){
+    let phase=null,since=null;
+    return (next,quiet,limitMs)=>{
+      if(!quiet){phase=null;since=null;return false;}
+      if(phase!==next||since===null){phase=next;since=clock();}
+      return clock()-since>=limitMs;
+    };
+  }
   const apply=(input,file,mark,inScope)=>{
     // From the assignment onward, an exception is ambiguous: the site may
     // already have accepted or reacted to the file. Never replay this write.
@@ -48,6 +59,7 @@
     const safeDrop=globalThis.JingSouVisualEntry?.safeDropTarget;
     const dropTargets=()=>[...document.querySelectorAll("input[placeholder],textarea[placeholder]")].filter(n=>safeDrop?.(n));
     let existing, entry, dropAt;
+    const idle=createEntryIdle();
     while (Date.now() < deadline) {
       if(!inScope()){mark("FAILED",{code:"UPLOAD_TARGET_CHANGED"});return "unverified";}
       if (!entry) {
@@ -92,6 +104,7 @@
           return "drop";
         }
       }
+      if(idle(entry?"panel":"entry",document.readyState==="complete",entry?18000:15000))break;
       await wait(300);
     }
     throw Error("集简搜图页未找到「上传搜图」对应的文件控件或拖拽区域");
@@ -164,7 +177,8 @@
       // Never use generic open(), recovery fallback, or a second button click.
       if(pinterest){
         const adapter=globalThis.JingSouVisualEntry;
-        let state="idle",lastStatus="not-found",idleMissingSince=null;
+        let state="idle",lastStatus="not-found";
+        const idle=createEntryIdle();
         while(Date.now()<deadline){
           if(!checkScope())return false;
           const surface=adapter.pinterestSurface();
@@ -175,10 +189,7 @@
           // A complete, unchanged, missing-entry surface should not monopolize
           // the focus lane for the full hard budget. Loading, explicit site
           // error/recovery controls, and an opened panel retain their budget.
-          if(state==="idle"&&surface.status==="not-found"&&document.readyState==="complete"){
-            if(idleMissingSince===null)idleMissingSince=Date.now();
-            if(Date.now()-idleMissingSince>=15000)break;
-          }else idleMissingSince=null;
+          if(idle("entry",state==="idle"&&surface.status==="not-found"&&document.readyState==="complete",15000))break;
           if(next.action==="stop"){
             const code=surface.status==="busy"?"PINTEREST_UPLOAD_IN_PROGRESS":surface.status==="login"?"LOGIN_REQUIRED":"UPLOAD_TARGET_HOST_MISMATCH";
             mark("FAILED",{code});
@@ -218,6 +229,7 @@
       }
       if(target==="yandex-kz"){
         let clicked=false,last="not-found";
+        const idle=createEntryIdle();
         while(Date.now()<deadline){
           if(!checkScope())return false;
           const hit=globalThis.JingSouVisualEntry.kzSurface();last=hit.status;
@@ -230,12 +242,13 @@
           if(hit.status==="button-ready"&&!clicked){if(!checkScope())return false;clicked=true;mark("ENTRY_FOUND");
             globalThis.JingSouUploadRuntime.metrics.kzEntryClicks=1;
             try{hit.button.click();}catch{mark("FAILED",{code:"UPLOAD_ENTRY_CLICK_UNVERIFIED"});return false;}}
+          if(idle(clicked?"panel":"entry",hit.status==="not-found"&&document.readyState==="complete",clicked?18000:15000))break;
           await wait(500);
         }
         mark("FAILED",{code:clicked?"UPLOAD_PANEL_INPUT_TIMEOUT":last==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});return false;
       }
       let sawLensControl=false,attemptedLensInput=false;
-      const startedAt=Date.now();
+      const entryIdle=createEntryIdle();
       let visualButtonActivated=false;
       while(Date.now()<deadline){
         if(!checkScope())return false;
@@ -254,17 +267,19 @@
         }
         // A missing visual entry is a diagnosable failure, not a reason to
         // sleep through an entire 30/45s upload timeout.
-        const idle=Date.now()-startedAt;
+        const settled=document.readyState==="complete",quiet=settled&&(!locator||["not-found","ambiguous"].includes(locator.status));
+        const idleStage=visualButtonActivated?"panel":"entry";
+        const stalled=shortWaitVisual&&entryIdle(idleStage,quiet&&!locator?.input,visualButtonActivated?18000:11000);
         if(shortWaitVisual&&
            !locator?.input&&!visualButtonActivated&&
-           !sawLensControl&&idle>=11000){
+           !sawLensControl&&stalled){
           const empty=!(document.body?.innerText||"").trim()&&!(document.querySelectorAll?.("input,button,img")||[]).length;
           mark("FAILED",{code:empty?"UPLOAD_PAGE_BLANK":locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});
           banner(empty?"搜索网站页面空白，未提交图片。":"未找到识图入口；没有进行图片上传。",true);
           return false;
         }
         if(shortWaitVisual&&
-           visualButtonActivated&&!locator?.input&&idle>=18000){
+           visualButtonActivated&&!locator?.input&&stalled){
           mark("FAILED",{code:locator?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_PANEL_INPUT_TIMEOUT"});
           banner("识图按钮已展开，但未找到有效文件控件；已停止等待。",true);
           return false;
@@ -297,6 +312,7 @@
           banner("文件交接状态未确认，已停止自动上传。",true);
           return false;
         }
+        if(!shortWaitVisual&&!scopedVisual&&entryIdle("generic-entry",settled&&!input,15000))break;
         await wait(500);
       }
       mark("FAILED",{code:visualButtonActivated?"UPLOAD_PANEL_INPUT_TIMEOUT":attemptedLensInput?"UPLOAD_INPUT_EMPTY":scopedVisual&&globalThis.JingSouVisualEntry?.scan(target)?.status==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":"UPLOAD_CONTROL_NOT_FOUND"});

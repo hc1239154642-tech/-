@@ -92,16 +92,16 @@ async function exerciseUnifiedBudget(provider,capabilities,catalog,A){
 async function exerciseGenericAdaptive(bg,provider,A,URLClass=URL){
  const m={exports:{}};new Function("module","globalThis",provider)(m,{});const P=m.exports;
  const i=bg.indexOf("async function waitForAdaptiveSearchPage("),j=bg.indexOf("async function recoverCurrentResult(",i);A.ok(i>=0&&j>i);
- for(const mode of ["fast","late","empty","foreign","loading","cancel","changed-document","legacy"]){
-  let now=0,reads=0;const url="https://example.test/search?q=x",engine={id:"fixture",category:mode==="legacy"?"reverse":"keyword"};
+ for(const mode of ["fast","late","empty","foreign","loading","cancel","changed-document","legacy","legacy-empty"]){
+  let now=0,reads=0;const url="https://example.test/search?q=x",engine={id:"fixture",category:mode.startsWith("legacy")?"reverse":"keyword"};
   const tab=()=>({url:mode==="foreign"?"https://foreign.test/":url,status:mode==="loading"?"loading":"complete"});
-  const env={URL:URLClass,JingSouKeywordRouteGuard:{check:(_e,u)=>({valid:u===url})},JingSouResultReadiness:{resultRoute:()=>false},requireCollectorTab:async()=>tab(),bindSearchPage:async(_t,_u,d)=>{if(mode==="changed-document"&&d)throw Error("RESULT_CONTEXT_CHANGED");return "d"},collectImagesFromTab:async()=>{reads++;return mode==="empty"||mode==="late"&&now<3000?[]:[{url:"https://example.test/a.jpg"}]},JingSouResultConfirmation:{validImage:()=>true}};
+  const env={URL:URLClass,JingSouKeywordRouteGuard:{check:(_e,u)=>({valid:u===url})},JingSouResultReadiness:{resultRoute:()=>false},requireCollectorTab:async()=>tab(),bindSearchPage:async(_t,_u,d)=>{if(mode==="changed-document"&&d)throw Error("RESULT_CONTEXT_CHANGED");return "d"},collectImagesFromTab:async()=>{reads++;return mode==="empty"||mode==="legacy-empty"||mode==="late"&&now<3000?[]:[{url:"https://example.test/a.jpg"}]},JingSouResultConfirmation:{validImage:()=>true}};
   const fn=new Function(...Object.keys(env),bg.slice(i,j)+"\nreturn waitForAdaptiveSearchPage;")(...Object.values(env));
   const b=P.makeBudget({softMs:5000,clock:()=>now,sleep:async ms=>{now+=ms},isCurrent:()=>mode!=="cancel"});
   if(["foreign","loading","cancel","changed-document"].includes(mode)){await A.rejects(()=>fn(1,engine,"x",url,b));if(mode!=="changed-document")A.equal(reads,0);}
-  else{const out=await fn(1,engine,"x",url,b);A.equal(out.ready,["fast","late"].includes(mode));if(mode==="fast"||mode==="legacy")A.equal(now,0);if(mode==="late")A.ok(now>=3000&&now<4000);if(mode==="empty")A.equal(now,5000);}
+  else{const out=await fn(1,engine,"x",url,b);A.equal(out.ready,["fast","late"].includes(mode));if(mode==="fast"||mode==="legacy")A.equal(now,0);if(mode==="late")A.ok(now>=3000&&now<4000);if(mode==="empty"||mode==="legacy-empty")A.equal(now,5000);if(mode.startsWith("legacy"))A.equal(out.legacy,true);}
  }
- return 8;
+ return 9;
 }
 
 Promise.all([exerciseUnifiedBudget(read('adapters/provider-readiness.js'),read('search-engine-capabilities.js'),read('engines.js'),require('node:assert/strict')),exerciseGenericAdaptive(read('background.js'),read('adapters/provider-readiness.js'),require('node:assert/strict'))]).then(rows=>console.log('PASS unified adaptive readiness',JSON.stringify(rows))).catch(e=>{console.error(e);process.exitCode=1});

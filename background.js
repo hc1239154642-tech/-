@@ -2016,19 +2016,19 @@ async function waitForAdaptiveSearchPage(tabId,engine,query,entryUrl,budget){
   stable=null;
   if(!tab.pendingUrl&&tab.status==="complete"){
    // Unverified same-origin custom/POST routes retain legacy collection, never confirmed readiness.
+   let legacy=false;
    if(!text&&!route){
-    let sameOrigin=false;try{const a=new URL(url),b=new URL(entryUrl);sameOrigin=a.protocol==="https:"&&a.origin===b.origin&&!a.username&&!a.password&&!a.port;}catch{}
-    if(sameOrigin){await budget.check();return {ready:false,legacy:true};}
+    try{const a=new URL(url),b=new URL(entryUrl);legacy=a.protocol==="https:"&&a.origin===b.origin&&!a.username&&!a.password&&!a.port;}catch{}
    }
-   if(route){
+   if(route||legacy){
     try{
      const documentId=await bindSearchPage(tabId,url);
      const images=await collectImagesFromTab(tabId,engine,{primeScroll:false,expectedUrl:url,documentId});
      await bindSearchPage(tabId,url,documentId);await budget.check();
      const after=await requireCollectorTab(tabId);
-     if(after.url===url&&!after.pendingUrl&&after.status==="complete"&&matches(after.url)){
-      stable={url,documentId};
-      if(images.some(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id)))return {ready:true};
+     if(after.url===url&&!after.pendingUrl&&after.status==="complete"&&(route?matches(after.url):legacy)){
+      stable={url,documentId,legacy};
+      if(images.some(image=>JingSouResultConfirmation.validImage(image)&&(!image.engineId||image.engineId===engine.id)))return {ready:!legacy,...(legacy?{legacy:true}:{})};
      }
     }catch(error){if(/TASK_CHANGED|SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED/.test(String(error?.message||error)))throw error;}
    }
@@ -2037,9 +2037,9 @@ async function waitForAdaptiveSearchPage(tabId,engine,query,entryUrl,budget){
  }
  await budget.check();
  const after=await requireCollectorTab(tabId);
- if(!stable||after.url!==stable.url||after.pendingUrl||after.status!=="complete"||!matches(after.url))throw Error("RESULT_ROUTE_UNCONFIRMED: 搜索页面身份或就绪状态未确认");
+ if(!stable||after.url!==stable.url||after.pendingUrl||after.status!=="complete"||(!stable.legacy&&!matches(after.url)))throw Error("RESULT_ROUTE_UNCONFIRMED: 搜索页面身份或就绪状态未确认");
  await bindSearchPage(tabId,stable.url,stable.documentId);await budget.check();
- return {ready:false};
+ return {ready:false,...(stable.legacy?{legacy:true}:{})};
 }
 
 async function recoverCurrentResult(tabId,engine,{isCurrent,session=null}){

@@ -111,7 +111,8 @@ async function exercisePinterestEntryBudget(runtime,visual,A){
    return {status:'not-found'};};
   const globals={JingSouVisualEntry:{pinterestSurface:surface,pinterestDecision:decide},JingSouUploadRuntime:{metrics:{}}};
   const env={pinterest:true,globalThis:globals,Date:{now:()=>now},document,deadline:45000,checkScope:()=>true,wait:async ms=>{now+=ms},mark:(stage,d)=>marks.push([stage,d?.code]),banner:()=>{},file:{},inScope:()=>true,apply:()=>{writes++;return true}};
-  const out=await new Function(...Object.keys(env),'return (async()=>{'+runtime.slice(start,end)+'})()')(...Object.values(env));
+  const helper=runtime.slice(runtime.indexOf("  function createEntryIdle("),runtime.indexOf("  const apply="));
+  const out=await new Function(...Object.keys(env),helper+'\nreturn (async()=>{'+runtime.slice(start,end)+'})()')(...Object.values(env));
   if(mode==='missing'){A.equal(now,15000);A.equal(marks.at(-1)[1],'UPLOAD_CONTROL_NOT_FOUND');}
   if(mode==='transient-missing')A.equal(now,26000);
   if(['loading','panel','error-wait'].includes(mode))A.equal(now,45000);
@@ -124,3 +125,21 @@ async function exercisePinterestEntryBudget(runtime,visual,A){
 }
 
 exercisePinterestEntryBudget(fs.readFileSync('adapters/upload-runtime.js','utf8'),fs.readFileSync('adapters/visual-entry.js','utf8'),A).then(rows=>console.log('PASS Pinterest bounded entry budget',rows.join(', '))).catch(e=>{console.error(e);process.exitCode=1;});
+
+
+function exerciseEntryIdle(runtime,A){
+ const start=runtime.indexOf("  function createEntryIdle("),end=runtime.indexOf("  const apply=",start);A.ok(start>=0&&end>start);
+ const make=new Function(runtime.slice(start,end)+"\nreturn createEntryIdle;")();
+ let now=0;const idle=make(()=>now);
+ A.equal(idle("entry",true,11000),false);now=10000;A.equal(idle("entry",true,11000),false);
+ // A late opening is a new stage: the prior 10 seconds cannot consume it.
+ now=10500;A.equal(idle("panel",true,18000),false);now=18000;A.equal(idle("panel",true,18000),false);
+ now=28500;A.equal(idle("panel",true,18000),true);
+ now=29000;A.equal(idle("panel",false,18000),false);now=30000;A.equal(idle("panel",true,18000),false);
+ now=47999;A.equal(idle("panel",true,18000),false);now=48000;A.equal(idle("panel",true,18000),true);
+ // Every quiet window is independently reset by a loading/progress observation.
+ now=50000;A.equal(idle("entry",false,15000),false);now=60000;A.equal(idle("entry",true,15000),false);now=75000;A.equal(idle("entry",true,15000),true);
+ return 12;
+}
+
+console.log('PASS shared entry idle stage',exerciseEntryIdle(fs.readFileSync('adapters/upload-runtime.js','utf8'),A));
