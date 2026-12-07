@@ -609,9 +609,9 @@ AUTHORIZED = {
     },
     'tests/wf-learned-upload-gallery.cjs': {
         'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),
-        'after': ('100644', '1785db86ac4a94ae43b9d4e9c0dd7b0894f80838'),
+        'after': ('100644', 'b75e01348bdf3dc6bc5d826357e10ad75b74a35a'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', '1785db86ac4a94ae43b9d4e9c0dd7b0894f80838'),
+        'test_blob': ('100644', 'b75e01348bdf3dc6bc5d826357e10ad75b74a35a'),
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),

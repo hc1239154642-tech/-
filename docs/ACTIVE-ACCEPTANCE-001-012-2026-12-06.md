@@ -831,3 +831,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 精确起点 `94a4ea36c6d251c8bbd1dec606a0cc591c29a949`，Run [47725819746](https://github.com/hc1239154642-tech/-/actions/runs/47725819746)，Job 146323835912。源码保护、完整 CJS、原 DOM、离线 Chromium 与下载检查通过；八阶段 preflight 10/10、trial 15/15、formal GET 43/43、formal POST+分页 8 组、POST 边界 102/102 通过。唯一八阶段子任务失败 post-native-https：`tests/bml-workflow-v5-post-dom.py:146`，`ReferenceError: JingSouGalleryQuality is not defined`。最终 I01–I12 仍失败，TEST build 跳过。
 - 根因：`gallery-quality.js` 强制依赖 `JingSouIdentity`，正式 background.js 在其前加载 `resource/identity.js`，原生 HTTPS 测试的结果文档与详情文档两处脚本清单均漏载 identity。修复两处夹具并对齐相关生产脚本加载顺序，保留原有网络、双读、字节变化、POST 次数和来源证据断言；不改产品运行时代码，不降低任何门禁。同步两个精确 guard pin。
 - 预检 Skill V1.9.3，复用 ANTI-START-07/11/17、ANTI-FAIL-13/15；本次仅对照实际 CI 日志与生产加载链，容器 GitHub DNS 不可达，未运行完整原生 HTTPS；修复后须以新 HEAD CI 验证。图片分页、原图链、跨文档/重启恢复、真实站点、Windows Chrome、三轮审查和最终准入均未核销。NEW_ANTI_PATTERN=NONE。
+
+
+## 2026-12-07｜同一集中批次：图片学习读取恢复的身份错误反例补齐
+
+- 精确基线 `0e3d9a5c37719a4cabc47f2d99dd1458b11bcfee`，Tree `c373f496630b834e4d3796b2d10c7a81844dd0c7`。已继承并发原生 HTTPS 夹具修复，不重复修改。对照实际 collectLearnedUploadCards 与 ResourceCollector.executeBound：已有恢复器区分只读传输中断与任务/文档身份失效，原有 live handler 回归未逐条覆盖九种明确拒绝错误。
+- 从精确 HEAD 抽取实际生产函数，在隔离 JavaScript 环境用固定 HTTPS URL、权限、采集 API 替身注入 10 组：9 种明确身份错误各 1 次读取、0 次重绑定、0 结果；普通传输中断 3 次读取、1 次重绑定、2 条结果、1 次恢复回执。10/10 符合契约。固定替身不验证真实 URL 解析或 Chrome 行为。
+- 在现有 wf-learned-upload-gallery.cjs 的真实 live handler 夹具追加 9 项拒绝错误，断言上传和开页均仅一次、读取一次、零重绑定、零图库发布、无恢复标记；原正反例保留，精确 guard 的 after/test_blob 原子更新。无运行时代码变化，不宣称新功能完成；新增 CJS 完整运行待对应 HEAD CI。
+- Skill V1.9.3 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`，预检 ANTI-START-01/07/11/15/17、ANTI-FAIL-06/07/13/15、ANTI-DELIVERY-01/13：回读实时 PR/Tree、区分夹具与业务、故障注入、同步 pin；本地 git ls-remote DNS 不可达，Windows Chrome 和真实站点 NOT_RUN。NEW_ANTI_PATTERN=NONE。保持 Draft/TEST-ONLY，不打包、不合并、不发布。
