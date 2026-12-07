@@ -5,7 +5,7 @@
 - main 当前已合并 PR #101，唯一实机反馈起点 `c96974d8703c285e40ed97ff960b95d31dddfc03`，Tree `cd228fe759b6c8c98d25486a9fd09f681782e1d6`。
 - 已交付 TEST-ONLY ZIP SHA256 `c12b11ab25ab142111f59898d9a60db3c97db9e891570dfe0b4f9c1bf8b5cf71`；此 ZIP 仅为本次用户实机反馈基线，不冒充新整改源码。
 - 同一大型整改批次权威开发分支：`fix/v4-host-feedback-20261207` → main，实时查询 HEAD/PR/Actions。当前 HOST-001—004 及子项开发状态见活动验收台账第 0 节，七界面契约见本文件引用台账的 HOST-001—004 节；以下旧 PR #100 各节点全部仅为历史证据。
-- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；最近完整开发回归检查点 `f9dc43bf8b9e627e8772fcdaa8a1e868801234fe` Tree `3bc31253ad3036048315752a1aa5d3f893c4a0ec`；[Run47772170066](https://github.com/hc1239154642-tech/-/actions/runs/47772170066) Steps4–24 success、Step25准入 failure。后续 `5ccf1f37` Run47773032960 Step17来源图提示全页断言冲突，Step23跳过；已修正测试定位，精确新HEAD待复验。七界面与22开发任务独立统计。
+- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；最近完整开发回归检查点 `f9dc43bf8b9e627e8772fcdaa8a1e868801234fe` [Run47772170066](https://github.com/hc1239154642-tech/-/actions/runs/47772170066) Steps4–24 success、Step25准入 failure；`f1e1967c` [Run47773951712](https://github.com/hc1239154642-tech/-/actions/runs/47773951712) Step17恢复，Step9/14新回归、Step23跳过。当前修复测试夹具，待新HEAD CI；活动台账第0节明确下一轮私有HOST-TEST收束条件，正式发布门禁保持。
 - Windows 与真实站点、独立审查及正式发布仍未通过。无中间安装包，不提前合并。
 
 

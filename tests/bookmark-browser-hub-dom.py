@@ -165,9 +165,23 @@ with sync_playwright() as p:
  ck(page.locator('#siteRuleList th').filter(has_text='封面（非原图）').count()==1,'cover configuration is not presented as original-image verification')
  ck(page.locator('#siteRuleList th').filter(has_text='来源图核验配置').count()==1,'publisher image configuration separate from cover')
  ck(page.locator('#siteRuleList .site-rule-actions').count()>0,'site rule controls stay in a grouped operation area')
- page.evaluate("()=>{window.siteLearningTabs=[];window.priorSiteCreate=chrome.tabs.create;chrome.tabs.create=async o=>{siteLearningTabs.push(o);return {id:91}}}")
+ # The earlier conflict-audit fixture intentionally mutates in-memory rules/collection
+ # without persistence. Restore the real saved baseline through the same validator
+ # as initialization, rather than disabling the production stale-snapshot fence.
+ page.evaluate("""()=>{const saved=structuredClone(fixture.resourceHubAlphaV1);const checked=ResourceCatalog.library(saved,ResourceHub,ResourceCollector,true);({tree,rules,collectRules,collection}=checked);snapshot=structuredClone(saved);pendingTask=null;render();window.siteLearningTabs=[];window.priorSiteCreate=chrome.tabs.create;chrome.tabs.create=async o=>{siteLearningTabs.push(o);return {id:91}};}""")
+ ck(page.evaluate('loaded&&!busy&&same(snapshot,fixture.resourceHubAlphaV1)'),'site learning fixture restores authoritative stored baseline')
+ # Simulate another window changing persisted state; refusal must precede tab creation.
+ page.evaluate("""()=>{window.siteLearningSaved=structuredClone(fixture.resourceHubAlphaV1);fixture.resourceHubAlphaV1.tree[0].title+=' external';}""")
  page.locator('#siteRuleList tr').filter(has_text='a.example').first.get_by_role('button',name='学习本站',exact=True).click()
- page.wait_for_function('siteLearningTabs.length===1')
+ page.wait_for_function("document.querySelector('#siteRuleStatus').textContent.includes('资源库已在其他窗口修改')",timeout=5000)
+ ck(page.evaluate('siteLearningTabs.length===0'),'stale storage refuses site learning handoff')
+ page.evaluate("()=>{fixture.resourceHubAlphaV1=siteLearningSaved;renderSiteRuleList()}")
+ page.locator('#siteRuleList tr').filter(has_text='a.example').first.get_by_role('button',name='学习本站',exact=True).click()
+ try:
+  page.wait_for_function('siteLearningTabs.length===1',timeout=5000)
+ except Exception as error:
+  state=page.evaluate("()=>({busy,loaded,baseMatches:same(snapshot,fixture.resourceHubAlphaV1),status:document.querySelector('#siteRuleStatus').textContent,opened:siteLearningTabs})")
+  raise AssertionError(f'Site learning handoff failed: {state}; pageErrors={errors}') from error
  ck(page.evaluate("()=>{const u=new URL(siteLearningTabs[0].url);return u.protocol==='chrome-extension:'&&u.pathname.endsWith('/resource/learner.html')&&u.searchParams.get('resourceSiteOrigin')==='https://a.example'}"),'site learning opens only the extension page with exact origin scope')
  page.evaluate('()=>{chrome.tabs.create=priorSiteCreate}')
  page.set_viewport_size({'width':390,'height':844})
