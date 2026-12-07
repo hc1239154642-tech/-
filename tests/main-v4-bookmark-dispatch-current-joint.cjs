@@ -691,3 +691,32 @@ async function exerciseConfirmedEmptyClose(src,A,URLClass=URL){
  return cases.length;
 }
 exerciseConfirmedEmptyClose(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')).then(n=>console.log('PASS opt-in owned confirmed-empty cleanup',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exerciseRetryDurableFence(src,A,URLClass=URL){
+ const start=src.indexOf('function aggregateRetryHistoryRecord('),end=src.indexOf('// Read-only projection of durable evidence',start);
+ const taskId='bookmark-search-task-fence',query='tree',original={id:'a',targetRunId:'target-a',url:'https://example.com/search?q=tree',searchMode:'native'};
+ const target={id:'a',state:'failed',count:0,searchMode:'native'};
+ const record={id:taskId,taskId,searchTaskId:taskId,bookmarkSearch:true,value:query,status:'failed',bookmarkTargets:[{bookmarkId:'a',targetRunId:'target-a',host:'example.com',searchMode:'native',status:'failed'}]};
+ const initial={searchHistory:[record],historyEnabled:true,resourceBookmarkSearchContext:{searchTaskId:taskId,query,targets:[]}};
+ const modes=['valid','duplicate','alias','wrong-mode','foreign-target','permission-race','queue-race','rule-race','context-race','history-deleted','history-disabled','post-ack-unconfirmed'];
+ for(const mode of modes){
+  let stored=JSON.parse(JSON.stringify(initial)),network=0,requests=0,acks=0,notices=[];
+  const run={taskId,query,plan:{searchTaskId:taskId,query,requestId:'request-a',targets:[original]},targets:[{...target}],bindings:new Map([['a',{action:{method:'GET'}}]]),outcomes:new Map(),historyStarted:true,historyUpdated:true};
+  const changed=()=>{stored.searchHistory[0].bookmarkTargets[0].status='completed';};
+  if(mode==='duplicate')stored.searchHistory.push(JSON.parse(JSON.stringify(record)));
+  if(mode==='alias')stored.searchHistory.push({id:'other',taskId});
+  if(mode==='wrong-mode')stored.searchHistory[0].bookmarkTargets[0].searchMode='google-site';
+  if(mode==='foreign-target')stored.searchHistory[0].bookmarkTargets[0].targetRunId='foreign';
+  const chrome={storage:{local:{get:async()=>JSON.parse(JSON.stringify(stored))}},permissions:{request:async()=>{requests++;if(mode==='permission-race')changed();return true}},runtime:{sendMessage:async()=>{acks++;stored.searchHistory[0].status='completed';if(mode!=='post-ack-unconfirmed')changed();if(mode==='context-race')stored.resourceBookmarkSearchContext={searchTaskId:'other',query,targets:[]};if(mode==='history-deleted')stored.searchHistory=[];if(mode==='history-disabled')stored.historyEnabled=false;return {updated:true}}}};
+  const env={URL:URLClass,busy:false,aggregateStarting:false,pendingTask:null,loaded:true,aggregateRun:run,activeBookmarkSearch:{searchTaskId:'prior'},tree:[],rules:{a:{}},collectRules:{a:{}},collection:{searchTaskId:taskId},aggregateTargetRetryReason:()=>'',ResourceHub:{flatten:()=>[{id:'a',url:'https://example.com/'}]},makePlanForSelection:()=>[original],$:()=>({value:query}),crypto:{randomUUID:()=> 'attempt'},assertBase:async()=>{},chrome,updateAggregate:(_t,_id,state)=>{run.targets[0].state=state},JingSouNetworkAdmission:{run:async(_s,_l,_k,fn)=>{if(mode==='queue-race')changed();return fn()}},navigator:{locks:{}},ResourceAdaptive:{formalWorkflowForm:async()=>{if(mode==='rule-race')changed();return {method:'GET'}}},same:(a,b)=>JSON.stringify(a)===JSON.stringify(b),runFormalSearch:async()=>{network++;return {items:[{url:'https://example.com/a'},{url:'https://example.com/b'}]}},bookmarkCollectionHandoff:()=>({context:{searchTaskId:taskId,query},samples:{a:{id:7}}}),appendDiagnosticTransition:()=>{},renderAggregate:()=>{},status:s=>notices.push(s)};
+  const api=new Function(...Object.keys(env),src.slice(start,end)+'\nreturn {retryAggregateTarget,active:()=>activeBookmarkSearch};')(...Object.values(env));
+  await api.retryAggregateTarget(run,run.targets[0]);
+  const blocked=['duplicate','alias','wrong-mode','foreign-target','permission-race','queue-race','rule-race'].includes(mode);
+  A.equal(network,blocked?0:1);A.equal(acks,blocked?0:1);
+  A.equal(api.active().searchTaskId,mode==='valid'?taskId:'prior');
+  A.equal(run.targets[0].state,blocked?'failed':'verified');
+ }
+ return modes.length;
+}
+exerciseRetryDurableFence(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')).then(n=>console.log('PASS original retry durable admission and post-ack handoff',n)).catch(e=>{console.error(e);process.exitCode=1});

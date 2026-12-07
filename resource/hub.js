@@ -963,6 +963,25 @@ async function reloadAggregateGoogle(run,binding,row,site,check,{wait=ms=>new Pr
  }
  throw Error('定向重搜结果未就绪');
 }
+function aggregateRetryHistoryRecord(run,stored,URLClass=URL){
+ const plan=run.plan,taskId=run.taskId;
+ if(!plan||plan.searchTaskId!==taskId||plan.query!==run.query||!Array.isArray(plan.targets)||!Array.isArray(stored?.searchHistory)||stored.historyEnabled===false)throw Error('原任务历史已变化');
+ const matches=stored.searchHistory.filter(x=>x?.id===taskId||x?.taskId===taskId||x?.searchTaskId===taskId);
+ const record=matches[0],targets=record?.bookmarkTargets;
+ if(matches.length!==1||record.bookmarkSearch!==true||record.id!==taskId||record.taskId!==taskId||record.searchTaskId!==taskId||record.value!==run.query||!['completed','partial','opened','cancelled','failed'].includes(record.status)||!Array.isArray(targets)||targets.length!==plan.targets.length)throw Error('原任务历史已变化');
+ const byId=new Map(targets.map(t=>[t?.bookmarkId,t]));
+ if(byId.size!==targets.length||plan.targets.some(p=>{const t=byId.get(p.id);return !t||t.targetRunId!==p.targetRunId||t.searchMode!==p.searchMode||t.sourceOrigin!==p.sourceOrigin||t.host!==new URLClass(p.url).hostname.toLowerCase().replace(/\.+$/,'');}))throw Error('原任务站点身份已变化');
+ return record;
+}
+function aggregateRetryHandoffAllowed(run,original,before,after,equal=same){
+ try{
+  const context=after.resourceBookmarkSearchContext;
+  if(!context||context.historyDisabled===true||context.searchTaskId!==run.taskId||context.query!==run.query||!equal(before.resourceBookmarkSearchContext,context))return false;
+  const record=aggregateRetryHistoryRecord(run,after);
+  const target=record.bookmarkTargets.find(t=>t.bookmarkId===original.id);
+  return target?.status==='completed'&&target.searchMode==='native'&&target.targetRunId===original.targetRunId;
+ }catch{return false;}
+}
 async function retryAggregateTarget(run,target){
  const reason=aggregateTargetRetryReason(run,target,{busy,starting:aggregateStarting,pending:pendingTask,loaded});if(reason)return status(reason);
  const original=run.plan.targets.find(t=>t.id===target.id),binding=run.bindings.get(target.id);
@@ -975,18 +994,24 @@ async function retryAggregateTarget(run,target){
  try{
   await assertBase();check();
   const storage=await chrome.storage.local.get(['searchHistory','historyEnabled','resourceBookmarkSearchContext']);
-  const expected=storage.searchHistory?.find(x=>x.id===run.taskId&&x.searchTaskId===run.taskId&&x.bookmarkSearch===true&&x.value===query);
-  if(run.historyStarted&&(!expected||storage.historyEnabled===false))throw Error('原任务历史已变化');
+  const expected=run.historyStarted?aggregateRetryHistoryRecord(run,storage):null;
+  const verifyHistory=async()=>{
+   check();
+   if(run.historyStarted){
+    const live=await chrome.storage.local.get(['searchHistory','historyEnabled']);
+    check();if(!same(aggregateRetryHistoryRecord(run,live),expected))throw Error('原任务历史已变化');
+   }
+  };
   if(run.historyStarted&&expected.bookmarkPreview?.targets?.some(t=>t.id===target.id))throw Error('原定向快照已归档，不能覆盖；请显式创建独立搜索');
   if(run.historyStarted&&!expected.bookmarkTargets?.some(t=>t.bookmarkId===target.id&&t.targetRunId===original.targetRunId&&['failed','stale',...(original.searchMode==='google-site'?['opened']:[])].includes(t.status)))throw Error('原站点已不属于可重搜终态');
   if(original.searchMode==='native'&&run.historyStarted&&expected.bookmarkTargets.find(t=>t.bookmarkId===target.id)?.collectionStatus!==undefined)throw Error('请使用原任务采集恢复入口');
-  if(!await chrome.permissions.request({origins:[new URL(row.url).origin+'/*']}))throw Error('未授权原站点');check();
+  if(!await chrome.permissions.request({origins:[new URL(row.url).origin+'/*']}))throw Error('未授权原站点');await verifyHistory();check();
   updateAggregate(run.taskId,target.id,'searching',null,'在原标签页重搜／复核');
   const result=await JingSouNetworkAdmission.run(chrome.storage.local,navigator.locks,'resource:bookmark-retry:'+run.taskId+':'+target.id,async()=>{
-   check();
+   await verifyHistory();check();
    if(original.searchMode==='google-site')return {items:await reloadAggregateGoogle(run,binding,row,site,check),status:'opened'};
    const action=await ResourceAdaptive.formalWorkflowForm(chrome.storage.local,row,rules[row.id],collectRules[row.id],query);
-   check();if(!action||!same(action,binding.action))throw Error('原正式规则修订已变化');
+   await verifyHistory();check();if(!action||!same(action,binding.action))throw Error('原正式规则修订已变化');
    const sample=await runFormalSearch(row,query,action,{recover:true,reuseVerified:true,admitted:true,searchTaskId:run.taskId,targetRunId:original.targetRunId,checkInputs:check,retryBinding:binding});
    return {sample,items:sample.items,status:'completed'};
   },{current:()=>{try{check();return true}catch{return false}},wait:true});
@@ -997,18 +1022,22 @@ async function retryAggregateTarget(run,target){
    durable=ack?.updated===true;if(!durable)throw Error('本次重搜历史未确认，保留旧任务记录');
   }
   check();
+  let handoffReady=false;
   if(result.sample){
    const outcome={id:original.id,targetRunId:original.targetRunId,status:'completed',value:{dispatchStatus:'verified',searchMode:'native',searchTaskId:run.taskId,targetRunId:original.targetRunId,sample:result.sample}};
    run.outcomes?.set(target.id,outcome);
    // Retain the newly verified sample for explicit append. No automatic
    // change to an existing durable collection or its original plan.
-   if(durable&&storage.resourceBookmarkSearchContext?.searchTaskId===run.taskId){
-    const handoff=bookmarkCollectionHandoff(run.plan,{requestId:run.plan.requestId,searchTaskId:run.taskId,results:[...run.outcomes.values()]},query,true,true);
-    if(handoff.samples)activeBookmarkSearch={...handoff.context,samples:handoff.samples};
+   if(durable){
+    const live=await chrome.storage.local.get(['searchHistory','historyEnabled','resourceBookmarkSearchContext']);check();
+    if(aggregateRetryHandoffAllowed(run,original,storage,live)){
+     const handoff=bookmarkCollectionHandoff(run.plan,{requestId:run.plan.requestId,searchTaskId:run.taskId,results:[...run.outcomes.values()]},query,true,true);
+     if(handoff.samples?.[target.id]){activeBookmarkSearch={...handoff.context,samples:handoff.samples};handoffReady=true;}
+    }
    }
   }
   updateAggregate(run.taskId,target.id,result.sample?'verified':result.items.length?'preview':'empty',result.items,durable?'原任务重搜历史已确认':'当前会话结果，历史关闭');
-  run.message=result.sample&&collection?.searchTaskId===run.taskId?'原任务新增核验样本；可通过原任务恢复／补采追加，既有正式采集快照保持不变。':'指定站重搜／复核结束；未重派其他站。';
+  run.message=result.sample&&durable&&!handoffReady?'本次重搜历史已确认，但采集交接身份已变化；只保留本次核验预览，不接管其他任务。':handoffReady&&collection?.searchTaskId===run.taskId?'原任务新增核验样本；可通过原任务恢复／补采追加，既有正式采集快照保持不变。':'指定站重搜／复核结束；未重派其他站。';
  }catch(e){if(aggregateRun===run&&!run.cancelRequested){target.state=oldState;target.count=oldCount;target.message='重搜未确认：'+String(e.message||e).slice(0,160);appendDiagnosticTransition(target,target.state,target.count,Date.now());run.message=target.message;}}
  finally{busy=false;if(aggregateRun===run){run.dispatching=false;run.retryAttempt=null;renderAggregate();}}
 }
