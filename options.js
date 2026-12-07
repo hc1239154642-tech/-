@@ -273,6 +273,23 @@ async function configureF4Shortcut(event) {
   }
 }
 
+async function setSearchClipboardPreference(enabled){
+ const out=$("#searchClipboardStatus"),on=$("#enableSearchClipboard"),off=$("#disableSearchClipboard");
+ if(!out||!on||!off||on.disabled||off.disabled)return;
+ on.disabled=off.disabled=true;
+ try{
+  if(enabled){
+   if(!confirm('允许当前选中的内置识图网站读取剪贴板（包含文字等内容），并随选择变化同步？可随时撤销；不会授权其他网站。'))return;
+   if(!await chrome.permissions.request({permissions:['contentSettings']}))throw Error('浏览器未授权；仍使用直接文件上传');
+  }
+  const result=await chrome.runtime.sendMessage({type:'setSearchClipboardOptIn',enabled});
+  if(!result?.ok)throw Error(result?.error||'设置未确认');
+  out.textContent=enabled?(result.available?'已设置 '+result.applied+' 个入口域名；原已允许 '+result.already+'，保留阻止 '+result.blocked+'。':'浏览器权限未确认。'):'镜搜的剪贴板规则已请求撤销；原有浏览器设置保留。';
+ }catch(e){out.textContent='设置未确认：'+String(e.message||e);}
+ finally{on.disabled=off.disabled=false;}
+}
+$("#enableSearchClipboard")?.addEventListener('click',()=>setSearchClipboardPreference(true));
+$("#disableSearchClipboard")?.addEventListener('click',()=>setSearchClipboardPreference(false));
 async function saveSetting(key, value) { await chrome.storage.local.set({ [key]: value }); showStatus("设置已保存"); }
 
 function keywordTemplateKey(template) {

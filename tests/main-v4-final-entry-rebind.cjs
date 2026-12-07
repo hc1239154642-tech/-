@@ -18,3 +18,22 @@ async function check(name,fn){try{await fn();console.log('PASS',name)}catch(e){f
  await check('exact apex host permission',()=>A.ok(JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).host_permissions.includes('https://bing.com/*')));
  console.log('TOTAL',30-fail.length,'/30; failures',fail.length);if(fail.length)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function searchClipboardContracts(){
+ const a=bg.indexOf('function searchClipboardOrigins('),b=bg.indexOf('let searchClipboardQueue=',a);
+ const api=new Function('URL',bg.slice(a,b)+'\nreturn {searchClipboardOrigins,applySearchClipboardRules};')(URL);
+ const catalog=[{id:'a',category:'reverse',home:'https://a.example/images'},{id:'alias',category:'reverse',home:'https://a.example/search'},{id:'b',category:'reverse',home:'https://b.example/'},{id:'custom',category:'reverse',home:'https://unlisted.example/'},{id:'k',category:'keyword',home:'https://k.example/'}];
+ const settings={enabled:{reverse:['a','alias','b','custom','k']},hiddenEngineKeys:['b']};
+ const manifest={host_permissions:['https://a.example/*','https://b.example/*','https://k.example/*']};
+ A.deepEqual(api.searchClipboardOrigins(settings,catalog,manifest,e=>e.home,(e,hidden)=>hidden.includes(e.id)),['https://a.example']);
+ A.deepEqual(api.searchClipboardOrigins({...settings,searchByImageEnabled:false},catalog,manifest,e=>e.home,()=>false),[]);
+ const writes=[],map=new Map([['https://a.example/','ask'],['https://b.example/','block'],['https://c.example/','allow']]);
+ const browser={clear:async v=>writes.push(['clear',v]),get:async({primaryUrl})=>({setting:map.get(primaryUrl)}),set:async v=>{writes.push(['set',v]);map.set('https://a.example/','allow')}};
+ const result=await api.applySearchClipboardRules(browser,['https://a.example','https://b.example','https://c.example'],async()=>true);
+ A.deepEqual(result,{applied:1,already:1,blocked:1});A.equal(writes.length,2);A.equal(writes[1][1].primaryPattern,'https://a.example:443/*');
+ let calls=0;await A.rejects(api.applySearchClipboardRules(browser,['https://a.example'],async()=>++calls<2));A.equal(writes.at(-1)[0],'clear');
+ A.ok(JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).optional_permissions.includes('contentSettings'));
+ console.log('PASS clipboard origin selection, deny preservation, exact pattern and revoke on stale input (mock API only)');
+}
+searchClipboardContracts().catch(e=>{console.error(e);process.exitCode=1});

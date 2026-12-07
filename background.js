@@ -756,7 +756,68 @@ async function reconcileInterruptedLiveSearch(){
  for(const [id,row] of known){try{const next=interruptedGallery(row);if(next)await writeGalleryTask(next);}catch(error){console.warn('图库任务恢复失败',id,String(error?.message||error));}}
  const base=chrome.runtime.getURL('gallery.html');for(const tab of await chrome.tabs.query({})){try{const u=new URL(tab.url),target=new URL(base),id=u.searchParams.get('task');if(u.protocol===target.protocol&&u.host===target.host&&u.pathname===target.pathname&&Number.isInteger(tab.id)&&known.has(id))galleryTabs.set(tab.id,id);}catch{}}
 }
+// Optional browser-level clipboard rules, separate from clipboardRead.
+// Only explicit consent and selected built-in reverse engines may grant access.
+function searchClipboardOrigins(settings,catalog,manifest,home,hidden){
+ if(settings.searchByImageEnabled===false)return [];
+ const ids=new Set(Array.isArray(settings.enabled?.reverse)?settings.enabled.reverse:[]);
+ const hosts=new Set(manifest.host_permissions||[]),out=new Set();
+ for(const e of catalog){
+  if(e.category!=='reverse'||!ids.has(e.id)||hidden(e,settings.hiddenEngineKeys))continue;
+  try{
+   const u=new URL(home(e));
+   if(u.protocol!=='https:'||u.port||u.username||u.password||!hosts.has(u.origin+'/*'))continue;
+   out.add(u.origin);
+  }catch{}
+ }
+ return [...out].sort();
+}
+async function applySearchClipboardRules(api,origins,stillAllowed){
+ // Chrome's clear() only removes this extension's clipboard settings.
+ // It restores the underlying user/enterprise rule before inspecting it.
+ await api.clear({scope:'regular'});
+ let applied=0,already=0,blocked=0;
+ try{
+  for(const origin of origins){
+   if(!await stillAllowed())throw Error('剪贴板授权或网站配置已变化');
+   const {setting}=await api.get({primaryUrl:origin+'/',incognito:false});
+   if(setting==='block'){blocked++;continue;}
+   if(setting==='allow'){already++;continue;}
+   if(setting!=='ask')throw Error('浏览器剪贴板策略不可确认');
+   if(!await stillAllowed())throw Error('剪贴板授权或网站配置已变化');
+   // Explicit HTTPS port, no wildcard subdomains, no path-specific claim.
+   await api.set({primaryPattern:origin+':443/*',setting:'allow',scope:'regular'});
+   if((await api.get({primaryUrl:origin+'/',incognito:false})).setting!=='allow')throw Error('剪贴板授权回读未确认');
+   applied++;
+  }
+  if(!await stillAllowed())throw Error('剪贴板授权或网站配置已变化');
+  return {applied,already,blocked};
+ }catch(error){try{await api.clear({scope:'regular'});}catch{}throw error;}
+}
+let searchClipboardQueue=Promise.resolve();
+function syncSearchClipboardRules(){
+ searchClipboardQueue=searchClipboardQueue.catch(()=>{}).then(async()=>{
+  const keys=['searchClipboardOptIn','enabled','hiddenEngineKeys','searchByImageEnabled'],settings=await chrome.storage.local.get(keys);
+  if(!await chrome.permissions.contains({permissions:['contentSettings']}))return {available:false,applied:0,already:0,blocked:0};
+  const api=chrome.contentSettings?.clipboard;
+  if(!api)throw Error('当前Chrome版本不支持剪贴板内容设置');
+  const selected={...settings,enabled:settings.enabled||DEFAULT_ENABLED},origins=settings.searchClipboardOptIn===true?searchClipboardOrigins(selected,ENGINE_CATALOG,chrome.runtime.getManifest(),uploadHome,jingsouEngineHidden):[];
+  const stillAllowed=async()=>await chrome.permissions.contains({permissions:['contentSettings']})&&JSON.stringify(await chrome.storage.local.get(keys))===JSON.stringify(settings);
+  return {available:true,...await applySearchClipboardRules(api,origins,stillAllowed)};
+ });
+ return searchClipboardQueue;
+}
+function refreshSearchClipboardRules(){
+ void syncSearchClipboardRules().catch(e=>console.warn('搜索剪贴板策略未确认',String(e?.message||e).slice(0,120)));
+}
+chrome.storage.onChanged?.addListener((changes,area)=>{
+ if(area==='local'&&['enabled','hiddenEngineKeys','searchByImageEnabled'].some(k=>Object.hasOwn(changes,k))){
+  void chrome.storage.local.get('searchClipboardOptIn').then(s=>{if(s.searchClipboardOptIn===true)refreshSearchClipboardRules();}).catch(()=>{});
+ }
+});
+
 chrome.runtime.onStartup.addListener(async () => {
+  if((await chrome.storage.local.get('searchClipboardOptIn')).searchClipboardOptIn===true)refreshSearchClipboardRules();
   await recoveryStartup;
   await cleanupExpiredBatchTasks(30);
 });
@@ -947,6 +1008,14 @@ async function confirmManualVisualResultsPage(message,sender){
   readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if(message?.type==='setSearchClipboardOptIn'){
+    if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('options.html')||_sender.tab?.incognito||typeof message.enabled!=='boolean'){sendResponse({ok:false,error:'CLIPBOARD_SETTINGS_SENDER_INVALID'});return;}
+    Promise.resolve().then(async()=>{
+      if(message.enabled&&!await chrome.permissions.contains({permissions:['contentSettings']}))throw Error('尚未授权浏览器内容设置');
+      await chrome.storage.local.set({searchClipboardOptIn:message.enabled});
+      return {ok:true,...await syncSearchClipboardRules()};
+    }).then(sendResponse,error=>sendResponse({ok:false,error:String(error?.message||error).slice(0,160)}));return true;
+  }
   if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'||message?.type==='bookmarkSearchPreviewSave'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{

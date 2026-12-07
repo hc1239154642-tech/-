@@ -18,7 +18,7 @@
 |---|---|---|---|---|---|
 | HOST-001-A / 004 | P0 | 独立上传准备与三条直接通道、同 tab 排他 | VERIFIED | 6bb3a245：Run 47747038810 CJS 323/323、B05 12/12，保留实际直接/焦点调度标签专项 | 新 HEAD 回归、真实不同引擎并发回执 |
 | HOST-001-B / 004 | P0 | 焦点依赖上传隔离、队列超时/取消/恢复及诊断真实状态 | INTEGRATED | 原3直传槽+1焦点槽+同tab排他保留。新增排队90秒超时（仅尚未执行的任务）、实际执行锁不得因超时提前释放、取消/目标校验前置到焦点切换前、TR重试使用相同取消门禁；诊断独立 UPLOAD_QUEUE_TIMEOUT 不重传。V8 原生产队列6项确定性检查通过；追加既有 CJS 测试；a200e600 Run 47756249898 Step4–24 success、Step25 failure | 真实多站长队列、宿主焦点恢复；不把排队超时当网站无结果 |
-| HOST-001-C / 004 | P1 | 搜索站剪贴板权限弹窗与公共无剪贴板上传优先 | READY | KZ 现场显示读取剪贴板授权弹窗；用户要求搜索默认允许。Chrome contentSettings.clipboard 自121起支持来源级策略，授权不是仅允许图片且作用域不是页面路径。当前 manifest 没有 contentSettings；不擅自全站授予剪贴板读取。KZ 现增加直接文件通道；不触发粘贴按钮 | 统一权限开关、仅可信搜索来源、显式浏览器授权、尊重拒绝/撤销、无权限回退及真实弹窗验证；不全局授权普通网站、不读取用户剪贴板 |
+| HOST-001-C / 004 | P1 | 搜索站剪贴板权限弹窗与公共无剪贴板上传优先 | INTEGRATED | Chrome121+ contentSettings.clipboard；新增可选contentSettings而非强制/clipboardRead。设置页明确授权一次后，仅当前已勾选、可见、内置HTTPS识图入口且在manifest固定域名单内设置；精确主机443、不含通配子域，保留底层block/allow，配置变化自动清理并同步，撤销按钮清除此扩展设置的clipboard规则。直接文件上传优先不变。实际策略函数替身Chrome核验allow/ask/block/精确pattern/失效清理通过。 | 真实Chrome权限请求、规则scope/pattern回读、切换/撤销/浏览器重启及KZ弹窗实机；不覆盖自定义站点或关键词站，未完全满足所有搜索默认允许的原反馈，不提前关闭 |
 | HOST-002-A / 006/010 | P0 | TR 隐藏 input、慢加载及文档绑定 | VERIFIED | 6bb3a245：B05 12/12、CJS 323/323；精确 input 与文档双读保留 | TR 上传→CBIR→图库；KZ/其他地区真实站点 |
 | HOST-002-B / 006/007 | P0 | TR 后续结果采集、重试标签生命周期、Google 首次目标异常 | INTEGRATED | 现场提供首页 button#image-search、专用页 HeaderDesktopActions-CbirButton 与 CbirLandingPage-Button、CbirPanel-FileControls、已初始化 CbirCore 隐藏 input、结果 rpt/imageview+url+cbir_id、相似图 href img_url 与 CSS background、来源标题及 Thumb-Mark。保留原直传；修复 TR 上传市场边界、专用入口不采集、相似卡解析/参考图排除、同 cbir_id 同参考图校验；来源仅在唯一同项容器中关联（容器假设待实机核验），不按顺序配对。V8 整文件语法通过；新增原生产回调定向测试（本环境缺 URL API，Node CI 已执行并通过）；Blob 193b549694c5 | 8ad1c254 Run 47754071441 Steps 4–24 success、仅最终准入失败；真实 TR 上传与分页/来源配对/任务归属、Google 首次与标签恢复仍待验证；不将 img_url 或 Thumb-Mark 当作已核验原图，不关闭父项 |
 | HOST-002-C / 006/010 | P0 | KZ 新版图片页相机、共用 CBIR 上传面板与直传 | INTEGRATED | 现场 /images/ HeaderDesktopActions-CbirButton[aria-haspopup=dialog]、俄语 CbirPanel-FileControls/选择文件/粘贴按钮/Ctrl+V 提示；旧 search3 SVG 保留；新增两入口去重、歧义拒绝、已打开面板不二次点击、KZ exact input 直接通道及 legacy 冲突门禁。新增离线 Chromium 8 项，ae673e1 Run 47755003627 Step13 success，JS 整文件语法通过 | Run 47755003627 Step4–24 success、Step25 failure；实机 KZ 新旧入口、实际 input 和结果页 URL、文件接收、图库归属及权限弹窗是否消除；未将旧探针当此次现场结果 |
@@ -68,6 +68,8 @@
 **PDF下载检查点：** 只支持首个可见来源的直接HTTPS .pdf，不把封面或文章页伪装成文件；8 MiB/20秒为本轮保守限制，不支持登录、重定向或大文件。MIME+文件头核验不是完整PDF结构验证，Chrome接受ID不等于落盘；审计未确认单独呈现。复用现有IDB下载账本。6项实际生产路径替身API检查通过，Node/实机未验；PPT、视频、原图继续保留未完成。
 
 **回归定位检查点：** 705723fd Run47761160391 CJS仅剩 bml-site-workflow-ui.cjs，另3文件通过。原夹具document.createElement为所有元素重写click，破坏新增节点导航事件；改为仅导出a覆盖click，其他元素保持真实事件模拟。定向2项通过；全量报告失败时输出最后4000字符，保留原CI门禁；未声称CJS清零。当前容器实际 git ls-remote 失败 Could not resolve host: github.com，完整Node仍依赖CI。
+
+**剪贴板权限检查点：** 官方接口 https://developer.chrome.com/docs/extensions/reference/api/contentSettings 与 /reference/api/permissions；高级剪贴板为整站权限非仅图片。可选权限由用户主动开启，已选内置反搜域名同步且阻止策略保留。实际策略函数替身测试通过，Node/真实浏览器未验。默认无全局规则；旧直传链不变。当前候选、自定义、普通关键词站不自动授权。
 
 **下一执行入口：** 实时读取新 HEAD/CI，优先确认原生历史 fixture 及新参考图/下载 CJS/DOM。HOST-003-C 已完成开发回归，不重复；继续 HOST-003-D/004-D 原群组重搜/历史管理、003-E 原图及非图片能力、004-E/F/G/H 规则与诊断/学习台、001-B/002-B 真实上传取消/恢复/结果生命周期；保留冻结界面和所有最终准入。内部节点仅在台账留证，不要求用户确认，不逐节点交付。大型批次未收口；不能因单个支线完成而暂停其他可执行工作。
 

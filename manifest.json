@@ -23,7 +23,8 @@
     "bookmarks",
     "webNavigation",
     "webRequest",
-    "clipboardRead"
+    "clipboardRead",
+    "contentSettings"
   ],
   "optional_host_permissions": [
     "http://*/*",

@@ -561,13 +561,13 @@ AUTHORIZED = {
     },
     'options.html': {
         'before': ('100644', '48ddd6f9c78bad0debeccdbfc369bdc87ae6bf76'),
-        'after': ('100644', 'd9ed862c0616760cffbdef3b92c85f90f487107c'),
+        'after': ('100644', '71fc74eb6301302022b129a7a43d57d15e6dab0a'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
     },
     'options.js': {
         'before': ('100644', '266760e3bd48fbfaf1fa479abfbfd246396ef66d'),
-        'after': ('100644', '2cb47b8dc609dde70bb73a4bfd3a67365aa7f7a5'),
+        'after': ('100644', '0f116839e7c5250c1ffd3a64d3c12df4c19d5b0a'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '174fcbfad84eae3e9d06b9dde2f0fb78a13c7e24'),
     },
@@ -579,15 +579,15 @@ AUTHORIZED = {
     },
     'manifest.json': {
         'before': ('100644', '843a1f1fd2f76e08ac2c0e64eb6ce3d27d3589b0'),
-        'after': ('100644', '5034da3b026a62bdcfcf6aa8f79626cb3816dc51'),
+        'after': ('100644', '8b8323ae28ca3ce343ef6152b75666a835fb0687'),
         'test': 'tests/main-v4-final-entry-rebind.cjs',
-        'test_blob': ('100644', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'),
+        'test_blob': ('100644', '22c8781ed7a203df7a7dc8dd2fda8128f6edc078'),
     },
     'search-result-readiness.js': {
         'before': ('100644', '1bb0e741c79c5edda18323060c9e987e19c6f719'),
         'after': ('100644', 'b1f3ce6ee96bb911bd2ed0461660aa248814e62b'),
         'test': 'tests/main-v4-final-entry-rebind.cjs',
-        'test_blob': ('100644', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'),
+        'test_blob': ('100644', '22c8781ed7a203df7a7dc8dd2fda8128f6edc078'),
     },
     'tests/v4-n01-n06.cjs': {
         'before': ('100644', '9efa98d3c07bb99cb91bdf1327faa1ce258f66b3'),
@@ -687,7 +687,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '9147965fc0539e320be675350d1759a1426bb7d6'),
+        'after': ('100644', '0b2fc3ab2376eaf26fc3c9b5f66e3c833993f4d8'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -881,7 +881,7 @@ def check(ref):
     for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', '339843ca40da05906901af353002d0229968ca33')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('product regression identity mismatch: '+name)
-    for name, sha in [('tests/main-v4-final-entry-rebind.cjs', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:
+    for name, sha in [('tests/main-v4-final-entry-rebind.cjs', '22c8781ed7a203df7a7dc8dd2fda8128f6edc078'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('review regression identity mismatch: '+name)
     for name, sha in [('tests/main-v4-final-bookmark-retry.cjs', '3671a4c250aae013e22dbc0374be0e517946b972'), ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e')]:
