@@ -75,7 +75,7 @@ AUTHORIZED = {
     },
     'gallery-hd-background.js': {
         'before': ('100644', '7815bca8b5bd94b9d2b07b3a1752c396f996de41'),
-        'after': ('100644', '54b62c1d34685b08dacadf248b42bbcd92214e80'),
+        'after': ('100644', 'b560a58f0a256660471c925ac0e27b97c0f126f8'),
         'test': 'tests/m148-photo-evidence-sync.cjs',
         'test_blob': ('100644', 'e6f107215d4b72e91c9e3a28b668cf36f4d3d6fe'),
     },
@@ -299,7 +299,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', '905a2f2f6d66cb612fa2c2b6d620113fe4955c71'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'ec9665fb289de3570e8c0d607e453d7d92c3b65c'),
+        'test_blob': ('100644', '66a13403f981e4db5eeec50734eda84f081cd61f'),
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
@@ -633,9 +633,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '7c01c1c2346281a147ec93bdb70ad8ccf5903278'),
+        'after': ('100644', '50ca5d7f2d6cdccb8b4ee3ae77502e9bfda294f8'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'ec9665fb289de3570e8c0d607e453d7d92c3b65c'),
+        'test_blob': ('100644', '66a13403f981e4db5eeec50734eda84f081cd61f'),
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
@@ -657,7 +657,7 @@ AUTHORIZED = {
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
-        'after': ('100644', 'b285670c935d5c87312428f79818da5b615db6c5'),
+        'after': ('100644', 'e76b802a6380ca036fd220b96696f5f859cd80c0'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'db1bcf31d63011f94b3785c5b8b676d0a8d907a5'),
     },
@@ -765,7 +765,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '7c01c1c2346281a147ec93bdb70ad8ccf5903278'),
+        'after': ('100644', '50ca5d7f2d6cdccb8b4ee3ae77502e9bfda294f8'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },

@@ -466,6 +466,43 @@ async function submitResourceImageDownload(item,button,context){
  }catch(e){button.textContent='重试下载';status('下载未确认：'+e.message);}
  finally{button.disabled=false;}
 }
+// A publisher-declared image is NOT proof of the photographer's original.
+// The saved dual-read digest is compared with the exact blob sent to the
+// existing image downloader. Its normal conversion setting still applies.
+function verifiedPublisherDownloadCandidate(source,quality){
+ const e=source?.publisherImage,page=quality.publicHttpsUrl(source?.url),image=quality.publicHttpsUrl(e?.url);
+ if(!e||!page||!image||page.href!==source.url||image.href!==e.url||e.sourcePage!==source.url||page.origin!==image.origin||page.port||page.search||page.hash||page.pathname==='/'||image.port||image.search||image.hash||e.state!=='publisher-declaration-byte-matched'||e.authorityVerified!==false||e.originalVerified!==false||e.reads!==2||!Number.isSafeInteger(e.width)||e.width<1||!Number.isSafeInteger(e.height)||e.height<1||!Number.isSafeInteger(e.width*e.height)||!/^[a-f0-9]{64}$/.test(e.sha256||''))return null;
+ return e;
+}
+async function readVerifiedPublisherDownload(source,{quality,load,current,permitted}){
+ const e=verifiedPublisherDownloadCandidate(source,quality);
+ if(!e||await current()!==true||!await permitted())throw Error('来源图片记录或授权已变化');
+ const fresh=await load(e.url,{digest:true,retainBlob:true});
+ if(fresh?.finalUrl!==e.url||fresh.width!==e.width||fresh.height!==e.height||fresh.sha256!==e.sha256||!fresh.blob||!fresh.blob.size||fresh.blob.size!==fresh.byteLength||!/^image\/(?:jpeg|png|webp|gif|avif)$/.test(fresh.mimeType))throw Error('来源图片字节、尺寸或格式已变化，请重新核验');
+ if(await current()!==true||!await permitted())throw Error('来源图片记录或授权已变化');
+ return {blob:fresh.blob,evidence:e};
+}
+function appendPublisherDownload(actions,source,context){
+ if(!verifiedPublisherDownloadCandidate(source,JingSouGalleryQuality))return;
+ const e=source.publisherImage,button=elem('button','下载已核验来源图');button.type='button';
+ button.title=e.width+' × '+e.height+'；下载前复核字节摘要；原图身份未确认；图片格式转换设置仍适用。';
+ button.onclick=async()=>{
+  if(button.disabled)return;button.disabled=true;
+  const origins=[new URL(e.url).origin+'/*'],permitted=()=>chrome.permissions.contains({origins}),current=async()=>button.isConnected&&await context();
+  try{
+   if(!await chrome.permissions.request({origins}))throw Error('未授权读取来源图片');
+   const {blob,evidence}=await readVerifiedPublisherDownload(source,{quality:JingSouGalleryQuality,load:JingSouHDBackground.descriptor,current,permitted});
+   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('图片读取失败'));reader.readAsDataURL(blob);});
+   if(!await current()||!await permitted())throw Error('资源或授权已变化，未提交');
+   const ack=await chrome.runtime.sendMessage({type:'downloadImages',images:[{url:dataUrl,downloadUrl:dataUrl,sourceEngine:String(source.site||'资源网站').slice(0,100),sourcePage:source.url,width:evidence.width,height:evidence.height,requestedQuality:'publisher-byte-matched'}]});
+   if(!ack?.ok||!ack.queued)throw Error(ack?.error||'未确认新下载，可能已重复提交');
+   if(await current())button.textContent='已提交来源图下载';
+   status('来源图片读取字节及尺寸与保存证据一致，已提交下载；原图身份未确认，保存格式以下载设置为准。');
+  }catch(error){if(button.isConnected)button.textContent='重试来源图下载';status('来源图下载未确认：'+error.message);}
+  finally{button.disabled=false;}
+ };
+ actions.append(button);
+}
 function resourcePdfDownloadCandidate(item){
  const candidate=resourceFileDownloadCandidate(item);return candidate?.ext==='pdf'?candidate.url:null;
 }
@@ -516,6 +553,7 @@ function makeResourceCard(item,{favorite=false}={}){
   download.onclick=()=>submitResourceImageDownload(item,download,()=>favorite?favoriteRows.some(x=>same(x,record)):aggregateRun===task);
   actions.append(download);
  }
+ if(!favorite){const task=aggregateRun;for(const s of item.sources||[])appendPublisherDownload(actions,s,()=>aggregateRun===task);}
  const file=resourceFileDownloadCandidate(item);
  if(file){
   const pdf=elem('button','下载'+file.ext.toUpperCase());pdf.type='button';pdf.title='仅直接HTTPS PDF/PPTX/MP4，8 MiB以内；有限容器和MIME核验，不通过图片转换';
@@ -1842,7 +1880,7 @@ async function verifyCollectedSource(source,output){
  }
  finally{busy=false;}
 }
-function renderCatalog(){refreshSources();const list=$('resources');list.replaceChildren();const rows=(visualContext===collection&&visualScores.size?ResourceVisual.rank(filteredCatalog(),visualScores):filteredCatalog());const pages=Math.max(1,Math.ceil(rows.length/100));catalogPage=Math.min(catalogPage,pages-1);const nav=$('catalogPager');nav.replaceChildren();const prev=elem('button','上一页'),next=elem('button','下一页');prev.disabled=catalogPage===0;next.disabled=catalogPage+1>=pages;prev.onclick=()=>{catalogPage--;renderCatalog();};next.onclick=()=>{catalogPage++;renderCatalog();};nav.append(prev,elem('span',`第 ${catalogPage+1}/${pages} 页 · 共 ${rows.length} 条`),next);for(const item of rows.slice(catalogPage*100,(catalogPage+1)*100)){const d=elem('article');d.append(elem('strong',item.title),elem('p',item.type+(item.identifier?' · '+item.identifier:'')+' · '+item.sources.length+' 个来源'+(visualContext===collection&&visualScores.has(item.key)?' · 像素相似度 '+visualScores.get(item.key)+'%':'')));if(item.cover){const preview=elem('button','加载封面（访问来源网站）');preview.onclick=async()=>{preview.disabled=true;try{if(!ResourceVisual.candidates([item]).length)throw Error('仅支持同源 HTTPS 封面');if(!await chrome.permissions.request({origins:[new URL(item.cover).origin+'/*']}))throw Error('未授权');const blob=await ResourceVisual.fetchCover(item.cover);if(!preview.isConnected)return;const img=elem('img'),local=URL.createObjectURL(blob);img.alt=item.title;img.referrerPolicy='no-referrer';img.onload=()=>URL.revokeObjectURL(local);img.onerror=()=>{URL.revokeObjectURL(local);img.remove();preview.disabled=false;preview.textContent='封面加载失败，重试';};img.src=local;d.insertBefore(img,preview);}catch(e){preview.disabled=false;status('封面未加载：'+e.message);}};d.append(preview);}for(const source of item.sources){const a=elem('a',source.site+' · 原始详情');a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';d.append(a,elem('p',source.url));if(globalThis.JingSouScopedLearning&&globalThis.JingSouHDBackground){const button=elem('button','核验来源图片'),output=elem('div');if(source.publisherImage)renderPublisherImage(output,source.publisherImage);button.onclick=()=>verifyCollectedSource(source,output);d.append(button,output);}for(const [k,v] of Object.entries(source.metadata||{}))d.append(elem('p',k+'：'+v));}list.append(d);}}$('formatFilter').oninput=$('resourceSource').onchange=$('identifiedOnly').onchange=$('resourceType').onchange=$('resourceFilter').oninput=()=>{catalogPage=0;renderCatalog();};
+function renderCatalog(){refreshSources();const list=$('resources');list.replaceChildren();const rows=(visualContext===collection&&visualScores.size?ResourceVisual.rank(filteredCatalog(),visualScores):filteredCatalog());const pages=Math.max(1,Math.ceil(rows.length/100));catalogPage=Math.min(catalogPage,pages-1);const nav=$('catalogPager');nav.replaceChildren();const prev=elem('button','上一页'),next=elem('button','下一页');prev.disabled=catalogPage===0;next.disabled=catalogPage+1>=pages;prev.onclick=()=>{catalogPage--;renderCatalog();};next.onclick=()=>{catalogPage++;renderCatalog();};nav.append(prev,elem('span',`第 ${catalogPage+1}/${pages} 页 · 共 ${rows.length} 条`),next);for(const item of rows.slice(catalogPage*100,(catalogPage+1)*100)){const d=elem('article');d.append(elem('strong',item.title),elem('p',item.type+(item.identifier?' · '+item.identifier:'')+' · '+item.sources.length+' 个来源'+(visualContext===collection&&visualScores.has(item.key)?' · 像素相似度 '+visualScores.get(item.key)+'%':'')));if(item.cover){const preview=elem('button','加载封面（访问来源网站）');preview.onclick=async()=>{preview.disabled=true;try{if(!ResourceVisual.candidates([item]).length)throw Error('仅支持同源 HTTPS 封面');if(!await chrome.permissions.request({origins:[new URL(item.cover).origin+'/*']}))throw Error('未授权');const blob=await ResourceVisual.fetchCover(item.cover);if(!preview.isConnected)return;const img=elem('img'),local=URL.createObjectURL(blob);img.alt=item.title;img.referrerPolicy='no-referrer';img.onload=()=>URL.revokeObjectURL(local);img.onerror=()=>{URL.revokeObjectURL(local);img.remove();preview.disabled=false;preview.textContent='封面加载失败，重试';};img.src=local;d.insertBefore(img,preview);}catch(e){preview.disabled=false;status('封面未加载：'+e.message);}};d.append(preview);}for(const source of item.sources){const a=elem('a',source.site+' · 原始详情');a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';d.append(a,elem('p',source.url));if(globalThis.JingSouScopedLearning&&globalThis.JingSouHDBackground){const button=elem('button','核验来源图片'),output=elem('div');if(source.publisherImage)renderPublisherImage(output,source.publisherImage);button.onclick=()=>verifyCollectedSource(source,output);d.append(button,output);const currentCollection=collection;appendPublisherDownload(d,source,async()=>collection===currentCollection&&same((await chrome.storage.local.get(KEY))[KEY]??null,snapshot));}for(const [k,v] of Object.entries(source.metadata||{}))d.append(elem('p',k+'：'+v));}list.append(d);}}$('formatFilter').oninput=$('resourceSource').onchange=$('identifiedOnly').onchange=$('resourceType').onchange=$('resourceFilter').oninput=()=>{catalogPage=0;renderCatalog();};
 
 // Optional visual comparison; no persisted reference or scores, no image upload.
 function resetVisual(){catalogPage=0;visualEpoch++;visualContext=null;visualScores=new Map();renderCatalog();}

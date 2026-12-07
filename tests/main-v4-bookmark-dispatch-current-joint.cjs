@@ -281,3 +281,22 @@ function exerciseResourceContainers(src){
  console.log('PASS resource container evidence: PPTX directory/MP4 boxes, invalid/macro/truncated rejection; not full parsing');
 }
 exerciseResourceContainers(fs.readFileSync(path.join(__dirname,'..','background.js'),'utf8'));
+
+
+async function exercisePublisherDownload(src,html){
+ const A=require('node:assert/strict'),Q=require('../gallery-quality.js'),start=src.indexOf('function verifiedPublisherDownloadCandidate('),end=src.indexOf('function appendPublisherDownload(',start);
+ const api=new Function(src.slice(start,end)+'\nreturn {verifiedPublisherDownloadCandidate,readVerifiedPublisherDownload};')();
+ const page='https://example.com/project',url='https://example.com/design.png',sha256='a'.repeat(64);
+ const evidence={sourcePage:page,url,state:'publisher-declaration-byte-matched',authorityVerified:false,originalVerified:false,reads:2,width:2000,height:2000,sha256},source={url:page,publisherImage:evidence};
+ const blob={size:42},fresh={finalUrl:url,width:2000,height:2000,sha256,blob,byteLength:42,mimeType:'image/png'};
+ const deps={quality:Q,load:async(u,opts)=>{A.equal(u,url);A.deepEqual(opts,{digest:true,retainBlob:true});return fresh;},current:async()=>true,permitted:async()=>true};
+ A.equal(api.verifiedPublisherDownloadCandidate(source,Q),evidence);
+ A.equal((await api.readVerifiedPublisherDownload(source,deps)).blob,blob);
+ for(const patch of [{originalVerified:true},{authorityVerified:true},{reads:1},{url:'https://other.example/design.png'},{sourcePage:'https://example.com/another'}])A.equal(api.verifiedPublisherDownloadCandidate({...source,publisherImage:{...evidence,...patch}},Q),null);
+ for(const patch of [{width:1999},{sha256:'b'.repeat(64)},{finalUrl:'https://example.com/other.png'},{byteLength:1},{mimeType:'text/html'}])await A.rejects(api.readVerifiedPublisherDownload(source,{...deps,load:async()=>({...fresh,...patch})}));
+ let n=0;await A.rejects(api.readVerifiedPublisherDownload(source,{...deps,current:async()=>++n===1}));
+ await A.rejects(api.readVerifiedPublisherDownload(source,{...deps,permitted:async()=>false,load:async()=>{throw Error('must not load');}}));
+ A.ok(html.indexOf('src="../gallery-pixels-v3.js"')>=0&&html.indexOf('src="../gallery-pixels-v3.js"')<html.indexOf('src="../gallery-hd-background.js"'));
+ console.log('PASS publisher download exact digest/dimensions/source context and hub raster dependency');
+}
+exercisePublisherDownload(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),fs.readFileSync(path.join(__dirname,'..','resource/hub.html'),'utf8')).catch(e=>{console.error(e);process.exitCode=1});
