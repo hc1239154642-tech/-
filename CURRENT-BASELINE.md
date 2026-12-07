@@ -9,3 +9,5 @@
 ## 历史资料
 
 [历史过程资料索引](docs/legacy/README.md)；[旧基线完整过程记录（原始字节）](https://github.com/hc1239154642-tech/-/blob/fbc965ad19035f0da3fbe9c0285ec309e5fbde54/CURRENT-BASELINE.md)。历史过程不作为现行执行队列。
+
+- 清理检查点 `fb5dd9cfeac0a1c1b1d983c0c32f0d3643aa7cdd`：[Run47828391535](https://github.com/hc1239154642-tech/-/actions/runs/47828391535) CJS 323/324，无缺失；旧权限断言及共享回执 pin 已在后续提交修正。新 CI 必须实时读取，不能继承旧结果。

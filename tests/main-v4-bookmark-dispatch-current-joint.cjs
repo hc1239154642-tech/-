@@ -252,7 +252,7 @@ async function exercisePdfDownload(src,hub){
  const result=await f.api.downloadResourcePdf(url);A.equal(result.queued,1);A.equal(result.auditConfirmed,true);A.equal(f.calls[0].filename,'镜搜资源/design.pdf');A.ok(f.calls[0].url.startsWith('data:application/pdf;base64,'));A.equal(f.audit.at(-1).status,'completed');
  for(const mode of ['html','bad-header','redirect','large','revoked','partial']){f=fixture(mode);await A.rejects(f.api.downloadResourcePdf(url));A.equal(f.calls.length,0);}
  f=fixture('audit-failure');const partial=await f.api.downloadResourcePdf(url);A.equal(partial.queued,1);A.equal(partial.auditConfirmed,false);A.equal(f.calls.length,1);
- const candidate=new Function('ResourceBookmarkDispatch',hub.slice(hub.indexOf('function resourcePdfDownloadCandidate('),hub.indexOf('async function submitResourcePdfDownload('))+'\nreturn resourcePdfDownloadCandidate;')(D);
+ const candidate=new Function('ResourceBookmarkDispatch',hub.slice(hub.indexOf('function resourceFileDownloadCandidates('),hub.indexOf('async function submitResourcePdfDownload('))+'\nreturn item=>resourceFileDownloadCandidates(item).find(x=>x.ext===\'pdf\')?.url||null;')(D);
  A.equal(candidate({sources:[{url}],cover:'https://example.com/a.jpg'}),url);A.equal(candidate({sources:[{url:'https://example.com/view'}],cover:url}),null);
  console.log('PASS bounded PDF submission: URL, header, MIME, size, redirect, revocation, receipt/audit and non-cover source');
 }
@@ -304,15 +304,15 @@ exercisePublisherDownload(fs.readFileSync(path.join(__dirname,'..','resource/hub
 
 async function exerciseMultiSourceDownload(src,D,A){
  const image=new Function('ResourceBookmarkDispatch',src.slice(src.indexOf('function resourceImageDownloadCandidate('),src.indexOf('async function submitResourceImageDownload('))+'\nreturn resourceImageDownloadCandidate;')(D);
- const start=src.indexOf('function resourcePdfDownloadCandidate('),end=src.indexOf('function appendResourceFileDownloads(',start);
+ const start=src.indexOf('function resourceFileDownloadCandidates('),end=src.indexOf('function appendResourceFileDownloads(',start);
  let allowed=true,sent=[];
- const api=new Function('ResourceBookmarkDispatch','chrome','status',src.slice(start,end)+'\nreturn {resourceFileDownloadCandidates,resourcePdfDownloadCandidate,resourceDownloadCurrent,submitResourcePdfDownload};')(D,{
+ const api=new Function('ResourceBookmarkDispatch','chrome','status',src.slice(start,end)+'\nreturn {resourceFileDownloadCandidates,resourceDownloadCurrent,submitResourcePdfDownload};')(D,{
   permissions:{request:async()=>true,contains:async()=>allowed},runtime:{sendMessage:async msg=>{sent.push(msg);return {ok:true,queued:1,auditConfirmed:true};}}
  },()=>{});
  const pdf='https://example.org/a.pdf',ppt='https://example.net/b.pptx',mp4='https://example.org/c.mp4';
  const item={type:'paper',cover:'https://example.net/cover.png',sources:[{url:'https://example.org/article',site:'A'},{url:pdf,site:'A'},{url:ppt,site:'B'},{url:pdf,site:'A duplicate'},{url:mp4,site:'A'},{url:'https://localhost/x.pdf'},{url:'http://example.org/a.pdf'},{url:'https://example.org/a.pdf#page=2'}]};
  A.deepEqual(api.resourceFileDownloadCandidates(item).map(x=>x.url),[pdf,ppt,mp4]);
- A.equal(api.resourcePdfDownloadCandidate(item),pdf);
+ A.equal(api.resourceFileDownloadCandidates(item).find(x=>x.ext==='pdf')?.url,pdf);
  A.equal(image(item),null);
  A.equal(image({...item,cover:'https://example.org/cover.png'}).source,item.sources[0].url);
  A.equal(image({type:'image',cover:'https://other.example/cover.png',sources:[{url:'https://example.org/first'},{url:'https://example.org/direct.jpg'}]}).url,'https://example.org/direct.jpg');

@@ -20,7 +20,7 @@ with sync_playwright() as p:
     print('PASS actual PNG fetch, bounded preflight, OffscreenCanvas and feature comparison')
     assert page.evaluate("async()=>{try{await JingSouHDBackground.descriptor('https://cdn.example/bad.png');return false}catch{return true}}")
     print('PASS malformed raster rejected before decode')
-    src=(root/'gallery.js').read_text();page.add_script_tag(content=src[src.index('function showLocalHdBatch('):src.index('function searchLocalHdSelected(')])
+    src=(root/'gallery.js').read_text();page.add_script_tag(content=src[src.index('function showLocalHdBatch('):src.index('let feedbackDraft=null;')])
     page.evaluate('''()=>{window.localHdBusy=window.pixelBusy=window.highResolutionVerificationRunning=window.highResolutionCardVerificationRunning=window.visualAnalysisInProgress=false;window.imageOrigin=u=>new URL(u).origin+'/*';window.confirm=()=>true;window.state={taskId:'T',taskCreatedAt:1,running:false,images:[1,2].map(i=>({resultId:'r'+i,engineId:'e',url:'https://cdn.example/p.png',originalUrl:'https://cdn.example/full.png',sourcePage:'https://site.example/'+i}))};window.sent=[];window.grants=[];window.chrome={permissions:{request:async x=>{grants.push(x);return true}},runtime:{sendMessage:async x=>{sent.push(x);return {ok:true,job:{status:'active',complete:0,failed:0,changed:0,pending:2}}}}};showLocalHdBatch(state.images);}''')
     page.get_by_role('button',name='后台续核本页（关闭后继续）').click();page.wait_for_function('!localHdBusy&&sent.length===1')
     assert page.evaluate("sent[0].type==='hdBackgroundStart'&&sent[0].rows.length===2&&sent[0].rows.every(r=>r.urls.length===1)&&grants.length===1")

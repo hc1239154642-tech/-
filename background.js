@@ -5413,57 +5413,6 @@ async function extractPageImages(targetTab = null) {
   return { count: result?.length || 0 };
 }
 
-function normalizedImageUrl(value) {
-  if (!value) return "";
-  if (value.startsWith("data:")) return value.slice(0, 96);
-  try {
-    const url = new URL(value);
-    if (url.pathname === "/_next/image" && url.searchParams.get("url"))
-      return normalizedImageUrl(new URL(url.searchParams.get("url"),url.href).href);
-    // Signed CDN URLs can differ by authorization token and must not be
-    // collapsed by removing q, width, or other signature-relevant parameters.
-    const signed = [...url.searchParams.keys()].some(k=>
-      /(?:signature|sig|token|expires|expire|policy|key-pair-id|x-amz-|x-goog-|auth)/i.test(k));
-    url.hash = "";
-    for(const key of ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"]) url.searchParams.delete(key);
-    if (!signed) {
-      for(const key of ["w","h","width","height","size","quality","q","format","fm","fit","crop","auto","dpr"])
-        url.searchParams.delete(key);
-      url.pathname = url.pathname
-        .replace(/(?:-|_)\d{2,5}x\d{2,5}(?=\.[a-z0-9]{2,5}$)/i,"")
-        .replace(/^\/(?:75x75_RS|136x136|236x|474x|564x|736x)\//,"/originals/");
-    }
-    return url.href;
-  } catch { return value; }
-}
-
-function imageFeatureKey(image) {
-  // Do not merge equal filenames from unrelated hosts.
-  const source = normalizedImageUrl(image.originalUrl || image.url);
-  try {
-    const parsed = new URL(source);
-    // Signed links cannot be safely coalesced by weak filename heuristics.
-    if ([...parsed.searchParams.keys()].some(key=>/(?:signature|sig|token|expires|expire|policy|key-pair-id|x-amz-|x-goog-|auth)/i.test(key))) return "";
-    const filename = decodeURIComponent(parsed.pathname.split("/").pop() || "").toLowerCase();
-    const base = filename.replace(/(?:-|_)\d{2,5}x\d{2,5}(?=\.)/g, "");
-    if (base.length < 10) return "";
-    const ratio = image.width && image.height ? Math.round(image.width / image.height * 100) : 0;
-    let page = "";
-    try { page = image.sourcePage ? new URL(image.sourcePage).hostname : ""; } catch {}
-    return [parsed.hostname, base, ratio, page].join("|");
-  } catch { return ""; }
-}
-
-function imageQualityScore(image) {
-  const width = Number(image.width) || 0, height = Number(image.height) || 0;
-  const original = String(image.originalUrl || "");
-  let score = width * height;
-  if (original && original !== image.url) score += 1000000;
-  if (/original|full|large|master|raw/i.test(original)) score += 500000;
-  if (/thumb|small|resize|thumbnail/i.test(original)) score -= 300000;
-  return score;
-}
-
 function imageVariants(image) {
   const variants = new Map();
   const add = (item) => {
@@ -5538,45 +5487,6 @@ function applyContinuationProvenance(map, updates, engineId){
     changed++;
   }
   return changed;
-}
-
-function mergeImageIntoMap(map, image) {
-  if (!image?.url && !image?.originalUrl) return false;
-  const normalized = normalizedImageUrl(image.originalUrl || image.url);
-  if (!normalized) return false;
-  const feature = imageFeatureKey(image);
-  let existingKey = map.has(normalized) ? normalized : "";
-  if (!existingKey && feature) for (const [key, item] of map) {
-    if (imageFeatureKey(item) === feature) { existingKey = key; break; }
-  }
-  const sources = new Set([...(image.sourceEngines || []), image.sourceEngine].filter(Boolean));
-  if (!existingKey) {
-    const validPages=imageSourcePages(image);
-    map.set(normalized, {...image, sourcePage:validPages[0]||"", sourcePages:validPages, sourceEngines:[...sources], variants:imageVariants(image)});
-    return true;
-  }
-  const existing = map.get(existingKey);
-  for (const source of existing.sourceEngines || [existing.sourceEngine]) if (source) sources.add(source);
-  const better = imageQualityScore(image) > imageQualityScore(existing) ? image : existing;
-  const all = imageVariants({...existing,variants:[...imageVariants(existing),...imageVariants(image)]});
-  // Candidate original dimensions are unknown unless explicitly confirmed.
-  // Do not assign preview width/height to the original file.
-  const originalCandidates=[image,existing].filter(item=>item?.originalUrl);
-  const verifiedOriginal=originalCandidates
-    .filter(item=>item.originalVerified===true && Number(item.originalWidth)>0 && Number(item.originalHeight)>0)
-    .sort((a,b)=>(b.originalWidth*b.originalHeight)-(a.originalWidth*a.originalHeight))[0];
-  const primaryOriginal=(verifiedOriginal||originalCandidates.sort((a,b)=>imageQualityScore(b)-imageQualityScore(a))[0])?.originalUrl;
-  const sourcePages = [...new Set([...imageSourcePages(existing),...imageSourcePages(image)])];
-  const sourcePage = sourcePages.includes(better.sourcePage)
-    ? better.sourcePage : sourcePages[0] || "";
-  map.set(existingKey, {
-    ...better,originalUrl:primaryOriginal || better.originalUrl || better.url,
-    sourcePage,sourcePages,
-    originalWidth:verifiedOriginal?.originalWidth||0, originalHeight:verifiedOriginal?.originalHeight||0,
-    originalVerified:Boolean(verifiedOriginal),
-    sourceEngines:[...sources],sourceEngine:[...sources].join("、"),variants:all
-  });
-  return false;
 }
 
 // Persistent, privacy-minimized download state. Chrome's download event is the

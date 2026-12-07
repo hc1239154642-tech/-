@@ -1,7 +1,7 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const retired=['escapeHtml','siteIconPath','galleryEngineIcon','collectorDelay','isTrustedUploadEngine','handoffTrustedUpload','waitForDownload','openVisualUploadPicker','setTrustedFileInput'];
+const retired=['escapeHtml','siteIconPath','galleryEngineIcon','collectorDelay','isTrustedUploadEngine','handoffTrustedUpload','waitForDownload','openVisualUploadPicker','setTrustedFileInput','normalizedImageUrl','imageFeatureKey','imageQualityScore','mergeImageIntoMap','searchLocalHdSelected','updateSummary','resourcePdfDownloadCandidate'];
 const files=cp.execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(p=>/\.(?:js|html)$/.test(p)&&!/^(?:docs|tests|tools|vendor|\.github)\//.test(p));
 A.ok(files.includes('background.js')&&files.includes('popup.js')&&files.includes('options.js')&&files.includes('gallery.js'));
 for(const p of files)for(const name of retired)A.doesNotMatch(read(p),new RegExp('\\b'+name+'\\b'),p+' retains retired helper '+name);
@@ -13,11 +13,15 @@ for(const p of files) A.doesNotMatch(read(p),/chrome\.debugger\b|DOM\.setFileInp
 const manifest=JSON.parse(read('manifest.json'));
 A.ok(![...manifest.permissions,...(manifest.optional_permissions||[])].includes('debugger'),'retired permission remains');
 A.match(bg,/function executePageScript\(/);
+A.match(bg,/function appendUnmergedResult\(/);
+A.match(bg,/function applyContinuationProvenance\(/);
+A.match(gallery,/function showLocalHdBatch\(/);
+A.match(read('resource/hub.js'),/function resourceFileDownloadCandidates\(/);
 A.match(bg,/waitForProviderReadiness/);
 A.match(gallery,/function refreshGalleryTextFilterState\(/);
 A.match(options,/function makeSiteIcon\(/);
 A.match(options,/jingsouEngineIcon\(engine\)/);
-console.log('PASS nine unused helpers retired; all tracked product JS/HTML references and supported successors checked');
+console.log('PASS sixteen unused helpers retired; all tracked product JS/HTML references and supported successors checked');
 
 // Archived reports are immutable ancestor files, not deleted Git history.
 const archiveBase='fbc965ad19035f0da3fbe9c0285ec309e5fbde54';

@@ -624,9 +624,6 @@ function appendPublisherDownload(actions,source,context){
  };
  actions.append(button);
 }
-function resourcePdfDownloadCandidate(item){
- return resourceFileDownloadCandidates(item).find(x=>x.ext==='pdf')?.url||null;
-}
 function resourceFileDownloadCandidates(item){
  const sources=Array.isArray(item.sources)?item.sources:[item],seen=new Set(),out=[];
  for(const source of sources){

@@ -2791,12 +2791,6 @@ function showLocalHdBatch(images,initialPage=0,priorPlan=null){
  download.onclick=async()=>{if(localHdBusy||!allowed()||verifiedPage!==page||!approved.length)return;if(!confirm('提交 '+approved.length+' 个较大且近似的候选下载？下载时地址可能变化，须自行确认使用权；不会替换图库原图。'))return;localHdBusy=true;download.disabled=true;try{const latest=await JingSouGalleryQuality.readGalleryEvidence(chrome.storage.local,navigator.locks,{taskId,createdAt:taskGeneration,current:allowed});if(!latest||!allowed())throw Error('图库任务已变化，未提交下载');const index=JingSouHDRules.candidateIndex(latest.images),localIndex=JingSouHDRules.candidateIndex(state.images);const fresh=approved.filter(x=>{const actual=JingSouGalleryQuality.currentComparisonCard(latest.images,x.id,x.identity),local=JingSouGalleryQuality.currentComparisonCard(state.images,x.id,x.identity);if(!actual||!local)return false;const diskPlan=index.forImage(actual).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url)),localPlan=localIndex.forImage(local).filter(row=>JingSouGalleryQuality.publicHttpsUrl(row.url));return JSON.stringify(diskPlan.map(row=>row.url))===JSON.stringify(x.plan)&&JSON.stringify(localPlan.map(row=>row.url))===JSON.stringify(x.plan)&&(!taskId||JingSouGalleryQuality.batchComparisonMatches(actual,diskPlan,{taskId,createdAt:taskGeneration},x.receipt));});const entries=[...new Map(fresh.map(x=>[x.url,x])).values()].map(x=>({...x.image,downloadUrl:x.url,taskId,requestedQuality:'local-hd-similar-candidate',originalVerified:false,verifiedOriginalUrl:'',originalLinkStatus:'candidate',originalWidth:0,originalHeight:0,width:x.width,height:x.height}));if(!entries.length){report.textContent='候选或图库已变化，请重新核验；未提交下载';return;}if(!allowed())throw Error('图库任务已变化，未提交下载');const response=await chrome.runtime.sendMessage({type:'downloadImages',images:entries});report.textContent=`浏览器接收 ${response?.queued||0}，失败 ${response?.failed||0}，按原下载台账去重跳过 ${response?.skippedDuplicates||0}；完成情况查看下载记录。`;if(!response?.ok)report.textContent+=' 提交未确认。';}catch(e){report.textContent='下载提交未确认：'+e.message;}finally{localHdBusy=false;}};
  prev.onclick=()=>{if(localHdBusy||!sameGeneration()||page===0)return;page--;invalidate();draw();};next.onclick=()=>{if(localHdBusy||!sameGeneration()||(page+1)*20>=images.length)return;page++;invalidate();draw();};close.onclick=()=>{if(localHdBusy){stopped=true;return;}dialog.close();dialog.remove();};dialog.addEventListener('cancel',event=>{if(localHdBusy){event.preventDefault();stopped=true;}else dialog.remove();});document.body.append(dialog);draw();dialog.showModal();
 }
-function searchLocalHdSelected() {
-  const image = getChosenMaxUrlImage();
-  if (!image) return alert("请只选中一张结果图片，再使用本地大图候选");
-  return openCardHd(image);
-}
-
 let feedbackDraft=null;
 function clearSearchFeedback(){
  feedbackDraft=null;$("#searchFeedbackIntent").replaceChildren();$("#applySearchFeedback").disabled=true;
@@ -2930,13 +2924,6 @@ async function sendToKeywordSearch() {
   }catch(error){
     $("#summary").textContent="关键词二搜无法读取参考图片："+String(error?.message||error);
   }
-}
-
-function updateSummary() {
-  const progress = Object.values(state.engineStatuses);
-  const finished = progress.filter((item) => isTerminalEngineStatus(item.status)).length;
-  $("#summary").textContent = state.running ? `正在搜索 ${finished}/${progress.length} 个网站 · 已实时采集 ${state.images.length} 张` : `找到 ${state.visible.length} 张图片 · 共采集 ${state.images.length} 张`;
-  updateSelectionBar();
 }
 
 function startSlideshow() {
