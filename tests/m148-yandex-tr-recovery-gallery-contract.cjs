@@ -82,3 +82,42 @@ function queuedReadyFixture(tab,mode='stable'){
  A.equal(f.stats().reads,0);
  console.log('PASS Yandex TR queued readiness: exact input and same top document double read; invalid input/URL/frame/document and other loading providers remain blocked');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exerciseTrObservedCards(src){
+ const begin=src.indexOf('func: async (engineId, engineName, rule, shouldPrimeScroll) => {',src.indexOf('async function collectImagesFromTab('));
+ const end=src.indexOf('\n  }}));',begin);
+ A.ok(begin>=0&&end>begin);
+ const body=src.slice(begin+'func: '.length,end)+'\n}';
+ const ref='https://avatars.mds.yandex.net/get-images-cbir/9428869/fixture/orig',id='9428869/fixture';
+ const page=new URL('https://yandex.com.tr/gorsel/search?rpt=imageview&url='+encodeURIComponent(ref)+'&cbir_id='+encodeURIComponent(id)+'&tabInt=1');
+ const original='https://i.pinimg.com/736x/89/9a/13/fixture.jpg',preview='https://avatars.mds.yandex.net/i?id=fixture-images-thumbs&n=13';
+ function card(overrides={}){
+  const q=new URLSearchParams({rpt:'imageview',url:ref,cbir_id:id,cbir_page:'similar',img_url:original,...overrides});
+  return {getAttribute:k=>k==='href'?'/gorsel/search?'+q:'',querySelector:()=>({getAttribute:k=>k==='aria-label'?'Twin tower':''})};
+ }
+ const doc=(cards,sites=[])=>({querySelectorAll:s=>s==='a.CbirSimilarList-ThumbImage[href]'?cards:s==='.CbirSites-ItemTitle a[href]'?sites:[]});
+ const exec=(loc,cards,sites=[])=>new Function('location','document','getComputedStyle','URL','URLSearchParams','return ('+body+')')(loc,doc(cards,sites),()=>({backgroundImage:'url("'+preview+'")'}),URL,URLSearchParams)('yandex-tr','TR',{parser:'yandex'},false);
+ const rows=await exec(page,[card()]);
+ A.equal(rows.length,1);A.equal(rows[0].originalCandidateUrl,original);A.equal(rows[0].url,preview);A.equal(rows[0].sourcePage,'');A.equal(rows[0].width,0);A.equal(rows[0].height,0);
+ for(const bad of [{cbir_id:'foreign'},{url:'https://other.example/ref.jpg'},{img_url:ref},{img_url:'javascript:alert(1)'},{cbir_page:'other'}])A.deepEqual(await exec(page,[card(bad)]),[]);
+ A.equal((await exec(page,[card(),card()])).length,1);
+ A.deepEqual(await exec(new URL('https://yandex.com.tr/gorsel/search?rpt=imageview'),[card()]),[]);
+ A.deepEqual(await exec(page,[],[{closest:()=>null}]),[]);
+ const ambiguous=card();ambiguous.getAttribute=()=>'/gorsel/search?'+new URLSearchParams({rpt:'imageview',url:ref,cbir_id:id,cbir_page:'similar',img_url:original})+'&img_url='+encodeURIComponent(ref);
+ A.deepEqual(await exec(page,[ambiguous]),[]);
+ // Known-source positive fixture and ambiguous source rejection. The wrapper
+ // class is a conservative hypothesis, not an observed live DOM claim.
+ const img={currentSrc:preview,naturalWidth:296,naturalHeight:180,alt:'site',getAttribute:()=>null,closest:()=>null};
+ const thumb={getAttribute:k=>k==='href'?original:'',querySelector:s=>s==='img.Thumb-Image'?img:{textContent:'1024×1024'}};
+ const title={href:'https://shedevrum.ai/en/profile/fixture/',textContent:'profile'};
+ let links=[thumb];
+ title.closest=()=>({querySelectorAll:s=>s==='a.Thumb[href]'?links:[title]});
+ const siteRows=await exec(page,[],[title]);A.equal(siteRows.length,1);A.equal(siteRows[0].sourcePage,title.href);A.equal(siteRows[0].originalCandidateUrl,original);A.equal(siteRows[0].width,296);A.equal(siteRows[0].height,180);
+ links=[thumb,thumb];A.deepEqual(await exec(page,[],[title]),[]);
+ console.log('PASS observed TR cards: original vs reference, CSS preview, task identity, duplicate and landing rejection, explicit source identity');
+}
+exerciseTrObservedCards(bg).catch(e=>{console.error(e);process.exitCode=1});
+const trAdmission=new Function('URL',bg.slice(bg.indexOf('function allowedRegionalEntry('),bg.indexOf('async function resolveQueuedEntry('))+bg.slice(bg.indexOf('function isYandexTrUploadRoute('),bg.indexOf('function directUploadSelector('))+'\nreturn allowedRegionalEntry;')(URL);
+for(const [url,want] of [['https://yandex.com.tr/',true],['https://yandex.com.tr/gorsel/search?rpt=imageview',true],['https://yandex.kz/',false],['https://yandex.com.tr/gorsel/search?rpt=imageview&cbir_id=x',false],['https://yandex.com.tr/gorsel/search?rpt=imageview&rpt=imageview',false],['https://yandex.com.tr/#foo',false]])A.equal(trAdmission({id:'yandex-tr',category:'reverse'},url),want);
+console.log('PASS TR upload market and landing route identity');

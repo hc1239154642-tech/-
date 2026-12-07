@@ -675,7 +675,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'd6bf5ff57b7b83d459f253bf2424bb2b727a113b'),
+        'after': ('100644', '193b549694c5a1e815ae2477881d6e6010b7b38b'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -741,9 +741,9 @@ AUTHORIZED = {
     },
     'tests/m148-yandex-tr-recovery-gallery-contract.cjs': {
         'before': ('100644', '9241e28972230ed48426e1e9d948ea09272f74ec'),
-        'after': ('100644', 'df6102fa1e4d0103cf7bbb284356566ab6f47615'),
+        'after': ('100644', '82f1f0589ee53fe1cfc9f4a6551e58694c571424'),
         'test': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs',
-        'test_blob': ('100644', 'df6102fa1e4d0103cf7bbb284356566ab6f47615'),
+        'test_blob': ('100644', '82f1f0589ee53fe1cfc9f4a6551e58694c571424'),
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),

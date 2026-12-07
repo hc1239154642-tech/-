@@ -481,7 +481,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
   if(lockedEntry&&tab.url!==lockedEntry)throw Error("UPLOAD_TARGET_CHANGED");
   const current = new URL(tab.url);
   const expected = new URL(uploadHome(engine));
-  if((/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
+  if((/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id)||engine.id==="yandex-kz"||engine.id==="yandex-tr")&&!allowedRegionalEntry(engine,current.href))throw Error("UPLOAD_TARGET_HOST_MISMATCH");
   const knownRedirect = /^bing-visual(?:-(?:us|uk|de|fr|jp|ca|au|hk))?$/.test(engine.id)&&allowedRegionalEntry(engine,current.href) || engine.id==="sogou-visual"&&["pic.sogou.com","image.sogou.com"].includes(current.hostname)||engine.id.startsWith("yandex") && isYandexSearchHost(current.hostname) ||
     /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id) && current.protocol==="https:" && allowedRegionalEntry(engine,current.href) ||
     engine.id === "lenso" && /^(?:www\.)?lenso\.ai$/.test(current.hostname) ||
@@ -2022,6 +2022,7 @@ function allowedRegionalEntry(engine,url){
       return [...u.searchParams.keys()].every(k=>keys.includes(k))&&[...home.searchParams.keys()].every(k=>keys.includes(k))&&keys.every(k=>u.searchParams.getAll(k).length<=1&&home.searchParams.getAll(k).length<=1&&u.searchParams.get(k)===home.searchParams.get(k));
     }
     if(/^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine.id))return /^(?:in|www|uk|de|fr|jp)\.pinterest\.com$/.test(u.hostname)&&/^\/(?:[a-z]{2}\/)?lens-search\/?$/.test(u.pathname)&&!u.search;
+    if(engine.id==="yandex-tr"&&engine.category==="reverse")return !u.hash&&["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)&&(["/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>["source","from"].includes(k))||isYandexTrUploadRoute(engine,u.href));
     if(engine.id==="yandex-kz")return u.hostname==="yandex.kz"&&["/","/images","/images/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from");
     if(engine.category==="reverse"&&/^yandex(?:-(?:ru|tr|kz|by|uz|az|ge|md|am))?$/.test(engine.id)&&isYandexSearchHost(u.hostname))return ["/","/images","/images/","/gorsel","/gorsel/"].includes(u.pathname)&&[...u.searchParams.keys()].every(k=>k==="source"||k==="from")||(["/images/search","/gorsel/search"].includes(u.pathname)&&u.searchParams.get("rpt")==="imageview"&&[...u.searchParams.keys()].every(k=>k==="rpt"));
   }catch{}return false;
@@ -4532,6 +4533,58 @@ async function collectImagesFromTab(tabId, engine, {primeScroll=true,expectedUrl
         sourceText:[...new Set([existing.sourceText,candidate.sourceText].filter(Boolean))].join(" ").slice(0,1200)
       });
     };
+    // HOST-002-B: observed Turkish CBIR cards store the result image in
+    // img_url; url is the uploaded reference, never a collected result.
+    if(engineId==="yandex-tr"&&["yandex.com.tr","www.yandex.com.tr"].includes(location.hostname)&&location.pathname==="/gorsel/search"){
+      const page=new URL(location.href),params=page.searchParams;
+      const reference=canonical(imageUrl(params.get("url"))),cbir=params.get("cbir_id")||"";
+      if(params.get("rpt")==="imageview"&&!cbir&&!reference){
+        if(shouldPrimeScroll)window.scrollTo({top:0,behavior:"instant"});
+        return [];
+      }
+      const cards=[...document.querySelectorAll("a.CbirSimilarList-ThumbImage[href]")];
+      const sites=[...document.querySelectorAll(".CbirSites-ItemTitle a[href]")];
+      if(cards.length||sites.length){
+        const validResult=raw=>{
+          const u=imageUrl(raw);
+          if(!u||!/^https?:\/\//i.test(u)||canonical(u)===reference)return "";
+          try{const parsed=new URL(u);if(parsed.origin===page.origin&&parsed.pathname==="/gorsel/search")return "";return u;}catch{return "";}
+        };
+        const validContext=page.protocol==="https:"&&!page.username&&!page.password&&!page.port&&params.getAll("rpt").length===1&&params.get("rpt")==="imageview"&&params.getAll("cbir_id").length===1&&cbir&&params.getAll("url").length===1&&reference;
+        if(validContext){
+          for(const card of cards.slice(0,1000)){
+            try{
+              const link=new URL(card.getAttribute("href"),page.href),q=link.searchParams;
+              if(link.origin!==page.origin||link.pathname!==page.pathname||link.username||link.password||
+                q.getAll("cbir_id").length!==1||q.get("cbir_id")!==cbir||
+                q.getAll("url").length!==1||canonical(imageUrl(q.get("url")))!==reference||
+                q.getAll("img_url").length!==1||q.getAll("rpt").length!==1||q.get("rpt")!=="imageview"||
+                q.getAll("cbir_page").length!==1||q.get("cbir_page")!=="similar")continue;
+              const original=validResult(q.get("img_url"));if(!original)continue;
+              const thumb=card.querySelector(".Thumb-Image");
+              const css=thumb?getComputedStyle(thumb).backgroundImage:"";
+              const preview=validResult(css.match(/url\(["']?([^"')]+)["']?\)/i)?.[1]||"");
+              add(preview||original,original,"",thumb?.getAttribute("aria-label")||"",0,0);
+            }catch{}
+          }
+          // Do not associate a title with an adjacent image by DOM order.
+          // Explicit same-item container required; the real container still
+          // needs host verification.
+          for(const title of sites.slice(0,300)){
+            const item=title.closest(".CbirSites-Item");if(!item||item.querySelectorAll(".CbirSites-ItemTitle a[href]").length!==1)continue;
+            const links=[...item.querySelectorAll("a.Thumb[href]")].filter(a=>a.querySelector("img.Thumb-Image")&&a.querySelector(".Thumb-Mark"));
+            if(links.length!==1)continue;
+            const link=links[0],img=link.querySelector("img.Thumb-Image"),original=validResult(link.getAttribute("href"));
+            const preview=validResult(img.currentSrc||img.getAttribute("src"));if(!original||!preview)continue;
+            const source=publisherPageUrl(title.href);
+            if(!source||canonical(source)===canonical(original)||canonical(source)===canonical(preview))continue;
+            add(preview,original,source,img.alt||title.textContent||"",img.naturalWidth||0,img.naturalHeight||0,link.querySelector(".Thumb-Mark")?.textContent||"",img);
+          }
+        }
+        if(shouldPrimeScroll)window.scrollTo({top:0,behavior:"instant"});
+        return [...found.values()];
+      }
+    }
     // Pinterest Lens: capture only real Pin-linked result cards. The upload
     // preview and generic site thumbnails cannot be counted as reverse results.
     const pinKeywordRoute=rule.parser==="pinterest-keyword"&&/^\/(?:[a-z]{2}\/)?search\/pins(?:\/|$)/i.test(location.pathname)&&Boolean(new URLSearchParams(location.search).get("q"));
