@@ -1957,16 +1957,22 @@ async function inspectYandexTrLanding(tabId,isCurrent){
   if(u.protocol!=="https:"||!["yandex.com.tr","www.yandex.com.tr"].includes(u.hostname)||
     u.pathname!=="/gorsel/search"||u.searchParams.get("rpt")!=="imageview"||
     JingSouResultReadiness.resultRoute("yandex-tr",tab.url))return null;
-  const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
+  if(tab.pendingUrl||tab.status!=="complete")return null;
+  const rows=await chrome.scripting.executeScript({target:{tabId,frameIds:[0]},func:()=>{
     const svg=document.querySelector("svg.CbirLandingPage-Image");
     const text=(document.body?.innerText||"").slice(0,12000);
     const visible=svg&&svg.getBoundingClientRect().width>0&&svg.getBoundingClientRect().height>0&&getComputedStyle(svg).visibility!=="hidden"&&getComputedStyle(svg).display!=="none";
     const busy=Boolean(document.querySelector('[aria-busy="true"],[role="progressbar"]'))||/yükleniyor|yükleme devam ediyor|uploading|正在上传|正在上傳/i.test(text);
     const blocked=Boolean(document.querySelector('iframe[src*="captcha"],input[type="password"],[id*="captcha" i]'))||/captcha|verify you are human|access denied|robot olmadığınızı|insan olduğunuzu|人机验证/i.test(text);
     return {landing:Boolean(visible),busy,blocked,complete:document.readyState==="complete"};
-  }}).catch(()=>[{}]);
-  if(!await isCurrent()||(await requireCollectorTab(tabId)).url!==tab.url)throw Error("RESULT_CONTEXT_CHANGED");
-  return result?.landing&&result.complete&&!result.busy&&!result.blocked?tab.url:null;
+  }}).catch(()=>[]);
+  const row=Array.isArray(rows)&&rows.length===1?rows[0]:null,result=row?.result;
+  if(!await isCurrent())throw Error("TASK_CHANGED");
+  if(!result?.landing||!result.complete||result.busy||result.blocked||row.frameId!==0||typeof row.documentId!=="string"||!row.documentId)return null;
+  const documentId=await bindSearchPage(tabId,tab.url,row.documentId);
+  const after=await requireCollectorTab(tabId);
+  if(!await isCurrent()||after.url!==tab.url||after.pendingUrl||after.status!=="complete"||documentId!==row.documentId)throw Error("RESULT_CONTEXT_CHANGED");
+  return {url:tab.url,documentId};
 }
 async function readinessWithYandexTrRetry(tabId,engine,ctx,{taskId,value,isCurrent,withFocus=fn=>fn()}){
   let session=ctx.session;
@@ -1993,30 +1999,32 @@ async function readinessWithYandexTrRetry(tabId,engine,ctx,{taskId,value,isCurre
     const first=await inspectStableLanding();
     if(!first){if(await lateRoute())return resumeLate();throw error;}
     await new Promise(resolve=>setTimeout(resolve,1200));
-    if(await inspectStableLanding()!==first){if(await lateRoute())return resumeLate();throw error;}
+    const sameLanding=(candidate)=>candidate?.url===first.url&&candidate?.documentId===first.documentId&&typeof first.documentId==="string"&&!!first.documentId;
+    if(!sameLanding(await inspectStableLanding())){if(await lateRoute())return resumeLate();throw error;}
     retried=true;
     ctx.onEvidence?.("YANDEX_TR_REUPLOAD_STARTED",{});
     try{
       // Exactly one extra actual handoff, no nested pre-handoff retry.
       const next=await queueSearchUpload(()=>withFocus(async()=>{
         if(await lateRoute())return null;
-        if(await inspectStableLanding()!==first){if(await lateRoute())return null;throw Error("RESULT_CONTEXT_CHANGED");}
+        if(!sameLanding(await inspectStableLanding())){if(await lateRoute())return null;throw Error("RESULT_CONTEXT_CHANGED");}
         let replacement;
         try{
-          await assertUploadTarget(tabId,first,isCurrent);
-          replacement=await createUploadResultSession(taskId,tabId,engine,first,isCurrent);
+          await assertUploadTarget(tabId,first.url,isCurrent);
+          replacement=await createUploadResultSession(taskId,tabId,engine,first.url,isCurrent);
         }catch(e){
           if(/UPLOAD_TARGET_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(e?.message))&&await lateRoute())return null;
           throw e;
         }
         if(await lateRoute())return null;
+        if(!sameLanding(await inspectStableLanding())){if(await lateRoute())return null;throw Error("RESULT_CONTEXT_CHANGED");}
         session=replacement;
-        // Once a new handoff begins, do not infer success from late navigation.
-        return uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,first);
+        // One explicit handoff to the same verified landing document, never a same-URL replacement.
+        return uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,first.url,first.documentId);
       }),tabId,false,{isCurrent});
       if(next===null){retried=false;return resumeLate();}
       session?.observe(next);
-      ctx={...ctx,uploadStartUrl:first,uploadHandoff:next};
+      ctx={...ctx,uploadStartUrl:first.url,uploadHandoff:next};
       return await run();
     }catch(nextError){
       ctx.onEvidence?.("YANDEX_TR_REUPLOAD_FAILED",{});
@@ -2194,16 +2202,24 @@ const activeLiveSearches = new Map();
 // reuse an existing multi-engine gallery. Never guess across distinct tasks.
 async function findPopupRetryTask(engine,value,sourceImage){
   if(engine?.category!=="reverse"||!value||!sourceImage)return null;
+  const openTasks=()=>new Set(galleryTabs.values());
+  const initial=openTasks();
+  const unchanged=()=>{const latest=openTasks();return initial.size===latest.size&&[...initial].every(id=>latest.has(id));};
+  const matchesRow=(row,taskId)=>row?.taskId===taskId&&row.engineCategory==="reverse"&&row.searchValue===value&&row.sourceImage===sourceImage&&!!row.engineStatuses?.[engine.id]&&Object.keys(row.engineStatuses).length>=2;
   const matches=[];
-  for(const taskId of new Set(galleryTabs.values())){
+  for(const taskId of initial){
     const row=await readGalleryTask(taskId);
-    if(row?.taskId!==taskId||row.engineCategory!=="reverse"||row.searchValue!==value||row.sourceImage!==sourceImage||!row.engineStatuses?.[engine.id]||Object.keys(row.engineStatuses).length<2)continue;
-    if(![...galleryTabs.values()].includes(taskId))continue;
-    matches.push({taskId,createdAt:Number(row.createdAt)||0});
+    if(!unchanged())throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原图库已变化，请在目标图库重搜");
+    if(matchesRow(row,taskId))matches.push({taskId,createdAt:Number(row.createdAt)||0});
   }
   if(matches.length>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 同一图片存在多个打开的图库，请在目标图库右击引擎重搜");
-  return matches[0]||null;
+  if(!matches.length)return null;
+  const match=matches[0],latest=await readGalleryTask(match.taskId);
+  if(!unchanged()||!matchesRow(latest,match.taskId)||(Number(latest.createdAt)||0)!==match.createdAt)
+    throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原图库已变化，请在目标图库重搜");
+  return match;
 }
+
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, options = {}) {
   await recoveryStartup;
   engines=await filterNewSearchEngines(engines,true);
@@ -2262,7 +2278,7 @@ async function ensureKeywordResultRoute(tabId,engine,query){
 async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
   const current=await chrome.tabs.get(tabId).catch(()=>null);
   let blocked=true;
-  if(current?.url===entryUrl&&/^https:\/\//i.test(entryUrl)){
+  if(current?.url===entryUrl&&!current.pendingUrl&&current.status==="complete"&&/^https:\/\//i.test(entryUrl)){
     try{
       const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{
         const text=(document.body?.innerText||"").slice(0,12000);
@@ -2272,11 +2288,12 @@ async function inspectPreHandoffRetry(tabId,entryUrl,isCurrent){
           Boolean(document.querySelector('iframe[src*="captcha"], input[type="password"], [id*="captcha" i]'))||
           /verify you are human|unusual traffic|access denied|请登录后|人机验证/i.test(text)||busy||(!lens&&/something went wrong|暂时无法显示/i.test(text));
       }});
-      blocked=result!==false;
+      const after=await chrome.tabs.get(tabId).catch(()=>null);
+      blocked=result!==false||!after||after.id!==current.id||after.url!==entryUrl||!!after.pendingUrl||after.status!=="complete";
     }catch{}
   }
   return {taskCurrent:Boolean(current)&&await isCurrent(),
-    sameEntry:Boolean(current?.url&&current.url===entryUrl),blocked};
+    sameEntry:Boolean(current?.url&&current.url===entryUrl&&!current.pendingUrl),blocked};
 }
 
 function allowedRegionalEntry(engine,url){
@@ -3503,7 +3520,7 @@ async function retryGalleryEngineOnce(engine, taskId, value,rotation=null,create
 // Recover the browser's actual task group after an MV3 service-worker restart.
 // Never guess by tab title. The caller supplies only document-verified tabs;
 // an in-memory group created by this worker is the other eligible anchor.
-async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fallbackWindowId, sessionTabs={}) {
+async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fallbackWindowId, sessionTabs={}, verifiedTask=null) {
   // Current worker-owned tabs remain identifiable even when the initial
   // collection produced no final result-page receipt. Never use persisted
   // numeric IDs alone after a worker restart.
@@ -3530,6 +3547,7 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
   const ids=[...Object.entries(engineTabs).filter(([engineId,id])=>{const owner=collectorTabOwners.get(id);return !owner||owner.taskId===taskId&&owner.engineId===engineId;}).map(([,id])=>id),...ownedAnchors.keys()].filter(Number.isInteger);
   const groups=new Map(),windows=new Set();
+  const verifiedEngines=new Map(Object.entries(engineTabs).map(([engineId,id])=>[id,engineId]));
   let windowId;
   for(const id of [...new Set(ids)]){
     const tab=await chrome.tabs.get(id).catch(()=>null);
@@ -3540,11 +3558,18 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
     // just because this transient identity check failed.
     if(tab.pendingUrl||anchor&&(tab.url!==anchor.url||collectorTabOwners.get(id)!==anchor.owner))
       throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务标签页身份已变化，请稍后重搜");
-    if(Number.isInteger(tab.windowId))windows.add(tab.windowId);
-    if(Number.isInteger(tab.groupId)&&tab.groupId>=0){
-      const group=await chrome.tabGroups.get(tab.groupId).catch(()=>null);
-      if(group?.windowId===tab.windowId)groups.set(tab.groupId,tab.windowId);
+    // A receipt verified by the caller may become stale during other tab reads.
+    // Rebind it to the exact document before adopting its group.
+    if(verifiedTask&&verifiedEngines.has(id)){
+      if(await confirmedGalleryTab(verifiedTask,verifiedEngines.get(id),[tab])!==id)
+        throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务结果文档已变化");
     }
+    const group=Number.isInteger(tab.groupId)&&tab.groupId>=0?await chrome.tabGroups.get(tab.groupId).catch(()=>null):null;
+    const after=await chrome.tabs.get(id).catch(()=>null);
+    if(!after||after.pendingUrl||after.url!==tab.url||after.groupId!==tab.groupId||after.windowId!==tab.windowId||anchor&&collectorTabOwners.get(id)!==anchor.owner)
+      throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务群组核验期间已变化");
+    if(Number.isInteger(after.windowId))windows.add(after.windowId);
+    if(group?.windowId===after.windowId)groups.set(after.groupId,after.windowId);
   }
   if(windows.size>1)
     throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 原任务标签页分散在不同窗口，请先核对");
@@ -3669,7 +3694,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       const latest=await readGalleryTask(taskId);
       if(!sameTask(latest)||!lease.current())throw Error("SEARCH_TASK_CHANGED");
       const confirmed=await confirmedGalleryTabs(latest);
-      const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,collectorWindows.get(taskId),latest.engineTabs);
+      const recovered=await recoverCollectorGroup(taskId,confirmed,engine.id,collectorWindows.get(taskId),latest.engineTabs,latest);
       return createRetryCollectorTab(buildEngineUrl(engine,value),recovered,taskId,data.pageTitle||`镜搜 · ${engine.name} 重搜`);
     });
     tab = created.tab;

@@ -4,13 +4,14 @@ const source=fs.readFileSync('background.js','utf8');
 const start=source.indexOf('async function recoverCollectorGroup(');
 const end=source.indexOf('\nasync function createRetryCollectorTab(',start);
 assert.ok(start>=0&&end>start);
-async function run({owned=true,url='https://lens.example/results',groupId=7,confirmed={},other=false,retained=false,foreign=false,cached=false,emptyMapping=false,retainedGroup=7,race='',onUpdate=()=>{}}={}){
+async function run({owned=true,url='https://lens.example/results',groupId=7,confirmed={},other=false,retained=false,foreign=false,cached=false,emptyMapping=false,retainedGroup=7,race='',onUpdate=()=>{},recheck=false,receiptValid=true}={}){
  const tabs=new Map([[10,{id:10,url,groupId,windowId:3}], [11,{id:11,url:'https://other.example/results',groupId:8,windowId:3}]]);
  const owners=new Map(owned?[[10,{taskId:'task-1',engineId:'lens'}]]:[]);
  if(retained){tabs.set(12,{id:12,url:'https://lens.example/results',groupId:retainedGroup,windowId:3});owners.set(12,{taskId:foreign?'task-other':'task-1',engineId:'lens'});}
  let reads=0;
  const ctx={collectorGroups:new Map(cached?[['task-1',7]]:[]),collectorWindows:new Map(),collectorTabOwners:owners,
  ENGINE_CATALOG:[{id:'lens'},{id:'other'}],URL,
+ confirmedGalleryTab:async(_row,_engine,rows)=>receiptValid?rows[0].id:undefined,
  isExistingEngineResultRoute:(e,u)=>u==='https://'+e.id+'.example/results',
  uploadHome:e=>'https://'+e.id+'.example/',
  chrome:{tabs:{get:async id=>{
@@ -21,6 +22,9 @@ async function run({owned=true,url='https://lens.example/results',groupId=7,conf
    if(race==='pending'||race==='late-pending'&&reads===2)tab.pendingUrl='https://foreign.example/';
    if(race==='navigation'&&reads===2)tab.url='https://foreign.example/';
    if(race==='owner'&&reads===2)owners.set(id,{taskId:'other-task',engineId:'lens'});
+   if(race==='late-group'&&reads===3)tab.groupId=8;
+   if(race==='late-window'&&reads===3)tab.windowId=4;
+   if(race==='late-owner'&&reads===3)owners.set(id,{taskId:'other-task',engineId:'lens'});
   }
   return tab;
  }},
@@ -28,7 +32,7 @@ async function run({owned=true,url='https://lens.example/results',groupId=7,conf
  windows:{get:async id=>({id})}}};
  if(other){owners.set(11,{taskId:'task-1',engineId:'other'});}
  vm.runInNewContext(source.slice(start,end),ctx);
- return ctx.recoverCollectorGroup('task-1',confirmed,'lens',3,emptyMapping?{}:other?{lens:10,other:11}:{lens:10});
+ return ctx.recoverCollectorGroup('task-1',confirmed,'lens',3,emptyMapping?{}:other?{lens:10,other:11}:{lens:10},recheck?{taskId:'task-1'}:null);
 }
 (async()=>{
  assert.equal((await run()).groupId,7,'owned initial search tab must recover original group without result receipt');
@@ -41,7 +45,7 @@ async function run({owned=true,url='https://lens.example/results',groupId=7,conf
  assert.equal((await run({owned:false,retained:true,foreign:true,emptyMapping:true})).groupId,null,'different task retained page cannot anchor');
  await assert.rejects(()=>run({retained:true,retainedGroup:8}),/AMBIGUOUS/,'same-engine retained pages in different groups are not silently merged');
  assert.equal((await run({owned:false,cached:true,emptyMapping:true})).groupId,null,'cache alone cannot claim group');
- for(const race of ['pending','late-pending','navigation','owner']){
+ for(const race of ['pending','late-pending','navigation','owner','late-group','late-window','late-owner']){
   let updates=0;
   await assert.rejects(()=>run({race,onUpdate:()=>{updates++}}),/ORIGINAL_TASK_GROUP_CHANGED/,race+' cannot claim stale original group');
   assert.equal(updates,0,race+' must not modify group');
@@ -49,7 +53,9 @@ async function run({owned=true,url='https://lens.example/results',groupId=7,conf
  let updates=0;
  await assert.rejects(()=>run({owned:false,confirmed:{lens:10},race:'pending',onUpdate:()=>{updates++}}),/ORIGINAL_TASK_GROUP_CHANGED/,'verified tab cannot anchor during pending navigation');
  assert.equal(updates,0,'pending verified tab must not modify group');
- console.log('PASS 15 original group recovery cases');
+ assert.equal((await run({owned:false,confirmed:{lens:10},recheck:true})).groupId,7,'fresh exact receipt still anchors');
+ await assert.rejects(()=>run({owned:false,confirmed:{lens:10},recheck:true,receiptValid:false}),/ORIGINAL_TASK_GROUP_CHANGED/,'stale confirmed receipt must not anchor');
+ console.log('PASS 20 original group recovery cases');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 
@@ -82,7 +88,7 @@ async function exercisePopupReuse(src,A){
  const start=src.indexOf('async function findPopupRetryTask('),end=src.indexOf('async function liveCollectSearches(',start);A.ok(start>=0&&end>start);
  const engine={id:'lens',category:'reverse'},row={taskId:'task',createdAt:5,engineCategory:'reverse',searchValue:'data:image/png;base64,A',sourceImage:'data:image/png;base64,A',engineStatuses:{lens:{status:'done'},bing:{status:'done'}}};
  let rows=new Map([['task',row]]),tabs=new Map([[1,'task'],[2,'task']]);
- const env={galleryTabs:tabs,readGalleryTask:async id=>rows.get(id)};
+ let onRead=null;const env={galleryTabs:tabs,readGalleryTask:async id=>{const result=rows.get(id);onRead?.(id);return result;}};
  const find=new Function(...Object.keys(env),src.slice(start,end)+'\nreturn findPopupRetryTask;')(...Object.values(env));
  const run=()=>find(engine,row.searchValue,row.sourceImage);
  A.equal((await run()).taskId,'task');A.equal((await run()).createdAt,5);
@@ -91,7 +97,27 @@ async function exercisePopupReuse(src,A){
  rows.set('task',{...row,engineStatuses:{lens:{}}});A.equal(await run(),null);rows.set('task',row);
  tabs.set(3,'other');rows.set('other',{...row,taskId:'other'});await A.rejects(run,/AMBIGUOUS/);
  tabs.delete(3);tabs.clear();A.equal(await run(),null);
- return 8;
+ tabs.set(1,'task');onRead=()=>{tabs.set(3,'other');onRead=null;};await A.rejects(run,/GROUP_CHANGED/,'new gallery appeared during lookup');
+ tabs.delete(3);onRead=()=>{tabs.clear();onRead=null;};await A.rejects(run,/GROUP_CHANGED/,'gallery closed during lookup');
+ tabs.set(1,'task');onRead=()=>{rows.set('task',{...row,createdAt:6});onRead=null;};await A.rejects(run,/GROUP_CHANGED/,'replaced generation during lookup');
+ return 11;
 }
 
 exercisePopupReuse(source,assert).then(n=>console.log('PASS popup reuse',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+async function exercisePreHandoffNavigation(src,A){
+ const start=src.indexOf('async function inspectPreHandoffRetry('),end=src.indexOf('\n}',start)+2;
+ A.ok(start>=0&&end>start);
+ const url='https://de.pinterest.com/lens-search/';
+ for(const mode of ['stable','pending','loading','late-pending','late-loading','late-navigation','late-removed','blocked','cancelled']){
+  let reads=0,probes=0;
+  const api={tabs:{get:async()=>{reads++;if(mode==='late-removed'&&reads>1)throw Error('removed');return {id:7,url:mode==='late-navigation'&&reads>1?'https://example.test/':url,status:mode==='loading'||mode==='late-loading'&&reads>1?'loading':'complete',pendingUrl:mode==='pending'||mode==='late-pending'&&reads>1?url:undefined};}},scripting:{executeScript:async()=>{probes++;return [{result:mode==='blocked'}]}}};
+  const f=new Function('chrome',src.slice(start,end)+'\nreturn inspectPreHandoffRetry;')(api);
+  const r=await f(7,url,()=>mode!=='cancelled');
+  A.equal(r.blocked,!['stable','cancelled'].includes(mode),mode);
+  A.equal(r.taskCurrent,mode!=='cancelled',mode);
+  if(['pending','loading'].includes(mode))A.equal(probes,0);
+ }
+ console.log('PASS nine pre-handoff navigation and cancellation scenarios');
+}
+exercisePreHandoffNavigation(source,assert).catch(e=>{console.error(e);process.exitCode=1;});

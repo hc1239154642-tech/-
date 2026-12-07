@@ -34,6 +34,12 @@ RETIRED_PATHS = {
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    'tests/host-bug-round2.cjs': {
+        'before': ('100644', '45db65cc993413b30aaa74b5425fe2be98fb3ad0'),
+        'after': ('100644', '81eb4227cbcc14a3d202313d510dd4c7a1112d0d'),
+        'test': 'tests/host-bug-round2.cjs',
+        'test_blob': ('100644', '81eb4227cbcc14a3d202313d510dd4c7a1112d0d'),
+    },
     'tests/wf-hd-background-dom.py': {
         'before': ('100644', '4d0a6c78ef69a1527d812348a56be6387c2eeb85'),
         'after': ('100644', '15ad502b34229dd60482d3b1cb417eeaa1c00602'),
@@ -750,7 +756,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', 'e23aed4ba889425c5a52df9d685efec70d0d4d90'),
+        'after': ('100644', 'd82fcb378076e0e9cbbc1f64ca0b3a6143f23d5d'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', '81d24255714baffba0724600f84fa39d099fc226'),
     },
@@ -816,9 +822,9 @@ AUTHORIZED = {
     },
     'tests/m148-yandex-tr-recovery-gallery-contract.cjs': {
         'before': ('100644', '9241e28972230ed48426e1e9d948ea09272f74ec'),
-        'after': ('100644', '82f1f0589ee53fe1cfc9f4a6551e58694c571424'),
+        'after': ('100644', '487ffc5c624c41e439d2e70a8fa3c30449d1bbdb'),
         'test': 'tests/m148-yandex-tr-recovery-gallery-contract.cjs',
-        'test_blob': ('100644', '82f1f0589ee53fe1cfc9f4a6551e58694c571424'),
+        'test_blob': ('100644', '487ffc5c624c41e439d2e70a8fa3c30449d1bbdb'),
     },
     'tests/104-engine-catalog-parity.cjs': {
         'before': ('100644', '90fe57056fb364b4c64aad214ac13eb72a714645'),
@@ -986,7 +992,7 @@ PINNED_FILES = (
     ('tests/main-v4-recording-control-guidance.cjs', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'),
     ('tests/main-v4-recording-source-history.cjs', 'edf6a5cfe31984b345332acf569c55378b366d9d'),
     ('tests/main-v4-retry-final-write-fence.cjs', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'),
-    ('tests/main-v4-retry-original-group.cjs', 'd3baec245722ec55fcefadf361e2511f7fa0b322'),
+    ('tests/main-v4-retry-original-group.cjs', '3d61ea12968061879958334ee05b293bc7ee9f64'),
     ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
     ('tests/main-v4-runtime-cleanup-boundary.cjs', '0a3bb0edacc972b32e99043b96ca4d00675e1efe'),
     ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),

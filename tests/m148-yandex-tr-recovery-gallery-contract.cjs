@@ -8,9 +8,9 @@ A.ok(yandex.includes('yandex.com.tr')&&yandex.includes('/gorsel/search')&&yandex
 A.ok(upload.includes('"yandex-tr": { selectors: ["input.CbirCore-FileInput[type=file]", "input[type=\'file\']"], timeoutMs: 30000 }'));
 A.ok(results.includes('"yandex-tr": { parser: "yandex", itemSelector: ".serp-item,[data-bem]" }'));
 A.match(yandex,/if\(await lateRoute\(\)\)return resumeLate\(\)/,'late result is resumed before considering another upload');
-A.match(yandex,/if\(await inspectStableLanding\(\)!==first\)\{if\(await lateRoute\(\)\)return null/,'landing identity must remain stable before retry');
-A.match(yandex,/createUploadResultSession\(taskId,tabId,engine,first,isCurrent\)/,'replacement result session stays bound to same task, tab and engine');
-A.match(yandex,/uploadSearchImage\(tabId,engine,value,taskId,isCurrent,false,first\)/,'only one explicit replacement handoff path exists');
+A.match(yandex,/if\(!sameLanding\(await inspectStableLanding\(\)\)\)\{if\(await lateRoute\(\)\)return null/,'landing identity must remain stable before retry');
+A.match(yandex,/createUploadResultSession\(taskId,tabId,engine,first\.url,isCurrent\)/,'replacement result session stays bound to same task, tab and engine');
+A.match(yandex,/uploadSearchImage\(tabId,engine,value,taskId,isCurrent,false,first\.url,first\.documentId\)/,'only one explicit replacement handoff path exists');
 A.match(yandex,/retried=false;return resumeLate\(\)/,'late result discovered during retry setup cancels replacement upload');
 A.match(yandex,/YANDEX_TR_REUPLOAD_STARTED/);A.match(yandex,/YANDEX_TR_REUPLOAD_FAILED/);A.match(yandex,/YANDEX_TR_LATE_RESULT_RESUMED/);
 let now=1000;const c=Confirm.make({engineId:'yandex-tr',startedAt:now,clock:()=>now});
