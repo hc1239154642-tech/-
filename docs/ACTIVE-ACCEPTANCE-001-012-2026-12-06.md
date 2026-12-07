@@ -17,11 +17,11 @@
 | ID / 关联 | 优先级 | 整改目标 | 开发状态 | 已有实现/证据 | 下一步 / 关闭条件 |
 |---|---|---|---|---|---|
 | HOST-001-A / 004 | P0 | 独立上传准备与三条直接通道、同 tab 排他 | VERIFIED | 6bb3a245：Run 47747038810 CJS 323/323、B05 12/12，保留实际直接/焦点调度标签专项 | 新 HEAD 回归、真实不同引擎并发回执 |
-| HOST-001-B / 004 | P0 | 焦点依赖上传隔离、队列超时/取消/恢复及诊断真实状态 | READY | 6bb3a245：Run 47747038810 CJS 323/323，实际通道标签契约通过；保留旧诊断兼容 | 剩余超时、取消、恢复全路径与真实站点；不重做标签 |
+| HOST-001-B / 004 | P0 | 焦点依赖上传隔离、队列超时/取消/恢复及诊断真实状态 | INTEGRATED | 原3直传槽+1焦点槽+同tab排他保留。新增排队90秒超时（仅尚未执行的任务）、实际执行锁不得因超时提前释放、取消/目标校验前置到焦点切换前、TR重试使用相同取消门禁；诊断独立 UPLOAD_QUEUE_TIMEOUT 不重传。V8 原生产队列6项确定性检查通过；追加既有 CJS 测试 | 新精确 HEAD 全量CI；真实多站长队列、宿主焦点恢复；不把排队超时当网站无结果 |
 | HOST-001-C / 004 | P1 | 搜索站剪贴板权限弹窗与公共无剪贴板上传优先 | READY | KZ 现场显示读取剪贴板授权弹窗；用户要求搜索默认允许。Chrome contentSettings.clipboard 自121起支持来源级策略，授权不是仅允许图片且作用域不是页面路径。当前 manifest 没有 contentSettings；不擅自全站授予剪贴板读取。KZ 现增加直接文件通道；不触发粘贴按钮 | 统一权限开关、仅可信搜索来源、显式浏览器授权、尊重拒绝/撤销、无权限回退及真实弹窗验证；不全局授权普通网站、不读取用户剪贴板 |
 | HOST-002-A / 006/010 | P0 | TR 隐藏 input、慢加载及文档绑定 | VERIFIED | 6bb3a245：B05 12/12、CJS 323/323；精确 input 与文档双读保留 | TR 上传→CBIR→图库；KZ/其他地区真实站点 |
 | HOST-002-B / 006/007 | P0 | TR 后续结果采集、重试标签生命周期、Google 首次目标异常 | INTEGRATED | 现场提供首页 button#image-search、专用页 HeaderDesktopActions-CbirButton 与 CbirLandingPage-Button、CbirPanel-FileControls、已初始化 CbirCore 隐藏 input、结果 rpt/imageview+url+cbir_id、相似图 href img_url 与 CSS background、来源标题及 Thumb-Mark。保留原直传；修复 TR 上传市场边界、专用入口不采集、相似卡解析/参考图排除、同 cbir_id 同参考图校验；来源仅在唯一同项容器中关联（容器假设待实机核验），不按顺序配对。V8 整文件语法通过；新增原生产回调定向测试（本环境缺 URL API，Node CI 已执行并通过）；Blob 193b549694c5 | 8ad1c254 Run 47754071441 Steps 4–24 success、仅最终准入失败；真实 TR 上传与分页/来源配对/任务归属、Google 首次与标签恢复仍待验证；不将 img_url 或 Thumb-Mark 当作已核验原图，不关闭父项 |
-| HOST-002-C / 006/010 | P0 | KZ 新版图片页相机、共用 CBIR 上传面板与直传 | INTEGRATED | 现场 /images/ HeaderDesktopActions-CbirButton[aria-haspopup=dialog]、俄语 CbirPanel-FileControls/选择文件/粘贴按钮/Ctrl+V 提示；旧 search3 SVG 保留；新增两入口去重、歧义拒绝、已打开面板不二次点击、KZ exact input 直接通道及 legacy 冲突门禁。新增离线 Chromium 8 项（待 CI），JS 整文件语法通过 | 实机 KZ 新旧入口、实际 input 和结果页 URL、文件接收、图库归属及权限弹窗是否消除；未将旧探针当此次现场结果 |
+| HOST-002-C / 006/010 | P0 | KZ 新版图片页相机、共用 CBIR 上传面板与直传 | INTEGRATED | 现场 /images/ HeaderDesktopActions-CbirButton[aria-haspopup=dialog]、俄语 CbirPanel-FileControls/选择文件/粘贴按钮/Ctrl+V 提示；旧 search3 SVG 保留；新增两入口去重、歧义拒绝、已打开面板不二次点击、KZ exact input 直接通道及 legacy 冲突门禁。新增离线 Chromium 8 项，ae673e1 Run 47755003627 Step13 success，JS 整文件语法通过 | Run 47755003627 Step4–24 success、Step25 failure；实机 KZ 新旧入口、实际 input 和结果页 URL、文件接收、图库归属及权限弹窗是否消除；未将旧探针当此次现场结果 |
 | HOST-003-A / 011 | P0 | 搜索即打开独立聚合页、站点状态和结果卡片 | VERIFIED | 6bb3a245：B06 51/51；原聚合、来源、类型、两槽执行通过；本次100卡/页 | 新 HEAD 大规模 DOM 及冻结图、真实渐进显示 |
 | HOST-003-B / 011 | P0 | Google 定向链接预览与原生正式采集交接 | VERIFIED | 6bb3a245：B06 51/51、CJS 323/323；定向源身份绑定和持久化回执契约通过 | 新 HEAD CI；真实网站，不混同正式采集 |
 | HOST-003-C / 011 | P0 | 多站并发、超过10站有界分批、失败隔离 | VERIFIED | b5d85861 Run 47750181591 CJS 323/323、B06 55/55；30站/每10站一波/共享两槽，取消终态、原身份与100卡分页；原13项定向与本次完整 CJS/DOM 已通过 | 真实多站及宿主验收；额外分页和30站安全界限保留 |
@@ -37,7 +37,7 @@
 | HOST-004-H / 011 | P1 | 搜索与聚合两页最终布局、单主入口、封面/来源/下载 | READY | b5d85861 B06 55/55；搜索/聚合顶部增加原正式搜图与图文入口；卡片同源可用图片下载、真实缩略图；不把下载提交当作文件完成 | 新 CI/实机，原图及非图片下载资格、七界面冻结图对照 |
 | HOST-QA-01 / I11 | P0 | 完整 CI 覆盖当前开发分支 | VERIFIED | `695b1975` 修复 workflow 分支过滤；Run 47743119570 实际运行（0 skip 变为完整执行），源码保护通过，CJS 320/323，B05/B06/其他 DOM 均通过；最终失败仍存在 | 仅 CI 触发修复完成；三条回归转 HOST-QA-03；仍保留全部门禁 |
 | HOST-QA-02 / I01–I12 | P0 | 七界面、真实网站、Windows Chrome、独立审查/回退/发布门禁 | BLOCKED | 本地/离线/替身证据不等于实站；当前无完整实机和独立证据 | 宿主及独立验证条件具备后统一验收；不可提前关闭 |
-| HOST-QA-03 / I11 | P0 | 修复三条旧测试契约的实际回归失败 | VERIFIED | b5d85861 Run 47750181591 CJS 323/323、B05 12/12、B06 55/55；唯一新增代码测试阻断为 Step21 原生历史测试入口超时，构建跳过；I01–I12 独立阻断 | 72828eef Run 47751559360 Steps 4–24 全部成功（含 Step21、TEST 构建），仅 Step25 最终准入失败；58a79297 新 CI 47752123194 尚未确认，不得沿用旧构建交付 |
+| HOST-QA-03 / I11 | P0 | 修复三条旧测试契约的实际回归失败 | VERIFIED | b5d85861 Run 47750181591 CJS 323/323、B05 12/12、B06 55/55；唯一新增代码测试阻断为 Step21 原生历史测试入口超时，构建跳过；I01–I12 独立阻断 | 72828eef Run 47751559360 Steps 4–24 全部成功（含 Step21、TEST 构建），仅 Step25 最终准入失败；58a79297、8ad1c254、ae673e1 对应 CI 47752123194/47754071441/47755003627 均仅最终准入失败，最新构建未发布 |
 
 **最新核验口径：** 上一精确 HEAD `b5d85861bd1af761b581ebe305ae26683d620510`，Run [47750181591](https://github.com/hc1239154642-tech/-/actions/runs/47750181591)，merge checkout `2759ff2132b1674824fea6b0c447e36d2b1e169d`，Job 146400987263，Artifact 16029882878，SHA256 7c28424e9eee3f3baa1fa3f0e523416b9dad1aaa30b5f23b6959345de1657e16。实际 CJS 323/323、B05 12/12、B06 55/55；Step21 原生历史测试入口等待 NATIVE 标记超时120秒，源码核查发现 fixture HTML 未加载 catalog 必需的 identity.js，补齐脚本及初始化诊断并等待新 CI 实证；Step22通过、Step23 TEST构建跳过、Step25 I01–I12 STATUS_NOT_PASS。不是完整通过。本次接通原正式搜图/图文搜索参考图单次会话交接、同源 HTTPS 图片冻结字节经原下载链、数据 URL 文件扩展名按 MIME、历史缩略图，新增实际生产函数定向 V8 16/16（固定 URL 与 API 替身，不是完整 Node 或浏览器验收），新增原有 CJS/DOM 反例；语法检查通过。参考图交接上限5 MiB、有效期120秒、使用后清除；实际搜索仍需用户在正式搜图页选择引擎提交，不是资源站内原生图文搜索；下载封面/图片不冒称原图，不把浏览器接受当成功落盘。未完成真实外站、Windows、独立审查、七界面最终一致性及非图片下载。无中间安装包。
 
@@ -46,6 +46,8 @@
 **新增现场整改证据：** 前一 Run 47752123194 已结束，仅 Step25 最终准入失败。TR 本轮原生产回调测试在 V8 工具环境因 URL API 缺失不能执行，改由现有 Node CI 运行；两份整文件语法通过。容器 DNS 无法拉取 Git，使用 Git 原子 Tree/Commit 接口并回读。原选择器与同文档上传锁不重做。反模式预检 V1.9.3 ANTI-START-05/07/11/14/17；NEW_ANTI_PATTERN=NONE。
 
 **KZ 现场收口检查点：** 8ad1c254 Run 47754071441 已完成，Step4–24 success、Step25 failure。新增 KZ 8 项离线测试，精确源码与测试 pin 原子更新；当前未执行本地 Chromium，等待该提交对应 CI。保留历史首页默认入口，不将未验证的 /images/ 强制替换全部路径。权限单列 HOST-001-C，不提前扩大 manifest 权限。
+
+**上传队列收口检查点：** ae673e1 Run 47755003627 Step4–24 success、Step25 failure。本轮队列V8 6项通过；完整CJS/DOM和真实焦点待验。90秒是本轮保守排队阈值，不是文件传输或网站结果超时；不提前释放已执行动作的锁。Skill V1.9.3 ANTI-START-01/05/07/11/14/17；NEW_ANTI_PATTERN=NONE。
 
 **下一执行入口：** 实时读取新 HEAD/CI，优先确认原生历史 fixture 及新参考图/下载 CJS/DOM。HOST-003-C 已完成开发回归，不重复；继续 HOST-003-D/004-D 原群组重搜/历史管理、003-E 原图及非图片能力、004-E/F/G/H 规则与诊断/学习台、001-B/002-B 真实上传取消/恢复/结果生命周期；保留冻结界面和所有最终准入。内部节点仅在台账留证，不要求用户确认，不逐节点交付。大型批次未收口；不能因单个支线完成而暂停其他可执行工作。
 

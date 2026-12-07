@@ -399,13 +399,13 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', '43fc96fd616e67c0e0fc69425c09cfabf826296e'),
+        'after': ('100644', '2a21151087cdc599ae357b930271df0856cc196e'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
         'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
-        'after': ('100644', 'c52a484b69a50449e1710599ecbb1bdbb0429cad'),
+        'after': ('100644', '33711a9713c6464b4702b4ea95b586fd13354084'),
         'test': 'tests/main-v4-learner-marker-archive.cjs',
         'test_blob': ('100644', 'edac0d82c6a551f972d3fd5c74efd8e3f89e304d'),
     },
@@ -675,7 +675,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '1d15ead8802c18c757ee3642eac733bb04aa7c1a'),
+        'after': ('100644', '9d5b28004716abddd33d0ddedc182b66cabed6d2'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -866,7 +866,7 @@ def check(ref):
             raise ValueError('workspace regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-product-pixel-retention.cjs') != ('100644', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'):
         raise ValueError('pixel retention regression identity mismatch')
-    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', '4ea2f0beaf9da13e5336299053474003f23c59e5')]:
+    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', '339843ca40da05906901af353002d0229968ca33')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('product regression identity mismatch: '+name)
     for name, sha in [('tests/main-v4-final-entry-rebind.cjs', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:

@@ -26,3 +26,32 @@ async function directLaneTests(){
 }
 
 (async()=>{try{await directLaneTests();pass++;}catch(e){fail++;console.log('FAIL direct lanes',e.message)}await test('ready',{},null,'ok');for(const n of [1,2,12,24])await test('loading then ready '+n,{status:'loading'},(t,w)=>{if(w===n)t.status='complete'},'ok');await test('loading timeout',{status:'loading'},null,'UPLOAD_PAGE_NOT_READY');await test('wrong URL',{url:'https://example.com/other'},null,'UPLOAD_TARGET_CHANGED');await test('pending navigation',{pendingUrl:entry},null,'UPLOAD_TARGET_CHANGED');await test('navigation during wait',{status:'loading'},t=>{t.url='https://example.com/account'},'UPLOAD_TARGET_CHANGED');await test('cancel during wait',{status:'loading'},(t,w,cancel)=>cancel(),'TASK_CHANGED');await test('unknown status',{status:'unloaded'},null,'UPLOAD_PAGE_NOT_READY');console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1})();
+
+
+async function boundedQueueTests(){
+ const qsrc=src.slice(src.indexOf('let uploadHandoffQueue ='),src.indexOf('async function handoffTrustedUpload('));
+ let clock=0,id=0;const timers=new Map();
+ const fakeDate={now:()=>clock};
+ const ctx=vm.createContext({Date:fakeDate,setTimeout:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearTimeout:i=>timers.delete(i)});
+ vm.runInContext(qsrc,ctx);
+ const queue=ctx.queueSearchUpload,flush=()=>new Promise(r=>setImmediate(r));
+ let release,started=0,cancelled=0;
+ const a=queue(async()=>{started++;await new Promise(r=>release=r);return 'active'},7,false,{timeoutMs:10});
+ await flush();A.equal(started,1);A.equal(timers.size,0);
+ const b=queue(async()=>{started++;return 'must not run'},7,false,{timeoutMs:10});
+ const rejected=A.rejects(b,/UPLOAD_QUEUE_TIMEOUT/);
+ clock=11;for(const {fn} of [...timers.values()])fn();await rejected;A.equal(started,1);
+ // Expired caller settles promptly but the active same-tab fence remains.
+ const c=queue(async()=>{started++;return 'fresh'},7,true,{timeoutMs:100});
+ await flush();A.equal(started,1);release();A.equal(await a,'active');A.equal(await c,'fresh');A.equal(started,2);
+ let go;const blocker=queue(()=>new Promise(r=>go=r),8,false,{timeoutMs:100});
+ await flush();let current=true;
+ const stale=queue(()=>{cancelled++;},9,false,{isCurrent:()=>current,timeoutMs:100});
+ const staleRejected=A.rejects(stale,/TASK_CHANGED/);current=false;go('done');await blocker;await staleRejected;A.equal(cancelled,0);
+ A.equal(await queue(()=>42,9,false),42);
+ A.equal(U.classify('UPLOAD_QUEUE_TIMEOUT'),'UPLOAD_QUEUE_TIMEOUT');
+ A.equal(U.retry({errorCode:'UPLOAD_QUEUE_TIMEOUT'}).allowed,false);
+ A.equal(require('../diagnostic-bugchain.js').normalizeEvent({errorCode:'UPLOAD_QUEUE_TIMEOUT'}).errorCode,'UPLOAD_QUEUE_TIMEOUT');
+ console.log('PASS queue timeout fences, active lock preservation, cancelled waiting task, subsequent recovery and diagnostic');
+}
+boundedQueueTests().catch(e=>{console.error(e);process.exitCode=1});

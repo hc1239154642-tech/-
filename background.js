@@ -397,22 +397,47 @@ const uploadTabQueues=new Map();
 let directUploadCursor=0;
 // Only a proven, document-bound input may run without the foreground lock.
 // Every upload still has a per-tab exclusion fence across tasks.
-function queueSearchUpload(upload,tabId=null,direct=false) {
+function queueSearchUpload(upload,tabId=null,direct=false,{isCurrent=()=>true,timeoutMs=90000}={}) {
+  // Expire only WAITING work. The internal lane/tab fence remains held
+  // until the prior action really settles; never release an active upload
+  // using Promise.race and accidentally permit two file writes in one tab.
+  const expires=Date.now()+timeoutMs;
+  let admitted=false,expired=false,timer=null;
+  const timeoutError=()=>Error("UPLOAD_QUEUE_TIMEOUT: 等待上传通道超时，未交接文件");
+  const guarded=async()=>{
+    if(expired||Date.now()>=expires)throw timeoutError();
+    if(!await isCurrent())throw Error("TASK_CHANGED: 排队上传已取消");
+    if(expired||Date.now()>=expires)throw timeoutError();
+    admitted=true;
+    if(timer!==null)clearTimeout(timer);
+    return upload();
+  };
   const run=()=>{
     if(direct){
       const index=directUploadCursor++%directUploadQueues.length;
-      const next=directUploadQueues[index].catch(()=>{}).then(upload);
+      const next=directUploadQueues[index].catch(()=>{}).then(guarded);
       directUploadQueues[index]=next;return next;
     }
-    const next=uploadHandoffQueue.catch(()=>{}).then(upload);
+    const next=uploadHandoffQueue.catch(()=>{}).then(guarded);
     uploadHandoffQueue=next;return next;
   };
-  if(!Number.isInteger(tabId))return run();
-  const next=(uploadTabQueues.get(tabId)||Promise.resolve()).catch(()=>{}).then(run);
-  uploadTabQueues.set(tabId,next);
-  const clear=()=>{if(uploadTabQueues.get(tabId)===next)uploadTabQueues.delete(tabId);};
-  next.then(clear,clear);
-  return next;
+  let next;
+  if(!Number.isInteger(tabId))next=run();
+  else{
+    next=(uploadTabQueues.get(tabId)||Promise.resolve()).catch(()=>{}).then(run);
+    uploadTabQueues.set(tabId,next);
+    const clear=()=>{if(uploadTabQueues.get(tabId)===next)uploadTabQueues.delete(tabId);};
+    next.then(clear,clear);
+  }
+  return new Promise((resolve,reject)=>{
+    // Some isolated contract fixtures intentionally omit browser timers.
+    // The deadline check at admission still prevents a stale write.
+    if(typeof setTimeout==="function")timer=setTimeout(()=>{
+      if(!admitted){expired=true;reject(timeoutError());}
+    },timeoutMs);
+    const done=()=>{if(timer!==null)clearTimeout(timer);};
+    next.then(value=>{done();resolve(value);},error=>{done();reject(error);});
+  });
 }
 
 async function handoffTrustedUpload(tabId, engineId, path, taskId="",isCurrent=()=>true) {
@@ -1807,7 +1832,7 @@ async function readinessWithYandexTrRetry(tabId,engine,ctx,{taskId,value,isCurre
         session=replacement;
         // Once a new handoff begins, do not infer success from late navigation.
         return uploadSearchImage(tabId,engine,value,taskId,isCurrent,false,first);
-      }),tabId);
+      }),tabId,false,{isCurrent});
       if(next===null){retried=false;return resumeLate();}
       session?.observe(next);
       ctx={...ctx,uploadStartUrl:first,uploadHandoff:next};
@@ -2137,7 +2162,11 @@ async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus
       attempt++;
       try{return await action(entryUrl,retryDocumentId||ready?.documentId||null,ready?.selector||null);}catch(error){if(error?.code==="PRE_HANDOFF_CONTROL_NOT_FOUND")retryDocumentId=error.documentId||null;throw error;}
     };
-    return queueSearchUpload(()=>ready?execute():withFocus(execute),tabId,!!ready);
+    return queueSearchUpload(async()=>{
+      // Before taking foreground focus, validate queued task and URL again.
+      await assertUploadTarget(tabId,entryUrl,isCurrent);
+      return ready?execute():withFocus(execute);
+    },tabId,!!ready,{isCurrent});
   },{engine,localUpload:true,inspect,onRetry:async()=>{await onRetry();await delay(650);}});
 }
 
