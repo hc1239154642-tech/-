@@ -399,7 +399,7 @@ AUTHORIZED = {
     },
     'engines.js': {
         'before': ('100644', '56240d9f67c95fb7489d97397e20e543454e4e45'),
-        'after': ('100644', '139423dd47601b8d24de285940621553b2282001'),
+        'after': ('100644', '5b3ad082982bcb7047966d464f5befcaf2721d0f'),
         'test': 'tests/m148-learned-upload-rule-productization.cjs',
         'test_blob': ('100644', 'd8edb5cd8dde0f1b0afd997a69ed4acbeb85579c'),
     },
@@ -411,7 +411,7 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'bceced238d251654ef81eca3b99394000b7848a6'),
+        'after': ('100644', 'e75bb4468716dbdc14823f65c71cc62cfd5a8290'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '95e00534daa97a959e8a87004ab5d3826fb85747'),
     },
@@ -615,7 +615,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '0c84b48085b066a453ae4ee4440e161013e8bb3e'),
+        'after': ('100644', '60996c654fcc7a128184a00a8fbe1a6fad4cdbac'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },

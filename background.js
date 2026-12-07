@@ -1126,7 +1126,7 @@ async function validateSearchRequest(engines = []) {
 
 // Only the URLs proved by the learned upload receipt may enter the gallery.
 // Bind two independent reads to its exact document; preview links are not originals.
-async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{onRecovered=()=>{}}={}){
+async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{onRecovered=()=>{},onPageBound=()=>{}}={}){
  const flow=engine.uploadFlow,origin=new URL(entry).origin;
  // Learned upload flows are single-document by default.  Never silently
  // publish a first-page subset when a site reports additional pages unless a
@@ -1169,6 +1169,33 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{o
  if(!await check())throw Error("搜索任务或授权已变化");
  const cards=[];for(const [url,r] of second){if(first.get(url)?.cover!==r.cover||first.get(url)?.title!==r.title||flow.resultRule.cover&&observed.get(url)!==r.cover)continue;cards.push({url:r.cover,title:r.title.slice(0,512),sourcePage:url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
  if(recovered&&cards.length)onRecovered();
+ if(flow.continuation){
+  const policy=flow.continuation,seen=new Set([entry]),unique=new Set(cards.map(x=>x.sourcePage));
+  let pageUrl=entry,documentId=receipt.documentId;
+  for(let page=1;page<policy.maxPages;page++){
+   if(!await check())throw Error('TASK_CHANGED');
+   const next=await ResourceCollector.executeBound(chrome,tabId,pageUrl,(selector)=>{
+    const links=[...document.querySelectorAll(selector)].filter(el=>el.tagName==='A'&&el.getClientRects().length&&el.getAttribute('aria-disabled')!=='true');
+    return links.length===1?links[0].href:null;
+   },[policy.nextSelector],{documentId,beforeAction:check});
+   if(!next.result)break;
+   const target=new URL(next.result);
+   if(target.origin!==origin||target.protocol!=='https:'||target.username||target.password||target.hash||seen.has(target.href))break;
+   if(!await check())throw Error('TASK_CHANGED');
+   await ResourceCollector.navigateBound(chrome,tabId,pageUrl,target.href,documentId);
+   const ready=await ResourceCollector.waitNavigationBound(chrome,tabId,pageUrl,target.href,documentId);
+   pageUrl=target.href;documentId=ready.documentId;
+   if(!documentId||!await check())throw Error('RESULT_CONTEXT_CHANGED');
+   seen.add(pageUrl);
+   const fetchPage=()=>ResourceCollector.executeBound(chrome,tabId,pageUrl,ResourceCollector.extract,[pageUrl,flow.resultRule],{documentId,beforeAction:check});
+   const firstPage=await fetchPage(),secondPage=await fetchPage();
+   if(!Array.isArray(firstPage.result)||!Array.isArray(secondPage.result)||firstPage.result.length>200||secondPage.result.length>200)throw Error('LEARNED_PAGE_INVALID');
+   const stable=new Map(firstPage.result.map(row=>[row.url,JSON.stringify(row)]));
+   for(const row of secondPage.result){if(!safe(row?.url)||!safeCover(row.cover)||typeof row.title!=='string'||!row.title.trim()||stable.get(row.url)!==JSON.stringify(row)||unique.has(row.url))continue;unique.add(row.url);cards.push({url:row.cover,title:row.title.slice(0,512),sourcePage:row.url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
+   if(!await check())throw Error('TASK_CHANGED');
+   onPageBound({entry:pageUrl,documentId});
+  }
+ }
  return cards;
 }
 async function openCustomReverseSearches(engineIds, value, groupKey = "", groupTitle = "镜搜自定义搜索", sourceUrl, options={}) {
@@ -1216,10 +1243,10 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           const accepted=engine.uploadRule?await readCurrentLearnedUploadRule(engine,entry):null;
           const resultCurrent=async()=>await isCurrent()===true&&(!accepted||await accepted.isRuleCurrent()===true)&&await isCurrent()===true;
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
-          let recoveredRead=false;
-          const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent,{onRecovered:()=>{recoveredRead=true;}});
+          let recoveredRead=false,finalPage={entry:uploadReceipt.resultUrl||entry,documentId:uploadReceipt.documentId};
+          const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent,{onRecovered:()=>{recoveredRead=true;},onPageBound:page=>{finalPage=page;}});
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
-          report={cards,documentId:uploadReceipt.documentId,entry:uploadReceipt.resultUrl||entry,isCurrent:resultCurrent,recoveredRead};
+          report={cards,...finalPage,isCurrent:resultCurrent,recoveredRead};
         }
       }
       if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
