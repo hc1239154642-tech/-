@@ -45,3 +45,33 @@ try{
  A.equal(verify('docs/evidence/link.json',digest),false);
  console.log(JSON.stringify(r),'plus 5 filesystem contract cases; synthetic only, no host approval');
 }finally{fs.rmSync(root,{recursive:true,force:true});}
+
+
+// Independently check source-evidence references, including still-open groups.
+const sourceRoot=path.resolve(__dirname,'..');
+const sourceLedger=JSON.parse(fs.readFileSync(path.join(sourceRoot,'docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json'),'utf8'));
+const verifySource=G.sourcePathVerifier(sourceRoot,fs,path);
+const sourceCheck=G.checkSourcePaths(sourceLedger,verifySource);
+A.deepEqual(sourceCheck.blocked,[],'actual functional ledger contains broken source references');
+A.equal(sourceCheck.structuralPass,true);
+const validPath='manifest.json';
+const cases=[
+ ['open but valid',{id:'I10',status:'OPEN',paths:[validPath]},true],
+ ['missing even though OPEN',{id:'I10',status:'OPEN',paths:['docs/not-a-real-source-evidence-file-abcdef.json']},false],
+ ['historical broken I10 link',{id:'I10',status:'OPEN',paths:['docs/M148D-104-ENGINE-BUG22-HOST-ACCEPTANCE.csv']},false],
+ ['duplicate reference',{id:'I10',status:'PARTIAL',paths:[validPath,validPath]},false],
+ ['empty paths',{id:'I10',status:'PARTIAL',paths:[]},false],
+ ['missing paths',{id:'I10',status:'PARTIAL'},false],
+ ['traversal',{id:'I10',status:'OPEN',paths:['docs/../manifest.json']},false],
+ ['directory',{id:'I10',status:'OPEN',paths:['docs']},false],
+ ['absolute',{id:'I10',status:'OPEN',paths:['/manifest.json']},false]
+];
+for(const [name,row,want] of cases)A.equal(G.checkSourcePaths({rows:[row]},verifySource).structuralPass,want,name);
+A.equal(G.checkSourcePaths({rows:[{id:'I01',paths:[validPath]},{id:'I02',paths:[validPath]}]},verifySource).structuralPass,true,'legitimate shared source path across groups');
+const linkRoot=fs.mkdtempSync(path.join(os.tmpdir(),'jingsou-source-link-'));
+try{
+ fs.writeFileSync(path.join(linkRoot,'target.json'),'source');
+ fs.symlinkSync(path.join(linkRoot,'target.json'),path.join(linkRoot,'alias.json'));
+ A.equal(G.sourcePathVerifier(linkRoot,fs,path)('alias.json'),false);
+}finally{fs.rmSync(linkRoot,{recursive:true,force:true});}
+console.log('PASS actual ledger source reference closure plus 11 source-path fault injections; no host admission inferred');
