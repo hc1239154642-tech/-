@@ -744,11 +744,14 @@ function isYandexSearchHost(host) {
 }
 
 function recordEngineDiagnostic(entry) {
+  // Timestamp the observation, not the eventual storage write. A blocked
+  // diagnostic queue must not make an old attempt look newer than a retry.
+  const observedAt=Date.now();
   const context=Number.isInteger(entry.collectorTabId)&&typeof collectorTraceContext==="function"?collectorTraceContext(entry.collectorTabId,entry.taskId,entry.engineId):{};
   diagnosticQueue = diagnosticQueue.then(async () => {
     const stored = await chrome.storage.local.get(["diagnosticLogs", "engineHealth"]);
     const logs = stored.diagnosticLogs || [];
-    const safe = { id: crypto.randomUUID(), createdAt: Date.now(), taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status:entry.status==="success"&&Number(entry.count)>0?"success":
+    const safe = { id: crypto.randomUUID(), createdAt: observedAt, taskId: String(entry.taskId || "").slice(0, 80), engineId: String(entry.engineId || "").slice(0, 80), engineName: String(entry.engineName || "").slice(0, 120), stage: String(entry.stage || "search").slice(0, 80), status:entry.status==="success"&&Number(entry.count)>0?"success":
     entry.status==="partial"?"partial":
     entry.status==="no-results"||(entry.status==="success"&&!(Number(entry.count)>0))
       ?"no-results":"failed",durationMs: Math.max(0, Number(entry.durationMs) || 0), count: Math.max(0, Number(entry.count) || 0), error: String(entry.error || "").replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/gi, "[image data removed]").replace(/https?:\/\/[^\s"\x27<>]+/gi, "[url removed]").slice(0, 500) };

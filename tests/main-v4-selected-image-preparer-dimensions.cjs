@@ -130,3 +130,18 @@ function exerciseLatePreviousAttempt(D,A){
  return 12;
 }
 console.log('PASS late previous-attempt isolation',exerciseLatePreviousAttempt(D,A));
+
+
+async function exerciseDiagnosticObservationClock(src,D,A){
+ const i=src.indexOf('function recordEngineDiagnostic('),j=src.indexOf('chrome.runtime.onConnect.addListener',i);
+ let now=1000,release;const queued=new Promise(r=>release=r),data={diagnosticLogs:[],engineHealth:{}};
+ const env={diagnosticQueue:queued,Date:{now:()=>now},navigator:{userAgent:'Chrome/123'},crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000099'},chrome:{storage:{local:{get:async()=>data,set:async v=>Object.assign(data,v)}}},JingSouEngineHealth:{observation:()=>({})},collectorTraceContext:()=>({}),console:{error:e=>{throw e}}};
+ const record=new Function(...Object.keys(env),src.slice(i,j)+'\nreturn recordEngineDiagnostic;')(...Object.values(env));
+ const pending=record({taskId:'task-a',engineId:'lens',stage:'UPLOAD_FAILED',status:'failed',diagnosis:'UPLOAD_CONTROL_NOT_FOUND',count:0});
+ now=5000;release();await pending;
+ A.equal(data.diagnosticLogs[0].createdAt,1000);A.equal(data.engineHealth.lens.lastAttemptAt,1000);
+ const chain=D.buildReport({logs:data.diagnosticLogs,events:[{taskId:'task-a',engineId:'lens',stage:'RETRY_STARTED',status:'searching',createdAt:2000},{taskId:'task-a',engineId:'lens',stage:'RETRY_REPLACED',status:'done',createdAt:3000,count:3}]}).chains[0];
+ A.equal(chain.finalStatus,'done');A.equal(chain.failureCount,1);A.equal(chain.latestOperationFailureRecords,0);
+ return 5;
+}
+exerciseDiagnosticObservationClock(require('node:fs').readFileSync('background.js','utf8'),D,A).then(n=>console.log('PASS queued diagnostics preserve observation time',n)).catch(e=>{console.error(e);process.exitCode=1});
