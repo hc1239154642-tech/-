@@ -167,4 +167,31 @@ async function batchDownloadChecks(S){
  }
  return rows;
 }
-Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),Promise.resolve(batchRangeChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),batchDownloadChecks(fs.readFileSync('batch.js','utf8'))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+async function batchExportJointChecks(S){
+ const rows=[],prefix=S.slice(0,S.indexOf('const $ = (selector)')),a=S.indexOf('async function exportHtml()'),z=S.indexOf('async function fetchAsDataUrl(',a);
+ for(const mode of ['duplicate-source','duplicate-click','partial-offline','new-task-during-fetch','empty-row']){
+  try{
+   const image=n=>({url:'https://img.test/'+n+'.png'});
+   const images=mode==='duplicate-source'?[image('a'),image('a'),image('a'),image('b')]:mode==='new-task-during-fetch'?Array.from({length:10},(_,i)=>image(i)):[image('a'),image('b')];
+   const task={taskId:'T',createdAt:1,kind:'keyword',title:'T',results:[{fileName:'a',images}]};
+   if(mode==='empty-row')task.results.push({fileName:'empty'});
+   let release,fetches=[],downloads=0,permissions=0,html='',nodes={};
+   const pending=new Promise(r=>release=r),$=id=>nodes[id]??(nodes[id]={disabled:false,textContent:''});
+   const env={$,chrome:{permissions:{request:async()=>{permissions++;return true}},downloads:{download:async()=>{downloads++}}},fetchAsDataUrl:async url=>{fetches.push(url);await pending;return mode==='partial-offline'&&url.endsWith('b.png')?url:'data:image/png;base64,AA=='},Blob:class{constructor(parts){html=parts.join('')}},URL:{createObjectURL:()=> 'blob:report',revokeObjectURL(){}},setTimeout:f=>f()};
+   const api=new Function(...Object.keys(env),prefix+S.slice(a,z)+'\nreturn {set:x=>task=x,run:exportHtml};')(...Object.values(env));api.set(task);
+   const one=api.run(),two=mode==='duplicate-click'?api.run():Promise.resolve();
+   for(let k=0;k<5;k++)await Promise.resolve();
+   if(mode==='new-task-during-fetch')api.set({...task,createdAt:2});
+   release();await Promise.all([one,two]);
+   if(mode==='duplicate-source'&&(fetches.length!==2||!html.includes('已内嵌 4/4')))throw Error('duplicate network or incorrect card count '+fetches.length);
+   if(mode==='duplicate-click'&&(permissions!==1||downloads!==1))throw Error('duplicate export '+permissions+'/'+downloads);
+   if(mode==='partial-offline'&&!html.includes('已内嵌 1/2 张缩略图，其余需联网或不可用'))throw Error('partial report mislabeled');
+   if(mode==='new-task-during-fetch'&&(fetches.length>4||downloads!==0))throw Error('stale task continued network '+fetches.length);
+   if(mode==='empty-row'&&(downloads!==1||!html.includes('empty · 0 张')))throw Error('missing image array broke export');
+   if($('#exportHtml').disabled)throw Error('export button stuck');
+   rows.push({name:'batch export joint '+mode,pass:true});
+  }catch(e){rows.push({name:'batch export joint '+mode,pass:false,error:String(e.message||e)});}
+ }
+ return rows;
+}
+Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),Promise.resolve(batchRangeChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),batchDownloadChecks(fs.readFileSync('batch.js','utf8')),batchExportJointChecks(fs.readFileSync('batch.js','utf8'))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});

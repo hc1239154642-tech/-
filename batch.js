@@ -1,4 +1,4 @@
-let task = null,refreshEpoch=0,batchSelectionAnchor=null,batchDownloadBusy=false;
+let task = null,refreshEpoch=0,batchSelectionAnchor=null,batchDownloadBusy=false,batchExportBusy=false;
 const selected = new Set();
 function batchScope(t){return t?JSON.stringify([t.taskId,t.createdAt]):null;}
 function batchResultIdentity(x){return JSON.stringify([x?.resultId||'',x?.engineId||'',x?.url||'',x?.originalUrl||'',x?.sourcePage||'',x?.downloadUrl||'']);}
@@ -47,7 +47,7 @@ function updateTask(next) {
   $("#pauseTask").disabled = task.status !== "running";
   $("#resumeTask").disabled = task.status !== "paused";
   $("#cancelTask").disabled = task.status === "done" || task.status === "cancelled";
-  $("#exportHtml").disabled = !task.results.some((item) => item.images?.length);
+  $("#exportHtml").disabled = batchExportBusy||!task.results.some((item) => item.images?.length);
   $("#taskList").replaceChildren(...task.results.map(renderItem));
   updateSelection();
 }
@@ -152,7 +152,8 @@ function bindBoxSelection() {
 }
 
 async function exportHtml() {
-  if (!task) return;
+  if (!task||batchExportBusy||!task.results.some(item=>item.images?.length)) return;
+  batchExportBusy=true;
   const snapshot=task,scope=batchScope(task);
   const button = $("#exportHtml");
   button.disabled = true; button.textContent = "正在准备离线图片…";
@@ -160,22 +161,29 @@ async function exportHtml() {
   let canEmbed = false;
   try { canEmbed = await chrome.permissions.request({ origins: ["http://*/*", "https://*/*"] }); } catch {}
   if(batchScope(task)!==scope)return;
-  const allImages = snapshot.results.flatMap((item) => item.images || []).slice(0, 500);
+  const allImages = snapshot.results.flatMap((item) => item.images || []);
+  const sources=[...new Set(allImages.map(image=>image.url||image.originalUrl).filter(Boolean))].slice(0,500);
   const embedded = new Map();
   if (canEmbed) {
     let next = 0, finished = 0;
-    await Promise.all(Array.from({ length: 4 }, async () => { while (next < allImages.length) { const image = allImages[next++]; const source = image.url || image.originalUrl; if (!embedded.has(source)) embedded.set(source, await fetchAsDataUrl(source)); finished++; button.textContent = `正在嵌入 ${finished}/${allImages.length}`; } }));
+    await Promise.all(Array.from({ length: Math.min(4,sources.length) }, async () => {
+      while (next < sources.length&&batchScope(task)===scope) {
+        const source=sources[next++];embedded.set(source,await fetchAsDataUrl(source));finished++;
+        if(batchScope(task)===scope)button.textContent = `正在嵌入 ${finished}/${sources.length}`;
+      }
+    }));
   }
+  if(batchScope(task)!==scope)return;
   const esc = (value) => String(value || "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
-  const sections = snapshot.results.map((item) => `<section><h2>${esc(item.fileName)} · ${item.images.length} 张</h2>${snapshot.kind==="keyword"?"":`<img class="source" src="${esc(item.sourceImage)}">`}<div class="grid">${item.images.map((image) => { const preview = embedded.get(image.url || image.originalUrl) || image.url; return `<a href="${esc(image.originalUrl || image.url)}" target="_blank"><img src="${esc(preview)}" loading="lazy"><span>${esc(image.sourceEngine || "搜索结果")} · ${image.width || "?"}×${image.height || "?"}</span></a>`; }).join("")}</div></section>`).join("");
-  const embeddedCount = [...embedded.values()].filter((value) => value?.startsWith("data:")).length;
-  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${esc(snapshot.title)}</title><style>body{margin:24px;background:#f5f6fa;font:14px system-ui;color:#20213b}section{margin-bottom:28px;padding:18px;background:#fff;border-radius:12px}.source{width:180px;max-height:150px;object-fit:contain}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}.grid a{color:#333;text-decoration:none}.grid img{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px}.grid span{display:block;padding:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}</style><body><h1>${esc(snapshot.title)}</h1><p>导出时间：${new Date().toLocaleString()} · ${canEmbed ? `已内嵌 ${embeddedCount} 张缩略图` : "联网缩略图模式"}</p>${sections}</body></html>`;
+  const sections = snapshot.results.map((item) => `<section><h2>${esc(item.fileName)} · ${(item.images||[]).length} 张</h2>${snapshot.kind==="keyword"?"":`<img class="source" src="${esc(item.sourceImage)}">`}<div class="grid">${(item.images||[]).map((image) => { const preview = embedded.get(image.url || image.originalUrl) || image.url||image.originalUrl; return `<a href="${esc(image.originalUrl || image.url)}" target="_blank"><img src="${esc(preview)}" loading="lazy"><span>${esc(image.sourceEngine || "搜索结果")} · ${image.width || "?"}×${image.height || "?"}</span></a>`; }).join("")}</div></section>`).join("");
+  const embeddedCount = allImages.filter(image=>(embedded.get(image.url||image.originalUrl)||image.url||image.originalUrl)?.startsWith("data:")).length;
+  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${esc(snapshot.title)}</title><style>body{margin:24px;background:#f5f6fa;font:14px system-ui;color:#20213b}section{margin-bottom:28px;padding:18px;background:#fff;border-radius:12px}.source{width:180px;max-height:150px;object-fit:contain}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}.grid a{color:#333;text-decoration:none}.grid img{display:block;width:100%;height:120px;object-fit:cover;border-radius:7px}.grid span{display:block;padding:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}</style><body><h1>${esc(snapshot.title)}</h1><p>导出时间：${new Date().toLocaleString()} · ${canEmbed ? `已内嵌 ${embeddedCount}/${allImages.length} 张缩略图${embeddedCount<allImages.length?"，其余需联网或不可用":""}` : "联网缩略图模式"}</p>${sections}</body></html>`;
   if(batchScope(task)!==scope)return;
   const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
   try{await chrome.downloads.download({ url, filename: `镜搜批量报告-${new Date().toISOString().slice(0, 10)}.html`, saveAs: true });}
   finally{setTimeout(() => URL.revokeObjectURL(url), 30000);}
   }catch(error){if(batchScope(task)===scope)$("#summary").textContent="导出失败："+String(error?.message||error);}
-  finally{button.disabled=!task?.results.some(item=>item.images?.length);button.textContent="下载离线 HTML 报告";}
+  finally{batchExportBusy=false;button.disabled=!task?.results.some(item=>item.images?.length);button.textContent="下载离线 HTML 报告";}
 }
 
 async function fetchAsDataUrl(url) {

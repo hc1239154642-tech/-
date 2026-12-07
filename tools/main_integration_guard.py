@@ -446,13 +446,13 @@ AUTHORIZED = {
         'before': ('100644', 'ebe67d25d2d2b1d06b4b9c6edf8c3c911eb9dcc3'),
         'after': ('100644', 'd9c2c1f2c81905116465614f9fc7bf7d28c2b228'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', 'c0ade58257d8704c64aced59b9e44c011261ed8c'),
+        'test_blob': ('100644', 'eda05dec1768f834e8db0a55084801a99f9cc4a5'),
     },
     'batch.js': {
         'before': ('100644', 'b309a7344bdd94c5482d42e5227e17a05cfc7165'),
-        'after': ('100644', 'c512930d5c07b32b42d7d17432b414885739d96a'),
+        'after': ('100644', '3b40d45ae5aad0694024a1915b4b48b2448306c0'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', 'c0ade58257d8704c64aced59b9e44c011261ed8c'),
+        'test_blob': ('100644', 'eda05dec1768f834e8db0a55084801a99f9cc4a5'),
     },
     'tests/ad-original-collector-runtime.cjs': {
         'before': ('100644', 'fabdb57133db882a117714c70eb6c0db4a099fe7'),
