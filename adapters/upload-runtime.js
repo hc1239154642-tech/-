@@ -177,12 +177,13 @@
       // Never use generic open(), recovery fallback, or a second button click.
       if(pinterest){
         const adapter=globalThis.JingSouVisualEntry;
-        let state="idle",lastStatus="not-found";
+        let state="idle",lastStatus="not-found",sawAmbiguous=false;
         const idle=createEntryIdle();
         while(Date.now()<deadline){
           if(!checkScope())return false;
           const surface=adapter.pinterestSurface();
           lastStatus=surface.status;
+          if(surface.status==="ambiguous")sawAmbiguous=true;
           if(surface.metrics)Object.assign(globalThis.JingSouUploadRuntime.metrics,surface.metrics);
           const next=adapter.pinterestDecision(state,surface);
           state=next.state;
@@ -222,7 +223,7 @@
         }
         // Once a click or an open panel has been observed, generic pre-handoff
         // retry must not replay a click. Distinguish this from no entry found.
-        const code=lastStatus==="ambiguous"?"UPLOAD_CONTROL_AMBIGUOUS":state==="idle"?"UPLOAD_CONTROL_NOT_FOUND":"PINTEREST_PANEL_INPUT_TIMEOUT";
+        const code=lastStatus==="ambiguous"||state==="idle"&&sawAmbiguous?"UPLOAD_CONTROL_AMBIGUOUS":state==="idle"?"UPLOAD_CONTROL_NOT_FOUND":"PINTEREST_PANEL_INPUT_TIMEOUT";
         mark("FAILED",{code});
         banner("Pinterest Lens 上传入口未就绪："+code,true);
         return false;

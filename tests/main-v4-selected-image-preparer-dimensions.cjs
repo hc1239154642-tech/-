@@ -105,3 +105,16 @@ async function exerciseOpaqueContext(src,D,A){
 }
 
 exerciseOpaqueContext(require('node:fs').readFileSync('background.js','utf8'),D,A).then(n=>console.log('PASS opaque context evidence',n)).catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exerciseAttemptFailurePairing(D,A){
+ const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+ const row={taskId:'task-a',engineId:'lens',stage:'UPLOAD_FAILED',status:'failed',createdAt:1000,errorCode:'UPLOAD_CONTROL_NOT_FOUND',durationMs:400};
+ for(const [left,right,expected] of [[uuid(1),uuid(1),1],[uuid(1),uuid(2),2],[uuid(1),undefined,2],[undefined,undefined,1]]){
+  const chain=D.buildReport({events:[{...row,attemptRef:left}],logs:[{...row,attemptRef:right}]}).chains[0];
+  A.equal(chain.estimatedDistinctFailureRecords,expected);A.equal(chain.estimatedLatestDistinctFailureRecords,expected);A.equal(chain.failureCount,2);
+ }
+ for(const name of ['ORIGINAL_TASK_GROUP_CHANGED','ORIGINAL_TASK_GROUP_AMBIGUOUS','ORIGINAL_TASK_GROUP_UNAVAILABLE'])A.equal(D.code(name+': 原任务身份已变化'),name);
+ return 7;
+}
+console.log('PASS attempt-separated failure pairing and group error codes',exerciseAttemptFailurePairing(D,A));

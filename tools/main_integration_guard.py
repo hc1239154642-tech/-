@@ -87,7 +87,7 @@ AUTHORIZED = {
     },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
-        'after': ('100644', '600b90028463747e49541f41506f0098f0cdf338'),
+        'after': ('100644', '6dda19e58cbfdc0fc20d6953d10da7c83e5e4914'),
         'test': 'tests/main-v4-yandex-entry-ambiguity-dom.py',
         'test_blob': ('100644', 'd09037f93d394da0e444084245280365b6254537'),
     },
@@ -315,9 +315,9 @@ AUTHORIZED = {
     },
     'adapters/provider-readiness.js': {
         'before': ('100644', '36997e5c612aa1a9c708e22e54fe570cfa10055d'),
-        'after': ('100644', '5b69dbb65bf46bd771c03fa22a7249bb8d2d67c2'),
+        'after': ('100644', '522c1d9b0a370c88900f6ae9ee8fe2e9276fc803'),
         'test': 'tests/main-v4-readiness-first-images-joint.cjs',
-        'test_blob': ('100644', 'b68b92ddc1bd4c599bb2a26e96ef89686b205b3c'),
+        'test_blob': ('100644', 'f5106c521eec8fb6bf4af121dfb410f8c105bbbc'),
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
@@ -435,9 +435,9 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', 'ac0e52beba77bd9bc8293c5590503c6a4ad7b91c'),
+        'after': ('100644', 'aa514400a4ed682bf81f324f8085f75f590394e4'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '4cad7dbaab38192b61742bd34759a8132be787a9'),
+        'test_blob': ('100644', '95ef66596bcd4a0f6cfaa4235fbd791fbe601863'),
     },
     'adapters/upload-confirmation.js': {
         'before': ('100644', '890b7922ab6ac85be8124fde8e099b82a22710cc'),
@@ -803,7 +803,7 @@ AUTHORIZED = {
         'before': ('100644', '865c1bd51b58a4fbaaf08e02863b6436b851ed0c'),
         'after': ('100644', '5279f7985ae2023a01203f41731b498dcede9ab6'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '4cad7dbaab38192b61742bd34759a8132be787a9'),
+        'test_blob': ('100644', '95ef66596bcd4a0f6cfaa4235fbd791fbe601863'),
     },
     'tests/v3-alpha4-6.cjs': {
         'before': ('100644', 'b9f1ae783976dd38892903b5787606b056946089'),
@@ -815,7 +815,7 @@ AUTHORIZED = {
         'before': ('100644', 'e6188260decc5fd754172be0f7c7a11c88a13e91'),
         'after': ('100644', '84f2084e9cb1715ed85fe41567b1f2fd80d00589'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
-        'test_blob': ('100644', '4cad7dbaab38192b61742bd34759a8132be787a9'),
+        'test_blob': ('100644', '95ef66596bcd4a0f6cfaa4235fbd791fbe601863'),
     },
     'tests/m-recovery-and-image-observation.cjs': {
         'before': ('100644', 'bef1e8c0cf335d9cbab212c96cc844b316be8a8d'),
@@ -911,6 +911,8 @@ def check(ref):
     for name, sha in [('tests/main-v4-final-bookmark-retry.cjs', '3671a4c250aae013e22dbc0374be0e517946b972'), ('tests/main-v4-final-legacy-migration.cjs', '63cbce378c8c3313b94498bcf74e134aa381ca6e')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('final regression identity mismatch: '+name)
+    if candidate.get('tests/main-v4-pinterest-continuation-performance.cjs') != ('100644', 'b8ac3be0755e76da6925dcecd5d523872b9ab0b4'):
+        raise ValueError('Pinterest entry regression identity mismatch')
     if len(old) != 281 or len(source) != 756:
         raise ValueError('baseline count mismatch')
     for name, sha in [('tests/main-v4-product-download-context.cjs','4d85426c99f4dfa3f4dbd91e7be1760d31a07af5'),('tools/main_branch_audit.py','86c403ac554a4319758617f6ad71c8d46bb01e5e')]:

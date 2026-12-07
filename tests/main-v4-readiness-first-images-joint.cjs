@@ -80,10 +80,11 @@ async function exerciseUnifiedBudget(provider,capabilities,catalog,A){
    total++;counts[plan.kind]=(counts[plan.kind]||0)+1;
   }
  }
- for(const mode of ["fast","stall","progress","loading","repeated","cancel"]){
+ for(const mode of ["fast","stall","progress","loading","repeated","cancel","late-route","late-loading","boundary-route"]){
   let now=0,current=true,extensions=0;const b=P.makeBudget({softMs:10000,hardMs:30000,clock:()=>now,sleep:async ms=>{now+=ms},isCurrent:()=>current,onProgress:()=>extensions++});
   if(mode==="fast"){A.ok(b.open());A.equal(now,0);continue;}
   if(mode==="cancel"){current=false;await A.rejects(()=>b.pause(1000),/TASK_CHANGED/);continue;}
+  if(["late-route","late-loading","boundary-route"].includes(mode)){now=mode==="boundary-route"?10000:11000;b.observe({route:mode!=="late-loading",loading:mode==="late-loading"});A.equal(b.open(),false);A.equal(b.remaining(),0);A.equal(extensions,0);continue;}
   while(b.open()){if(mode==="progress"&&now>=9000||mode==="repeated")b.observe({route:true});if(mode==="loading")b.observe({loading:true});await b.pause(1000);}
   A.equal(now,mode==="stall"?10000:30000);A.equal(extensions,mode==="stall"?0:1);
  }

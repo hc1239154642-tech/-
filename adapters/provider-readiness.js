@@ -34,7 +34,7 @@ function makeBudget({softMs,hardMs=softMs,clock=()=>Date.now(),sleep=ms=>new Pro
  const start=clock(),hard=start+hardMs;let deadline=start+softMs,extended=false;
  const check=async()=>{if(!await isCurrent())throw Error("TASK_CHANGED");};
  const open=()=>clock()<deadline;
- const observe=({route=false,loading=false}={})=>{if(!extended&&deadline<hard&&clock()<hard&&(route||loading&&clock()>=deadline-1500)){extended=true;deadline=hard;onProgress({softMs,hardMs});}};
+ const observe=({route=false,loading=false}={})=>{if(!extended&&deadline<hard&&clock()<deadline&&(route||loading&&clock()>=deadline-1500)){extended=true;deadline=hard;onProgress({softMs,hardMs});}};
  const pause=async ms=>{await check();const remaining=deadline-clock();if(remaining>0)await sleep(Math.min(ms,remaining));await check();};
  return {open,observe,pause,check,remaining:()=>Math.max(0,deadline-clock()),hardMs};
 }

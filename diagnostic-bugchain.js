@@ -78,6 +78,9 @@ function code(value){
  const str=String(value||"").toUpperCase();
  const patterns=[
  ["UPLOAD_CONTROL_NOT_FOUND",/PRE_HANDOFF_CONTROL_NOT_FOUND/],
+ ["ORIGINAL_TASK_GROUP_CHANGED",/ORIGINAL_TASK_GROUP_CHANGED/],
+ ["ORIGINAL_TASK_GROUP_AMBIGUOUS",/ORIGINAL_TASK_GROUP_AMBIGUOUS/],
+ ["ORIGINAL_TASK_GROUP_UNAVAILABLE",/ORIGINAL_TASK_GROUP_UNAVAILABLE/],
  ...["UPLOAD_PANEL_INPUT_TIMEOUT","UPLOAD_ENTRY_CLICK_UNVERIFIED","PINTEREST_UPLOAD_IN_PROGRESS","PINTEREST_PANEL_INPUT_TIMEOUT","PINTEREST_ENTRY_CLICK_UNVERIFIED","YANDEX_TR_REUPLOAD_FAILED","YANDEX_TR_LANDING_STUCK","YANDEX_RESULT_MEDIA_TIMEOUT","RESULT_ROUTE_OR_MEDIA_TIMEOUT","RETRY_FAILED","AUTO_RECOVERED","DYNAMIC_ADVANCE_FAILED","NOT_SEARCH_RESULT_PAGE","SEARCH_TAB_REMOVED","PAGE_URL_UNAVAILABLE","PAGE_URL_INVALID"].map(x=>[x,new RegExp(x)]),
  ["SITE_REQUIRES_VERIFICATION",/CAPTCHA|RECAPTCHA|HUMAN.VERIFICATION|SITE_REQUIRES_VERIFICATION/],
  ["PINTEREST_SITE_RESULT_ERROR",/PINTEREST_SITE_RESULT_ERROR/],
@@ -223,7 +226,7 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
       if(a.kind==="diagnostic")continue;
       for(let j=0;j<rows.length;j++){
         const b=rows[j];
-        if(!used.has(j)&&b.kind==="diagnostic"&&a.stage===b.stage&&a.errorCode===b.errorCode&&a.status===b.status&&Math.abs(a.createdAt-b.createdAt)<=1000&&Math.abs(a.durationMs-b.durationMs)<=1000){
+        if(!used.has(j)&&b.kind==="diagnostic"&&(a.attemptRef||"")===(b.attemptRef||"")&&a.stage===b.stage&&a.errorCode===b.errorCode&&a.status===b.status&&Math.abs(a.createdAt-b.createdAt)<=1000&&Math.abs(a.durationMs-b.durationMs)<=1000){
           used.add(j);break;
         }
       }
