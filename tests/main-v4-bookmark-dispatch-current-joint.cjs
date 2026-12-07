@@ -164,3 +164,26 @@ async function exerciseResourceImageHandoff(){
  console.log('PASS scoped one-time reference handoff, stale/failed/oversized isolation and image-only download capability');
 }
 exerciseResourceImageHandoff().catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exerciseDiagnosticRecoveryIdentity(src){
+ const A=require('node:assert/strict'),a=src.indexOf('function diagnosticRecoveryAction('),b=src.indexOf('function renderDiagnosticDashboard(',a);
+ A.ok(a>=0&&b>a);const action=new Function(src.slice(a,b)+'\nreturn diagnosticRecoveryAction;')();
+ const run={taskId:'task-a',query:'garden'},pending={searchTaskId:'task-a',query:'garden'},saved={...pending,errors:[{siteId:'a'}]},ctx={...pending,samples:{a:{documentId:'doc'}}};
+ const cases=[
+  [run,pending,saved,ctx,'resumeTask'],
+  [run,{...pending,searchTaskId:'task-b'},saved,ctx,null],
+  [run,{...pending,query:'other'},saved,ctx,null],
+  [run,null,saved,ctx,'retryFailed'],
+  [run,null,saved,{...ctx,searchTaskId:'task-b'},null],
+  [run,null,saved,{...ctx,samples:null},null],
+  [run,null,{...saved,query:'other'},ctx,null],
+  [run,null,{...saved,errors:[]},ctx,null],
+  [{...run,taskId:'archive:task-a'},pending,saved,ctx,null],
+  [{...run,taskId:'preview-history:task-a'},pending,saved,ctx,null],
+  [null,pending,saved,ctx,null]
+ ];
+ for(const [r,p,s,c,want] of cases)A.equal(action(r,p,s,c),want);
+ console.log('PASS diagnostic recovery identity: '+cases.length+' cases; history and unrelated pending tasks cannot recover');
+}
+exerciseDiagnosticRecoveryIdentity(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'));
