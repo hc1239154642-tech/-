@@ -609,13 +609,13 @@ AUTHORIZED = {
     },
     'tests/wf-learned-upload-gallery.cjs': {
         'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),
-        'after': ('100644', 'e7d077631851198b77417551510c1a9915e2b5a7'),
+        'after': ('100644', '1785db86ac4a94ae43b9d4e9c0dd7b0894f80838'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', 'e7d077631851198b77417551510c1a9915e2b5a7'),
+        'test_blob': ('100644', '1785db86ac4a94ae43b9d4e9c0dd7b0894f80838'),
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '617283ed8e75f055bb9691ae802cf060c915cd36'),
+        'after': ('100644', '28a97f500078b3915b93ce6ee4d807fbb4c9fbef'),
         'test': 'tests/main-v4-pinterest-continuation-performance.cjs',
         'test_blob': ('100644', '27a604e358b02d1955901fdd4d4fcd479c5c33f8'),
     },

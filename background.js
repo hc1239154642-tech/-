@@ -1126,7 +1126,7 @@ async function validateSearchRequest(engines = []) {
 
 // Only the URLs proved by the learned upload receipt may enter the gallery.
 // Bind two independent reads to its exact document; preview links are not originals.
-async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent){
+async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{onRecovered=()=>{}}={}){
  const flow=engine.uploadFlow,origin=new URL(entry).origin;
  if(flow?.navigation){if(receipt?.resultUrl!==flow.navigation.resultUrl||new URL(receipt.resultUrl).origin!==origin||flow.receipt&&(!receipt.businessContractMatched||!receipt.operationAssociationObserved))throw Error("跨文档上传结果路径或业务回执不符");entry=receipt.resultUrl;}else if(receipt?.resultUrl)throw Error("意外上传结果路径");
  if(!flow||receipt?.status!=="new-results-observed"||typeof receipt.documentId!=="string"||!receipt.documentId||!Array.isArray(receipt.stableUrls)||receipt.stableUrls.length>200)throw Error("学习上传结果凭证无效");
@@ -1137,11 +1137,24 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent){
  const proven=new Set(receipt.stableUrls.filter(safe));if(proven.size<2)throw Error("学习上传结果样本不足");
  const observed=new Map();if(flow.resultRule.cover){if(!Array.isArray(receipt.stableCovers)||receipt.stableCovers.length!==proven.size)throw Error('CDN 图片凭证缺失');for(const pair of receipt.stableCovers){if(!Array.isArray(pair)||pair.length!==2||!proven.has(pair[0])||!safeCover(pair[1])||observed.has(pair[0]))throw Error('CDN 图片凭证无效');observed.set(...pair);}}
  const check=async()=>await isCurrent()===true&&await chrome.permissions.contains({origins})===true&&await isCurrent()===true;
- const read=async()=>{if(!await check())throw Error("搜索任务或授权已变化");const row=await ResourceCollector.executeBound(chrome,tabId,entry,ResourceCollector.extract,[entry,flow.resultRule],{documentId:receipt.documentId,beforeAction:check});
+ // Only a read-only execution interruption is recoverable, never a failed proof.
+ const read=async()=>{if(!await check())throw Error("搜索任务或授权已变化");let row;
+  try{row=await ResourceCollector.executeBound(chrome,tabId,entry,ResourceCollector.extract,[entry,flow.resultRule],{documentId:receipt.documentId,beforeAction:check});}
+  catch(error){if(/RESULT_CONTEXT_CHANGED|TASK_CHANGED|RULE_CHANGED|TAB_REMOVED|No tab with id|Frame (?:was|is) removed|No frame with id|No document with id/i.test(String(error?.message||error)))throw error;const interrupted=Error("LEARNED_READ_INTERRUPTED",{cause:error});interrupted.code="LEARNED_READ_INTERRUPTED";throw interrupted;}
   if(row.documentId!==receipt.documentId||!Array.isArray(row.result)||row.result.length>200||!await check())throw Error("学习上传结果文档已变化");
   const out=new Map(),ambiguous=new Set();for(const r of row.result){if(!proven.has(r?.url)||!safeCover(r.cover)||typeof r.title!=="string"||!r.title.trim())continue;const old=out.get(r.url);if(old&&(old.cover!==r.cover||old.title!==r.title))ambiguous.add(r.url);out.set(r.url,r);}for(const k of ambiguous)out.delete(k);return out;};
- const first=await read(),second=await read();if(!await check())throw Error("搜索任务或授权已变化");
+ let first,second,recovered=false;
+ try{first=await read();second=await read();}
+ catch(error){
+  if(error?.code!=="LEARNED_READ_INTERRUPTED"||!await check())throw error;
+  // Never reuse half of a failed proof, change tab, navigate or upload again.
+  const rebound=await ResourceCollector.executeBound(chrome,tabId,entry,()=>location.href,[],{documentId:receipt.documentId,beforeAction:check});
+  if(rebound.documentId!==receipt.documentId||rebound.result!==entry||!await check())throw Error("LEARNED_READ_RECOVERY_CONTEXT_CHANGED");
+  first=await read();second=await read();recovered=true;
+ }
+ if(!await check())throw Error("搜索任务或授权已变化");
  const cards=[];for(const [url,r] of second){if(first.get(url)?.cover!==r.cover||first.get(url)?.title!==r.title||flow.resultRule.cover&&observed.get(url)!==r.cover)continue;cards.push({url:r.cover,title:r.title.slice(0,512),sourcePage:url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
+ if(recovered&&cards.length)onRecovered();
  return cards;
 }
 async function openCustomReverseSearches(engineIds, value, groupKey = "", groupTitle = "镜搜自定义搜索", sourceUrl, options={}) {
@@ -1189,9 +1202,10 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
           const accepted=engine.uploadRule?await readCurrentLearnedUploadRule(engine,entry):null;
           const resultCurrent=async()=>await isCurrent()===true&&(!accepted||await accepted.isRuleCurrent()===true)&&await isCurrent()===true;
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
-          const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent);
+          let recoveredRead=false;
+          const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent,{onRecovered:()=>{recoveredRead=true;}});
           if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
-          report={cards,documentId:uploadReceipt.documentId,entry:uploadReceipt.resultUrl||entry,isCurrent:resultCurrent};
+          report={cards,documentId:uploadReceipt.documentId,entry:uploadReceipt.resultUrl||entry,isCurrent:resultCurrent,recoveredRead};
         }
       }
       if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
@@ -2045,7 +2059,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
       const count=report?.cards.length||0;
       for(const image of report?.cards||[])appendUnmergedResult(collected,image,engine.id,collected.size);
-      engineStatuses[engine.id]={name:engine.name,count,status:count?"partial":status==="failed"?"failed":"partial",diagnosis:count?"LEARNED_PREVIEWS_ONLY":"MANUAL_REVIEW_REQUIRED",...(error?{error:String(error).slice(0,200)}:{})};
+      engineStatuses[engine.id]={name:engine.name,count,status:count?"partial":status==="failed"?"failed":"partial",diagnosis:count?"LEARNED_PREVIEWS_ONLY":"MANUAL_REVIEW_REQUIRED",...(report?.recoveredRead&&count?{readRecovery:"same-document-double-read"}:{}),...(error?{error:String(error).slice(0,200)}:{})};
       completed++;await publish(true).catch(e=>console.warn("CUSTOM_GALLERY_PROGRESS_FAILED",String(e?.message||e).slice(0,90)));
     }}).catch(error => {for(const e of customSnapshot)if(engineStatuses[e.id]?.status==="pending")engineStatuses[e.id]={name:e.name,count:0,status:"failed",diagnosis:"CUSTOM_SEARCH_INTERRUPTED"};return {results: [], error: error.message};}) : Promise.resolve(null);
 
