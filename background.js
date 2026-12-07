@@ -1863,10 +1863,11 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
     const tab=await chrome.tabs.get(tabId).catch(()=>null);
     if(!tab)throw Error("SEARCH_TAB_REMOVED: Yandex 结果标签页已关闭");
     // A recognized pending/result route is only progress evidence, never a publish receipt.
-    // Grant one bounded rendering allowance on TR, without prolonging a dead landing page.
+    // The short budget is for a stalled entry. A recognized TR result route
+    // earns the existing full rendering budget, but successful reads return immediately.
     const observedRoute=tab.pendingUrl||tab.url||"";
     if(engine.id==="yandex-tr"&&!routeBudgetGranted&&JingSouResultReadiness.resultRoute(engine.id,observedRoute)){
-      routeBudgetGranted=true;deadline=Math.min(hardDeadline,Math.max(deadline,Date.now()+20000));
+      routeBudgetGranted=true;deadline=hardDeadline;
     }
     if(session&&(tab.pendingUrl||tab.status!=="complete")){await new Promise(resolve=>setTimeout(resolve,650));continue;}
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){

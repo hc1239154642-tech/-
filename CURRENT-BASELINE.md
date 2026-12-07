@@ -8,3 +8,5 @@
 - 读取前文档HEAD `0fbb4d28aba1e85bcffaac97a0c3e1e31b1ef8ba` / Tree `6e939982a695388be71506d067e12c3066b38b55`，[Run47776461575](https://github.com/hc1239154642-tech/-/actions/runs/47776461575) Steps4–24 success、Step25 failure；R2首轮已局部修改聚合终态、明确无结果识别、书签及规则表布局/分页；并新增TR结果路由阶段自适应等待；新完整CI与实机尚未验收，未构建新包。每次继续先实时回读Git/CI，按当前14项原行更新；上一文档HEAD 7da730fe Run47781877108 Steps4–24 success、Step25 failure，不继承至新源码。
 - Windows实机已收到失败反馈，最终视觉、独立审查及正式发布仍未通过。
 
+
+- R2 内部源码检查点：`cfec24612a5cd577e14e8f346d0b49c4c2c74fac` 已修 TR 空采集文档锁与 Pinterest 无进展等待；本次进一步接通 TR 正式 live/retry 自适应等待。完整 CI、宿主与独立验收尚未核销，精确 HEAD 以 PR #102 实时回读为准。

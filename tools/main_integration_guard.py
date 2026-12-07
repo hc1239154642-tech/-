@@ -297,9 +297,9 @@ AUTHORIZED = {
     },
     'adapters/provider-readiness.js': {
         'before': ('100644', '36997e5c612aa1a9c708e22e54fe570cfa10055d'),
-        'after': ('100644', '439fe0b8cb4ea63fa3d6cd2b10aa803f943748a5'),
+        'after': ('100644', 'badc38bbe3e5fc9d9efbd59a6055e3baec2725e5'),
         'test': 'tests/main-v4-readiness-first-images-joint.cjs',
-        'test_blob': ('100644', 'dd6a85418e571a363b67d3b7c92e61f9db9e4f5e'),
+        'test_blob': ('100644', '81480d1cb9590933542635f6e735bc7126169686'),
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
@@ -693,7 +693,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '5960077baa87bcbbba736628d40ab257f6e4b0b1'),
+        'after': ('100644', '98774af2556c3145dc7db6f43de125ad27551178'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
