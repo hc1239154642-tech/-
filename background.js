@@ -5617,7 +5617,8 @@ async function downloadImages(entries) {
         if (result?.ok && result.dataUrl) { downloadUrl = result.dataUrl; converted = true; }
         else throw new Error(result?.error || `无法转换为 ${format.toUpperCase()} 格式`);
       }
-      const path = url.startsWith("data:") ? "base64-image.png" : new URL(url).pathname;
+      const inlineExt=url.startsWith("data:")?({"image/png":"png","image/jpeg":"jpg","image/webp":"webp","image/gif":"gif","image/avif":"avif"}[/^data:([^;,]+)/i.exec(url)?.[1]?.toLowerCase()]||"png"):null;
+      const path = inlineExt ? "base64-image."+inlineExt : new URL(url).pathname;
       const tail = path.split("/").pop() || `image-${index + 1}.jpg`;
       let rawName = tail;
       try { rawName = decodeURIComponent(tail); } catch {}

@@ -164,6 +164,16 @@ with sync_playwright() as p:
  ck(page.locator('#aggregateCards article').count()==100 and '101 条' in page.locator('#aggregateCount').inner_text(),'large aggregate results bounded at 100 cards per page')
  page.locator('#aggregatePages button').filter(has_text='下一页').click()
  ck(page.locator('#aggregateCards article').count()==1,'second aggregate page preserves remaining result')
+ # Explicit reference-image transfer reaches the existing popup route without network dispatch.
+ page.evaluate("""()=>{window.sessionFixture={};chrome.storage.session={get:async k=>({[k]:sessionFixture[k]}),set:async o=>Object.assign(sessionFixture,structuredClone(o)),remove:async k=>delete sessionFixture[k]};window.openedReference=[];chrome.tabs.create=async o=>{openedReference.push(o);return {id:7}};}""")
+ page.locator('#aggregateReferenceImage').set_input_files({'name':'reference.png','mimeType':'image/png','buffer':b'\x89PNG\r\n\x1a\n'})
+ page.locator('#aggregateReverseReference').click()
+ page.wait_for_function('openedReference.length===1')
+ ck(page.evaluate("""openedReference[0].url.includes('popup.html?tab=reverse&resourceReference=')&&Object.values(sessionFixture)[0].mode==='reverse'"""),'explicit reference image uses scoped session and original reverse-search entry')
+ ck(page.evaluate('fixture.keywordSearchSeed===undefined'),'reference handoff does not overwrite global keyword seed')
+ # Only eligible same-origin image records expose an actual download action.
+ page.evaluate("""()=>{beginAggregate({searchTaskId:'download-preview-0000000001',query:'garden',targets:[{id:'a',title:'A',searchMode:'google-site'}]});updateAggregate('download-preview-0000000001','a','preview',[{url:'https://a.example/photo.jpg',title:'Image',type:'image',cover:null,identifier:''},{url:'https://a.example/book.pdf',title:'PDF',type:'other',cover:null,identifier:''}]);}""")
+ ck(page.locator('#aggregateCards button').filter(has_text='下载图片（非原图）').count()==1,'download control only on eligible direct image')
  # Execute the production Google DOM extractor against an offline public-result fixture.
  google=b.new_page()
  google.route('**/*',lambda route:route.fulfill(status=200,content_type='text/html',body='<div id="search"><a href="https://a.example/book.pdf"><h3>Book A</h3></a><a href="https://evil.example/b"><h3>Foreign</h3></a><div data-text-ad="1"><a href="https://a.example/ad"><h3>Advertisement</h3></a></div><a href="https://a.example/book.pdf"><h3>Duplicate</h3></a><a href="/url?q=https%3A%2F%2Fa.example%2Fsecond"><h3>Second</h3></a></div>'))

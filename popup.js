@@ -56,8 +56,10 @@ async function init() {
   $("#quickExtract").checked = saved.extractEnabled !== false;
   applyFeatureSettings();
   syncGroupMasters();
+  const params=new URLSearchParams(location.search);
+  if(await loadResourceReference(params))return;
   await loadKeywordReference();
-  const requestedTab=new URLSearchParams(location.search).get("tab");
+  const requestedTab=params.get("tab");
   if(requestedTab==="resource"||requestedTab==="lab"){switchTab(requestedTab);const frame=new URLSearchParams(location.search).get('frame');const button=$$('#'+requestedTab+'Panel .workspace-subnav button').find(b=>b.dataset.frame===frame);if(button)showWorkspaceFrame(button);}
   if(requestedTab==="keyword"||requestedTab==="design"){
     switchTab("keyword");
@@ -154,8 +156,45 @@ function bindEvents() {
   $$("[data-strategy]").forEach((button) => button.addEventListener("click", () => applyRecognitionStrategy(button.dataset.strategy)));
 }
 
-async function loadKeywordReference() {
-  const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
+
+async function consumeResourceReference(params,session,locks,now=Date.now()){
+ const token=params.get('resourceReference');
+ if(token===null)return null;
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token)||!session||!locks)throw Error('参考图交接身份无效');
+ const key='resourceReference:'+token;
+ return locks.request(key,async()=>{
+  const seed=(await session.get(key))[key];
+  if(!seed)throw Error('参考图交接不存在或已使用');
+  await session.remove(key);
+  if((await session.get(key))[key]!==undefined)throw Error('参考图交接清除未确认');
+  if(seed.token!==token||!['reverse','keyword'].includes(seed.mode)||!Number.isSafeInteger(seed.createdAt)||now-seed.createdAt<0||now-seed.createdAt>120000||typeof seed.dataUrl!=='string'||seed.dataUrl.length>7100000||!/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(seed.dataUrl)||typeof seed.fileName!=='string'||!seed.fileName||seed.fileName.length>255||typeof seed.query!=='string'||seed.query.length>512)throw Error('参考图交接无效或过期');
+  return seed;
+ });
+}
+async function loadResourceReference(params){
+ if(!params.has('resourceReference'))return false;
+ const revision=state.imageInputRevision,keywordVersion=state.keywordRecognitionVersion;
+ try{
+  const seed=await consumeResourceReference(params,chrome.storage.session,navigator.locks);
+  if(revision!==state.imageInputRevision||keywordVersion!==state.keywordRecognitionVersion)return true;
+  const prepared=await prepareLocalUpload(seed.dataUrl);
+  if(revision!==state.imageInputRevision||keywordVersion!==state.keywordRecognitionVersion)return true;
+  if(seed.mode==='reverse'){
+   switchTab('reverse');$('#imageUrl').value='';
+   setPreview(prepared.dataUrl,seed.fileName,{originalDataUrl:seed.dataUrl,angle:0});
+   setStatus('资源工作台参考图已准备；选择搜图引擎后开始搜索。');
+  }else{
+   switchTab('keyword');
+   $('#keyword').value=seed.query;
+   await loadKeywordReference({previewUrl:prepared.dataUrl,sourceEngine:'资源工作台本地参考图',suggestedKeyword:seed.query,createdAt:Date.now()});
+   setStatus('参考图已载入；可识别图片特征并组合关键词，再选择引擎搜索。');
+  }
+ }catch(e){setStatus('参考图交接失败：'+String(e.message||e)+'；请重新选择图片，不使用历史图片代替。');}
+ return true;
+}
+async function loadKeywordReference(scopedSeed=null) {
+  const { keywordSearchSeed } = scopedSeed?{keywordSearchSeed:scopedSeed}:await chrome.storage.local.get("keywordSearchSeed");
+  state.scopedKeywordReference=scopedSeed||null;
   if (!keywordSearchSeed?.previewUrl || Date.now() - Number(keywordSearchSeed.createdAt || 0) > 24 * 60 * 60 * 1000) return;
   if(state.keywordReferenceSource!==keywordSearchSeed.previewUrl){
     state.keywordRecognitionVersion++;
@@ -202,7 +241,8 @@ async function clearKeywordReference() {
   state.keywordRecognitionVersion++;
   clearGuidePlan();
   state.keywordReferenceSource="";
-  await chrome.storage.local.remove("keywordSearchSeed");
+  if(!state.scopedKeywordReference)await chrome.storage.local.remove("keywordSearchSeed");
+  state.scopedKeywordReference=null;
   $("#dualAiKeywords").value="";
   $("#keywordImageFile").value="";
   $("#keywordReferenceDetails").hidden = true;
@@ -215,7 +255,7 @@ async function clearKeywordReference() {
 
 async function recognizeKeywordReference() {
   const version=state.keywordRecognitionVersion;
-  const { keywordSearchSeed } = await chrome.storage.local.get("keywordSearchSeed");
+  const { keywordSearchSeed } = state.scopedKeywordReference?{keywordSearchSeed:state.scopedKeywordReference}:await chrome.storage.local.get("keywordSearchSeed");
   const source = keywordSearchSeed?.previewUrl || "";
   if(version!==state.keywordRecognitionVersion||source!==state.keywordReferenceSource)return;
   if (!source.startsWith("data:image/")) {

@@ -135,3 +135,32 @@ function exerciseFavoriteBatch(src){
  console.log('PASS favorite batch selection identity, preservation, type filters and same-origin cover metadata');
 }
 exerciseFavoriteBatch(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'));
+
+
+async function exerciseResourceImageHandoff(){
+ const A=require('node:assert/strict'),hub=fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),popup=fs.readFileSync(path.join(__dirname,'..','popup.js'),'utf8');
+ const send=new Function('same',hub.slice(hub.indexOf('async function handoffResourceReference('),hub.indexOf('async function openResourceReference('))+'\nreturn handoffResourceReference;')((x,y)=>JSON.stringify(x)===JSON.stringify(y));
+ const receive=new Function(popup.slice(popup.indexOf('async function consumeResourceReference('),popup.indexOf('async function loadResourceReference('))+'\nreturn consumeResourceReference;')();
+ const token='11111111-1111-4111-8111-111111111111',key='resourceReference:'+token,params=new URLSearchParams({resourceReference:token}),file={size:5,type:'image/png',name:'test.png'},data='data:image/png;base64,AAAA';
+ function fixture(mode='ok'){
+  let disk={},opened=0;const session={get:async k=>({[k]:disk[k]}),set:async o=>{if(mode!=='lost')Object.assign(disk,structuredClone(o));},remove:async k=>{if(mode!=='no-remove')delete disk[k];}},locks={request:async(k,fn)=>fn()};
+  const options={session,locks,uuid:()=>token,read:async()=>data,open:async(t,m)=>{opened++;A.equal(t,token);return mode==='tabfail'?{}:{id:7};},now:1000};return {session,locks,options,disk,opened:()=>opened};
+ }
+ let f=fixture();A.equal(await send(file,'keyword','garden',f.options),token);A.equal(f.opened(),1);A.equal((await receive(params,f.session,f.locks,1001)).query,'garden');A.equal(f.disk[key],undefined);await A.rejects(receive(params,f.session,f.locks,1001),/已使用/);
+ for(const mode of ['lost','tabfail']){f=fixture(mode);await A.rejects(send(file,'reverse','',f.options));A.equal(f.disk[key],undefined);A.equal(f.opened(),mode==='lost'?0:1);}
+ f=fixture();await send(file,'reverse','',f.options);await A.rejects(receive(params,f.session,f.locks,121001),/过期/);A.equal(f.disk[key],undefined);
+ f=fixture('no-remove');await send(file,'reverse','',f.options);await A.rejects(receive(params,f.session,f.locks,1001),/清除/);
+ f=fixture();await A.rejects(send({...file,size:6*1024*1024},'reverse','',f.options));A.equal(f.opened(),0);
+ await A.rejects(send(file,'invalid','',f.options));await A.rejects(send(file,'keyword','x'.repeat(513),f.options));
+ A.equal(await receive(new URLSearchParams(),f.session,f.locks,1001),null);
+ const candidate=new Function('ResourceBookmarkDispatch',hub.slice(hub.indexOf('function resourceImageDownloadCandidate('),hub.indexOf('async function submitResourceImageDownload('))+'\nreturn resourceImageDownloadCandidate;')(require('../resource/bookmark-dispatch.js'));
+ const row={type:'other',cover:'https://example.org/a.png',sources:[{url:'https://example.org/page',site:'A'}]};
+ A.equal(candidate(row).url,row.cover);A.equal(candidate({...row,cover:'https://other.example/a.png'}),null);
+ A.equal(candidate({...row,sources:[{url:'invalid'}]}),null);
+ A.equal(candidate({type:'other',url:'https://example.org/a.pdf'}),null);
+ A.equal(candidate({type:'image',url:'https://example.org/a.jpg'}).url,'https://example.org/a.jpg');
+ A.equal(candidate({type:'image',url:'http://example.org/a.jpg'}),null);
+ A.equal(candidate({type:'image',url:'https://localhost/a.jpg'}),null);
+ console.log('PASS scoped one-time reference handoff, stale/failed/oversized isolation and image-only download capability');
+}
+exerciseResourceImageHandoff().catch(e=>{console.error(e);process.exitCode=1});
