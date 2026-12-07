@@ -19,7 +19,7 @@ async function createHistoryThumbnail(value) {
   finally { try { bitmap?.close(); } catch{} }
 }
 function normalizeBookmarkHistoryTargets(taskId,rows,query=null){
- if(!Array.isArray(rows)||!rows.length||rows.length>10)throw Error('BOOKMARK_HISTORY_TARGETS_INVALID');
+ if(!Array.isArray(rows)||!rows.length||rows.length>30)throw Error('BOOKMARK_HISTORY_TARGETS_INVALID');
  const seen=new Set();return Array.from(rows,row=>{
   if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id))throw Error('BOOKMARK_HISTORY_TARGET_ID_INVALID');seen.add(row.id);
   const targetRunId=JingSouIdentity.bookmarkTargetRunId(taskId,row.id);if(row.targetRunId!==targetRunId)throw Error('BOOKMARK_HISTORY_TARGET_RUN_ID_MISMATCH');
@@ -66,7 +66,7 @@ function mutateSearchHistory(action) {
   return searchHistoryQueue;
 }
 async function updateBookmarkSearchHistory(taskId,status,rows){
- if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!['completed','partial','opened','cancelled','failed'].includes(status)||!Array.isArray(rows)||!rows.length||rows.length>30)return false;
  const seen=new Set();
  for(const row of rows){
   if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
@@ -88,7 +88,7 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
   const index=current.indexOf(matches[0]);
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
   const knownIds=new Set();
-  if(!knownTargets.length||knownTargets.length>10||!Array.from(knownTargets).every(old=>{
+  if(!knownTargets.length||knownTargets.length>30||!Array.from(knownTargets).every(old=>{
    try{if(!old||knownIds.has(old.bookmarkId)||old.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,old.bookmarkId))return false;
     knownIds.add(old.bookmarkId);return true;}catch{return false;}
   }))return false;
@@ -129,7 +129,7 @@ async function updateBookmarkSearchPreview(taskId,entries){
 }
 
 async function updateBookmarkCollectionHistory(taskId,rows){
- if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!Array.isArray(rows)||!rows.length||rows.length>10)return false;
+ if(!/^[a-zA-Z0-9:_-]{20,90}$/.test((typeof taskId==='string'?taskId:''))||!Array.isArray(rows)||!rows.length||rows.length>30)return false;
  const seen=new Set();
  for(const row of rows){
   if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id)||row.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,row.id)||
@@ -144,7 +144,7 @@ async function updateBookmarkCollectionHistory(taskId,rows){
   const index=current.indexOf(matches[0]);
   const record=current[index],knownTargets=Array.isArray(record.bookmarkTargets)?record.bookmarkTargets:[];
   const knownIds=new Set();
-  if(!knownTargets.length||knownTargets.length>10||!Array.from(knownTargets).every(old=>{
+  if(!knownTargets.length||knownTargets.length>30||!Array.from(knownTargets).every(old=>{
    try{if(!old||knownIds.has(old.bookmarkId)||old.targetRunId!==JingSouIdentity.bookmarkTargetRunId(taskId,old.bookmarkId))return false;
     knownIds.add(old.bookmarkId);return true;}catch{return false;}
   }))return false;

@@ -6,7 +6,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(Identity){
  'use strict';
  if(!Identity)throw Error('JingSouIdentity unavailable');
- const MAX_TARGETS=10;
+ const MAX_TARGETS=30,WAVE_SIZE=10;
  function safeTargetUrl(value){
   if(typeof value!=='string'||!value)return null;
   try{const u=new URL(value),host=u.hostname.toLowerCase().replace(/\.+$/,'');
@@ -60,7 +60,7 @@
   return out;
  }
  function build(rows,query,selectionSignature,requestId,createdAt=Date.now()){
-  if(!Array.isArray(rows)||!rows.length||rows.length>MAX_TARGETS)throw Error('书签搜索目标必须为1至10个');
+  if(!Array.isArray(rows)||!rows.length||rows.length>MAX_TARGETS)throw Error('书签搜索目标必须为1至30个');
   if(typeof query!=='string'||!query.trim()||query.length>512)throw Error('关键词无效');
   if(typeof selectionSignature!=='string'||!selectionSignature||selectionSignature.length>8192)throw Error('书签选择签名无效');
   if(typeof requestId!=='string'||!requestId||requestId.length>128||!Number.isSafeInteger(createdAt)||createdAt<1)throw Error('搜索派发身份无效');
@@ -101,13 +101,13 @@
  }
  async function dispatch(plan,{admit,execute,isCurrent=()=>true,concurrency=1,onSettled=()=>{}}={}){
   if(!validPlan(plan)||typeof admit!=='function'||typeof execute!=='function'||typeof isCurrent!=='function'||typeof onSettled!=='function'||!Number.isInteger(concurrency)||concurrency<1||concurrency>2)throw Error('书签搜索派发参数无效或计划身份无效');
-  const results=new Array(plan.targets.length);let cursor=0,stopped=false,observerFailures=0;
+  const results=new Array(plan.targets.length);let cursor=0,waveEnd=0,stopped=false,observerFailures=0;
   const notify=(outcome,target)=>{try{onSettled(outcome,target);}catch{observerFailures++;}};
   const stale=target=>({id:target.id,targetRunId:target.targetRunId,status:'stale',error:'搜索计划已变化'});
   const current=()=>{try{return isCurrent(plan)===true;}catch{return false;}};
   // Default retains the historical serial contract. Aggregate mode may use
   // the two existing shared FIFO slots; no independent network bypass.
-  async function worker(){while(!stopped&&cursor<plan.targets.length){
+  async function worker(){while(!stopped&&cursor<waveEnd){
    const index=cursor++,target=plan.targets[index];
    let outcome;
    if(!current()){outcome=stale(target);stopped=true;results[index]=outcome;notify(outcome,target);break;}
@@ -138,7 +138,13 @@
   }}
   // A target failure cannot cancel the other slot. Receipts are returned in
   // selection order even when the second target finishes first.
-  await Promise.all(Array.from({length:Math.min(concurrency,plan.targets.length)},()=>worker()));
+  // Every wave has at most ten targets, with a maximum of two admitted jobs.
+  // Do not start a later wave until both workers in the current wave settle.
+  // All waves retain the single task and its stable per-target identities.
+  while(!stopped&&cursor<plan.targets.length){
+   waveEnd=Math.min(cursor+WAVE_SIZE,plan.targets.length);
+   await Promise.all(Array.from({length:Math.min(concurrency,waveEnd-cursor)},()=>worker()));
+  }
   const ordered=results.filter(Boolean);
   return {requestId:plan.requestId,searchTaskId:plan.searchTaskId,total:plan.targets.length,
    completed:ordered.filter(x=>x.status==='completed').length,
@@ -146,5 +152,23 @@
    failed:ordered.filter(x=>x.status==='failed').length,
    stopped:stopped||ordered.some(x=>x.status==='stale'),results:ordered,...(observerFailures?{observerFailures}:{})};
  }
- return Object.freeze({MAX_TARGETS,safeTargetUrl,validPreviewOrigin,previewSnapshot,build,matches,validPlan,dispatch});
+
+ function historyReceipt(plan,result){
+  if(!validPlan(plan)||!result||result.requestId!==plan.requestId||result.searchTaskId!==plan.searchTaskId||result.total!==plan.targets.length||!Array.isArray(result.results)||typeof result.stopped!=='boolean')throw Error('历史任务回执身份无效');
+  const targets=new Map(plan.targets.map(t=>[t.id,t])),outcomes=new Map();
+  for(const row of Array.from(result.results)){
+   const t=targets.get(row?.id);
+   if(!t||outcomes.has(t.id)||row.targetRunId!==t.targetRunId||!['completed','opened','failed','stale'].includes(row.status)||row.status==='completed'&&t.searchMode!=='native'||row.status==='opened'&&t.searchMode!=='google-site')throw Error('历史站点回执无效');
+   outcomes.set(t.id,row);
+  }
+  if(!result.stopped&&(outcomes.size!==targets.size||result.results.some(x=>x.status==='stale')))throw Error('未取消任务缺少完整终态回执');
+  const rows=plan.targets.map(t=>{
+   const status=outcomes.get(t.id)?.status||'stale';
+   return {id:t.id,targetRunId:t.targetRunId,title:t.title,url:t.url,searchMode:t.searchMode,status,errorCode:status==='failed'?'TARGET_FAILED':status==='stale'?'PLAN_STALE':''};
+  });
+  const completed=rows.filter(x=>x.status==='completed').length,opened=rows.filter(x=>x.status==='opened').length,failed=rows.filter(x=>x.status==='failed').length,stale=rows.some(x=>x.status==='stale');
+  if(completed!==result.completed||opened!==result.opened||failed!==result.failed||stale!==result.stopped)throw Error('历史任务终态计数不一致');
+  return {targets:rows,status:stale?'cancelled':failed?(completed||opened?'partial':'failed'):opened?(completed?'partial':'opened'):'completed'};
+ }
+ return Object.freeze({MAX_TARGETS,WAVE_SIZE,safeTargetUrl,validPreviewOrigin,previewSnapshot,historyReceipt,build,matches,validPlan,dispatch});
 });

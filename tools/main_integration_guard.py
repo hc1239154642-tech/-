@@ -13,6 +13,18 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    "tests/history-native-probe.py": {
+        'before': ('100644', 'ecc3f494c1d5d0e4d688860fc38394edbb2df69b'),
+        'after': ('100644', '9764660b085041f4f39ac66f155bb00103be04ac'),
+        'test': "tests/history-native-probe.py",
+        'test_blob': ('100644', '9764660b085041f4f39ac66f155bb00103be04ac'),
+    },
+    "tests/history-native-idb.js": {
+        'before': ('100644', 'd14d6797e663da0fe4f69e98dce529b75d257d78'),
+        'after': ('100644', 'b861f707b6754abd3ef1fd64093ed23b1d1ea641'),
+        'test': "tests/history-native-idb.js",
+        'test_blob': ('100644', 'b861f707b6754abd3ef1fd64093ed23b1d1ea641'),
+    },
     "tests/history-transaction-mock.cjs": {
         'before': ('100644', '1df9f4bee0295dc7f6b35bc211d4dc172b3f636f'),
         'after': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
@@ -267,7 +279,7 @@ AUTHORIZED = {
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
-        'after': ('100644', 'a5206dd00cb776ca8137159af2f7732444c3c47e'),
+        'after': ('100644', '905a2f2f6d66cb612fa2c2b6d620113fe4955c71'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '09032a97f08873c0b976edd12708f73b23fce0b4'),
     },
@@ -597,13 +609,13 @@ AUTHORIZED = {
     },
     'resource/catalog.js': {
         'before': ('100644', 'c0a05dbf75310ffcb87062c2729e713e90649ff2'),
-        'after': ('100644', '415621cf1e584f476946e65bcf96c7a926421a17'),
+        'after': ('100644', 'b6a0bc8b830a5e52772fb7fedfe0995326241e06'),
         'test': 'tests/main-v4-bookmark-query-contract.cjs',
         'test_blob': ('100644', 'e8bc0aa81da43c96e8f54b694263145b8c7e6fdc'),
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '6eb8b71ff6de88aaa13328689fda47a701125e60'),
+        'after': ('100644', 'e60e05e7ff281ee563d463532e59019684ade152'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '09032a97f08873c0b976edd12708f73b23fce0b4'),
     },
@@ -621,15 +633,15 @@ AUTHORIZED = {
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
-        'after': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
+        'after': ('100644', '6957e7e1c6c2af53331480d16b87b1aa70eb5276'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
+        'test_blob': ('100644', '6957e7e1c6c2af53331480d16b87b1aa70eb5276'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
-        'after': ('100644', 'e956cc554d0dc21105fa64c0d8737ea70478159a'),
+        'after': ('100644', '6315da49c88908c94bed91a8303423c465c5bc96'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
+        'test_blob': ('100644', '6957e7e1c6c2af53331480d16b87b1aa70eb5276'),
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
@@ -657,7 +669,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '883fceaa8e7c9f33e6cd64a5aaf05482e6caff10'),
+        'after': ('100644', 'f0e6e576c9c47b8ccc35397732e8d4333baa64e3'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -669,7 +681,7 @@ AUTHORIZED = {
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', '835024185ac78edfafea79a263d0648b12d02426'),
+        'after': ('100644', 'e6a850c13b7d57d50bfbb2fdc98a65f4948fc908'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
         'test_blob': ('100644', 'b0a6a174f8104d8b21a37c18fc2ae453b8e2d308'),
     },
@@ -707,13 +719,13 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'da1c8eba7908455075207956a3d40e51f2857fd1'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
+        'test_blob': ('100644', '6957e7e1c6c2af53331480d16b87b1aa70eb5276'),
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
         'after': ('100644', '1aff89b291a404f4b1ed5b2ff4189aef7df8e9f5'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
+        'test_blob': ('100644', '6957e7e1c6c2af53331480d16b87b1aa70eb5276'),
     },
     'tests/main-v4-learner-toolbar-dom.py': {
         'before': None,
@@ -735,7 +747,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '6eb8b71ff6de88aaa13328689fda47a701125e60'),
+        'after': ('100644', 'e60e05e7ff281ee563d463532e59019684ade152'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
@@ -771,9 +783,9 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '6acf01a35d1f58b9cb25a7e93254079fb6762a0a'),
+        'after': ('100644', '485a68e425acf82f832c345302edef39f5408042'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
+        'test_blob': ('100644', '6957e7e1c6c2af53331480d16b87b1aa70eb5276'),
     },
 
 }

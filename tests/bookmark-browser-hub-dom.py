@@ -151,6 +151,19 @@ with sync_playwright() as p:
  page.locator('#siteRuleQuery').fill('')
  page.locator('[data-workspace-tab="advanced"]').click()
  ck(page.locator('#diagnosticSummary strong').count()==3 and '历史快照' not in page.locator('#diagnosticTasks').inner_text(),'diagnostic dashboard shows actual current task states')
+ # Mixed readback through production projection: no cross-mode relabeling.
+ page.evaluate("""()=>{const id='mixed-history-00000000001',native='a',fallback='b',rid=s=>JingSouIdentity.bookmarkTargetRunId(id,s),query='mixed garden',createdAt='2026-12-07T00:00:00Z',snapshot={query,requested:1,createdAt,errors:[],searchTaskId:id,plan:[{id:native,url:'https://a.example/search?q=mixed',ruleKey:'{}',targetRunId:rid(native)}],batches:[{siteId:native,site:'Native A',items:[{url:'https://a.example/one',title:'Native result',type:'other',identifier:'',cover:null}],searchTaskId:id,targetRunId:rid(native)}]};window.historyFixture={id:'archive-mixed',query,createdAt,count:1,snapshot};const record={id,taskId:id,searchTaskId:id,bookmarkSearch:true,status:'partial',value:query,completedAt:Date.parse(createdAt),bookmarkTargets:[{bookmarkId:native,title:'Native A',searchMode:'native',status:'completed',targetRunId:rid(native)},{bookmarkId:fallback,title:'Preview B',searchMode:'google-site',status:'opened',sourceOrigin:'https://b.example',targetRunId:rid(fallback)}]};record.bookmarkPreview=ResourceBookmarkDispatch.previewSnapshot(record,[{id:fallback,targetRunId:rid(fallback),sourceOrigin:'https://b.example',items:[{url:'https://b.example/one.pdf',title:'Preview result'}]}]);fixture.searchHistory=[record];}""")
+ page.locator('[data-workspace-tab="history"]').click()
+ page.wait_for_function('document.querySelector("#historyTaskRows").textContent.includes("mixed garden")')
+ page.locator('#historyTaskRows button').click()
+ page.wait_for_function('document.body.dataset.workspaceTab==="results"')
+ ck(page.locator('#aggregateCards article').count()==2 and '混合历史快照' in page.locator('#aggregateStatus').inner_text(),'mixed history readback preserves native and preview in the original task')
+ ck(page.locator('#aggregateSiteStatus [data-state="saved"]').count()==1 and page.locator('#aggregateSiteStatus [data-state="preview"]').count()==1,'mixed native and preview state distinct')
+ # Large aggregate page is bounded; count reflects all results, not rendered cards.
+ page.evaluate("""()=>{beginAggregate({searchTaskId:'large-aggregate-0000000001',query:'garden',targets:[{id:'a',title:'A',searchMode:'google-site'}]});updateAggregate('large-aggregate-0000000001','a','preview',Array.from({length:101},(_,i)=>({url:'https://a.example/item/'+i,title:'Item '+i,type:'other',identifier:'',cover:null})));}""")
+ ck(page.locator('#aggregateCards article').count()==100 and '101 条' in page.locator('#aggregateCount').inner_text(),'large aggregate results bounded at 100 cards per page')
+ page.locator('#aggregatePages button').filter(has_text='下一页').click()
+ ck(page.locator('#aggregateCards article').count()==1,'second aggregate page preserves remaining result')
  # Execute the production Google DOM extractor against an offline public-result fixture.
  google=b.new_page()
  google.route('**/*',lambda route:route.fulfill(status=200,content_type='text/html',body='<div id="search"><a href="https://a.example/book.pdf"><h3>Book A</h3></a><a href="https://evil.example/b"><h3>Foreign</h3></a><div data-text-ad="1"><a href="https://a.example/ad"><h3>Advertisement</h3></a></div><a href="https://a.example/book.pdf"><h3>Duplicate</h3></a><a href="/url?q=https%3A%2F%2Fa.example%2Fsecond"><h3>Second</h3></a></div>'))
