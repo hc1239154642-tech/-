@@ -1128,6 +1128,14 @@ async function validateSearchRequest(engines = []) {
 // Bind two independent reads to its exact document; preview links are not originals.
 async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{onRecovered=()=>{}}={}){
  const flow=engine.uploadFlow,origin=new URL(entry).origin;
+ // Learned upload flows are single-document by default.  Never silently
+ // publish a first-page subset when a site reports additional pages unless a
+ // versioned pagination contract has been learned and verified separately.
+ const paginationEvidence=receipt?.pagination||receipt?.pages||receipt?.pageCount;
+ if(paginationEvidence && !flow.paginationContract)
+   throw Error("学习上传分页契约未验证；禁止将首屏结果冒充完整采集");
+ if(flow.paginationContract && flow.paginationContract.version!==1)
+   throw Error("学习上传分页契约版本未获准");
  if(flow?.navigation){if(receipt?.resultUrl!==flow.navigation.resultUrl||new URL(receipt.resultUrl).origin!==origin||flow.receipt&&(!receipt.businessContractMatched||!receipt.operationAssociationObserved))throw Error("跨文档上传结果路径或业务回执不符");entry=receipt.resultUrl;}else if(receipt?.resultUrl)throw Error("意外上传结果路径");
  if(!flow||receipt?.status!=="new-results-observed"||typeof receipt.documentId!=="string"||!receipt.documentId||!Array.isArray(receipt.stableUrls)||receipt.stableUrls.length>200)throw Error("学习上传结果凭证无效");
  const safe=raw=>{try{if(typeof raw!=="string"||raw.length>8192)return null;const u=new URL(raw);return u.href===raw&&u.origin===origin&&u.protocol==="https:"&&!u.username&&!u.password?u.href:null;}catch{return null;}};

@@ -609,15 +609,15 @@ AUTHORIZED = {
     },
     'tests/wf-learned-upload-gallery.cjs': {
         'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),
-        'after': ('100644', 'ec4b59fb75c61d34a817db54c65705da97ec8e92'),
+        'after': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', 'ec4b59fb75c61d34a817db54c65705da97ec8e92'),
+        'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '303004d35b07cfbb68c795563023b60a393aebc9'),
-        'test': 'tests/main-v4-pinterest-continuation-performance.cjs',
-        'test_blob': ('100644', '27a604e358b02d1955901fdd4d4fcd479c5c33f8'),
+        'after': ('100644', '7a90160eae07a56e0f97fd870416e29d37988f4d'),
+        'test': 'tests/wf-learned-upload-gallery.cjs',
+        'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
