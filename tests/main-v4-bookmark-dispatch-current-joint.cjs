@@ -660,3 +660,16 @@ function exerciseMixedPreviewPrimary(src,C,A){
  return 14;
 }
 console.log('PASS mixed source primary evidence and preview isolation',exerciseMixedPreviewPrimary(fs.readFileSync('resource/hub.js','utf8'),require('../resource/catalog.js'),require('node:assert/strict')));
+
+function exerciseGoogleEmptyChallenge(src,A){
+ const i=src.indexOf('function extractGoogleSiteLinks('),j=src.indexOf('async function readGoogleSitePreview(',i);
+ const expected='https://www.google.com/search?q=tree';
+ const cases=[['No results found for tree',false],['Our systems have detected unusual traffic from your computer network. No results found for tree',true],['Verify that you are human. No results found for tree',true],['检测到来自您的计算机网络的异常流量。没有找到与树相关的结果',true],['请验证您是人类。没有找到与树相关的结果',true]];
+ for(const [body,blocked] of cases){
+  const doc={body:{innerText:body},querySelector:()=>null,querySelectorAll:()=>[{innerText:body}]};
+  const read=new Function('document','location',src.slice(i,j)+'\nreturn extractGoogleSiteLinks;')(doc,{href:expected});
+  if(blocked)A.throws(()=>read(expected,'https://example.com'));else A.equal(read(expected,'https://example.com').explicitNoResults,true);
+ }
+ return cases.length;
+}
+console.log('PASS challenge cannot authorize explicit empty',exerciseGoogleEmptyChallenge(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')));

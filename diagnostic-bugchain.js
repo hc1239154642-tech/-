@@ -206,11 +206,16 @@ function buildReport({events=[],logs=[],health={},taskId="",version="unknown",li
   const failures=ordered.filter(e=>e.status==="failed"||e.status==="partial"||
     e.status==="site-unreachable"||e.status==="verification-required"||e.status==="interrupted");
   const last=ordered[ordered.length-1];
-  const lastOutcome=[...ordered].reverse().find(e=>!["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_DOCUMENT_BOUND","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"].includes(e.stage));
-  // Keep historical failures, but attribute the current diagnosis to the
-  // newest operation rather than a previous retry.
+  const nonOutcome=new Set(["GALLERY_FIRST_VISIBLE_READY","COLLECTOR_TAB_BOUND","COLLECTOR_TAB_REMOVED","COLLECTOR_CLOSE_REQUESTED","COLLECTOR_GROUP_OBSERVED","COLLECTOR_DOCUMENT_BOUND","UPLOAD_BASELINE_RECHECK","YANDEX_KZ_ENTRY_OBSERVED","YANDEX_KZ_ROUTE_PENDING"]);
+  // Only a RETRY_STARTED boundary creates a new collector attempt. A
+  // continuation can legitimately reuse the same attempt, so do not exclude
+  // the prior alias for a continuation. Keep every event in the timeline.
   const boundary=ordered.reduce((n,e,i)=>["RETRY_STARTED","CONTINUATION_STARTED"].includes(e.stage)?i:n,0);
-  const current=ordered.slice(boundary);
+  const retryBoundary=ordered[boundary]?.stage==="RETRY_STARTED";
+  const previousRefs=new Set(retryBoundary?ordered.slice(0,boundary).map(e=>e.attemptRef).filter(Boolean):[]);
+  if(ordered[boundary]?.attemptRef)previousRefs.delete(ordered[boundary].attemptRef);
+  const current=ordered.slice(boundary).filter(e=>!e.attemptRef||!previousRefs.has(e.attemptRef));
+  const lastOutcome=[...current].reverse().find(e=>!nonOutcome.has(e.stage));
   const currentFailures=failures.filter(e=>current.includes(e));
   // A stage event and its terminal diagnostic are two observations of
   // the same failure. Keep both in the timeline; count paired records once.

@@ -118,3 +118,15 @@ function exerciseAttemptFailurePairing(D,A){
  return 7;
 }
 console.log('PASS attempt-separated failure pairing and group error codes',exerciseAttemptFailurePairing(D,A));
+
+function exerciseLatePreviousAttempt(D,A){
+ const a='00000000-0000-4000-8000-000000000001',b='00000000-0000-4000-8000-000000000002';
+ const base={taskId:'task-a',engineId:'lens'},event=(at,stage,status,ref,errorCode='',count=0)=>({...base,createdAt:at,stage,status,...(ref?{attemptRef:ref}:{}),errorCode,count});
+ const events=[event(10,'UPLOAD_FAILED','failed',a,'UPLOAD_CONTROL_NOT_FOUND'),event(20,'RETRY_STARTED','searching'),event(30,'RETRY_REPLACED','done',b,'',3),event(40,'UPLOAD_FAILED','failed',a,'UPLOAD_CONTROL_NOT_FOUND')];
+ const chain=D.buildReport({events}).chains[0];A.equal(chain.finalStatus,'done');A.equal(chain.failureCount,2);A.equal(chain.latestOperationFailureRecords,0);A.equal(chain.retainedCount,3);A.equal(chain.timeline.length,4);
+ const active=D.buildReport({events:[...events,event(50,'UPLOAD_FAILED','failed',b,'UPLOAD_INPUT_EMPTY')]}).chains[0];A.equal(active.finalStatus,'failed');A.equal(active.latestOperationFailureRecords,1);A.equal(active.errorCode,'UPLOAD_INPUT_EMPTY');
+ const continued=D.buildReport({events:[event(10,'MERGED','done',a,'',2),event(20,'CONTINUATION_STARTED','searching'),event(30,'CONTINUATION_FAILED','failed',a,'RESULT_CONTEXT_CHANGED',2)]}).chains[0];A.equal(continued.finalStatus,'partial');A.equal(continued.latestOperationFailureRecords,1);
+ const legacy=D.buildReport({events:[event(10,'UPLOAD_FAILED','failed',null,'UPLOAD_CONTROL_NOT_FOUND'),event(20,'RETRY_STARTED','searching'),event(30,'RETRY_REPLACED','done',null,'',2)]}).chains[0];A.equal(legacy.finalStatus,'done');A.equal(legacy.latestOperationFailureRecords,0);
+ return 12;
+}
+console.log('PASS late previous-attempt isolation',exerciseLatePreviousAttempt(D,A));

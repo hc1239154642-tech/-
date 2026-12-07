@@ -340,6 +340,9 @@ function extractGoogleSiteLinks(expected,origin){
  const root=document.querySelector('#search');
  const headings=root?.querySelectorAll('h3')||[];
  const emptyText=[...document.querySelectorAll('#topstuff,#search,#bres')].map(e=>String(e.innerText||'')).join('\n');
+ // The challenge surface can contain residual search text. It must never
+ // authorize an empty result or result collection without human review.
+ if(/unusual traffic from your computer network|our systems have detected unusual traffic|verify (?:that )?you are human|请证明您不是机器人|请验证您是人类|检测到来自您的计算机网络的异常流量|偵測到來自您的電腦網路的異常流量/i.test(String(document.body.innerText||'').slice(0,12000)))throw Error('定向搜索需要人工验证');
  if(!headings.length&&/did not match any documents|no results found for|找不到符合搜尋字詞|找不到符合搜索字词|没有找到与.{0,150}相关的结果|沒有找到與.{0,150}相關的結果|未找到与.{0,150}相关的结果/i.test(emptyText))return {explicitNoResults:true};
  if(!root)return {pending:true};
  const out=new Map();
