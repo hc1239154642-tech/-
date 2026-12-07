@@ -41,6 +41,8 @@ with sync_playwright() as p:
     assert page.locator("#workflowStepList button").count()==8
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.locator(".workflow-review-workspace").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1")
+    assert page.locator(".learner-stage-panel > summary small").first.evaluate("e=>getComputedStyle(e).whiteSpace==='normal'")
+    assert page.locator(".learner-main").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
     mobile_columns = nav.evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length")
     assert mobile_columns == 2, f"expected two mobile columns, got {mobile_columns}"
     print("PASS five-stage navigation, collapsed recording/marker panels and responsive layout", flush=True)

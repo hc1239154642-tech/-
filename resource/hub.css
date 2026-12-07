@@ -171,3 +171,6 @@ body:not(.advanced-mode) .workspace-advanced{display:none!important}
  .history-task-row:not(.history-preview-row)>details{grid-column:1/-1;grid-row:5;min-width:0}
 }
 .history-replay-hint{font-size:11px;color:#64748b;overflow-wrap:anywhere;max-width:128px}
+
+/* Keep rule controls grouped and the recovery reason visible on desktop and narrow screens. */
+.site-rule-list table{min-width:600px}.site-rule-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.site-rule-actions button{margin:0;white-space:normal;overflow-wrap:anywhere}.site-rule-evidence[hidden]{display:none!important}.diagnostic-recovery-hint{margin:5px 0 10px;color:#53677f;font-size:12px;overflow-wrap:anywhere}.diagnostic-summary>div{min-width:0}.diagnostic-summary small{overflow-wrap:anywhere}

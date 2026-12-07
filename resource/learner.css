@@ -59,3 +59,12 @@
 .workflow-node-editor{min-width:0}.workflow-stage-review-row[hidden]{display:none!important}
 .workflow-stage-review-row input{grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box}
 @media(max-width:650px){.workflow-review-workspace{grid-template-columns:minmax(0,1fr)}#workflowStepList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep narrow review inputs inside their grid, and avoid sticky navigation covering targets. */
+.learner-workspace,.learner-main,.learner-stage-panel,.workflow-review-workspace{box-sizing:border-box}
+.learner-quicknav a{box-sizing:border-box}
+.learner-stage-panel :is(#target,#learnerPrimaryRecording,#webMarkerWorkbench,#pageChainList,#workflowHistory){scroll-margin-top:var(--learner-nav-clearance,100px)}
+.workflow-stage-review-row select{width:100%;min-width:0;box-sizing:border-box}
+.learner-attachment-info{min-width:min(180px,100%)}
+@media(max-width:900px){.learner-workspace{--learner-nav-clearance:180px}}
+@media(max-width:650px){.learner-workspace{--learner-nav-clearance:12px}.learner-main label{min-width:0;box-sizing:border-box}.learner-main select,.learner-main textarea,.learner-main input:not([type=checkbox]):not([type=file]){box-sizing:border-box}.learner-stage-panel>summary strong,.learner-stage-panel>summary small{white-space:normal;overflow-wrap:anywhere}.learner-main .learner-attachment-item{min-width:0}.learner-header{gap:8px}}

@@ -357,3 +357,20 @@ async function exerciseFavoritePublisherEvidence(src,D,C,A){
 }
 
 exerciseFavoritePublisherEvidence(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../resource/bookmark-dispatch.js'),require('../resource/catalog.js'),require('node:assert/strict')).catch(e=>{console.error(e);process.exitCode=1});
+
+
+function exerciseUiStateSemantics(hub,learner,A){
+ const pick=(src,start,end,name)=>{const a=src.indexOf(start),b=src.indexOf(end,a);A.ok(a>=0&&b>a);return new Function(src.slice(a,b)+'\nreturn '+name+';')();};
+ const verdict=pick(learner,'function workflowVerdictLabel(','function renderWorkflowStageControls(','workflowVerdictLabel');
+ for(const [manualVerdict,label] of [['unreviewed','未判定'],['uncertain','待确认'],['confirmed','人工确认'],['not-applicable','不适用'],['rejected','不符合'],['missing','缺失证据'],['unknown','待确认']])A.equal(verdict({manualVerdict,missingEvidence:false}),label);
+ A.equal(verdict({manualVerdict:'confirmed',missingEvidence:true}),'人工确认 · 证据不足');
+ A.equal(verdict({manualVerdict:'missing',missingEvidence:true}),'缺失证据');
+ const recovery=pick(hub,'function diagnosticRecoveryAvailability(','function currentDiagnosticRecovery(','diagnosticRecoveryAvailability');
+ const good={busy:false,starting:false,loaded:true,control:{disabled:false}};
+ A.equal(recovery('resumeTask',good).enabled,true);
+ for(const change of [{busy:true},{starting:true},{loaded:false},{control:null},{control:{disabled:true}}]){const r=recovery('resumeTask',{...good,...change});A.equal(r.enabled,false);A.ok(r.reason);}
+ A.equal(recovery(null,good).enabled,false);
+ console.log('PASS UI evidence labels and recovery availability (production functions, fixed fixtures)');
+}
+
+exerciseUiStateSemantics(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),fs.readFileSync(path.join(__dirname,'..','resource/learner.js'),'utf8'),require('node:assert/strict'));

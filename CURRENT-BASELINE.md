@@ -5,7 +5,7 @@
 - main 当前已合并 PR #101，唯一实机反馈起点 `c96974d8703c285e40ed97ff960b95d31dddfc03`，Tree `cd228fe759b6c8c98d25486a9fd09f681782e1d6`。
 - 已交付 TEST-ONLY ZIP SHA256 `c12b11ab25ab142111f59898d9a60db3c97db9e891570dfe0b4f9c1bf8b5cf71`；此 ZIP 仅为本次用户实机反馈基线，不冒充新整改源码。
 - 同一大型整改批次权威开发分支：`fix/v4-host-feedback-20261207` → main，实时查询 HEAD/PR/Actions。当前 HOST-001—004 及子项开发状态见活动验收台账第 0 节，七界面契约见本文件引用台账的 HOST-001—004 节；以下旧 PR #100 各节点全部仅为历史证据。
-- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；最近已核验检查点 `52206022e7427e0ab8ca0957ffc4daaa8cb00504`，Tree `25d1265c55393eabe16f03a4dcc78ba99f16d786`；[Run 47770609674](https://github.com/hc1239154642-tech/-/actions/runs/47770609674) Steps4–24 success、Step25 I01–I12准入 failure。活动台账第0节包含七界面独立视觉/交互验收视图（UI-01—07），与22项开发任务分别统计；最新源码改动的CI需实时回读。
+- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；最近完整回归检查点 `721cf7816655d9f570ce9f8be78ba793a30aa9d0` Tree `f322340858b4b3d7d6bf149b89214f95026afa3b`；[Run 47771356268](https://github.com/hc1239154642-tech/-/actions/runs/47771356268) Steps4–24 success、Step25 I01–I12准入 failure。活动台账第0节七界面独立视觉/交互验收视图（UI-01—07）与22项开发任务分别统计。当前新源码及CI须实时核验。
 - Windows 与真实站点、独立审查及正式发布仍未通过。无中间安装包，不提前合并。
 
 

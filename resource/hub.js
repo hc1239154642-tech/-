@@ -653,7 +653,7 @@ function renderSiteRuleList(){
  try{
   const q=String($('siteRuleQuery')?.value||'').normalize('NFKC').trim().toLowerCase(),state=$('siteRuleState')?.value||'all';
   const all=siteRuleProjection(ResourceHub.flatten(tree),rules,collectRules),rows=all.filter(r=>(state==='all'||r.state===state)&&(!q||[r.title,r.host,r.path].some(x=>x.toLowerCase().includes(q))));
-  const table=elem('table'),head=elem('tr');for(const label of ['网站','搜索模板','采集规则','分页/滚动','封面','操作'])head.append(elem('th',label));table.append(head);
+  const table=elem('table'),head=elem('tr');table.setAttribute('aria-label','网站规则配置状态（不是实站验收）');for(const label of ['网站','搜索模板','采集规则','分页/滚动','封面（非原图）','操作']){const th=elem('th',label);th.scope='col';head.append(th);}table.append(head);
   for(const row of rows.slice(0,200)){
    const tr=elem('tr'),site=elem('td');site.append(elem('strong',row.title),elem('small',row.host));tr.append(site,elem('td',row.search?'已配置':'未配置'),elem('td',row.collection?'已配置':'未配置'),elem('td',row.pagination?'数字分页':row.scroll?'滚动':'未配置'),elem('td',row.cover?'选择器已配置':'未配置'));
    const action=elem('td'),edit=elem('button','编辑搜索'),collect=elem('button','编辑采集');edit.type=collect.type='button';
@@ -685,7 +685,7 @@ function renderSiteRuleList(){
     const panel=$('trialSavedWorkflow')?.closest('details');if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'});}
     status('已选 '+row.title+'；可查看修订、试运行或导出回退核验包，尚未访问网站或部署规则。');
    };
-   action.append(edit,collect,inspect,tools,evidence);tr.append(action);table.append(tr);
+   const buttons=elem('div');buttons.className='site-rule-actions';buttons.append(edit,collect,inspect,tools);action.append(buttons,evidence);tr.append(action);table.append(tr);
   }
   root.append(table);$('siteRuleStatus').textContent=rows.length+' / '+all.length+' 站'+(rows.length>200?'（显示前200站，请进一步筛选）':'')+'。配置状态不代表真实站点或正式部署通过；修订与双样本核验沿用原规则工具。';
  }catch(e){$('siteRuleStatus').textContent='规则索引不可读取：'+e.message;}
@@ -697,6 +697,21 @@ function diagnosticRecoveryAction(run,pending,saved,context){
  if(pending!==null&&pending!==undefined)return pending.searchTaskId===run.taskId&&pending.query===run.query?'resumeTask':null;
  if(saved?.searchTaskId===run.taskId&&saved.query===run.query&&Array.isArray(saved.errors)&&saved.errors.length&&context?.searchTaskId===run.taskId&&context.query===run.query&&context.samples)return 'retryFailed';
  return null;
+}
+function diagnosticRecoveryAvailability(action,{busy,starting,loaded,control}){
+ if(busy||starting)return {enabled:false,reason:'当前正在执行任务，请等待操作结束'};
+ if(!loaded)return {enabled:false,reason:'资源库尚未完成初始化，请先刷新'};
+ if(!action)return {enabled:false,reason:'当前任务没有可安全恢复的原采集链路；其他任务请从独立恢复入口处理'};
+ if(!control||control.disabled)return {enabled:false,reason:'原采集恢复入口当前不可用，请检查原任务状态'};
+ return {enabled:true,reason:'仅恢复当前任务的采集链路'};
+}
+function currentDiagnosticRecovery(){
+ const action=diagnosticRecoveryAction(aggregateRun,pendingTask,collection,activeBookmarkSearch);
+ return {...diagnosticRecoveryAvailability(action,{busy,starting:aggregateStarting,loaded,control:action?$(action):null}),action};
+}
+function syncDiagnosticRecovery(){
+ const button=$('diagnosticRecover'),hint=$('diagnosticRecoveryHint');if(!button)return;
+ const state=currentDiagnosticRecovery();button.disabled=!state.enabled;button.title=state.reason;if(hint)hint.textContent=state.reason;
 }
 function renderDiagnosticDashboard(){
  const root=$('diagnosticTasks'),summary=$('diagnosticSummary');if(!root||!summary)return;
@@ -713,15 +728,15 @@ function renderDiagnosticDashboard(){
   root.append(row);
  }
  if(!targets.length)root.append(elem('p','暂无本次资源任务。下方规则健康观察记录可回看实际采集诊断。'));
- $('diagnosticStatus').textContent=aggregateRun?'当前任务 '+aggregateRun.taskId+'；仅显示已记录的真实阶段，不推测百分比。':'尚未发起资源任务。';
- if($('diagnosticRecover')){const action=diagnosticRecoveryAction(aggregateRun,pendingTask,collection,activeBookmarkSearch);$('diagnosticRecover').disabled=!action;$('diagnosticRecover').title=action?'仅恢复当前任务的采集链路':'当前任务没有可安全恢复的原采集链路；其他任务请从独立恢复入口处理';}
+ $('diagnosticStatus').textContent=aggregateRun?((aggregateRun.taskId.startsWith('archive:')||aggregateRun.taskId.startsWith('preview-history:'))?'历史只读快照 ':'当前任务 ')+aggregateRun.taskId+'；仅显示已记录的真实阶段，不推测百分比。':'尚未发起资源任务。';
+ syncDiagnosticRecovery();
 }
 if($('siteRuleQuery'))$('siteRuleQuery').oninput=renderSiteRuleList;
 if($('siteRuleState'))$('siteRuleState').onchange=renderSiteRuleList;
 if($('siteRuleRefresh'))$('siteRuleRefresh').onclick=renderSiteRuleList;
 document.querySelector('[data-workspace-tab="sites"]')?.addEventListener('click',renderSiteRuleList);
 if($('diagnosticRefresh'))$('diagnosticRefresh').onclick=()=>{renderDiagnosticDashboard();void renderHealth();};
-if($('diagnosticRecover'))$('diagnosticRecover').onclick=()=>{if(busy||aggregateStarting||!loaded)return;const action=diagnosticRecoveryAction(aggregateRun,pendingTask,collection,activeBookmarkSearch);if(!action)return status('未恢复：当前诊断任务与待恢复采集身份不一致，或原文档样本已失效');const button=$(action);if(!button||button.disabled)return status('原采集恢复入口当前不可用，请检查原任务状态');button.click();};
+if($('diagnosticRecover'))$('diagnosticRecover').onclick=()=>{const state=currentDiagnosticRecovery();syncDiagnosticRecovery();if(!state.enabled)return status('未恢复：'+state.reason);$(state.action).click();};
 if($('diagnosticLearner'))$('diagnosticLearner').onclick=()=>$('openRecoveryLearner')?.click();
 document.querySelector('[data-workspace-tab="advanced"]')?.addEventListener('click',()=>{renderDiagnosticDashboard();void renderHealth();});
 function renderAggregate(){

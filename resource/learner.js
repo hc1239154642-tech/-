@@ -151,6 +151,10 @@ function clearWorkflowReview(){
  if($('workflowStepHint'))$('workflowStepHint').textContent='生成或校验当前网站草稿后，选择八步节点。';
  if($('applyWorkflowStageReviews'))$('applyWorkflowStageReviews').disabled=true;
 }
+function workflowVerdictLabel(stage){
+ const label=({confirmed:'人工确认', 'not-applicable':'不适用', rejected:'不符合', missing:'缺失证据', uncertain:'待确认', unreviewed:'未判定'})[stage.manualVerdict]||'待确认';
+ return label+(stage.missingEvidence&&stage.manualVerdict!=='missing'?' · 证据不足':'');
+}
 function renderWorkflowStageControls(review){
  const host=$('workflowStageReviewControls'),nav=$('workflowStepList');if(!host)return;host.replaceChildren();nav?.replaceChildren();
  displayedWorkflowIdentity=workflowReviewIdentity(review.pack.site,$('workflowJson').value);
@@ -172,7 +176,7 @@ function renderWorkflowStageControls(review){
   host.append(row);
   if(nav){
    const button=document.createElement('button');button.type='button';button.dataset.stage=stage.id;
-   button.textContent=title.textContent+' · '+(stage.missingEvidence?'待核验':stage.manualVerdict==='not-applicable'?'不适用':'已人工判定');
+   button.textContent=title.textContent+' · '+workflowVerdictLabel(stage);
    button.addEventListener('click',()=>selectWorkflowStep(stage.id));nav.append(button);
   }
  }
@@ -187,7 +191,7 @@ function selectWorkflowStep(id){
 }
 function showWorkflow(review){
  if($('workflowPublisherImages'))$('workflowPublisherImages').value=String(review.pack.rule?.publisherImageLimit||0);
- $('workflowStatus').textContent=review.stages.map(x=>workflowNames[x.id]+'：'+({'observed':'机器已观察','candidate':'推断候选','pending':'缺少证据','manual-review':'待人工核验','pause-manual-review':'暂停、人工核对'}[x.state]||x.state)+'；人工判定：'+(x.manualVerdict==='confirmed'?'已确认':x.manualVerdict==='not-applicable'?'不适用':x.manualVerdict==='unreviewed'?'未判定':'待确认')).join('\n')+'\n'+(review.imageExecutionCandidate?'可绑定当前已验证的图片上传执行器（V8）；正式运行仍逐次核验规则身份和页面状态。':review.projection?(review.pack.formReplay?('可进入原生 '+(review.pack.formReplay.method||'GET')+' 表单试运行；须双样本核验后正式部署。'):'可进入正式 GET＋采集子流程核验；其余步骤未自动执行。'):review.reasons.join('；'))+'\n结构化控件引用：'+(review.pack.bindings?.length||0)+'；仅供复核，不自动点击。\n人工操作前后观察：'+review.observations.length+'；人工观察≠认证。';
+ $('workflowStatus').textContent=review.stages.map(x=>workflowNames[x.id]+'：'+({'observed':'机器已观察','candidate':'推断候选','pending':'缺少证据','manual-review':'待人工核验','pause-manual-review':'暂停、人工核对'}[x.state]||x.state)+'；人工判定：'+workflowVerdictLabel(x)).join('\n')+'\n'+(review.imageExecutionCandidate?'可绑定当前已验证的图片上传执行器（V8）；正式运行仍逐次核验规则身份和页面状态。':review.projection?(review.pack.formReplay?('可进入原生 '+(review.pack.formReplay.method||'GET')+' 表单试运行；须双样本核验后正式部署。'):'可进入正式 GET＋采集子流程核验；其余步骤未自动执行。'):review.reasons.join('；'))+'\n结构化控件引用：'+(review.pack.bindings?.length||0)+'；仅供复核，不自动点击。\n人工操作前后观察：'+review.observations.length+'；人工观察≠认证。';
  const steps=ResourceAdaptive.workflowEdgeReview(review),labels={expected:'人工符合预期',unexpected:'异常／失败',uncertain:'尚未确认',unobserved:'待观察','needs-controls':'待补控件／有效节点'},transitions={'manual-navigation':'手动导航','spa-state-observed':'页面状态变化','search-submit-observed':'提交搜索','pagination-observed':'分页','detail-opened':'打开详情','upload-result-observed':'上传后结果','category-opened':'进入分类'};
  $('workflowStatus').textContent+='\n逐边观察（仅人工证据）：'+(steps.length?'\n'+steps.map(e=>e.step+'. '+(transitions[e.transition]||e.transition)+'：'+labels[e.state]+(e.signals?.modalOpened?' · 弹窗出现':'')+(e.signals?.modalClosed?' · 弹窗关闭':'')+(e.signals?.busyAppeared?' · 忙碌出现':'')+(e.signals?.busyCleared?' · 忙碌消退':'')+(e.signals?.alertPresent?' · 有警示':'')).join('\n'):'尚无后续节点');
  renderWorkflowStageControls(review);
