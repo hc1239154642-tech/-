@@ -162,9 +162,9 @@ AUTHORIZED = {
     },
     'tools/build_alpha.py': {
         'before': ('100644', '6b55026bd353b5a3e3bf3b856da4bbda94a701d0'),
-        'after': ('100644', '2f5f9c6ff9a5ea21fe21cd88ed2d1ddd157e302f'),
+        'after': ('100644', '47008ded9a8c35a5a17d6108ef939a44f12850d0'),
         'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', 'a69439c4b42bab5703d1ae8ccbfd32aee0667174'),
+        'test_blob': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0'),
     },
     'tests/ad-original-python-dom.py': {
         'before': ('100644', 'cc74d331f6c47bc5e8ad41756a64093ef796a925'),
@@ -174,9 +174,9 @@ AUTHORIZED = {
     },
     'tests/build-archive-identity.py': {
         'before': ('100644', '9fe7551c71498db45f1090cf84182c038ad1484f'),
-        'after': ('100644', 'a69439c4b42bab5703d1ae8ccbfd32aee0667174'),
+        'after': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0'),
         'test': 'tests/build-archive-identity.py',
-        'test_blob': ('100644', 'a69439c4b42bab5703d1ae8ccbfd32aee0667174'),
+        'test_blob': ('100644', 'eadd4ba8f565eb054c823801115b01022480bab0'),
     },
     'tests/m148-photo-evidence-sync.cjs': {
         'before': ('100644', '312f580441b4bf20f444a7aff8085ee0d6d14a6e'),

@@ -5,15 +5,24 @@ from html.parser import HTMLParser
 p=argparse.ArgumentParser();p.add_argument('commit');p.add_argument('output',type=Path);p.add_argument('--baseline',default='baseline/r313',help='Git baseline recorded in the TEST archive');p.add_argument('--recovery',action='store_true',help='Identify a reconstructed R15 development candidate; not the original S56 source');args=p.parse_args()
 def git(*a):return subprocess.check_output(['git',*a])
 sha=git('rev-parse',args.commit+'^{commit}').decode().strip();tree=git('rev-parse',sha+'^{tree}').decode().strip()
+# Historical evidence calculators remain available to development regression tests,
+# but are not browser entry points and must not ship with the extension.
+DEV_ONLY={'release-gate.js':'JingSouReleaseGate','metrics/ab-comparison.js':'JingSouABMetrics'}
 files={}
 for name in git('ls-tree','-r','--name-only','-z',sha).decode().split('\0'):
  if name.startswith('research/') and name not in ('research/history.html','research/history-store.js','research/history-ui.js','research/v4-visual-lab/index.html','research/v4-visual-lab/lab.css','research/v4-visual-lab/catalog.js','research/v4-visual-lab/adapter.js','research/v4-visual-lab/expansion.js','research/v4-visual-lab/lab.js'):continue
+ if name in DEV_ONLY:continue
  if not name or name.startswith(('docs/','tests/','tools/','.github/',)) or name in ('BUILD-IDENTITY.json','CURRENT-BASELINE.md','AGENTS.md'):continue
  # Ship only recognized runtime assets; repository notes/logs and arbitrary
  # future root files are not implicitly included in the product archive.
  if not (name in ('manifest.json','THIRD_PARTY_NOTICES.md') or name.startswith(('LICENSES/','icons/','models/','vendor/')) or (name.endswith(('.js','.html','.css')) and ('/' not in name or name.startswith(('adapters/','resource/','visual-v4/','metrics/','research/'))))):continue
  files[name]=git('show',sha+':'+name)
 assert 'CURRENT-BASELINE.md' not in files, 'session handoff documentation must never ship in the extension ZIP'
+# Fail closed if a future browser entry point begins depending on a dev-only module.
+for name,data in files.items():
+ if name.endswith(('.js','.html','.css','.json')) and not name.startswith(('vendor/','models/','LICENSES/')):
+  for path,symbol in DEV_ONLY.items():
+   assert posixpath.basename(path).encode() not in data and symbol.encode() not in data, f'{name} references excluded development module {path}'
 m=json.loads(files['manifest.json']);assert re.fullmatch(r'\d+(\.\d+){0,3}',m['version']) and all(0<=int(x)<=65535 for x in m['version'].split('.'))
 # V4 user-facing version must use the actual manifest version, never a stale label.
 from version_identity import validate_display_version

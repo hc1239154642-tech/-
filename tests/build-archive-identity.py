@@ -21,7 +21,19 @@ with zipfile.ZipFile(archive) as z:
     # Independently check the exact archive members and source bytes, including
     # known research-only exclusions; arbitrary developer files must not ship.
     research_runtime = {"research/history.html","research/history-store.js","research/history-ui.js","research/v4-visual-lab/index.html","research/v4-visual-lab/lab.css","research/v4-visual-lab/catalog.js","research/v4-visual-lab/adapter.js","research/v4-visual-lab/expansion.js","research/v4-visual-lab/lab.js"}
+    # Independently assert the development calculators are retained in source,
+    # absent from ZIP, and not referenced by any packaged executable entry.
+    excluded = {"release-gate.js": "JingSouReleaseGate", "metrics/ab-comparison.js": "JingSouABMetrics"}
+    assert set(excluded) <= set(source_paths), "historical dev calculator disappeared from source"
+    assert not (names & set(excluded)), "development calculators leaked into runtime archive"
+    for p in names:
+        if p.endswith((".js", ".html", ".css", ".json")) and not p.startswith(("vendor/", "models/", "LICENSES/")):
+            payload = z.read(p)
+            for dev, symbol in excluded.items():
+                assert Path(dev).name.encode() not in payload and symbol.encode() not in payload, f"{p} requires excluded {dev}"
     def runtime_path(p):
+        if p in excluded:
+            return False
         if p.startswith("research/"):
             return p in research_runtime
         if p in ("manifest.json","THIRD_PARTY_NOTICES.md"):
