@@ -848,3 +848,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 最小修复 background.js：授权查询异常显式分类为 LEARNED_READ_AUTHORIZATION_UNCERTAIN 并禁止恢复；增加 Chrome 访问权限及现有采集器页面/框架身份错误拒绝边界。普通只读传输故障仍最多恢复一次，独立重绑定同一文档并重读两次；不再次上传、导航或发布错误图库证据。未修改共享 executeBound，不新建恢复器，不放宽其他门禁。
 - 定向差分实际运行 10/10（V8，真实函数、固定 URL/API 替身，非 Chrome）：正常双读、传输恢复、动作前/读取后/恢复期间权限查询抛错、动作前/恢复期间撤权、host permission、页面及框架身份变化；旧版四类误恢复，新版全部符合预期。现有 wf-learned-upload-gallery.cjs 增加实际 executeBound 调用的十组反例/正例、live handler 权限查询异常及八类明确权限/页面/框架错误拒绝场景，保留原上传次数、标签次数、图库发布断言；完整新增 CJS 待精确 HEAD CI，整文件语法检查通过。原子更新 guard 的 background.js after 与测试 after/test_blob。
 - 新源码 Blob `5148f70a3183808a83adb554e77b8a0420637542`；新测试 Blob `89c20fe3bfd107b91275fcecdb4cec5afe3f27da`。预检 ANTI-START-01/07/11/15/17、ANTI-FAIL-06/07/13/15、ANTI-DELIVERY-01/13：复用现有恢复器、真实故障差分、原子 pin、不把固定替身或历史 CI 作为实机证据。NEW_ANTI_PATTERN=NONE。图片分页、来源原图独立核验、跨重启持久化恢复仍 OPEN；真实站点、Windows Chrome、三轮审查、I01–I12 未核销。不打包、不合并、不发布。
+
+## 2026-12-07｜同一集中批次：学习上传结果交接的末次文档核验
+
+- 起点 `6fa3881`。Git 可读取远端分支与 PR HEAD。Run [47727794557](https://github.com/hc1239154642-tech/-/actions/runs/47727794557) 已结束，自动化与 TEST 构建通过，最终 I01–I12 准入失败。
+- 最小反例在首次文档绑定后、规则与权限复核过程中替换同一 URL 的文档。旧生产处理器错误发布两张预览。将故障注入从初次采集缩小到图库交接后，复用精确文档绑定接口，在全部异步复核结束后重新核对原 documentId。失败走既有人工核对路径，不重新导航或上传。
+- 本地 V8 夹具验证一次上传、一次开页、两次绑定检查、零错误图库发布。学习上传图库 64/64、上传规则产品化 50/50、八步工作流 48/48、图库代际 41/41，Pinterest 续采和书签执行专项同时通过。测试与生产 Blob 同步纳入源码保护。
+- Software Development Audit Skill V1.9.3 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`。复用 ANTI-START-07/11/17、ANTI-FAIL-13/15、ANTI-DELIVERY-01/13。NEW_ANTI_PATTERN=NONE。图片自动分页、来源原图独立字节核验、跨浏览器重启恢复仍 OPEN。现场宿主、外部独立审查和最终准入仍未核销，本轮无新增安装包。

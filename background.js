@@ -2055,6 +2055,9 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         await assertDispatchSnapshot([engine]);
         if(!await chrome.permissions.contains({origins}))throw Error("学习上传结果授权已变化");
         if(!await current())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+        // Rule and permission lookups yield to the tab. Recheck its exact
+        // document before adding the learned result to a gallery snapshot.
+        await bindSearchPage(tab.id,report.entry,report.documentId);
       }catch(e){report=null;status="manual";error=e.message;}}
       if(galleryTabs.get(galleryTab.id)!==taskId)return;
       if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
