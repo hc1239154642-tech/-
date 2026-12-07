@@ -654,6 +654,7 @@ async function uploadSearchImage(tabId, engine, value, taskId="",isCurrent=()=>t
       }
       const error=Error((["SITE_REJECTED_UPLOAD","PINTEREST_SITE_RESULT_ERROR","UPLOAD_PAGE_BLANK"].includes(evidence?.errorCode)?evidence.errorCode:evidence?.handoffAttempted?"UPLOAD_HANDOFF_UNVERIFIED":evidence?.errorCode||"UPLOAD_CONTROL_NOT_FOUND")+": 没有确认写入搜索专用文件控件");
       error.evidence=evidence;
+      error.documentId=documentId;
       if(JingSouUploadConfirmation.noHandoffEvidence(evidence)){error.code="PRE_HANDOFF_CONTROL_NOT_FOUND";error.documentId=documentId;}
       throw error;
     }
@@ -1881,7 +1882,7 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
   const hardDeadline=startedAt+(engine.id==='yandex-tr'?Math.max(timeoutMs,95000):timeoutMs);
   let routeBudgetGranted=false;
   let last="等待 Yandex CBIR 结果页";
-  let sawResultRoute=false,landingSince=0,kzEntrySeen=false;
+  let sawResultRoute=false,landingSince=0,kzEntrySeen=false,trDocumentRetried=false;
   while(budget?budget.open():Date.now()<deadline){
     await budget?.check();
     if(session)await session.current();
@@ -1898,8 +1899,9 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
     if(session&&(tab.pendingUrl||tab.status!=="complete")){await (budget?budget.pause(650):new Promise(resolve=>setTimeout(resolve,650)));continue;}
     if(JingSouResultReadiness.resultRoute(engine.id,tab.url||"")){
       if(!sawResultRoute){sawResultRoute=true;onEvidence("YANDEX_RESULT_ROUTE_OBSERVED",{});}
+      let receipt=null;
       try{
-        const receipt=await session?.capture?.(tab.url);
+        receipt=await session?.capture?.(tab.url);
         let parsed=await collectImagesFromTab(tabId,engine,{primeScroll:false,...(receipt?.documentId?{expectedUrl:receipt.url,documentId:receipt.documentId}:{})});
         if(session)parsed=await session.accept(parsed,tab.url,receipt);
         const validated=JingSouResultConfirmation.check({
@@ -1914,6 +1916,9 @@ async function waitForYandexFirstResults(tabId,engine,timeoutMs=95000,{handoffSt
         last="已进入 CBIR 结果页，但图片尚未渲染";
       }catch(error){
         if(/RESULT_NAVIGATION_PENDING/.test(String(error?.message||error))){await (budget?budget.pause(650):new Promise(resolve=>setTimeout(resolve,650)));continue;}
+        if(engine.id==="yandex-tr"&&!trDocumentRetried&&receipt?.documentId&&/RESULT_CONTEXT_CHANGED/.test(String(error?.message||error))&&typeof session?.confirmUnpublishedDocumentReplacement==="function"){
+          if(await session.confirmUnpublishedDocumentReplacement(receipt)){trDocumentRetried=true;onEvidence("YANDEX_RESULT_DOCUMENT_REBOUND",{});await budget?.check();continue;}
+        }
         if(/SEARCH_TAB_REMOVED|SEARCH_TAB_CLOSED|TASK_CHANGED|RESULT_CONTEXT_CHANGED/.test(String(error?.message||error)))throw error;
         last="CBIR 结果页渲染中："+String(error?.message||error).slice(0,100);
       }
@@ -2379,12 +2384,41 @@ async function probeDirectUploadControl(tabId,entryUrl,engine,isCurrent,expected
 // Page preparation is outside the foreground lock. An admitted exact input
 // is rechecked after its bounded direct lane wait, without activating the tab.
 // The fallback action retains the existing serialized foreground path.
+// A late exact Pinterest input can be used once without replaying a click.
+function pinterestLateInputEligible(engine,error,attempt){
+ const e=error?.evidence;
+ return /^pinterest-lens(?:-(?:us|uk|de|fr|jp))?$/.test(engine?.id||"")&&engine.category==="reverse"&&attempt===1&&
+   e?.phase==="FAILED"&&e.engineId===engine.id&&["UPLOAD_CONTROL_NOT_FOUND","PINTEREST_PANEL_INPUT_TIMEOUT"].includes(e.errorCode)&&
+   typeof error.documentId==="string"&&!!error.documentId&&e.handoffAttempted===false&&e.fileInputAccepted===false&&e.siteResultRoute===false&&
+   e.siteAccepted===false&&e.images===0&&Array.isArray(e.steps)&&e.steps.some(x=>x.stage==="FAILED")&&e.steps.every(x=>["ENTRY_FOUND","FAILED"].includes(x.stage));
+}
+async function recoverPinterestLateInput(tabId,engine,entryUrl,error,attempt,{inspect,isCurrent,probe,queue,action,onRetry,onQueued,delay,clock=()=>Date.now()}){
+ if(!pinterestLateInputEligible(engine,error,attempt))throw error;
+ const safe=async()=>{const c=await inspect();return c.taskCurrent===true&&c.sameEntry===true&&c.blocked===false&&await isCurrent();};
+ const deadline=clock()+5000;
+ for(let i=0;i<11&&clock()<=deadline;i++){
+  if(!await safe())throw error;
+  const ready=await probe(tabId,entryUrl,engine,isCurrent,error.documentId);
+  if(ready?.documentId===error.documentId&&ready.selector){
+   await onRetry();const queuedAt=clock();
+   return queue(async()=>{
+    if(!await safe())throw error;
+    const confirmed=await probe(tabId,entryUrl,engine,isCurrent,error.documentId);
+    if(!confirmed||confirmed.documentId!==ready.documentId||confirmed.selector!==ready.selector)throw error;
+    await onQueued(clock()-queuedAt,"upload-direct-lane");
+    return action(entryUrl,ready.documentId,ready.selector);
+   },tabId,true,{isCurrent});
+  }
+  if(i<10&&clock()<deadline)await delay(Math.min(500,deadline-clock()));
+ }
+ throw error;
+}
 async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus=fn=>fn(),{
   resolveEntry=true,onQueued=()=>{},onRebound=()=>{},onRetry=async()=>{},delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 }={}){
   const inspect=()=>inspectPreHandoffRetry(tabId,entryUrl,isCurrent);
   let attempt=0,retryDocumentId=null;
-  return JingSouUploadConfirmation.runPreHandoffRetry(async()=>{
+  try{return await JingSouUploadConfirmation.runPreHandoffRetry(async()=>{
     if(attempt===0&&resolveEntry){const previous=entryUrl;entryUrl=await resolveQueuedEntry(tabId,engine,entryUrl,isCurrent);if(previous!==entryUrl)await onRebound(entryUrl,previous);}
     const ready=await waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay,resolveEntry?engine:null);
     const queuedAt=Date.now();
@@ -2403,7 +2437,8 @@ async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus
       await assertUploadTarget(tabId,entryUrl,isCurrent);
       return ready?execute():withFocus(execute);
     },tabId,!!ready,{isCurrent});
-  },{engine,localUpload:true,inspect,onRetry:async()=>{await onRetry();await delay(650);}});
+  },{engine,localUpload:true,inspect,onRetry:async()=>{await onRetry();await delay(650);}});}
+  catch(error){return recoverPinterestLateInput(tabId,engine,entryUrl,error,attempt,{inspect,isCurrent,probe:probeDirectUploadControl,queue:queueSearchUpload,action,onRetry,onQueued,delay});}
 }
 
 async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, onOpened = ()=>{}, rotation=null, customSnapshot=[]) {

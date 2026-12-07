@@ -189,7 +189,8 @@ async function testDurableCollectionReceiptOutbox(){
  console.log('PASS bookmark collection receipt outbox survives failed delivery and only clears exact acknowledged payload');
 }
 assert.match(hub,/update\[BOOKMARK_RECEIPT\]=validateBookmarkCollectionReceipt\(bookmarkReceipt\)/,'receipt intent must be stored in the same commit write as the resource snapshot');
-assert.match(hub,/writePending\(checkpoint,null,null,bookmarkReceipt\)/,'all-failed collection task must also stage its durable receipt');
+assert.match(hub,/writePending\(checkpoint,null,checkInputs,bookmarkReceipt\)/,'all-failed collection task stages durable receipt with cancellation fence');
+assert.match(hub,/if\(beforeWrite\)await beforeWrite\(\);const update=\{\[PENDING\]:next\}/,'cancellation fence runs inside atomic lock before persistence');
 assert.match(hub,/const bookmarkReceipt=bookmarkCollectionReceiptForTask\(checkpoint\)/);
 assert.match(hub,/await drainBookmarkCollectionReceipt\(chrome\.storage\.local/,'startup must retry a pending receipt');
 assert.match(hub,/const pendingReceipt=await drainBookmarkCollectionReceipt/,'new collection must drain prior receipt before network work');

@@ -105,3 +105,36 @@ async function exerciseGenericAdaptive(bg,provider,A,URLClass=URL){
 }
 
 Promise.all([exerciseUnifiedBudget(read('adapters/provider-readiness.js'),read('search-engine-capabilities.js'),read('engines.js'),require('node:assert/strict')),exerciseGenericAdaptive(read('background.js'),read('adapters/provider-readiness.js'),require('node:assert/strict'))]).then(rows=>console.log('PASS unified adaptive readiness',JSON.stringify(rows))).catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exerciseBoundedLateRecovery(bg,U,A){
+ const i=bg.indexOf('function pinterestLateInputEligible('),j=bg.indexOf('async function runGuardedUpload(',i);
+ const recover=new Function(bg.slice(i,j)+'\nreturn recoverPinterestLateInput;')();
+ for(const mode of ['late','missing','foreign-doc','changed','blocked','attempted','prior-write','wrong-engine','queue-change','no-click-late']){
+  let now=0,writes=0,retries=0,probes=0,queued=0,current=true;
+  const engine={id:mode==='wrong-engine'?'google-lens':'pinterest-lens-de',category:'reverse'},url='https://de.pinterest.com/lens-search/';
+  const error=Object.assign(Error('first attempt failed'),{documentId:'doc1',evidence:{engineId:engine.id,phase:'FAILED',errorCode:mode==='no-click-late'?'UPLOAD_CONTROL_NOT_FOUND':'PINTEREST_PANEL_INPUT_TIMEOUT',handoffAttempted:mode==='prior-write',fileInputAccepted:false,siteResultRoute:false,siteAccepted:false,images:0,steps:mode==='no-click-late'?[{stage:'FAILED'}]:[{stage:'ENTRY_FOUND'},{stage:'FAILED'}]}});
+  const opts={clock:()=>now,delay:async n=>{now+=n},isCurrent:()=>current,inspect:async()=>({taskCurrent:current,sameEntry:mode!=='changed',blocked:mode==='blocked'}),probe:async()=>{probes++;return now<1000||mode==='missing'?null:{documentId:mode==='foreign-doc'?'doc2':'doc1',selector:'exact'}},queue:async(fn,_id,direct)=>{A.equal(direct,true);queued++;if(mode==='queue-change')current=false;return fn()},action:async(u,d,s)=>{A.equal(u,url);A.equal(d,'doc1');A.equal(s,'exact');writes++;return 'ok'},onRetry:async()=>{retries++},onQueued:()=>{}};
+  const run=()=>recover(7,engine,url,error,mode==='attempted'?2:1,opts);
+  if(['late','no-click-late'].includes(mode)){A.equal(await run(),'ok');A.equal(writes,1);A.equal(retries,1);A.equal(queued,1);}
+  else{await A.rejects(run);A.equal(writes,0);if(['attempted','prior-write','wrong-engine'].includes(mode))A.equal(probes,0);}
+ }
+ const url='https://yandex.com.tr/gorsel/search?rpt=imageview&cbir_id=fixture',engine={id:'yandex-tr',category:'reverse'};
+ const i2=bg.indexOf('async function waitForYandexFirstResults('),j2=bg.indexOf('// R3.10:',i2);
+ for(const mode of ['replaced','unchanged','repeated','cancelled','foreign-route','unverified','already-accepted']){
+  let doc='d1',page=url,current=true,reads=0,published=0,now=0;
+  const tab=()=>({id:7,url:page,status:'complete'}),image={url:'https://example.test/a.jpg',engineId:engine.id};
+  const session=U.make({taskId:'task',engineId:engine.id,tabId:7,entryUrl:url,identity:x=>x.url,validImage:x=>!!x.url,resultRoute:(_e,u)=>u===url,isCurrent:async()=>current,readTab:async()=>tab(),readDocument:async(_id,u,d)=>{if(u!==page||d&&d!==doc)throw Error('RESULT_CONTEXT_CHANGED');return doc}});
+  session.observe({status:mode==='unverified'?'unverified':'input-set',evidence:{handoffAttempted:true}});
+  if(mode==='already-accepted')await session.accept([image],url,await session.capture(url));
+  const base=session.assertPublish;session.assertPublish=async()=>{await base();published++};
+  const env={Date:{now:()=>now},setTimeout:fn=>{now+=650;fn()},chrome:{tabs:{get:async()=>tab()}},requireCollectorTab:async()=>tab(),JingSouResultReadiness:{resultRoute:(_e,u)=>u===url},collectImagesFromTab:async()=>{reads++;if(reads===1||mode==='repeated'){if(mode!=='unchanged')doc='d'+(reads+1);if(mode==='cancelled')current=false;if(mode==='foreign-route')page=url+'x';throw Error('RESULT_CONTEXT_CHANGED')}return [image]},JingSouResultConfirmation:{check:({images})=>({confirmed:images.length>0,count:images.length}),validImage:()=>true},inspectCollectorSnapshot:async()=>({})};
+  const fn=new Function(...Object.keys(env),bg.slice(i2,j2)+'\nreturn waitForYandexFirstResults;')(...Object.values(env));
+  const run=()=>fn(7,engine,45000,{session});
+  if(mode==='replaced'){A.equal((await run()).ready,true);A.equal(reads,2);A.equal(published,1);}
+  else{await A.rejects(run);A.equal(published,0);}
+ }
+ return 17;
+}
+
+exerciseBoundedLateRecovery(read('background.js'),require('../adapters/upload-result-session.js'),require('node:assert/strict')).then(n=>console.log('PASS bounded recovery',n)).catch(e=>{console.error(e);process.exitCode=1});

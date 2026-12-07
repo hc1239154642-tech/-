@@ -177,9 +177,9 @@ AUTHORIZED = {
     },
     'tests/m153-bookmark-collection-identity.cjs': {
         'before': ('100644', '2db4e2aec57040c407ed4db22396b803b4ee1ab5'),
-        'after': ('100644', '838c70a0a505b5dc1a60575ca14b43192ec549bc'),
+        'after': ('100644', '4ec062b0c82fadb09e8f58dc85392efaf7ebcdbb'),
         'test': 'tests/m153-bookmark-collection-identity.cjs',
-        'test_blob': ('100644', '838c70a0a505b5dc1a60575ca14b43192ec549bc'),
+        'test_blob': ('100644', '4ec062b0c82fadb09e8f58dc85392efaf7ebcdbb'),
     },
     'docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv': {
         'before': None,
@@ -317,7 +317,7 @@ AUTHORIZED = {
         'before': ('100644', '36997e5c612aa1a9c708e22e54fe570cfa10055d'),
         'after': ('100644', '5b69dbb65bf46bd771c03fa22a7249bb8d2d67c2'),
         'test': 'tests/main-v4-readiness-first-images-joint.cjs',
-        'test_blob': ('100644', 'dffa4d1bae721456a2bf8d73c882c67ff0bfe865'),
+        'test_blob': ('100644', 'af0c8cc749e6e1c1b85a81c5d1bd819df47ebfa2'),
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
@@ -699,7 +699,7 @@ AUTHORIZED = {
     },
     'adapters/upload-result-session.js': {
         'before': ('100644', '5b1ea94a66b1387e7c753e1195a9044adae78f7e'),
-        'after': ('100644', 'f75f08983180ddebd0d675402cfc343850167df2'),
+        'after': ('100644', '6fec994f44671f2eef5369abc4717ff9b1c4283b'),
         'test': 'tests/main-v4-upload-collection-lifecycle.cjs',
         'test_blob': ('100644', '248a5a25ad9c87a4d869a81e220bf8d1be28dc82'),
     },
@@ -711,7 +711,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '92a7a648551196acb4265f23b556b47ab15b0c58'),
+        'after': ('100644', '50a6fb874419b9f2f91cb5970adf52ccacc338d4'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
