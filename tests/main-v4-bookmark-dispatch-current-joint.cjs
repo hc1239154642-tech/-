@@ -190,7 +190,7 @@ exerciseDiagnosticRecoveryIdentity(fs.readFileSync(path.join(__dirname,'..','res
 
 
 function exerciseHistoryReplayPlan(src){
- const a=src.indexOf('function historyReplayTargets('),b=src.indexOf('async function prepareHistoryReplay(',a);
+ const A=require('node:assert/strict'),a=src.indexOf('function historyReplayTargets('),b=src.indexOf('async function prepareHistoryReplay(',a);
  A.ok(a>=0&&b>a);
  const {historyReplayTargets,validateHistoryReplayRows}=new Function(src.slice(a,b)+'\nreturn {historyReplayTargets,validateHistoryReplayRows};')();
  const archive={id:'archive-a',snapshot:{query:'garden',searchTaskId:'task-a',plan:[{id:'a',url:'https://a.example/search?q=garden'}]}};

@@ -3467,7 +3467,7 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   if(tab){
     const owner=collectorTabOwners.get(id);
     const owned=owner?.taskId===taskId&&owner.engineId===engineId;
-    const verified=owned||await confirmedGalleryTab(latest,engineId,[tab])===id;
+    const verified=owned||!owner&&await confirmedGalleryTab(latest,engineId,[tab])===id;
     let allowed=verified&&isExistingEngineResultRoute(engine,tab.url);
     try{
       const u=new URL(tab.url),home=new URL(uploadHome(engine));
@@ -3475,7 +3475,9 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
     }catch{}
     const fresh=await readGalleryTask(taskId);
     const current=await chrome.tabs.get(id).catch(()=>null);
-    if(allowed&&sameTask(fresh)&&fresh.engineTabs?.[engineId]===id&&current?.url===tab.url&&!current.pendingUrl&&
+    const currentOwner=collectorTabOwners.get(id);
+    if(!sameTask(fresh)||fresh.engineTabs?.[engineId]!==id)throw Error("SEARCH_TASK_CHANGED");
+    if(allowed&&currentOwner===owner&&current?.url===tab.url&&!current.pendingUrl&&
        !Object.entries(fresh.engineTabs||{}).some(([key,v])=>key!==engineId&&v===id)){
       await chrome.tabs.update(id,{active:true});
       return {focused:true};
@@ -3513,7 +3515,7 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   // gallery engine binding. Recover all live worker-owned task tabs, not just
   // the last persisted tab per engine. Keep multiple anchors for one engine.
   const ownedAnchors=new Set();
-  const candidates=[...Object.entries(sessionTabs||{}),...Array.from(collectorTabOwners,([id,owner])=>[owner?.engineId,id])];
+  const candidates=[...new Map([...Object.entries(sessionTabs||{}),...Array.from(collectorTabOwners,([id,owner])=>[owner?.engineId,id])].map(([engine,id])=>[id,[engine,id]])).values()];
   for(const [engineId,id] of candidates){
     const owner=collectorTabOwners.get(id);
     if(!Number.isInteger(id)||owner?.taskId!==taskId||owner.engineId!==engineId)continue;
@@ -3526,7 +3528,7 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   }
   const known=collectorGroups.get(taskId);
   const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
-  const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{}),...ownedAnchors].filter(Number.isInteger);
+  const ids=[...Object.entries(engineTabs).filter(([engineId,id])=>{const owner=collectorTabOwners.get(id);return !owner||owner.taskId===taskId&&owner.engineId===engineId;}).map(([,id])=>id),...ownedAnchors].filter(Number.isInteger);
   const groups=new Map(),windows=new Set();
   let windowId;
   for(const id of [...new Set(ids)]){

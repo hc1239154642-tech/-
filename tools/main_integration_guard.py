@@ -287,7 +287,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', '905a2f2f6d66cb612fa2c2b6d620113fe4955c71'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'c37f439bc4c16697b8324976a491c95ad6c6d1da'),
+        'test_blob': ('100644', '44b7ea90f10add42f1dd01088ac1693a2d180515'),
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
@@ -621,9 +621,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'de96e0aed6c7130455d13e49b59e078191cca19a'),
+        'after': ('100644', 'af2017fc9bef8ef66367f72e294f692a1bacb30d'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', 'c37f439bc4c16697b8324976a491c95ad6c6d1da'),
+        'test_blob': ('100644', '44b7ea90f10add42f1dd01088ac1693a2d180515'),
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
@@ -675,7 +675,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '6fcfff5334e0492554236c56c03a8f0902f30be6'),
+        'after': ('100644', 'b9b84bc6a05571a849823eb4f92ebb88a5e3e77f'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -753,7 +753,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'de96e0aed6c7130455d13e49b59e078191cca19a'),
+        'after': ('100644', 'af2017fc9bef8ef66367f72e294f692a1bacb30d'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
@@ -933,7 +933,7 @@ def check(ref):
         raise ValueError('download picker attempt regression identity mismatch')
     if candidate.get('tests/main-v4-hidden-selection-scope.cjs') != ('100644', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'):
         raise ValueError('hidden selection scope regression identity mismatch')
-    for name, sha in [('tests/main-v4-retry-original-group.cjs', '76da52f51bd0613541cbc46bf9425561a5bea756'), ('tests/main-v4-learner-navigation.cjs', '95e00534daa97a959e8a87004ab5d3826fb85747')]:
+    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'a0285bfa54856a2e26625b0594c1ef614b32d111'), ('tests/main-v4-learner-navigation.cjs', '95e00534daa97a959e8a87004ab5d3826fb85747')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('retry or learner navigation regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-selected-filter-mode.cjs') != ('100644', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'):

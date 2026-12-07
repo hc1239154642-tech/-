@@ -32,3 +32,28 @@ async function run({owned=true,url='https://lens.example/results',groupId=7,conf
  assert.equal((await run({owned:false,cached:true,emptyMapping:true})).groupId,null,'cache alone cannot claim group');
  console.log('PASS 10 original group recovery cases');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function focusOwnershipCases(){
+ const a=source.indexOf('async function focusGalleryEnginePage('),b=source.indexOf('async function retryGalleryEngineOnce(',a);
+ assert.ok(a>=0&&b>a);
+ async function attempt({owner=null,verified=false,changed=false,pending=false}={}){
+  const row={taskId:'task-1',createdAt:1,engineTabs:{lens:10},engineStatuses:{}};
+  let reads=0,focused=0;const ctx={collectorTabOwners:new Map(owner?[[10,owner]]:[]),ENGINE_CATALOG:[{id:'lens'}],URL,
+   readGalleryTask:async()=>{reads++;return changed&&reads===3?{...row,createdAt:2}:row},
+   confirmedGalleryTab:async()=>verified?10:undefined,isExistingEngineResultRoute:()=>true,uploadHome:()=> 'https://lens.example/',
+   isGalleryEngineBusy:()=>false,chrome:{tabs:{get:async()=>({id:10,url:'https://lens.example/results',pendingUrl:pending?'https://other.example/':undefined}),update:async()=>{focused++}}}};
+  vm.runInNewContext(source.slice(a,b),ctx);
+  const result=await ctx.focusGalleryEnginePage('task-1','lens',1);
+  return {focused,result};
+ }
+ const owner={taskId:'task-1',engineId:'lens'};
+ assert.equal((await attempt({owner})).focused,1);
+ assert.equal((await attempt({verified:true})).focused,1);
+ assert.equal((await attempt()).focused,0);
+ assert.equal((await attempt({verified:true,owner:{taskId:'other',engineId:'lens'}})).focused,0);
+ assert.equal((await attempt({owner,pending:true})).focused,0);
+ await assert.rejects(()=>attempt({owner,changed:true}),/SEARCH_TASK_CHANGED/);
+ console.log('PASS 6 focus ownership and generation cases');
+}
+focusOwnershipCases().catch(e=>{console.error(e);process.exitCode=1});

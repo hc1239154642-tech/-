@@ -845,7 +845,7 @@ async function prepareHistoryReplay(expected,kind){
   if(archived){const again=historyTaskProjection((await readHistoryTasksForBookmarkAudit()).tasks).find(x=>x.id===archived.id);if(!same(again,archived))throw Error('历史已变化，请刷新');}
   if(preview){const again=projectPreviewHistory((await chrome.storage.local.get('searchHistory')).searchHistory).find(x=>x.id===preview.id);if(!same(again,preview))throw Error('定向历史已变化，请刷新');}
   await assertBase();
-  if(epoch!==historyTaskEpoch||pendingTask!==null)throw Error('历史或当前任务已变化，请刷新');
+  if(epoch!==historyTaskEpoch||pendingTask!==null||await readPending()!==null)throw Error('历史或当前任务已变化，请刷新');
   selected=ids;$('keyword').value=replay.query;render();renderSearchPlan(rows);
   document.querySelector('[data-workspace-tab="search"]')?.click();
   status('已按历史证据恢复 '+rows.length+' 个站点和原关键词；当前入口已核对。点击聚合搜索创建新任务，旧历史保持只读。');
