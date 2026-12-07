@@ -44,7 +44,10 @@ function env({known,groups={10:1,20:2},tabs={1:{id:1,groupId:10,windowId:1},2:{i
    const c={taskId:'T',sameTask:task=>task?.taskId==='T'&&(Number(task.createdAt)||0)===(Number(old.createdAt)||0),mutate:fn=>fn(),readGalleryTask:async()=>old,lease:{current:()=>!options.stale},uploadSession:null,tab:{id:99},originalGroupId:10,originalWindowId:1,chrome:{tabs:{get:async()=>({id:99,groupId:options.groupId??10,windowId:1})}},engine:{id:'a'},statuses:{a:{status:options.partial?'partial':'done'}},sourceOverrides:()=>({}),staged:new Map([['new',{engineId:'a',url:'new-a'}]]),stillRunning:()=>false,writeGalleryTask:async(x,activate,canWrite)=>{A.equal(activate,false);A.equal(typeof canWrite,'function');if(options.lateLease)c.lease.current=()=>false;if(!canWrite(options.lateGeneration?{...old,createdAt:2}:old))return false;written=x;},committed:false};
    const r=vm.runInNewContext('(async()=>{'+writeFence+block+'})()',c);if(success){await r;A.equal(written.taskId,'T');A.equal(written.images.map(x=>x.url).join(','),'old-b,new-a');A.equal(written.engineTabs.a,99);A.equal(written.engineTabs.b,2);A.equal(c.committed,true)}else{await A.rejects(r);A.equal(written,null);A.equal(c.committed,false)}
  });
- const closePrior=extract(background,'    // Replacement is committed:','    void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"RETRY_REPLACED"');
+ // Keep the production close block bounded before the explicit retry-tab diagnostic.
+ const closeStart=background.indexOf("    // Replacement is committed:"),closeEnd=background.indexOf("    void recordBugTraceBatch([{taskId,engineId:engine.id,collectorTabId:tab?.id,stage:\"RETRY_REPLACED\"",closeStart);
+ A.ok(closeStart>=0&&closeEnd>closeStart,'retry close block and owned-tab diagnostic anchors');
+ const closePrior=background.slice(closeStart,closeEnd);
  for(const [name,groups,keep] of [['valid group',undefined,false],['lost group',{},true]])await t('retry tab count after successful commit: '+name,async()=>{
    const e=env({groups}),oldTabSnapshot={...e.tabs[1]},original=await e.api.recoverCollectorGroup('T',{a:1,b:2},'a');
    const {tab,groupId}=await e.api.createRetryCollectorTab('https://example.org',original,'T');

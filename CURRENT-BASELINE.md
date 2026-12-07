@@ -18,3 +18,5 @@
 - `c120a9c52f29b876f48318acad7172d67bd5db28` [Run47797544009](https://github.com/hc1239154642-tech/-/actions/runs/47797544009) CJS323/323，B06实际离线DOM82/82，开发步骤通过，最终准入未通过；本次进一步接通原任务只读回读及13896规模实际DOM回归，最新HEAD以PR为准。无新包。
 
 - `718299dd3866565c9ff25f577a4a807fb486c5c6` [Run47799353085](https://github.com/hc1239154642-tech/-/actions/runs/47799353085) CJS323/323、B06 89/89，13896规模实际离线DOM单次初始render 55.9ms，最终实机/语义门禁失败；`e33117685593d4f046a4ce2bcb9fcafa34abcde2` [Run47800022550](https://github.com/hc1239154642-tech/-/actions/runs/47800022550) 新诊断CI待核；本次普通历史选择共用图库选择逻辑，最新HEAD以PR实时为准。
+
+- `e33117685593d4f046a4ce2bcb9fcafa34abcde2` CI47800022550 CJS322/323，唯一失败 gallery-patch6-behavior.cjs 精确提取锚点失效；修正提取测试且保留原断言，实际关闭块两组V8通过。最新完整CI待核，不打中间包。
