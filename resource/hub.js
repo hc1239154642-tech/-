@@ -836,7 +836,7 @@ function renderSiteRuleList(){
 function diagnosticRecoveryAction(run,pending,saved,context){
  if(!run||typeof run.taskId!=='string'||!run.taskId||run.taskId.startsWith('archive:')||run.taskId.startsWith('preview-history:'))return null;
  if(pending!==null&&pending!==undefined)return pending.searchTaskId===run.taskId&&pending.query===run.query?'resumeTask':null;
- if(saved?.searchTaskId===run.taskId&&saved.query===run.query&&Array.isArray(saved.errors)&&saved.errors.length&&context?.searchTaskId===run.taskId&&context.query===run.query&&context.samples)return 'retryFailed';
+ if(saved?.searchTaskId===run.taskId&&saved.query===run.query&&Array.isArray(saved.errors)&&context?.searchTaskId===run.taskId&&context.query===run.query&&context.samples&&(saved.errors.length||Array.isArray(saved.plan)&&context.targets?.some(t=>context.samples[t.id]&&!saved.plan.some(p=>p.id===t.id))))return 'retryFailed';
  if(saved?.searchTaskId!==run.taskId&&run.historyStarted===true&&run.historyUpdated===true&&context?.searchTaskId===run.taskId&&context.query===run.query&&context.samples&&run.targets?.some(t=>t.collectionFailed===true&&context.samples[t.id]))return 'collect';
  return null;
 }
@@ -852,7 +852,7 @@ function currentDiagnosticRecovery(){
  return {...diagnosticRecoveryAvailability(action,{busy,starting:aggregateStarting,loaded,control:action?$(action):null}),action};
 }
 function syncDiagnosticRecovery(){
- const hint=$('diagnosticRecoveryHint'),state=currentDiagnosticRecovery();
+ const hint=$('diagnosticRecoveryHint'),state=currentDiagnosticRecovery();if($('retryFailed'))$('retryFailed').textContent='重试原失败站点／补采已核验站点';
  for(const id of ['diagnosticRecover','aggregateRecover']){const button=$(id);if(button){button.disabled=!state.enabled;button.title=state.reason;}}if(hint)hint.textContent=state.reason;
 }
 // Record only observed transitions from the current in-memory aggregate. No
@@ -871,7 +871,7 @@ function diagnosticSnapshot(run,version,at){
   if(typeof t.id!=='string'||!t.id||t.id.length>256||!DIAGNOSTIC_STATES.includes(t.state)||!Number.isSafeInteger(t.count)||t.count<0)throw Error('任务站点状态无效');
   const trace=historical?[]:(t.diagnosticTrace||[]).map(e=>({state:e.state,count:e.count,at:e.at}));
   if(trace.length>24||trace.some(e=>!DIAGNOSTIC_STATES.includes(e.state)||!Number.isSafeInteger(e.count)||e.count<0||!Number.isSafeInteger(e.at)||e.at<0))throw Error('阶段证据无效');
-  return {siteId:t.id,searchMode:['native','google-site'].includes(t.searchMode)?t.searchMode:'unknown',state:t.state,count:t.count,hasDiagnosticMessage:!!t.message,transitions:trace,droppedTransitions:historical?0:(t.diagnosticTraceDropped||0)};
+  return {siteId:t.id,searchMode:['native','google-site'].includes(t.searchMode)?t.searchMode:'unknown',state:t.state,count:t.count,hasDiagnosticMessage:!!t.message,...(!historical&&t.collectionFailed===true?{collectionFailed:true}:{}),transitions:trace,droppedTransitions:historical?0:(t.diagnosticTraceDropped||0)};
  });
  return {format:'jingsou-resource-task-diagnostic',version:1,productVersion:version,capturedAt:new Date(at).toISOString(),taskId:run.taskId,scope:historical?'historical-readonly':'current-session',traceComplete:false,targets};
 }
@@ -981,16 +981,15 @@ async function retryAggregateTarget(run,target){
   if(result.sample){
    const outcome={id:original.id,targetRunId:original.targetRunId,status:'completed',value:{dispatchStatus:'verified',searchMode:'native',searchTaskId:run.taskId,targetRunId:original.targetRunId,sample:result.sample}};
    run.outcomes?.set(target.id,outcome);
-   // A committed resource snapshot has its own frozen plan; never silently
-   // expand it with a newly verified search. Before any formal save, reuse
-   // the normal exact search-to-collection handoff for all verified samples.
-   if(durable&&collection?.searchTaskId!==run.taskId&&storage.resourceBookmarkSearchContext?.searchTaskId===run.taskId){
+   // Retain the newly verified sample for explicit append. No automatic
+   // change to an existing durable collection or its original plan.
+   if(durable&&storage.resourceBookmarkSearchContext?.searchTaskId===run.taskId){
     const handoff=bookmarkCollectionHandoff(run.plan,{requestId:run.plan.requestId,searchTaskId:run.taskId,results:[...run.outcomes.values()]},query,true,true);
     if(handoff.samples)activeBookmarkSearch={...handoff.context,samples:handoff.samples};
    }
   }
   updateAggregate(run.taskId,target.id,result.sample?'verified':result.items.length?'preview':'empty',result.items,durable?'原任务重搜历史已确认':'当前会话结果，历史关闭');
-  run.message=result.sample&&collection?.searchTaskId===run.taskId?'原任务新增核验样本；既有正式采集快照保持不变，不自动扩展。':'指定站重搜／复核结束；未重派其他站。';
+  run.message=result.sample&&collection?.searchTaskId===run.taskId?'原任务新增核验样本；可通过原任务恢复／补采追加，既有正式采集快照保持不变。':'指定站重搜／复核结束；未重派其他站。';
  }catch(e){if(aggregateRun===run&&!run.cancelRequested){target.state=oldState;target.count=oldCount;target.message='重搜未确认：'+String(e.message||e).slice(0,160);appendDiagnosticTransition(target,target.state,target.count,Date.now());run.message=target.message;}}
  finally{busy=false;if(aggregateRun===run){run.dispatching=false;run.retryAttempt=null;renderAggregate();}}
 }
@@ -1028,7 +1027,7 @@ function planAggregateRefresh(run,stored,{catalog=ResourceCatalog,dispatch=Resou
  for(const t of record?.bookmarkTargets||[]){
   if(t.collectionStatus==='failed'){
    if(t.status!=='completed'||t.searchMode!=='native'||t.collectedCount!==0)throw Error('采集失败回执身份或数量不一致');
-   collectionFailed++;if(!updates.some(u=>u.id===t.bookmarkId&&u.state==='saved'))updates.push({id:t.bookmarkId,state:'verified',collectionFailed:true});
+   if(!updates.some(u=>u.id===t.bookmarkId&&u.state==='saved')){collectionFailed++;updates.push({id:t.bookmarkId,state:'verified',collectionFailed:true});}
   }
  }
  if(record?.bookmarkPreview!==undefined){
@@ -2210,13 +2209,21 @@ async function collectResources(retry=false,{auto=false,expectedTaskId=null}={})
   }else if(prior?.searchTaskId){
    const context=activeBookmarkSearch;
    if(!context||context.searchTaskId!==prior.searchTaskId||!context.samples)throw Error('原书签搜索的文档级样本已不在当前会话；请重新搜索后建立新采集任务，不能盲目重放旧任务');
+   if(context.query!==query||!Array.isArray(prior.plan))throw Error('原书签采集查询或计划不一致');
    verifiedSamples=context.samples;
+   const eligible=new Set((context.targets||[]).filter(t=>verifiedSamples[t.id]).map(t=>t.id));
+   selection=new Set([...prior.plan.map(p=>p.id),...initialSelection.filter(id=>eligible.has(id))]);
   }
   const expectedSearchTaskId=retry?(prior?.searchTaskId||null):(bookmarkContext?.searchTaskId||null);
   const planned=await collectionPlan(query,selection,scrolling,expectedSearchTaskId,!expectedSearchTaskId);
   let {rows,fullPlan}=planned;
   checkInputs();
-  if(retry){try{const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));}catch(e){return status(e.message);}}
+  if(retry){try{
+   if(expectedSearchTaskId){const order=new Map(prior.plan.map((p,i)=>[p.id,i]));fullPlan.sort((a,b)=>(order.get(a.id)??prior.plan.length)-(order.get(b.id)??prior.plan.length));}
+   const pending=new Set(ResourceCatalog.retryPlan(prior,query,fullPlan,{extendSearchTaskId:expectedSearchTaskId}).map(x=>x.id));rows=rows.filter(x=>pending.has(x.id));
+   if(expectedSearchTaskId)for(const row of rows)ResourceCatalog.assertBookmarkSample(row,verifiedSamples[row.id]);
+   const added=fullPlan.length-prior.plan.length;if(added>0&&!confirm('在原任务中明确追加 '+added+' 个已核验站点；保留 '+prior.batches.length+' 个已保存成功批次，不重采成功站。继续？'))return status('已取消原任务补采');
+  }catch(e){return status(e.message);}}
   if(!confirmPages(rows))return status('已取消分页采集');
   const origins=[...new Set(rows.map(x=>new URL(x.url).origin+'/*'))];
   if(!(auto?await chrome.permissions.contains({origins}):await chrome.permissions.request({origins})))return status('未授权采集');
@@ -2229,8 +2236,8 @@ $('resumeTask').onclick=async()=>{
  if(busy||!loaded||!pendingTask)return;busy=true;try{
   const task=ResourceCatalog.task(pendingTask);if(!same(task,pendingTask)||task.base!==canonical(snapshot))throw Error('任务记录或原资源库已变化，不能恢复');const sites=new Map(ResourceHub.flatten(tree).map(n=>[n.id,n]));for(const row of task.completed)if(row.batch)ResourceCatalog.assertBatchSource(row.batch,sites.get(row.batch.siteId));
   const flags=task.plan.map(p=>JSON.parse(p.ruleKey).scrolling);if(flags.some(x=>typeof x!=='boolean'||x!==flags[0]))throw Error('恢复任务滚动参数损坏');const scrolling=flags[0],selection=new Set(task.plan.map(p=>p.id));
-  const {rows,fullPlan}=await collectionPlan(task.query,selection,scrolling,task.searchTaskId||null,!task.searchTaskId);if(!same(fullPlan,task.plan))throw Error('查询、站点或规则已变化，不能恢复');
-  if(task.mode==='retry'){ResourceCatalog.retryPlan(collection,task.query,fullPlan);for(const batch of collection.batches)if(!task.completed.some(o=>o.id===batch.siteId&&same(o.batch,batch)))throw Error('历史成功批次不一致，不能恢复');}
+  const {rows,fullPlan}=await collectionPlan(task.query,selection,scrolling,task.searchTaskId||null,!task.searchTaskId);if(task.mode==='retry'&&task.searchTaskId){const order=new Map(task.plan.map((p,i)=>[p.id,i]));fullPlan.sort((a,b)=>order.get(a.id)-order.get(b.id));}if(!same(fullPlan,task.plan))throw Error('查询、站点或规则已变化，不能恢复');
+  if(task.mode==='retry'){ResourceCatalog.retryPlan(collection,task.query,fullPlan,{extendSearchTaskId:task.searchTaskId||null});for(const batch of collection.batches)if(!task.completed.some(o=>o.id===batch.siteId&&same(o.batch,batch)))throw Error('历史成功批次不一致，不能恢复');}
   const done=new Set(task.completed.map(o=>o.id)),remaining=rows.filter(r=>!done.has(r.id));let verifiedSamples=null;if(task.searchTaskId&&remaining.length){const context=activeBookmarkSearch;if(!context||context.searchTaskId!==task.searchTaskId||!context.samples||remaining.some(row=>!context.samples[row.id]))throw Error('原书签搜索的文档级样本已不在当前会话；不能从旧标签页恢复，请重新搜索');verifiedSamples=context.samples;}if(!confirmPages(remaining))return status('已取消恢复');
   const origins=[...new Set(remaining.map(r=>new URL(r.url).origin+'/*'))];if(origins.length&&!await chrome.permissions.request({origins}))return status('未授权恢复');
   selected=selection;$('keyword').value=task.query;$('scrollCollect').checked=scrolling;render();await executeTask(task,remaining,scrolling,true,null,verifiedSamples);

@@ -562,3 +562,29 @@ function exerciseCollectionFailureProjection(src,A){
  return 15;
 }
 console.log('PASS durable collection failure projection and recovery',exerciseCollectionFailureProjection(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')));
+
+async function exerciseBookmarkPlanAppend(src,catalog,I,A,URLClass,cryptoProvider,Encoder){
+ const task='bookmark-search-task-12345',q='tree',mk=id=>({id,url:'https://example.com/'+id,ruleKey:'{}',targetRunId:I.bookmarkTargetRunId(task,id)}),a=mk('a'),b=mk('b'),c=mk('c');
+ const start=catalog.indexOf('function retryPlan('),end=catalog.indexOf('// Resumable, data-only checkpoint.',start);
+ const retry=new Function('Identity',catalog.slice(start,end)+'\nreturn retryPlan;')(I);
+ const old={searchTaskId:task,query:q,plan:[a,b],errors:['b failed'],batches:[{siteId:'a'}]},extended=[a,b,c],opt={extendSearchTaskId:task};
+ A.deepEqual(retry(old,q,[a,b]),[b]);A.deepEqual(retry(old,q,extended,opt),[b,c]);
+ A.deepEqual(retry({...old,plan:[a],errors:[]},q,[a,c],opt),[c]);
+ A.throws(()=>retry(old,q,extended));A.throws(()=>retry(old,'other',extended,opt));A.throws(()=>retry(old,q,[b,a,c],opt));
+ A.throws(()=>retry(old,q,[a,{...b,ruleKey:'changed'},c],opt));A.throws(()=>retry(old,q,[a,b,b],opt));A.throws(()=>retry(old,q,[a,b,{...c,targetRunId:'forged'}],opt));
+ const x=catalog.indexOf('async function bookmarkGalleryPlanCompatible('),y=catalog.indexOf('function sameGalleryData(',x);
+ const compatible=new Function('TextEncoder','URL',catalog.slice(x,y)+'\nreturn bookmarkGalleryPlanCompatible;')(Encoder,URLClass);
+ const digest=async value=>Array.from(new Uint8Array(await cryptoProvider.subtle.digest('SHA-256',new Encoder().encode(JSON.stringify(value)))),v=>v.toString(16).padStart(2,'0')).join('');
+ const marker={planFingerprint:await digest([q,[a,b]])},collection={searchTaskId:task,query:q,plan:extended},target={bookmarkId:'c',targetRunId:c.targetRunId,searchMode:'native',status:'completed',host:'example.com',collectionStatus:'collected',collectedCount:2},record={id:task,searchTaskId:task,bookmarkTargets:[target]};
+ A.equal(await compatible(marker,collection,[record],cryptoProvider),true);
+ A.equal(await compatible(marker,{...collection,plan:[b,a,c]},[record],cryptoProvider),false);
+ A.equal(await compatible(marker,collection,[{...record,bookmarkTargets:[]}],cryptoProvider),false);
+ A.equal(await compatible(marker,collection,[{...record,bookmarkTargets:[{...target,searchMode:'google-site'}]}],cryptoProvider),false);
+ A.equal(await compatible(marker,collection,[{...record,bookmarkTargets:[{...target,collectionStatus:'failed',collectedCount:0}]}],cryptoProvider),true);
+ A.equal(await compatible(marker,collection,[{...record,bookmarkTargets:[{...target,targetRunId:'forged'}]}],cryptoProvider),false);
+ const i=src.indexOf('function diagnosticRecoveryAction('),j=src.indexOf('function diagnosticRecoveryAvailability(',i),recover=new Function(src.slice(i,j)+'\nreturn diagnosticRecoveryAction;')();
+ const run={taskId:task,query:q},context={searchTaskId:task,query:q,targets:[{id:'c'}],samples:{c:{documentId:'d'}}};
+ A.equal(recover(run,null,{...old,errors:[]},context),'retryFailed');A.equal(recover(run,null,{...old,errors:[]},{...context,samples:{}}),null);
+ return 17;
+}
+exerciseBookmarkPlanAppend(fs.readFileSync('resource/hub.js','utf8'),fs.readFileSync('resource/catalog.js','utf8'),require('../resource/identity.js'),require('node:assert/strict'),URL,require('node:crypto').webcrypto,TextEncoder).then(n=>console.log('PASS explicit append and exact gallery plan prefix',n)).catch(e=>{console.error(e);process.exitCode=1});

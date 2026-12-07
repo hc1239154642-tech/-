@@ -35,7 +35,12 @@ function restore(raw){if(!raw||typeof raw!=='object'||typeof raw.query!=='string
  const result={query:raw.query,requested:raw.requested,batches,errors:raw.errors.map(x=>String(x).slice(0,1024)),createdAt:raw.createdAt,...(searchTaskId?{searchTaskId}:{})};
  if(raw.plan!==undefined){if(!Array.isArray(raw.plan)||raw.plan.length!==raw.requested)return null;const seen=new Set();for(const p of raw.plan){if(!p||typeof p.id!=='string'||!p.id||p.id.length>256||seen.has(p.id)||!url(p.url)||typeof p.ruleKey!=='string'||p.ruleKey.length>4096||searchTaskId&&p.targetRunId!==Identity.bookmarkTargetRunId(searchTaskId,p.id)||!searchTaskId&&p.targetRunId!==undefined)return null;seen.add(p.id);}if([...ids].some(id=>!seen.has(id)))return null;const planned=new Map(raw.plan.map(p=>[p.id,new URL(p.url).origin]));if(batches.some(b=>b.items.some(x=>new URL(x.url).origin!==planned.get(b.siteId))))return null;result.plan=raw.plan.map(p=>({id:p.id,url:url(p.url),ruleKey:p.ruleKey,...(searchTaskId?{targetRunId:p.targetRunId}:{})}));}
  return result;}
-function retryPlan(saved,query,plan){if(!saved?.plan||saved.query!==query||JSON.stringify(saved.plan)!==JSON.stringify(plan)||!saved.errors.length)throw Error('重试要求原查询、网站及规则完全一致，并有失败站点');const done=new Set(saved.batches.map(b=>b.siteId));return plan.filter(p=>!done.has(p.id));}
+function retryPlan(saved,query,plan,{extendSearchTaskId=null}={}){
+ const exact=saved?.plan&&JSON.stringify(saved.plan)===JSON.stringify(plan);
+ const extended=!!(saved?.searchTaskId&&extendSearchTaskId===saved.searchTaskId&&Array.isArray(saved.plan)&&Array.isArray(plan)&&plan.length>saved.plan.length&&plan.length<=30&&JSON.stringify(saved.plan)===JSON.stringify(plan.slice(0,saved.plan.length))&&new Set(plan.map(p=>p?.id)).size===plan.length&&plan.every(p=>p?.id&&p.targetRunId===Identity.bookmarkTargetRunId(saved.searchTaskId,p.id)));
+ if(!saved?.plan||saved.query!==query||(!exact&&!extended)||(!saved.errors.length&&!extended))throw Error('重试要求原查询、网站及规则完全一致，并有失败站点；补采仅允许原任务已核验站点追加');
+ const done=new Set(saved.batches.map(b=>b.siteId));return plan.filter(p=>!done.has(p.id));
+}
 // Resumable, data-only checkpoint. It binds every completed station to the exact plan
 // and original resource snapshot; no network action is executed during validation.
 function task(raw){
@@ -110,6 +115,21 @@ async function bookmarkGallerySnapshot(raw,history,quality,cryptoProvider=global
  const fingerprint=await sha(JSON.stringify(c));
  return {taskId,createdAt,updatedAt:createdAt,pageTitle:'书签资源封面 · '+c.query,pageUrl:'',engineCategory:'keyword',searchValue:c.query,sourceImage:'',images:imageRows,engineStatuses,running:false,initialSearchRunning:false,status:c.errors.length?'partial':'completed',bookmarkGallery:{version:2,searchTaskId:taskId,fingerprint,planFingerprint:await sha(JSON.stringify([c.query,c.plan])),batches,previewCount:imageRows.length,skipped,partial:c.errors.length>0}};
 }
+// A previous v2 plan hash must match an exact ordered prefix. Every added
+// target must also have an independent native history collection receipt.
+async function bookmarkGalleryPlanCompatible(marker,collection,history,cryptoProvider){
+ const plan=collection.plan,record=history.find(h=>h?.id===collection.searchTaskId&&h.searchTaskId===collection.searchTaskId);
+ if(!Array.isArray(plan)||plan.length>30||!Array.isArray(record?.bookmarkTargets)||!cryptoProvider?.subtle)return false;
+ for(let n=1;n<plan.length;n++){
+  const digest=Array.from(new Uint8Array(await cryptoProvider.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([collection.query,plan.slice(0,n)])))),v=>v.toString(16).padStart(2,'0')).join('');
+  if(digest!==marker.planFingerprint)continue;
+  return plan.slice(n).every(p=>{
+   const matches=record.bookmarkTargets.filter(t=>t.bookmarkId===p.id),t=matches[0];
+   return matches.length===1&&t.targetRunId===p.targetRunId&&t.searchMode==='native'&&t.status==='completed'&&t.host===new URL(p.url).hostname.toLowerCase()&&['collected','failed','empty'].includes(t.collectionStatus)&&Number.isSafeInteger(t.collectedCount)&&(t.collectionStatus==='collected'?t.collectedCount>0:t.collectedCount===0);
+  });
+ }
+ return false;
+}
 function sameGalleryData(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>sameGalleryData(v,b[i]));const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameGalleryData(a[k],b[k]));}
 async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProvider=globalThis.crypto}){
  if(!storage?.get||!storage?.set||!locks?.request||!quality?.withGalleryStorage)throw Error('BOOKMARK_GALLERY_STORAGE_UNAVAILABLE');
@@ -131,7 +151,7 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
    // retry must prove that every previously saved successful batch is intact.
    const priorBatches=marker.version===1&&marker.fingerprint===fresh.fingerprint?fresh.batches:marker.batches;
    const byEngine=new Map(fresh.batches.map(b=>[b.engineId,b.fingerprint]));
-   if(!Array.isArray(priorBatches)||!priorBatches.length||new Set(priorBatches.map(b=>b?.engineId)).size!==priorBatches.length||priorBatches.some(b=>!b||byEngine.get(b.engineId)!==b.fingerprint)||marker.version===2&&marker.planFingerprint!==fresh.planFingerprint)throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
+   if(!Array.isArray(priorBatches)||!priorBatches.length||new Set(priorBatches.map(b=>b?.engineId)).size!==priorBatches.length||priorBatches.some(b=>!b||byEngine.get(b.engineId)!==b.fingerprint)||marker.version===2&&marker.planFingerprint!==fresh.planFingerprint&&!await bookmarkGalleryPlanCompatible(marker,actual,current.searchHistory,cryptoProvider))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');
    const oldEngines=new Set(priorBatches.map(b=>b.engineId)),freshRows=new Map(snapshot.images.map(i=>[i.resultId,i])),seenIds=new Set();
    for(const i of prior.images){const row=freshRows.get(i?.resultId);if(!row||seenIds.has(i.resultId)||!oldEngines.has(i.engineId)||i.engineId!==row.engineId||i.url!==row.url||i.sourcePage!==row.sourcePage||i.bookmarkTargetRunId!==row.bookmarkTargetRunId||i.searchTaskId!==row.searchTaskId||i.engineRunId!==row.engineRunId||i.galleryId!==row.galleryId||i.galleryItemId!==Identity.galleryItemId(prior.taskId,prior.createdAt,i.engineId,i.resultId,i.url))throw Error('BOOKMARK_GALLERY_EXISTING_CONFLICT');seenIds.add(i.resultId);}
    if(exactReopen){
