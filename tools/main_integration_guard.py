@@ -444,15 +444,15 @@ AUTHORIZED = {
     },
     'batch.html': {
         'before': ('100644', 'ebe67d25d2d2b1d06b4b9c6edf8c3c911eb9dcc3'),
-        'after': ('100644', '8dcd2192ca502972ffc3bba1ab9c8961f8314736'),
+        'after': ('100644', 'd0a2a975479e9499e2a5c9772e4a1c1f1f9beed7'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', 'a48dbf2ec96339f709912f3cfcc4ba52709d7630'),
+        'test_blob': ('100644', '5a2d05340c6633fd038dff45288237f921a230f9'),
     },
     'batch.js': {
         'before': ('100644', 'b309a7344bdd94c5482d42e5227e17a05cfc7165'),
-        'after': ('100644', '5f332c8eedbc3c6b6c5a7d5b461c4b0bda967bcb'),
+        'after': ('100644', 'c77fca680dce834b5dcc12e2bc0a59d042db0343'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', 'a48dbf2ec96339f709912f3cfcc4ba52709d7630'),
+        'test_blob': ('100644', '5a2d05340c6633fd038dff45288237f921a230f9'),
     },
     'tests/ad-original-collector-runtime.cjs': {
         'before': ('100644', 'fabdb57133db882a117714c70eb6c0db4a099fe7'),

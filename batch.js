@@ -1,8 +1,8 @@
-let task = null,refreshEpoch=0;
+let task = null,refreshEpoch=0,batchSelectionAnchor=null;
 const selected = new Set();
 function batchScope(t){return t?JSON.stringify([t.taskId,t.createdAt]):null;}
 function batchResultIdentity(x){return JSON.stringify([x?.resultId||'',x?.engineId||'',x?.url||'',x?.originalUrl||'',x?.sourcePage||'']);}
-function batchSelectionRows(t){return t?.results.flatMap(item=>(item.images||[]).map((image,i)=>({key:`${item.index}:${i}`,identity:batchResultIdentity(image),image})))||[];}
+function batchSelectionRows(t){const rows=t?.results.flatMap(item=>(item.images||[]).map((image,i)=>({key:`${item.index}:${i}`,identity:batchResultIdentity(image),image})))||[],counts=new Map();for(const row of rows)counts.set(row.key,(counts.get(row.key)||0)+1);return rows.filter(row=>counts.get(row.key)===1);}
 const $ = (selector) => document.querySelector(selector);
 const keepAlivePort = chrome.runtime.connect({ name: "batch-task" });
 setInterval(() => keepAlivePort.postMessage({ type: "ping" }), 20000);
@@ -15,9 +15,9 @@ async function init() {
   $("#pauseTask").addEventListener("click", () => control("pauseBatch"));
   $("#resumeTask").addEventListener("click", () => control("resumeBatch"));
   $("#cancelTask").addEventListener("click", () => control("cancelBatch"));
-  $("#selectAll").addEventListener("click", () => { allResults().forEach(({ key }) => selected.add(key)); updateSelection(); });
-  $("#invertSelection").addEventListener("click", () => { allResults().forEach(({ key }) => selected.has(key) ? selected.delete(key) : selected.add(key)); updateSelection(); });
-  $("#clearSelection").addEventListener("click", () => { selected.clear(); updateSelection(); });
+  $("#selectAll").addEventListener("click", () => { allResults().forEach(({ key }) => selected.add(key)); batchSelectionAnchor=null; updateSelection(); });
+  $("#invertSelection").addEventListener("click", () => { allResults().forEach(({ key }) => selected.has(key) ? selected.delete(key) : selected.add(key)); batchSelectionAnchor=null; updateSelection(); });
+  $("#clearSelection").addEventListener("click", () => { selected.clear(); batchSelectionAnchor=null; updateSelection(); });
   $("#downloadSelected").addEventListener("click", downloadSelected);
   $("#batchFormat").addEventListener("change", (event) => chrome.storage.local.set({ downloadFormat: event.target.value }));
   chrome.storage.local.get("downloadFormat").then(({ downloadFormat }) => { $("#batchFormat").value = downloadFormat || "original"; });
@@ -32,11 +32,12 @@ async function refreshTask() {
 async function control(type, extra = {}) { if (!task) return;const owner=task,scope=batchScope(owner); try { const reply=await chrome.runtime.sendMessage({ type, ...extra, taskId:owner.taskId,createdAt:owner.createdAt }); if(!reply?.ok)throw Error(reply?.error||"操作未确认"); await refreshTask(); }catch(error){await refreshTask();if(batchScope(task)===scope)$("#summary").textContent+=" · "+error.message;} }
 
 function updateTask(next) {
-  if(!next){task=null;selected.clear();$("#taskList").replaceChildren();for(const id of ["pauseTask","resumeTask","cancelTask","exportHtml","downloadSelected"])$("#"+id).disabled=true;$("#summary").textContent="批量任务不存在或已删除";updateSelection();return;}
+  if(!next){task=null;selected.clear();batchSelectionAnchor=null;$("#taskList").replaceChildren();for(const id of ["pauseTask","resumeTask","cancelTask","exportHtml","downloadSelected"])$("#"+id).disabled=true;$("#summary").textContent="批量任务不存在或已删除";updateSelection();return;}
   const requested = new URLSearchParams(location.search).get("task");
   if (requested && next.taskId !== requested) return;
-  if(batchScope(task)!==batchScope(next))selected.clear();
+  if(batchScope(task)!==batchScope(next)){selected.clear();batchSelectionAnchor=null;}
   else{const before=new Map(batchSelectionRows(task).map(x=>[x.key,x.identity])),after=new Map(batchSelectionRows(next).map(x=>[x.key,x.identity]));for(const key of selected)if(!before.has(key)||before.get(key)!==after.get(key))selected.delete(key);}
+  if(batchSelectionAnchor&&!batchSelectionRows(next).some(row=>row.key===batchSelectionAnchor.key&&row.identity===batchSelectionAnchor.identity))batchSelectionAnchor=null;
   task = next;
   const completed = task.results.filter((item) => item.status === "done").length;
   const count = task.results.reduce((sum, item) => sum + (item.images?.length || 0), 0);
@@ -68,7 +69,7 @@ function renderItem(item) {
   const engines = document.createElement("div"); engines.className = "engines";
   for (const value of Object.values(item.engineStatuses || {})) { const tag = document.createElement("span"); tag.className = `engine ${value.status}`; tag.textContent = `${value.name} · ${label(value)}`; engines.append(tag); }
   const results = document.createElement("div"); results.className = "results";
-  if (item.images?.length) results.append(...item.images.slice(0, 120).map((result, imageIndex) => { const key = `${item.index}:${imageIndex}`; const link = document.createElement("a"); link.className = "result"; link.dataset.key = key; link.href = result.originalUrl || result.url; link.target = "_blank"; link.classList.toggle("selected", selected.has(key)); link.addEventListener("click", (event) => { event.preventDefault(); if(batchScope(task)!==ownerScope||!batchSelectionRows(task).some(x=>x.key===key&&x.identity===batchResultIdentity(result)))return; selected.has(key) ? selected.delete(key) : selected.add(key); updateSelection(); }); const img = document.createElement("img"); img.src = result.url; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; link.append(img); return link; }));
+  if (item.images?.length) results.append(...item.images.slice(0, 120).map((result, imageIndex) => { const key = `${item.index}:${imageIndex}`; const link = document.createElement("a"); link.className = "result"; link.dataset.key = key; link.href = result.originalUrl || result.url; link.target = "_blank"; link.classList.toggle("selected", selected.has(key)); link.addEventListener("click", (event) => { event.preventDefault(); selectBatchCard(ownerScope,key,batchResultIdentity(result),event.shiftKey); }); const img = document.createElement("img"); img.src = result.url; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; link.append(img); return link; }));
   else { const empty = document.createElement("div"); empty.className = "empty"; empty.textContent = item.status === "searching" ? "结果将实时显示在这里" : "暂无结果"; results.append(empty); }
   content.append(engines, results); section.append(source, content); return section;
 }
@@ -76,7 +77,20 @@ function renderItem(item) {
 function label(value) { return value.status === "done" ? `${value.count || 0} 张` : value.status === "failed" ? "失败" : value.status === "partial" ? `部分 · ${value.count||0} 张` : value.status === "searching" ? "搜索中" : "等待"; }
 
 function allResults() { return batchSelectionRows(task); }
-function updateSelection() { $("#downloadSelected").disabled=!selected.size;$("#selectedCount").textContent = `已选 ${selected.size} 张`; document.querySelectorAll(".result[data-key]").forEach((node) => node.classList.toggle("selected", selected.has(node.dataset.key))); }
+function selectBatchCard(ownerScope,key,identity,shift=false){
+  if(!task||batchScope(task)!==ownerScope)return;
+  const rows=allResults(),byKey=new Map(rows.map(row=>[row.key,row]));
+  if(byKey.get(key)?.identity!==identity)return;
+  const visible=[...new Set(Array.from(document.querySelectorAll(".result[data-key]"),node=>node.dataset.key))].filter(k=>byKey.has(k));
+  if(!visible.includes(key))return;
+  const anchor=batchSelectionAnchor;
+  const anchorKey=anchor&&byKey.get(anchor.key)?.identity===anchor.identity?anchor.key:null;
+  const next=JingSouGallerySelection.apply(selected,visible,anchorKey,key,shift);
+  selected.clear();for(const id of next.selected)selected.add(id);
+  batchSelectionAnchor=next.anchorId?{key:next.anchorId,identity:byKey.get(next.anchorId).identity}:null;
+  updateSelection();
+}
+function updateSelection() { $("#downloadSelected").disabled=!selected.size;const nodes=Array.from(document.querySelectorAll(".result[data-key]")),visible=new Set(nodes.map(node=>node.dataset.key)),hidden=[...selected].filter(key=>!visible.has(key)).length; $("#selectedCount").textContent = `已选 ${selected.size} 张${hidden?`（含未展示 ${hidden} 张）`:""}`; nodes.forEach((node) => node.classList.toggle("selected", selected.has(node.dataset.key))); }
 async function downloadSelected() { const images = allResults().filter(({ key }) => selected.has(key)).map(({ image }) => image); if (!images.length) return; const scope=batchScope(task);const response = await chrome.runtime.sendMessage({ type: "downloadImages", images }); if(batchScope(task)!==scope)return;$("#selectedCount").textContent = response.ok ? `已开始下载 ${response.count} 张${response.failed ? `，失败 ${response.failed} 张` : ""}` : response.error || "下载失败"; }
 function bindBoxSelection() {
   const list=$("#taskList"),box=$("#selectionBox");
@@ -93,7 +107,7 @@ function bindBoxSelection() {
     if(!canceled&&gesture.dragging&&current()){
       const keys=new Set(allResults().map(row=>row.key));
       for(const node of gesture.cards)if(node.classList.contains("box-hit")&&keys.has(node.dataset.key))selected.add(node.dataset.key);
-      updateSelection();
+      batchSelectionAnchor=null;updateSelection();
     }
     clear();
   };

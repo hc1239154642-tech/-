@@ -101,4 +101,33 @@ function batchBoxChecks(S,logic){
  }
  return rows;
 }
-Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js')))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
+function batchRangeChecks(S,logic){
+ const rows=[],prefix=S.slice(0,S.indexOf('const $ = (selector)')),a=S.indexOf('function allResults()'),z=S.indexOf('async function downloadSelected()',a);
+ if(a<0||z<=a)throw Error('range source boundary');
+ for(const mode of ['single','toggle','shift','reverse','hidden','stale-scope','changed-image','invalid-anchor','duplicate-index','hidden-target']){
+  try{
+   const image=id=>({resultId:id,url:'https://img.test/'+id}),task={taskId:'T',createdAt:1,results:[{index:0,images:['a','b','c','d'].map(image)}]};
+   if(mode==='duplicate-index')task.results.push({index:0,images:[image('z')]});
+   const nodes=['0:0','0:1','0:2'].map(key=>({dataset:{key},classList:{toggle(){}}})),count={},env={document:{querySelectorAll:()=>nodes},$:()=>count,JingSouGallerySelection:logic};
+   const api=new Function(...Object.keys(env),prefix+S.slice(a,z)+'\nreturn {set:x=>task=x,selected,select:selectBatchCard,scope:batchScope,identity:batchResultIdentity};')(...Object.values(env));
+   api.set(task);
+   const click=(i,shift=false,scope=api.scope(task),identity=api.identity(task.results[0].images[i]))=>api.select(scope,'0:'+i,identity,shift);
+   if(mode==='single')click(1);
+   if(mode==='toggle'){click(1);click(1);}
+   if(mode==='shift'){click(0);click(2,true);}
+   if(mode==='reverse'){click(2);click(0,true);}
+   if(mode==='hidden'){api.selected.add('0:3');click(0);click(2,true);}
+   if(mode==='stale-scope')click(0,false,'old');
+   if(mode==='changed-image')click(0,false,api.scope(task),'wrong');
+   if(mode==='invalid-anchor'){click(0);task.results[0].images[0]=image('z');api.selected.clear();click(2,true);}
+   if(mode==='duplicate-index')click(0);
+   if(mode==='hidden-target')click(3);
+   const expected={single:['0:1'],toggle:[],shift:['0:0','0:1','0:2'],reverse:['0:0','0:1','0:2'],hidden:['0:0','0:1','0:2','0:3'],'stale-scope':[],'changed-image':[],'invalid-anchor':['0:2'],'duplicate-index':[],'hidden-target':[]}[mode];
+   if(JSON.stringify([...api.selected].sort())!==JSON.stringify(expected))throw Error('range mismatch '+JSON.stringify([...api.selected]));
+   if(mode==='hidden'&&!count.textContent.includes('未展示 1 张'))throw Error('hidden count missing');
+   rows.push({name:'batch range '+mode,pass:true});
+  }catch(e){rows.push({name:'batch range '+mode,pass:false,error:String(e.message||e)})}
+ }
+ return rows;
+}
+Promise.all([exercise(fs.readFileSync('batch.js','utf8'),fs.readFileSync('background.js','utf8'),A,URL,URLSearchParams),exportChecks(fs.readFileSync('batch.js','utf8'),A),Promise.resolve(batchBoxChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js'))),Promise.resolve(batchRangeChecks(fs.readFileSync('batch.js','utf8'),require('../gallery-selection.js')))] ).then(parts=>parts.flat()).then(rows=>{for(const r of rows)console.log(r.pass?'PASS':'FAIL',r.name,r.error||'');console.log('TOTAL',rows.filter(r=>r.pass).length+'/'+rows.length,'PASS');if(rows.some(r=>!r.pass))process.exitCode=1;},e=>{console.error(e);process.exitCode=1;});
