@@ -3465,12 +3465,18 @@ async function focusGalleryEnginePage(taskId,engineId,createdAt=null){
   const latest=await readGalleryTask(taskId);
   if(!sameTask(latest)||latest.engineTabs?.[engineId]!==id)throw Error("SEARCH_TASK_CHANGED");
   if(tab){
-    let allowed=isExistingEngineResultRoute(engine,tab.url);
+    const owner=collectorTabOwners.get(id);
+    const owned=owner?.taskId===taskId&&owner.engineId===engineId;
+    const verified=owned||await confirmedGalleryTab(latest,engineId,[tab])===id;
+    let allowed=verified&&isExistingEngineResultRoute(engine,tab.url);
     try{
       const u=new URL(tab.url),home=new URL(uploadHome(engine));
-      allowed=allowed||(u.protocol==="https:"&&u.origin===home.origin);
+      allowed=allowed||(verified&&u.protocol==="https:"&&u.origin===home.origin);
     }catch{}
-    if(allowed&&!Object.entries(latest.engineTabs||{}).some(([key,v])=>key!==engineId&&v===id)){
+    const fresh=await readGalleryTask(taskId);
+    const current=await chrome.tabs.get(id).catch(()=>null);
+    if(allowed&&sameTask(fresh)&&fresh.engineTabs?.[engineId]===id&&current?.url===tab.url&&!current.pendingUrl&&
+       !Object.entries(fresh.engineTabs||{}).some(([key,v])=>key!==engineId&&v===id)){
       await chrome.tabs.update(id,{active:true});
       return {focused:true};
     }
@@ -3503,7 +3509,12 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   // collection produced no final result-page receipt. Never use persisted
   // numeric IDs alone after a worker restart.
   engineTabs={...engineTabs};
-  for(const [engineId,id] of Object.entries(sessionTabs||{})){
+  // Failed retries can retain a user-visible tab without replacing the old
+  // gallery engine binding. Recover all live worker-owned task tabs, not just
+  // the last persisted tab per engine. Keep multiple anchors for one engine.
+  const ownedAnchors=new Set();
+  const candidates=[...Object.entries(sessionTabs||{}),...Array.from(collectorTabOwners,([id,owner])=>[owner?.engineId,id])];
+  for(const [engineId,id] of candidates){
     const owner=collectorTabOwners.get(id);
     if(!Number.isInteger(id)||owner?.taskId!==taskId||owner.engineId!==engineId)continue;
     const engine=ENGINE_CATALOG.find(item=>item.id===engineId);
@@ -3511,11 +3522,11 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
     if(!tab)continue;
     let allowed=isExistingEngineResultRoute(engine,tab.url);
     try{const u=new URL(tab.url),home=new URL(uploadHome(engine));allowed=allowed||(u.protocol==="https:"&&u.origin===home.origin);}catch{}
-    if(allowed)engineTabs[engineId]=id;
+    if(allowed)ownedAnchors.add(id);
   }
   const known=collectorGroups.get(taskId);
   const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
-  const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{})].filter(Number.isInteger);
+  const ids=[engineTabs?.[preferredEngineId],...Object.values(engineTabs||{}),...ownedAnchors].filter(Number.isInteger);
   const groups=new Map(),windows=new Set();
   let windowId;
   for(const id of [...new Set(ids)]){
@@ -3537,7 +3548,9 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
     const win=await chrome.windows.get(fallbackWindowId).catch(()=>null);
     if(win)windowId=win.id;
   }
-  if(groups.size===0&&knownGroup)groups.set(known,knownGroup.windowId);
+  // A cached number alone is not an ownership receipt. If all verified
+  // task tabs were closed or moved, rebuild only in their known window.
+  if(groups.size===0&&knownGroup&&windowId===undefined)windowId=knownGroup.windowId;
   if(groups.size===1){
     const [groupId,groupWindowId]=groups.entries().next().value;
     collectorGroups.set(taskId,groupId);collectorWindows.set(taskId,groupWindowId);
