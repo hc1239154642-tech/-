@@ -373,7 +373,9 @@ function favoriteData(raw){
   let cover=null;
   if(x.cover!==undefined){try{const u=new URL(x.cover);if(u.protocol!=='https:'||u.username||u.password||u.origin!==new URL(x.url).origin||u.href!==x.cover||u.href.length>8192)throw Error('invalid cover');cover=u.href;}catch{throw Error('收藏封面来源无效');}}
   if(x.format!==undefined&&(typeof x.format!=='string'||!x.format.trim()||x.format.length>256))throw Error('收藏格式无效');
-  seen.add(x.url);return {url:x.url,title:x.title,site:x.site,folder:x.folder,savedAt:x.savedAt,type:x.type,...(cover?{cover}:{}),...(x.format?{format:x.format}:{})};
+  const publisher=x.publisherImage===undefined?null:ResourceCatalog.publisherImage(x.publisherImage,x.url);
+  if(x.publisherImage!==undefined&&!publisher)throw Error('收藏来源图片证据无效');
+  seen.add(x.url);return {url:x.url,title:x.title,site:x.site,folder:x.folder,savedAt:x.savedAt,type:x.type,...(cover?{cover}:{}),...(x.format?{format:x.format}:{}),...(publisher?{publisherImage:publisher}:{})};
  });
 }
 
@@ -398,9 +400,18 @@ function favoriteTypeMatches(item,type){
  return item.type===type;
 }
 function favoriteFromResource(item,source){
- let cover=null;try{const u=new URL(item.cover);if(u.protocol==='https:'&&!u.username&&!u.password&&u.origin===new URL(source.url).origin&&u.href.length<=8192)cover=u.href;}catch{}
- const format=ResourceCatalog.metadata(source.metadata).format;
- return favoriteData([{url:source.url,title:item.title.slice(0,512),site:source.site.slice(0,180),folder:'未分类',savedAt:Date.now(),type:item.type,...(cover?{cover}:{}),...(format?{format}:{})}])[0];
+ let cover=null;try{const u=new URL(item.cover);if((!item.sources||item.sources[0]?.url===source.url)&&u.protocol==='https:'&&!u.username&&!u.password&&u.origin===new URL(source.url).origin&&u.href.length<=8192)cover=u.href;}catch{}
+ const format=ResourceCatalog.metadata(source.metadata).format,publisher=ResourceCatalog.publisherImage(source.publisherImage,source.url);
+ return favoriteData([{url:source.url,title:item.title.slice(0,512),site:source.site.slice(0,180),folder:'未分类',savedAt:Date.now(),type:item.type,...(cover?{cover}:{}),...(format?{format}:{}),...(publisher?{publisherImage:publisher}:{})}])[0];
+}
+function saveFavoriteResource(prior,item,source){
+ const rows=favoriteData(prior),next=favoriteFromResource(item,source),old=rows.find(x=>x.url===next.url);
+ if(!old)return [...rows,next];
+ if(!next.publisherImage||same(next.publisherImage,old.publisherImage))return rows;
+ return rows.map(x=>x.url===old.url?{...old,publisherImage:next.publisherImage}:x);
+}
+async function favoriteRecordCurrent(record,read){
+ try{return favoriteData(await read()).some(x=>same(x,record));}catch{return false;}
 }
 function favoriteStatus(message){if($('favoriteStatus'))$('favoriteStatus').textContent=message;else status(message);}
 function updateFavoriteSelectionControls(){
@@ -566,20 +577,23 @@ function makeResourceCard(item,{favorite=false}={}){
  const title=elem('strong',item.title),meta=elem('p',source.site+(item.sources?.length>1?' · '+item.sources.length+' 个来源':'')+(favorite?' · '+item.folder+' · '+new Date(item.savedAt).toLocaleDateString():''));meta.className='aggregate-meta';
  const actions=elem('div');actions.className='aggregate-actions';
  const link=elem('a','打开来源');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';actions.append(link);
- const save=elem('button',favorite?'移动分类':favoriteRows.some(x=>x.url===source.url)?'已收藏':'收藏');save.type='button';
+ const savedFavorite=favoriteRows.find(x=>x.url===source.url);
+ const refreshEvidence=!!savedFavorite&&!!source.publisherImage&&!same(savedFavorite.publisherImage,source.publisherImage);
+ const save=elem('button',favorite?'移动分类':refreshEvidence?'更新收藏来源图证据':savedFavorite?'已收藏':'收藏');save.type='button';
  save.onclick=async()=>{try{
   if(favorite){const folder=prompt('移动到分类',item.folder);if(folder===null||!folder.trim())return;await applyFavoriteBatch('move',[item],folder.trim());}
-  else await changeFavorites(rows=>rows.some(x=>x.url===source.url)?rows:[...rows,favoriteFromResource(item,source)]);
+  else await changeFavorites(rows=>saveFavoriteResource(rows,item,source));
  }catch(e){status('收藏未确认：'+e.message);}};
  actions.append(save);
+ const task=aggregateRun,record=favorite?item:null;
+ const current=()=>favorite?favoriteRecordCurrent(record,async()=>(await chrome.storage.local.get(FAVORITES_KEY))[FAVORITES_KEY]):aggregateRun===task;
  if(resourceImageDownloadCandidate(item)){
   const download=elem('button','下载图片（非原图）');download.type='button';
-  const task=aggregateRun,record=favorite?item:null;
-  download.onclick=()=>submitResourceImageDownload(item,download,()=>favorite?favoriteRows.some(x=>same(x,record)):aggregateRun===task);
+  download.onclick=()=>submitResourceImageDownload(item,download,current);
   actions.append(download);
  }
- if(!favorite){const task=aggregateRun;for(const s of item.sources||[])appendPublisherDownload(actions,s,()=>aggregateRun===task);}
- {const task=aggregateRun,record=favorite?item:null;appendResourceFileDownloads(actions,item,()=>favorite?favoriteRows.some(x=>same(x,record)):aggregateRun===task);}
+ for(const s of favorite?[item]:item.sources||[])appendPublisherDownload(actions,s,current);
+ appendResourceFileDownloads(actions,item,current);
  if(favorite){
   const del=elem('button','移除');del.type='button';del.onclick=()=>applyFavoriteBatch('remove',[item]);actions.append(del);
   const label=elem('label'),check=elem('input');label.className='favorite-pick';check.type='checkbox';check.checked=favoriteSelection.has(item.url);check.setAttribute('aria-label','选择收藏 '+item.title);

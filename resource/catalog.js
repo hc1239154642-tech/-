@@ -153,5 +153,5 @@ async function publishBookmarkGallery({storage,locks,quality,expected,cryptoProv
   return {taskId:snapshot.taskId,count:next.images.length,skipped:snapshot.bookmarkGallery.skipped,reused:false};
  }));
 }
-const api={bookmarkGallerySnapshot,publishBookmarkGallery,types,metadataFields,metadata,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
+const api={bookmarkGallerySnapshot,publishBookmarkGallery,types,metadataFields,metadata,publisherImage,identity,sourceIdentity,assertBatchSource,assertBookmarkSample,aggregate,filter,restore,archive,library,retryPlan,task};if(typeof module==='object')module.exports=api;else root.ResourceCatalog=api;
 })(globalThis);

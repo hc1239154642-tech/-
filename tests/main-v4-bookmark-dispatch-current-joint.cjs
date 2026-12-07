@@ -330,3 +330,30 @@ async function exerciseMultiSourceDownload(src,D,A){
 }
 
 exerciseMultiSourceDownload(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../resource/bookmark-dispatch.js'),require('node:assert/strict')).catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exerciseFavoritePublisherEvidence(src,D,C,A){
+ const a=src.indexOf('function favoriteData('),b=src.indexOf('function favoriteStatus(',a);
+ const api=new Function('ResourceBookmarkDispatch','ResourceCatalog','same',src.slice(a,b)+'\nreturn {favoriteData,favoriteBatchChange,favoriteFromResource,saveFavoriteResource,favoriteRecordCurrent};')(D,C,(x,y)=>JSON.stringify(x)===JSON.stringify(y));
+ const page='https://example.org/project',url='https://example.org/image.png',evidence={sourcePage:page,url,claims:['image-src'],state:'publisher-declaration-byte-matched',authorityVerified:false,originalVerified:false,reads:2,width:2000,height:1000,sha256:'a'.repeat(64),checkedAt:'2026-12-07T00:00:00Z'};
+ const source={url:page,site:'A',publisherImage:evidence},item={title:'Project',type:'image',cover:'https://example.org/cover.png',sources:[source]};
+ const saved=api.favoriteFromResource(item,source);
+ A.deepEqual(saved.publisherImage,C.publisherImage(evidence,page));
+ A.deepEqual(api.favoriteData([saved]),[saved]);
+ const moved=api.favoriteBatchChange([saved],[saved],'move','案例')[0];A.deepEqual(moved.publisherImage,saved.publisherImage);
+ const {publisherImage,...legacy}=moved;A.deepEqual(api.favoriteData([legacy]),[legacy]);
+ const upgraded=api.saveFavoriteResource([legacy],item,source)[0];A.deepEqual(upgraded,moved);
+ const changed={...source,publisherImage:{...evidence,sha256:'b'.repeat(64)}};
+ const updated=api.saveFavoriteResource([moved],item,changed)[0];A.equal(updated.publisherImage.sha256,'b'.repeat(64));A.equal(updated.savedAt,moved.savedAt);A.equal(updated.folder,'案例');
+ A.deepEqual(api.saveFavoriteResource([updated],item,{...source,publisherImage:undefined}),[updated]);
+ A.equal(api.favoriteFromResource(item,{...source,publisherImage:{...evidence,originalVerified:true}}).publisherImage,undefined);
+ A.equal(api.favoriteFromResource({...item,sources:[{url:'https://example.org/other'},source]},source).cover,undefined);
+ for(const bad of [{...evidence,sourcePage:'https://example.org/other'},{...evidence,authorityVerified:true},{...evidence,claims:[]},{...evidence,url:'https://other.example/image.png'}])A.throws(()=>api.favoriteData([{...saved,publisherImage:bad}]));
+ A.equal(await api.favoriteRecordCurrent(moved,async()=>[moved]),true);
+ A.equal(await api.favoriteRecordCurrent(moved,async()=>[updated]),false);
+ A.equal(await api.favoriteRecordCurrent(moved,async()=>[]),false);
+ A.equal(await api.favoriteRecordCurrent(moved,async()=>{throw Error('storage');}),false);
+ console.log('PASS favorite exact publisher evidence roundtrip, refresh, move, stale storage and invalid receipt rejection');
+}
+
+exerciseFavoritePublisherEvidence(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('../resource/bookmark-dispatch.js'),require('../resource/catalog.js'),require('node:assert/strict')).catch(e=>{console.error(e);process.exitCode=1});
