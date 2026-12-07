@@ -815,10 +815,7 @@ async function removeSelectedPreviewHistory(){
  }catch(e){$('previewHistoryStatus').textContent='删除未确认：'+e.message;}
  finally{busy=false;updatePreviewSelection();}
 }
-if($('previewSelectAll'))$('previewSelectAll').onclick=()=>{previewHistorySelection=new Map(previewHistoryVisible.map(x=>[x.id,x]));renderPreviewHistory();};
-if($('previewClearSelection'))$('previewClearSelection').onclick=()=>{previewHistorySelection.clear();renderPreviewHistory();};
-if($('previewDeleteScope'))$('previewDeleteScope').onchange=updatePreviewSelection;
-if($('previewDeleteTasks'))$('previewDeleteTasks').onclick=removeSelectedPreviewHistory;
+
 
 function composeHistoryAggregate(archived,preview){
  if(!archived&&!preview)throw Error('没有历史快照');
@@ -1012,6 +1009,10 @@ if($('historySelectAll'))$('historySelectAll').onclick=()=>{historyTaskSelection
 if($('historyClearSelection'))$('historyClearSelection').onclick=()=>{historyTaskSelection.clear();renderHistoryTaskRows();};
 if($('historyDeleteScope'))$('historyDeleteScope').onchange=updateHistorySelection;
 if($('historyDeleteTasks'))$('historyDeleteTasks').onclick=removeSelectedHistoryTasks;
+if($('previewSelectAll'))$('previewSelectAll').onclick=()=>{previewHistorySelection=new Map(previewHistoryVisible.map(x=>[x.id,x]));renderPreviewHistory();};
+if($('previewClearSelection'))$('previewClearSelection').onclick=()=>{previewHistorySelection.clear();renderPreviewHistory();};
+if($('previewDeleteScope'))$('previewDeleteScope').onchange=updatePreviewSelection;
+if($('previewDeleteTasks'))$('previewDeleteTasks').onclick=removeSelectedPreviewHistory;
 document.querySelector('[data-workspace-tab="history"]')?.addEventListener('click',()=>{if(loaded&&!busy)void refreshHistoryTaskRows();});
 
 async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){

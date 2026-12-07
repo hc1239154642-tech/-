@@ -101,7 +101,7 @@ exerciseAggregatePreview(fs.readFileSync(path.join(__dirname,'..','resource/hub.
 
 function exerciseHistoryTaskProjection(src){
  const A=require('node:assert/strict'),ResourceCatalog=require('../resource/catalog.js');
- const a=src.indexOf('function historyTaskProjection('),b=src.indexOf('function renderHistoryTaskRows(',a);
+ const a=src.indexOf('function historyTaskProjection('),b=src.indexOf('function historyMatchesType(',a);
  A.ok(a>=0&&b>a);
  const api=new Function('ResourceCatalog',src.slice(a,b)+'\nreturn {historyTaskProjection,historyTaskFilter};')(ResourceCatalog);
  const snapshot={query:'garden',createdAt:'2026-12-01T00:00:00Z',requested:1,batches:[{siteId:'a',site:'Example',items:[{url:'https://example.com/a',title:'A',type:'image',identifier:'',cover:null}]}],errors:[]};

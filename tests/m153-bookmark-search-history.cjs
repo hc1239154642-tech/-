@@ -126,5 +126,6 @@ const complete=[
  f=build(false);A.equal(await f.fn(task,preview),false);A.equal(f.writes(),0);
  f=build();A.equal(await f.fn(task,[{...preview[0],items:[{url:'https://foreign.example/a',title:'bad'}]}]),false);A.equal(f.writes(),0);
  f=build(true,true);A.equal(await f.fn(task,preview),false);A.equal(f.writes(),1);
- console.log('PASS preview history exact idempotency, permission setting, foreign link, conflict and failed readback');
+ f=build();f.store.searchHistory[0].bookmarkPreviewRemoved=true;A.equal(await f.fn(task,preview),false);A.equal(f.writes(),0);
+ console.log('PASS preview history exact idempotency, permission setting, foreign link, conflict, deletion tombstone and failed readback');
 })().catch(e=>{console.error(e);process.exitCode=1});
