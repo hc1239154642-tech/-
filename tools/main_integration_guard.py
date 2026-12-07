@@ -456,9 +456,9 @@ AUTHORIZED = {
     },
     'tests/ad-original-collector-runtime.cjs': {
         'before': ('100644', 'fabdb57133db882a117714c70eb6c0db4a099fe7'),
-        'after': ('100644', '0f27fe5913af7d93638bf2a5b02eb5cc87493bd0'),
+        'after': ('100644', '6dc345e0f0640b1ee74bb4d53dd1d3f688ab8450'),
         'test': 'tests/ad-original-collector-runtime.cjs',
-        'test_blob': ('100644', '0f27fe5913af7d93638bf2a5b02eb5cc87493bd0'),
+        'test_blob': ('100644', '6dc345e0f0640b1ee74bb4d53dd1d3f688ab8450'),
     },
     'tests/m-nine-gap.cjs': {
         'before': ('100644', '40c925e7368c21949293121025533948a71f5e65'),
@@ -979,7 +979,7 @@ PINNED_FILES = (
     ('docs/legacy/branch-assets-b01/a5bb18db8a1705cc3196931379541eefd67691f7/docs/M154-KEYWORD-ROUTE-PROBE.md', 'a5bb18db8a1705cc3196931379541eefd67691f7'),
     ('docs/PR48-CONSOLIDATED-REVIEW-2026-12-03.md', '75b19c85faa6058e730c8b1a95bf97de46534056'),
     ('docs/source-audit/V4-HISTORICAL-PROBE-INHERITANCE-2026-12-04.json', '99f75d647378dc5fd52b1b2a410e1117100e6e35'),
-    ('tests/ad-original-collector-runtime.cjs', '0f27fe5913af7d93638bf2a5b02eb5cc87493bd0'),
+    ('tests/ad-original-collector-runtime.cjs', '6dc345e0f0640b1ee74bb4d53dd1d3f688ab8450'),
     ('tests/main-v4-batch-history-inheritance.cjs', 'ff28e7b8d6bc048577ce5f6975a4d911f0d8b8c5'),
     ('tests/main-v4-bookmark-gallery-bridge-dom.py', 'd026e55222fb61b82b5d1426dde2f845e48e7caa'),
     ('tests/main-v4-bookmark-gallery-bridge.cjs', '4e3150cfe0f2560591d0a8668bba88dbc738f704'),

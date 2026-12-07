@@ -15,7 +15,14 @@ const oldMap=" const safe=(Array.isArray(entries)?entries:[]).slice(0,150).map(e
 A.equal(currentBlock.split(newMap).length,2,'exactly one authorized phase-context projection');
 A.equal(currentBlock.split(contextHelper).length,2,'exactly one explicit ownership alias helper');
 A.equal(currentBlock.replace(after,before).replace(authorizedTrace,originalTrace).replace(newMap,oldMap).replace(contextHelper,''),exactBlock(old),'all other bytes of the latest intact ancestor public block must remain exact');
-const missing=declarations(old).filter(k=>!current.has(k)&&new RegExp('\\b'+k+'\\b').test(src));
+// A legacy wire message name is not a JavaScript global reference. Keep
+// both exact compatibility labels, but never exempt a real call or bare symbol.
+const legacyWire='"collectExistingBingResults"';
+A.equal(src.split(legacyWire).length-1,2,'legacy Bing wire label count');
+A.ok(!current.has('collectExistingBingResults'),'retired wrapper unexpectedly restored');
+const references=src.replaceAll(legacyWire,'""');
+A.doesNotMatch(references,/\bcollectExistingBingResults\b/,'actual reference to retired Bing wrapper');
+const missing=declarations(old).filter(k=>!current.has(k)&&new RegExp('\\b'+k+'\\b').test(references));
 A.deepEqual(missing,[],'referenced baseline globals must not disappear during integration');
 const from=src.indexOf('let diagnosticQueue = Promise.resolve();'),to=src.indexOf('async function releaseCollectorTab',from);
 A.ok(from>=0&&to>from);
