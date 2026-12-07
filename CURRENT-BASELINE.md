@@ -11,3 +11,5 @@
 [历史过程资料索引](docs/legacy/README.md)；[旧基线完整过程记录（原始字节）](https://github.com/hc1239154642-tech/-/blob/fbc965ad19035f0da3fbe9c0285ec309e5fbde54/CURRENT-BASELINE.md)。历史过程不作为现行执行队列。
 
 - 清理检查点 `fb5dd9cfeac0a1c1b1d983c0c32f0d3643aa7cdd`：[Run47828391535](https://github.com/hc1239154642-tech/-/actions/runs/47828391535) CJS 323/324，无缺失；旧权限断言及共享回执 pin 已在后续提交修正。新 CI 必须实时读取，不能继承旧结果。
+
+- 清理后完整开发回归通过：`b6fc7fb0ddb4a3087e2eb9a77a53f4cad2a208ef`，[Run47829597201](https://github.com/hc1239154642-tech/-/actions/runs/47829597201)，合并检查树 `f620ade911a049052022efa04b6b82c5c7e95a1e`，324/324 CJS，Steps4–25 PASS、Step26正式准入失败；临时TEST构建206文件，SHA256 `ecc4e1bcc36f3d387ca295d3dfd294da860a6382cdf9bc1dfe5f28ac8e6b6d65`，未发布。后续仅历史资料归档与对应测试/保护更新，以实时CI确认当前提交。

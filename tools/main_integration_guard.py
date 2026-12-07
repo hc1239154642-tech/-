@@ -29,7 +29,7 @@ AUTHORIZED = {
         'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
         'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', 'ebe5057ecb0ccba00728dfedc25d66b4734740c1'),
+        'test_blob': ('100644', '9a01a456004fc721bbe595c7033a5c1a66ff2790'),
     },
     'resource/search-scope.js': {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
@@ -996,7 +996,7 @@ def check(ref):
         raise ValueError('selected filter mode regression identity mismatch')
     if candidate.get('tests/main-v4-recording-control-guidance.cjs') != ('100644', '19f61d3277d4b1a231d13648211bd6cc7d9c8e16'):
         raise ValueError('recording control guidance regression identity mismatch')
-    if candidate.get('tests/main-v4-runtime-cleanup-boundary.cjs') != ('100644', 'ebe5057ecb0ccba00728dfedc25d66b4734740c1'):
+    if candidate.get('tests/main-v4-runtime-cleanup-boundary.cjs') != ('100644', '9a01a456004fc721bbe595c7033a5c1a66ff2790'):
         raise ValueError('runtime cleanup regression identity mismatch')
     if candidate.get('tests/main-v4-shared-upload-receipt.cjs') != ('100644', 'a52910a8732e9423dc5b3150a297f1ba710a707a'):
         raise ValueError('historical CDP replay regression identity mismatch')
