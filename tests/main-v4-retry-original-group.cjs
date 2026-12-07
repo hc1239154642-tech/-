@@ -57,3 +57,22 @@ async function focusOwnershipCases(){
  console.log('PASS 6 focus ownership and generation cases');
 }
 focusOwnershipCases().catch(e=>{console.error(e);process.exitCode=1});
+
+
+async function exercisePopupReuse(src,A){
+ const start=src.indexOf('async function findPopupRetryTask('),end=src.indexOf('async function liveCollectSearches(',start);A.ok(start>=0&&end>start);
+ const engine={id:'lens',category:'reverse'},row={taskId:'task',createdAt:5,engineCategory:'reverse',searchValue:'data:image/png;base64,A',sourceImage:'data:image/png;base64,A',engineStatuses:{lens:{status:'done'},bing:{status:'done'}}};
+ let rows=new Map([['task',row]]),tabs=new Map([[1,'task'],[2,'task']]);
+ const env={galleryTabs:tabs,readGalleryTask:async id=>rows.get(id)};
+ const find=new Function(...Object.keys(env),src.slice(start,end)+'\nreturn findPopupRetryTask;')(...Object.values(env));
+ const run=()=>find(engine,row.searchValue,row.sourceImage);
+ A.equal((await run()).taskId,'task');A.equal((await run()).createdAt,5);
+ A.equal(await find(engine,'different',row.sourceImage),null);A.equal(await find(engine,row.searchValue,'different'),null);
+ A.equal(await find({id:'new',category:'reverse'},row.searchValue,row.sourceImage),null);
+ rows.set('task',{...row,engineStatuses:{lens:{}}});A.equal(await run(),null);rows.set('task',row);
+ tabs.set(3,'other');rows.set('other',{...row,taskId:'other'});await A.rejects(run,/AMBIGUOUS/);
+ tabs.delete(3);tabs.clear();A.equal(await run(),null);
+ return 8;
+}
+
+exercisePopupReuse(source,assert).then(n=>console.log('PASS popup reuse',n)).catch(e=>{console.error(e);process.exitCode=1});

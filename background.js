@@ -1166,6 +1166,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .then(() => liveCollectSearches(message.engines, message.value, message.groupTitle, message.sourceImage, message.keepTabs === true, message.background !== false, message.customIds || [], message.uploadValue, message.textConstraints, {
         ackOnOpen:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html")),
         rotation:message.rotation,
+        reuseSingle:message.reuseSingle===true&&_sender.url?.startsWith(chrome.runtime.getURL("popup.html")),
         launchKey:message.ackOnOpen===true&&_sender.url?.startsWith(chrome.runtime.getURL("gallery.html"))&&typeof message.requestId==="string"&&/^[0-9a-f-]{36}$/i.test(message.requestId)?String(_sender.tab?.id||_sender.url)+":"+message.requestId:""
       }))
       .then((result) => sendResponse({ ok: true, ...result }))
@@ -2154,12 +2155,34 @@ function admitSearchNetwork(owner,action,options={}){
  return JingSouNetworkAdmission.run(chrome.storage.local,globalThis.navigator?.locks,owner,action,options);
 }
 const activeLiveSearches = new Map();
+// Only a popup single-engine submission with an exact original input may
+// reuse an existing multi-engine gallery. Never guess across distinct tasks.
+async function findPopupRetryTask(engine,value,sourceImage){
+  if(engine?.category!=="reverse"||!value||!sourceImage)return null;
+  const matches=[];
+  for(const taskId of new Set(galleryTabs.values())){
+    const row=await readGalleryTask(taskId);
+    if(row?.taskId!==taskId||row.engineCategory!=="reverse"||row.searchValue!==value||row.sourceImage!==sourceImage||!row.engineStatuses?.[engine.id]||Object.keys(row.engineStatuses).length<2)continue;
+    if(![...galleryTabs.values()].includes(taskId))continue;
+    matches.push({taskId,createdAt:Number(row.createdAt)||0});
+  }
+  if(matches.length>1)throw Error("ORIGINAL_TASK_GROUP_AMBIGUOUS: 同一图片存在多个打开的图库，请在目标图库右击引擎重搜");
+  return matches[0]||null;
+}
 async function liveCollectSearches(engines, value, groupTitle, sourceImage = "", keepTabs = false, background = true, customIds = [], uploadValue = value, textConstraints = null, options = {}) {
   await recoveryStartup;
   engines=await filterNewSearchEngines(engines,true);
   const customSnapshot=(await filterNewSearchEngines([...new Set([...(customIds||[]),...engines.filter(isCustomReverseEngine).map(e=>e.id)])],true)).filter(isCustomReverseEngine);customIds=customSnapshot.map(e=>e.id);
   engines=engines.filter(e=>!isCustomReverseEngine(e));
   if(!engines.length&&!customSnapshot.some(e=>e.uploadFlow))throw Error("没有可用的内置或已学习搜图网站（请检查显示／隐藏设置）");
+  if(options.reuseSingle&&engines.length===1&&!customIds.length&&!options.rotation){
+    const engine=engines[0],match=await findPopupRetryTask(engine,value,sourceImage);
+    if(match){
+      const input=engine.mode==="assist"||engine.id.startsWith("yandex")?uploadValue:value;
+      const result=await retryGalleryEngineOnce(engine,match.taskId,input,null,match.createdAt);
+      return {...result,taskId:match.taskId,engines:1,reusedTask:true};
+    }
+  }
   const key = JSON.stringify([engines.map(engine => engine.id).sort(), [...new Set(customIds)].sort(), value, uploadValue === value ? "" : uploadValue, textConstraints?.manual || "", sourceImage || "", textConstraints?.ai || "",options.launchKey||""]);
   const prior=activeLiveSearches.get(key);
   if(prior)return options.ackOnOpen?prior.opened:prior.running;

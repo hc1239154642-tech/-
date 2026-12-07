@@ -317,7 +317,7 @@ AUTHORIZED = {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
         'after': ('100644', '905a2f2f6d66cb612fa2c2b6d620113fe4955c71'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', '636769644763f59b2a402bb2d4af4ecb7afc2563'),
+        'test_blob': ('100644', 'bbddf82d8e6d0306d00f0bb2fb8f70a13d91a252'),
     },
     'tests/download-verification-fence.py': {
         'before': ('100644', 'b9e1297517549fef7e2b23eb61412c342eadc120'),
@@ -573,7 +573,7 @@ AUTHORIZED = {
     },
     'popup.js': {
         'before': ('100644', '0cd1dbac87e930c80a362151754d066c656b211f'),
-        'after': ('100644', 'a5ba4d757ed5abfe3e463756d76ed0491e3225ed'),
+        'after': ('100644', '8d9ad41b6c643fdcc99b6cde1a06d111c8dea465'),
         'test': 'tests/104-engine-catalog-parity.cjs',
         'test_blob': ('100644', '8093bf98e40912e783715b23f714635a47ebf7bf'),
     },
@@ -651,9 +651,9 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '7cf72a46f0f6d4f7a97b4495f2d124d123f8359e'),
+        'after': ('100644', 'e83406519d4b69a2f381772c607f3f226f4c3410'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
-        'test_blob': ('100644', '636769644763f59b2a402bb2d4af4ecb7afc2563'),
+        'test_blob': ('100644', 'bbddf82d8e6d0306d00f0bb2fb8f70a13d91a252'),
     },
     'tests/main-v4-bookmark-gallery-bridge-dom.py': {
         'before': None,
@@ -675,7 +675,7 @@ AUTHORIZED = {
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
-        'after': ('100644', 'dd9efbf4d6c885e000a43aa510b9ce7c5cc8b926'),
+        'after': ('100644', '9558ddfd9b0b1e257374896381f0378813abaa41'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', '357fa0848afcfa316fe203e6df23cf657fd67154'),
     },
@@ -705,7 +705,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '5ce9b8b5e54a70651bdae06db2a8f9a91ff15d3b'),
+        'after': ('100644', '59a7f0f57a386860c3b4e351c493efee26bdebb1'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -783,7 +783,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', '7cf72a46f0f6d4f7a97b4495f2d124d123f8359e'),
+        'after': ('100644', 'e83406519d4b69a2f381772c607f3f226f4c3410'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
@@ -963,7 +963,7 @@ def check(ref):
         raise ValueError('download picker attempt regression identity mismatch')
     if candidate.get('tests/main-v4-hidden-selection-scope.cjs') != ('100644', '7136fd5fde81d5a03950bfa3161c59f4596d2b78'):
         raise ValueError('hidden selection scope regression identity mismatch')
-    for name, sha in [('tests/main-v4-retry-original-group.cjs', 'a0285bfa54856a2e26625b0594c1ef614b32d111'), ('tests/main-v4-learner-navigation.cjs', 'd26e46bd5c216dc0338b0337623f6a963a3c28a1')]:
+    for name, sha in [('tests/main-v4-retry-original-group.cjs', '273eadbf76474e549022775058130b29a514d8c8'), ('tests/main-v4-learner-navigation.cjs', 'd26e46bd5c216dc0338b0337623f6a963a3c28a1')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('retry or learner navigation regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-selected-filter-mode.cjs') != ('100644', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'):

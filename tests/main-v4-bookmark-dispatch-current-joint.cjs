@@ -428,3 +428,17 @@ function exerciseR2TerminalAndPage(src,A){
 }
 
 exerciseR2TerminalAndPage(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('node:assert/strict'));
+
+
+async function exerciseAggregateStop(src,A){
+ const start=src.indexOf("function updateAggregate("),end=src.indexOf("function favoriteData(",start);A.ok(start>=0&&end>start);
+ let renders=0;const run={taskId:'task',dispatching:true,batches:new Map([['a',{items:[1]}]]),targets:[{id:'a',state:'preview',count:1},{id:'b',state:'searching',count:0},{id:'c',state:'waiting',count:0}]};
+ const env={aggregateRun:run,appendDiagnosticTransition:()=>{},renderAggregate:()=>renders++};
+ const api=new Function(...Object.keys(env),src.slice(start,end)+'\nreturn {stopAggregateDispatch,updateAggregate,finishAggregate};')(...Object.values(env));
+ A.equal(api.stopAggregateDispatch({...run}),false);A.equal(api.stopAggregateDispatch(run),true);A.equal(run.targets[0].state,'preview');A.equal(run.targets[1].state,'cancelled');A.equal(run.targets[2].state,'cancelled');
+ A.equal(run.batches.size,1);api.updateAggregate('task','b','preview',[2]);A.equal(run.targets[1].state,'cancelled');A.equal(run.batches.size,1);
+ const msg=run.message;api.finishAggregate('task','late',{terminal:true});A.equal(run.message,msg);A.equal(api.stopAggregateDispatch(run),false);A.equal(renders,1);
+ return 11;
+}
+
+exerciseAggregateStop(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'),require('node:assert/strict')).then(n=>console.log('PASS aggregate stop',n)).catch(e=>{console.error(e);process.exitCode=1});

@@ -1040,8 +1040,8 @@ async function submitSearch(explicitIds=null) {
     manual:state.guidePlan?.query||$("#keyword").value.trim(),
     ai:state.guidePlan?.useAi===false?"":$("#dualAiKeywords").value.trim()
   } : null;
-  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, customIds, value, uploadValue, groupTitle, textConstraints, rotation:state.tab==="reverse"&&!$("#imageUrl").value.trim()&&state.rotationInfo?{...state.rotationInfo,originalDataUrl:state.rotationSource}:null, sourceImage: state.tab === "reverse" ? uploadValue || value : state.tab === "keyword" && state.keywordReferenceSource.startsWith("data:image/") ? state.keywordReferenceSource : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
-  const summary = response.ok ? `已完成 ${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败";
+  const response = await chrome.runtime.sendMessage({ type: "liveCollectSearches", engines, customIds, value, uploadValue, groupTitle, textConstraints, reuseSingle:state.tab==="reverse"&&engines.length===1&&!customIds.length, rotation:state.tab==="reverse"&&!$("#imageUrl").value.trim()&&state.rotationInfo?{...state.rotationInfo,originalDataUrl:state.rotationSource}:null, sourceImage: state.tab === "reverse" ? uploadValue || value : state.tab === "keyword" && state.keywordReferenceSource.startsWith("data:image/") ? state.keywordReferenceSource : "", keepTabs: searchSettings.openAllEngines === true, background: searchSettings.openInBackground !== false });
+  const summary = response.ok ? `${response.reusedTask?"已在原图库重搜：":"已完成 "}${response.engines} 个网站，共采集 ${response.count} 张图片` : response.error || "搜索失败";
   setStatus(response.custom ? summary + "；" + customReverseSummary({ok: !response.custom.error, ...response.custom}) : summary);
   // Search history is saved immediately by the background worker, even if this popup closes.
 }

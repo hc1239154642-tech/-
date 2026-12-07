@@ -356,6 +356,7 @@ const AGGREGATE_PAGE_SIZE=100;
 function beginAggregate(dispatch){
  aggregatePage=0;
  aggregateRun={taskId:dispatch.searchTaskId,query:dispatch.query,targets:dispatch.targets.map(t=>({id:t.id,title:t.title,searchMode:t.searchMode,learningOrigin:resourceLearningOrigin(t.searchMode==='google-site'?t.sourceOrigin:t.url),state:'waiting',count:0})),batches:new Map(),message:'正在搜索所选网站…'};
+ aggregateRun.dispatching=true;
  for(const target of aggregateRun.targets)appendDiagnosticTransition(target,'waiting',0,Date.now());
  aggregateType='all';
  if($('aggregateQuery'))$('aggregateQuery').value=dispatch.query;
@@ -363,7 +364,7 @@ function beginAggregate(dispatch){
  document.querySelector('[data-workspace-tab="results"]')?.click();renderAggregate();
 }
 function updateAggregate(taskId,id,state,items=null,message=''){
- if(aggregateRun?.taskId!==taskId)return;
+ if(aggregateRun?.taskId!==taskId||aggregateRun.cancelRequested)return;
  const target=aggregateRun.targets.find(t=>t.id===id);if(!target)return;
  target.state=state;target.count=Array.isArray(items)?items.length:target.count;target.message=message;
  if(['failed','stale'].includes(state)){aggregateRun.batches.delete(id);target.count=0;}
@@ -372,7 +373,7 @@ function updateAggregate(taskId,id,state,items=null,message=''){
  renderAggregate();
 }
 function finishAggregate(taskId,message,{terminal=false}={}){
- if(aggregateRun?.taskId!==taskId)return;
+ if(aggregateRun?.taskId!==taskId||aggregateRun.cancelRequested)return;
  if(terminal)for(const target of aggregateRun.targets){
   if(['waiting','searching'].includes(target.state)){
    target.state='failed';target.message=message;
@@ -380,6 +381,18 @@ function finishAggregate(taskId,message,{terminal=false}={}){
   }
  }
  aggregateRun.message=message;renderAggregate();
+}
+// Stop only the live dispatch owned by this view. Already verified batches
+// remain readable; in-flight external actions settle under their own fences.
+function stopAggregateDispatch(run){
+ if(!run||aggregateRun!==run||run.cancelRequested||!run.dispatching)return false;
+ run.cancelRequested=true;
+ for(const target of run.targets)if(['waiting','searching'].includes(target.state)){
+  target.state='cancelled';target.message='已请求停止后续派发';
+  appendDiagnosticTransition(target,'cancelled',target.count,Date.now());
+ }
+ run.message='已请求停止后续搜索；保留已核验结果，正在等待执行中的请求安全结束。';
+ renderAggregate();return true;
 }
 function favoriteData(raw){
  if(raw===undefined)return [];
@@ -746,7 +759,7 @@ function syncDiagnosticRecovery(){
 }
 // Record only observed transitions from the current in-memory aggregate. No
 // synthetic history, URL/query/body, or raw exception text in the export.
-const DIAGNOSTIC_STATES=['waiting','searching','preview','verified','saved','failed','opened','stale','empty'];
+const DIAGNOSTIC_STATES=['waiting','searching','preview','verified','saved','failed','opened','stale','empty','cancelled'];
 function appendDiagnosticTransition(target,state,count,at){
  if(!DIAGNOSTIC_STATES.includes(state)||!Number.isSafeInteger(count)||count<0||!Number.isSafeInteger(at)||at<0)return;
  const trace=Array.isArray(target.diagnosticTrace)?target.diagnosticTrace:[];
@@ -774,7 +787,7 @@ function renderDiagnosticDashboard(){
  root.replaceChildren();
  for(const t of targets){
   const row=elem('article');row.className='diagnostic-task';row.dataset.state=t.state;
-  const label=({waiting:'排队',searching:'搜索中',preview:'定向链接预览',empty:'无结果（已结束）',verified:'原生样本已核验（未确认保存）',saved:'正式采集已保存',failed:'失败',opened:'仅打开、未确认采集',stale:'任务已变化'})[t.state]||'未知状态';
+  const label=({waiting:'排队',searching:'搜索中',preview:'定向链接预览',empty:'无结果（已结束）',verified:'原生样本已核验（未确认保存）',saved:'正式采集已保存',failed:'失败',opened:'仅打开、未确认采集',stale:'任务已变化',cancelled:'已停止派发'})[t.state]||'未知状态';
   row.append(elem('strong',t.title),elem('p',label+' · '+t.count+' 条'),elem('p',t.message||'无附加诊断'));if(t.diagnosticTrace?.length){const detail=elem('details');detail.append(elem('summary','本次已记录阶段（'+t.diagnosticTrace.length+'）'));for(const e of t.diagnosticTrace)detail.append(elem('p',new Date(e.at).toLocaleTimeString()+' · '+e.state+' · '+e.count+' 条'));if(t.diagnosticTraceDropped)detail.append(elem('p','更早阶段 '+t.diagnosticTraceDropped+' 条已超出本次保留上限'));row.append(detail);}
   if(t.learningOrigin&&['failed','opened','stale'].includes(t.state)&&!aggregateRun.taskId.startsWith('archive:')&&!aggregateRun.taskId.startsWith('preview-history:')){const run=aggregateRun,learn=elem('button','学习此站');learn.type='button';learn.onclick=async()=>{try{await openSiteLearning({id:t.id,origin:t.learningOrigin},()=>learn.isConnected&&aggregateRun===run&&run.targets.includes(t)&&['failed','opened','stale'].includes(t.state));}catch(e){$('diagnosticStatus').textContent='学习台未打开：'+e.message;}};row.append(learn);}
   root.append(row);
@@ -800,10 +813,12 @@ document.querySelector('[data-workspace-tab="advanced"]')?.addEventListener('cli
 function renderAggregate(){
  const list=$('aggregateCards');if(!list||!aggregateRun)return;
  if($('aggregateArchive'))$('aggregateArchive').disabled=!collection||collection.searchTaskId!==aggregateRun.taskId;
+ if($('aggregateRefresh'))$('aggregateRefresh').disabled=false;
+ if($('aggregateStop')){$('aggregateStop').disabled=!aggregateRun.dispatching||aggregateRun.cancelRequested===true;$('aggregateStop').title=$('aggregateStop').disabled?'当前没有可停止的搜索派发（正式采集恢复请使用原任务入口）':'停止本次后续派发，保留已核验结果';}
  const select=$('aggregateSource'),prior=select.value;
  select.replaceChildren(elem('option','全部网站'));select.firstChild.value='all';
  for(const target of aggregateRun.targets){const o=elem('option',target.title);o.value=target.id;select.append(o);}select.value=aggregateRun.targets.some(t=>t.id===prior)?prior:'all';
- $('aggregateSiteStatus').replaceChildren(...aggregateRun.targets.map(t=>{const p=elem('p',t.title+' · '+({waiting:'排队',searching:'搜索中',preview:'定向预览',empty:'无结果（已结束）',verified:'原生样本已核验',saved:'正式采集已保存',failed:'失败',opened:'仅打开',stale:'任务已变化'}[t.state]||t.state)+(t.count?' · '+t.count+' 条':'')+(t.message?' · '+t.message:''));p.dataset.state=t.state;return p;}));
+ $('aggregateSiteStatus').replaceChildren(...aggregateRun.targets.map(t=>{const p=elem('p',t.title+' · '+({waiting:'排队',searching:'搜索中',preview:'定向预览',empty:'无结果（已结束）',verified:'原生样本已核验',saved:'正式采集已保存',failed:'失败',opened:'仅打开',stale:'任务已变化',cancelled:'已停止派发'}[t.state]||t.state)+(t.count?' · '+t.count+' 条':'')+(t.message?' · '+t.message:''));p.dataset.state=t.state;return p;}));
  $('aggregateStatus').textContent=aggregateRun.message;
  for(const button of $('aggregateTypes').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.type===aggregateType));
  const batches=[...aggregateRun.batches.values()].filter(b=>select.value==='all'||b.siteId===select.value);
@@ -886,6 +901,8 @@ if($('aggregateArchive'))$('aggregateArchive').onclick=async()=>{
  if(!confirm('归档本次正式采集结果至本机历史资源库？仅保存已有快照，不重新搜索。'))return;
  busy=true;try{if(aggregateRun?.taskId!==id||!same(collection,expected))throw Error('当前任务已变化');await drainHistory(expected);finishAggregate(id,$('historyStatus').textContent);}catch(e){status('归档未确认：'+e.message);}finally{busy=false;}
 };
+if($('aggregateRefresh'))$('aggregateRefresh').onclick=()=>{renderAggregate();};
+if($('aggregateStop'))$('aggregateStop').onclick=()=>{stopAggregateDispatch(aggregateRun);};
 for(const id of ['aggregateBack','aggregateNewSearch'])if($(id))$(id).onclick=()=>document.querySelector('[data-workspace-tab="search"]')?.click();
 if($('aggregateTypes'))$('aggregateTypes').onclick=e=>{const type=e.target.closest('button[data-type]')?.dataset.type;if(type){aggregateType=type;aggregatePage=0;renderAggregate();}};
 for(const id of ['aggregateSource','aggregateSort','aggregateLayout'])if($(id))$(id).onchange=()=>{aggregatePage=0;renderAggregate();};
@@ -1215,6 +1232,7 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){
  const historyStarted=admission.historyStarted;
  let historyUpdated=false;
  const isCurrent=()=>{
+  if(aggregate&&(aggregateRun?.taskId!==dispatch.searchTaskId||aggregateRun.cancelRequested))return false;
   if($('keyword').value!==query||searchSelectionKey()!==treeSelection)return false;
   if(recover){
    const fresh=makePlan();if(!fresh)return false;
@@ -1280,10 +1298,13 @@ async function openSearches(recover=false,{aggregate=false,confirmed=false}={}){
   if(!same(read,storedContext))throw Error('书签搜索上下文回读不一致');
   activeBookmarkSearch=handoff.samples?{...context,samples:handoff.samples}:null;
  }catch{activeBookmarkSearch=null;}
- if(aggregate&&result.stopped){aggregateRun.batches.clear();for(const t of aggregateRun.targets){t.state='stale';t.count=0;}finishAggregate(dispatch.searchTaskId,'搜索范围已变化，未保留本次未完成预览。');}
+ if(aggregate&&result.stopped&&aggregateRun?.taskId===dispatch.searchTaskId){
+  if(aggregateRun.cancelRequested){aggregateRun.message='本次搜索已停止；已核验结果仅保留当前视图，不自动启动正式采集。';renderAggregate();}
+  else{aggregateRun.batches.clear();for(const t of aggregateRun.targets){t.state='stale';t.count=0;}finishAggregate(dispatch.searchTaskId,'搜索范围已变化，未保留本次未完成预览。');}
+ }
  status((recover?'原结果页只读复核：':'书签搜索派发：')+'已验证 '+result.completed+'，仅打开 '+result.opened+'，失败 '+result.failed+' / '+result.total+'；任务 '+dispatch.searchTaskId.slice(0,8)+'；共享 FIFO。'+(result.stopped?' 搜索计划变化，已停止后续派发。':'')+(failures.length?' 未确认（不自动重试）：'+failures.join('；'):'')+'；历史记录：'+(historyStarted&&historyUpdated?'已同步':historyStarted?'已创建、结果更新待确认':'已关闭，本次仅搜索、不建立图库采集交接'));
  if(aggregate)return {taskId:dispatch.searchTaskId,stopped:result.stopped,canCollect:!result.stopped&&activeBookmarkSearch?.searchTaskId===dispatch.searchTaskId};
- }finally{busy=false;}
+ }finally{busy=false;if(aggregate&&aggregateRun?.taskId===dispatch.searchTaskId){aggregateRun.dispatching=false;if(aggregateRun.cancelRequested)aggregateRun.message='本次后续派发已停止；保留当前视图中已核验结果。';renderAggregate();}}
 }
 $('open').onclick=()=>openSearches();
 if($('recoverFormalSearch'))$('recoverFormalSearch').onclick=()=>openSearches(true);
@@ -1816,7 +1837,8 @@ async function executeTaskAdmitted(checkpoint,rows,scrolling,resume,formal=null,
    rows=[];
   }else await writePending(null,checkpoint);
   const priorCount=checkpoint.mode==='retry'?(collection?.batches.length||0):0;
-  let healthFailures=0;for(const row of rows){let outcome,diagnostic=null;try{const check=()=>collectionWorkflowCheck(row,checkpoint.query,row.workflow),verified=verifiedSamples?.[row.id]||null,pageSamples=row.pages.length>1?[]:null;const batch=await collectSite(row,scrolling,check,verified,pageSamples),verifiedImages=new Map();if(row.rule.publisherImageLimit){const urls=[...new Set(batch.items.map(item=>item.url))].slice(0,row.rule.publisherImageLimit);for(const url of urls)verifiedImages.set(url,await readPublisherImage(url,check));batch.items=batch.items.map(item=>verifiedImages.has(item.url)?{...item,publisherImage:verifiedImages.get(item.url).record}:item);}if(verified?.searchReceiptProof)await verified.searchReceiptProof.recheck();if(pageSamples){await recheckRulePages(pageSamples,row.rule,check);if(row.rule.pagination?.nextSelector)for(let i=1;i<pageSamples.length;i++)await checkNextPageLink(pageSamples[i-1],pageSamples[i].url,row.rule,check);}for(const image of verifiedImages.values())await image.recheck();outcome={id:row.id,batch};}catch(e){diagnostic=e?.ruleHealth??null;outcome={id:row.id,error:(row.title+': '+(e?.message||String(e))).slice(0,1024)};}
+  let healthFailures=0;for(const row of rows){checkInputs?.();let outcome,diagnostic=null;try{const check=()=>{checkInputs?.();return collectionWorkflowCheck(row,checkpoint.query,row.workflow);},verified=verifiedSamples?.[row.id]||null,pageSamples=row.pages.length>1?[]:null;const batch=await collectSite(row,scrolling,check,verified,pageSamples),verifiedImages=new Map();if(row.rule.publisherImageLimit){const urls=[...new Set(batch.items.map(item=>item.url))].slice(0,row.rule.publisherImageLimit);for(const url of urls)verifiedImages.set(url,await readPublisherImage(url,check));batch.items=batch.items.map(item=>verifiedImages.has(item.url)?{...item,publisherImage:verifiedImages.get(item.url).record}:item);}if(verified?.searchReceiptProof)await verified.searchReceiptProof.recheck();if(pageSamples){await recheckRulePages(pageSamples,row.rule,check);if(row.rule.pagination?.nextSelector)for(let i=1;i<pageSamples.length;i++)await checkNextPageLink(pageSamples[i-1],pageSamples[i].url,row.rule,check);}for(const image of verifiedImages.values())await image.recheck();outcome={id:row.id,batch};}catch(e){diagnostic=e?.ruleHealth??null;outcome={id:row.id,error:(row.title+': '+(e?.message||String(e))).slice(0,1024)};}
+   checkInputs?.();
    const next=ResourceCatalog.task({...checkpoint,completed:[...checkpoint.completed,outcome]});await writePending(checkpoint,next);checkpoint=next;
    try{const plan=checkpoint.plan.find(p=>p.id===row.id);await saveHealth({siteId:row.id,origin:new URL(plan.url).origin,ruleKey:plan.ruleKey,at:Date.now(),state:outcome.batch?'collected':diagnostic?.status||'unverified-failure',diagnostic});}catch{healthFailures++;}
   }
