@@ -1136,11 +1136,12 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{o
  const origins=[...new Set([origin,...cdns])].map(o=>o+"/*");
  const proven=new Set(receipt.stableUrls.filter(safe));if(proven.size<2)throw Error("学习上传结果样本不足");
  const observed=new Map();if(flow.resultRule.cover){if(!Array.isArray(receipt.stableCovers)||receipt.stableCovers.length!==proven.size)throw Error('CDN 图片凭证缺失');for(const pair of receipt.stableCovers){if(!Array.isArray(pair)||pair.length!==2||!proven.has(pair[0])||!safeCover(pair[1])||observed.has(pair[0]))throw Error('CDN 图片凭证无效');observed.set(...pair);}}
- const check=async()=>await isCurrent()===true&&await chrome.permissions.contains({origins})===true&&await isCurrent()===true;
+ // Authorization lookup errors are not read transport errors; never retry them.
+ const check=async()=>{try{return await isCurrent()===true&&await chrome.permissions.contains({origins})===true&&await isCurrent()===true;}catch(cause){const error=Error("LEARNED_READ_AUTHORIZATION_UNCERTAIN",{cause});error.code="LEARNED_READ_AUTHORIZATION_UNCERTAIN";throw error;}};
  // Only a read-only execution interruption is recoverable, never a failed proof.
  const read=async()=>{if(!await check())throw Error("搜索任务或授权已变化");let row;
   try{row=await ResourceCollector.executeBound(chrome,tabId,entry,ResourceCollector.extract,[entry,flow.resultRule],{documentId:receipt.documentId,beforeAction:check});}
-  catch(error){if(/RESULT_CONTEXT_CHANGED|TASK_CHANGED|RULE_CHANGED|TAB_REMOVED|No tab with id|Frame (?:was|is) removed|No frame with id|No document with id/i.test(String(error?.message||error)))throw error;const interrupted=Error("LEARNED_READ_INTERRUPTED",{cause:error});interrupted.code="LEARNED_READ_INTERRUPTED";throw interrupted;}
+  catch(error){if(error?.code==="LEARNED_READ_AUTHORIZATION_UNCERTAIN"||/RESULT_CONTEXT_CHANGED|TASK_CHANGED|RULE_CHANGED|TAB_REMOVED|No tab with id|Frame (?:was|is) removed|No frame with id|No document with id|Cannot access contents of|Missing host permission|Cannot access a chrome|页面上下文变化|嵌套采集范围已变化|框架文档已变化|框架文档未就绪或跨来源|框架来源未获核验/i.test(String(error?.message||error)))throw error;const interrupted=Error("LEARNED_READ_INTERRUPTED",{cause:error});interrupted.code="LEARNED_READ_INTERRUPTED";throw interrupted;}
   if(row.documentId!==receipt.documentId||!Array.isArray(row.result)||row.result.length>200||!await check())throw Error("学习上传结果文档已变化");
   const out=new Map(),ambiguous=new Set();for(const r of row.result){if(!proven.has(r?.url)||!safeCover(r.cover)||typeof r.title!=="string"||!r.title.trim())continue;const old=out.get(r.url);if(old&&(old.cover!==r.cover||old.title!==r.title))ambiguous.add(r.url);out.set(r.url,r);}for(const k of ambiguous)out.delete(k);return out;};
  let first,second,recovered=false;

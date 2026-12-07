@@ -839,3 +839,12 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 从精确 HEAD 抽取实际生产函数，在隔离 JavaScript 环境用固定 HTTPS URL、权限、采集 API 替身注入 10 组：9 种明确身份错误各 1 次读取、0 次重绑定、0 结果；普通传输中断 3 次读取、1 次重绑定、2 条结果、1 次恢复回执。10/10 符合契约。固定替身不验证真实 URL 解析或 Chrome 行为。
 - 在现有 wf-learned-upload-gallery.cjs 的真实 live handler 夹具追加 9 项拒绝错误，断言上传和开页均仅一次、读取一次、零重绑定、零图库发布、无恢复标记；原正反例保留，精确 guard 的 after/test_blob 原子更新。无运行时代码变化，不宣称新功能完成；新增 CJS 完整运行待对应 HEAD CI。
 - Skill V1.9.3 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`，预检 ANTI-START-01/07/11/15/17、ANTI-FAIL-06/07/13/15、ANTI-DELIVERY-01/13：回读实时 PR/Tree、区分夹具与业务、故障注入、同步 pin；本地 git ls-remote DNS 不可达，Windows Chrome 和真实站点 NOT_RUN。NEW_ANTI_PATTERN=NONE。保持 Draft/TEST-ONLY，不打包、不合并、不发布。
+
+
+## 2026-12-07｜同一集中批次：图片学习读取授权异常与文档身份拒绝恢复
+
+- 精确基线 `9431224398703b6bf92c5e3718884f9c6a5488f0`，Tree `9deb0e5b33b1ced151db0af914f2e29879ec6d36`。回读 PR #100，Manifest 4.0.0.28，Run 47726966749 在本轮核验时 in_progress；原始台账与 Skill V1.9.3（main a9d41c393dec6c6c30688ec06d218a9cb524eb0d）已复核。本地 git ls-remote DNS 失败，不声称完整本地回归。
+- 实际根因：ResourceCollector.executeBound 的 beforeAction 权限/规则查询抛错可穿透到 collectLearnedUploadCards 的通用传输中断捕获；旧逻辑将临时授权查询异常、Chrome host permission 异常、实际 extract 页面/框架身份异常误归为可恢复读取。使用原始 executeBound、extract、collectLearnedUploadCards 生产函数及固定 URL/API 替身复现四类错误在旧版错误恢复并返回两张预览。
+- 最小修复 background.js：授权查询异常显式分类为 LEARNED_READ_AUTHORIZATION_UNCERTAIN 并禁止恢复；增加 Chrome 访问权限及现有采集器页面/框架身份错误拒绝边界。普通只读传输故障仍最多恢复一次，独立重绑定同一文档并重读两次；不再次上传、导航或发布错误图库证据。未修改共享 executeBound，不新建恢复器，不放宽其他门禁。
+- 定向差分实际运行 10/10（V8，真实函数、固定 URL/API 替身，非 Chrome）：正常双读、传输恢复、动作前/读取后/恢复期间权限查询抛错、动作前/恢复期间撤权、host permission、页面及框架身份变化；旧版四类误恢复，新版全部符合预期。现有 wf-learned-upload-gallery.cjs 增加实际 executeBound 调用的十组反例/正例、live handler 权限查询异常及八类明确权限/页面/框架错误拒绝场景，保留原上传次数、标签次数、图库发布断言；完整新增 CJS 待精确 HEAD CI，整文件语法检查通过。原子更新 guard 的 background.js after 与测试 after/test_blob。
+- 新源码 Blob `5148f70a3183808a83adb554e77b8a0420637542`；新测试 Blob `89c20fe3bfd107b91275fcecdb4cec5afe3f27da`。预检 ANTI-START-01/07/11/15/17、ANTI-FAIL-06/07/13/15、ANTI-DELIVERY-01/13：复用现有恢复器、真实故障差分、原子 pin、不把固定替身或历史 CI 作为实机证据。NEW_ANTI_PATTERN=NONE。图片分页、来源原图独立核验、跨重启持久化恢复仍 OPEN；真实站点、Windows Chrome、三轮审查、I01–I12 未核销。不打包、不合并、不发布。
