@@ -3845,7 +3845,7 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
   // Failed retries can retain a user-visible tab without replacing the old
   // gallery engine binding. Recover all live worker-owned task tabs, not just
   // the last persisted tab per engine. Keep multiple anchors for one engine.
-  const ownedAnchors=new Set();
+  const ownedAnchors=new Map();
   const candidates=[...new Map([...Object.entries(sessionTabs||{}),...Array.from(collectorTabOwners,([id,owner])=>[owner?.engineId,id])].map(([engine,id])=>[id,[engine,id]])).values()];
   for(const [engineId,id] of candidates){
     const owner=collectorTabOwners.get(id);
@@ -3855,16 +3855,25 @@ async function recoverCollectorGroup(taskId, engineTabs, preferredEngineId, fall
     if(!tab)continue;
     let allowed=isExistingEngineResultRoute(engine,tab.url);
     try{const u=new URL(tab.url),home=new URL(uploadHome(engine));allowed=allowed||(u.protocol==="https:"&&u.origin===home.origin);}catch{}
-    if(allowed)ownedAnchors.add(id);
+    if(allowed){
+      if(tab.pendingUrl)throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务标签页正在导航，请稍后重搜");
+      ownedAnchors.set(id,{url:tab.url,owner});
+    }
   }
   const known=collectorGroups.get(taskId);
   const knownGroup=Number.isInteger(known)&&known>=0?await chrome.tabGroups.get(known).catch(()=>null):null;
-  const ids=[...Object.entries(engineTabs).filter(([engineId,id])=>{const owner=collectorTabOwners.get(id);return !owner||owner.taskId===taskId&&owner.engineId===engineId;}).map(([,id])=>id),...ownedAnchors].filter(Number.isInteger);
+  const ids=[...Object.entries(engineTabs).filter(([engineId,id])=>{const owner=collectorTabOwners.get(id);return !owner||owner.taskId===taskId&&owner.engineId===engineId;}).map(([,id])=>id),...ownedAnchors.keys()].filter(Number.isInteger);
   const groups=new Map(),windows=new Set();
   let windowId;
   for(const id of [...new Set(ids)]){
     const tab=await chrome.tabs.get(id).catch(()=>null);
+    const anchor=ownedAnchors.get(id);
     if(!tab)continue;
+    // A live owner is not evidence for a page that navigated or changed
+    // ownership after the first read. Never create a replacement group
+    // just because this transient identity check failed.
+    if(tab.pendingUrl||anchor&&(tab.url!==anchor.url||collectorTabOwners.get(id)!==anchor.owner))
+      throw Error("ORIGINAL_TASK_GROUP_CHANGED: 原任务标签页身份已变化，请稍后重搜");
     if(Number.isInteger(tab.windowId))windows.add(tab.windowId);
     if(Number.isInteger(tab.groupId)&&tab.groupId>=0){
       const group=await chrome.tabGroups.get(tab.groupId).catch(()=>null);
