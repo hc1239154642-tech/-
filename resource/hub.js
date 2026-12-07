@@ -994,6 +994,81 @@ async function retryAggregateTarget(run,target){
  finally{busy=false;if(aggregateRun===run){run.dispatching=false;run.retryAttempt=null;renderAggregate();}}
 }
 
+// Read-only projection of durable evidence for the exact original task.
+function planAggregateRefresh(run,stored,{catalog=ResourceCatalog,dispatch=ResourceBookmarkDispatch,equal=same,URLClass=URL}={}){
+ const plan=run?.plan;if(!plan||!dispatch.validPlan(plan)||plan.searchTaskId!==run.taskId||plan.query!==run.query)throw Error('当前任务没有完整原搜索身份');
+ const targets=new Map(plan.targets.map(t=>[t.id,t]));
+ if(run.targets.length!==targets.size||new Set(run.targets.map(t=>t.id)).size!==targets.size||run.targets.some(t=>targets.get(t.id)?.searchMode!==t.searchMode))throw Error('当前站点身份变化');
+ const verifyPlan=rows=>{if(!Array.isArray(rows)||rows.some(p=>{const t=targets.get(p.id);return !t||t.searchMode!=='native'||p.targetRunId!==t.targetRunId||p.url!==t.url;}))throw Error('正式采集计划不属于原搜索');};
+ const matches=(Array.isArray(stored.searchHistory)?stored.searchHistory:[]).filter(t=>t?.id===run.taskId||t?.taskId===run.taskId||t?.searchTaskId===run.taskId);
+ const record=matches[0],updates=[];
+ if(run.historyStarted){
+  if(matches.length!==1||!record?.bookmarkSearch||record.id!==run.taskId||record.taskId!==run.taskId||record.searchTaskId!==run.taskId||record.value!==run.query||!Array.isArray(record.bookmarkTargets)||record.bookmarkTargets.length!==targets.size||new Set(record.bookmarkTargets.map(t=>t.bookmarkId)).size!==targets.size||record.bookmarkTargets.some(t=>{const p=targets.get(t.bookmarkId);return !p||p.targetRunId!==t.targetRunId||p.searchMode!==t.searchMode||p.sourceOrigin!==t.sourceOrigin||t.host!==new URLClass(p.url).hostname;}))throw Error('原历史记录缺失或站点身份变化');
+ }else if(matches.length)throw Error('历史归属未确认，拒绝接管');
+ const raw=stored.library?.collection;
+ let saved=0,pending=0,preview=0,receiptPending=0;
+ if(raw?.searchTaskId===run.taskId){
+  if(!run.historyStarted)throw Error('无历史身份的正式结果不得接管');
+  const c=catalog.restore(raw);if(!c||c.query!==run.query)throw Error('正式采集快照无效');
+  verifyPlan(c.plan);
+  const known=new Map(record.bookmarkTargets.map(t=>[t.bookmarkId,t]));
+  for(const b of c.batches){
+   const t=known.get(b.siteId);
+   if(t?.status!=='completed'||t.searchMode!=='native'||t.targetRunId!==b.targetRunId||t.collectionStatus==='collected'&&t.collectedCount!==b.items.length||t.collectionStatus==='empty')throw Error('正式采集与搜索历史回执冲突');
+   if(t.collectionStatus!=='collected')receiptPending++;
+   updates.push({id:b.siteId,state:'saved',batch:b});saved++;
+  }
+ }
+ if(stored.pending?.searchTaskId===run.taskId){
+  const p=catalog.task(stored.pending);if(p.query!==run.query||p.base!==stored.baseKey)throw Error('原任务待恢复记录与资源库不一致');
+  verifyPlan(p.plan);pending=p.completed.length;
+ }
+ if(record?.bookmarkPreview!==undefined){
+  const v=dispatch.previewSnapshot(record,record.bookmarkPreview.targets);if(!equal(v,record.bookmarkPreview))throw Error('定向历史证据不一致');
+  for(const b of v.targets){
+   const t=targets.get(b.id);if(!t||t.searchMode!=='google-site'||t.targetRunId!==b.targetRunId||t.sourceOrigin!==b.sourceOrigin)throw Error('定向预览来源变化');
+   const prior=run.batches.get(b.id);
+   if(prior){const sameLinks=prior.items.length===b.items.length&&prior.items.every((x,i)=>x.url===b.items[i].url&&x.title===b.items[i].title);if(!sameLinks)throw Error('当前预览与保存快照不一致');}
+   else updates.push({id:b.id,state:'preview',batch:{siteId:b.id,site:t.title,items:b.items}});
+   preview++;
+  }
+ }
+ return {updates,saved,pending,preview,receiptPending,historyStatus:record?.status||'disabled'};
+}
+async function refreshAggregateEvidence(){
+ const run=aggregateRun;if(!run)return;
+ if(busy||aggregateStarting||run.dispatching||run.collecting){renderAggregate();return status('当前执行中；已刷新实时进度，不重复发起请求。');}
+ busy=true;
+ const current=()=>aggregateRun===run;
+ const read=async()=>{const x=await chrome.storage.local.get([KEY,PENDING,'searchHistory']);return {library:x[KEY]??null,pending:x[PENDING]??null,searchHistory:x.searchHistory,baseKey:canonical(x[KEY]??null)};};
+ try{
+  const first=await read();
+  if(!current())return;
+  if(run.historyRef){
+   const resolve=async data=>{
+    const ref=run.historyRef;
+    const a=ref.archiveId?historyTaskProjection((await readHistoryTasksForBookmarkAudit()).tasks).find(t=>t.id===ref.archiveId):null;
+    const p=ref.previewId?projectPreviewHistory(data.searchHistory).find(t=>t.id===ref.previewId):null;
+    if(ref.archiveId&&!a||ref.previewId&&!p)throw Error('原历史快照已删除或不可读取');
+    return {a,p};
+   };
+   const one=await resolve(first),two=await resolve(await read());
+   if(!current())return;
+   if(!same(one,two))throw Error('历史读取期间发生变化');
+   const view=composeHistoryAggregate(two.a,two.p);
+   if(view.taskId!==run.taskId||view.query!==run.query)throw Error('历史任务身份变化');
+   run.targets=view.targets;run.batches=view.batches;run.message=view.message+' 已重新读取原历史。';
+  }else{
+   const projected=planAggregateRefresh(run,first),second=await read();
+   if(!current())return;
+   if(!same(first,second))throw Error('读取期间保存证据发生变化，请再次刷新');
+   for(const u of projected.updates){const target=run.targets.find(t=>t.id===u.id);run.batches.set(u.id,u.batch);if(target.state!==u.state||target.count!==u.batch.items.length){target.state=u.state;target.count=u.batch.items.length;target.message='已从原任务存储回读';appendDiagnosticTransition(target,target.state,target.count,Date.now());}}
+   run.message='已只读核对原任务：正式保存 '+projected.saved+' 站、历史定向 '+projected.preview+' 站、待恢复已记录 '+projected.pending+' 站；历史 '+projected.historyStatus+(projected.receiptPending?'；'+projected.receiptPending+' 站正式回执待确认':'')+'。保留当前会话已核验结果，不重新搜索。';
+  }
+ }catch(e){if(current())run.message='刷新未确认：'+String(e.message||e).slice(0,180)+'；保留现有视图，不接管其他任务。';}
+ finally{busy=false;if(current())renderAggregate();}
+}
+
 function renderAggregate(){
  const list=$('aggregateCards');if(!list||!aggregateRun)return;
  if($('aggregateArchive'))$('aggregateArchive').disabled=!collection||collection.searchTaskId!==aggregateRun.taskId;
@@ -1092,7 +1167,7 @@ if($('aggregateArchive'))$('aggregateArchive').onclick=async()=>{
  if(!confirm('归档本次正式采集结果至本机历史资源库？仅保存已有快照，不重新搜索。'))return;
  busy=true;try{if(aggregateRun?.taskId!==id||!same(collection,expected))throw Error('当前任务已变化');await drainHistory(expected);finishAggregate(id,$('historyStatus').textContent);}catch(e){status('归档未确认：'+e.message);}finally{busy=false;}
 };
-if($('aggregateRefresh'))$('aggregateRefresh').onclick=()=>{renderAggregate();};
+if($('aggregateRefresh'))$('aggregateRefresh').onclick=refreshAggregateEvidence;
 if($('aggregateStop'))$('aggregateStop').onclick=()=>{stopAggregateDispatch(aggregateRun);};
 for(const id of ['aggregateBack','aggregateNewSearch'])if($(id))$(id).onclick=()=>document.querySelector('[data-workspace-tab="search"]')?.click();
 if($('aggregateTypes'))$('aggregateTypes').onclick=e=>{const type=e.target.closest('button[data-type]')?.dataset.type;if(type){aggregateType=type;aggregatePage=0;renderAggregate();}};
@@ -1221,7 +1296,7 @@ function composeHistoryAggregate(archived,preview){
   targets.push({id:b.id,title:old.title,state:'preview',searchMode:'google-site',count:b.items.length});
   batches.set(b.id,{siteId:b.id,site:old.title,items:b.items});
  }
- return {taskId:archived?'archive:'+archived.id:'preview-history:'+preview.id,query:snapshot?.query||preview.query,targets,batches,message:(snapshot&&preview?'原搜索任务的混合历史快照 · 正式采集与定向链接分别标记':snapshot?'历史快照 · '+new Date(snapshot.createdAt).toLocaleString()+' · '+snapshot.errors.length+' 站失败':'定向链接历史快照 · 非原生采集或原图核验')+'；只读回看，不重新搜索。'};
+ return {taskId:archived?'archive:'+archived.id:'preview-history:'+preview.id,historyRef:{archiveId:archived?.id||null,previewId:preview?.id||null},query:snapshot?.query||preview.query,targets,batches,message:(snapshot&&preview?'原搜索任务的混合历史快照 · 正式采集与定向链接分别标记':snapshot?'历史快照 · '+new Date(snapshot.createdAt).toLocaleString()+' · '+snapshot.errors.length+' 站失败':'定向链接历史快照 · 非原生采集或原图核验')+'；只读回看，不重新搜索。'};
 }
 function displayHistoryAggregate(value){
  aggregateRun=value;aggregateType='all';aggregatePage=0;

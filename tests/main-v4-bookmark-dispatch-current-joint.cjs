@@ -512,3 +512,29 @@ function exercisePreviewDetailFence(src,A,URLClass=URL){
  return 13;
 }
 console.log('PASS exact preview detail eligibility',exercisePreviewDetailFence(fs.readFileSync('resource/hub.js','utf8'),require('node:assert/strict')));
+
+
+function exerciseAggregateReadback(src,C,D,I,A,URLClass=URL){
+ const i=src.indexOf('function planAggregateRefresh('),j=src.indexOf('async function refreshAggregateEvidence(',i);
+ const project=new Function(src.slice(i,j)+'\nreturn planAggregateRefresh;')();
+ const query='tree',plan=D.build([{id:'a',title:'A',url:'https://example.com/search?q=tree',searchMode:'native',status:'ready'},{id:'b',title:'B',url:'https://www.google.com/search?q=site%3Aexample.org+tree',sourceOrigin:'https://example.org',searchMode:'google-site',status:'fallback'}],query,'selection','refresh-fixture-123456789',1000);
+ const [a,b]=plan.targets,task=plan.searchTaskId,run={plan,taskId:task,query,historyStarted:true,targets:[{id:'a',searchMode:'native',state:'verified'},{id:'b',searchMode:'google-site',state:'opened'}],batches:new Map()};
+ const record={id:task,taskId:task,searchTaskId:task,bookmarkSearch:true,value:query,status:'partial',completedAt:1000,bookmarkTargets:[{bookmarkId:'a',targetRunId:a.targetRunId,host:'example.com',searchMode:'native',status:'completed',collectionStatus:'collected',collectedCount:1},{bookmarkId:'b',targetRunId:b.targetRunId,host:'www.google.com',searchMode:'google-site',sourceOrigin:b.sourceOrigin,status:'opened'}]};
+ record.bookmarkPreview=D.previewSnapshot(record,[{id:'b',targetRunId:b.targetRunId,sourceOrigin:b.sourceOrigin,items:[{title:'B',url:'https://example.org/b'}]}]);
+ const row={id:'a',targetRunId:a.targetRunId,url:a.url,ruleKey:'{"rule":{},"scrolling":false}'},batch={siteId:'a',site:'A',searchTaskId:task,targetRunId:a.targetRunId,items:[{title:'A',url:'https://example.com/a',type:'other',identifier:'',cover:null}]},collection={query,searchTaskId:task,requested:1,createdAt:new Date(1000).toISOString(),batches:[batch],errors:[],plan:[row]};
+ const stored={library:{collection},searchHistory:[record],pending:null,baseKey:'base'};
+ const opts={catalog:C,dispatch:D,equal:(x,y)=>JSON.stringify(x)===JSON.stringify(y),URLClass};
+ const read=(data=stored,r=run)=>project(r,data,opts);
+ let out=read();A.equal(out.saved,1);A.equal(out.preview,1);A.equal(out.updates.length,2);A.equal(out.receiptPending,0);A.equal(run.batches.size,0);
+ A.equal(read({...stored,library:{collection:{...collection,searchTaskId:'foreign'}}}).saved,0);
+ A.throws(()=>read({...stored,searchHistory:[]}));A.throws(()=>read({...stored,searchHistory:[record,record]}));A.throws(()=>read({...stored,library:{collection:{...collection,query:'wrong'}}}));
+ A.throws(()=>read({...stored,library:{collection:{...collection,plan:[{...row,url:'https://example.com/search?q=other'}]}}}));
+ A.throws(()=>read({...stored,searchHistory:[{...record,bookmarkTargets:[{...record.bookmarkTargets[0],collectedCount:2},record.bookmarkTargets[1]]}]}));
+ const pending={version:2,mode:'new',base:'base',query,searchTaskId:task,startedAt:new Date(1000).toISOString(),plan:[row],completed:[{id:'a',batch}]};
+ out=read({...stored,pending});A.equal(out.pending,1);A.throws(()=>read({...stored,pending:{...pending,base:'wrong'}}));
+ const old=record.bookmarkPreview.targets[0];run.batches.set('b',{siteId:'b',site:'B',items:old.items.map(x=>({...x,publisherImage:{retained:true}}))});out=read();A.equal(out.updates.length,1);A.equal(run.batches.get('b').items[0].publisherImage.retained,true);
+ run.batches.get('b').items[0].title='changed';A.throws(()=>read());
+ A.throws(()=>read(stored,{...run,taskId:'other'}));
+ return 17;
+}
+console.log('PASS exact task durable aggregate readback',exerciseAggregateReadback(fs.readFileSync('resource/hub.js','utf8'),require('../resource/catalog.js'),require('../resource/bookmark-dispatch.js'),require('../resource/identity.js'),require('node:assert/strict')));

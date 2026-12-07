@@ -14,3 +14,5 @@
 - R2 当前批次继续：`e26d2b0aebaa3b8eb7e4384ec3b707ae9a4ac9dd` [Run47790269779](https://github.com/hc1239154642-tech/-/actions/runs/47790269779) CJS323/323、开发步骤通过，最终准入失败；后续 `2b71d2bae8fc46eb589922a805ea4f82c2994d54` [Run47791033133](https://github.com/hc1239154642-tech/-/actions/runs/47791033133) CJS322/323，唯一失败 ad-original-collector-runtime.cjs，明确新增诊断块被旧逐字比较拒绝；已限定新增授权块及保留全部旧运行断言，最新CI待复验。以实时PR HEAD为唯一源码身份，不发布中间包。
 
 - R2 继续集中整改：`2b42763ae68e39ee66d488437ea8bbc1eb5143b7` [Run47795594055](https://github.com/hc1239154642-tech/-/actions/runs/47795594055) CJS323/323、开发步骤通过、最终准入失败；`0d85732d53c02d94a1fb8f40866f0ae36efcdd1d` [Run47796426793](https://github.com/hc1239154642-tech/-/actions/runs/47796426793) CJS322/323，唯一m148调用参数旧断言，其他开发步骤通过，最终准入失败。本次补精确回调断言、书签历史故障代码、规则多选与定向详情来源图二次核验，最新回归未完成；不打中间包、不核销实机。
+
+- `c120a9c52f29b876f48318acad7172d67bd5db28` [Run47797544009](https://github.com/hc1239154642-tech/-/actions/runs/47797544009) CJS323/323，B06实际离线DOM82/82，开发步骤通过，最终准入未通过；本次进一步接通原任务只读回读及13896规模实际DOM回归，最新HEAD以PR为准。无新包。
