@@ -23,6 +23,14 @@ function candidate(overrides={}){
 }
 (async()=>{
  const session=memory(),local=memory();
+ const byteObservation={method:'independent-double-read-sha256-v1',previewSha256:'a'.repeat(64),candidateSha256:'b'.repeat(64)};
+ const byteRow=candidate({byteObservation});
+ const byteSession=memory();
+ const byteToken=await H.put(byteSession.storage,byteSession.locks,byteRow);
+ A.deepEqual((await H.receive(byteSession.storage,byteToken)).byteObservation,byteObservation);
+ A.equal(byteRow.originalVerified,false);
+ for(const change of [{candidateSha256:'bad'},{method:'claimed'},{unexpected:true}])A.throws(()=>candidate({byteObservation:{...byteObservation,...change}}));
+ console.log('PASS independent byte observation survives handoff, rejects malformed proof, preserves unverified status');
  let row=candidate();
  A.equal(row.sourcePage,'https://www.stocksy.com/search','query parameters must not be retained in source page');
  A.equal(row.verification,'UNVERIFIED');A.equal(row.license,'UNKNOWN');

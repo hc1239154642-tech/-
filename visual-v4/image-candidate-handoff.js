@@ -143,11 +143,15 @@ function validManualContext(value,createdAt){
  }
  return true;
 }
+function validByteObservation(value){
+ return !!value&&Object.keys(value).sort().join(',')==='candidateSha256,method,previewSha256'&&value.method==='independent-double-read-sha256-v1'&&/^[a-f0-9]{64}$/.test(value.candidateSha256)&&/^[a-f0-9]{64}$/.test(value.previewSha256);
+}
 function recordKeys(row,keys){
- const optional=['provenance','detailCandidateUrl','manualContext','cardStructure'].filter(k=>row[k]!==undefined);
+ const optional=['provenance','detailCandidateUrl','manualContext','cardStructure','byteObservation'].filter(k=>row[k]!==undefined);
  return Object.keys(row).sort().join(',')===keys.split(',').concat(optional).sort().join(',');
 }
 function make(input,now=Date.now()){
+ if(input.byteObservation!==undefined&&!validByteObservation(input.byteObservation))throw Error('图片字节观察证据无效');
  if(!input||typeof input!=='object'||!int(input.sourceTabId,0,2147483647)||
   typeof input.sourceDocumentId!=='string'||!input.sourceDocumentId||input.sourceDocumentId.length>180||
   !int(input.width,1,100000)||!int(input.height,1,100000)||!int(now,0,8640000000000000))throw Error('图片候选身份或自然尺寸无效');
@@ -159,6 +163,7 @@ function make(input,now=Date.now()){
  return {schema:1,candidateId:crypto.randomUUID(),token:crypto.randomUUID(),createdAt:now,expiresAt:now+TTL,
   sourceOrigin:new URL(page).origin,sourcePage:page,sourceTabId:input.sourceTabId,sourceDocumentId:input.sourceDocumentId,
   imageUrl:image,imageHost:new URL(image).hostname,width:input.width,height:input.height,
+  ...(input.byteObservation===undefined?{}:{byteObservation:{...input.byteObservation}}),
   ...(input.provenance===undefined?{}:{provenance:{...input.provenance}}),
   ...(input.detailCandidateUrl===undefined?{}:{detailCandidateUrl:input.detailCandidateUrl}),
   ...(input.cardStructure===undefined?{}:{cardStructure:cloneCardStructure(input.cardStructure)}),
@@ -166,6 +171,7 @@ function make(input,now=Date.now()){
   verification:'UNVERIFIED',license:'UNKNOWN',originalVerified:false,status:'pending-handoff'};
 }
 function validPending(x,now=Date.now()){
+ if(x?.byteObservation!==undefined&&!validByteObservation(x.byteObservation))return false;
  try{
   const keys='candidateId,createdAt,expiresAt,imageHost,imageUrl,height,license,originalVerified,schema,sourceDocumentId,sourceOrigin,sourcePage,sourceTabId,status,token,verification,width';
   if(!x||!recordKeys(x,keys)||!validProvenance(x)||!validDetail(x)||!validCardStructure(x.cardStructure)||!validManualContext(x.manualContext,x.createdAt)||x.schema!==1||!uuid(x.candidateId)||!uuid(x.token)||
@@ -212,7 +218,7 @@ function cloneCardStructure(value){
 }
 function sameEvidence(a,b){
  const keys=['candidateId','createdAt','sourceOrigin','sourcePage','sourceTabId','sourceDocumentId','imageUrl','imageHost','width','height','detailCandidateUrl'];
- return keys.every(k=>a[k]===b[k])&&sameCardStructure(a.cardStructure,b.cardStructure)&&
+ return keys.every(k=>a[k]===b[k])&&JSON.stringify(a.byteObservation)===JSON.stringify(b.byteObservation)&&sameCardStructure(a.cardStructure,b.cardStructure)&&
   ((a.provenance===undefined&&b.provenance===undefined)||
    (a.provenance!==undefined&&b.provenance!==undefined&&
     Object.keys(a.provenance).length===Object.keys(b.provenance).length&&

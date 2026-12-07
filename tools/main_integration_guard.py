@@ -213,7 +213,7 @@ AUTHORIZED = {
     },
     'visual-v4/image-candidate-handoff.js': {
         'before': ('100644', 'dfe380aad04d44bbecc80d3b43d7b11ecc341ab0'),
-        'after': ('100644', 'c99c6b13342c98a83e9d0f523bee4bb337dc384d'),
+        'after': ('100644', '1ab08d3e364f18a6c9e56160e415dbee71eb7508'),
         'test': 'tests/main-v4-candidate-gallery-receipt-joint.cjs',
         'test_blob': ('100644', '8ca245493310fc66b9dbe2007da3325350194615'),
     },
@@ -411,7 +411,7 @@ AUTHORIZED = {
     },
     'resource/learner.js': {
         'before': ('100644', 'd7ab9d45e5d5b8d07d9a2a55afcff8dab2746ba8'),
-        'after': ('100644', 'e75bb4468716dbdc14823f65c71cc62cfd5a8290'),
+        'after': ('100644', '1e3115714fada275e7ddf5f71fb47cbe04b88740'),
         'test': 'tests/main-v4-learner-navigation.cjs',
         'test_blob': ('100644', '95e00534daa97a959e8a87004ab5d3826fb85747'),
     },
@@ -615,7 +615,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '60996c654fcc7a128184a00a8fbe1a6fad4cdbac'),
+        'after': ('100644', '92bc3ed80d3e555be44f6551143f7c28e62c3627'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },

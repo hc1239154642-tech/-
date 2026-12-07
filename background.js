@@ -1172,6 +1172,7 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{o
  if(flow.continuation){
   const policy=flow.continuation,seen=new Set([entry]),unique=new Set(cards.map(x=>x.sourcePage));
   let pageUrl=entry,documentId=receipt.documentId;
+  try{
   for(let page=1;page<policy.maxPages;page++){
    if(!await check())throw Error('TASK_CHANGED');
    const next=await ResourceCollector.executeBound(chrome,tabId,pageUrl,(selector)=>{
@@ -1194,6 +1195,15 @@ async function collectLearnedUploadCards(tabId,engine,entry,receipt,isCurrent,{o
    for(const row of secondPage.result){if(!safe(row?.url)||!safeCover(row.cover)||typeof row.title!=='string'||!row.title.trim()||stable.get(row.url)!==JSON.stringify(row)||unique.has(row.url))continue;unique.add(row.url);cards.push({url:row.cover,title:row.title.slice(0,512),sourcePage:row.url,sourceEngine:engine.name,sourceEngines:[engine.name],width:0,height:0,originalVerified:false});}
    if(!await check())throw Error('TASK_CHANGED');
    onPageBound({entry:pageUrl,documentId});
+  }
+  }catch(cause){
+   const error=Error('LEARNED_PAGINATION_INTERRUPTED',{cause});
+   error.code='LEARNED_PAGINATION_INTERRUPTED';
+   // Preserve verified earlier pages for diagnosis, never retry a navigation
+   // whose completion is uncertain or certify it against the old document.
+   error.partialCards=structuredClone(cards);
+   error.lastPage={entry:pageUrl,documentId};
+   throw error;
   }
  }
  return cards;
