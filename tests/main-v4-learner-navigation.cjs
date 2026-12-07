@@ -85,3 +85,19 @@ A.match(s,/version:pack\.version===8\?8:pack\.actionTrace\?7:6/);
 A.match(s,/workflowStageReason-/);
 A.match(html,/id="workflowStepList"/);
 console.log('PASS 8 reviewed draft identity and V8 preservation contracts');
+
+{
+ const start=s.indexOf('function workflowExpectedRevision('),end=s.indexOf('function clearWorkflowReview(',start);
+ const promo=new Function(s.slice(start,end)+'\nreturn {workflowExpectedRevision,workflowPromotionCurrent};')();
+ const rev={rev:7,sha256:'a'.repeat(64)},site='https://design.example',base={site,mode:'image',token:rev};
+ A.equal(promo.workflowExpectedRevision(base,site,'image'),rev);
+ A.equal(promo.workflowExpectedRevision(base,site,'keyword'),null);
+ A.equal(promo.workflowExpectedRevision(base,'https://other.example','image'),null);
+ A.equal(promo.workflowExpectedRevision(null,site,'image'),null);
+ const snap={site,doc:'doc-7',key:'trial-7',text:'{"draft":7}'},live={...snap,ready:true};
+ A.equal(promo.workflowPromotionCurrent(snap,live),true);
+ for(const change of [{site:'https://other.example'},{doc:'doc-8'},{key:'trial-8'},{text:'{"draft":8}'},{ready:false}])A.equal(promo.workflowPromotionCurrent(snap,{...live,...change}),false);
+ A.match(s,/workflowBase=\{site:workflowSite,mode:'image',token:saved\.token\}/);
+ A.match(s,/saveWorkflowRevision\(chrome\.storage\.local,navigator\.locks,workflowText,expectedWorkflowRevision,workflowSite,promotionCurrent\)/);
+ console.log('PASS V8 promotion scope: 10 identity assertions and token readback contracts');
+}

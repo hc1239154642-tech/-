@@ -137,6 +137,13 @@ const workflowNames={entry:'搜索入口',popup:'弹窗/展开',submit:'提交�
 function workflowReviewIdentity(site,text){return typeof site==='string'&&site&&typeof text==='string'&&text.trim()?JSON.stringify([site,text]):null;}
 function workflowReviewMatches(identity,site,text){return identity!==null&&identity===workflowReviewIdentity(site,text);}
 let displayedWorkflowIdentity=null;
+// The editor's scoped base is not itself the journal's revision token.
+function workflowExpectedRevision(base,site,mode){
+ return base?.site===site&&base.mode===mode?base.token:null;
+}
+function workflowPromotionCurrent(snapshot,state){
+ return !!snapshot&&state.site===snapshot.site&&state.doc===snapshot.doc&&state.key===snapshot.key&&state.text===snapshot.text&&state.ready===true;
+}
 function clearWorkflowReview(){
  displayedWorkflowIdentity=null;
  $('workflowStageReviewControls')?.replaceChildren();
@@ -466,7 +473,7 @@ if($('loadWorkflowRevision'))$('loadWorkflowRevision').onclick=()=>run(async()=>
 });
 if($('saveWorkflowRevision'))$('saveWorkflowRevision').onclick=()=>run(async()=>{
  assertManualCandidateAutomationAllowed('保存自动工作流修订');
- const review=currentWorkflow(),site=review.pack.site,mode=review.pack.mode,text=$('workflowJson').value,base=workflowBase?.site===site&&workflowBase.mode===mode?workflowBase.token:null;if(!confirm('将当前 JSON 草稿另存为本站新修订？不保存实时控件、上传状态或执行许可。'))return;
+ const review=currentWorkflow(),site=review.pack.site,mode=review.pack.mode,text=$('workflowJson').value,base=workflowExpectedRevision(workflowBase,site,mode);if(!confirm('将当前 JSON 草稿另存为本站新修订？不保存实时控件、上传状态或执行许可。'))return;
  const r=await ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,text,base,site,async()=>target?.origin===site&&$('workflowJson').value===text);workflowBase={site,mode,token:r.token};await refreshWorkflowHistory();$('workflowHistory').value=String(r.rev);$('workflowRevisionStatus').textContent=(r.status==='saved'?'已保存并回读 ':'未变化 ' )+'r'+r.rev+'；仅草稿，不自动部署。';say('持久化修订已确认。');
 });
 $('pagePredecessor').onchange=()=>{if($('workflowProbeStatus'))$('workflowProbeStatus').textContent='';if(!$('pagePredecessor').value)$('pageTransition').value='start';else if($('pageTransition').value==='start')$('pageTransition').value='manual-navigation';};
@@ -508,23 +515,34 @@ $('registerUpload').onclick=()=>run(async()=>{
  const name=$('uploadEngineName').value.trim(),url=uploadObservation?.entryUrl||target.url,selector=$('uploadSelector').value.trim(),boundDoc=doc,key=uploadTrialKey(),uploadFlow=currentUploadFlow(),association=uploadAssociation(),samples=uploadTrials.filter(t=>t.key===key).slice(-2).map(t=>t.sample),engineId='custom-'+crypto.randomUUID(),uploadRule=await jingsouBuildLearnedUploadRule({site:new URL(url).origin,triggerSelector:association.triggerSelector,inputSelector:selector,samples});
  if(!name||name.length>100)throw Error('请输入自定义搜图网站名称');
  const workflowCandidate=$('workflowJson')?.value.trim()?currentWorkflow():null,bindWorkflow=workflowCandidate?.pack.mode==='image'&&workflowCandidate.pack.version>=7;
+ const workflowSite=new URL(url).origin,promotion={site:workflowSite,doc:boundDoc,key,text:$('workflowJson')?.value||''};
+ const promotionCurrent=()=>workflowPromotionCurrent(promotion,{site:target?.origin,doc,key:uploadTrialKey(),text:$('workflowJson')?.value||'',ready:promotionReady()});
+ const expectedWorkflowRevision=workflowExpectedRevision(workflowBase,workflowSite,'image');
  if(bindWorkflow&&!uploadFlow?.resultRule)throw Error('要绑定八步图片行为链，必须先完成正式结果采集规则与上传流程');
  if(bindWorkflow&&JSON.stringify(ResourceCollector.rule(uploadFlow.resultRule))!==JSON.stringify(ResourceCollector.rule(workflowCandidate.pack.rule)))throw Error('八步行为链的采集规则与上传执行器结果规则不一致，请先统一规则');
  if(!confirm('将 '+url+' 的已观察控件加入现有自定义搜图列表？仅在主动选择该引擎时使用。若当前已有 V7 图片行为链，将先升级为绑定上传规则的 V8 修订。'))return;
  await ResourceAdaptive.withCandidateReview(chrome.storage.local,navigator.locks,url,rule(),async()=>{
-  let workflowSource=null;
+  let workflowSource=null,workflowText=null;
+  if(!promotionCurrent())throw Error('登记前目标、上传试验或草稿已变化');
   if(bindWorkflow){
    const uploadRuleRef={engineId,ruleId:uploadRule.ruleId,revision:uploadRule.revision,sha256:uploadRule.sha256},bound=ResourceAdaptive.workflowDraft({...workflowCandidate.pack,version:8,formReplay:null,uploadRuleRef});
    if(!bound.imageExecutionCandidate)throw Error('八步图片行为链尚有阻断：'+bound.reasons.join('；'));
-   const saved=await ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,JSON.stringify(bound.pack),workflowBase,new URL(url).origin);
-   workflowSource=saved.token;workflowBase=saved.token;$('workflowJson').value=JSON.stringify(bound.pack,null,2);showWorkflow(bound);
+   workflowText=JSON.stringify(bound.pack,null,2);
+   const saved=await ResourceAdaptive.saveWorkflowRevision(chrome.storage.local,navigator.locks,workflowText,expectedWorkflowRevision,workflowSite,promotionCurrent);
+   if(!promotionCurrent())throw Error('草稿修订已保存，但现场已变化；未登记引擎，请重新读取修订并核验');
+   workflowSource=saved.token;workflowBase={site:workflowSite,mode:'image',token:saved.token};
+   $('workflowJson').value=workflowText;promotion.text=workflowText;showWorkflow(bound);
   }
   return jingsouRegisterLearnedUpload(chrome.storage.local,navigator.locks,{name,url,selector,id:engineId,uploadRule,...(workflowSource?{workflowSource}:{}),...(uploadFlow?{uploadFlow}:{}),verify:async()=>{
-   if(!promotionReady()||uploadTrialKey()!==key||doc!==boundDoc)return false;
+   if(!promotionCurrent())return false;
+   if(workflowSource)await ResourceAdaptive.workflowExecutionFence(chrome.storage.local,workflowText,workflowSource);
    if(uploadFlow?.resultRule.coverOrigins&&!await chrome.permissions.contains({origins:uploadFlow.resultRule.coverOrigins.map(o=>o+'/*')}))return false;
    const rows=await read(ResourceCollector.extract,[target.url,uploadFlow?.resultRule||rule()],uploadFlow?.resultRule.coverOrigins||[]),covers=new Map(uploadObservation.stableCovers||[]);
    if(doc!==boundDoc||!Array.isArray(rows)||rows.length>200||new Set(rows.filter(x=>!uploadFlow?.resultRule.cover||covers.get(x.url)===x.cover).map(x=>x.url).filter(x=>uploadFlow?uploadObservation.stableUrls?.includes(x):!uploadObservation.before.has(x))).size<2)return false;
-   await read(()=>location.href,[],uploadFlow?.resultRule.coverOrigins||[]);return doc===boundDoc;
+   await read(()=>location.href,[],uploadFlow?.resultRule.coverOrigins||[]);
+   if(!promotionCurrent())return false;
+   if(workflowSource)await ResourceAdaptive.workflowExecutionFence(chrome.storage.local,workflowText,workflowSource);
+   return promotionCurrent();
   }});
  });
  $('uploadStatus').textContent=bindWorkflow?'已登记并绑定 V8 八步图片行为链与当前上传规则；正式运行仍逐次核验规则身份、回执和页面状态。':'已登记为兼容旧版上传规则；尚未绑定 V8 八步行为链，仍需继续完成统一学习交接。';
