@@ -11,7 +11,16 @@ def suite(where):
         start=time.monotonic()
         digest=hashlib.sha256(p.read_bytes()).hexdigest()
         try:
-            x=subprocess.run(['node',str(p.relative_to(where))],cwd=where,capture_output=True,text=True,timeout=90 if p.name=='history-integration-boundary.cjs' else 25,errors='replace')
+            command=['node',str(p.relative_to(where))]
+            fixture=os.environ.get('IMU_SOURCE')
+            if fixture and '/mnt/data/Image Max URL.js' in p.read_text():
+                exact=Path(fixture).resolve()
+                if hashlib.sha256(exact.read_bytes()).hexdigest()!='b520b9e4304c6f126419800233cf47dcd1e23e565bd01f23bc80d0ab104ebf2c':
+                    raise ValueError('IMU fixture identity mismatch')
+                # Relocate only the immutable fixture path; preserve assertions.
+                script="const fs=require('fs'),M=require('module'),p=require('path'),f=p.resolve(process.argv[1]);const m=new M(f,module);m.filename=f;m.paths=M._nodeModulePaths(p.dirname(f));m._compile(fs.readFileSync(f,'utf8').replaceAll('/mnt/data/Image Max URL.js',process.env.IMU_SOURCE),f);"
+                command=['node','-e',script,str(p.relative_to(where))]
+            x=subprocess.run(command,cwd=where,capture_output=True,text=True,timeout=90 if p.name=='history-integration-boundary.cjs' else 25,errors='replace')
             return {'file':p.name,'sha256':digest,'code':x.returncode,'seconds':round(time.monotonic()-start,2),'output':(x.stdout+'\n'+x.stderr)[-7000:]}
         except subprocess.TimeoutExpired:
             return {'file':p.name,'sha256':digest,'code':124,'seconds':round(time.monotonic()-start,2),'output':'TIMEOUT'}
