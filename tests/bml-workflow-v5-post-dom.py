@@ -135,7 +135,8 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),Fixture) a
  page_two=read_results(next_url)
  evidence=page.evaluate('([a,b,x,y])=>ResourceCollector.verifyExtraction([a,b],[x,y])',[dest,next_url,page_one,page_two])
  ck(evidence==[{'count':2},{'count':2}] and {x['url'] for x in page_one}.isdisjoint(x['url'] for x in page_two),'native result pages produce distinct real extraction samples')
- for script in ['gallery-quality.js','resource/scoped-learning.js']:
+ # Mirror the production identity dependency before quality on every new document.
+ for script in ['resource/identity.js','gallery-quality.js','resource/scoped-learning.js']:
   page.add_script_tag(content=(root/script).read_text())
  verify_receipt=lambda:page.evaluate('''async()=>{
   const id=ResourceCollector.readSearchOperationId(location.href,'main[data-operation-id]');
@@ -147,7 +148,7 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),Fixture) a
  state['wrong_receipt']=True
  ck(verify_receipt()['state']=='contract-not-matched','real public HTTPS receipt for another operation does not match')
  page.goto(page_two[0]['url'])
- for script in ['resource/collector.js','gallery-quality.js','visual-score.js','gallery-pixels-v3.js','gallery-hd-rules.js','gallery-hd-background.js','resource/scoped-learning.js']:
+ for script in ['resource/collector.js','resource/identity.js','gallery-quality.js','gallery-hd-rules.js','gallery-pixels-v3.js','visual-score.js','gallery-hd-background.js','resource/scoped-learning.js']:
   page.add_script_tag(content=(root/script).read_text())
  verify_image=lambda:page.evaluate('''async()=>{
   const source=location.href,first=ResourceCollector.inspectPublisherImageDeclaration(source);

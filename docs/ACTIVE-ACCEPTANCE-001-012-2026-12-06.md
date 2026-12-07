@@ -824,3 +824,10 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 基线 `2aa0f92b31ac75f8fd24df783d7c924397cc5243`。已确认现有 collectExistingEngineResultsLocked 仅允许内置 reverse/keyword，不能把自定义学习引擎直接交给通用猜测解析。此轮只修复一次性上传已获稳定凭证后、正式双读遇到执行异常的当前任务恢复，不声称跨重启/任意新标签恢复。
 - 实际源码旧版故障注入复现：第一次结果读取异常直接放弃。新 background.js 在只读执行中断时、同一任务/修订/授权仍有效且明确排除文档/任务变化错误后，额外独立绑定原 documentId 与 URL，丢弃半套读取结果，从头双读一次；最多一次恢复、不再上传、不重开网页、不绕过稳定覆盖证据。不符合权限、修订、来源文档或结果回执的情况保持失败/人工核对。恢复成功的图库状态记录 readRecovery=same-document-double-read，仍为预览、非原图。
 - 提取实际生产函数 12/12 模拟边界通过，首次/二次读取中断、持续中断、上下文变化、损坏回执、权限/修订变化、恢复时文档/URL变化及内容漂移；全量现有 CJS 追加 6 个实际 live handler 故障用例，断言只上传一次、只开一个标签、无错误图库写入。精确 Blob pins 更新。完整 CI 及真实站点仍待验收，图片分页与原图链、跨重启恢复仍 OPEN。
+
+
+## 2026-12-07｜同一集中批次：原生 HTTPS 回归夹具加载链
+
+- 精确起点 `94a4ea36c6d251c8bbd1dec606a0cc591c29a949`，Run [47725819746](https://github.com/hc1239154642-tech/-/actions/runs/47725819746)，Job 146323835912。源码保护、完整 CJS、原 DOM、离线 Chromium 与下载检查通过；八阶段 preflight 10/10、trial 15/15、formal GET 43/43、formal POST+分页 8 组、POST 边界 102/102 通过。唯一八阶段子任务失败 post-native-https：`tests/bml-workflow-v5-post-dom.py:146`，`ReferenceError: JingSouGalleryQuality is not defined`。最终 I01–I12 仍失败，TEST build 跳过。
+- 根因：`gallery-quality.js` 强制依赖 `JingSouIdentity`，正式 background.js 在其前加载 `resource/identity.js`，原生 HTTPS 测试的结果文档与详情文档两处脚本清单均漏载 identity。修复两处夹具并对齐相关生产脚本加载顺序，保留原有网络、双读、字节变化、POST 次数和来源证据断言；不改产品运行时代码，不降低任何门禁。同步两个精确 guard pin。
+- 预检 Skill V1.9.3，复用 ANTI-START-07/11/17、ANTI-FAIL-13/15；本次仅对照实际 CI 日志与生产加载链，容器 GitHub DNS 不可达，未运行完整原生 HTTPS；修复后须以新 HEAD CI 验证。图片分页、原图链、跨文档/重启恢复、真实站点、Windows Chrome、三轮审查和最终准入均未核销。NEW_ANTI_PATTERN=NONE。

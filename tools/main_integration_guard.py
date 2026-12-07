@@ -15,9 +15,9 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 AUTHORIZED = {
     'tests/bml-workflow-v5-post-dom.py': {
         'before': ('100644', '9d9e6e7b215629f4424fe99a879c4f96887524bd'),
-        'after': ('100644', '3e4c68b814456175041fe324802e1f07fff87bb6'),
+        'after': ('100644', 'c5652d013f4383f88b5e02e967bcee841a755ce0'),
         'test': 'tests/bml-workflow-v5-post-dom.py',
-        'test_blob': ('100644', '3e4c68b814456175041fe324802e1f07fff87bb6'),
+        'test_blob': ('100644', 'c5652d013f4383f88b5e02e967bcee841a755ce0'),
     },
     'tests/bml-workflow-v5-post-boundary-dom.py': {
         'before': ('100644', '3a1c47e614e711597a62a8969a430f92ef86fe63'),
