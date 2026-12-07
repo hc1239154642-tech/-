@@ -5,7 +5,7 @@
 - main 当前已合并 PR #101，唯一实机反馈起点 `c96974d8703c285e40ed97ff960b95d31dddfc03`，Tree `cd228fe759b6c8c98d25486a9fd09f681782e1d6`。
 - 已交付 TEST-ONLY ZIP SHA256 `c12b11ab25ab142111f59898d9a60db3c97db9e891570dfe0b4f9c1bf8b5cf71`；此 ZIP 仅为本次用户实机反馈基线，不冒充新整改源码。
 - 同一大型整改批次权威开发分支：`fix/v4-host-feedback-20261207` → main，实时查询 HEAD/PR/Actions。当前 HOST-001—004 及子项开发状态见活动验收台账第 0 节，七界面契约见本文件引用台账的 HOST-001—004 节；以下旧 PR #100 各节点全部仅为历史证据。
-- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；最近完整开发回归检查点 `f9dc43bf`；`ca17874d74ef00fae4004a19006c53eafbe49df6` [Run47774996193](https://github.com/hc1239154642-tech/-/actions/runs/47774996193) Step9 已恢复，Step4 未授权历史测试Blob变更已精确补入guard，完整新HEAD待复验。活动台账第0节含下一轮统一HOST-TEST操作清单（现场均未测）；正式发布门禁不变。
+- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；`ca17874d` [Run47774996193](https://github.com/hc1239154642-tech/-/actions/runs/47774996193) Steps5–22、24 success；Step4仅历史测试文件身份授权缺失、Step23跳过、Step25准入失败；`5949affcb91c4cb60da2be03b8a6c197cd7c7c39` 已补精确guard及实机清单，精确新HEAD完整CI待验。七界面与22项开发任务独立统计。
 - Windows 与真实站点、独立审查及正式发布仍未通过。无中间安装包，不提前合并。
 
 
