@@ -4,11 +4,12 @@
 
 - main 当前已合并 PR #101，唯一实机反馈起点 `c96974d8703c285e40ed97ff960b95d31dddfc03`，Tree `cd228fe759b6c8c98d25486a9fd09f681782e1d6`。
 - 已交付 TEST-ONLY ZIP SHA256 `c12b11ab25ab142111f59898d9a60db3c97db9e891570dfe0b4f9c1bf8b5cf71`；此 ZIP 仅为本次用户实机反馈基线，不冒充新整改源码。
-- 同一大型整改批次权威开发分支：`fix/v4-host-feedback-20261207` → main，实时查询 HEAD/PR/Actions。当前 HOST-001—004 与七界面契约见活动验收台账末尾；以下旧 PR #100 各节点全部仅为历史证据。
+- 同一大型整改批次权威开发分支：`fix/v4-host-feedback-20261207` → main，实时查询 HEAD/PR/Actions。当前 HOST-001—004 及子项开发状态见活动验收台账第 0 节，七界面契约见本文件引用台账的 HOST-001—004 节；以下旧 PR #100 各节点全部仅为历史证据。
+- 当前活动 PR [#102](https://github.com/hc1239154642-tech/-/pull/102)；上一代码检查点 `1fba3dfa`，Run 47741270969 skipped（旧 workflow 分支限制），本次已修正 workflow 条件；新 HEAD 和实际结果必须实时查验。动态 BUG 表逐项更新，不重复开发已有成果。
 - Windows 与真实站点、独立审查及正式发布仍未通过。无中间安装包，不提前合并。
 
 
-## 最新实时检查点（2026-12-06）
+## 历史检查点（2026-12-06；不可当作当前任务状态）
 
 - PR #100：`integration/v4-convergence` → `main`，当前 HEAD `2b3a8cc8d920fedcd23ea39d3579e827e9745470`，Draft / TEST-ONLY。
 - 最新完整 Run [47665554225](https://github.com/hc1239154642-tech/-/actions/runs/47665554225)：CJS 321/321、Python DOM 19/19，源码、离线浏览器、下载验证及 TEST 构建步骤通过；最终 I01–I12 准入仍 FAILURE。
@@ -19,7 +20,7 @@
 **核验日期：** 2026-12-06  
 **用途：** 当前动态产品基线快照；唯一会话入口为 docs/JingSou_会话启动与开发执行规则.md。每次新会话先读取唯一会话入口，再读取本文件、开发流程、活动验收台账与准入账本，并执行本次相关的未完成事项；不是只读不做。
 
-## 1. 当前 Git 身份
+## 1. 历史 Git 身份（PR #100）
 
 - 仓库：`hc1239154642-tech/-`
 - 当前 PR：[#100](https://github.com/hc1239154642-tech/-/pull/100)，标题为 V4.0.0.28 TEST-ONLY 主分支集成。
@@ -28,7 +29,7 @@
 - 最近一次代码/测试修复提交：`bbef46effb50ff1e83b97a4a9db6ccc0509d9318`（修复 gallery DOM 测试夹具，并同步更新精确 Blob pin）。
 - 活动验收台账持续更新；每次会话以当前 PR 分支上的文件 Blob、最新提交与实际 Actions 为准，不以本文件静态记录的历史 SHA 代替实时核验。
 - 初始台账提交 `51483f` 时 Tree：`712c27e52250e4b20d6f27b292236f4e5347b826`；Tree 项数 1,162；Manifest：MV3，版本 `4.0.0.28`，204 个运行文件。后续文档提交改变 Tree/HEAD 时，仍以实时查询为准。
-- **本文件更新本身也会形成新的文档提交；当前 PR HEAD 不静态写死。每次新会话必须实时查询 PR #100 的 head SHA、base SHA、分支和最新 Actions。**
+- **本文件更新本身也会形成新的文档提交；当前 PR HEAD 不静态写死。每次新会话必须实时查询当前活动 PR 的 head SHA、base SHA、分支和最新 Actions。**
 - 原 V4 源码 756/756 个原始 blob 与 mode 保全；旧 main-only CI/dist 历史通过归档引用保留。未获准合并、发布或清理历史 refs。
 
 ## 2. 最新精确 Actions 证据

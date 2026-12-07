@@ -98,3 +98,18 @@ async function exerciseAggregatePreview(src){
  console.log('PASS aggregate favorite storage schema rejects duplicate, unsafe and invalid records');
 }
 exerciseAggregatePreview(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8')).catch(e=>{console.error(e);process.exitCode=1});
+
+function exerciseHistoryTaskProjection(src){
+ const A=require('node:assert/strict'),ResourceCatalog=require('../resource/catalog.js');
+ const a=src.indexOf('function historyTaskProjection('),b=src.indexOf('function renderHistoryTaskRows(',a);
+ A.ok(a>=0&&b>a);
+ const api=new Function('ResourceCatalog',src.slice(a,b)+'\nreturn {historyTaskProjection,historyTaskFilter};')(ResourceCatalog);
+ const snapshot={query:'garden',createdAt:'2026-12-01T00:00:00Z',requested:1,batches:[{siteId:'a',site:'Example',items:[{url:'https://example.com/a',title:'A',type:'image',identifier:'',cover:null}]}],errors:[]};
+ const row={id:'archive-a',query:snapshot.query,createdAt:snapshot.createdAt,count:1,snapshot};
+ const rows=api.historyTaskProjection([row]);A.equal(rows.length,1);
+ for(const bad of [[row,row],[{...row,count:2}],[{...row,query:'other'}],[{...row,id:'<bad>'}],[{...row,snapshot:{...snapshot,batches:[]}}]])A.throws(()=>api.historyTaskProjection(bad));
+ const now=Date.parse('2026-12-07T00:00:00Z');
+ A.equal(api.historyTaskFilter(rows,'example','7',now).length,1);A.equal(api.historyTaskFilter(rows,'missing','all',now).length,0);A.equal(api.historyTaskFilter(rows,'garden','7',now+86400000*2).length,0);A.throws(()=>api.historyTaskFilter(rows,'','invalid',now));
+ console.log('PASS history task projection: stable snapshot, five rejects, keyword and date filters');
+}
+exerciseHistoryTaskProjection(fs.readFileSync(path.join(__dirname,'..','resource/hub.js'),'utf8'));

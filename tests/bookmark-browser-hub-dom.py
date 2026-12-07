@@ -98,6 +98,18 @@ with sync_playwright() as p:
  ck(page.locator('#favoriteCards article').count()==1 and 'Image B' in page.locator('#favoriteCards').inner_text(),'favorite reappears in independent library')
  page.evaluate("beginAggregate({searchTaskId:'new-task',query:'new',targets:[{id:'a',title:'A',searchMode:'google-site'}]})")
  ck(page.locator('#aggregateCards article').count()==0 and page.evaluate('fixture.resourceHubAlphaV1FavoritesV1.length===1'),'new task starts empty and preserves favorites')
+ # Read a real normalized historical snapshot through the audited reader; do not create a new search.
+ page.evaluate("""()=>{const snapshot={query:'archived garden',createdAt:'2026-12-07T00:00:00Z',requested:1,errors:[],batches:[{siteId:'a',site:'A',items:[{url:'https://a.example/archived',title:'Archived A',type:'other',identifier:'',cover:null}]}]};window.historyFixture={id:'archive-a',query:snapshot.query,createdAt:snapshot.createdAt,count:1,snapshot};ResourceHistory.auditedRead=async()=>({tasks:[structuredClone(historyFixture)],count:1});}""")
+ page.locator('[data-workspace-tab="history"]').click()
+ page.wait_for_function('document.querySelectorAll("#historyTaskRows article").length===1')
+ ck('archived garden' in page.locator('#historyTaskRows').inner_text(),'history task list uses audited snapshot')
+ page.locator('#historyTaskQuery').fill('not-present')
+ ck(page.locator('#historyTaskRows article').count()==0,'history keyword filter hides nonmatching task')
+ page.locator('#historyTaskQuery').fill('')
+ page.locator('#historyTaskRows button').click()
+ page.wait_for_function('document.body.dataset.workspaceTab==="results"')
+ ck(page.locator('#aggregateCards article').count()==1 and 'Archived A' in page.locator('#aggregateCards').inner_text() and '只读回看' in page.locator('#aggregateStatus').inner_text(),'archived snapshot opens read-only in same result panel')
+ ck(page.evaluate('fixture.resourceHubAlphaV1.collection===null&&fixture.resourceHubAlphaV1FavoritesV1.length===1'),'history reopen preserves original resource and favorite storage')
  # Execute the production Google DOM extractor against an offline public-result fixture.
  google=b.new_page()
  google.route('**/*',lambda route:route.fulfill(status=200,content_type='text/html',body='<div id="search"><a href="https://a.example/book.pdf"><h3>Book A</h3></a><a href="https://evil.example/b"><h3>Foreign</h3></a><div data-text-ad="1"><a href="https://a.example/ad"><h3>Advertisement</h3></a></div><a href="https://a.example/book.pdf"><h3>Duplicate</h3></a><a href="/url?q=https%3A%2F%2Fa.example%2Fsecond"><h3>Second</h3></a></div>'))
