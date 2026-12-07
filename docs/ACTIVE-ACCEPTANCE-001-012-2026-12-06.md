@@ -802,3 +802,11 @@ I01–I12 当前均未达到最终 PASS，review_evidence 为空。真实网站�
 - 真实 Run [47680745420](https://github.com/hc1239154642-tech/-/actions/runs/47680745420)，HEAD `b001e6fa8bc5b1485aa346773667f3c19ea5da5a`：GET 已通过保存规则的展开、提交、结果验证、滚动、两图采集与保存，失败位于 `entry-recover` 后的旧 `imageReads===4` 断言。原故障注入发生在第二次结果读取而非暂存后；`recoverFormalCollection` 复用原文档、重新核验业务回执与采集，并对两图执行首次双读和暂存前双读。已修正为验证失败时零图片读取、无持久化批次；恢复时 8 次图像读取、4 次回执读取、原搜索提交/展开计数不变、三项结果与两条来源证据精确绑定。此前 fully-staged `resumeTask` 零重新读取断言保留，不混淆两类恢复。
 - 将八阶段 CI 的 preflight、trial、formal GET、formal POST+pagination 分别运行并输出 BML_RESULT/exit，所有失败仍使该 Step 失败；不再因 GET 先失败而跳过 POST。原有 CJS、17 组 DOM、离线 Chromium、构建、语义及真实宿主门禁保持。同步更新正式测试和 workflow 的精确 guard pins，不修改产品运行源码。
 - 本地容器有 Chromium/Playwright，但 GitHub DNS 不可达，无法通过 git clone 取得完整源码运行；此次由远端 CI 执行，未冒充本地或实机验收。防重复低效：复用 Skill V1.9.3 ANTI-START-11/17、ANTI-FAIL-13/15/16；同类断言一批核对，独立失败不阻塞另一路测试。I01–I12 的实际审查证据仍为空，不放行合并。
+
+
+## 2026-12-07｜图片学习规则修订门禁贯通正式采集及图库交接
+
+- 精确基线 `355475b6d1a64bd11803af80a02daa50082737c7`，CI [47723522982](https://github.com/hc1239154642-tech/-/actions/runs/47723522982) 已结束：预检 10/10，试运行 15/15，正式 GET 43/43 全通过；POST+数字分页独立执行，失败位于 save(pack)，现行 V5 明确禁止 POST 与数字分页组合，非 GET 回归失败。不得仅删除限制。最终语义和实机仍未通过。
+- 预检 Skill V1.9.3 `a9d41c393dec6c6c30688ec06d218a9cb524eb0d`，ANTI-START-07/11/17、ANTI-FAIL-13/15/16。发现 `openCustomReverseSearches` 上传结束后，`collectLearnedUploadCards` 及 `runLiveSearch` 仅查任务/引擎快照，未继续检查工作流 journal 修订。旧源码提取故障注入：第二次读取期间修订失效仍交接两张预览。
+- 修改 background.js：复用 `readCurrentLearnedUploadRule`（包含 V8 imageWorkflowExecutionFence），当前身份门禁贯穿两次读取及图库交接，接收端在绑定文档/权限复核前后拒绝修订变化；回调只在当前内存中使用，不持久化，不扩大权限，不重新上传，保留旧规则及非原图标记。
+- 实际抽取的生产函数/接收代码执行 11/11 正反路径（模拟 Chrome API，固定 HTTPS URL 替身，仅测修订身份链非 URL 校验）。原有全量 CJS `wf-learned-upload-gallery.cjs` 增加 4 项真实运行入口断言，更新精确 guard。完整 CJS/CI/真实宿主未运行；图片自动分页/原图/复杂恢复仍未完成，不核销 I07/I09/I10。NEW_ANTI_PATTERN=NONE（复用 ANTI-START-07）。

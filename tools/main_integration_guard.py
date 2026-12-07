@@ -595,9 +595,15 @@ AUTHORIZED = {
         'test': 'tests/main-v4-upload-collection-lifecycle.cjs',
         'test_blob': ('100644', '55285b12ac84b0cf69402d6194c1b1f817eda3f2'),
     },
+    'tests/wf-learned-upload-gallery.cjs': {
+        'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),
+        'after': ('100644', 'e7d077631851198b77417551510c1a9915e2b5a7'),
+        'test': 'tests/wf-learned-upload-gallery.cjs',
+        'test_blob': ('100644', 'e7d077631851198b77417551510c1a9915e2b5a7'),
+    },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '813f28aa57d085aac54e997f767d2518cbf9abd0'),
+        'after': ('100644', '617283ed8e75f055bb9691ae802cf060c915cd36'),
         'test': 'tests/main-v4-pinterest-continuation-performance.cjs',
         'test_blob': ('100644', '27a604e358b02d1955901fdd4d4fcd479c5c33f8'),
     },

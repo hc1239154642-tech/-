@@ -1184,7 +1184,15 @@ async function openCustomReverseSearches(engineIds, value, groupKey = "", groupT
         uploadReceipt=await runGuardedUpload(tab.id,engine,entry,
           async actualEntry=>{try{return await fillCustomReverseUpload(tab.id,definition.uploadRule?engine:definition,searchValue,actualEntry,{documentId:boundDoc,isCurrent});}catch(e){if(e.code=== "PRE_HANDOFF_CONTROL_NOT_FOUND")boundDoc=e.documentId;throw e;}},isCurrent,
           fn=>fn(),{resolveEntry:false});
-        if(options.onResult&&definition.uploadFlow){const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,isCurrent);if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");report={cards,documentId:uploadReceipt.documentId,entry:uploadReceipt.resultUrl||entry};}
+        if(options.onResult&&definition.uploadFlow){
+          // Registry snapshots alone do not detect a newer, undeployed workflow revision.
+          const accepted=engine.uploadRule?await readCurrentLearnedUploadRule(engine,entry):null;
+          const resultCurrent=async()=>await isCurrent()===true&&(!accepted||await accepted.isRuleCurrent()===true)&&await isCurrent()===true;
+          if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+          const cards=await collectLearnedUploadCards(tab.id,engine,entry,uploadReceipt,resultCurrent);
+          if(!await resultCurrent())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+          report={cards,documentId:uploadReceipt.documentId,entry:uploadReceipt.resultUrl||entry,isCurrent:resultCurrent};
+        }
       }
       if(!await isCurrent())throw Error("SEARCH_TASK_CHANGED");
       status=definition.mode === "assist" ? (uploadReceipt?.status==="new-results-observed"?uploadReceipt.status:"input-set") : "opened";
@@ -2022,7 +2030,17 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   const runCustomSearch = () => customIds.length ?
     openCustomReverseSearches(customIds, uploadValue, taskId, groupTitle, value,{snapshot:customSnapshot,isCurrent:()=>galleryTabs.get(galleryTab.id)===taskId,onResult:async(engine,tab,report,status,error)=>{
       if(galleryTabs.get(galleryTab.id)!==taskId)return;
-      if(report){try{await assertDispatchSnapshot([engine]);if(!await chrome.permissions.contains({origins:[...new Set([new URL(report.entry).origin,...(engine.uploadFlow?.resultRule?.coverOrigins||[])])].map(o=>o+"/*")}))throw Error("学习上传结果授权已变化");await bindSearchPage(tab.id,report.entry,report.documentId);await assertDispatchSnapshot([engine]);if(!await chrome.permissions.contains({origins:[...new Set([new URL(report.entry).origin,...(engine.uploadFlow?.resultRule?.coverOrigins||[])])].map(o=>o+"/*")}))throw Error("学习上传结果授权已变化");}catch(e){report=null;status="manual";error=e.message;}}
+      if(report){try{
+        const current=report.isCurrent;
+        if(typeof current!=="function"||!await current())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+        const origins=[...new Set([new URL(report.entry).origin,...(engine.uploadFlow?.resultRule?.coverOrigins||[])])].map(o=>o+"/*");
+        await assertDispatchSnapshot([engine]);
+        if(!await chrome.permissions.contains({origins}))throw Error("学习上传结果授权已变化");
+        await bindSearchPage(tab.id,report.entry,report.documentId);
+        await assertDispatchSnapshot([engine]);
+        if(!await chrome.permissions.contains({origins}))throw Error("学习上传结果授权已变化");
+        if(!await current())throw Error("LEARNED_UPLOAD_RESULT_RULE_CHANGED");
+      }catch(e){report=null;status="manual";error=e.message;}}
       if(galleryTabs.get(galleryTab.id)!==taskId)return;
       if(Number.isInteger(tab?.id))resultData.engineTabs[engine.id]=tab.id;
       const count=report?.cards.length||0;
