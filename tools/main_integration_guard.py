@@ -675,15 +675,15 @@ AUTHORIZED = {
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
-        'after': ('100644', '6ef7c725e58eaa26f7df3c145978180eae073aba'),
+        'after': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '6ef7c725e58eaa26f7df3c145978180eae073aba'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
         'after': ('100644', '50754d0a3a7adb8365b872edefebaa7180de8965'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '6ef7c725e58eaa26f7df3c145978180eae073aba'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
@@ -755,19 +755,19 @@ AUTHORIZED = {
         'before': ('100644', 'ee7af83849a5afd4027a9d4eb07971df1492149e'),
         'after': ('100644', 'e3ed0f10eebdff7fe5854d299d8a9e32ee040f29'),
         'test': 'tests/main-v4-learner-stage-layout-dom.py',
-        'test_blob': ('100644', '16280662d1a46ded8a3d822cd9dc7b75b74664b3'),
+        'test_blob': ('100644', '69d3c6df9fc02510b3f9f6155fba4467f7b8c4d2'),
     },
     'resource/workspace-mode.js': {
         'before': None,
         'after': ('100644', '0053cf39080a13152fd69417dc3750cbecf932ab'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '6ef7c725e58eaa26f7df3c145978180eae073aba'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
         'after': ('100644', 'd633f6ff1bfc56465292e92ec91e3fc5547c56d3'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '6ef7c725e58eaa26f7df3c145978180eae073aba'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
     'tests/main-v4-learner-toolbar-dom.py': {
         'before': None,
@@ -825,9 +825,9 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': None,
-        'after': ('100644', '485a68e425acf82f832c345302edef39f5408042'),
+        'after': ('100644', '30a2d822204932657ea3a41b5406ccd75c28cf2f'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '6ef7c725e58eaa26f7df3c145978180eae073aba'),
+        'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
 
 }

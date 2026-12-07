@@ -13,6 +13,8 @@ jobs:
     if: (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -98,7 +100,7 @@ jobs:
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
           python tests/main-v4-bookmark-gallery-bridge-dom.py
-          python tests/bookmark-browser-hub-dom.py
+          JINGSOU_UI_EVIDENCE="$RUNNER_TEMP/jingsou-ui-review" python tests/bookmark-browser-hub-dom.py
       - name: Both actual settings pages expose the same unified engine manager
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: python tests/main-v4-group-registry-product-dom.py
@@ -107,6 +109,7 @@ jobs:
         run: |
           python tests/g-action-chain-dom.py
           python tests/main-v4-learner-toolbar-dom.py
+          JINGSOU_UI_EVIDENCE="$RUNNER_TEMP/jingsou-ui-review" JINGSOU_CHROMIUM=/usr/bin/chromium python tests/main-v4-learner-stage-layout-dom.py
           python tests/main-v4-product-marker-integrity-dom.py
       - name: Eight-stage learning, trial and formal execution Chromium integration
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
@@ -156,6 +159,22 @@ jobs:
         run: |
           python tools/build_alpha.py HEAD "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" --baseline 958b006b004d6ff05dde6dcc06ba3e6295ca626b
           python tests/build-archive-identity.py "$RUNNER_TEMP/JingSou-consolidated-local-test.zip" HEAD
+      - name: Check seven offline visual review captures and exact identity
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'jingsou-ui-review'
+          for i in range(1,8):
+              ui=f'UI-{i:02}'
+              meta=json.loads((root/f'{ui}.json').read_text())
+              assert meta['ui']==ui and meta['testedMergeSha']==os.environ['GITHUB_SHA'] and meta['sourceHeadSha']==os.environ['JINGSOU_PR_HEAD'] and meta['visualAcceptance']=='NOT_RUN'
+              for label in ['desktop','narrow']:
+                  image=(root/f'{ui}-{label}.png').read_bytes()
+                  assert len(image)>1000 and image.startswith(b'\x89PNG\r\n\x1a\n'), ui
+          print('Seven offline fixture pages captured at two viewport sizes; not visual or Windows acceptance.')
+          PY
       - name: Retain actual test reports, no installer release
         if: always()
         uses: actions/upload-artifact@v4
@@ -166,6 +185,7 @@ jobs:
             ${{ runner.temp }}/jingsou-original-python-dom.json
             ${{ runner.temp }}/jingsou-branch-audit.json
             ${{ runner.temp }}/jingsou-native-history.log
+            ${{ runner.temp }}/jingsou-ui-review/
             ${{ runner.temp }}/JingSou-consolidated-local-test.zip
           if-no-files-found: warn
           retention-days: 14

@@ -1,7 +1,25 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json,re
+import json,re,os
 root=Path(__file__).resolve().parents[1];n=0
+
+# Offline fixture screenshots are evidence for review, never host acceptance.
+# No network images, user data, or production browser profile is loaded.
+def capture_ui(page,ui,fixture):
+ out=os.environ.get('JINGSOU_UI_EVIDENCE')
+ if not out:return
+ dest=Path(out);dest.mkdir(parents=True,exist_ok=True)
+ original=page.viewport_size
+ scroll=page.evaluate('()=>[scrollX,scrollY]')
+ try:
+  for label,width,height in [('desktop',1440,900),('narrow',390,844)]:
+   page.set_viewport_size({'width':width,'height':height})
+   page.evaluate('()=>scrollTo(0,0)')
+   page.screenshot(path=str(dest/f'{ui}-{label}.png'),animations='disabled',timeout=15000)
+  (dest/f'{ui}.json').write_text(json.dumps({'ui':ui,'fixture':fixture,'scope':'offline-chromium-mocked-extension','testedMergeSha':os.environ.get('GITHUB_SHA'),'sourceHeadSha':os.environ.get('JINGSOU_PR_HEAD'),'manifest':manifest['version'],'visualAcceptance':'NOT_RUN','viewports':[[1440,900],[390,844]]},ensure_ascii=False,indent=2),encoding='utf-8')
+ finally:
+  page.set_viewport_size(original)
+  page.evaluate('v=>scrollTo(v[0],v[1])',scroll)
 
 def ck(v,label):
  global n
@@ -34,6 +52,7 @@ with sync_playwright() as p:
  # photo evidence and backup tools are not mixed into the ordinary view.
  ck(page.evaluate('document.body.dataset.workspaceTab==="search"&&!document.querySelector("#bookmarkPanel").hidden&&!document.querySelector("#workspaceSearchPanel").hidden&&document.querySelector("#workspaceLibraryPanel").hidden&&document.querySelector("#workspaceSitesPanel").hidden&&document.querySelector("#workspaceAdvancedPanel").hidden'),'default mode opens the three-step search panel and hides other work areas')
  ck(page.evaluate('document.querySelector("#keyword").isConnected&&document.querySelector("#plan").isConnected&&document.querySelector("#open").isConnected&&getComputedStyle(document.querySelector("#bookmarkManagementAdvanced")).display==="none"'),'keyword, site tree and search actions remain; advanced bookmark import tools stay hidden')
+ capture_ui(page,'UI-01','default resource search and bookmark tree')
  page.locator('[data-workspace-tab="library"]').click()
  ck(page.evaluate('document.body.dataset.workspaceTab==="library"&&document.querySelector("#bookmarkPanel").hidden&&!document.querySelector("#workspaceLibraryPanel").hidden&&!document.querySelector("#resources").closest("[data-workspace-panel]").hidden'),'resource library is a separate tab without the bookmark sidebar')
  page.locator('[data-workspace-tab="history"]').click()
@@ -85,6 +104,7 @@ with sync_playwright() as p:
  # Actual result-panel DOM: task identity, type/source filters, independent favorites.
  page.evaluate("""()=>{const d={searchTaskId:'aggregate-fixture',query:'garden',targets:[{id:'a',title:'A',searchMode:'google-site'},{id:'b',title:'B',searchMode:'native'}]};beginAggregate(d);updateAggregate(d.searchTaskId,'a','preview',[{url:'https://a.example/item.pdf',title:'PDF A',type:'other',identifier:'',cover:null,metadata:{format:'PDF'}}]);updateAggregate(d.searchTaskId,'b','verified',[{url:'https://b.example/image',title:'Image B',type:'image',identifier:'',cover:null}]);updateAggregate('obsolete-task','a','preview',[{url:'https://a.example/obsolete',title:'OBSOLETE',type:'other'}]);}""")
  ck(page.evaluate('document.body.dataset.workspaceTab==="results"&&!document.querySelector("#workspaceResultsPanel").hidden&&document.querySelector("#workspaceLibraryPanel").hidden&&document.querySelectorAll("#aggregateCards article").length===2&&!document.querySelector("#aggregateCards").textContent.includes("OBSOLETE")'),'aggregate shows current task, rejects stale task callback')
+ capture_ui(page,'UI-02','mixed native and directed preview fixture')
  page.locator('#aggregateTypes button[data-type="pdf"]').click()
  ck(page.locator('#aggregateCards article').count()==1 and 'PDF A' in page.locator('#aggregateCards').inner_text(),'PDF filter displays only actual PDF metadata')
  page.locator('#aggregateTypes button[data-type="all"]').click();page.locator('#aggregateSource').select_option('b')
@@ -106,6 +126,7 @@ with sync_playwright() as p:
  ck(page.locator('#favoriteCards article').count()==1,'favorite type filter finds saved image')
  page.locator('#favoriteLayout').select_option('list')
  ck(page.locator('#favoriteCards').get_attribute('data-layout')=='list','favorite list layout switches')
+ capture_ui(page,'UI-03','saved favorite list and category controls')
  # Actual rendered library: generic label styling must not reveal a second category selector.
  ck(page.locator('#favoriteFolderList').is_visible() and not page.locator('.favorite-mobile-folder').is_visible(),'desktop category rail has no duplicate mobile selector')
  ck(page.locator('.favorite-search').evaluate("e=>getComputedStyle(e).flexDirection==='row'") and page.locator('#favoriteCards .favorite-pick').evaluate("e=>getComputedStyle(e).flexDirection==='row'"),'library search and selection labels remain horizontal')
@@ -134,6 +155,7 @@ with sync_playwright() as p:
  page.locator('[data-workspace-tab="history"]').click()
  page.wait_for_function('document.querySelectorAll("#historyTaskRows article").length===1')
  ck('archived garden' in page.locator('#historyTaskRows').inner_text(),'history task list uses audited snapshot')
+ capture_ui(page,'UI-04','audited archive fixture')
  page.locator('#historyTaskQuery').fill('not-present')
  ck(page.locator('#historyTaskRows article').count()==0,'history keyword filter hides nonmatching task')
  page.locator('#historyTaskQuery').fill('')
@@ -168,6 +190,7 @@ with sync_playwright() as p:
  ck(page.locator('#siteRuleList th').filter(has_text='封面（非原图）').count()==1,'cover configuration is not presented as original-image verification')
  ck(page.locator('#siteRuleList th').filter(has_text='来源图核验配置').count()==1,'publisher image configuration separate from cover')
  ck(page.locator('#siteRuleList .site-rule-actions').count()>0,'site rule controls stay in a grouped operation area')
+ capture_ui(page,'UI-05','existing bookmark rule rows')
  ck(page.locator('#siteRuleList .site-rule-menu[open]').count()==0,'rule action groups are compact by default')
  ck(page.locator('#siteRuleList th').first.evaluate("e=>e.getBoundingClientRect().width/e.closest('table').getBoundingClientRect().width<0.4"),'rule name column consumes less than forty percent')
  # The earlier conflict-audit fixture intentionally mutates in-memory rules/collection
@@ -205,6 +228,7 @@ with sync_playwright() as p:
  page.evaluate("""()=>{beginAggregate({searchTaskId:'diagnostic-export-00000001',query:'private query',targets:[{id:'a',title:'Private A',searchMode:'native'}]});updateAggregate('diagnostic-export-00000001','a','searching');updateAggregate('diagnostic-export-00000001','a','failed',null,'private error https://example.com');}""")
  page.locator('[data-workspace-tab="advanced"]').click()
  ck(page.locator('#diagnosticTasks details').count()==1,'observed task transitions accessible in diagnostics')
+ capture_ui(page,'UI-06','observed failure transition fixture')
  page.evaluate("""()=>{window.originalObjectUrl=URL.createObjectURL;window.originalAnchorClick=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{b.text().then(t=>window.diagnosticExportFixture=JSON.parse(t));return 'blob:fixture';};HTMLAnchorElement.prototype.click=function(){};}""")
  page.locator('#diagnosticExport').click()
  page.wait_for_function('window.diagnosticExportFixture!==undefined')
