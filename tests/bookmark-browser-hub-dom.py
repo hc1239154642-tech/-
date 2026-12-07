@@ -106,6 +106,15 @@ with sync_playwright() as p:
  ck(page.locator('#favoriteCards article').count()==1,'favorite type filter finds saved image')
  page.locator('#favoriteLayout').select_option('list')
  ck(page.locator('#favoriteCards').get_attribute('data-layout')=='list','favorite list layout switches')
+ # Actual rendered library: generic label styling must not reveal a second category selector.
+ ck(page.locator('#favoriteFolderList').is_visible() and not page.locator('.favorite-mobile-folder').is_visible(),'desktop category rail has no duplicate mobile selector')
+ ck(page.locator('.favorite-search').evaluate("e=>getComputedStyle(e).flexDirection==='row'") and page.locator('#favoriteCards .favorite-pick').evaluate("e=>getComputedStyle(e).flexDirection==='row'"),'library search and selection labels remain horizontal')
+ desktop_viewport=page.viewport_size
+ page.set_viewport_size({'width':390,'height':844})
+ ck(not page.locator('#favoriteFolderList').is_visible() and page.locator('.favorite-mobile-folder').is_visible(),'narrow library switches to exactly one category selector')
+ ck(page.locator('#favoriteCards .favorite-pick').is_visible(),'narrow library keeps selection operable')
+ page.set_viewport_size(desktop_viewport)
+
  page.locator('#favoriteSelectAll').click()
  page.locator('#favoriteMoveFolder').fill('景观案例')
  page.locator('#favoriteBatchMove').click()
@@ -129,6 +138,12 @@ with sync_playwright() as p:
  ck(page.locator('#historyTaskRows article').count()==0,'history keyword filter hides nonmatching task')
  page.locator('#historyTaskQuery').fill('')
  ck(page.evaluate("""()=>{const b=[...document.querySelectorAll('#historyTaskRows .history-task-actions button')].map(x=>x.getBoundingClientRect());return b.length===2&&b[0].bottom<=b[1].top&&b.every(x=>x.width>0&&x.height>0)}"""),'history open and replay actions do not overlap')
+ ck(page.locator('#historyTaskRows .history-task-actions .history-replay-hint').is_visible() and page.locator('#historyTaskRows .history-task-actions button').nth(1).is_disabled(),'legacy history explains disabled replay without inventing a search plan')
+ page.set_viewport_size({'width':390,'height':844})
+ ck(page.locator('#historyTaskRows .history-task-thumb').is_visible(),'narrow history keeps its thumbnail or explicit resource placeholder')
+ ck(page.locator('#historyTaskRows .history-task-actions').evaluate("""e=>{const row=e.closest('article').getBoundingClientRect(),actions=e.getBoundingClientRect(),title=e.closest('article').querySelector('strong').getBoundingClientRect();return actions.left>=row.left&&actions.right<=row.right+1&&actions.top>=title.bottom}"""),'narrow history actions stay within the row below metadata')
+ page.set_viewport_size(desktop_viewport)
+
  page.locator('#historyTaskRows').get_by_role('button',name='打开结果',exact=True).click()
  page.wait_for_function('document.body.dataset.workspaceTab==="results"')
  ck(page.locator('#aggregateCards article').count()==1 and 'Archived A' in page.locator('#aggregateCards').inner_text() and '只读回看' in page.locator('#aggregateStatus').inner_text(),'archived snapshot opens read-only in same result panel')
@@ -167,6 +182,11 @@ with sync_playwright() as p:
  ck(page.locator('#aggregateCards article').count()==100 and '101 条' in page.locator('#aggregateCount').inner_text(),'large aggregate results bounded at 100 cards per page')
  page.locator('#aggregatePages button').filter(has_text='下一页').click()
  ck(page.locator('#aggregateCards article').count()==1,'second aggregate page preserves remaining result')
+ previous_aggregate_layout=page.locator('#aggregateLayout').input_value()
+ page.locator('#aggregateLayout').select_option('cards')
+ ck(page.locator('#aggregateCards').evaluate("""e=>{const old=e.style.width;e.style.width='190px';const fits=e.scrollWidth<=e.clientWidth+1;e.style.width=old;return fits}"""),'aggregate grid minimum adapts to a constrained container without clipping')
+ page.locator('#aggregateLayout').select_option(previous_aggregate_layout)
+
  # Explicit reference-image transfer reaches the existing popup route without network dispatch.
  page.evaluate("""()=>{window.sessionFixture={};chrome.storage.session={get:async k=>({[k]:sessionFixture[k]}),set:async o=>Object.assign(sessionFixture,structuredClone(o)),remove:async k=>delete sessionFixture[k]};window.openedReference=[];chrome.tabs.create=async o=>{openedReference.push(o);return {id:7}};}""")
  page.locator('#aggregateReferenceImage').set_input_files({'name':'reference.png','mimeType':'image/png','buffer':b'\x89PNG\r\n\x1a\n'})

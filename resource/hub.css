@@ -150,3 +150,24 @@ body:not(.advanced-mode) .workspace-advanced{display:none!important}
 .history-task-row.history-preview-row>.history-task-actions{grid-column:2}
 @media(max-width:600px){.history-task-row>.history-task-actions{grid-column:3;max-width:128px}.history-task-row.history-preview-row>.history-task-actions{grid-column:2}}
 .site-rule-evidence{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;color:#395775;font-size:11px}
+
+
+/* Keep layout-specific labels independent of the generic form-label cascade. */
+.resource-content .favorite-sidebar .favorite-mobile-folder{display:none}
+.resource-content .favorite-search,.resource-content .favorite-pick,.resource-content .history-task-pick{display:flex;flex-direction:row;align-items:center;min-width:0}
+.resource-content .favorite-search input{min-width:0;margin:0}
+.resource-content .favorite-pick,.resource-content .history-task-pick{margin:0}
+.resource-content #results{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.resource-content #resources{grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+.aggregate-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+@media(max-width:700px){.resource-content .favorite-sidebar .favorite-mobile-folder{display:flex;flex-direction:column;margin:0}.resource-content .favorite-sidebar .favorite-mobile-folder select{min-width:0;margin:0;width:100%}}
+@media(max-width:600px){
+ .history-task-row:not(.history-preview-row){grid-template-columns:64px minmax(0,1fr);gap:8px}
+ .history-task-row:not(.history-preview-row)>.history-task-pick{grid-column:1/-1;grid-row:1}
+ .history-task-row:not(.history-preview-row)>.history-task-thumb{display:grid;grid-column:1;grid-row:2/4;min-width:0}
+ .history-task-row:not(.history-preview-row)>strong{grid-column:2;grid-row:2;min-width:0;overflow-wrap:anywhere}
+ .history-task-row:not(.history-preview-row)>p{grid-column:2;grid-row:3;min-width:0;overflow-wrap:anywhere}
+ .history-task-row:not(.history-preview-row)>.history-task-actions{grid-column:1/-1;grid-row:4;max-width:none;flex-direction:row;flex-wrap:wrap}
+ .history-task-row:not(.history-preview-row)>details{grid-column:1/-1;grid-row:5;min-width:0}
+}
+.history-replay-hint{font-size:11px;color:#64748b;overflow-wrap:anywhere;max-width:128px}

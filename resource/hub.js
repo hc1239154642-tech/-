@@ -1043,13 +1043,13 @@ function renderHistoryTaskRows(){
   const d=elem('article');d.className='history-task-row';
   const title=elem('strong',row.query),meta=elem('p',new Date(row.createdAt).toLocaleString()+' · '+row.snapshot.batches.length+'/'+row.snapshot.requested+' 站 · '+row.count+' 条资源');
   const open=elem('button','打开结果');open.type='button';open.onclick=()=>openHistoryTask(row);
-  const replay=elem('button','按历史生成重搜计划');replay.type='button';replay.disabled=!row.snapshot.plan?.length;replay.onclick=()=>prepareHistoryReplay(row,'archive');
+  const replay=elem('button','按历史生成重搜计划');replay.type='button';replay.disabled=!row.snapshot.plan?.length;if(replay.disabled){replay.title='旧历史未保存完整站点搜索计划，无法安全重搜';replay.setAttribute('aria-label','按历史生成重搜计划（旧记录缺少完整站点计划）');}replay.onclick=()=>prepareHistoryReplay(row,'archive');
   const detail=elem('details');detail.append(elem('summary','任务详情'),elem('p','历史编号：'+row.id),elem('p','来源：'+row.snapshot.batches.map(b=>b.site).join('、')),elem('p','失败站点：'+row.snapshot.errors.length));
   const pick=elem('label'),check=elem('input');pick.className='history-task-pick';check.type='checkbox';check.checked=historyTaskSelection.has(row.id);check.setAttribute('aria-label','选择历史任务 '+row.query);check.onchange=()=>{if(check.checked)historyTaskSelection.set(row.id,row);else historyTaskSelection.delete(row.id);updateHistorySelection();};pick.append(check,document.createTextNode('选择'));
   const thumb=elem('div',row.snapshot.batches.some(b=>b.items.some(x=>x.type==='image'))?'图片资源':'资源快照');thumb.className='history-task-thumb';
   const candidate=ResourceVisual.candidates(ResourceCatalog.aggregate(row.snapshot.batches))[0];
   if(candidate){const button=elem('button','加载缩略图');button.type='button';button.onclick=async()=>{button.disabled=true;let href;try{if(!await chrome.permissions.request({origins:[new URL(candidate.cover).origin+'/*']}))throw Error('未授权');const blob=await ResourceVisual.fetchCover(candidate.cover);if(!thumb.isConnected||!historyTaskRows.some(x=>same(x,row)))return;href=URL.createObjectURL(blob);const image=elem('img');image.alt=candidate.title;image.onload=image.onerror=()=>URL.revokeObjectURL(href);image.src=href;thumb.replaceChildren(image);}catch(e){if(href)URL.revokeObjectURL(href);button.disabled=false;status('缩略图未加载：'+e.message);}};thumb.replaceChildren(button);}
-  const actions=elem('div');actions.className='history-task-actions';actions.append(open,replay);d.append(pick,thumb,title,meta,actions,detail);root.append(d);
+  const actions=elem('div');actions.className='history-task-actions';actions.append(open,replay);if(replay.disabled){const hint=elem('small','旧记录缺少完整站点计划，无法重搜');hint.className='history-replay-hint';actions.append(hint);}d.append(pick,thumb,title,meta,actions,detail);root.append(d);
  }
  if(!rows.length)root.append(elem('p','当前没有匹配的已归档资源。'));
  if(rows.length>200)root.append(elem('p','显示前200条；全选当前筛选包含所有 '+rows.length+' 个匹配任务。'));
