@@ -158,7 +158,7 @@ function normalizeEvent(raw){
   errorCode,
   metrics:metrics(entry.metrics),
   browserFamily:["Chrome","Edge"].includes(entry.browserFamily)?entry.browserFamily:"unknown",
-  searchStrategy:["adaptive-direct","upload-serial","retry-memory-upload"].includes(entry.searchStrategy)
+  searchStrategy:["adaptive-direct","upload-serial","retry-memory-upload","upload-preparing","upload-direct-lane","upload-focus-lane"].includes(entry.searchStrategy)
     ?entry.searchStrategy:"unknown"
  };
 }

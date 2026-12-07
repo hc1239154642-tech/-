@@ -112,3 +112,19 @@ const complete=[
  A.equal(f.writes,1);
  console.log('PASS search history writeback mismatch is not acknowledged');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Durable preview link history shares the existing worker-owned searchHistory
+// transaction queue and never writes a native collection result.
+(async()=>{
+ const D=require('../resource/bookmark-dispatch.js'),task='m153-preview-task-000000000001',tid=identity.bookmarkTargetRunId(task,'site-b');
+ const row={id:task,taskId:task,searchTaskId:task,bookmarkSearch:true,value:'landscape',status:'opened',completedAt:1234,bookmarkTargets:[{bookmarkId:'site-b',targetRunId:tid,title:'Site B',searchMode:'google-site',status:'opened',sourceOrigin:'https://site-b.example'}]};
+ const preview=[{id:'site-b',targetRunId:tid,sourceOrigin:'https://site-b.example',items:[{url:'https://site-b.example/a.pdf',title:'A'}]}];
+ const start=source.indexOf('async function updateBookmarkSearchPreview('),end=source.indexOf('\nasync function updateBookmarkCollectionHistory(',start);A.ok(start>=0&&end>start);
+ function build(enabled=true,corrupt=false){let writes=0,queue=Promise.resolve();const store={searchHistory:[structuredClone(row)],historyEnabled:enabled};const chrome={storage:{local:{get:async keys=>Array.isArray(keys)?structuredClone(store):{[keys]:corrupt&&writes?[]:structuredClone(store[keys])},set:async o=>{writes++;Object.assign(store,structuredClone(o))}}}};const fn=new Function('chrome','ResourceBookmarkDispatch','mutateSearchHistory',source.slice(start,end)+'\nreturn updateBookmarkSearchPreview;')(chrome,D,f=>{queue=queue.catch(()=>{}).then(f);return queue});return {store,fn,writes:()=>writes};}
+ let f=build();A.equal(await f.fn(task,preview),true);A.equal(f.store.searchHistory[0].bookmarkPreview.targets[0].items[0].metadata.format,'PDF');A.equal(await f.fn(task,preview),true);A.equal(f.writes(),1);
+ A.equal(await f.fn(task,[{...preview[0],items:[{url:'https://site-b.example/other',title:'Changed'}]}]),false);A.equal(f.writes(),1);
+ f=build(false);A.equal(await f.fn(task,preview),false);A.equal(f.writes(),0);
+ f=build();A.equal(await f.fn(task,[{...preview[0],items:[{url:'https://foreign.example/a',title:'bad'}]}]),false);A.equal(f.writes(),0);
+ f=build(true,true);A.equal(await f.fn(task,preview),false);A.equal(f.writes(),1);
+ console.log('PASS preview history exact idempotency, permission setting, foreign link, conflict and failed readback');
+})().catch(e=>{console.error(e);process.exitCode=1});

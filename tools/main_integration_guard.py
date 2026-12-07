@@ -13,6 +13,24 @@ LEDGER = 'docs/source-audit/MAIN-V4-FILE-RECONCILIATION-2026-12-04.json'
 # The immutable original remains at SOURCE. Any additional delta requires a new
 # before/after blob, a corresponding regression test, and review of this guard.
 AUTHORIZED = {
+    "tests/history-transaction-mock.cjs": {
+        'before': ('100644', '1df9f4bee0295dc7f6b35bc211d4dc172b3f636f'),
+        'after': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
+        'test': "tests/history-transaction-mock.cjs",
+        'test_blob': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
+    },
+    "research/history-store.js": {
+        'before': ('100644', '57be906747390a6cdc6019133a6670c4d1c957c7'),
+        'after': ('100644', '59cfe18a5cd7c1564b3451f5b2458d9ea06d6b04'),
+        'test': "tests/history-transaction-mock.cjs",
+        'test_blob': ('100644', '82efda95b3687a7a46daa822a0145f6de6939a5b'),
+    },
+    "tests/m153-bookmark-search-history.cjs": {
+        'before': ('100644', '390509cd34380b2c5dd4af2b49d4603497d4aa3e'),
+        'after': ('100644', 'e0ecb6649d8fa131a5f8a1bf475917cac4d0a727'),
+        'test': "tests/m153-bookmark-search-history.cjs",
+        'test_blob': ('100644', 'e0ecb6649d8fa131a5f8a1bf475917cac4d0a727'),
+    },
     'adapters/upload-runtime.js': {
         'before': ('100644', 'dfcc89460f2a0b1b1227bfebe54581561ad17acd'),
         'after': ('100644', '5d01ec42d9cfae65240bc0ca0e13bbb9c8ce2374'),
@@ -249,7 +267,7 @@ AUTHORIZED = {
     },
     'tests/m148-bookmark-dispatch-queue.cjs': {
         'before': ('100644', 'c8333a1c8d591f4996aecd7b35a6d919487b41d8'),
-        'after': ('100644', '69583b1813cbf60d8c1e355aad4da21686af8fdf'),
+        'after': ('100644', 'a5206dd00cb776ca8137159af2f7732444c3c47e'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '09032a97f08873c0b976edd12708f73b23fce0b4'),
     },
@@ -363,7 +381,7 @@ AUTHORIZED = {
     },
     'diagnostic-bugchain.js': {
         'before': ('100644', 'a6c2c83f55efe4a9f4a39025cbcc9964affe9491'),
-        'after': ('100644', '83d4d83d0b3ffa676d42ad9abeccf201f1e2a70e'),
+        'after': ('100644', '43fc96fd616e67c0e0fc69425c09cfabf826296e'),
         'test': 'tests/main-v4-selected-image-preparer-dimensions.cjs',
         'test_blob': ('100644', 'aeb03168f860c71fef555a343812d1361cfa4b6d'),
     },
@@ -585,7 +603,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'bfc990cdaf1d765f26a308761df859b36208d07f'),
+        'after': ('100644', '6eb8b71ff6de88aaa13328689fda47a701125e60'),
         'test': 'tests/main-v4-bookmark-dispatch-current-joint.cjs',
         'test_blob': ('100644', '09032a97f08873c0b976edd12708f73b23fce0b4'),
     },
@@ -603,15 +621,15 @@ AUTHORIZED = {
     },
     'tests/bookmark-browser-hub-dom.py': {
         'before': ('100644', 'ef99635cad0ab92745415ae1f7973d256cd109eb'),
-        'after': ('100644', '1e944ab57df669b8e2a15669feb48c4fde58437f'),
+        'after': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1e944ab57df669b8e2a15669feb48c4fde58437f'),
+        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
     },
     'resource/hub.html': {
         'before': ('100644', 'b52fcec9f2751cfb0037c5135fd96da25bd9b421'),
-        'after': ('100644', 'f94e18c82f0f5616a5a8af56fe08fa8ebfa40c55'),
+        'after': ('100644', 'e956cc554d0dc21105fa64c0d8737ea70478159a'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1e944ab57df669b8e2a15669feb48c4fde58437f'),
+        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
     },
     'adapters/visual-entry.js': {
         'before': ('100644', '7903f9751ecd65fca17b285848c22738d415b490'),
@@ -639,7 +657,7 @@ AUTHORIZED = {
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
-        'after': ('100644', '0283faff85e09bdfdd0d34378fb6b917e8725e4b'),
+        'after': ('100644', '883fceaa8e7c9f33e6cd64a5aaf05482e6caff10'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
         'test_blob': ('100644', 'b33d3e90fd8610b6b68622554ebc4a4a11344b97'),
     },
@@ -651,7 +669,7 @@ AUTHORIZED = {
     },
     'resource/bookmark-dispatch.js': {
         'before': ('100644', '8aec9f9d138b165f7818709deb57425ca889d919'),
-        'after': ('100644', '822e58d1b94ae084c4c604866ff9ba4dfe64b78c'),
+        'after': ('100644', '835024185ac78edfafea79a263d0648b12d02426'),
         'test': 'tests/main-v4-bookmark-plan-integrity.cjs',
         'test_blob': ('100644', 'b0a6a174f8104d8b21a37c18fc2ae453b8e2d308'),
     },
@@ -689,13 +707,13 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', 'da1c8eba7908455075207956a3d40e51f2857fd1'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1e944ab57df669b8e2a15669feb48c4fde58437f'),
+        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
-        'after': ('100644', '4a0e1b574d1082d275a2c3d8a75d6d3e1c1c2596'),
+        'after': ('100644', '1aff89b291a404f4b1ed5b2ff4189aef7df8e9f5'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1e944ab57df669b8e2a15669feb48c4fde58437f'),
+        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
     },
     'tests/main-v4-learner-toolbar-dom.py': {
         'before': None,
@@ -717,7 +735,7 @@ AUTHORIZED = {
     },
     'resource/hub.js': {
         'before': ('100644', 'd8ae80b092035bbdf2cd367c526b756da2839170'),
-        'after': ('100644', 'bfc990cdaf1d765f26a308761df859b36208d07f'),
+        'after': ('100644', '6eb8b71ff6de88aaa13328689fda47a701125e60'),
         'test': 'tests/main-v4-learner-toolbar-dom.py',
         'test_blob': ('100644', 'b451228eee942367cea95e05ad00c02911525457'),
     },
@@ -755,7 +773,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '6acf01a35d1f58b9cb25a7e93254079fb6762a0a'),
         'test': 'tests/bookmark-browser-hub-dom.py',
-        'test_blob': ('100644', '1e944ab57df669b8e2a15669feb48c4fde58437f'),
+        'test_blob': ('100644', '1b0a6178237a023651dc387dc4c75ded6d4203cb'),
     },
 
 }
@@ -830,7 +848,7 @@ def check(ref):
             raise ValueError('workspace regression identity mismatch: '+name)
     if candidate.get('tests/main-v4-product-pixel-retention.cjs') != ('100644', '2a98fc9ae718ad3921578174f8e4a4aa0207e052'):
         raise ValueError('pixel retention regression identity mismatch')
-    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', '85fb89b2129403784cef91de2b465ac3e0afd9cb')]:
+    for name, sha in [('tests/main-v4-product-evidence-refresh.cjs', '962e5f4eee3203d212d1ce722aa75e68716eeab1'), ('tests/main-v4-product-upload-ready.cjs', '4ea2f0beaf9da13e5336299053474003f23c59e5')]:
         if candidate.get(name) != ('100644', sha):
             raise ValueError('product regression identity mismatch: '+name)
     for name, sha in [('tests/main-v4-final-entry-rebind.cjs', 'c73e79cdd8776052d17a7ecb5f4463b019a6aae1'), ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9')]:

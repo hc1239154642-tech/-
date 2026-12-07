@@ -1,4 +1,4 @@
-importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
+importScripts("initial-site-config.js", "engines.js", "research/v4-visual-lab/catalog.js", "research/v4-visual-lab/expansion.js", "visual-v4/candidates.js", "engine-registry.js", "visual-v4/manual-handoff.js", "visual-v4/manual-learning-bridge.js", "adapters/google-region-policy.js", "task-db.js", "download-ledger.js", "search-continuation.js", "search-result-readiness.js", "search-engine-capabilities.js", "bookmark-import.js", "keyword-result-route-guard.js", "adaptive-search-scheduler.js", "diagnostic-bugchain.js", "engine-health.js", "adapters/result-rules.js", "adapters/upload-confirmation.js", "adapters/result-confirmation.js", "adapters/upload-result-session.js", "adapters/recovery-guard.js", "adapters/read-recovery.js", "adapters/provider-readiness.js", "selected-image-preparer.js", "resource/identity.js", "resource/bookmark-dispatch.js", "gallery-quality.js", "gallery-hd-rules.js", "gallery-pixels-v3.js", "visual-score.js", "gallery-hd-background.js", "resource/collector.js", "resource/adaptive.js", "resource/scoped-learning.js", "persistent-task-queue.js", "network-admission.js", "visual-v4/formal-bridge.js", "visual-v4/manual-result-reader.js");
 
 const activeBatchTasks = new Set();
 
@@ -18,7 +18,7 @@ async function createHistoryThumbnail(value) {
   } catch(error) { console.warn("搜索历史缩略图生成失败",error); return ""; }
   finally { try { bitmap?.close(); } catch{} }
 }
-function normalizeBookmarkHistoryTargets(taskId,rows){
+function normalizeBookmarkHistoryTargets(taskId,rows,query=null){
  if(!Array.isArray(rows)||!rows.length||rows.length>10)throw Error('BOOKMARK_HISTORY_TARGETS_INVALID');
  const seen=new Set();return Array.from(rows,row=>{
   if(!row||typeof row.id!=='string'||!row.id||row.id.length>512||row.id!==row.id.trim()||/[\x00-\x1f\x7f]/.test(row.id)||seen.has(row.id))throw Error('BOOKMARK_HISTORY_TARGET_ID_INVALID');seen.add(row.id);
@@ -28,14 +28,15 @@ function normalizeBookmarkHistoryTargets(taskId,rows){
   const host=url.hostname.toLowerCase().replace(/\.+$/,'');
   if(!['https:','http:'].includes(url.protocol)||url.username||url.password||!host||host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||host.endsWith('.lan')||host.endsWith('.home.arpa')||host.endsWith('.internal')||host.endsWith('.test')||host.endsWith('.invalid')||/^\d+(?:\.\d+){3}$/.test(host)||host.includes(':'))throw Error('BOOKMARK_HISTORY_URL_INVALID');
   if(!['native','google-site'].includes(row.searchMode))throw Error('BOOKMARK_HISTORY_MODE_INVALID');
-  return {bookmarkId:row.id,targetRunId,title:String(row.title||row.id).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180),host,searchMode:row.searchMode,status:'queued',errorCode:''};
+  if(row.sourceOrigin!==undefined&&(row.searchMode!=='google-site'||!ResourceBookmarkDispatch.validPreviewOrigin(row.sourceOrigin,row.url,query)))throw Error('BOOKMARK_HISTORY_SOURCE_ORIGIN_INVALID');
+  return {bookmarkId:row.id,targetRunId,title:String(row.title||row.id).replace(/[\x00-\x1f\x7f]/g,' ').slice(0,180),host,searchMode:row.searchMode,status:'queued',errorCode:'',...(row.sourceOrigin?{sourceOrigin:row.sourceOrigin}:{})};
  });
 }
 async function saveSearchHistory(taskId,engines,value,type,options={}) {
   if (!taskId) return false;
   const {historyEnabled}=await chrome.storage.local.get("historyEnabled");
   if (historyEnabled===false) return false;
-  const bookmarkSearch=options.bookmarkSearch===true,bookmarkTargets=bookmarkSearch?normalizeBookmarkHistoryTargets(taskId,options.bookmarkTargets):[];
+  const bookmarkSearch=options.bookmarkSearch===true,bookmarkTargets=bookmarkSearch?normalizeBookmarkHistoryTargets(taskId,options.bookmarkTargets,value):[];
   const hasKeywordReference=type==="keyword"&&Boolean(options.sourceImage);
   const imageSearch=type==="reverse"||type==="image";
   const thumbnail=hasKeywordReference?await createHistoryThumbnail(options.sourceImage):
@@ -107,6 +108,23 @@ async function updateBookmarkSearchHistory(taskId,status,rows){
   const verify=await chrome.storage.local.get('searchHistory');
   if(!Array.isArray(verify.searchHistory)||JSON.stringify(verify.searchHistory)!==JSON.stringify(next))return false;
   return true;
+ });
+}
+
+
+async function updateBookmarkSearchPreview(taskId,entries){
+ return mutateSearchHistory(async()=>{
+  const {searchHistory,historyEnabled}=await chrome.storage.local.get(['searchHistory','historyEnabled']);
+  if(historyEnabled===false||!Array.isArray(searchHistory))return false;
+  const matches=searchHistory.filter(item=>item?.id===taskId||item?.taskId===taskId||item?.searchTaskId===taskId);
+  if(matches.length!==1||matches[0].id!==taskId)return false;
+  const record=matches[0];let preview;
+  try{preview=ResourceBookmarkDispatch.previewSnapshot(record,entries);}catch{return false;}
+  if(record.bookmarkPreview!==undefined)return JSON.stringify(record.bookmarkPreview)===JSON.stringify(preview);
+  const next=searchHistory.map(item=>item===record?{...record,bookmarkPreview:preview}:item);
+  await chrome.storage.local.set({searchHistory:next});
+  const verify=await chrome.storage.local.get('searchHistory');
+  return Array.isArray(verify.searchHistory)&&JSON.stringify(verify.searchHistory)===JSON.stringify(next);
  });
 }
 
@@ -600,7 +618,7 @@ function recordEngineDiagnostic(entry) {
     // image URLs, account info, uploaded bytes or exact device identifiers.
     const ua=String(navigator?.userAgent||"");
     safe.browserFamily=/Edg\//.test(ua)?"Edge":/(Chrome|Chromium)\//.test(ua)?"Chrome":"unknown";
-    safe.searchStrategy=["adaptive-direct","upload-serial","retry-memory-upload"].includes(entry.searchStrategy)
+    safe.searchStrategy=["adaptive-direct","upload-serial","retry-memory-upload","upload-preparing","upload-direct-lane","upload-focus-lane"].includes(entry.searchStrategy)
       ?entry.searchStrategy:"unknown";
     if (entry.metrics && typeof entry.metrics === "object") {
       safe.metrics = {};
@@ -869,18 +887,19 @@ async function confirmManualVisualResultsPage(message,sender){
   readOnly:true,automatedUpload:false,automatedSubmit:false,automatedCollection:false};
 }
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'){
+  if(message?.type==='bookmarkSearchHistoryStart'||message?.type==='bookmarkSearchHistoryUpdate'||message?.type==='bookmarkSearchCollectionUpdate'||message?.type==='bookmarkSearchPreviewSave'){
     if(_sender.url?.split('?')[0]!==chrome.runtime.getURL('resource/hub.html')){sendResponse({ok:false,error:'BOOKMARK_HISTORY_SENDER_INVALID'});return;}
     Promise.resolve().then(async()=>{
       const taskId=JingSouIdentity.bookmarkSearchTaskId(String(message.searchTaskId||''));
       if(message.type==='bookmarkSearchHistoryStart'){
         if(!/^[a-zA-Z0-9:_-]{20,90}$/.test(taskId)||typeof message.query!=='string'||!message.query.trim()||message.query.length>512)throw Error('BOOKMARK_HISTORY_REQUEST_INVALID');
-        normalizeBookmarkHistoryTargets(taskId,message.targets);
+        normalizeBookmarkHistoryTargets(taskId,message.targets,message.query);
         const {historyEnabled}=await chrome.storage.local.get('historyEnabled');
         if(historyEnabled===false)return {ok:true,recorded:false,historyDisabled:true};
         const recorded=await saveSearchHistory(taskId,[],message.query,'keyword',{bookmarkSearch:true,bookmarkTargets:message.targets});
         return {ok:true,recorded:recorded===true};
       }
+      if(message.type==='bookmarkSearchPreviewSave')return {ok:true,updated:await updateBookmarkSearchPreview(taskId,message.targets)};
       if(message.type==='bookmarkSearchCollectionUpdate'){
         const updated=await updateBookmarkCollectionHistory(taskId,message.targets);
         return {ok:true,updated};
@@ -2105,7 +2124,7 @@ async function runGuardedUpload(tabId,engine,entryUrl,action,isCurrent,withFocus
     const ready=await waitForQueuedUploadReady(tabId,entryUrl,isCurrent,delay,resolveEntry?engine:null);
     const queuedAt=Date.now();
     const execute=async()=>{
-      await onQueued(Date.now()-queuedAt);
+      await onQueued(Date.now()-queuedAt,ready?'upload-direct-lane':'upload-focus-lane');
       await assertUploadTarget(tabId,entryUrl,isCurrent);
       if(attempt>0&&!JingSouUploadConfirmation.preHandoffRetry({
         ...await inspect(),engine,localUpload:true,errorCode:"PRE_HANDOFF_CONTROL_NOT_FOUND"
@@ -2178,6 +2197,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
   let publishQueue = Promise.resolve();
   const traceFingerprints=new Map();
   const engineModes=new Map(engines.map(engine=>[engine.id,engine.mode]));
+  const engineUploadStrategies=new Map();
   const publish = (running) => {
     if(terminalFailure)return Promise.resolve(false);
     const at=Date.now(),changes=[];
@@ -2192,7 +2212,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
         stage:current.stage||String(current.status||"pending").toUpperCase(),
         status:current.status||"pending",page:current.page||0,
         count:current.count||0,durationMs:current.totalSearchMs||0,
-        searchStrategy:engineModes.get(engineId)==="assist"?"upload-serial":"adaptive-direct",
+        searchStrategy:engineUploadStrategies.get(engineId)||(engineModes.get(engineId)==="assist"?"upload-preparing":"adaptive-direct"),
         errorCode:current.diagnosis||current.error||""});
     }
     if(changes.length)void recordBugTraceBatch(changes);
@@ -2210,7 +2230,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
     const startedAt = Date.now();
     let firstResultMs=0,firstBatchParsed=0,firstBatchAdded=0;
     let firstBatchCollectionMs=0,lastBatchDurationMs=0;
-    const searchStrategy=engine.mode==="assist"?"upload-serial":"adaptive-direct";
+    let searchStrategy=engine.mode==="assist"?"upload-preparing":"adaptive-direct";
     engineStatuses[engine.id] = { ...engineStatuses[engine.id], status: "searching" };
     await publish(true);
     try {
@@ -2249,7 +2269,10 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
           uploadSession=await createUploadResultSession(taskId,workerTab.id,engine,uploadStartUrl,taskCurrent);
           return uploadSearchImage(workerTab.id,engine,input,taskId,taskCurrent,false,actualEntry,documentId,directSelector);
         },taskCurrent,fn=>withUploadTabFocus(workerTab.id,galleryTab.id,fn),{
-          onQueued:queueWaitMs=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_QUEUE_ENTERED",status:"searching",metrics:{queueWaitMs}}]),
+          onQueued:(queueWaitMs,lane)=>{
+            searchStrategy=lane;engineUploadStrategies.set(engine.id,lane);
+            void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_QUEUE_ENTERED",status:"searching",searchStrategy:lane,metrics:{queueWaitMs}}]);
+          },
           onRebound:()=>void recordBugTraceBatch([{taskId,engineId:engine.id,stage:"UPLOAD_ENTRY_REBOUND",status:"searching",metrics:{entryRebound:1}}]),
           onRetry:async()=>{stage="UPLOAD_PRE_HANDOFF_RETRY";engineStatuses[engine.id]={...engineStatuses[engine.id],stage,status:"searching"};await publish(true);}
         });

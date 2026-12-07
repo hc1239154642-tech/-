@@ -18,6 +18,30 @@ function append(db,id,raw,catalog){let data;try{data=prepare(id,raw,catalog);}ca
 // Idempotent archival: compare existing task content inside the same audited
 // transaction. A repeated snapshot is a no-op, never an overwrite.
 function archiveSnapshot(db,id,raw,catalog){let data;try{data=prepare(id,raw,catalog);}catch(e){return Promise.reject(e);}return auditedWrite(db,catalog,(stores,valid)=>{const old=valid.tasks.find(t=>t.id===id);if(old){if(!equal(old,data.task))throw Error('History archive identity conflict');return {id,count:data.items.length,duplicate:true};}capacity(valid.count,data.items.length);stores.tasks.add(data.task);for(const row of data.items)stores.items.add(row);return {id,count:data.items.length,duplicate:false};});}
+
+// Explicit selected task removal: compare the complete audited snapshot in
+// the write transaction, preserve annotations and all other primary rows.
+function planTaskRemoval(valid,expected,catalog){
+ if(!Array.isArray(expected)||!expected.length||expected.length>LIMIT||!Array.isArray(valid?.tasks)||!Array.isArray(valid?.annotations))throw Error('Invalid history removal selection');
+ const actual=new Map(valid.tasks.map(t=>[t.id,t])),ids=new Set();
+ for(const row of Array.from(expected)){
+  if(!row||typeof row.id!=='string'||ids.has(row.id)||!equal(actual.get(row.id),row))throw Error('History removal task missing or changed');
+  ids.add(row.id);
+ }
+ const kept=valid.tasks.filter(t=>!ids.has(t.id)),removed=valid.tasks.filter(t=>ids.has(t.id)),known=new Set();
+ for(const t of kept)for(const row of catalog.aggregate(t.snapshot.batches))known.add(row.key);
+ if(valid.annotations.some(a=>!known.has(a.key)))throw Error('History removal would orphan annotations; preserve annotated resources');
+ const keys=[];for(const t of removed)for(const row of prepare(t.id,t.snapshot,catalog).items)keys.push([row.taskId,row.ordinal]);
+ return {ids:[...ids],keys,tasks:kept.length,count:valid.count-keys.length,removedTasks:removed.length,removedItems:keys.length};
+}
+function removeTasks(db,expected,catalog){
+ return auditedWrite(db,catalog,(stores,valid)=>{
+  const plan=planTaskRemoval(valid,expected,catalog);
+  for(const key of plan.keys)stores.items.delete(key);
+  for(const id of plan.ids)stores.tasks.delete(id);
+  return {removedTasks:plan.removedTasks,removedItems:plan.removedItems,tasks:plan.tasks,count:plan.count};
+ });
+}
 function read(db,store,index,key){return new Promise((resolve,reject)=>{let tx;try{tx=db.transaction(store,'readonly');}catch(e){reject(e);return;}let result;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||Error('History read aborted'));try{const s=tx.objectStore(store),q=index?s.index(index).getAll(key):key===undefined?s.getAll():s.get(key);q.onsuccess=()=>{result=q.result;};}catch(e){try{tx.abort();}catch{}reject(e);}});}
 // History queries preserve task provenance even when catalog identity merges sources.
 function search(tasks,options,catalog){
@@ -136,5 +160,5 @@ function exportBackup(data,catalog){const raw={format:'jingsou-history',version:
 // Recovery is deliberately empty-target only. All three stores participate in
 // one transaction; a collision or any write failure aborts the entire restore.
 function restoreEmpty(db,raw,catalog){let data,items=[];try{data=backup(raw,catalog);for(const t of data.tasks)items.push(...prepare(t.id,t.snapshot,catalog).items);}catch(e){return Promise.reject(e);}return new Promise((resolve,reject)=>{let tx,reason;try{tx=db.transaction(['tasks','items','annotations'],'readwrite');}catch(e){reject(e);return;}tx.onabort=()=>reject(reason||tx.error||Error('History restore aborted'));tx.oncomplete=()=>resolve({tasks:data.tasks.length,count:data.count,annotations:data.annotations.length});const names=['tasks','items','annotations'],stores=names.map(n=>tx.objectStore(n));let remaining=3;const fail=e=>{reason=e;try{tx.abort();}catch{reject(e);}};try{for(const store of stores){const q=store.count();q.onsuccess=()=>{if(reason)return;try{if(q.result!==0)throw Error('History restore requires an empty database');if(--remaining===0){for(const t of data.tasks)stores[0].add(t);for(const i of items)stores[1].add(i);for(const a of data.annotations)stores[2].add(a);}}catch(e){fail(e);}};}}catch(e){fail(e);}});}
-const api={DB,LIMIT,repairDerived,planDerivedRepair,recoverRead,repairableIndexError,archiveSnapshot,batchAnnotations,planProjectMove,moveProject,projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
+const api={DB,LIMIT,planTaskRemoval,removeTasks,repairDerived,planDerivedRepair,recoverRead,repairableIndexError,archiveSnapshot,batchAnnotations,planProjectMove,moveProject,projectTree,audit,backup,auditedRead,exportBackup,restoreEmpty,storedAnnotation,filterAnnotations,search,annotation,annotate,list:db=>read(db,'tasks'),annotations:db=>read(db,'annotations'),prepare,capacity,open,append,task:(db,id)=>read(db,'tasks',null,id),items:(db,id)=>read(db,'items','byTask',id)};if(typeof module==='object')module.exports=api;else root.ResourceHistory=api;
 })(globalThis);

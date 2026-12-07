@@ -132,6 +132,25 @@ with sync_playwright() as p:
  page.wait_for_function('document.body.dataset.workspaceTab==="results"')
  ck(page.locator('#aggregateCards article').count()==1 and 'Archived A' in page.locator('#aggregateCards').inner_text() and '只读回看' in page.locator('#aggregateStatus').inner_text(),'archived snapshot opens read-only in same result panel')
  ck(page.evaluate('fixture.resourceHubAlphaV1.collection===null&&fixture.resourceHubAlphaV1FavoritesV1.length===1'),'history reopen preserves original resource and favorite storage')
+ # Product history management: selected IDs, filter and a mocked write receipt.
+ page.locator('[data-workspace-tab="history"]').click()
+ page.wait_for_function('document.querySelectorAll("#historyTaskRows article").length===1')
+ page.locator('#historyTaskType').select_option('book')
+ ck(page.locator('#historyTaskRows article').count()==0,'history resource type filter')
+ page.locator('#historyTaskType').select_option('all')
+ page.locator('#historySelectAll').click()
+ ck('已选 1 项' in page.locator('#historySelectionCount').inner_text(),'history selection captures original task')
+ page.locator('#historyClearSelection').click()
+ ck(page.locator('#historyDeleteTasks').is_disabled(),'empty deletion selection disabled')
+ # Rule overview and diagnostic dashboard retain actual data from existing stores.
+ page.locator('#toggleAdvancedMode').click() if page.locator('#toggleAdvancedMode').get_attribute('aria-pressed')=='false' else None
+ page.locator('[data-workspace-tab="sites"]').click()
+ ck(page.locator('#siteRuleList table tr').count()>1,'site rules show actual bookmark configuration rows')
+ page.locator('#siteRuleQuery').fill('not-present')
+ ck(page.locator('#siteRuleList table tr').count()==1,'site rule search filters actual rows')
+ page.locator('#siteRuleQuery').fill('')
+ page.locator('[data-workspace-tab="advanced"]').click()
+ ck(page.locator('#diagnosticSummary strong').count()==3 and '历史快照' not in page.locator('#diagnosticTasks').inner_text(),'diagnostic dashboard shows actual current task states')
  # Execute the production Google DOM extractor against an offline public-result fixture.
  google=b.new_page()
  google.route('**/*',lambda route:route.fulfill(status=200,content_type='text/html',body='<div id="search"><a href="https://a.example/book.pdf"><h3>Book A</h3></a><a href="https://evil.example/b"><h3>Foreign</h3></a><div data-text-ad="1"><a href="https://a.example/ad"><h3>Advertisement</h3></a></div><a href="https://a.example/book.pdf"><h3>Duplicate</h3></a><a href="/url?q=https%3A%2F%2Fa.example%2Fsecond"><h3>Second</h3></a></div>'))

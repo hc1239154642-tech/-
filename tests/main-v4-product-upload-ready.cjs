@@ -9,7 +9,8 @@ async function directLaneTests(){
  const ctx=vm.createContext({URL,JingSouUploadConfirmation:U,allowedRegionalEntry:()=>true,requireCollectorTab:async id=>({...tabs.get(id)}),assertUploadTarget:async(id,url,cur)=>{const x=tabs.get(id);if(!await cur()||x.url!==url||x.pendingUrl)throw Error('UPLOAD_TARGET_CHANGED')},resolveQueuedEntry:async(id,e,url)=>url,inspectPreHandoffRetry:async()=>({taskCurrent:true,sameEntry:true,blocked:false}),chrome:{scripting:{executeScript:async({target})=>{const t=tabs.get(target.tabId);if(target.documentIds&&target.documentIds[0]!==t.doc)return [];return [{frameId:0,documentId:t.doc,result:t.control===true}]}}}});
  const url='https://yandex.com.tr/gorsel/search?rpt=imageview',engine={id:'yandex-tr',category:'reverse'},tabs=new Map();
  vm.runInContext(qsrc+'\n'+src.slice(start,end),ctx);
- const run=async(id,fn)=>ctx.runGuardedUpload(id,engine,url,fn,()=>true,()=>{throw Error('direct path must not focus')},{delay:async()=>{}});
+ const lanes=[];
+ const run=async(id,fn)=>ctx.runGuardedUpload(id,engine,url,fn,()=>true,()=>{throw Error('direct path must not focus')},{delay:async()=>{},onQueued:(ms,lane)=>lanes.push([id,lane])});
  for(const id of [1,2,3,4])tabs.set(id,{id,url,status:'loading',doc:'d'+id,control:true});
  let release;const hold=new Promise(r=>release=r);let entered=0;
  const a=run(1,async(entry,doc,selector)=>{A.equal(doc,'d1');A.equal(selector,'input.CbirCore-FileInput[type=file]');entered++;await hold;return 'a'});
@@ -19,7 +20,9 @@ async function directLaneTests(){
  await new Promise(r=>setImmediate(r));A.equal(entered,2);release();A.equal(await a,'a');A.equal(await same,'same');A.equal(entered,3);
  tabs.get(3).control=false;await A.rejects(()=>run(3,async()=>{throw Error('unexpected write')}),/UPLOAD_PAGE_NOT_READY/);
  tabs.get(4).pendingUrl=url+'#changed';await A.rejects(()=>run(4,async()=>{throw Error('unexpected write')}),/UPLOAD_TARGET_CHANGED/);
- console.log('PASS direct lanes overlap; same tab serialized; TR loading exact input; no input or navigation rejected');
+ A.deepEqual(JSON.parse(JSON.stringify(lanes)),[[1,'upload-direct-lane'],[2,'upload-direct-lane'],[1,'upload-direct-lane']]);
+ const Bug=require('../diagnostic-bugchain.js');for(const strategy of ['upload-preparing','upload-direct-lane','upload-focus-lane','upload-serial'])A.equal(Bug.normalizeEvent({searchStrategy:strategy}).searchStrategy,strategy);
+ console.log('PASS direct lanes overlap; same tab serialized; TR loading exact input; no input or navigation rejected; actual lane labels retained');
 }
 
 (async()=>{try{await directLaneTests();pass++;}catch(e){fail++;console.log('FAIL direct lanes',e.message)}await test('ready',{},null,'ok');for(const n of [1,2,12,24])await test('loading then ready '+n,{status:'loading'},(t,w)=>{if(w===n)t.status='complete'},'ok');await test('loading timeout',{status:'loading'},null,'UPLOAD_PAGE_NOT_READY');await test('wrong URL',{url:'https://example.com/other'},null,'UPLOAD_TARGET_CHANGED');await test('pending navigation',{pendingUrl:entry},null,'UPLOAD_TARGET_CHANGED');await test('navigation during wait',{status:'loading'},t=>{t.url='https://example.com/account'},'UPLOAD_TARGET_CHANGED');await test('cancel during wait',{status:'loading'},(t,w,cancel)=>cancel(),'TASK_CHANGED');await test('unknown status',{status:'unloaded'},null,'UPLOAD_PAGE_NOT_READY');console.log('TOTAL',pass,'PASS',fail,'FAIL');if(fail)process.exitCode=1})();
