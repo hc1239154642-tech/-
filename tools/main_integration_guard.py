@@ -767,15 +767,15 @@ AUTHORIZED = {
     },
     'tests/wf-learned-upload-gallery.cjs': {
         'before': ('100644', '9b87feac30bc97aeb467d9e533c0d14e74593274'),
-        'after': ('100644', '81d24255714baffba0724600f84fa39d099fc226'),
+        'after': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', '81d24255714baffba0724600f84fa39d099fc226'),
+        'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
     },
     'background.js': {
         'before': ('100644', 'fdf90dec1aa02e2dce398a020fa34da8ce60963f'),
         'after': ('100644', 'c5a63a95549675e3d8c8c671a1167486cb97e256'),
         'test': 'tests/wf-learned-upload-gallery.cjs',
-        'test_blob': ('100644', '81d24255714baffba0724600f84fa39d099fc226'),
+        'test_blob': ('100644', '0c18bb0ac17e68bd075f81bf699a4fda63d893ef'),
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),

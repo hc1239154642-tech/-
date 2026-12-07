@@ -15,7 +15,7 @@ function fixture({first=[a,b,old],second=first,fault='',snapshot=[engine],learne
   publishLiveResults:async(base,collected,statuses,running)=>{finals.push({running,statuses:structuredClone(statuses),images:[...collected.values()]});live={...base,engineStatuses:statuses,images:[...collected.values()]};return true},
   JingSouAdaptiveSearch:{verifiedEvidence:()=>({directLimit:1,reports:[]}),order:x=>x,runProgressive:async()=>{}},runConcurrent:async()=>{},recordBugTraceBatch:async()=>{},appendUnmergedResult:(m,r,id,i)=>m.set(id+':'+i,r),rollbackPendingGallery:async()=>{},livePublishQueue:Promise.resolve()};
  vm.createContext(c);const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);A.ok(i>=0&&j>i,'missing source boundary '+a+' / '+b);return src.slice(i,j);};
- vm.runInContext(cut('async function collectLearnedUploadCards(', '// Legacy custom upload'),c);vm.runInContext(cut('async function runLiveSearch(', '// R3.5: deprecated disk-backed search upload.'),c);
+ vm.runInContext(cut('async function collectLearnedUploadCards(', '// Legacy custom upload'),c);vm.runInContext(cut('async function runLiveSearch(', 'async function injectUploadAdapter('),c);
  return {c,run:(r=receipt)=>c.collectLearnedUploadCards(2,engine,entry,r,async()=>current),live:()=>c.runLiveSearch([],'data:image/png;base64,AA==','test','',false,true,[engine.id],'data:image/png;base64,AA==',null,()=>{},null,snapshot),stats:()=>({binds,reads,probes,nav,uploads,finals,history})};
 }
 (async()=>{
