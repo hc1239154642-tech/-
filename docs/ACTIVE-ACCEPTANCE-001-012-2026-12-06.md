@@ -93,3 +93,5 @@ I01–I12 的准入账本继续以 [V4-FUNCTION-INHERITANCE-GATE.json](source-au
 同批后续：旧版本过程报告10份退役，累计15份；完整文件树978项（删除前）按 Blob 去重，无精确重复、无临时压缩包或缓存。上一提交 a48d3a98 的 Run47862495095 步骤4–16已通过；后续步骤当时未完成。本次新提交的CI与宿主验证未运行，不核销正式验收。归档恢复与代码门禁见原有索引及原测试；未删除任何运行源码。
 
 同批源码清理：七个核心运行模块（background/gallery/options/popup/resource hub/learner/upload-runtime）共713个行首函数声明检查，无同文件重复命名；background.js 唯一单次出现的废弃 createTrustedUploadFile 仅抛 AUTO_DOWNLOAD_DISABLED、无实际调用，删除该旧磁盘上传空壳。现行 uploadSearchImage 仍经 JingSouUploadRuntime 内存交接，未修改实际上传路径。新增原有回归的全运行JS/HTML禁止退役符号及上传体禁止自动下载断言，更新精确源码与测试哈希门禁。历史对照记录仍为原基线证据，不代表当前源码存在旧函数。完整 CI 与宿主验收尚待验证；不核销 HOST 或 I01–I12。
+
+同批界面冗余清理：13个核心JS模块简单无嵌套函数体精确比对未发现跨文件完全相同体（不等价于语义去重）；15个产品HTML、21个CSS静态加载盘点中2份旧图库样式无正式加载边，精确历史Blob归档后退役。resource/hub.css 去掉窄屏重复预览操作列规则：高特异性常规选择器在窄屏仍优先于低特异性通用规则，保留通用窄屏最大宽度与列规则；新增全产品CSS加载边/退役引用和重复选择器回归。未改变正式页面HTML与上传/搜索功能。新提交完整CI及真实视觉验收未执行，不核销I01–I12。

@@ -148,7 +148,7 @@ body:not(.advanced-mode) .workspace-advanced{display:none!important}
 .history-task-row.history-preview-row{grid-template-columns:minmax(0,1fr) auto}
 .history-task-row.history-preview-row>strong,.history-task-row.history-preview-row>p{grid-column:1}
 .history-task-row.history-preview-row>.history-task-actions{grid-column:2}
-@media(max-width:600px){.history-task-row>.history-task-actions{grid-column:3;max-width:128px}.history-task-row.history-preview-row>.history-task-actions{grid-column:2}}
+@media(max-width:600px){.history-task-row>.history-task-actions{grid-column:3;max-width:128px}}
 .site-rule-evidence{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;color:#395775;font-size:11px}
 
 

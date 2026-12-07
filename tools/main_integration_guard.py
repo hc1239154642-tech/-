@@ -43,6 +43,8 @@ RETIRED_PATHS = {
     'docs/V4-ABCD-R10.md': ('100644', '842d439e0ae5fe14cc5c54dc2b4214b2ed911f3a'),
     'docs/V4-ABCD-R11.md': ('100644', 'c411fe8fadf69d94990c1565af79069f8ca32e1f'),
     'docs/V4-ABCD-R13.md': ('100644', 'de59424b610abca7d6e623fca0a7a88c7f508904'),
+    'gallery-actions.css': ('100644', '1aae4b0e74e7284980f65b30ea6856d9fa7e8bb5'),
+    'gallery-classic.css': ('100644', 'f3d64ed6c0d9c7bef0a5ae4dfb11bd2738c3e773'),
     'upload-adapter.js': ('100644', 'b7b08a28556c321de4dd2bc6608b1762992d5f8a'),
 }
 # Explicit tested repairs only. Every other original path and mode stays locked.
@@ -71,7 +73,7 @@ AUTHORIZED = {
         'before': ('100644', 'c934bdd42a6667c8e9c864e667e994bfb19a49d0'),
         'after': ('100644', '6b3e84f9f62ef80252d6bbe16da06fa8e25f8c19'),
         'test': 'tests/main-v4-runtime-cleanup-boundary.cjs',
-        'test_blob': ('100644', '56ce48ad52a834a440d251cd32c9b694ef613c70'),
+        'test_blob': ('100644', '5cd32f4d8b7df0f3e7b8fdf6eff440306c0862b6'),
     },
     'resource/search-scope.js': {
         'before': ('100644', '207960981c73437947fec57be9bccea0119b74da'),
@@ -825,7 +827,7 @@ AUTHORIZED = {
     },
     'resource/hub.css': {
         'before': ('100644', '256b603a60cfea0721664abdb91429b95e4d38c9'),
-        'after': ('100644', '48c97dffc286f31080b19cde85d4d86874badad8'),
+        'after': ('100644', 'a5746d91fa7328593e83b9c772bffb0e56d7615b'),
         'test': 'tests/bookmark-browser-hub-dom.py',
         'test_blob': ('100644', 'c4bd7130b9d98b0a2f454d17401a8b5f6ecfce0d'),
     },
@@ -923,7 +925,7 @@ def authorized_expected(source, candidate, authorized):
 
 def verify_retirement(retired, old, source, candidate, archive):
     for p, identity in retired.items():
-        if not (p.startswith('docs/') and p.endswith('.md') or p == 'upload-adapter.js'):
+        if not (p.startswith('docs/') and p.endswith('.md') or p in ('upload-adapter.js', 'gallery-actions.css', 'gallery-classic.css')):
             raise ValueError('unapproved retirement type: '+p)
         if (source.get(p) or old.get(p)) != identity or archive.get(p) != identity or p in candidate:
             raise ValueError('retirement identity mismatch: '+p)
@@ -1011,7 +1013,7 @@ PINNED_FILES = (
     ('tests/main-v4-retry-final-write-fence.cjs', '9023059f0a4dac4724912eb5a81da7d3f2ea8cde'),
     ('tests/main-v4-retry-original-group.cjs', '3d61ea12968061879958334ee05b293bc7ee9f64'),
     ('tests/main-v4-review-bookmark-reopen.cjs', '2476b844622229f7f62e4d080047e204acdd56a9'),
-    ('tests/main-v4-runtime-cleanup-boundary.cjs', '56ce48ad52a834a440d251cd32c9b694ef613c70'),
+    ('tests/main-v4-runtime-cleanup-boundary.cjs', '5cd32f4d8b7df0f3e7b8fdf6eff440306c0862b6'),
     ('tests/main-v4-search-history-delete-readback.cjs', 'ae106f569300fca569f9278b750c1ab61f00a953'),
     ('tests/main-v4-selected-filter-mode.cjs', '6036e52ffefc8e1347d1cb45e27a4b8aedd3f5c1'),
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),

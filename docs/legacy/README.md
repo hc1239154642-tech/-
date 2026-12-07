@@ -113,3 +113,10 @@
 | [docs/V4-ABCD-R10.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R10.md) | `842d439e0ae5fe14cc5c54dc2b4214b2ed911f3a` |
 | [docs/V4-ABCD-R11.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R11.md) | `c411fe8fadf69d94990c1565af79069f8ca32e1f` |
 | [docs/V4-ABCD-R13.md](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/docs/V4-ABCD-R13.md) | `de59424b610abca7d6e623fca0a7a88c7f508904` |
+
+## 2026-12-08｜无正式加载入口的图库 CSS
+
+15个产品 HTML、21个 CSS 静态加载检查：以下两份旧图库样式没有 HTML link、CSS import、manifest 或主要图库/后台代码引用。历史两个源基线和归档祖先均为同一精确 Blob。保留正式 gallery.css 等六份图库样式；新增全产品 CSS 加载边与退役引用检查。完整 CI 尚待验证。
+
+- [gallery-actions.css](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/gallery-actions.css) — `1aae4b0e74e7284980f65b30ea6856d9fa7e8bb5`
+- [gallery-classic.css](https://github.com/hc1239154642-tech/-/blob/26d617c48259d4020496318cfb6c3e10960552e1/gallery-classic.css) — `f3d64ed6c0d9c7bef0a5ae4dfb11bd2738c3e773`

@@ -76,6 +76,13 @@ for(const [p,sha] of versionReports){
 }
 // Guard and source-audit metadata deliberately retain archive paths; runtime must not.
 const retiredFile='upload-adapter.js';
+const retiredStyles=[["gallery-actions.css","1aae4b0e74e7284980f65b30ea6856d9fa7e8bb5"],["gallery-classic.css","f3d64ed6c0d9c7bef0a5ae4dfb11bd2738c3e773"]];
+for(const [p,sha] of retiredStyles){
+ A.equal(git('rev-parse',versionArchive+':'+p),sha,'archive stylesheet identity');
+ A.ok(!fs.existsSync(path.join(root,p)),p+' remains in active tree');
+ for(const source of active.filter(x=>x!=='tools/main_integration_guard.py'))A.ok(!read(source).includes(p),source+' references retired stylesheet '+p);
+ A.ok(archiveIndex.includes('/blob/'+versionArchive+'/'+p)&&archiveIndex.includes(sha),'stylesheet archive link missing '+p);
+}
 for(const p of files) A.ok(!read(p).includes(retiredFile),p+' depends on retired adapter');
 A.ok(!JSON.stringify(manifest).includes(retiredFile));
 for(const p of active.filter(p=>p!=='tools/main_integration_guard.py')){
@@ -95,7 +102,7 @@ const isProduct=p=>/\.(?:js|html|css)$/.test(p)&&!/^(?:docs|tests|tools|vendor|\
 const allProduct=new Set(git('ls-files','-z').split('\0').filter(isProduct));
 for(const base of ['225398c7beb6cdc11db7d733ac74ed1204566f1d','958b006b004d6ff05dde6dcc06ba3e6295ca626b']){
  const oldProduct=git('ls-tree','-r','--name-only',base).split('\n').filter(isProduct);
- A.deepEqual(oldProduct.filter(p=>!allProduct.has(p)).sort(),[retiredFile],'unadjudicated historical source path loss');
+ A.deepEqual(oldProduct.filter(p=>!allProduct.has(p)).sort(),[retiredFile,...retiredStyles.map(x=>x[0])].sort(),'unadjudicated historical source path loss');
 }
 const devCalculators=new Set(['release-gate.js','metrics/ab-comparison.js']);
 const runtime=new Set([...allProduct].filter(p=>/\.(?:js|html)$/.test(p)&&!devCalculators.has(p)));
@@ -128,3 +135,19 @@ A.match(read('resource/learner.js'),/ResourceCollector\.executeUploadFlow\(/);
 A.match(read('resource/learner.js'),/JingSouManualLearningBridge\.consume\(/);
 A.match(read('resource/learner.js'),/JingSouImageCandidateHandoff\.readGallerySelection\(/);
 console.log('PASS historical file presence, '+scripts.length+' runtime scripts / '+pages.length+' HTML pages static loading; selected formal dispatch and cross-module handoff call sites. Not semantic or host acceptance.');
+
+// Every tracked product stylesheet has a formal load edge, including embedded pages.
+const styles=[...allProduct].filter(p=>p.endsWith('.css'));
+const loadedStyles=new Set();
+const addStyle=(from,href)=>{
+ const dest=path.posix.normalize(path.posix.join(path.posix.dirname(from),href));
+ A.ok(styles.includes(dest),from+' references absent stylesheet '+dest); loadedStyles.add(dest);
+};
+for(const p of pages)for(const m of read(p).matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+\.css)["'][^>]*>/gi))addStyle(p,m[1]);
+for(const c of manifest.content_scripts)for(const p of c.css||[])addStyle('manifest.json',p);
+for(const p of styles)for(const m of read(p).matchAll(/@import\s+(?:url\(\s*)?["']([^"']+\.css)["']/g))addStyle(p,m[1]);
+A.deepEqual(styles.filter(p=>!loadedStyles.has(p)),[],'unloaded product stylesheet');
+const hubCss=read('resource/hub.css');
+A.equal(hubCss.split('.history-task-row.history-preview-row>.history-task-actions{grid-column:2}').length-1,1,'history preview action style duplicated');
+A.match(hubCss,/@media\(max-width:600px\)\{\.history-task-row>\.history-task-actions\{grid-column:3;max-width:128px\}\}/);
+console.log('PASS all '+styles.length+' product stylesheets statically loaded, two unused gallery styles archived');
